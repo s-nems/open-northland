@@ -1,0 +1,120 @@
+# Map editor: requirements
+
+The owner's decisions for the map editor, gathered before any implementation. All editor work lives
+on one branch and reaches `main` once, as a whole. Sections marked "Open" are not decided.
+
+## Product
+
+- The editor is a mode of the game application, opened from a main menu button. It ships in the
+  same web build and the same desktop application as the game; there is no separate deployment.
+- Its code lives in this repository, next to the engine, in its own package, loaded lazily so a
+  game boot does not download it.
+- The view draws through the game's renderer, so a map looks in the editor exactly as it does in a
+  match, weather included.
+- The interface follows the game's UI style. It must be easy for a new player: the first map should
+  need no knowledge of the original's file formats or script language.
+- No "play test" button. The author saves the map and starts it from the game's map list.
+- One author at a time; no shared live editing.
+
+## Scope of the first merged version
+
+Everything below is required before the branch merges.
+
+| Area | Required |
+| --- | --- |
+| Terrain and objects | ground, height, water, trees, stones, deposits, animals, fish swarms |
+| Players and starts | roster, tribes, colours, alliances, starting settlers, buildings and stock, lobby settings |
+| Rules (mission script) | goals, triggers, briefings, in graphical form |
+| Modes and modules | what `opennorthland.json` carries today: siege, heroes, gear schedule, room defaults |
+| Sub-missions | linking a map to a sub-map |
+
+Not in scope: creating campaigns (stage order, world map, films), publishing to the catalogue from
+the editor, random map generation, templates, export to the original game's format.
+
+## Maps the editor opens
+
+- Every map the game can load opens for editing without a change in how it looks, including maps
+  converted from the original's folders and archives.
+- A new map starts blank: the author picks a size and a ground.
+- An existing map can be saved under a new identity (this follows from opening every map).
+
+## Terrain tools
+
+- Brush with a variable size, eraser, undo and redo.
+- Copy, paste, move and rotate a region with its terrain and objects, also between maps.
+- Scatter brushes: one stroke places a natural-looking group (a forest, a mushroom meadow, an ore
+  vein).
+- Resize a map: grow or crop, choosing the side.
+- Transitions between grounds, slope shading and shorelines are computed by the editor around each
+  change. An advanced mode lets the author pick a specific transition or shade in one place.
+  Hand-picked values in an existing map stay until the author paints next to them.
+- Symmetry painting is not required in the first version.
+
+## Rules
+
+- Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
+  at this point"), with fields chosen from lists and points picked on the map.
+- Recipes create common rule sets for a new author: a victory condition, attack waves, a task with
+  a reward.
+- Every goal and result the game supports is available, grouped, searchable, the common ones first.
+- A line of an existing map the game does not understand is kept and shown as raw text with a
+  warning.
+
+## Computer players
+
+- Marking a seat as computer-run is enough: the engine's own bot plays it.
+- The per-seat table of conditions and tasks is an advanced tab in the same sentence form. Existing
+  maps keep their tables.
+
+## Texts and files
+
+- One language is required. Other languages are optional tabs with a list of missing translations.
+- The author can upload the map picture, briefing pictures and briefing voice recordings. The
+  minimap is generated.
+
+## Storage and exchange
+
+- The editor keeps a "My maps" library with autosave.
+- The library is the same store the game lists the player's own maps from, so a saved map is in the
+  game at once, on web and on desktop.
+- Export and import of one zip file moves a map between machines and players.
+
+## Validation
+
+- A list of problems is always visible; choosing one moves the view to it.
+- Export is blocked only by what would make the game refuse the map. Balance, connectivity and
+  similar findings are warnings, since an author may want an unfair map on purpose.
+
+## Map format
+
+- One format: the documents the game loads are the documents the editor saves. No separate editor
+  project format. The five documents per map stay separate files; JSON stays.
+- The format is rebuilt for the editor before the first release that carries it:
+  - a map carries its own identity, version and author instead of taking an id from a folder name;
+  - rules, players, texts and placed objects have stable identifiers, not positions in a file;
+  - goals and results are typed fields, not raw tokens;
+  - tribes, goods, jobs and buildings are named, not numbered.
+- Importing an original map translates positions and codes to identifiers and names.
+- The format becomes a contract at the first release with the editor. From then on each release
+  migrates maps of the previous release. Between commits on `main` nothing is promised.
+- The catalogue keeps converting original archives and would migrate editor maps the same way.
+
+## Review of the interface
+
+Wireframes are clickable HTML mockups under this folder, in the game's UI style, opened locally.
+They are reviewed with the owner at length before the interface is built.
+
+## Open
+
+- Save games: the owner wants release-to-release migration for saves as well as maps. A save holds
+  the whole simulation state, so each release would migrate the sum of that release's layout
+  changes. Confirm before the root contract's "Persisted state" section changes.
+- How much of what the editor needs (assembling a world from map documents, content loading, camera)
+  is reachable from a mode of the app without restructuring it.
+- The cost of redrawing after one brush stroke on a 650 x 650 map. Unmeasured.
+- Limits: largest map size, uploaded audio and picture sizes, and their fit in the 32 MiB transfer
+  a room sends to a player who lacks the map.
+- How a sub-map is created and linked in the interface.
+- The interface for each module.
+- Where authors publish maps, given that the catalogue only syncs from its upstream today.
+- Touch devices and small screens.
