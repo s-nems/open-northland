@@ -222,6 +222,9 @@ pictures), generate it with the OpenAI image API, which the owner prefers for it
 local instructions' API access rules. Reuse the game's existing UI art first. Mockups mark a missing
 picture as a placeholder instead of drawing a substitute by hand.
 
+Pictures are generated during implementation, by the agent building the part that needs them, in
+bounded batches the owner reviews; the planning phase only lists what is missing.
+
 ## Review of the interface
 
 Wireframes are clickable HTML mockups under this folder, in the game's UI style, opened locally.
