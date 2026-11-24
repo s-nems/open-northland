@@ -13,7 +13,11 @@ on one branch and reaches `main` once, as a whole. Sections marked "Open" are no
   match, weather included.
 - The interface follows the game's UI style. It must be easy for a new player: the first map should
   need no knowledge of the original's file formats or script language.
-- No "play test" button. The author saves the map and starts it from the game's map list.
+- A "Zagraj" shortcut saves the map and opens the game's ordinary match start on it; the pause menu
+  then offers a way back to the editor. There is no test mode and no cheats: it is the same game.
+- A new map is a skirmish or a scenario, asked once in the "New map" dialog. The choice sets defaults
+  and what the editor suggests (a skirmish starts with "destroying the enemies wins" and keeps rules
+  in the background; a scenario starts from rules and a briefing). It blocks nothing and can change.
 - One author at a time; no shared live editing.
 - Designed for mouse and keyboard, from a small laptop screen up. A phone or tablet does not offer
   the editor.
@@ -23,7 +27,8 @@ on one branch and reaches `main` once, as a whole. Sections marked "Open" are no
 The starting point for the mockups: tabs across the top name the stages of making a map in working
 order (Terrain, Objects, Players, Rules, Texts, Check). A stage shows only its own tools, in one
 side panel beside the map view. A status bar carries the warning count, the map size, the cursor
-position, undo and redo. A new author works left to right.
+position, undo and redo. A new author works left to right. A tab shows its stage's state (empty,
+started, has problems with a count) instead of a number.
 
 The owner accepted the first Terrain mockup. One request for the build: a larger minimap that the
 author can enlarge.
@@ -66,16 +71,22 @@ the editor, random map generation, templates, export to the original game's form
 
 Interface words: the tab is "Reguły", one item is a "reguła", its parts are "Warunki" and "Skutki".
 
+Players are numbered from 0 and distances and coordinates are in the script's own units, as map
+scripts and the original editor have them. A mechanic the game already names keeps that name: what
+the diplomacy window calls "Trybut" is "Trybut" in the editor.
+
 Naming across the editor is a middle ground between veterans of the original editor and new players:
 a label uses the plain word, and the original's term stays findable (search, tooltip or alias).
 
 - Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
   at this point"), with fields chosen from lists. A field accepts only values of its kind.
-- Each rule has a "once / every time" switch, once by default. The editor writes and hides the
-  result that re-arms the rule, and recognises it in existing maps.
+- Each rule has a "Raz / Powtarzaj" switch, once by default. The editor writes and hides the result
+  that re-arms the rule, and recognises it in existing maps. Conditions are checked every few
+  seconds, so a new repeating rule gets a "not more often than" pause, stored as an ordinary time
+  condition. An existing map's repeating rule without one loads unchanged with a warning.
 - "How the match ends" is a map setting that is always visible: destroying the enemies, gathering
   goods, a time limit, or the author's own rules. The editor writes the rules it needs. A map with
-  rules and no way to win is an error in the check list.
+  rules and no way to win is a warning in the check list, since the game still loads it.
 - Places are named markers: the author puts a point or an area on the map and names it, rules pick
   it from a list, moving it updates every rule, and the editor shows which rules use it.
 - Groups of people are named groups picked on the map; the script's group numbers are hidden, and
@@ -124,8 +135,9 @@ a label uses the plain word, and the original's term stays findable (search, too
 ## Validation
 
 - A list of problems is always visible; choosing one moves the view to it.
-- Export is blocked only by what would make the game refuse the map. Balance, connectivity and
-  similar findings are warnings, since an author may want an unfair map on purpose.
+- Export always works. A map the game would refuse is exported as a draft: the editor opens it, the
+  game lists it greyed out with the reason. Balance, connectivity and similar findings are warnings,
+  since an author may want an unfair map on purpose.
 
 ## Map format
 
