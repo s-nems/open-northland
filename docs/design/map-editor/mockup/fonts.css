@@ -1,0 +1,50 @@
+/* The app's fonts.css points at /fonts/, which a server at the repository root does not have,
+   so the same files are named here by relative path. */
+@font-face {
+  font-family: "Cinzel";
+  font-weight: 400 900;
+  src: url("../../../../packages/app/public/fonts/cinzel-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Cinzel";
+  font-weight: 400 900;
+  src: url("../../../../packages/app/public/fonts/cinzel-latinext.woff2") format("woff2");
+  unicode-range: U+0100-02BA;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 400;
+  src: url("../../../../packages/app/public/fonts/alegreyasans-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 400;
+  src: url("../../../../packages/app/public/fonts/alegreyasans-latinext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  src: url("../../../../packages/app/public/fonts/alegreyasans-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 700;
+  src: url("../../../../packages/app/public/fonts/alegreyasans-latinext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA;
+}
+@font-face {
+  font-family: "Alegreya Sans SC";
+  font-weight: 700;
+  src: url("../../../../packages/app/public/fonts/alegreyasanssc-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "Alegreya Sans SC";
+  font-weight: 700;
+  src: url("../../../../packages/app/public/fonts/alegreyasanssc-latinext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA;
+}
