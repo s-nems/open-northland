@@ -170,6 +170,12 @@ scripts and the original editor have them.
 - A room sends a joining player the map's pictures and voice recordings with its documents, inside
   the transfer limit. The editor shows how much of the limit a map uses and converts recordings to a
   small format on upload.
+- Grid lanes and placement columns are base64 of little-endian packed bytes inside the JSON, each
+  tagged with its width; dictionaries and short lists stay plain JSON. Measured on a synthetic
+  1000 x 1000 map in Chromium: 45.9 MB stored against 88.4 MB as numbers, 48 ms to load against
+  1657 ms through the schema, 17 ms to save against 446 ms (`research/lane-encoding.md`). The map
+  then fits the existing 64 MiB document limit.
+- The largest map the editor creates is 1000 x 1000 cells.
 - Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 
@@ -222,9 +228,6 @@ They are reviewed with the owner at length before the interface is built.
 - How much of what the editor needs (assembling a world from map documents, content loading, camera)
   is reachable from a mode of the app without restructuring it.
 - The cost of redrawing after one brush stroke on a 650 x 650 map. Unmeasured.
-- Lane encoding and the largest map. The owner would like maps up to 1000 x 1000 and a simple
-  format. Number arrays put such a map near 90 MB of JSON, over the 64 MiB document limit; packed
-  bytes inside the JSON put it near 40 MB. Both figures are scaled from smaller maps, not measured.
 - Limits: largest map size, uploaded audio and picture sizes, and their fit in the 32 MiB transfer
   a room sends to a player who lacks the map.
 - The interface for each module.
