@@ -109,6 +109,13 @@ the editor, random map generation, templates, export to the original game's form
 - Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 
+## New graphics
+
+When the editor needs raster art the game does not have (tool icons, panel chrome, empty-state
+pictures), generate it with the OpenAI image API, which the owner prefers for its quality, under the
+local instructions' API access rules. Reuse the game's existing UI art first. Mockups mark a missing
+picture as a placeholder instead of drawing a substitute by hand.
+
 ## Review of the interface
 
 Wireframes are clickable HTML mockups under this folder, in the game's UI style, opened locally.
