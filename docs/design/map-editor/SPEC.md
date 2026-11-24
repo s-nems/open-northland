@@ -15,6 +15,15 @@ on one branch and reaches `main` once, as a whole. Sections marked "Open" are no
   need no knowledge of the original's file formats or script language.
 - No "play test" button. The author saves the map and starts it from the game's map list.
 - One author at a time; no shared live editing.
+- Designed for mouse and keyboard, from a small laptop screen up. A phone or tablet does not offer
+  the editor.
+
+## Screen layout
+
+The starting point for the mockups: tabs across the top name the stages of making a map in working
+order (Terrain, Objects, Players, Rules, Texts, Check). A stage shows only its own tools, in one
+side panel beside the map view. A status bar carries the warning count, the map size, the cursor
+position, undo and redo. A new author works left to right.
 
 ## Scope of the first merged version
 
@@ -26,7 +35,7 @@ Everything below is required before the branch merges.
 | Players and starts | roster, tribes, colours, alliances, starting settlers, buildings and stock, lobby settings |
 | Rules (mission script) | goals, triggers, briefings, in graphical form |
 | Modes and modules | what `opennorthland.json` carries today: siege, heroes, gear schedule, room defaults |
-| Sub-missions | linking a map to a sub-map |
+| Sub-maps | a map holds its sub-maps: the author adds one in the same project, switches between them, and a rule picks its target from the list; export packs them together |
 
 Not in scope: creating campaigns (stage order, world map, films), publishing to the catalogue from
 the editor, random map generation, templates, export to the original game's format.
@@ -97,6 +106,7 @@ the editor, random map generation, templates, export to the original game's form
 - Importing an original map translates positions and codes to identifiers and names.
 - The format becomes a contract at the first release with the editor. From then on each release
   migrates maps of the previous release. Between commits on `main` nothing is promised.
+- Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 
 ## Review of the interface
@@ -106,15 +116,10 @@ They are reviewed with the owner at length before the interface is built.
 
 ## Open
 
-- Save games: the owner wants release-to-release migration for saves as well as maps. A save holds
-  the whole simulation state, so each release would migrate the sum of that release's layout
-  changes. Confirm before the root contract's "Persisted state" section changes.
 - How much of what the editor needs (assembling a world from map documents, content loading, camera)
   is reachable from a mode of the app without restructuring it.
 - The cost of redrawing after one brush stroke on a 650 x 650 map. Unmeasured.
 - Limits: largest map size, uploaded audio and picture sizes, and their fit in the 32 MiB transfer
   a room sends to a player who lacks the map.
-- How a sub-map is created and linked in the interface.
 - The interface for each module.
 - Where authors publish maps, given that the catalogue only syncs from its upstream today.
-- Touch devices and small screens.
