@@ -25,6 +25,9 @@ order (Terrain, Objects, Players, Rules, Texts, Check). A stage shows only its o
 side panel beside the map view. A status bar carries the warning count, the map size, the cursor
 position, undo and redo. A new author works left to right.
 
+The owner accepted the first Terrain mockup. One request for the build: a larger minimap that the
+author can enlarge.
+
 ## Scope of the first merged version
 
 Everything below is required before the branch merges.
