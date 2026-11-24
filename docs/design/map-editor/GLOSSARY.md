@@ -1,7 +1,7 @@
 # Map editor: glossary
 
 The words the editor's interface uses, in Polish and English, and where each comes from. It applies
-the naming rules of [SPEC.md](SPEC.md) "Rules": what the game names keeps the game's name, read from
+the naming rules of [SPEC.md](SPEC.md) "Naming": what the game names keeps the game's name, read from
 the game's text catalogues; what only the editor names gets a plain word, and the original editor's
 term stays findable. The [mockup](mockup/README.md) uses these words everywhere. The rule sentences
 themselves are in [RULES.md](RULES.md).
@@ -36,21 +36,21 @@ that word finds the thing.
 | Odprawa | Briefing | game catalogue `game` `missionBook.noBriefing` | cutscene | search matches "briefing", "cutscene", `PlayCutscene` |
 | Wygrana, Porażka | Win, Defeat | Knowledge "Jak kończy się mapa" table head | mission won, mission failed | search matches "zwycięstwo", "przegrana" |
 | Ostatni na mapie | Last one standing | Knowledge "Jak kończy się mapa" | none | first choice of "Jak kończy się gra" on a skirmish |
-| Gracz 0 to 19 | Player 0 to 19 | the word from game catalogue `game` `tradeForeignHouse` ("gracz {player}"); the numbers are the script's | player 0 to 19 | the number on every chip is the script number |
+| Gracz 0 to 15 | Player 0 to 15 | the word from game catalogue `game` `tradeForeignHouse` ("gracz {player}"); the numbers are the script's, 0 to 15 the sim's 16 seats | player 0 to 15; script player 20 is wild or every player | the number on every chip is the script number |
 | Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby |
 | Drużyna | Team | game catalogue `surfaces`, lobby `team` ("Drużyna {n}") | alliance | search matches "sojusz" |
 | Ustawienia pokoju | Room settings | game catalogue `network-room` `settings` | none | Players stage section |
-| Mgła wojny | Fog of war | game catalogue `surfaces` `fogOfWarLabel` | fog | same word |
 | Minimapa | Minimap | game catalogue `game` `minimap.label` | minimap | same word |
-| Hex | Hex | game catalogue `knowledge` `unit.steps` ("1 hex, 2 hexy, 5 hexów") | map point, the unit of script coordinates and ranges | a number typed from an old script is already in hexes |
+| Hex | Hex | game catalogue `knowledge` `unit.steps` ("1 hex, 2 hexy, 5 hexów") | script coordinates (nodes of the half-cell lattice) and ranges (steps between nodes) | a number typed from an old script needs no conversion |
+| Odkryj (obszar); odkryty teren | Reveal (an area); revealed ground | Knowledge "Mgła i widzenie" ("raz odkryty pozostaje widoczny"), game catalogue `surfaces` `alliedVisionDetail` ("odkryty teren") | `ExploreArea` | search matches "odsłoń", "mgła", "reveal" |
+| Wiersz informacji | Info line | game catalogue `content`, scene "Prezentacja skryptu" ("wypisuje dwa wiersze informacji w prawym górnym rogu") | `InfoShowString`, `InfoClear`, `InfoCount*` | search matches "napis na ekranie", the script names; kind of text in the „Gdzie” column of „Teksty reguł” |
 | Wczytaj z pliku | Load from a file | game catalogue `map-catalogue` `localImport.file` | import | search matches "import" |
 | Wiedza | Knowledge | game catalogue `surfaces` `mainMenu.items.knowledge` | none | help popover link |
 | Ląd, Piasek, Plaża, Skała, Śnieg, Bagno | Land, Sand, Beach, Rock, Snow, Swamp | Knowledge, the building rules table ("Teren") | ground pattern names | palette search matches the pattern name |
 | Stado | Herd | game catalogue `game` ("Stado nie ma właściciela...") | `setanimal` | "Ile zwierząt w stadzie" in an object's properties |
 | Postawa (żołnierzy) | Stance | game catalogue `game` `stance` | attack stance | slot in the attack task of the computer plan |
-| Mapa: Klasyczna, Rozpoznanie; Rozwój zawodów; Wspólna mapa sojuszników; Potrzeby osadników; Pojemność magazynów; Surowce podstawowe; Złoża; Papiery; Czas pokoju | Room settings | game catalogue `surfaces` `mapLabel`, `mapModes`, `progressionLabel`, `alliedVisionLabel`, `needsLabel`, `storage`, `basicYield`, `oreYield`, `papers`, `peace` | none | "Ustawienia pokoju" tab of the Players stage |
-| Pogoda: Mapa, Zmienna, Zima, Wyłączona | Weather | game catalogue `surfaces` `weatherLabel`, `weatherModes` | weather | same words as the lobby |
-| Muzyka: Mapa, Nacja | Music | game catalogue `surfaces` `musicSource`, `musicSources` | music | same words as the settings |
+| Złoża | Ore yield | game catalogue `surfaces` `oreYield` | none | the one room setting a map presets, in „Ustawienia pokoju” of the Players stage; the room's other settings keep the lobby's words and are not stored in the map |
+| Muzyka | Music | game catalogue `surfaces` `musicSource` | music type | „Mapa” tab of Teksty i pliki: the map's music piece, by number |
 | Polski, English, Deutsch... | Language names | game catalogue `surfaces` `languageNames` | none | same words as the settings |
 | Towary, Mieszkańcy, Żołnierze (as endings) | Goods, Inhabitants, Soldiers | game catalogue `game` match goal names | goal table rows | choices of "Jak kończy się gra" |
 
@@ -82,7 +82,7 @@ that word finds the thing.
 | Gotowe reguły | Recipes | editor term | none | search matches "przepis", "szablon" |
 | Jak kończy się gra | How the match ends | editor term (SPEC) | none | first block of the Rules stage |
 | Mapa podrzędna | Sub-map | editor term | sub-mission (`StartSubMission`) | search matches "podmapa", the script name |
-| Dodatki do rozgrywki | Add-ons | editor term | modules of `opennorthland.json` | "Dodatki" tab of the Rules stage |
+| Dodatki | Add-ons | editor term, SPEC "Naming" | modules of `opennorthland.json` | „Dodatki” tab of the Rules stage |
 | Plan komputera | Computer plan | editor term | `[AIData]` tasks and conditions | Players stage, advanced |
 | Miejsce startu | Start | editor term | headquarters plus `sethuman`, `sethouse` lines | Players stage |
 | Podłoże | Ground | editor term | ground pattern | palette search matches the pattern name |
@@ -102,7 +102,6 @@ that word finds the thing.
 | Zapisz do pliku | Save to a file | editor term, pair of the game's "Wczytaj z pliku" | export | search matches "eksport", "zip" |
 | Zniszczenie wrogów, Limit czasu, Własne reguły | Destroy the enemies, Time limit, Own rules | editor term | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
 | Szczegóły / Zwiń | Details / Fold | editor term | none | end of the "Jak kończy się gra" line |
-| odsłoń (obszar) | reveal (an area) | editor term | `ExploreArea` | search matches "odkryj", "mgła", "reveal" |
 | Wskaż na mapie | Pick on the map | editor term | none | end of every point, area and group list; the map shows a banner with "Anuluj" |
 | Uzupełnij | Fill in | editor term | none | first warning of a rule with empty required slots |
 | Wróć do: (etap), Wróć do listy | Back to: (stage), Back to the list | editor term (the trail in the status bar) | none | status bar, right of the problem summary |
@@ -110,7 +109,7 @@ that word finds the thing.
 | Nieużywane (reguły) | Unused (rules) | editor term | a mission that is off and never activated | filter of the rule list |
 | Pokaż te reguły na liście | Show these rules in the list | editor term | none | "Używają go reguły" of a point, an area or a group |
 | Oblężenie; Dostawy uzbrojenia w czasie; Bohaterowie; Łupy po poległych; Start bez wojska; Tryb tej mapy | Siege; Gear schedule; Heroes; Death drops; Demobilized start; Mode of a map | editor term ("Bohater" is the game's word) | modules of `opennorthland.json` | "Dodatki" tab of the Rules stage |
-| Twierdza; Starty; Straż twierdzy; Części dodatkowe | Stronghold; Launches; Guard; Optional parts | editor term (siege form) | siege module fields | "Oblężenie" form |
+| Twierdza; Ataki; Cele; Straż twierdzy; Części dodatkowe | Stronghold; Attacks; Targets; Guard; Optional parts | editor term (siege form) | siege module fields | „Oblężenie” form |
 | Ilu graczy? | How many players? | editor term | none | first screen of the Players stage |
 | Postaw start / Przestaw na mapie | Place start / Move on the map | editor term | headquarters position, `sethouse` | player row and start detail |
 | Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |
@@ -118,7 +117,6 @@ that word finds the thing.
 | Do wyboru w pokoju | Chosen in the room | editor term on the lobby's "ustawienia mapy" | none | tribe select, Potyczka only |
 | Wybiera pokój | The room decides | editor term | none | control select, Potyczka only |
 | bez drużyny | no team | editor term beside game catalogue `surfaces` lobby `team` | none | team select |
-| gracze mogą zmienić | players may change it | editor term | none | lock switch of each room setting |
 | w obie strony | both ways | editor term (same as the rule sentence) | two `SetDiplomacy` lines | pair editor of "Drużyny i stosunki" |
 | Porównanie startów; Miejsce pod budowę | Start comparison; Room to build | editor term | none | button under the player list |
 | Nazwany warunek | Named condition | editor term | `AI_Condition` slot number | computer plan; "Oryginalne nazwy" prints the keyword |
@@ -146,7 +144,6 @@ that word finds the thing.
 | Tylko brakujące | Missing only | editor term | none | filter of "Teksty reguł"; the language chip and the Check row open it |
 | Nieużywane (teksty) | Unused (texts) | editor term | none | filter of "Teksty reguł" |
 | Teksty reguł | Rule texts | editor term | string table entries of a mission (`description`, text arguments) | tab of Teksty i pliki; search matches the rule number |
-| Napis na ekranie | On-screen line | editor term (RULES sentence) | `InfoShowString` | "Gdzie" column |
 | Strona odprawy | Briefing page | editor term on the game's "Odprawa" | cutscene page | "Odprawy" tab |
 | Nagranie lektora | Voice recording | editor term | briefing voice file | "Odprawy" and "Pliki" |
 | Obraz mapy | Map picture | editor term | map preview picture | "Mapa" tab |
@@ -154,62 +151,39 @@ that word finds the thing.
 
 ## Inconsistencies resolved
 
-- **Elevation** is "wysokość" everywhere: tools (Podnieś, Obniż, Wygładź, Ustaw wysokość), the layer
-  "Wysokości", the value. "Poziom" is left to the game, which uses it for building levels ("Dom
-  (poziom 2)") and for the computer's strength. The map's size is "rozmiar" in cells per side, so
-  "wysokość" never means a dimension.
-- **A player's seat** is "gracz" with the script number: "gracz 0". The lobby's "slot" and the room's
-  "miejsce" are not used in the editor. A chip shows the number, the colour mark and the name the
-  author gave; without a name it shows the lobby colour name ("2 czerwony").
+- **Elevation** is "wysokość" everywhere (SPEC "Naming"): tools (Podnieś, Obniż, Wygładź, Ustaw
+  wysokość), the layer "Wysokości", the value. "Poziom" is left to the game, which uses it for building
+  levels ("Dom (poziom 2)") and for the computer's strength. The map's size is "rozmiar" in cells per
+  side, so "wysokość" never means a dimension.
+- **A player's seat** is "gracz" with the script number from 0: "gracz 0". The lobby's "slot" and the
+  room's "miejsce" are not used in the editor. A chip shows the number, the colour mark and the name the
+  author gave; without a name it shows the lobby colour name ("2 czerwony"); running text always writes
+  "gracz 2 (czerwony)". The lobby's „Gracz {n}” counted from 1 never appears beside it.
+- **Units**: positions and ranges are in the script's units, labelled "hexy" (a position is a node of
+  the half-cell lattice, a range counts steps between nodes); map and brush sizes are in "pola"
+  (cells). A cell is two nodes across.
 - **"Przejścia"** is not used at all. Ground transitions are "styki podłoży"; passability is the view
   layer "Chodzenie i budowa".
 - **Etykieta or grupa**: "grupa", and only for named people, buildings or vehicles. What holds rules
-  is a "folder".
+  is a "folder" (SPEC "Naming"); "Rozdział" stays the mission book's.
 - **Znacznik** has one meaning left: the screen marker a rule puts on the player's map (R59). The
   editor's own places are "punkt" and "obszar". The story marks above people and on the map keep the
   sentences of RULES.md ("znacznik nad głowami", "znak fabularny", "krąg znaczników").
-- **Wehikuł or pojazd**: "wehikuł", as the game's interface catalogues say far more often than
-  "pojazd". RULES.md writes "pojazd" in its sentences and its category "Pojazdy i statki"; the
-  mockup replaces the word when it reads those sentences, and "pojazd" is a search alias. Resolved in
-  favour of "Wehikuł"; RULES.md should follow.
-- **Odkryj** named two things in RULES.md's sentences. The mockup now separates them: ground is
-  revealed ("odsłoń graczowi 0 obszar „Dolina””), a discovery is given ("gracz 0 dostaje odkrycie:
-  Farma"). "odkryj" stays a search word for both. RULES.md should follow.
-- **Napis na ekranie** replaces "wiersz informacji": the sentence says what the player sees and keeps
-  the row number in brackets.
-- **Player in text**: a chip writes "2 czerwony"; running text always writes "gracz 2 (czerwony)".
+- **Wehikuł or pojazd**: "wehikuł" (SPEC "Naming"), as the game's windows and minimap filter say far
+  more often than "pojazd". Every sentence and the category „Wehikuły i statki” use it; "pojazd" and
+  the Knowledge article title "Pojazdy i statki" are search aliases.
+- **Odkryj or odsłoń**: "odkryj" is the game's word for revealing ground (Knowledge "Mgła i
+  widzenie", "odkryty teren"), so `ExploreArea` reads „odkryj graczowi 0 obszar „Dolina””, and
+  "odsłoń" is a search alias. A discovery is given, not revealed: „gracz 0 dostaje odkrycie: Farma”.
+- **Wiersz informacji** is the game's word for the script's on-screen lines, so the sentences and the
+  „Gdzie” column of „Teksty reguł” use it; "napis na ekranie" is a search alias.
 
 ## Questions for the owner
 
-1. **Wysokość or poziom for elevation.** The UX review proposed "poziom"; this glossary chose
-   "wysokość" because the game already uses "poziom" for building levels, which rules also name.
-2. **Podłoże.** The game has no word for a ground pattern; its Knowledge table heads the column
-   "Teren". The editor keeps "Teren" for the stage and "podłoże" for what the brush paints.
-3. **Hex.** The Knowledge articles measure reach in "hexy". This glossary assumes one hex there is
-   one script map point (a node of the half-cell lattice), so a range typed from a script needs no
-   conversion. This equality was not checked against the simulation's constants for this task.
-4. **Pole next to hex.** Map size and brush size are in "pola" (cells), positions and ranges in
-   hexes; one cell is two hexes across. Two units on one screen may confuse. Alternative: show the
-   map size in hexes too.
-5. **Zniszczenie wrogów.** On a scenario the first choice of "Jak kończy się gra" has this label and
-   writes rules; on a skirmish it is the game's "Ostatni na mapie". The game's skirmish text says
-   "rywali" ("Pokonaj wszystkich rywali w rozgrywce"), so "Pokonanie rywali" is the alternative.
-6. **Dodatki do rozgrywki** for the modules, and their names ("Oblężenie", "Dostawy uzbrojenia w
-   czasie", "Łupy po poległych"). None of these has a game word yet.
-7. **Tak ma być** as the button that marks a warning as intended, with "Zamierzone" as the list
-   heading.
-8. **Pomiń w grze** beside "Włączona na starcie". Two switches about a rule being "on" need words
-   that cannot be mixed up; the mockup hides the first at the bottom of the rule.
-9. **Wersja robocza** for a map that exports with blocking problems.
-10. **Plan komputera**, **Miejsce startu**, **Okolice startów**, **Zestaw** (Skromny, Zwykły,
-    Bogaty), **Wybiera pokój**, **Do wyboru w pokoju**: editor words of the Players stage.
-11. **Folder** is a computer word in an interface styled after wood and parchment. "Rozdział" is
-    taken by the mission book.
-12. **Add-on names**: "Start bez wojska", "Tryb tej mapy", and in the siege form "Twierdza", "Starty",
-    "Straż twierdzy".
-13. **Rozsiej, Postaw, Gumka** and the preset names of the Objects stage ("Las", "Grzybowa polana",
-    "Żyła rudy żelaza", "Łowisko").
-14. **Language names** in the game's own form ("English", "Deutsch") on chips, with Polish
-    inflection in running text ("w języku angielskim").
-15. **Limit czasu** is offered only on a scenario, because a skirmish has nobody to name as the
-    winner when the time runs out.
+Open until the owner's sign-off of the stage that shows the word (PLAN.md M0-D2 and the per-stage
+sign-off packages). Every other word in this file is decided by SPEC.md "Naming" or by UI.md.
+
+1. **Zniszczenie wrogów.** On a scenario the choice of "Jak kończy się gra" that writes an elimination
+   rule has this label (UI.md "How the match ends"). The game's skirmish text says "rywali" ("Pokonaj
+   wszystkich rywali w rozgrywce"), so "Pokonanie rywali" would follow the game's word. The owner
+   decides at the Rules stage sign-off (M0-D2).

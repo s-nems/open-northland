@@ -240,8 +240,8 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Roughness depends on roads, and an import should not lose authored data.
 - **Cost.** Seeding moves goldens and the simulation's map fingerprint; how many maps carry roads is
   unknown.
-- **Evidence.** `research/derived-lanes.md` "What stays open"; FORMAT.md U6; PLAN.md "Options to cut
-  scope".
+- **Evidence.** `research/derived-lanes.md` "What stays open"; FORMAT.md U6; PLAN.md M1-10 and
+  "Options to cut scope".
 
 ### Sub-maps live inside the map, single-player only
 
@@ -314,7 +314,7 @@ Reopening a decision means bringing new evidence of the same kind.
   different elimination would confuse authors and players. An error would block sandbox maps the
   game loads.
 - **Cost.** The choices differ by kind; a time limit has no winner on a skirmish.
-- **Evidence.** RULES.md section 3 and question 7; `packages/sim/src/systems/match/goals.ts`;
+- **Evidence.** RULES.md "How the match ends"; `packages/sim/src/systems/match/goals.ts`;
   `research/ux-review.md` section 4.
 
 ### A skipped rule is stored and lowered to an empty rule
@@ -324,7 +324,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** Export is the documents, so there is no separate metadata to drop. An empty rule keeps
   every index and every line that names it.
 - **Cost.** A field the game reads only to ignore it.
-- **Evidence.** FORMAT.md "Rules" and "Choices made in this document"; RULES.md question 2.
+- **Evidence.** FORMAT.md "Rules" and "Choices made in this document"; RULES.md section 8.
 
 ## Interface
 
@@ -362,7 +362,7 @@ Reopening a decision means bringing new evidence of the same kind.
   values 16 and 17 stay raw lines.
 - **Cost.** The lobby and result screen count from 1; showing a name instead of a second number
   avoids "gracz 0 · Gracz 1". Map size stays in cells, so the status bar shows two units.
-- **Evidence.** `research/ux-review.md` questions 4 and 5; RULES.md question 5; FORMAT.md
+- **Evidence.** `research/ux-review.md` questions 4 and 5; RULES.md "Words"; FORMAT.md
   "Identifiers", "Choices made in this document".
 
 ### The game's names first
@@ -374,7 +374,7 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** A player meets the same word in the editor and the match; the in-game windows say
   "Wehikuł" far more often than "pojazd".
 - **Cost.** Some words differ from a Knowledge article title; search carries the other word.
-- **Evidence.** `research/ux-review.md` section 3 and question 6; GLOSSARY.md; RULES.md question 6.
+- **Evidence.** `research/ux-review.md` section 3 and question 6; GLOSSARY.md; RULES.md "Words".
 
 ### Pictures are generated during implementation
 

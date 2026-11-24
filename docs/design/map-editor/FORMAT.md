@@ -160,8 +160,12 @@ interface TerrainDocument {
   continent: the loader labels it with the computed continent at its node.
 - `materials.names` are `GfxPattern` edit group names. The game never reads the materials lane; an
   unknown name only warns and the editor infers the material again from the patterns.
-- `picks`: a recompute after a stroke leaves a picked cell alone unless the stroke touches the cell or
-  one of its neighbours; then the pick is dropped with the value. `shade` exceptions behave the same.
+- `picks`: the cells whose transition overlays the author chose with "Popraw pole". With "Chroń ręcznie
+  poprawione pola" on, the default (UI.md "Teren"), a stroke leaves a picked cell alone, also when it
+  paints next to it: the cell keeps its stored `transitions` values and stays in `picks`. With it off,
+  a stroke that touches the cell or one of its neighbours recomputes the cell and drops it from
+  `picks`. A `shade` exception behaves the same. The switch is an editor tool option and is not
+  stored; only `picks`, `transitions` and `shade` are.
 
 ### Stored and computed lanes
 
@@ -240,7 +244,7 @@ the lobby and GLOSSARY.md are these stored combinations:
 | Człowiek | a seat a person may take |
 | Komputer (the engine's bot) | a seat a person may take that the room hands to the machine when nobody does: its row offers `computer`, or there is no row |
 | AI mapy (reserved) | not closed, no person may take it, and the machine is allowed: the seat's `computer[]` program runs with its switches, beside the engine's computer player (`packages/app/src/game/match/ai-control-policy.ts:13`); without a `computer[]` entry only the engine's player runs |
-| Wybór pokoju | a seat whose row offers more than one of `human`, `computer`, `none` |
+| Wybiera pokój | a seat whose row offers more than one of `human`, `computer`, `none` |
 | Zamknięte | `type: 'none'` |
 
 ```ts
@@ -332,9 +336,10 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
   build appends that action; it is never stored as a line. The importer turns a rule whose last
   action is `ActivateMission` of its own index into `repeat: true` (527 corpus rules); a
   self-activation elsewhere stays an ordinary line (90 rules).
-- **Pause**: the "nie częściej niż co" pause of a repeating rule is an ordinary `TimeGone` condition in
-  `when`. The editor reads the first `TimeGone` condition of a repeating rule as its pause; nothing
-  else marks it.
+- **Interval and pause**: a repeating rule has one interval, its time condition; the editor reads the
+  first `TimeGone` condition of a repeating rule as that interval. The "nie częściej niż co" pause,
+  which the editor offers only to a repeating rule without a time condition, is that same ordinary
+  `TimeGone` condition in `when`; nothing else marks it.
 - **Skip**: the world build lowers a skipped rule to an empty rule (inactive, invisible, no lines), so
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Raw line**: `tokens` are the values as written, `tokens[0]` the opcode name; the game decodes them
@@ -575,10 +580,11 @@ interface Asset {
   listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted files.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
   nothing references warns and the editor drops it on save.
-- The room sends a joining player the documents of the map and of every sub-map, and its assets, in
-  one gzip envelope (version 4) within the 32 MiB relay limit. When the whole envelope does not fit,
-  it sends the documents without assets and the joiner plays without pictures and recordings. The
-  editor shows the map's compressed size against the limit.
+- The room sends a joining player the five documents of the main map and its assets in one gzip
+  envelope (version 4) within the 32 MiB relay limit. It never sends sub-map documents: sub-maps are
+  single-player only, and the game refuses sub-mission transitions in a network world. When the whole
+  envelope does not fit, it sends the documents without assets and the joiner plays without pictures
+  and recordings. The editor shows the map's compressed size against the limit.
 
 ## World build
 
@@ -604,14 +610,19 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `name` and `shortName` a `MapText` from the strings document. Permissions, papers, match goals,
    trades and computer seats turn slugs into the codes today's schema holds.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
-   label each fish swarm with the continent at its node; roads seed the sim's road network.
+   label each fish swarm with the continent at its node. Roads seed the sim's road network once the
+   road seeding package lands ("Engine work" item 20); it may be cut, and the format keeps `roads`
+   either way.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
    rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
    by their order on the page.
 
-A map whose typed names include one the running data pack lacks is refused before lowering, with the
-list of missing names and `meta.checkedAgainst.pack`. Names are checked against the pack's slugs only;
-the legacy alias tables (`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`) serve raw lines and the importer.
+A map made in the editor or the generator whose typed names include one the running data pack lacks
+is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`. A converted
+original is never refused for content: it is converted again at each content build, where a line
+naming unknown content becomes a raw line with a warning and a placement the game skips is dropped.
+Names are checked against the pack's slugs only; the legacy alias tables (`LEGACY_HOUSE_NAMES`,
+`LEGACY_JOBS`) serve raw lines and the importer.
 
 ## Validation
 
@@ -628,7 +639,8 @@ The loader checks in this order and stops at the first stage that refuses:
 5. **Identity**: id prefixes, uniqueness in each scope, group numbers unique per kind, signal and
    tribute slots unique, seats unique.
 6. **References**: every reference resolves in its scope and to the right kind.
-7. **Content names** against the running data pack.
+7. **Content names** against the running data pack, for every map whose `origin.kind` is not
+   `original` ("World build", last paragraph).
 8. **Fit**: units, fish and module points inside the lattice (`assertMapModulesFitMap`).
 9. **Assets**: every listed file present, hash and type matching.
 
@@ -636,7 +648,7 @@ Refused at any of these stages: the map does not play; the game lists it greyed 
 reason and the editor opens it as a draft. Warnings never stop a load; the game logs them and the
 editor's check list shows them: raw lines, a missing main-language text, an unreferenced asset, an
 unknown material name, a stale intended mark, a dangling `ending.folder` or `mode.of`, a place
-outside the map, a repeating rule without a pause, and every finding RULES.md lists.
+outside the map, a repeating rule without a time condition, and every finding RULES.md lists.
 
 ## Fingerprints and saves
 
@@ -769,8 +781,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
    (`packages/app/src/content/map/loader.ts:31-139`, `entries/map/boot.ts:250`). Medium.
 7. **World build**: stop applying `joins.unit` to authored and spawned units
    (`packages/app/src/game/world/mission-script.ts:132`, `authored-placements.ts:237`,
-   `createdUnits`); seed map roads into the sim's road network at world build (needs a setup path in
-   `packages/sim/src/systems/roads/`). Medium.
+   `createdUnits`). Medium.
 8. **Render**: the transition value convention (`packages/render/src/data/terrain/transitions.ts`,
    `gpu/terrain/build-ground.ts`), brightness from the computed lane. Small.
 9. **Sub-maps**: resolve `SUB_MAP_CAMPAIGN_ID` inside the current map
@@ -798,8 +809,8 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     accepts voices only as `.wav` in four languages (`packages/desktop/src/maps/installed.ts:21`); it
     takes the new suffixes and bumps its manifest with the app's record. Medium.
 15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
-    envelope version 4 with sub-map documents and assets, the inflate and cache bounds raised for
-    assets (`codec.ts`, `documents.ts:14`, `cache-store.ts`). The travel rule moves off
+    envelope version 4 with the main map's assets and never a sub-map's documents, the inflate and
+    cache bounds raised for assets (`codec.ts`, `documents.ts:14`, `cache-store.ts`). The travel rule moves off
     `meta.provenance` to the listing row and installed record, editor maps deliverable
     (`codec.ts:12-22`). Medium.
 16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset
@@ -813,6 +824,9 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     schemas); `docs/DATA-FORMAT.md` map sections; migration chain and fixtures. Small.
 19. **External generator**: write the new documents (header, materials, no `typeIds`, continents,
     brightness or roughness). Medium, outside this repository.
+20. **Road seeding**: seed `roads` into the sim's road network at world build (needs a setup path in
+    `packages/sim/src/systems/roads/`); moves goldens and the sim's map fingerprint on maps with roads.
+    Its own package, which may be cut; the format keeps `roads` either way. Medium.
 
 ## Unknowns to verify before the format freezes
 
@@ -837,7 +851,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 - **U8 Caps and sizes.** Real briefing pictures and recordings against 2 MiB, 2048 px and 1 MiB; the
   final lane set at 1000 x 1000 (bytes, load, save, computed-lane cost) in Chromium on the target
   laptop; the envelope with 16 MiB of assets against the raised bounds.
-- **U9 Round trip.** The import proof over the corpus ("Import", last point).
+- **U9 Round trip.** The import proof over the corpus ("Import of original maps", last point).
 - **U10 Check ids.** The editor's check catalogue must exist with stable ids before `intended` freezes.
 - **U11 Missing description.** RULES.md says the original reads a missing `description` as string 0;
   the sim treats it as none. Confirm before both import as no `goalText`.
@@ -852,13 +866,13 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 | Gap-coded node sets, narrowest width, fingerprint over a canonical re-encoding | absolute u32 indexes; refusing non-canonical input | 6.1 MB against 9.0 MB gzip at 1000 x 1000 ([research/lane-encoding.md](research/lane-encoding.md)), one object per node checked for free, outside tools stay simple |
 | `t<n>` and `pg<n>` carry the lowered number | opaque ids renumbered at lowering | imported programs lower to the same string and cutscene ids |
 | A sub-map has its own script, strings and briefing; meta and assets are map-wide; transitions use the pair `2147483647 / position` | one strings document for all; a new sim transition | each sub-map converts and lowers with the same code without id clashes; SPEC keeps the script model and negative pairs fail in the sim |
-| Skipped rule lowers to an empty rule | remove and renumber | SPEC says the world build drops it; this drops it without moving any index or reference |
+| Skipped rule lowers to an empty rule | remove and renumber | SPEC says the world build lowers it to an empty rule; no index or reference moves |
 | `repeat` flag, line appended at lowering; pause read from the first `TimeGone` | store the hidden line; a pause marker | nothing to keep in sync; SPEC calls the pause an ordinary time condition |
 | Computer-player conditions identified by slot, signals name a slot, AI times in ticks | condition ids, seconds | the game addresses slots by number at run time; 3 corpus times are not whole seconds |
 | Group-level name, palettes and trades | per unit | the game applies them per group; lossless |
 | Places deduplicated by coordinates at import; rules and computer tasks reference places, modules and weather keep nodes | one place per line; places everywhere | at most 341 points and 129 areas per corpus map; module forms are configuration, not rules |
 | Converted originals keep the folder slug as their stored id; editor maps get a UUID v4 | new ids for every map | campaigns, saves and modes name shipped maps by slug |
-| Seats 0..15 | 0..19 as RULES.md and GLOSSARY.md say | the sim has 16 seats; the lines holding the 22 corpus values 16 and 17 stay raw |
+| Seats 0..15 | 0..19 | the sim has 16 seats; the lines holding the 22 corpus values 16 and 17 stay raw |
 | Seat control stored as `type` plus lobby offers | one control enum | all 10 corpus combinations survive and the lobby reads them as today |
 | Numbers where no name source exists: music, sound, chest kinds, film, tint, behaviour, paper kind | invented names | no readable table names them; behaviour bits are partly unconfirmed |
 | Converted recordings become Opus at import; assets named by 16 hex of SHA-256 | keep WAV; the full hash | a converted map must fit the room limit too; matches today's picture names |

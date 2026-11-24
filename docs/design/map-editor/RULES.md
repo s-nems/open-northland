@@ -1,13 +1,14 @@
 # Map editor: rules
 
-Design research for the editor's Reguły stage and its advanced Computer players tab: the vocabulary,
-the sentence model and the forms. Nothing here is implemented. The engine facts come from
-[MISSIONS.md](../../formats/MISSIONS.md) (semantics and corpus counts), the opcode tables in
-`packages/data/src/missions/opcodes.ts`, the evaluator list in
+The rule vocabulary of the editor's Reguły stage and of the per-seat computer plan: the sentence
+model, the catalogue, the pickers, the recipes and the forms. Nothing here is implemented. The engine
+facts come from [MISSIONS.md](../../formats/MISSIONS.md) (semantics and corpus counts), the opcode
+tables in `packages/data/src/missions/opcodes.ts`, the evaluator list in
 `packages/sim/src/systems/missions/supported.ts`, the script schema in
 `packages/data/src/schema/maps/script.ts` and the module schemas in `packages/data/src/map-modules/`.
-The owner's decisions are in [SPEC.md](SPEC.md) and win over this file. The words the game already
-uses come from the text catalogues in `packages/app/src/i18n/catalogs/` and the Knowledge articles in
+The owner's decisions are in [SPEC.md](SPEC.md) and win over this file; [UI.md](UI.md) places every
+control and [GLOSSARY.md](GLOSSARY.md) owns the interface words. The words the game already uses come
+from the text catalogues in `packages/app/src/i18n/catalogs/` and the Knowledge articles in
 `packages/app/src/i18n/knowledge/`.
 
 ## Words
@@ -30,20 +31,33 @@ its labels, and search matches "misja", "mission", "trigger" and "wyzwalacz".
 | Pokaż w celach misji | Show in mission objectives | alias: `visible`, `description` |
 | Księga misji | Mission book | `missionBook.tabsLabel` |
 | Odprawa | Briefing | `missionBook.noBriefing`; alias: cutscene, `PlayCutscene` |
-| Gracz 0 to 19 | Player 0 to 19 | script numbers (SPEC); the word "gracz" as in `tradeForeignHouse` |
-| Dzikie / Wszyscy gracze | Wild / Every player | player 20, only where the opcode reads it so |
+| Gracz 0 to 15 | Player 0 to 15 | the script numbers of the sim's 16 seats (SPEC "Naming"); the word "gracz" as in `tradeForeignHouse` |
+| Dzikie / Wszyscy gracze | Wild / Every player | script player 20, only where the opcode reads it so |
 | Grupa | Group | SPEC "Rules"; alias: mission object id, etykieta, tag; the number |
 | Punkt, Obszar | Point, Area | SPEC "Rules"; alias: the coordinates |
-| Hex | Hex | Knowledge distances ("Zwiadowca widzi na 12 hexów"); one script map point |
+| Hex | Hex | Knowledge distances ("Zwiadowca widzi na 12 hexów"); one step between neighbouring script nodes (FORMAT.md units) |
 | Stosunek: przyjazny, neutralny, wrogi | Attitude: friendly, neutral, hostile | `diplomacyWindow.attitude`, `diplomacyStances` |
 | Trybut | Tribute | `diplomacyWindow.tributes`, `tribute` |
-| Odkrycie | Discovery | `technologyRequires` "Wymagane odkrycia"; the Enable opcodes |
+| Odkrycie | Discovery | `technologyRequires` "Wymagane odkrycia"; the Enable opcodes read „dostaje odkrycie” |
+| Odkryj (obszar) | Reveal (an area) | Knowledge "Mgła i widzenie" ("raz odkryty pozostaje widoczny"); alias: odsłoń, reveal, mgła |
 | Zakaz mapy | Map ban | Knowledge "Zawody i szkoła": "Zakazy mapy zostają"; the Allow opcodes |
+| Wehikuł | Vehicle | the game's windows and minimap filter („Wehikuły”, `vehicle`); alias: pojazd, the Knowledge article "Pojazdy i statki" |
+| Wiersz informacji | Info line | the game's word for the script's lines in the top right corner (content catalogue, scene "Prezentacja skryptu"); alias: napis na ekranie |
 | Sygnał | Signal | editor word; alias: external flag, `SetExternalFlag`, `OnExternal` |
 | Zachowanie | Behaviour | editor word; alias: behaviour flags, the mask number |
 | Gotowe reguły | Recipes | editor word; alias: przepis, recipe, szablon |
-| Mapa podrzędna | Sub-map | editor word; alias: sub-mission, `StartSubMission` |
+| Folder | Folder | SPEC "Naming": a container of rules |
+| Dodatki | Add-ons | SPEC "Naming": the modules of `opennorthland.json`, a tab of the Reguły stage |
+| Mapa podrzędna | Sub-map | editor word; alias: sub-mission, `StartSubMission`; single-player only |
 | Jak kończy się gra | How the match ends | SPEC "Rules"; Knowledge "Jak kończy się mapa" |
+
+A player shows as its script number from 0 with its authored name, or the lobby colour name when it
+has none: „gracz 2 (czerwony)” in a sentence, a chip „2 czerwony” (SPEC "Naming"). The lobby and the
+result screen label the same seat „Gracz {n}” counted from 1 (`lobby.playerSlotLabel`), so the editor
+never shows that second number. Positions are nodes of the half-cell lattice and distances hexes,
+the script's own units, both labelled „hexy”; a value typed from a script needs no conversion, and
+the status bar shows the cursor in the same units so a position read off the map can be typed into a
+rule.
 
 The **Original name** column of the catalogue below is the search alias of each condition and
 action: search, the picker's description line and the tooltip carry it, so `SetHumanX` finds "gracz
@@ -69,6 +83,10 @@ Corpus lines whose opcode matches no table entry (`NumberOfHumansNearPos`, `Miss
 `DisableMission`, `SetLandspace` and a few more, listed in MISSIONS.md) load as `True` or `None`. The
 editor shows them as raw lines (SPEC "Rules").
 
+The picker hides the two opcodes the game does not run, `IsLandscapePlayer10ConstructionSignOnPoint`
+(G62) and `CloseMap` (R15). An existing line of either keeps its place and carries a warning that the
+game ignores it; the catalogue rows below keep them for that warning text.
+
 ### Slots
 
 A slot is one field of a sentence. Slots keep their English names in both language columns; the UI
@@ -76,7 +94,7 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 
 | Slot | Meaning | How it renders | Format kind |
 | --- | --- | --- | --- |
-| `{player}`, `{player2}` | a seat, 0 to 19 as scripts count; 20 is wild or "every player" where the opcode says so | the number with the seat's colour mark and name beside it | 1, 2 |
+| `{player}`, `{player2}` | a seat, 0 to 15 as scripts count; script player 20 is wild or "every player" where the opcode says so | the number with the seat's name, or its lobby colour name, beside it | 1, 2 |
 | `{tribe}` | a tribe | the game's tribe name ("Wiking", "Frank") | 3 |
 | `{species}` | an animal kind, written in the tribe kind | the game's animal name | 3 |
 | `{job}` | a profession; also the animal age for `SetAnimal` (`adult_animal`) | the game's profession name | 4 |
@@ -85,8 +103,8 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{landscape}` | a landscape graphic name | thumbnail and graphic name | 18 |
 | `{n}` | a count | a number | 7 |
 | `{time}` | seconds of game time | mm:ss; the field also accepts seconds | 35 |
-| `{range}` | a distance in hexes: script map points (half-cell nodes), hexagon metric | a number with "hex" | 9 |
-| `{point}` | a named point (Punkt); its coordinates are script map points | the name in quotes | 16, 17 |
+| `{range}` | a distance in hexes: steps between nodes of the half-cell lattice, hexagon metric | a number with "hex" | 9 |
+| `{point}` | a named point (Punkt); its coordinates are script nodes | the name in quotes | 16, 17 |
 | `{area}` | a named area (Obszar): a point and a range in hexes, a hexagon | the name in quotes | 16, 17, 9 |
 | `{square}` | a named area drawn as a square: a point and a half side (weather only) | the name in quotes | 16, 17, 9 |
 | `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group; the mission object id stays hidden | the name in quotes | 10, 12, 14 |
@@ -98,11 +116,11 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{sound}` | a sound effect | its name | 26 |
 | `{traits}` | the human behaviour mask (MISSIONS.md "Human behaviour flags") | preset name or a list of traits | 29 or 7 |
 | `{signal}` | an external AI flag, 0 to 99 | its name in quotes | 24 |
-| `{line}` | an on-screen info line, 0 to 4 | 1 to 5, top to bottom | 36 |
+| `{line}` | an info line („wiersz informacji”), 0 to 4 | 1 to 5, top to bottom | 36 |
 | `{marker}` | a screen marker slot, 0 to 9 (R59) | the slot number | 14 |
 | `{chest kinds}` | the reward category mask of a chest (R51, R100) | a list of categories | 7 |
 | `{tint}` | a vertex colour index (R68, R97) | a swatch | 7 |
-| `{map}` | a campaign id and map id pair; in the editor, a sub-map of the project | its name | 31, 22 |
+| `{map}` | a sub-map of the map (single-player only), or the campaign id and map id pair of a separate map | its name | 31, 22 |
 | `{on/off}` | a boolean | a word pair in the sentence | 32 |
 
 `Uses` counts lines over the 124 corpus sidecars MISSIONS.md counts. `C` marks the common subset
@@ -159,7 +177,7 @@ do punktu „Wioska” i włącz regułę „Fala 2”.”
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
 | G0 | `True` | none | 265 | C | at once (no condition) | od razu (bez warunku) |
-| G28 | `TimeGone` | time | 1529 | C | {time} of play (rule on at start, never switched on again); {time} have passed since this rule was switched on (otherwise); every {time} (repeating, alone); not more often than every {time} (repeating, with other conditions) | po {time} gry; minęło {time}, odkąd tę regułę włączono; co {time}; nie częściej niż co {time} |
+| G28 | `TimeGone` | time | 1529 | C | {time} of play (rule on at start, never switched on again); {time} have passed since this rule was switched on (otherwise); every {time} (the interval of a repeating rule); not more often than every {time} (the pause the editor adds to a repeating rule that has no time condition) | po {time} gry; minęło {time}, odkąd tę regułę włączono; co {time}; i nie częściej niż co {time} |
 | G45 | `RandomTimeGone` | time | 28 | | a random time between {half} and {time} has passed since this rule was switched on | minął losowy czas od {half} do {time}, odkąd tę regułę włączono |
 | G46 | `IfMissionIsActive` | rule | 210 | C | rule {rule} is switched on (waiting for its conditions) | reguła {rule} jest włączona (czeka na swoje warunki) |
 | G50 | `IsMissionDone` | rule | 325 | C | rule {rule} has already fired | reguła {rule} już zadziałała |
@@ -243,10 +261,10 @@ one the game draws over a figure a script singled out ("nosi nad nią znacznik")
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
-| G22 | `FindPosByPlayersMapMoveable` | player, area | 1135 | C | player {player} has someone in area {area} (a person or a vehicle) | gracz {player} ma kogoś w obszarze {area} (człowieka lub pojazd) |
+| G22 | `FindPosByPlayersMapMoveable` | player, area | 1135 | C | player {player} has someone in area {area} (a person or a vehicle) | gracz {player} ma kogoś w obszarze {area} (człowieka lub wehikuł) |
 | G11 | `FindPosByHumans` | people, area | 589 | C | someone in group {people} is in area {area} | ktoś z grupy {people} jest w obszarze {area} |
 | G13 | `FindHumansByHumans` | people, people2, range | 20 | | someone in group {people} is within {range} hexes of someone in group {people2} | ktoś z grupy {people} jest najwyżej {range} hexów od kogoś z grupy {people2} |
-| G34 | `FindHumansByPlayersMM` | people, player, range | 14 | | a person or vehicle of player {player} is within {range} hexes of someone in group {people} | człowiek lub pojazd gracza {player} jest najwyżej {range} hexów od kogoś z grupy {people} |
+| G34 | `FindHumansByPlayersMM` | people, player, range | 14 | | a person or vehicle of player {player} is within {range} hexes of someone in group {people} | człowiek lub wehikuł gracza {player} jest najwyżej {range} hexów od kogoś z grupy {people} |
 | G16 | `FindHousesByHumans` | people, houses, range | 0 | | someone in group {people} is within {range} hexes of a building in group {houses} | ktoś z grupy {people} jest najwyżej {range} hexów od budynku z grupy {houses} |
 | G51 | `NumberOfSoldiersNearPos` | player, area, n | 24 | | player {player} has at least {n} soldiers in area {area} (heroes not counted) | gracz {player} ma w obszarze {area} co najmniej {n} żołnierzy (bez bohaterów) |
 | G52 | `NumberOfCivilainsNearPos` | player, area, n | 14 | | player {player} has at least {n} civilians in area {area} (heroes not counted) | gracz {player} ma w obszarze {area} co najmniej {n} cywilów (bez bohaterów) |
@@ -258,43 +276,48 @@ one the game draws over a figure a script singled out ("nosi nad nią znacznik")
 | G49 | `HumanIsOnContinent` | people, point | 0 | | someone in group {people} is on the same land as point {point} | ktoś z grupy {people} jest na tym samym lądzie co punkt {point} |
 | R23 | `SendHuman` | people, point | 521 | C | send group {people} to point {point} | wyślij grupę {people} do punktu {point} |
 | R92 | `MoveHuman` | people, point | 166 | | move up to 20 people of group {people} to point {point} at once, without walking | przenieś od razu (bez marszu) najwyżej 20 osób z grupy {people} do punktu {point} |
-| R70 | `MoveUnitsInArea` | player, area, point | 346 | | move up to 20 people and 20 vehicles of player {player} from area {area} to point {point} at once, without walking | przenieś od razu (bez marszu) najwyżej 20 ludzi i 20 pojazdów gracza {player} z obszaru {area} do punktu {point} |
+| R70 | `MoveUnitsInArea` | player, area, point | 346 | | move up to 20 people and 20 vehicles of player {player} from area {area} to point {point} at once, without walking | przenieś od razu (bez marszu) najwyżej 20 ludzi i 20 wehikułów gracza {player} z obszaru {area} do punktu {point} |
 | R16 | `ExploreArea` | player, area | 1412 | C | reveal area {area} [the whole map] to player {player} | odkryj graczowi {player} obszar {area} [całą mapę] |
+
+The land of a point (G49, G23, R98) is the continent the game computes from the terrain at load
+(FORMAT.md "Stored and computed lanes"), so a map made in the editor needs no stored continent lane.
 
 `MoveUnitsInArea` writes its second point as two generic tokens (`index`, `extra`); the editor treats
 them as one `{point}`. `ExploreArea` with any zero in point or range reveals the whole map; the UI offers
 that as its own choice ("całą mapę"). "Odkryj" and "odkryty teren" are the game's words (Knowledge
-"Mgła i widzenie"); the English Knowledge says "revealed".
+"Mgła i widzenie"); the English Knowledge says "revealed". „Odkryj” means only this in the editor: a
+discovery reads „dostaje odkrycie”, and search finds `ExploreArea` by „odsłoń” too.
 
 ### Vehicles and ships
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
-| G12 | `FindPosByVehicles` | vehicles, area | 46 | | a vehicle in group {vehicles} is in area {area} | pojazd z grupy {vehicles} jest w obszarze {area} |
-| G9 | `FindVehicles` | player, vehicles | 6 | | a vehicle in group {vehicles} stands on ground player {player} has revealed | pojazd z grupy {vehicles} stoi na terenie odkrytym przez gracza {player} |
-| G19 | `VehiclesDied` | vehicles | 1 | | no vehicle in group {vehicles} is left | nie ma już żadnego pojazdu z grupy {vehicles} |
+| G12 | `FindPosByVehicles` | vehicles, area | 46 | | a vehicle in group {vehicles} is in area {area} | wehikuł z grupy {vehicles} jest w obszarze {area} |
+| G9 | `FindVehicles` | player, vehicles | 6 | | a vehicle in group {vehicles} stands on ground player {player} has revealed | wehikuł z grupy {vehicles} stoi na terenie odkrytym przez gracza {player} |
+| G19 | `VehiclesDied` | vehicles | 1 | | no vehicle in group {vehicles} is left | nie ma już żadnego wehikułu z grupy {vehicles} |
 | G1 | `BuildVehicles` | player, vehicle type, n, group→vehicles | 2 | | player {player} owns at least {n} × {vehicle type} [each of them joins group {vehicles}] | gracz {player} ma co najmniej {n} × {vehicle type} [każdy z nich trafia do grupy {vehicles}] |
 | G57 | `NumberOfVehiclesInArea` | player, vehicle type, n, area | 4 | | player {player} has at least {n} × {vehicle type} in area {area} | gracz {player} ma w obszarze {area} co najmniej {n} × {vehicle type} |
-| G4 | `GoodsInVehicles` | vehicles, good, n | 3 | | the vehicles of group {vehicles} carry at least {n} × {good} in total | pojazdy z grupy {vehicles} wiozą razem co najmniej {n} × {good} |
-| G60 | `NumberOfGoodsInVehiclesInArea` | player, vehicle type, good, n, area | 0 | | the vehicles of player {player} in area {area} (type: {vehicle type}) carry at least {n} × {good} in total | pojazdy gracza {player} w obszarze {area} (rodzaj: {vehicle type}) wiozą razem co najmniej {n} × {good} |
-| G33 | `IsHumanInVehicle` | people, vehicles | 0 | | everyone in group {people} is aboard a vehicle of group {vehicles} | wszyscy z grupy {people} są na pokładzie pojazdu z grupy {vehicles} |
-| G14 | `FindHumansByVehicles` | vehicles, people, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of someone in group {people} | pojazd z grupy {vehicles} jest najwyżej {range} hexów od kogoś z grupy {people} |
-| G15 | `FindVehiclesByVehicles` | vehicles, vehicles2, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a vehicle in group {vehicles2} | pojazd z grupy {vehicles} jest najwyżej {range} hexów od pojazdu z grupy {vehicles2} |
-| G17 | `FindHousesByVehicles` | vehicles, houses, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a building in group {houses} | pojazd z grupy {vehicles} jest najwyżej {range} hexów od budynku z grupy {houses} |
+| G4 | `GoodsInVehicles` | vehicles, good, n | 3 | | the vehicles of group {vehicles} carry at least {n} × {good} in total | wehikuły z grupy {vehicles} wiozą razem co najmniej {n} × {good} |
+| G60 | `NumberOfGoodsInVehiclesInArea` | player, vehicle type, good, n, area | 0 | | the vehicles of player {player} in area {area} (type: {vehicle type}) carry at least {n} × {good} in total | wehikuły gracza {player} w obszarze {area} (rodzaj: {vehicle type}) wiozą razem co najmniej {n} × {good} |
+| G33 | `IsHumanInVehicle` | people, vehicles | 0 | | everyone in group {people} is aboard a vehicle of group {vehicles} | wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles} |
+| G14 | `FindHumansByVehicles` | vehicles, people, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of someone in group {people} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od kogoś z grupy {people} |
+| G15 | `FindVehiclesByVehicles` | vehicles, vehicles2, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a vehicle in group {vehicles2} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od wehikułu z grupy {vehicles2} |
+| G17 | `FindHousesByVehicles` | vehicles, houses, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a building in group {houses} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od budynku z grupy {houses} |
 | R2 | `SetVehicle` | player, tribe, vehicle type, point, vehicles, on/off (commander) | 154 | | player {player} gets: {vehicle type} at point {point} [tribe: {tribe}] [group: {vehicles}] [with its commander] | gracz {player} dostaje: {vehicle type} w punkcie {point} [plemię: {tribe}] [grupa: {vehicles}] [z dowódcą] |
-| R24 | `SendVehicle` | vehicles, point | 49 | | send the vehicles of group {vehicles} to point {point} | wyślij pojazdy z grupy {vehicles} do punktu {point} |
+| R24 | `SendVehicle` | vehicles, point | 49 | | send the vehicles of group {vehicles} to point {point} | wyślij wehikuły z grupy {vehicles} do punktu {point} |
 | R25 | `DockVehicle` | vehicles, point | 30 | | moor the ships of group {vehicles} at the shore at point {point} | przybij statkami z grupy {vehicles} do brzegu w punkcie {point} |
-| R89 | `AttachHumanToVehicle` | people, vehicles | 77 | | put group {people} aboard a vehicle of group {vehicles} | wsadź grupę {people} do pojazdu z grupy {vehicles} |
-| R90 | `DetachHumanFromVehicle` | people | 74 | | group {people} gets off its vehicle | grupa {people} wysiada z pojazdu |
-| R34 | `ChangeVehiclesPlayerId` | vehicles, player | 28 | | player {player} takes over the vehicles of group {vehicles}; the crews keep their owner | gracz {player} przejmuje pojazdy z grupy {vehicles}, załogi zostają przy dawnym właścicielu |
-| R6 | `RemoveVehicles` | vehicles | 16 | | the vehicles of group {vehicles} vanish from the map | pojazdy z grupy {vehicles} znikają z mapy |
-| R95 | `RemoveVehiclesWithMissionId` | vehicles, on/off (crew) | 0 | | remove up to 50 vehicles of group {vehicles} [with their crews] | usuń najwyżej 50 pojazdów z grupy {vehicles} [razem z załogą] |
-| R99 | `ChangeMissionIdOfVehicles` | vehicles, vehicles2 | 12 | | the vehicles of group {vehicles} move to group {vehicles2} | pojazdy z grupy {vehicles} przechodzą do grupy {vehicles2} |
-| R94 | `ChangeMissionIdOfVehiclesInRange` | player, vehicles, area | 0 | | the vehicles of player {player} in area {area} join group {vehicles} | pojazdy gracza {player} w obszarze {area} trafiają do grupy {vehicles} |
-| R98 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | player, point, vehicles | 0 | | the vehicles of player {player} on the land of point {point} join group {vehicles} | pojazdy gracza {player} na lądzie punktu {point} trafiają do grupy {vehicles} |
+| R89 | `AttachHumanToVehicle` | people, vehicles | 77 | | put group {people} aboard a vehicle of group {vehicles} | wsadź grupę {people} do wehikułu z grupy {vehicles} |
+| R90 | `DetachHumanFromVehicle` | people | 74 | | group {people} gets off its vehicle | grupa {people} wysiada z wehikułu |
+| R34 | `ChangeVehiclesPlayerId` | vehicles, player | 28 | | player {player} takes over the vehicles of group {vehicles}; the crews keep their owner | gracz {player} przejmuje wehikuły z grupy {vehicles}, załogi zostają przy dawnym właścicielu |
+| R6 | `RemoveVehicles` | vehicles | 16 | | the vehicles of group {vehicles} vanish from the map | wehikuły z grupy {vehicles} znikają z mapy |
+| R95 | `RemoveVehiclesWithMissionId` | vehicles, on/off (crew) | 0 | | remove up to 50 vehicles of group {vehicles} [with their crews] | usuń najwyżej 50 wehikułów z grupy {vehicles} [razem z załogą] |
+| R99 | `ChangeMissionIdOfVehicles` | vehicles, vehicles2 | 12 | | the vehicles of group {vehicles} move to group {vehicles2} | wehikuły z grupy {vehicles} przechodzą do grupy {vehicles2} |
+| R94 | `ChangeMissionIdOfVehiclesInRange` | player, vehicles, area | 0 | | the vehicles of player {player} in area {area} join group {vehicles} | wehikuły gracza {player} w obszarze {area} trafiają do grupy {vehicles} |
+| R98 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | player, point, vehicles | 0 | | the vehicles of player {player} on the land of point {point} join group {vehicles} | wehikuły gracza {player} na lądzie punktu {point} trafiają do grupy {vehicles} |
 
 "Dowódca" (commander) and "przybij do brzegu" (moor) are the game's words (Knowledge "Pojazdy i
-statki", the ship order "Przybij do brzegu").
+statki", the ship order "Przybij do brzegu"). "Wehikuł" is the word of the game's windows; "pojazd"
+is a search alias.
 
 ### Buildings
 
@@ -337,14 +360,14 @@ so. "Plac budowy" and "zdrowie" of a building are the game's words.
 | R58 | `ClearTribute` | tribute | 818 | C | withdraw tribute {tribute} | wycofaj trybut {tribute} |
 | R31 | `AddGoodsToHouses` | houses, good, n | 459 | C | put into the buildings of group {houses}: {n} × {good} | włóż do budynków z grupy {houses}: {n} × {good} |
 | R41 | `AddGoodsToAnyStock` | player, good, n | 29 | C | put into the warehouses of player {player}: {n} × {good} | włóż do magazynów gracza {player}: {n} × {good} |
-| R40 | `AddGoodsToVehicle` | vehicles, good, n | 14 | | load onto the vehicles of group {vehicles}: {n} × {good} | załaduj na pojazdy z grupy {vehicles}: {n} × {good} |
+| R40 | `AddGoodsToVehicle` | vehicles, good, n | 14 | | load onto the vehicles of group {vehicles}: {n} × {good} | załaduj na wehikuły z grupy {vehicles}: {n} × {good} |
 | R64 | `AddGoodsToMapArea` | good, n, area, on/off, player | 206 | | drop in area {area}: {n} × {good} [into the buildings of player {player} first] | rozłóż w obszarze {area}: {n} × {good} [najpierw do budynków gracza {player}] |
 | R65 | `RemoveGoodsFromMapArea` | good, n, area, on/off, player | 31 | | take away from area {area}: {n} × {good} [from the stock of player {player}'s buildings first] | zabierz z obszaru {area}: {n} × {good} [najpierw z zapasów budynków gracza {player}] |
-| R38 | `EnableHouse` | player, tribe, house type | 75 | C | discover for player {player}: {house type} [tribe: {tribe}] | odkryj dla gracza {player}: {house type} [plemię: {tribe}] |
+| R38 | `EnableHouse` | player, tribe, house type | 75 | C | player {player} gets the discovery: {house type} [tribe: {tribe}] | gracz {player} dostaje odkrycie: {house type} [plemię: {tribe}] |
 | R30 | `AllowHouse` | player, tribe, house type | 11 | | lift the map ban for player {player}: {house type} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player}: {house type} [plemię: {tribe}] |
-| R37 | `EnableJob` | player, tribe, job | 21 | | discover for player {player} the profession: {job} [tribe: {tribe}] | odkryj dla gracza {player} zawód: {job} [plemię: {tribe}] |
+| R37 | `EnableJob` | player, tribe, job | 21 | | player {player} gets the discovery of the profession: {job} [tribe: {tribe}] | gracz {player} dostaje odkrycie zawodu: {job} [plemię: {tribe}] |
 | R29 | `AllowJob` | player, tribe, job | 5 | | lift the map ban for player {player} on the profession: {job} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player} na zawód: {job} [plemię: {tribe}] |
-| R43 | `EnableGood` | player, tribe, good | 101 | | discover for player {player} the product: {good} [tribe: {tribe}] | odkryj dla gracza {player} wyrób: {good} [plemię: {tribe}] |
+| R43 | `EnableGood` | player, tribe, good | 101 | | player {player} gets the discovery of the product: {good} [tribe: {tribe}] | gracz {player} dostaje odkrycie wyrobu: {good} [plemię: {tribe}] |
 | R42 | `AllowGood` | player, tribe, good | 34 | | lift the map ban for player {player} on the product: {good} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player} na wyrób: {good} [plemię: {tribe}] |
 | R100 | `SetRandomChestOnPosition` | chest kinds, point | 41 | | drop a chest near point {point}, contents: {chest kinds} | połóż skrzynię przy punkcie {point}, zawartość: {chest kinds} |
 | R51 | `SetRandomChestOnRandomPos` | chest kinds | 0 | | drop a chest somewhere on the map, contents: {chest kinds} | połóż skrzynię w losowym miejscu mapy, zawartość: {chest kinds} |
@@ -398,7 +421,8 @@ game's words (settings "Pogoda").
 | R78 | `InfoCountAnimalsInArea` | player, line, text, species, area, n | 8 | | player {player} sees on info line {line}: "{text}" with the live count of {species} in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę w obszarze {area}: {species} |
 
 "Trzęsienie ziemi", "magiczny krąg", "znacznik" and "wiersze informacji" are the game's own words for
-these effects. The three markers stay apart by their qualifier: R59 is a marker on the map, R36 a
+these effects; the content catalogue's scene "Prezentacja skryptu" says „wypisuje dwa wiersze
+informacji w prawym górnym rogu”. The three markers stay apart by their qualifier: R59 is a marker on the map, R36 a
 marker above figures, R96 a sign on the ground. The editor's places are Punkt and Obszar, so
 "znacznik" never names a place.
 
@@ -411,15 +435,16 @@ marker above figures, R96 a sign on the ground. The editor's places are Punkt an
 | 3 | Players and diplomacy | Gracze i dyplomacja | 4 | 6 |
 | 4 | People and animals | Ludzie i zwierzęta | 13 | 16 |
 | 5 | Places and movement | Miejsca i ruch | 13 | 4 |
-| 6 | Vehicles and ships | Pojazdy i statki | 11 | 11 |
+| 6 | Vehicles and ships | Wehikuły i statki | 11 | 11 |
 | 7 | Buildings | Budynki | 5 | 10 |
 | 8 | Goods, tributes and discoveries | Towary, trybuty i odkrycia | 9 | 16 |
 | 9 | Map and terrain | Mapa i teren | 2 | 11 |
 | 10 | Messages, camera and briefings | Komunikaty, kamera i odprawy | 0 | 17 |
 
-"Wygrana" and "Porażka" head the Knowledge table "Jak kończy się mapa"; "Pojazdy i statki",
-"Dyplomacja" and "Komunikaty" are Knowledge article titles; "Trybuty" and "Wymagane odkrycia" come
-from the diplomacy window and the building card.
+"Wygrana" and "Porażka" head the Knowledge table "Jak kończy się mapa"; "Dyplomacja" and "Komunikaty"
+are Knowledge article titles; "Wehikuły" is the game's minimap filter, where the Knowledge article says
+"Pojazdy i statki"; "Trybuty" and "Wymagane odkrycia" come from the diplomacy window and the building
+card.
 
 The picker opens on a "Najczęstsze" (Common) list above the ten groups, in corpus order. Common
 conditions (16): `TimeGone`, `FindPosByPlayersMapMoveable`, `PayTribute`, `FindPosByHumans`,
@@ -459,7 +484,7 @@ carries these five points as its "how rules run" page.
    mieszkańców” holds at every check while it is true; a unit that walks out of the area makes its
    condition false again.
 
-A rule is tried out through „Zagraj” (SPEC "Product"): it saves the map and starts an ordinary match.
+A rule is tried out through „Zagraj” (SPEC "Zagraj"): it saves the map and starts an ordinary match.
 There is no test mode, so the editor never predicts the moment a rule fires.
 
 Each concept below names the trap and how the UI handles it.
@@ -468,7 +493,7 @@ Each concept below names the trap and how the UI handles it.
 | --- | --- | --- |
 | Rule state | `active` 0/1 at load; cleared on firing; `ActivateMission` sets it | "Włączona na starcie" checkbox in the rule header. At play: Wyłączona, Czeka, Zadziałała |
 | Raz / Powtarzaj | the active flag clears before the actions run; 617 corpus rules switch themselves on again (`ActivateMission` of their own index) | The "Raz / Powtarzaj" switch, "Raz" by default. "Powtarzaj" writes the self-activation as the rule's last action and hides it; the editor recognises that shape in existing maps and leaves a self-activation elsewhere as an ordinary line |
-| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | Switching a new rule to "Powtarzaj" adds a required "nie częściej niż co [1:00]" field, stored as an ordinary `TimeGone` condition. A rule whose only condition it is reads „Co 1:00:”. An existing repeating rule without one loads unchanged, reads „Powtarzaj (sprawdzana co 3 s, dopóki warunki są spełnione)” and carries a warning |
+| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10:00:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „i nie częściej niż co [1:00]”, stored as an ordinary `TimeGone` condition (UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj (sprawdzana co 3 s, dopóki warunki są spełnione)” and carries a warning |
 | Rule clock | `TimeGone` counts from the activation tick; a never-activated rule holds clock 0 | „Po 10:00 gry” for a rule on at start that nothing switches on again; „minęło 10:00, odkąd tę regułę włączono” otherwise; „co 10:00” in a repeating rule |
 | Check cadence | a pass every 36 ticks (3 s) plus one at load | Times shown as mm:ss; a hint that the game acts within 3 seconds of the time |
 | How many must hold | `successfullif` 0 all, 1 any, 2 at least half, 3 none; other values never | A dropdown "wszystkie / któryś / co najmniej połowa / żaden" that also changes the joiner: „i”, „lub”. Corpus: 6,350 all, 628 any, 244 none, 12 half. The pause condition works as a pause only under "wszystkie"; under the others the check list warns |
@@ -483,11 +508,11 @@ Each concept below names the trap and how the UI handles it.
 | Amount 0 | the counting goals still need one match; the area and death goals hold at 0 | Amount fields start at 1; 0 warns with the opcode's meaning |
 | Empty group | `HumansDied` holds when nobody is in the group, including a group nothing has filled yet | The sentence says „nie ma nikogo żywego”; the check list warns when no placement or earlier action fills the group |
 | Silent removal | `RemoveHumans` counts no death and leaves no body | The sentence says „nie liczy się jako zabici” |
-| Players | seats 0 to 19 as scripts count them; 20 is wild or "every player" for some opcodes; seats 16 and up always count as explored | The seat picker shows the script number with the seat's colour and name; "dzikie" and "wszyscy gracze" appear only where valid |
-| Distance and position | map points (half-cell nodes), hexagon metric, which the game's Knowledge window counts in hexes; rule ranges include the edge, AI ranges and `RemoveLandscapesInArea` exclude it | Ranges in hexes, coordinates in script map points, as scripts write them (SPEC). A typed value is drawn on the map as it is typed, with the exact cells it covers |
+| Players | seats 0 to 15 as scripts count them; script player 20 is wild or "every player" for some opcodes; script players 16 and up always count as explored | The seat picker shows the script number with the seat's name or lobby colour name; "dzikie" and "wszyscy gracze" appear only where valid |
+| Distance and position | positions are nodes of the half-cell lattice, distances hexes in the hexagon metric, the unit the Knowledge window counts in; rule ranges include the edge, AI ranges and `RemoveLandscapesInArea` exclude it | Positions and ranges in the script's units, labelled „hexy” (SPEC "Naming"). A typed value is drawn on the map as it is typed, with the exact cells it covers |
 | Places | a point or a point and a range, repeated in every line | Named Punkt and Obszar (SPEC): put on the map and named, picked from a list, created from the slot ("Wskaż na mapie", then name it). Moving one updates every rule; each place lists the rules that use it |
 | Diplomacy direction | `SetDiplomacy` sets one direction; maps write both | „[w obie strony]” checkbox, on by default, writes two lines. The Knowledge article says the same: "Stosunek działa w jedną stronę" |
-| Allow and Enable | Allow lifts the map's ban, Enable is the discovery; Enable does not lift a ban | One action „odblokuj” writes both; in the full list they read „zdejmij zakaz mapy” and „odkryj”, the Knowledge window's "Zakazy mapy" and "Odkrycie" |
+| Allow and Enable | Allow lifts the map's ban, Enable is the discovery; Enable does not lift a ban | One action „odblokuj” writes both; in the full list they read „zdejmij zakaz mapy” and „dostaje odkrycie”, the Knowledge window's "Zakazy mapy" and "Odkrycie" |
 | Tributes | 40 numbered slots; `CreateTribute` starts paid with nothing asked, so `PayTribute` holds until goods are added; at most 5 goods; the receiver gets nothing | A tribute is a named object with a form (payer, receiver, text, goods); slots are assigned by the editor |
 | Behaviour mask | a 32-bit mask of traits, some unconfirmed | A checklist of named traits plus presets (section 4) |
 | Unknown lines | an unmatched condition reads as always true, an unmatched action does nothing | Shown raw with „gra czyta to jako zawsze spełnione” or „gra nic z tym nie robi” |
@@ -507,20 +532,22 @@ misji i koniec gry":
   (`packages/sim/src/systems/match/goals.ts`).
 - A map without rules ends with "Ostatni na mapie".
 
-The choices, named as the game names them where it does:
+The choices, named as the game names them where it does, and the kind of map that offers each
+(UI.md "How the match ends" places the control):
 
-| Choice | Polish | What the editor writes |
-| --- | --- | --- |
-| Last one standing | Ostatni na mapie | nothing on a multiplayer map; on a story map, a rule per enemy seat: „gracz N odpadł z gry” for every enemy, then the winner wins |
-| Goods | Towary | the goal table's goods row |
-| Inhabitants, Soldiers | Mieszkańcy, Żołnierze | the goal table's row with the count |
-| Time limit | Limit czasu | one rule on at start: „Po {time} gry: gracz {player} wygrywa [przegrywa]”, and for a deadline „wyłącz wszystkie reguły” |
-| Own rules | Własne reguły | nothing; the author's rules call "wygrywa" and "przegrywa" |
+| Choice | Polish | Offered on | What the editor writes |
+| --- | --- | --- | --- |
+| Last one standing | Ostatni na mapie | Potyczka, the default | nothing: the game's own rule on a multiplayer map |
+| Destroy the enemies | Zniszczenie wrogów | Scenariusz | one rule: when every other player is out („gracz N odpadł z gry” for each), the human player wins |
+| Goods | Towary | both | a count and a good. On a Potyczka the goal table's goods row; on a Scenariusz one rule: `GoodsGlobal`, then the human player wins |
+| Inhabitants or soldiers | Mieszkańcy | both | a count and „mieszkańców” or „żołnierzy”. On a Potyczka the goal table's row; on a Scenariusz one rule: `Population` or `NumberOfSoldiers`, then the human player wins |
+| Time limit | Limit czasu | Scenariusz only | one rule on at start: „Po {time} gry: gracz {player} wygrywa [przegrywa]”, and for a deadline „wyłącz wszystkie reguły”. A Potyczka has nobody to name as the winner |
+| Own rules | Własne reguły | Scenariusz, the default | nothing; the author's rules call "wygrywa" and "przegrywa" |
 
 A new skirmish map starts with "Ostatni na mapie", a new scenario with "Własne reguły" and an opening
-briefing (SPEC "Product"). The rules the setting writes go into a folder of their own named after the
-choice and are ordinary rules. A map with rules and no way to win is a warning at the top of the check
-list, never an error: the game loads it (SPEC "Validation").
+briefing (SPEC "Map kind"). Every rule the setting writes goes into a folder of its own named after the
+choice and is an ordinary rule; a goal table row needs no folder. A map with rules and no way to win
+is a warning at the top of the check list, never an error: the game loads it (SPEC "Validation").
 
 ### Problems and export
 
@@ -539,7 +566,7 @@ the check list's blocking heading, and the draft carries it as its reason.
 | landscape | searchable list of landscape graphics with a thumbnail and the allowed size range | no |
 | n, level | number field with the opcode's bounds | no |
 | time | mm:ss field that also accepts seconds ("600") | no |
-| point | named points, „Wskaż na mapie” (click, then name it), or typed x, y in script map points drawn on the map as typed | yes |
+| point | named points, „Wskaż na mapie” (click, then name it), or typed x, y in script nodes (labelled hexy) drawn on the map as typed | yes |
 | area | named areas, „Wskaż na mapie” (click the centre, drag the range), or typed centre and range in hexes drawn as typed; the covered hexagon shows | yes |
 | square | as area, with a half side instead of a range (weather) | yes |
 | range alone (between two groups) | number field in hexes with a ruler drawn around the first group's placement as typed | yes |
@@ -555,7 +582,7 @@ the check list's blocking heading, and the draft carries it as its reason.
 | chest kinds | checklist of the 11 categories | no |
 | signal | a named signal shared with the seat's computer table, or „nowy sygnał” | no |
 | line | buttons 1 to 5, top to bottom | no |
-| map | sub-maps of the project (SPEC "Sub-maps") | no |
+| map | sub-maps of the map (SPEC "Sub-maps"); they play in single-player only | no |
 | tint | swatch palette from the vertex colour table | no |
 | marker, overlay | number 0 to 9 with a preview | no |
 | on/off | a word pair in the sentence ("otwórz"/"zamknij", "deszcz"/"śnieg", "z załogą"/"bez") | no |
@@ -711,8 +738,9 @@ never types slot numbers.
 
 ## 7. Modules
 
-Each module is a panel in a Modules section of the Players stage (open question 3), off until switched
-on. Fields follow `packages/data/src/map-modules/`; bounds come from the schema.
+The modules are the „Dodatki” tab of the Reguły stage (SPEC "Rules"; UI.md "Dodatki" places the
+forms): one form per module, off until switched on, keeping its values while off. Fields follow
+`packages/data/src/map-modules/`; bounds come from the schema.
 
 **Siege.** Five groups on one page, top to bottom:
 - Stronghold: seat, keep building, keep point and range (map), tribe of the spawned men, profession
@@ -732,17 +760,19 @@ A timeline strip above the form draws the launches and the repeat beat over the 
 optional notice, grants (goods list, chance, extra chance) and weapon upgrades (from good, to good).
 
 **Heroes.** A list of placed defenders. Each row: seat, tribe, profession, point (map), hitpoints,
-equipment (goods list), name (inline text), hero look (checkbox), drawn size percent. Placing a hero
-on the map from the Objects stage could fill this list; open question 3.
+equipment (goods list), name (inline text), hero look (checkbox), drawn size percent. A hero's point is
+picked on the map from the form.
 
 **Death drops.** A seat checklist: "fallen characters of these seats drop nothing".
 
 **Demobilized start.** One checkbox: "computer-run seats start with civilians instead of soldiers".
 
-**Room defaults.** Ore richness: three buttons (2, 3, 5) or "room default".
+**Mode.** "This map is a mode of": a picker that lists the game's maps by title, each with its id in
+small type, and stores the id (FORMAT.md `listing.mode.of`), plus the mode's name and one line about it
+as inline texts. Shown only when the author asks to make a mode.
 
-**Mode.** "This map is a mode of": a map picker by folder name, plus the mode's name and one line
-about it as inline texts. Shown only when the author asks to make a mode.
+Room defaults are not a form here: ore yield, the one room setting a map presets, sits in the Players
+stage's „Ustawienia pokoju” (UI.md "Ustawienia pokoju").
 
 The `objects` list of `opennorthland.json` is a terrain edit, so the Objects stage writes it and the
 Reguły stage never shows it.
@@ -756,10 +786,10 @@ Today's content has a median of 26 rules per map and a largest of 526 (Walhalla)
 - **Rows.** One line per rule: state badge, name, the first condition and first action as a short
   sentence, counts of the rest, "Raz" or "Powtarzaj". A rule opens in place. A virtual list keeps 526
   rows cheap. An empty slot shows in a collapsed row.
-- **Folders.** SPEC's rule groups: one level, contiguous blocks in run order, collapsible, named and
-  counted, named by the author, by a recipe or by "Jak kończy się gra". Imported maps start with one
-  folder; an "auto-group" command proposes folders from name prefixes and activation chains for the
-  author to accept. The Polish word is open question 1.
+- **Folders.** „Folder” (SPEC "Naming"): one level, contiguous blocks in run order, collapsible, named
+  and counted, named by the author, by a recipe or by "Jak kończy się gra". Imported maps start with
+  one folder; an "auto-group" command proposes folders from name prefixes and activation chains for
+  the author to accept.
 - **Search.** Over names, sentence text, objective text, original names, and slot values ("Bjarni",
   "gracz 3", "Żywność").
 - **Filters.** State at start (on, off), shown in the mission objectives, category of any line, uses a
@@ -769,8 +799,9 @@ Today's content has a median of 26 rules per map and a largest of 526 (Walhalla)
   group, place, tribute and signal shows its users. A graph view of activation chains is a later step.
 - **Duplicate.** Copies a rule or a folder; references inside the copy that point into the copied set
   are rewired to the copies.
-- **Enable or disable.** A per-rule "left out" switch that the editor keeps and the export drops,
-  for trying a map without a rule. Open question 2.
+- **Pomiń w grze.** A per-rule switch for trying a map without a rule. It is stored on the rule
+  (FORMAT.md `Rule.skip`) and kept on export; the world build lowers the rule to an empty one, so no
+  index or reference moves (SPEC "Rules").
 - **Bulk edit.** Over a selection: move to a folder, set "Włączona na starcie", change a seat in every
   slot (seat 3 to seat 4), shift a time by an amount, replace a group or a place.
 - **Delete with references.** The dialog lists every line that names the rule. The author chooses to
@@ -778,55 +809,17 @@ Today's content has a median of 26 rules per map and a largest of 526 (Walhalla)
   rules have stable identifiers (SPEC "Map format"), deleting or moving a rule never shifts another
   rule's references; positions are written only when the game's format needs them.
 
-## Open questions for the owner
-
-1. **The Polish word for a rule folder.** SPEC calls them "groups", and "Grupa" now names a group of
-   people. (a) „Folder”; (b) „Zestaw”; (c) „Rozdział”, which the mission book already uses for its
-   chronicle. Recommendation: (a), the same word in both languages; it collides with nothing in the
-   game.
-2. **Disabled rules.** (a) A "left out" switch kept only by the editor; (b) no such switch, the author
-   deletes or switches off with a rule. Recommendation: (a), stored in the editor's metadata of the
-   rule. It needs a field the game ignores.
-3. **Where modules and heroes live.** (a) A Modules panel in the Players stage, heroes placed from the
-   Objects stage; (b) a separate Modules stage. Recommendation: (a). SPEC's stage list has no Modules
-   stage.
-4. **Opcodes the game does not run.** `CloseMap` and the player 10 sign condition. (a) Hide from the
-   picker, show existing lines with a warning; (b) list them greyed. Recommendation: (a).
-5. **The name beside a seat number.** The editor counts seats from 0, the lobby and the result screen
-   label the same seat „Gracz {n}” counted from 1 (`lobby.playerSlotLabel` with `player + 1`). A chip
-   „gracz 0 · Gracz 1” would show two numbers for one seat. (a) Beside the number show the seat's
-   authored name, or its lobby colour („Niebieski”, `playerColors`) when it has none; (b) switch the
-   lobby and the result screen to count from 0; (c) accept both numbers. Recommendation: (a).
-6. **Where the game has two words.** The windows say „Wehikuł” (`vehicle`, from the original's
-   vehicle window), the Knowledge window says „Pojazd” and titles its article "Pojazdy i statki". The
-   population count is „Mieszkańcy” in the match goals and the Knowledge article, „ludzie” in the
-   brief's example sentence. (a) Follow the Knowledge window: „pojazd”, „mieszkańcy”, with „wehikuł”
-   as a search alias; (b) follow the in-game windows. Recommendation: (a). This revision uses (a).
-7. **Names of "Jak kończy się gra".** SPEC lists "destroying the enemies"; the game names its own
-   elimination victory „Ostatni na mapie”, which also needs everyone left to be friendly. (a) Use the
-   game's name and rule for multiplayer maps, and write „Zniszczenie wrogów” rules only on story maps;
-   (b) one editor option „Zniszczenie wrogów” for both, written as rules. Recommendation: (a): on a
-   multiplayer map the game already provides it, and a second, slightly different elimination rule
-   would confuse authors and players.
-8. **Units in the status bar.** Rules use script map points and hexes; the Terrain mockup's cursor
-   readout counts cells, half as many. (a) The status bar shows the script point x, y everywhere;
-   (b) cells on Terrain and Objects, script points on Players and Reguły; (c) both. Recommendation:
-   (a), so a coordinate read off the map can be typed into a rule.
-
 ## Unknowns to verify
 
 - The two duplicate group actions (R56, R66): which one the editor writes on save, and whether import
-  keeps the original spelling for round trips.
+  keeps the original spelling for round trips (PLAN.md M0-S4).
 - Which content lists the editor can read for each picker: the sound group names by
   `logicSoundType`, the vertex colour table, the house records per tribe with levels, the landscape
-  sizes. Each exists in generated content; their reach from an editor mode is open (SPEC "Open").
-- Continent ids come from the map's `continents` lane. A new map made in the editor needs that lane
-  computed, or the continent conditions read unknown.
+  sizes. Each exists in generated content; their reach from the editor route is measured by PLAN.md
+  M0-S3.
 - A countdown on screen: the info lines count goods, buildings, people, soldiers and animals, never
   time. A time limit shows no timer unless the engine adds one.
 - The behaviour bits marked as readings in MISSIONS.md, before the trait presets carry plain names.
-- The briefing page id and the sub-map pair: how the rebuilt format names them (stable ids or
-  numbers), since `PlayCutscene` and `StartSubMission` take numbers today.
 - How "Ostatni na mapie" interacts with a multiplayer map whose rules call `MissionWon` for one seat
   only: whether the game still adds the row for the others.
 - Who the second player of `CreateTribute` is in the diplomacy window (the row that lists the
