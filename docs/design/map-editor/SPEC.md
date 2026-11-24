@@ -64,13 +64,40 @@ the editor, random map generation, templates, export to the original game's form
 
 ## Rules
 
+Interface words: the tab is "Reguły", one item is a "reguła", its parts are "Warunki" and "Skutki".
+
 - Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
-  at this point"), with fields chosen from lists and points picked on the map.
+  at this point"), with fields chosen from lists. A field accepts only values of its kind.
+- Each rule has a "once / every time" switch, once by default. The editor writes and hides the
+  result that re-arms the rule, and recognises it in existing maps.
+- "How the match ends" is a map setting that is always visible: destroying the enemies, gathering
+  goods, a time limit, or the author's own rules. The editor writes the rules it needs. A map with
+  rules and no way to win is an error in the check list.
+- Places are named markers: the author puts a point or an area on the map and names it, rules pick
+  it from a list, moving it updates every rule, and the editor shows which rules use it.
+- Groups of people are named groups picked on the map; the script's group numbers are hidden, and
+  "all people of a player" is its own entry in the list.
+- A sentence says what the script does exactly ("10:00 since this rule was switched on"). Shortcuts
+  write several steps at once ("change diplomacy both ways"). The check list warns about the known
+  traps. The simulation's script model does not change.
+- Rules sit in collapsible groups of one level, named and counted, in run order, with a search over
+  the sentence text and filters.
 - Recipes create common rule sets for a new author: a victory condition, attack waves, a task with
-  a reward.
+  a reward. A recipe produces ordinary rules in a group of its own; there is no way back to its form.
 - Every goal and result the game supports is available, grouped, searchable, the common ones first.
 - A line of an existing map the game does not understand is kept and shown as raw text with a
   warning.
+
+## Editing behaviour
+
+- One undo history per map across all stages. Undoing a change shows the stage it was made in.
+- A warning can be marked as intended: it stays in the list dimmed, leaves the count, and the mark
+  is saved in the map.
+- Clicking something that belongs to another stage switches to that stage with it selected. This
+  applies to a click that selects; a click with a painting tool paints (interpretation, not yet
+  confirmed by the owner).
+- The first screen, when the author has no map yet, offers two choices: start from a blank map, or
+  open a map of the game as a copy.
 
 ## Computer players
 
