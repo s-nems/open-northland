@@ -109,6 +109,20 @@ the editor, random map generation, templates, export to the original game's form
 - Importing an original map translates positions and codes to identifiers and names.
 - The format becomes a contract at the first release with the editor. From then on each release
   migrates maps of the previous release. Between commits on `main` nothing is promised.
+- Migration reaches back to every release since the first one with the editor.
+- A map that names a building, good or object the player's data pack lacks is refused with the list
+  of missing names. A rename in the data pack travels as a migration step.
+- Editing a map shipped with the game or installed from the catalogue always saves a copy under a
+  new identity; the shipped map stays as it is.
+- Continents are not stored: the game computes them from the terrain at load. Before this is final,
+  count the existing maps whose fish or rule outcomes change and show the owner the list.
+- A briefing page made in the editor has one layout and translated texts. Pages of converted maps
+  stay as they are.
+- Import joins a map and its sub-maps into one map when each link resolves to exactly one map of the
+  same source; otherwise they stay separate maps linked as today.
+- A room sends a joining player the map's pictures and voice recordings with its documents, inside
+  the transfer limit. The editor shows how much of the limit a map uses and converts recordings to a
+  small format on upload.
 - Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 
@@ -129,6 +143,9 @@ They are reviewed with the owner at length before the interface is built.
 - How much of what the editor needs (assembling a world from map documents, content loading, camera)
   is reachable from a mode of the app without restructuring it.
 - The cost of redrawing after one brush stroke on a 650 x 650 map. Unmeasured.
+- Lane encoding and the largest map. The owner would like maps up to 1000 x 1000 and a simple
+  format. Number arrays put such a map near 90 MB of JSON, over the 64 MiB document limit; packed
+  bytes inside the JSON put it near 40 MB. Both figures are scaled from smaller maps, not measured.
 - Limits: largest map size, uploaded audio and picture sizes, and their fit in the 32 MiB transfer
   a room sends to a player who lacks the map.
 - The interface for each module.
