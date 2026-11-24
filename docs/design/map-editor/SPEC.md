@@ -71,12 +71,17 @@ the editor, random map generation, templates, export to the original game's form
 
 Interface words: the tab is "Reguły", one item is a "reguła", its parts are "Warunki" and "Skutki".
 
-Players are numbered from 0 and distances and coordinates are in the script's own units, as map
-scripts and the original editor have them. A mechanic the game already names keeps that name: what
-the diplomacy window calls "Trybut" is "Trybut" in the editor.
+Naming rules, in this order:
 
-Naming across the editor is a middle ground between veterans of the original editor and new players:
-a label uses the plain word, and the original's term stays findable (search, tooltip or alias).
+1. Whatever the game already names keeps that name in the editor: buildings, goods, jobs, tribes,
+   mechanics and windows are called what the game's own interface calls them in each language (what
+   the diplomacy window calls "Trybut" is "Trybut"). The editor reads these words from the game's
+   text catalogues instead of carrying its own.
+2. For what only the editor names, a label uses the plain word a new player understands, and the
+   original editor's term stays findable through search, a tooltip or an alias.
+
+Players are numbered from 0 and distances and coordinates are in the script's own units, as map
+scripts and the original editor have them.
 
 - Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
   at this point"), with fields chosen from lists. A field accepts only values of its kind.
