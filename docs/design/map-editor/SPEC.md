@@ -173,6 +173,38 @@ scripts and the original editor have them.
 - Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 
+## Map metadata
+
+Decided by the agent on the owner's delegation; `FORMAT.md` has the field shapes.
+
+Stored in every one of the five documents:
+
+- the format version, one integer shared by the five. Migration and "this map needs a newer game"
+  key on it, never on the game release;
+- the map's id, so a document of another map is refused instead of silently mixed in.
+
+Stored once, in the meta document:
+
+- identity: a generated id that never changes, and a revision that grows by one on every save;
+- title and description per language, and the author's display name. No e-mail or account: a
+  public file should not carry contact data;
+- the game release the map was created with and the one it was last saved with, with the times.
+  These are for people and bug reports: the game shows them and never branches on them;
+- the data pack the map's content names were checked against, so a refused map can say which pack
+  it expects;
+- origin: converted original, editor or generator, and for a copy the id of the map it came from;
+- the kind the author chose, skirmish or scenario;
+- warnings the author marked as intended.
+
+Not stored, because the game derives it from the documents and a second copy would drift: player
+count, seats and teams, map size, the languages a map has texts in, the minimap, the fingerprint.
+
+Left out until something needs them: a licence statement and tags (they belong to publishing), a
+difficulty level, and a version label typed by the author beside the revision. Each can arrive
+later as an optional field in one migration step.
+
+The meta document becomes strict like the other four: an unknown field refuses the map.
+
 ## New graphics
 
 When the editor needs raster art the game does not have (tool icons, panel chrome, empty-state
