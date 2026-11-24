@@ -21,9 +21,9 @@ export const HINTS = {
 
 export const TOOL_GROUPS = [
   { label: 'Malowanie', tools: ['ground', 'water'] },
+  { label: 'Fragment', tools: ['region'] },
+  { label: 'Poprawki', tools: ['manual'] },
   { label: 'Rzeźba terenu', tools: ['raise', 'lower', 'smooth', 'level'] },
-  { label: 'Fragment mapy', tools: ['region'] },
-  { label: 'Dla wprawnych', tools: ['manual'] },
 ];
 
 // `mouse` is the status bar line: what the left button does with this tool.
@@ -85,13 +85,16 @@ export const MAP_SIZES = [
   { id: 'custom', label: 'Własny rozmiar', cells: 0, note: 'do 650 x 650' },
 ];
 
-// `control` uses the lobby's own words for who steers a player.
+// `control` uses the lobby's own words for who steers a player. A player without an authored name
+// shows its lobby colour name. Numbers are the script's, from 0.
 export const PLAYERS = [
-  { n: 0, name: 'Osada Eryka', tribe: 'Wiking', control: 'Człowiek', colour: '#4f8fe6', start: [30, 34] },
-  { n: 1, name: 'Frankowie z doliny', tribe: 'Frank', control: 'AI mapy', colour: '#e0b23c', start: [88, 30] },
-  { n: 2, name: 'Najeźdźcy', tribe: 'Wiking', control: 'Komputer', colour: '#d9574a', start: [84, 92] },
-  { n: 3, name: 'Kupcy z południa', tribe: 'Bizantyjczyk', control: 'AI mapy', colour: '#b77be0', start: null },
+  { n: 0, name: 'Osada Eryka', colourName: 'niebieski', tribe: 'Wiking', control: 'Człowiek', colour: '#4f8fe6', start: [30, 34] },
+  { n: 1, name: 'Frankowie z doliny', colourName: 'żółty', tribe: 'Frank', control: 'AI mapy', colour: '#e0b23c', start: [88, 30] },
+  { n: 2, name: null, colourName: 'czerwony', tribe: 'Wiking', control: 'Komputer', colour: '#d9574a', start: [84, 92] },
+  { n: 3, name: 'Kupcy z południa', colourName: 'fioletowy', tribe: 'Bizantyjczyk', control: 'AI mapy', colour: '#b77be0', start: null },
 ];
+
+export const playerLabel = (player) => `${player.n} ${player.name ?? player.colourName}`;
 
 export const DEMO_MAP_NAME = 'Fiord Północny';
 export const DEMO_MAP_CELLS = 120;

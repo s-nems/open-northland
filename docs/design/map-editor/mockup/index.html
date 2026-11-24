@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edytor map - makieta 2</title>
+<!-- The game's own HUD sheet supplies palette, panels, buttons, tabs and switches. -->
+<link rel="stylesheet" href="../../../../packages/app/src/hud/dom/foundation.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="view.css">
+<link rel="stylesheet" href="controls.css">
+<link rel="stylesheet" href="terrain.css">
+<link rel="stylesheet" href="rules.css">
+<link rel="stylesheet" href="rule-editor.css">
+<link rel="stylesheet" href="rule-picker.css">
+<link rel="stylesheet" href="screens.css">
+</head>
+<body>
+<div class="on-hud ed" id="app" data-layout="side" data-stage="terrain">
+
+  <header class="ed-top on-bar">
+    <button type="button" class="on-button on-button--rounded" data-action="library" data-tip="Wszystkie twoje mapy: otwórz, powiel, zapisz do pliku"><span data-icon="library"></span>Moje mapy</button>
+    <nav class="on-tabs ed-stages" id="stages" role="tablist" aria-label="Etapy pracy nad mapą"></nav>
+    <div class="ed-top__map">
+      <input class="ed-mapname" id="map-name" aria-label="Nazwa mapy" data-tip="Nazwa mapy. Kliknij, aby ją zmienić">
+      <div class="ed-submap" id="submap" hidden>
+        <button type="button" class="ed-submap__button" id="submap-button" aria-expanded="false" data-tip="Ta mapa ma mapy podrzędne. Tu przełączasz, którą edytujesz">Mapa główna<span data-icon="chevron"></span></button>
+        <ul class="ed-menu on-panel" id="submap-menu" hidden>
+          <li><button type="button" aria-current="true">Mapa główna</button></li>
+          <li><button type="button">Jaskinia pod górą</button></li>
+          <li><button type="button" class="ed-menu__add"><span data-icon="plus"></span>Dodaj mapę podrzędną</button></li>
+        </ul>
+      </div>
+      <button type="button" class="ed-save" id="save-state" data-state="saved" data-tip="Mapa zapisuje się sama i od razu jest na liście map w grze. Kliknij, aby zobaczyć wersje"><i class="ed-save__mark"></i><span>Zapisano</span></button>
+    </div>
+    <button type="button" class="on-button on-button--primary on-button--rounded ed-play" data-action="play" data-tip="Zapisuje mapę i zaczyna na niej zwykłą grę" data-key="F5"><span data-icon="play"></span>Zagraj</button>
+    <button type="button" class="on-medallion ed-help" id="help-button" aria-label="Mysz, klawisze i wskazówki" aria-expanded="false" data-tip="Mysz, klawisze i wskazówki" data-key="F1"><span data-icon="help"></span></button>
+  </header>
+
+  <aside class="ed-panel on-panel" id="panel">
+
+    <section class="ed-stage" data-stage-panel="terrain">
+      <header class="ed-panel__head">
+        <h2 class="on-window__title on-window__title--compact">Teren</h2>
+        <p class="on-window__subtitle">Ląd, woda i rzeźba terenu.</p>
+      </header>
+      <div class="ed-panel__body ed-panel__body--fill">
+        <div id="tool-groups"></div>
+        <h3 class="on-section ed-options__title"><span id="tool-title">Podłoże</span></h3>
+
+        <div class="ed-fill" data-tools="ground">
+          <div class="ed-recent"><span class="ed-note">Ostatnie</span><div class="ed-palette ed-palette--recent" id="ground-recent" role="toolbar" aria-label="Ostatnio używane podłoża"></div></div>
+          <label class="on-res-field on-res-field--search"><span data-icon="search"></span><input id="ground-search" type="search" placeholder="Szukaj podłoża" aria-label="Szukaj podłoża"></label>
+          <div class="ed-grounds" id="ground-palette" role="toolbar" aria-label="Podłoża"></div>
+          <p class="ed-note" id="ground-empty" hidden>Nie ma takiego podłoża. Spróbuj krótszej nazwy.</p>
+        </div>
+
+        <div data-tools="water">
+          <div class="ed-row"><span>Głębokość</span>
+            <div class="on-segmented" data-choice="waterKind"><button type="button" data-value="shallow" aria-pressed="true">Płytka</button><button type="button" data-value="deep" aria-pressed="false">Głęboka</button></div>
+          </div>
+          <p class="ed-note">Brzeg powstaje sam z podłoża obok wody: obok piasku będzie plaża, obok trawy trawiasty brzeg. Woda leży zawsze na wysokości 0, więc malowanie wody obniża teren.</p>
+        </div>
+
+        <div data-tools="level">
+          <div class="ed-row"><span>Wysokość</span>
+            <span class="ed-inline"><input class="ed-number" id="level-value" type="number" min="0" max="9" value="2" aria-label="Wysokość">
+            <button type="button" class="on-button" id="level-pick" aria-pressed="false" data-tip="Kliknij, a potem wskaż pole na mapie" data-key="Alt + klik">Pobierz z mapy</button></span>
+          </div>
+        </div>
+
+        <div data-tools="raise lower smooth">
+          <label class="ed-slider"><span>Siła</span><input type="range" min="1" max="3" value="1" data-option="strength"><output>1</output></label>
+        </div>
+
+        <div data-tools="ground water raise lower smooth level">
+          <label class="ed-slider" data-tip="Zmniejsz lub zwiększ pędzel" data-key="[ ]"><span>Rozmiar pędzla</span><input type="range" min="1" max="25" value="3" data-option="size" id="brush-size"><output>3</output></label>
+          <div class="ed-row"><span>Kształt</span>
+            <div class="on-segmented" data-choice="shape"><button type="button" data-value="circle" aria-pressed="true">Koło</button><button type="button" data-value="square" aria-pressed="false">Kwadrat</button></div>
+          </div>
+          <div class="ed-row" data-tip="Pędzel omija pola poprawione ręcznie. Na mapach z gry włączone od początku"><span>Chroń ręcznie poprawione pola</span><button type="button" class="on-switch" role="switch" aria-checked="true" data-option="protect" aria-label="Chroń ręcznie poprawione pola"></button></div>
+        </div>
+
+        <div data-tools="region">
+          <p class="ed-note" id="region-state"></p>
+          <div class="ed-actions">
+            <button type="button" class="on-button" data-region="copy" data-tip="Kopiuj zaznaczenie" data-key="Ctrl + C" disabled>Kopiuj</button>
+            <button type="button" class="on-button" data-region="paste" data-tip="Wklej: podgląd idzie za kursorem, klik wkleja. Wklejasz, ile razy chcesz" data-key="Ctrl + V" disabled>Wklej</button>
+            <button type="button" class="on-button" data-region="move" data-tip="Przenieś zaznaczenie: nic nie znika, dopóki nie klikniesz nowego miejsca" data-key="M" disabled>Przenieś</button>
+            <button type="button" class="on-button" data-region="deselect" data-tip="Usuń zaznaczenie" data-key="Esc" disabled>Odznacz</button>
+          </div>
+          <h4 class="ed-label">Ułożenie wklejanego fragmentu</h4>
+          <div class="ed-actions">
+            <button type="button" class="on-button" data-region="flipX" data-tip="Lustrzane odbicie lewo-prawo. Dokładne" data-key="X" disabled>Odbij w poziomie</button>
+            <button type="button" class="on-button" data-region="flipY" data-tip="Lustrzane odbicie góra-dół. Dokładne" data-key="Y" disabled>Odbij w pionie</button>
+            <button type="button" class="on-button" data-region="half" data-tip="Pół obrotu. Dokładne" data-key="O" disabled>Obróć o 180°</button>
+            <button type="button" class="on-button" data-region="quarter" data-tip="Ćwierć obrotu. Siatka mapy nie jest kwadratowa, więc kształt wyjdzie rozciągnięty" data-key="Shift + O" disabled>Obróć o 90°</button>
+          </div>
+          <p class="ed-note" id="region-orientation"></p>
+          <div class="ed-row"><span>Razem z obiektami</span><button type="button" class="on-switch" role="switch" aria-checked="true" aria-label="Razem z obiektami"></button></div>
+          <p class="ed-note">Skopiowany fragment można wkleić także na innej mapie.</p>
+        </div>
+
+        <div data-tools="manual">
+          <p class="ed-note" id="manual-state">Kliknij jedno pole na mapie, a potem wybierz dla niego styk podłoży lub cień.</p>
+          <h4 class="ed-label">Styk podłoży w tym polu</h4>
+          <div class="ed-variants" id="manual-variants"></div>
+          <label class="ed-slider"><span>Cień zbocza</span><input type="range" min="0" max="8" value="4"><output>4</output></label>
+          <button type="button" class="on-button ed-wide">Przywróć dobór automatyczny</button>
+          <p class="ed-note">Ręcznie poprawione pola widać w widoku „Rodzaje podłoża” (klawisz V). Zostają, dopóki nie pomalujesz po nich pędzlem.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ed-stage" data-stage-panel="objects" hidden>
+      <header class="ed-panel__head"><h2 class="on-window__title on-window__title--compact">Obiekty</h2><p class="on-window__subtitle">Drzewa, skały, złoża, zwierzęta i ryby.</p></header>
+      <div class="ed-panel__body">
+        <p class="ed-stub">Szkic. Ten etap jest projektowany osobno, tu widać planowane części.</p>
+        <h3 class="on-section">Co stawiasz</h3>
+        <div class="ed-chips"><button type="button" class="on-button" aria-pressed="true">Drzewa</button><button type="button" class="on-button" aria-pressed="false">Skały</button><button type="button" class="on-button" aria-pressed="false">Złoża</button><button type="button" class="on-button" aria-pressed="false">Zwierzęta</button><button type="button" class="on-button" aria-pressed="false">Ławice ryb</button></div>
+        <h3 class="on-section">Rozsiewanie</h3>
+        <p class="ed-note">Jedno pociągnięcie stawia naturalnie wyglądającą grupę.</p>
+        <div class="ed-chips"><button type="button" class="on-button" aria-pressed="true">Las</button><button type="button" class="on-button" aria-pressed="false">Grzybowa polana</button><button type="button" class="on-button" aria-pressed="false">Żyła rudy</button></div>
+        <label class="ed-slider"><span>Gęstość</span><input type="range" min="1" max="5" value="3"><output>3</output></label>
+        <h3 class="on-section">Pojedynczy obiekt</h3>
+        <p class="ed-note">Lista obiektów z miniaturami i wyszukiwarką, która zna też oryginalne nazwy grafik.</p>
+        <h3 class="on-section">Gumka do obiektów</h3>
+        <p class="ed-note">Usuwa obiekty pod pędzlem. Podłoża nie rusza.</p>
+        <h3 class="on-section">Znajdź na mapie</h3>
+        <p class="ed-note">Na przykład „każde złoże żelaza”. Wyniki po kolei na mapie.</p>
+      </div>
+    </section>
+
+    <section class="ed-stage" data-stage-panel="players" hidden>
+      <header class="ed-panel__head"><h2 class="on-window__title on-window__title--compact">Gracze</h2><p class="on-window__subtitle">Kto gra, czym i gdzie zaczyna.</p></header>
+      <div class="ed-panel__body">
+        <p class="ed-stub">Szkic. Ten etap jest projektowany osobno, tu widać planowane części.</p>
+        <h3 class="on-section">Lista graczy</h3>
+        <div id="player-list"></div>
+        <button type="button" class="on-button ed-wide"><span data-icon="plus"></span>Dodaj gracza</button>
+        <h3 class="on-section">Miejsce startu</h3>
+        <p class="ed-note">Jedno kliknięcie na mapie stawia start: Kwaterę główną, osadników i zapasy. Przed kliknięciem widać, ile płaskiego miejsca zajmie. „Skopiuj start innym graczom” wyrównuje szanse.</p>
+        <h3 class="on-section">Porównanie startów</h3>
+        <p class="ed-note">Tabela: miejsce pod budowę, drzewa, kamień, złoża, ryby, droga do najbliższego rywala.</p>
+        <h3 class="on-section">Drużyny i stosunki</h3>
+        <p class="ed-note">Kto z kim jest w drużynie; stosunki Przyjazny, Neutralny, Wrogi jak w oknie dyplomacji.</p>
+        <h3 class="on-section">Ustawienia pokoju</h3>
+        <p class="ed-note">Wartości domyślne ustawień rozgrywki: Mgła wojny, Rozwój zawodów, Złoża.</p>
+        <h3 class="on-section">Plan komputera (dla wprawnych)</h3>
+        <p class="ed-note">Wystarczy ustawić sterowanie „Komputer”: gra poprowadzi gracza sama. Tabela warunków i zadań komputera jest tutaj, w tej samej formie zdań co reguły.</p>
+      </div>
+    </section>
+
+    <section class="ed-stage" data-stage-panel="rules" id="rules-stage" hidden></section>
+
+    <section class="ed-stage" data-stage-panel="texts" hidden>
+      <header class="ed-panel__head ed-panel__head--wide">
+        <div><h2 class="on-window__title on-window__title--compact">Teksty i pliki</h2><p class="on-window__subtitle">To, co gracz czyta, widzi i słyszy.</p></div>
+        <button type="button" class="on-button" data-action="pane" data-key="M"><span data-icon="map"></span><span data-pane-label>Pokaż mapę</span></button>
+      </header>
+      <div class="ed-panel__body ed-texts">
+        <p class="ed-stub">Szkic. Ten etap jest projektowany osobno, tu widać planowane części.</p>
+        <div class="ed-chips"><button type="button" class="on-button" aria-pressed="true">Polski (wymagany)</button><button type="button" class="on-button" aria-pressed="false">Angielski · brakuje 14</button><button type="button" class="on-button" aria-pressed="false"><span data-icon="plus"></span>Dodaj język</button></div>
+        <p class="ed-note">Gdy graczowi brakuje tłumaczenia, zobaczy tekst w języku wymaganym.</p>
+        <div class="ed-texts__grid">
+          <section>
+            <h3 class="on-section">Mapa na liście map</h3>
+            <label class="ed-field"><span>Nazwa mapy</span><input value="Fiord Północny"></label>
+            <label class="ed-field"><span>Opis</span><textarea rows="3">Osada nad fiordem, Frankowie w dolinie i żagle na horyzoncie.</textarea></label>
+            <h3 class="on-section">Teksty reguł</h3>
+            <table class="ed-table" id="missing-texts">
+              <thead><tr><th>Gdzie</th><th>Polski</th><th>Angielski</th></tr></thead>
+              <tbody>
+                <tr><td>Cel, reguła #1</td><td>Zbuduj osadę nad fiordem i przetrwaj najazd.</td><td class="ed-table__missing">brak tłumaczenia</td></tr>
+                <tr><td>Trybut</td><td>Okup za jeńców</td><td>Ransom for the captives</td></tr>
+                <tr><td>Napis, reguła #6</td><td>Zima nadchodzi</td><td class="ed-table__missing">brak tłumaczenia</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h3 class="on-section">Odprawy</h3>
+            <p class="ed-note">Strony odprawy: tekst, obraz i nagranie lektora. Reguły pokazują je skutkiem „pokaż odprawę”.</p>
+            <div class="ed-chips"><button type="button" class="on-button">Wstęp</button><button type="button" class="on-button">Pierwszy atak</button><button type="button" class="on-button"><span data-icon="plus"></span>Nowa strona</button></div>
+            <h3 class="on-section">Pliki</h3>
+            <p class="ed-note">Obraz mapy, obrazy odpraw, nagrania lektora. Minimapę edytor robi sam.</p>
+            <p class="ed-stub">Makieta: tu będzie wybór plików i pasek „zajęte 3,1 z 32 MiB, które pokój wysyła graczom”.</p>
+            <h3 class="on-section">Ustawienia mapy</h3>
+            <p class="ed-note">Autor, pogoda, muzyka. Miejsce do potwierdzenia.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="ed-stage" data-stage-panel="check" id="check-stage" hidden></section>
+  </aside>
+
+  <div class="ed-splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Szerokość mapy" tabindex="0" data-tip="Przeciągnij, aby zmienić szerokość mapy. Dwuklik chowa mapę"></div>
+
+  <main class="ed-view" id="view">
+    <canvas class="ed-view__canvas" id="map" aria-label="Widok mapy (zastępczy)"></canvas>
+    <div class="ed-hint" id="hint" hidden><b>Wskazówka</b><p id="hint-text"></p><button type="button" class="on-button" data-action="hint-close">Rozumiem</button></div>
+    <div class="ed-viewbar" id="viewbar" role="toolbar" aria-label="Widok mapy">
+      <span>Widok</span>
+      <button type="button" class="on-button" aria-pressed="false" data-layer="grid" data-tip="Siatka pól">Siatka</button>
+      <button type="button" class="on-button" aria-pressed="false" data-layer="heights" data-tip="Wysokość terenu. Liczby widać od powiększenia 150%">Wysokości</button>
+      <button type="button" class="on-button" aria-pressed="false" data-tint="walk" data-tip="Gdzie da się chodzić i budować">Chodzenie i budowa</button>
+      <button type="button" class="on-button" aria-pressed="false" data-tint="starts" data-tip="Okolica każdego miejsca startu">Okolice startów</button>
+      <button type="button" class="on-button" aria-pressed="false" data-layer="flat" data-tip="Płaski widok: same rodzaje podłoża, bez cieni, z kropkami na polach poprawionych ręcznie" data-key="V">Rodzaje podłoża</button>
+    </div>
+    <ul class="ed-legend" id="legend" hidden></ul>
+    <div class="ed-minimap" id="minimap-box" data-size="m">
+      <canvas id="minimap" aria-label="Minimapa"></canvas>
+      <div class="ed-minimap__frame"></div>
+      <button type="button" class="on-medallion ed-minimap__size" data-action="minimap-size" aria-label="Zmień rozmiar minimapy" data-tip="Rozmiar minimapy: średnia. Zmień rozmiar"><span data-icon="expand"></span></button>
+      <button type="button" class="on-medallion ed-minimap__hide" data-action="minimap-hide" aria-label="Schowaj minimapę" data-tip="Schowaj minimapę"><span data-icon="minus"></span></button>
+    </div>
+    <button type="button" class="on-button ed-minimap-open" data-action="minimap-hide" hidden><span data-icon="map"></span>Minimapa</button>
+    <p class="ed-view__tag">Makieta: widok zastępczy, nie renderer gry</p>
+  </main>
+
+  <footer class="ed-status on-bar">
+    <button type="button" class="on-button" id="undo" disabled aria-label="Cofnij" data-tip="Nie ma czego cofać" data-key="Ctrl + Z"><span data-icon="undo"></span></button>
+    <button type="button" class="on-button" id="redo" disabled aria-label="Ponów" data-tip="Nie ma czego ponawiać" data-key="Ctrl + Shift + Z"><span data-icon="redo"></span></button>
+    <button type="button" class="ed-status__link" id="problem-summary" data-action="stage" data-stage="check" data-tip="Otwórz Sprawdzenie"></button>
+    <p class="ed-mouse" id="mouse-line" aria-live="polite"></p>
+    <button type="button" class="ed-status__link" data-action="resize" data-tip="Zmień rozmiar mapy: dodaj lub utnij z wybranej strony">Rozmiar: <b id="map-size"></b> pól</button>
+    <span class="ed-status__item" data-tip="Pozycja kursora w jednostkach skryptu (hexach): po dwa na jedno pole">Pozycja: <b id="cursor">-</b></span>
+    <div class="ed-zoom">
+      <button type="button" class="on-medallion" data-zoom="-1" aria-label="Pomniejsz" data-tip="Pomniejsz" data-key="Ctrl + -"><span data-icon="minus"></span></button>
+      <b id="zoom-value">100%</b>
+      <button type="button" class="on-medallion" data-zoom="1" aria-label="Powiększ" data-tip="Powiększ" data-key="Ctrl + +"><span data-icon="plus"></span></button>
+    </div>
+  </footer>
+
+  <div id="overlays"></div>
+  <div class="ed-toasts" id="toasts" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+/* Editor shell: the frame every stage shares. Palette, panels, buttons, tabs and switches come from
+   the game's foundation.css; this sheet lays the editor out in its two layouts. */
+
+:root {
+  --font-body: "Alegreya Sans", system-ui, sans-serif;
+  --font-caps: "Alegreya Sans SC", "Alegreya Sans", system-ui, sans-serif;
+  --font-title: Cinzel, "Alegreya Sans SC", serif;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0d100d;
+}
+
+/* "side": a tool panel beside the map. "wide": the panel is the workspace and the map is a pane
+   on the right that the splitter resizes and that can close. Same parts, different shares. */
+.on-hud.ed {
+  --ed-panel-width: 320px;
+  --ed-map-pane: 420px;
+  --switch-w: 34px;
+  --switch-h: 18px;
+  display: grid;
+  grid-template:
+    "top top top" auto
+    "panel split view" minmax(0, 1fr)
+    "status status status" auto / var(--ed-panel-width) 0 minmax(0, 1fr);
+  font-size: 14px;
+}
+.on-hud.ed[data-stage="check"] {
+  --ed-panel-width: 420px;
+}
+.on-hud.ed[data-layout="wide"] {
+  grid-template-columns: minmax(0, 1fr) 10px var(--ed-map-pane);
+}
+.on-hud.ed[data-layout="wide"][data-pane="closed"] {
+  grid-template-columns: minmax(0, 1fr) 0 0;
+}
+.on-hud.ed[data-layout="wide"][data-pane="closed"] .ed-view {
+  visibility: hidden;
+}
+/* The same whole-interface scale the game HUD uses: larger controls from a full HD monitor up. */
+@media (min-width: 1800px) {
+  .on-hud.ed {
+    --hud-scale: 1.15;
+  }
+}
+@media (min-width: 2400px) {
+  .on-hud.ed {
+    --hud-scale: 1.4;
+  }
+}
+.on-hud.ed > * {
+  pointer-events: auto;
+}
+.on-hud.ed [hidden] {
+  display: none !important;
+}
+/* Two lines, light inside and dark outside, so the ring shows on wood, parchment and gold alike. */
+.on-hud.ed :focus-visible {
+  outline: 2px solid #fff6de;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #0d100d;
+}
+.on-hud.ed .on-glyph {
+  width: 18px;
+  height: 18px;
+}
+.on-hud.ed [data-icon] {
+  display: inline-flex;
+}
+
+/* ---------- top bar ---------- */
+.on-hud .ed-top {
+  grid-area: top;
+  gap: 10px;
+  height: 52px;
+  padding: 6px 12px;
+  z-index: 3;
+}
+.on-hud .ed-stages {
+  align-self: flex-end;
+  gap: 4px;
+  margin-bottom: -6px;
+  padding: 0 2px;
+}
+.on-hud .ed-stages .on-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* The state of a stage, a list row or the whole map. Shape and content differ, not only colour:
+   an empty ring, a tick, a count in a square (warnings), a count in a round seal (blocks play). */
+.on-hud .ed-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  border: 2px solid #c1baa8;
+  border-radius: 50%;
+  font: 700 12px / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .on-tab[aria-selected="true"] .ed-mark[data-state="empty"] {
+  border-color: var(--ink-muted);
+}
+.on-hud .ed-mark[data-state="started"] {
+  border-color: #1d2a16;
+  background: #cfe0b8;
+  color: #1d2a16;
+}
+.on-hud .ed-mark[data-state="started"] .on-glyph {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.on-hud .ed-mark[data-state="warnings"] {
+  padding: 0 4px;
+  border-color: #2b2317;
+  border-radius: 3px;
+  background: #f2c14e;
+  color: #2b2317;
+}
+.on-hud .ed-mark[data-state="blocking"] {
+  padding: 0 4px;
+  border-color: #fff6de;
+  background: #9c2a1c;
+  color: #fff;
+}
+.on-hud .ed-top__map {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+.on-hud .ed-mapname {
+  width: clamp(120px, 14vw, 240px);
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 700 16px var(--font-title);
+  text-overflow: ellipsis;
+}
+.on-hud .ed-mapname:is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .ed-submap {
+  position: relative;
+}
+.on-hud .ed-submap__button,
+.on-hud .ed-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud :is(.ed-submap__button, .ed-save):hover {
+  color: var(--text-hi);
+  border-color: var(--bronze-lo);
+}
+.on-hud .ed-save {
+  width: 112px;
+}
+.on-hud .ed-save__mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #afc594;
+}
+.on-hud .ed-save[data-state="saving"] .ed-save__mark {
+  border-radius: 0;
+  background: var(--warning);
+}
+.on-hud .ed-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  min-width: 230px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+}
+.on-hud .ed-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.on-hud .ed-menu button:hover {
+  background: #fff1;
+}
+.on-hud .ed-menu button[aria-current="true"] {
+  color: var(--active);
+  font-weight: 700;
+}
+.on-hud .ed-play {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.on-hud .ed-help {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------- status bar ---------- */
+.on-hud .ed-status {
+  grid-area: status;
+  gap: 8px;
+  height: 40px;
+  padding: 4px 12px;
+  font-size: 13px;
+  z-index: 3;
+}
+.on-hud .ed-status .on-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px 7px;
+}
+.on-hud .ed-status__link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  white-space: nowrap;
+}
+.on-hud .ed-status__link:hover {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud :is(.ed-status__item, .ed-status__link) {
+  color: var(--muted);
+}
+.on-hud .ed-status__item {
+  min-width: 128px;
+  white-space: nowrap;
+}
+.on-hud .ed-status b {
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+/* One compact line: what each button and held key does right now. The constant items come last and
+   are the first to be cut on a narrow screen. */
+.on-hud .ed-mouse {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+}
+.on-hud .ed-mouse span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.on-hud .ed-mouse .on-key {
+  color: #e8dcbd;
+  font-size: 11.5px;
+}
+.on-hud .ed-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .ed-zoom b {
+  width: 44px;
+  text-align: center;
+}
+.on-hud .ed-zoom .on-medallion {
+  width: 32px;
+  height: 32px;
+}
+.on-hud .ed-zoom .on-glyph {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}

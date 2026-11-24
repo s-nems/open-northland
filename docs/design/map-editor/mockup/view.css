@@ -1,0 +1,285 @@
+/* The map view and what floats over it: view bar, hint, legend, minimap; and the tooltip, toasts
+   and popovers of the whole editor. */
+
+/* ---------- map view ---------- */
+.on-hud .ed-view {
+  grid-area: view;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #223a44, #101a1e 75%);
+  container-type: inline-size;
+}
+.on-hud .ed-view__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.on-hud .ed-view__tag {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px dashed #fff8;
+  background: #000b;
+  color: var(--text);
+  font-size: 12.5px;
+  pointer-events: none;
+}
+.on-hud .ed-splitter {
+  grid-area: split;
+  z-index: 2;
+  background: linear-gradient(90deg, var(--wood-lo), var(--wood-hi) 45%, var(--wood-lo));
+  cursor: col-resize;
+}
+.on-hud .ed-splitter::after {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 44px;
+  margin: calc(50vh - 80px) auto 0;
+  background: var(--bronze-hi);
+}
+.on-hud.ed:not([data-layout="wide"][data-pane="open"]) .ed-splitter {
+  display: none;
+}
+.on-hud .ed-viewbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 20px);
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #121c19f2;
+}
+.on-hud .ed-viewbar > span {
+  margin-right: 4px;
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.1em;
+  color: var(--bronze-hi);
+}
+.on-hud .ed-hint {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 14px;
+  width: min(400px, calc(100% - 640px));
+  padding: 9px 10px 9px 14px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  box-shadow: 0 6px 16px #0008;
+  color: var(--ink);
+}
+.on-hud .ed-hint b {
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+.on-hud .ed-hint p {
+  grid-column: 1;
+  margin: 0;
+  line-height: 1.3;
+}
+.on-hud .ed-hint button {
+  grid-area: 1 / 2 / span 2;
+}
+/* Docked under the view bar, away from the toasts and the minimap. */
+.on-hud .ed-legend {
+  position: absolute;
+  top: 58px;
+  right: 10px;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--wood-lo);
+  background: #121c19f2;
+  list-style: none;
+  font-size: 13px;
+}
+.on-hud .ed-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 7px;
+  border: 1px solid #fff9;
+  vertical-align: -2px;
+  background: #6f9a48;
+}
+.on-hud .ed-legend i[data-sign="slash"] {
+  background: linear-gradient(135deg, #f2c14e 42%, #2b2317 42% 58%, #f2c14e 58%);
+}
+.on-hud .ed-legend i[data-sign="cross"] {
+  background:
+    linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%),
+    linear-gradient(135deg, #a8201a 42%, #fff 42% 58%, #a8201a 58%);
+}
+.on-hud .ed-legend i[data-sign="ring"] {
+  border: 2px dashed #fff;
+  border-radius: 50%;
+  background: none;
+}
+.on-hud .ed-legend i[data-sign="dot"] {
+  border-radius: 50%;
+  background: #b3261e;
+}
+.on-hud .ed-legend i[data-sign="light"] {
+  background: linear-gradient(90deg, #3d5a2a, #dfe8c6);
+}
+.on-hud .ed-minimap {
+  --minimap: 240px;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: var(--minimap);
+  height: var(--minimap);
+  background:
+    url("../../../../packages/app/src/assets/ui/minimap/wood.webp") 0 0 / 160px 160px,
+    #9c8c7c;
+  background-blend-mode: multiply;
+  background-clip: content-box;
+  padding: 6px;
+}
+.on-hud .ed-minimap[data-size="s"] {
+  --minimap: 180px;
+}
+.on-hud .ed-minimap[data-size="l"] {
+  --minimap: min(420px, 60cqw);
+}
+.on-hud .ed-minimap canvas {
+  position: absolute;
+  inset: 22px;
+  width: calc(100% - 44px);
+  height: calc(100% - 44px);
+  cursor: pointer;
+}
+/* Same slice as the game's corner minimap frame. */
+.on-hud .ed-minimap__frame {
+  position: absolute;
+  inset: 0;
+  border: 28px solid transparent;
+  border-image: url("../../../../packages/app/src/assets/ui/minimap/frames/urnes.webp") 141 / 28px stretch;
+  filter: drop-shadow(0 3px 4px #000a);
+  pointer-events: none;
+}
+.on-hud .ed-minimap .on-medallion {
+  position: absolute;
+  top: -6px;
+  width: 32px;
+  height: 32px;
+}
+.on-hud .ed-minimap__size {
+  left: -6px;
+}
+.on-hud .ed-minimap__hide {
+  right: -6px;
+}
+.on-hud .ed-minimap-open {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+/* A narrow map pane keeps the map itself clear. */
+@container (max-width: 520px) {
+  .on-hud .ed-minimap {
+    --minimap: 150px !important;
+  }
+  .on-hud .ed-view__tag {
+    display: none;
+  }
+}
+
+/* ---------- tooltip, toasts, popovers ---------- */
+.on-hud .ed-tip {
+  position: absolute;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  padding: 5px 9px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: #0f1512;
+  box-shadow: 0 4px 10px #0009;
+  font-size: 13px;
+  pointer-events: none;
+}
+.on-hud .ed-tip .on-key {
+  white-space: nowrap;
+}
+.on-hud .ed-toasts {
+  position: absolute;
+  left: 50%;
+  bottom: 50px;
+  z-index: 400;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.on-hud .ed-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  padding: 8px 14px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  box-shadow: 0 6px 16px #0009;
+  pointer-events: auto;
+}
+.on-hud .ed-popover {
+  position: absolute;
+  z-index: 60;
+  width: 340px;
+  max-height: calc(100% - 20px);
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+.on-hud .ed-helpbox {
+  width: 520px;
+}
+.on-hud .ed-keys {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.on-hud .ed-keys th {
+  width: 1%;
+  padding: 3px 12px 3px 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.on-hud .ed-keys .on-key {
+  display: inline-grid;
+  color: #e8dcbd;
+  font-size: 12px;
+}
+.on-hud .ed-versions {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .ed-versions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}

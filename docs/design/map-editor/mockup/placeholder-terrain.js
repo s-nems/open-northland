@@ -3,7 +3,6 @@
 
 export const MAX_HEIGHT = 9;
 export const STEEP_HEIGHT = 6;
-const UNDO_LIMIT = 40;
 const CIRCLE_EDGE_SLACK = 0.3;
 const SEED = 20260;
 const HILL_COUNT_PER_10K_CELLS = 5;
@@ -28,8 +27,6 @@ export function mulberry(seed) {
 
 export function createTerrain(kinds) {
   const kindIndex = Object.fromEntries(kinds.map((kind, index) => [kind.id, index]));
-  const undoStack = [];
-  const redoStack = [];
 
   const terrain = {
     size: 0,
@@ -41,13 +38,11 @@ export function createTerrain(kinds) {
     isWater: (index) => kinds[terrain.ground[index]].id === 'shallow' || kinds[terrain.ground[index]].id === 'deep',
     index: (c, r) => r * terrain.size + c,
     inside: (c, r) => c >= 0 && r >= 0 && c < terrain.size && r < terrain.size,
-    history: () => ({ undo: undoStack.at(-1)?.label ?? null, redo: redoStack.at(-1)?.label ?? null }),
-    undo: () => swapHistory(undoStack, redoStack),
-    redo: () => swapHistory(redoStack, undoStack),
-    remember(label, stage) {
-      undoStack.push({ label, stage, ground: terrain.ground.slice(), height: terrain.height.slice() });
-      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
-      redoStack.length = 0;
+    snapshot: () => ({ ground: terrain.ground.slice(), height: terrain.height.slice(), handPicked: new Set(terrain.handPicked) }),
+    restore(saved) {
+      terrain.ground = saved.ground.slice();
+      terrain.height = saved.height.slice();
+      terrain.handPicked = new Set(saved.handPicked);
     },
     blank(size, groundId) {
       resize(size);
@@ -73,13 +68,17 @@ export function createTerrain(kinds) {
       }
       return cells;
     },
-    // Returns how many hand-picked cells the stroke replaced, so the tool can say so.
+    // Returns how many hand-picked cells the stroke skipped (protected) or replaced.
     applyBrush(centre, tool) {
       const { ground, height } = terrain;
       const before = tool.id === 'smooth' ? height.slice() : null;
-      let lostHandPicked = 0;
+      let handPickedHit = 0;
       for (const index of terrain.brushCells(centre, tool.size, tool.shape)) {
-        if (terrain.handPicked.delete(index)) lostHandPicked++;
+        if (terrain.handPicked.has(index)) {
+          handPickedHit++;
+          if (tool.protect) continue;
+          terrain.handPicked.delete(index);
+        }
         if (tool.id === 'ground') ground[index] = kindIndex[tool.kind];
         if (tool.id === 'water') {
           ground[index] = kindIndex[tool.waterKind];
@@ -91,7 +90,7 @@ export function createTerrain(kinds) {
         if (tool.id === 'level') height[index] = tool.level;
         if (tool.id === 'smooth') height[index] = Math.round(neighbourAverage(before, index));
       }
-      return lostHandPicked;
+      return handPickedHit;
     },
   };
   return terrain;
@@ -101,17 +100,6 @@ export function createTerrain(kinds) {
     terrain.ground = new Uint8Array(size * size);
     terrain.height = new Uint8Array(size * size);
     terrain.handPicked.clear();
-    undoStack.length = 0;
-    redoStack.length = 0;
-  }
-
-  function swapHistory(from, to) {
-    const step = from.pop();
-    if (step === undefined) return null;
-    to.push({ label: step.label, stage: step.stage, ground: terrain.ground.slice(), height: terrain.height.slice() });
-    terrain.ground = step.ground;
-    terrain.height = step.height;
-    return step;
   }
 
   function neighbourAverage(height, index) {

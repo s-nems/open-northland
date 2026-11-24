@@ -1,0 +1,280 @@
+/* An opened rule: its header, sentence, lines and slots. */
+
+.on-hud .re {
+  max-width: 900px;
+  padding: 10px 18px 18px;
+}
+.on-hud .re-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .re-order {
+  color: var(--muted);
+  font: 700 15px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud :is(.re-name, .re-title) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 700 17px var(--font-title);
+}
+.on-hud .re-name:is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .re-head__actions {
+  display: flex;
+  gap: 4px;
+}
+/* The whole rule as one sentence, on parchment like the game's notes. */
+.on-hud .re-sentence {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  line-height: 1.45;
+}
+.on-hud .re-sentence i {
+  padding: 0 3px;
+  border-bottom: 1px dashed var(--ink-muted);
+  color: #4a3a22;
+}
+.on-hud .re-warnings {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid #f2c14e;
+  border-left-width: 4px;
+  background: #f2c14e1f;
+  list-style: none;
+}
+.on-hud .re-warnings li {
+  display: flex;
+  gap: 8px;
+}
+.on-hud .re-warnings .on-glyph {
+  flex-shrink: 0;
+  color: #f2c14e;
+}
+.on-hud .re-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.on-hud .re-lead {
+  margin: 4px 0 6px;
+}
+.on-hud .re-lines {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: line;
+}
+.on-hud .re-lines li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 0 6px;
+  padding: 5px 4px 5px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  counter-increment: line;
+}
+.on-hud .re-lines li::before {
+  content: counter(line) ".";
+  padding-top: 5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .re-line {
+  line-height: 2.1;
+}
+.on-hud .re-remove {
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 3;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .re-remove:hover {
+  background: #fff2;
+  color: #ffc2b3;
+}
+.on-hud .re-remove .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+/* Original script names: off by default, one switch shows them under every line. */
+.on-hud :is(.re-op, .ru-raw) {
+  font: 12.5px ui-monospace, Menlo, monospace;
+}
+.on-hud .re-op {
+  display: none;
+  grid-column: 2;
+  color: #c9bfa6;
+}
+.on-hud [data-originals="true"] .re-op {
+  display: block;
+}
+.on-hud .ru-raw {
+  padding: 2px 6px;
+  border: 1px dashed #f2c14e;
+  background: #0006;
+  color: #f6ecd4;
+}
+.on-hud .re-rawnote {
+  display: flex;
+  grid-column: 2;
+  gap: 6px;
+  color: var(--warning);
+  font-size: 12.5px;
+}
+.on-hud .re-rawnote .on-glyph {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* A slot: a typed field inside a sentence. Kinds differ by a mark, not only by colour. */
+.on-hud .ru-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  margin: 0 1px;
+  padding: 1px 8px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  vertical-align: baseline;
+}
+.on-hud .ru-slot:hover {
+  border-color: #fff6de;
+  background: #fff6de;
+}
+.on-hud .ru-slot[data-kind="player"]::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border: 1px solid #14110c;
+  border-radius: 50%;
+  background: var(--player);
+}
+.on-hud .ru-slot[data-kind="point"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: var(--ink);
+}
+.on-hud .ru-slot[data-kind="area"]::before {
+  content: "";
+  width: 12px;
+  height: 10px;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  background: var(--ink);
+}
+.on-hud .ru-slot[data-empty] {
+  border: 2px dashed #f2c14e;
+  background: #0006;
+  color: #f2c14e;
+}
+.on-hud .ru-slot[data-empty]::before {
+  display: none;
+}
+.on-hud .ru-optional {
+  white-space: nowrap;
+}
+.on-hud .ru-optional::before {
+  content: " · ";
+  color: var(--muted);
+}
+.on-hud .ru-option {
+  min-height: 26px;
+  margin: 0 1px;
+  padding: 1px 7px;
+  border: 1px dashed #fff7;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .ru-option::before {
+  content: "+ ";
+}
+.on-hud .ru-option[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--bronze-hi);
+  background: #efd28f33;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .ru-option[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.on-hud .re-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.on-hud .re-repeat .on-segmented {
+  width: 200px;
+}
+.on-hud .re-goal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .re-goal input,
+.on-hud .re-note {
+  flex: 1;
+  width: 100%;
+}
+.on-hud .re-links {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.on-hud .re-skip {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #fff2;
+}
+.on-hud .re-consequences {
+  max-height: 220px;
+  margin: 0;
+  padding-left: 20px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.on-hud .re-advanced summary {
+  margin: 8px 0;
+  color: var(--bronze-hi);
+  cursor: pointer;
+}
+.on-hud .rpl-fields {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}

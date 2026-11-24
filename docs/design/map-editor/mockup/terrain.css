@@ -1,0 +1,154 @@
+/* The Terrain stage panel: tool tiles and the ground palette. */
+
+.on-hud #tool-groups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 6px;
+  flex-shrink: 0;
+}
+/* Row one: Malowanie (two tools), Fragment, Poprawki. Row two: the four height tools. */
+.on-hud .ed-toolgroup {
+  display: grid;
+  align-content: start;
+}
+.on-hud .ed-toolgroup:first-child {
+  grid-column: span 2;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 6px;
+}
+.on-hud .ed-toolgroup:last-child {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.on-hud .ed-toolgroup > h3 {
+  grid-column: 1 / -1;
+  margin: 8px 0 4px;
+  white-space: nowrap;
+}
+.on-hud .ed-tool {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 2px 3px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #f6ecd4;
+  font-size: 12.5px;
+  line-height: 1.1;
+  box-shadow:
+    inset 0 1px #fff3,
+    0 1px 2px #000a;
+}
+.on-hud .ed-tool:hover {
+  background: linear-gradient(#8a6d4a, var(--wood));
+  border-color: var(--bronze-lo);
+}
+.on-hud .ed-tool[aria-pressed="true"] {
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  border-color: #8d7549;
+  color: var(--ink);
+  font-weight: 700;
+}
+.on-hud .ed-options__title {
+  flex-shrink: 0;
+  margin-top: 10px !important;
+  padding-top: 8px;
+  border-top: 1px solid #fff2;
+}
+/* The ground options take the free height of the panel, so the palette shows as much as fits. */
+.on-hud .ed-fill:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 150px;
+}
+.on-hud .ed-recent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .ed-recent > div {
+  flex: 1;
+}
+.on-hud .ed-grounds {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  padding: 2px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .ed-grounds summary {
+  padding: 5px 6px;
+  color: var(--bronze-hi);
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.on-hud .ed-grounds summary small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.on-hud .ed-palette {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 2px;
+}
+.on-hud .ed-palette--recent {
+  grid-template-columns: repeat(6, 1fr);
+  min-height: 38px;
+}
+.on-hud .ed-swatch {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 3px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+.on-hud .ed-swatch > i {
+  height: 28px;
+  border: 1px solid #0009;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+.on-hud .ed-swatch:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .ed-swatch[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .ed-variants {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.on-hud .ed-variants button {
+  aspect-ratio: 1;
+  border: 1px solid #0009;
+  border-radius: 2px;
+}
+.on-hud .ed-variants button[aria-pressed="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 1px;
+}
+
+.on-hud .ed-fill .on-res-field {
+  flex: 0 0 34px;
+  min-height: 34px;
+  padding-block: 2px;
+}
