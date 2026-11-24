@@ -176,6 +176,10 @@ scripts and the original editor have them.
   1657 ms through the schema, 17 ms to save against 446 ms (`research/lane-encoding.md`). The map
   then fits the existing 64 MiB document limit.
 - The largest map the editor creates is 1000 x 1000 cells.
+- The format has no compression of its own. The web server, the room transfer and the export zip
+  compress already.
+- Autosave writes the same five documents to the same library the game reads; the editor keeps no
+  second stored form of a map.
 - Save games get no such promise: a save of another release is refused with a clear message.
 - The catalogue keeps converting original archives and would migrate editor maps the same way.
 

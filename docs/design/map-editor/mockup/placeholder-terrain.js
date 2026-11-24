@@ -1,156 +1,179 @@
-// The placeholder terrain behind the mock map view: a small grid of ground kinds and height levels
-// with brushes, a clipboard and undo. It stands in for the real map documents.
+// The placeholder terrain behind the mock map view: a grid of ground kinds and heights with brushes
+// and undo. It stands in for the real map documents. Rows are staggered like the game's raster.
 
-export const GRID = 36;
 export const MAX_HEIGHT = 9;
 export const STEEP_HEIGHT = 6;
-const UNDO_LIMIT = 50;
+const UNDO_LIMIT = 40;
 const CIRCLE_EDGE_SLACK = 0.3;
-const LAKE = { c: 20, r: 14, radius: 5.5, beach: 7 };
+const SEED = 20260;
+const HILL_COUNT_PER_10K_CELLS = 5;
+const HAND_PICKED_SHARE = 0.004;
 
-export function createTerrain(grounds, water) {
-  const kindIndex = Object.fromEntries([...grounds, ...water].map((kind, index) => [kind.id, index]));
+// Half-cell lattice of the simulation and of map scripts: cell (c, r) sits at node (2c + (r & 1), 2r).
+export const toNode = (c, r) => ({ x: 2 * c + (r & 1), y: 2 * r });
+export const fromNode = (x, y) => {
+  const r = Math.round(y / 2);
+  return { c: Math.floor((x - (r & 1)) / 2), r };
+};
+
+export function mulberry(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function createTerrain(kinds) {
+  const kindIndex = Object.fromEntries(kinds.map((kind, index) => [kind.id, index]));
   const undoStack = [];
   const redoStack = [];
-  let baseGround = kindIndex.grass;
 
   const terrain = {
-    ground: new Uint8Array(GRID * GRID),
-    height: new Uint8Array(GRID * GRID),
-    isWater: (index) => terrain.ground[index] >= grounds.length,
-    history: () => ({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }),
+    size: 0,
+    ground: new Uint8Array(0),
+    height: new Uint8Array(0),
+    // Cells whose styk or shade the author chose by hand; the flat view marks them.
+    handPicked: new Set(),
+    kindOf: (index) => kinds[terrain.ground[index]],
+    isWater: (index) => kinds[terrain.ground[index]].id === 'shallow' || kinds[terrain.ground[index]].id === 'deep',
+    index: (c, r) => r * terrain.size + c,
+    inside: (c, r) => c >= 0 && r >= 0 && c < terrain.size && r < terrain.size,
+    history: () => ({ undo: undoStack.at(-1)?.label ?? null, redo: redoStack.at(-1)?.label ?? null }),
     undo: () => swapHistory(undoStack, redoStack),
     redo: () => swapHistory(redoStack, undoStack),
-    remember() {
-      undoStack.push({ ground: terrain.ground.slice(), height: terrain.height.slice() });
+    remember(label, stage) {
+      undoStack.push({ label, stage, ground: terrain.ground.slice(), height: terrain.height.slice() });
       if (undoStack.length > UNDO_LIMIT) undoStack.shift();
       redoStack.length = 0;
     },
-    reset(groundId) {
-      baseGround = kindIndex[groundId];
-      terrain.ground.fill(baseGround);
-      terrain.height.fill(0);
-      undoStack.length = 0;
-      redoStack.length = 0;
+    blank(size, groundId) {
+      resize(size);
+      terrain.ground.fill(kindIndex[groundId]);
     },
-    forRegion,
+    demo(size) {
+      resize(size);
+      paintDemo();
+    },
     brushCells(centre, size, shape) {
       const reach = (size - 1) / 2;
       const cells = [];
-      forRegion({ c0: Math.ceil(centre.c - reach), r0: Math.ceil(centre.r - reach), c1: centre.c + reach, r1: centre.r + reach }, (index, c, r) => {
-        if (shape === 'circle' && Math.hypot(c - centre.c, r - centre.r) > reach + CIRCLE_EDGE_SLACK) return;
-        cells.push(index);
-      });
+      const origin = toNode(centre.c, centre.r);
+      for (let r = Math.ceil(centre.r - reach); r <= centre.r + reach; r++) {
+        for (let c = Math.ceil(centre.c - reach) - 1; c <= centre.c + reach + 1; c++) {
+          if (!terrain.inside(c, r)) continue;
+          const node = toNode(c, r);
+          const dx = (node.x - origin.x) / 2;
+          const dy = (node.y - origin.y) / 2;
+          const far = shape === 'circle' ? Math.hypot(dx, dy) > reach + CIRCLE_EDGE_SLACK : Math.abs(dx) > reach;
+          if (!far) cells.push(terrain.index(c, r));
+        }
+      }
       return cells;
     },
+    // Returns how many hand-picked cells the stroke replaced, so the tool can say so.
     applyBrush(centre, tool) {
       const { ground, height } = terrain;
       const before = tool.id === 'smooth' ? height.slice() : null;
+      let lostHandPicked = 0;
       for (const index of terrain.brushCells(centre, tool.size, tool.shape)) {
-        const wet = terrain.isWater(index);
+        if (terrain.handPicked.delete(index)) lostHandPicked++;
         if (tool.id === 'ground') ground[index] = kindIndex[tool.kind];
         if (tool.id === 'water') {
           ground[index] = kindIndex[tool.waterKind];
           height[index] = 0;
         }
-        if (tool.id === 'eraser') {
-          if (tool.eraseGround) ground[index] = baseGround;
-          if (tool.eraseHeight) height[index] = 0;
-        }
-        if (wet) continue;
+        if (terrain.isWater(index)) continue;
         if (tool.id === 'raise') height[index] = Math.min(MAX_HEIGHT, height[index] + tool.strength);
         if (tool.id === 'lower') height[index] = Math.max(0, height[index] - tool.strength);
-        if (tool.id === 'flatten') height[index] = tool.level;
-        if (tool.id === 'smooth') height[index] = Math.round(neighbourMean(before, index));
+        if (tool.id === 'level') height[index] = tool.level;
+        if (tool.id === 'smooth') height[index] = Math.round(neighbourAverage(before, index));
       }
-    },
-    readRegion(region) {
-      const cols = region.c1 - region.c0 + 1;
-      const rows = region.r1 - region.r0 + 1;
-      const copy = { cols, rows, ground: new Uint8Array(cols * rows), height: new Uint8Array(cols * rows) };
-      forRegion(region, (index, c, r) => {
-        const target = (r - region.r0) * cols + (c - region.c0);
-        copy.ground[target] = terrain.ground[index];
-        copy.height[target] = terrain.height[index];
-      });
-      return copy;
-    },
-    clearRegion(region) {
-      forRegion(region, (index) => {
-        terrain.ground[index] = baseGround;
-        terrain.height[index] = 0;
-      });
-    },
-    stamp(at, clip) {
-      forRegion(regionAt(at, clip), (index, c, r) => {
-        const source = (r - at.r) * clip.cols + (c - at.c);
-        terrain.ground[index] = clip.ground[source];
-        terrain.height[index] = clip.height[source];
-      });
+      return lostHandPicked;
     },
   };
-
-  seed();
   return terrain;
 
-  // A fixed lake, a beach and a few hills, so the first screen is not an empty plain.
-  function seed() {
-    forRegion({ c0: 0, r0: 0, c1: GRID - 1, r1: GRID - 1 }, (index, c, r) => {
-      const distance = Math.hypot(c - LAKE.c, r - LAKE.r);
-      const wave = Math.sin(c * 0.33) + Math.cos(r * 0.27) + Math.sin((c + r) * 0.19);
-      const level = Math.min(MAX_HEIGHT, Math.max(0, Math.round(wave * 2)));
-      if (distance < LAKE.radius) {
-        terrain.ground[index] = kindIndex[distance < LAKE.radius / 2 ? 'deep' : 'shallow'];
-      } else if (distance < LAKE.beach) {
-        terrain.ground[index] = kindIndex.sand;
-      } else {
-        terrain.ground[index] = kindIndex[level >= STEEP_HEIGHT - 1 ? 'rock' : level >= 3 ? 'darkgrass' : 'grass'];
-        terrain.height[index] = level;
-      }
-    });
+  function resize(size) {
+    terrain.size = size;
+    terrain.ground = new Uint8Array(size * size);
+    terrain.height = new Uint8Array(size * size);
+    terrain.handPicked.clear();
+    undoStack.length = 0;
+    redoStack.length = 0;
   }
 
   function swapHistory(from, to) {
-    const state = from.pop();
-    if (state === undefined) return;
-    to.push({ ground: terrain.ground, height: terrain.height });
-    terrain.ground = state.ground;
-    terrain.height = state.height;
+    const step = from.pop();
+    if (step === undefined) return null;
+    to.push({ label: step.label, stage: step.stage, ground: terrain.ground.slice(), height: terrain.height.slice() });
+    terrain.ground = step.ground;
+    terrain.height = step.height;
+    return step;
   }
 
-  function neighbourMean(levels, index) {
-    const c = index % GRID;
-    const r = Math.floor(index / GRID);
+  function neighbourAverage(height, index) {
+    const size = terrain.size;
+    const c = index % size;
+    const r = (index - c) / size;
     let sum = 0;
     let count = 0;
-    forRegion({ c0: c - 1, r0: r - 1, c1: c + 1, r1: r + 1 }, (near) => {
-      sum += levels[near];
-      count += 1;
-    });
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!terrain.inside(c + dc, r + dr)) continue;
+        sum += height[terrain.index(c + dc, r + dr)];
+        count++;
+      }
+    }
     return sum / count;
   }
-}
 
-export function regionAt(at, clip) {
-  return { c0: at.c, r0: at.r, c1: at.c + clip.cols - 1, r1: at.r + clip.rows - 1 };
-}
-
-// Visits the cells of a region that lie on the grid.
-function forRegion(region, visit) {
-  for (let r = Math.max(0, region.r0); r <= Math.min(GRID - 1, region.r1); r++) {
-    for (let c = Math.max(0, region.c0); c <= Math.min(GRID - 1, region.c1); c++) visit(r * GRID + c, c, r);
-  }
-}
-
-export function rotateClip(clip) {
-  const { cols, rows } = clip;
-  const turned = { cols: rows, rows: cols, ground: new Uint8Array(clip.ground.length), height: new Uint8Array(clip.height.length) };
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const target = c * rows + (rows - 1 - r);
-      turned.ground[target] = clip.ground[r * cols + c];
-      turned.height[target] = clip.height[r * cols + c];
+  // A fjord map: sea in the north-west, a river, sand shores, hills and a snowy ridge.
+  function paintDemo() {
+    const size = terrain.size;
+    const random = mulberry(SEED);
+    const blob = (cx, cy, radius, apply) => {
+      for (let r = Math.max(0, Math.floor(cy - radius)); r < Math.min(size, cy + radius); r++) {
+        for (let c = Math.max(0, Math.floor(cx - radius)); c < Math.min(size, cx + radius); c++) {
+          const distance = Math.hypot(c - cx, r - cy) / radius;
+          if (distance < 1) apply(terrain.index(c, r), distance);
+        }
+      }
+    };
+    terrain.ground.fill(kindIndex.grass);
+    for (let patch = 0; patch < size / 3; patch++) {
+      const kind = ['meadow', 'darkgrass', 'litter', 'soil'][patch % 4];
+      blob(random() * size, random() * size, size * (0.04 + random() * 0.07), (index) => (terrain.ground[index] = kindIndex[kind]));
+    }
+    const hills = Math.round((size * size * HILL_COUNT_PER_10K_CELLS) / 10000);
+    for (let hill = 0; hill < hills; hill++) {
+      const peak = 3 + Math.floor(random() * 6);
+      blob(size * (0.3 + random() * 0.7), random() * size, size * (0.05 + random() * 0.08), (index, distance) => {
+        const level = Math.round(peak * (1 - distance));
+        terrain.height[index] = Math.max(terrain.height[index], level);
+        if (level >= STEEP_HEIGHT) terrain.ground[index] = kindIndex[level > STEEP_HEIGHT + 1 ? 'snow' : 'rock'];
+      });
+    }
+    const water = (cx, cy, radius) => {
+      blob(cx, cy, radius + 3, (index) => {
+        if (!terrain.isWater(index)) terrain.ground[index] = kindIndex.sand;
+        terrain.height[index] = Math.min(terrain.height[index], 1);
+      });
+      blob(cx, cy, radius, (index, distance) => {
+        terrain.ground[index] = kindIndex[distance < 0.6 ? 'deep' : 'shallow'];
+        terrain.height[index] = 0;
+      });
+    };
+    for (let step = 0; step <= 30; step++) {
+      const along = step / 30;
+      water(size * (0.02 + along * 0.5), size * (0.62 - along * 0.2 + Math.sin(along * 6) * 0.05), size * (0.11 - along * 0.07));
+    }
+    water(size * 0.72, size * 0.55, size * 0.06);
+    for (let pick = 0; pick < size * size * HAND_PICKED_SHARE; pick++) {
+      const index = Math.floor(random() * size * size);
+      if (!terrain.isWater(index)) terrain.handPicked.add(index);
     }
   }
-  return turned;
 }
