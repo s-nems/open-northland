@@ -1,532 +1,873 @@
-# Map format: audit and proposal
+# Map format specification
 
-Design input for the "Map format" decisions in [SPEC.md](SPEC.md). The first four sections record the
-documents as they are; the schemas in `packages/data/src/schema/maps/` and
-`packages/data/src/map-modules/` are the authority. The rest proposes the rebuilt format. Nothing
-here is implemented.
+The documents a map consists of, as the game loads them and the editor saves them. [SPEC.md](SPEC.md)
+holds the decisions this file implements and wins any disagreement. [RULES.md](RULES.md) holds the
+rule vocabulary and [GLOSSARY.md](GLOSSARY.md) the interface words.
 
-Numbers come from the local generated content (179 converted maps, IR version 96) and two 650 x 650
-class maps written by the external generator, unless a line names another source. "Probe" marks a
-measurement made for this audit and not yet held by a test.
+## Status and scope
 
-Readers: **sim** (the simulation, through the app's world build), **render**, **menu** (map list,
-lobby, mission window), **nobody**.
+- Decided: everything below except the "Unknowns"; choices made where SPEC.md is silent are listed
+  at the end.
+- `MAP_FORMAT_VERSION` is one integer shared by every document of a map. It lives in
+  `packages/data/src/map-format/version.ts`, beside the format schemas in
+  `packages/data/src/map-format/`, and is independent of `IR_VERSION`. It starts at 1. Until the first
+  release that carries the editor, version 1 is replaced freely; from that release on, "Migration"
+  applies.
+- One format: the editor writes exactly what the game reads; there is no project format. Autosave
+  writes the same documents to the same library. If the library keeps earlier versions of a map, each
+  is a whole copy of the documents and assets; the format needs nothing for it.
+- The simulation does not change. The world build lowers the documents to the in-memory shapes it
+  reads today (`TerrainMapFile`, `MapScript`, `MapStrings`, `MapBriefing`, `MapMeta`), and from there
+  the existing joins produce the numeric program the sim runs ("World build").
 
-## Current documents
+Units: a **cell** is one diamond of the `W x H` grid; cell lanes are row-major, index `y * W + x`. A
+**node** is one half-cell node of the `2W x 2H` lattice, the unit of every script and placement
+coordinate (`hx`, `hy`); cell `(c, r)` sits at node `(2c + (r & 1), 2r)` and node lanes are indexed
+`hy * 2W + hx`. A **hex** is one step between neighbouring nodes in the hexagon metric, the Knowledge
+articles' "hex", so a range typed from a script needs no conversion; every `range` is in hexes. Times
+are seconds of game time, or **ticks** (12 per second) where stated.
 
-A map is five JSON documents served as `/maps/<id><suffix>`, plus side files. The id is the map
-folder's name slugged (`packages/map-import/src/folders.ts`); nothing inside the map names it.
+## Files of a map
 
-### Terrain `<id>.json` (`TerrainMapFile`, strict)
+| Served path `/maps/<mapId><suffix>` | Document |
+| --- | --- |
+| `.json`, `.script.json`, `.meta.json`, `.strings.json`, `.briefing.json` | terrain, script, meta, strings, briefing |
+| `.sub-<subMapId>.json`, `.sub-<subMapId>.script.json`, `.sub-<subMapId>.strings.json`, `.sub-<subMapId>.briefing.json` | the four documents of one sub-map |
+| `.asset-<assetId>.png`, `.asset-<assetId>.ogg` | an uploaded or converted picture or recording |
 
-| Field | Meaning | Kind | Read by | References by |
-| --- | --- | --- | --- | --- |
-| `width`, `height` | size in cells | authored | all | - |
-| `typeIds` | per cell, the `lmlt` landscape logic type, the dominant of the cell's four half-cells | derived from placed objects | the document fingerprint; render and minimap only when `ground` is absent. Collision and the sim, which builds its own grid, ignore it | IR landscape `typeId` |
-| `ground.patterns`, `.a`, `.b` | per cell, the pattern of the top (A) and bottom (B) triangle | authored, baked by the original editor from a material brush | render, collision (pattern, `logicType`, `trianglepatterntypes` row), minimap | per-map name dictionary; lanes index it by position |
-| `transitions.types`, `.a1 .b1 .a2 .b2` | up to two overlay layers per triangle | derived, baked by the original editor | render | per-map dictionary; a value `v` packs record `floor(v / 6)` and pair `v % 6`, 255 none |
-| `objects.types`, `.placements` | landscape objects (trees, stones, crops, shore waves, walls) on half-cell nodes | authored | sim, render | per-map dictionary of `[GfxLandscape]` `EditName`s; flat `[hx, hy, typeIndex]` triples |
-| `objects.levels` | per placement: growth level, or a chest's contents type, or a goods pile's unit count, or 100 on walls | authored | sim, render | number whose meaning depends on the object's type |
-| `objects.owners` | per placement: player slot or `null` | authored (walls and gates only) | sim, render | player slot |
-| `elevation` | height per cell, 0..250 | authored | render, sim (palisade slope test) | - |
-| `brightness` | baked shade per cell, 127 neutral, the border fades to 0 | derived, rule unknown | render | - |
-| `shore` | `lmms` sampled at each cell centre | derived | nobody | - |
-| `tints` | vertex colour per cell | authored | sim (tint state, `SetVertexColor`), render | index into the content's `vertexcolors` palette |
-| `continents` | `lmco` label per half-cell node | derived | sim: fish matching, `HumanIsOnContinent`, `BuildHouseOnContinent` | label that each `fishSwarms[].continent` repeats |
-| `roughness` | `lmpr` walk-cost class per node, 0..5 | derived | sim (step time, shoe and food wear) | - |
-| `fishSwarms[]` | `hx`, `hy`, `count` 1..30, `continent` | authored; `continent` derived | sim | continent label |
-| `entities.buildings[]` | `name` (`[GfxHouse]` `EditName`), `level`, `player`, node, `missionId`, `goods[]` | authored | sim | name; slot; mission object id; goods by name, rarely a digit string |
-| `entities.humans[]` | `tribe`, `role` (`[jobtype]` name), `player`, node, `missionId`, `behaviourFlags`, `producedGood`, `attach[]`, `boardVehicleAt`, `experience[]` | authored | sim | names in the original's spelling; `attach` and `boardVehicleAt` name another placement by its node; `experience.track` numeric |
-| `entities.animals[]` | `species`, `player` (20 wild), node, `missionId`, `behaviour` bits | authored | sim | species name; mission object id |
-| `entities.vehicles[]` | `tribe`, `type`, `player`, node, `missionId`, `goods[]` | authored | sim | names; mission object id |
-| `entities.guides[]` | signposts: `player`, node | authored | sim | slot |
-| `entities.familyLinks[]` | `marry` and `childOfWoman` pairs | authored | sim | each person by the node it was placed on |
+All five main documents and the four of every listed sub-map are required, even when empty. The
+minimap raster (`.map.png`) is generated by whoever stores or serves the map and is not part of the
+format. The export zip holds these files under the same names, without the `/maps/` prefix.
 
-### Script `<id>.script.json` (`MapScript`, strict)
+## Common types
 
-| Field | Meaning | Kind | Read by | References by |
-| --- | --- | --- | --- | --- |
-| `players[]` | `player`, `type` (`none`, `human`, `ai`), `tribeId`, `colorId`, `name` | authored; `name` is copied from the string table in every language | sim, lobby, menu | slot; tribe code 1..7; colour code 0..9; copied text |
-| `diplomacy[]` | directed `from`, `to`, `state` | authored | sim, lobby | slots |
-| `relationFlags[]` | `notChangeable`, `hide`, `hideDetails` pairs | authored | sim, diplomacy window | slots |
-| `multiplayer` | `slotOptions` (`playeroption`), `hiddenSlots`, `fixedColors`, raw `other` | authored | lobby, menu | slots |
-| `multiplayerGoals[]` | goods, inhabitants, won or lost by mission | authored | sim (match) | good codes |
-| `specialItems[]` | starting papers: `player`, `kind` 1..7, `param` | authored | sim | kind code; house type code |
-| `permissions[]` | `[allowedthings]` rows | authored | sim | numeric `tribe` and a `typeId` scoped by `kind` |
-| `ai[]` | per seat: switches, unit limits, rest position, typed `conditions[]` and `tasks[]` | authored | sim | condition slots 0..99, 100000 always, 100001 never; numeric tribe, job, house type, stance, diplomacy state; player 20 = any; ticks |
-| `misc[]` | raw `playerdata` and `playermisc` lines: `nametribe` (849 lines), `nametribeshort` (848), `noseenfirstmessage` (476), `playerneverdies` (349), `playerhideinmenu` (16) | authored | sim reads `playerneverdies`; the importer copies `nametribe` into `players[].name`; the rest nobody | raw tokens holding slots and string ids |
-| `humanNames[]` | `humanId` to `stringId` | authored | sim | mission object id; string id |
-| `humanPalettes[]` | `humanId` to a recipe | authored | sim (laid on each placed settler), render | mission object id; `randompalette.ini` recipe name |
-| `tradeAgreements[]` | per house group: given and taken good and amount | authored | sim | object id; good codes |
-| `weather[]` | rectangles with a density | authored | sim, render | nodes |
-| `missions[]` | `debugName`, `descriptionStringId`, `description`, `active`, `visible`, `successfullIf` 0..3, `goals[]`, `results[]`, `other[]` | authored; `description` copied in one language | sim (decoded at world build), mission window | a mission is addressed by its position in the array; goal and result lines are raw `{key, values}` tokens holding slots, object ids, string ids, cutscene ids, and names or numeric ids |
-| `modules` | siege, gear schedule, heroes, death drops, demobilized start, each with its own `version` | authored (`opennorthland.json`) | sim | slots, content slugs, map string ids, nodes |
-| `source` | provenance of the decode | nobody (the fingerprint strips it) | - |
-
-### Meta, strings, briefing
-
-| Document, field | Meaning | Kind | Read by | References by |
-| --- | --- | --- | --- | --- |
-| meta `provenance` | `kind` (`mod`, `user`, `catalog`, `unknown`) and source `folder` | written by the converter | menu; the delivery rule (only `mod`, `user`, `catalog` travel) | folder path |
-| meta `campaign` | `mapcampaignid` pair | authored | sub-mission lookup, campaigns | numeric pair |
-| meta `name`, `description` | per language | authored, copied from the string table | menu, lobby | - |
-| meta `musicType` | `DM_MUSIC_TYPE_*` 0..38 | authored | audio | numeric code |
-| meta `mapTypes`, `multiplayerOnly` | `CLEAN_MAP_TYPE_*` codes | authored | menu | numeric codes |
-| meta `mode` | `of`, `name`, `detail` | authored (`opennorthland.json`) | menu | `of` is another map's folder-derived id |
-| meta `roomDefaults.oreYield` | 2, 3 or 5 | authored | lobby | - |
-| `<id>.strings.json` | `{ <lang>: { <stringId>: text } }` | authored | mission window, notices, info lines, names | numeric string ids, one table per language |
-| `<id>.briefing.json` | `texts: { <lang>: { <cutsceneId>: HypertextBlock[] } }`, rendered from `.hlt` pages | authored | mission window | page by `PlayCutscene` number; picture by content-hash file name; voice by the callback `[2000, clip, 0]` |
-
-`MapMeta` is the one non-strict schema. `docs/DATA-FORMAT.md` still describes a `base` provenance
-kind and a `layer` field the schema no longer has.
-
-### Side files and listings
-
-| File | Meaning | Kind | Read by |
-| --- | --- | --- | --- |
-| `<id>.png` | menu picture (`minimap.pcx`) | authored | menu |
-| `<id>.map.png` | minimap raster (`packages/map-import/src/minimap.ts`) | derived | menu |
-| `<id>.voice-<lang>-NNNN.wav` | a briefing line, per language and clip number | authored | mission window |
-| `<id>.pictures-<hash>.png` | briefing picture of an installed map; shipped maps read `/gui/hypertext/<hash>.png` | authored | mission window |
-
-`maps-index.json` rows and installed-map records are derived from meta and script
-(`packages/map-import/src/index-entry.ts`): seat eligibility, start relations, flags, fingerprint.
-
-`opennorthland.json` is not a sixth document. The converter applies its `objects` edits to the
-terrain, moves `modules` into `script.modules` (notices keep their string ids), and resolves `mode`
-(texts copied) and `roomDefaults` into meta.
-
-## Authored and derived
-
-### Derived lanes the editor must recompute
-
-| Lane | Computed from | Local after a stroke | TypeScript | External generator | Known fidelity |
-| --- | --- | --- | --- | --- | --- |
-| `transitions` | the materials at each triangle's three corners | yes, the triangles whose corners changed | none; the renderer only reads the lane | own rule: material priority order, pair chosen from the overlay's alpha at the corners, variant 1 or 2 by position, two layers at most; its notes say it is not the original's rule | unknown, never compared with the corpus |
-| `ground` variant | material and position | yes | none | own rule: 3 x 4 tile blocks, random block variant | unknown. The material is authored; only the variant inside it is derived |
-| `brightness` | elevation slope and a border fade, possibly hand shading | yes, if the rule is local | none faithful. `packages/render/src/data/terrain/hillshade.ts` is our own shading, used in full only when the lane is absent | own rule: gradient, noise, rim fade | unknown. Probe: a least-squares fit of each cell to its 3 x 3 elevation neighbourhood explains R² 0.22 to 0.71 on three maps and hits the exact value on at most 2.4% of cells; flat cells carry many different values. Either the rule is not linear in height or the lane holds authored shade |
-| `roughness` | the touching triangles' `moveresistance` (`trianglepatterntypes`), roads | yes, the nodes the changed triangles touch | none (the Knowledge window reads `moveresistance` per ground) | not written; the sim then reads 2 on land and 1 on water | Probe: the floor of the mean `moveresistance` over the walkable triangles touching a node (else the lowest value of the other touching triangles, 0 on the frame) reproduces 98.4% of 29.5 million nodes over 179 maps, 8 maps exactly. 98% of the residue is nodes without a walkable triangle that read 0; most of the rest read 1 where the rule gives 2 to 4, consistent with roads (`lmro` nodes hold 1). Close, not settled |
-| `continents` | node kinds joined without the edge rule or the frame ([MAPDAT.md](../../formats/MAPDAT.md)) | no: a stroke can join or split bodies anywhere, so the whole map is relabelled (one linear flood fill) | none for `lmco`; the sim labels its own components from the walk graph; the continent goals fall back to them when the lane is absent | water bodies of its material grid plus a 3-cell fringe; land 0 | the original's lane is stale on several maps (MAPDAT.md) |
-| `fishSwarms[].continent` | the label at the swarm's node | yes | none | from its water labels | follows `continents` |
-| `typeIds` | each object's `LogicType` stamped on half-cells, then the per-cell dominant | yes | the reduction only (`packages/formats/src/mapdat/terrain.ts`, itself a named approximation); the stamp is not implemented | writes 1 everywhere | not needed: no real consumer |
-| `shore` | `lmms`, distance to blocked nodes capped at 7 (unverified meaning) | yes | none | not written | not needed: no consumer |
-| shore waves | `misc_waves` landscape objects along coasts | yes | none | scatters waves on 12% of water cells, own rule | unknown whether the original editor places them itself; on the largest map 126,602 of 395,193 placements are waves |
-
-### Derived at load already, not stored
-
-- Walk graph (`lmtw`): `groundLattice` in `packages/data` from the ground triangles alone, byte-identical
-  on all 130 owned decodable maps. Exact and local.
-- Object blocking (`lmwb`, `lmbb`): stamped from `LogicWalkBlockArea` and `LogicBuildBlockArea`;
-  `lmwb` is byte-identical on 129 of 130 maps, `lmbb` on most. Building and sowing use a cell rule
-  that is a named approximation.
-- Minimap raster and lobby rows: TypeScript, from the documents.
-
-### Authored but lost on import today
-
-- `emmi`, the road overlay per node, is not imported, so painted roads on original maps disappear.
-- AI lines the reader does not know (`AI_MainTask_BuildHouse`, the indexed house build and upgrade
-  switches) and AI rows the schema refuses are dropped without a trace, unlike mission lines.
-- `[StaticObjects]` verbs outside the known set are skipped, as the original's loader skips them.
-
-### Where the new engine work is
-
-1. A ground material model and a transition rule. No TypeScript exists and no rule is verified
-   against the corpus. It decides whether painting next to an imported area looks like the original.
-2. Brightness: no rule is known; a stored lane plus a local approximation is the fallback.
-3. Shore waves, if the editor places them.
-4. Roughness: a close rule exists from the probe; the residue needs settling, roads included.
-5. Continents relabel: simple, but it changes rule outcomes if it replaces the original's lane.
-
-Walk edges and walk blocking, what navigation needs, are already exact in TypeScript.
-
-## Fragile references
-
-| Reference | Where | Why it breaks | Stable form |
-| --- | --- | --- | --- |
-| Missions by position | `ActivateMission`, `DeactivateMission`, `CheckMission`, `IsMissionDone`, `IfMissionIsActive`, `SetVisible`; saved mission state keyed by index | inserting or moving a rule renumbers every later one | `rules[].id`; references hold the id; array order stays the evaluation order; the world build computes indexes |
-| String ids | mission `description`, `CreateTribute`, `InfoShowString`, `InfoCount*`, `SetHumanName`, `humanNames`, `nametribe`, module notices, hero names, `mode` | a number in a per-language table; the script also holds copies (`players[].name`, `missions[].description`) | text id into one table; no copies |
-| Cutscene ids | `PlayCutscene` to a briefing page | one number across every language's page set | page id |
-| Voice clips | callback `[2000, clip, 0]` to `NNNN.wav` per language | a number joined to a file name | voice block naming an asset per language |
-| Player slots | everywhere | none: a slot is the sim's player index, not a file position | keep slot numbers as the seat identity; named constants for 20 (`wild` on animals, `any` on AI conditions) |
-| Mission object ids | `missionId` on placements, `humanId`, `vehicleId`, `objectId` parameters, `humanNames`, `humanPalettes`, `tradeAgreements` | one number names a group, houses and animals share one kind, 0 means every untagged object, and results assign ids at runtime | `groups[]`: `{ id, kind: 'human' \| 'vehicle' \| 'object', number, label }`; placements and rule fields name the group; `number` stays explicit so imported values and runtime `ChangeMissionId*` targets still match; 0 is the constant `untagged` |
-| Placement links | `familyLinks` by node; `attach` by house node; `boardVehicleAt` by vehicle node | moving an object breaks the link; two objects on one node are ambiguous | every placement gets an `id`; links name ids |
-| AI condition slots | `slot`, task `condition`, `onConditions.slots`, `source` | numbers 0..99 plus two magic values | condition `id`; references hold an id or `always` or `never` |
-| Tribute slots, info line indexes, external flags | goals and results | small per-map number spaces with no declaration | declared entries (`tributes[]`) with ids; info lines and flags stay numbers, typed |
-| Content codes | `tribeId`, `colorId`, `permissions`, `specialItems.param`, goods in trades and match goals, AI tribe, job, house type, stance, state, `musicType`, `mapTypes`, `experience.track`, chest contents in `levels` | `logicdefines.inc` codes and IR typeIds; typeIds are scoped (one building typeId spans five tribes) | content slugs (`viking`, `water`, `headquarters`, `handcart`) and named enums for colours, stances, states, map kinds, music |
-| Names in the original's spelling | placement `tribe`, `role`, `name`, goods; name parameters, some written as numbers (`EnableHouse 0 "viking" 41`) | case and spelling variants (`Child_Male`, `herb & mush guy`, good `49`) are joined again at every load | the importer writes the canonical slug once; an unresolvable name stays raw with a warning |
-| `typeIds` lane | terrain | IR typeIds of one content build | dropped |
-| Per-map dictionaries | `ground.patterns`, `transitions.types`, `objects.types` | positional, but local to one document and rewritten with its lanes | kept as compression; nothing outside the document points into them |
-| `levels` | terrain | growth, chest contents, pile count and wall marker in one lane | `level` for growth and walls; a sparse `contents` field for chests and piles |
-| Map identity from the folder | id, `mode.of`, file names, `header.mapId` in saves | renaming a folder makes another map; a copy under two ids is two maps | `identity.id` inside the map |
-| Sub-mission by campaign pair | `StartSubMission` resolved over `meta.campaign` in a pool of maps | a global numeric pair; refused when not unique | sub-maps listed in the parent; `StartSubMission` names a sub-map id |
-| Document fingerprint | `mapDocumentsFingerprint`: terrain and script, provenance stripped | words stay out but the copied texts in the script count; a cosmetic lane counts | see "Fingerprint" below |
-| Save map fingerprint | the sim's `mapFingerprint`: grid, objects, ground kinds and edges, continents, fish, tints | `elevation` and `roughness`, which the sim reads, are not covered, so a save loads on a map whose heights were edited | saves also record the map's rules fingerprint |
-
-## Proposed format
-
-### Principles
-
-- One format, five documents, JSON. The game loads what the editor saves.
-- Every document opens with the same header; the identity lives in meta.
-- The sim does not change. The world build turns ids and names into the numeric program the sim runs
-  today (`resolveMissionScript`, `contentJoins`), so determinism and saves keep their seams.
-- A derived lane is stored ("baked") when we cannot recompute it exactly, so an imported map looks
-  and plays as before; the editor recomputes it around each change. A lane we can recompute
-  exactly, or that nobody reads, is not stored.
-- A reference is an id or a name. A position in a file is never a reference.
-
-### Header and identity
+### Header
 
 ```ts
-interface DocumentHeader {
-  readonly kind: 'terrain' | 'script' | 'meta' | 'strings' | 'briefing';
-  readonly format: number;     // MAP_FORMAT_VERSION, the same in all five documents
-  readonly map: MapId;         // meta.identity.id; a document of another map is refused
-  readonly subMap?: SubMapId;  // on a sub-map's documents
-}
-
-interface MetaDocument {
-  readonly header: DocumentHeader;
-  readonly identity: {
-    readonly id: MapId;          // lower-case UUID for editor maps, the folder slug for converted originals
-    readonly revision: number;   // +1 on every save
-    readonly title: MapText;
-    readonly description?: MapText;
-    readonly author?: { readonly name: string };
-    readonly created: { readonly release: string; readonly at: string };  // game release, ISO time
-    readonly saved: { readonly release: string; readonly at: string };
-    readonly content: { readonly pack: string };  // the data pack the names were checked against
-    readonly origin?: {
-      readonly kind: 'original' | 'editor' | 'generator';
-      readonly folder?: string;  // relative source folder of a converted original
-      readonly guid?: string;    // the original's `mapguid`, when the map carries one
-      readonly copyOf?: MapId;   // "save under a new identity"
-    };
-  };
-  readonly listing: {
-    readonly kinds: readonly MapKind[];  // named CLEAN_MAP_TYPE_* values
-    readonly multiplayerOnly?: true;
-    readonly music?: MusicName;
-    readonly mode?: { readonly of: MapId; readonly name: TextId; readonly detail?: TextId };
-    readonly roomDefaults?: { readonly oreYield?: 2 | 3 | 5 };
-    readonly campaign?: { readonly campaign: number; readonly mission: number };  // converted campaign maps only
-  };
-  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText }[];
-  readonly picture?: AssetId;
-  readonly assets: readonly { readonly id: AssetId; readonly type: MediaType; readonly bytes: number }[];
+interface Header {
+  readonly document: 'terrain' | 'script' | 'meta' | 'strings' | 'briefing';
+  readonly format: number;      // MAP_FORMAT_VERSION the document was written in; equal in all documents
+  readonly map: MapId;          // the map's id; a document of another map is refused
+  readonly subMap?: SubMapId;   // present exactly on a sub-map's four documents
 }
 ```
 
-The delivery classification (shipped, mod, catalogue, own) moves to the library record: it describes
-a copy, not the map.
+### Lanes
 
-### Terrain
+A lane is a run of unsigned integers stored as one tagged string:
+
+```ts
+interface Lane {
+  readonly encoding: 'u8' | 'u16' | 'u32';
+  readonly data: string;        // standard base64 (RFC 4648, padded, no line breaks) of the packed values
+}
+```
+
+- Values are packed little-endian, 1, 2 or 4 bytes each; `data: ""` is an empty lane. A writer
+  encodes each lane at the narrowest width that holds its largest value and never truncates, so a
+  value that does not fit widens the lane. A reader accepts any width on any lane, decodes, then
+  checks every value against the lane's bound; a value over the bound refuses the map.
+- A lane's length is fixed by its kind: a cell lane holds `W * H` values; every other column of a
+  list (objects, owners, exceptions, roads) holds as many values as the list's first column. The
+  decoded byte count must equal `length * width`; anything else refuses the map with the lane's path
+  and both counts.
+- **Gap-coded node or cell set**: a lane listing indexes in strictly ascending order stores the first
+  index, then each difference to the previous one. Every gap after the first is at least 1, so one
+  index appears at most once; the running sum must stay below the grid's size.
+- Dictionaries and short lists stay plain JSON.
+
+### Identifiers
+
+| Thing | Form | Scope of uniqueness | Generated by |
+| --- | --- | --- | --- |
+| map | a lowercase UUID v4 for editor and generator maps; the folder slug `[a-z0-9_-]{1,128}` for converted originals | global | editor: `crypto.randomUUID()`; importer: today's slug, which never takes the UUID shape (a slug that would gets the suffix `-map`) |
+| sub-map | `s<n>` | the map | importer: order of first `StartSubMission` reference; editor: largest `n` + 1 |
+| rule, folder | `r<n>`, `f<n>` | one script document | importer: `r<index>`, one folder `f1`; editor: largest `n` + 1 |
+| point, area | `p<n>`, `a<n>` | one script document | importer: order of first use; editor: largest `n` + 1 |
+| group, unit | `g<n>`, `u<n>` | one script document | importer: order of first use, units in placement order |
+| tribute, signal | `tr<n>`, `sg<n>` | one script document | importer: `n` is the slot; editor: largest `n` + 1 |
+| text | `t<n>` | one strings document | importer: `n` is the original string id; editor: largest `n` + 1 |
+| page | `pg<n>` | one briefing document | importer: `n` is the original cutscene id; editor: largest `n` + 1 |
+| asset | 16 lowercase hex digits: the start of the SHA-256 of the stored bytes | the map | computed |
+| seat | the script number 0..15 (`MAP_PLAYER_SLOTS`, the sim's `MAX_PLAYERS`) | the script | authored |
+
+`n` is a decimal integer without leading zeros, at most 9 digits. A field that holds a reference
+must hold an id of the right prefix; a wrong prefix refuses the map. For texts and pages `n` is also
+the number the lowered program uses; for every other kind `n` carries no meaning. A script and the
+meta of the main map reference the strings, briefing and assets of the same map; a sub-map's script
+references its own strings and briefing and the map's assets. A dangling reference refuses the map at load, naming the field path and the id; the editor still
+saves such a map, which the game then lists as a draft with that reason. The exceptions are the meta
+fields `ending.folder`, `intended[].subject` and `listing.mode.of`, which only warn.
+
+Seat values beyond the seat range have named forms: `'wild'` (script player 20, the owner of wild
+animals) and, in computer-player conditions, `'any'` (also 20).
+
+## Terrain document
 
 ```ts
 interface TerrainDocument {
-  readonly header: DocumentHeader;
-  readonly width: number;
-  readonly height: number;
-  readonly materials: { readonly names: readonly string[]; readonly lane: Lane };  // per cell, the material at its vertex: what the brush paints
-  readonly ground: { readonly patterns: readonly string[]; readonly a: Lane; readonly b: Lane };  // baked
-  readonly transitions: { readonly types: readonly string[]; readonly a1: Lane; readonly b1: Lane; readonly a2: Lane; readonly b2: Lane };  // baked
-  readonly elevation: Lane;
-  readonly brightness: Lane;   // baked
-  readonly roughness: Lane;    // baked, per node
-  readonly tints?: Lane;
-  readonly landscape: {
-    readonly types: readonly string[];  // [GfxLandscape] EditNames
-    readonly nodes: Lane;               // the placed nodes, row-major, as node indexes
-    readonly type: Lane; readonly level: Lane;
-    readonly owner?: Sparse<Slot>; readonly contents?: Sparse<number>;
+  readonly header: Header;                    // document: 'terrain'
+  readonly width: number;                     // cells, 1..1024
+  readonly height: number;                    // cells, 1..1024
+  /** Editor-only. The ground material at each cell's vertex, the corner `elevation` lifts. */
+  readonly materials: { readonly names: readonly string[]; readonly cells: Lane };
+  /** Baked. The pattern of each cell's top (a) and bottom (b) triangle. */
+  readonly ground: { readonly patterns: readonly string[]; readonly a: Lane; readonly b: Lane };
+  /** Baked. Up to two overlay layers per triangle: a1/b1 on top, a2/b2 under them. */
+  readonly transitions: {
+    readonly records: readonly string[];
+    readonly a1: Lane; readonly b1: Lane; readonly a2: Lane; readonly b2: Lane;
+  };
+  readonly elevation: Lane;                   // cell lane, 0..255
+  readonly tints?: Lane;                      // cell lane, `vertexcolors` palette index; written only when a cell is tinted
+  /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
+  readonly shade?: { readonly cells: Lane; readonly values: Lane };
+  /** Nodes whose walking roughness differs from the roughness rule (imported deviations). */
+  readonly roughness?: { readonly nodes: Lane; readonly values: Lane };
+  /** Painted roads: the nodes they cover and the road overlay kind of each. */
+  readonly roads?: { readonly nodes: Lane; readonly kinds: Lane };
+  /** Landscape objects: trees, stones, deposits, crops, decor, shore waves, walls and gates. */
+  readonly objects: {
+    readonly types: readonly string[];        // `[GfxLandscape]` EditNames, unique
+    readonly nodes: Lane;                     // gap-coded node set, one object per node
+    readonly type: Lane;                      // per object, index into `types`
+    readonly level: Lane;                     // per object, 0..255, meaning by object kind (below)
+    readonly owners?: { readonly nodes: Lane; readonly seats: Lane };  // owned objects only
   };
   readonly fish: readonly { readonly hx: number; readonly hy: number; readonly count: number }[];
-  readonly roads?: Lane;       // emmi, once the importer keeps it
+  /** Editor-only. Cells whose transition overlays the author picked by hand. */
+  readonly picks?: { readonly transitions: Lane };
 }
-type Lane = { readonly encoding: 'u8' | 'u16' | 'u32'; readonly data: string };  // or a number array, see open questions
 ```
 
-Dropped: `typeIds`, `shore`, fish `continent`, and `continents` if the owner accepts labelling at load.
-A landscape object is identified by its node: a node holds one object, as `emla` allows, and rules
-already name landscape by point (`SetLandscape`, `RemoveLandscape`).
+| Lane | Per | Values and bound | Width the writer reaches | Why |
+| --- | --- | --- | --- | --- |
+| `materials.cells` | cell | index < `materials.names.length` | u8, u16 past 256 names | brush source of truth |
+| `ground.a`, `.b` | cell | index < `ground.patterns.length` | u8, u16 past 256 patterns | the content has 927 patterns |
+| `transitions.*` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < records.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
+| `elevation` | cell | 0..255; the editor writes at most 250, the highest value original maps hold | u8 | |
+| `tints` | cell | < `VERTEX_PALETTE_ENTRIES` | u8 | |
+| `shade`, `roughness`, `roads` (`cells` or `nodes` / `values` or `kinds`) | exception or road node | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`), road kind 1..255 | u32 or narrower / u8 | |
+| `objects.nodes` | object | gap-coded node set | the first index or the largest gap decides | |
+| `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
+| `objects.level` | object | 0..255 | u8 | |
+| `objects.owners.nodes` / `.seats`; `picks.transitions` | owned object; picked cell | gap-coded subset of `objects.nodes` / seat; gap-coded cell set | u32 or narrower / u8 | only walls and gates carry owners |
 
-### Script
+- `objects.level` is a growth level counting up from the lowest state for growing objects, the
+  contents type (1..96) for a chest, the unit count (1..5 observed) for a goods pile, and 100 for a
+  wall. The renderer and sim read it as today's `objects.levels`.
+- `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
+  continent: the loader labels it with the computed continent at its node.
+- `materials.names` are `GfxPattern` edit group names. The game never reads the materials lane; an
+  unknown name only warns and the editor infers the material again from the patterns.
+- `picks`: a recompute after a stroke leaves a picked cell alone unless the stroke touches the cell or
+  one of its neighbours; then the pick is dropped with the value. `shade` exceptions behave the same.
+
+### Stored and computed lanes
+
+| Lane | Kind | Rule, as behavior | Measured on 130 owned `map.dat` files ([research/derived-lanes.md](research/derived-lanes.md)) |
+| --- | --- | --- | --- |
+| ground, transitions, objects, elevation, tints, roads, fish | stored | authored or baked by the editor around each change | |
+| continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node | same partition up to renumbering on 100 maps, at least 98.97% of nodes on the rest; the original ids match on 49, and no reader needs them |
+| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | a weighted difference of three neighbouring heights on the staggered grid around neutral 127, compressed at both ends of the range; a cell next to a triangle of logic type 0 is 0, which makes the border fade | exact on 129 maps, 99.85% of cells on the last |
+| roughness (`lmpr`) | computed at load, then `roughness` exceptions overwrite | the floor of the mean `moveresistance` (`trianglepatterntypes`) over the land triangles touching the node; water nodes and road nodes take 1, void nodes 0 | exact on 105 maps, at least 99.66% of nodes on the rest |
+| road presence (`lmro`) | computed | set where `roads` lists the node | exact on 130 |
+| `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
+
+A computed lane's rule is part of the format: a release that changes a rule bumps
+`MAP_FORMAT_VERSION`, and its migration step writes exceptions that keep every existing map's values.
+The exact brightness coefficients are owed ("Unknowns" U1).
+
+## Script document
 
 ```ts
 interface ScriptDocument {
-  readonly header: DocumentHeader;
-  readonly seats: readonly Seat[];
-  readonly relations: readonly { readonly from: Slot; readonly to: Slot; readonly stance: Stance; readonly lock?: 'fixed' | 'hidden' | 'hiddenDetails' }[];
-  readonly lobby: { readonly fixedColours: boolean; readonly goals?: readonly MatchGoal[] };
+  readonly header: Header;                       // document: 'script'
+  readonly seats: readonly SeatEntry[];          // ascending by seat, unique
+  readonly lobby?: Lobby;                        // the `[multiplayer]` table; its presence makes a multiplayer map
+  readonly goals?: readonly MatchGoal[];         // `[misc_multiplayer_goals]`, at most 19
+  readonly relations: readonly { readonly from: Seat; readonly to: Seat; readonly stance: Stance }[];  // directed
+  readonly relationLocks: readonly { readonly kind: 'notChangeable' | 'hide' | 'hideDetails'; readonly a: Seat; readonly b: Seat }[];
+  readonly places: readonly Place[];
   readonly groups: readonly Group[];
-  readonly units: readonly Unit[];      // the placements, moved from terrain.entities
-  readonly tributes: readonly { readonly id: TributeId; readonly slot: number }[];
-  readonly rules: readonly Rule[];      // array order is evaluation order
-  readonly computer: readonly ComputerSeat[];
-  readonly start: { readonly papers: readonly Paper[]; readonly permissions: readonly Permission[]; readonly trades: readonly Trade[]; readonly weather: readonly WeatherArea[] };
-  readonly modules: MapModules;         // no per-module version: the format version covers them
-  readonly raw: readonly { readonly section: string; readonly tokens: readonly string[] }[];
+  readonly signals: readonly { readonly id: SignalId; readonly slot: number; readonly label?: string }[];   // slot 0..99, unique
+  readonly tributes: readonly { readonly id: TributeId; readonly slot: number; readonly label?: string }[]; // slot 0..39, unique
+  readonly units: readonly Unit[];               // placement order is creation order
+  readonly families: readonly Family[];          // in source order
+  readonly start: Start;
+  readonly folders: readonly Folder[];           // rules in run order
+  readonly computer: readonly ComputerSeat[];    // the per-seat `[AIData]` programs, ascending by seat
+  readonly modules: MapModules;                  // the "Dodatki"
+  readonly unparsed: readonly RawSection[];      // lines no reader decodes, kept verbatim
 }
-interface Seat {
-  readonly slot: Slot; readonly tribe: TribeName; readonly colour: ColourName;
-  readonly control: 'human' | 'computer' | 'closed';
-  readonly lobby?: readonly ('human' | 'computer' | 'closed')[];  // playeroption
-  readonly name?: TextId; readonly shortName?: TextId;
-  readonly hidden?: true; readonly neverDies?: true; readonly noFirstSeenMessage?: true;
+type Seat = number;                              // 0..15
+type Stance = 'friend' | 'neutral' | 'enemy';
+interface RawSection { readonly section: string; readonly key: string; readonly values: readonly string[] }
+```
+
+`label` fields here are editor-only author names; the player never sees them.
+
+### Seats and the lobby
+
+```ts
+interface SeatEntry {
+  readonly seat: Seat;
+  readonly type: 'human' | 'computer' | 'none'; // the roster's PLAYER_TYPE; `computer` lowers to today's `ai`, as in `offers`
+  readonly tribe: string;                      // tribe slug: viking, frank, byzantine, saracen, egypt, weresnake, werewolf
+  readonly colour: 'blue' | 'red' | 'yellow' | 'cyan' | 'green' | 'purple' | 'grey' | 'orange' | 'neon' | 'black';
+  readonly name?: TextId;                      // `nametribe`
+  readonly shortName?: TextId;                 // `nametribeshort`
+  readonly neverDies?: true;                   // `playerneverdies`
+  readonly noFirstSeenMessage?: true;          // `noseenfirstmessage`
+  readonly hideInMenu?: true;                  // `playerhideinmenu` of `[playermisc]`
 }
-type Unit = { readonly id: UnitId; readonly seat: Slot | 'wild'; readonly hx: number; readonly hy: number; readonly group?: GroupId } & (
-  | { readonly kind: 'settler'; readonly tribe: TribeName; readonly job: JobName; readonly behaviour?: Behaviour; readonly name?: TextId; readonly palettes?: readonly string[]; readonly gathers?: GoodName; readonly worksAt?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean }; readonly spouse?: UnitId; readonly mother?: UnitId; readonly experience?: readonly { readonly track: string; readonly amount: number }[] }
-  | { readonly kind: 'building'; readonly house: string; readonly level: number; readonly stock?: readonly Stock[] }
-  | { readonly kind: 'animal'; readonly species: TribeName; readonly behaviour?: number }
-  | { readonly kind: 'vehicle'; readonly tribe: TribeName; readonly vehicle: VehicleName; readonly stock?: readonly Stock[] }
-  | { readonly kind: 'signpost' });
-interface Rule {
-  readonly id: RuleId; readonly label?: string;
-  readonly active: boolean; readonly visible: boolean; readonly goalText?: TextId;
-  readonly require: 'all' | 'any' | 'half' | 'none';
-  readonly when: readonly Goal[]; readonly then: readonly Result[];
+interface Lobby {
+  readonly offers: readonly { readonly seat: Seat; readonly allowed: readonly ('human' | 'computer' | 'none')[] }[];  // `playeroption`
+  readonly hidden: readonly Seat[];            // `[multiplayer]` `playerhideinmenu`
+  readonly fixedColours: boolean;              // `playerfixcolors`
+  readonly unparsed: readonly RawSection[];
 }
 ```
 
-Units move to the script because every reference to a placement (seat, group, family, workplace,
-crew, name, palette, trade) is a script concept, and the terrain document is then only grids.
+The lobby reads `type` and the seat's `offers` row exactly as it does today (`mapSlotEligibility` in
+`packages/data/src/map-lobby.ts`, `authoredVacantMode` in
+`packages/app/src/entries/main-menu/lobby/roster-state.ts:47`). A person may take a seat when it is
+not closed and its row offers `human` (without a lobby table: when `type` is `human`). The words of
+the lobby and GLOSSARY.md are these stored combinations:
 
-### Typed goals and results
-
-The opcode table in `packages/data/src/missions/opcodes.ts` (63 goals, 103 results, built from 35
-parameter kinds in `params.ts`) already drives a typed decode, `decodeMissionGoal` and
-`decodeMissionResult`, into the unions `MissionGoal` and `MissionResult`. The app runs it at every
-world build and then joins names to typeIds (`packages/app/src/game/world/mission-script.ts`); the
-sim receives `MissionScript` and evaluates 62 goals and 102 results (missing:
-`IsLandscapePlayer10ConstructionSignOnPoint`, `CloseMap`). Unknown names decode to index 0 (`True`,
-`None`) and missing tokens to zero, both named approximations.
-
-The format stores the decoded union, `{ op, ...fields }`, with `op` the table's own name, and the same
-table generates the format schema, so decoding and format cannot drift. Each parameter kind maps to a
-stored form:
-
-| Parameter kind | Stored as |
+| Word | Stored as |
 | --- | --- |
-| `player`, `otherPlayer` | slot |
-| `tribeName`, `jobName`, `vehicleTypeName`, `goodName`, `houseTypeName` | content slug |
-| `houseName` (with `level`), `landscapeName` | the `[GfxHouse]` or `[GfxLandscape]` `EditName` |
-| `humanId`, `otherHumanId`, `vehicleId`, `otherVehicleId`, `objectId` | group id |
-| `missionIndex` | rule id |
-| `stringId` | text id |
-| `cutsceneId` | page id |
-| `tributeSlot` | tribute id |
-| `campaignId` + `mapId` | `StartSubMission`: sub-map id; `AllowMap`, `CloseMap`: the pair |
-| `point` | `{ hx, hy }` |
-| `diplomacyName` | `friend`, `neutral`, `enemy` |
-| `behaviourFlags` | named bits (MISSIONS.md "Human behaviour flags") plus `otherBits` |
-| `soundId`, `externalFlag`, `index`, `extra`, `amount`, `range`, `level`, `seconds`, flags | number or boolean as today |
+| Człowiek | a seat a person may take |
+| Komputer (the engine's bot) | a seat a person may take that the room hands to the machine when nobody does: its row offers `computer`, or there is no row |
+| AI mapy (reserved) | not closed, no person may take it, and the machine is allowed: the seat's `computer[]` program runs with its switches, beside the engine's computer player (`packages/app/src/game/match/ai-control-policy.ts:13`); without a `computer[]` entry only the engine's player runs |
+| Wybór pokoju | a seat whose row offers more than one of `human`, `computer`, `none` |
+| Zamknięte | `type: 'none'` |
 
-A line whose opcode the table does not know, or whose token count differs from its row, is stored
-in place as `{ op: 'raw', tokens }`. The game decodes it as it does now; the editor shows it as raw
-text with a warning. In the corpus 34 of 44,418 goal and result lines, in 10 maps, have an unknown name.
+```ts
+type MatchGoal =
+  | { readonly kind: 'goods'; readonly goods: readonly { readonly good: string; readonly amount: number }[] }  // at most 8
+  | { readonly kind: 'inhabitants'; readonly count: number; readonly soldiers: boolean }
+  | { readonly kind: 'wonByMission' }
+  | { readonly kind: 'lostByMission' };
+```
 
-Computer seats keep today's typed `MapAiCondition` and `MapAiTask` with four changes: a condition has
-an `id` instead of a slot and references hold ids or `always` or `never`; tribe, job and house type
-are slugs (house type 0 is `any`), stance and state are names, `player` 20 is `any`; times are seconds (the
-stored ticks are minutes x 720 or seconds x 12, so the conversion is exact); unknown AI lines go to
-`raw` instead of being dropped.
+### Places, groups, units
 
-### Strings and briefing
+```ts
+type Place =
+  | { readonly id: PointId; readonly kind: 'point'; readonly hx: number; readonly hy: number; readonly label?: string }
+  | { readonly id: AreaId; readonly kind: 'area'; readonly hx: number; readonly hy: number; readonly range: number; readonly label?: string };
+interface Group {
+  readonly id: GroupId;
+  readonly kind: 'people' | 'vehicles' | 'objects';  // objects: houses and animals share one id space
+  readonly number: number;            // the mission object id the game uses, 1..2147483647, unique per kind
+  readonly label?: string;
+  readonly name?: TextId;             // people: the first placed person of the group carries it
+  readonly palettes?: readonly string[];  // people: `randompalette.ini` recipes laid on every placed member
+  readonly trades?: readonly { readonly give: string; readonly giveAmount: number; readonly take: string; readonly takeAmount: number }[];  // objects
+}
+type Unit = { readonly id: UnitId; readonly hx: number; readonly hy: number } & (
+  | { readonly kind: 'building'; readonly seat?: Seat; readonly house: string; readonly level: number;
+      readonly group?: GroupId; readonly stock?: readonly Stock[] }
+  | { readonly kind: 'person'; readonly seat?: Seat; readonly tribe: string; readonly job: string;
+      readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
+      readonly attachedTo?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
+      readonly experience?: readonly { readonly track: string; readonly amount: number }[] }
+  | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
+      readonly group?: GroupId; readonly behaviour?: number }
+  | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicle: string;
+      readonly group?: GroupId; readonly stock?: readonly Stock[] }
+  | { readonly kind: 'signpost'; readonly seat: Seat });
+type Stock = { readonly good: string; readonly count: number };  // count >= 1
+type Family =
+  | { readonly kind: 'marry'; readonly woman: UnitId; readonly man: UnitId }
+  | { readonly kind: 'childOf'; readonly child: UnitId; readonly woman: UnitId };
+```
+
+- Coordinates are nodes, `range` hexes. Every location a rule or a computer-player task names is a
+  place, so a rule never holds bare coordinates; modules and weather rectangles keep inline nodes.
+- A group's `number` stays explicit because the game also assigns numbers at run time
+  (`BuildHumans`, `ChangeHumanObjectIdInArea`, `ChangeMissionIdOfVehicles`). 0 is never a group;
+  `'untagged'` names it in rule fields. A building's or animal's group is of kind `objects`, a
+  person's `people`, a vehicle's `vehicles`.
+- `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain; `tribe`, `job`,
+  `species`, `vehicle`, `good`, `gathers` and `track` are IR slugs (`id`). `behaviour` is the 32-bit
+  mask the `*BehaviourFlag` results share. `attachedTo` keeps authored order; the world build takes
+  the first home as the home and the first other building as the workplace, as today.
+
+### Start
+
+```ts
+interface Start {
+  readonly papers: readonly { readonly seat: Seat; readonly kind: number; readonly house?: string }[];  // `[specialItems]`, kind 1..7, `house` a building slug when the original param is not 0
+  readonly permissions: readonly { readonly seat: Seat; readonly tribe: string; readonly kind: 'job' | 'house' | 'good'; readonly name: string; readonly allowed: boolean }[];  // `[allowedthings]`
+  readonly weather: readonly { readonly weather: 'rain' | 'snow' | 'sand'; readonly min: Node; readonly max: Node; readonly density: number }[];  // density 0..10000
+}
+type Node = { readonly hx: number; readonly hy: number };
+```
+
+### Rules
+
+```ts
+interface Folder { readonly id: FolderId; readonly label?: string; readonly rules: readonly Rule[] }
+interface Rule {
+  readonly id: RuleId;
+  readonly label?: string;            // `debuginfo`
+  readonly active: boolean;           // "Włączona na starcie"
+  readonly visible: boolean;          // "Pokaż w celach misji"
+  readonly goalText?: TextId;         // `description`; absent lists nothing (the original's -1)
+  readonly require: 'all' | 'any' | 'half' | 'none';   // `successfullif` 0..3
+  readonly when: readonly Line[];     // conditions (`goal` lines), in order
+  readonly then: readonly Line[];     // actions (`result` lines), in order
+  readonly repeat?: true;             // "Powtarzaj"
+  readonly skip?: true;               // "Pomiń w grze"
+  readonly unparsed?: readonly { readonly key: string; readonly values: readonly string[] }[];  // lines outside the goal and result grammar
+}
+type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[] };
+```
+
+- **Folders** are one level, named, in run order. Run order is the concatenation of the folders'
+  rules. A map without folders the author made has one folder.
+- **Repeat**: `repeat: true` means the rule switches itself on again as its last action. The world
+  build appends that action; it is never stored as a line. The importer turns a rule whose last
+  action is `ActivateMission` of its own index into `repeat: true` (527 corpus rules); a
+  self-activation elsewhere stays an ordinary line (90 rules).
+- **Pause**: the "nie częściej niż co" pause of a repeating rule is an ordinary `TimeGone` condition in
+  `when`. The editor reads the first `TimeGone` condition of a repeating rule as its pause; nothing
+  else marks it.
+- **Skip**: the world build lowers a skipped rule to an empty rule (inactive, invisible, no lines), so
+  every other rule keeps its index and every line naming it meets a rule that does nothing.
+- **Raw line**: `tokens` are the values as written, `tokens[0]` the opcode name; the game decodes them
+  as it does today and the editor shows them as text with a warning. A line is raw when its opcode is
+  unknown (34 corpus lines), a content name in it does not resolve, a player token reads as an integer
+  other than a seat or 20 (34 corpus values), or a rule reference points past the script.
+
+### Typed lines
+
+A typed line is `{ op, ...fields }`. `op` is the opcode's name from `MISSION_GOALS` (in `when`) or
+`MISSION_RESULTS` (in `then`) in `packages/data/src/missions/opcodes.ts`, spelled as the table spells
+it. Its fields follow the opcode's parameter kinds in `packages/data/src/missions/params.ts`, in
+order. Every field is required. The format schema is generated from the same tables, so the decoder
+and the format cannot drift.
+
+| Parameter kind | Stored field | Stored value | Lowered tokens |
+| --- | --- | --- | --- |
+| `player`, `otherPlayer` | `player`, `otherPlayer` | seat, or `'wild'` | decimal; `'wild'` is 20 |
+| `tribeName`, `jobName`, `vehicleTypeName`, `goodName`, `houseTypeName` | `tribe`, `job`, `vehicleType`, `good`, `houseType` | the IR slug; a tribe is a civilization, monster or animal species | the slug |
+| `houseName` (with `level`) | `house`, `level` | `[GfxHouse]` EditName and level | name, level |
+| `landscapeName` | `landscape` | `[GfxLandscape]` EditName | the name |
+| `point` | `point` | point id | `hx hy` |
+| `point` directly followed by `range` | `area` (replaces both) | area id | `hx hy range` |
+| `range` not after a point | `range` | hexes, 0.. | decimal |
+| `humanId`, `otherHumanId`, `vehicleId`, `otherVehicleId`, `objectId` | `people`, `otherPeople`, `vehicles`, `otherVehicles`, `objects` | a group id of that kind, or `'untagged'` | the group's number; 0 |
+| `missionIndex`, `stringId`, `cutsceneId` | `rule`, `text`, `page` | rule, text, page id | the rule's index; the id's `n` |
+| `tributeSlot`, `externalFlag` | `tribute`, `signal` | tribute, signal id | its slot |
+| `campaignId` + `mapId` | `map` | sub-map id, or `{ campaign: number; mission: number }` for a separate map | see "World build" |
+| `diplomacyName` | `stance` | `Stance` | the name |
+| `behaviourFlags` | `behaviour` | 32-bit mask | decimal |
+| `builtFlag`, `captainFlag`, `replayFlag`, `flag` | `built`, `withCaptain`, `replay`, `flag` | boolean | 1 or 0 |
+| `seconds` | `seconds` | seconds, 0.. | decimal |
+| `amount`, `level`, `soundId`, `index`, `extra` | `amount`, `level`, `sound`, `index`, `extra` | 32-bit signed integer | decimal |
+
+Some opcodes use a generic kind for something else. Their stored fields are renamed and retyped:
+
+| Opcode | Generic fields | Stored as |
+| --- | --- | --- |
+| `SetGuiMarker` | `objects` | `marker`: 0..9, a screen marker slot, not a group |
+| `SetPlayerBehaviourFlag`, `SetHumanBehaviourFlag`; `SetVertexColor`, `SetVertexColorOnLand`; `SetRandomChestOnRandomPos`, `SetRandomChestOnPosition`; `Mission quit and play video`; `SetHouseExtensionLevel` | `amount` | `behaviour` (32-bit mask); `tint` (palette index); `chestKinds` (category mask); `film` (film number); `level` |
+| `MoveUnitsInArea` | `index`, `extra` | `destination`: point id |
+| `ChangeMissionIdOfVehicles` | `index` | `toVehicles`: `vehicles` group id |
+| `SetHouseBehaviourFlag` | `index` | `bit`: 0..31 |
+| `InfoClear`, `InfoShowString`, `InfoCount*` | `index`, `extra` | `line`: 0..4; `second`: the number in the text's second `%d` |
+| `SetMapAreaMarker`, `SetMapAreaMarkerMagic`; `SetHouseOverlayState` | `index`; `extra` | `step`; `slot` (overlay slot) |
+| `SetWeather` | `area`, `flag`, `amount` | `area` read as a square of half side `range`; `snow`: boolean; `density`: the game multiplies it by 100 and clamps to 10000 |
+| `SetLandscape`; `1 Open/0 CloseWallGate` | `flag` | `force`; `open` |
+| `ExploreArea` | `area` | area id or `'wholeMap'` (lowered `0 0 0`; any zero in point or range reveals the whole map) |
+| `BuildHumans` | `people` | additionally `'keep'`: count without stamping (lowered 12345) |
+| `AllowMap`, `CloseMap` | `map` | the `{ campaign, mission }` form only |
+
+Three lines as the original writes them, as stored, and lowered:
+
+```jsonc
+// goal "FindPosByHumans" 200 120 88 10
+{ "op": "FindPosByHumans", "people": "g3", "area": "a2" }
+// groups: { "id": "g3", "kind": "people", "number": 200, "label": "Bjarni" }
+// places: { "id": "a2", "kind": "area", "hx": 120, "hy": 88, "range": 10, "label": "Plaża" }
+// lowered: goal "FindPosByHumans" 200 120 88 10
+
+// result "SetHumanX" 3 "viking" "soldier_sword_short" 64 40 201 0 8
+{ "op": "SetHumanX", "player": 3, "tribe": "viking", "job": "soldier_sword_short",
+  "point": "p4", "people": "g7", "behaviour": 0, "amount": 8 }
+// lowered: result "SetHumanX" 3 viking soldier_sword_short 64 40 201 0 8
+
+// result "StartSubMission" 0 52190, the target joined as sub-map s1
+{ "op": "StartSubMission", "map": "s1" }
+// lowered: result "StartSubMission" 2147483647 1
+
+// result "SetLandspace" 40 60 "tree" 1  (no such opcode)
+{ "op": "raw", "tokens": ["SetLandspace", "40", "60", "tree", "1"] }
+```
+
+### Computer seats
+
+```ts
+interface ComputerSeat {
+  readonly seat: Seat;
+  readonly allDisabled: boolean;            // `AI_Disable`
+  readonly computerDisabled: boolean;       // `HAI_Disable`
+  readonly disabledModules: readonly ComputerModuleId[];  // `HAI_Disable<Module>`
+  readonly unitLimit?: number;              // `AI_UnitLimit`
+  readonly maxUnitLimit?: number;           // `AI_MaxUnitLimit`, 0 no cap
+  readonly defaultPosition?: AreaId;        // `AI_SoldiersDefaultPosition`
+  readonly conditions: readonly AiCondition[];
+  readonly tasks: readonly AiTask[];
+  readonly unparsed: readonly { readonly key: string; readonly values: readonly string[] }[];  // AI lines not decoded, kept instead of dropped
+}
+type AiRef = number | 'always' | 'never';   // a condition slot 0..99, or the loader's 100000 and 100001
+type AiCondition = { readonly slot: number; readonly label?: string } & (
+  | { readonly kind: 'true' } | { readonly kind: 'onTime'; readonly ticks: number }
+  | { readonly kind: 'onConditions'; readonly sticky: boolean; readonly mode: 'all' | 'any' | 'not' | 'either' | 'never'; readonly slots: readonly AiRef[] }  // at most 10
+  | { readonly kind: 'onConditionChangeDelayed'; readonly sticky: boolean; readonly source: number; readonly onActivation: boolean; readonly delayTicks: number }
+  | { readonly kind: 'onDiplomacyChange'; readonly sticky: boolean; readonly from: Seat; readonly to: Seat; readonly stance: Stance }
+  | { readonly kind: 'onCreatureInRange'; readonly sticky: boolean; readonly area: AreaId; readonly player: Seat | 'any'; readonly enemiesOnly: boolean; readonly soldiersOnly: boolean }
+  | { readonly kind: 'onHouseInRange'; readonly sticky: boolean; readonly area: AreaId; readonly player: Seat | 'any'; readonly enemiesOnly: boolean; readonly houseType: string | 'any'; readonly finishedOnly: boolean }
+  | { readonly kind: 'onPlayerSeen'; readonly sticky: boolean; readonly seer: Seat; readonly seen: Seat } | { readonly kind: 'onPlayerDead'; readonly player: Seat }
+  | { readonly kind: 'onNumberOfSoldiers'; readonly sticky: boolean; readonly count: number; readonly player: Seat | 'any' }
+  | { readonly kind: 'onExternal'; readonly raised: boolean }   // receives the signal whose slot equals this condition's slot
+  | { readonly kind: 'onTimer'; readonly delayTicks: number; readonly activeTicks: number; readonly inactiveTicks: number });
+type AiTask =
+  | { readonly kind: 'defend'; readonly priority: number; readonly condition: AiRef; readonly area: AreaId; readonly min: number; readonly max: number }
+  | { readonly kind: 'attack'; readonly priority: number; readonly condition: AiRef; readonly area: AreaId; readonly min: number; readonly max: number; readonly rally: PointId; readonly stance: 'none' | 'attack' | 'defend' | 'ignore' | 'flee' }
+  | { readonly kind: 'createCreatures'; readonly priority: number; readonly condition: AiRef; readonly tribe: string; readonly job: string; readonly point: PointId; readonly group?: GroupId; readonly count: number; readonly once: boolean }
+  | { readonly kind: 'changeDiplomacy'; readonly priority: number; readonly condition: AiRef; readonly player: Seat; readonly stance: Stance }
+  | { readonly kind: 'selfDestroyPlayer'; readonly condition: AiRef };
+```
+
+A condition's `slot` is its identity within the seat, unique 0..99, because the game addresses it by
+that number (`SetExternalFlag` writes slot `n` directly). Times are ticks, as the loader converts
+them; 3 of the corpus's 97 values are not whole seconds. A signal names a slot for both sides: a
+rule's `SetExternalFlag` names the signal, and every seat's `onExternal` condition at that slot
+receives it.
+
+### Modules
+
+`modules` is the "Dodatki" tab of the Rules stage and lives in the script document as today. Its
+shape is `MapModules` of `packages/data/src/map-modules/schema.ts` with three changes: no per-module
+`version` (the format version covers them), every `MapNotice` `title` and `detail` is a `TextId`, and
+`MapHero.nameStringId` becomes `name: TextId`. Coordinates stay inline nodes and every bound stays
+the module schema's. The `objects` edits of an original folder's `opennorthland.json` are applied to
+the terrain at import and do not exist in the format.
+
+## Meta document
+
+Strict: an unknown field refuses the map.
+
+```ts
+interface MetaDocument {
+  readonly header: Header;                          // document: 'meta'
+  readonly identity: {
+    readonly id: MapId;                             // equals header.map
+    readonly revision: number;                      // 1 on creation or import, +1 on every save
+    readonly created: { readonly release: Release; readonly at: Instant };
+    readonly saved: { readonly release: Release; readonly at: Instant };
+  };
+  readonly title: MapText;                          // at least one language
+  readonly description?: MapText;
+  readonly author?: { readonly name: string };      // 1..64 characters; no contact data
+  readonly language: Language;                      // the language every text must carry
+  readonly kind: 'skirmish' | 'scenario';
+  readonly ending: { readonly choice: Ending; readonly folder?: FolderId };   // "Jak kończy się gra"
+  readonly checkedAgainst: { readonly pack: string };   // SHA-256 of the data pack the names were checked against
+  readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly copyOf?: MapId };
+  readonly listing: {
+    readonly types: readonly ('campaign' | 'singlePlayer' | 'demo' | 'multiplayer' | 'userSinglePlayer' | 'userMultiplayer')[];
+    readonly multiplayerOnly?: true;
+    readonly music?: number;                        // `DM_MUSIC_TYPE_*` 0..38
+    readonly campaign?: { readonly campaign: number; readonly mission: number };   // converted campaign maps
+    readonly mode?: { readonly of: MapId; readonly name: MapText; readonly detail?: MapText };
+    readonly roomDefaults?: { readonly oreYield?: 2 | 3 | 5 };
+  };
+  readonly picture?: AssetId;                       // the menu picture
+  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText; readonly music?: number }[];
+  readonly assets: readonly Asset[];
+  readonly intended: readonly { readonly check: string; readonly subject: string }[];
+}
+type MapText = Partial<Record<Language, string>>;    // Language: pol, eng, ger, rus, ita, chs, cht
+type Ending = 'eliminate' | 'goods' | 'inhabitants' | 'soldiers' | 'timeLimit' | 'ownRules';
+type Release = string;                               // the game's version string, [0-9A-Za-z.+-]{1,32}
+type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SSZ
+```
+
+- The game shows `created`, `saved` and `origin` to people and never branches on them. Only the editor
+  reads `kind`, `ending` and `intended`.
+- **Frozen fields**: `header`, `identity.id`, `identity.saved.release` and `title` keep their shape in
+  every version, so a game can list a map of a newer version as "made with release X".
+- `kind` sets editor defaults only. What the game reads is elsewhere: a `lobby` table makes the map
+  play by its goal table (`packages/app/src/game/world/mission-script.ts:238`), and `listing.types`
+  decides the menu lists. The editor writes both from the kind as defaults: a skirmish gets a lobby
+  table, `ending: 'eliminate'` and `['userMultiplayer', 'userSinglePlayer']`; a scenario gets
+  `ending: 'ownRules'` and `['userSinglePlayer']`.
+- `ending.folder` is the folder the editor wrote the ending's rules into, absent when the choice writes
+  none (`eliminate` on a multiplayer map, `ownRules`) or writes only goal table rows. The choice's
+  parameters are read back from those rules and rows; they are not stored twice.
+- `intended` marks a warning as intended. `check` is the stable id of the editor's check
+  (`rule.repeatWithoutPause`); `subject` names what the warning is about: `<scope>/<id>`, where scope
+  is empty for the main map or a sub-map id, and id is a rule, place, group, unit, text or page id,
+  `seat<n>`, `cell<index>` or `map`. The editor drops a mark whose warning no longer fires when it
+  saves. Renaming a check id is a migration step.
+- `listing.mode.of` names the map this one is a mode of. The picker lists the maps the game has, each
+  by its title in the editor's language (registry fallback order) with its id in small type, and
+  stores the id.
+- `listing.roomDefaults` holds what a map may preset today, ore yield; the lobby's other settings have
+  no map default.
+- Not stored, because the game derives it: player count, seats and teams, map size, the languages a
+  map has texts in, the minimap, the fingerprint, and whether a converted map may travel (its listing
+  row carries that, see "Engine work" item 15).
+
+## Strings document
 
 ```ts
 interface StringsDocument {
-  readonly header: DocumentHeader;
-  readonly languages: readonly Language[];
-  readonly texts: Readonly<Record<TextId, Partial<Record<Language, string>>>>;  // one record per text
-}
-interface BriefingDocument {
-  readonly header: DocumentHeader;
-  readonly pages: readonly {
-    readonly id: PageId; readonly label?: string;
-    readonly blocks?: readonly Block[];  // a page made in the editor: texts by id, pictures and voices by asset
-    readonly byLanguage?: Partial<Record<Language, readonly HypertextBlock[]>>;  // a converted page, verbatim
-  }[];
+  readonly header: Header;                          // document: 'strings'
+  readonly texts: Readonly<Record<TextId, MapText>>;   // every record has at least one language
 }
 ```
 
-One record per text lets the editor list missing translations from one place. Converted pages keep
-their per-language blocks, since the original lays out each language's page separately.
+One record per text, so the Texts stage lists missing translations from one place. A text missing in
+`meta.language` warns; the game falls back along the registry order. The script and modules never
+copy a text.
 
-### Sub-maps, assets, editor state
+## Briefing document
 
-- A sub-map has its own five documents under the parent's identity (header `subMap`), stored and
-  exported with the parent. `StartSubMission` names a sub-map id and never searches other maps. A
-  save records `mapId` and `subMap`. Network play refuses world transitions today, so a room sends
-  only the map it starts.
-- Pictures and audio are files beside the documents, named by content hash
-  (`<mapId>.asset-<sha256 prefix>.<ext>`) and listed in `meta.assets`. A reference is the asset id;
-  equal bytes are one file; the game checks the hash on load and on transfer. The minimap stays
-  derived and unstored.
-- No editor-only state is needed for the first version: SPEC.md keeps a hand-picked transition or
-  shade until the author paints next to it, which baked lanes already give. If a pick must survive
-  later painting, it belongs in a sparse `pins` list in the terrain document that only the editor reads.
+```ts
+interface BriefingDocument {
+  readonly header: Header;                          // document: 'briefing'
+  readonly pages: readonly Page[];
+}
+type Page = { readonly id: PageId; readonly label?: string } & (
+  | { readonly layout: readonly PageBlock[] }      // made in the editor: one layout, translated texts
+  | { readonly converted: Partial<Record<Language, readonly HypertextBlock[]>>;   // a converted page, as rendered today
+      readonly voices?: Partial<Record<Language, Readonly<Record<string, AssetId>>>> });  // clip number to recording
+type PageBlock =
+  | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right' }
+  | { readonly kind: 'picture'; readonly asset: AssetId }
+  | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language
+  | { readonly kind: 'blank'; readonly lines: number };   // 1..20
+```
 
-### Fingerprint
+A converted page keeps its `HypertextBlock`s; a `picture` block's `file` is `<assetId>.png` and a
+voice callback `[2000, clip, 0]` finds its recording in `voices[language][clip]`.
 
-- The rules fingerprint replaces `mapDocumentsFingerprint`: SHA-256 of the canonical terrain and
-  script documents without their headers, so a copy under a new identity matches its original. It
-  covers everything the sim reads, and the baked render lanes that share the terrain document.
-- Strings, briefing, meta and assets stay out, as now. With the copied texts gone from the script,
-  no text enters it.
-- A save records the rules fingerprint beside the sim's own, closing the elevation and roughness gap.
-- Assets are checked by their own hash.
+## Assets
+
+```ts
+interface Asset {
+  readonly id: AssetId;
+  readonly type: 'image/png' | 'audio/ogg';        // audio/ogg holds Opus
+  readonly bytes: number;
+  readonly width?: number; readonly height?: number;   // pictures, px
+}
+```
+
+- A picture is a PNG of at most 2 MiB and 2048 px a side. A recording is Ogg Opus, converted on upload
+  in the editor and at import, mono, 48 kHz, at most 1 MiB. A map holds at most 512 assets and
+  16 MiB of asset bytes. These caps refuse the map. Equal bytes are one asset; the loader refuses a
+  listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted files.
+- `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
+  nothing references warns and the editor drops it on save.
+- The room sends a joining player the documents of the map and of every sub-map, and its assets, in
+  one gzip envelope (version 4) within the 32 MiB relay limit. When the whole envelope does not fit,
+  it sends the documents without assets and the joiner plays without pictures and recordings. The
+  editor shows the map's compressed size against the limit.
+
+## World build
+
+The loader validates the documents, then lowers the main map or one sub-map to today's in-memory
+shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMissionScript`
+(`packages/app/src/game/world/mission-script.ts:81`), `buildMapWorld`
+(`packages/app/src/entries/map/world.ts:117`), collision, placements and presentation.
+
+1. **Rules**: flatten the folders; a rule's index is its position. A skipped rule becomes an empty
+   rule. Each typed line becomes `{ key: 'goal' | 'result', values }` with the lowered tokens of the
+   field table; a raw line keeps its tokens. `repeat` appends `ActivateMission <own index>`.
+   `goalText` becomes `descriptionStringId` `n`, absent `-1`. `resolveMissionScript` then decodes the
+   tokens and joins the slugs to typeIds exactly as it does for an original map today.
+2. **Sub-maps**: `StartSubMission` naming a sub-map lowers to the pair
+   (`SUB_MAP_CAMPAIGN_ID` = 2147483647, the sub-map's 1-based position in `meta.subMaps`). The sim
+   passes the pair through unchanged; the app's sub-mission loader resolves that campaign id inside the
+   current map before it searches other maps. The `{ campaign, mission }` form lowers to its pair and
+   resolves as today.
+3. **Units** split by kind into `TerrainEntities` in stored order; unit references become anchor nodes,
+   groups `missionId` numbers, group names, palettes and trades `humanNames`, `humanPalettes` and
+   `tradeAgreements` rows.
+4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its code 0..9,
+   `name` and `shortName` a `MapText` from the strings document. Permissions, papers, match goals,
+   trades and computer seats turn slugs into the codes today's schema holds.
+5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
+   label each fish swarm with the continent at its node; roads seed the sim's road network.
+6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
+   rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
+   by their order on the page.
+
+A map whose typed names include one the running data pack lacks is refused before lowering, with the
+list of missing names and `meta.checkedAgainst.pack`. Names are checked against the pack's slugs only;
+the legacy alias tables (`LEGACY_HOUSE_NAMES`, `LEGACY_JOBS`) serve raw lines and the importer.
+
+## Validation
+
+The loader checks in this order and stops at the first stage that refuses:
+
+1. **Size**: every document and asset within its cap; the documents of the map and its sub-maps
+   together at most 64 MiB.
+2. **Parse and header**: valid JSON; `document` matches the file; the same `map` everywhere; `subMap`
+   present exactly on a listed sub-map's files.
+3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
+   `saved.release`); an older one runs the migration chain, then the rest checks the migrated form.
+4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
+   and value bounds.
+5. **Identity**: id prefixes, uniqueness in each scope, group numbers unique per kind, signal and
+   tribute slots unique, seats unique.
+6. **References**: every reference resolves in its scope and to the right kind.
+7. **Content names** against the running data pack.
+8. **Fit**: units, fish and module points inside the lattice (`assertMapModulesFitMap`).
+9. **Assets**: every listed file present, hash and type matching.
+
+Refused at any of these stages: the map does not play; the game lists it greyed out with the first
+reason and the editor opens it as a draft. Warnings never stop a load; the game logs them and the
+editor's check list shows them: raw lines, a missing main-language text, an unreferenced asset, an
+unknown material name, a stale intended mark, a dangling `ending.folder` or `mode.of`, a place
+outside the map, a repeating rule without a pause, and every finding RULES.md lists.
+
+## Fingerprints and saves
+
+- The **rules fingerprint** replaces `mapDocumentsFingerprint`
+  (`packages/data/src/fingerprint/json.ts:54`): SHA-256 (`jsonFingerprint`) of the terrain and script
+  documents of the map and of every sub-map, keyed by sub-map id, in the current version. Before
+  hashing, headers are removed (a copy under a new identity matches its original), lanes are
+  re-encoded at their narrowest width, an all-zero `tints` lane is removed, and so are the editor-only
+  fields: every `label`, `materials` and `picks`. Strings,
+  briefing, meta and assets stay out, so two players with the same rules and different translations
+  play together. Assets are checked by their own hashes.
+- Listings, installed records, the room handshake and the catalogue use the rules fingerprint where
+  they use the document fingerprint today.
+- A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
+  today's `mapFingerprint` and program fingerprints; restore refuses a map whose rules fingerprint
+  differs. That covers the heights and roughness the sim's `mapFingerprint` misses
+  (`packages/sim/src/inspect/map-fingerprint.ts:12`). A label or material edit keeps saves valid; any
+  edit the game reads, shading included, does not.
+- Saves get no migration: a save of another release is refused with a message that says so.
 
 ## Import of original maps
 
-The converters (`packages/map-import` for local and catalogue imports, the pipeline for shipped maps)
-write the current format directly. They never go through the migration chain.
+The converters (`packages/map-import` for local and catalogue imports, the asset pipeline for shipped
+maps) convert as today, then lift the result into this format directly; they never go through the
+migration chain. Shipped and catalogue originals are converted again at each content build.
 
-1. Lanes are copied as today. `typeIds` and `shore` are dropped; `materials` is inferred per vertex
-   from the touching patterns' `editGroups`; the `opennorthland.json` object edits are applied.
-2. Missions become rules with ids from their position (`r12`) and `debugName` as label; every mission
-   reference becomes a rule id.
-3. Mission object ids become groups per kind, keeping their numbers.
-4. Placements get ids; family, workplace and crew links are resolved from nodes to ids. A node that
-   names two candidates is a warning and the link stays raw.
-5. String ids become text ids (`s30`); copied texts are dropped; the per-language tables are inverted.
-6. Cutscene ids become page ids, voice callbacks and pictures become assets.
-7. AI slots become condition ids; codes become names.
-8. Names are written as canonical slugs through the same joins the world build uses; one that does
-   not resolve stays raw with a warning.
-9. `misc` lines become seat fields (`nametribe`, `nametribeshort`, `playerneverdies`,
-   `noseenfirstmessage`, `playerhideinmenu`); the rest go to `raw`.
-10. Identity: the folder slug as today, `origin.folder` and `origin.guid` recorded.
-11. Sub-maps: maps that a `StartSubMission` pair resolves to inside the same source tree join the
-    starting map's package when each pair names exactly one map; otherwise they stay separate maps
-    and the pair is kept.
+| Today, or original | Format |
+| --- | --- |
+| map id from the folder | `identity.id` = the same slug; `origin.kind: 'original'`, `origin.folder` |
+| `typeIds`, `shore`; `continents`, fish `continent` | dropped; continents computed at load |
+| `brightness`, `roughness` | the rule's values plus exceptions where the stored lane differs |
+| `emmi` (dropped today) | `roads` |
+| transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
+| `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
+| `opennorthland.json` objects edits | applied to the objects before lifting |
+| none | `materials` inferred per vertex from the touching patterns' edit groups |
+| `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `attach`, `boardVehicleAt` from nodes to unit ids |
+| mission object ids, `humanNames`, `humanPalettes`, `tradeAgreements` | groups per kind keeping their numbers, with names, palettes and trades |
+| `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies`, `noseenfirstmessage`, `playerhideinmenu` | `seats`; copied texts dropped; other `misc` lines to `unparsed` |
+| `missions[]` | one folder `f1` of rules `r<index>`; `debugName` to `label`; self re-arm as last action to `repeat` |
+| `goal` / `result` lines | typed lines; raw as listed under "Rules" |
+| point and point-range tokens | places, one per distinct `(hx, hy)` and per distinct `(hx, hy, range)` |
+| `SetExternalFlag` flags and `OnExternal` slots; tribute slots | signals; tributes; one per slot used |
+| string tables per language | `texts`, inverted per text id |
+| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus) |
+| AI ticks, codes, 100000, 100001, player 20 | kept ticks; slugs and names; `'always'`, `'never'`, `'any'` |
+| `meta.provenance`, `mapTypes`, `musicType`, `mode`, `roomDefaults`, `campaign` | `origin`, `listing` |
+| none | `kind` from the lobby table (skirmish when present), `ending` inferred, `language` the first source language with texts |
 
-Proof that import is faithful: over the local corpus (`npm run test:content`), the resolved mission
-program, the sim's map fingerprint and the rendered lanes are equal before and after the change.
+- **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
+  names included (897 corpus lines such as `EnableHouse 0 "viking" 41`). It applies
+  `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and
+  spawned as the dragon) once, so the world build no longer rewrites authored units.
+- **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
+  missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
+  zero (403 lines) becomes `'wholeMap'`; a `description` of -1 and an absent one both import as no
+  `goalText`; an `onConditions` mode or condition reference the game never holds imports as
+  `'never'`; placements the world build skips today (unresolved names, outside the map, a second
+  building on an anchor) are dropped with an import note; the `attach` slot column, which nothing
+  reads, is dropped; `mapguid` is not kept.
+- **Lossy cases that change something**: the continent labelling (U3); recordings become Opus; joined
+  sub-maps leave the menu and the campaigns index; sub-map pairs become sub-map ids.
+- **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
+  shipped maps, the archive for a catalogue entry, the folder or archive of a local import). When every
+  pair names exactly one map there and no other map's pair names the same target, each target joins
+  the map as sub-map `s<k>`, its four documents converted by the same code and its title and music
+  moved to `meta.subMaps`. Otherwise the maps stay separate and the line keeps the
+  `{ campaign, mission }` form. In the current corpus all 72 targets join: each is named by one parent
+  and none starts a sub-mission of its own.
+- **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
+  world inputs as today's: the same resolved mission program except sub-map pairs and whole-map
+  `ExploreArea` coordinates, the same authored placements, and the same sim `mapFingerprint` except
+  where the continent labelling differs (U3).
 
 ## Migration
 
-- `MAP_FORMAT_VERSION` lives with the format schemas in `packages/data/src/map-format/`, separate
-  from `IR_VERSION`. `packages/data/AGENTS.md` ("any schema change bumps `IR_VERSION`") gets an
-  exception for it.
-- Until the first release with the editor there is version 1 and it is replaced freely.
-- A release that changed the format freezes its version and adds one step from the previous released
-  version, `packages/data/src/map-format/migrate/v<N>.ts`: a pure function over plain JSON. A step
-  that renames content carries its own rename table and never reads `ir.json`.
+- Migration and "this map needs a newer game" key on `format`, never on the game release. A release
+  that changed the format freezes its version and adds exactly one step from the previous
+  released version: `packages/data/src/map-format/migrate/v<N>.ts`, a pure function from version
+  `N - 1` documents to version `N`, over decoded lanes. A step that follows a data pack rename carries
+  its own rename table and never reads `ir.json`. A step that changes a computed-lane rule writes the
+  exceptions that keep old values.
 - Each released version keeps a fixture, `packages/data/test/fixtures/map-format/v<N>/`: one small
-  map with every document, every rule shape, a sub-map and an asset. The test migrates each fixture to
-  the current version and compares it with the current fixture.
-- Reading runs every step from the stored version. The library writes the migrated documents back
-  on the author's next save; the fingerprint is taken over the migrated form, so two players of one
-  release agree whichever version each stored.
-- A newer version is listed as "made with release X", and cannot be played, sent or edited.
-- An older version, however old, is migrated; no floor exists until the owner sets one.
-- Shipped and catalogue originals are converted again from their sources at each content build, not
-  migrated; the installed-map record's IR-version staleness stays for them. Editor maps have no
-  source and are migrated instead of rebuilt.
-- The catalogue stores uploaded editor maps at their version and serves them migrated per release.
+  map with every document, a sub-map, every rule shape, raw lines and one asset. A test migrates every
+  fixture to the current version and compares it with the current fixture.
+- A reader runs every step from the stored version, back to the first release with the editor, and
+  checks the result as current; the library writes the migrated documents back on the author's next
+  save. A newer map is listed as "made with release X" and cannot be played, sent or edited.
+- Converted originals are converted again, not migrated. The catalogue keeps uploaded editor maps at
+  their version and serves them migrated per release.
 
-Draft replacement for the root `AGENTS.md` "Persisted state":
+Replacement for the root `AGENTS.md` section "Persisted state":
 
-> The game is unreleased: no save or fixture exists outside this repository and its developers'
-> machines. Persisted formats are replaced, never migrated, with one exception below.
+> ## Persisted state
+>
+> Map documents are migrated from the first release that ships the map editor on. Every other
+> persisted format is replaced, never migrated:
 >
 > - A layout change bumps the format's version and regenerates its committed fixture in the same
 >   commit. A reader accepts exactly its own version and rejects every other one. Do not write
 >   version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
->   omitted. A save of another release is refused with a message naming that release.
-> - Map documents are the exception from the first release that ships the editor. A release that
->   changes them freezes `MAP_FORMAT_VERSION` and adds one migration step from the previous released
->   version with that version's fixture (`packages/data/src/map-format/`). A reader migrates every
->   older released version and refuses a newer one. Between releases the unreleased version changes
->   without a step. Converted original maps are regenerated, not migrated.
+>   omitted. A save of another release is refused with a message that says so.
+> - Map documents (`packages/data/src/map-format/`) are the exception. A release that changes them
+>   freezes `MAP_FORMAT_VERSION` and adds one migration step from the previous released version, with
+>   that version's fixture. A reader migrates every older released version and refuses a newer one.
+>   Between releases the unreleased version changes without a step. Converted original maps are
+>   converted again, not migrated.
 > - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test
->   fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior change.
+>   fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior
+>   change.
 > - Generated content is gated, not migrated; `packages/data/AGENTS.md` owns that gate.
 
-## Size
+## Engine work this format requires
 
-| Document | Largest | Bytes | gzip -6 |
-| --- | --- | --- | --- |
-| terrain, converted | `wielka_kolonizacja_iii_1_0`, 450 x 550, 395,193 placements | 21.3 MB | 2.4 MB |
-| terrain, external generator | 650 x 650 | 25.3 MB | 3.4 MB |
-| terrain, external generator | 688 x 688 | 29.5 MB | 4.1 MB |
-| script | `walhalla`, 526 missions | 469 KB | 29 KB |
-| briefing | `boso_przez_swiat` | 1.0 MB | 291 KB |
-| strings, meta | | 29 KB, 3 KB | |
-| voices | 414 WAV files, 396 MB together | 5.8 MB | |
-| pictures, minimap rasters | | 54 KB, 757 KB | |
+1. **Format schemas**: header, lane codec, ids, the five documents, sub-maps, assets, the canonical
+   form; `packages/data/src/map-format/`. Large.
+2. **Typed line table**: the stored-field table and its overrides generated from
+   `packages/data/src/missions/opcodes.ts` and `params.ts`; `packages/data/src/map-format/lines.ts`.
+   Medium.
+3. **Computed lanes**: continents, brightness, roughness and road presence as project code with
+   synthetic tests and a real-content comparison; `packages/data/src/map-format/derive/`. Large.
+4. **Lowering** to today's in-memory shapes, and dropping `typeIds` from `TerrainMapFile`
+   (`packages/data/src/schema/maps/terrain/file.ts:27`) and its readers: the no-content path in
+   `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world.
+   `packages/data/src/map-format/lower.ts`, `packages/data/src/schema/maps/`. Large.
+5. **Validation** in the stated order with refusal reasons and warnings, the content-name check over a
+   narrow IR view; `packages/data/src/map-format/validate.ts`. Medium.
+6. **Loader**: load the map package (documents, sub-maps, assets), migrate, validate, lower; refuse
+   with a reason where today a malformed document falls back to null
+   (`packages/app/src/content/map/loader.ts:31-139`, `entries/map/boot.ts:250`). Medium.
+7. **World build**: stop applying `joins.unit` to authored and spawned units
+   (`packages/app/src/game/world/mission-script.ts:132`, `authored-placements.ts:237`,
+   `createdUnits`); seed map roads into the sim's road network at world build (needs a setup path in
+   `packages/sim/src/systems/roads/`). Medium.
+8. **Render**: the transition value convention (`packages/render/src/data/terrain/transitions.ts`,
+   `gpu/terrain/build-ground.ts`), brightness from the computed lane. Small.
+9. **Sub-maps**: resolve `SUB_MAP_CAMPAIGN_ID` inside the current map
+   (`packages/app/src/entries/map/sub-missions.ts:84-95`); load sub-map documents by suffix; record and
+   restore `subMapId`. Medium.
+10. **Rules fingerprint** in place of `mapDocumentsFingerprint`, for every caller: listing rows
+    (`packages/data/src/schema/maps/listing.ts`, `packages/map-import/src/index-entry.ts`), installed
+    records, the room handshake (`packages/app/src/content/transfer/documents.ts`), the catalogue.
+    Medium.
+11. **Save header**: saves record only the map id today; add `subMapId` and `mapRulesFingerprint`,
+    check them in `packages/sim/src/save/restore.ts`, bump `SAVE_FORMAT_VERSION`
+    (`packages/sim/src/save/format.ts`), adapt `validateSavedMap` (`entries/map/sub-missions.ts:40`).
+    Small.
+12. **Importer lift**: ids, places, groups, signals, tributes, units, texts, pages, assets, exceptions,
+    roads, legacy names, raw lines, sub-map joining, Opus conversion; `packages/map-import/src/`.
+    Large.
+13. **Pipeline**: shipped maps in the new form; per-map assets instead of `/gui/hypertext/`;
+    joined sub-maps out of the campaigns index; Opus voices;
+    `tools/asset-pipeline/src/stages/campaigns.ts`, `hypertext-pictures.ts`, `listings.ts`. Medium.
+14. **Library store**: `.sub-*` and `.asset-*` suffixes (`packages/app/src/content/map-source/files.ts:13`);
+    an editor entry kind in the installed record, which bumps to version 4 and carries the format
+    version (`installed.ts:7`); install refuses a local map without a retained source today
+    (`store.ts:146`), which an editor map never has; installed maps go stale on every IR version bump
+    (`sources.ts:61`), which must not hide editor maps; a write path for the editor. The desktop store
+    accepts voices only as `.wav` in four languages (`packages/desktop/src/maps/installed.ts:21`); it
+    takes the new suffixes and bumps its manifest with the app's record. Medium.
+15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
+    envelope version 4 with sub-map documents and assets, the inflate and cache bounds raised for
+    assets (`codec.ts`, `documents.ts:14`, `cache-store.ts`). The travel rule moves off
+    `meta.provenance` to the listing row and installed record, editor maps deliverable
+    (`codec.ts:12-22`). Medium.
+16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset
+    (`packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`, the mission
+    window). Medium.
+17. **Content build and catalogue keys**: the content build stamp (`scripts/content/build-content.mjs:38`)
+    and the catalogue API's conversion store and content path (`packages/api/src/main.ts:26`,
+    `http/files.ts`) must include `MAP_FORMAT_VERSION` beside the IR version. Small.
+18. **Contracts and docs**: root `AGENTS.md` "Persisted state" (wording above); the exception in
+    `packages/data/AGENTS.md` ("Any schema change bumps `IR_VERSION`" does not cover map-format
+    schemas); `docs/DATA-FORMAT.md` map sections; migration chain and fixtures. Small.
+19. **External generator**: write the new documents (header, materials, no `typeIds`, continents,
+    brightness or roughness). Medium, outside this repository.
 
-- What dominates a large terrain document: `objects.placements` (22% on the converted map, 27% on the
-  650 x 650 one), `continents` (15%, 13%), the four transition lanes together (18%, 26%), the two ground
-  lanes (9%, 13%), `roughness` and `owners` (9% each on the converted map; `owners` is all `null` there).
-- Compression today: the web image precompresses every `.json` with gzip -9 and nginx serves it
-  (`gzip_static on`) and gzips JSON on the fly. The desktop protocol serves files from disk as stored.
-  Installed and imported maps are stored uncompressed (IndexedDB on the web, within a 512 MiB budget;
-  files on the desktop). A room transfer gzips the five documents into one envelope: at most 32 MiB
-  compressed and 64 MiB of JSON. Voices and pictures do not travel.
-- Encoding probe on the 650 x 650 map: dropping `typeIds`, `shore` and `continents` takes it from 25.3
-  to 21.1 MB (gzip 3.38 MB); base64 lanes take it to 11.5 MB (gzip 2.57 MB). A stored per-node
-  `roughness` adds about 2.3 MB as base64.
-- Parse probe, Node 26 on a desktop machine, 21 to 25 MB documents: `JSON.parse` 49 to 58 ms,
-  `JSON.stringify` 24 to 31 ms, gzip level 1 57 to 76 ms, the zod check `parseTerrainMap` 320 to 377
-  ms. Checking arrays element by element costs more than parsing.
+## Unknowns to verify before the format freezes
 
-To measure before the format is fixed, on the target small laptop in a browser: an autosave of a
-650 x 650 map (serialize, store in IndexedDB, on the main thread or in a worker); saving only the
-documents that changed; whether base64 lanes cut the validation cost to one string check and one
-typed-array decode; the load of a 650 x 650 map from the library to the first frame.
+- **U1 Brightness.** The research names three neighbouring heights and a compression, not the
+  coefficients. Re-derive them as project code, test on synthetic slopes, compare with `embr` on all
+  owned maps; the exception count per map is the result.
+- **U2 Roughness with roads.** Import `emmi`, compare the rule with `lmpr` on all maps, and check that
+  the residue is road and void nodes.
+- **U3 Continents.** For every map, compare the computed partition with `lmco`, and whether a fish
+  swarm's water or a continent condition (`HumanIsOnContinent`, `BuildHouseOnContinent`,
+  `ChangeMissionIdOfPlayersVehiclesOnContinent`) answers differently; show the owner the list (SPEC).
+  Confirm that the research's node typing is `groundLattice`'s and which neighbours join.
+- **U4 Materials.** Whether a pattern belongs to one material, and whether edit groups or the ground
+  kinds of `transitions.cif` (not in the IR yet) are the vocabulary. The lane is editor-only, so a
+  later answer is a rename step, not a refusal.
+- **U5 Slugs.** Jobs `vehicle_cart` (3 records) and `vehicle_ship` (2) share slugs; check every kind
+  and whether any map names a record its slug cannot reach.
+- **U6 Roads.** How many maps carry `emmi`, what its values mean, how they draw, and how the sim takes
+  a road laid at world build.
+- **U7 Opus.** An encoder for the browser and Node under a compatible licence, its bit rate, and per-map
+  totals after conversion (the largest map holds 96 MiB of WAV) against the 16 MiB cap.
+- **U8 Caps and sizes.** Real briefing pictures and recordings against 2 MiB, 2048 px and 1 MiB; the
+  final lane set at 1000 x 1000 (bytes, load, save, computed-lane cost) in Chromium on the target
+  laptop; the envelope with 16 MiB of assets against the raised bounds.
+- **U9 Round trip.** The import proof over the corpus ("Import", last point).
+- **U10 Check ids.** The editor's check catalogue must exist with stable ids before `intended` freezes.
+- **U11 Missing description.** RULES.md says the original reads a missing `description` as string 0;
+  the sim treats it as none. Confirm before both import as no `goalText`.
 
-## Open questions for the owner
+## Choices made in this document
 
-1. **Lane encoding.** (a) Number arrays, readable and diffable in a text editor; (b) base64 packed
-   bytes inside the JSON, about half the size and cheaper to check. Recommendation: (b) for lanes the
-   size of the grid, numbers everywhere else.
-2. **Continents.** (a) Keep the original's lane, baked, and relabel by its rule after an edit; (b) drop
-   it and label from the walk graph at load, accepting changed fish matching and continent goals on
-   the original maps whose lane is stale. Recommendation: (b), measured first over the corpus as the
-   number of maps whose rule outcomes or fish change.
-3. **Materials lane.** (a) Store a per-vertex material, inferred on import, as the brush's source of
-   truth; (b) store only the final patterns and infer materials around each stroke. Recommendation:
-   (a); the transition rule needs it and it costs one byte per cell.
-4. **Identity of converted originals.** (a) Keep the folder slug; editing a shipped map always saves a
-   copy with a new id; (b) give every map a new id on first import. Recommendation: (a), since saves
-   and campaign stages name shipped maps by slug.
-5. **Content drift.** A map names a building, good or object the current data pack lacks. (a) The
-   game refuses the map and the editor lists the names; (b) the game loads it without them.
-   Recommendation: (a), with migration steps carrying renames the pack makes.
-6. **How far back migration reaches.** (a) Every released version forever; (b) a floor of N releases.
-   Recommendation: (a) while steps stay small; revisit when the chain costs time.
-7. **Assets.** Audio format and size caps, and whether a room sends pictures and voices within the 32
-   MiB budget. Recommendation: Ogg Opus for voices, converted on upload, PNG for pictures, assets sent
-   with the map, caps set after a measurement (SPEC.md lists the limits as open).
-8. **Fingerprint scope.** (a) Terrain and script, words excluded (as now); (b) everything. With (a) a
-   player holding the same rules reads their own copy's words. Recommendation: (a).
-9. **Briefing pages made in the editor.** (a) One layout with translated texts; (b) a layout per
-   language as the original does. Recommendation: (a) for new pages, converted pages kept as they are.
-10. **Imported sub-maps.** (a) Join a map and the sub-maps its pairs resolve to into one package on
-    import; (b) keep them separate maps linked by pair. Recommendation: (a) when every pair resolves
-    to one map in the same source, else (b).
-
-## Unknowns to verify
-
-- The original editor's transition rule: which material draws over which, how the pair and variant
-  are chosen, when a second layer is used. Testable by predicting `emt1..emt4` from inferred
-  materials over the corpus.
-- Whether a pattern belongs to exactly one material: patterns sit in several `editGroups`
-  (`meadow all` and `meadow green`), so the reverse map may be ambiguous.
-- The pattern variant rule inside a material and whether a recompute next to an imported area shows
-  a seam.
-- The `embr` rule, and whether the lane holds hand shading.
-- The roughness residue: nodes without a walkable triangle and road nodes; it needs `lmro` or `emmi`
-  from the source maps, which the converter drops.
-- How many original maps carry `emmi` roads, and how they draw.
-- Whether the original editor places shore waves itself and by what rule.
-- The `lmco` rule byte for byte, and how many maps change outcome if components replace it.
-- That every original job, tribe, good and house name resolves to one IR slug (heroes such as
-  `hero_sword_BJARNI`, case variants, the numeric good `49`).
-- How many AI lines the converter drops today, and on which maps.
-- Whether `mapguid` is unique across maps; only 12 maps of the local IR carry a decoded logic header.
-- Names for `soundId` groups and chest contents types, so they can be stored as names.
-- Autosave and load cost in a browser on the target laptop (see "Size").
-- Whether stored lanes stay consistent with the brush after undo, copy, paste and resize: a test
-  should recompute every baked lane over an edited region and compare with a full recompute.
+| Choice | Alternative | Reason |
+| --- | --- | --- |
+| Lower to today's in-memory shapes | teach the world build the new form | the sim, seat-tribe rewriting, victory and lobby code stay unchanged, and the corpus proves the import |
+| Brightness and roughness computed with sparse exceptions; ground and transitions baked | bake every lane, or compute ground too | one rule for game and editor, no stale sim lane, lossless import, shade picks are exceptions; no verified ground or transition rule exists (one map in ten matches under 71%) |
+| Transition value 0 none, `v - 1` packed | the original's 255 sentinel | the lane can widen past 42 records |
+| Gap-coded node sets, narrowest width, fingerprint over a canonical re-encoding | absolute u32 indexes; refusing non-canonical input | 6.1 MB against 9.0 MB gzip at 1000 x 1000 ([research/lane-encoding.md](research/lane-encoding.md)), one object per node checked for free, outside tools stay simple |
+| `t<n>` and `pg<n>` carry the lowered number | opaque ids renumbered at lowering | imported programs lower to the same string and cutscene ids |
+| A sub-map has its own script, strings and briefing; meta and assets are map-wide; transitions use the pair `2147483647 / position` | one strings document for all; a new sim transition | each sub-map converts and lowers with the same code without id clashes; SPEC keeps the script model and negative pairs fail in the sim |
+| Skipped rule lowers to an empty rule | remove and renumber | SPEC says the world build drops it; this drops it without moving any index or reference |
+| `repeat` flag, line appended at lowering; pause read from the first `TimeGone` | store the hidden line; a pause marker | nothing to keep in sync; SPEC calls the pause an ordinary time condition |
+| Computer-player conditions identified by slot, signals name a slot, AI times in ticks | condition ids, seconds | the game addresses slots by number at run time; 3 corpus times are not whole seconds |
+| Group-level name, palettes and trades | per unit | the game applies them per group; lossless |
+| Places deduplicated by coordinates at import; rules and computer tasks reference places, modules and weather keep nodes | one place per line; places everywhere | at most 341 points and 129 areas per corpus map; module forms are configuration, not rules |
+| Converted originals keep the folder slug as their stored id; editor maps get a UUID v4 | new ids for every map | campaigns, saves and modes name shipped maps by slug |
+| Seats 0..15 | 0..19 as RULES.md and GLOSSARY.md say | the sim has 16 seats; the lines holding the 22 corpus values 16 and 17 stay raw |
+| Seat control stored as `type` plus lobby offers | one control enum | all 10 corpus combinations survive and the lobby reads them as today |
+| Numbers where no name source exists: music, sound, chest kinds, film, tint, behaviour, paper kind | invented names | no readable table names them; behaviour bits are partly unconfirmed |
+| Converted recordings become Opus at import; assets named by 16 hex of SHA-256 | keep WAV; the full hash | a converted map must fit the room limit too; matches today's picture names |
+| Picture side cap 2048 px, at most 512 assets, per-file caps refuse | byte caps only | bounds for the loader and the envelope |
+| No assets in a room when the envelope does not fit | send part of them | one rule; the editor keeps its own maps inside the limit |
+| `meta.language` | derive from the texts | missing translations need a reference language |
+| Intended mark is check id plus subject path | a hash of the message | survives rewording and moves |
+| Labels, materials and picks outside the fingerprint | everything in | a cosmetic edit keeps saves and rooms valid |
+| Token-count mismatches import typed; placements the game skips are dropped | raw lines and raw placements | the game reads them the same way; nothing could use skipped placements, and reconversion keeps the source |
+| Legacy unit rewrite moves to import | keep it at world build | an author's Byzantine wooden spearman would turn into a dragon |
+| Module `version` fields dropped | keep them | the format version covers them |
+| Room defaults: ore yield only | add fog and profession development, as the mockup shows | the engine has those as room settings (`fog`, `progression` in `packages/app/src/game/match/session-rules.ts:96`) but no map default; each can arrive later in one step |
