@@ -66,6 +66,9 @@ the editor, random map generation, templates, export to the original game's form
 
 Interface words: the tab is "Reguły", one item is a "reguła", its parts are "Warunki" and "Skutki".
 
+Naming across the editor is a middle ground between veterans of the original editor and new players:
+a label uses the plain word, and the original's term stays findable (search, tooltip or alias).
+
 - Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
   at this point"), with fields chosen from lists. A field accepts only values of its kind.
 - Each rule has a "once / every time" switch, once by default. The editor writes and hides the
