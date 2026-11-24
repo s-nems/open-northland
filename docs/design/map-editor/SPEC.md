@@ -215,6 +215,40 @@ later as an optional field in one migration step.
 
 The meta document becomes strict like the other four: an unknown field refuses the map.
 
+## Decisions taken on the owner's delegation
+
+The owner handed the remaining open points to the agent. Each is a decision, with its reason.
+
+- Code layout: a headless `packages/editor` (map model, undo, derived lanes, validation, save and
+  export; depends on `data`, `map-import`, `render/data` and sim types) and a thin route in
+  `packages/app/src/entries/editor/` for the interface, renderer, camera and store. The app imports
+  the editor, never the reverse, so nothing moves out of the app and no cycle appears.
+- Presentation: the editor draws with the presentation pack of the checkout it runs in. It adds no
+  seam of its own; a change to the `PresentationPack` shape is named in its commit.
+- Storage: an editor map is its own kind of entry in the installed-maps store, kept without an
+  original archive, and valid for a map format version, not for a content IR version.
+- Terrain keeps a per-vertex ground material lane, inferred on import, as the brush's source of
+  truth; the final patterns and transitions are computed from it around each change.
+- The map's rules fingerprint covers terrain and script, words excluded, so two players with the
+  same rules and different translations can play together. A save game records it beside the
+  simulation's own fingerprint, which closes the gap where edited heights went unnoticed.
+- The importer keeps the painted roads of original maps, which it drops today.
+- Uploaded files: pictures are stored as PNG, voice recordings are converted to Ogg Opus on upload,
+  in any language the map has texts in. Starting caps, to be confirmed by a measurement of real
+  briefings: 2 MiB a picture, 1 MiB a recording, 16 MiB of files in one map.
+- A click with a painting tool paints; a click with the selecting pointer on something of another
+  stage switches to that stage.
+- A player is shown as its script number from 0 with its authored name, or the lobby colour name
+  when it has none. A distance is drawn on the map while it is typed.
+- A rule can be left out of the game without deleting it ("Pomiń w grze"); the flag is stored on
+  the rule and the world build drops such a rule.
+- Conditions and actions the game does not run are hidden from the picker; an existing line of that
+  kind is kept and warned about.
+- Modules ("Dodatki") are a tab of the Rules stage.
+- Wording: `GLOSSARY.md` is the list of terms. Elevation is "Wysokość", a ground pattern is
+  "Podłoże", a rule container is "Folder", a named set of people is "Grupa", a vehicle is "Wehikuł",
+  a multiplayer skirmish ends by the game's own "Ostatni na mapie".
+
 ## New graphics
 
 When the editor needs raster art the game does not have (tool icons, panel chrome, empty-state
