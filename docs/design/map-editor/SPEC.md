@@ -1,275 +1,372 @@
 # Map editor: requirements
 
-The owner's decisions for the map editor, gathered before any implementation. All editor work lives
-on one branch and reaches `main` once, as a whole. Sections marked "Open" are not decided.
+The single statement of what the map editor must do. Where another document of this folder disagrees
+on a requirement, this file wins. [FORMAT.md](FORMAT.md) owns the map format, [UI.md](UI.md) the exact
+interface, [RULES.md](RULES.md) the rule vocabulary, [GLOSSARY.md](GLOSSARY.md) the words,
+[PLAN.md](PLAN.md) the work and [DECISIONS.md](DECISIONS.md) the reasons. Unknowns live in PLAN.md's
+spikes and FORMAT.md's "Unknowns", never here.
 
-## Product
+## What the editor is
 
-- The editor is a mode of the game application, opened from a main menu button. It ships in the
-  same web build and the same desktop application as the game; there is no separate deployment.
-- Its code lives in this repository, next to the engine, in its own package, loaded lazily so a
-  game boot does not download it.
-- The view draws through the game's renderer, so a map looks in the editor exactly as it does in a
-  match, weather included.
-- The interface follows the game's UI style. It must be easy for a new player: the first map should
-  need no knowledge of the original's file formats or script language.
-- A "Zagraj" shortcut saves the map and opens the game's ordinary match start on it; the pause menu
-  then offers a way back to the editor. There is no test mode and no cheats: it is the same game.
-- A new map is a skirmish or a scenario, asked once in the "New map" dialog. The choice sets defaults
-  and what the editor suggests (a skirmish starts with "destroying the enemies wins" and keeps rules
-  in the background; a scenario starts from rules and a briefing). It blocks nothing and can change.
-- One author at a time; no shared live editing.
-- Designed for mouse and keyboard, from a small laptop screen up. A phone or tablet does not offer
-  the editor.
+A map editor built into Open Northland. An author makes a new map or changes an existing one: the
+ground and its objects, the players and their starts, the rules a scenario runs, the texts and
+files the player reads and hears, and a check of what the game would refuse. The saved map is at once
+a map of the game, listed and played like any other.
 
-## Screen layout
+It is for players who have never seen the original's file formats or script language, and for
+veterans of the original editor. The first map must need no knowledge of either; a veteran must still
+find every original term (see "Naming").
 
-The starting point for the mockups: tabs across the top name the stages of making a map in working
-order (Terrain, Objects, Players, Rules, Texts, Check). A stage shows only its own tools, in one
-side panel beside the map view. A status bar carries the warning count, the map size, the cursor
-position, undo and redo. A new author works left to right. A tab shows its stage's state (empty,
-started, has problems with a count) instead of a number.
+## Scope of the first merge
 
-The owner accepted the first Terrain mockup. One request for the build: a larger minimap that the
-author can enlarge.
-
-## Scope of the first merged version
-
-Everything below is required before the branch merges.
+All editor work lives on one branch and reaches `main` once, as a whole, on the owner's explicit
+word. Everything in this table is required before that merge.
 
 | Area | Required |
 | --- | --- |
 | Terrain and objects | ground, height, water, trees, stones, deposits, animals, fish swarms |
-| Players and starts | roster, tribes, colours, alliances, starting settlers, buildings and stock, lobby settings |
+| Players and starts | roster, tribes, colours, alliances, starting settlers, buildings and stock, lobby settings, computer players |
 | Rules (mission script) | goals, triggers, briefings, in graphical form |
-| Modes and modules | what `opennorthland.json` carries today: siege, heroes, gear schedule, room defaults |
-| Sub-maps | a map holds its sub-maps: the author adds one in the same project, switches between them, and a rule picks its target from the list; export packs them together |
+| Modes and modules | everything `opennorthland.json` carries today: siege, heroes, gear schedule, death drops, demobilized start, room defaults, map modes |
+| Texts and files | translations, briefing pages, the map picture, briefing pictures and voice recordings |
+| Sub-maps | a map holds its sub-maps (see "Sub-maps") |
+| Library and exchange | "Moje mapy" with autosave, zip export and import, "Zagraj" |
 
-Not in scope: creating campaigns (stage order, world map, films), publishing to the catalogue from
-the editor, random map generation, templates, export to the original game's format.
+Out of scope: creating campaigns (stage order, world map, films), publishing to the map catalogue from
+the editor, random map generation, templates, symmetry painting, export to the original game's
+format, touch devices, editing by several authors at once. DECISIONS.md "Rejected or deferred" says
+why.
 
-## Maps the editor opens
+## Product
 
+### A mode of the game
+
+- The editor is a mode of the game application, opened from a main menu button. It ships in the same
+  web build and the same desktop application as the game; there is no separate deployment.
+- Its code lives in this repository: a headless `packages/editor` (map model, undo, derived lanes,
+  validation, save and export; it depends on `data`, `map-import`, `render/data` and sim types) and a
+  thin route in `packages/app/src/entries/editor/` for the interface, renderer, camera and store. The
+  app imports the editor, never the reverse.
+- The route and its strings load lazily: a game boot does not download the editor.
+- The view draws through the game's renderer, so a map looks in the editor exactly as in a match,
+  weather included. The editor draws with the presentation pack of the checkout it runs in and adds no
+  seam of its own; a change to the `PresentationPack` shape is named in its commit.
+- The interface follows the game's UI style and reuses the game's UI parts and art.
+
+### Storage shared with the game
+
+- The editor keeps a library, "Moje mapy", with autosave. It is the same store the game lists the
+  player's own maps from, on web and on desktop, so a saved map is in the game at once.
+- An editor map is its own kind of entry in that store: kept without an original archive, and valid
+  for a map format version, not for a content IR version, so a content rebuild never hides it.
+- Autosave writes the map's real documents into that store. The editor keeps no second stored form of
+  a map. If kept versions exist, each is a whole copy in the library; they are not required for the
+  first merge.
+- Editing a map shipped with the game or installed from the catalogue always saves a copy under a new
+  identity; the shipped map stays as it is. Any map can be saved under a new identity.
+
+### Zagraj
+
+"Zagraj" saves the map and opens the game's ordinary match start on it. The pause menu then offers a
+way back to the editor, on the stage the author left. There is no test mode and no cheats: it is the
+same game. Only what the game refuses stops "Zagraj"; the refusal lists those problems with a way to
+each fix.
+
+### Export and drafts
+
+- One zip file moves a map, its sub-maps and its files between machines and players. Import of a zip
+  whose map id is already in the library asks whether to replace it or keep both.
+- Export always works. A map the game would refuse is a draft: the editor opens it, exports it and
+  saves it; the game lists it greyed out with the reason and does not play it.
+
+### Map kind
+
+A new map is a skirmish ("Potyczka") or a scenario ("Scenariusz"), asked once in the "New map" dialog.
+The kind sets defaults: what the editor suggests, how the match ends, whether the map gets a lobby
+goal table, and which menu lists show it. A skirmish starts with the game's own end of a multiplayer
+match and keeps rules in the background; a scenario starts from its own rules and an opening briefing.
+FORMAT.md "Meta document" gives the exact defaults. The kind blocks nothing in the editor and can be
+changed later.
+
+### First screen and new maps
+
+- When the author has no map open, the first screen offers two choices: start from a blank map, or
+  open a map of the game as a copy.
+- A blank map takes a size, up to 1000 x 1000 cells, and one ground.
 - Every map the game can load opens for editing without a change in how it looks, including maps
   converted from the original's folders and archives.
-- A new map starts blank: the author picks a size and a ground.
-- An existing map can be saved under a new identity (this follows from opening every map).
 
-## Terrain tools
+### Devices and authors
 
-- Brush with a variable size, eraser, undo and redo.
-- Copy, paste, move and rotate a region with its terrain and objects, also between maps.
-- Scatter brushes: one stroke places a natural-looking group (a forest, a mushroom meadow, an ore
-  vein).
-- Resize a map: grow or crop, choosing the side.
+- Designed for mouse and keyboard, from a small laptop screen (1366 x 768) up. A phone or tablet
+  does not offer the editor.
+- One author at a time; no shared live editing.
+
+## Shell
+
+- Tabs across the top name the stages in working order: Terrain, Objects, Players, Rules, Texts and
+  files, Check. A new author works left to right; every tab is reachable at any time. A tab shows its
+  stage's state (empty, started, problems with a count), not a number.
+- A stage shows only its own tools, in one of two layouts: a side panel beside the map view, or a
+  full-width workspace with the map as a pane the author can hide, for stages that are mostly lists
+  (Rules, Texts and files). UI.md says which stage uses which.
+- A status bar carries the problem count, the map size, the cursor position in script units, undo,
+  redo, and what the mouse buttons do with the current tool.
+- A minimap the author can enlarge.
+- One undo history per map, its sub-maps included, across all stages. Undoing a change shows the stage
+  it was made in and names the step.
+- Clicking with the selecting pointer on something that belongs to another stage switches to that
+  stage with it selected, and shows a way back. A click with a painting tool paints.
+
+UI.md specifies the layouts, controls, keys and states.
+
+## Stages
+
+### Terrain
+
+- Paint ground, raise, lower, smooth and set height, and paint water, with a brush of variable size.
+  Terrain has no separate eraser: painting the starting ground does the same.
 - Transitions between grounds, slope shading and shorelines are computed by the editor around each
-  change. An advanced mode lets the author pick a specific transition or shade in one place.
-  Hand-picked values in an existing map stay until the author paints next to them.
-- Symmetry painting is not required in the first version.
+  change. "Popraw pole" lets the author pick a specific transition or shade in one cell, and a view
+  shows hand-picked cells. While the author keeps hand-picked cells protected (UI.md), a stroke next
+  to one leaves it; otherwise a stroke that touches the cell or a neighbour recomputes it.
+- The brush paints a ground material per cell vertex, which the editor infers on import; the final
+  patterns and transitions are computed from it.
+- Select, copy, paste, move, mirror and turn a region with its terrain, objects and units, also
+  between maps. Mirrors and the half turn are exact; a quarter turn resamples and says so.
+- Resize a map: grow or crop on a chosen side, with a picture of the result and the list of what a
+  crop removes.
+- A brush stroke redraws only what it changed and stays responsive on a 650 x 650 map; PLAN.md
+  M0-S2 holds the target.
 
-## Rules
+### Objects
 
-Interface words: the tab is "Reguły", one item is a "reguła", its parts are "Warunki" and "Skutki".
+- Place and remove trees, stones, deposits and every other landscape object the terrain document
+  holds, with their levels, one object per node.
+- Scatter brushes: one stroke places a natural-looking group (a forest, a mushroom meadow, an ore
+  vein). The same seed gives the same placement.
+- Animals, wild or owned; fish swarms on water.
+- Find things on the map; an overlay for walking and building.
 
-Naming rules, in this order:
+### Players
+
+- Seats are numbered 0 to 15, the simulation's limit. Each has a tribe, a colour, a name and a
+  control as the lobby reads it (person, the engine's computer player, the map's own computer plan,
+  room choice, closed).
+- Teams, attitudes between seats in each direction, and their locks.
+- Starts: headquarters, settlers, buildings with level and stock, vehicles, signposts, families; a
+  start can be copied to other seats. Start papers, map bans and trade agreements.
+- Lobby settings per seat, the match goal table, and room defaults. Ore yield is the only room
+  setting a map presets.
+- Marking a seat as computer-run is enough: the engine's computer player plays it. The per-seat
+  computer plan ("Plan komputera", RULES.md section 6) is an advanced tab in the same sentence form as
+  rules; existing maps keep their plans.
+- Deleting a seat that owns units says what goes with it.
+
+### Rules
+
+- The stage is "Reguły"; one item is a "reguła"; its parts are "Warunki" and "Skutki".
+- Rules are a list read as sentences ("Po 10:00 gry: gracz 3 dostaje: 8 × Żołnierz w punkcie
+  „Plaża”"), with fields chosen from lists. A field accepts only values of its kind. A sentence says
+  exactly what the script does ("minęło 10:00, odkąd tę regułę włączono").
+- Every goal and result the game runs is available, grouped, searchable by plain words and by the
+  original names, the common ones first. Conditions and actions the game does not run are hidden from
+  the picker; an existing line of that kind is kept with a warning.
+- Each rule has a "Raz / Powtarzaj" switch, "Raz" by default. "Powtarzaj" re-arms the rule; the
+  editor writes and hides that step and recognises it in existing maps.
+- A repeating rule has one interval: its time condition. Only a repeating rule without a time
+  condition is offered the "nie częściej niż co" pause, stored as an ordinary time condition. An
+  existing repeating rule without either loads unchanged with a warning.
+- "Jak kończy się gra" is a map setting, always visible: destroying the enemies, gathering goods,
+  reaching a number of inhabitants or soldiers, a time limit, or the author's own rules. On a
+  multiplayer skirmish destroying the enemies is the game's own "Ostatni na mapie" and the editor
+  writes nothing for it; goods and inhabitants are rows of the goal table. Otherwise the editor writes
+  the rules the choice needs into a folder of its own. UI.md lists which choice each kind offers. A
+  map with rules and no way to win is a warning.
+- Places are named points and areas: the author puts one on the map or creates it from a field, names
+  it, and rules pick it from a list. Moving a place updates every rule; each place lists the rules
+  that use it. A distance or position typed into a field is drawn on the map as it is typed.
+- Groups are named sets of people, buildings, animals or vehicles, picked on the map or created from
+  a field. The script's group numbers stay hidden; "wszyscy ludzie gracza" is its own entry.
+- Signals between rules and computer plans, and tributes, are named objects; their slots stay hidden.
+- Rules sit in collapsible folders ("Folder") of one level, named and counted, in run order, with a
+  search over the sentence text and filters. Each rule shows what uses it.
+- A rule can be left out of the game without deleting it ("Pomiń w grze"). The flag is stored on the
+  rule; the world build lowers such a rule to an empty one, so no reference moves.
+- Shortcuts write several steps at once ("w obie strony" for an attitude, "odblokuj" for a ban and a
+  discovery). Recipes ("Gotowe reguły") create common rule sets for a new author, such as attack waves,
+  an objective with a reward or a defeat when a character dies; a recipe writes ordinary rules into a
+  folder of its own, and there is no way back to its form. Victory conditions come from "Jak kończy
+  się gra", not from a recipe.
+- The check list warns about the known traps RULES.md section 3 lists.
+- A line of an existing map the game does not understand is kept and shown as raw text with a warning.
+- Modules ("Dodatki") are a tab of this stage: one form per module of `opennorthland.json`.
+- The simulation's script model does not change: the world build lowers rules to the program the
+  game runs today (FORMAT.md "World build").
+
+### Texts and files
+
+- The map's main language, stored in its meta, is required for every text. Other languages are
+  optional, each with a list of its missing translations.
+- Texts are edited where they are used and listed in one table here.
+- A briefing page made in the editor has one layout with translated texts. Pages of converted maps
+  stay as they are.
+- The author uploads the map picture, briefing pictures and briefing voice recordings, a recording
+  per language the map has texts in. Pictures are stored as PNG; recordings are converted to Ogg Opus
+  on upload. The minimap is generated.
+- File caps start at 2 MiB a picture, 1 MiB a recording and 16 MiB of files per map, to be confirmed
+  by PLAN.md M0-S7; FORMAT.md "Assets" holds the final numbers.
+- The stage shows how much of the room transfer limit the map uses (see "Map format").
+- Title, description, author name and music are map settings; UI.md places them.
+
+### Check
+
+- A list of problems is always visible: the count in the status bar and on the tabs, the full list in
+  this stage. Choosing a problem opens its stage with the thing selected and moves the view to it.
+- A problem either blocks play ("Blokuje grę": the game refuses the map) or is a warning ("Warto
+  sprawdzić"). A new map also lists the steps still to do before its first game.
+- A warning can be marked as intended ("Tak ma być"): it stays in the list dimmed and leaves the
+  count. The mark is saved in the map.
+- Balance, connectivity and similar findings are warnings, since an author may want an unfair map on
+  purpose.
+
+## Sub-maps
+
+- A map holds its sub-maps. The author adds one to the map, switches between them, and a rule that
+  travels to a sub-map picks it from a list. Export packs them together.
+- Each sub-map has its own terrain, script, strings and briefing; it shares the map's meta and files.
+- Sub-maps work in single-player only, as sub-missions do today.
+- Import joins an original map and its sub-maps into one map when each link resolves to exactly one
+  map of the same source; otherwise they stay separate maps linked as today.
+
+## Naming
 
 1. Whatever the game already names keeps that name in the editor: buildings, goods, jobs, tribes,
-   mechanics and windows are called what the game's own interface calls them in each language (what
-   the diplomacy window calls "Trybut" is "Trybut"). The editor reads these words from the game's
-   text catalogues instead of carrying its own.
-2. For what only the editor names, a label uses the plain word a new player understands, and the
-   original editor's term stays findable through search, a tooltip or an alias.
+   mechanics and windows are called what the game's own interface calls them in each language (the
+   diplomacy window's "Trybut" is "Trybut"). The editor reads these words from the game's text
+   catalogues instead of carrying its own.
+2. What only the editor names gets the plain word a new player understands, and the original editor's
+   term stays findable through search, a tooltip or an alias.
 
-Players are numbered from 0 and distances and coordinates are in the script's own units, as map
-scripts and the original editor have them.
+Fixed words: elevation is "Wysokość", a ground pattern "Podłoże", a rule container "Folder", a named
+set of things "Grupa", a vehicle "Wehikuł", the modules "Dodatki". GLOSSARY.md lists every term.
 
-- Rules are a list read as sentences ("When 10 minutes have passed, create 8 warriors of player 3
-  at this point"), with fields chosen from lists. A field accepts only values of its kind.
-- Each rule has a "Raz / Powtarzaj" switch, once by default. The editor writes and hides the result
-  that re-arms the rule, and recognises it in existing maps. Conditions are checked every few
-  seconds, so a new repeating rule gets a "not more often than" pause, stored as an ordinary time
-  condition. An existing map's repeating rule without one loads unchanged with a warning.
-- "How the match ends" is a map setting that is always visible: destroying the enemies, gathering
-  goods, a time limit, or the author's own rules. The editor writes the rules it needs. A map with
-  rules and no way to win is a warning in the check list, since the game still loads it.
-- Places are named markers: the author puts a point or an area on the map and names it, rules pick
-  it from a list, moving it updates every rule, and the editor shows which rules use it.
-- Groups of people are named groups picked on the map; the script's group numbers are hidden, and
-  "all people of a player" is its own entry in the list.
-- A sentence says what the script does exactly ("10:00 since this rule was switched on"). Shortcuts
-  write several steps at once ("change diplomacy both ways"). The check list warns about the known
-  traps. The simulation's script model does not change.
-- Rules sit in collapsible groups of one level, named and counted, in run order, with a search over
-  the sentence text and filters.
-- Recipes create common rule sets for a new author: a victory condition, attack waves, a task with
-  a reward. A recipe produces ordinary rules in a group of its own; there is no way back to its form.
-- Every goal and result the game supports is available, grouped, searchable, the common ones first.
-- A line of an existing map the game does not understand is kept and shown as raw text with a
-  warning.
-
-## Editing behaviour
-
-- One undo history per map across all stages. Undoing a change shows the stage it was made in.
-- A warning can be marked as intended: it stays in the list dimmed, leaves the count, and the mark
-  is saved in the map.
-- Clicking something that belongs to another stage switches to that stage with it selected. This
-  applies to a click that selects; a click with a painting tool paints (interpretation, not yet
-  confirmed by the owner).
-- The first screen, when the author has no map yet, offers two choices: start from a blank map, or
-  open a map of the game as a copy.
-
-## Computer players
-
-- Marking a seat as computer-run is enough: the engine's own bot plays it.
-- The per-seat table of conditions and tasks is an advanced tab in the same sentence form. Existing
-  maps keep their tables.
-
-## Texts and files
-
-- One language is required. Other languages are optional tabs with a list of missing translations.
-- The author can upload the map picture, briefing pictures and briefing voice recordings. The
-  minimap is generated.
-
-## Storage and exchange
-
-- The editor keeps a "My maps" library with autosave.
-- The library is the same store the game lists the player's own maps from, so a saved map is in the
-  game at once, on web and on desktop.
-- Export and import of one zip file moves a map between machines and players.
+- Players are numbered from 0, as map scripts and the original editor number them. A player shows as
+  its number with its authored name, or with the lobby colour name when it has none ("gracz 2
+  czerwony").
+- Coordinates and distances are in the script's own units: a position is a node of the half-cell
+  lattice and a distance counts hexes, the unit the Knowledge window uses. A value typed from an old
+  script needs no conversion. Map and brush sizes are in cells ("pola").
+- Every editor string and sentence template exists in all seven languages of the game.
 
 ## Validation
 
-- A list of problems is always visible; choosing one moves the view to it.
-- Export always works. A map the game would refuse is exported as a draft: the editor opens it, the
-  game lists it greyed out with the reason. Balance, connectivity and similar findings are warnings,
-  since an author may want an unfair map on purpose.
+- The game loads a map only when its documents pass the checks FORMAT.md "Validation" lists, in that
+  order. A map that fails is refused with the first reason; the game lists it greyed out and the
+  editor opens it as a draft.
+- A map made in the editor that names content the player's data pack lacks (a building, good, job,
+  object or tribe) is refused with the list of missing names and the pack it was checked against.
+- A converted original keeps today's behaviour: a line naming unknown content stays a raw line with a
+  warning, and a placement the game already skips stays skipped.
+- A map of a newer format is listed as "made with release X" and cannot be played, sent or edited.
+- Warnings never stop a load. The game logs them; the Check stage lists them.
 
 ## Map format
 
-- One format: the documents the game loads are the documents the editor saves. No separate editor
-  project format. The five documents per map stay separate files; JSON stays.
-- The format is rebuilt for the editor before the first release that carries it:
-  - a map carries its own identity, version and author instead of taking an id from a folder name;
-  - rules, players, texts and placed objects have stable identifiers, not positions in a file;
-  - goals and results are typed fields, not raw tokens;
-  - tribes, goods, jobs and buildings are named, not numbered.
-- Importing an original map translates positions and codes to identifiers and names.
-- The format becomes a contract at the first release with the editor. From then on each release
-  migrates maps of the previous release. Between commits on `main` nothing is promised.
-- Migration reaches back to every release since the first one with the editor.
-- A map that names a building, good or object the player's data pack lacks is refused with the list
-  of missing names. A rename in the data pack travels as a migration step.
-- Editing a map shipped with the game or installed from the catalogue always saves a copy under a
-  new identity; the shipped map stays as it is.
-- Continents are not stored: the game computes them from the terrain at load. Before this is final,
-  count the existing maps whose fish or rule outcomes change and show the owner the list.
-- A briefing page made in the editor has one layout and translated texts. Pages of converted maps
-  stay as they are.
-- Import joins a map and its sub-maps into one map when each link resolves to exactly one map of the
-  same source; otherwise they stay separate maps linked as today.
-- A room sends a joining player the map's pictures and voice recordings with its documents, inside
-  the transfer limit. The editor shows how much of the limit a map uses and converts recordings to a
-  small format on upload.
+FORMAT.md owns every field. The rules it implements:
+
+- One format: the documents the game loads are the documents the editor saves. There is no editor
+  project format.
+- A map is five JSON documents in separate files: terrain, script, meta, strings and briefing. Each
+  sub-map adds its own four, and the map's uploaded files travel beside them.
 - Grid lanes and placement columns are base64 of little-endian packed bytes inside the JSON, each
-  tagged with its width; dictionaries and short lists stay plain JSON. Measured on a synthetic
-  1000 x 1000 map in Chromium: 45.9 MB stored against 88.4 MB as numbers, 48 ms to load against
-  1657 ms through the schema, 17 ms to save against 446 ms (`research/lane-encoding.md`). The map
-  then fits the existing 64 MiB document limit.
-- The largest map the editor creates is 1000 x 1000 cells.
+  tagged with its width; dictionaries and short lists stay plain JSON.
 - The format has no compression of its own. The web server, the room transfer and the export zip
   compress already.
-- Autosave writes the same five documents to the same library the game reads; the editor keeps no
-  second stored form of a map.
-- Save games get no such promise: a save of another release is refused with a clear message.
-- The catalogue keeps converting original archives and would migrate editor maps the same way.
+- The map carries its own identity, version and author instead of taking an id from a folder name.
+  Rules, folders, places, groups, units, texts, pages and files have stable identifiers, not positions
+  in a file. Goals and results are typed fields, not raw tokens. Tribes, goods, jobs and buildings are
+  named, not numbered.
+- Importing an original map translates positions and codes to identifiers and names, keeps its
+  painted roads, and gives no lossy change in play beyond what FORMAT.md "Import of original maps"
+  lists.
+- Continents are not stored: the game computes them from the terrain at load. Before this is final,
+  the owner sees the list of existing maps whose fish or rule outcomes change (PLAN.md M0-S5).
+- Brightness and roughness are computed by a stated rule, with stored exceptions where a map differs.
+- Feeding painted roads to the simulation is its own work package, which may be cut (PLAN.md options).
+- The rules fingerprint covers terrain and script, words excluded, so two players with the same rules
+  and different translations play together. A save records it beside the simulation's own fingerprint
+  and restore refuses a map whose rules changed.
+- A room sends a joining player the map's files with its documents when the whole package fits the
+  transfer limit. Otherwise the room sends the documents alone and the joining player sees the
+  briefing without pictures and voice.
 
-## Map metadata
+## Metadata
 
-Decided by the agent on the owner's delegation; `FORMAT.md` has the field shapes.
-
-Stored in every one of the five documents:
-
-- the format version, one integer shared by the five. Migration and "this map needs a newer game"
-  key on it, never on the game release;
-- the map's id, so a document of another map is refused instead of silently mixed in.
+Stored in every document: the format version, one integer shared by all of them, and the map's id, so
+a document of another map is refused instead of mixed in.
 
 Stored once, in the meta document:
 
-- identity: a generated id that never changes, and a revision that grows by one on every save;
-- title and description per language, and the author's display name. No e-mail or account: a
-  public file should not carry contact data;
-- the game release the map was created with and the one it was last saved with, with the times.
-  These are for people and bug reports: the game shows them and never branches on them;
-- the data pack the map's content names were checked against, so a refused map can say which pack
-  it expects;
+- identity: an id that never changes (generated for editor maps; converted originals keep their folder
+  slug) and a revision that grows by one on every save;
+- title and description per language, and the author's display name. No e-mail or account: a public
+  file does not carry contact data;
+- the map's main language;
+- the release the map was created with and last saved with, with the times. People and bug reports
+  read them; the game never branches on them;
+- the data pack the map's content names were checked against;
 - origin: converted original, editor or generator, and for a copy the id of the map it came from;
-- the kind the author chose, skirmish or scenario;
-- warnings the author marked as intended.
+- the kind, the "Jak kończy się gra" choice, and the warnings marked as intended;
+- the menu listing, the menu picture, the sub-maps and the files.
 
-Not stored, because the game derives it from the documents and a second copy would drift: player
-count, seats and teams, map size, the languages a map has texts in, the minimap, the fingerprint.
+Not stored, because the game derives it and a second copy would drift: player count, seats and teams,
+map size, the languages a map has texts in, the minimap, the fingerprint.
 
 Left out until something needs them: a licence statement and tags (they belong to publishing), a
-difficulty level, and a version label typed by the author beside the revision. Each can arrive
-later as an optional field in one migration step.
+difficulty level, and a version label typed by the author. Each can arrive later as an optional field
+in one migration step.
 
-The meta document becomes strict like the other four: an unknown field refuses the map.
+The meta document is strict like the other four: an unknown field refuses the map. The exception is
+the small frozen subset FORMAT.md names, which keeps its shape in every version so an older game can
+say which release a newer map needs.
 
-## Decisions taken on the owner's delegation
+## Migration
 
-The owner handed the remaining open points to the agent. Each is a decision, with its reason.
+- The format becomes a contract at the first release that carries the editor. Until then its single
+  version is replaced freely; between commits on `main` nothing is promised.
+- From that release on, each release that changes the format adds one migration step from the previous
+  released version. A reader migrates every released version since the first one with the editor and
+  refuses a newer one.
+- Migration and "this map needs a newer game" key on the format version, never on the game release.
+- A rename in the data pack travels as a migration step.
+- Converted originals are converted again, not migrated. The catalogue keeps converting original
+  archives and would serve editor maps migrated the same way.
+- Save games get no such promise: a save of another release is refused with a clear message.
+- The root `AGENTS.md` "Persisted state" rule gets an exception for map documents; FORMAT.md
+  "Migration" has its wording.
 
-- Code layout: a headless `packages/editor` (map model, undo, derived lanes, validation, save and
-  export; depends on `data`, `map-import`, `render/data` and sim types) and a thin route in
-  `packages/app/src/entries/editor/` for the interface, renderer, camera and store. The app imports
-  the editor, never the reverse, so nothing moves out of the app and no cycle appears.
-- Presentation: the editor draws with the presentation pack of the checkout it runs in. It adds no
-  seam of its own; a change to the `PresentationPack` shape is named in its commit.
-- Storage: an editor map is its own kind of entry in the installed-maps store, kept without an
-  original archive, and valid for a map format version, not for a content IR version.
-- Terrain keeps a per-vertex ground material lane, inferred on import, as the brush's source of
-  truth; the final patterns and transitions are computed from it around each change.
-- The map's rules fingerprint covers terrain and script, words excluded, so two players with the
-  same rules and different translations can play together. A save game records it beside the
-  simulation's own fingerprint, which closes the gap where edited heights went unnoticed.
-- The importer keeps the painted roads of original maps, which it drops today.
-- Uploaded files: pictures are stored as PNG, voice recordings are converted to Ogg Opus on upload,
-  in any language the map has texts in. Starting caps, to be confirmed by a measurement of real
-  briefings: 2 MiB a picture, 1 MiB a recording, 16 MiB of files in one map.
-- A click with a painting tool paints; a click with the selecting pointer on something of another
-  stage switches to that stage.
-- A player is shown as its script number from 0 with its authored name, or the lobby colour name
-  when it has none. A distance is drawn on the map while it is typed.
-- A rule can be left out of the game without deleting it ("Pomiń w grze"); the flag is stored on
-  the rule and the world build drops such a rule.
-- Conditions and actions the game does not run are hidden from the picker; an existing line of that
-  kind is kept and warned about.
-- Modules ("Dodatki") are a tab of the Rules stage.
-- Wording: `GLOSSARY.md` is the list of terms. Elevation is "Wysokość", a ground pattern is
-  "Podłoże", a rule container is "Folder", a named set of people is "Grupa", a vehicle is "Wehikuł",
-  a multiplayer skirmish ends by the game's own "Ostatni na mapie".
+## Graphics
 
-## New graphics
-
-When the editor needs raster art the game does not have (tool icons, panel chrome, empty-state
-pictures), generate it with the OpenAI image API, which the owner prefers for its quality, under the
-local instructions' API access rules. Reuse the game's existing UI art first. Mockups mark a missing
-picture as a placeholder instead of drawing a substitute by hand.
-
-Pictures are generated during implementation, by the agent building the part that needs them, in
-bounded batches the owner reviews; the planning phase only lists what is missing.
+- Reuse the game's existing UI art first. Goods, buildings, settlers, objects and animals always show
+  the game's own sprites.
+- Raster art the game does not have (tool icons, panel chrome, empty-state and recipe pictures,
+  marks for places and groups) is generated with the OpenAI image API, which the owner prefers for
+  its quality, under the owner's API access rules.
+- Pictures are generated during implementation, by the agent building the part that needs them, in
+  bounded batches the owner reviews. Until then a mockup marks a missing picture as a placeholder
+  instead of a hand-drawn substitute.
 
 ## Review of the interface
 
-Wireframes are clickable HTML mockups under this folder, in the game's UI style, opened locally.
-They are reviewed with the owner at length before the interface is built.
+The interface is designed as clickable HTML mockups under `mockup/`, in the game's UI style, opened
+locally, and reviewed with the owner before a stage is built. UI.md records the result.
 
-## Open
+## Non-goals
 
-- How much of what the editor needs (assembling a world from map documents, content loading, camera)
-  is reachable from a mode of the app without restructuring it.
-- The cost of redrawing after one brush stroke on a 650 x 650 map. Unmeasured.
-- Limits: largest map size, uploaded audio and picture sizes, and their fit in the 32 MiB transfer
-  a room sends to a player who lacks the map.
-- The interface for each module.
-- Where authors publish maps, given that the catalogue only syncs from its upstream today.
+- A test mode, time controls or cheats: "Zagraj" plays the real game.
+- A node graph for rules: rules are sentences.
+- A second stored form of a map, a project format, or compression inside the format.
+- Any change to the simulation's script model or its numeric program.
+- Migrating save games.
+- Everything listed as out of scope above.
