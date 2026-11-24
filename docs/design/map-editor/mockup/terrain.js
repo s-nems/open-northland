@@ -175,12 +175,17 @@ export function setupTerrain(ctx) {
 
   function renderRegion() {
     const { selection, clipboard, mode } = region;
-    const size = selection === null ? '' : ` Zaznaczono ${Math.max(1, Math.round((selection.rect.x1 - selection.rect.x0) / CELL_W))} x ${Math.max(1, Math.round((selection.rect.y1 - selection.rect.y0) / ROW_STEP))} pól.`;
+    const fields = (count) => plural(count, 'pole', 'pola', 'pól');
+    const rows = selection === null ? 0 : Math.max(1, Math.round((selection.rect.y1 - selection.rect.y0) / ROW_STEP));
+    const size = selection === null ? '' : ` Zaznaczono fragment ${Math.max(1, Math.round((selection.rect.x1 - selection.rect.x0) / CELL_W))} x ${rows} ${fields(rows)}.`;
     $('#region-state').textContent = mode === 'idle' && selection !== null ? `${size.trim()} Skopiuj, przenieś albo zaznacz od nowa.` : REGION_STATES[mode];
-    $('#region-orientation').textContent = clipboard === null ? 'Skopiuj fragment, a zobaczysz go tu przed wklejeniem.' : `Skopiowano ${clipboard.cols} x ${clipboard.rows} pól. Ułożenie: ${region.describeOrientation()}.`;
+    $('#region-orientation').textContent = clipboard === null ? 'Skopiuj fragment, a potem ułóż go tymi przyciskami. Podgląd idzie za kursorem.' : `Skopiowano fragment ${clipboard.cols} x ${clipboard.rows} ${fields(clipboard.rows)}. Ułożenie: ${region.describeOrientation()}.`;
     for (const button of $$('[data-region]')) {
       const needsSelection = ['copy', 'move', 'deselect'].includes(button.dataset.region);
       button.disabled = needsSelection ? selection === null : clipboard === null;
+      // A disabled button still says what it waits for.
+      button.dataset.tipIdle ??= button.dataset.tip;
+      button.dataset.tip = button.disabled ? (needsSelection ? 'Najpierw zaznacz fragment na mapie' : 'Najpierw skopiuj fragment') : button.dataset.tipIdle;
       if (button.dataset.region === 'paste') button.setAttribute('aria-pressed', String(mode === 'paste'));
     }
     describeMouse();

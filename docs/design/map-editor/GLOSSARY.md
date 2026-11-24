@@ -46,6 +46,13 @@ that word finds the thing.
 | Wczytaj z pliku | Load from a file | game catalogue `map-catalogue` `localImport.file` | import | search matches "import" |
 | Wiedza | Knowledge | game catalogue `surfaces` `mainMenu.items.knowledge` | none | help popover link |
 | Ląd, Piasek, Plaża, Skała, Śnieg, Bagno | Land, Sand, Beach, Rock, Snow, Swamp | Knowledge, the building rules table ("Teren") | ground pattern names | palette search matches the pattern name |
+| Stado | Herd | game catalogue `game` ("Stado nie ma właściciela...") | `setanimal` | "Ile zwierząt w stadzie" in an object's properties |
+| Postawa (żołnierzy) | Stance | game catalogue `game` `stance` | attack stance | slot in the attack task of the computer plan |
+| Mapa: Klasyczna, Rozpoznanie; Rozwój zawodów; Wspólna mapa sojuszników; Potrzeby osadników; Pojemność magazynów; Surowce podstawowe; Złoża; Papiery; Czas pokoju | Room settings | game catalogue `surfaces` `mapLabel`, `mapModes`, `progressionLabel`, `alliedVisionLabel`, `needsLabel`, `storage`, `basicYield`, `oreYield`, `papers`, `peace` | none | "Ustawienia pokoju" tab of the Players stage |
+| Pogoda: Mapa, Zmienna, Zima, Wyłączona | Weather | game catalogue `surfaces` `weatherLabel`, `weatherModes` | weather | same words as the lobby |
+| Muzyka: Mapa, Nacja | Music | game catalogue `surfaces` `musicSource`, `musicSources` | music | same words as the settings |
+| Polski, English, Deutsch... | Language names | game catalogue `surfaces` `languageNames` | none | same words as the settings |
+| Towary, Mieszkańcy, Żołnierze (as endings) | Goods, Inhabitants, Soldiers | game catalogue `game` match goal names | goal table rows | choices of "Jak kończy się gra" |
 
 ## Words only the editor has
 
@@ -93,6 +100,57 @@ that word finds the thing.
 | Zagraj | Play | editor term | none | top bar, F5 |
 | Moje mapy | My maps | editor term | none | top bar |
 | Zapisz do pliku | Save to a file | editor term, pair of the game's "Wczytaj z pliku" | export | search matches "eksport", "zip" |
+| Zniszczenie wrogów, Limit czasu, Własne reguły | Destroy the enemies, Time limit, Own rules | editor term | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
+| Szczegóły / Zwiń | Details / Fold | editor term | none | end of the "Jak kończy się gra" line |
+| odsłoń (obszar) | reveal (an area) | editor term | `ExploreArea` | search matches "odkryj", "mgła", "reveal" |
+| Wskaż na mapie | Pick on the map | editor term | none | end of every point, area and group list; the map shows a banner with "Anuluj" |
+| Uzupełnij | Fill in | editor term | none | first warning of a rule with empty required slots |
+| Wróć do: (etap), Wróć do listy | Back to: (stage), Back to the list | editor term (the trail in the status bar) | none | status bar, right of the problem summary |
+| Zaznaczono N; Przenieś do folderu; Więcej | N selected; Move to a folder; More | editor term (bulk actions) | none | Ctrl + click or Shift + click on rule rows |
+| Nieużywane (reguły) | Unused (rules) | editor term | a mission that is off and never activated | filter of the rule list |
+| Pokaż te reguły na liście | Show these rules in the list | editor term | none | "Używają go reguły" of a point, an area or a group |
+| Oblężenie; Dostawy uzbrojenia w czasie; Bohaterowie; Łupy po poległych; Start bez wojska; Tryb tej mapy | Siege; Gear schedule; Heroes; Death drops; Demobilized start; Mode of a map | editor term ("Bohater" is the game's word) | modules of `opennorthland.json` | "Dodatki" tab of the Rules stage |
+| Twierdza; Starty; Straż twierdzy; Części dodatkowe | Stronghold; Launches; Guard; Optional parts | editor term (siege form) | siege module fields | "Oblężenie" form |
+| Ilu graczy? | How many players? | editor term | none | first screen of the Players stage |
+| Postaw start / Przestaw na mapie | Place start / Move on the map | editor term | headquarters position, `sethouse` | player row and start detail |
+| Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |
+| Skopiuj start innym graczom | Copy the start to other players | editor term | none | start detail |
+| Do wyboru w pokoju | Chosen in the room | editor term on the lobby's "ustawienia mapy" | none | tribe select, Potyczka only |
+| Wybiera pokój | The room decides | editor term | none | control select, Potyczka only |
+| bez drużyny | no team | editor term beside game catalogue `surfaces` lobby `team` | none | team select |
+| gracze mogą zmienić | players may change it | editor term | none | lock switch of each room setting |
+| w obie strony | both ways | editor term (same as the rule sentence) | two `SetDiplomacy` lines | pair editor of "Drużyny i stosunki" |
+| Porównanie startów; Miejsce pod budowę | Start comparison; Room to build | editor term | none | button under the player list |
+| Nazwany warunek | Named condition | editor term | `AI_Condition` slot number | computer plan; "Oryginalne nazwy" prints the keyword |
+| Zadanie (komputera) | Task | editor term | `AI_MainTask_*` | computer plan; search matches `Defend`, `Attack` |
+| waga | weight | editor term | task priority | slot in defend and attack tasks |
+| zawsze / nigdy | always / never | editor term | condition slots 100000 / 100001 | condition list of every task |
+| Wyłącz plan i komputer / Wyłącz komputer | Map AI and computer off / Computer off | editor term | `AI_Disable`, `HAI_Disable` | tooltip gives the keyword |
+| Rozsiej | Scatter | editor term (tool) | none | key B in the Objects stage |
+| Postaw | Place | editor term (tool) | `sethouse`, `sethuman`, `setanimal`, `setvehicle`, `setguide` lines | key P; catalogue search matches the verb |
+| Gumka | Eraser | editor term (tool) | none | key E |
+| Las, Las iglasty, Grzybowa polana, Żyła rudy żelaza, Łowisko... | Forest, Conifer forest, Mushroom meadow, Iron vein, Fishing ground | editor term (scatter presets) | none | "Rozsiej" catalogue; search matches the kinds inside |
+| Gęstość: rzadko, średnio, gęsto | Density: sparse, medium, dense | editor term | none | "Rozsiej" options |
+| Skład | Mix | editor term | none | "Rozsiej" options |
+| Tylko tam, gdzie to rośnie | Only where it grows | editor term | none | "Rozsiej" options |
+| Właściciel; niczyje | Owner; nobody's | editor term on the game's "gracz" | player number of a placed object | owner chips carry the script number |
+| Ławica ryb | Fish shoal | editor term on game catalogue `content` `goods` "Ryba" | fish resource | search matches "ryby", "fish" |
+| Ilość | Amount (of a deposit or shoal) | editor term | resource amount | properties; view layer "Zasoby złóż" |
+| Zasoby złóż | Deposit amounts | editor term (view layer) | none | view bar |
+| Rodzina: Małżonek, Dziecko kobiety | Family: spouse, child of a woman | editor term | `marry`, `childOfWoman` lines | properties of a placed person |
+| Zapasy w budynku | Building stock | editor term | `addgoods` | properties of a placed building |
+| Znajdź na mapie | Find on the map | editor term | none | foot of the Objects panel |
+| Używają go reguły | Rules that use it | editor term | none | properties of an object, a point, an area, a group, a briefing page |
+| Język wymagany | Required language | editor term | none | language bar, first chip |
+| Pokaż obok | Show beside | editor term | none | language bar |
+| Tylko brakujące | Missing only | editor term | none | filter of "Teksty reguł"; the language chip and the Check row open it |
+| Nieużywane (teksty) | Unused (texts) | editor term | none | filter of "Teksty reguł" |
+| Teksty reguł | Rule texts | editor term | string table entries of a mission (`description`, text arguments) | tab of Teksty i pliki; search matches the rule number |
+| Napis na ekranie | On-screen line | editor term (RULES sentence) | `InfoShowString` | "Gdzie" column |
+| Strona odprawy | Briefing page | editor term on the game's "Odprawa" | cutscene page | "Odprawy" tab |
+| Nagranie lektora | Voice recording | editor term | briefing voice file | "Odprawy" and "Pliki" |
+| Obraz mapy | Map picture | editor term | map preview picture | "Mapa" tab |
+| Pliki | Files | editor term | none | tab of Teksty i pliki |
 
 ## Inconsistencies resolved
 
@@ -114,9 +172,12 @@ that word finds the thing.
   "pojazd". RULES.md writes "pojazd" in its sentences and its category "Pojazdy i statki"; the
   mockup replaces the word when it reads those sentences, and "pojazd" is a search alias. Resolved in
   favour of "Wehikuł"; RULES.md should follow.
-- **Odkryj** names two things in RULES.md's sentences: revealing ground ("odkryj graczowi 0 obszar")
-  and granting a discovery ("odkryj dla gracza 0: Kuźnia"). Both follow the game's own use of the
-  word, so the mockup keeps both.
+- **Odkryj** named two things in RULES.md's sentences. The mockup now separates them: ground is
+  revealed ("odsłoń graczowi 0 obszar „Dolina””), a discovery is given ("gracz 0 dostaje odkrycie:
+  Farma"). "odkryj" stays a search word for both. RULES.md should follow.
+- **Napis na ekranie** replaces "wiersz informacji": the sentence says what the player sees and keeps
+  the row number in brackets.
+- **Player in text**: a chip writes "2 czerwony"; running text always writes "gracz 2 (czerwony)".
 
 ## Questions for the owner
 
@@ -140,7 +201,15 @@ that word finds the thing.
 8. **Pomiń w grze** beside "Włączona na starcie". Two switches about a rule being "on" need words
    that cannot be mixed up; the mockup hides the first at the bottom of the rule.
 9. **Wersja robocza** for a map that exports with blocking problems.
-10. **Plan komputera**, **Miejsce startu**, **Okolice startów**: editor words for stages that are
-    still stubs.
+10. **Plan komputera**, **Miejsce startu**, **Okolice startów**, **Zestaw** (Skromny, Zwykły,
+    Bogaty), **Wybiera pokój**, **Do wyboru w pokoju**: editor words of the Players stage.
 11. **Folder** is a computer word in an interface styled after wood and parchment. "Rozdział" is
     taken by the mission book.
+12. **Add-on names**: "Start bez wojska", "Tryb tej mapy", and in the siege form "Twierdza", "Starty",
+    "Straż twierdzy".
+13. **Rozsiej, Postaw, Gumka** and the preset names of the Objects stage ("Las", "Grzybowa polana",
+    "Żyła rudy żelaza", "Łowisko").
+14. **Language names** in the game's own form ("English", "Deutsch") on chips, with Polish
+    inflection in running text ("w języku angielskim").
+15. **Limit czasu** is offered only on a scenario, because a skirmish has nobody to name as the
+    winner when the time runs out.

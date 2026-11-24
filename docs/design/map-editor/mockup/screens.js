@@ -63,12 +63,12 @@ export function setupScreens(ctx) {
       return `<article class="ed-card" data-map="${map.name}"><div class="ed-card__thumb">${placeholder('miniatura mapy')}</div>
         <h3>${map.name}</h3><p>${map.kind} · ${map.size} pól · ${map.players} ${plural(map.players, 'gracz', 'graczy', 'graczy')} · ${map.changed}</p>
         <p><span class="ed-mark" data-state="${state}">${state === 'started' ? icon('check') : state === 'blocking' ? '!' : map.warnings}</span>${words}</p>
-        <div class="ed-card__actions"><button type="button" class="on-button on-button--primary" data-screen="open">Otwórz</button><button type="button" class="on-button" data-screen="play-card" ${map.blocking > 0 ? 'disabled data-tip="Gra nie wczyta wersji roboczej"' : ''}>${icon('play')}Zagraj</button>
+        <div class="ed-card__actions"><button type="button" class="on-button on-button--primary" data-screen="open">Otwórz</button><button type="button" class="on-button" data-screen="play-card" ${map.blocking > 0 ? 'disabled data-tip="Gra nie wczyta wersji roboczej"' : 'data-tip="Otwiera mapę i pyta o start gry"'}>${icon('play')}Zagraj</button>
           <button type="button" class="on-button" data-screen="duplicate">Powiel</button><button type="button" class="on-button" data-screen="export">Zapisz do pliku</button><button type="button" class="on-button ed-danger" data-screen="delete">Usuń</button></div></article>`;
     };
     cover(
       'ed-library',
-      `<header class="ed-library__head"><div><h1 class="on-window__title">Moje mapy</h1><p class="on-window__subtitle">Te same mapy widzi gra na liście map. Wersje robocze są tam wyszarzone.</p></div>
+      `<header class="ed-library__head"><div><h1 class="on-window__title">Moje mapy</h1><p class="on-window__subtitle">Te mapy są też na liście map w grze. Wersje robocze są tam wyszarzone.</p></div>
         <div class="ed-library__actions"><button type="button" class="on-button on-button--primary" data-screen="new">${icon('plus')}Nowa mapa</button><button type="button" class="on-button" data-screen="game-maps">Otwórz kopię mapy z gry</button><button type="button" class="on-button" data-screen="import">Wczytaj z pliku</button>
         <button type="button" class="on-button" data-screen="bin">Kosz (${bin.length})</button><button type="button" class="on-medallion ed-dialog__close" data-screen="close" aria-label="Wróć do mapy" data-tip="Wróć do mapy">${icon('close')}</button></div></header>
       <div class="ed-library__tools"><label class="on-res-field on-res-field--search">${icon('search')}<input type="search" id="library-search" placeholder="Szukaj mapy…" aria-label="Szukaj mapy" value="${query}"></label>
@@ -129,11 +129,11 @@ export function setupScreens(ctx) {
     });
   }
 
-  function openCopy(name) {
-    const map = GAME_MAPS.find((candidate) => candidate.name === name);
+  // The mockup has two maps to open: the large scenario and the small skirmish that can be played.
+  function openDemo(map) {
     uncover();
-    ctx.openMap({ demo: true });
-    if (!map.demo) toast(`Makieta ma jedną przykładową mapę, więc zamiast „${name}” otworzył się „Fiord Północny”.`);
+    ctx.openMap({ demo: map.demo ?? 'fiord' });
+    if (!map.demo) toast(`Makieta ma dwie przykładowe mapy, więc zamiast „${map.name}” otworzył się „Fiord Północny”.`);
   }
 
   function moveToBin(card) {
@@ -160,16 +160,12 @@ export function setupScreens(ctx) {
     if (action === 'close') uncover();
     if (action === 'new') newMapDialog();
     if (action === 'game-maps') gameMapsDialog();
-    if (action === 'copy') openCopy(target.dataset.map);
-    if (action === 'open') {
-      uncover();
-      if (maps.find((map) => map.name === card.dataset.map).demo) ctx.openMap({ demo: true });
-      else {
-        ctx.openMap({ demo: true });
-        toast('Makieta ma jedną przykładową mapę: otworzył się „Fiord Północny”.');
-      }
+    if (action === 'copy') openDemo(GAME_MAPS.find((candidate) => candidate.name === target.dataset.map));
+    if (action === 'open') openDemo(maps.find((map) => map.name === card.dataset.map));
+    if (action === 'play-card') {
+      openDemo(maps.find((map) => map.name === card.dataset.map));
+      dialogs.play();
     }
-    if (action === 'play-card') dialogs.play();
     if (action === 'duplicate') {
       const source = maps.find((map) => map.name === card.dataset.map);
       maps.splice(maps.indexOf(source) + 1, 0, { ...source, name: `${source.name} (kopia)`, demo: false, changed: 'przed chwilą' });

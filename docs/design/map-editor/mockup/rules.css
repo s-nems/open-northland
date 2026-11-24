@@ -20,30 +20,8 @@
 }
 
 /* ---------- how the match ends ---------- */
-.on-hud .ru-ending {
-  flex-shrink: 0;
-  padding: 8px 14px 10px;
-  border-bottom: 1px solid #fff2;
-  background: #0003;
-}
-.on-hud .ru-ending__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
 .on-hud .ru-ending .ed-label {
   margin: 0;
-}
-.on-hud .ru-ending__head select {
-  flex: 1;
-  max-width: 220px;
-  font-weight: 700;
-}
-.on-hud .ru-ending__detail {
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  line-height: 1.4;
 }
 .on-hud .ru-ending__detail :is(input, select) {
   margin: 0 2px;
@@ -88,21 +66,6 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.on-hud .ru-tools {
-  display: grid;
-  gap: 6px;
-  flex-shrink: 0;
-  padding: 8px 12px 6px;
-}
-.on-hud .ru-searchrow {
-  display: flex;
-  gap: 6px;
-}
-.on-hud .ru-tools .on-res-field {
-  flex: 1;
-  min-height: 34px;
-  padding-block: 2px;
-}
 .on-hud .ru-filters,
 .on-hud .ru-toolrow {
   display: flex;
@@ -118,14 +81,6 @@
   min-height: 28px;
   max-width: 190px;
   padding: 2px 6px;
-  font-size: 12.5px;
-}
-.on-hud .ru-countline {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
   font-size: 12.5px;
 }
 .on-hud .ru-countline span:last-child {
@@ -182,33 +137,12 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.on-hud .ru-row {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  gap: 0 6px;
-  align-items: center;
-  width: 100%;
-  padding: 5px 10px 6px 8px;
-  border: 0;
-  border-bottom: 1px solid #ffffff12;
-  background: none;
-  text-align: left;
-}
 .on-hud .ru-row:hover {
   background: #fff1;
 }
 .on-hud .ru-row[aria-current="true"] {
   background: #efd28f2e;
   box-shadow: inset 4px 0 var(--bronze-hi);
-}
-.on-hud .ru-row__order {
-  grid-row: span 2;
-  align-self: start;
-  padding-top: 1px;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 .on-hud .ru-row b {
   overflow: hidden;
@@ -220,14 +154,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.on-hud .ru-row__sentence {
-  grid-column: 2 / -1;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .on-hud .ru-row[aria-current="true"] .ru-row__sentence {
   color: var(--text);
@@ -325,9 +251,4 @@
   gap: 8px;
   min-height: 40px;
   border-bottom: 1px solid #ffffff12;
-}
-.on-hud .ru-usedby {
-  display: grid;
-  gap: 4px;
-  columns: 2;
 }

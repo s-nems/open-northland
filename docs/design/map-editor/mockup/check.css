@@ -1,0 +1,27 @@
+/* The Check stage and the trail it leaves in the status bar. */
+.on-hud .ch-row--fold > p .ru-link {
+  font-size: 12.5px;
+}
+.on-hud .ch-fold {
+  display: grid;
+  grid-column: 2;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .ch-fold li[aria-current="true"] {
+  font-weight: 700;
+}
+.on-hud .ch-fold .ru-link {
+  min-height: 24px;
+  text-align: left;
+}
+.on-hud .ch-list--dialog .ch-row {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  cursor: default;
+}
+.on-hud .ch-list--dialog .ch-row__actions {
+  grid-column: 3;
+}

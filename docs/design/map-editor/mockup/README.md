@@ -1,30 +1,35 @@
-# Map editor mockup, version 2: shell, Terrain, Rules, Check
+# Map editor mockup, version 3: every stage
 
 Clickable wireframe for review, not product code. From the repository root run
 `node docs/design/map-editor/mockup/serve.mjs 5231` and open
 <http://127.0.0.1:5231/docs/design/map-editor/mockup/>. It starts on the first screen of an author with
-no maps. `#fiord/rules` opens the demo scenario on a stage (`terrain`, `objects`, `players`, `rules`,
-`texts`, `check`), `#pusta` a fresh skirmish, `#pusta-scenariusz` a fresh scenario, `#moje-mapy` the
-library. Words follow [GLOSSARY.md](../GLOSSARY.md), sentences [RULES.md](../RULES.md).
+no maps. `#fiord/<stage>` opens the demo scenario (198 rules, one blocking problem), `#wyspy/<stage>` a
+small skirmish that can be played at once, `#pusta` and `#pusta-scenariusz` fresh maps, `#moje-mapy` the
+library. Stages: `terrain`, `objects`, `players`, `rules`, `texts`, `check`. [UI.md](../UI.md) is the
+specification read beside it; words follow [GLOSSARY.md](../GLOSSARY.md), sentences [RULES.md](../RULES.md).
 
-**Real:** the game's HUD sheet, fonts, panel surface and minimap frame; both layouts; every Terrain tool;
-pan, zoom, layers, minimap sizes; one undo history; the Rules stage on 198 generated rules in 12 folders,
-with all 63 conditions and 103 actions in the picker; Check; first screen, New map, library.
-**Placeholder:** the map view (flat diamonds, not the renderer), ground names and colours, objects,
-problems outside rules, library entries, file pickers, the Objects, Players and Texts stages (named
-sections only), sub-maps and add-ons (entry points only). Nothing is saved.
+**Real:** the game's HUD sheet, fonts, panel surface, minimap frame and mission book art; both layouts;
+all six stages with their controls, one undo history, the trail and the armed banner; the full path from
+a new skirmish to "Zagraj" and back. **Placeholder:** the map view (flat diamonds, not the renderer),
+ground names and colours, object marks, catalogue contents and every number of balance (kits, densities,
+distances), file pickers, sub-maps, the running game. Nothing is saved. UI.md lists the fakes per stage.
 
 Decisions for the owner to judge:
+1. A way back is never a toast: it lives in one trail slot of the status bar; only one toast shows at a time.
+2. An armed pick gives the map pane half of the window (under 1700 px the rule list steps aside); the Rules
+   pane starts closed under 1500 px, a point, area or group opens it, a rule never moves the layout.
+3. Rule rows are one line with a short form and player chips; two lines only from 1800 px.
+4. "Limit czasu" is not offered on a Potyczka; an ending rule the author edited is kept or removed only by a dialog.
+5. One interval per repeating rule: the time condition, or else a last line "i nie częściej niż co"; "Raz /
+   Powtarzaj" and "Pomiń w grze" sit in the rule header; bulk actions through Ctrl or Shift + click.
+6. A missing start is a grey "to do" row until the map was playable once, then it blocks; both stop "Zagraj".
+7. Gracze: no "Człowiek" on a Potyczka; attitudes as a letter grid plus a pair editor; starts 36 hexes apart.
+8. Obiekty: keys B, P, S, E; "Rozsiej" cannot scatter buildings and people; Esc with "Postaw" selects "Zaznacz".
+9. Teksty: weather and music live in the "Mapa" tab; a changed Polish text marks its translation "do sprawdzenia".
+10. Dodatki: six add-on forms with the bounds of the module schema; an add-on keeps its values while off.
 
-1. Two layouts, one frame: the panel grows into a workspace, the map becomes a pane with a splitter (M hides it).
-2. Mouse: left uses the tool, right or Esc cancels, middle-drag or Space-drag pans, wheel zooms, Alt+click picks.
-3. Undo jumps to the stage of the undone change and names it in a toast (SPEC), instead of staying put.
-4. Tab marks: empty ring, tick, count in a square (warnings), count in a round seal (blocks play); a fresh map shows grey "to do" steps.
-5. Rules: list left, opened rule right; filters fold behind one button; "Włączona na starcie" on top, "Pomiń w grze" at the bottom.
-6. Points and areas are created from the slot ("Wskaż na mapie", then a name); optional sentence parts are "+" chips.
-7. "Jak kończy się gra" is a select with one line of detail; "Limit czasu" and "Zniszczenie wrogów" write a folder.
-8. Region: mirrors and the half turn are exact; the quarter turn resamples and says the shape is stretched.
-9. Controls scale by 1.15 from 1800 px wide and 1.4 from 2400 px; the Check panel is wider than other side panels.
-
-Missing pictures (dashed labelled boxes, to be generated): eight tool icons; first-screen pictures (pusta mapa, mapa
-z gry); three recipe pictures; mouse-button glyphs for the status bar; marks for point, area and group.
+Missing pictures (dashed labelled boxes): twelve tool icons (eight Terrain, four Objects); first-screen pictures (pusta mapa, mapa z gry); three recipe
+pictures; mouse-button glyphs for the status bar; marks for point, area and group; fifteen scatter preset
+pictures. From the game's own art, not loaded here: thumbnails of the 48 object kinds and the icons of
+professions, buildings and goods in the start lists. Made by the editor or the author, so only framed: library
+map thumbnails, the map picture and its minimap card, briefing pictures in the book preview and in file slots.

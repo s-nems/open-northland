@@ -1,17 +1,16 @@
-// What the map view draws above the terrain: starts, placeholder objects, named points and areas,
-// group members, a live range ring and the marker of the chosen problem. Also finds what a click hit.
+// What the map view draws above the terrain: starts, named points and areas, group members, a live
+// range ring and the marker of the chosen problem. Also finds what a click hit. Placed objects are
+// drawn and hit-tested by the Objects stage, which registers a tester here.
 
-import { cellWorld, nodeWorld } from './map-view.js';
-import { mulberry } from './placeholder-terrain.js';
+import { playerLabel } from './data.js';
+import { nodeWorld } from './map-view.js';
 import { hexes } from './rules-model.js';
 import { project } from './state.js';
 
-const TREE_SEED = 77;
-const TREES_PER_CELL = 0.012;
 const START_SURROUNDINGS_HEXES = 30;
 const HIT_RADIUS_PX = 12;
+export const MIN_TARGET_PX = 12;
 const LABEL_MIN_ZOOM = 0.45;
-const OBJECT_MIN_ZOOM = 0.4;
 const GOLD = '#ffe9a8';
 const INK = '#14110c';
 const HEX_CORNERS = [
@@ -25,40 +24,18 @@ const HEX_CORNERS = [
 
 export function setupMarks(view) {
   // `selected` holds ids of places and groups the open rule or list row points at.
-  const marks = { showRuleMarks: false, selected: new Set(), ring: null, problem: null, trees: [], hit, refreshObjects };
+  // `testers`: functions (point, zoom) => hit or null, asked after starts, places and groups. A
+  // tester must not report a thing drawn smaller than MIN_TARGET_PX: nobody aims at three pixels.
+  const testers = [];
+  const marks = { showRuleMarks: false, selected: new Set(), ring: null, problem: null, hit, addHitTester: (tester) => testers.push(tester), currentStart: null };
   view.addPainter(draw);
   return marks;
 
-  function refreshObjects() {
-    marks.trees = [];
-    if (!project.demo) return;
-    const random = mulberry(TREE_SEED);
-    const size = view.terrain.size;
-    for (let index = 0; index < size * size * TREES_PER_CELL; index++) {
-      const c = Math.floor(random() * size);
-      const r = Math.floor(random() * size);
-      const kind = view.terrain.kindOf(view.terrain.index(c, r));
-      if (!kind.blocked && !kind.walkOnly) marks.trees.push({ c, r });
-    }
-  }
-
   function draw({ ctx, zoom }) {
     const screenOf = (node) => view.toScreen(nodeWorld(node.x, node.y));
-    if (zoom >= OBJECT_MIN_ZOOM) {
-      ctx.fillStyle = '#23401f';
-      for (const tree of marks.trees) {
-        const { x, y } = view.toScreen(cellWorld(tree.c, tree.r));
-        const size = 7 * zoom;
-        ctx.beginPath();
-        ctx.moveTo(x, y - size * 1.6);
-        ctx.lineTo(x + size, y + size * 0.4);
-        ctx.lineTo(x - size, y + size * 0.4);
-        ctx.fill();
-      }
-    }
     for (const player of project.players) {
       if (player.start === null) continue;
-      const { x, y } = view.toScreen(cellWorld(...player.start));
+      const { x, y } = screenOf(player.start);
       if (view.layers.tint === 'starts') {
         hexagon(ctx, x, y, START_SURROUNDINGS_HEXES * zoom);
         ctx.fillStyle = `${player.colour}33`;
@@ -69,9 +46,9 @@ export function setupMarks(view) {
       ctx.arc(x, y, 11, 0, Math.PI * 2);
       ctx.fillStyle = player.colour;
       ctx.fill();
-      stroke(ctx, INK, 2);
+      stroke(ctx, marks.currentStart === player.n ? GOLD : INK, marks.currentStart === player.n ? 3 : 2);
       label(ctx, String(player.n), x, y, { size: 13, colour: INK, plain: true });
-      if (zoom >= LABEL_MIN_ZOOM) label(ctx, `Start: ${player.name}`, x, y + 22);
+      if (zoom >= LABEL_MIN_ZOOM) label(ctx, `Start: ${playerLabel(player)}`, x, y + 22);
     }
     if (marks.showRuleMarks) {
       for (const place of project.places) {
@@ -135,7 +112,7 @@ export function setupMarks(view) {
       return Math.hypot(screen.x - point.screen.x, screen.y - point.screen.y) <= HIT_RADIUS_PX;
     };
     for (const player of project.players) {
-      if (player.start !== null && closeTo(cellWorld(...player.start))) return { type: 'start', player, stage: 'players', name: `Start: ${player.name}` };
+      if (player.start !== null && closeTo(nodeWorld(player.start.x, player.start.y))) return { type: 'start', player, stage: 'players', name: `Start: ${playerLabel(player)}` };
     }
     if (marks.showRuleMarks) {
       for (const group of project.groups) {
@@ -145,8 +122,11 @@ export function setupMarks(view) {
         if (closeTo(nodeWorld(place.x, place.y))) return { type: 'place', place, stage: 'rules', name: place.name };
       }
     }
-    const tree = marks.trees.find((candidate) => closeTo(cellWorld(candidate.c, candidate.r)));
-    return tree === undefined ? null : { type: 'object', stage: 'objects', name: 'Drzewo' };
+    for (const tester of testers) {
+      const found = tester(point, view.camera.zoom);
+      if (found !== null) return found;
+    }
+    return null;
   }
 }
 

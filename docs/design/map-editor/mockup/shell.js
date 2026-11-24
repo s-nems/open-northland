@@ -1,16 +1,20 @@
-// Editor shell: stages and their two layouts, the status bar, undo, keys and the map pane.
+// Editor shell: stages and their two layouts, the map pane, undo, keys and what every stage shares.
 
-import { GROUNDS, HINTS, STAGES, WATER, icon, plural } from './data.js';
-import { closePopovers, closeTopLayer, isLayerOpen, setMouseLine, toast } from './feedback.js';
+import { DEMO_MAPS, GROUNDS, HINTS, STAGES, WATER, icon, plural } from './data.js';
+import { closePopovers, closeTopLayer, hideBanner, isLayerOpen, setMouseLine, showBanner, toast, trail } from './feedback.js';
 import { history } from './history.js';
 import { setupCheck } from './check.js';
 import { setupMarks } from './map-marks.js';
 import { createMapView } from './map-view.js';
+import { setupObjects } from './objects.js';
+import { setupPlayers } from './players.js';
 import { collectProblems, countProblems, stageState } from './problems.js';
 import { setupRules } from './rules-list.js';
 import { setupScreens } from './screens.js';
-import { bus, loadBlank, loadDemo, project } from './state.js';
+import { TOPICS, bus, change, loadBlank, loadDemo, project, setRecorder } from './state.js';
 import { setupTerrain } from './terrain.js';
+import { setupTexts } from './texts.js';
+import { setupViewbar } from './viewbar.js';
 
 const SAVE_DELAY_MS = 900;
 const PAN_STEP_PX = 80;
@@ -18,12 +22,10 @@ const MIN_MAP_PANE_PX = 260;
 const MIN_WORKSPACE_PX = 620;
 const DEFAULT_MAP_PANE_SHARE = 0.3;
 const PANE_KEY_STEP_PX = 40;
-const MINIMAP_SIZES = [
-  ['s', 'mała'],
-  ['m', 'średnia'],
-  ['l', 'duża'],
-];
+// Under this width the map pane of the Rules stage starts closed: the list needs the room.
+const PANE_OPEN_FROM_PX = 1500;
 const STATE_WORDS = { empty: 'jeszcze nic', started: 'zaczęty', warnings: 'do sprawdzenia', blocking: 'blokuje grę' };
+const ROUTES = { fiord: 'fiord', wyspy: 'wyspy' };
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -37,7 +39,10 @@ for (const slot of $$('[data-icon]')) slot.innerHTML = icon(slot.dataset.icon);
 
 let stage = 'terrain';
 let trackRoute = false;
-const paneOpen = { rules: true, texts: false };
+let trailOrigin = null;
+let armedPane = null;
+const paneOpen = { rules: app.offsetWidth >= PANE_OPEN_FROM_PX, texts: false, players: true };
+const paneHiddenByHand = new Set();
 const seenHints = new Set();
 const modules = {};
 
@@ -49,9 +54,11 @@ const view = createMapView({
   onZoom: (percent) => ($('#zoom-value').textContent = `${percent}%`),
 });
 const marks = setupMarks(view);
+const viewbar = setupViewbar(view);
+setRecorder((label, capture, restore) => history.begin(label, stage, capture, restore));
 
 // What a click does when the stage has no tool of its own: it selects. A thing that belongs to
-// another stage opens that stage (SPEC "Editing behaviour").
+// another stage opens that stage (SPEC "Editing behaviour"), and the trail offers the way back.
 const selectInteraction = {
   cursor: 'default',
   move: (point) => ($('#map').style.cursor = marks.hit(point) === null ? 'default' : 'pointer'),
@@ -61,11 +68,24 @@ const selectInteraction = {
 function followHit(hit) {
   if (hit === null) return false;
   if (hit.stage !== stage) {
+    const from = stage;
+    const memory = modules[from]?.remember?.();
     setStage(hit.stage);
-    toast(`${hit.name}: to należy do etapu ${labelOf(hit.stage)}, więc edytor go otworzył.`);
+    toast(`„${hit.name}” należy do etapu ${labelOf(hit.stage)}.`);
+    leaveTrail(`Otwarto etap ${labelOf(hit.stage)}`, from, () => modules[from]?.recall?.(memory));
   }
   modules[hit.stage]?.select?.(hit);
   return true;
+}
+
+// One trail at a time. It leaves when the author goes back to where it points, by any way.
+function leaveTrail(text, origin, restore = () => {}, actions = [], backLabel = `Wróć do: ${labelOf(origin)}`) {
+  trailOrigin = origin;
+  const back = () => {
+    setStage(origin);
+    restore();
+  };
+  trail.show({ text, actions: [...actions, { label: backLabel, run: back }], onClose: () => (trailOrigin = null) });
 }
 
 const ctx = {
@@ -73,14 +93,41 @@ const ctx = {
   marks,
   stage: () => stage,
   setStage,
+  setLayout,
   refresh,
   followHit,
   selectInteraction,
   setMouse: setMouseLine,
+  setTint: viewbar.setTint,
   // Records one undo step: call before the change, then call the result after it.
   record: (label, capture, restore) => history.begin(label, stage, capture, restore),
+  change,
   openMap,
   setPane,
+  // Opens the map pane of a wide stage for something worth seeing, unless the author hid it by hand.
+  showOnMap() {
+    if (app.dataset.layout === 'wide' && !paneHiddenByHand.has(stage)) setPane(true);
+  },
+  // While the next click on the map means something special, the map says so and offers "Anuluj".
+  arm(text) {
+    if (app.dataset.layout === 'wide' && armedPane === null) {
+      armedPane = app.dataset.pane === 'open';
+      setPane(true);
+    }
+    showBanner(text, () => view.cancel());
+    view.invalidate();
+  },
+  disarm() {
+    hideBanner();
+    if (armedPane !== null && app.dataset.layout === 'wide') setPane(armedPane);
+    armedPane = null;
+    view.invalidate();
+  },
+  trail: { leave: leaveTrail, clear: () => (trail.clear(), (trailOrigin = null)) },
+  hintDone(id = stage) {
+    seenHints.add(id);
+    if (id === stage) $('#hint').hidden = true;
+  },
   openHints() {
     seenHints.clear();
     setStage(stage);
@@ -89,10 +136,11 @@ const ctx = {
 const labelOf = (id) => STAGES.find((candidate) => candidate.id === id).label;
 
 modules.terrain = setupTerrain(ctx);
+modules.objects = setupObjects(ctx);
+modules.players = setupPlayers(ctx);
 modules.rules = setupRules(ctx);
+modules.texts = setupTexts(ctx);
 modules.check = setupCheck(ctx);
-modules.players = { select: (hit) => highlightPlayer(hit.player?.n), focus: (what) => highlightPlayer(Number(what.split('-')[1])) };
-modules.texts = { focus: () => $('#missing-texts').scrollIntoView({ block: 'center' }) };
 const screens = setupScreens(ctx);
 
 // ---------- stages ----------
@@ -100,40 +148,49 @@ $('#stages').innerHTML = STAGES.map((item) => `<button type="button" class="on-t
 
 function setStage(id, { focus = null } = {}) {
   closePopovers();
+  if (stage !== id) modules[stage]?.deactivate?.();
+  ctx.disarm();
   stage = id;
-  const layout = STAGES.find((item) => item.id === id).layout;
   app.dataset.stage = id;
-  app.dataset.layout = layout;
   for (const tab of $$('#stages .on-tab')) {
     const selected = tab.dataset.stage === id;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
   }
   for (const panel of $$('[data-stage-panel]')) panel.hidden = panel.dataset.stagePanel !== id;
-  if (layout === 'wide') setPane(paneOpen[id]);
+  setLayout(STAGES.find((item) => item.id === id).layout);
   marks.showRuleMarks = id === 'rules';
   marks.problem = null;
   marks.ring = null;
-  $('#hint').hidden = layout === 'wide' || seenHints.has(id);
-  $('#hint-text').textContent = HINTS[id];
+  if (trail.isOpen() && trailOrigin === id) ctx.trail.clear();
   if (modules[id]?.activate) modules[id].activate();
   else {
     view.setInteraction(selectInteraction);
     setMouseLine('zaznacza');
   }
   if (focus !== null) modules[id]?.focus?.(focus);
-  if (trackRoute) window.history.replaceState(null, '', `#${project.demo ? 'fiord' : project.kind === 'scenario' ? 'pusta-scenariusz' : 'pusta'}/${id}`);
+  if (trackRoute) window.history.replaceState(null, '', `#${project.demo ?? (project.kind === 'scenario' ? 'pusta-scenariusz' : 'pusta')}/${id}`);
   view.invalidate();
 }
 
-function highlightPlayer(n) {
-  for (const row of $$('#player-list .ed-seat')) row.toggleAttribute('data-current', Number(row.dataset.player) === n);
-  $(`#player-list [data-player="${n}"]`)?.scrollIntoView({ block: 'nearest' });
+// A stage has a home layout; a table inside it (the computer plan, the start comparison) may ask
+// for the wide one and give it back.
+function setLayout(layout) {
+  app.dataset.layout = layout;
+  if (layout === 'wide') setPane(paneOpen[stage] ?? false, { byHand: false });
+  else delete app.dataset.pane;
+  const hint = HINTS[stage];
+  // A hint is a first step; a map opened from the game or the library is past it.
+  $('#hint').hidden = layout === 'wide' || hint === undefined || seenHints.has(stage) || project.demo !== null;
+  $('#hint-text').textContent = hint ?? '';
+  view.invalidate();
 }
 
 // ---------- the map pane of the wide layout ----------
-function setPane(open) {
+function setPane(open, { byHand = false } = {}) {
   paneOpen[stage] = open;
+  if (byHand && !open) paneHiddenByHand.add(stage);
+  if (byHand && open) paneHiddenByHand.delete(stage);
   app.dataset.pane = open ? 'open' : 'closed';
   for (const label of $$('[data-pane-label]')) label.textContent = open ? 'Schowaj mapę' : 'Pokaż mapę';
   view.invalidate();
@@ -156,11 +213,11 @@ splitter.addEventListener('pointermove', (event) => {
   setPaneWidth(((frame.right - event.clientX) * app.offsetWidth) / frame.width);
 });
 splitter.addEventListener('pointerup', () => delete splitter.dataset.dragging);
-splitter.addEventListener('dblclick', () => setPane(false));
+splitter.addEventListener('dblclick', () => setPane(false, { byHand: true }));
 splitter.addEventListener('keydown', (event) => {
   const direction = { ArrowLeft: 1, ArrowRight: -1 }[event.key];
   if (direction !== undefined) setPaneWidth($('#view').offsetWidth + direction * PANE_KEY_STEP_PX);
-  if (event.key === 'Enter') setPane(false);
+  if (event.key === 'Enter') setPane(false, { byHand: true });
 });
 
 // ---------- tabs, status bar and save state ----------
@@ -180,15 +237,16 @@ function refresh() {
       tab.setAttribute('aria-label', tab.dataset.tip);
     }
     const total = countProblems(problems);
-    const summary = $('#problem-summary');
     const words = [];
     if (total.blocking > 0) words.push(`${total.blocking} ${plural(total.blocking, 'problem blokuje', 'problemy blokują', 'problemów blokuje')} grę`);
     if (total.warnings > 0) words.push(`${total.warnings} ${plural(total.warnings, 'uwaga', 'uwagi', 'uwag')}`);
-    if (words.length === 0) words.push(total.todo > 0 ? `mapa w budowie: ${total.todo} ${plural(total.todo, 'krok', 'kroki', 'kroków')} do gry` : 'gotowa do gry');
+    if (words.length === 0) words.push(total.todo > 0 ? `mapa w budowie: ${total.todo} ${plural(total.todo, 'krok', 'kroki', 'kroków')} do zrobienia` : 'gotowa do gry');
     const state = total.blocking > 0 ? 'blocking' : total.warnings > 0 ? 'warnings' : total.todo > 0 ? 'empty' : 'started';
-    summary.innerHTML = `<span class="ed-mark" data-state="${state}">${state === 'started' ? icon('check') : state === 'blocking' ? '!' : ''}</span><span>${words.join(', ')}</span>`;
+    $('#problem-summary').innerHTML = `<span class="ed-mark" data-state="${state}">${state === 'started' ? icon('check') : state === 'blocking' ? '!' : ''}</span><span>${words.join(', ')}</span>`;
     $('#map-size').textContent = `${project.cells} x ${project.cells}`;
+    $('#map-size-button').dataset.tip = `Zmień rozmiar mapy. Teraz: ${project.cells} x ${project.cells} pól, czyli ${project.cells * 2} x ${project.cells * 2} hexów`;
     $('#submap').hidden = project.submaps.length === 0;
+    if ($('#map-name') !== document.activeElement) $('#map-name').value = project.name;
     modules.check.render(problems);
   });
 }
@@ -214,13 +272,17 @@ history.listen(() => {
   refresh();
 });
 
-// SPEC: undoing a change shows the stage it was made in.
+// SPEC: undoing a change shows the stage it was made in. The trail leads back.
 function travel(direction) {
+  const from = stage;
   const entry = history[direction]();
   if (entry === null) return;
-  if (entry.stage !== stage) setStage(entry.stage);
+  if (entry.stage !== stage) {
+    setStage(entry.stage);
+    leaveTrail(`${direction === 'undo' ? 'Cofnięto' : 'Ponowiono'} na etapie ${labelOf(entry.stage)}`, from);
+  }
   view.terrainChanged();
-  bus.emit('rules');
+  for (const topic of TOPICS) bus.emit(topic);
   toast(`${direction === 'undo' ? 'Cofnięto' : 'Ponowiono'}: ${entry.label} (etap ${labelOf(entry.stage)})`);
 }
 $('#undo').addEventListener('click', () => travel('undo'));
@@ -230,81 +292,37 @@ $('#redo').addEventListener('click', () => travel('redo'));
 function openMap(request) {
   // The map under the first screen is not a place to come back to, so it gets no address.
   trackRoute = request.underFirstScreen !== true;
-  if (request.demo) loadDemo();
+  // The terrain comes first: the stages read it when they hear about the new map.
+  if (request.demo) view.terrain.demo(DEMO_MAPS[request.demo].cells);
+  else view.terrain.blank(request.cells, request.ground);
+  if (request.demo) loadDemo(request.demo);
   else loadBlank(request);
   history.clear();
   seenHints.clear();
-  if (request.demo) view.terrain.demo(project.cells);
-  else view.terrain.blank(project.cells, project.ground);
-  project.started = new Set();
-  marks.refreshObjects();
-  $('#map-name').value = project.name;
-  $('#player-list').innerHTML = project.players.map((player) => `<div class="ed-seat" data-player="${player.n}"><i style="background:${player.colour}">${player.n}</i><b>${player.name}</b><span>Plemię: ${player.tribe} · Sterowanie: ${player.control}${player.start === null ? ' · brak miejsca startu' : ''}</span></div>`).join('') || '<p class="ed-note">Nie ma jeszcze graczy.</p>';
+  paneHiddenByHand.clear();
+  ctx.trail.clear();
   modules.terrain.reset();
   setStage(request.stage ?? 'terrain');
   view.terrainChanged();
   view.fit();
   refresh();
 }
-bus.on('rules', refresh);
+for (const topic of TOPICS) bus.on(topic, refresh);
 bus.on('terrain', () => {
   project.started.add('terrain');
+  ctx.hintDone('terrain');
   refresh();
 });
 
 // ---------- clicks on shared controls ----------
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-action], [data-layer], [data-tint], [data-zoom]');
+  const target = event.target.closest('[data-action]');
   if (target === null) return;
-  const { action, layer, tint, zoom } = target.dataset;
-  if (action === 'stage') setStage(target.dataset.stage);
-  if (action === 'pane') setPane(app.dataset.pane !== 'open');
-  if (action === 'hint-close') {
-    seenHints.add(stage);
-    $('#hint').hidden = true;
-  }
-  if (action === 'minimap-size') cycleMinimap(target);
-  if (action === 'minimap-hide') {
-    $('#minimap-box').hidden = !$('#minimap-box').hidden;
-    $('.ed-minimap-open').hidden = !$('#minimap-box').hidden;
-  }
-  if (layer !== undefined) setLayer(layer, !view.layers[layer]);
-  if (tint !== undefined) setTint(view.layers.tint === tint ? null : tint);
-  if (zoom !== undefined) view.zoomStep(Number(zoom));
+  const { action } = target.dataset;
+  if (action === 'stage') setStage(target.dataset.stage, { focus: target.dataset.focus ?? null });
+  if (action === 'pane') setPane(app.dataset.pane !== 'open', { byHand: true });
+  if (action === 'hint-close') ctx.hintDone();
 });
-
-function cycleMinimap(button) {
-  const box = $('#minimap-box');
-  const next = MINIMAP_SIZES[(MINIMAP_SIZES.findIndex(([id]) => id === box.dataset.size) + 1) % MINIMAP_SIZES.length];
-  box.dataset.size = next[0];
-  button.dataset.tip = `Rozmiar minimapy: ${next[1]}. Zmień rozmiar`;
-  view.invalidate();
-}
-
-function setLayer(layer, on) {
-  view.layers[layer] = on;
-  $(`[data-layer="${layer}"]`).setAttribute('aria-pressed', String(on));
-  renderLegend();
-  view.invalidate();
-}
-
-// The two tints exclude each other: stacked they were unreadable.
-function setTint(tint) {
-  view.layers.tint = tint;
-  for (const button of $$('[data-tint]')) button.setAttribute('aria-pressed', String(button.dataset.tint === tint));
-  renderLegend();
-  view.invalidate();
-}
-
-function renderLegend() {
-  const rows = [];
-  if (view.layers.tint === 'walk') rows.push('<li><i></i>bez znaku: chodzenie i budowa</li>', '<li><i data-sign="slash"></i>kreska: tylko chodzenie</li>', '<li><i data-sign="cross"></i>krzyżyk: nie do przejścia</li>');
-  if (view.layers.tint === 'starts') rows.push('<li><i data-sign="ring"></i>przerywana linia: okolica startu, w środku numer gracza</li>');
-  if (view.layers.flat) rows.push('<li><i data-sign="dot"></i>kropka: pole poprawione ręcznie</li>');
-  if (view.layers.heights) rows.push('<li><i data-sign="light"></i>jaśniej: wyżej. Liczby od powiększenia 150%</li>');
-  $('#legend').innerHTML = rows.join('');
-  $('#legend').hidden = rows.length === 0;
-}
 
 $('#stages').addEventListener('keydown', (event) => {
   const direction = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -315,10 +333,7 @@ $('#stages').addEventListener('keydown', (event) => {
   event.stopPropagation();
 });
 
-$('#map-name').addEventListener('change', (event) => {
-  project.name = event.target.value;
-  showSaving();
-});
+$('#map-name').addEventListener('change', (event) => change('zmiana nazwy mapy', () => (project.name = event.target.value.trim() || 'Bez nazwy'), 'texts'));
 
 // ---------- keys ----------
 const PAN_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -343,14 +358,14 @@ document.addEventListener('keydown', (event) => {
   if (command && key === '-') return void (event.preventDefault(), view.zoomStep(-1));
   // Over the map Space always pans, even when a button still has the focus from the last click.
   if (event.code === 'Space' && (view.hover !== null || !event.target.matches('button'))) return void (event.preventDefault(), view.setSpace(true));
-  if (PAN_KEYS[event.key] && !event.target.closest('[role="tablist"], [role="toolbar"], [role="separator"]')) {
+  if (PAN_KEYS[event.key] && !event.target.closest('[role="tablist"], [role="toolbar"], [role="separator"], [role="grid"]')) {
     event.preventDefault();
     return view.panBy(PAN_KEYS[event.key][0] * PAN_STEP_PX, PAN_KEYS[event.key][1] * PAN_STEP_PX);
   }
   if (modules[stage]?.onKey?.(event, command)) return void event.preventDefault();
   if (command) return;
-  if (key === 'v') setLayer('flat', !view.layers.flat);
-  if (key === 'm' && app.dataset.layout === 'wide') setPane(app.dataset.pane !== 'open');
+  if (key === 'v') viewbar.toggleLayer('flat');
+  if (key === 'm' && app.dataset.layout === 'wide') setPane(app.dataset.pane !== 'open', { byHand: true });
 });
 document.addEventListener('keyup', (event) => {
   if (event.code !== 'Space') return;
@@ -358,10 +373,11 @@ document.addEventListener('keyup', (event) => {
   view.setSpace(false);
 });
 
-// ---------- start: `#fiord/rules` opens the demo map on a stage, `#pusta` a fresh skirmish ----------
+// ---------- start: `#fiord/rules` opens a demo map on a stage, `#pusta` a fresh skirmish ----------
 const [route, routeStage] = location.hash.slice(1).split('/');
-if (route === 'fiord' || route === 'moje-mapy') openMap({ demo: true, stage: STAGES.some((item) => item.id === routeStage) ? routeStage : 'terrain' });
-else if (route === 'pusta' || route === 'pusta-scenariusz') openMap({ name: 'Bez nazwy', kind: route === 'pusta' ? 'skirmish' : 'scenario', cells: 120, ground: 'grass', stage: routeStage });
+const startStage = STAGES.some((item) => item.id === routeStage) ? routeStage : 'terrain';
+if (ROUTES[route] !== undefined || route === 'moje-mapy') openMap({ demo: ROUTES[route] ?? 'fiord', stage: startStage });
+else if (route === 'pusta' || route === 'pusta-scenariusz') openMap({ name: 'Bez nazwy', kind: route === 'pusta' ? 'skirmish' : 'scenario', cells: 120, ground: 'grass', stage: startStage });
 else {
   openMap({ name: 'Bez nazwy', kind: 'skirmish', cells: 120, ground: 'grass', underFirstScreen: true });
   screens.showFirstScreen();

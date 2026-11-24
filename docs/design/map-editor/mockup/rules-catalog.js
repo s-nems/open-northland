@@ -19,7 +19,7 @@ export const CATEGORIES = [
 const ROWS = [
   ["G0", "True", "time", 1, "od razu (bez warunku)"],
   ["G28", "TimeGone", "time", 1, "minęło {time}, odkąd tę regułę włączono"],
-  ["G45", "RandomTimeGone", "time", 0, "minął losowy czas (od połowy {time} do {time}), odkąd tę regułę włączono"],
+  ["G45", "RandomTimeGone", "time", 0, "minęło od połowy do całych {time} (losowo), odkąd tę regułę włączono"],
   ["G46", "IfMissionIsActive", "time", 1, "reguła {rule} jest włączona (czeka na swoje warunki)"],
   ["G50", "IsMissionDone", "time", 1, "reguła {rule} już zadziałała"],
   ["G29", "CheckMission", "time", 0, "warunki reguły {rule} są w tej chwili spełnione"],
@@ -74,7 +74,7 @@ const ROWS = [
   ["R36", "SetImportHumanFlag", "people", 0, "{pick} znacznik nad głowami grupy {people}", ["pokaż", "ukryj"]],
   ["R57", "HealHumansInArea", "people", 0, "ulecz wszystkich w obszarze {area}"],
   ["R60", "SetHumanName", "people", 0, "pierwsza osoba z grupy {people} dostaje imię {text}"],
-  ["G22", "FindPosByPlayersMapMoveable", "places", 1, "gracz {player} ma kogoś w obszarze {area} (człowieka lub wehikuł)"],
+  ["G22", "FindPosByPlayersMapMoveable", "places", 1, "człowiek lub wehikuł gracza {player} jest w obszarze {area}"],
   ["G11", "FindPosByHumans", "places", 1, "ktoś z grupy {people} jest w obszarze {area}"],
   ["G13", "FindHumansByHumans", "places", 0, "ktoś z grupy {people} jest najwyżej {range} od kogoś z grupy {people2}"],
   ["G34", "FindHumansByPlayersMM", "places", 0, "człowiek lub wehikuł gracza {player} jest najwyżej {range} od kogoś z grupy {people}"],
@@ -90,7 +90,7 @@ const ROWS = [
   ["R23", "SendHuman", "places", 1, "wyślij grupę {people} do punktu {point}"],
   ["R92", "MoveHuman", "places", 0, "przenieś od razu (bez marszu) najwyżej 20 osób z grupy {people} do punktu {point}"],
   ["R70", "MoveUnitsInArea", "places", 0, "przenieś od razu (bez marszu) najwyżej 20 ludzi i 20 wehikułów gracza {player} z obszaru {area} do punktu {point}"],
-  ["R16", "ExploreArea", "places", 1, "odkryj graczowi {player} obszar {area} [całą mapę]"],
+  ["R16", "ExploreArea", "places", 1, "odsłoń graczowi {player} obszar {area} [całą mapę]"],
   ["G12", "FindPosByVehicles", "vehicles", 0, "wehikuł z grupy {vehicles} jest w obszarze {area}"],
   ["G9", "FindVehicles", "vehicles", 0, "wehikuł z grupy {vehicles} stoi na terenie odkrytym przez gracza {player}"],
   ["G19", "VehiclesDied", "vehicles", 0, "nie ma już żadnego wehikułu z grupy {vehicles}"],
@@ -129,7 +129,7 @@ const ROWS = [
   ["R91", "SetHouseBuildForbiddenArea", "buildings", 0, "{pick} budować w obszarze {area}", ["zabroń", "pozwól"]],
   ["R47", "1 Open/0 CloseWallGate", "buildings", 0, "{pick} bramę gracza {player} w punkcie {point}", ["otwórz", "zamknij"]],
   ["G30", "PayTribute", "goods", 1, "trybut {tribute} jest zapłacony"],
-  ["G54", "NumberOfGoodsInArea", "goods", 1, "w obszarze {area} jest co najmniej {n} × {good} (na ziemi i w zapasach budynków gracza {player})"],
+  ["G54", "NumberOfGoodsInArea", "goods", 1, "w obszarze {area} jest co najmniej {n} × {good}, licząc towary na ziemi i w budynkach gracza {player}"],
   ["G56", "NumberOfGoodsInHousesInArea", "goods", 0, "budynki gracza {player} w obszarze {area} mają w zapasie co najmniej {n} × {good}"],
   ["G6", "GoodsGlobal", "goods", 0, "gracz {player} ma w zapasach co najmniej {n} × {good}"],
   ["G5", "GoodsInHouses", "goods", 0, "budynki z grupy {houses} mają razem co najmniej {n} × {good}"],
@@ -145,11 +145,11 @@ const ROWS = [
   ["R40", "AddGoodsToVehicle", "goods", 0, "załaduj na wehikuły z grupy {vehicles}: {n} × {good}"],
   ["R64", "AddGoodsToMapArea", "goods", 0, "rozłóż w obszarze {area}: {n} × {good} [najpierw do budynków gracza {player}]"],
   ["R65", "RemoveGoodsFromMapArea", "goods", 0, "zabierz z obszaru {area}: {n} × {good} [najpierw z zapasów budynków gracza {player}]"],
-  ["R38", "EnableHouse", "goods", 1, "odkryj dla gracza {player}: {house} [plemię: {tribe}]"],
+  ["R38", "EnableHouse", "goods", 1, "gracz {player} dostaje odkrycie: {house} [plemię: {tribe}]"],
   ["R30", "AllowHouse", "goods", 0, "zdejmij zakaz mapy dla gracza {player}: {house} [plemię: {tribe}]"],
-  ["R37", "EnableJob", "goods", 0, "odkryj dla gracza {player} zawód: {job} [plemię: {tribe}]"],
+  ["R37", "EnableJob", "goods", 0, "gracz {player} dostaje odkrycie zawodu: {job} [plemię: {tribe}]"],
   ["R29", "AllowJob", "goods", 0, "zdejmij zakaz mapy dla gracza {player} na zawód: {job} [plemię: {tribe}]"],
-  ["R43", "EnableGood", "goods", 0, "odkryj dla gracza {player} wyrób: {good} [plemię: {tribe}]"],
+  ["R43", "EnableGood", "goods", 0, "gracz {player} dostaje odkrycie wyrobu: {good} [plemię: {tribe}]"],
   ["R42", "AllowGood", "goods", 0, "zdejmij zakaz mapy dla gracza {player} na wyrób: {good} [plemię: {tribe}]"],
   ["R100", "SetRandomChestOnPosition", "goods", 0, "połóż skrzynię przy punkcie {point}, zawartość: {chest}"],
   ["R51", "SetRandomChestOnRandomPos", "goods", 0, "połóż skrzynię w losowym miejscu mapy, zawartość: {chest}"],
@@ -166,7 +166,7 @@ const ROWS = [
   ["R68", "SetVertexColor", "map", 0, "zabarw ziemię w obszarze {area}: {tint}"],
   ["R97", "SetVertexColorOnLand", "map", 0, "zabarw ląd w obszarze {area}, bez wody: {tint}"],
   ["R61", "SetWeather", "map", 1, "pogoda w obszarze {area}: {pick}, natężenie {n}", ["deszcz", "śnieg"]],
-  ["R9", "PlayCutscene", "messages", 1, "pokaż odprawę {page} [i niech księga misji otwiera się na niej]"],
+  ["R9", "PlayCutscene", "messages", 1, "pokaż odprawę {page} [księga misji będzie się na niej otwierać]"],
   ["R20", "SetVisible", "messages", 1, "{pick} regułę {rule} w celach misji", ["pokaż", "ukryj"]],
   ["R26", "PlaySound", "messages", 1, "odtwórz dźwięk {sound} w punkcie {point}"],
   ["R85", "SetCameraPosition", "messages", 1, "przesuń kamerę do punktu {point}"],
@@ -176,13 +176,13 @@ const ROWS = [
   ["R102", "SetMapAreaMarkerMagic", "messages", 0, "otocz obszar {area} magicznym kręgiem [usuń krąg]"],
   ["R101", "SetMapAreaMarker", "messages", 0, "otocz obszar {area} kręgiem znaczników [usuń krąg]"],
   ["R96", "SetImportLandscapeMarker", "messages", 0, "{pick} znak fabularny w punkcie {point}", ["postaw", "usuń"]],
-  ["R73", "InfoShowString", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text}"],
-  ["R72", "InfoClear", "messages", 0, "wyczyść wiersz informacji {line} gracza {player}"],
-  ["R74", "InfoCountGoodsInArea", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text} i bieżącą liczbę w obszarze {area}: {good}"],
-  ["R75", "InfoCountHousesInArea", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text} i bieżącą liczbę w obszarze {area}: {house}"],
-  ["R76", "InfoCountHumenInArea", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text} i bieżącą liczbę ludzi w obszarze {area}"],
-  ["R77", "InfoCountSoldiersInArea", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text} i bieżącą liczbę żołnierzy w obszarze {area}"],
-  ["R78", "InfoCountAnimalsInArea", "messages", 0, "gracz {player} widzi w wierszu informacji {line}: {text} i bieżącą liczbę w obszarze {area}: {species}"],
+  ["R73", "InfoShowString", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text}"],
+  ["R72", "InfoClear", "messages", 0, "wyczyść napis na ekranie gracza {player} (wiersz {line})"],
+  ["R74", "InfoCountGoodsInArea", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text} i bieżącą liczbę w obszarze {area}: {good}"],
+  ["R75", "InfoCountHousesInArea", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text} i bieżącą liczbę w obszarze {area}: {house}"],
+  ["R76", "InfoCountHumenInArea", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text} i bieżącą liczbę ludzi w obszarze {area}"],
+  ["R77", "InfoCountSoldiersInArea", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text} i bieżącą liczbę żołnierzy w obszarze {area}"],
+  ["R78", "InfoCountAnimalsInArea", "messages", 0, "gracz {player} widzi napis na ekranie (wiersz {line}): {text} i bieżącą liczbę w obszarze {area}: {species}"],
 ];
 
 // What the picker's description pane adds, and extra words the search matches: [note, synonyms].
@@ -210,7 +210,7 @@ const EXTRAS = {
   R12: ['', 'zwycięstwo wygrana win'],
   R13: ['Porażka nie zatrzymuje gracza. Dodaj „wyłącz wszystkie reguły” albo „zakończ mapę”.', 'porażka przegrana'],
   R19: ['Bez „w obie strony” zmienia się tylko stosunek pierwszego gracza.', 'dyplomacja sojusz wojna'],
-  R86: ['', 'stwórz spawn create wojownicy'],
+  R86: ['Jedna osoba to 1 ×. Grupa pozwala potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.', 'stwórz spawn create wojownicy'],
   R1: ['', 'stwórz spawn create'],
   R54: ['', 'stwórz spawn zwierzę'],
   R21: ['', 'przekaż dołączają'],
@@ -241,6 +241,30 @@ const EXTRAS = {
   R73: ['', 'komunikat napis'],
 };
 
+// Everyday words for the entries above that have none of their own: [ids, words].
+const WORD_GROUPS = [
+  [['G28', 'G45'], 'co minut powtarzaj cyklicznie po czasie'],
+  [['G29'], 'sprawdź warunki'], [['R11'], 'dezaktywuj zatrzymaj'], [['R39'], 'stop zatrzymaj koniec'], [['R0'], 'pusta'],
+  [['R17'], 'koniec wyjście exit'], [['R32', 'R33'], 'jaskinia podmapa podziemia'], [['R14', 'R15'], 'kampania'], [['R48'], 'film wideo'],
+  [['G37'], 'atak napaść zaatakował'], [['R45'], 'dyplomacja blokada sojusz'], [['R22', 'R44'], 'przejęcie zdrada podbój'], [['R18'], 'flaga komputer atak'], [['R53'], 'stop stój'],
+  [['G26', 'G35', 'G51', 'G2', 'R86', 'R1'], 'wojownik wojsko armia żołnierz posiłki'],
+  [['G25'], 'domy mieszkanie'], [['G43'], 'praca pracownik'], [['G59'], 'zawód praca'], [['G40', 'G35'], 'straty polegli'], [['G48'], 'zabił zabójstwa'],
+  [['G36', 'G47', 'G44', 'G58', 'R55', 'R80'], 'stado zwierzyna hodowla'], [['R5', 'R52'], 'usuń wyczyść'], [['R56'], 'etykieta tag'], [['R49'], 'cechy flagi'],
+  [['R36', 'R96'], 'wykrzyknik ważna postać'], [['R57'], 'leczenie zdrowie'], [['R60'], 'nazwij bohater'],
+  [['G34', 'G16', 'G14', 'G15', 'G17'], 'blisko zbliżył obok'], [['G52'], 'cywile osadnicy'], [['G7', 'G8', 'G41', 'G9', 'G10'], 'zobaczył widzi'], [['G27'], 'guide'], [['G49', 'G23', 'R98'], 'wyspa kontynent'],
+  [['G12', 'G9', 'G19', 'G1', 'G57', 'G4', 'G60', 'G33', 'G14', 'G15', 'G17', 'R34', 'R6', 'R95', 'R99', 'R94', 'R98', 'R40'], 'statek wóz pojazd vehicle'],
+  [['G55', 'G20', 'G10', 'G23', 'R3', 'R7', 'R35', 'R81', 'R87', 'R71', 'R93', 'R88'], 'dom house'], [['R3'], 'postaw zbuduj stwórz'], [['R7', 'G20'], 'zburz zniszczone'],
+  [['R81', 'R87'], 'uszkodź obrażenia zniszcz'], [['R71'], 'ulepsz rozbuduj'], [['R93'], 'niezniszczalny'], [['R91'], 'zakaz budowy'], [['R47'], 'brama mur'],
+  [['G56', 'G6', 'G5'], 'zapasy magazyn ma'], [['G42'], 'handel kupiec'], [['G38'], 'technologia'], [['G53', 'R100', 'R51'], 'skarb'],
+  [['R40'], 'ładunek'], [['R64'], 'połóż rozrzuć'], [['R65'], 'zabierz usuń'], [['R30', 'R29', 'R42', 'R37', 'R43'], 'odblokuj technologia'],
+  [['G61', 'G62', 'R4', 'R69'], 'głaz drzewo teren'], [['R82'], 'blokada przejście otwórz'], [['R46', 'R79', 'R83', 'R84'], 'efekt'], [['R68', 'R97'], 'kolor spalona ziemia'],
+  [['R63'], 'kamera śledź'], [['R62'], 'wstrząs'], [['R102', 'R101'], 'zaznacz obszar pierścień'], [['R72', 'R74', 'R75', 'R76', 'R77', 'R78'], 'komunikat licznik'],
+  [['R23', 'R24'], 'atakuj napad'], [['R86'], 'SetHuman'],
+];
+const wordsOf = (id) => WORD_GROUPS.filter(([ids]) => ids.includes(id)).map(([, words]) => words).join(' ');
+// One row in the picker stands for both: "ile ×" is 1 for a single person.
+const MERGED = { R1: 'R86' };
+
 const SLOT_PATTERN = /\{(\w+)\}/g;
 const OPTIONAL_PATTERN = /\[[^\]]*\]/g;
 const slotsIn = (text) => [...new Set([...text.matchAll(SLOT_PATTERN)].map((match) => match[1]))];
@@ -254,7 +278,8 @@ export const ENTRIES = ROWS.map(([id, op, category, common, text, picks = null])
   text,
   picks,
   note: EXTRAS[id]?.[0] ?? '',
-  synonyms: EXTRAS[id]?.[1] ?? '',
+  synonyms: `${EXTRAS[id]?.[1] ?? ''} ${wordsOf(id)}`,
+  mergedInto: MERGED[id] ?? null,
   // The game does not run these two; the picker leaves them out and existing lines get a warning.
   unsupported: text.includes('gra tego nie'),
   slots: slotsIn(text),
@@ -264,6 +289,14 @@ export const CONDITIONS = ENTRIES.filter((entry) => entry.part === 'condition');
 export const ACTIONS = ENTRIES.filter((entry) => entry.part === 'action');
 export const ENTRY = Object.fromEntries(ENTRIES.map((entry) => [entry.id, entry]));
 export const kindOfSlot = (slot) => slot.replace(/\d+$/, '');
+
+// Another sentence table in the same grammar (the computer plan). Rows are [id, original name,
+// category, common, sentence, picks]; `part` keeps them out of the rule pickers.
+export function registerEntries(rows, part) {
+  const added = rows.map(([id, op, category, common, text, picks = null]) => ({ id, op, part, category, common: common === 1, text, picks, note: '', synonyms: '', unsupported: false, mergedInto: null, slots: slotsIn(text), required: slotsIn(text.replace(OPTIONAL_PATTERN, '')) }));
+  for (const entry of added) ENTRY[entry.id] = entry;
+  return added;
+}
 
 export const QUORUMS = [
   { id: 'all', label: 'wszystkie warunki naraz', joiner: ' i ', original: 'successfullif 0' },

@@ -1,21 +1,12 @@
-// State the parts of the Rules stage share: what is selected, the list filters, and one way to
-// change rules so that every change is an undo step.
+// State the parts of the Rules stage share: what is selected and the list filters.
 
-import { bus, project, touchRules } from './state.js';
+import { bus, change } from './state.js';
 
 // `selected`: { type: 'rule' | 'place' | 'group' | 'recipes', id } or null.
-export const ui = { ctx: null, tab: 'rules', query: '', filters: new Set(), uses: '', selected: null, originals: false, pick: null };
+// `picked`: ids of rules chosen for a bulk action. `focusField`: what to focus once the rule is drawn.
+export const ui = { ctx: null, tab: 'rules', query: '', filters: new Set(), uses: '', selected: null, picked: new Set(), originals: false, pick: null, focusField: null, endingOpen: false };
 
-const SAVED_KEYS = ['rules', 'folders', 'places', 'groups', 'ending'];
-const capture = () => structuredClone(Object.fromEntries(SAVED_KEYS.map((key) => [key, project[key]])));
-const restore = (saved) => Object.assign(project, structuredClone(saved));
-
-export function edit(label, change) {
-  const commit = ui.ctx.record(label, capture, restore);
-  change();
-  commit();
-  touchRules();
-}
+export const edit = (label, apply) => change(label, apply, 'rules');
 
 export function select(type, id = null) {
   ui.selected = type === null ? null : { type, id };

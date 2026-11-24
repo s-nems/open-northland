@@ -1,0 +1,326 @@
+/* The Texts and files stage: language bar, tabs, the "Mapa" tab, the file slot and the text table.
+   Briefing pages and files are in texts-pages.css. */
+@import "texts-pages.css";
+
+/* ---------- language bar ---------- */
+.on-hud .tx-langbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid #fff2;
+  background: #0003;
+}
+.on-hud .tx-langs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .tx-lang {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 32px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0004;
+}
+.on-hud .tx-lang[data-required] {
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-color: var(--bronze);
+}
+.on-hud .tx-lang small {
+  color: var(--text);
+  font-size: 12.5px;
+}
+.on-hud .tx-lang b {
+  color: var(--text-hi);
+}
+.on-hud .tx-lang__main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  background: none;
+}
+.on-hud .tx-lang__main:hover {
+  background: #fff1;
+}
+.on-hud .tx-lang__main[aria-pressed="true"] {
+  background: #efd28f33;
+  box-shadow: inset 0 -3px var(--bronze-hi);
+}
+.on-hud .tx-lang__remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  border: 0;
+  border-left: 1px solid #fff2;
+  background: none;
+  color: var(--text);
+}
+.on-hud .tx-lang__remove:hover {
+  background: #fff2;
+  color: #ffc2b3;
+}
+.on-hud .tx-lang__remove .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+.on-hud .tx-beside {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+.on-hud .tx-beside select {
+  min-width: 150px;
+}
+.on-hud .tx-fallback {
+  margin-left: auto;
+}
+
+/* ---------- panel of the open tab ---------- */
+.on-hud .tx-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.on-hud .tx-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .tx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 18px;
+}
+.on-hud .tx-tools .on-res-field {
+  flex: 0 1 340px;
+  min-height: 34px;
+}
+.on-hud .tx-tools .ed-note {
+  flex: 1;
+  min-width: 240px;
+  margin-left: 8px;
+}
+
+/* ---------- "Mapa" ---------- */
+.on-hud .tx-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-content: start;
+  gap: 0 28px;
+  padding: 2px 18px 18px;
+}
+.on-hud .tx-map > section {
+  max-width: 900px;
+}
+.on-hud .tx-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: end;
+  gap: 0 12px;
+}
+.on-hud :is(.tx-pair__first, .tx-pair__second) {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.on-hud .tx-pair__second {
+  margin-bottom: 8px;
+}
+.on-hud :is(.tx-pair__first, .tx-pair__second) > .ru-tag {
+  flex-shrink: 0;
+  min-width: 30px;
+  min-height: 32px;
+}
+.on-hud :is(.tx-pair__first, .tx-pair__second) > :is(input, textarea) {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .tx-panel :is(input, textarea)::placeholder {
+  color: #c9c2ae;
+  font-style: italic;
+}
+.on-hud .tx-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.on-hud .tx-enough {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 4px;
+  color: #cfe0b8;
+  font-weight: 700;
+}
+.on-hud .tx-card {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  gap: 8px 10px;
+  padding: 12px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+}
+.on-hud .tx-card :is(h4, p) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.on-hud .tx-card h4 {
+  font: 700 17px var(--font-title);
+}
+.on-hud .tx-card__meta {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.on-hud :is(.tx-card__picture, .tx-card__mini) > .ed-art {
+  width: 100%;
+  height: 92px;
+  text-align: center;
+}
+
+/* ---------- file slot ---------- */
+.on-hud .tx-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.on-hud .tx-slot select {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .tx-slot__thumb {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 32px;
+  color: var(--text);
+}
+.on-hud .tx-slot__thumb .ed-art {
+  width: 100%;
+  height: 100%;
+  font-size: 9.5px;
+}
+.on-hud .tx-voice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .tx-voice .tx-slot {
+  flex: 1;
+}
+.on-hud .tx-voice > .ru-tag {
+  min-width: 30px;
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+
+/* ---------- "Teksty reguł" ---------- */
+.on-hud .tx-table {
+  table-layout: fixed;
+}
+.on-hud .tx-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #1c2420;
+}
+.on-hud .tx-table th small {
+  color: var(--text);
+  font: 400 12.5px var(--font-body);
+  letter-spacing: 0;
+}
+.on-hud .tx-table th:first-child {
+  width: 250px;
+}
+.on-hud .tx-table td {
+  padding: 3px 6px;
+  vertical-align: middle;
+}
+.on-hud .tx-where small {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.on-hud .tx-where .ru-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .tx-cell {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: inherit;
+}
+.on-hud .tx-cell:is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0006;
+}
+/* A missing translation is marked by a bar and its placeholder words, not by colour alone. */
+.on-hud .tx-table td[data-missing] {
+  box-shadow: inset 4px 0 #f2c14e;
+  background: #f2c14e1f;
+}
+.on-hud .tx-table td[data-missing] .tx-cell::placeholder {
+  color: #f6d98a;
+}
+.on-hud .tx-table tr[data-skipped] .tx-cell,
+.on-hud .tx-gone {
+  color: var(--text);
+  font-style: italic;
+}
+.on-hud .tx-table td:has(> .ru-tag) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .tx-table .ru-tag {
+  flex-shrink: 0;
+  border-color: #f2c14e;
+  white-space: nowrap;
+}
+.on-hud .tx-none {
+  padding: 18px !important;
+  color: var(--text-hi);
+}
+.on-hud .tx-hint {
+  padding: 8px 18px;
+}
+.on-hud .tx-act {
+  width: 1%;
+  white-space: nowrap;
+}
+.on-hud .tx-act .on-button + .on-button {
+  margin-left: 4px;
+}
+.on-hud .tx-panel[data-tab="rule-texts"] .tx-scroll {
+  padding: 0 18px 14px;
+}
+.on-hud .tx-scroll > .ru-empty .ed-inline {
+  margin-top: 10px;
+}

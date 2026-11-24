@@ -1,7 +1,8 @@
 // Smaller surfaces of the shell: "Zagraj", the help popover, saved versions, resize and the sub-map menu.
 
 import { closePopovers, openDialog, openPopover, toast } from './feedback.js';
-import { countProblems } from './problems.js';
+import { playerText, plural } from './data.js';
+import { playStoppers } from './problems.js';
 import { project } from './state.js';
 
 const SIDES = [
@@ -16,7 +17,7 @@ const SIDES = [
   ['se', 'Dodaj lub utnij z lewej i z góry'],
 ];
 const MIN_CELLS = 60;
-const MAX_CELLS = 650;
+const MAX_CELLS = 1000;
 const PICTURE_PX = 150;
 
 const MOUSE_ROWS = [
@@ -26,14 +27,15 @@ const MOUSE_ROWS = [
   ['Spacja + przeciągnij', 'przesuwa widok (dla gładzika i myszy bez środkowego przycisku)'],
   ['Strzałki', 'przesuwają widok'],
   ['Kółko, dwa palce na gładziku', 'przybliża i oddala w miejscu kursora'],
-  ['Alt + klik', 'pobiera z mapy podłoże albo wysokość'],
+  ['Alt + klik', 'pobiera z mapy podłoże, wysokość albo rodzaj obiektu'],
   ['Klik na minimapie', 'przenosi widok w to miejsce'],
 ];
 const KEY_ROWS = [
   ['Ctrl + Z, Ctrl + Shift + Z', 'cofnij, ponów (na Macu Cmd)'],
   ['[ i ]', 'mniejszy i większy pędzel'],
+  ['Ctrl + klik, Shift + klik', 'na liście reguł: zaznacz kilka, zaznacz od do'],
   ['V', 'płaski widok „Rodzaje podłoża”'],
-  ['M', 'pokaż lub schowaj mapę w Regułach i Tekstach'],
+  ['M', 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)'],
   ['F8, Shift + F8', 'następny i poprzedni problem'],
   ['F5', 'Zagraj'],
 ];
@@ -42,18 +44,32 @@ export function setupDialogs(ctx) {
   const $ = (selector) => document.querySelector(selector);
 
   // ---------- Zagraj ----------
+  // Only what the game itself refuses stops "Zagraj": a missing description never does. The refusal
+  // lists the exact rows, each with the button that opens its fix.
   function play() {
-    const total = countProblems();
-    if (total.blocking + total.todo > 0) {
-      return openDialog({
+    const stoppers = playStoppers();
+    if (stoppers.length > 0) {
+      const count = `${stoppers.length} ${plural(stoppers.length, 'problem', 'problemy', 'problemów')}`;
+      const layer = openDialog({
         title: 'Na tej mapie nie da się jeszcze zagrać',
-        body: `<p>${total.blocking > 0 ? 'Gra nie wczyta mapy, dopóki zostaje to, co blokuje grę.' : 'Mapa jest w budowie: brakuje jej graczy i miejsc startu.'} Sprawdzenie pokaże, co i gdzie poprawić.</p>`,
-        actions: [{ label: 'Anuluj' }, { label: 'Pokaż, co poprawić', primary: true, run: () => ctx.setStage('check') }],
+        subtitle: `Gra nie wczyta tej mapy: ${count}.`,
+        body: `<ul class="ch-list ch-list--dialog">${stoppers.map((problem, index) => `<li class="ch-row" data-level="${problem.level}"><span class="ed-mark" data-state="${problem.level === 'blocking' ? 'blocking' : 'empty'}">${problem.level === 'blocking' ? '!' : ''}</span><p>${problem.text}</p><div class="ch-row__actions"><button type="button" class="on-button on-button--primary" data-fix="${index}">${problem.action}</button></div></li>`).join('')}</ul>
+          <p class="ed-note">Uwagi i brakujący opis mapy nie przeszkadzają w grze.</p>`,
+        actions: [{ label: 'Anuluj' }, { label: 'Otwórz Sprawdzenie', run: () => ctx.setStage('check') }],
       });
+      layer.box.addEventListener('click', (event) => {
+        const index = event.target.closest('[data-fix]')?.dataset.fix;
+        if (index === undefined) return;
+        layer.close();
+        ctx.setStage(stoppers[index].stage, { focus: stoppers[index].focus ?? null });
+      });
+      return;
     }
+    const human = project.players.find((player) => player.control === 'Człowiek');
     openDialog({
       title: 'Zagraj na tej mapie',
       body: `<p>Edytor zapisze mapę i otworzy zwykły start gry: wybierzesz graczy i ustawienia rozgrywki jak na każdej mapie. To ta sama gra, bez trybu testowego.</p>
+        ${project.kind === 'scenario' && human ? `<p>W scenariuszu grasz jako ${playerText(human)}.</p>` : ''}
         <p class="ed-callout">Powrót: w grze naciśnij Esc i wybierz <b>Wróć do edytora</b> w menu gry. Edytor otworzy się na tym samym etapie.</p>`,
       actions: [{ label: 'Anuluj' }, { label: 'Zapisz i zagraj', primary: true, run: showGame }],
     });
@@ -123,7 +139,7 @@ export function setupDialogs(ctx) {
       const dy = (project.cells - next) * offset('y') * scale;
       const origin = (PICTURE_PX - project.cells * scale) / 2;
       layer.box.querySelector('#resize-picture').innerHTML = `<i class="ed-resize__old" style="left:${origin}px;top:${origin}px;width:${project.cells * scale}px;height:${project.cells * scale}px"></i><i class="ed-resize__new" style="left:${origin + dx}px;top:${origin + dy}px;width:${next * scale}px;height:${next * scale}px"></i>`;
-      const lost = next < project.cells && project.demo ? '<b>Po ucięciu zniknie:</b><ul><li>start gracza 2 czerwony</li><li>punkt „Obóz najeźdźców”, którego używa 26 reguł</li><li>około 140 obiektów</li></ul>' : '';
+      const lost = next < project.cells && project.demo === 'fiord' ? '<b>Po ucięciu zniknie:</b><ul><li>start gracza 2 (czerwony)</li><li>punkt „Obóz najeźdźców”, którego używa 26 reguł</li><li>około 140 obiektów</li></ul>' : '';
       layer.box.querySelector('#resize-summary').innerHTML = `<p>${next === project.cells ? 'Rozmiar bez zmian.' : next > project.cells ? `Mapa urośnie do ${next} x ${next} pól. Nowe pola dostaną podłoże z brzegu.` : `Mapa zmaleje do ${next} x ${next} pól.`} <span class="ed-note">Jasna ramka to nowa mapa, ciemne pole to obecna.</span></p>${lost}`;
     };
     layer.box.addEventListener('input', draw);

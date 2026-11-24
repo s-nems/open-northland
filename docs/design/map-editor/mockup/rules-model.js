@@ -4,7 +4,7 @@
 
 import { formatTime, playerLabel, plural } from './data.js';
 import { ENTRY, QUORUMS, kindOfSlot } from './rules-catalog.js';
-import { groupOf, placeOf, playerOf, project, ruleOf } from './state.js';
+import { groupOf, orderOf, placeOf, playerOf, project, ruleOf } from './state.js';
 
 export const GROUP_KINDS = new Set(['people', 'houses', 'vehicles', 'animals']);
 export const PLACE_KINDS = new Set(['point', 'area']);
@@ -16,7 +16,7 @@ const EVERYONE = 'all:';
 // In running text a player reads "gracz 2 (czerwony)"; a chip shows the colour mark instead.
 const PLAYER_LABEL = /^(\d+) (\D.*)$/;
 const TOKEN = /(\{\w+\}|\[[^\]]*\])/;
-const SLOT_PROMPTS = { player: 'gracz', point: 'punkt', area: 'obszar', people: 'grupa', houses: 'grupa budynków', vehicles: 'grupa wehikułów', animals: 'grupa zwierząt', rule: 'reguła', time: 'czas', n: 'ile', good: 'towar', house: 'budynek', job: 'zawód', text: 'tekst', range: 'ile hexów', attitude: 'stosunek', tribute: 'trybut', page: 'odprawa' };
+export const SLOT_PROMPTS = { player: 'gracz', point: 'punkt', area: 'obszar', people: 'grupa', houses: 'grupa budynków', vehicles: 'grupa wehikułów', animals: 'grupa zwierząt', rule: 'reguła', time: 'czas', n: 'ile', good: 'towar', house: 'budynek', job: 'zawód', text: 'tekst', range: 'ile hexów', attitude: 'stosunek', tribute: 'trybut', page: 'odprawa' };
 
 export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 export const hexes = (count) => `${count} ${plural(count, 'hex', 'hexy', 'hexów')}`;
@@ -49,7 +49,8 @@ function sentenceOf(line, rule) {
   return rule.startsOn && !isSwitchedOnByOthers(rule) ? 'po {time} gry' : entry.text;
 }
 
-const isSwitchedOnByOthers = (rule) => referrers(rule.id).some((link) => link.entry === 'R10');
+export const isSwitchedOnByOthers = (rule) => referrers(rule.id).some((link) => link.entry === 'R10');
+export const hasTimeCondition = (rule) => rule.conds.some((line) => TIME_ENTRIES.has(line.e));
 const isSet = (value) => value !== null && value !== undefined && value !== '';
 
 export function valueLabel(kind, value, entry) {
@@ -75,7 +76,7 @@ export function lineText(line, rule = null) {
     if (part.type === 'text') return part.text;
     if (part.type === 'slot') {
       const kind = kindOfSlot(part.slot);
-      const label = valueLabel(kind, line.v[part.slot], entry) ?? '...';
+      const label = valueLabel(kind, line.v[part.slot], entry) ?? '…';
       return kind === 'player' ? label.replace(PLAYER_LABEL, '$1 ($2)') : label;
     }
     return optionalShown(part, line) ? `, ${render(part.parts)}` : '';
@@ -103,34 +104,38 @@ export function lineHtml(line, rule, address) {
   return render(partsOf(sentenceOf(line, rule)));
 }
 
-function joinActions(texts) {
-  if (texts.length === 0) return 'nic';
-  return texts.length === 1 ? texts[0] : `${texts.slice(0, -1).join(', ')} i ${texts.at(-1)}`;
-}
+// Order matters, so actions are joined with "potem", never with "i".
+const joinActions = (texts) => texts.join(', potem ');
 
 function leadOf(rule) {
   const conds = rule.conds.filter((line) => line.e !== 'G0');
-  if (conds.length === 0) return 'Od razu po włączeniu';
+  // "Po włączeniu" is exact only for a rule that another rule switches on.
+  if (conds.length === 0) return rule.startsOn && !isSwitchedOnByOthers(rule) ? 'Na początku gry' : 'Od razu po włączeniu';
   const texts = conds.map((line) => lineText(line, rule));
   if (conds.length === 1 && conds[0].e === 'G28' && !texts[0].startsWith('minęło')) return texts[0][0].toUpperCase() + texts[0].slice(1);
   const quorum = QUORUMS.find((candidate) => candidate.id === rule.quorum);
-  return `Gdy ${quorum.lead ?? texts.join(quorum.joiner)}`;
+  return `Gdy ${conds.length > 1 && quorum.lead ? quorum.lead : texts.join(quorum.joiner ?? ' i ')}`;
 }
 
-// The whole rule as one line: "Gdy A i B: X, Y i Z. Raz."
+// The pause of a repeating rule without a time condition. With one, that condition is the interval.
+export const pauseText = (rule) => (rule.repeat && rule.pause !== null ? `nie częściej niż co ${formatTime(rule.pause)}` : '');
+
+// The whole rule as one line: "Gdy A i B: X, potem Y. Raz."
 export function ruleSummary(rule) {
-  return `${leadOf(rule)}: ${joinActions(rule.acts.map((line) => lineText(line, rule)))}. ${rule.repeat ? 'Powtarzaj.' : 'Raz.'}`;
+  if (rule.acts.length === 0) return 'Ta reguła jeszcze nic nie robi.';
+  const pause = pauseText(rule);
+  return `${leadOf(rule)}${pause === '' ? '' : `, ${pause}`}: ${joinActions(rule.acts.map((line) => lineText(line, rule)))}. ${rule.repeat ? 'Powtarzaj.' : 'Raz.'}`;
 }
 
 const searchCache = new WeakMap();
 
 // Search covers the name, every sentence, the goal text, the note and the original script names.
 export function ruleSearchText(rule) {
-  const key = JSON.stringify(rule);
+  const key = `${orderOf(rule)}${JSON.stringify(rule)}`;
   const cached = searchCache.get(rule);
   if (cached?.key === key) return cached.text;
   const lines = [...rule.conds, ...rule.acts];
-  const text = [rule.name, rule.goal ?? '', rule.note, ...lines.map((line) => lineText(line, rule)), ...lines.map((line) => (line.raw === undefined ? ENTRY[line.e].op : ''))].join(' ').toLowerCase();
+  const text = [`#${orderOf(rule)}`, rule.name, rule.goal ?? '', rule.note, ...lines.map((line) => lineText(line, rule)), ...lines.map((line) => (line.raw === undefined ? ENTRY[line.e].op : ''))].join(' ').toLowerCase();
   searchCache.set(rule, { key, text });
   return text;
 }
@@ -155,7 +160,8 @@ export function usesOf(rule) {
 
 export const usedBy = (token) => project.rules.filter((rule) => usesOf(rule).has(token));
 
-const REFERENCE_VERBS = { R10: 'włącza ją', R11: 'wyłącza ją', R20: 'pokazuje lub ukrywa ją w celach misji', G50: 'czeka, aż zadziała', G46: 'pyta, czy czeka', G29: 'sprawdza jej warunki' };
+// How the opened rule names a rule that points at it: the phrase, then the link.
+const REFERENCE_PHRASES = { R10: 'Włącza ją', R11: 'Wyłącza ją', R20: 'W celach misji pokazuje ją lub ukrywa', G50: 'Na tę regułę czeka', G46: 'O to, czy ta reguła czeka, pyta', G29: 'Jej warunki sprawdza' };
 
 // Every line of another rule that names this one.
 export function referrers(ruleId) {
@@ -163,39 +169,47 @@ export function referrers(ruleId) {
   for (const rule of project.rules) {
     if (rule.id === ruleId) continue;
     for (const line of [...rule.conds, ...rule.acts]) {
-      if (line.raw === undefined && line.v.rule === ruleId) links.push({ rule, entry: line.e, verb: REFERENCE_VERBS[line.e] ?? 'wymienia ją' });
+      if (line.raw === undefined && line.v.rule === ruleId) links.push({ rule, line, entry: line.e, before: REFERENCE_PHRASES[line.e] ?? 'Odwołuje się do niej' });
     }
   }
   return links;
 }
 
+// A warning is { text, focus, parts? }. `focus` names the control that fixes it: a slot as
+// "c0:player", "pause" or "acts". `parts` are the words of "Uzupełnij: gracz, punkt", one per slot.
 export function ruleWarnings(rule) {
   const warnings = [];
-  const lines = [...rule.conds.map((line) => ({ line, part: 'condition' })), ...rule.acts.map((line) => ({ line, part: 'action' }))];
-  for (const { line, part } of lines) {
+  const missing = [];
+  const lines = [...rule.conds.map((line, index) => ({ line, part: 'condition', address: `c${index}` })), ...rule.acts.map((line, index) => ({ line, part: 'action', address: `a${index}` }))];
+  for (const { line, part, address } of lines) {
     if (line.raw !== undefined) {
-      warnings.push(`Gra nie rozumie linii „${line.raw}”. ${part === 'condition' ? 'Czyta ją jako warunek zawsze spełniony.' : 'Ten skutek nic nie robi.'}`);
+      warnings.push({ text: `Gra nie rozumie linii „${line.raw}”. ${part === 'condition' ? 'Czyta ją jako warunek zawsze spełniony.' : 'Ten skutek nic nie robi.'}`, focus: address });
       continue;
     }
     const entry = ENTRY[line.e];
+    if (entry.unsupported) warnings.push({ text: `Gra nie wykonuje linii „${entry.op}”.`, focus: address });
     for (const slot of entry.slots) {
       const kind = kindOfSlot(slot);
       const value = line.v[slot];
-      if (!isSet(value) && entry.required.includes(slot)) warnings.push(`Puste pole w zdaniu „${lineText(line, rule)}”.`);
-      if (kind === 'n' && value === 0) warnings.push(`Liczba 0 w zdaniu „${lineText(line, rule)}”: gra potraktuje ją po swojemu.`);
+      const focus = `${address}:${slot}`;
+      if (!isSet(value) && entry.required.includes(slot)) missing.push({ label: SLOT_PROMPTS[kind] ?? 'pole', focus });
+      if (kind === 'n' && value === 0) warnings.push({ text: `Liczba 0 w zdaniu „${lineText(line, rule)}”: ${ZERO_EFFECTS[line.e] ?? 'ta linia nic nie zmieni'}.`, focus });
       const group = GROUP_KINDS.has(kind) ? groupOf(value) : undefined;
-      if (entry.unsupported) warnings.push(`Gra nie wykonuje linii „${entry.op}”.`);
-      if (group?.neverFilled && line.e === 'G18') warnings.push(`Grupa „${group.name}” jest pusta, więc warunek jest spełniony od razu.`);
-      if (group?.imported) warnings.push(`Numer ${group.number} noszą różne grupy z oryginalnej mapy. Rozdziel je, zanim zmienisz tę regułę.`);
+      if (group?.neverFilled && line.e === 'G18') warnings.push({ text: `Grupa „${group.name}” jest pusta, więc warunek jest spełniony od razu.`, focus });
+      if (group?.imported) warnings.push({ text: `Numer ${group.number} noszą różne grupy z oryginalnej mapy. Rozdziel je, zanim zmienisz tę regułę.`, focus });
     }
   }
-  if (rule.repeat && rule.pause === null && !rule.conds.some((line) => TIME_ENTRIES.has(line.e))) {
-    warnings.push(`Powtarza się co ${CHECK_PERIOD_SECONDS} s, dopóki warunki są spełnione. Ustaw „nie częściej niż co”.`);
+  if (missing.length > 0) warnings.unshift({ text: `Uzupełnij: ${missing.map((part) => part.label).join(', ')}.`, focus: missing[0].focus, parts: missing });
+  if (rule.repeat && rule.pause === null && !hasTimeCondition(rule)) {
+    warnings.push({ text: `Powtarza się co ${CHECK_PERIOD_SECONDS} s, dopóki warunki są spełnione. Ustaw „nie częściej niż co”.`, focus: 'pause' });
   }
   const ends = (id) => rule.acts.some((line) => line.e === id);
-  if (ends('R13') && !ends('R39') && !ends('R17')) warnings.push('Porażka nie zatrzymuje gracza. Dodaj skutek „wyłącz wszystkie reguły” albo „zakończ mapę”.');
-  if (rule.quorum === 'any' && rule.conds.length === 0) warnings.push('„Którykolwiek z warunków” bez warunków nie spełni się nigdy.');
+  if (ends('R13') && !ends('R39') && !ends('R17')) warnings.push({ text: 'Porażka nie zatrzymuje gracza. Dodaj skutek „wyłącz wszystkie reguły” albo „zakończ mapę”.', focus: 'acts' });
+  if (rule.quorum === 'any' && rule.conds.length === 0) warnings.push({ text: '„Którykolwiek z warunków” bez warunków nie spełni się nigdy.', focus: 'conds' });
   return warnings;
 }
+
+// What a zero really does, said in the warning instead of "the game treats it its own way".
+const ZERO_EFFECTS = { R86: 'nikt się nie pojawi', R41: 'magazyny nic nie dostaną', R28: 'trybut nic nie kosztuje', G31: 'warunek jest spełniony od razu', G3: 'warunek jest spełniony od razu' };
 
 export const CHECK_PERIOD = CHECK_PERIOD_SECONDS;

@@ -243,7 +243,7 @@ export function createRegion({ view, record, onState }) {
       middle += x / cells.length;
     }
     ctx.globalAlpha = 1;
-    if (cells.length > 0) tag(ctx, `${region.mode === 'move' ? 'Przenoszenie' : 'Wklejanie'}: ${describeOrientation()}. Klik upuszcza`, middle, top - 14);
+    if (cells.length > 0) tag(ctx, `${region.mode === 'move' ? 'Przenosisz' : 'Wklejasz'} ${describeOrientation() === 'bez zmian' ? 'bez zmian' : `fragment: ${describeOrientation()}`}. Kliknij, żeby ${region.mode === 'move' ? 'upuścić' : 'wkleić'}`, middle, top - 14);
   }
 }
 

@@ -2,35 +2,48 @@
 // Levels: "blocking" (the game would refuse the map, so an export is a draft), "warning", and "todo"
 // (a step a fresh map has not reached yet: shown grey, never red).
 
+import { playerText, plural } from './data.js';
 import { orderOf, project } from './state.js';
 import { ruleWarnings } from './rules-model.js';
 
 export const MIN_PLAYERS = 2;
 
+// A stage adds its own findings through a provider: () => problem rows. A row is
+// { key, level, stage, text, action, focus?, place?, stopsPlay?, same? }. `focus` is handed to that
+// stage's `focus()` so the row lands on the exact control; `stopsPlay` marks what the game refuses.
+const providers = [];
+export const registerProblems = (provider) => providers.push(provider);
+
 export function collectProblems() {
   const problems = project.problems.map((problem) => ({ ...problem }));
-  if (!project.demo) {
-    if (project.players.length < MIN_PLAYERS) {
-      problems.push({ key: 'todo-players', level: 'todo', stage: 'players', text: 'Dodaj co najmniej dwóch graczy i ich miejsca startu.', action: 'Przejdź do Graczy' });
-    }
-    if (project.kind === 'scenario' && project.rules.length === 0) {
-      problems.push({ key: 'todo-rules', level: 'todo', stage: 'rules', text: 'Scenariusz nie ma jeszcze reguł ani odprawy.', action: 'Zacznij od gotowych reguł', focus: 'recipes' });
-    }
-    problems.push({ key: 'todo-texts', level: 'todo', stage: 'texts', text: 'Dodaj krótki opis mapy na listę map.', action: 'Przejdź do Tekstów' });
+  if (project.players.length < MIN_PLAYERS) {
+    problems.push({ key: 'todo-players', level: 'todo', stage: 'players', text: 'Dodaj co najmniej dwóch graczy i ich miejsca startu.', action: 'Otwórz etap Gracze', focus: { control: 'count' }, stopsPlay: true });
   }
+  for (const player of project.players) {
+    if (player.start !== null) continue;
+    const text = `${playerText(player)[0].toUpperCase()}${playerText(player).slice(1)} nie ma miejsca startu.`;
+    problems.push({ key: `start-${player.n}`, level: project.demo === null ? 'todo' : 'blocking', stage: 'players', text, action: `Postaw start gracza ${player.n}`, focus: { player: player.n, control: 'start' }, stopsPlay: true });
+  }
+  if (project.demo === null && project.kind === 'scenario' && project.rules.length === 0) {
+    problems.push({ key: 'todo-rules', level: 'todo', stage: 'rules', text: 'Scenariusz nie ma jeszcze reguł ani odprawy.', action: 'Zacznij od gotowych reguł', focus: 'recipes' });
+  }
+  for (const provider of providers) problems.push(...provider());
   const usedRules = project.rules.filter((rule) => rule.used);
-  if (project.ending.mode === 'own' && !usedRules.some((rule) => rule.acts.some((line) => line.e === 'R12'))) {
+  if (project.ending.mode === 'own' && project.rules.length > 0 && !usedRules.some((rule) => rule.acts.some((line) => line.e === 'R12'))) {
     problems.push({ key: 'no-win', level: 'warning', stage: 'rules', text: 'Żadna reguła nie daje nikomu wygranej. Gra wczyta mapę, ale nikt jej nie wygra.', action: 'Ustaw, jak kończy się gra', focus: 'ending' });
   }
   for (const rule of usedRules) {
     const warnings = ruleWarnings(rule);
     if (warnings.length === 0) continue;
-    const more = warnings.length > 1 ? ` (i jeszcze ${warnings.length - 1})` : '';
-    problems.push({ key: `rule-${rule.id}`, level: 'warning', stage: 'rules', text: `Reguła #${orderOf(rule)} „${rule.name}”: ${warnings[0]}${more}`, action: 'Otwórz regułę', ruleId: rule.id });
+    const more = warnings.length > 1 ? ` (i jeszcze ${warnings.length - 1} ${plural(warnings.length - 1, 'uwaga', 'uwagi', 'uwag')})` : '';
+    problems.push({ key: `rule-${rule.id}`, level: 'warning', stage: 'rules', text: `Reguła #${orderOf(rule)} „${rule.name}”: ${warnings[0].text}${more}`, action: 'Otwórz regułę', ruleId: rule.id, focus: { rule: rule.id, field: warnings[0].focus }, same: `${rule.name}|${warnings[0].text}`, sameText: `„${rule.name}”: ${warnings[0].text}` });
   }
   for (const problem of problems) problem.intended = problem.level === 'warning' && project.intended.has(problem.key);
   return problems;
 }
+
+// What stops "Zagraj": only what the game itself refuses, never a missing description.
+export const playStoppers = (problems = collectProblems()) => problems.filter((problem) => problem.level === 'blocking' || problem.stopsPlay === true);
 
 export function countProblems(problems = collectProblems()) {
   const open = problems.filter((problem) => !problem.intended);
@@ -52,6 +65,6 @@ export function stageState(stageId, problems) {
   const own = countProblems(problems.filter((problem) => problem.stage === stageId));
   if (own.blocking > 0) return { state: 'blocking', count: own.blocking };
   if (own.warnings > 0) return { state: 'warnings', count: own.warnings };
-  const started = project.demo || project.started?.has(stageId) || (stageId === 'rules' && project.rules.length > 0);
+  const started = project.demo !== null || project.started.has(stageId) || (stageId === 'rules' && project.rules.length > 0) || (stageId === 'players' && project.players.length > 0);
   return { state: started ? 'started' : 'empty', count: 0 };
 }

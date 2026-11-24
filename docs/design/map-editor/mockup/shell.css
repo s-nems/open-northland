@@ -306,3 +306,81 @@ body {
   height: 14px;
   stroke-width: 2.4;
 }
+
+/* ---------- trail: the one fixed place for "where I came from" ---------- */
+.on-hud .ed-trail {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  white-space: nowrap;
+}
+.on-hud .ed-trail__text {
+  margin-right: 6px;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .ed-trail__action {
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 0;
+  border-left: 1px solid #fff3;
+  background: none;
+  color: var(--bronze-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .ed-trail__action:hover {
+  color: #fff6de;
+}
+.on-hud .ed-trail__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-left: 1px solid #fff3;
+  background: none;
+  color: var(--text);
+}
+.on-hud .ed-trail__close .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+.on-hud .ed-status__item small {
+  font-size: 12.5px;
+}
+
+/* A player wherever one is named outside a sentence: the script number on the colour, then the name. */
+.on-hud .ed-pchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.on-hud .ed-pchip i {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #000a;
+  border-radius: 50%;
+  background: var(--player);
+  color: #14110c;
+  font: 700 12.5px var(--font-body);
+}
+
+/* While a pick is armed the map pane takes at least half of the window. */
+.on-hud.ed[data-layout="wide"][data-pane="open"][data-armed] {
+  grid-template-columns: minmax(0, 1fr) 10px max(var(--ed-map-pane), 50%);
+}
+.on-hud.ed[data-stage="players"] {
+  --ed-panel-width: 420px;
+}

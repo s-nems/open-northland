@@ -278,3 +278,113 @@
   gap: 12px;
   margin-top: 8px;
 }
+
+/* ---------- the three switches of a rule, in one row under its name ---------- */
+.on-hud .re-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  margin: 6px 0 2px;
+}
+.on-hud .re-state__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+.on-hud .re-state__repeat {
+  width: 190px;
+}
+.on-hud .re-statenote {
+  margin: 2px 0 0;
+  color: var(--warning);
+  font-size: 13px;
+}
+.on-hud .re-fix {
+  text-align: left;
+}
+.on-hud .re-warnings .ru-link {
+  color: #ffe9a8;
+}
+.on-hud .re-addrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+/* The pause of a repeating rule reads as the last condition, with a quieter edge: the editor wrote it. */
+.on-hud .re-lines li.re-pause {
+  border-style: dashed;
+}
+.on-hud .re-lines li.re-pause::before {
+  content: "";
+}
+.on-hud .re-pause .ed-number {
+  min-height: 28px;
+  margin-left: 4px;
+  padding-block: 2px;
+}
+.on-hud [data-flash] {
+  outline: 3px solid #ffe9a8;
+  outline-offset: 2px;
+}
+/* An optional part is a quiet chip; only a required empty slot wears the gold dash. */
+.on-hud .ru-option {
+  border-color: #fff5;
+  color: #d9d0bb;
+}
+
+/* ---------- add-on forms ---------- */
+.on-hud .ad-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 4px 14px;
+  align-items: end;
+}
+.on-hud .ad-form :is(select, .ed-input) {
+  width: 100%;
+}
+.on-hud .ad-wide {
+  grid-column: 1 / -1;
+}
+.on-hud .ad-rows :is(select, input) {
+  width: 100%;
+  min-width: 64px;
+}
+.on-hud .ad-rows td {
+  padding: 3px 4px;
+}
+.on-hud .ad-rows + .on-button {
+  margin-top: 6px;
+}
+.on-hud .ad-timeline {
+  position: relative;
+  height: 46px;
+  margin: 10px 14px 0;
+  border-bottom: 2px solid var(--bronze);
+}
+.on-hud .ad-timeline i {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 22px;
+  margin-left: -5px;
+  border: 2px solid #ffe9a8;
+  background: #ffe9a8;
+}
+.on-hud .ad-timeline i[data-repeat="true"] {
+  background: none;
+}
+.on-hud .ad-timeline small {
+  position: absolute;
+  top: 100%;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  transform: translateX(-50%);
+}
+.on-hud .ad-timeline + .ed-note {
+  margin-top: 22px;
+}

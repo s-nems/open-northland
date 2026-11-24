@@ -1,0 +1,253 @@
+/* The Players stage: roster rows, what a start holds, teams and attitudes, room settings, and the
+   two tables that take the wide layout (computer plan, start comparison). */
+
+@import "players-wide.css";
+
+
+.on-hud .pl-ending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 2px 18px;
+  border-bottom: 1px solid #fff2;
+  background: #0003;
+  font-size: 13.5px;
+}
+.on-hud .pl-ending b {
+  color: var(--text-hi);
+}
+.on-hud .pl-ending .ru-link {
+  min-height: 32px;
+  white-space: nowrap;
+}
+.on-hud .pl-body {
+  padding-top: 10px;
+}
+.on-hud .pl-pick {
+  margin-top: 12px;
+}
+
+/* ---------- first use ---------- */
+.on-hud .pl-question h3 {
+  margin: 6px 0 10px;
+  color: var(--text-hi);
+  font: 700 20px var(--font-title);
+}
+.on-hud .pl-counts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.on-hud .pl-counts .ed-tool {
+  min-height: 56px;
+  align-content: center;
+  font-size: 22px;
+}
+.on-hud .pl-question .ed-note + .ed-note {
+  margin-top: 6px;
+}
+
+/* ---------- roster ---------- */
+.on-hud :is(.pl-list, .pl-items, .pl-teams, .pl-settings) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .pl-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  cursor: pointer;
+}
+.on-hud .pl-row[aria-current="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  box-shadow: inset 4px 0 var(--bronze-hi);
+}
+.on-hud .pl-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid #14110c;
+  border-radius: 50%;
+  background: var(--player);
+  color: #14110c;
+  font: 700 15px var(--font-body);
+}
+.on-hud .pl-number--small {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  border-width: 1px;
+  font-size: 12.5px;
+}
+.on-hud .pl-name {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-bottom-color: #fff3;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 700 15px var(--font-body);
+}
+.on-hud .pl-name::placeholder {
+  color: #d9cfb8;
+  font-weight: 400;
+  opacity: 1;
+}
+.on-hud .pl-name:is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .pl-startok {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: #cfe0b8;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.on-hud .pl-startok:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .pl-startok .on-glyph {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.on-hud .pl-startbutton {
+  white-space: nowrap;
+}
+.on-hud .pl-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+}
+.on-hud .pl-remove:hover {
+  background: #fff2;
+  color: #ffc2b3;
+}
+.on-hud .pl-remove .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud .pl-row__selects {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 4px;
+}
+.on-hud .pl-row__selects select,
+.on-hud .pl-teams select,
+.on-hud .pl-adder {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 4px 0;
+  font-size: 13px;
+}
+.on-hud .pl-gap {
+  padding: 6px 10px;
+  border: 1px dashed #fff8;
+  border-radius: 3px;
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .pl-listfoot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+
+/* ---------- what a start holds ---------- */
+.on-hud .pl-detail {
+  margin-top: 12px;
+  padding-top: 2px;
+  border-top: 1px solid #fff2;
+}
+.on-hud .pl-detail .ed-label small {
+  margin-left: 4px;
+  color: var(--text);
+  font: 700 12.5px var(--font-body);
+  letter-spacing: 0;
+}
+.on-hud .pl-kits {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.on-hud .pl-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.on-hud .pl-item .ed-art {
+  min-height: 26px;
+  color: #d9cfb8;
+}
+.on-hud .pl-fixed {
+  color: var(--text);
+  font-size: 12.5px;
+}
+.on-hud .pl-stepper {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.on-hud .pl-stepper button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
+  color: #f6ecd4;
+}
+.on-hud .pl-stepper button:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .pl-stepper .on-glyph {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
+}
+.on-hud .pl-stepper .ed-number {
+  width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .pl-adder {
+  margin-top: 6px;
+}
+.on-hud .pl-copy {
+  margin: 14px 0 4px;
+}

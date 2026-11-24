@@ -10,12 +10,11 @@ export const STAGES = [
   { id: 'check', label: 'Sprawdzenie', layout: 'side' },
 ];
 
+// One hint per stage of the side layout. It leaves when the author does what it says.
 export const HINTS = {
   terrain: 'Wybierz podłoże z palety po lewej i przeciągnij myszą po mapie. Brzegi i styki podłoży zrobią się same.',
   objects: 'Wybierz „Las” i pociągnij po mapie tam, gdzie mają rosnąć drzewa.',
-  players: 'Dodaj graczy i wskaż na mapie, gdzie każdy z nich zaczyna. Start to Kwatera główna, osadnicy i zapasy.',
-  rules: 'Reguła to zdanie: gdy spełnią się Warunki, gra wykonuje Skutki. Zacznij od tego, jak kończy się gra.',
-  texts: 'Nazwa i opis mapy trafiają na listę map w grze. Jeden język wystarczy.',
+  players: 'Wybierz, ilu jest graczy, a potem kliknij na mapie, gdzie każdy z nich zaczyna.',
   check: 'Każdy wiersz prowadzi do miejsca, w którym problem się naprawia.',
 };
 
@@ -74,40 +73,73 @@ export const WATER = [
 export const NEW_MAP_GROUNDS = ['grass', 'soil', 'sand', 'snow', 'deep'];
 
 export const MAP_KINDS = [
-  { id: 'skirmish', label: 'Potyczka', note: 'Gracze siadają w pokoju lub w lobby. Wygrywa ten, kto pokona wszystkich rywali. Reguły są dodatkiem.' },
-  { id: 'scenario', label: 'Scenariusz', note: 'Mapa z fabułą: ustalony gracz-człowiek, odprawy, cele i reguły, które prowadzą rozgrywkę.' },
+  { id: 'skirmish', label: 'Potyczka', note: 'O tym, kto gra którym graczem, decyduje się przed startem gry. Wygrywa ten, kto pokona wszystkich rywali. Reguł nie potrzebujesz.' },
+  { id: 'scenario', label: 'Scenariusz', note: 'Mapa z fabułą: z góry wiadomo, którym graczem gra człowiek. Odprawy, cele i reguły prowadzą rozgrywkę.' },
 ];
 
 export const MAP_SIZES = [
   { id: 'small', label: 'Mała', cells: 120, note: '2 graczy' },
   { id: 'medium', label: 'Średnia', cells: 200, note: '2-4 graczy' },
   { id: 'large', label: 'Duża', cells: 350, note: '4-8 graczy' },
-  { id: 'custom', label: 'Własny rozmiar', cells: 0, note: 'do 650 x 650' },
+  { id: 'custom', label: 'Własny rozmiar', cells: 0, note: 'do 1000 x 1000' },
 ];
 
-// `control` uses the lobby's own words for who steers a player. A player without an authored name
-// shows its lobby colour name. Numbers are the script's, from 0.
-export const PLAYERS = [
-  { n: 0, name: 'Osada Eryka', colourName: 'niebieski', tribe: 'Wiking', control: 'Człowiek', colour: '#4f8fe6', start: [30, 34] },
-  { n: 1, name: 'Frankowie z doliny', colourName: 'żółty', tribe: 'Frank', control: 'AI mapy', colour: '#e0b23c', start: [88, 30] },
-  { n: 2, name: null, colourName: 'czerwony', tribe: 'Wiking', control: 'Komputer', colour: '#d9574a', start: [84, 92] },
-  { n: 3, name: 'Kupcy z południa', colourName: 'fioletowy', tribe: 'Bizantyjczyk', control: 'AI mapy', colour: '#b77be0', start: null },
+// The lobby's colour order. A player without an authored name shows its colour name.
+export const LOBBY_COLOURS = [
+  ['niebieski', '#4f8fe6'],
+  ['żółty', '#e0b23c'],
+  ['czerwony', '#d9574a'],
+  ['fioletowy', '#b77be0'],
+  ['zielony', '#5fb85a'],
+  ['pomarańczowy', '#e8893a'],
+  ['turkusowy', '#4cc3c0'],
+  ['biały', '#e9e4d6'],
 ];
+export const TRIBES = ['Wiking', 'Frank', 'Bizantyjczyk', 'Saracen', 'Egipcjanin'];
+export const TRIBE_OPEN = 'Do wyboru w pokoju';
+// `control` uses the lobby's own words for who steers a player. "Wybiera pokój" leaves it to the room.
+export const CONTROLS = ['Wybiera pokój', 'Człowiek', 'Komputer', 'AI mapy'];
+export const CONTROL_OPEN = 'Wybiera pokój';
+export const DEFAULT_KIT = 'zwykly';
 
+// Numbers are the script's, from 0. `start` is a position in hexes or null. The Players stage fills
+// in what a start holds (`people`, `houses`, `stock`) from the kit when it is missing.
+export function makePlayer(n, kind) {
+  const [colourName, colour] = LOBBY_COLOURS[n % LOBBY_COLOURS.length];
+  const scenario = kind === 'scenario';
+  return { n, name: null, colourName, colour, tribe: scenario ? TRIBES[0] : TRIBE_OPEN, control: scenario ? (n === 0 ? 'Człowiek' : 'Komputer') : CONTROL_OPEN, team: null, start: null, kit: DEFAULT_KIT };
+}
+
+const fiordPlayer = (n, name, tribe, control, start) => ({ ...makePlayer(n, 'scenario'), name, tribe, control, start });
+const islandPlayer = (n, start) => ({ ...makePlayer(n, 'skirmish'), start });
+
+// "fiord" is the large scenario with one blocking problem; "wyspy" is a small skirmish that can be
+// played at once, so the way from "Zagraj" back to the editor can be seen.
+export const DEMO_MAPS = {
+  fiord: {
+    name: 'Fiord Północny',
+    kind: 'scenario',
+    cells: 120,
+    players: [fiordPlayer(0, 'Osada Eryka', 'Wiking', 'Człowiek', { x: 60, y: 68 }), fiordPlayer(1, 'Frankowie z doliny', 'Frank', 'AI mapy', { x: 176, y: 60 }), fiordPlayer(2, null, 'Wiking', 'Komputer', { x: 168, y: 184 }), fiordPlayer(3, 'Kupcy z południa', 'Bizantyjczyk', 'AI mapy', null)],
+  },
+  wyspy: { name: 'Dwie wyspy', kind: 'skirmish', cells: 120, players: [islandPlayer(0, { x: 60, y: 68 }), islandPlayer(1, { x: 176, y: 180 })] },
+};
+
+// A chip shows "2 czerwony"; running text says "gracz 2 (czerwony)".
 export const playerLabel = (player) => `${player.n} ${player.name ?? player.colourName}`;
-
-export const DEMO_MAP_NAME = 'Fiord Północny';
-export const DEMO_MAP_CELLS = 120;
+export const playerText = (player) => `gracz ${player.n} (${player.name ?? player.colourName})`;
+export const playerChip = (player) => `<span class="ed-pchip" style="--player:${player.colour}"><i>${player.n}</i>${escapeText(player.name ?? player.colourName)}</span>`;
+const escapeText = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 
 export const LIBRARY_MAPS = [
-  { name: DEMO_MAP_NAME, kind: 'Scenariusz', size: '120 x 120', players: 4, changed: 'dziś, 14:32', blocking: 1, warnings: 6, hue: 150, demo: true },
-  { name: 'Dwie wyspy', kind: 'Potyczka', size: '120 x 120', players: 2, changed: 'wczoraj, 21:05', blocking: 0, warnings: 0, hue: 195 },
+  { name: DEMO_MAPS.fiord.name, kind: 'Scenariusz', size: '120 x 120', players: 4, changed: 'dziś, 14:32', blocking: 1, warnings: 6, hue: 150, demo: 'fiord' },
+  { name: DEMO_MAPS.wyspy.name, kind: 'Potyczka', size: '120 x 120', players: 2, changed: 'wczoraj, 21:05', blocking: 0, warnings: 0, hue: 195, demo: 'wyspy' },
   { name: 'Przełęcz wilków', kind: 'Potyczka', size: '350 x 350', players: 6, changed: '18 listopada', blocking: 0, warnings: 2, hue: 95 },
 ];
 
 export const GAME_MAPS = [
-  { name: DEMO_MAP_NAME, kind: 'Scenariusz', size: '120 x 120', note: '4 graczy, 203 reguły, odprawy', demo: true },
-  { name: 'Zielona dolina', kind: 'Potyczka', size: '120 x 120', note: '2 graczy, bez reguł', starter: true },
+  { name: DEMO_MAPS.fiord.name, kind: 'Scenariusz', size: '120 x 120', note: '4 graczy, 198 reguł, odprawy', demo: 'fiord' },
+  { name: DEMO_MAPS.wyspy.name, kind: 'Potyczka', size: '120 x 120', note: '2 graczy, bez reguł, gotowa do gry', demo: 'wyspy', starter: true },
   { name: 'Trzy rzeki', kind: 'Potyczka', size: '200 x 200', note: '4 graczy, symetryczna', starter: true },
   { name: 'Pierwsza zima', kind: 'Scenariusz', size: '120 x 120', note: '12 reguł, jedna odprawa', starter: true },
   { name: 'Walhalla', kind: 'Scenariusz', size: '350 x 350', note: '526 reguł' },
@@ -130,6 +162,12 @@ const ICON_PATHS = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   expand: 'M5 10V5h5M19 14v5h-5M5 5l6 6M19 19l-6-6',
   map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
+  back: 'M11 6l-6 6 6 6M5 12h14',
+  target: 'M12 3v5M12 16v5M3 12h5M16 12h5M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  more: 'M6 12h.5M12 12h.5M18 12h.5',
+  sound: 'M5 10v4h3l4 4V6l-4 4zM16 9a4 4 0 0 1 0 6',
+  file: 'M7 3h7l4 4v14H7zM14 3v4h4',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
 };
 
 // Small interface glyphs in the game's line style. Tool pictures are not drawn here: see `placeholder`.

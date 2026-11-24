@@ -31,7 +31,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
   const miniCtx = minimap.getContext('2d');
   const terrain = createTerrain(kinds);
   const camera = { x: 0, y: 0, zoom: 1 };
-  const layers = { grid: false, heights: false, tint: null, flat: false };
+  const layers = { grid: false, heights: false, amounts: false, tint: null, flat: false };
   const painters = [];
   const shades = kinds.map((kind) => Array.from({ length: MAX_HEIGHT + 1 }, (_, level) => shade(kind.colour, SHADE_BASE + level * SHADE_PER_LEVEL)));
   const flat = kinds.map((kind) => kind.colour);

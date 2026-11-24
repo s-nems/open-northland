@@ -293,3 +293,14 @@
 .on-hud.ed .on-tab__count {
   opacity: 1;
 }
+/* A destructive confirmation on the gold primary button: dark ink, so it stays readable. */
+.on-hud.ed .on-button--primary.ed-danger {
+  color: #4a1206;
+  font-weight: 700;
+  text-decoration: underline;
+}
+/* The browser's placeholder grey is too faint on the dark fields. */
+.on-hud.ed :is(input, textarea)::placeholder {
+  color: #b9b19c;
+  opacity: 1;
+}

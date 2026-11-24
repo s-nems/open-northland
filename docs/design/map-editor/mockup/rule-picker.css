@@ -232,3 +232,63 @@
   background: linear-gradient(var(--parchment-hi), var(--parchment));
   color: var(--ink);
 }
+
+/* A picker row: the sentence with gaps, then one filled example. */
+.on-hud .rp-line {
+  display: block;
+  line-height: 1.5;
+}
+.on-hud .rp-entries .rp-example {
+  display: block;
+  margin-top: 1px;
+  color: #ddd3bb;
+  font-size: 12.5px;
+  font-style: italic;
+  opacity: 1;
+}
+.on-hud .rp-entries button[aria-pressed="true"] small.rp-example {
+  color: #f3ead2;
+}
+.on-hud .rp-none {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+.on-hud .rp-none p {
+  margin: 0;
+}
+
+/* ---------- recipes: place fields, missing fields, "add players first" ---------- */
+.on-hud .rr-place select {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud.ed .rr-place .on-button {
+  flex-shrink: 0;
+  gap: 5px;
+  white-space: nowrap;
+}
+.on-hud .rr-create {
+  align-items: center;
+  gap: 12px;
+}
+.on-hud .rr-missing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warning);
+}
+.on-hud .rr-need {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+}
+.on-hud .rr-need p {
+  margin: 0;
+}

@@ -6,7 +6,6 @@ const TIP_DELAY_MS = 450;
 const TIP_GAP_PX = 8;
 const TOAST_MS = 4200;
 const TOAST_WITH_ACTION_MS = 7000;
-const MAX_TOASTS = 3;
 const EDGE_PX = 8;
 const FOCUSABLE = 'button:not([disabled]), input, select, textarea, [tabindex="0"]';
 
@@ -61,8 +60,11 @@ export function place(box, anchor, gap = 4) {
   box.style.top = `${Math.max(EDGE_PX, top)}px`;
 }
 
-// ---------- toasts: one stack above the status bar ----------
+// ---------- toasts: one at a time, so a note never covers the control it talks about ----------
+// A toast is a passing note. A way back to another stage is never a toast: it goes to the trail.
+let toastTimer = 0;
 export function toast(text, action = null) {
+  clearTimeout(toastTimer);
   const item = document.createElement('div');
   item.className = 'ed-toast';
   item.innerHTML = '<span></span>';
@@ -78,9 +80,48 @@ export function toast(text, action = null) {
     });
     item.append(button);
   }
-  toasts.append(item);
-  while (toasts.children.length > MAX_TOASTS) toasts.firstChild.remove();
-  setTimeout(() => item.remove(), action === null ? TOAST_MS : TOAST_WITH_ACTION_MS);
+  toasts.replaceChildren(item);
+  toastTimer = setTimeout(() => item.remove(), action === null ? TOAST_MS : TOAST_WITH_ACTION_MS);
+}
+
+// ---------- trail: one fixed place in the status bar for "where I came from" ----------
+// `actions`: [{ label, run, key }]. A new trail replaces the old one; "x" or a `back` action clears it.
+const trailBox = document.querySelector('#trail');
+export const trail = {
+  show({ text, actions = [], onClose = null }) {
+    trailBox.innerHTML = `<span class="ed-trail__text"></span>${actions.map((action, index) => `<button type="button" class="ed-trail__action" data-trail="${index}" ${action.key ? `data-tip="${action.tip ?? action.label}" data-key="${action.key}"` : ''}>${action.label}</button>`).join('')}<button type="button" class="ed-trail__close" data-trail="close" aria-label="Zamknij ślad" data-tip="Zamknij">${icon('close')}</button>`;
+    trailBox.firstChild.textContent = text;
+    trailBox.hidden = false;
+    trailBox.onclick = (event) => {
+      const id = event.target.closest('[data-trail]')?.dataset.trail;
+      if (id === undefined) return;
+      if (id === 'close') {
+        trail.clear();
+        onClose?.();
+      } else actions[Number(id)].run();
+    };
+    fitMouseLine();
+  },
+  clear() {
+    trailBox.hidden = true;
+    trailBox.innerHTML = '';
+    fitMouseLine();
+  },
+  isOpen: () => !trailBox.hidden,
+};
+
+// ---------- banner: the map says what the next click will do, with a way out ----------
+const banner = document.querySelector('#arm-banner');
+export function showBanner(text, onCancel) {
+  banner.innerHTML = `${icon('target')}<span></span><button type="button" class="on-button">Anuluj</button>`;
+  banner.children[1].textContent = text;
+  banner.lastChild.onclick = onCancel;
+  banner.hidden = false;
+  app.dataset.armed = 'true';
+}
+export function hideBanner() {
+  banner.hidden = true;
+  delete app.dataset.armed;
 }
 
 // ---------- popovers: small panels anchored to a control; Esc or a click outside closes ----------
@@ -184,8 +225,18 @@ const BASE_MOUSE = [
   ['Spacja + przeciągnij', 'przesuwa widok'],
   ['Kółko', 'powiększa'],
 ];
+const mouseLine = document.querySelector('#mouse-line');
 
 export function setMouseLine(left, extra = []) {
   const parts = [['Lewy', left], ...extra, ...BASE_MOUSE];
-  document.querySelector('#mouse-line').innerHTML = parts.map(([key, does]) => `<span><kbd class="on-key">${key}</kbd>${does}</span>`).join('');
+  mouseLine.innerHTML = parts.map(([key, does]) => `<span><kbd class="on-key">${key}</kbd>${does}</span>`).join('');
+  fitMouseLine();
 }
+
+// Whole hints leave from the right as the bar gets narrower; a word is never cut.
+function fitMouseLine() {
+  const hints = [...mouseLine.children];
+  for (const hint of hints) hint.hidden = false;
+  for (let index = hints.length - 1; index > 0 && mouseLine.scrollWidth > mouseLine.clientWidth; index--) hints[index].hidden = true;
+}
+new ResizeObserver(fitMouseLine).observe(mouseLine);

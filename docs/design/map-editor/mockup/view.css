@@ -283,3 +283,45 @@
   justify-content: space-between;
   min-height: 32px;
 }
+
+/* The armed state of the map: what the next click does, and the way out. */
+.on-hud .ed-banner {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 12px;
+  border: 2px solid #ffe9a8;
+  border-radius: 3px;
+  background: #0f1512f5;
+  box-shadow: 0 6px 16px #000a;
+  color: #fff6de;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+.on-hud .ed-banner .on-glyph {
+  flex-shrink: 0;
+  color: #ffe9a8;
+}
+.on-hud.ed[data-armed] .ed-view {
+  box-shadow: inset 0 0 0 3px #ffe9a8;
+}
+.on-hud.ed[data-armed] .ed-hint {
+  display: none;
+}
+.on-hud .ed-legend i[data-sign="amount"] {
+  border-radius: 3px;
+  background: #0f1512;
+}
+.on-hud.ed[data-armed] .ed-legend {
+  display: none;
+}
+@container (max-width: 520px) {
+  .on-hud .ed-legend {
+    top: 100px;
+  }
+}

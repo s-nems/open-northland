@@ -1,34 +1,39 @@
 // "Gotowe reguły": a recipe asks a few questions and writes ordinary rules into a folder of its
 // own. There is no way back to the form; the result is edited like any other rule.
 
-import { formatTime, parseTime, placeholder, playerLabel } from './data.js';
+import { formatTime, icon, parseTime, placeholder, playerText, plural } from './data.js';
 import { toast } from './feedback.js';
 import { LISTS } from './rules-data.js';
 import { CHECK_PERIOD, escapeHtml, ruleSummary } from './rules-model.js';
+import { pickPlace } from './rule-places.js';
 import { edit, select, ui } from './rules-ui.js';
-import { nextId, project } from './state.js';
+import { bus, nextId, project } from './state.js';
 
 const BASE = { used: true, startsOn: true, repeat: false, pause: null, quorum: 'all', goal: null, note: '' };
 const PLANNED = ['Porażka po śmierci postaci', 'Sklep: trybut za nagrodę', 'Dotrzyj do miejsca', 'Odkryj obszar', 'Zmiana stosunku', 'Wioska się przyłącza', 'Odblokuj budynek, zawód lub wyrób', 'Otwórz przejście', 'Posiłki'];
 const PLACE_KEYS = new Set(['from', 'to', 'area']);
+const MIN_PLAYERS = 2;
+const pagesOf = () => project.texts?.pages?.map((page) => page.name) ?? LISTS.page;
 const ASKS = { goods: 'Dostarcz towary do obszaru', reach: 'Dotrzyj do obszaru', build: 'Zbuduj budynki', people: 'Miej mieszkańców' };
 
 const nth = (kind, index) => project.places.filter((place) => place.kind === kind).at(index)?.id ?? null;
 const first = (kind) => nth(kind, 0);
 const forms = {};
+bus.on('project', () => Object.keys(forms).forEach((id) => delete forms[id]));
 function stateOf(id) {
   forms[id] ??= {
     waves: { attacker: project.players.find((player) => player.control === 'Komputer')?.n ?? project.players.at(-1)?.n ?? 0, n: 8, job: 'Miecznik', from: first('point'), to: nth('point', -1), start: 600, every: 600, endless: true, count: 3 },
     goal: { text: 'Zbierz 50 × Drewno przy kwaterze.', ask: 'goods', n: 50, good: 'Drewno', house: 'Dom', area: first('area'), rewardN: 20, rewardGood: 'Żywność', page: '' },
-    briefing: { page: LISTS.page[0], goal: 'Zbuduj osadę i przetrwaj.' },
+    briefing: { page: pagesOf()[0] ?? '', goal: 'Zbuduj osadę i przetrwaj.' },
   }[id];
   return forms[id];
 }
 
+// `missing(state)` names the fields without which the rules would have holes.
 const RECIPES = [
-  { id: 'briefing', name: 'Odprawa na start', note: 'Gracz zaczyna od odprawy i widzi główny cel w księdze misji.', build: buildBriefing, form: briefingForm },
-  { id: 'waves', name: 'Fale ataków', note: 'Wróg dostaje wojsko o ustalonej porze i wysyła je na wskazany punkt.', build: buildWaves, form: wavesForm },
-  { id: 'goal', name: 'Cel z nagrodą', note: 'Cel w księdze misji, a po jego spełnieniu nagroda.', build: buildGoal, form: goalForm },
+  { id: 'briefing', name: 'Odprawa na start', note: 'Gracz zaczyna od odprawy i widzi główny cel w księdze misji.', build: buildBriefing, form: briefingForm, missing: (state) => (state.page === '' ? ['strona odprawy'] : []) },
+  { id: 'waves', name: 'Fale ataków', note: 'Wróg dostaje wojsko o ustalonej porze i wysyła je na wskazany punkt.', players: true, build: buildWaves, form: wavesForm, missing: (state) => [state.from === null ? 'gdzie się pojawia' : '', state.to === null ? 'dokąd idzie' : ''].filter(Boolean) },
+  { id: 'goal', name: 'Cel z nagrodą', note: 'Cel w księdze misji, a po jego spełnieniu nagroda.', players: true, build: buildGoal, form: goalForm, missing: (state) => ((state.ask === 'goods' || state.ask === 'reach') && state.area === null ? ['obszar'] : []) },
 ];
 
 // ---------- what each recipe writes ----------
@@ -39,7 +44,7 @@ function buildBriefing(state) {
 function buildWaves(state) {
   const group = project.groups.find((candidate) => candidate.name === 'Fala') ?? { id: nextId('g'), type: 'people', name: 'Fala', player: state.attacker, number: 600, members: [] };
   const acts = () => [{ e: 'R86', v: { player: state.attacker, n: state.n, job: state.job, point: state.from, people: group.id } }, { e: 'R23', v: { people: group.id, point: state.to } }];
-  if (state.endless) return { folder: 'Fale ataków', groups: [group], rules: [{ name: 'Fala', repeat: true, pause: state.every, conds: [{ e: 'G28', v: { time: state.every } }], acts: acts() }] };
+  if (state.endless) return { folder: 'Fale ataków', groups: [group], rules: [{ name: 'Fala', repeat: true, pause: null, conds: [{ e: 'G28', v: { time: state.every } }], acts: acts() }] };
   const ids = Array.from({ length: state.count }, () => nextId('r'));
   return {
     folder: 'Fale ataków',
@@ -66,37 +71,44 @@ const options = (items, value) => items.map(([id, label]) => `<option value="${e
 const field = (label, control, wide = false) => `<label class="ed-field${wide ? ' rr-wide' : ''}"><span>${label}</span>${control}</label>`;
 const selectOf = (key, items, value) => `<select class="ed-input" data-rr="${key}">${options(items, value)}</select>`;
 const input = (key, value, type = 'text') => `<input class="ed-input" data-rr="${key}" data-type="${type}" value="${escapeHtml(String(value))}" ${type === 'number' ? 'type="number" min="1"' : ''}>`;
-const players = () => project.players.map((player) => [player.n, `gracz ${playerLabel(player)}`]);
-const places = (kind) => [['', kind === 'area' ? 'wybierz obszar' : 'wybierz punkt'], ...project.places.filter((place) => place.kind === kind).map((place) => [place.id, place.name])];
+const players = () => project.players.map((player) => [player.n, playerText(player)]);
 const simple = (list) => list.map((item) => [item, item]);
 
+// A place field is the same control as a slot: a list of named places and "Wskaż na mapie".
+function placeField(label, key, kind, value) {
+  const word = kind === 'area' ? 'obszar' : 'punkt';
+  const items = [['', `wybierz ${word}`], ...project.places.filter((place) => place.kind === kind).map((place) => [place.id, place.name])];
+  return field(label, `<span class="ed-inline rr-place">${selectOf(key, items, value ?? '')}<button type="button" class="on-button" data-rr-pick="${key}:${kind}" data-tip="Wskaż na mapie nowy ${word}">${icon('target')}Wskaż na mapie</button></span>`);
+}
+
 function briefingForm(state) {
-  return field('Która strona odprawy', selectOf('page', simple(LISTS.page), state.page)) + field('Główny cel w księdze misji (można zostawić pusty)', input('goal', state.goal), true) + '<p class="ed-note rr-wide">Strony odpraw piszesz w etapie Teksty i pliki.</p>';
+  const pages = pagesOf();
+  const page = pages.length === 0 ? '<span class="ed-inline"><span class="ed-note">Ta mapa nie ma jeszcze stron odprawy.</span><button type="button" class="on-button" data-rr-do="new-page">Nowa strona odprawy</button></span>' : selectOf('page', simple(pages), state.page);
+  return field('Która strona odprawy', page) + field('Główny cel w księdze misji (można zostawić pusty)', input('goal', state.goal), true) + '<p class="ed-note rr-wide">Strony odpraw piszesz w etapie Teksty i pliki.</p>';
 }
 
 function wavesForm(state) {
   return `<div class="rr-wide rr-question"><b>Jak ma atakować wróg?</b>
       <p><b>Sam z siebie.</b> Gracz sterowany przez Komputer atakuje bez żadnych reguł. Ustawisz to w etapie Gracze.</p>
-      <p><b>O ustalonej porze.</b> To robi ten przepis: poniżej.</p>
+      <p><b>O ustalonej porze.</b> To robią te gotowe reguły. Ustaw je poniżej.</p>
       <p><b>Długim oblężeniem z rosnącymi siłami.</b> Do tego jest dodatek „Oblężenie” w zakładce Dodatki.</p></div>
     ${field('Kto atakuje', selectOf('attacker', players(), state.attacker))}
-    ${field('Kogo dostaje', `<span class="ed-inline">${input('n', state.n, 'number')} × ${selectOf('job', simple(LISTS.job.slice(0, 3)), state.job)}</span>`)}
-    ${field('Gdzie się pojawiają (punkt)', selectOf('from', places('point'), state.from))}
-    ${field('Dokąd idą (punkt)', selectOf('to', places('point'), state.to))}
+    ${field('Jakie wojsko', `<span class="ed-inline">${input('n', state.n, 'number')} × ${selectOf('job', simple(LISTS.job.slice(0, 3)), state.job)}</span>`)}
+    ${placeField('Gdzie się pojawia', 'from', 'point', state.from)}
+    ${placeField('Dokąd idzie', 'to', 'point', state.to)}
     ${field('Fale', selectOf('endless', [['true', 'bez końca'], ['false', 'określona liczba']], state.endless))}
     ${state.endless ? '' : field('Ile fal', input('count', state.count, 'number'))}
     ${state.endless ? '' : field('Pierwsza fala po', input('start', formatTime(state.start), 'time'))}
-    ${field(state.endless ? 'Fala co' : 'Kolejne co', input('every', formatTime(state.every), 'time'))}
-    ${project.places.some((place) => place.kind === 'point') ? '' : '<p class="re-warnings rr-wide"><span>Ta mapa nie ma jeszcze punktów. Dodaj je w zakładce Punkty i obszary albo wskaż później w gotowej regule.</span></p>'}`;
+    ${field(state.endless ? 'Fala co' : 'Kolejne co', input('every', formatTime(state.every), 'time'))}`;
 }
 
 function goalForm(state) {
   const amount = state.ask === 'reach' ? '' : field('Ile', input('n', state.n, 'number'));
   const what = { goods: field('Czego', selectOf('good', simple(LISTS.good), state.good)), build: field('Jakich budynków', selectOf('house', simple(LISTS.house), state.house)), reach: '', people: '' }[state.ask];
-  const where = state.ask === 'goods' || state.ask === 'reach' ? field('Obszar', selectOf('area', places('area'), state.area)) : '';
+  const where = state.ask === 'goods' || state.ask === 'reach' ? placeField('Obszar', 'area', 'area', state.area) : '';
   return `${field('Tekst celu, który zobaczy gracz', input('text', state.text), true)}${field('Co trzeba zrobić', selectOf('ask', Object.entries(ASKS), state.ask))}${amount}${what}${where}
     ${field('Nagroda do magazynów', `<span class="ed-inline">${input('rewardN', state.rewardN, 'number')} × ${selectOf('rewardGood', simple(LISTS.good), state.rewardGood)}</span>`)}
-    ${field('Odprawa po spełnieniu', selectOf('page', [['', 'bez odprawy'], ...simple(LISTS.page)], state.page))}`;
+    ${field('Odprawa po spełnieniu', selectOf('page', [['', 'bez odprawy'], ...simple(pagesOf())], state.page))}`;
 }
 
 // ---------- rendering ----------
@@ -120,7 +132,7 @@ export function renderRecipes(detail, recipeId) {
       <div class="rr-cards">${RECIPES.map((item) => `<button type="button" class="rr-card" data-recipe="${item.id}">${placeholder('obrazek')}<b>${item.name}</b><span>${item.note}</span></button>`).join('')}</div>
       <p class="ed-note">W planie: ${PLANNED.join(', ')}.</p>
       <h3 class="on-section">Jak działają reguły</h3>
-      <ol class="rr-how"><li>Co ${CHECK_PERIOD} sekundy gra sprawdza po kolei, z góry na dół, wszystkie włączone reguły.</li><li>Reguła działa, gdy spełnione są jej Warunki. Wtedy się wyłącza i wykonuje Skutki po kolei.</li><li>Reguła działa raz. „Powtarzaj” włącza ją z powrotem.</li><li>Czas w warunku liczy się od włączenia reguły, a nie od startu gry.</li><li>Warunki są sprawdzane na świeżo: gdy ktoś wyjdzie z obszaru, warunek znów nie jest spełniony.</li></ol></article>`;
+      <ol class="rr-how"><li>Co ${CHECK_PERIOD} sekundy gra sprawdza po kolei, z góry na dół, wszystkie włączone reguły.</li><li>Reguła zadziała, gdy spełnione są jej warunki. Wtedy się wyłącza i wykonuje skutki po kolei.</li><li>Reguła zadziała raz. „Powtarzaj” włącza ją z powrotem.</li><li>Czas w warunku liczy się od włączenia reguły, a nie od startu gry.</li><li>Warunki są sprawdzane na świeżo: gdy ktoś wyjdzie z obszaru, warunek znów nie jest spełniony.</li></ol></article>`;
     detail.onchange = null;
     detail.onclick = (event) => {
       const id = event.target.closest('[data-recipe]')?.dataset.recipe;
@@ -128,14 +140,24 @@ export function renderRecipes(detail, recipeId) {
     };
     return;
   }
+  // A recipe that names players has nothing to offer before they exist.
+  if (recipe.players && project.players.length < MIN_PLAYERS) {
+    detail.innerHTML = `<article class="re rr"><header class="re-head"><h3 class="re-title">${recipe.name}</h3><div class="re-head__actions"><button type="button" class="on-button" data-rr-do="back">Inne gotowe reguły</button></div></header>
+      <p class="ed-note">${recipe.note}</p>
+      <div class="rr-need"><b>Najpierw dodaj graczy</b><p>Te reguły mówią, kto atakuje i kto dostaje nagrodę, a mapa nie ma jeszcze graczy.</p><button type="button" class="on-button on-button--primary" data-action="stage" data-stage="players">Otwórz etap Gracze${icon('arrow')}</button></div></article>`;
+    detail.onchange = null;
+    detail.onclick = (event) => event.target.closest('[data-rr-do="back"]') && select('recipes');
+    return;
+  }
   const state = stateOf(recipe.id);
   const draw = () => {
     const built = recipe.build(state);
+    const missing = recipe.missing(state);
     detail.innerHTML = `<article class="re rr"><header class="re-head"><h3 class="re-title">${recipe.name}</h3><div class="re-head__actions"><button type="button" class="on-button" data-rr-do="back">Inne gotowe reguły</button></div></header>
       <p class="ed-note">${recipe.note}</p><div class="rr-form">${recipe.form(state)}</div>
       <h3 class="on-section">Powstaną takie reguły</h3><ul class="rr-preview">${sentences(built)}</ul>
       <p class="ed-note">Trafią do nowego folderu „${built.folder}”. Do tego formularza nie da się potem wrócić.</p>
-      <div class="ru-toolrow"><button type="button" class="on-button on-button--primary" data-rr-do="create">Utwórz reguły</button></div></article>`;
+      <div class="ru-toolrow rr-create"><button type="button" class="on-button on-button--primary" data-rr-do="create" ${missing.length > 0 ? 'disabled' : ''}>Utwórz reguły</button>${missing.length > 0 ? `<span class="rr-missing">${icon('warning')}Brakuje: ${missing.join(', ')}.</span>` : ''}</div></article>`;
   };
   draw();
   detail.onchange = (event) => {
@@ -153,8 +175,18 @@ export function renderRecipes(detail, recipeId) {
   };
   detail.onclick = (event) => {
     const action = event.target.closest('[data-rr-do]')?.dataset.rrDo;
+    const pick = event.target.closest('[data-rr-pick]')?.dataset.rrPick;
+    if (pick) {
+      const [key, kind] = pick.split(':');
+      // The new place fills this field in the same undo step that creates it.
+      pickPlace(kind, (place) => (state[key] = place.id), `${recipe.name}, pole „${event.target.closest('.ed-field').firstElementChild.textContent}”`);
+    }
     if (action === 'back') select('recipes');
-    if (action !== 'create') return;
+    if (action === 'new-page') {
+      ui.ctx.setStage('texts', { focus: { tab: 'pages', newPage: true } });
+      ui.ctx.trail.leave('Nowa strona odprawy', 'rules', () => select('recipes', recipe.id));
+    }
+    if (action !== 'create' || recipe.missing(state).length > 0) return;
     const built = recipe.build(state);
     edit(`gotowe reguły: ${recipe.name}`, () => {
       const folder = { id: nextId('f'), name: built.folder, open: true };
@@ -166,7 +198,8 @@ export function renderRecipes(detail, recipeId) {
       ui.tab = 'rules';
     });
     delete forms[recipe.id];
-    toast(`Folder „${built.folder}”: ${built.rules.length === 1 ? 'powstała 1 zwykła reguła' : `powstały zwykłe reguły (${built.rules.length})`}. Zmieniasz je jak każde inne.`);
+    const count = built.rules.length;
+    toast(`W folderze „${built.folder}” ${count === 1 ? 'powstała 1 reguła. Zmienisz ją jak każdą inną.' : `${plural(count, 'powstała', 'powstały', 'powstało')} ${count} ${plural(count, 'reguła', 'reguły', 'reguł')}. Zmienisz je jak każde inne.`}`);
     document.querySelector('#ru-list [aria-current="true"]')?.scrollIntoView({ block: 'center' });
   };
 }
