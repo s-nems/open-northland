@@ -67,6 +67,20 @@
   line-height: 1.35;
 }
 
+/* A stage's row of tabs (shell/tab-row.ts). */
+.on-hud .editor-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid #8d7549;
+}
+.on-hud .editor-tabs .on-tab {
+  min-height: var(--editor-min-target);
+  padding: 7px 8px;
+  white-space: nowrap;
+}
+
 /* The state of a stage or of the whole map. Shape and content differ, not only colour: an empty ring,
    a tick, a count in a square (warnings), a count in a round seal (blocks play). */
 .on-hud .editor-mark {
@@ -715,6 +729,7 @@
   color: #e8dcbd;
   font-size: 12px;
 }
+
 /* ---------- a dialog, modal over the editor in a plane of its own (dialog.ts) ---------- */
 .editor-dialog {
   position: fixed;

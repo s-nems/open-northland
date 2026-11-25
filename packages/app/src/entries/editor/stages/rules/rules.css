@@ -20,18 +20,6 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
-.on-hud .editor-rules__tabs {
-  display: flex;
-  flex-shrink: 0;
-  gap: 3px;
-  padding: 8px 12px 0;
-  border-bottom: 1px solid #8d7549;
-}
-.on-hud .editor-rules__tabs .on-tab {
-  min-height: var(--editor-min-target);
-  padding: 7px 8px;
-  white-space: nowrap;
-}
 .on-hud .editor-rules__panel {
   display: flex;
   flex: 1;

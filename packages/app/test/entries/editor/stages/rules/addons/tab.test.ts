@@ -39,7 +39,7 @@ interface Opened {
   readonly stages: string[];
 }
 
-const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__tabs .on-tab')];
+const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
 const click = (node: Element, keys: MouseEventInit = {}) =>
   node.dispatchEvent(new MouseEvent('click', { bubbles: true, ...keys }));
 

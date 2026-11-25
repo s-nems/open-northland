@@ -188,7 +188,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   left.append(tabs.element, rulesPanel, otherPanel, addons.list);
   right.append(addons.detail);
 
-  const tools = createRuleToolbar(list);
+  const tools = createRuleToolbar(list, () => onSearch());
   const bulk = createBulkBar({
     words: list.bulk,
     frame: deps.frame,
@@ -507,19 +507,6 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     render();
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === found.id);
   };
-  // Typing, the field's cross and Esc alike; Esc in an empty field leaves it (UI.md "Keyboard").
-  input.addEventListener('input', onSearch);
-  input.addEventListener('search', onSearch);
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    if (input.value === '') {
-      input.blur();
-      return;
-    }
-    event.preventDefault();
-    input.value = '';
-    onSearch();
-  });
   tools.filters.addEventListener('click', () => filterPopover.toggle());
   tools.add.addEventListener('click', addNewRule);
   tools.newFolder.addEventListener('click', addNewFolder);

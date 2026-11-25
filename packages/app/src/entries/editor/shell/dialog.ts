@@ -1,8 +1,27 @@
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createHudWindow } from '../../../hud/dom/window.js';
 
 /** What can take the keyboard in a dialog. */
 const FOCUSABLE = 'button, input, select, textarea, [tabindex]';
+
+/** A button of a dialog's foot: it closes the dialog, then runs. */
+export interface DialogAction {
+  readonly label: string;
+  readonly run: () => void;
+}
+
+/** The foot of a dialog that asks: a cancel button, choices, and the primary button last. */
+export interface DialogActions {
+  /** The label of the button that closes the dialog and does nothing. */
+  readonly cancel: string;
+  /** Between the cancel button and the primary one, in their order. */
+  readonly choices?: readonly DialogAction[];
+  readonly primary: DialogAction;
+  /** `'cancel'` opens the dialog on the cancel button and lets Enter close it, for a choice that takes
+   *  something away; otherwise Enter outside a button presses the primary one. */
+  readonly startOn?: 'cancel';
+}
 
 export interface EditorDialogSpec {
   readonly title: string;
@@ -14,6 +33,8 @@ export interface EditorDialogSpec {
   readonly closeLabel: string;
   /** After the dialog closed, by its owner, its close medallion or Esc. */
   readonly closed: () => void;
+  /** The foot's buttons; without them the owner fills the whole body. */
+  readonly actions?: DialogActions;
 }
 
 /** A modal dialog over the editor, open: its window's body for the owner to fill. */
@@ -22,6 +43,7 @@ export interface EditorDialog {
   readonly element: HTMLDialogElement;
   /** The framed window, which holds the focus when the dialog opens. */
   readonly window: HTMLElement;
+  /** What the owner fills; with `actions`, the part of the body above the foot. */
   readonly body: HTMLElement;
   close(): void;
 }
@@ -29,7 +51,8 @@ export interface EditorDialog {
 /**
  * A modal dialog over the editor in a HUD plane of its own, at the editor's scale, centred. It keeps
  * the keyboard inside, Tab going round its controls, and opens with the focus on its window, so no key
- * presses a control in it by accident; Esc and the close medallion close it.
+ * presses a control in it by accident; Esc and the close medallion close it. With `actions` it owns its
+ * foot and Enter.
  */
 export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
   const dialog = document.createElement('dialog');
@@ -76,9 +99,41 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
   });
+  const { actions } = spec;
+  let body = window.body;
+  let start: HTMLElement = window.element;
+  if (actions !== undefined) {
+    body = element('div', 'editor-dialog__content');
+    const foot = element('div', 'editor-dialog__foot');
+    const actionButton = ({ label, run }: DialogAction, primary: boolean): HTMLButtonElement => {
+      const action = button(primary ? 'on-button on-button--primary' : 'on-button');
+      write(action, label);
+      action.addEventListener('click', () => {
+        close();
+        run();
+      });
+      return action;
+    };
+    const cancel = button('on-button');
+    write(cancel, actions.cancel);
+    cancel.addEventListener('click', close);
+    const primary = actionButton(actions.primary, true);
+    foot.append(cancel, ...(actions.choices ?? []).map((choice) => actionButton(choice, false)), primary);
+    window.body.append(body, foot);
+    if (actions.startOn === 'cancel') start = cancel;
+    dialog.addEventListener('keydown', (event) => {
+      if (
+        event.key !== 'Enter' ||
+        (event.target instanceof Element && event.target.closest('button') !== null)
+      )
+        return;
+      event.preventDefault();
+      (actions.startOn === 'cancel' ? cancel : primary).click();
+    });
+  }
   document.body.append(dialog);
   window.open();
   dialog.showModal();
-  window.element.focus();
-  return { element: dialog, window: window.element, body: window.body, close };
+  start.focus();
+  return { element: dialog, window: window.element, body, close };
 }

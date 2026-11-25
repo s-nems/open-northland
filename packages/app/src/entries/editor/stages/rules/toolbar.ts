@@ -8,9 +8,9 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
+import { createSearchField } from '../../shell/search-field.js';
 
 /** The row over the list (UI.md "Rule list"): search, „Filtry”, „Dodaj regułę”, „Gotowe reguły”,
  *  which waits for the recipes, and „Nowy folder”. */
@@ -24,17 +24,15 @@ export interface RuleToolbar {
   showFilters(active: number): void;
 }
 
-export function createRuleToolbar(words: EditorMessages['rules']['list']): RuleToolbar {
+export function createRuleToolbar(words: EditorMessages['rules']['list'], onSearch: () => void): RuleToolbar {
   const bar = element('div', 'editor-rules__tools');
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', words.toolsLabel);
-  const field = element('label', 'on-res-field on-res-field--search editor-rules__search', GLYPH.search);
-  const search = quietTextField(element('input', ''));
-  search.type = 'search';
-  search.placeholder = words.search;
-  search.setAttribute('aria-label', words.searchLabel);
-  setTip(field, words.searchTip);
-  field.append(search);
+  const { element: field, input: search } = createSearchField(
+    { placeholder: words.search, label: words.searchLabel, tip: words.searchTip },
+    'editor-rules__search',
+    onSearch,
+  );
   const filters = button('on-button');
   const add = button('on-button on-button--primary', GLYPH.plus);
   add.append(words.add);
