@@ -16,6 +16,9 @@ export interface WorldSceneLayers {
   readonly placementWash: Container;
   /** The held building's plot and defence range: on the ground, under the ghost they belong to. */
   readonly placementGround: Container;
+  /** A view's own drawing on the map, such as an editor's grid: over the ground and its washes, under
+   *  the selection and every sprite. */
+  readonly viewOverlay: Container;
   /** The aura round a blessing temple: on the ground, under the selection drawn over it. */
   readonly templeGlow: Container;
   readonly selection: Container;
@@ -61,6 +64,7 @@ export function mountPainterOrder(world: Container, layers: WorldSceneLayers): v
     layers.constructionPlots,
     layers.placementWash,
     layers.placementGround,
+    layers.viewOverlay,
     layers.selection,
     layers.bones,
     layers.sprites,

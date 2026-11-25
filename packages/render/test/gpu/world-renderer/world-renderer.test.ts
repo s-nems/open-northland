@@ -74,6 +74,7 @@ const SLOTS = [
   'constructionPlots',
   'placementWash',
   'placementGround',
+  'viewOverlay',
   'selection',
   'bones',
   'sprites',

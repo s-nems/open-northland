@@ -166,6 +166,7 @@ export class WorldRenderer {
   private readonly flagErasures = new FlagErasures();
   private markItems: readonly TargetMark[] | null = null;
   private readonly hud = new HudLayer();
+  private readonly viewOverlay = new Container();
   private readonly chrome: WorldChrome;
   /** The current map's height field; flat until `setTerrain` loads a map carrying an elevation lane. One
    *  instance per map, so a region edit's raised peak reaches every reader. */
@@ -267,6 +268,7 @@ export class WorldRenderer {
       constructionPlots: this.constructionPlots.container,
       placementWash: this.placementOverlay.container,
       placementGround: this.placementGhost.groundContainer,
+      viewOverlay: this.viewOverlay,
       sprites: this.spriteLayer,
       occlusionGhosts: pool.occlusionGhosts.container,
       ...this.marks.slots,
@@ -897,6 +899,11 @@ export class WorldRenderer {
    *  houses); an empty list draws none. */
   setPortraitInsets(frames: readonly PortraitInsetFrame[]): void {
     this.portrait.set(frames);
+  }
+
+  /** Draw `layer` in world px over the ground and its washes, under the selection and every sprite. */
+  addViewOverlay(layer: Container): void {
+    this.viewOverlay.addChild(layer);
   }
 
   updatePlacementOverlay(frame: PlacementOverlayFrame | null): void {
