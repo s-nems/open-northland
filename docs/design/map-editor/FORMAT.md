@@ -554,8 +554,9 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
 - **Interval and pause**: a repeating rule has one time condition. The "nie częściej niż co" pause is
   an ordinary `TimeGone` condition; its position marks it. In a repeating rule, a `TimeGone` that is
   the last line of `conditions` and not its only line is the pause; otherwise the rule's first `TimeGone` is
-  its interval. The editor writes the pause as the last line and keeps it there when the author adds
-  other conditions. No field marks it.
+  its interval. Either paces the repeats only where every condition must hold (`require: 'all'`);
+  under another `require` it is an ordinary time condition. The editor writes the pause as the last
+  line and keeps it there when the author adds other conditions. No field marks it.
 - **Skip**: the world build lowers a skipped rule to an empty rule (inactive, invisible, no lines), so
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Raw line**: `tokens` are the values as written, `tokens[0]` the opcode name; the game decodes them

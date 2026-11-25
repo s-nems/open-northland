@@ -63,7 +63,8 @@ describe('bulk edits', () => {
     }));
     const edit = shiftTimes(script, ['r1', 'r3', 'r5'], 300);
     expect(ruleOf(edit.script, 'r1').conditions).toEqual([time(900), { op: 'RandomTimeGone', seconds: 420 }]);
-    // r3 repeats with its pause last, which stays; r5 needs any one condition, so its time is a moment.
+    // r3 repeats with its pause last, which stays; r5 does not repeat (it switches itself on with an
+    // ordinary line), so its time is a moment like any other.
     expect(ruleOf(edit.script, 'r3')).toBe(ruleOf(script, 'r3'));
     expect(ruleOf(edit.script, 'r5').conditions[0]).toEqual(time(900));
     expect(edit.paceChanged).toEqual([]);
@@ -74,6 +75,19 @@ describe('bulk edits', () => {
     }));
     expect(shiftTimes(interval, ['r3'], 60).paceChanged).toEqual(['r3']);
     expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
+  });
+
+  it('shifts the last time of a repeating rule that needs any one condition, where it paces nothing', () => {
+    // By position the last time is the pause, but under „którykolwiek z warunków” no time paces the
+    // repeats (the sentence reads it as a plain condition), so it moves like one.
+    const any = withRule(rulesScript(), 'r3', (rule) => ({
+      ...rule,
+      require: 'any',
+      conditions: [{ op: 'True' }, time(100)],
+    }));
+    const edit = shiftTimes(any, ['r3'], 60);
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([{ op: 'True' }, time(160)]);
+    expect(edit.paceChanged).toEqual([]);
   });
 
   it('refuses a shift that takes a time before the start, leaving the script as it was', () => {
