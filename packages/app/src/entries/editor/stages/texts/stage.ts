@@ -34,6 +34,7 @@ import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
+import { createPagesTab, type RuleLineAt } from './pages/tab.js';
 import { openRemovalDialog } from './removal-dialog.js';
 import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
 import {
@@ -61,10 +62,17 @@ export interface TextsStageDeps {
   readonly frame: () => HTMLElement;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
-  /** Open the Rules stage on a rule of the main map, leaving the way back here. */
-  readonly openRule: (rule: RuleId) => void;
+  /** Open the Rules stage on a rule of the main map, at a line of it when `from` names one, leaving
+   *  the trail `from.trail` back here. */
+  readonly openRule: (rule: RuleId, from: RuleOpening) => void;
   /** Show a passing note, with at most one action. */
   readonly toast: (text: string, action?: ToastAction) => void;
+}
+
+/** Where a rule opens and the trail that leads back. */
+export interface RuleOpening {
+  readonly trail: string;
+  readonly line?: RuleLineAt;
 }
 
 /** The Teksty i pliki stage. */
@@ -208,10 +216,9 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   const panels: Record<TextsTab, HTMLElement> = {
     map: element('div', 'editor-texts__panel'),
     ruleTexts: element('div', 'editor-texts__panel editor-texts__ruletexts'),
-    pages: element('div', 'editor-texts__panel editor-texts__other'),
+    pages: element('div', 'editor-texts__panel'),
     files: element('div', 'editor-texts__panel editor-texts__other'),
   };
-  panels.pages.append(notBuiltCard(words.shell.notBuiltTitle, own.pagesNotBuilt).card);
   panels.files.append(notBuiltCard(words.shell.notBuiltTitle, own.filesNotBuilt).card);
   root.append(bar.element, tabs.element, ...Object.values(panels));
 
@@ -234,6 +241,27 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     },
   });
   panels.map.append(mapTab.element);
+
+  // ---------- „Odprawy” ----------
+  const pages = createPagesTab({
+    words,
+    model,
+    texts,
+    names,
+    localeTag: tag,
+    beside: () => beside,
+    stale,
+    scale: deps.scale,
+    commit: (edit) => commit(edit, null),
+    commitText,
+    openRule(rule, line, trail) {
+      left = null;
+      deps.openRule(rule, { trail, line });
+    },
+    toast: deps.toast,
+    undo: () => history.undo(),
+  });
+  panels.pages.append(pages.element);
 
   // ---------- „Teksty reguł” ----------
   const tools = element('div', 'editor-texts__tools');
@@ -320,7 +348,14 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     if (!rowLeads(row)) return;
     if (row.where.kind === 'rule') {
       left = tableView.focused() ?? { key: row.key, slot: 0 };
-      deps.openRule(row.where.rule);
+      deps.openRule(row.where.rule, { trail: table.trail });
+      return;
+    }
+    const page = row.entry.uses.find((use) => use.kind === 'page');
+    if (page?.kind === 'page') {
+      tab = 'pages';
+      render();
+      pages.reveal({ subMap: row.subMap, id: page.page }, page.block, beside ?? required());
       return;
     }
     tab = 'map';
@@ -447,6 +482,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     const text = countText(allRows(), listed.length, filter, searchWords(search).length > 0, rowContext());
     write(countLine, text);
     if (tab === 'map') showMap();
+    if (tab === 'pages') pages.show();
   }
 
   /** List the table's rows anew from the filter and the search. */
@@ -524,11 +560,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   return {
     element: root,
     openPopover() {
-      if (dialog !== null) return dialog;
-      return bar.openPopover();
+      return dialog ?? pages.dialog() ?? bar.openPopover();
     },
     returned() {
       if (left !== null) tableView.focus(left);
+      else pages.returned();
       left = null;
     },
     dispose() {
@@ -536,6 +572,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       dialog?.close();
       bar.dispose();
       tableView.dispose();
+      pages.dispose();
     },
   };
 }

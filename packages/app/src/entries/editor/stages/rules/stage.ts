@@ -89,8 +89,9 @@ export interface RulesStage {
   readonly head: HTMLElement | null;
   /** Read the map's problems: a rule's warnings. */
   showProblems(rows: Problems): void;
-  /** Open rule `id` of the main map, shown in the list; any other id is left alone. */
-  select(id: string): void;
+  /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given; any
+   *  other id is left alone. */
+  select(id: string, line?: { readonly list: LineList; readonly index: number }): void;
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
@@ -631,9 +632,11 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       opened.showProblems(rows);
       render();
     },
-    select(id) {
+    select(id, line) {
       const rule = RuleId.safeParse(id);
-      if (rule.success && index.rule(rule.data) !== undefined) selectRule(rule.data);
+      if (!rule.success || index.rule(rule.data) === undefined) return;
+      selectRule(rule.data);
+      if (line !== undefined) opened.focusLine(line.list, line.index);
     },
     travelled() {
       const changed = tab === 'rules' ? changedRule(prior, latest) : null;

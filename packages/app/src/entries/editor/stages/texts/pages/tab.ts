@@ -1,0 +1,364 @@
+import { briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
+import type { RuleId, SubMapId, TextId } from '@open-northland/data/map-format';
+import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import {
+  addPage,
+  deletePage,
+  type MapTextEntry,
+  type MapTexts,
+  renamePage,
+  replaceConvertedPage,
+  type TextEdit,
+  type TextWords,
+} from '@open-northland/editor/texts';
+import { voiceRecordings } from '../../../../../content/map-source/briefing-voices.js';
+import { type MissionPage, pageText } from '../../../../../game/map/mission-brief.js';
+import { localizedMapText } from '../../../../../game/map/strings.js';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage, type PluralForms, pluralForm } from '../../../../../i18n/index.js';
+import type { EditorDialog } from '../../../shell/dialog.js';
+import { hasHiddenCharacters, shownMapText } from '../../../shell/map-text.js';
+import { notBuiltCard } from '../../../shell/panels.js';
+import type { ToastAction } from '../../../shell/toast.js';
+import type { PairView } from '../field-pair.js';
+import { placeText } from '../row-words.js';
+import { placeKey } from '../rows.js';
+import type { StaleMarks } from '../stale.js';
+import { createPageBook, type PageBookView } from './book.js';
+import { openPageDeleteDialog } from './delete-dialog.js';
+import { createPageEditor, type PageEditorView, type PagePart } from './editor.js';
+import { createPageList, type PageListRow } from './list.js';
+import { type PagePlace, type PageRow, type PageUse, pageKey, pageRows, pageTexts } from './rows.js';
+import './pages.css';
+
+/** Where a rule shows a page: the line of its list. */
+export interface RuleLineAt {
+  readonly list: 'conditions' | 'actions';
+  readonly index: number;
+}
+
+export interface PagesTabDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly texts: MapTexts;
+  readonly names: Readonly<Record<Language, string>>;
+  readonly localeTag: string;
+  /** The language bar's second language, a view choice of the session. */
+  readonly beside: () => Language | null;
+  readonly stale: StaleMarks;
+  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
+  readonly scale: () => number;
+  /** Put an edit of the pages in place as one undo step of the stage. */
+  readonly commit: (edit: TextEdit) => void;
+  /** Write a text of a page in `language`, as every text of the stage is written. */
+  readonly commitText: (entry: MapTextEntry, language: Language, value: string) => void;
+  /** Open rule `rule` of the main map at `line`, leaving the trail `trail` back here. */
+  readonly openRule: (rule: RuleId, line: RuleLineAt, trail: string) => void;
+  readonly toast: (text: string, action?: ToastAction) => void;
+  readonly undo: () => void;
+}
+
+export interface PagesTab {
+  readonly element: HTMLElement;
+  /** Draw the tab from the map as it stands. */
+  show(): void;
+  /** Open page `place`, the keyboard on the field of `part` in `language`. */
+  reveal(place: PagePlace, part: PagePart, language: Language): void;
+  /** The dialog that is open, which takes the keys. */
+  dialog(): EditorDialog | null;
+  /** Back from a rule a link led to: the keyboard returns to the link. */
+  returned(): void;
+  dispose(): void;
+}
+
+const EMPTY_PAGE: MissionPage = { title: '', blocks: [], lang: null };
+
+/**
+ * The tab „Odprawy” (UI.md "Tab „Odprawy”"): the pages of the main map and then of each sub-map in a
+ * list, the open one beside it with its preview in the game's mission book. Every edit is one undo step
+ * through the texts model; the tab follows the documents the model holds, an undo included.
+ */
+export function createPagesTab(deps: PagesTabDeps): PagesTab {
+  const { words, model, texts, names } = deps;
+  const own = words.texts.pages;
+  const indexes = new Map<SubMapId | null, ScriptIndex>();
+  const indexOf = (scope: MapScopeModel): ScriptIndex => {
+    let index = indexes.get(scope.subMap);
+    if (index === undefined) {
+      index = scriptIndex(scope);
+      indexes.set(scope.subMap, index);
+    }
+    return index;
+  };
+  const scopeOf = (subMap: SubMapId | null): MapScopeModel => {
+    const scope = subMap === null ? model.main : model.subMaps.get(subMap);
+    if (scope === undefined) throw new Error(`pages: the map has no sub-map ${subMap}`);
+    return scope;
+  };
+  const required = (): Language => model.meta.language;
+  const counted = (forms: PluralForms, count: number): string =>
+    formatMessage(pluralForm(count, forms, deps.localeTag), { count });
+
+  /** The open page's key; the first page's when it is gone. */
+  let selected: string | null = null;
+  /** The language the preview reads, a view choice of the session. */
+  let previewLanguage: Language | null = null;
+  let rows: readonly PageRow[] = [];
+  let dialog: EditorDialog | null = null;
+  /** The link the keyboard left for the rule it opened. */
+  let left: HTMLElement | null = null;
+
+  const root = element('div', 'editor-pages');
+  const list = createPageList(own, words.rules.list.recipesNotBuilt, {
+    pick(key) {
+      selected = key;
+      show();
+    },
+    add,
+  });
+  const detail = element('div', 'editor-pages__detail');
+  const page = element('article', 'editor-pages__page');
+  const editor = createPageEditor(words.texts, names, {
+    rename,
+    delete: remove,
+    replace() {
+      const row = current();
+      if (row !== undefined) commit(replaceConvertedPage(model, row.subMap, row.id));
+    },
+    text(part, language, value) {
+      const row = current();
+      const text = row === undefined ? undefined : pageTexts(row.page)[part];
+      if (row === undefined || text === undefined) return;
+      const entry = texts.entryOf({ kind: 'record', subMap: row.subMap, text });
+      if (entry !== undefined) deps.commitText(entry, language, value);
+    },
+    openUse(at, link) {
+      const row = current();
+      const use = row?.uses[at];
+      if (row === undefined || use === undefined || row.subMap !== null) return;
+      left = link;
+      deps.openRule(
+        use.rule,
+        use,
+        formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) }),
+      );
+    },
+  });
+  const book = createPageBook(own, (language) => {
+    previewLanguage = language;
+    show();
+  });
+  page.append(editor.element, book.element);
+  const empty = element('div', 'editor-pages__empty');
+  detail.append(page, empty);
+  root.append(list.element, detail);
+
+  const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
+
+  function commit(edit: TextEdit): void {
+    deps.commit(edit);
+    show();
+  }
+
+  function add(): void {
+    const made = addPage(model, null, (number) => formatMessage(own.newLabel, { number }));
+    selected = pageKey({ subMap: null, id: made.page });
+    commit(made.edit);
+    editor.focusName();
+  }
+
+  function rename(value: string): void {
+    const row = current();
+    if (row === undefined) return;
+    const edit = renamePage(model, row.subMap, row.id, value);
+    commit(edit);
+    const label = scopeOf(row.subMap).briefing.pages.find((each) => each.id === row.id)?.label ?? '';
+    if (edit.clipped) deps.toast(words.texts.map.clipped);
+    else if (value.trim() !== '' && label !== value.trim()) {
+      deps.toast(formatMessage(own.renamed, { label: shownMapText(label) }));
+    }
+  }
+
+  function remove(): void {
+    const row = current();
+    if (row === undefined) return;
+    const at = rows.indexOf(row);
+    const run = (): void => {
+      // The page after it opens, or the one before it when it was the last.
+      selected = (rows[at + 1] ?? rows[at - 1])?.key ?? null;
+      commit(deletePage(model, row.subMap, row.id));
+      list.focusCurrent();
+    };
+    if (row.uses.length === 0) {
+      run();
+      deps.toast(formatMessage(own.deleted, { label: shownMapText(row.page.label) }), {
+        label: words.shell.undo,
+        run: deps.undo,
+      });
+      return;
+    }
+    dialog = openPageDeleteDialog({
+      words: own.dialog,
+      label: row.page.label,
+      rules: row.uses.map(useText),
+      localeTag: deps.localeTag,
+      scale: deps.scale(),
+      confirm: run,
+      closed: () => {
+        dialog = null;
+      },
+    });
+  }
+
+  function useText(use: PageUse): string {
+    const where = { kind: 'rule', rule: use.rule, number: use.number, label: use.label } as const;
+    const rule = placeText(where, null, model, words.texts);
+    return use.skipped ? `${rule}${words.texts.map.metaJoiner}${words.texts.table.skipped}` : rule;
+  }
+
+  function pairView(subMap: SubMapId | null, text: TextId | undefined, lines: boolean): PairView | null {
+    if (text === undefined) return null;
+    const main = required();
+    const beside = deps.beside();
+    const held: TextWords = texts.entryOf({ kind: 'record', subMap, text })?.words ?? {};
+    const key = placeKey({ kind: 'record', subMap, text });
+    const table = words.texts.table;
+    const stale =
+      beside !== null && held[beside] !== undefined && deps.stale.isStale(key, beside, held[main])
+        ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[main] }) }
+        : null;
+    const hidden = [main, beside].some(
+      (each) => each !== null && hasHiddenCharacters(held[each] ?? '', { lineBreaks: lines }),
+    );
+    return { required: main, beside, words: held, stale, hidden };
+  }
+
+  function editorView(row: PageRow): PageEditorView {
+    const { title, body } = pageTexts(row.page);
+    const layout = 'layout' in row.page ? row.page.layout : [];
+    const picture = layout.find((block) => block.kind === 'picture');
+    const asset =
+      picture?.kind === 'picture' ? model.meta.assets.find((each) => each.id === picture.asset) : undefined;
+    const voice = layout.find((block) => block.kind === 'voice');
+    const shown = [required(), deps.beside()].filter((language) => language !== null);
+    return {
+      label: row.page.label,
+      editable: row.editable,
+      title: pairView(row.subMap, title, false),
+      body: pairView(row.subMap, body, true),
+      picture:
+        asset?.type === 'image/png'
+          ? formatMessage(own.pictureSize, { width: asset.width, height: asset.height })
+          : own.noPicture,
+      voices: shown.map((language) => ({
+        language: names[language],
+        text: voice?.kind === 'voice' && voice.assets[language] !== undefined ? own.voiceSet : own.noVoice,
+      })),
+      uses: row.uses.map((use) => ({ text: useText(use), leads: row.subMap === null })),
+    };
+  }
+
+  function bookView(row: PageRow): PageBookView {
+    const main = required();
+    const beside = deps.beside();
+    if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
+    const shown = previewLanguage ?? main;
+    const scope = scopeOf(row.subMap);
+    const read = pageText(
+      scope.briefing,
+      row.page,
+      { strings: scope.strings, assets: model.meta.assets },
+      shown,
+    );
+    const recorded = new Set(voiceRecordings(scope.briefing).keys());
+    const voiced = (read?.blocks ?? []).some((block) => {
+      const voice = block.kind === 'callback' ? callbackVoice(read?.lang ?? null, block.args) : null;
+      return voice !== null && recorded.has(briefingVoiceKey(voice));
+    });
+    const pictured =
+      'layout' in row.page
+        ? row.page.layout.some((block) => block.kind === 'picture')
+        : Object.values(row.page.converted).some((blocks) =>
+            blocks.some((block) => block.kind === 'picture'),
+          );
+    const notes = [
+      row.editable ? own.previewNote : own.convertedPreview,
+      ...(pictured ? [own.pictureNotShown] : []),
+      ...(voiced ? [own.voiceShown] : []),
+    ];
+    return {
+      key: row.key,
+      mission: localizedMapText(model.meta.title, shown) ?? '',
+      page: read === null ? EMPTY_PAGE : { title: '', ...read },
+      recorded,
+      languages: {
+        required: { language: main, name: names[main] },
+        beside: beside === null ? null : { language: beside, name: names[beside] },
+        shown,
+      },
+      notes,
+    };
+  }
+
+  function listRows(): PageListRow[] {
+    const beside = deps.beside();
+    return rows.map((row, at) => ({
+      key: row.key,
+      label: row.page.label,
+      state: !row.editable
+        ? own.converted
+        : row.missing && beside !== null
+          ? formatMessage(own.missing, { language: names[beside] })
+          : own.made,
+      rules: row.uses.length === 0 ? own.noRules : counted(own.rules, row.uses.length),
+      heading:
+        row.subMap !== null && rows[at - 1]?.subMap !== row.subMap
+          ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
+          : null,
+    }));
+  }
+
+  function showEmpty(): void {
+    const skirmish = model.meta.kind === 'skirmish';
+    const { card } = notBuiltCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
+    const buttons = element('p', 'editor-note');
+    write(buttons, own.empty.buttons);
+    empty.replaceChildren(card, ...(skirmish ? [] : [buttons]));
+  }
+
+  function show(): void {
+    rows = pageRows(model, texts, indexOf, required(), deps.beside());
+    if (current() === undefined) selected = rows[0]?.key ?? null;
+    list.show(listRows(), selected);
+    const row = current();
+    setHidden(page, row === undefined);
+    setHidden(empty, row !== undefined);
+    if (row === undefined) {
+      showEmpty();
+      return;
+    }
+    editor.show(editorView(row));
+    book.show(bookView(row));
+  }
+
+  return {
+    element: root,
+    show,
+    reveal(place, part, language) {
+      selected = pageKey(place);
+      show();
+      editor.focusText(part, language);
+    },
+    dialog: () => dialog,
+    returned() {
+      left?.focus();
+      left = null;
+    },
+    dispose() {
+      dialog?.close();
+      book.dispose();
+    },
+  };
+}

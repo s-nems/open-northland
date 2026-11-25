@@ -76,7 +76,70 @@ export const texts = {
   },
   tabsLabel: 'Parts of the texts and files',
   tabs: { map: 'Map', ruleTexts: 'Rule texts', pages: 'Briefings', files: 'Files' },
-  pagesNotBuilt: 'The briefing pages are still being built. Their texts already show under "Missing only".',
+  /** The tab „Odprawy” (UI.md). */
+  pages: {
+    listLabel: 'Briefing pages',
+    newPage: 'New page',
+    /** A new page's name; a rule picks the page by it. */
+    newLabel: 'Page {number}',
+    opening: 'Opening briefing',
+    listNote:
+      'A rule shows a page with the action "show briefing". The player can return to it in the mission book.',
+    made: 'editor page',
+    converted: 'from a converted map',
+    missing: 'translation missing: {language}',
+    rules: counted('{count} rule', '{count} rules'),
+    noRules: 'no rules',
+    name: 'Page name',
+    nameTip: 'The name you pick the page by in a rule. The player never sees it.',
+    renamed: 'Another page already has that name, so this one is called "{label}".',
+    delete: 'Delete',
+    deleteTip: 'Delete this page from the map',
+    deleted: 'Deleted the page "{label}".',
+    title: 'Title (at most {count} characters)',
+    body: 'Text',
+    bodyPlaceholder: 'What the player should know before starting.',
+    picture: 'Picture',
+    pictureSize: 'The page has a picture of {width} × {height} px.',
+    noPicture: 'No picture.',
+    pictureLater: 'You will pick the picture once the Files tab is built.',
+    voice: 'Narrator recording',
+    voiceSet: 'recorded',
+    noVoice: 'no recording',
+    voiceNote:
+      'A recording is an extra: without it the player simply reads the text. You will add recordings once the Files tab is built.',
+    uses: 'Rules that show it',
+    usesNone:
+      'No rule shows this page, so the player will not see it. Add the action "show briefing" to a rule.',
+    openRule: 'Open the rule at its "show briefing"',
+    subMapRule: 'The rules of a sub-map open once the editor shows sub-maps.',
+    convertedNote:
+      'This page comes from a converted map and keeps its own layout. The editor shows it as it is and does not change it.',
+    replace: 'Replace with an editor page',
+    replaceNote:
+      'The title, the text, the first picture and recording stay, and the layout becomes the usual one. Map views, colours and further pictures go.',
+    preview: 'How it looks in the mission book',
+    previewLanguage: 'Preview language',
+    previewNote:
+      'One page, one layout: title, picture, text. Where a translation is missing, the preview shows what the player sees: the text in another language of the map.',
+    convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',
+    pictureNotShown: 'The picture shows in the preview once the Files tab is built.',
+    voiceShown: 'A narrator reads this page. Listening comes with the Files tab.',
+    empty: {
+      title: 'This map has no briefing yet',
+      skirmish: 'A skirmish needs no briefing: the players start at once.',
+      scenario:
+        "A briefing is a page with a title, text, picture and a narrator's voice that a rule shows the player in the mission book. A scenario usually opens with one.",
+      buttons: '"New page" makes an empty page. "Opening briefing" also adds the rule that shows it.',
+    },
+    dialog: {
+      title: 'Delete the page "{label}"?',
+      shownBy: counted('{count} rule shows it.', '{count} rules show it.'),
+      note: 'Those rules keep an empty field, which Check lists under "Blocks play". Undo (Ctrl + Z) brings everything back.',
+      cancel: 'Cancel',
+      confirm: 'Delete page',
+    },
+  },
   filesNotBuilt: 'Uploading pictures and recordings is still being built.',
   /** The tab „Mapa” (UI.md). */
   map: {

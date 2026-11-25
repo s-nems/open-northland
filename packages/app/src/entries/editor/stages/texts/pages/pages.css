@@ -1,0 +1,249 @@
+/* The tab „Odprawy” of Teksty i pliki: the page list, the open page and its preview in the game's
+   mission book. Sizes are design px of the HUD plane and editor design values. */
+.on-hud .editor-pages {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+@media (width < 1500px) {
+  .on-hud .editor-pages {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+.on-hud
+  :is(
+    .editor-pages__page,
+    .editor-pages__empty,
+    .editor-pages__made,
+    .editor-pages__converted,
+    .editor-pages__previewhead .on-segmented
+  )[hidden] {
+  display: none;
+}
+
+/* ---------- the list ---------- */
+.on-hud .editor-pages__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 12px;
+  border-right: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-pages__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-pages__items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-pages__heading {
+  margin: 8px 0 0;
+  overflow: hidden;
+  color: var(--bronze-hi);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-pages__row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 10px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 6px 10px 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.on-hud .editor-pages__row:hover {
+  background: #fff1;
+}
+.on-hud .editor-pages__row[aria-current="true"] {
+  border-color: var(--bronze-lo);
+  background: #efd28f2e;
+  box-shadow: inset 4px 0 var(--bronze-hi);
+}
+/* A page's corner folded down: the mark of a briefing page. */
+.on-hud .editor-pages__mark {
+  grid-row: span 2;
+  width: 12px;
+  height: 15px;
+  border: 2px solid #f6ecd4;
+  border-radius: 1px 5px 1px 1px;
+}
+.on-hud .editor-pages__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-pages__state {
+  grid-column: 2;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.on-hud .editor-pages__rules {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  color: var(--text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ---------- the open page: its fields, then the book beside them or under them ---------- */
+.on-hud .editor-pages__detail {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-pages__page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px 22px;
+}
+.on-hud .editor-pages__form {
+  flex: 1 1 420px;
+  min-width: 0;
+  max-width: 900px;
+}
+.on-hud .editor-pages__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.on-hud .editor-pages__head .editor-pages__mark {
+  flex: none;
+}
+.on-hud .editor-pages__name-field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 700 17px var(--font-title);
+}
+.on-hud .editor-pages__name-field:not([readonly]):is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .editor-pages__line {
+  margin: 0 0 4px;
+  color: var(--text-hi);
+}
+.on-hud .editor-pages__voices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 4px;
+}
+.on-hud .editor-pages__voice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-hi);
+}
+.on-hud .editor-pages__voice .editor-texts__tag {
+  padding-top: 0;
+  line-height: var(--editor-min-target);
+}
+.on-hud .editor-pages__converted {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.on-hud .editor-pages__callout {
+  padding: 8px 12px;
+  border-left: 3px solid var(--bronze-hi);
+  background: #0003;
+  color: var(--text-hi);
+}
+.on-hud .editor-pages__uses {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-pages__use {
+  max-width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-pages__use[aria-disabled="true"] {
+  color: var(--text);
+  text-decoration: none;
+}
+.on-hud .editor-pages__empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 640px;
+}
+
+/* ---------- the preview: the game's mission book in a box of its own size ---------- */
+.on-hud .editor-pages__preview {
+  flex: 0 1 990px;
+  min-width: 0;
+}
+.on-hud .editor-pages__previewhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.on-hud .editor-pages__previewhead .on-section {
+  flex: 1;
+}
+/* The book's own size, 990 x 620, with room above for the knot of its frame; its scene stacks inside
+   the box, under the editor's popovers. */
+.on-hud .editor-pages__book {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 990 / 620;
+  margin: 24px 0 6px;
+  isolation: isolate;
+}
+.on-hud .editor-pages__book :is(.on-book__tabs, .on-book__close) {
+  display: none;
+}
+.on-hud .editor-pages__previewnotes {
+  display: grid;
+  gap: 4px;
+}

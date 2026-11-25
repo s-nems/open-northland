@@ -4,6 +4,7 @@ import {
   editorPageClips,
   lowerPage,
   type MetaDocument,
+  type Page,
   type PageSources,
 } from '@open-northland/data/map-format';
 import {
@@ -120,8 +121,7 @@ export function mapBriefFallback(
 /** A goal description starting with this is printed without it, in the window's emphasis colour. */
 export const GOAL_EMPHASIS_MARK = '@';
 
-/** The briefing page for cutscene `id` in `lang`: a converted page in the first authoring language
- *  along the reader's order that renders it, a page made in the editor rendered from its texts. */
+/** The briefing page for cutscene `id` in `lang`, as {@link pageText} reads it. */
 export function briefingPage(
   briefing: BriefingDocument | null,
   sources: PageSources,
@@ -129,7 +129,17 @@ export function briefingPage(
   id: number | null,
 ): BriefingText | null {
   const page = id === null ? undefined : briefing?.pages.find((candidate) => candidate.id === `pg${id}`);
-  if (briefing === null || page === undefined) return null;
+  return briefing === null || page === undefined ? null : pageText(briefing, page, sources, lang);
+}
+
+/** Page `page` of `briefing` for a reader of `lang`: a converted page in the first authoring language
+ *  along the reader's order that renders it, a page made in the editor rendered from its texts. */
+export function pageText(
+  briefing: BriefingDocument,
+  page: Page,
+  sources: PageSources,
+  lang: MapTextLanguage,
+): BriefingText | null {
   if ('layout' in page) return lowerPage(page, sources, editorPageClips(briefing).get(page.id) ?? [], lang);
   for (const candidate of textReadingOrder(lang)) {
     const blocks = page.converted[candidate];

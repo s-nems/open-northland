@@ -1,0 +1,194 @@
+import type { Language } from '@open-northland/data';
+import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import { createFieldPair, type PairView, showValue, textField } from '../field-pair.js';
+
+type TextsWords = EditorMessages['texts'];
+
+/** The longest page name and title the editor offers, editor design values (FORMAT.md "Briefing
+ *  document", UI.md "Tab „Odprawy”"); the format holds longer ones. */
+export const OFFERED_LABEL_CHARS = 64;
+export const OFFERED_PAGE_TITLE_CHARS = 60;
+/** Lines the page's text opens with, an editor design value. */
+const BODY_ROWS = 7;
+
+/** A text of an editor page. */
+export type PagePart = 'title' | 'body';
+
+/** A rule that shows the page, as a link reads. */
+export interface PageUseView {
+  readonly text: string;
+  /** The Rules stage opens it; a sub-map's rule leads nowhere while that stage shows the main map. */
+  readonly leads: boolean;
+}
+
+export interface PageEditorView {
+  readonly label: string;
+  /** Made in the editor; a converted page is shown as it is. */
+  readonly editable: boolean;
+  /** The page's title and text with their translations; null where the page holds none. */
+  readonly title: PairView | null;
+  readonly body: PairView | null;
+  readonly picture: string;
+  /** Each shown language with whether the page holds a recording in it. */
+  readonly voices: readonly { readonly language: string; readonly text: string }[];
+  readonly uses: readonly PageUseView[];
+}
+
+export interface PageEditorEvents {
+  rename(value: string): void;
+  delete(): void;
+  replace(): void;
+  text(part: PagePart, language: Language, value: string): void;
+  /** Open the rule of use `at`; `from` is the link the keyboard returns to. */
+  openUse(at: number, from: HTMLElement): void;
+}
+
+export interface PageEditor {
+  readonly element: HTMLElement;
+  show(view: PageEditorView): void;
+  /** Put the keyboard in the name, its words selected. */
+  focusName(): void;
+  /** Put the keyboard on the field of `part` in `language`. */
+  focusText(part: PagePart, language: Language): void;
+}
+
+/**
+ * The open page of „Odprawy” (UI.md "Tab „Odprawy”"): its name over „Usuń”, then for a page made in
+ * the editor its title and text beside their translations, its picture and recordings; for a converted
+ * page the note that it keeps its own layout and „Zastąp stroną edytora”; then the rules that show it.
+ * A field commits when it is left.
+ */
+export function createPageEditor(
+  words: TextsWords,
+  names: Readonly<Record<Language, string>>,
+  events: PageEditorEvents,
+): PageEditor {
+  const own = words.pages;
+  const root = element('section', 'editor-pages__form');
+  const heading = (text: string): HTMLElement => {
+    const node = element('h3', 'on-section');
+    write(node, text);
+    return node;
+  };
+  const note = (text: string): HTMLElement => {
+    const node = element('p', 'editor-note');
+    write(node, text);
+    return node;
+  };
+
+  let shown: PageEditorView | null = null;
+  const head = element('header', 'editor-pages__head');
+  const mark = element('i', 'editor-pages__mark');
+  const { control: name } = textField(
+    quietTextField(element('input', 'editor-pages__name-field editor-maptext')),
+    words,
+    OFFERED_LABEL_CHARS,
+    () => shown?.label ?? '',
+    (value) => events.rename(value),
+  );
+  setAttribute(name, 'aria-label', own.name);
+  setTip(name, own.nameTip);
+  const remove = button('on-button');
+  write(remove, own.delete);
+  setTip(remove, own.deleteTip);
+  remove.addEventListener('click', () => events.delete());
+  head.append(mark, name, remove);
+
+  const pair = (part: PagePart, caption: string, rows: number | null, max: number | null) =>
+    createFieldPair({
+      words,
+      names,
+      caption,
+      kind: part === 'title' ? words.kinds.pageTitle : words.kinds.pageText,
+      rows,
+      max,
+      commit: (language, value) => events.text(part, language, value),
+    });
+  const title = pair(
+    'title',
+    formatMessage(own.title, { count: OFFERED_PAGE_TITLE_CHARS }),
+    null,
+    OFFERED_PAGE_TITLE_CHARS,
+  );
+  const body = pair('body', own.body, BODY_ROWS, null);
+  body.fields[0].placeholder = own.bodyPlaceholder;
+  const picture = element('p', 'editor-pages__line');
+  const voices = element('div', 'editor-pages__voices');
+  const made = element('div', 'editor-pages__made');
+  made.append(
+    title.root,
+    body.root,
+    heading(own.picture),
+    picture,
+    note(own.pictureLater),
+    heading(own.voice),
+    voices,
+    note(own.voiceNote),
+  );
+
+  const converted = element('div', 'editor-pages__converted');
+  const replace = button('on-button');
+  write(replace, own.replace);
+  replace.addEventListener('click', () => events.replace());
+  const callout = note(own.convertedNote);
+  callout.classList.add('editor-pages__callout');
+  converted.append(callout, replace, note(own.replaceNote));
+
+  const uses = element('ul', 'editor-pages__uses');
+  const usesNone = note(own.usesNone);
+  root.append(head, made, converted, heading(own.uses), uses, usesNone);
+
+  const showUses = (view: PageEditorView): void => {
+    setHidden(usesNone, view.uses.length > 0);
+    uses.replaceChildren(
+      ...view.uses.map((use, at) => {
+        const item = element('li', '');
+        const link = button('editor-pages__use editor-maptext');
+        write(link, use.text);
+        setTip(link, use.leads ? own.openRule : own.subMapRule);
+        if (use.leads) link.addEventListener('click', () => events.openUse(at, link));
+        else setAttribute(link, 'aria-disabled', 'true');
+        item.append(link);
+        return item;
+      }),
+    );
+  };
+
+  return {
+    element: root,
+    show(view) {
+      shown = view;
+      showValue(name, view.label);
+      name.readOnly = !view.editable;
+      setHidden(made, !view.editable);
+      setHidden(converted, view.editable);
+      setHidden(title.root, view.title === null);
+      if (view.title !== null) title.show(view.title);
+      setHidden(body.root, view.body === null);
+      if (view.body !== null) body.show(view.body);
+      write(picture, view.picture);
+      voices.replaceChildren(
+        ...view.voices.map(({ language, text }) => {
+          const row = element('p', 'editor-pages__voice');
+          const tag = element('span', 'editor-texts__tag');
+          write(tag, language);
+          const state = element('span', '');
+          write(state, text);
+          row.append(tag, state);
+          return row;
+        }),
+      );
+      showUses(view);
+    },
+    focusName() {
+      name.focus();
+      name.select();
+    },
+    focusText(part, language) {
+      (part === 'title' ? title : body).focus(language);
+    },
+  };
+}

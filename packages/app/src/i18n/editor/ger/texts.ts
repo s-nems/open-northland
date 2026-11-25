@@ -72,8 +72,69 @@ export const texts = {
   },
   tabsLabel: 'Teile der Texte und Dateien',
   tabs: { map: 'Karte', ruleTexts: 'Regeltexte', pages: 'Einleitungen', files: 'Dateien' },
-  pagesNotBuilt:
-    'Die Einleitungsseiten sind noch im Bau. Ihre Texte stehen schon unter „Nur fehlende“ im Reiter Regeltexte.',
+  pages: {
+    listLabel: 'Einleitungsseiten',
+    newPage: 'Neue Seite',
+    newLabel: 'Seite {number}',
+    opening: 'Einleitung zum Start',
+    listNote:
+      'Eine Regel zeigt eine Seite mit der Wirkung „zeige die Einleitung“. Im Missionsbuch kann der Spieler sie wieder aufschlagen.',
+    made: 'Seite des Editors',
+    converted: 'aus einer umgewandelten Karte',
+    missing: 'Übersetzung fehlt: {language}',
+    rules: counted('{count} Regel', '{count} Regeln'),
+    noRules: 'keine Regel',
+    name: 'Name der Seite',
+    nameTip: 'Unter diesem Namen wählst du die Seite in einer Regel. Der Spieler sieht ihn nie.',
+    renamed: 'Eine andere Seite hat diesen Namen schon, darum heißt diese „{label}“.',
+    delete: 'Löschen',
+    deleteTip: 'Diese Seite aus der Karte löschen',
+    deleted: 'Die Seite „{label}“ wurde gelöscht.',
+    title: 'Titel (höchstens {count} Zeichen)',
+    body: 'Text',
+    bodyPlaceholder: 'Was der Spieler wissen soll, bevor er anfängt.',
+    picture: 'Bild',
+    pictureSize: 'Die Seite hat ein Bild von {width} × {height} px.',
+    noPicture: 'Kein Bild.',
+    pictureLater: 'Das Bild wählst du, sobald der Reiter Dateien fertig ist.',
+    voice: 'Sprecheraufnahme',
+    voiceSet: 'aufgenommen',
+    noVoice: 'keine Aufnahme',
+    voiceNote:
+      'Eine Aufnahme ist eine Zugabe: Ohne sie liest der Spieler einfach den Text. Aufnahmen fügst du hinzu, sobald der Reiter Dateien fertig ist.',
+    uses: 'Regeln, die sie zeigen',
+    usesNone:
+      'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Wirkung „zeige die Einleitung“.',
+    openRule: 'Die Regel bei „zeige die Einleitung“ öffnen',
+    subMapRule: 'Die Regeln einer Unterkarte öffnest du, sobald der Editor Unterkarten zeigt.',
+    convertedNote:
+      'Diese Seite stammt aus einer umgewandelten Karte und behält ihr eigenes Layout. Der Editor zeigt sie, wie sie ist, und ändert sie nicht.',
+    replace: 'Durch eine Seite des Editors ersetzen',
+    replaceNote:
+      'Titel, Text, das erste Bild und die erste Aufnahme bleiben, das Layout wird das übliche. Kartenansichten, Farben und weitere Bilder fallen weg.',
+    preview: 'So sieht sie im Missionsbuch aus',
+    previewLanguage: 'Sprache der Vorschau',
+    previewNote:
+      'Eine Seite, ein Layout: Titel, Bild, Text. Fehlt eine Übersetzung, zeigt die Vorschau, was der Spieler sieht: den Text in einer anderen Sprache der Karte.',
+    convertedPreview: 'Die Vorschau ist ungefähr: Kartenansichten zeichnet der Editor im Buch nicht.',
+    pictureNotShown: 'Das Bild erscheint in der Vorschau, sobald der Reiter Dateien fertig ist.',
+    voiceShown: 'Ein Sprecher liest diese Seite vor. Anhören kommt mit dem Reiter Dateien.',
+    empty: {
+      title: 'Diese Karte hat noch keine Einleitung',
+      skirmish: 'Ein Gefecht braucht keine Einleitung: Die Spieler fangen sofort an.',
+      scenario:
+        'Eine Einleitung ist eine Seite mit Titel, Text, Bild und Sprecherstimme, die eine Regel dem Spieler im Missionsbuch zeigt. Ein Szenario beginnt meist mit einer.',
+      buttons:
+        '„Neue Seite“ legt eine leere Seite an. „Einleitung zum Start“ fügt auch gleich die Regel hinzu, die sie zeigt.',
+    },
+    dialog: {
+      title: 'Die Seite „{label}“ löschen?',
+      shownBy: counted('{count} Regel zeigt sie.', '{count} Regeln zeigen sie.'),
+      note: 'In diesen Regeln bleibt ein leeres Feld, das die Prüfung unter „Verhindert das Spiel“ zeigt. Rückgängig (Strg + Z) holt alles zurück.',
+      cancel: 'Abbrechen',
+      confirm: 'Seite löschen',
+    },
+  },
   filesNotBuilt: 'Das Hochladen von Bildern und Aufnahmen ist noch im Bau.',
   map: {
     kind: 'Kartenart',

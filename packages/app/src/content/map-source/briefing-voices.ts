@@ -49,7 +49,7 @@ export async function mapBriefingVoices(
 /** The recording each clip a page speaks plays, by `briefingVoiceKey`. A converted map numbers its
  *  clips per language across the map, as its source's `sfx/<lang>/` folder does, and an editor page's
  *  voice blocks speak the clips `editorPageClips` numbers on from them, so one table serves every page. */
-function voiceRecordings(briefing: BriefingDocument): ReadonlyMap<string, AssetId> {
+export function voiceRecordings(briefing: BriefingDocument): ReadonlyMap<string, AssetId> {
   const recordings = new Map<string, AssetId>();
   const add = (lang: string, clip: number, asset: AssetId): void => {
     if (!isLanguage(lang)) return;

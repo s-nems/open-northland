@@ -167,15 +167,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     frame: () => frame.element,
     scale: () => root.currentScale(),
-    openRule(rule) {
+    openRule(rule, from) {
       openStage('rules');
-      rules.select(rule);
+      rules.select(rule, from.line);
       const back = (): void => {
         openStage('texts');
         texts.returned();
       };
       const label = formatMessage(shell.trailBack, { stage: stageName('texts') });
-      trail.show(words.texts.table.trail, 'texts', { steps: [], back: { label, run: back } });
+      trail.show(from.trail, 'texts', { steps: [], back: { label, run: back } });
     },
     toast: (text, action) => toasts.show(text, action),
   });

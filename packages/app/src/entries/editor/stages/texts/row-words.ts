@@ -45,8 +45,13 @@ export function whereText(row: TextRow, map: MapContent, words: TextsWords): str
   return placeText(row.where, row.subMap, map, words);
 }
 
-/** One place of a text as the „Gdzie” column names it. */
-function placeText(place: RowWhere, subMap: SubMapId | null, map: MapContent, words: TextsWords): string {
+/** One place of a text as the „Gdzie” column names it, after the sub-map's name for a sub-map's. */
+export function placeText(
+  place: RowWhere,
+  subMap: SubMapId | null,
+  map: MapContent,
+  words: TextsWords,
+): string {
   const where = words.where;
   const subMapTitle = (id: string): string => {
     const found = map.meta.subMaps.find((each) => each.id === id);
@@ -116,10 +121,12 @@ function offeredLength(row: TextRow): number | null {
   }
 }
 
-/** Whether „Gdzie” leads somewhere: a rule of the main map, or the map's name or description. */
+/** Whether „Gdzie” leads somewhere: a rule of the main map, a briefing page, or the map's name or
+ *  description. */
 export function rowLeads(row: TextRow): boolean {
   return (
     (row.where.kind === 'rule' && row.subMap === null) ||
+    row.where.kind === 'page' ||
     row.kind === 'mapName' ||
     row.kind === 'mapDescription'
   );

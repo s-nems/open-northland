@@ -71,8 +71,69 @@ export const texts = {
   },
   tabsLabel: 'Parti dei testi e dei file',
   tabs: { map: 'Mappa', ruleTexts: 'Testi delle regole', pages: 'Briefing', files: 'File' },
-  pagesNotBuilt:
-    'Le pagine del briefing sono ancora in costruzione. I loro testi compaiono già in «Solo mancanti» nella scheda Testi delle regole.',
+  pages: {
+    listLabel: 'Pagine del briefing',
+    newPage: 'Nuova pagina',
+    newLabel: 'Pagina {number}',
+    opening: 'Briefing iniziale',
+    listNote:
+      "Una regola mostra una pagina con l'effetto «mostra il briefing». Il giocatore può tornarci nel libro della missione.",
+    made: "pagina dell'editor",
+    converted: 'da una mappa convertita',
+    missing: 'traduzione mancante: {language}',
+    rules: counted('{count} regola', '{count} regole'),
+    noRules: 'nessuna regola',
+    name: 'Nome della pagina',
+    nameTip: 'Il nome con cui scegli la pagina in una regola. Il giocatore non lo vede.',
+    renamed: "Un'altra pagina ha già questo nome, quindi questa si chiama «{label}».",
+    delete: 'Elimina',
+    deleteTip: 'Elimina questa pagina dalla mappa',
+    deleted: 'Pagina «{label}» eliminata.',
+    title: 'Titolo (al massimo {count} caratteri)',
+    body: 'Testo',
+    bodyPlaceholder: 'Cosa deve sapere il giocatore prima di iniziare.',
+    picture: 'Immagine',
+    pictureSize: "La pagina ha un'immagine di {width} × {height} px.",
+    noPicture: 'Nessuna immagine.',
+    pictureLater: "Sceglierai l'immagine quando sarà pronta la scheda File.",
+    voice: 'Registrazione del narratore',
+    voiceSet: 'registrata',
+    noVoice: 'nessuna registrazione',
+    voiceNote:
+      'Una registrazione è un di più: senza, il giocatore legge semplicemente il testo. Aggiungerai le registrazioni quando sarà pronta la scheda File.',
+    uses: 'Regole che la mostrano',
+    usesNone:
+      "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'effetto «mostra il briefing».",
+    openRule: 'Apri la regola su «mostra il briefing»',
+    subMapRule: "Le regole di una sottomappa si apriranno quando l'editor mostrerà le sottomappe.",
+    convertedNote:
+      "Questa pagina viene da una mappa convertita e mantiene la sua impaginazione. L'editor la mostra così com'è e non la modifica.",
+    replace: "Sostituisci con una pagina dell'editor",
+    replaceNote:
+      "Titolo, testo, la prima immagine e la prima registrazione restano, e l'impaginazione diventa quella solita. Viste della mappa, colori e altre immagini spariscono.",
+    preview: 'Così appare nel libro della missione',
+    previewLanguage: "Lingua dell'anteprima",
+    previewNote:
+      "Una pagina, un'impaginazione: titolo, immagine, testo. Dove manca una traduzione, l'anteprima mostra ciò che vede il giocatore: il testo in un'altra lingua della mappa.",
+    convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
+    pictureNotShown: "L'immagine comparirà nell'anteprima quando sarà pronta la scheda File.",
+    voiceShown: 'Un narratore legge questa pagina. Ascoltarla sarà possibile con la scheda File.',
+    empty: {
+      title: 'Questa mappa non ha ancora un briefing',
+      skirmish: 'Una schermaglia non ha bisogno di briefing: i giocatori iniziano subito.',
+      scenario:
+        'Un briefing è una pagina con titolo, testo, immagine e voce del narratore che una regola mostra al giocatore nel libro della missione. Uno scenario di solito inizia con uno.',
+      buttons:
+        '«Nuova pagina» crea una pagina vuota. «Briefing iniziale» aggiunge subito anche la regola che la mostra.',
+    },
+    dialog: {
+      title: 'Eliminare la pagina «{label}»?',
+      shownBy: counted('{count} regola la mostra.', '{count} regole la mostrano.'),
+      note: 'In queste regole resterà un campo vuoto, che la Verifica mostrerà sotto «Blocca il gioco». Annulla (Ctrl + Z) riporta tutto indietro.',
+      cancel: 'Annulla',
+      confirm: 'Elimina la pagina',
+    },
+  },
   filesNotBuilt: 'Il caricamento di immagini e registrazioni è ancora in costruzione.',
   map: {
     kind: 'Tipo di mappa',
