@@ -21,23 +21,25 @@ const MAX_CELLS = 1000;
 const PICTURE_PX = 150;
 
 const MOUSE_ROWS = [
-  ['Lewy przycisk', 'używa wybranego narzędzia: maluje, zaznacza, wskazuje'],
-  ['Prawy przycisk, Esc', 'anuluje to, co trwa: wklejanie, przenoszenie, wskazywanie, zaznaczenie'],
-  ['Środkowy przycisk + przeciągnij', 'przesuwa widok'],
-  ['Spacja + przeciągnij', 'przesuwa widok (dla gładzika i myszy bez środkowego przycisku)'],
-  ['Strzałki', 'przesuwają widok'],
-  ['Kółko, dwa palce na gładziku', 'przybliża i oddala w miejscu kursora'],
-  ['Alt + klik', 'pobiera z mapy podłoże, wysokość albo rodzaj obiektu'],
-  ['Klik na minimapie', 'przenosi widok w to miejsce'],
+  ['Lewy przycisk', 'używa wybranego narzędzia: maluje, stawia, zaznacza, wskazuje'],
+  ['Prawy przycisk, Esc', 'anuluje to, co trwa: wklejanie, przenoszenie, wskazywanie, zaznaczenie. Nigdy nie otwiera menu'],
+  ['Środkowy przycisk + przeciągnij, Spacja + przeciągnij', 'przesuwa widok chwytem: punkt pod kursorem zostaje pod kursorem'],
+  ['Kursor przy krawędzi ekranu', 'przesuwa widok jak w grze, według ustawienia przewijania krawędzią'],
+  ['Kółko, dwa palce na gładziku', 'przybliża i oddala w miejscu kursora, od 20% do 300%. Krok przez 100% zatrzymuje się na 100%'],
+  ['Alt + klik', 'pobiera z mapy to, czym maluje narzędzie: podłoże, wysokość, barwę albo rodzaj obiektu'],
+  ['Klik na minimapie, przeciągnięcie po niej', 'przenosi widok w to miejsce'],
 ];
 const KEY_ROWS = [
-  ['Ctrl + Z, Ctrl + Shift + Z', 'cofnij, ponów (na Macu Cmd)'],
+  ['Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', 'cofnij, ponów (na Macu Cmd)'],
+  ['Strzałki', 'przesuwają widok, jakiekolwiek klawisze ustawiono w grze'],
+  ['Ctrl + plus, Ctrl + minus, Ctrl + 0', 'przybliż, oddal, powiększenie 100%'],
   ['[ i ]', 'mniejszy i większy pędzel'],
   ['Ctrl + klik, Shift + klik', 'na liście reguł: zaznacz kilka, zaznacz od do'],
   ['V', 'płaski widok „Rodzaje podłoża”'],
   ['M', 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)'],
   ['F8, Shift + F8', 'następny i poprzedni problem'],
   ['F5', 'Zagraj'],
+  ['Esc', 'zamyka okienko, potem anuluje akcję narzędzia, potem wychodzi z pola tekstowego. Nigdy nie wychodzi z edytora'],
 ];
 
 export function setupDialogs(ctx) {
@@ -98,7 +100,7 @@ export function setupDialogs(ctx) {
     if (button.getAttribute('aria-expanded') === 'true') return closePopovers();
     const layer = openPopover(button, `<h3 class="on-section">Mysz</h3>${table(MOUSE_ROWS)}<h3 class="on-section">Klawisze</h3>${table(KEY_ROWS)}
       <p class="ed-note">Klawisz każdego narzędzia widać w jego podpowiedzi. Dolny pasek zawsze mówi, co teraz robi mysz.</p>
-      <div class="ed-actions"><button type="button" class="on-button" data-help="hints">Pokaż wskazówki etapów</button><button type="button" class="on-button" data-help="knowledge">Otwórz Wiedzę</button></div>`, { className: 'ed-helpbox' });
+      <div class="ed-actions"><button type="button" class="on-button" data-help="hints">Pokaż wskazówki etapów</button><button type="button" class="on-button" data-help="knowledge">Otwórz Wiedzę</button><button type="button" class="on-button" data-screen="menu">Wróć do menu</button></div>`, { className: 'ed-helpbox' });
     layer.box.addEventListener('click', (event) => {
       const action = event.target.closest('[data-help]')?.dataset.help;
       if (action === 'knowledge') toast('Makieta: tu otwiera się okno Wiedza z zasadami gry.');

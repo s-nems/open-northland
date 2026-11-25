@@ -5,6 +5,7 @@ import { closePopovers, closeTopLayer, hideBanner, isLayerOpen, setMouseLine, sh
 import { history } from './history.js';
 import { setupCheck } from './check.js';
 import { setupMarks } from './map-marks.js';
+import { setupLayers } from './map-layers.js';
 import { createMapView } from './map-view.js';
 import { setupObjects } from './objects.js';
 import { setupPlayers } from './players.js';
@@ -50,9 +51,13 @@ const view = createMapView({
   canvas: $('#map'),
   minimap: $('#minimap'),
   kinds: [...GROUNDS, ...WATER],
-  onCursor: (node) => ($('#cursor').textContent = node === null ? '-' : `${node.x}, ${node.y}`),
+  onCursor(hex) {
+    $('#cursor').textContent = hex === null ? '-' : `${hex.x}, ${hex.y}`;
+    $('#hex-line').textContent = hexLayers.describe(hex);
+  },
   onZoom: (percent) => ($('#zoom-value').textContent = `${percent}%`),
 });
+const hexLayers = setupLayers(view);
 const marks = setupMarks(view);
 const viewbar = setupViewbar(view);
 setRecorder((label, capture, restore) => history.begin(label, stage, capture, restore));
@@ -356,6 +361,7 @@ document.addEventListener('keydown', (event) => {
   if (command && key === 'y') return void (event.preventDefault(), travel('redo'));
   if (command && (key === '=' || key === '+')) return void (event.preventDefault(), view.zoomStep(1));
   if (command && key === '-') return void (event.preventDefault(), view.zoomStep(-1));
+  if (command && key === '0') return void (event.preventDefault(), view.zoomFull());
   // Over the map Space always pans, even when a button still has the focus from the last click.
   if (event.code === 'Space' && (view.hover !== null || !event.target.matches('button'))) return void (event.preventDefault(), view.setSpace(true));
   if (PAN_KEYS[event.key] && !event.target.closest('[role="tablist"], [role="toolbar"], [role="separator"], [role="grid"]')) {
@@ -377,9 +383,9 @@ document.addEventListener('keyup', (event) => {
 const [route, routeStage] = location.hash.slice(1).split('/');
 const startStage = STAGES.some((item) => item.id === routeStage) ? routeStage : 'terrain';
 if (ROUTES[route] !== undefined || route === 'moje-mapy') openMap({ demo: ROUTES[route] ?? 'fiord', stage: startStage });
-else if (route === 'pusta' || route === 'pusta-scenariusz') openMap({ name: 'Bez nazwy', kind: route === 'pusta' ? 'skirmish' : 'scenario', cells: 120, ground: 'grass', stage: startStage });
+else if (route === 'pusta' || route === 'pusta-scenariusz') openMap({ name: 'Bez nazwy', kind: route === 'pusta' ? 'skirmish' : 'scenario', cells: 120, ground: 'meadow', stage: startStage });
 else {
-  openMap({ name: 'Bez nazwy', kind: 'skirmish', cells: 120, ground: 'grass', underFirstScreen: true });
+  openMap({ name: 'Bez nazwy', kind: 'skirmish', cells: 120, ground: 'meadow', underFirstScreen: true });
   screens.showFirstScreen();
 }
 if (route === 'moje-mapy') screens.showLibrary();

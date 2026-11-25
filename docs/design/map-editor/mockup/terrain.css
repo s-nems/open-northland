@@ -6,24 +6,17 @@
   gap: 0 6px;
   flex-shrink: 0;
 }
-/* Row one: Malowanie (two tools), Fragment, Poprawki. Row two: the four height tools. */
+/* Twelve tools flow four to a row in the order of their groups. Each row has a line of group labels
+   above it; a group that wraps shows its label once, and a thin rule carries on above the rest. */
 .on-hud .ed-toolgroup {
-  display: grid;
-  align-content: start;
-}
-.on-hud .ed-toolgroup:first-child {
-  grid-column: span 2;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 6px;
-}
-.on-hud .ed-toolgroup:last-child {
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-.on-hud .ed-toolgroup > h3 {
-  grid-column: 1 / -1;
   margin: 8px 0 4px;
+  min-height: 14px;
   white-space: nowrap;
+}
+.on-hud .ed-toolgroup[data-more] {
+  border-top: 1px solid #efd28f55;
+  margin-top: 14px;
+  min-height: 0;
 }
 .on-hud .ed-tool {
   display: grid;
@@ -151,4 +144,77 @@
   flex: 0 0 34px;
   min-height: 34px;
   padding-block: 2px;
+}
+
+/* A point the owner still decides: the number is its row in the sign-off sheet. */
+.on-hud .ed-open {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px dashed #ffe9a8;
+  border-radius: 3px;
+  background: #3a2c10;
+  color: #ffe9a8;
+  font: 700 12px/18px var(--font-body, inherit);
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: help;
+}
+.on-hud .ed-grounds details[data-question] {
+  border-top: 1px dashed #ffe9a866;
+}
+.on-hud .ed-palette--tints {
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+.on-hud .ed-swatch--tint {
+  padding: 2px;
+}
+.on-hud .ed-swatch--tint > i {
+  height: 24px;
+}
+.on-hud .ed-palette--dialog {
+  grid-template-columns: repeat(7, 1fr);
+}
+.on-hud .ed-replace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.on-hud .ed-replace .ed-palette--dialog {
+  grid-template-columns: repeat(4, 1fr);
+}
+.on-hud .ed-actions--stack {
+  grid-template-columns: 1fr;
+}
+.on-hud .ed-row .ed-segmented--three {
+  width: 200px;
+}
+.on-hud .ed-weather {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .ed-weather li {
+  display: flex;
+  gap: 6px;
+}
+.on-hud .ed-weather__row {
+  flex: 1;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.on-hud .ed-weather__row[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
 }

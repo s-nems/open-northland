@@ -19,58 +19,115 @@ export const HINTS = {
 };
 
 export const TOOL_GROUPS = [
-  { label: 'Malowanie', tools: ['ground', 'water'] },
+  { label: 'Malowanie', tools: ['ground', 'water', 'tint', 'road'] },
   { label: 'Fragment', tools: ['region'] },
   { label: 'Poprawki', tools: ['manual'] },
-  { label: 'Rzeźba terenu', tools: ['raise', 'lower', 'smooth', 'level'] },
+  { label: 'Rzeźba terenu', tools: ['raise', 'lower', 'smooth', 'roughen', 'level'] },
+  { label: 'Pogoda', tools: ['weather'] },
 ];
 
-// `mouse` is the status bar line: what the left button does with this tool.
+// `mouse` is the status bar line: what the left button does with this tool. `brush` tools share the
+// brush size and shape; `protect` tools also follow "Chroń ręcznie poprawione pola".
 export const TOOLS = {
-  ground: { label: 'Podłoże', key: 'B', tip: 'Maluje wybrane podłoże', mouse: 'maluje podłoże', brush: true },
-  water: { label: 'Woda', key: 'W', tip: 'Maluje wodę. Brzeg powstaje sam z podłoża obok wody', mouse: 'maluje wodę', brush: true },
-  raise: { label: 'Podnieś', key: 'R', tip: 'Podnosi teren pod pędzlem', mouse: 'podnosi teren', brush: true },
-  lower: { label: 'Obniż', key: 'F', tip: 'Obniża teren pod pędzlem', mouse: 'obniża teren', brush: true },
-  smooth: { label: 'Wygładź', key: 'G', tip: 'Łagodzi ostre różnice wysokości', mouse: 'wygładza teren', brush: true },
-  level: { label: 'Ustaw wysokość', key: 'T', tip: 'Ustawia teren pod pędzlem na jednej wysokości', mouse: 'ustawia wysokość', brush: true },
-  region: { label: 'Zaznacz', key: 'S', tip: 'Zaznacza prostokąt do kopiowania, przenoszenia, obracania i odbijania', mouse: 'zaznacza prostokąt' },
+  ground: { label: 'Podłoże', key: 'B', tip: 'Maluje wybrane podłoże', mouse: 'maluje podłoże', brush: true, protect: true, pick: 'pobiera podłoże' },
+  water: { label: 'Woda', key: 'W', tip: 'Maluje wodę. Brzeg powstaje sam z podłoża obok wody', mouse: 'maluje wodę', brush: true, protect: true, pick: 'pobiera podłoże' },
+  tint: { label: 'Barwa', key: 'C', tip: 'Zabarwia ziemię kolorem z tabeli barw gry', mouse: 'maluje barwę', brush: true, pick: 'pobiera barwę' },
+  road: { label: 'Droga', key: 'A', tip: 'Kładzie albo usuwa drogę. W grze jest jedna droga', mouse: 'kładzie drogę' },
+  raise: { label: 'Podnieś', key: 'R', tip: 'Podnosi teren pod pędzlem', mouse: 'podnosi teren', brush: true, protect: true, pick: 'pobiera podłoże' },
+  lower: { label: 'Obniż', key: 'F', tip: 'Obniża teren pod pędzlem', mouse: 'obniża teren', brush: true, protect: true, pick: 'pobiera podłoże' },
+  smooth: { label: 'Wygładź', key: 'G', tip: 'Łagodzi ostre różnice wysokości', mouse: 'wygładza teren', brush: true, protect: true, pick: 'pobiera podłoże' },
+  roughen: { label: 'Nierówności', key: 'N', tip: 'Losowo podnosi i obniża teren pod pędzlem', mouse: 'dodaje nierówności', brush: true, protect: true, pick: 'pobiera podłoże' },
+  level: { label: 'Ustaw wysokość', key: 'T', tip: 'Ustawia teren pod pędzlem na jednej wysokości', mouse: 'ustawia wysokość', brush: true, protect: true, pick: 'pobiera wysokość' },
+  region: { label: 'Zaznacz', key: 'S', tip: 'Zaznacza prostokąt do kopiowania, przenoszenia, obracania, odbijania i wypełniania', mouse: 'zaznacza prostokąt' },
   manual: { label: 'Popraw pole', key: 'H', tip: 'Ręczny wybór styku podłoży lub cienia w jednym polu', mouse: 'wybiera pole' },
+  weather: { label: 'Obszar pogody', key: 'P', tip: 'Deszcz, śnieg albo piasek, z którymi mapa zaczyna grę', mouse: 'rysuje obszar pogody' },
 };
 
-// Names and colours are stand-ins: the real palette lists the ground patterns of the data pack with
-// their art, grouped the same way.
+// A point the owner has not decided yet. The number is the row of research/sign-off-m0-d2.md.
+export const openMark = (number, question) => `<span class="ed-open" tabindex="0" data-tip="Pytanie ${number} do decyzji: ${question}">? ${number}</span>`;
+
+// The palette lists the ground materials of FORMAT.md `materials.names`; `material` is that name
+// and the search matches it. Polish names and colours are stand-ins until the owner names them.
+// `walkOnly`: people walk, nothing is built. `blocked`: nobody walks there.
 export const GROUND_GROUPS = [
-  { label: 'Ląd', ids: ['grass', 'meadow', 'darkgrass', 'litter', 'soil', 'clay'] },
-  { label: 'Piasek i plaża', ids: ['sand', 'beach', 'desert'] },
-  { label: 'Góry i śnieg', ids: ['gravel', 'rock', 'darkrock', 'snow', 'ice'] },
-  { label: 'Bagno', ids: ['swamp', 'mud'] },
+  { label: 'Ląd', ids: ['meadow', 'meadowDark', 'meadowMegaDark'] },
+  { label: 'Piasek', ids: ['desertBrown', 'desertBrownA', 'desertBrownB', 'desertBrownC', 'desertBrownD', 'mud', 'ice', 'snowBuildable'] },
+  { label: 'Plaża', ids: ['sand', 'sandNosound'] },
+  { label: 'Kamienista pustynia i bruk', ids: ['desertStone', 'desertStoneOracle', 'desertStoneUnderworld', 'plaster'] },
+  { label: 'Skała i śnieg', ids: ['mountain', 'snow'] },
+  { label: 'Bagno', ids: ['swamp', 'lava'] },
+  { label: 'Stare i nakładki', ids: ['legacyMountain', 'legacySand', 'legacyWater', 'legacyWaterBright', 'overlayRoad', 'overlayHouse'], question: [5, 'czy lista ma sześć starych i nakładkowych podłoży'], closed: true },
+  { label: 'Pustka', ids: ['void'], question: [6, 'czy pustkę da się malować'], closed: true },
 ];
 
 export const GROUNDS = [
-  { id: 'grass', label: 'Trawa', colour: '#6f9a48' },
-  { id: 'meadow', label: 'Łąka', colour: '#8fae4e' },
-  { id: 'darkgrass', label: 'Ciemna trawa', colour: '#4f7a3c' },
-  { id: 'litter', label: 'Ściółka leśna', colour: '#5d6a36' },
-  { id: 'soil', label: 'Ziemia', colour: '#8a6a44' },
-  { id: 'clay', label: 'Glina', colour: '#a8683f' },
-  { id: 'sand', label: 'Piasek', colour: '#d6c184' },
-  { id: 'beach', label: 'Plaża', colour: '#e3d3a0' },
-  { id: 'desert', label: 'Kamienista pustynia', colour: '#cfa765' },
-  { id: 'gravel', label: 'Żwir', colour: '#9c978a' },
-  { id: 'rock', label: 'Skała', colour: '#7d7f80', blocked: true },
-  { id: 'darkrock', label: 'Ciemna skała', colour: '#55585c', blocked: true },
-  { id: 'snow', label: 'Śnieg', colour: '#e6ecee', walkOnly: true },
-  { id: 'ice', label: 'Lód', colour: '#b9d6e0', walkOnly: true },
-  { id: 'swamp', label: 'Bagno', colour: '#4c5f48', walkOnly: true },
-  { id: 'mud', label: 'Błoto', colour: '#6b5238', walkOnly: true },
+  { id: 'meadow', label: 'Łąka', material: 'meadow green', colour: '#6f9a48' },
+  { id: 'meadowDark', label: 'Ciemna łąka', material: 'meadow dark', colour: '#4f7a3c' },
+  { id: 'meadowMegaDark', label: 'Bardzo ciemna łąka', material: 'meadow MegaDark', colour: '#3b5c33' },
+  { id: 'desertBrown', label: 'Brunatna pustynia', material: 'desertBrown 3x3', colour: '#8a6a44' },
+  { id: 'desertBrownA', label: 'Brunatna pustynia A', material: 'desertBrown a', colour: '#96744a' },
+  { id: 'desertBrownB', label: 'Brunatna pustynia B', material: 'desertBrown b', colour: '#a17d50' },
+  { id: 'desertBrownC', label: 'Brunatna pustynia C', material: 'desertBrown c', colour: '#ad8857' },
+  { id: 'desertBrownD', label: 'Brunatna pustynia D', material: 'desertBrown d', colour: '#b8935f' },
+  { id: 'mud', label: 'Błoto', material: 'mud 2x2', colour: '#6b5238' },
+  { id: 'ice', label: 'Lód', material: 'ice 2x2', colour: '#b9d6e0' },
+  { id: 'snowBuildable', label: 'Śnieg pod budowę', material: 'snow buildable 2x2', colour: '#d5dde0' },
+  { id: 'sand', label: 'Piasek plaży', material: 'sand 2x2', colour: '#d6c184' },
+  { id: 'sandNosound', label: 'Piasek bez szumu fal', material: 'sandNosound 2x2', colour: '#cdb87a' },
+  { id: 'desertStone', label: 'Kamienista pustynia', material: 'desertStone 3x3', colour: '#cfa765' },
+  { id: 'desertStoneOracle', label: 'Kamienista pustynia (wyrocznia)', material: 'desertStone oracle', colour: '#c49a5c' },
+  { id: 'desertStoneUnderworld', label: 'Kamienista pustynia (podziemia)', material: 'desertStone underworld', colour: '#a98356' },
+  { id: 'plaster', label: 'Bruk', material: 'plaster 1x1', colour: '#9c978a' },
+  { id: 'mountain', label: 'Skała', material: 'mountain 3x3', colour: '#7d7f80', walkOnly: true },
+  { id: 'snow', label: 'Śnieg', material: 'snow 2x2', colour: '#e6ecee', walkOnly: true },
+  { id: 'swamp', label: 'Bagno', material: 'swamp 1x1', colour: '#4c5f48', blocked: true },
+  { id: 'lava', label: 'Lawa', material: 'lava 1x1', colour: '#b3471f', blocked: true },
+  { id: 'legacyMountain', label: 'Skała (pojedyncze wzory)', material: 'mountain all', colour: '#707273', walkOnly: true },
+  { id: 'legacySand', label: 'Piasek (jeden wzór)', material: 'sand', colour: '#c9b47a' },
+  { id: 'legacyWater', label: 'Woda (jeden wzór)', material: 'water all', colour: '#356f8f', blocked: true },
+  { id: 'legacyWaterBright', label: 'Jasna woda (jeden wzór)', material: 'water bright', colour: '#5aa0bb', blocked: true },
+  { id: 'overlayRoad', label: 'Nakładka drogi', material: 'road all', colour: '#a3875e' },
+  { id: 'overlayHouse', label: 'Nakładka pod budynkiem', material: 'house all', colour: '#8f7a5c' },
+  { id: 'void', label: 'Pustka', material: 'misc', colour: '#14110c', blocked: true },
 ];
 
 export const WATER = [
-  { id: 'shallow', label: 'Płytka woda', colour: '#4f93b0', walkOnly: true },
-  { id: 'deep', label: 'Głęboka woda', colour: '#2d6384', blocked: true },
+  { id: 'shallow', label: 'Płytka woda', material: 'water shallow', colour: '#4f93b0', blocked: true },
+  { id: 'deep', label: 'Głęboka woda', material: 'water 2x2', colour: '#2d6384', blocked: true },
 ];
 
-export const NEW_MAP_GROUNDS = ['grass', 'soil', 'sand', 'snow', 'deep'];
+// Stand-in for the game's vertex colour table (FORMAT.md `tints`): 255 entries, 116 of them the
+// neutral value of entry 0, the rest 135 distinct colours with four repeats. A channel of 128
+// leaves the ground as it is, more brightens, less darkens.
+export const TINT_NEUTRAL = 128;
+const TINT_HUES = 32;
+const TINT_STRENGTHS = [28, 56, 96];
+const TINT_REPEATS = 4;
+const TINT_GREYS = 39;
+const TINT_NEUTRAL_FROM = 140;
+export const TINT_ENTRIES = 255;
+export const TINTS = [[TINT_NEUTRAL, TINT_NEUTRAL, TINT_NEUTRAL]];
+for (const strength of TINT_STRENGTHS) {
+  for (let hue = 0; hue < TINT_HUES; hue++) {
+    const angle = (hue / TINT_HUES) * Math.PI * 2;
+    TINTS.push([0, 2, 4].map((third) => Math.round(TINT_NEUTRAL + strength * Math.cos(angle - (third * Math.PI) / 3))));
+  }
+}
+for (let repeat = 1; repeat <= TINT_REPEATS; repeat++) TINTS.push(TINTS[repeat]);
+for (let grey = 0; grey < TINT_GREYS; grey++) {
+  const value = 255 - grey * 6;
+  TINTS.push(Array(3).fill(value === TINT_NEUTRAL ? value + 1 : value));
+}
+while (TINTS.length <= TINT_ENTRIES) TINTS.push(TINTS[0]);
+if (TINTS.findIndex((tint, index) => index > 0 && tint === TINTS[0]) !== TINT_NEUTRAL_FROM) throw new Error('the stand-in tint table lost its shape');
+
+export const WEATHER_KINDS = [
+  { id: 'rain', label: 'Deszcz', colour: '#9fc4e8' },
+  { id: 'snow', label: 'Śnieg', colour: '#ffffff' },
+  { id: 'sand', label: 'Piasek', colour: '#e8c98a' },
+];
+
+export const NEW_MAP_GROUNDS = ['meadow', 'desertBrown', 'sand', 'snowBuildable', 'deep'];
 
 export const MAP_KINDS = [
   { id: 'skirmish', label: 'Potyczka', note: 'O tym, kto gra którym graczem, decyduje się przed startem gry. Wygrywa ten, kto pokona wszystkich rywali. Reguł nie potrzebujesz.' },

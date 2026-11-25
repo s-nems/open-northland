@@ -49,7 +49,7 @@
     <section class="ed-stage" data-stage-panel="terrain">
       <header class="ed-panel__head">
         <h2 class="on-window__title on-window__title--compact">Teren</h2>
-        <p class="on-window__subtitle">Ląd, woda i rzeźba terenu.</p>
+        <p class="on-window__subtitle">Podłoże, woda, rzeźba, drogi i pogoda.</p>
       </header>
       <div class="ed-panel__body ed-panel__body--fill">
         <div id="tool-groups"></div>
@@ -69,6 +69,34 @@
           <p class="ed-note">Brzeg powstaje sam z podłoża obok wody: obok piasku będzie plaża, obok trawy trawiasty brzeg. Woda leży zawsze na wysokości 0, więc malowanie wody obniża teren.</p>
         </div>
 
+        <div class="ed-fill" data-tools="tint">
+          <div class="ed-recent"><span class="ed-note">Ostatnie</span><div class="ed-palette ed-palette--recent" id="tint-recent" role="toolbar" aria-label="Ostatnio używane barwy"></div></div>
+          <div class="ed-row"><button type="button" class="on-button" id="tint-none" data-tint="0" aria-pressed="false" data-tip="Pozycja 0 tabeli barw: pędzel zdejmuje barwę">Bez barwy</button>
+            <span class="ed-inline"><span id="tint-question"></span><span>Wszystkie 255</span><button type="button" class="on-switch" role="switch" aria-checked="false" data-option="tintAll" aria-label="Pokaż wszystkie 255 pozycji tabeli barw"></button></span></div>
+          <div class="ed-grounds" id="tint-palette" role="toolbar" aria-label="Barwy"></div>
+          <p class="ed-note" id="tint-note"></p>
+          <div class="ed-row" data-tip="Woda pod pędzlem zachowuje swoją barwę, tak jak przy regule „zabarw ląd”"><span>Tylko ląd</span><button type="button" class="on-switch" role="switch" aria-checked="false" data-option="landOnly" aria-label="Tylko ląd"></button></div>
+        </div>
+
+        <div data-tools="road">
+          <div class="ed-row"><span>Pędzel</span>
+            <div class="on-segmented" data-choice="roadMode"><button type="button" data-value="lay" aria-pressed="true">Droga</button><button type="button" data-value="remove" aria-pressed="false">Usuń drogę</button></div>
+          </div>
+          <label class="ed-slider" data-tip="Szerokość drogi w hexach"><span>Szerokość</span><input type="range" min="1" max="3" value="1" data-option="roadWidth"><output>1</output></label>
+          <p class="ed-note">W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę.</p>
+        </div>
+
+        <div data-tools="weather">
+          <div class="ed-row"><span>Pogoda</span>
+            <div class="on-segmented ed-segmented--three" data-choice="weatherKind"><button type="button" data-value="rain" aria-pressed="true">Deszcz</button><button type="button" data-value="snow" aria-pressed="false">Śnieg</button><button type="button" data-value="sand" aria-pressed="false">Piasek</button></div>
+          </div>
+          <label class="ed-slider"><span>Natężenie</span><input type="range" min="0" max="100" value="50" data-option="density"><output>50</output></label>
+          <p class="ed-note" id="weather-state"></p>
+          <h4 class="ed-label">Obszary pogody na tej mapie</h4>
+          <ul class="ed-weather" id="weather-list"></ul>
+          <p class="ed-note">Z tą pogodą mapa zaczyna grę. Obszary mogą na siebie zachodzić. Pogodę, która zmienia się w trakcie gry, ustawia reguła „pogoda w obszarze”.</p>
+        </div>
+
         <div data-tools="level">
           <div class="ed-row"><span>Wysokość</span>
             <span class="ed-inline"><input class="ed-number" id="level-value" type="number" min="0" max="9" value="2" aria-label="Wysokość">
@@ -76,17 +104,18 @@
           </div>
         </div>
 
-        <div data-tools="raise lower smooth">
+        <div data-tools="raise lower smooth roughen">
           <label class="ed-slider"><span>Siła</span><input type="range" min="1" max="3" value="1" data-option="strength"><output>1</output></label>
         </div>
         <div data-tools="raise"><p class="ed-note">Dno podniesione powyżej 0 staje się lądem.</p></div>
+        <div data-tools="roughen"><p class="ed-note">Każde pociągnięcie losuje nierówności raz, więc ponowienie po cofnięciu daje dokładnie to samo. Woda zostaje na wysokości 0.</p></div>
 
-        <div data-tools="ground water raise lower smooth level">
+        <div data-tools="ground water tint raise lower smooth roughen level">
           <label class="ed-slider" data-tip="Zmniejsz lub zwiększ pędzel" data-key="[ ]"><span>Rozmiar pędzla</span><input type="range" min="1" max="25" value="3" data-option="size" id="brush-size"><output>3</output></label>
           <div class="ed-row"><span>Kształt</span>
             <div class="on-segmented" data-choice="shape"><button type="button" data-value="circle" aria-pressed="true">Koło</button><button type="button" data-value="square" aria-pressed="false">Kwadrat</button></div>
           </div>
-          <div class="ed-row" data-tip="Pędzel omija pola poprawione ręcznie. Na mapach z gry włączone od początku"><span>Chroń ręcznie poprawione pola</span><button type="button" class="on-switch" role="switch" aria-checked="true" data-option="protect" aria-label="Chroń ręcznie poprawione pola"></button></div>
+          <div class="ed-row" data-tools="ground water raise lower smooth roughen level" data-tip="Pędzel omija pola poprawione ręcznie. Na mapach z gry włączone od początku"><span>Chroń ręcznie poprawione pola</span><button type="button" class="on-switch" role="switch" aria-checked="true" data-option="protect" aria-label="Chroń ręcznie poprawione pola"></button></div>
         </div>
 
         <div data-tools="region">
@@ -94,7 +123,7 @@
           <div class="ed-actions">
             <button type="button" class="on-button" data-region="copy" data-tip="Kopiuj zaznaczenie" data-key="Ctrl + C" disabled>Kopiuj</button>
             <button type="button" class="on-button" data-region="paste" data-tip="Wklej: podgląd idzie za kursorem, klik wkleja. Wklejasz, ile razy chcesz" data-key="Ctrl + V" disabled>Wklej</button>
-            <button type="button" class="on-button" data-region="move" data-tip="Przenieś zaznaczenie: nic nie znika, dopóki nie klikniesz nowego miejsca" data-key="M" disabled>Przenieś</button>
+            <button type="button" class="on-button" data-region="move" data-tip="Przenieś zaznaczenie: nic nie znika, dopóki nie klikniesz nowego miejsca" data-key="D" disabled>Przenieś</button>
             <button type="button" class="on-button" data-region="deselect" data-tip="Usuń zaznaczenie" data-key="Esc" disabled>Odznacz</button>
           </div>
           <h4 class="ed-label">Ułożenie wklejanego fragmentu</h4>
@@ -107,6 +136,12 @@
           <p class="ed-note" id="region-orientation"></p>
           <div class="ed-row"><span>Razem z obiektami</span><button type="button" class="on-switch" role="switch" aria-checked="true" aria-label="Razem z obiektami"></button></div>
           <p class="ed-note">Skopiowany fragment można wkleić także na innej mapie.</p>
+          <h4 class="ed-label">Zmiany w zaznaczeniu</h4>
+          <div class="ed-actions ed-actions--stack">
+            <button type="button" class="on-button" data-selection="fill" data-tip="Maluje całe zaznaczenie jednym podłożem">Wypełnij podłożem…</button>
+            <button type="button" class="on-button" data-selection="replace" data-tip="Zamienia jedno podłoże na inne w zaznaczeniu, a bez zaznaczenia na całej mapie">Zamień podłoże…</button>
+            <button type="button" class="on-button" data-selection="height" data-tip="Ustawia całe zaznaczenie na jednej wysokości">Ustaw wysokość…</button>
+          </div>
         </div>
 
         <div data-tools="manual">
@@ -139,10 +174,11 @@
     <div class="ed-banner" id="arm-banner" role="status" hidden></div>
     <div class="ed-viewbar" id="viewbar" role="toolbar" aria-label="Widok mapy">
       <span>Widok</span>
-      <button type="button" class="on-button" aria-pressed="false" data-layer="grid" data-tip="Siatka pól">Siatka</button>
+      <button type="button" class="on-button" aria-pressed="false" data-layer="grid" data-tip="Siatka hexów, tych samych co w odczycie „Pozycja”">Siatka</button>
       <button type="button" class="on-button" aria-pressed="false" data-layer="heights" data-tip="Wysokość terenu. Liczby widać od powiększenia 150%">Wysokości</button>
       <button type="button" class="on-button" aria-pressed="false" data-layer="amounts" data-tip="Ile surowca jest w każdym złożu">Zasoby złóż</button>
-      <button type="button" class="on-button" aria-pressed="false" data-tint="walk" data-tip="Gdzie da się chodzić i budować">Chodzenie i budowa</button>
+      <button type="button" class="on-button" aria-pressed="false" data-tint="walk" data-tip="Koloruje hexy: gdzie da się chodzić i budować, gdzie tylko chodzić, a gdzie nie da się przejść">Chodzenie i budowa</button>
+      <button type="button" class="on-button" aria-pressed="false" data-layer="occupied" data-tip="Obrys hexów, które zajmują drzewa, skały, złoża, budynki i jednostki">Zajęte hexy</button>
       <button type="button" class="on-button" aria-pressed="false" data-tint="starts" data-tip="Okolica każdego miejsca startu">Okolice startów</button>
       <button type="button" class="on-button" aria-pressed="false" data-layer="flat" data-tip="Płaski widok: same rodzaje podłoża, bez cieni, z kropkami na polach poprawionych ręcznie" data-key="V">Rodzaje podłoża</button>
     </div>
@@ -164,10 +200,10 @@
     <div class="ed-trail" id="trail" role="navigation" aria-label="Skąd przyszedłeś" hidden></div>
     <p class="ed-mouse" id="mouse-line" aria-live="polite"></p>
     <button type="button" class="ed-status__link" id="map-size-button" data-action="resize" data-tip="Zmień rozmiar mapy">Rozmiar: <b id="map-size"></b> pól</button>
-    <span class="ed-status__item" data-tip="Pozycja kursora w hexach, jednostkach skryptu: po dwa na jedno pole">Pozycja: <b id="cursor">-</b> <small>(hexy)</small></span>
+    <span class="ed-status__item" data-tip="Pozycja kursora w hexach, jednostkach skryptu: po dwa na jedno pole. Dalej: co stoi na tym hexie i czy da się po nim chodzić i budować">Pozycja: <b id="cursor">-</b> <small>(hexy)</small><span class="ed-hexline" id="hex-line"></span></span>
     <div class="ed-zoom">
       <button type="button" class="on-medallion" data-zoom="-1" aria-label="Pomniejsz" data-tip="Pomniejsz" data-key="Ctrl + -"><span data-icon="minus"></span></button>
-      <b id="zoom-value">100%</b>
+      <b id="zoom-value" data-tip="Powiększenie. Ctrl + 0 ustawia 100%">100%</b>
       <button type="button" class="on-medallion" data-zoom="1" aria-label="Powiększ" data-tip="Powiększ" data-key="Ctrl + +"><span data-icon="plus"></span></button>
     </div>
   </footer>

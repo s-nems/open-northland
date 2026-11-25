@@ -16,7 +16,7 @@ export const LISTS = {
   attitude: ['przyjazny', 'neutralny', 'wrogi'],
   page: ['Wstęp', 'Frankowie proszą o pomoc', 'Pierwszy atak', 'Zdrada kupców', 'Droga przez przełęcz', 'Zwycięstwo', 'Porażka'],
   tribute: ['Okup za jeńców', 'Cło Franków', 'Zapłata za statek'],
-  sound: ['Róg wojenny', 'Dzwon', 'Grzmot', 'Krzyk mew'],
+  sound: ['Magic Horn', 'House Crash', 'Stereo Fire Loop', 'Ship Group4 Seagulls'],
   signal: ['Do ataku', 'Wycofaj się'],
   traits: ['stoi na straży', 'postać fabularna', 'napastliwy', 'nie słucha gracza'],
   landscape: ['Głaz', 'Zwalone drzewo', 'Ognisko'],
@@ -164,7 +164,7 @@ export function buildDemoRules() {
       const group = ctx.folder.includes('morze') ? 'g2' : 'g1';
       return { name: 'Fale bez końca', startsOn: false, repeat: true, pause: ctx.folder.includes('morze') ? null : 600, conds: ctx.folder.includes('morze') ? [cond('G18', { people: group })] : [cond('G28', { time: 600 })], acts: [act('R86', { player: 2, n: 12, job: soldier(), tribe: 'Wiking', point: 'p7', people: group }), act('R23', { people: group, point: 'p8' })] };
     },
-    landing: () => ({ name: 'Desant w zatoce', startsOn: false, conds: [cond('G12', { vehicles: 'v1', area: 'a6' })], acts: [act('R90', { people: 'g2' }), act('R23', { people: 'g2', point: 'p8' }), act('R26', { sound: 'Róg wojenny', point: 'p5' })] }),
+    landing: () => ({ name: 'Desant w zatoce', startsOn: false, conds: [cond('G12', { vehicles: 'v1', area: 'a6' })], acts: [act('R90', { people: 'g2' }), act('R23', { people: 'g2', point: 'p8' }), act('R26', { sound: 'Magic Horn', point: 'p5' })] }),
     ambush: () => ({ name: 'Zasadzka', conds: [cond('G11', { people: 'g3', area: pick(areas) }), cond('G13', { people: 'g3', people2: 'g7', range: between(6, 20) })], quorum: 'any', acts: [act('R86', { player: 2, n: between(3, 9), job: soldier(), tribe: 'Wiking', point: 'p2', people: 'g7' }), act('R23', { people: 'g7', point: 'p2' }), act('R50', { people: 'g7', pick: 0, traits: 'napastliwy' })] }),
     openPath: () => ({ name: 'Otwórz przełęcz', conds: [cond('G18', { people: 'g7' })], acts: [act('R8', { point: 'p2' }), act('R9', { page: 'Droga przez przełęcz' })] }),
     reinforce: () => ({ name: 'Posiłki Franków', startsOn: false, conds: [cond('G50', { rule: 'prev' }), cond('G28', { time: between(60, 300, 30) })], acts: [act('R86', { player: 1, n: between(4, 10), job: soldier(), tribe: 'Frank', point: 'p3', people: 'g6' }), act('R21', { player: 0, people: 'g6' }), act('R85', { point: 'p3' })] }),

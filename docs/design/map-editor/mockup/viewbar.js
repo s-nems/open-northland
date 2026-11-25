@@ -1,5 +1,9 @@
 // The view bar over the map: layers, their legend, the minimap sizes and the zoom buttons.
 
+import { HEX_FROM_ZOOM, MARKS_FROM_ZOOM } from './map-layers.js';
+
+const percent = (zoom) => `${Math.round(zoom * 100)}%`;
+
 const MINIMAP_SIZES = [
   ['s', 'mała'],
   ['m', 'średnia'],
@@ -26,7 +30,9 @@ export function setupViewbar(view) {
 
   function renderLegend() {
     const rows = [];
-    if (view.layers.tint === 'walk') rows.push('<li><i></i>bez znaku: chodzenie i budowa</li>', '<li><i data-sign="slash"></i>kreska: tylko chodzenie</li>', '<li><i data-sign="cross"></i>krzyżyk: nie do przejścia</li>');
+    if (view.layers.grid) rows.push(`<li><i data-sign="grid"></i>Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”. Widać ją od powiększenia ${percent(HEX_FROM_ZOOM)}.</li>`);
+    if (view.layers.tint === 'walk') rows.push('<li><i data-sign="build"></i>zielony: chodzenie i budowa</li>', '<li><i data-sign="slash"></i>żółty z kreską: tylko chodzenie</li>', '<li><i data-sign="cross"></i>czerwony z krzyżykiem: nie do przejścia</li>', `<li><i data-sign="water"></i>woda bez koloru: tylko statki. Znaki widać od powiększenia ${percent(MARKS_FROM_ZOOM)}.</li>`);
+    if (view.layers.occupied) rows.push('<li><i data-sign="blocks"></i>ciągła linia: obiekt blokuje przejście</li>', `<li><i data-sign="holds"></i>przerywana linia: tylko zajmuje hex (jednostka albo miejsce przy budynku). Od powiększenia ${percent(HEX_FROM_ZOOM)}.</li>`);
     if (view.layers.tint === 'starts') rows.push('<li><i data-sign="ring"></i>przerywana linia: okolica startu, w środku numer gracza</li>');
     if (view.layers.flat) rows.push('<li><i data-sign="dot"></i>kropka: pole poprawione ręcznie</li>');
     if (view.layers.heights) rows.push('<li><i data-sign="light"></i>Im jaśniej, tym wyżej. Liczby widać od powiększenia 150%.</li>');

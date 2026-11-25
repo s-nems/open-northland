@@ -1,17 +1,28 @@
 // The Terrain stage: tools, their options and what the mouse does with each on the map.
 
-import { GROUNDS, GROUND_GROUPS, TOOLS, TOOL_GROUPS, placeholder, plural } from './data.js';
+import { GROUNDS, GROUND_GROUPS, TINTS, TINT_ENTRIES, TINT_NEUTRAL, TOOLS, TOOL_GROUPS, openMark, placeholder, plural } from './data.js';
 import { toast } from './feedback.js';
 import { createRegion } from './map-region.js';
 import { CELL_W, ROW_STEP, cellWorld } from './map-view.js';
+import { mulberry } from './placeholder-terrain.js';
 import { bus } from './state.js';
+import { createSelectionActions } from './terrain-actions.js';
+import { createWeather, describeArea } from './terrain-weather.js';
 
-const DEFAULT_TOOL = { id: 'ground', kind: 'grass', waterKind: 'shallow', size: 3, shape: 'circle', strength: 1, level: 2, protect: true };
+const DEFAULT_TOOL = { id: 'ground', kind: 'meadow', waterKind: 'shallow', size: 3, shape: 'circle', strength: 1, level: 2, protect: true, tint: 1, landOnly: false, tintAll: false, roadMode: 'lay', roadWidth: 1, weatherKind: 'rain', density: 50 };
 const RECENT_COUNT = 6;
 const MANUAL_VARIANTS = 12;
 const MAX_BRUSH = 25;
+const TOOL_COLUMNS = 4;
 const STAGE = 'terrain';
-const STROKE_LABELS = { ground: 'malowanie podłoża', water: 'malowanie wody', raise: 'podniesienie terenu', lower: 'obniżenie terenu', smooth: 'wygładzenie terenu', level: 'ustawienie wysokości' };
+const STROKE_LABELS = { ground: 'malowanie podłoża', water: 'malowanie wody', tint: 'malowanie barwy', raise: 'podniesienie terenu', lower: 'obniżenie terenu', smooth: 'wygładzenie terenu', roughen: 'nierówności terenu', level: 'ustawienie wysokości' };
+const ROAD_LABELS = { lay: 'położenie drogi', remove: 'usunięcie drogi' };
+// The ground sample a tint swatch is multiplied over, as the game multiplies the lit ground.
+const TINT_SAMPLE = [111, 154, 72];
+const NO_TINT = 0;
+// The first entry of every distinct colour of the table, the neutral value left out.
+const DISTINCT_TINTS = TINTS.map((tint, index) => index).filter((index) => index > 0 && TINTS[index] !== TINTS[NO_TINT] && TINTS.indexOf(TINTS[index]) === index);
+const NEUTRAL_TINTS = TINTS.filter((tint, index) => index > 0 && tint === TINTS[NO_TINT]).length;
 const REGION_STATES = {
   idle: 'Przeciągnij na mapie prostokąt. Zaznaczysz dokładnie to, co obejmiesz na ekranie.',
   selecting: 'Puść przycisk, aby zakończyć zaznaczanie.',
@@ -27,16 +38,37 @@ export function setupTerrain(ctx) {
   const terrain = view.terrain;
   const tool = { ...DEFAULT_TOOL };
   let recent = [];
+  let recentTints = [];
+  let strokeSeed = 1;
   let stroke = null;
   let pickArmed = false;
   let manualCell = null;
   const capture = () => terrain.snapshot();
   const restore = (saved) => terrain.restore(saved);
-  const region = createRegion({ view, record: (label) => ctx.record(label, capture, restore), onState: renderRegion });
+  const record = (label) => ctx.record(label, capture, restore);
+  const region = createRegion({ view, record, onState: renderRegion });
+  const weather = createWeather({ view, tool, record, onChange: renderWeather });
+  const selectionActions = createSelectionActions({ view, region, record, tool });
 
-  $('#tool-groups').innerHTML = TOOL_GROUPS.map((group) => `<div class="ed-toolgroup"><h3 class="ed-label">${group.label}</h3>${group.tools.map((id) => `<button type="button" class="ed-tool" data-tool="${id}" aria-pressed="false" data-tip="${TOOLS[id].tip}" data-key="${TOOLS[id].key}">${placeholder('ikona')}<span>${TOOLS[id].label}</span></button>`).join('')}</div>`).join('');
-  const swatch = (ground) => `<button type="button" class="ed-swatch" data-ground="${ground.id}" aria-pressed="false" tabindex="-1" data-tip="${ground.label}"><i style="background:${ground.colour}"></i><span>${ground.label}</span></button>`;
-  $('#ground-palette').innerHTML = GROUND_GROUPS.map((group) => `<details open><summary>${group.label} <small>${group.ids.length}</small></summary><div class="ed-palette">${group.ids.map((id) => swatch(GROUNDS.find((ground) => ground.id === id))).join('')}</div></details>`).join('');
+  // The tools flow in the order of their groups, four to a row; a group that wraps keeps its label
+  // on its first row only.
+  const flow = TOOL_GROUPS.flatMap((group) => group.tools.map((id) => ({ id, group })));
+  const rows = [];
+  for (let start = 0; start < flow.length; start += TOOL_COLUMNS) rows.push(flow.slice(start, start + TOOL_COLUMNS));
+  const toolTile = (id) => `<button type="button" class="ed-tool" data-tool="${id}" aria-pressed="false" data-tip="${TOOLS[id].tip}" data-key="${TOOLS[id].key}">${placeholder('ikona')}<span>${TOOLS[id].label}</span></button>`;
+  const labelRow = (row, rowIndex) => {
+    const runs = [];
+    for (const { group } of row) {
+      if (runs.at(-1)?.group === group) runs.at(-1).span++;
+      else runs.push({ group, span: 1, first: rowIndex === 0 || rows[rowIndex - 1].at(-1).group !== group });
+    }
+    return runs.map((run) => `<h3 class="ed-label ed-toolgroup" style="grid-column: span ${run.span}"${run.first ? '' : ' data-more aria-hidden="true"'}>${run.first ? run.group.label : ''}</h3>`).join('');
+  };
+  $('#tool-groups').innerHTML = rows.map((row, rowIndex) => `${labelRow(row, rowIndex)}${row.map(({ id }) => toolTile(id)).join('')}`).join('');
+  const groundTip = (ground) => `${ground.label} (${ground.material})`;
+  const swatch = (ground) => `<button type="button" class="ed-swatch" data-ground="${ground.id}" aria-pressed="false" tabindex="-1" data-tip="${groundTip(ground)}"><i style="background:${ground.colour}"></i><span>${ground.label}</span></button>`;
+  $('#ground-palette').innerHTML = GROUND_GROUPS.map((group) => `<details ${group.closed ? '' : 'open'} ${group.question ? 'data-question' : ''}><summary>${group.label} <small>${group.ids.length}</small>${group.question ? openMark(...group.question) : ''}</summary><div class="ed-palette">${group.ids.map((id) => swatch(GROUNDS.find((ground) => ground.id === id))).join('')}</div></details>`).join('');
+  $('#tint-question').innerHTML = openMark(10, 'czy paleta barw pokazuje 136 różnych kolorów, czy wszystkie 255 pozycji');
   $('#manual-variants').innerHTML = Array.from({ length: MANUAL_VARIANTS }, (_, index) => `<button type="button" aria-pressed="${index === 0}" aria-label="Styk ${index + 1}" style="background:linear-gradient(${index * 30}deg, #6f9a48 ${30 + index * 3}%, #d6c184 0)"></button>`).join('');
 
   // ---------- what the mouse does ----------
@@ -44,8 +76,9 @@ export function setupTerrain(ctx) {
     cursor: 'crosshair',
     down(point) {
       if (point.cell === null) return;
-      if (pickArmed || point.event.altKey) return pickFrom(point.cell);
-      stroke = { commit: ctx.record(`${STROKE_LABELS[tool.id]}${tool.id === 'ground' ? ` (${labelOfGround(tool.kind)})` : ''}`, capture, restore), handPicked: 0 };
+      if (pickArmed || (point.event.altKey && TOOLS[tool.id].pick !== undefined)) return pickFrom(point.cell);
+      // "Nierówności" draws its seed once per stroke and keeps it with the step.
+      stroke = { commit: record(strokeLabel()), handPicked: 0, random: tool.id === 'roughen' ? mulberry(strokeSeed++) : null };
       paint(point.cell);
     },
     move(point) {
@@ -70,9 +103,9 @@ export function setupTerrain(ctx) {
       const cell = view.hover?.cell;
       if (!cell || view.hover.event.buttons > 1) return;
       const centre = view.toScreen(cellWorld(cell.c, cell.r));
-      const reach = pickArmed ? 0.5 : tool.size / 2;
+      const reach = pickArmed ? 0.5 : tool.id === 'road' ? tool.roadWidth / 2 : tool.size / 2;
       canvas.beginPath();
-      if (tool.shape === 'circle' || pickArmed) canvas.ellipse(centre.x, centre.y, reach * CELL_W * zoom, reach * ROW_STEP * zoom, 0, 0, Math.PI * 2);
+      if (tool.shape === 'circle' || pickArmed || tool.id === 'road') canvas.ellipse(centre.x, centre.y, reach * CELL_W * zoom, reach * ROW_STEP * zoom, 0, 0, Math.PI * 2);
       else canvas.rect(centre.x - reach * CELL_W * zoom, centre.y - reach * ROW_STEP * zoom, reach * 2 * CELL_W * zoom, reach * 2 * ROW_STEP * zoom);
       canvas.lineWidth = 3;
       canvas.strokeStyle = '#14110c';
@@ -104,14 +137,26 @@ export function setupTerrain(ctx) {
     },
   };
 
+  function strokeLabel() {
+    if (tool.id === 'road') return ROAD_LABELS[tool.roadMode];
+    if (tool.id === 'ground') return `${STROKE_LABELS.ground} (${labelOfGround(tool.kind)})`;
+    if (tool.id === 'tint') return tool.tint === NO_TINT ? 'zdjęcie barwy' : `${STROKE_LABELS.tint} (${tool.tint})`;
+    return STROKE_LABELS[tool.id];
+  }
+
   function paint(cell) {
-    stroke.handPicked += terrain.applyBrush(cell, tool);
+    if (tool.id === 'tint') terrain.applyTint(cell, tool);
+    else if (tool.id === 'road') terrain.applyRoad(cell, tool);
+    else stroke.handPicked += terrain.applyBrush(cell, tool, stroke.random);
     view.terrainChanged();
   }
 
   function pickFrom(cell) {
     const index = terrain.index(cell.c, cell.r);
-    if (tool.id === 'level') {
+    if (tool.id === 'tint') {
+      selectTint(terrain.tint[index]);
+      toast(tool.tint === NO_TINT ? 'To pole nie ma barwy.' : `Pobrano barwę ${tool.tint}.`);
+    } else if (tool.id === 'level') {
       tool.level = terrain.height[index];
       $('#level-value').value = tool.level;
       toast(`Pobrano wysokość ${tool.level}.`);
@@ -144,9 +189,10 @@ export function setupTerrain(ctx) {
     for (const block of $$('[data-tools]')) block.hidden = !block.dataset.tools.split(' ').includes(id);
     $('#tool-title').textContent = TOOLS[id].label;
     if (ctx.stage() !== STAGE) return;
-    view.setInteraction(id === 'region' ? region.interaction : id === 'manual' ? manual : brush);
+    view.setInteraction(id === 'region' ? region.interaction : id === 'manual' ? manual : id === 'weather' ? weather.interaction : brush);
     describeMouse();
     renderRegion();
+    renderWeather();
   }
 
   function describeMouse() {
@@ -157,10 +203,43 @@ export function setupTerrain(ctx) {
       return ctx.setMouse(left, [['Ctrl + C / V', 'kopiuje i wkleja']]);
     }
     if (tool.id === 'manual') return ctx.setMouse(TOOLS.manual.mouse);
-    ctx.setMouse(TOOLS[tool.id].mouse, [
-      ['Alt + klik', tool.id === 'level' ? 'pobiera wysokość' : 'pobiera podłoże'],
+    if (tool.id === 'road') return ctx.setMouse(tool.roadMode === 'lay' ? TOOLS.road.mouse : 'usuwa drogę');
+    if (tool.id === 'weather') return ctx.setMouse(TOOLS.weather.mouse, [['Klik na obszarze', 'zaznacza go'], ['Krawędź zaznaczonego', 'przeciąga się']]);
+    ctx.setMouse(tool.id === 'tint' && tool.tint === NO_TINT ? 'zdejmuje barwę' : TOOLS[tool.id].mouse, [
+      ['Alt + klik', TOOLS[tool.id].pick],
       ['[ ]', 'rozmiar pędzla'],
     ]);
+  }
+
+  // ---------- "Barwa" ----------
+  const tintColour = (index) => `rgb(${TINT_SAMPLE.map((channel, part) => Math.min(255, Math.round((channel * TINTS[index][part]) / TINT_NEUTRAL))).join(' ')})`;
+  const tintSwatch = (index, chosen) => `<button type="button" class="ed-swatch ed-swatch--tint" data-tint="${index}" aria-pressed="${chosen}" tabindex="-1" aria-label="Barwa ${index}" data-tip="Barwa ${index}${TINTS[index] === TINTS[NO_TINT] ? ': jak brak barwy' : ''}"><i style="background:${tintColour(index)}"></i></button>`;
+
+  function renderTints() {
+    const shown = tool.tintAll ? Array.from({ length: TINT_ENTRIES }, (_, index) => index + 1) : DISTINCT_TINTS;
+    $('#tint-palette').innerHTML = `<div class="ed-palette ed-palette--tints">${shown.map((index) => tintSwatch(index, index === tool.tint)).join('')}</div>`;
+    $('#tint-note').textContent = tool.tintAll ? `Wszystkie ${TINT_ENTRIES} pozycji tabeli barw: ${NEUTRAL_TINTS} wygląda jak brak barwy.` : `${DISTINCT_TINTS.length} różnych barw z tabeli gry, pokazanych na łące.`;
+    $('#tint-recent').innerHTML = recentTints.map((index) => tintSwatch(index, index === tool.tint)).join('');
+    $('#tint-none').setAttribute('aria-pressed', String(tool.tint === NO_TINT));
+  }
+
+  function selectTint(index) {
+    tool.tint = index;
+    if (index !== NO_TINT) recentTints = [index, ...recentTints.filter((other) => other !== index)].slice(0, RECENT_COUNT);
+    renderTints();
+    describeMouse();
+  }
+
+  // ---------- "Obszar pogody" ----------
+  function renderWeather() {
+    const chosen = terrain.weather.find((area) => area.id === weather.selected) ?? null;
+    $('#weather-state').textContent = chosen === null ? 'Przeciągnij na mapie prostokąt. Dostanie tę pogodę i to natężenie.' : 'Zaznaczony obszar: zmień mu pogodę albo natężenie, przeciągnij krawędź albo go usuń.';
+    $('#weather-list').innerHTML = terrain.weather.map((area) => `<li><button type="button" class="ed-weather__row" data-weather="${area.id}" aria-pressed="${area.id === weather.selected}">${describeArea(area)}</button><button type="button" class="on-button" data-weather-remove="${area.id}" aria-label="Usuń obszar pogody: ${describeArea(area)}">Usuń</button></li>`).join('') || '<li class="ed-note">Ta mapa nie ma jeszcze obszarów pogody.</li>';
+    for (const button of $$('[data-choice="weatherKind"] > button')) button.setAttribute('aria-pressed', String(button.dataset.value === tool.weatherKind));
+    const density = $('[data-option="density"]');
+    density.value = tool.density;
+    density.nextElementSibling.textContent = tool.density;
+    view.invalidate();
   }
 
   function selectGround(id) {
@@ -188,6 +267,12 @@ export function setupTerrain(ctx) {
       button.dataset.tip = button.disabled ? (needsSelection ? 'Najpierw zaznacz fragment na mapie' : 'Najpierw skopiuj fragment') : button.dataset.tipIdle;
       if (button.dataset.region === 'paste') button.setAttribute('aria-pressed', String(mode === 'paste'));
     }
+    // "Zamień podłoże…" works on the whole map when nothing is selected.
+    for (const button of $$('[data-selection]')) {
+      button.disabled = selection === null && button.dataset.selection !== 'replace';
+      button.dataset.tipIdle ??= button.dataset.tip;
+      button.dataset.tip = button.disabled ? 'Najpierw zaznacz fragment na mapie' : button.dataset.tipIdle;
+    }
     describeMouse();
   }
 
@@ -199,16 +284,22 @@ export function setupTerrain(ctx) {
   }
 
   $('#panel').addEventListener('click', (event) => {
-    const target = event.target.closest('[data-tool], [data-ground], [data-region], [data-choice] > button, #manual-variants > button, #level-pick');
+    const target = event.target.closest('[data-tool], [data-ground], [data-tint], [data-region], [data-selection], [data-weather], [data-weather-remove], [data-choice] > button, #manual-variants > button, #level-pick');
     if (target === null || target.closest('[data-stage-panel]').dataset.stagePanel !== STAGE) return;
     if (target.dataset.tool) selectTool(target.dataset.tool);
     else if (target.dataset.ground) selectGround(target.dataset.ground);
+    else if (target.dataset.tint) selectTint(Number(target.dataset.tint));
+    else if (target.dataset.selection) selectionActions[target.dataset.selection]();
+    else if (target.dataset.weather) weather.select(Number(target.dataset.weather));
+    else if (target.dataset.weatherRemove) weather.remove(Number(target.dataset.weatherRemove));
     else if (target.id === 'level-pick') armPick(!pickArmed);
     else if (target.dataset.region) runRegion(target.dataset.region);
     else if (target.parentElement.id === 'manual-variants') for (const button of target.parentElement.children) button.setAttribute('aria-pressed', String(button === target));
     else {
       tool[target.parentElement.dataset.choice] = target.dataset.value;
       for (const button of target.parentElement.children) button.setAttribute('aria-pressed', String(button === target));
+      if (target.parentElement.dataset.choice === 'weatherKind') weather.applyOptions();
+      describeMouse();
     }
   });
 
@@ -225,9 +316,14 @@ export function setupTerrain(ctx) {
     const option = event.target.dataset.option;
     if (event.target.type === 'range') event.target.nextElementSibling.textContent = event.target.value;
     if (option === 'size') setSize(Number(event.target.value));
-    else if (option === 'strength') tool.strength = Number(event.target.value);
+    else if (option === 'strength' || option === 'roadWidth' || option === 'density') tool[option] = Number(event.target.value);
     if (event.target.id === 'level-value') tool.level = Number(event.target.value);
     if (event.target.id === 'ground-search') filterGrounds(event.target.value.trim().toLowerCase());
+  });
+
+  // A density drag is one change of the selected area, made when the slider is let go.
+  $('#panel').addEventListener('change', (event) => {
+    if (event.target.dataset.option === 'density') weather.applyOptions();
   });
 
   function filterGrounds(query) {
@@ -235,10 +331,11 @@ export function setupTerrain(ctx) {
     for (const group of $$('#ground-palette details')) {
       let inGroup = 0;
       for (const button of group.querySelectorAll('[data-ground]')) {
-        button.hidden = !labelOfGround(button.dataset.ground).toLowerCase().includes(query);
+        button.hidden = !groundTip(GROUNDS.find((ground) => ground.id === button.dataset.ground)).toLowerCase().includes(query);
         if (!button.hidden) inGroup++;
       }
       group.hidden = inGroup === 0;
+      if (query !== '' && inGroup > 0) group.open = true;
       shown += inGroup;
     }
     $('#ground-empty').hidden = shown > 0;
@@ -260,7 +357,8 @@ export function setupTerrain(ctx) {
     if (toggle === null) return;
     const on = toggle.getAttribute('aria-checked') !== 'true';
     toggle.setAttribute('aria-checked', String(on));
-    if (toggle.dataset.option === 'protect') tool.protect = on;
+    if (toggle.dataset.option !== undefined) tool[toggle.dataset.option] = on;
+    if (toggle.dataset.option === 'tintAll') renderTints();
   });
 
   return {
@@ -271,9 +369,17 @@ export function setupTerrain(ctx) {
       region.selection = null;
       region.clipboard = null;
       region.mode = 'idle';
+      recentTints = [];
+      weather.reset();
       selectGround(tool.kind);
+      selectTint(tool.tint);
       setSize(tool.size);
-      $$('[data-option="protect"]')[0].setAttribute('aria-checked', 'true');
+      for (const toggle of $$('[data-stage-panel="terrain"] .on-switch[data-option]')) toggle.setAttribute('aria-checked', String(tool[toggle.dataset.option]));
+      for (const choice of $$('[data-stage-panel="terrain"] [data-choice]')) for (const button of choice.children) button.setAttribute('aria-pressed', String(button.dataset.value === tool[choice.dataset.choice]));
+      for (const slider of $$('[data-stage-panel="terrain"] input[type="range"][data-option]')) {
+        slider.value = tool[slider.dataset.option];
+        slider.nextElementSibling.textContent = slider.value;
+      }
     },
     onKey(event, command) {
       const key = event.key.toLowerCase();
@@ -282,7 +388,7 @@ export function setupTerrain(ctx) {
       if (command) return false;
       if (key === '[' || key === ']') return setSize(tool.size + (key === ']' ? 1 : -1)), true;
       if (tool.id === 'region') {
-        const action = { m: 'move', x: 'flipX', y: 'flipY', o: event.shiftKey ? 'quarter' : 'half' }[key];
+        const action = { d: 'move', x: 'flipX', y: 'flipY', o: event.shiftKey ? 'quarter' : 'half' }[key];
         if (action !== undefined) return runRegion(action), true;
       }
       const id = Object.keys(TOOLS).find((candidate) => TOOLS[candidate].key.toLowerCase() === key);

@@ -102,6 +102,11 @@ that word finds the thing.
 | Chodzenie i budowa | Walking and building | editor term (view layer) | passability | tooltip |
 | Okolice startów | Start surroundings | editor term (view layer) | territories | tooltip |
 | Rodzaje podłoża | Ground kinds | editor term (flat view, key V) | none | marks hand-picked cells |
+| Siatka | Grid | editor term (view layer) | none | outlines every hex of „Pozycja” |
+| Zajęte hexy | Taken hexes | editor term (view layer) on the game's "hex" | walk and build block areas of an object | view bar; a solid outline blocks walking, a dashed one only takes the hex |
+| chodzenie i budowa / tylko chodzenie / nie do przejścia / woda, tylko statki | walking and building / walking only / no way through / water, ships only | editor term (states of a hex) | passability, buildability | legend of „Chodzenie i budowa” and the hex line after „Pozycja” |
+| przy: (obiekt) | beside: (object) | editor term | the ground a building keeps free | hex line after „Pozycja” |
+| Wróć do menu | Back to the menu | game catalogue `game` `hud.returnToMenu` | none | „Moje mapy”, the first screen and the help popover |
 | Popraw pole | Fix a cell | editor term (tool) | manual transition and shade | tooltip |
 | Zaznacz, Kopiuj, Wklej, Przenieś, Odbij, Obróć | Select, Copy, Paste, Move, Mirror, Rotate | editor term | region tools | keys in tooltips |
 | Blokuje grę / Warto sprawdzić / Tak ma być | Blocks play / Worth checking / Intended | editor term | none | Check stage |
@@ -213,9 +218,8 @@ sign-off packages). Every other word in this file is decided by SPEC.md "Naming"
    wszystkich rywali w rozgrywce"), so "Pokonanie rywali" would follow the game's word. The owner
    decides at the Rules stage sign-off (M0-D2).
 2. **The way back to the game's menu.** Decided: the control is „Wróć do menu”, the game's own word
-   (`hud.returnToMenu`), and Esc never leaves the editor. In the shell it sits on „Moje mapy” and in
-   the F1 help, not on the top bar of an open map; the mockup's „Wróć do menu gry” takes this word at
-   M0-D2.
+   (`hud.returnToMenu`), and Esc never leaves the editor. In the shell it sits on „Moje mapy”, on
+   the first screen and in the F1 help, not on the top bar of an open map (UI.md "Shell").
 3. **Interface scale.** UI.md gives 1.0 under 1800 px, 1.15 from 1800 and 1.4 from 2400, "as the
    game's HUD"; the HUD's scale function gave 1.0 at 1920 x 1080 and 1.167 at 2560 x 1440 in a
    headless probe. The owner decides whether the editor follows the HUD's function or UI.md's steps

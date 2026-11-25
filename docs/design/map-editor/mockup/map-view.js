@@ -2,7 +2,8 @@
 // camera, layers and a minimap. Stages plug in an "interaction" (what the left button does) and
 // painters (what is drawn above the terrain). The real editor draws through the game's renderer.
 
-import { MAX_HEIGHT, STEEP_HEIGHT, createTerrain, fromNode, toNode } from './placeholder-terrain.js';
+import { TINTS, TINT_NEUTRAL } from './data.js';
+import { MAX_HEIGHT, createTerrain, fromNode, toNode } from './placeholder-terrain.js';
 
 export const CELL_W = 34;
 export const ROW_STEP = 19;
@@ -12,7 +13,10 @@ const MAX_ZOOM = 3;
 const BUTTON_ZOOM_FACTOR = 1.25;
 const WHEEL_ZOOM_RATE = 0.0015;
 const SMALL_CELL_PX = 5;
-const GRID_MIN_CELL_PX = 9;
+const FULL_ZOOM = 1;
+const ROAD_SHARE = 0.8;
+const ROAD_COLOUR = '#a3875e';
+const ROAD_EDGE = '#3a2c10';
 const NUMBERS_MIN_ZOOM = 1.5;
 const SEAM_OVERDRAW_PX = 0.4;
 const SHADE_BASE = 0.8;
@@ -22,17 +26,27 @@ const RIGHT_BUTTON = 2;
 const MINIMAP_VIEW_COLOUR = '#fff6de';
 const MINIMAP_RATIO = ROW_STEP / CELL_W;
 
-export const nodeWorld = (x, y) => ({ x: x * HALF_W, y: (y * ROW_STEP) / 2 });
-export const worldNode = (world) => ({ x: Math.round(world.x / HALF_W), y: Math.round((world.y * 2) / ROW_STEP) });
+// A hex is a node of the half-cell lattice. As in the game's projection, an odd node row sits half a
+// node step further right, so the nodes' diamonds (half a cell wide and tall) tile the map.
+export const HEX_HALF_W = HALF_W / 2;
+export const HEX_HALF_H = ROW_STEP / 2;
+export const nodeWorld = (x, y) => ({ x: (x + (y & 1) / 2) * HALF_W, y: y * HEX_HALF_H });
+export function worldNode(world) {
+  const y = Math.round(world.y / HEX_HALF_H);
+  return { x: Math.round(world.x / HALF_W - (y & 1) / 2), y };
+}
 export const cellWorld = (c, r) => ({ x: c * CELL_W + (r & 1) * HALF_W, y: r * ROW_STEP });
 
+// `onCursor` hears the hex under the pointer, or null outside the map.
 export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
   const ctx = canvas.getContext('2d');
   const miniCtx = minimap.getContext('2d');
   const terrain = createTerrain(kinds);
   const camera = { x: 0, y: 0, zoom: 1 };
-  const layers = { grid: false, heights: false, amounts: false, tint: null, flat: false };
+  const layers = { grid: false, occupied: false, heights: false, amounts: false, tint: null, flat: false };
   const painters = [];
+  const underlays = [];
+  const tinted = new Map();
   const shades = kinds.map((kind) => Array.from({ length: MAX_HEIGHT + 1 }, (_, level) => shade(kind.colour, SHADE_BASE + level * SHADE_PER_LEVEL)));
   const flat = kinds.map((kind) => kind.colour);
   let interaction = null;
@@ -54,6 +68,8 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
       invalidate();
     },
     addPainter: (painter) => painters.push(painter),
+    // Drawn straight above the ground, under the marks of every stage.
+    addUnderlay: (painter) => underlays.push(painter),
     invalidate,
     terrainChanged() {
       miniImage = null;
@@ -77,7 +93,8 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
       camera.y = height / 2;
       setZoom(Math.min(canvas.clientWidth / width, canvas.clientHeight / height) * 1.6);
     },
-    zoomStep: (direction) => setZoom(camera.zoom * BUTTON_ZOOM_FACTOR ** direction),
+    zoomStep: (direction) => stepZoom(camera.zoom * BUTTON_ZOOM_FACTOR ** direction),
+    zoomFull: () => setZoom(FULL_ZOOM),
     panBy(dx, dy) {
       camera.x += dx / camera.zoom;
       camera.y += dy / camera.zoom;
@@ -94,6 +111,23 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     camera.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
     onZoom(Math.round(camera.zoom * 100));
     invalidate();
+  }
+
+  // A step that crosses 100% stops at it.
+  function stepZoom(zoom) {
+    setZoom((camera.zoom - FULL_ZOOM) * (zoom - FULL_ZOOM) < 0 ? FULL_ZOOM : zoom);
+  }
+
+  // The ground colour of a cell under its tint: the game multiplies the lit ground by the palette
+  // entry, with 128 as the neutral channel.
+  function fillOf(index) {
+    const kind = terrain.ground[index];
+    const base = layers.flat ? flat[kind] : shades[kind][terrain.isWater(index) ? 3 : terrain.height[index]];
+    const tint = terrain.tint[index];
+    if (tint === 0 || layers.flat) return base;
+    const key = `${base}${tint}`;
+    if (!tinted.has(key)) tinted.set(key, multiply(base, TINTS[tint]));
+    return tinted.get(key);
   }
 
   function toWorld(screen) {
@@ -124,7 +158,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     const screen = { x: event.offsetX, y: event.offsetY };
     const world = toWorld(screen);
     const cell = cellAt(world);
-    return { screen, world, cell, node: cell === null ? null : toNode(cell.c, cell.r), event };
+    return { screen, world, cell, node: cell === null ? null : toNode(cell.c, cell.r), hex: cell === null ? null : worldNode(world), event };
   }
 
   function invalidate() {
@@ -153,7 +187,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     const c0 = Math.max(0, Math.floor(topLeft.x / CELL_W) - 1);
     const c1 = Math.min(terrain.size - 1, Math.ceil(bottomRight.x / CELL_W) + 1);
     const small = halfW < SMALL_CELL_PX;
-    const extra = layers.grid || layers.heights || layers.tint === 'walk' || layers.flat;
+    const extra = layers.heights || layers.flat;
     for (let pass = 0; pass < (extra ? 2 : 1); pass++) {
       for (let r = r0; r <= r1; r++) {
         const y = (r * ROW_STEP - camera.y) * zoom + height / 2;
@@ -161,15 +195,16 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
           const x = (c * CELL_W + (r & 1) * HALF_W - camera.x) * zoom + width / 2;
           const index = terrain.index(c, r);
           if (pass === 0) {
-            const kind = terrain.ground[index];
-            ctx.fillStyle = layers.flat ? flat[kind] : shades[kind][terrain.isWater(index) ? 3 : terrain.height[index]];
+            ctx.fillStyle = fillOf(index);
             if (small) ctx.fillRect(x - halfW, y - halfH / 2, halfW * 2 + 0.6, halfH + 0.6);
             else diamond(x, y, halfW + SEAM_OVERDRAW_PX, halfH + SEAM_OVERDRAW_PX, true);
+            if (terrain.road[index] === 1) drawRoad(x, y, halfW * ROAD_SHARE, halfH * ROAD_SHARE);
           } else drawCellMarks(index, x, y, halfW, halfH);
         }
       }
     }
     const api = { ctx, view, zoom, width, height };
+    for (const painter of underlays) painter(api);
     for (const painter of painters) painter(api);
     interaction?.draw?.(api);
     drawMinimap();
@@ -186,36 +221,15 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     else ctx.stroke();
   }
 
-  // Layers signal by shape as well as colour: a cross for "no way through", a slash for "walk only",
-  // a ring for a hand-picked cell.
+  function drawRoad(x, y, halfW, halfH) {
+    ctx.fillStyle = ROAD_COLOUR;
+    diamond(x, y, halfW, halfH, true);
+    ctx.strokeStyle = ROAD_EDGE;
+    ctx.lineWidth = 1;
+    diamond(x, y, halfW, halfH, false);
+  }
+
   function drawCellMarks(index, x, y, halfW, halfH) {
-    const visible = halfW >= GRID_MIN_CELL_PX;
-    if (layers.grid && visible) {
-      ctx.strokeStyle = '#0003';
-      ctx.lineWidth = 1;
-      diamond(x, y, halfW, halfH, false);
-    }
-    if (layers.tint === 'walk') {
-      const kind = terrain.kindOf(index);
-      const blocked = kind.blocked || terrain.height[index] >= STEEP_HEIGHT;
-      if (blocked || kind.walkOnly) {
-        ctx.fillStyle = blocked ? '#a8201a66' : '#f2c14e40';
-        diamond(x, y, halfW, halfH, true);
-        if (visible) {
-          const arm = halfW * 0.35;
-          ctx.strokeStyle = blocked ? '#fff' : '#2b2317';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(x - arm, y + arm * 0.6);
-          ctx.lineTo(x + arm, y - arm * 0.6);
-          if (blocked) {
-            ctx.moveTo(x - arm, y - arm * 0.6);
-            ctx.lineTo(x + arm, y + arm * 0.6);
-          }
-          ctx.stroke();
-        }
-      }
-    }
     if (layers.heights && !terrain.isWater(index)) {
       const level = terrain.height[index];
       if (camera.zoom >= NUMBERS_MIN_ZOOM) {
@@ -246,7 +260,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
       miniImage = new OffscreenCanvas(size, size);
       const image = new ImageData(size, size);
       for (let index = 0; index < size * size; index++) {
-        const [red, green, blue] = hexToRgb(shades[terrain.ground[index]][terrain.isWater(index) ? 3 : terrain.height[index]]);
+        const [red, green, blue] = hexToRgb(terrain.road[index] === 1 ? ROAD_COLOUR : fillOf(index));
         image.data.set([red, green, blue, 255], index * 4);
       }
       miniImage.getContext('2d').putImageData(image, 0, 0);
@@ -293,7 +307,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     }
     const point = pointOf(event);
     view.hover = point;
-    onCursor(point.node);
+    onCursor(point.hex);
     interaction?.move?.(point);
     invalidate();
   });
@@ -316,7 +330,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
     (event) => {
       event.preventDefault();
       const before = toWorld({ x: event.offsetX, y: event.offsetY });
-      setZoom(camera.zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE));
+      stepZoom(camera.zoom * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE));
       const after = toWorld({ x: event.offsetX, y: event.offsetY });
       camera.x += before.x - after.x;
       camera.y += before.y - after.y;
@@ -339,6 +353,12 @@ export { fromNode, toNode };
 
 function hexToRgb(colour) {
   return [1, 3, 5].map((start) => parseInt(colour.slice(start, start + 2), 16));
+}
+
+function multiply(colour, tint) {
+  return `#${hexToRgb(colour)
+    .map((channel, index) => Math.min(255, Math.round((channel * tint[index]) / TINT_NEUTRAL)).toString(16).padStart(2, '0'))
+    .join('')}`;
 }
 
 function shade(colour, factor) {

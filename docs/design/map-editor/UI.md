@@ -44,7 +44,7 @@ constant hints. When the bar is narrow whole hints leave from the right; a word 
 | `[` and `]` | smaller and larger brush (Terrain, Objects) |
 | V | flat view „Rodzaje podłoża” |
 | M | show or hide the map pane of a wide stage |
-| F1 | the help popover: mouse, keys, „Pokaż wskazówki etapów”, „Otwórz Wiedzę” |
+| F1 | the help popover: mouse, keys, „Pokaż wskazówki etapów”, „Otwórz Wiedzę”, „Wróć do menu” |
 | F5 | „Zagraj” |
 | F8, Shift + F8 | next and previous problem |
 | Esc | closes the top popover or dialog, else cancels the tool's action, else leaves the text field. Never leaves the editor |
@@ -119,7 +119,9 @@ the frame. *Side*: a tool panel on the left (320 px; 420 px in Gracze and Sprawd
 of the window, at least 260 px, the workspace keeps at least 620 px). Teren, Obiekty, Gracze and
 Sprawdzenie are side; Reguły and Teksty i pliki are wide; Gracze switches to wide for its two tables.
 
-**Top bar.** „Moje mapy” (library); six stage tabs „Teren”, „Obiekty”, „Gracze”, „Reguły”, „Teksty i
+**Top bar.** „Moje mapy” (library), which is also the way out: „Wróć do menu”, the game's own word
+for leaving to the main menu, sits on „Moje mapy”, on the first screen and in the help popover, never
+on the top bar of an open map; six stage tabs „Teren”, „Obiekty”, „Gracze”, „Reguły”, „Teksty i
 pliki”, „Sprawdzenie”, each with a state mark (empty ring: nothing yet; tick: started; square with a
 count: warnings; round seal with a count: blocks play) and a tooltip naming the state; the map name
 (inline field, the same value as „Nazwa mapy” in Teksty i pliki); the sub-map switch (hidden while the
@@ -139,17 +141,68 @@ with the same last-save line and buttons.
 
 **Status bar.** Undo, redo; the problem summary („1 problem blokuje grę, 12 uwag”, „mapa w budowie:
 2 kroki do zrobienia”, „gotowa do gry”), which opens Sprawdzenie; the trail; the mouse line;
-„Rozmiar: 120 x 120 pól” (opens resize; tooltip gives cells and hexes); „Pozycja: 224, 264 (hexy)”;
-zoom buttons and the percentage.
+„Rozmiar: 120 x 120 pól” (opens resize; tooltip gives cells and hexes); „Pozycja: 224, 264 (hexy)”
+with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
-**Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Okolice
-startów”, „Rodzaje podłoża” (V). The two tints exclude each other; active layers print a legend under
-the bar. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
+**Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
+hexy”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
 button. One hint card per side stage, top left: it leaves when the author does what it says or presses
 „Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
 from the part of the view no bar or pane covers, so every corner of the map can be brought out from
 under them. A map opens at its centre at the game's opening zoom; a reopened map returns to the
 session's last position and zoom.
+
+**View layers.** A hex is a node of the half-cell lattice, the same one „Pozycja” reads. On screen it
+is the node's diamond, half a cell wide and half a cell tall (34 x 19 px at 100 %), the shape the
+game's build preview gives a node. Every layer is a toggle of the view bar, kept for the session, and
+prints its rows in one legend under the bar while it is on. „Chodzenie i budowa” and „Okolice startów”
+both colour the ground, so switching one on switches the other off; every other pair may be on
+together. Colours and sizes below are editor design values in `shell/`.
+
+| Layer | Draws | Legend | When zoomed out |
+| --- | --- | --- | --- |
+| „Siatka” | the outline of every hex, a 1 px dark line at 30 % | „Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.” | not drawn while a hex is under 12 px wide (below 35 % zoom at scale 1.0); the button stays pressed and the legend says from which zoom it shows |
+| „Wysokości” | a light wash, brighter with height; the height as a number in each cell | „Im jaśniej, tym wyżej.” | numbers from 150 % |
+| „Zasoby złóż” | the amount beside every deposit and shoal | „liczba przy złożu: ile surowca w nim jest” | always |
+| „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 17 px (below 50 %) |
+| „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście”, „przerywana linia: tylko zajmuje hex” | not drawn under 12 px, as the grid |
+| „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
+| „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie” | always |
+
+„Chodzenie i budowa” gives every hex one of four states. The three land states differ in lightness
+and in their mark as well as in hue, so they read without telling red from green:
+
+| State | Wash | Mark | Legend |
+| --- | --- | --- | --- |
+| walking and building | light green `#9be8a0` at 30 % | none | „zielony: chodzenie i budowa” |
+| walking only | amber `#f2c14e` at 45 % | one dark slash | „żółty z kreską: tylko chodzenie” |
+| no way through | dark red `#b3261e` at 60 % | a white cross | „czerwony z krzyżykiem: nie do przejścia” |
+| water | none, the water shows | none | „woda bez koloru: tylko statki” |
+
+The state is read from the editor world (PLAN.md M2-04b), never worked out a second time by the
+editor: a hex takes walking when a settler may stand on its node (the ground type's walking flag, no
+water, no landscape object or building blocking it), and building when the ground type's building flag
+is set and no footprint blocks or keeps the hex. Building means a building may cover the hex, not that
+a given building fits: that takes every hex of its footprint. Slope is not a source: the game's
+walking and building rules read none, and steepness is the „Wysokości” layer. The game's build
+preview dims what a building cannot stand on and leaves the rest clear; the editor colours all three
+states because the layer is switched on to read them, and keeps the preview's refusal red.
+
+„Zajęte hexy” outlines the footprints the view does not draw by default: every hex a landscape
+object, a building or a unit takes, in the pale `#fff4d0` of the game's build preview over a dark
+line. A solid outline with a faint dark fill is a hex that blocks walking (the body of a tree, a
+rock, a deposit, a building, a signpost). A dashed outline is a hex that is only taken: the ground a
+building keeps free around itself, and the hex a person, an animal or a vehicle stands on. It is a
+layer of its own, not a part of „Chodzenie i budowa”: that one answers what a hex allows, this one
+which object is the reason and how far it reaches, and the two read well together.
+
+The hex line follows „Pozycja” in the status bar at all times, whatever layers are on: what stands on
+the hex under the cursor, or else its ground, then its state in the legend's words. „Pozycja: 224,
+264 (hexy) · Łąka · chodzenie i budowa”; „· Skała · tylko chodzenie”; „· Dąb · nie do przejścia”;
+„· Koszary, gracz 1 (żółty) · nie do przejścia”; „· przy: Koszary, gracz 1 (żółty) · tylko
+chodzenie” on ground a building keeps; „· Miecznik, gracz 1 (żółty) · chodzenie i budowa”, since a
+unit moves on; „· Droga, Łąka · chodzenie i budowa”; „· Głęboka woda · woda, tylko statki”. While any
+of the three hex layers is on, the hex under the cursor gets a white outline.
 
 **Map pane of a wide stage.** Toggle with the header button „Pokaż mapę” / „Schowaj mapę” or M; drag
 the splitter, arrows resize it by 40 px, double click or Enter hides the pane. In Reguły the pane
@@ -183,7 +236,10 @@ name; Enter confirms. „Moje mapy”: cards with „Otwórz”, „Zagraj”, �
 size 60 to 1000, a nine-way side picker, a picture of old against new, and the list of what a crop
 removes with the rules that use it.
 
-**Fakes.** The map view is flat diamonds, not the renderer. Nothing is saved; versions and the bin are
+**Fakes.** The map view is flat diamonds, not the renderer, at half the game's size: a hex is 17 px
+wide at 100 %, so the grid and „Zajęte hexy” start at 70 % there and the marks at 100 %. Hex states
+come from the placeholder ground and from footprints invented per kind of object; zoomed out, the
+mockup colours blocks of four hexes. Edge scrolling is named in the help and not built. Nothing is saved; versions and the bin are
 lists. The library opens one of two demo maps whatever card is chosen. Resize and file dialogs change
 nothing. The running game is a still with the pause menu. „Nie zapisano” is described, not drawn.
 
@@ -233,9 +289,13 @@ Weather areas are outlined only while „Obszar pogody” is the tool; the view 
 sand at all times, as the game does. Areas may overlap. An area the script changes later is a rule
 („pogoda w obszarze”, RULES.md "Map and terrain"), not this tool.
 
-**Fakes.** „Barwa”, „Droga”, „Nierówności”, „Obszar pogody” and the three actions on a selection are
-not in the mockup until M0-D2. Sixteen stand-in grounds; transitions, shores and shading are not computed; „Przenieś” is M
-(the editor uses D); the quarter turn
+**Fakes.** The palette lists the 30 materials of FORMAT.md `materials.names` with stand-in Polish
+names and flat colours, the two waters under „Woda”; transitions, shores and shading are not computed,
+and a stroke paints whole cells, not vertices. The tint table is a stand-in with the real one's
+counts (255 entries, 116 neutral, 136 distinct values). A road is one flag per cell, and its width
+counts cells. „Nierówności” moves a cell by 1 to 3 of the mockup's ten levels. A weather area is a
+screen rectangle with still marks for the rain, snow or sand. „Wypełnij podłożem…” and „Zamień
+podłoże…” write cells. The twelve tools flow four to a row, so „Rzeźba terenu” wraps. The quarter turn
 is approximate; „Razem z obiektami” does not carry the objects of the Objects stage. The mockup counts
 heights in ten levels 0 to 9 („Siła” adds 1 to 3 levels, „Ustaw wysokość” 0 to 9, default 2) and „Cień
 zbocza” 0 to 8; the editor uses the elevation and brightness units above.
@@ -371,7 +431,9 @@ recent row, clipboard, selection, find position.
   never shrink under 7 px so forests stay visible, which the real renderer does not need.
 - The catalogue is a short list; search words stand in for the original graphic names.
 - Where a kind may stand is a few rules on the placeholder ground kinds; real rules come from the
-  ground's walking and building flags and the object's footprint. Footprints are not drawn.
+  ground's walking and building flags and the object's footprint. Footprints are not drawn by
+  default; the view layer „Zajęte hexy” shows them (section 2 "View layers"), in the mockup with shapes
+  invented per kind.
 - The density numbers and the estimate are invented; a herd is one mark with a number.
 - „Ilość” is one number 1 to 9999 (default 200) for deposits and shoals alike; the editor offers a
   deposit's levels and a shoal's 1 to 30.

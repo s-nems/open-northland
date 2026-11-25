@@ -384,3 +384,14 @@ body {
 .on-hud.ed[data-stage="players"] {
   --ed-panel-width: 420px;
 }
+/* What stands on the hex under the cursor and what it allows; it follows "Pozycja". */
+.on-hud .ed-hexline:not(:empty)::before {
+  content: " · ";
+}
+.on-hud .ed-hexline {
+  color: var(--text-hi);
+  white-space: nowrap;
+}
+.on-hud .ed-status__item:has(.ed-hexline:not(:empty)) {
+  margin-right: 10px;
+}

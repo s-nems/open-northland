@@ -325,3 +325,38 @@
     top: 100px;
   }
 }
+.on-hud .ed-legend {
+  max-width: 330px;
+}
+.on-hud .ed-legend li {
+  line-height: 1.3;
+}
+.on-hud .ed-legend i[data-sign="grid"] {
+  background: none;
+  transform: rotate(45deg) scale(0.8);
+}
+.on-hud .ed-legend i[data-sign="build"] {
+  background: #9fcf86;
+}
+.on-hud .ed-legend i[data-sign="water"] {
+  background: #4f93b0;
+}
+.on-hud .ed-legend i[data-sign="blocks"] {
+  border: 2px solid #fff4d0;
+  background: #14110c;
+}
+.on-hud .ed-legend i[data-sign="holds"] {
+  border: 2px dashed #fff4d0;
+  background: none;
+}
+.on-hud .ed-helpbox {
+  width: 640px;
+}
+.on-hud .ed-helpbox .ed-keys th {
+  width: 38%;
+  white-space: normal;
+}
+.on-hud .ed-helpbox .ed-actions {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+}

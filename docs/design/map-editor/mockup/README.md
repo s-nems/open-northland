@@ -11,11 +11,14 @@ specification read beside it; words follow [GLOSSARY.md](../GLOSSARY.md), senten
 **Real:** the game's HUD sheet, fonts, panel surface, minimap frame and mission book art; both layouts;
 all six stages with their controls, one undo history, the trail and the armed banner; the full path from
 a new skirmish to "Zagraj" and back. **Placeholder:** the map view (flat diamonds, not the renderer),
-ground names and colours, object marks, catalogue contents and every number of balance (kits, densities,
+ground names and colours, the tint table, hex states and footprints, object marks, catalogue contents and every number of balance (kits, densities,
 distances), file pickers, sub-maps, the running game. Nothing is saved. UI.md lists the fakes per stage.
 
 Where the mockup and UI.md differ, UI.md is the rule; each stage's "fakes" in UI.md lists the mockup's deviations.
 The decisions below are stated as UI.md specifies them.
+
+A dashed gold mark „? 5” beside a control is a point the owner has not decided; the number is its row
+in [research/sign-off-m0-d2.md](../research/sign-off-m0-d2.md).
 
 Decisions for the owner to judge:
 1. A way back is never a toast: it lives in one trail slot of the status bar; only one toast shows at a time.
@@ -37,7 +40,7 @@ Decisions for the owner to judge:
 11. Reguły: five tabs (Reguły, Miejsca with squares, Grupy with four kinds, Trybuty i sygnały, Dodatki); actions read
     „, potem”; a rule on at start without a condition reads „Na początku gry:”.
 
-Missing pictures (dashed labelled boxes): twelve tool icons (eight Terrain, four Objects); first-screen pictures (pusta mapa, mapa z gry); three recipe
+Missing pictures (dashed labelled boxes): sixteen tool icons (twelve Terrain, four Objects); first-screen pictures (pusta mapa, mapa z gry); three recipe
 pictures; mouse-button glyphs for the status bar; marks for point, area and group; fifteen scatter preset
 pictures. From the game's own art, not loaded here: thumbnails of the 48 object kinds and the icons of
 professions, buildings and goods in the start lists. Made by the editor or the author, so only framed: library

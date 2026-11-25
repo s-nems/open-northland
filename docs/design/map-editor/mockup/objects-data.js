@@ -106,8 +106,8 @@ export const PRESETS = [
 export const PRESET = Object.fromEntries(PRESETS.map((item) => [item.label, item]));
 
 // ---------- where a thing may stand ----------
-const PLANT_FREE = new Set(['rock', 'darkrock', 'snow', 'ice']);
-const GROUND_WORDS = { rock: 'na skale', darkrock: 'na skale', snow: 'na śniegu', ice: 'na lodzie' };
+const PLANT_FREE = new Set(['mountain', 'legacyMountain', 'snow', 'ice']);
+const GROUND_WORDS = { mountain: 'na skale', legacyMountain: 'na skale', snow: 'na śniegu', ice: 'na lodzie' };
 
 // The reason a kind cannot stand on a cell, or null. Said at the cursor, in the status bar.
 export function siteProblem(item, terrain, cell) {
