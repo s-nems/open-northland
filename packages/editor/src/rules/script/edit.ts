@@ -27,6 +27,14 @@ export type RuleStep =
   | 'deleteGroup'
   | 'deleteTribute'
   | 'deleteSignal'
+  | 'duplicateRule'
+  | 'duplicateFolder'
+  | 'moveRules'
+  | 'activeRules'
+  | 'skipRules'
+  | 'replaceSeat'
+  | 'replacePlace'
+  | 'shiftTimes'
   | 'bothWays'
   | 'unlock';
 

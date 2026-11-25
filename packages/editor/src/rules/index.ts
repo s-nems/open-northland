@@ -13,12 +13,22 @@ export {
   type Shortcut,
 } from './catalogue.js';
 export {
+  type BulkSetting,
+  moveRules,
+  type Replaced,
+  replaceInRules,
+  type ShiftedTimes,
+  setRules,
+  shiftTimes,
+} from './script/bulk.js';
+export {
   type DeletedLines,
   type DeletedRules,
   deleteFromScript,
   deleteRules,
   type ScriptThing,
 } from './script/delete.js';
+export { duplicateFolder, duplicateRule } from './script/duplicate.js';
 export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.js';
 export {
   type AddedLine,

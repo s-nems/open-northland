@@ -1,0 +1,141 @@
+import {
+  type FolderId,
+  GOAL_FIELDS,
+  GoalLine,
+  type GroupId,
+  MAX_LONG_LIST_ENTRIES,
+  type Place,
+  RESULT_FIELDS,
+  type RuleId,
+  type ScriptDocument,
+  Seat,
+} from '@open-northland/data/map-format';
+import { ruleStep, type ScriptEdit } from './edit.js';
+import { replaceReferents } from './references.js';
+import { pausable, repeatTimes } from './repeat.js';
+import { folderAt, rewritten, ruleEdit, withRules, withSetting } from './rules.js';
+
+// The edits of the rule list's bulk selection (UI.md "Rule list"): each is one undo step over every
+// selected rule, its name counting them.
+
+const counted = (ids: readonly RuleId[]) => ({ count: new Set(ids).size });
+
+/** Rules `ids` taken out of their folders and put, in run order, at the end of folder `folder`. */
+export function moveRules(script: ScriptDocument, ids: readonly RuleId[], folder: FolderId): ScriptEdit {
+  const chosen: ReadonlySet<RuleId> = new Set(ids);
+  const target = folderAt(script, folder);
+  const moved = script.folders.flatMap((holder) => holder.rules.filter((rule) => chosen.has(rule.id)));
+  if (moved.length !== chosen.size) throw new Error(`rules: the script lacks a rule of ${ids.join(', ')}`);
+  const folders = script.folders.map((holder, at) => {
+    const kept = holder.rules.filter((rule) => !chosen.has(rule.id));
+    const rules = at === target ? [...kept, ...moved] : kept;
+    if (rules.length > MAX_LONG_LIST_ENTRIES) {
+      throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
+    }
+    const same =
+      rules.length === holder.rules.length && rules.every((rule, index) => rule === holder.rules[index]);
+    return same ? holder : { ...holder, rules };
+  });
+  const moves = folders.some((holder, at) => holder !== script.folders[at]);
+  return ruleEdit(script, moves ? { ...script, folders } : script, ruleStep('moveRules', counted(ids)));
+}
+
+/** A switch of the state row set alike on every selected rule. */
+export interface BulkSetting {
+  readonly setting: 'active' | 'skip';
+  readonly value: boolean;
+}
+
+const BULK_STEPS = { active: 'activeRules', skip: 'skipRules' } as const;
+
+/** Rules `ids` switched on or off at start, or left out of the game or brought back. */
+export function setRules(script: ScriptDocument, ids: readonly RuleId[], change: BulkSetting): ScriptEdit {
+  const next = withRules(script, ids, (rule) => withSetting(rule, change));
+  return ruleEdit(script, next, ruleStep(BULK_STEPS[change.setting], counted(ids)));
+}
+
+/** What „Zmień gracza w polach” and „Zamień punkt, obszar albo grupę” replace: a seat, a place or a
+ *  group. */
+export type Replaced = Seat | Place['id'] | GroupId;
+
+/** The kind of thing `referent` is in `script`: a seat, or a place or group of its kind. */
+function kindOf(script: ScriptDocument, referent: Replaced): string {
+  if (typeof referent === 'number') {
+    if (!Seat.safeParse(referent).success) throw new RangeError(`rules: ${referent} is no seat`);
+    return 'seat';
+  }
+  const thing =
+    script.places.find((one) => one.id === referent) ?? script.groups.find((one) => one.id === referent);
+  if (thing === undefined) throw new Error(`rules: the script has no place or group ${referent}`);
+  return thing.kind;
+}
+
+/**
+ * Every field of the lines of rules `ids` that names `from` made to name `to`: a seat for a seat, or a
+ * place or group for one of the same kind. Other rules, the computer seats and the units keep naming
+ * `from`.
+ */
+export function replaceInRules(
+  script: ScriptDocument,
+  ids: readonly RuleId[],
+  from: Replaced,
+  to: Replaced,
+): ScriptEdit {
+  const kind = kindOf(script, from);
+  if (kindOf(script, to) !== kind) throw new Error(`rules: ${from} and ${to} are not of one kind`);
+  const step = ruleStep(kind === 'seat' ? 'replaceSeat' : 'replacePlace', counted(ids));
+  if (from === to)
+    return ruleEdit(
+      script,
+      withRules(script, ids, (rule) => rule),
+      step,
+    );
+  const swap = (referent: unknown) => (referent === from ? to : undefined);
+  const next = withRules(script, ids, (rule) => {
+    const conditions = rewritten(rule.conditions, (line) =>
+      line.op === 'raw' ? line : replaceReferents(line, GOAL_FIELDS[line.op], swap),
+    );
+    const actions = rewritten(rule.actions, (line) =>
+      line.op === 'raw' ? line : replaceReferents(line, RESULT_FIELDS[line.op], swap),
+    );
+    return conditions === rule.conditions && actions === rule.actions
+      ? rule
+      : { ...rule, conditions, actions };
+  });
+  return ruleEdit(script, next, step);
+}
+
+/** Times shifted, or why the script stayed as it was, and the rules that now repeat at another pace. */
+export type ShiftedTimes = ScriptEdit & {
+  /** `outOfRange`: a shifted time would fall before 0 or past the longest time a line holds. */
+  readonly refused: 'outOfRange' | null;
+  /** Repeating rules whose interval moved: the shift changed how often they fire, not only when. */
+  readonly paceChanged: readonly RuleId[];
+};
+
+/**
+ * Every time condition of rules `ids` later by `seconds`, or earlier for a negative amount, all of them
+ * or none. The pause of a repeating rule stays: it paces the rule and marks no moment of the match.
+ */
+export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], seconds: number): ShiftedTimes {
+  if (!Number.isSafeInteger(seconds)) throw new RangeError(`rules: ${seconds} is no whole number of seconds`);
+  const step = ruleStep('shiftTimes', counted(ids));
+  const paceChanged: RuleId[] = [];
+  let outOfRange = false;
+  const next = withRules(script, ids, (rule) => {
+    const { pause, interval } = pausable(rule)
+      ? repeatTimes(rule)
+      : { pause: undefined, interval: undefined };
+    const conditions = rewritten(rule.conditions, (line, at) => {
+      if (line.op !== 'TimeGone' && line.op !== 'RandomTimeGone') return line;
+      if (seconds === 0 || line.seconds === null || at === pause) return line;
+      const shifted = { ...line, seconds: line.seconds + seconds };
+      if (!GoalLine.safeParse(shifted).success) outOfRange = true;
+      if (at === interval) paceChanged.push(rule.id);
+      return shifted;
+    });
+    return conditions === rule.conditions ? rule : { ...rule, conditions };
+  });
+  if (outOfRange) return { ...ruleEdit(script, script, step), refused: 'outOfRange', paceChanged: [] };
+  return { ...ruleEdit(script, next, step), refused: null, paceChanged };
+}

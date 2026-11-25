@@ -1,0 +1,85 @@
+import type { GoalLine } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
+import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { rulesScript } from '../../fixtures/rules.js';
+import { canonicalScript } from '../../support/canonical-script.js';
+
+const order = (script: ReturnType<typeof rulesScript>) =>
+  script.folders.map((folder) => folder.rules.map((rule) => rule.id));
+const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
+
+describe('bulk edits', () => {
+  it('moves rules in run order to the end of a folder, every other rule keeping its place', () => {
+    const edit = moveRules(rulesScript(), ['r4', 'r1'], 'f1');
+    expect(order(edit.script)).toEqual([['r2', 'r3', 'r1', 'r4'], ['r5']]);
+    expect(edit.step).toEqual({ key: 'rules.steps.moveRules', params: { count: 2 } });
+    expect(edit.script.folders[1]?.label).toBe('Koniec');
+    expect(moveRules(rulesScript(), ['r5'], 'f2').script).toEqual(rulesScript());
+    expect(() => moveRules(rulesScript(), ['r9'], 'f1')).toThrow('lacks a rule');
+    expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
+  });
+
+  it('switches every selected rule on or off at start, or out of the game and back', () => {
+    const base = rulesScript();
+    const off = setRules(base, ['r1', 'r4'], { setting: 'active', value: false });
+    expect([ruleOf(off.script, 'r1').active, ruleOf(off.script, 'r4').active]).toEqual([false, false]);
+    expect(ruleOf(off.script, 'r5')).toBe(ruleOf(base, 'r5'));
+    expect(off.step).toEqual({ key: 'rules.steps.activeRules', params: { count: 2 } });
+    const skipped = setRules(rulesScript(), ['r2', 'r3'], { setting: 'skip', value: true });
+    const back = setRules(skipped.script, ['r2', 'r3'], { setting: 'skip', value: false });
+    expect(back.script).toEqual(rulesScript());
+    expect(canonicalScript(back.script)).toStrictEqual(back.script);
+  });
+
+  it('changes a seat in every field of the selected rules only', () => {
+    const edit = replaceInRules(rulesScript(), ['r1', 'r2'], 0, 2);
+    expect(ruleOf(edit.script, 'r1').actions[1]).toEqual({ op: 'ExploreArea', player: 2, area: 'wholeMap' });
+    expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ player: 2, otherPlayer: 1 });
+    expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ op: 'MissionWon', player: 0 });
+    expect(edit.step).toEqual({ key: 'rules.steps.replaceSeat', params: { count: 2 } });
+    expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16)).toThrow('no seat');
+  });
+
+  it('replaces a place or a group by one of its kind and refuses another kind', () => {
+    const places = [...rulesScript().places, { id: 'p2', kind: 'point', hx: 1, hy: 1 } as const];
+    const point = replaceInRules({ ...rulesScript(), places }, ['r3', 'r5'], 'p1', 'p2');
+    expect(ruleOf(point.script, 'r3').actions[0]).toEqual({ op: 'SendHuman', people: 'g1', point: 'p2' });
+    expect(point.script.computer).toEqual(rulesScript().computer);
+    expect(point.step.key).toBe('rules.steps.replacePlace');
+    const area = replaceInRules(rulesScript(), ['r2'], 'a1', 'a2');
+    expect(ruleOf(area.script, 'r2').conditions[0]).toMatchObject({ area: 'a2' });
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'p1')).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'g1', 'g2')).toThrow('not of one kind');
+    expect(() => replaceInRules(rulesScript(), ['r2'], 'a1', 'a9')).toThrow('no place or group a9');
+    const base = rulesScript();
+    expect(replaceInRules(base, ['r2'], 'a1', 'a1').script).toBe(base);
+  });
+
+  it('shifts every time of the selected rules, leaving the pause, and names the rules it repaces', () => {
+    const script = withRule(rulesScript(), 'r1', (rule) => ({
+      ...rule,
+      conditions: [time(600), { op: 'RandomTimeGone', seconds: 120 }],
+    }));
+    const edit = shiftTimes(script, ['r1', 'r3', 'r5'], 300);
+    expect(ruleOf(edit.script, 'r1').conditions).toEqual([time(900), { op: 'RandomTimeGone', seconds: 420 }]);
+    // r3 repeats with its pause last, which stays; r5 needs any one condition, so its time is a moment.
+    expect(ruleOf(edit.script, 'r3')).toBe(ruleOf(script, 'r3'));
+    expect(ruleOf(edit.script, 'r5').conditions[0]).toEqual(time(900));
+    expect(edit.paceChanged).toEqual([]);
+    expect(edit.refused).toBeNull();
+    const interval = withRule(script, 'r3', (rule) => ({
+      ...rule,
+      conditions: [time(600), { op: 'PlayerDied', player: 2 }],
+    }));
+    expect(shiftTimes(interval, ['r3'], 60).paceChanged).toEqual(['r3']);
+    expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
+  });
+
+  it('refuses a shift that takes a time before the start, leaving the script as it was', () => {
+    const edit = shiftTimes(rulesScript(), ['r5'], -601);
+    expect(edit.refused).toBe('outOfRange');
+    expect(edit.script).toBe(edit.base);
+    expect(shiftTimes(rulesScript(), ['r5'], -600).refused).toBeNull();
+  });
+});

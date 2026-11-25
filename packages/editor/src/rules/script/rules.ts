@@ -41,7 +41,7 @@ export function ruleEdit(base: ScriptDocument, script: ScriptDocument, step: Cat
 }
 
 /** Rule `id`, its folder and where in it the rule stands. */
-function locate(script: ScriptDocument, id: RuleId) {
+export function locate(script: ScriptDocument, id: RuleId) {
   for (const [folderAt, folder] of script.folders.entries()) {
     const at = folder.rules.findIndex((rule) => rule.id === id);
     const rule = folder.rules[at];
@@ -50,7 +50,7 @@ function locate(script: ScriptDocument, id: RuleId) {
   throw new Error(`rules: the script has no rule ${id}`);
 }
 
-function folderAt(script: ScriptDocument, id: FolderId): number {
+export function folderAt(script: ScriptDocument, id: FolderId): number {
   const at = script.folders.findIndex((folder) => folder.id === id);
   if (at < 0) throw new Error(`rules: the script has no folder ${id}`);
   return at;
@@ -88,7 +88,11 @@ export function rewritten<Item>(list: Item[], change: (item: Item, at: number) =
 }
 
 /** `script` with folder `at` changed by `change`; the same script when it returns the same folder. */
-function withFolder(script: ScriptDocument, at: number, change: (folder: Folder) => Folder): ScriptDocument {
+export function withFolder(
+  script: ScriptDocument,
+  at: number,
+  change: (folder: Folder) => Folder,
+): ScriptDocument {
   const folder = script.folders[at];
   if (folder === undefined) throw new Error(`rules: the script has no folder at ${at}`);
   const next = change(folder);
@@ -108,6 +112,27 @@ export const ruleOf = (script: ScriptDocument, id: RuleId): Rule => locate(scrip
 /** The id of every rule of `script`, in run order. */
 export const ruleIds = (script: ScriptDocument): RuleId[] =>
   script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
+
+/** `script` with each of rules `ids` changed by `change`, in one pass; the same script when every
+ *  answer is the rule it was given. Throws when the script lacks one of them. */
+export function withRules(
+  script: ScriptDocument,
+  ids: readonly RuleId[],
+  change: (rule: Rule) => Rule,
+): ScriptDocument {
+  const chosen: ReadonlySet<RuleId> = new Set(ids);
+  let found = 0;
+  const folders = script.folders.map((folder) => {
+    const rules = folder.rules.map((rule) => {
+      if (!chosen.has(rule.id)) return rule;
+      found += 1;
+      return change(rule);
+    });
+    return rules.every((rule, at) => rule === folder.rules[at]) ? folder : { ...folder, rules };
+  });
+  if (found !== chosen.size) throw new Error(`rules: the script lacks a rule of ${ids.join(', ')}`);
+  return folders.every((folder, at) => folder === script.folders[at]) ? script : { ...script, folders };
+}
 
 /** A new rule at `place`, with the next free rule id. */
 export function addRule(script: ScriptDocument, place: RulePlace): ScriptEdit & { readonly rule: RuleId } {
