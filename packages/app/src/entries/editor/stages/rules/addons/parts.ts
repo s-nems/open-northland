@@ -5,7 +5,7 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { ContentChoice } from './choices.js';
-import { clockText } from './clock.js';
+import { clockText } from '../../../shell/clock.js';
 import {
   type Control,
   createNote,

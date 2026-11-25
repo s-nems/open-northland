@@ -11,7 +11,7 @@ import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/par
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { clockText, readClock } from './clock.js';
+import { clockText, readClock } from '../../../shell/clock.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one

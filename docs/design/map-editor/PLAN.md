@@ -2022,8 +2022,8 @@ map as typed. Produces the point, area, square and group marks.
 - From M6-06a: the siege form's points (the keep, the porters' flag, each target's march point and
   sea landings) are typed `x`, `y` fields (`addons/fields.ts` `pointControl`) bounded by the map's
   lattice; „Wskaż na mapie” for them, and drawing them on the map while the form is open, come with
-  the map picks. The `mm:ss` field that also takes seconds is `addons/clock.ts`; move it to the shell
-  when the time picker reuses it.
+  the map picks. The `mm:ss` field that also takes seconds is `shell/clock.ts`, which the time picker
+  reuses.
 - From M6-03b: a slot is a `.editor-slot` button of the opened rule (`stages/rules/opened/line-view.ts`)
   keyed `data-focus` `<list>:<index>:slot:<field>` (`lineKey`), an optional part left out a chip keyed
   `<list>:<index>:chip:<field>`; both carry `aria-disabled` and the tip `opened.slotNotBuilt` until

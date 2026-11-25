@@ -3,7 +3,7 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { element, setAttribute, setStyleVar, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { clockText } from './clock.js';
+import { clockText } from '../../../shell/clock.js';
 
 /** The span the strip draws: the first hour of the match (UI.md "Dodatki"). */
 const HORIZON_SECONDS = 3600;
