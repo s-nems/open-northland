@@ -1,3 +1,5 @@
+import { LOGIC_TYPE_NONE } from './schema/landscape/objects.js';
+
 /**
  * The original's ground rule on the `2W x 2H` lattice, from each cell's two triangle kinds alone: a
  * node's kind and the six edges it may be left by. Replayed against the stored `lmtw` lane it is
@@ -9,6 +11,27 @@ export const GROUND_WATER = 0;
 export const GROUND_VOID = 1;
 export const GROUND_LAND = 2;
 export type GroundKind = typeof GROUND_WATER | typeof GROUND_VOID | typeof GROUND_LAND;
+
+/** A `trianglepatterntypes.cif` row as a triangle's kind reads it. */
+export interface TriangleKindRow {
+  readonly isWater?: boolean | undefined;
+  readonly humanCanWalkOn?: boolean | undefined;
+}
+
+/**
+ * The kind of a triangle whose pattern has `logicType` (undefined for a pattern the content lacks)
+ * and whose logic type has `row`: land a row with `humancanwalkon`, water the `iswater` row, void the
+ * other rows and the row-less border. Ground the content does not resolve counts as land.
+ */
+export function triangleGroundKind(
+  logicType: number | undefined,
+  row: TriangleKindRow | undefined,
+): GroundKind {
+  if (logicType === undefined) return GROUND_LAND;
+  if (logicType === LOGIC_TYPE_NONE) return GROUND_VOID;
+  if (row === undefined || row.humanCanWalkOn === true) return GROUND_LAND;
+  return row.isWater === true ? GROUND_WATER : GROUND_VOID;
+}
 
 /** The original's edge directions, its walk directions' first six; bit `d` of a node's edge mask is
  *  the edge in direction `d`. Rows alternate parity: odd rows sit half a node to +x. */

@@ -3,13 +3,12 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   GROUND_LAND,
-  GROUND_VOID,
-  GROUND_WATER,
   type GroundKind,
   type GroundLattice,
   groundLattice,
   type LandscapeBlockArea,
   type TerrainMapFile,
+  triangleGroundKind,
 } from '@open-northland/data';
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import {
@@ -128,10 +127,9 @@ function joinTriangleClasses(a: number, b: number): number {
 }
 
 /**
- * The map's ground lattice by the original's rule (`groundLattice`): each triangle's kind from its
- * pattern, land a row with `humancanwalkon`, water the `iswater` row, void the rest and the row-less
- * border; a pattern the content does not resolve counts as land, as the ground classes treat it.
- * Undefined without a ground lane.
+ * The map's ground lattice by the original's rule (`groundLattice`), each triangle's kind from its
+ * pattern (`triangleGroundKind`), so ground the content does not resolve counts as land, as the
+ * ground classes treat it. Undefined without a ground lane.
  */
 function mapGroundLattice(map: TerrainMapFile, ir: CollisionIrView): GroundLattice | undefined {
   const ground = map.ground;
@@ -140,11 +138,7 @@ function mapGroundLattice(map: TerrainMapFile, ir: CollisionIrView): GroundLatti
   const logicTypeByName = new Map((ir.gfxPatterns ?? []).map((p) => [p.editName, p.logicType]));
   const kindOfPattern = ground.patterns.map((name): GroundKind => {
     const logicType = logicTypeByName.get(name);
-    if (logicType === undefined) return GROUND_LAND;
-    if (logicType === BORDER_LOGIC_TYPE) return GROUND_VOID;
-    const row = rows.get(logicType);
-    if (row === undefined || row.humanCanWalkOn === true) return GROUND_LAND;
-    return row.isWater === true ? GROUND_WATER : GROUND_VOID;
+    return triangleGroundKind(logicType, logicType === undefined ? undefined : rows.get(logicType));
   });
   const kindOf = (dictIndex: number): GroundKind => kindOfPattern[dictIndex] ?? GROUND_LAND;
   return groundLattice(map.width, map.height, ground.a.map(kindOf), ground.b.map(kindOf));
