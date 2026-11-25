@@ -1,0 +1,227 @@
+/* Loading an original-format map, the game's map list with the author's maps, and the save state. */
+
+/* ---------- loading a map from disk ---------- */
+.on-hud .im-progress {
+  min-height: 22px;
+  font-weight: 700;
+}
+.on-hud .im-bar {
+  height: 10px;
+  margin: 4px 0 12px;
+  border: 1px solid var(--wood-lo);
+  background: #0006;
+}
+.on-hud .im-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#e8c479, #b58a3f);
+  transition: width 0.3s;
+}
+.on-hud :is(.im-rows, .im-pick, .im-maps) {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .im-rows li {
+  padding: 6px 10px;
+  border-left: 3px solid var(--warning);
+  background: #0003;
+  line-height: 1.35;
+}
+.on-hud .im-pick label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  cursor: pointer;
+}
+.on-hud .im-pick input {
+  width: 18px;
+  height: 18px;
+}
+.on-hud .im-maps li {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  line-height: 1.35;
+}
+.on-hud .im-maps li[data-refused] {
+  border-style: dashed;
+  border-color: #ffb4a6;
+}
+.on-hud .im-maps span {
+  font-size: 13.5px;
+}
+.on-hud .im-refusal {
+  padding: 8px 12px;
+  border: 1px dashed #ffb4a6;
+  background: #b3261e33;
+  color: var(--text-hi);
+}
+
+/* ---------- the game's map list ---------- */
+.on-hud .gl-filters {
+  width: 620px;
+  max-width: 100%;
+  margin-top: 12px;
+}
+.on-hud .gl-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  padding-top: 12px;
+}
+.on-hud .gl-list {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.on-hud .gl-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: var(--text-hi);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.on-hud .gl-row[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  box-shadow: inset 4px 0 var(--bronze-hi);
+  background: #efd28f26;
+}
+.on-hud .gl-row[data-refused] {
+  border-style: dashed;
+  border-color: #fff8;
+  background: #0006;
+}
+.on-hud .gl-row[data-refused] b {
+  color: var(--text);
+}
+.on-hud .gl-row__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15.5px;
+}
+.on-hud :is(.gl-row, .gl-card) em {
+  padding: 1px 7px;
+  border: 1px solid var(--bronze);
+  border-radius: 9px;
+  color: var(--bronze-hi);
+  font-size: 12.5px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.on-hud :is(.gl-row, .gl-card) em[data-draft] {
+  border-style: dashed;
+  border-color: #fff9;
+  color: var(--text-hi);
+}
+.on-hud .gl-row__meta {
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .gl-row__reason {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .gl-row__reason .on-glyph {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.on-hud .gl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--wood-lo);
+  background: #0f1512a8;
+  overflow-y: auto;
+}
+.on-hud .gl-card__picture {
+  display: grid;
+  flex: none;
+  aspect-ratio: 16 / 8;
+  background: #101a1e;
+}
+.on-hud .gl-card h2 {
+  margin: 0;
+  font: 700 19px var(--font-title);
+  color: var(--text-hi);
+}
+.on-hud .gl-card p {
+  margin: 0;
+}
+.on-hud .gl-card__tags {
+  display: flex;
+  gap: 6px;
+}
+.on-hud .gl-card__tags:empty {
+  display: none;
+}
+.on-hud .gl-card__actions {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+.on-hud.ed .gl-card__actions .on-button {
+  min-height: 38px;
+}
+
+/* ---------- save state ---------- */
+.on-hud .ed-save[data-state="failed"] {
+  border-color: #ffb4a6;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .ed-save[data-state="failed"] .ed-save__mark {
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(#fff, #fff) center 3px / 2px 5px no-repeat,
+    linear-gradient(#fff, #fff) center 10px / 2px 2px no-repeat,
+    #b3261e;
+  box-shadow: 0 0 0 1px #fff;
+}
+.on-hud .ed-versionbox p {
+  margin: 6px 0;
+  line-height: 1.4;
+}
+.on-hud .sv-cause {
+  padding: 6px 10px;
+  border: 1px dashed #ffb4a6;
+  background: #b3261e33;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .sv-actions {
+  grid-template-columns: 1fr;
+  margin-top: 8px;
+}
+.on-hud .sv-fake {
+  margin-top: 6px;
+  border-style: dashed;
+}

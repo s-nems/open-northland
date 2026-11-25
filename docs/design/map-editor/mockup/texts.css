@@ -324,3 +324,16 @@
 .on-hud .tx-scroll > .ru-empty .ed-inline {
   margin-top: 10px;
 }
+
+/* ---------- the map's kind ---------- */
+.on-hud .tx-kind {
+  width: 320px;
+  max-width: 100%;
+}
+.on-hud .tx-kindlist {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 10px;
+  padding-left: 20px;
+  line-height: 1.4;
+}

@@ -347,3 +347,16 @@
   grid-template-columns: repeat(3, 1fr);
   margin-top: 8px;
 }
+.on-hud .ed-legend i[data-sign="owner"] {
+  border: 1.5px solid #14110c;
+  box-shadow: -2px 0 #14110c;
+  background: #e0b23c;
+  color: #14110c;
+  font: 700 10px/11px var(--font-body);
+  font-style: normal;
+  text-align: center;
+}
+.on-hud .ed-legend i[data-sign="nobody"] {
+  border: 1px dashed #fff9;
+  background: none;
+}

@@ -24,6 +24,43 @@ export const PLAYER_COUNTS = [2, 3, 4, 6, 8];
 export const MAX_PLAYERS = 20;
 export const TEAM_COUNT = 4;
 
+// Papers a seat holds from the start, under the game's own names. `house`: the paper names a building.
+// The game acts on these three kinds; the other four only show in the player's list, so a converted
+// map keeps them (`kept`) and the editor adds none.
+export const PAPERS = [
+  { id: 'placeAny', label: 'Umieść wybrany przez ciebie budynek', add: 'Umieść wybrany przez ciebie budynek' },
+  { id: 'placeHouse', label: "Umieść '{name}'", add: 'Umieść budynek…', house: true },
+  { id: 'placeStockedHouse', label: "Umieść '{name}' i zapełnij jego skład", add: 'Umieść budynek i zapełnij jego skład…', house: true },
+  { id: 'indulgence', label: 'Prolongata', kept: true },
+];
+export const paperOf = (id) => PAPERS.find((paper) => paper.id === id);
+export const MAX_PAPERS = 100;
+// What a map ban can name. Building index 0 is the headquarters, which a start always has.
+export const BAN_KINDS = [
+  { id: 'job', label: 'Zawody', items: START_JOBS },
+  { id: 'house', label: 'Budynki', items: START_HOUSES.slice(1) },
+  { id: 'good', label: 'Wyroby', items: START_GOODS },
+];
+// The game registers this many trade offers on one map.
+export const MAX_OFFERS = 60;
+export const DEFAULT_OFFER = { give: 'Drewno', giveAmount: 10, take: 'Żelazo', takeAmount: 2 };
+export const MAX_OFFER_AMOUNT = 999;
+// Locks of a pair of players, as the diplomacy window obeys them. `kept`: read from a converted map only.
+export const PAIR_LOCKS = [
+  { id: 'notChangeable', label: 'Gracze nie mogą zmienić tego stosunku', note: 'Okno Dyplomacja pokaże „Zmiana zablokowana przez scenariusz”. Reguła może go nadal zmienić.' },
+  { id: 'hide', label: 'Ukryj tę parę w oknie Dyplomacja', note: 'Żaden z dwóch graczy nie widzi drugiego na liście plemion.' },
+  { id: 'hideDetails', label: 'Bez przycisków stosunku', note: 'Gracze widzą się na liście, ale bez wyboru stosunku.' },
+];
+
+const emptySeat = () => ({ papers: [], bans: { job: [], house: [], good: [] }, offers: [], neverDies: false, hiddenInMenu: false });
+// What the demo scenario brings beyond the kit: papers, map bans and one trade offer of a computer seat.
+export function seatExtras(player, demo) {
+  if (demo !== 'fiord') return emptySeat();
+  if (player.n === 0) return { ...emptySeat(), papers: [{ kind: 'placeHouse', house: 'Studnia' }, { kind: 'indulgence' }], bans: { job: ['Miecznik'], house: ['Koszary'], good: [] } };
+  if (player.n === 1) return { ...emptySeat(), offers: [{ house: 'Kwatera główna', ...DEFAULT_OFFER }] };
+  return emptySeat();
+}
+
 export const ATTITUDES = [
   { id: 'przyjazny', sign: 'P' },
   { id: 'neutralny', sign: 'N' },

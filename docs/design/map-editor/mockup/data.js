@@ -145,8 +145,10 @@ export const LOBBY_COLOURS = [
 export const TRIBES = ['Wiking', 'Frank', 'Bizantyjczyk', 'Saracen', 'Egipcjanin'];
 export const TRIBE_OPEN = 'Do wyboru w pokoju';
 // `control` uses the lobby's own words for who steers a player. "Wybiera pokój" leaves it to the room.
-export const CONTROLS = ['Wybiera pokój', 'Człowiek', 'Komputer', 'AI mapy'];
+export const CONTROLS = ['Wybiera pokój', 'Człowiek', 'Komputer', 'AI mapy', 'Zamknięte'];
 export const CONTROL_OPEN = 'Wybiera pokój';
+// A closed seat is not in the match: the lobby does not list it and the game creates none of its units.
+export const CONTROL_CLOSED = 'Zamknięte';
 export const DEFAULT_KIT = 'zwykly';
 
 // Numbers are the script's, from 0. `start` is a position in hexes or null. The Players stage fills

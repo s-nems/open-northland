@@ -1,15 +1,17 @@
 // The Players stage: the roster numbered from 0, the first-use question, the tabs for teams and
 // room settings, and the way into the two tables (computer plan, start comparison).
 
-import { CONTROLS, CONTROL_OPEN, TRIBES, TRIBE_OPEN, icon, playerText, plural } from './data.js';
+import { CONTROLS, CONTROL_CLOSED, CONTROL_OPEN, TRIBES, TRIBE_OPEN, icon, playerText, plural } from './data.js';
 import { openDialog, toast } from './feedback.js';
 import { nodeWorld } from './map-view.js';
 import { handleCompare, renderCompare } from './players-compare.js';
-import { KITS, MAX_PLAYERS, PLAYER_COUNTS, TEAM_COUNT, defaultRoom, demoPlan, emptyPlan } from './players-data.js';
+import { KITS, MAX_PLAYERS, PLAYER_COUNTS, TEAM_COUNT, defaultRoom, demoPlan, emptyPlan, seatExtras } from './players-data.js';
 import { handleKit, renderKit } from './players-kit.js';
 import { handlePlan, renderPlan } from './players-plan.js';
+import { closedRowNote, isClosed, seatsLine, unitCount, unitWords } from './players-seat.js';
 import { createStartTool } from './players-start.js';
 import { handleTeams, renderRoom, renderTeams } from './players-teams.js';
+import { registerProblems } from './problems.js';
 import { endingLabel } from './rule-ending.js';
 import { ENTRY, kindOfSlot } from './rules-catalog.js';
 import { escapeHtml, usedBy } from './rules-model.js';
@@ -41,10 +43,12 @@ export function setupPlayers(ctx) {
       player.houses ??= [...kit.houses];
       player.stock ??= { ...kit.stock };
       player.plan ??= project.demo === 'fiord' && player.control === 'AI mapy' ? demoPlan(player) : emptyPlan();
+      if (player.papers === undefined) Object.assign(player, seatExtras(player, project.demo));
     }
   }
 
   // ---------- list ----------
+  // „Zamknięte” is offered on both kinds, last.
   const controlsOf = () => (project.kind === 'scenario' ? CONTROLS.filter((control) => control !== CONTROL_OPEN) : CONTROLS.filter((control) => control !== HUMAN));
   const tribesOf = () => (project.kind === 'scenario' ? TRIBES : [TRIBE_OPEN, ...TRIBES]);
   const options = (items, value) => items.map((item) => `<option ${item === value ? 'selected' : ''}>${item}</option>`).join('');
@@ -52,11 +56,14 @@ export function setupPlayers(ctx) {
 
   function rowHtml(player) {
     const arming = ui.arming === player.n;
-    const start = player.start === null
+    const closed = isClosed(player);
+    const start = closed
+      ? `<button type="button" class="pl-startok" data-do="show" data-fid="show-${player.n}" data-tip="${player.start === null ? 'Zamknięty gracz nie potrzebuje startu' : 'Start jest zapisany, ale ukryty na mapie. Kliknij, aby pokazać miejsce'}">${player.start === null ? 'bez startu' : `start ${player.start.x}, ${player.start.y} · ukryty`}</button>`
+      : player.start === null
       ? `<button type="button" class="on-button ${arming ? '' : 'on-button--primary'} pl-startbutton" data-do="start" data-fid="start-${player.n}" aria-pressed="${arming}">${arming ? 'Kliknij na mapie…' : 'Postaw start'}</button>`
       : `<button type="button" class="pl-startok" data-do="show" data-fid="show-${player.n}" data-tip="Start ustawiony. Kliknij, aby pokazać go na mapie">${icon('check')}start ${player.start.x}, ${player.start.y}</button>`;
-    return `<li class="pl-row" data-player="${player.n}" ${ui.selected === player.n ? 'aria-current="true"' : ''}>
-      <button type="button" class="pl-number" data-do="select" data-fid="pick-${player.n}" style="--player:${player.colour}" aria-label="Gracz ${player.n}, kolor ${player.colourName}" data-tip="Numer gracza w skrypcie: ${player.n}. Kolor w lobby: ${player.colourName}">${player.n}</button>
+    return `<li class="pl-row" data-player="${player.n}" ${closed ? 'data-closed' : ''} ${ui.selected === player.n ? 'aria-current="true"' : ''}>
+      <button type="button" class="pl-number" data-do="select" data-fid="pick-${player.n}" style="--player:${player.colour}" aria-label="Gracz ${player.n}, kolor ${player.colourName}${closed ? ', zamknięty' : ''}" data-tip="Numer gracza w skrypcie: ${player.n}. Kolor w lobby: ${player.colourName}${closed ? '. Gracz zamknięty' : ''}">${player.n}</button>
       <input class="pl-name" data-field="name" data-fid="name-${player.n}" value="${escapeHtml(player.name ?? '')}" placeholder="${player.colourName} (bez nazwy)" aria-label="Nazwa gracza ${player.n}">
       ${start}
       <button type="button" class="pl-remove" data-do="delete" data-fid="delete-${player.n}" aria-label="Usuń gracza ${player.n}" data-tip="Usuń gracza ${player.n}">${icon('close')}</button>
@@ -64,7 +71,7 @@ export function setupPlayers(ctx) {
         <select class="ed-input" data-field="tribe" data-fid="tribe-${player.n}" aria-label="Plemię gracza ${player.n}" data-tip="Plemię">${options(tribesOf(), player.tribe)}</select>
         <select class="ed-input" data-field="control" data-fid="control-${player.n}" aria-label="Sterowanie gracza ${player.n}" data-tip="Kto steruje graczem">${options(controlsOf(), player.control)}</select>
         <select class="ed-input" data-field="team" data-fid="team-${player.n}" aria-label="Drużyna gracza ${player.n}" data-tip="Drużyna">${teamOptions(player.team)}</select>
-      </div></li>`;
+      </div>${closed ? closedRowNote(player) : ''}</li>`;
   }
 
   function listHtml() {
@@ -80,12 +87,12 @@ export function setupPlayers(ctx) {
       const player = playerOf(n);
       rows.push(player ? rowHtml(player) : `<li class="pl-gap">Numer ${n} jest wolny. Numery się nie zmieniają.</li>`);
     }
-    const missing = project.players.filter((player) => player.start === null).length;
+    const missing = project.players.filter((player) => player.start === null && !isClosed(player)).length;
     const selected = playerOf(ui.selected);
     return `<ul class="pl-list">${rows.join('')}</ul>
       <div class="pl-listfoot"><button type="button" class="on-button" data-do="add" data-fid="add" ${project.players.length >= MAX_PLAYERS ? 'disabled' : ''}>${icon('plus')}Dodaj gracza</button>
         <button type="button" class="on-button" data-do="compare" data-fid="compare">Porównanie startów</button></div>
-      <p class="ed-note">${missing === 0 ? 'Wszyscy mają miejsce startu.' : `Bez miejsca startu: ${missing} ${plural(missing, 'gracz', 'graczy', 'graczy')}. Gra nie wczyta mapy, dopóki ktoś go nie ma.`} Numer na kolorze to numer gracza w skrypcie, liczony od 0.</p>
+      <p class="ed-note">${missing === 0 ? 'Wszyscy mają miejsce startu.' : `Bez miejsca startu: ${missing} ${plural(missing, 'gracz', 'graczy', 'graczy')}. Gra nie wczyta mapy, dopóki ktoś go nie ma.`} ${seatsLine()} Numer na kolorze to numer gracza w skrypcie, liczony od 0.</p>
       ${selected ? renderKit(selected, ui) : '<p class="ed-note pl-pick">Wybierz gracza z listy, żeby ustawić, z czym zaczyna.</p>'}`;
   }
 
@@ -145,8 +152,14 @@ export function setupPlayers(ctx) {
     change(`sterowanie gracza ${player.n}`, () => {
       // A scenario has exactly one seat for the person who plays it.
       if (control === HUMAN) for (const other of project.players) if (other.control === HUMAN) other.control = COMPUTER;
+      if (control === CONTROL_CLOSED) player.controlBefore = player.control;
       player.control = control;
     }, 'players');
+    if (control === CONTROL_CLOSED) {
+      if (ui.arming === player.n) tool.disarm();
+      bus.emit('objects');
+      toast(`${playerText(player)[0].toUpperCase()}${playerText(player).slice(1)} jest zamknięty: nie ma go w grze ani w lobby. Jego jednostki zniknęły z widoku mapy, ale zostają zapisane.`);
+    }
     if (project.kind === 'scenario' && !project.players.some((other) => other.control === HUMAN)) toast('Żaden gracz nie ma teraz sterowania „Człowiek”. Scenariusz potrzebuje jednego.');
   }
 
@@ -190,6 +203,7 @@ export function setupPlayers(ctx) {
     if (action === 'back') return setView('list');
     if (action === 'plan') return void ((ui.planPlayer = ui.selected), setView('plan'));
     if (player === undefined) return;
+    if ((action === 'start' || action === 'restart') && isClosed(player)) return;
     if (action === 'start' || action === 'restart') return ui.arming === player.n ? tool.disarm() : ui.armStart(player.n);
     if (action === 'delete') return removePlayer(player);
     if (action === 'show' || action === 'select' || !event.target.closest('input, select, button')) showStart(player);
@@ -208,12 +222,26 @@ export function setupPlayers(ctx) {
     if (field === 'control') setControl(player, value);
   });
 
+  // ---------- what Check hears about closed seats ----------
+  registerProblems(() => project.players.filter((player) => isClosed(player) && player.people !== undefined).flatMap((player) => {
+    const name = `${playerText(player)[0].toUpperCase()}${playerText(player).slice(1)}`;
+    const focus = { player: player.n, control: 'row' };
+    const rows = [];
+    const units = unitCount(player);
+    if (units > 0) rows.push({ key: `closed-units-${player.n}`, level: 'warning', stage: 'players', text: `${name} jest zamknięty, a ma na mapie: ${unitWords(units)}. Nic z tego nie powstanie w grze.`, action: 'Pokaż gracza', focus });
+    const rules = usedBy(`player:${player.n}`).length;
+    if (rules > 0) rows.push({ key: `closed-rules-${player.n}`, level: 'warning', stage: 'players', text: `${name} jest zamknięty, a ${plural(rules, 'używa', 'używają', 'używa')} go ${rules} ${plural(rules, 'reguła', 'reguły', 'reguł')}. Te reguły nie znajdą jego ludzi ani budynków.`, action: 'Pokaż gracza', focus });
+    return rows;
+  }));
+
   bus.on('project', () => {
     fillDefaults();
     Object.assign(ui, { tab: 'starts', selected: null, arming: null, view: 'list', pair: null, planPlayer: null });
     render();
   });
   bus.on('players', () => (fillDefaults(), render()));
+  // What a seat owns shows or hides with its control.
+  bus.on('players', () => ctx.view.invalidate());
   bus.on('rules', () => active() && render());
 
   return {
@@ -234,6 +262,13 @@ export function setupPlayers(ctx) {
     focus(what) {
       if (ui.view !== 'list') setView('list');
       ui.tab = 'starts';
+      if (what.control === 'row' && playerOf(what.player) !== undefined) {
+        ui.selected = what.player;
+        render();
+        const row = root.querySelector(`[data-player="${what.player}"]`);
+        row?.scrollIntoView({ block: 'center' });
+        return row?.querySelector('[data-field="control"]')?.focus();
+      }
       if (what.control === 'start' && playerOf(what.player) !== undefined) {
         tool.arm(what.player);
         const button = root.querySelector(`[data-fid="start-${what.player}"]`);

@@ -235,3 +235,42 @@
   padding: 4px 2px;
   font-size: 13px;
 }
+
+/* ---------- trade offers of a building, what the view hides ---------- */
+.on-hud .ob-offers {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .ob-offers li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .ob-offers .ed-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .ob-offers .ed-number {
+  width: 62px;
+}
+.on-hud .ob-offers select {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .ob-offers .on-button {
+  grid-column: 1 / -1;
+}
+.on-hud .ob-hidden {
+  padding: 4px 8px;
+  border: 1px dashed #fff8;
+  border-radius: 3px;
+}

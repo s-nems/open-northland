@@ -4,6 +4,8 @@
 import { GAME_MAPS, GROUNDS, LIBRARY_MAPS, MAP_KINDS, MAP_SIZES, NEW_MAP_GROUNDS, WATER, icon, placeholder, plural } from './data.js';
 import { setupDialogs } from './dialogs.js';
 import { openDialog, toast } from './feedback.js';
+import { gameListAction, gameListHtml } from './screens-game.js';
+import { setupImport } from './screens-import.js';
 
 const DEFAULT_SIZE = 'medium';
 const DEFAULT_GROUND = 'meadow';
@@ -28,6 +30,20 @@ export function setupScreens(ctx) {
   function uncover() {
     surface?.remove();
     surface = null;
+  }
+
+  const importer = setupImport({
+    library: { add: (map) => maps.unshift(map), show: () => showLibrary() },
+    // The mockup opens its demo scenario in place of the converted map.
+    openConverted(stage = 'terrain') {
+      uncover();
+      ctx.openMap({ demo: 'fiord', stage });
+    },
+  });
+
+  // ---------- the game's New Game list, as far as the author's maps go ----------
+  function showGameList(selected) {
+    cover('ed-library gl', gameListHtml(maps, selected));
   }
 
   // ---------- first screen ----------
@@ -68,7 +84,7 @@ export function setupScreens(ctx) {
     };
     cover(
       'ed-library',
-      `<header class="ed-library__head"><div><h1 class="on-window__title">Moje mapy</h1><p class="on-window__subtitle">Te mapy są też na liście map w grze. Wersje robocze są tam wyszarzone.</p></div>
+      `<header class="ed-library__head"><div><h1 class="on-window__title">Moje mapy</h1><p class="on-window__subtitle">Te mapy są też na liście map w grze. Wersje robocze są tam wyszarzone. <button type="button" class="ru-link" data-screen="game-list">Makieta: pokaż tę listę</button></p></div>
         <div class="ed-library__actions"><button type="button" class="on-button on-button--primary" data-screen="new">${icon('plus')}Nowa mapa</button><button type="button" class="on-button" data-screen="game-maps">Otwórz kopię mapy z gry</button><button type="button" class="on-button" data-screen="import">Wczytaj z pliku</button><button type="button" class="on-button" data-screen="import-folder">Wczytaj folder</button>
         <button type="button" class="on-button" data-screen="bin">Kosz (${bin.length})</button><button type="button" class="on-button" data-screen="menu" data-tip="Zamyka edytor i wraca do menu gry. Mapy są zapisane">Wróć do menu</button><button type="button" class="on-medallion ed-dialog__close" data-screen="close" aria-label="Wróć do mapy" data-tip="Wróć do mapy">${icon('close')}</button></div></header>
       <div class="ed-library__tools"><label class="on-res-field on-res-field--search">${icon('search')}<input type="search" id="library-search" placeholder="Szukaj mapy…" aria-label="Szukaj mapy" value="${query}"></label>
@@ -152,6 +168,15 @@ export function setupScreens(ctx) {
   }
 
   document.addEventListener('click', (event) => {
+    if (surface?.classList.contains('gl') && surface.contains(event.target)) {
+      const asked = gameListAction(event);
+      if (asked === 'back') showLibrary();
+      else if (asked === 'edit') {
+        uncover();
+        ctx.openMap({ demo: 'fiord', stage: 'check' });
+      } else if (asked !== null) showGameList(asked.show);
+      return;
+    }
     const target = event.target.closest('[data-screen], [data-action="library"]');
     if (target === null) return;
     const action = target.dataset.screen ?? 'library';
@@ -173,11 +198,12 @@ export function setupScreens(ctx) {
     }
     if (action === 'delete') moveToBin(card);
     if (action === 'export') toast('Makieta: tu zapisze się plik .zip z mapą.');
-    if (action === 'import') toast('Makieta: tu otworzy się wybór pliku: zip edytora albo mapa w formacie oryginalnej gry (ZIP, RAR, C2M, instalator EXE).');
-    if (action === 'import-folder') toast('Makieta: tu otworzy się wybór folderu z mapą w formacie oryginalnej gry.');
+    if (action === 'import') importer.pick('file');
+    if (action === 'import-folder') importer.pick('folder');
+    if (action === 'game-list') showGameList();
     if (action === 'bin') toast(bin.length === 0 ? 'Kosz jest pusty.' : `W koszu: ${bin.map((map) => map.name).join(', ')}.`);
     if (action === 'menu') toast('Makieta: tu edytor zamyka się i wraca menu gry.');
   });
 
-  return { showFirstScreen, showLibrary, toggleHelp: dialogs.toggleHelp, play: dialogs.play, isCovering: () => surface !== null };
+  return { showFirstScreen, showLibrary, showGameList, toggleHelp: dialogs.toggleHelp, play: dialogs.play, isCovering: () => surface !== null };
 }

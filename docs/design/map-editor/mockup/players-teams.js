@@ -2,11 +2,15 @@
 // scenario; a change goes both ways unless the author splits the pair.
 
 import { playerChip, playerText } from './data.js';
-import { ATTITUDES, DEFAULT_ATTITUDE, ROOM_SETTINGS, TEAM_COUNT } from './players-data.js';
+import { ATTITUDES, DEFAULT_ATTITUDE, PAIR_LOCKS, ROOM_SETTINGS, TEAM_COUNT } from './players-data.js';
+import { isClosed } from './players-seat.js';
 import { change, playerOf, project } from './state.js';
 
 const FRIENDLY = 'przyjazny';
 const splitKey = (a, b) => `${Math.min(a, b)}|${Math.max(a, b)}:split`;
+// A lock belongs to the pair, whichever way the attitude goes.
+const lockKey = (a, b, kind) => `${Math.min(a, b)}|${Math.max(a, b)}:lock:${kind}`;
+const CLOSED_TAG = '<span class="ru-tag ru-tag--skipped">zamknięty</span>';
 const sameTeam = (a, b) => playerOf(a).team !== null && playerOf(a).team === playerOf(b).team;
 export const attitudeOf = (a, b) => (sameTeam(a, b) ? FRIENDLY : (project.attitudes[`${a}>${b}`] ?? DEFAULT_ATTITUDE));
 const signOf = (attitude) => ATTITUDES.find((item) => item.id === attitude).sign;
@@ -33,7 +37,17 @@ function pairHtml(ui) {
   const buttons = (from, to) => `<div class="on-segmented pl-attitudes" role="radiogroup">${ATTITUDES.map((item) => `<button type="button" data-attitude-set="${item.id}" data-from="${from}" data-to="${to}" data-fid="att-${from}-${to}-${item.id}" aria-pressed="${attitudeOf(from, to) === item.id}">${item.id}</button>`).join('')}</div>`;
   return `<div class="pl-pair"><p><b>${playerChip(playerOf(a))}</b> i <b>${playerChip(playerOf(b))}</b></p>
     ${split ? `<div class="ed-row"><span>${a} wobec ${b}</span>${buttons(a, b)}</div><div class="ed-row"><span>${b} wobec ${a}</span>${buttons(b, a)}</div>` : buttons(a, b)}
-    <div class="ed-row"><span>w obie strony<small class="re-sub">Tak jak skutek reguły „ustaw stosunek … w obie strony”.</small></span><button type="button" class="on-switch" role="switch" data-split="${a}|${b}" data-fid="split" aria-checked="${!split}" aria-label="w obie strony"></button></div></div>`;
+    <div class="ed-row"><span>w obie strony<small class="re-sub">Tak jak skutek reguły „ustaw stosunek … w obie strony”.</small></span><button type="button" class="on-switch" role="switch" data-split="${a}|${b}" data-fid="split" aria-checked="${!split}" aria-label="w obie strony"></button></div>
+    ${locksHtml(a, b)}</div>`;
+}
+
+// Locks of the pair: what the two players may see and change in the diplomacy window.
+function locksHtml(a, b) {
+  const on = (lock) => project.attitudes[lockKey(a, b, lock.id)] === true;
+  const count = PAIR_LOCKS.filter(on).length;
+  return `<details class="re-advanced" ${count > 0 ? 'open' : ''}><summary data-fid="pair-locks">Blokady tej pary${count > 0 ? ` (${count})` : ''}</summary>
+    ${PAIR_LOCKS.map((lock) => `<div class="ed-row"><span>${lock.label}<small class="re-sub">${lock.note}</small></span><button type="button" class="on-switch" role="switch" data-lock="${lock.id}" data-pair-of="${a}|${b}" data-fid="lock-${lock.id}" aria-checked="${on(lock)}" aria-label="${lock.label}" data-tip="${lock.id}"></button></div>`).join('')}
+    <p class="ed-note">Blokada dotyczy pary w obie strony, także gdy stosunki ustawiasz osobno.</p></details>`;
 }
 
 export function renderTeams(ui) {
@@ -42,7 +56,8 @@ export function renderTeams(ui) {
   const scenario = project.kind === 'scenario';
   return `<div data-teams><h3 class="on-section">Drużyny</h3>
     <p class="ed-note">Gracze jednej drużyny są wobec siebie przyjaźni i wygrywają razem.</p>
-    <ul class="pl-teams">${project.players.map((player) => `<li>${playerChip(player)}${teamSelect(player)}</li>`).join('')}</ul>
+    <ul class="pl-teams">${project.players.map((player) => `<li ${isClosed(player) ? 'data-closed' : ''}>${playerChip(player)}${isClosed(player) ? CLOSED_TAG : ''}${teamSelect(player)}</li>`).join('')}</ul>
+    ${project.players.some(isClosed) ? '<p class="ed-note">Zamknięty gracz zachowuje drużynę i stosunki. Zaczną działać, gdy go otworzysz.</p>' : ''}
     ${scenario ? '' : `<div class="ed-row"><span>gracze mogą zmienić<small class="re-sub">Drużyny z mapy są wtedy tylko propozycją dla pokoju.</small></span><button type="button" class="on-switch" role="switch" data-teams-lock data-fid="teams-lock" aria-checked="${project.room.teams?.open !== false}" aria-label="Gracze mogą zmienić drużyny"></button></div>`}
     <h3 class="on-section">Stosunki</h3>
     ${scenario ? `<p class="ed-note">Stosunek na początku gry. Wiersz mówi, kto; kolumna, wobec kogo. Reguły mogą go potem zmieniać.</p>${matrixHtml(ui)}${pairHtml(ui)}` : '<p class="ed-note">W potyczce o stosunkach decydują drużyny, a potem dyplomacja w trakcie gry. Tabela stosunków jest w scenariuszu, gdzie z góry wiadomo, kto kim gra.</p>'}</div>`;
@@ -57,7 +72,8 @@ export function renderRoom() {
       ${setting.note ? `<small>${setting.note}</small>` : ''}</li>`;
   };
   const locked = ROOM_SETTINGS.filter((setting) => !project.room[setting.id].open).length;
-  return `<div data-room-tab><p class="ed-note">Wartości, z którymi pokój otwiera tę mapę. Przełącznik po prawej to „gracze mogą zmienić”: wyłączony blokuje ustawienie w pokoju.</p>
+  const colours = project.kind === 'scenario' ? '' : `<div class="ed-row pl-fixedcolours"><span>Kolory z mapy<small class="re-sub">Pokój nie pozwala zmieniać kolorów graczy.</small></span><button type="button" class="on-switch" role="switch" data-fixed-colours data-fid="fixed-colours" aria-checked="${project.room.fixedColours === true}" aria-label="Kolory z mapy" data-tip="playerfixcolors"></button></div>`;
+  return `<div data-room-tab>${colours}<p class="ed-note">Wartości, z którymi pokój otwiera tę mapę. Przełącznik po prawej to „gracze mogą zmienić”: wyłączony blokuje ustawienie w pokoju.</p>
     <div class="pl-settinghead"><span>Ustawienie</span><span>gracze mogą zmienić</span></div>
     <ul class="pl-settings">${ROOM_SETTINGS.map(row).join('')}</ul>
     <p class="ed-note">${locked === 0 ? 'Nic nie jest zablokowane.' : `Zablokowane: ${locked} z ${ROOM_SETTINGS.length}.`} ${project.kind === 'scenario' ? 'W scenariuszu warto zablokować to, na czym opierają się reguły.' : 'W potyczce zwykle zostawia się wybór graczom.'}</p></div>`;
@@ -103,6 +119,14 @@ export function handleTeams(event, ui) {
     }, 'players');
     return true;
   }
+  const pairLock = target.closest('[data-lock]');
+  if (pairLock) {
+    const [a, b] = pairLock.dataset.pairOf.split('|').map(Number);
+    const key = lockKey(a, b, pairLock.dataset.lock);
+    change(`blokada stosunku graczy ${a} i ${b}`, () => (project.attitudes[key] ? delete project.attitudes[key] : (project.attitudes[key] = true)), 'players');
+    return true;
+  }
+  if (target.closest('[data-fixed-colours]')) return change('kolory z mapy', () => (project.room.fixedColours = project.room.fixedColours !== true), 'players'), true;
   const lock = target.closest('[data-room-lock]');
   if (lock) return change(`gracze mogą zmienić: ${ROOM_SETTINGS.find((setting) => setting.id === lock.dataset.roomLock).label}`, () => (project.room[lock.dataset.roomLock].open = !project.room[lock.dataset.roomLock].open), 'players'), true;
   if (target.closest('[data-teams-lock]')) return change('gracze mogą zmienić drużyny', () => (project.room.teams = { open: project.room.teams?.open === false }), 'players'), true;

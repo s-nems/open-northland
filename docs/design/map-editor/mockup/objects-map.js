@@ -4,7 +4,7 @@
 import { MIN_TARGET_PX } from './map-marks.js';
 import { nodeWorld } from './map-view.js';
 import { KIND } from './objects-data.js';
-import { playerOf, project } from './state.js';
+import { hiddenObject, playerOf, project } from './state.js';
 
 const INK = '#14110c';
 const GOLD = '#ffe9a8';
@@ -23,6 +23,8 @@ export const halfSizeOf = (object, zoom) => HALF_SIZE[shapeOf(object)] * zoom;
 const drawnHalf = (object, zoom) => Math.max(halfSizeOf(object, zoom), MIN_HALF_PX);
 const colourOf = (object) => {
   if (object.category === 'deposits') return KIND[object.kind].colour;
+  // An owned animal looks like a wild one, as its sprite does in the game.
+  if (object.category === 'animals') return FILLS.animals;
   if (object.owner !== undefined) return playerOf(object.owner)?.colour ?? NOBODY_COLOUR;
   return FILLS[object.category] ?? NOBODY_COLOUR;
 };
@@ -66,11 +68,12 @@ export function drawMark(ctx, object, x, y, zoom, state = null) {
   ctx.fill();
   outline(ctx, state === 'refused' ? '#fff' : INK);
   ctx.globalAlpha = 1;
-  // An owner shows as a ring of the player's colour around the mark, also on the ghost.
-  if (object.owner !== undefined && object.owner !== null && (object.category === 'animals' || state === 'ghost')) {
+  // The ghost carries the owner's colour as a ring. A placed thing shows its owner only through the
+  // view layer „Właściciele”, as the real view draws the same sprite for a wild and an owned animal.
+  if (object.owner !== undefined && object.owner !== null && state === 'ghost') {
     ctx.beginPath();
     ctx.arc(x, y, size * 1.6, 0, Math.PI * 2);
-    outline(ctx, colourOf(object), 2.5);
+    outline(ctx, playerOf(object.owner)?.colour ?? NOBODY_COLOUR, 2.5);
   }
   if (state === 'refused' || state === 'doomed') {
     ctx.beginPath();
@@ -107,6 +110,7 @@ export function createObjectsMap(ctx, session) {
   view.addPainter(({ ctx: canvas, zoom, width, height }) => {
     const own = ctx.stage() === 'objects';
     for (const object of project.objects) {
+      if (hiddenObject(object)) continue;
       const { x, y } = screenOf(object);
       if (x < -CULL_MARGIN_PX || y < -CULL_MARGIN_PX || x > width + CULL_MARGIN_PX || y > height + CULL_MARGIN_PX) continue;
       const state = !own ? null : session.found === object.id ? 'found' : session.selection.has(object.id) ? 'selected' : session.doomed.has(object.id) ? 'doomed' : null;
@@ -121,6 +125,7 @@ export function createObjectsMap(ctx, session) {
     let best = null;
     let bestDistance = Infinity;
     for (const object of project.objects) {
+      if (hiddenObject(object)) continue;
       const half = drawnHalf(object, zoom);
       if (!anySize && half * 2 < MIN_TARGET_PX) continue;
       const screen = screenOf(object);
@@ -139,6 +144,7 @@ export function createObjectsMap(ctx, session) {
   });
 
   const inRect = (rect, filter) => project.objects.filter((object) => {
+    if (hiddenObject(object)) return false;
     const { x, y } = screenOf(object);
     return filter(object) && x >= rect.x0 && x <= rect.x1 && y >= rect.y0 && y <= rect.y1;
   });

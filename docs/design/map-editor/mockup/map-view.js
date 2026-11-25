@@ -43,7 +43,7 @@ export function createMapView({ canvas, minimap, kinds, onCursor, onZoom }) {
   const miniCtx = minimap.getContext('2d');
   const terrain = createTerrain(kinds);
   const camera = { x: 0, y: 0, zoom: 1 };
-  const layers = { grid: false, occupied: false, heights: false, amounts: false, tint: null, flat: false };
+  const layers = { grid: false, occupied: false, owners: false, heights: false, amounts: false, tint: null, flat: false };
   const painters = [];
   const underlays = [];
   const tinted = new Map();

@@ -6,18 +6,19 @@ import { history } from './history.js';
 import { setupCheck } from './check.js';
 import { setupMarks } from './map-marks.js';
 import { setupLayers } from './map-layers.js';
+import { setupOwners } from './map-owners.js';
 import { createMapView } from './map-view.js';
 import { setupObjects } from './objects.js';
 import { setupPlayers } from './players.js';
 import { collectProblems, countProblems, stageState } from './problems.js';
 import { setupRules } from './rules-list.js';
+import { setupSaveState } from './save-state.js';
 import { setupScreens } from './screens.js';
 import { TOPICS, bus, change, loadBlank, loadDemo, project, setRecorder } from './state.js';
 import { setupTerrain } from './terrain.js';
 import { setupTexts } from './texts.js';
 import { setupViewbar } from './viewbar.js';
 
-const SAVE_DELAY_MS = 900;
 const PAN_STEP_PX = 80;
 const MIN_MAP_PANE_PX = 260;
 const MIN_WORKSPACE_PX = 620;
@@ -146,7 +147,10 @@ modules.players = setupPlayers(ctx);
 modules.rules = setupRules(ctx);
 modules.texts = setupTexts(ctx);
 modules.check = setupCheck(ctx);
+// After the stages, so the pennants lie over the objects they belong to.
+setupOwners(view);
 const screens = setupScreens(ctx);
+const saveState = setupSaveState({ showLibrary: () => screens.showLibrary() });
 
 // ---------- stages ----------
 $('#stages').innerHTML = STAGES.map((item) => `<button type="button" class="on-tab" role="tab" data-action="stage" data-stage="${item.id}" aria-selected="false" tabindex="-1"><span class="ed-mark" data-state="empty"></span><span>${item.label}</span></button>`).join('');
@@ -256,24 +260,13 @@ function refresh() {
   });
 }
 
-function showSaving() {
-  const state = $('#save-state');
-  state.dataset.state = 'saving';
-  state.lastElementChild.textContent = 'Zapisywanie…';
-  clearTimeout(showSaving.timer);
-  showSaving.timer = setTimeout(() => {
-    state.dataset.state = 'saved';
-    state.lastElementChild.textContent = 'Zapisano';
-  }, SAVE_DELAY_MS);
-}
-
 history.listen(() => {
   const labels = history.labels();
   $('#undo').disabled = labels.undo === null;
   $('#redo').disabled = labels.redo === null;
   $('#undo').dataset.tip = labels.undo === null ? 'Nie ma czego cofać' : `Cofnij: ${labels.undo}`;
   $('#redo').dataset.tip = labels.redo === null ? 'Nie ma czego ponawiać' : `Ponów: ${labels.redo}`;
-  showSaving();
+  saveState.changed();
   refresh();
 });
 
@@ -352,7 +345,7 @@ document.addEventListener('keydown', (event) => {
   }
   if (event.key === 'F1') return void (event.preventDefault(), screens.toggleHelp());
   if (isLayerOpen() || screens.isCovering()) return;
-  if (event.key === 'F5') return void (event.preventDefault(), screens.play());
+  if (event.key === 'F5') return void (event.preventDefault(), saveState.guard('play') || screens.play());
   if (event.key === 'F8') return void (event.preventDefault(), modules.check.step(event.shiftKey ? -1 : 1));
   // Inside a text field Ctrl+Z belongs to the field.
   if (typing) return;
@@ -382,10 +375,11 @@ document.addEventListener('keyup', (event) => {
 // ---------- start: `#fiord/rules` opens a demo map on a stage, `#pusta` a fresh skirmish ----------
 const [route, routeStage] = location.hash.slice(1).split('/');
 const startStage = STAGES.some((item) => item.id === routeStage) ? routeStage : 'terrain';
-if (ROUTES[route] !== undefined || route === 'moje-mapy') openMap({ demo: ROUTES[route] ?? 'fiord', stage: startStage });
+if (ROUTES[route] !== undefined || route === 'moje-mapy' || route === 'nowa-gra') openMap({ demo: ROUTES[route] ?? 'fiord', stage: startStage });
 else if (route === 'pusta' || route === 'pusta-scenariusz') openMap({ name: 'Bez nazwy', kind: route === 'pusta' ? 'skirmish' : 'scenario', cells: 120, ground: 'meadow', stage: startStage });
 else {
   openMap({ name: 'Bez nazwy', kind: 'skirmish', cells: 120, ground: 'meadow', underFirstScreen: true });
   screens.showFirstScreen();
 }
 if (route === 'moje-mapy') screens.showLibrary();
+if (route === 'nowa-gra') screens.showGameList();

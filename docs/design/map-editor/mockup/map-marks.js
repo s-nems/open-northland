@@ -5,7 +5,7 @@
 import { playerLabel } from './data.js';
 import { nodeWorld } from './map-view.js';
 import { hexes } from './rules-model.js';
-import { project } from './state.js';
+import { project, seatClosed } from './state.js';
 
 const START_SURROUNDINGS_HEXES = 30;
 const HIT_RADIUS_PX = 12;
@@ -36,6 +36,17 @@ export function setupMarks(view) {
     for (const player of project.players) {
       if (player.start === null) continue;
       const { x, y } = screenOf(player.start);
+      // A closed seat's start is saved and not in the match: a hollow dashed mark, no surroundings.
+      if (seatClosed(player.n)) {
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f151299';
+        ctx.fill();
+        stroke(ctx, marks.currentStart === player.n ? GOLD : '#f6ecd4', 2, [4, 3]);
+        label(ctx, String(player.n), x, y, { size: 13, plain: true });
+        if (zoom >= LABEL_MIN_ZOOM) label(ctx, `Start: ${playerLabel(player)} (zamknięty)`, x, y + 22);
+        continue;
+      }
       if (view.layers.tint === 'starts') {
         hexagon(ctx, x, y, START_SURROUNDINGS_HEXES * zoom);
         ctx.fillStyle = `${player.colour}33`;

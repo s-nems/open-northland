@@ -199,6 +199,11 @@ export function demoObjects(terrain) {
     if (player.start === null) continue;
     const cell = fromNode(player.start.x + 8, player.start.y + 4);
     if (terrain.inside(cell.c, cell.r)) put(KIND.Drogowskaz, cell, { owner: player.n });
+    // A herd of the player beside a wild one of the same kind: only the layer „Właściciele” tells them apart.
+    const herd = fromNode(player.start.x + 14, player.start.y - 6);
+    const wild = fromNode(player.start.x + 20, player.start.y - 2);
+    if (terrain.inside(herd.c, herd.r)) put(KIND.Owca, herd, { owner: player.n, count: 4 });
+    if (terrain.inside(wild.c, wild.r)) put(KIND.Owca, wild, { count: 3 });
   }
   return objects;
 }

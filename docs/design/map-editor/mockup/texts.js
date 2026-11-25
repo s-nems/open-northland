@@ -9,6 +9,7 @@ import { LISTS } from './rules-data.js';
 import { bus, change, project } from './state.js';
 import { LANGUAGES, MAP_BUDGET_BYTES, MUSIC, WEATHERS, blankTexts, demoTexts, fileUses, formatMib, languageOf, missingRows, ruleTextRows, textsWord, usedBytes } from './texts-data.js';
 import { fileSlot, handleFileSlot, renderFiles } from './texts-files.js';
+import { askKind, kindHtml } from './texts-kind.js';
 import { renderPages } from './texts-pages.js';
 import { renderTable } from './texts-table.js';
 
@@ -125,6 +126,7 @@ export function setupTexts(ctx) {
       <label class="ed-field"><span>Muzyka</span><select class="ed-input" data-map="music">${MUSIC.map((item) => `<option ${item === texts.map.music ? 'selected' : ''}>${item}</option>`).join('')}</select></label></div>
       <p class="ed-note">Pogoda i muzyka to wartości domyślne mapy. Gracze mogą je zmienić w ustawieniach rozgrywki.</p>`;
     box.innerHTML = `<div class="tx-scroll tx-map"><section>
+        ${kindHtml()}
         <h3 class="on-section">Mapa na liście map</h3>
         <div class="tx-pair"><label class="ed-field"><span>Nazwa mapy</span><span class="tx-pair__first">${tag(texts.required)}<input class="ed-input" data-map="name" value="${escapeHtml(project.name)}" maxlength="40"></span></label>
           ${beside('name', texts.translations['map:name']?.[second] ?? '', (id, value) => `<input class="ed-input" data-map-second="name" value="${escapeHtml(value)}" maxlength="40" placeholder="brak tłumaczenia" aria-label="Nazwa mapy, ${languageOf(id).label}">`)}</div>
@@ -140,7 +142,11 @@ export function setupTexts(ctx) {
         <p class="ed-note">Liczbę graczy, rozmiar i języki gra odczytuje z mapy sama.</p></aside></div>`;
     box.onkeydown = null;
     box.oninput = null;
-    box.onclick = (event) => handleFileSlot(event, env, (id) => change('obraz mapy', () => (texts.map.picture = id), 'texts'));
+    box.onclick = (event) => {
+      const kind = event.target.closest('[data-kind]')?.dataset.kind;
+      if (kind !== undefined) return askKind(kind);
+      handleFileSlot(event, env, (id) => change('obraz mapy', () => (texts.map.picture = id), 'texts'));
+    };
     box.onchange = (event) => {
       const { map, mapSecond } = event.target.dataset;
       const value = event.target.value;

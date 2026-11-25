@@ -1,7 +1,7 @@
 // The one map the mockup has open, a small event bus the stages use to hear about changes, and the
 // single way to change the map so that every change is one named undo step.
 
-import { DEMO_MAPS, makePlayer } from './data.js';
+import { CONTROL_CLOSED, DEMO_MAPS, makePlayer } from './data.js';
 import { DEMO_GROUPS, DEMO_PLACES, buildDemoRules } from './rules-data.js';
 
 const listeners = new Map();
@@ -58,6 +58,9 @@ function replaceProject(next) {
 }
 
 export const playerOf = (n) => project.players.find((player) => player.n === n);
+// The map view hides what a closed seat owns, as a match does.
+export const seatClosed = (n) => playerOf(n)?.control === CONTROL_CLOSED;
+export const hiddenObject = (object) => object.owner !== undefined && object.owner !== null && seatClosed(object.owner);
 export const placeOf = (id) => project.places.find((place) => place.id === id);
 export const groupOf = (id) => project.groups.find((group) => group.id === id);
 export const ruleOf = (id) => project.rules.find((rule) => rule.id === id);
@@ -77,7 +80,7 @@ export function addPlayer() {
 
 // ---------- one way to change the map ----------
 // What an undo step saves. Terrain keeps its own snapshots (see terrain.js).
-const SAVED_KEYS = ['players', 'attitudes', 'room', 'objects', 'texts', 'addons', 'places', 'groups', 'folders', 'rules', 'ending', 'name'];
+const SAVED_KEYS = ['kind', 'players', 'attitudes', 'room', 'objects', 'texts', 'addons', 'places', 'groups', 'folders', 'rules', 'ending', 'name'];
 const capture = () => structuredClone(Object.fromEntries(SAVED_KEYS.map((key) => [key, project[key]])));
 const restore = (saved) => Object.assign(project, structuredClone(saved));
 export const TOPICS = ['rules', 'players', 'objects', 'texts'];

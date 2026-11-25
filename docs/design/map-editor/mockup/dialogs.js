@@ -1,4 +1,4 @@
-// Smaller surfaces of the shell: "Zagraj", the help popover, the save state, resize and the sub-map menu.
+// Smaller surfaces of the shell: "Zagraj", the help popover, resize and the sub-map menu.
 
 import { closePopovers, openDialog, openPopover, toast } from './feedback.js';
 import { playerText, plural } from './data.js';
@@ -112,13 +112,6 @@ export function setupDialogs(ctx) {
     });
   }
   $('#help-button').addEventListener('click', toggleHelp);
-
-  // ---------- save state ----------
-  $('#save-state').addEventListener('click', (event) => {
-    openPopover(event.currentTarget, `<h3 class="on-section">Zapis mapy</h3>
-      <p class="ed-note">Ostatni zapis: dziś, 14:32. Gdy zapis się nie uda, w tym miejscu paska zobaczysz „Nie zapisano” z powodem i przyciskiem „Spróbuj ponownie”.</p>
-      <button type="button" class="on-button ed-wide">Zapisz do pliku</button>`, { className: 'ed-versionbox' });
-  });
 
   // ---------- resize ----------
   function resizeDialog() {

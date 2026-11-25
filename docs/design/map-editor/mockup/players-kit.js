@@ -5,6 +5,7 @@ import { icon, placeholder, playerText } from './data.js';
 import { toast } from './feedback.js';
 import { KITS, KIT_CUSTOM, MAX_PEOPLE_PER_JOB, MAX_STOCK, START_GOODS, START_HOUSES, START_JOBS, STOCK_STEP } from './players-data.js';
 import { escapeHtml } from './rules-model.js';
+import { closedNote, handleSeat, isClosed, seatExtrasHtml, startExtrasHtml } from './players-seat.js';
 import { change, playerOf, project } from './state.js';
 
 const COMPUTER_CONTROLS = new Set(['Komputer', 'AI mapy']);
@@ -26,8 +27,9 @@ export function renderKit(player) {
   const computer = COMPUTER_CONTROLS.has(player.control);
   return `<section class="pl-detail" data-kit-of="${player.n}">
     <h3 class="on-section">Start: ${escapeHtml(playerText(player))}</h3>
+    ${isClosed(player) ? closedNote(player) : ''}
     <div class="ed-row"><span>${player.start === null ? 'Jeszcze bez miejsca na mapie.' : `Pozycja: <b>${player.start.x}, ${player.start.y}</b> (hexy)`}</span>
-      <button type="button" class="on-button" data-kit="place" data-fid="kit-place">${player.start === null ? 'Postaw start' : 'Przestaw na mapie'}</button></div>
+      <button type="button" class="on-button" data-kit="place" data-fid="kit-place" ${isClosed(player) ? 'disabled data-tip="Najpierw otwórz gracza: zamkniętego nie widać na mapie"' : ''}>${player.start === null ? 'Postaw start' : 'Przestaw na mapie'}</button></div>
     <h4 class="ed-label">Zestaw</h4>
     <div class="on-segmented pl-kits" role="radiogroup" aria-label="Zestaw startowy">${Object.entries(KITS).map(([id, kit]) => `<button type="button" data-kit-id="${id}" data-fid="kit-${id}" aria-pressed="${player.kit === id}" data-tip="${kit.note}">${kit.label}</button>`).join('')}</div>
     <p class="ed-note">${player.kit === KIT_CUSTOM ? 'Zestaw zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.' : KITS[player.kit].note} Większy zestaw zajmuje więcej miejsca: widać to na podglądzie przy stawianiu.</p>
@@ -40,8 +42,10 @@ export function renderKit(player) {
     <h4 class="ed-label">Zapasy <small>${sum(player.stock)}</small></h4>
     <ul class="pl-items">${Object.entries(player.stock).map(([good, count]) => stepper('stock', good, count, STOCK_STEP)).join('')}</ul>
     ${adder('stock', 'Dodaj towar', START_GOODS.filter((good) => !(good in player.stock)))}
+    ${startExtrasHtml(player)}
     <button type="button" class="on-button ed-wide pl-copy" data-kit="copy" data-fid="kit-copy" ${others < 1 ? 'disabled' : ''}>Skopiuj start innym graczom</button>
-    <p class="ed-note">Kopiuje ludzi, budynki i zapasy. Miejsca startów na mapie zostają tam, gdzie są.</p>
+    <p class="ed-note">Kopiuje ludzi, budynki, zapasy, papiery i zakazy mapy. Miejsca startów na mapie i oferty handlowe zostają tam, gdzie są.</p>
+    ${seatExtrasHtml(player)}
     <h4 class="ed-label">Komputer</h4>
     ${computer ? `<p class="ed-note">Sterowanie „${player.control}” wystarczy: gra poprowadzi tego gracza sama.</p>
       <button type="button" class="on-button ed-wide" data-do="plan" data-fid="kit-plan">Plan komputera (dla wprawnych)</button>` : `<p class="ed-note">Plan komputera jest dla graczy ze sterowaniem „Komputer” albo „AI mapy”. Ten gracz ma sterowanie „${player.control}”.</p>`}
@@ -71,6 +75,7 @@ export function handleKit(event, ui) {
   if (block === null) return false;
   const player = playerOf(Number(block.dataset.kitOf));
   const target = event.target;
+  if (handleSeat(event, player)) return true;
   if (event.type === 'change') {
     if (target.dataset.countOf) return setCount(player, target.dataset.countOf, target.dataset.name, Number(target.value)), true;
     const list = target.dataset.addTo;
@@ -93,7 +98,7 @@ export function handleKit(event, ui) {
   if (action === 'copy') {
     const others = project.players.filter((other) => other !== player);
     change(`skopiowanie startu gracza ${player.n}`, () => {
-      for (const other of others) Object.assign(other, { kit: player.kit, kitBase: player.kitBase, people: { ...player.people }, houses: [...player.houses], stock: { ...player.stock } });
+      for (const other of others) Object.assign(other, { kit: player.kit, kitBase: player.kitBase, people: { ...player.people }, houses: [...player.houses], stock: { ...player.stock }, papers: structuredClone(player.papers), bans: structuredClone(player.bans) });
     }, 'players');
     toast(`Skopiowano start (${playerText(player)}) pozostałym graczom: ${others.length}. Miejsca na mapie się nie zmieniły.`);
     return true;

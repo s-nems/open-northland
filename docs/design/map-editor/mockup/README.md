@@ -5,7 +5,7 @@ Clickable wireframe for review, not product code. From the repository root run
 <http://127.0.0.1:5231/docs/design/map-editor/mockup/>. It starts on the first screen of an author with
 no maps. `#fiord/<stage>` opens the demo scenario (198 rules, one blocking problem), `#wyspy/<stage>` a
 small skirmish that can be played at once, `#pusta` and `#pusta-scenariusz` fresh maps, `#moje-mapy` the
-library. Stages: `terrain`, `objects`, `players`, `rules`, `texts`, `check`. [UI.md](../UI.md) is the
+library, `#nowa-gra` a stand-in for the game's own map list with the author's maps in it. Stages: `terrain`, `objects`, `players`, `rules`, `texts`, `check`. [UI.md](../UI.md) is the
 specification read beside it; words follow [GLOSSARY.md](../GLOSSARY.md), sentences [RULES.md](../RULES.md).
 
 **Real:** the game's HUD sheet, fonts, panel surface, minimap frame and mission book art; both layouts;
@@ -20,8 +20,7 @@ The decisions below are stated as UI.md specifies them.
 Known stand-ins in the shell, Terrain, Rules and Check, beyond what UI.md's "Fakes" list: the
 interface scales by fixed steps (1.15 from 1800 px, 1.4 from 2400 px), while the editor takes the
 HUD's scale; edge scrolling is only named in the help; the tool grid is not one tab stop walked with
-the arrows; loading a file or a folder is a toast, without the list of an archive's maps and the
-dialog „Mapa wczytana”; a sound slot has no play button; „Miejsca” has no squares and „Trybuty i
+the arrows; a sound slot has no play button; „Miejsca” has no squares and „Trybuty i
 sygnały” is two sample lists; the six grounds no tool paints are not on the demo maps.
 
 Decisions for the owner to judge:
@@ -43,6 +42,14 @@ Decisions for the owner to judge:
 
 11. Reguły: five tabs (Reguły, Miejsca with squares, Grupy with four kinds, Trybuty i sygnały, Dodatki); actions read
     „, potem”; a rule on at start without a condition reads „Na początku gry:”.
+12. Gracze, beyond the roster: „Zamknięte” as the last control, with a dashed row, a hollow start mark and a count of what
+    the map hides; „Papiery”, „Zakazy mapy” and „Oferty handlowe” in the start detail; „Blokady tej pary”; „Dla wprawnych”.
+13. Loading from disk: a list of sample files stands in for the picker; progress, an archive's maps, „Mapa wczytana” with
+    what was not carried over, and the refusal that says what the map lacks.
+14. A failed save: the save popover has a button marked „Makieta” that makes the next write fail; „Zagraj” and leaving ask.
+15. The view layer „Właściciele”: a pennant with the owner's number; the mockup no longer rings an owned herd without it.
+16. „Rodzaj mapy” on the „Mapa” tab of Teksty i pliki, with a dialog of what the change does. The game's map list
+    (`#nowa-gra`) shows „Z edytora”, a draft's row and „Otwórz w edytorze”.
 
 Missing pictures (dashed labelled boxes): sixteen tool icons (twelve Terrain, four Objects); first-screen pictures (pusta mapa, mapa z gry); three recipe
 pictures; mouse-button glyphs for the status bar; marks for point, area and group; fifteen scatter preset

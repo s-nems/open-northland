@@ -5,7 +5,7 @@ import { icon, placeholder, plural } from './data.js';
 import { openDialog, toast } from './feedback.js';
 import { escapeHtml } from './rules-model.js';
 import { change, nextId, project } from './state.js';
-import { CAP_BYTES, FAKE_UPLOADS, FILE_KINDS, MAP_BUDGET_BYTES, fileUses, formatMib, usedBytes } from './texts-data.js';
+import { CAP_BYTES, FAKE_UPLOADS, FILE_KINDS, MAP_BUDGET_BYTES, MAX_FILES, fileUses, formatMib, usedBytes } from './texts-data.js';
 
 const PERCENT = 100;
 // From this share of the budget the bar turns to its warning look.
@@ -95,7 +95,7 @@ export function renderFiles(box, env) {
       <td class="tx-act"><button type="button" class="on-button" data-files="${file.kind === 'voice' ? 'play' : 'preview'}">${file.kind === 'voice' ? 'Odtwórz' : 'Podgląd'}</button><button type="button" class="on-button" data-files="replace">Zastąp</button><button type="button" class="on-button ed-danger" data-files="remove">Usuń</button></td></tr>`;
   };
   box.innerHTML = `<div class="tx-scroll"><div class="tx-files">
-      <div class="tx-budget" data-state="${share >= 1 ? 'full' : share >= BUDGET_WARN_SHARE ? 'near' : 'ok'}"><p><b>Zajęte ${formatMib(used)} z ${formatMib(MAP_BUDGET_BYTES)} MiB</b> na pliki jednej mapy. Tyle pokój wysyła graczowi, który nie ma mapy.</p>
+      <div class="tx-budget" data-state="${share >= 1 ? 'full' : share >= BUDGET_WARN_SHARE ? 'near' : 'ok'}"><p><b>Zajęte ${formatMib(used)} z ${formatMib(MAP_BUDGET_BYTES)} MiB</b> na pliki jednej mapy. Tyle pokój wysyła graczowi, który nie ma mapy. Plików: ${texts.files.length} z ${MAX_FILES}.</p>
         <div class="tx-budget__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${PERCENT}" aria-valuenow="${Math.round(share * PERCENT)}" aria-label="Zajęte miejsce na pliki"><i style="width:${share * PERCENT}%"></i></div></div>
       <div class="tx-drop"><div><b>Przeciągnij tu pliki albo</b> <button type="button" class="on-button on-button--primary" data-files="add">${icon('plus')}Dodaj plik</button></div>
         <ul><li>Obraz: najwyżej ${formatMib(CAP_BYTES.picture)} MiB. Edytor zapisuje go jako PNG.</li><li>Nagranie lektora: najwyżej ${formatMib(CAP_BYTES.voice)} MiB po zmniejszeniu. Edytor sam zamienia je na mały format Ogg Opus.</li><li>Minimapy nie dodajesz: edytor robi ją z terenu.</li></ul></div>

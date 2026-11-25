@@ -251,3 +251,132 @@
 .on-hud .pl-copy {
   margin: 14px 0 4px;
 }
+
+/* ---------- a closed seat ---------- */
+.on-hud .pl-row[data-closed] {
+  border-style: dashed;
+  border-color: #fff8;
+}
+.on-hud .pl-row[data-closed] .pl-number {
+  outline: 2px dashed #fff6de;
+  outline-offset: 1px;
+  background:
+    linear-gradient(135deg, transparent 44%, #14110c 44% 56%, transparent 56%),
+    var(--player);
+}
+.on-hud .pl-row__closed {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.on-hud .pl-row__closed .on-glyph {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+.on-hud .pl-closed {
+  margin: 4px 0 10px;
+  line-height: 1.4;
+}
+.on-hud .pl-closed .on-button {
+  display: block;
+  margin-top: 8px;
+}
+.on-hud .pl-teams li[data-closed] .ed-pchip {
+  opacity: 0.75;
+}
+
+/* ---------- papers, map bans, trade offers ---------- */
+.on-hud .pl-item--plain {
+  grid-template-columns: minmax(0, 1fr) 32px;
+}
+.on-hud .pl-item--plain .pl-fixed {
+  display: block;
+}
+.on-hud .pl-paper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.on-hud .pl-paper select {
+  width: auto;
+  min-width: 150px;
+}
+.on-hud .pl-bans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0;
+}
+.on-hud .pl-bans > span {
+  width: 70px;
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .pl-ban {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 6px 2px 9px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0004;
+  color: var(--text-hi);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.on-hud .pl-ban:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .pl-ban .on-glyph {
+  width: 12px;
+  height: 12px;
+}
+.on-hud .pl-offers {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .pl-offer {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+}
+.on-hud .pl-offer b {
+  grid-column: 1;
+  white-space: nowrap;
+}
+.on-hud .pl-offer .pl-remove {
+  justify-self: end;
+}
+.on-hud .pl-offer .ed-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .pl-offer .ed-number {
+  width: 62px;
+}
+.on-hud .pl-offer select {
+  min-width: 0;
+  flex: 1;
+}
+.on-hud .pl-fixedcolours {
+  margin-bottom: 8px;
+}

@@ -5,7 +5,7 @@
 import { playerText } from './data.js';
 import { HEX_HALF_H, HEX_HALF_W, nodeWorld } from './map-view.js';
 import { KIND } from './objects-data.js';
-import { bus, playerOf, project } from './state.js';
+import { bus, hiddenObject, playerOf, project } from './state.js';
 
 // Below this zoom a hex is a few pixels: the grid and the outlines leave, the colours stay.
 export const HEX_FROM_ZOOM = 0.7;
@@ -39,7 +39,7 @@ const ROLES = ['stands', 'reserves', 'blocks'];
 export function setupLayers(view) {
   const terrain = view.terrain;
   let occupied = null;
-  for (const topic of ['objects', 'project']) bus.on(topic, () => (occupied = null));
+  for (const topic of ['objects', 'players', 'project']) bus.on(topic, () => (occupied = null));
 
   const keyOf = (x, y) => y * 4096 + x;
 
@@ -48,6 +48,7 @@ export function setupLayers(view) {
     if (occupied !== null) return occupied;
     occupied = new Map();
     for (const object of project.objects) {
+      if (hiddenObject(object)) continue;
       const footprint = FOOTPRINTS[object.category === 'owned' ? KIND[object.kind].sub : object.category];
       if (footprint === undefined) continue;
       const u = 2 * object.x + (object.y & 1);

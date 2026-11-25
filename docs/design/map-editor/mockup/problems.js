@@ -3,7 +3,7 @@
 // (a step a fresh map has not reached yet: shown grey, never red).
 
 import { playerText, plural } from './data.js';
-import { orderOf, project } from './state.js';
+import { orderOf, project, seatClosed } from './state.js';
 import { ruleWarnings } from './rules-model.js';
 
 export const MIN_PLAYERS = 2;
@@ -20,7 +20,8 @@ export function collectProblems() {
     problems.push({ key: 'todo-players', level: 'todo', stage: 'players', text: 'Dodaj co najmniej dwóch graczy i ich miejsca startu.', action: 'Otwórz etap Gracze', focus: { control: 'count' }, stopsPlay: true });
   }
   for (const player of project.players) {
-    if (player.start !== null) continue;
+    // A closed seat is not in the match, so it needs no start.
+    if (player.start !== null || seatClosed(player.n)) continue;
     const text = `${playerText(player)[0].toUpperCase()}${playerText(player).slice(1)} nie ma miejsca startu.`;
     problems.push({ key: `start-${player.n}`, level: project.demo === null ? 'todo' : 'blocking', stage: 'players', text, action: `Postaw start gracza ${player.n}`, focus: { player: player.n, control: 'start' }, stopsPlay: true });
   }

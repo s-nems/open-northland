@@ -12,6 +12,12 @@ const MAX_RULE_LINKS = 6;
 const STOCK_GOODS = LISTS.good;
 const DEFAULT_STOCK = 20;
 const NOBODY_VALUE = 'none';
+// A growing object's level, from the youngest state to the grown one.
+const GROWTH = ['siewka', 'młode', 'podrośnięte', 'dorosłe'];
+const GROWN = GROWTH.length - 1;
+// Stand-ins for the game's chest contents, which the format stores as a number from 1 to 96.
+const CHEST_CONTENTS = ['1: żywność', '2: trzech cywilów', '3: papier na studnię', '4: złoto', '5: broń'];
+const OFFER = { give: 'Drewno', giveAmount: 10, take: 'Żelazo', takeAmount: 2 };
 
 // Player chips plus "niczyje". `current` is a player number, null, or undefined when owners differ.
 export function ownerChips(current, attribute) {
@@ -49,6 +55,19 @@ function stockHtml(object) {
     <select class="ed-input ob-wide" data-stock-add aria-label="Dodaj towar"><option value="">Dodaj towar…</option>${options(free.map((good) => [good, `${DEFAULT_STOCK} × ${good}`]))}</select>`;
 }
 
+// The offers belong to the building's group; a building in none gets a group of its own with the first offer.
+function offersHtml(object) {
+  const offers = object.offers ?? [];
+  const goods = (key, index, value) => `<select class="ed-input" data-offer="${index}" data-offer-key="${key}" aria-label="Towar">${options(STOCK_GOODS.map((good) => [good, good]), value)}</select>`;
+  const amount = (key, index, value) => `<input class="ed-number" type="number" min="1" max="${MAX_AMOUNT}" value="${value}" data-offer="${index}" data-offer-key="${key}" aria-label="Ile sztuk">`;
+  const owner = object.owner === null || object.owner === undefined ? undefined : project.players.find((player) => player.n === object.owner);
+  const trades = owner !== undefined && ['Komputer', 'AI mapy'].includes(owner.control);
+  return `<h4 class="ed-label">Oferty handlowe</h4>
+    ${offers.length === 0 ? '' : `<ul class="ob-offers">${offers.map((offer, index) => `<li><span>kupiec oddaje</span><span class="ed-inline">${amount('giveAmount', index, offer.giveAmount)}×${goods('give', index, offer.give)}</span><span>i dostaje</span><span class="ed-inline">${amount('takeAmount', index, offer.takeAmount)}×${goods('take', index, offer.take)}</span><button type="button" class="on-button" data-offer-remove="${index}">Usuń ofertę</button></li>`).join('')}</ul>`}
+    <button type="button" class="on-button ob-wide" data-offer-add>Dodaj ofertę</button>
+    <p class="ed-note">${trades ? 'Kupiec przyjaznego gracza wymieni tu towar po tym kursie.' : 'Gra handluje tylko w budynkach graczy, którymi steruje komputer: u tego właściciela oferta nie zadziała.'} Te same oferty widać w etapie Gracze, w starcie właściciela.</p>`;
+}
+
 function single(object) {
   const item = KIND[object.kind];
   const groups = groupsOf(object);
@@ -60,10 +79,12 @@ function single(object) {
     ${item.ownable ? `<div class="ob-field"><span>Właściciel</span>${ownerChips(object.owner, 'data-prop-owner')}</div>` : ''}
     ${item.amount ? field(`Ilość: ${item.good}`, number('amount', object.amount, MAX_AMOUNT, 'Ilość surowca')) : ''}
     ${item.count ? field('Ile zwierząt w stadzie', number('count', object.count ?? DEFAULT_COUNT, MAX_COUNT, 'Ile zwierząt')) : ''}
+    ${item.category === 'trees' ? field('Wzrost', `<select class="ed-input" data-prop="growth">${options(GROWTH.map((word, level) => [level, word]), object.growth ?? GROWN)}</select>`) : ''}
+    ${item.sub === 'chest' ? field('Zawartość skrzyni', `<select class="ed-input" data-prop="contents">${options(CHEST_CONTENTS.map((word) => [word, word]), object.contents ?? CHEST_CONTENTS[0])}</select>`) : ''}
     <div class="ob-field"><span>Pozycja (hexy)</span><span class="ed-inline"><input class="ed-number" type="number" min="0" value="${object.x}" data-prop="x" aria-label="Pozycja x w hexach"><input class="ed-number" type="number" min="0" step="2" value="${object.y}" data-prop="y" aria-label="Pozycja y w hexach"></span></div>
     ${groupable ? `<h4 class="ed-label">Grupy</h4>${groups.length === 0 ? '<p class="ed-note">W żadnej grupie. Do grupy dodasz go w etapie Reguły, w zakładce Grupy.</p>' : `<ul class="ob-links">${groups.map((group) => `<li><button type="button" class="ru-link" data-open-group="${group.id}">„${escapeHtml(group.name)}”</button></li>`).join('')}</ul>`}` : ''}
     ${rulesHtml(groups)}
-    ${item.sub === 'person' ? familyHtml(object) : ''}${item.sub === 'building' ? stockHtml(object) : ''}`;
+    ${item.sub === 'person' ? familyHtml(object) : ''}${item.sub === 'building' ? `${stockHtml(object)}${offersHtml(object)}` : ''}`;
 }
 
 function several(objects) {
@@ -80,4 +101,4 @@ function several(objects) {
 }
 
 export const propsHtml = (objects) => `<div class="ob-props">${objects.length === 1 ? single(objects[0]) : several(objects)}</div>`;
-export { DEFAULT_STOCK };
+export { DEFAULT_STOCK, OFFER };

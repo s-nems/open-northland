@@ -20,6 +20,8 @@ export const languageOf = (id) => LANGUAGES.find((language) => language.id === i
 
 export const BYTES_PER_MIB = 1024 * 1024;
 export const MAP_BUDGET_BYTES = 24 * BYTES_PER_MIB;
+// A map holds at most this many files, whatever their size.
+export const MAX_FILES = 512;
 export const CAP_BYTES = { picture: 2 * BYTES_PER_MIB, voice: 1.5 * BYTES_PER_MIB };
 export const FILE_KINDS = { picture: 'Obraz', voice: 'Nagranie lektora' };
 // The game's own words for these two settings (lobby "Pogoda", settings "Muzyka").

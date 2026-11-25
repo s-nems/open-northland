@@ -5,11 +5,11 @@ import { icon, placeholder, playerText, plural } from './data.js';
 import { nodeWorld } from './map-view.js';
 import { CATEGORIES, DEFAULT_AMOUNT, DEFAULT_COUNT, KIND, KINDS, MAX_AMOUNT, MAX_COUNT, PRESET, PRESETS, demoObjects } from './objects-data.js';
 import { createObjectsMap } from './objects-map.js';
-import { DEFAULT_STOCK, ownerChips, ownerFrom, propsHtml } from './objects-props.js';
+import { DEFAULT_STOCK, OFFER, ownerChips, ownerFrom, propsHtml } from './objects-props.js';
 import { createTools } from './objects-tools.js';
 import { registerProblems } from './problems.js';
 import { escapeHtml } from './rules-model.js';
-import { bus, change, groupOf, playerOf, project } from './state.js';
+import { bus, change, groupOf, hiddenObject, playerOf, project } from './state.js';
 
 const STAGE = 'objects';
 const TOOLS = {
@@ -122,13 +122,21 @@ export function setupObjects(ctx) {
   // ---------- find on the map and the count line ----------
   const findList = () => {
     const [type, value] = session.findWhat.split(':');
-    return project.objects.filter((object) => (type === 'cat' ? object.category === value : object.kind === value)).sort((a, b) => a.y - b.y || a.x - b.x);
+    return project.objects.filter((object) => !hiddenObject(object) && (type === 'cat' ? object.category === value : object.kind === value)).sort((a, b) => a.y - b.y || a.x - b.x);
   };
+
+  // What the view hides: the buildings, people and animals of closed seats, which a match never creates.
+  function hiddenLine() {
+    const owners = [...new Set(project.objects.filter(hiddenObject).map((object) => object.owner))].sort((a, b) => a - b);
+    if (owners.length === 0) return '';
+    const count = project.objects.filter(hiddenObject).length;
+    return `<p class="ed-note ob-hidden">Ukryte: ${count} ${plural(count, 'obiekt', 'obiekty', 'obiektów')} ${owners.length === 1 ? `zamkniętego gracza ${owners[0]}` : `zamkniętych graczy ${owners.join(', ')}`}. Gra ich nie tworzy. <button type="button" class="ru-link" data-action="stage" data-stage="players">Otwórz etap Gracze</button></p>`;
+  }
 
   function footHtml() {
     const counts = new Map();
     for (const object of project.objects) counts.set(object.kind, (counts.get(object.kind) ?? 0) + 1);
-    const total = (category) => project.objects.filter((object) => object.category === category.id).reduce((sum, object) => sum + (category.id === 'animals' ? (object.count ?? 1) : 1), 0);
+    const total = (category) => project.objects.filter((object) => object.category === category.id && !hiddenObject(object)).reduce((sum, object) => sum + (category.id === 'animals' ? (object.count ?? 1) : 1), 0);
     const kinds = [...counts].sort(([a], [b]) => a.localeCompare(b, 'pl'));
     const list = session.findWhat === '' ? [] : findList();
     const at = list.findIndex((object) => object.id === session.found);
@@ -137,7 +145,7 @@ export function setupObjects(ctx) {
         <optgroup label="Cały rodzaj">${CATEGORIES.filter((category) => total(category) > 0).map((category) => `<option value="cat:${category.id}" ${session.findWhat === `cat:${category.id}` ? 'selected' : ''}>${category.label}</option>`).join('')}</optgroup>
         <optgroup label="Jeden obiekt">${kinds.map(([kind, count]) => `<option value="kind:${escapeHtml(kind)}" ${session.findWhat === `kind:${kind}` ? 'selected' : ''}>${escapeHtml(kind)} (${count})</option>`).join('')}</optgroup></select>
       ${session.findWhat === '' ? '' : `<button type="button" class="on-button" data-ob-do="find-prev" ${list.length === 0 ? 'disabled' : ''}>Poprzedni</button><span class="ob-find__at">${list.length === 0 ? 'brak' : at < 0 ? `${list.length}` : `${at + 1} z ${list.length}`}</span><button type="button" class="on-button" data-ob-do="find-next" ${list.length === 0 ? 'disabled' : ''}>Następny</button>`}</div>
-      <p class="ed-note ob-count">Na mapie: ${shown.map((category) => `${total(category)} ${plural(total(category), ...category.forms)}`).join(', ')}.</p>`;
+      <p class="ed-note ob-count">Na mapie: ${shown.map((category) => `${total(category)} ${plural(total(category), ...category.forms)}`).join(', ')}.</p>${hiddenLine()}`;
   }
 
   function stepFind(direction) {
@@ -201,6 +209,8 @@ export function setupObjects(ctx) {
     if (key === 'kind') return editSelected(`zmiana rodzaju: ${target.value}`, (item) => (item.kind = target.value));
     if (key === 'spouse' || key === 'mother') return editSelected('zmiana rodziny', (item) => (item[key] = target.value === '' ? undefined : target.value));
     if (key === 'amount') return editSelected(`zmiana ilości: ${object.kind}`, (item) => (item.amount = Math.max(1, Math.min(MAX_AMOUNT, value))));
+    if (key === 'growth') return editSelected(`zmiana wzrostu: ${object.kind}`, (item) => (item.growth = value));
+    if (key === 'contents') return editSelected('zmiana zawartości skrzyni', (item) => (item.contents = target.value));
     if (key === 'count') return editSelected(`zmiana stada: ${object.kind}`, (item) => (item.count = Math.max(1, Math.min(MAX_COUNT, value))));
     // A typed position lands on the nearest node of the staggered lattice.
     const y = key === 'y' ? Math.round(value / 2) * 2 : object.y;
@@ -210,7 +220,7 @@ export function setupObjects(ctx) {
   }
 
   root.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-ob-tool], [data-ob-cat], [data-item], [data-ob-owner], [data-mix], [data-ob-do], [data-ob-erase], [data-prop-owner], [data-open-rule], [data-open-group], [data-stock-remove]');
+    const target = event.target.closest('[data-ob-tool], [data-ob-cat], [data-item], [data-ob-owner], [data-mix], [data-ob-do], [data-ob-erase], [data-prop-owner], [data-open-rule], [data-open-group], [data-stock-remove], [data-offer-add], [data-offer-remove]');
     if (target === null || target.disabled) return;
     const data = target.dataset;
     if (data.obTool) setTool(data.obTool);
@@ -225,6 +235,8 @@ export function setupObjects(ctx) {
     else if (data.openRule) openRule(data.openRule);
     else if (data.openGroup) ctx.followHit({ type: 'group', group: groupOf(data.openGroup), stage: 'rules', name: groupOf(data.openGroup).name });
     else if (data.stockRemove) editSelected('zmiana zapasów', (item) => delete item.stock[data.stockRemove]);
+    else if (data.offerAdd !== undefined) editSelected('oferta handlowa', (item) => (item.offers = [...(item.offers ?? []), { ...OFFER }]));
+    else if (data.offerRemove !== undefined) editSelected('oferta handlowa', (item) => item.offers.splice(Number(data.offerRemove), 1));
     else runAction(data.obDo, data);
   });
 
@@ -270,6 +282,7 @@ export function setupObjects(ctx) {
       if (target.value === '') $('#ob-foot').innerHTML = footHtml();
       else stepFind(1);
     } else if (target.dataset.prop) changeProp(target);
+    else if (target.dataset.offer !== undefined) editSelected('oferta handlowa', (item) => (item.offers[Number(target.dataset.offer)][target.dataset.offerKey] = target.dataset.offerKey.endsWith('Amount') ? Math.max(1, Number(target.value) || 1) : target.value));
     else if (target.dataset.stock) editSelected('zmiana zapasów', (item) => (item.stock[target.dataset.stock] = Math.max(1, Number(target.value) || 1)));
     else if (target.dataset.stockAdd !== undefined && target.value !== '') editSelected('zmiana zapasów', (item) => (item.stock = { ...item.stock, [target.value]: DEFAULT_STOCK }));
   });
