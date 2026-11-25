@@ -1050,15 +1050,52 @@ block bounds.
 - Scope: `packages/render/src/gpu/terrain/`, a `WorldRenderer` region method beside `setTerrain`
   (`packages/render/src/gpu/world-renderer/world-renderer.ts:355`), `packages/render/src/data/terrain/`.
   Not: app, the `PresentationPack` shape (if the shape must change, name it in the commit).
+- From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)), two region paths. A height edit
+  rewrites the lifted `y` of the vertices on its nodes where they lie, through the per-mesh node ids
+  `registerTerrainNodes` keeps, with a partial upload, and refits every block's cull box when the map's
+  highest lift grows; it rebuilds no block. A ground or water edit rebuilds the blocks its box touches
+  (the edited cells and two more on every side, for the water field's 3 x 3 neighbourhood) and swaps
+  them in at their child index. Per stamp on both paths: the shading lane over the edited cells and
+  one more, the water fractions and neighbourhood, the weather mask's box, each written into the arrays
+  the layer keeps and uploaded by changed rows. At stroke end: the whole weather mask when the highest
+  lift grew (7.6 ms on 650 x 650; a mask lift on a fixed scale removes it), `dominantGroundColour`
+  (10 ms) and `GroundTone`. A rebuilt block takes the tints already applied; the road layer swaps it
+  in and re-meshes a lifted block. M2-08's bridge writes the lowered box into the lanes the renderer
+  holds before it calls the region method. Targets on 650 x 650 at radius 5: the in-place path under
+  1.5 ms, a rebuild over four blocks under 6.5 ms.
+- Seams, from M0-S2: the region method keeps `this.elevation` as one field over the editor's lane
+  whose highest lift can grow, seen by the weather ground, `GroundTone`, culling and picking, and does
+  not call `weatherGround.setTerrain` (it resets the cover and drops the mask); `TerrainLayer` keeps its
+  blocks keyed by first cell; a ground mesher made once per map with a one-block build, where
+  `buildGround` is private and loops the map; `TerrainChunk` bounds that can be refitted; a two-pass
+  typed-array block writer in place of `number[]`, `ChunkBatcher`'s merge and `meshGeometry`, the
+  same geometry 2.1 to 2.6 times faster, which also shortens a map load; one shader per page set and
+  layer, or shaders kept across a rebuild, since a mesh's own `Shader` and `Texture` make tearing a
+  block down walk every mesh's listeners (0.5 ms a stamp on 650 x 650, 1.1 ms on 1000 x 1000); box
+  writers for the shading lane, its padded rows and the water field, whose builders return new
+  whole-map arrays or `NO_WATER` today, with `hasWater` checked again when water first appears; an
+  uploader of written rows for buffer textures beside `textures/written-page-source.ts`;
+  `TerrainVertexColors` bound per block; `RoadLayer` taking a rebuilt block.
 - Verify: a render test that after a region update every block's geometry hash equals the hash a full
-  `setTerrain` of the edited terrain builds; stamp numbers on 650 x 650 and 1000 x 1000 against S2's
-  target; `packages/render/test/gpu/shaders/budget.test.ts` and `npm run test:shaders` if a program
-  changes.
+  `setTerrain` of the edited terrain builds, for a height edit (in place) and a ground edit (rebuilt);
+  stamp numbers on 650 x 650 and 1000 x 1000 against S2's target;
+  `packages/render/test/gpu/shaders/budget.test.ts` and `npm run test:shaders` if a program changes.
 
 #### M3-02b Region rebuild of objects and minimap (medium)
 Goal: object sprites and decor chunks standing in the box, and the minimap cells, follow an edit.
 - Scope: `MapObjectLayer` (`packages/render/src/gpu/map-objects/map-object-layer.ts`), the minimap
   raster (`packages/render/src/data/minimap/`).
+- From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): a height edit moves the objects in
+  its box (the edited cells and one more) where they stand instead of removing and adding them. A
+  decor object's quad takes its new lift and shade in place (positions, `aAnchor`, `aBrightness`,
+  through `updateByteRange`), the new record replaces the old in the chunk's `quads`, the layer's
+  `decorByObject` and `objects` and the animated and clipped batch slots, and the chunk's bounds grow;
+  a tall object is removed and added. That costs about 0.5 ms for 200 objects at radius 5 on
+  650 x 650, against 4.8 to 5.1 ms today, where `add` rebuilds every 2176 px chunk an object falls in
+  from all its objects. `MapObjectSprite` bakes `lift` and `brightness`, so the seam is a layer call
+  taking the old record and the new one, beside `addMapObjects` in `world-renderer.ts`. The spike did
+  not compare a moved quad with a rebuilt chunk; the Verify test does. The minimap cells refresh at
+  stroke end.
 - Verify: a render test that the decor chunks after a region update equal those a full load builds; a
   minimap test that an edited box's cells equal a full rebake.
 
@@ -1073,6 +1110,15 @@ history.
   with the brush constants of UI.md (steps, falloff). Brush outline through the placement overlay
   (`updatePlacementOverlay`, `world-renderer.ts:848`). Produces the eight Terrain tool icons (one
   batch). Adds the stroke window to `bench:editor`.
+- From M0-S2: „Podnieś”, „Obniż”, „Wygładź”, „Nierówności” and „Ustaw wysokość” take M3-02a's in-place
+  path, „Podłoże” its block rebuild, and „Woda”, which writes ground and height, the rebuild with the
+  objects moved in place (M3-02b). The renderer's share of a radius-5 stamp on 650 x 650 leaves 3 to
+  7 ms of the 8 ms for the editor's own work per stamp (the material stamp, M3-01a's variants, M3-01b's
+  transitions, M1-04b's brightness and roughness over the box); the stamp window measures them
+  together. The boxes of one frame are joined and each block rebuilt once. Brush size 25 was not
+  measured: as a radius its ground box spans up to nine blocks, and if it misses 8 ms it takes risk 2's middle
+  band. S2's numbers were taken at a load of 8 to 15 on 10 cores; take the stamp and stroke windows
+  on a quiet machine and report them beside S2's.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
@@ -1466,6 +1512,13 @@ language.
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
 where it misses its target.
+- From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): the terrain geometry takes 228 bytes
+  a triangle, held in the page and again on the GPU once drawn: 243 MB on 650 x 650 and 570 MB on
+  1000 x 1000, with a JS heap of 0.84 and 1.8 GB once the objects are loaded. It is the 1000 x 1000
+  risk: measure the editor's memory there and, if it fails, cut the vertex (shared vertices, values
+  read from lane textures, page copies kept only for attributes the editor rewrites). A full
+  `setTerrain` takes 1.0 s and 2.3 to 2.5 s; M3-02a's typed-array mesher brings its meshing to 372 and
+  872 ms.
 - Verify: the numbers in the report, each with scenario, tool and machine.
 
 #### M10-05 Contracts and docs (small)
@@ -1566,7 +1619,20 @@ Ranked by how likely they are to sink the branch.
    (`terrain-layer.ts:110`); a height stamp also recreates sprites and decor chunks. Spike M0-S2,
    target a radius-5 stamp under 8 ms of main-thread time. 8 to 30 ms: one rebuild per frame for
    all of that frame's stamps. Above 30 ms: rebuild at stroke end behind an overlay preview, which
-   the owner must accept. Result: pending.
+   the owner must accept. Result: under 8 ms with two region paths, so a stamp redraws in its own
+   frame and no overlay preview is needed; the renderer's present shape misses. A radius-5 stamp on
+   650 x 650, main thread with its upload: a height stamp that moves the vertices and the object quads
+   where they stand costs 0.7 to 0.9 ms, a ground stamp that rebuilds the 32 x 32 blocks its box
+   touches with a typed-array mesher 2.2 to 2.7 ms (4.8 to 6.5 ms when the box spans four blocks).
+   Today's path, blocks through `ChunkBatcher` and objects through `MapObjectLayer.add`, costs 11.3 to
+   11.5 ms for a height stamp (18 to 19 ms over four blocks) and 5.8 to 5.9 ms for a ground stamp
+   (11 to 21 ms over four); a full `TerrainLayer.set` costs 1.0 s on 650 x 650 and 2.3 to 2.5 s on
+   1000 x 1000. Uploads are small: about 1.2 MB a rebuild, 0.3 ms of render and 1 ms of GPU. Taken in
+   Chromium 158 on the reference machine at a load of 8 to 15 on its 10 cores from other work, two
+   runs each. Not in the numbers: the editor's own work per stamp (materials, transitions,
+   brightness), which shares the 8 ms, brushes above radius 16, an idle machine (M3-03 measures again).
+   The terrain geometry, 570 MB on 1000 x 1000 and held twice, goes to M10-04. Numbers, method and the
+   renderer's seams in [terrain-redraw.md](research/terrain-redraw.md).
 3. **The format switch drifts from `main`.** About 60 files use `MapScript` and 28 `TerrainMapFile`
    across app, map-import, the pipeline and tests, and `main` changes map code every week. Retired
    by M1-02 first, one document at a time, and the rebase rules above. If a rebase costs more than

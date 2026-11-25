@@ -79,7 +79,8 @@ Landscape objects and decor are incremental already:
   object falls in (2176 px squares, `:34`); `remove` (`:206`) retires one quad; tall objects go to the
   depth-sorted layer. `WorldRenderer.addMapObjects` / `removeMapObject` (`world-renderer.ts:458`, `:528`).
 - A map object sprite bakes its terrain lift at load (`app/content/object-gfx/objects.ts:270`) and takes
-  the brightness field, so a height or shading edit must recreate the sprites standing on it.
+  the brightness field, so a height or shading edit must move and reshade the sprites standing on it;
+  recreating them through `add` rebuilds their whole decor chunks ([terrain-redraw.md](terrain-redraw.md)).
 
 Static input versus snapshot: terrain, landscape objects (trees, stones, deposits, decor, effects), shore
 waves and ambient creatures come from the map document. Buildings, settlers, animals, vehicles, fields,
@@ -103,18 +104,18 @@ The IR carries the inputs (`GfxPattern.editGroups` and `logicType`,
 `packages/data/src/schema/landscape/terrain.ts:59`; `GfxPatternTransition.pointType`, `:87`), but no
 engine code computes these lanes from a painted ground. This is the largest unknown in the plan.
 
-Estimate, from structure only, for one brush stamp on a 650 x 650 map:
+Estimate, from structure only, for one brush stamp on a 650 x 650 map; M0-S2 measured it in
+[terrain-redraw.md](terrain-redraw.md):
 
 - The map has 422,500 cells, 1,690,000 half-cell nodes and 21 x 21 = 441 terrain blocks of up to 1024
   cells; a block holds up to 2048 base triangles and up to 4096 transition triangles.
 - A stamp of radius 5 cells plus a two-cell ring for transitions and slope shading touches about 150 cells
   and 1 to 4 blocks; at the 12 vertex numbers each triangle corner pushes (`build-ground.ts:44-68`), a block
   is on the order of 100,000 numbers to rebuild.
-- Today the only path is the full `setTerrain`: all 441 blocks, about 1.3 million triangles at one overlay
-  per cell on average, tens of millions of numbers, the shading lane, the water field and the weather mask.
-- A height stamp also recreates the object sprites in the area and their decor chunks, updates the
-  elevation field used by picking and culling, and, if the map's highest lift grows, every block's bounds
-  (`geometry.ts:118-126`).
+- Today the only path is the full `setTerrain`: all 441 blocks, 1.07 million triangles measured, tens of
+  millions of numbers, the shading lane, the water field and the weather mask.
+- A height stamp also moves the object sprites in the area, updates the elevation field used by picking
+  and culling, and, if the map's highest lift grows, every block's bounds (`geometry.ts:118-126`).
 - The minimap needs the changed cells' colours (`app/content/map/minimap-ground.ts`).
 - The sim collision grid is a whole-map build (`world.ts:153`); keeping a sim in step per stamp would cost
   a world rebuild, so the editor should not.
@@ -416,8 +417,9 @@ All four come from served content through modules of the table above, with no ma
   `content/map-source`. It imports `@open-northland/editor`; nothing in the shell imports it statically.
 - Direction: app -> editor -> data, map-import, render/data, sim (types). The editor never imports app, so
   there is no cycle and nothing moves out of app for the first version.
-- `render` grows a region update: rebuild the blocks a cell box touches, upload the changed shading rows,
-  update the water field and weather mask in the box, recreate object sprites standing in it.
+- `render` grows a region update: a height edit moves the vertices and the object quads in the box where
+  they lie, a ground edit rebuilds the blocks the box touches; both upload the changed shading rows and
+  update the water field and weather mask in the box ([terrain-redraw.md](terrain-redraw.md)).
 - `content/map-source` grows a write path and a source kind for editor maps.
 - Only when a second caller proves it: move world assembly (`game/world`, `game/sandbox`, the pure joins of
   `content/map` and `content/ir`) into a package, and the HUD DOM parts with `foundation.css` into a UI
@@ -440,9 +442,8 @@ All four come from served content through modules of the table above, with no ma
 
 ## What to measure
 
-- Full `TerrainLayer.set` on the largest real maps and a synthetic 650 x 650: CPU ms, GPU upload, memory.
-- One block rebuild with the batcher, and a stamp's total at radius 1, 5 and 16 cells.
-- `loadMapObjects` and decor chunk rebuild for a region; whole-map object load.
+- Terrain and landscape object redraw, per map and per stamp: measured in
+  [terrain-redraw.md](terrain-redraw.md).
 - `JSON.stringify`, `mapDocumentsFingerprint`, gzip and the IndexedDB and desktop commit of a full pack.
 - Frame time of the editor view at full zoom-out on 650 x 650, with weather on.
 
