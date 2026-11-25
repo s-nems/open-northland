@@ -15,11 +15,9 @@ import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/s
 import type { Application } from 'pixi.js';
 import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import { WONDER_TRIBE } from '../../catalog/wonders.js';
-import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
 import { authoredBuildingSheet } from '../../content/building-gfx/authored.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
-import { loadGroundWaves } from '../../content/map/ground-waves.js';
 import {
   loadMapBriefing,
   loadMapMeta,
@@ -29,7 +27,7 @@ import {
 } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { mapFetch } from '../../content/map-source/index.js';
-import { loadMapObjects } from '../../content/object-gfx/objects.js';
+import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
 import type { RealContentMerge } from '../../content/real-content.js';
 import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
@@ -49,6 +47,7 @@ import type { SessionHost } from '../../session/index.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { type BootPhase, type BootProgress, mountBootProgress } from '../../view/boot/progress.js';
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
+import { drawMapLandscape } from '../../view/map-objects/landscape.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
 import {
   createWorldRenderer,
@@ -119,7 +118,6 @@ export interface MapBootPlan<H extends HostedMapWorld> {
 }
 
 type LoadedMap = Awaited<ReturnType<typeof loadTerrainMap>>;
-type LoadedObjects = Awaited<ReturnType<typeof loadMapObjects>>;
 
 /** Everything the presentation half needs from the assembly half. */
 export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
@@ -148,7 +146,7 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
   readonly seatedPlayers: MapScript['players'];
-  readonly staticObjects: LoadedObjects | undefined;
+  readonly staticObjects: LoadedMapObjects | undefined;
   /** The map's shore waves by placement ordinal, the key a script's landscape removal names them by. */
   readonly groundWaves: ReadonlyMap<number, GroundWave>;
 }
@@ -353,43 +351,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     }
     const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
-    // `embr` accented by elevation hillshade, shared with the placed landscape objects so an object
-    // cannot disagree with the ground under it.
-    const brightness = renderer.brightnessField();
-    // A partial `content/`, such as a missing atlas PNG, degrades to bare ground instead of crashing.
     await boot.begin('objects');
-    let staticObjects: LoadedObjects | undefined;
-    let groundWaves: ReadonlyMap<number, GroundWave> = new Map();
-    if (loaded?.objects !== undefined && ir !== null) {
-      try {
-        const loadedObjects = pack
-          ? await pack.mapObjects(app.renderer, loaded.objects, ir, elevation)
-          : await loadMapObjects(loaded.objects, ir, elevation, brightness);
-        renderer.setMapObjects(loadedObjects.sprites);
-        // Assigned only after the layer accepted the sprites: static refs against an empty layer would
-        // leave every virgin node invisible until first touch.
-        staticObjects = loadedObjects;
-      } catch (err) {
-        diag.warn('content', `map objects unavailable, bare ground fallback: ${String(err)}`);
-      }
-      // The swarms and waves are dressing: losing either must not cost the map its objects.
-      try {
-        // The ambient swarms are original art, so a presentation pack's world goes without them.
-        if (pack === null && loaded.entities !== undefined) {
-          renderer.addMapObjects(await loadAmbientCreatures(loaded.entities.animals, ir, elevation));
-        }
-      } catch (err) {
-        diag.warn('content', `ambient creatures unavailable: ${String(err)}`);
-      }
-      try {
-        // The waves only shift the ground already drawn, so they apply under a presentation pack too.
-        const loadedWaves = await loadGroundWaves(loaded.objects, ir, elevation);
-        renderer.setGroundWaves(loadedWaves.waves);
-        groundWaves = loadedWaves.byPlacement;
-      } catch (err) {
-        diag.warn('content', `shore waves unavailable: ${String(err)}`);
-      }
-    }
+    const { staticObjects, groundWaves } = await drawMapLandscape(app, renderer, loaded, ir, elevation, pack);
     renderer.setWeatherSeed(hosted.seed);
     // Known terrain on a multiplayer map shows its start buildings; a restored or joined world is past
     // its start, where they could be ones raised since.
