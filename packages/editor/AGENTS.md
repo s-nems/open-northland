@@ -36,6 +36,20 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
 
+## Terrain
+
+- A ground stroke paints one material, and one `ExceptionUpkeep` serves the whole terrain edit: every
+  tool that changes ground patterns or heights tells it the box, and `settle` runs once before the
+  edit's `finish`. That keeps `shade` and `roughness` canonical: an exception holds its value through
+  the edit and leaves the lane where its rule came to give that value.
+- A stroke rewrites a triangle's pattern only where the triangle's material, the lowest-priority one
+  of its corners, changed between the map before the stroke and after it. Imported ground the rules
+  do not give back stays until a stroke changes what it rests on.
+- The ground rules are observations on the content maps, each named as one where it is written
+  (`docs/design/map-editor/research/derived-lanes.md` holds the rates). The computed lanes' rules
+  live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a
+  box and never writes one again.
+
 ## Layout
 
 One package export per folder (`@open-northland/editor/<folder>`), each from its `index.ts`. There
