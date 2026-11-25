@@ -787,6 +787,11 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
   them without `Owner`, so „Właściciele” gives it no pennant and the hex line names no owner. If the
   editor is to show it, this lift carries `seat: 'wild'` onto the unit, and M1-06b's lowering keeps it
   on the entity in a form the snapshot carries; M5-01 decides how the view shows it.
+- From M6-01a: with the lifted scripts, add to `npm run test:content` what the rules model could not
+  prove without them: every corpus script opens in the editor model (`openMapModel`), its 527
+  repeating rules read `repeat: true` with their pause or interval by position (`repeatTimes` in
+  `packages/editor/src/rules/script/repeat.ts`), the used-by index (`scriptIndex`) builds over it,
+  and the map saves to byte-equal documents with an unchanged revision.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -1656,8 +1661,8 @@ position, the skip flag, references to places, groups, tributes, signals, pages 
 used-by index, delete that sets referring fields to `null`.
 - Read: RULES.md sections 3 and 8; FORMAT.md "Rules", "Typed lines".
 - Scope: `packages/editor/src/rules/`.
-- Verify: unit tests per operation; in `npm run test:content` every corpus script loads, recognises its
-  repeating rules and saves to byte-equal documents.
+- Verify: unit tests per operation; a seeded walk of edits, undos and redos keeps the used-by index
+  equal to one built anew; the corpus check waits for the script lift (M1-06a, "From M6-01a").
 - From M2-03: a document changes through `model.setDocument(subMap, kind, next, parts)` or
   `model.setMeta(next, parts)`, which keeps its header and tells the listeners; the caller builds the
   undo `Change` from the values before and after.
@@ -1669,6 +1674,14 @@ recognition on load, the "Jak kończy się gra" writer.
 - Verify: unit tests: a duplicated folder's internal references point to the copies; two adjacent
   `SetDiplomacy` lines of the shortcut's shape read as one „w obie strony” line and any other pair as
   two; the ending writer replaces its untouched folder and keeps an edited one.
+- From M6-01a: an edit is a function of the script in `packages/editor/src/rules/script/` that
+  returns a `ScriptEdit` (`base`, `script`, the undo step's name, the model parts) and changes only
+  the objects it touches, which keeps the used-by index cheap; `commitScriptEdit` records it and
+  refuses one made from another script than the one in place. Chain edits on `edit.script` and commit
+  the last with the first one's `base` and a step name of your own (`RuleStep`, `rules.steps` in all
+  seven languages). Duplicating rewires with `replaceReferents` and new ids from `nextId`; new lines
+  start from `blankGoal` / `blankResult`; lines enter a rule through `addLine`, which keeps the pause
+  last. Deleting a folder does not exist yet; the ending writer adds it.
 
 #### M6-02 Sentence renderer and search (medium)
 Goal: every goal and result as a sentence by RULES.md's grammar, with plural forms, categories, the
@@ -1684,12 +1697,32 @@ Goal: the Reguły stage's list on real maps: folders, search, filters, bulk sele
 - Read: UI.md section 6 "Rule list".
 - Scope: `packages/app/src/entries/editor/stages/rules/`.
 - Verify: the `bench:editor` script rule-list window on Walhalla against "Measuring"; owner review.
+- From M6-01a: hold one `scriptIndex(scope)` per shown scope; it catches up at each question. A rule's
+  `run` counts from 0, the game's index; the number shown (`#n`, search `#41`) is `run + 1`, as in
+  the accepted mockup. `situation(id)` feeds `ruleSentence`. „Nieużywane”: off at start and no other
+  rule the game plays switches it on (`usesOf(id)` without its own lines and without `skipped`).
+  „Które używają”: the rules of `usesOf(place, group or seat number)`. „Usuń”: the dialog lists
+  `usesOf` of the selection from other rules; `deleteRules(…, 'clear' | 'remove')` returns
+  `withoutConditions`, the rules that lost their last condition with the removed lines, which under
+  „wszystkie warunki naraz” now fire as soon as they are on: the dialog says so. Commit every edit
+  with `commitScriptEdit`. Measured on a script of Walhalla's size: the index builds in 3 ms, an edit
+  with its undo step and the index catching up costs under 0.1 ms.
 
 #### M6-03b Rule editor and picker (medium)
 Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the picker dialog.
 - Read: UI.md section 6 "Opened rule", "Picker".
 - Verify: unit tests of the pause handling (switching to „Powtarzaj” adds the pause last; adding a time
   condition removes it); preview; owner review.
+- From M6-01a: the pause handling is in the model, with its tests (`rules/script/repeat.ts`,
+  `lines.ts`); this package shows its results. `setRepeat`, `setRequire`, `addLine` and `deleteLine`
+  return `pause`: `added`, `removed` or `unpaced` for the toast or warning; the editor writes no pause
+  where not every condition must hold. `addLine` refuses a second `TimeGone` in a repeating rule with
+  an interval (`refused: 'oneInterval'`, the script unchanged): the picker offers „zmień interwał”
+  there instead. `repeatTimes(rule)` says which condition is the pause and which the interval, for
+  the „nie częściej niż co” control and the interval line. Header and state row: `setRule`;
+  „↑” „↓”: `moveRule` at ±1; Skutki order: `moveAction`; a slot edit: `setLine` (same opcode); a
+  picker entry: `blankGoal` / `blankResult`, then `addLine`. „Powiązania”: `usesOf(rule)` by op,
+  lines of skipped rules marked; „Używa:”: `namedBy(rule)`.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1698,6 +1731,12 @@ map as typed. Produces the point, area, square and group marks.
   button; no translated names are written.
 - Read: RULES.md section 4.
 - Verify: unit tests of the hexes a range covers and of a square's nodes; preview.
+- From M6-01a: a new place, group, tribute or signal takes its id from `nextId(prefix, ids)`
+  (`rules/script/ids.ts`, export it when the app needs it); a tribute's slot 0..39 and a signal's
+  lowest free slot are not assigned anywhere yet. „14 reguł” counts the rules of `usesOf(place)`;
+  computer-plan uses come as `where: 'computer'`. Deleting a place, group, tribute or signal is
+  `deleteFromScript`, which empties lines and computer fields and takes units and created creatures
+  out of a deleted group; its dialog lists `usesOf`.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -1825,6 +1864,14 @@ check with its stable id.
   checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
   take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
   650 / 1000): run them off the main thread, and only after the terrain changed.
+- From M6-01a: rule checks import `../rules/script/` and hold one `scriptIndex` per scope. Unused
+  places and groups: an empty `usesOf(id)`; computer-plan uses count, unit membership does not. A
+  closed seat named by rules: `usesOf(seat)` (rule lines only). A pause that paces nothing:
+  `repeatTimes(rule).pause` under another `require` than `all`; a repeating rule without a time
+  (`script.repeatWithoutTime`) is what `pause: 'unpaced'` leaves. `situation(id)` reads the game as it
+  plays: lines of skipped rules switch nothing on. Rule edits report the part `rules`, a deleted
+  group also `units`, a changed computer plan `seats`. The emptied fields of a deletion are the
+  validator's `references.emptyField`, a draft to fill.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
