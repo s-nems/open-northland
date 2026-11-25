@@ -205,6 +205,8 @@ export {
   positionOfNode,
   positionXOfNode,
   positionYOfNode,
+  rowReachLeft,
+  rowReachRight,
 } from './nav/halfcell.js';
 export { findPath, type SearchStats } from './nav/pathfinding/index.js';
 export { type ReachArea, reachContains, unionReachAreas } from './nav/range-search.js';
