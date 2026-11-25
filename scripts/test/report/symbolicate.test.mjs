@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { loadMaps, symbolicateValue } from '../../report/symbolicate.mjs';
+import { bundledSources, loadMaps, symbolicateValue } from '../../report/symbolicate.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../report/symbolicate.mjs', import.meta.url));
 const CLIENT = 'a'.repeat(64);
@@ -62,7 +62,10 @@ test('frames a map covers become repository positions and the rest stay as sent'
     '    at https://game.opennorthland.org/assets/index-abc.js:2:4',
     '    at https://game.opennorthland.org/assets/other-def.js:1:1',
   ].join('\n');
-  const mapped = symbolicateValue(report(stack), loadMaps(dir), counts);
+  const maps = loadMaps(dir);
+  assert.deepEqual(bundledSources(maps, 'index-abc.js'), ['packages/app/src/boom.ts']);
+  assert.equal(bundledSources(maps, 'other-def.js'), null);
+  const mapped = symbolicateValue(report(stack), maps, counts);
   assert.equal(
     mapped.error.stack,
     [

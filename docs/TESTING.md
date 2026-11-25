@@ -61,9 +61,14 @@ npm run test:scripts
 npm run test:vitest
 ```
 
-`scripts/test/menu-first-download.test.mjs` reads the production build, so it runs only after
-`npm run build`: without a build, or with one of older sources, it skips and says why. CI runs it in
-the job that builds.
+`scripts/test/menu-first-download.test.mjs` reads the production build: without one, or with a build
+of another client identity (the hash of the client packages' sources and the lockfile, not of every
+build input), it skips and says why. CI's build job runs it right after `npm run build` with
+`ON_REQUIRE_APP_BUILD=on`, under which either case fails instead:
+
+```bash
+npm run build && ON_REQUIRE_APP_BUILD=on node --test scripts/test/menu-first-download.test.mjs
+```
 
 Run `npm run check:assets` and `npm run check:docs` before committing repository changes.
 

@@ -14,25 +14,41 @@ import {
 } from '../../packages/app/scripts/build-output.mjs';
 import { bundledSources, loadMaps } from '../report/symbolicate.mjs';
 
-// Reads the production build `npm run build` leaves behind: the manifest gives the chunks the menu's
-// first download loads, each chunk's hidden source map the modules bundled into it.
+// Reads the production build `npm run build` leaves behind: the manifest gives the chunks and
+// stylesheets the menu's first download loads, each chunk's hidden source map the modules bundled into it.
 
+/** Under it a missing build or one of another client identity fails instead of skipping. */
+const REQUIRE_BUILD = process.env.ON_REQUIRE_APP_BUILD === 'on';
+
+/** Manifest keys are relative to the app; source map paths to the repository. */
+const APP = 'packages/app/';
 const MENU_ENTRY = 'src/entries/main-menu/index.ts';
-const EDITOR_ENTRY = 'src/entries/editor/index.ts';
-/** The editor entry and its catalogue, which the menu reaches only through dynamic imports. */
-const EDITOR_MODULES = ['packages/app/src/entries/editor/', 'packages/app/src/i18n/editor/'];
+const EDITOR_DIR = 'src/entries/editor/';
+const EDITOR_ENTRY = `${EDITOR_DIR}index.ts`;
+/** The editor entry and its catalogue, which the app bundles into the editor's own chunks. */
+const APP_EDITOR_PREFIXES = [`${APP}${EDITOR_DIR}`, `${APP}src/i18n/editor/`];
+/** Not bundled by the app yet, so no premise checks it; what the game needs from it moves to packages/data. */
+const EDITOR_PACKAGE_PREFIX = 'packages/editor/';
+const EDITOR_SOURCE_PREFIXES = [...APP_EDITOR_PREFIXES, EDITOR_PACKAGE_PREFIX];
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
-const maps = existsSync(MANIFEST_FILE) ? loadMaps(APP_SOURCE_MAPS) : null;
-// A build of older sources would prove nothing about these ones; build.json names the sources built.
-const skip =
-  maps === null
-    ? 'no app build in packages/app/dist; run npm run build first'
-    : maps.build?.client !== clientBuildIdentity(repoRoot)
-      ? 'the app build in packages/app/dist is not of the current sources; run npm run build first'
-      : false;
 
-const isEditorModule = (source) => EDITOR_MODULES.some((prefix) => source.startsWith(prefix));
+/** Why there is no build to read, or null; the client identity hashes the client packages' sources
+ *  and the lockfile, not every input of the build, so the gate builds right before this test. */
+function missingBuild() {
+  if (!existsSync(MANIFEST_FILE)) return { reason: 'no app build in packages/app/dist', maps: null };
+  if (!existsSync(APP_SOURCE_MAPS)) return { reason: `no source maps in ${APP_SOURCE_MAPS}`, maps: null };
+  const maps = loadMaps(APP_SOURCE_MAPS);
+  if (maps.build === null) return { reason: `no build.json in ${APP_SOURCE_MAPS}`, maps };
+  if (maps.build.client !== clientBuildIdentity(repoRoot))
+    return { reason: 'the app build in packages/app/dist is of another client identity', maps };
+  return { reason: null, maps };
+}
+
+const { reason, maps } = missingBuild();
+const skip = reason !== null && !REQUIRE_BUILD && `${reason}; run npm run build first`;
+
+const isEditorSource = (source) => EDITOR_SOURCE_PREFIXES.some((prefix) => source.startsWith(prefix));
 
 /** How the first download reached `key`: the import chain from a root down to it. */
 function importChain(importers, key) {
@@ -41,7 +57,14 @@ function importChain(importers, key) {
   return chain.join(' > ');
 }
 
-test("the menu's first download carries no editor module or catalogue", { skip }, () => {
+function sourcesOf(file) {
+  const sources = bundledSources(maps, basename(file));
+  assert.ok(sources !== null, `${file} has no source map in ${APP_SOURCE_MAPS}`);
+  return sources;
+}
+
+test("the menu's first download carries no editor module, catalogue or stylesheet", { skip }, () => {
+  assert.equal(reason, null, `ON_REQUIRE_APP_BUILD=on: ${reason}`);
   const manifest = readManifest();
   const entry = entryKey(manifest);
   const routes = routeKeys(manifest, entry);
@@ -49,21 +72,30 @@ test("the menu's first download carries no editor module or catalogue", { skip }
     routes.has(MENU_ENTRY) && routes.has(EDITOR_ENTRY),
     `the menu or the editor is no route of ${entry}`,
   );
-  const editorChunk = manifest[EDITOR_ENTRY].file;
-  assert.ok(
-    bundledSources(maps, basename(editorChunk))?.some(isEditorModule),
-    `${editorChunk} names no editor module`,
-  );
+  const editor = manifest[EDITOR_ENTRY];
+  const editorKeys = staticImporters(manifest, [EDITOR_ENTRY, ...(editor.dynamicImports ?? [])]).keys();
+  const editorSources = [...editorKeys]
+    .filter((key) => manifest[key].file.endsWith('.js'))
+    .flatMap((key) => sourcesOf(manifest[key].file));
+  for (const prefix of APP_EDITOR_PREFIXES) {
+    assert.ok(
+      editorSources.some((source) => source.startsWith(prefix)),
+      `the editor's chunks bundle nothing under ${prefix}`,
+    );
+  }
+  const editorStyles = new Set(editor.css ?? []);
+  assert.ok(editorStyles.size > 0, `${EDITOR_ENTRY} loads no stylesheet`);
+
   const importers = staticImporters(manifest, [entry, MENU_ENTRY]);
   const carried = [];
   for (const key of importers.keys()) {
-    const file = manifest[key].file;
-    if (!file.endsWith('.js')) continue;
-    const sources = bundledSources(maps, basename(file));
-    assert.ok(sources !== null, `${file} has no source map in ${APP_SOURCE_MAPS}`);
-    const editor = sources.filter(isEditorModule);
-    if (editor.length > 0)
-      carried.push(`${file} (${importChain(importers, key)}) carries ${editor.join(', ')}`);
+    const chunk = manifest[key];
+    const via = `${chunk.file} (${importChain(importers, key)})`;
+    const styles = (chunk.css ?? []).filter((style) => editorStyles.has(style));
+    if (styles.length > 0) carried.push(`${via} loads the editor's stylesheet ${styles.join(', ')}`);
+    if (!chunk.file.endsWith('.js')) continue;
+    const sources = sourcesOf(chunk.file).filter(isEditorSource);
+    if (sources.length > 0) carried.push(`${via} carries ${sources.join(', ')}`);
   }
   assert.deepEqual(carried, []);
 });
