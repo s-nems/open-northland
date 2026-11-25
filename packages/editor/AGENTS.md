@@ -30,10 +30,13 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - A dictionary only gains names at its end, and an undo takes them off again: an index names the
   same thing only while its name stays in the dictionary, so a holder of indexes maps them by name.
 - An edit of a document replaces only the objects it changes and keeps the others, so the rules'
-  index (`scriptIndex`) reads again only the rules whose object is new. A rule edit is a function of
-  the script, committed with its undo step by `commitScriptEdit`; an edit of how the match ends also
-  changes the meta document, and `commitEndingEdit` records both as one step, as `commitTextEdit`
-  does for an edit that writes the map's texts.
+  index (`scriptIndex`) reads again only the rules whose object is new. An edit of documents is a
+  function of them that names each document it replaces with the one it was made from, and
+  `commitDocumentEdit` (`history/`) puts them in place as one undo step, refusing an edit made from
+  another document than the one in place. A rule edit is a function of the script, committed by
+  `commitScriptEdit`; an edit of how the match ends also changes the meta document, and
+  `commitEndingEdit` records both as one step, as `commitTextEdit` does for an edit that writes the
+  map's texts.
 - The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
