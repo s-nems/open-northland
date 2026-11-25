@@ -1,13 +1,7 @@
-export type StageId = 'terrain' | 'objects' | 'players' | 'rules' | 'texts' | 'check';
+import type { CatalogueText, StageId } from '../model/index.js';
 
 /** A sub-map id as FORMAT.md "Identifiers" forms it. */
 export type SubMapId = `s${number}`;
-
-/** A step's name: a key of the app's editor catalogue and the values its template fills in. */
-export interface StepName {
-  readonly key: string;
-  readonly params: Readonly<Record<string, string | number>>;
-}
 
 /**
  * One edit of the map. It is already in effect when it is recorded: the history calls `revert` to
@@ -16,7 +10,7 @@ export interface StepName {
 export interface Change {
   readonly stage: StageId;
   readonly subMap: SubMapId | null;
-  readonly name: StepName;
+  readonly name: CatalogueText;
   apply(): void;
   revert(): void;
   readonly bytes: number;
@@ -24,7 +18,7 @@ export interface Change {
 
 /** What the shell shows of a step: the tooltip, the toast and the stage to open. */
 export interface StepInfo {
-  readonly name: StepName;
+  readonly name: CatalogueText;
   readonly stage: StageId;
   readonly subMap: SubMapId | null;
 }
@@ -48,7 +42,7 @@ const UNDO_LIMITS: HistoryLimits = { maxSteps: 200, maxBytes: 256 * BYTES_PER_MI
  */
 export interface History {
   record(change: Change): void;
-  begin(name: StepName): void;
+  begin(name: CatalogueText): void;
   end(): void;
   /** Reverts the newest step and returns it, or null when nothing is left to undo. */
   undo(): StepInfo | null;
@@ -65,7 +59,7 @@ interface Step {
 }
 
 interface OpenGroup {
-  readonly name: StepName;
+  readonly name: CatalogueText;
   readonly changes: Change[];
   bytes: number;
 }
@@ -87,7 +81,7 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
     }
   };
 
-  const push = (name: StepName, changes: readonly Change[], bytes: number): void => {
+  const push = (name: CatalogueText, changes: readonly Change[], bytes: number): void => {
     const first = changes[0];
     if (first === undefined) return;
     done.push({ info: { name, stage: first.stage, subMap: first.subMap }, changes, bytes });
