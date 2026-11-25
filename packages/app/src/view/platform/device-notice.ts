@@ -11,7 +11,7 @@ import { servedByBrowser } from './host.js';
  */
 
 /** The modes a shared link opens; developer modes never show the notice. */
-const PLAYER_ROUTES: readonly RouteId[] = ['menu', 'map', 'relay'];
+const PLAYER_ROUTES: readonly RouteId[] = ['menu', 'map', 'relay', 'editor'];
 
 const DISMISSED_KEY_PREFIX = 'open-northland.device-notice.';
 const DISMISSED = 'dismissed';

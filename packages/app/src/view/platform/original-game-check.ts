@@ -34,8 +34,8 @@ export function desktopOriginalGame(): DesktopOriginalGame | null {
   return window.desktop?.originalGame ?? null;
 }
 
-/** Entries that start a game straight from a link; scenes, galleries and `shot` stay open for tooling. */
-const CHECKED_ROUTES: readonly RouteId[] = ['map', 'relay'];
+/** Entries that open a map straight from a link; scenes, galleries and `shot` stay open for tooling. */
+const CHECKED_ROUTES: readonly RouteId[] = ['map', 'relay', 'editor'];
 
 /** Carried to the menu so a redirected link keeps its language and stays muted. */
 const KEPT_PARAMS: readonly string[] = ['lang', 'sound'];

@@ -1,8 +1,8 @@
 // Settings every browser harness seeds before the app reads them. The browser build asks for an
-// original game folder before the menu and sends `?map=` and `?relay=` there until it has one, so the
-// check is marked passed. Automatic error reports go off: a Chrome driven over CDP does not report
-// `navigator.webdriver`, so the app's own automation guard misses it, and a freeze during a measurement
-// would otherwise file a report to the live server.
+// original game folder before the menu and sends `?map=`, `?relay=` and `?editor` there until it has
+// one, so the check is marked passed. Automatic error reports go off: a Chrome driven over CDP does
+// not report `navigator.webdriver`, so the app's own automation guard misses it, and a freeze during a
+// measurement would otherwise file a report to the live server.
 
 export const HARNESS_SETTINGS = { originalGameVerified: true, autoErrorReports: false };
 
