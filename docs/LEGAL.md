@@ -142,6 +142,13 @@ the GPL text, and the credits screen links the notices beside the AGPL license.
 The root and desktop `package.json` therefore declare `AGPL-3.0-or-later AND GPL-3.0-only`: the
 project's own code stays under the AGPL version 3 or later, and the xBRZ file under the GPL version 3.
 
+The web and desktop builds bundle two WebAssembly libraries as `.wasm` files, which the catalogue API
+loads as well: libopus from `@evan/opus` (Copyright (c) 2021-present evanwashere, MIT license;
+libopus under the BSD 3-clause license), which converts an imported map's briefing recordings to Ogg
+Opus, and UnRAR from `node-unrar-js` (Copyright (c) 2017 Jianrong Yu, MIT license; UnRAR under
+RARLAB's own license for use and distribution), which reads the RAR archives maps are imported from.
+Their notices and license texts are in `packages/app/public/licenses/THIRD-PARTY-NOTICES.txt`.
+
 ## Names and trademarks
 
 *Cultures*, *Cultures - 8th Wonder of the World*, *Cultures: Northland*, and related names and logos
