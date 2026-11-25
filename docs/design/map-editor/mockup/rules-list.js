@@ -2,6 +2,7 @@
 // tabs for points, areas, groups and add-ons. The opened thing shows on the right.
 
 import { icon, plural } from './data.js';
+import { toast } from './feedback.js';
 import { renderAddonDetail, renderAddonList } from './rule-addons.js';
 import { renderEnding, writePendingEnding } from './rule-ending.js';
 import { renderRuleEditor } from './rule-editor.js';
@@ -14,6 +15,12 @@ import { edit, select, selectedOf, ui } from './rules-ui.js';
 import { bus, nextId, orderOf, project, ruleOf } from './state.js';
 
 const ORDER_QUERY = /^#?(\d+)$/;
+// Sample rows: the mockup's rules use neither tributes nor signals.
+const TRIBUTES = [{ name: 'Okup dla Franków', rules: 3 }, { name: 'Myto za przeprawę', rules: 0 }];
+const SIGNALS = [{ name: 'Brama otwarta', rules: 2 }, { name: 'Posiłki w drodze', rules: 1 }];
+const usedBy = (count) => (count === 0 ? 'bez reguł' : `${count} ${plural(count, 'reguła', 'reguły', 'reguł')}`);
+const signalList = (title, kind, items) => `<h3 class="on-section">${title}</h3><div class="ru-toolrow"><button type="button" class="on-button on-button--primary" data-signal-add="${kind}">Dodaj</button></div>
+  <ul class="ru-items">${items.map((item) => `<li><button type="button" class="ru-signal" data-signal-add="${kind}"><b>${item.name}</b><small>${usedBy(item.rules)}</small></button></li>`).join('')}</ul>`;
 
 export function setupRules(ctx) {
   ui.ctx = ctx;
@@ -34,9 +41,14 @@ export function setupRules(ctx) {
         <div class="ru-list" id="ru-list"></div></div>
       <div class="ru-tabpanel" data-tab="places" id="ru-places" hidden></div>
       <div class="ru-tabpanel" data-tab="groups" id="ru-groups" hidden></div>
+      <div class="ru-tabpanel" data-tab="signals" id="ru-signals" hidden></div>
       <div class="ru-tabpanel ru-extras" data-tab="extras" id="ru-extras" hidden></div></div>
     <div class="ru-right" id="ru-detail"></div></div>`;
   const $ = (selector) => root.querySelector(selector);
+  $('#ru-signals').innerHTML = `${signalList('Trybuty', 'tribute', TRIBUTES)}${signalList('Sygnały', 'signal', SIGNALS)}`;
+  $('#ru-signals').addEventListener('click', (event) => {
+    if (event.target.closest('[data-signal-add]')) toast('Makieta: trybuty i sygnały to dwie przykładowe listy, bez formularza.');
+  });
 
   // ---------- list ----------
   function matches(rule) {
@@ -89,7 +101,7 @@ export function setupRules(ctx) {
     <p>Reguły dodasz, gdy zechcesz zdarzeń: ataków o ustalonej porze, celów z nagrodą, odpraw.</p></div>`;
 
   function renderTabs() {
-    const tabs = [['rules', 'Reguły', project.rules.length], ['places', 'Punkty i obszary', project.places.length], ['groups', 'Grupy', project.groups.length], ['extras', 'Dodatki', null]];
+    const tabs = [['rules', 'Reguły', project.rules.length], ['places', 'Miejsca', project.places.length], ['groups', 'Grupy', project.groups.length], ['signals', 'Trybuty i sygnały', TRIBUTES.length + SIGNALS.length], ['extras', 'Dodatki', null]];
     $('#ru-tabs').innerHTML = tabs.map(([id, label, count]) => `<button type="button" class="on-tab" role="tab" data-rutab="${id}" aria-selected="${ui.tab === id}">${label}${count === null ? '' : `<span class="on-tab__count">${count}</span>`}</button>`).join('');
     for (const panel of root.querySelectorAll('.ru-tabpanel')) panel.hidden = panel.dataset.tab !== ui.tab;
   }

@@ -224,7 +224,10 @@ interface TerrainDocument {
   material of its three corner vertices, so the lane, read through that rule, gives the ground the
   editor bakes. Priority is that of the material's ground kind, with `plaster` and `lava` below every
   kind and void (`misc`) lowest ([research/derived-lanes.md](research/derived-lanes.md) holds the
-  list and what it rests on). The game never reads the materials lane; an unknown name only warns and
+  list and what it rests on). The editor's „Podłoże” palette offers 22 of the 30: the 21 land
+  materials and void (`misc`); „Woda” writes `water shallow` and `water 2x2`. The six others
+  (`mountain all`, `sand`, `water all`, `water bright`, `road all`, `house all`) are valid in a
+  document and kept on import and on save, and no editor tool writes them (UI.md "Teren"). The game never reads the materials lane; an unknown name only warns and
   the editor infers the material again from the patterns.
 - `picks`: the cells whose transition overlays the author chose with "Popraw pole". With "Chroń ręcznie
   poprawione pola" on, the default (UI.md "Teren"), a stroke leaves a picked cell's `transitions` and

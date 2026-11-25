@@ -16,7 +16,7 @@ const MIN_PLAYERS = 2;
 // On a skirmish the first choice is the game's own rule and a time limit has nobody to name as the
 // winner, so it is not offered. On a scenario the editor writes both out as rules.
 const modes = () => [
-  { id: 'rivals', label: project.kind === 'skirmish' ? 'Ostatni na mapie' : 'Zniszczenie wrogów' },
+  { id: 'rivals', label: project.kind === 'skirmish' ? 'Ostatni na mapie' : 'Pokonanie rywali' },
   { id: 'goods', label: 'Towary' },
   { id: 'people', label: 'Mieszkańcy' },
   ...(project.kind === 'scenario' ? [{ id: 'time', label: 'Limit czasu' }] : []),
@@ -119,7 +119,7 @@ function applyEnding(mode, keep = false) {
   let written;
   if (mode === 'rivals') {
     const enemies = project.players.filter((player) => player.n !== human);
-    written = { name: 'Zniszczenie wrogów', conds: enemies.map((player) => ({ e: 'G21', v: { player: player.n } })), acts: [{ e: WIN, v: { player: human } }] };
+    written = { name: 'Pokonanie rywali', conds: enemies.map((player) => ({ e: 'G21', v: { player: player.n } })), acts: [{ e: WIN, v: { player: human } }] };
   } else {
     const loses = ending.outcome === 'przegrywa';
     written = { name: 'Limit czasu', conds: [{ e: 'G28', v: { time: ending.time } }], acts: [{ e: loses ? LOSE : WIN, v: { player: human } }, ...(loses ? [{ e: 'R39', v: {} }] : [])] };

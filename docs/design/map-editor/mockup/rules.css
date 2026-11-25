@@ -61,7 +61,7 @@
   flex-direction: column;
   min-height: 0;
 }
-.on-hud .ru-tabpanel:is(#ru-places, #ru-groups, .ru-extras) {
+.on-hud .ru-tabpanel:is(#ru-places, #ru-groups, #ru-signals, .ru-extras) {
   padding: 10px 14px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -251,4 +251,27 @@
   gap: 8px;
   min-height: 40px;
   border-bottom: 1px solid #ffffff12;
+}
+
+/* A tribute or a signal in its list: the name, then how many rules use it. */
+.on-hud .ru-signal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid #fff1;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.on-hud .ru-signal:hover {
+  background: #efd28f1a;
+}
+.on-hud .ru-signal small {
+  color: var(--muted);
 }

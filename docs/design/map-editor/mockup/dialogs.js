@@ -1,4 +1,4 @@
-// Smaller surfaces of the shell: "Zagraj", the help popover, saved versions, resize and the sub-map menu.
+// Smaller surfaces of the shell: "Zagraj", the help popover, the save state, resize and the sub-map menu.
 
 import { closePopovers, openDialog, openPopover, toast } from './feedback.js';
 import { playerText, plural } from './data.js';
@@ -113,12 +113,11 @@ export function setupDialogs(ctx) {
   }
   $('#help-button').addEventListener('click', toggleHelp);
 
-  // ---------- saved versions ----------
+  // ---------- save state ----------
   $('#save-state').addEventListener('click', (event) => {
-    openPopover(event.currentTarget, `<h3 class="on-section">Wersje tej mapy</h3>
-      <ul class="ed-versions">${['dziś, 14:32', 'dziś, 14:10', 'dziś, 13:41', 'wczoraj, 21:05', '18 listopada'].map((when, index) => `<li><span>${when}${index === 0 ? ' · bieżąca' : ''}</span>${index === 0 ? '' : '<button type="button" class="on-button">Przywróć</button>'}</li>`).join('')}</ul>
-      <p class="ed-note">Edytor trzyma 10 ostatnich wersji. Gdy zapis się nie uda, w tym miejscu paska zobaczysz „Nie zapisano” z powodem i przyciskiem „Spróbuj ponownie”.</p>
-      <button type="button" class="on-button ed-wide">Zapisz kopię do pliku</button>`, { className: 'ed-versionbox' });
+    openPopover(event.currentTarget, `<h3 class="on-section">Zapis mapy</h3>
+      <p class="ed-note">Ostatni zapis: dziś, 14:32. Gdy zapis się nie uda, w tym miejscu paska zobaczysz „Nie zapisano” z powodem i przyciskiem „Spróbuj ponownie”.</p>
+      <button type="button" class="on-button ed-wide">Zapisz do pliku</button>`, { className: 'ed-versionbox' });
   });
 
   // ---------- resize ----------

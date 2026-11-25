@@ -270,19 +270,6 @@
   color: #e8dcbd;
   font-size: 12px;
 }
-.on-hud .ed-versions {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-.on-hud .ed-versions li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-}
 
 /* The armed state of the map: what the next click does, and the way out. */
 .on-hud .ed-banner {

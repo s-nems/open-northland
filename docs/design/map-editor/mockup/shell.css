@@ -28,7 +28,7 @@ body {
     "status status status" auto / var(--ed-panel-width) 0 minmax(0, 1fr);
   font-size: 14px;
 }
-.on-hud.ed[data-stage="check"] {
+.on-hud.ed:is([data-stage="check"], [data-stage="terrain"]) {
   --ed-panel-width: 420px;
 }
 .on-hud.ed[data-layout="wide"] {

@@ -96,7 +96,9 @@ and view state are not undo steps.
 - State is never colour alone: a tab mark is an empty ring, a tick, a count in a square (warnings) or
   a count in a round seal (blocks play); layers use a slash, a cross, a dashed ring; a player chip
   carries its number.
-- Interface scale follows the game HUD: 1.0 below 1800 px wide, 1.15 from 1800 px, 1.4 from 2400 px.
+- Interface scale is the game HUD's own: the editor's plane takes the scale the HUD computes for the
+  display and the player's interface size setting (`packages/app/src/hud/ui-scale.ts`), so a control
+  is the same size in the game and in the editor. The editor has no steps of its own.
   The minimum window is 1366 x 768; layouts are checked there and at 1920 x 1080.
 
 ### Stored in the map or only in the session
@@ -114,7 +116,7 @@ beyond this.
 **Purpose.** One frame for six stages in working order, with the map always one key away.
 
 **Layout.** Top bar 52 px, status bar 40 px, between them a panel and the map view. Two layouts share
-the frame. *Side*: a tool panel on the left (320 px; 420 px in Gracze and Sprawdzenie) and the map.
+the frame. *Side*: a tool panel on the left (320 px in Obiekty; 420 px in Teren, Gracze and Sprawdzenie) and the map.
 *Wide*: the panel is the workspace and the map is a pane on the right behind a splitter (default 30 %
 of the window, at least 260 px, the workspace keeps at least 620 px). Teren, Obiekty, Gracze and
 Sprawdzenie are side; Reguły and Teksty i pliki are wide; Gracze switches to wide for its two tables.
@@ -125,7 +127,7 @@ on the top bar of an open map; six stage tabs „Teren”, „Obiekty”, „Gra
 pliki”, „Sprawdzenie”, each with a state mark (empty ring: nothing yet; tick: started; square with a
 count: warnings; round seal with a count: blocks play) and a tooltip naming the state; the map name
 (inline field, the same value as „Nazwa mapy” in Teksty i pliki); the sub-map switch (hidden while the
-map has none); the save state „Zapisano” / „Zapisywanie…” / „Nie zapisano” (opens „Zapisz kopię do
+map has none); the save state „Zapisano” / „Zapisywanie…” / „Nie zapisano” (opens „Zapisz do
 pliku” and the list of saved versions; saved versions are not required for the first merge, SPEC
 "Storage shared with the game", and the list is left out until they exist); „Zagraj” (F5); help (F1).
 
@@ -134,7 +136,7 @@ the write. The popover names the cause with its numbers, one of three: „Za ma�
 map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.” (the web build's own budget), „Za mało miejsca
 w przeglądarce na tę mapę (26 MiB).” (the browser's quota or a full device) and „Za mało miejsca na
 dysku na tę mapę (26 MiB).” (desktop). Under it „Ostatni zapis z 14:32 jest nienaruszony.”, since a
-refused write leaves the stored version whole. Then „Zapisz kopię do pliku”, „Otwórz Moje mapy”, which
+refused write leaves the stored version whole. Then „Zapisz do pliku”, „Otwórz Moje mapy”, which
 lists the maps with their sizes so the author can delete some, and „Spróbuj ponownie”. The next change
 tries again by itself; nothing retries in a loop. Any other failure reads „Nie udało się zapisać mapy.”
 with the same last-save line and buttons.
@@ -183,8 +185,8 @@ The state is read from the editor world (PLAN.md M2-04b), never worked out a sec
 editor: a hex takes walking when a settler may stand on its node (the ground type's walking flag, no
 water, no landscape object or building blocking it), and building when the ground type's building flag
 is set and no footprint blocks or keeps the hex. Building means a building may cover the hex, not that
-a given building fits: that takes every hex of its footprint. Slope is not a source: the game's
-walking and building rules read none, and steepness is the „Wysokości” layer. The game's build
+a given building fits: that takes every hex of its footprint. Slope is not a source: the simulation
+reads no height when it decides walking or building, and steepness is the „Wysokości” layer. The game's build
 preview dims what a building cannot stand on and leaves the rest clear; the editor colours all three
 states because the layer is switched on to read them, and keeps the preview's refusal red.
 
@@ -239,25 +241,28 @@ removes with the rules that use it.
 **Fakes.** The map view is flat diamonds, not the renderer, at half the game's size: a hex is 17 px
 wide at 100 %, so the grid and „Zajęte hexy” start at 70 % there and the marks at 100 %. Hex states
 come from the placeholder ground and from footprints invented per kind of object; zoomed out, the
-mockup colours blocks of four hexes. Edge scrolling is named in the help and not built. Nothing is saved; versions and the bin are
-lists. The library opens one of two demo maps whatever card is chosen. Resize and file dialogs change
+mockup colours blocks of four hexes. Edge scrolling is named in the help and not built. The mockup
+scales by its own steps (1.15 from 1800 px wide, 1.4 from 2400 px), not by the HUD's function. Nothing
+is saved; the bin is a list. The library opens one of two demo maps whatever card is chosen. Resize and file dialogs change
 nothing. The running game is a still with the pause menu. „Nie zapisano” is described, not drawn.
 
 ## 3. Teren
 
 **Purpose.** Ground, water, relief, ground tint, roads and the weather a map starts with. Accepted by
 the owner in version 1; version 3 changes wording only. „Barwa”, „Droga”, „Nierówności”, „Obszar pogody”
-and the three actions on a selection came after that review; PLAN.md M0-D2 reviews them.
+and the three actions on a selection came after that review and were decided in PLAN.md M0-D2
+([research/sign-off-m0-d2.md](research/sign-off-m0-d2.md)).
 
-**Layout.** Side. Tool grid on top in five groups, then the selected tool's options: „Malowanie”
+**Layout.** Side, panel 420 px. Tool grid on top, six tools to a row, so its five groups take two rows
+and none wraps; then the selected tool's options: „Malowanie”
 („Podłoże”, „Woda”, „Barwa”, „Droga”), „Fragment” („Zaznacz”), „Poprawki” („Popraw pole”), „Rzeźba
 terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, „Ustaw wysokość”), „Pogoda” („Obszar pogody”).
 
 | Tool (key) | Options, defaults and bounds | Left button |
 | --- | --- | --- |
-| „Podłoże” (B) | palette with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
+| „Podłoże” (B) | palette of 22 grounds (see States) with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
 | „Woda” (W) | „Płytka” / „Głęboka”; same brush | writes the shallow or deep water material on each covered vertex and sets its height to 0 |
-| „Barwa” (C) | swatches of the game's vertex colour table (FORMAT.md `tints`, entries 1 to 255), each drawn as its colour multiplied over a ground sample, since the game multiplies the lit ground by it; 116 of the 255 entries hold the same neutral value as entry 0 and look like no tint; an „Ostatnie” row of 6, and „Bez barwy” (entry 0), which clears; „Tylko ląd” off; same brush | writes the tint of each covered cell; with „Tylko ląd” on, water keeps its tint, as the rule „zabarw ląd” leaves it |
+| „Barwa” (C) | one swatch per distinct colour of the game's vertex colour table (FORMAT.md `tints`): entries 1 to 255 hold 136 distinct values, one of them the neutral value of entry 0, so 135 swatches. A swatch is its colour multiplied over a ground sample, since the game multiplies the lit ground by it, stands for the lowest entry with that colour, and names the entry in its tooltip („Barwa 37”); the brush writes that entry. Alt + click on a cell with a repeated entry selects the swatch of its colour. An „Ostatnie” row of 6, and „Bez barwy” (entry 0), which clears; „Tylko ląd” off; same brush | writes the tint of each covered cell; with „Tylko ląd” on, water keeps its tint, as the rule „zabarw ląd” leaves it |
 | „Droga” (A) | „Droga” / „Usuń drogę”; width 1 to 3 nodes (1), an editor design value. The game has one road (FORMAT.md `roads`), so there is nothing to choose | lays the road on each covered land node and skips water, or removes the road there |
 | „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on; „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” (see States) | drags a screen rectangle; in paste and move a click drops the ghost |
 | „Popraw pole” (H) | 12 transition variants (the six corner masks of the two records the rule offers, FORMAT.md "Terrain document"), „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
@@ -268,7 +273,18 @@ terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, �
 
 **States.** „Podłoże” paints a ground material per vertex (FORMAT.md "Terrain document"). A covered
 vertex takes the ground, and so does each of its six neighbours whose ground ranks below it, so size 1
-paints the six triangles around one vertex whatever the ground. Paste is sticky until Esc or the
+paints the six triangles around one vertex whatever the ground.
+
+The palette offers 22 of the format's 30 materials: 21 land materials and, last, void. The names are
+the editor's (GLOSSARY.md); the material name is in the tooltip and search matches it. Groups: „Ląd”
+(`meadow green`, `meadow dark`, `meadow MegaDark`), „Piasek” (`desertBrown 3x3`, `desertBrown a` to
+`d`, `mud 2x2`, `ice 2x2`, `snow buildable 2x2`), „Plaża” (`sand 2x2`, `sandNosound 2x2`), „Kamienista
+pustynia i bruk” (`desertStone 3x3`, `desertStone oracle`, `desertStone underworld`, `plaster 1x1`),
+„Skała i śnieg” (`mountain 3x3`, `snow 2x2`), „Bagno” (`swamp 1x1`, `lava 1x1`), „Pustka” (`misc`,
+the void). The two waters (`water shallow`, `water 2x2`) belong to „Woda”. Six materials are not
+offered: the old sets `mountain all`, `sand`, `water all`, `water bright` and the overlays `road all`,
+`house all`. A map that holds them keeps them, the hex line names them by their material name, and
+no tool paints with them: Alt + click on such ground picks nothing and says so. Paste is sticky until Esc or the
 right button; move keeps the source until the drop; the
 ghost carries the content and a label („Wklejasz bez zmian. Kliknij, żeby wkleić”). With „Chroń ręcznie
 poprawione pola” on, a stroke leaves every hand-picked cell as it is, also when it paints next to it;
@@ -279,7 +295,9 @@ is a warning in Sprawdzenie. Mirrors and the
 half turn are exact; the quarter turn resamples and says the shape is stretched. A selection survives a
 tool switch. Layout buttons are disabled until something is copied and say so in their tooltip.
 
-„Wypełnij podłożem…” paints every vertex of the selection with a ground chosen from the palette.
+„Wypełnij podłożem…” writes a ground chosen from the palette to exactly the vertices inside the
+selection, without the brush stamp's step to lower-ranked neighbours, so no vertex outside changes; at
+the edge a triangle may keep the neighbour's ground, and the dialog says so.
 „Zamień podłoże…” takes two grounds and repaints each vertex of the first with the second; with
 nothing selected it offers the whole map and says how many cells change before it runs. „Ustaw
 wysokość…” sets one height, 0 to 250. Each is one undo step and follows „Chroń ręcznie poprawione
@@ -289,13 +307,12 @@ Weather areas are outlined only while „Obszar pogody” is the tool; the view 
 sand at all times, as the game does. Areas may overlap. An area the script changes later is a rule
 („pogoda w obszarze”, RULES.md "Map and terrain"), not this tool.
 
-**Fakes.** The palette lists the 30 materials of FORMAT.md `materials.names` with stand-in Polish
-names and flat colours, the two waters under „Woda”; transitions, shores and shading are not computed,
+**Fakes.** Grounds are flat colours; transitions, shores and shading are not computed,
 and a stroke paints whole cells, not vertices. The tint table is a stand-in with the real one's
 counts (255 entries, 116 neutral, 136 distinct values). A road is one flag per cell, and its width
 counts cells. „Nierówności” moves a cell by 1 to 3 of the mockup's ten levels. A weather area is a
 screen rectangle with still marks for the rain, snow or sand. „Wypełnij podłożem…” and „Zamień
-podłoże…” write cells. The twelve tools flow four to a row, so „Rzeźba terenu” wraps. The quarter turn
+podłoże…” write cells. The quarter turn
 is approximate; „Razem z obiektami” does not carry the objects of the Objects stage. The mockup counts
 heights in ten levels 0 to 9 („Siła” adds 1 to 3 levels, „Ustaw wysokość” 0 to 9, default 2) and „Cień
 zbocza” 0 to 8; the editor uses the elevation and brightness units above.
@@ -622,7 +639,7 @@ detail paragraph (closed by default; it opens by itself after a change).
 | Choice | On | Detail and what is written |
 | --- | --- | --- |
 | „Ostatni na mapie” | Potyczka, default | the game's own rule; nothing written |
-| „Zniszczenie wrogów” | Scenariusz | one rule in a folder of that name: every other player is out, then the human player wins |
+| „Pokonanie rywali” | Scenariusz | one rule in a folder of that name: every other player is out, then the human player wins |
 | „Towary” | both | count 1 and up (200) and a good. Potyczka: a goal table row, no rules. Scenariusz: one rule in a folder of that name, the human player wins on reaching the count |
 | „Mieszkańcy” | both | count and „mieszkańców” / „żołnierzy”. Potyczka: a goal table row. Scenariusz: one rule in a folder of that name, as for „Towary” |
 | „Limit czasu” | Scenariusz only | time (60:00), „wygrywa” / „przegrywa”; one rule in a folder „Limit czasu”. Not offered on a Potyczka: nobody could be named as the winner |
@@ -685,6 +702,8 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   (RULES.md section 3 "Groups"; it carries a warning) and „Nowa grupa” with the line „Grupa pozwala
   potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.” Page lists offer „Nowa
   strona odprawy” (opens Teksty i pliki with a trail back). A range is drawn on the map while typed.
+  A sound list shows the sound bank's own English names („Magic Horn”), which have no translation,
+  each with a play button (RULES.md section 4).
   A required empty slot is a gold dashed box; an optional part is a quiet „+ plemię” chip.
 - One interval per repeating rule. When the rule has a time condition („co 10:00”), that line is the
   interval, written as the first line of Warunki, and no pause exists. Otherwise the pause is the last
@@ -745,7 +764,8 @@ single-player only; the list says so.
 
 **Session.** The bulk selection, the „Oryginalne nazwy” switch, recipe form values.
 
-**Fakes.** Four tabs: „Punkty i obszary” without squares, no „Trybuty i sygnały”; animal groups are
+**Fakes.** „Miejsca” has no squares; „Trybuty i sygnały” is two sample lists without a form; a sound
+slot has no play button; animal groups are
 not listed. Group lists offer „wszyscy ludzie gracza N”, which the editor does not have. The catalogue
 says „odsłoń” for revealing an area and „napis na ekranie” for an info line;
 the editor says „odkryj” and „wiersz informacji” (GLOSSARY.md). 198 generated rules; value lists are short samples; three of twelve recipes; the last three

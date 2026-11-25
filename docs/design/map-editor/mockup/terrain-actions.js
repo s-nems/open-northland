@@ -1,15 +1,14 @@
 // The three actions of "Zaznacz" that change what the selection holds: fill with a ground, replace
 // one ground with another, set one height. Each is a dialog and one undo step.
 
-import { GROUNDS, GROUND_GROUPS, openMark, plural } from './data.js';
+import { GROUNDS, GROUND_GROUPS, plural } from './data.js';
 import { openDialog, toast } from './feedback.js';
 import { MAX_HEIGHT } from './placeholder-terrain.js';
 
 const DEFAULT_HEIGHT = 2;
 const fields = (count) => `${count} ${plural(count, 'pole', 'pola', 'pól')}`;
 const groundOf = (id) => GROUNDS.find((ground) => ground.id === id);
-// The grounds the owner still decides about stay out of these dialogs.
-const OFFERED = GROUND_GROUPS.filter((group) => group.question === undefined).flatMap((group) => group.ids);
+const OFFERED = GROUND_GROUPS.flatMap((group) => group.ids);
 
 function palette(name, chosen) {
   return `<div class="ed-palette ed-palette--dialog" data-pick="${name}">${OFFERED.map((id) => `<button type="button" class="ed-swatch" data-value="${id}" aria-pressed="${id === chosen}" data-tip="${groundOf(id).label}"><i style="background:${groundOf(id).colour}"></i><span>${groundOf(id).label}</span></button>`).join('')}</div>`;
@@ -57,7 +56,7 @@ export function createSelectionActions({ view, region, record, tool }) {
       subtitle: `Zaznaczenie: ${fields(cells.length)}.`,
       wide: true,
       body: `${palette('ground', state.ground)}${protectNote()}
-        <p class="ed-note">${openMark(9, 'czy wypełnienie wychodzi o jeden pierścień poza zaznaczenie')} Podłoże zapisuje się w wierzchołkach, więc na samej krawędzi zaznaczenia trójkąt może zostać przy podłożu sąsiada. Makieta maluje dokładnie zaznaczone pola.</p>`,
+        <p class="ed-note">Nic poza zaznaczeniem się nie zmieni. Na samej krawędzi trójkąt może zostać przy podłożu sąsiada.</p>`,
       actions: [{ label: 'Anuluj' }, { label: 'Wypełnij', primary: true, run: () => run(`wypełnienie podłożem (${groundOf(state.ground).label})`, cells, (index) => (terrain.ground[index] = view.kinds.findIndex((kind) => kind.id === state.ground))) }],
     });
     choose(layer.box, state);

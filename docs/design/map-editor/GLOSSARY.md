@@ -95,6 +95,14 @@ that word finds the thing.
 | Plan komputera | Computer plan | editor term | `[AIData]` tasks and conditions | Players stage, advanced |
 | Miejsce startu | Start | editor term | headquarters plus `sethuman`, `sethouse` lines | Players stage |
 | Podłoże | Ground | editor term | ground material (a `GfxPattern` edit group); the pattern follows from it | palette search matches the material name |
+| Łąka; Ciemna łąka; Bardzo ciemna łąka | Meadow; Dark meadow; Very dark meadow | editor term (grounds, group „Ląd”) | `meadow green`; `meadow dark`; `meadow MegaDark` | tooltip and palette search |
+| Brunatna pustynia; Brunatna pustynia A, B, C, D; Błoto; Lód; Śnieg pod budowę | Brown desert; Brown desert A to D; Mud; Ice; Buildable snow | editor term (grounds, group „Piasek”) | `desertBrown 3x3`; `desertBrown a` to `d`; `mud 2x2`; `ice 2x2`; `snow buildable 2x2` | tooltip and palette search |
+| Piasek plaży; Piasek bez szumu fal | Beach sand; Sand without the sound of waves | editor term (grounds, group „Plaża”) | `sand 2x2`; `sandNosound 2x2` | tooltip and palette search |
+| Kamienista pustynia; Kamienista pustynia (wyrocznia); Kamienista pustynia (podziemia); Bruk | Stony desert; Stony desert (oracle); Stony desert (underworld); Paving | editor term (grounds, group „Kamienista pustynia i bruk”) | `desertStone 3x3`; `desertStone oracle`; `desertStone underworld`; `plaster 1x1` | tooltip and palette search |
+| Skała; Śnieg | Rock; Snow | the kind's word from Knowledge (grounds, group „Skała i śnieg”) | `mountain 3x3`; `snow 2x2` | tooltip and palette search |
+| Bagno; Lawa | Swamp; Lava | „Bagno” from Knowledge, „Lawa” an editor term (grounds, group „Bagno”) | `swamp 1x1`; `lava 1x1` | tooltip and palette search |
+| Pustka | Void | editor term (last ground of the palette) | `misc` (patterns `border`, `black`) | tooltip and palette search |
+| Płytka woda; Głęboka woda | Shallow water; Deep water | editor term (tool „Woda”) | `water shallow`; `water 2x2` | „Płytka” / „Głęboka” of the tool |
 | Styk podłoży | Ground transition | editor term | transition piece | tool "Popraw pole" |
 | Cień zbocza | Slope shade | editor term | shading value | tool "Popraw pole" |
 | Wysokość | Height (elevation) | editor term | height | one word in tools, the layer and the value |
@@ -120,7 +128,7 @@ that word finds the thing.
 | Nie udało się zapisać mapy. | The map could not be saved. | game catalogue `mapCatalogue` `localImport.storageFailed` (first sentence) | none | the „Nie zapisano” popover |
 | Otwórz Moje mapy | Open My maps | editor term | none | the „Nie zapisano” popover |
 | Spróbuj ponownie | Try again | editor term | none | the „Nie zapisano” popover |
-| Zniszczenie wrogów, Limit czasu, Własne reguły | Destroy the enemies, Time limit, Own rules | editor term | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
+| Pokonanie rywali, Limit czasu, Własne reguły | Defeat the rivals, Time limit, Own rules | editor term; „rywali” is the game's word (game catalogue, „Pokonaj wszystkich rywali w rozgrywce”) | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
 | Szczegóły / Zwiń | Details / Fold | editor term | none | end of the "Jak kończy się gra" line |
 | Wskaż na mapie | Pick on the map | editor term | none | end of every point, area and group list; the map shows a banner with "Anuluj" |
 | Uzupełnij | Fill in | editor term | none | first warning of a rule with empty required slots |
@@ -210,17 +218,7 @@ that word finds the thing.
 
 ## Questions for the owner
 
-Open until the owner's sign-off of the stage that shows the word (PLAN.md M0-D2 and the per-stage
-sign-off packages). Every other word in this file is decided by SPEC.md "Naming" or by UI.md.
-
-1. **Zniszczenie wrogów.** On a scenario the choice of "Jak kończy się gra" that writes an elimination
-   rule has this label (UI.md "How the match ends"). The game's skirmish text says "rywali" ("Pokonaj
-   wszystkich rywali w rozgrywce"), so "Pokonanie rywali" would follow the game's word. The owner
-   decides at the Rules stage sign-off (M0-D2).
-2. **The way back to the game's menu.** Decided: the control is „Wróć do menu”, the game's own word
-   (`hud.returnToMenu`), and Esc never leaves the editor. In the shell it sits on „Moje mapy”, on
-   the first screen and in the F1 help, not on the top bar of an open map (UI.md "Shell").
-3. **Interface scale.** UI.md gives 1.0 under 1800 px, 1.15 from 1800 and 1.4 from 2400, "as the
-   game's HUD"; the HUD's scale function gave 1.0 at 1920 x 1080 and 1.167 at 2560 x 1440 in a
-   headless probe. The owner decides whether the editor follows the HUD's function or UI.md's steps
-   (M0-D2).
+None is open. PLAN.md M0-D2 settled the last three: the scenario ending is „Pokonanie rywali”, the
+way back to the game's menu is „Wróć do menu” (UI.md "Shell"), and the interface scale is the game
+HUD's own (UI.md "Focus, contrast and size"). A later sign-off package that finds an undecided word
+lists it here until its stage is signed off.

@@ -1,6 +1,6 @@
 // The Terrain stage: tools, their options and what the mouse does with each on the map.
 
-import { GROUNDS, GROUND_GROUPS, TINTS, TINT_ENTRIES, TINT_NEUTRAL, TOOLS, TOOL_GROUPS, openMark, placeholder, plural } from './data.js';
+import { GROUNDS, GROUND_GROUPS, TINTS, TINT_NEUTRAL, TOOLS, TOOL_GROUPS, placeholder, plural } from './data.js';
 import { toast } from './feedback.js';
 import { createRegion } from './map-region.js';
 import { CELL_W, ROW_STEP, cellWorld } from './map-view.js';
@@ -9,11 +9,11 @@ import { bus } from './state.js';
 import { createSelectionActions } from './terrain-actions.js';
 import { createWeather, describeArea } from './terrain-weather.js';
 
-const DEFAULT_TOOL = { id: 'ground', kind: 'meadow', waterKind: 'shallow', size: 3, shape: 'circle', strength: 1, level: 2, protect: true, tint: 1, landOnly: false, tintAll: false, roadMode: 'lay', roadWidth: 1, weatherKind: 'rain', density: 50 };
+const DEFAULT_TOOL = { id: 'ground', kind: 'meadow', waterKind: 'shallow', size: 3, shape: 'circle', strength: 1, level: 2, protect: true, tint: 1, landOnly: false, roadMode: 'lay', roadWidth: 1, weatherKind: 'rain', density: 50 };
 const RECENT_COUNT = 6;
 const MANUAL_VARIANTS = 12;
 const MAX_BRUSH = 25;
-const TOOL_COLUMNS = 4;
+const TOOL_COLUMNS = 6;
 const STAGE = 'terrain';
 const STROKE_LABELS = { ground: 'malowanie podłoża', water: 'malowanie wody', tint: 'malowanie barwy', raise: 'podniesienie terenu', lower: 'obniżenie terenu', smooth: 'wygładzenie terenu', roughen: 'nierówności terenu', level: 'ustawienie wysokości' };
 const ROAD_LABELS = { lay: 'położenie drogi', remove: 'usunięcie drogi' };
@@ -22,7 +22,6 @@ const TINT_SAMPLE = [111, 154, 72];
 const NO_TINT = 0;
 // The first entry of every distinct colour of the table, the neutral value left out.
 const DISTINCT_TINTS = TINTS.map((tint, index) => index).filter((index) => index > 0 && TINTS[index] !== TINTS[NO_TINT] && TINTS.indexOf(TINTS[index]) === index);
-const NEUTRAL_TINTS = TINTS.filter((tint, index) => index > 0 && tint === TINTS[NO_TINT]).length;
 const REGION_STATES = {
   idle: 'Przeciągnij na mapie prostokąt. Zaznaczysz dokładnie to, co obejmiesz na ekranie.',
   selecting: 'Puść przycisk, aby zakończyć zaznaczanie.',
@@ -50,8 +49,8 @@ export function setupTerrain(ctx) {
   const weather = createWeather({ view, tool, record, onChange: renderWeather });
   const selectionActions = createSelectionActions({ view, region, record, tool });
 
-  // The tools flow in the order of their groups, four to a row; a group that wraps keeps its label
-  // on its first row only.
+  // The tools flow in the order of their groups, six to a row. A group that wrapped would keep its
+  // label on its first row only.
   const flow = TOOL_GROUPS.flatMap((group) => group.tools.map((id) => ({ id, group })));
   const rows = [];
   for (let start = 0; start < flow.length; start += TOOL_COLUMNS) rows.push(flow.slice(start, start + TOOL_COLUMNS));
@@ -67,8 +66,7 @@ export function setupTerrain(ctx) {
   $('#tool-groups').innerHTML = rows.map((row, rowIndex) => `${labelRow(row, rowIndex)}${row.map(({ id }) => toolTile(id)).join('')}`).join('');
   const groundTip = (ground) => `${ground.label} (${ground.material})`;
   const swatch = (ground) => `<button type="button" class="ed-swatch" data-ground="${ground.id}" aria-pressed="false" tabindex="-1" data-tip="${groundTip(ground)}"><i style="background:${ground.colour}"></i><span>${ground.label}</span></button>`;
-  $('#ground-palette').innerHTML = GROUND_GROUPS.map((group) => `<details ${group.closed ? '' : 'open'} ${group.question ? 'data-question' : ''}><summary>${group.label} <small>${group.ids.length}</small>${group.question ? openMark(...group.question) : ''}</summary><div class="ed-palette">${group.ids.map((id) => swatch(GROUNDS.find((ground) => ground.id === id))).join('')}</div></details>`).join('');
-  $('#tint-question').innerHTML = openMark(10, 'czy paleta barw pokazuje 136 różnych kolorów, czy wszystkie 255 pozycji');
+  $('#ground-palette').innerHTML = GROUND_GROUPS.map((group) => `<details open><summary>${group.label} <small>${group.ids.length}</small></summary><div class="ed-palette">${group.ids.map((id) => swatch(GROUNDS.find((ground) => ground.id === id))).join('')}</div></details>`).join('');
   $('#manual-variants').innerHTML = Array.from({ length: MANUAL_VARIANTS }, (_, index) => `<button type="button" aria-pressed="${index === 0}" aria-label="Styk ${index + 1}" style="background:linear-gradient(${index * 30}deg, #6f9a48 ${30 + index * 3}%, #d6c184 0)"></button>`).join('');
 
   // ---------- what the mouse does ----------
@@ -213,17 +211,18 @@ export function setupTerrain(ctx) {
 
   // ---------- "Barwa" ----------
   const tintColour = (index) => `rgb(${TINT_SAMPLE.map((channel, part) => Math.min(255, Math.round((channel * TINTS[index][part]) / TINT_NEUTRAL))).join(' ')})`;
-  const tintSwatch = (index, chosen) => `<button type="button" class="ed-swatch ed-swatch--tint" data-tint="${index}" aria-pressed="${chosen}" tabindex="-1" aria-label="Barwa ${index}" data-tip="Barwa ${index}${TINTS[index] === TINTS[NO_TINT] ? ': jak brak barwy' : ''}"><i style="background:${tintColour(index)}"></i></button>`;
+  const tintSwatch = (index, chosen) => `<button type="button" class="ed-swatch ed-swatch--tint" data-tint="${index}" aria-pressed="${chosen}" tabindex="-1" aria-label="Barwa ${index}" data-tip="Barwa ${index}"><i style="background:${tintColour(index)}"></i></button>`;
 
   function renderTints() {
-    const shown = tool.tintAll ? Array.from({ length: TINT_ENTRIES }, (_, index) => index + 1) : DISTINCT_TINTS;
-    $('#tint-palette').innerHTML = `<div class="ed-palette ed-palette--tints">${shown.map((index) => tintSwatch(index, index === tool.tint)).join('')}</div>`;
-    $('#tint-note').textContent = tool.tintAll ? `Wszystkie ${TINT_ENTRIES} pozycji tabeli barw: ${NEUTRAL_TINTS} wygląda jak brak barwy.` : `${DISTINCT_TINTS.length} różnych barw z tabeli gry, pokazanych na łące.`;
+    $('#tint-palette').innerHTML = `<div class="ed-palette ed-palette--tints">${DISTINCT_TINTS.map((index) => tintSwatch(index, index === tool.tint)).join('')}</div>`;
+    $('#tint-note').textContent = `${DISTINCT_TINTS.length} różnych barw z tabeli gry, pokazanych na łące.`;
     $('#tint-recent').innerHTML = recentTints.map((index) => tintSwatch(index, index === tool.tint)).join('');
     $('#tint-none').setAttribute('aria-pressed', String(tool.tint === NO_TINT));
   }
 
-  function selectTint(index) {
+  // A cell may hold an entry that repeats a colour: the swatch of that colour is the one chosen.
+  function selectTint(entry) {
+    const index = entry === NO_TINT || TINTS[entry] === TINTS[NO_TINT] ? NO_TINT : TINTS.indexOf(TINTS[entry]);
     tool.tint = index;
     if (index !== NO_TINT) recentTints = [index, ...recentTints.filter((other) => other !== index)].slice(0, RECENT_COUNT);
     renderTints();
@@ -358,7 +357,6 @@ export function setupTerrain(ctx) {
     const on = toggle.getAttribute('aria-checked') !== 'true';
     toggle.setAttribute('aria-checked', String(on));
     if (toggle.dataset.option !== undefined) tool[toggle.dataset.option] = on;
-    if (toggle.dataset.option === 'tintAll') renderTints();
   });
 
   return {

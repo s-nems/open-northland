@@ -560,7 +560,7 @@ The choices, named as the game names them where it does, and the kind of map tha
 | Choice | Polish | Offered on | What the editor writes |
 | --- | --- | --- | --- |
 | Last one standing | Ostatni na mapie | Potyczka, the default | nothing: the game's own rule on a multiplayer map |
-| Destroy the enemies | Zniszczenie wrogów | Scenariusz | one rule: when every other player is out („gracz N odpadł z gry” for each), the human player wins |
+| Defeat the rivals | Pokonanie rywali | Scenariusz | one rule: when every other player is out („gracz N odpadł z gry” for each), the human player wins |
 | Goods | Towary | both | a count and a good. On a Potyczka the goal table's goods row; on a Scenariusz one rule: `GoodsGlobal`, then the human player wins |
 | Inhabitants or soldiers | Mieszkańcy | both | a count and „mieszkańców” or „żołnierzy”. On a Potyczka the goal table's row; on a Scenariusz one rule: `Population` or `NumberOfSoldiers`, then the human player wins |
 | Time limit | Limit czasu | Scenariusz only | one rule on at start: „Po {time} gry: gracz {player} wygrywa [przegrywa]”, and for a deadline „wyłącz wszystkie reguły”. A Potyczka has nobody to name as the winner |

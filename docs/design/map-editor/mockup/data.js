@@ -43,11 +43,8 @@ export const TOOLS = {
   weather: { label: 'Obszar pogody', key: 'P', tip: 'Deszcz, śnieg albo piasek, z którymi mapa zaczyna grę', mouse: 'rysuje obszar pogody' },
 };
 
-// A point the owner has not decided yet. The number is the row of research/sign-off-m0-d2.md.
-export const openMark = (number, question) => `<span class="ed-open" tabindex="0" data-tip="Pytanie ${number} do decyzji: ${question}">? ${number}</span>`;
-
-// The palette lists the ground materials of FORMAT.md `materials.names`; `material` is that name
-// and the search matches it. Polish names and colours are stand-ins until the owner names them.
+// The palette lists the 22 grounds a tool paints (UI.md "Teren"); `material` is the name in
+// FORMAT.md `materials.names` and the search matches it. Colours are stand-ins.
 // `walkOnly`: people walk, nothing is built. `blocked`: nobody walks there.
 export const GROUND_GROUPS = [
   { label: 'Ląd', ids: ['meadow', 'meadowDark', 'meadowMegaDark'] },
@@ -56,8 +53,7 @@ export const GROUND_GROUPS = [
   { label: 'Kamienista pustynia i bruk', ids: ['desertStone', 'desertStoneOracle', 'desertStoneUnderworld', 'plaster'] },
   { label: 'Skała i śnieg', ids: ['mountain', 'snow'] },
   { label: 'Bagno', ids: ['swamp', 'lava'] },
-  { label: 'Stare i nakładki', ids: ['legacyMountain', 'legacySand', 'legacyWater', 'legacyWaterBright', 'overlayRoad', 'overlayHouse'], question: [5, 'czy lista ma sześć starych i nakładkowych podłoży'], closed: true },
-  { label: 'Pustka', ids: ['void'], question: [6, 'czy pustkę da się malować'], closed: true },
+  { label: 'Pustka', ids: ['void'] },
 ];
 
 export const GROUNDS = [
@@ -82,12 +78,6 @@ export const GROUNDS = [
   { id: 'snow', label: 'Śnieg', material: 'snow 2x2', colour: '#e6ecee', walkOnly: true },
   { id: 'swamp', label: 'Bagno', material: 'swamp 1x1', colour: '#4c5f48', blocked: true },
   { id: 'lava', label: 'Lawa', material: 'lava 1x1', colour: '#b3471f', blocked: true },
-  { id: 'legacyMountain', label: 'Skała (pojedyncze wzory)', material: 'mountain all', colour: '#707273', walkOnly: true },
-  { id: 'legacySand', label: 'Piasek (jeden wzór)', material: 'sand', colour: '#c9b47a' },
-  { id: 'legacyWater', label: 'Woda (jeden wzór)', material: 'water all', colour: '#356f8f', blocked: true },
-  { id: 'legacyWaterBright', label: 'Jasna woda (jeden wzór)', material: 'water bright', colour: '#5aa0bb', blocked: true },
-  { id: 'overlayRoad', label: 'Nakładka drogi', material: 'road all', colour: '#a3875e' },
-  { id: 'overlayHouse', label: 'Nakładka pod budynkiem', material: 'house all', colour: '#8f7a5c' },
   { id: 'void', label: 'Pustka', material: 'misc', colour: '#14110c', blocked: true },
 ];
 

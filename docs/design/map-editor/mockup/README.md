@@ -17,8 +17,12 @@ distances), file pickers, sub-maps, the running game. Nothing is saved. UI.md li
 Where the mockup and UI.md differ, UI.md is the rule; each stage's "fakes" in UI.md lists the mockup's deviations.
 The decisions below are stated as UI.md specifies them.
 
-A dashed gold mark „? 5” beside a control is a point the owner has not decided; the number is its row
-in [research/sign-off-m0-d2.md](../research/sign-off-m0-d2.md).
+Known stand-ins in the shell, Terrain, Rules and Check, beyond what UI.md's "Fakes" list: the
+interface scales by fixed steps (1.15 from 1800 px, 1.4 from 2400 px), while the editor takes the
+HUD's scale; edge scrolling is only named in the help; the tool grid is not one tab stop walked with
+the arrows; loading a file or a folder is a toast, without the list of an archive's maps and the
+dialog „Mapa wczytana”; a sound slot has no play button; „Miejsca” has no squares and „Trybuty i
+sygnały” is two sample lists; the six grounds no tool paints are not on the demo maps.
 
 Decisions for the owner to judge:
 1. A way back is never a toast: it lives in one trail slot of the status bar; only one toast shows at a time.

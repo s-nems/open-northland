@@ -513,6 +513,9 @@ packages run. The Terrain tools added after the version 1 review („Barwa”, �
 „Obszar pogody”, the three actions on a selection) enter the mockup in this package.
 - Settle: GLOSSARY.md "Questions for the owner" that concern these stages; anything the review
   changes lands in UI.md and the mockup in this package.
+- Result: the twelve open points are decided and written into UI.md, RULES.md, GLOSSARY.md,
+  FORMAT.md and the mockup; [sign-off-m0-d2.md](research/sign-off-m0-d2.md) lists each decision with
+  its reason.
 - Verify: owner review in the mockup; UI.md, RULES.md and GLOSSARY.md agree afterwards;
   `npm run check:docs`.
 
@@ -948,6 +951,10 @@ the editor's browser benchmark.
 
 #### M2-05 Shell (medium)
 Goal: the frame of the approved mockup around the live view.
+- From M0-D2: the scale is the game HUD's own (`packages/app/src/hud/ui-scale.ts`), with no steps
+  of the editor's; the side panel is 420 px in Teren, Gracze and Sprawdzenie and 320 px in Obiekty;
+  saving a map to a file is „Zapisz do pliku” wherever it appears; „Wróć do menu” sits on „Moje
+  mapy”, on the first screen and in the help.
 - From M2-02's review: the focus ring and the 32 px minimum target live in the editor's sheet for
   every control under the editor root; the shell follows the window's size while open; the way back
   to the game's menu and the scale steps follow the owner's answers (GLOSSARY.md questions 2 and 3).
@@ -1077,6 +1084,9 @@ Goal: the menu's first download never carries the editor or its catalogue.
 
 #### M3-01a Materials and ground variants (medium)
 Goal: recompute materials and ground variants inside a box, from the material and height lanes.
+- From M0-D2: the stamp's step to lower-ranked neighbours is decided; a tool writes 24 of the 30
+  materials (21 land, void, two waters), and the six others stay valid and untouched in a document
+  (FORMAT.md "Terrain document", UI.md "Teren").
 - Read: FORMAT.md "Terrain document"; derived-lanes.md "Ground materials and transitions".
 - Scope: `packages/editor/src/terrain/`. Brightness and roughness come from M1-04b's `derive/`, called
   over the box; continents are the game's at load. Not: render.
@@ -1191,6 +1201,9 @@ Goal: object sprites and decor chunks standing in the box, and the minimap cells
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
 history.
+- From M0-D2: the „Podłoże” palette is the 22 grounds of UI.md "Teren" under the Polish names of
+  GLOSSARY.md, void last as „Pustka”, the material name in the tooltip and in search; Alt + click on
+  one of the six materials no tool paints picks nothing and says so. The tool grid is six to a row.
 - From M2-06: a stroke is one history group, opened on pointer down and closed in a `finally` on
   pointer up; the brush command wraps its lane diff in a `Change` that reports the changed box to the
   bridge (M2-08), since the history does not redraw.
@@ -1243,6 +1256,8 @@ map of a size up to 1000 x 1000 and one ground.
 
 #### M3-07 Tint, road and weather tools (medium)
 Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
+- From M0-D2: „Barwa” shows one swatch per distinct colour of the table (135 and „Bez barwy”),
+  each the lowest entry of its colour, with the entry number in the tooltip.
 - Read: UI.md section 3; FORMAT.md "Terrain document" (`tints`, `roads`) and "Start" (`weather`);
   [engine-reuse.md](research/engine-reuse.md) on the tint path.
 - Scope: as M3-03, plus `packages/editor/src/terrain/weather.ts` for the weather areas. Tints redraw
@@ -1255,6 +1270,8 @@ Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all t
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
+- From M0-D2: „Wypełnij podłożem…” writes exactly the vertices inside the selection, without the
+  stamp's step to neighbours; void is a ground it may write.
 - Scope: as M3-03 and M3-05a; the noise amounts are editor design values beside the brush constants.
 - Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
   their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
@@ -1390,12 +1407,16 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
 map as typed. Produces the point, area, square and group marks.
+- From M0-D2: a sound slot lists the sound bank's English names as they are, each with a play
+  button; no translated names are written.
 - Read: RULES.md section 4.
 - Verify: unit tests of the hexes a range covers and of a square's nodes; preview.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
 match-end setting. Produces the recipe pictures.
+- From M0-D2: the scenario ending that writes the elimination rule is „Pokonanie rywali”, and so is
+  its folder.
 - Verify: per recipe a unit test of the rules it writes; one recipe's rules fire in a headless run of
   the saved map through `npm run mission:script`; preview.
 
