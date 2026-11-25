@@ -7,6 +7,9 @@ import type { StageId } from './stages.js';
 import {
   type CellLane,
   laneAccepts,
+  NO_OBJECT,
+  NO_OWNER,
+  strayObjectFields,
   TERRAIN_LANES,
   type TerrainDictionary,
   type TerrainLane,
@@ -24,19 +27,21 @@ export interface EditStep {
  * stamps. Every write goes through it, so it keeps each changed cell's old value for undo and the box
  * each lane changed in. `flush` tells the model's listeners what changed since the last flush, once a
  * stamp or a frame. `finish` ends the edit, also when a write threw, so the caller finishes in
- * `finally`; the change it returns tells the listeners the edit's whole boxes again on every undo and
- * redo.
+ * `finally` and ends its history group in a `finally` of its own; the change it returns tells the
+ * listeners the edit's whole boxes again on every undo and redo.
  */
 export interface TerrainEdit {
-  /** Throws a RangeError for an index past the lane or a value it does not take (`laneAccepts`). */
+  /** Throws a RangeError for an index past the lane, a value it does not take (`laneAccepts`), or a
+   *  level or owner where no object stands. Removing an object clears its level and owner. */
   set(lane: TerrainLane, index: number, value: number): void;
-  /** Keeps `[from, to)` of `lane`, which the caller then writes in place with values the lane takes,
-   *  as a recompute over a box does. */
+  /** Keeps `[from, to)` of `lane`, which the caller then writes in place, as a recompute over a box
+   *  does; `finish` checks those values as `set` checks its own. */
   keep(lane: TerrainLane, from: number, to: number): void;
   /** The index of `name` in a dictionary, appended at its end when absent; an undo takes it off. */
   nameIndex(dictionary: TerrainDictionary, name: string): number;
   flush(): void;
-  /** The edit's undo step, already in effect, or null when it changed nothing. */
+  /** The edit's undo step, already in effect, or null when it changed nothing. When a kept range holds
+   *  a value `set` would refuse, it undoes the whole edit and throws a RangeError. */
   finish(step: EditStep): Change | null;
 }
 
@@ -44,8 +49,8 @@ export interface TerrainEdit {
 export interface EditHost {
   /** A lane changed in a box; also on every undo and redo of the edit. */
   changed(change: TerrainChange): void;
-  /** A dictionary gained or lost names. */
-  renamed(): void;
+  /** A dictionary gained or lost names at its end. */
+  renamed(dictionary: TerrainDictionary): void;
   /** The edit finished, so another may begin. */
   finished(): void;
   /** Throws while an edit is open: an undo or redo never lands inside one. */
@@ -61,6 +66,16 @@ const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
   transitions: MAX_TRANSITION_RECORDS,
   objects: MAX_DICTIONARY_NAMES,
 };
+
+/** The lanes that hold an object's fields at a node. */
+const OBJECT_LANES: ReadonlySet<TerrainLane> = new Set(['objectType', 'objectLevel', 'objectOwner']);
+
+/** A range of a lane the caller wrote itself. */
+interface KeptRange {
+  readonly lane: TerrainLane;
+  readonly from: number;
+  readonly to: number;
+}
 
 /** A box that grows by every write: columns or `hx` in x, rows or `hy` in y. */
 interface Bounds {
@@ -81,6 +96,7 @@ export function createTerrainEdit(
   /** Each grown dictionary's length before the edit. */
   const lengthsBefore = new Map<TerrainDictionary, number>();
   const nameIndexes = new Map<TerrainDictionary, Map<string, number>>();
+  const kept: KeptRange[] = [];
   const gridWidth = (lane: TerrainLane) =>
     TERRAIN_LANES[lane].grid === 'cells' ? terrain.width : terrain.width * HALF_CELLS_PER_CELL;
   let open = true;
@@ -116,6 +132,27 @@ export function createTerrainEdit(
     for (const [lane, bounds] of sinceFlush) host.changed(changeOf(lane, bounds));
     sinceFlush.clear();
   };
+  const write = (lane: TerrainLane, index: number, value: number): void => {
+    const array = terrain.lanes[lane];
+    const changes = array[index] !== value;
+    recorder.set(array, index, value);
+    if (changes) touch(lane, index, index + 1);
+  };
+  /** The first kept value `set` would refuse, or null. */
+  const refusedKept = (): string | null => {
+    for (const { lane, from, to } of kept) {
+      const array = terrain.lanes[lane];
+      const objects = OBJECT_LANES.has(lane);
+      for (let index = from; index < to; index++) {
+        const value = array[index] ?? 0;
+        if (!laneAccepts(terrain, lane, value))
+          return `${lane}[${index}] holds ${value}, which it does not take`;
+        if (objects && strayObjectFields(terrain, index))
+          return `${lane}[${index}] holds a level or owner without an object`;
+      }
+    }
+    return null;
+  };
 
   return {
     set(lane, index, value) {
@@ -123,15 +160,24 @@ export function createTerrainEdit(
       if (!laneAccepts(terrain, lane, value)) {
         throw new RangeError(`terrain edit: ${lane} does not take ${value}`);
       }
-      const array = terrain.lanes[lane];
-      const changes = array[index] !== value;
-      recorder.set(array, index, value);
-      if (changes) touch(lane, index, index + 1);
+      const fieldWithoutObject =
+        (lane === 'objectLevel' && value !== 0) || (lane === 'objectOwner' && value !== NO_OWNER);
+      if (fieldWithoutObject && terrain.lanes.objectType[index] === NO_OBJECT) {
+        throw new RangeError(`terrain edit: ${lane} at node ${index}, where no object stands`);
+      }
+      write(lane, index, value);
+      if (lane === 'objectType' && value === NO_OBJECT) {
+        write('objectLevel', index, 0);
+        write('objectOwner', index, NO_OWNER);
+      }
     },
     keep(lane, from, to) {
       assertOpen();
       recorder.keep(terrain.lanes[lane], from, to);
-      if (from < to) touch(lane, from, to);
+      if (from < to) {
+        touch(lane, from, to);
+        kept.push({ lane, from, to });
+      }
     },
     nameIndex(dictionary, name) {
       assertOpen();
@@ -149,7 +195,7 @@ export function createTerrainEdit(
       if (!lengthsBefore.has(dictionary)) lengthsBefore.set(dictionary, names.length);
       indexes.set(name, names.length);
       names.push(name);
-      host.renamed();
+      host.renamed(dictionary);
       return names.length - 1;
     },
     flush() {
@@ -160,19 +206,14 @@ export function createTerrainEdit(
       assertOpen();
       open = false;
       host.finished();
-      flush();
       const diff = recorder.finish();
       const grown = [...lengthsBefore].map(([dictionary, length]) => ({
         dictionary,
         names: terrain.names[dictionary].slice(length),
       }));
-      if (diff === null && grown.length === 0) return null;
       const changes = [...whole].map(([lane, bounds]) => changeOf(lane, bounds));
-      let bytes = diff?.bytes ?? 0;
-      for (const { names } of grown) for (const name of names) bytes += name.length * BYTES_PER_CODE_UNIT;
       let applied = true;
       const replay = (apply: boolean): void => {
-        host.assertIdle();
         if (applied === apply) throw new Error('terrain edit: apply and revert must alternate');
         applied = apply;
         if (apply) diff?.apply();
@@ -181,17 +222,30 @@ export function createTerrainEdit(
           const dictionaryNames = terrain.names[dictionary];
           if (apply) dictionaryNames.push(...names);
           else dictionaryNames.length -= names.length;
+          host.renamed(dictionary);
         }
-        if (grown.length > 0) host.renamed();
         for (const change of changes) host.changed(change);
+      };
+      const refused = refusedKept();
+      if (refused !== null) {
+        replay(false);
+        throw new RangeError(`terrain edit: undone, ${refused}`);
+      }
+      flush();
+      if (diff === null && grown.length === 0) return null;
+      let bytes = diff?.bytes ?? 0;
+      for (const { names } of grown) for (const name of names) bytes += name.length * BYTES_PER_CODE_UNIT;
+      const undoable = (apply: boolean) => () => {
+        host.assertIdle();
+        replay(apply);
       };
       return {
         stage: step.stage,
         subMap,
         name: step.name,
         bytes,
-        apply: () => replay(true),
-        revert: () => replay(false),
+        apply: undoable(true),
+        revert: undoable(false),
       };
     },
   };

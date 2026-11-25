@@ -18,13 +18,20 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 
 ## Map model
 
-- Every edit goes through the map model: terrain lanes through `editTerrain`, every other document
-  through `setDocument` or `setMeta`. The model tells its listeners each change with the box of
-  cells or nodes it touched and counts it for the next save; nothing writes a lane or swaps a
-  document around it.
+- Every edit goes through the map model: terrain lanes and dictionaries through `editTerrain`, every
+  other document through `setDocument` or `setMeta`. The model tells its listeners each change, a
+  lane with the box of cells or nodes it touched or a dictionary that grew or shrank, and counts it
+  for the next save; nothing writes a lane or swaps a document around it. A listener that throws is
+  reported after the change, which still completes.
 - The terrain's lanes are dense over the cells or the nodes and keep their arrays until a resize,
   whose undo puts the same arrays back, so an undo step writes into the arrays it saw. Computed
-  lanes are never held: shade and roughness keep only the exceptions to their rules.
+  lanes are never held: shade and roughness keep only the exceptions to their rules. A node without
+  an object holds no level and no owner.
+- A dictionary only gains names at its end, and an undo takes them off again: an index names the
+  same thing only while its name stays in the dictionary, so a holder of indexes maps them by name.
+- The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
+  model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
+  transfer.
 
 ## Layout
 

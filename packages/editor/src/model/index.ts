@@ -2,6 +2,7 @@ export type { ModelChange, NodeBox } from './changes.js';
 export {
   type DocumentRef,
   type EditedDocument,
+  type MapContent,
   type MapModel,
   type MapScopeModel,
   openMapModel,

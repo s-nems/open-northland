@@ -40,7 +40,8 @@ export interface TerrainLanes {
   readonly roads: Uint8Array;
   /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
   readonly objectType: Uint32Array;
-  /** The level and the owning seat (or `NO_OWNER`) of the object at the node; nothing elsewhere. */
+  /** The level and the owning seat (or `NO_OWNER`) of the object at the node; 0 and `NO_OWNER` where
+   *  no object stands, so a removed object leaves nothing for the next. */
   readonly objectLevel: Uint8Array;
   readonly objectOwner: Uint8Array;
 }
@@ -76,7 +77,8 @@ export type CellLane = LanesOn<'cells'>;
 export type NodeLane = LanesOn<'nodes'>;
 
 /** The terrain's name dictionaries: `materials.names`, `ground.patterns`, `transitions.records` and
- *  `objects.types` of the document. */
+ *  `objects.types` of the document. An edit appends names and its undo takes them off, so an index
+ *  names the same thing only while its name stays in the dictionary. */
 export interface TerrainNames {
   readonly materials: readonly string[];
   readonly patterns: readonly string[];
@@ -85,6 +87,14 @@ export interface TerrainNames {
 }
 
 export type TerrainDictionary = keyof TerrainNames;
+
+/** The model part a change to each dictionary touches. */
+export const DICTIONARY_PARTS: { readonly [Dictionary in TerrainDictionary]: ModelPart } = {
+  materials: 'terrain',
+  patterns: 'terrain',
+  transitions: 'terrain',
+  objects: 'objects',
+};
 
 /** The terrain of the main map or a sub-map as the editor holds it. */
 export interface EditorTerrain {
@@ -136,6 +146,14 @@ export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: nu
   }
 }
 
+/** Whether `node` holds a level or an owner without an object. */
+export function strayObjectFields({ lanes }: EditorTerrain, node: number): boolean {
+  return (
+    lanes.objectType[node] === NO_OBJECT &&
+    (lanes.objectLevel[node] !== 0 || lanes.objectOwner[node] !== NO_OWNER)
+  );
+}
+
 /**
  * The terrain of a decoded document in the editor's form. It takes the decoded cell lanes as its
  * own, so the caller hands them over; a document without tints gets an untinted lane.
@@ -185,8 +203,10 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
 }
 
 /**
- * The terrain as the format decodes it, its index sets gathered from the lanes in ascending order.
- * It shares the terrain's cell lanes and dictionaries, so it holds until the next edit.
+ * The terrain as the format decodes it, its index sets gathered from the lanes in ascending order. It
+ * costs a pass over every set lane, node lanes included. It shares the terrain's cell lanes and
+ * dictionaries, so it holds only until the next edit, and a worker gets a structured clone of it,
+ * never its buffers transferred.
  */
 export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
   const { lanes, names } = terrain;

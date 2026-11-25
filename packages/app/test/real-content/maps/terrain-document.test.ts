@@ -2,20 +2,25 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
 import {
+  BriefingDocument,
   type DecodedTerrain,
   type DerivedLanes,
   decodeTerrain,
   derivedLanes,
   documentTransition,
-  encodeTerrain,
   groundLatticeOf,
   groundTable,
+  MAP_FORMAT_VERSION,
   type MaterialTable,
+  MetaDocument,
   materialTable,
+  ScriptDocument,
+  StringsDocument,
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import { decodedTerrainOf, editorTerrainOf } from '@open-northland/editor/model';
+import { saveDocuments } from '@open-northland/editor/io';
+import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
 import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
@@ -137,8 +142,71 @@ interface LiftedMap {
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
-  /** Whether the document, opened into the editor's lanes and written again, gives the same bytes. */
-  readonly reopensUnchanged: boolean;
+  /** The documents a save writes after the map opened in the editor with nothing edited. */
+  readonly savedDocuments: readonly string[];
+}
+
+const MAIN_DOCUMENTS: readonly DocumentRef[] = [
+  { subMap: null, document: 'meta' },
+  ...(['terrain', 'script', 'strings', 'briefing'] as const).map((document) => ({ subMap: null, document })),
+];
+const SAVED = { release: '0.9.0', at: '2026-01-01T00:00:00Z' };
+
+/** The script, strings, briefing and meta beside the lifted terrain, empty until the importer writes a
+ *  converted map's own. */
+function companionDocuments(id: string) {
+  const header = (document: string) => ({ document, format: MAP_FORMAT_VERSION, map: id });
+  return {
+    script: ScriptDocument.parse({
+      header: header('script'),
+      seats: [],
+      relations: [],
+      relationLocks: [],
+      places: [],
+      groups: [],
+      signals: [],
+      tributes: [],
+      units: [],
+      families: [],
+      start: { papers: [], permissions: [], weather: [] },
+      folders: [{ id: 'f1', rules: [] }],
+      computer: [],
+      modules: {},
+      unparsed: [],
+    }),
+    strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
+    briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
+    meta: MetaDocument.parse({
+      header: header('meta'),
+      identity: { id, revision: 1, created: SAVED, saved: SAVED },
+      title: { pol: id },
+      language: 'pol',
+      kind: 'scenario',
+      ending: { choice: 'ownRules' },
+      checkedAgainst: { pack: '0'.repeat(64) },
+      origin: { kind: 'original', folder: id },
+      listing: { types: ['singlePlayer'] },
+      subMaps: [],
+      assets: [],
+      intended: [],
+    }),
+  };
+}
+
+/** The documents a save writes after `terrain`, stored as `document`, opened in the editor beside the
+ *  companion documents with nothing edited, every document a candidate. */
+function savedAfterOpening(id: string, document: TerrainDocument, terrain: DecodedTerrain): string[] {
+  const { meta, ...scope } = companionDocuments(id);
+  const stored = {
+    terrain: writeMapDocument(TerrainDocument, document),
+    script: writeMapDocument(ScriptDocument, scope.script),
+    strings: writeMapDocument(StringsDocument, scope.strings),
+    briefing: writeMapDocument(BriefingDocument, scope.briefing),
+    meta: writeMapDocument(MetaDocument, meta),
+  };
+  const model = openMapModel({ meta, main: { terrain, ...scope }, subMaps: new Map() });
+  const save = saveDocuments(model, MAIN_DOCUMENTS, { documents: stored, subMaps: new Map() }, SAVED);
+  return save.writes.map((write) => write.document);
 }
 
 function liftMap(id: string, tables: TerrainTables): LiftedMap {
@@ -153,7 +221,6 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
   const dictionaries = [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types];
   const served = [map.ground?.patterns, map.transitions?.types, map.objects?.types];
   const trip = materialRoundTrip(terrain, tables.materials);
-  const reopened = encodeTerrain(decodedTerrainOf(editorTerrainOf(terrain)));
   return {
     id,
     mismatches: [
@@ -168,14 +235,14 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
     shadeExceptions: terrain.shade.cells.length,
     nodes: derived.roughness.length,
     roughnessExceptions: terrain.roughness.nodes.length,
-    reopensUnchanged:
-      writeMapDocument(TerrainDocument, reopened) === writeMapDocument(TerrainDocument, document),
+    // Last: the model takes the decoded lanes as its own, though it writes none of them here.
+    savedDocuments: savedAfterOpening(id, document, terrain),
   };
 }
 
 const sum = (
   maps: readonly LiftedMap[],
-  field: keyof Omit<LiftedMap, 'id' | 'mismatches' | 'reopensUnchanged'>,
+  field: keyof Omit<LiftedMap, 'id' | 'mismatches' | 'savedDocuments'>,
 ): number => maps.reduce((total, map) => total + map[field], 0);
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
@@ -201,8 +268,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     expect(sum(lifted, 'shadeExceptions')).toBe(0);
   });
 
-  it('open in the editor and write back every map byte for byte', () => {
-    expect(lifted.filter((map) => !map.reopensUnchanged).map(({ id }) => id)).toEqual([]);
+  it('open in the editor and save with nothing written and the revision kept', () => {
+    const written = lifted.filter(({ savedDocuments }) => savedDocuments.length > 0);
+    expect(written.map(({ id, savedDocuments }) => `${id}: ${savedDocuments.join(', ')}`)).toEqual([]);
   });
 
   it('store the roughness of nearly every node by the rule, not as an exception', () => {

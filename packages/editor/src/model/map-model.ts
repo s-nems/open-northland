@@ -14,13 +14,17 @@ import {
 import type { ModelChange, TerrainChange } from './changes.js';
 import type { ModelPart } from './parts.js';
 import {
-  decodedTerrainOf,
+  DICTIONARY_PARTS,
   type EditorTerrain,
   editorTerrainOf,
+  type TerrainDictionary,
   type TerrainLane,
   type TerrainState,
 } from './terrain.js';
 import { createTerrainEdit, type TerrainEdit } from './terrain-edit.js';
+
+// A global of Node 11 on and of every browser, which this package's ES2022 lib leaves undeclared.
+declare function queueMicrotask(callback: () => void): void;
 
 /** One document of a map: the map-wide meta document, or one of the four of the main map (`subMap`
  *  null) or of a sub-map. */
@@ -28,8 +32,12 @@ export type DocumentRef =
   | { readonly subMap: null; readonly document: 'meta' }
   | { readonly subMap: SubMapId | null; readonly document: SubMapDocumentKind };
 
-/** A document changed after some generation, with the terrain lanes that changed; none on the others. */
-export type EditedDocument = DocumentRef & { readonly lanes: readonly TerrainLane[] };
+/** A document changed after some generation, with the terrain lanes and dictionaries that changed;
+ *  none on the other documents. */
+export type EditedDocument = DocumentRef & {
+  readonly lanes: readonly TerrainLane[];
+  readonly dictionaries: readonly TerrainDictionary[];
+};
 
 /** The documents of the main map or a sub-map that are values: an edit replaces them whole. */
 export interface ScopeDocuments {
@@ -44,18 +52,23 @@ export interface MapScopeModel extends ScopeDocuments {
   readonly terrain: EditorTerrain;
 }
 
-/**
- * One map open in the editor: its meta document, the main map and its sub-maps. The terrain changes
- * in place through `editTerrain`, every other document by replacing it. Each change is told to the
- * listeners and counted in `generation`, so a saver asks what changed since the count it last wrote
- * (`edited`). A document keeps its header.
- */
-export interface MapModel {
+/** A map's documents as the editor holds them, each terrain as lanes. */
+export interface MapContent {
   /** Its identity stays the one the map opened with: a save takes the store's (`saveDocuments`). */
   readonly meta: MetaDocument;
   readonly main: MapScopeModel;
   /** In `meta.subMaps` order. */
   readonly subMaps: ReadonlyMap<SubMapId, MapScopeModel>;
+}
+
+/**
+ * One map open in the editor: its meta document, the main map and its sub-maps. The terrain changes
+ * in place through `editTerrain`, every other document by replacing it. Each change is told to the
+ * listeners and counted in `generation`, so a saver asks what changed since the count it last wrote
+ * (`edited`). A listener that throws is reported as an uncaught error once the change is done, so a
+ * change always completes. A document keeps its header.
+ */
+export interface MapModel extends MapContent {
   readonly generation: number;
   /** The documents changed after `generation`, the meta document first, then each scope's in the
    *  format's order. */
@@ -71,9 +84,6 @@ export interface MapModel {
     parts: readonly ModelPart[],
   ): void;
   setMeta(meta: MetaDocument, parts: readonly ModelPart[]): void;
-  /** The map as the format decodes it, for a save, a check or the world build. It shares the model's
-   *  cell lanes and dictionaries, so it holds until the next edit. */
-  documents(): MapDocuments;
 }
 
 const SCOPE_DOCUMENTS = MAP_DOCUMENTS.filter((kind): kind is SubMapDocumentKind => kind !== 'meta');
@@ -83,8 +93,9 @@ interface ScopeState {
   readonly subMap: SubMapId | null;
   readonly terrain: TerrainState;
   readonly values: { -readonly [Kind in keyof ScopeDocuments]: ScopeDocuments[Kind] };
-  /** The generation of each terrain lane's last change. */
+  /** The generation of each terrain lane's and dictionary's last change. */
   readonly lanesChangedAt: Map<TerrainLane, number>;
+  readonly dictionariesChangedAt: Map<TerrainDictionary, number>;
   readonly view: MapScopeModel;
 }
 
@@ -110,7 +121,16 @@ export function openMapModel(map: MapDocuments): MapModel {
     changedAt.set(keyOf(subMap, document), generation);
   };
   const tell = (change: ModelChange): void => {
-    for (const listener of listeners) listener(change);
+    for (const listener of listeners) {
+      try {
+        listener(change);
+      } catch (error) {
+        // Thrown again as the host's uncaught error, after the change and the other listeners.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
   };
   const changedAfter = (since: number, subMap: SubMapId | null, document: DocumentRef['document']) =>
     (changedAt.get(keyOf(subMap, document)) ?? 0) > since;
@@ -126,15 +146,16 @@ export function openMapModel(map: MapDocuments): MapModel {
     },
     edited(since) {
       const edited: EditedDocument[] = [];
-      if (changedAfter(since, null, 'meta')) edited.push({ subMap: null, document: 'meta', lanes: [] });
-      for (const { subMap, lanesChangedAt } of [main, ...subMaps.values()]) {
+      if (changedAfter(since, null, 'meta')) {
+        edited.push({ subMap: null, document: 'meta', lanes: [], dictionaries: [] });
+      }
+      for (const { subMap, lanesChangedAt, dictionariesChangedAt } of [main, ...subMaps.values()]) {
         for (const document of SCOPE_DOCUMENTS) {
           if (!changedAfter(since, subMap, document)) continue;
-          const lanes =
-            document === 'terrain'
-              ? [...lanesChangedAt].filter(([, at]) => at > since).map(([lane]) => lane)
-              : [];
-          edited.push({ subMap, document, lanes });
+          const terrain = document === 'terrain';
+          const lanes = terrain ? changedSince(lanesChangedAt, since) : [];
+          const dictionaries = terrain ? changedSince(dictionariesChangedAt, since) : [];
+          edited.push({ subMap, document, lanes, dictionaries });
         }
       }
       return edited;
@@ -145,7 +166,7 @@ export function openMapModel(map: MapDocuments): MapModel {
     },
     editTerrain(subMap) {
       if (editing) throw new Error('map model: a terrain edit is already open');
-      const { terrain, lanesChangedAt } = scope(subMap);
+      const { terrain, lanesChangedAt, dictionariesChangedAt } = scope(subMap);
       editing = true;
       return createTerrainEdit(terrain, subMap, {
         changed: (change: TerrainChange) => {
@@ -153,7 +174,11 @@ export function openMapModel(map: MapDocuments): MapModel {
           lanesChangedAt.set(change.lane, generation);
           tell(change);
         },
-        renamed: () => stamp(subMap, 'terrain'),
+        renamed: (dictionary) => {
+          stamp(subMap, 'terrain');
+          dictionariesChangedAt.set(dictionary, generation);
+          tell({ kind: 'names', subMap, dictionary, parts: [DICTIONARY_PARTS[dictionary]] });
+        },
         finished: () => {
           editing = false;
         },
@@ -175,17 +200,6 @@ export function openMapModel(map: MapDocuments): MapModel {
       stamp(null, 'meta');
       tell({ kind: 'document', subMap: null, document: 'meta', parts });
     },
-    documents() {
-      const documentsOf = ({ terrain, values }: ScopeState): MapScope => ({
-        terrain: decodedTerrainOf(terrain),
-        ...values,
-      });
-      return {
-        meta,
-        main: documentsOf(main),
-        subMaps: new Map([...subMaps].map(([id, state]) => [id, documentsOf(state)])),
-      };
-    },
   };
 }
 
@@ -196,6 +210,7 @@ function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefin
     terrain: editable,
     values: { script, strings, briefing },
     lanesChangedAt: new Map(),
+    dictionariesChangedAt: new Map(),
     view: {
       subMap,
       terrain: editable,
@@ -215,6 +230,10 @@ function scopeState(subMap: SubMapId | null, { terrain, script, strings, briefin
 
 function keyOf(subMap: SubMapId | null, document: DocumentRef['document']): string {
   return `${subMap ?? ''}/${document}`;
+}
+
+function changedSince<Key>(changedAt: ReadonlyMap<Key, number>, since: number): Key[] {
+  return [...changedAt].filter(([, at]) => at > since).map(([key]) => key);
 }
 
 /** Refuses a document whose header names another document, map or sub-map than the one it replaces. */

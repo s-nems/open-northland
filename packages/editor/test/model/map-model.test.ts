@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import {
   type MapModel,
   type MapScopeModel,
   type ModelChange,
   NO_OBJECT,
+  NO_OWNER,
   NO_SHADE_EXCEPTION,
   openMapModel,
 } from '../../src/model/index.js';
@@ -93,9 +94,13 @@ describe('map model', () => {
     edit.set('objectType', 2, NO_OBJECT);
   });
 
-  it('takes a name it added to a dictionary back off with its undo, and adds it again on redo', () => {
+  it('takes a name it added to a dictionary back off with its undo and tells each change of it', () => {
     const model = openFixtureModel();
     const { names, lanes } = model.main.terrain;
+    const grown: ModelChange[] = [];
+    model.listen((change) => {
+      if (change.kind === 'names') grown.push(change);
+    });
     const edit = model.editTerrain(null);
     const sand = edit.nameIndex('patterns', 'sand 01');
     expect(edit.nameIndex('patterns', 'water 01')).toBe(1);
@@ -106,6 +111,60 @@ describe('map model', () => {
     expect([names.patterns, lanes.groundA[0]]).toEqual([['meadow 01', 'water 01'], 0]);
     change?.apply();
     expect([names.patterns, lanes.groundA[0]]).toEqual([['meadow 01', 'water 01', 'sand 01'], 2]);
+    // The append, the undo and the redo.
+    const told = { kind: 'names', subMap: null, dictionary: 'patterns', parts: ['terrain'] };
+    expect(grown).toEqual([told, told, told]);
+  });
+
+  it('clears the level and owner of a removed object, and refuses them where no object stands', () => {
+    const model = openFixtureModel();
+    const { lanes } = model.main.terrain;
+    // Node 20 holds the wall of seat 1 at level 100.
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 20, NO_OBJECT);
+    edit.set('objectType', 20, 0);
+    expect([lanes.objectLevel[20], lanes.objectOwner[20]]).toEqual([0, NO_OWNER]);
+    expect(() => edit.set('objectLevel', 0, 3)).toThrow(RangeError);
+    expect(() => edit.set('objectOwner', 0, 1)).toThrow(RangeError);
+    edit.finish(STROKE)?.revert();
+    expect([lanes.objectType[20], lanes.objectLevel[20], lanes.objectOwner[20]]).toEqual([2, 100, 1]);
+  });
+
+  it('undoes an edit and refuses it whose kept range holds a value its lane does not take', () => {
+    const model = openFixtureModel();
+    const { lanes } = model.main.terrain;
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const edit = model.editTerrain(null);
+    edit.set('elevation', 0, 9);
+    // Two materials: index 2 is past the dictionary.
+    edit.keep('materials', 0, 2);
+    lanes.materials.set([1, 2], 0);
+    expect(() => edit.finish(STROKE)).toThrow(RangeError);
+    expect([lanes.elevation[0], lanes.materials[0], lanes.materials[1]]).toEqual([0, 0, 0]);
+    expect(heard.map((change) => change.kind === 'cells' && change.lane)).toEqual(['elevation', 'materials']);
+    model.editTerrain(null).finish(STROKE);
+  });
+
+  it('completes a change whose listener throws, and reports the failure after it', () => {
+    const model = openFixtureModel();
+    const reported: (() => void)[] = [];
+    vi.stubGlobal('queueMicrotask', (task: () => void) => reported.push(task));
+    try {
+      model.listen(() => {
+        throw new Error('listener');
+      });
+      const heard: ModelChange[] = [];
+      model.listen((change) => heard.push(change));
+      const edit = model.editTerrain(null);
+      edit.set('elevation', 0, 9);
+      const change = edit.finish(STROKE);
+      change?.revert();
+      expect([model.main.terrain.lanes.elevation[0], heard.length, reported.length]).toEqual([0, 2, 2]);
+      expect(reported[0]).toThrow('listener');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('names the documents and terrain lanes changed after a generation', () => {
@@ -114,6 +173,7 @@ describe('map model', () => {
     const edit = model.editTerrain(null);
     edit.set('materials', 0, 1);
     edit.set('roads', 7, 0);
+    edit.nameIndex('objects', 'bush 01');
     edit.finish(STROKE);
     model.setDocument(SUB_MAP, 'script', subMapOf(model).script, ['units']);
     const later = model.generation;
@@ -122,14 +182,20 @@ describe('map model', () => {
     raise.set('elevation', 0, 5);
     raise.finish(STROKE);
 
+    const noLanes = { lanes: [], dictionaries: [] };
     expect(model.edited(opened)).toEqual([
-      { subMap: null, document: 'meta', lanes: [] },
-      { subMap: null, document: 'terrain', lanes: ['materials', 'roads', 'elevation'] },
-      { subMap: SUB_MAP, document: 'script', lanes: [] },
+      { subMap: null, document: 'meta', ...noLanes },
+      {
+        subMap: null,
+        document: 'terrain',
+        lanes: ['materials', 'roads', 'elevation'],
+        dictionaries: ['objects'],
+      },
+      { subMap: SUB_MAP, document: 'script', ...noLanes },
     ]);
     expect(model.edited(later)).toEqual([
-      { subMap: null, document: 'meta', lanes: [] },
-      { subMap: null, document: 'terrain', lanes: ['elevation'] },
+      { subMap: null, document: 'meta', ...noLanes },
+      { subMap: null, document: 'terrain', lanes: ['elevation'], dictionaries: [] },
     ]);
   });
 
@@ -143,16 +209,18 @@ describe('map model', () => {
     expect([heard, model.edited(0)]).toEqual([[], []]);
   });
 
-  it('opens one terrain edit at a time and runs no undo inside one', () => {
+  it('opens one terrain edit at a time and runs no undo inside one, keeping the step', () => {
     const model = openFixtureModel();
+    const history = createHistory();
     const first = model.editTerrain(null);
     first.set('elevation', 0, 1);
     const change = first.finish(STROKE);
+    if (change !== null) history.record(change);
     const open = model.editTerrain(null);
     expect(() => model.editTerrain(SUB_MAP)).toThrow();
-    expect(() => change?.revert()).toThrow();
+    expect(() => history.undo()).toThrow();
     open.finish(STROKE);
-    change?.revert();
+    history.undo();
     expect(model.main.terrain.lanes.elevation[0]).toBe(0);
   });
 

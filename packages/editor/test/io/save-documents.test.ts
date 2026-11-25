@@ -23,7 +23,7 @@ describe('saving documents', () => {
   it('writes nothing and keeps the revision when every document equals the stored one', () => {
     const { map, stored } = openedFixture();
     const model = openMapModel(map);
-    const save = saveDocuments(model.documents(), EVERY_DOCUMENT, stored, STAMP);
+    const save = saveDocuments(model, EVERY_DOCUMENT, stored, STAMP);
     expect(save).toEqual({ writes: [], stored });
   });
 
@@ -31,21 +31,22 @@ describe('saving documents', () => {
     const { map, stored } = openedFixture();
     const model = openMapModel(map);
     raise(model, 4, 30);
-    const first = saveDocuments(model.documents(), model.edited(0), stored, STAMP);
+    const first = saveDocuments(model, model.edited(0), stored, STAMP);
     const savedAt = model.generation;
 
     expect(first.writes.map(({ subMap, document }) => `${subMap ?? ''}/${document}`)).toEqual([
       `${SUB_MAP}/terrain`,
       '/meta',
     ]);
-    const meta = MetaDocument.parse(JSON.parse(first.stored.documents.meta ?? ''));
-    expect(meta.identity).toEqual({
-      ...stored.identity,
-      revision: stored.identity.revision + 1,
+    const identity = (text: string | undefined) => MetaDocument.parse(JSON.parse(text ?? '')).identity;
+    const before = identity(stored.documents.meta);
+    expect(identity(first.stored.documents.meta)).toEqual({
+      ...before,
+      revision: before.revision + 1,
       saved: STAMP,
     });
     expect(first.stored.subMaps.get(SUB_MAP)?.terrain).toBe(first.writes[0]?.text);
-    expect(saveDocuments(model.documents(), model.edited(savedAt), first.stored, STAMP).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(savedAt), first.stored, STAMP).writes).toEqual([]);
   });
 
   it('writes nothing for an edit undone before the save', () => {
@@ -54,6 +55,6 @@ describe('saving documents', () => {
     raise(model, 4, 30)?.revert();
     model.setMeta({ ...model.meta }, ['texts']);
     expect(model.edited(0).length).toBe(2);
-    expect(saveDocuments(model.documents(), model.edited(0), stored, STAMP).writes).toEqual([]);
+    expect(saveDocuments(model, model.edited(0), stored, STAMP).writes).toEqual([]);
   });
 });

@@ -173,14 +173,10 @@ export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
   };
 }
 
-/** The fixture as the validator opens it, with the store's texts and identity a save compares with. */
+/** The fixture as the validator opens it, with the store's texts a save compares with. */
 export function openedFixture(): { readonly map: MapDocuments; readonly stored: StoredMap } {
-  const files = storedFiles();
-  const validation = validateMap(files, NAMES);
+  const stored = storedFiles();
+  const validation = validateMap(stored, NAMES);
   if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
-  const { map } = validation;
-  return {
-    map,
-    stored: { documents: files.documents, subMaps: files.subMaps, identity: map.meta.identity },
-  };
+  return { map: validation.map, stored };
 }

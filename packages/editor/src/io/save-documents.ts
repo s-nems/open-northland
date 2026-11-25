@@ -3,7 +3,6 @@ import {
   type DocumentTexts,
   encodeTerrain,
   type MapDocumentKind,
-  type MapDocuments,
   MetaDocument,
   ScriptDocument,
   StringsDocument,
@@ -11,16 +10,15 @@ import {
   TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
-import type { DocumentRef } from '../model/index.js';
+import { type DocumentRef, decodedTerrainOf, type MapContent } from '../model/index.js';
 
 type Identity = MetaDocument['identity'];
 
-/** A map as its store holds it: each document's text, in the shapes `MapFiles` carries them, and the
- *  identity its meta document holds. A document the store lacks is absent. */
+/** A map's documents as its store holds them, in the shapes `MapFiles` carries them; a document the
+ *  store lacks is absent. Its meta document holds the map's identity. */
 export interface StoredMap {
   readonly documents: DocumentTexts<MapDocumentKind>;
   readonly subMaps: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>>;
-  readonly identity: Identity;
 }
 
 /** A save's time and the game release that made it. */
@@ -37,14 +35,15 @@ export interface DocumentsSave {
 }
 
 /**
- * What saving `map` over `stored` writes: each `edited` document whose canonical text differs from
- * the stored one, and then the meta document with the next revision and `stamp` as its saved time.
- * A save whose documents all equal the stored ones writes nothing and keeps the revision, so an edit
- * undone before the save costs no write. The identity is the store's: the model's meta document lends
- * every other field.
+ * What saving `map` over `stored` writes. The `edited` documents are the candidates; of them, each
+ * whose canonical text differs from the stored one is written, and then the meta document with the
+ * next revision and `stamp` as its saved time. A save whose candidates all equal the stored documents
+ * writes nothing and keeps the revision, so an edit undone before the save costs no write. Only the
+ * candidates are written out, a terrain through a pass over its lanes. The identity is the stored
+ * meta document's: the model's lends every other field.
  */
 export function saveDocuments(
-  map: MapDocuments,
+  map: MapContent,
   edited: Iterable<DocumentRef>,
   stored: StoredMap,
   stamp: SaveStamp,
@@ -59,21 +58,22 @@ export function saveDocuments(
     const text = scopeDocumentText(map, ref);
     if (text !== storedText(stored, ref)) writes.push({ ...ref, text });
   }
-  const metaChanged = metaEdited && metaText(map, stored.identity) !== stored.documents.meta;
-  if (writes.length === 0 && !metaChanged) return { writes, stored };
-  const identity = { ...stored.identity, revision: stored.identity.revision + 1, saved: stamp };
-  writes.push({ subMap: null, document: 'meta', text: metaText(map, identity) });
-  return { writes, stored: storedAfter(stored, writes, identity) };
+  if (writes.length === 0 && !metaEdited) return { writes, stored };
+  const identity = storedIdentity(stored);
+  if (writes.length === 0 && metaText(map, identity) === stored.documents.meta) return { writes, stored };
+  const next = { ...identity, revision: identity.revision + 1, saved: stamp };
+  writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
+  return { writes, stored: storedAfter(stored, writes) };
 }
 
 type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;
 
-function scopeDocumentText(map: MapDocuments, { subMap, document }: ScopeRef): string {
+function scopeDocumentText(map: MapContent, { subMap, document }: ScopeRef): string {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`save: the map has no sub-map ${subMap}`);
   switch (document) {
     case 'terrain':
-      return writeMapDocument(TerrainDocument, encodeTerrain(scope.terrain));
+      return writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(scope.terrain)));
     case 'script':
       return writeMapDocument(ScriptDocument, scope.script);
     case 'strings':
@@ -83,20 +83,26 @@ function scopeDocumentText(map: MapDocuments, { subMap, document }: ScopeRef): s
   }
 }
 
-function metaText(map: MapDocuments, identity: Identity): string {
+function metaText(map: MapContent, identity: Identity): string {
   return writeMapDocument(MetaDocument, { ...map.meta, identity });
+}
+
+function storedIdentity(stored: StoredMap): Identity {
+  const text = stored.documents.meta;
+  if (text === undefined) throw new Error('save: the store holds no meta document');
+  return MetaDocument.parse(JSON.parse(text)).identity;
 }
 
 function storedText(stored: StoredMap, { subMap, document }: ScopeRef): string | undefined {
   return subMap === null ? stored.documents[document] : stored.subMaps.get(subMap)?.[document];
 }
 
-function storedAfter(stored: StoredMap, writes: readonly DocumentWrite[], identity: Identity): StoredMap {
+function storedAfter(stored: StoredMap, writes: readonly DocumentWrite[]): StoredMap {
   const documents: { [Kind in MapDocumentKind]?: string | undefined } = { ...stored.documents };
   const subMaps = new Map(stored.subMaps);
   for (const { subMap, document, text } of writes) {
     if (subMap === null) documents[document] = text;
     else subMaps.set(subMap, { ...subMaps.get(subMap), [document]: text });
   }
-  return { documents, subMaps, identity };
+  return { documents, subMaps };
 }
