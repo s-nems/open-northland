@@ -4,8 +4,9 @@ import { NO_TAKER, NODE_FACT, type NodeFactsAnswer, nodeSetIndexOf } from '@open
  *  water for ships. */
 export type HexState = 'build' | 'walk' | 'blocked' | 'water';
 
-/** How an object takes a hex: its walk body blocks it, or it only holds it. */
-export type HexTake = 'blocks' | 'holds';
+/** How an object takes a hex: its walk body blocks it, it keeps the hex free beside itself, or a unit,
+ *  a vehicle or a signpost stands on it. */
+export type HexTake = 'blocks' | 'keeps' | 'holds';
 
 /** What takes a hex: an entity of the world, or a landscape placement of the map by its type. */
 export type HexTaker =
@@ -22,8 +23,9 @@ export interface Hex {
   readonly taker: HexTaker | null;
 }
 
-/** The state of a node's {@link NODE_FACT} bits. */
+/** The state of a node's {@link NODE_FACT} bits: an object's body keeps its blocking on water too. */
 export function hexStateOf(facts: number): HexState {
+  if ((facts & NODE_FACT.blocked) !== 0) return 'blocked';
   if ((facts & NODE_FACT.water) !== 0) return 'water';
   if ((facts & NODE_FACT.walk) === 0) return 'blocked';
   return (facts & NODE_FACT.build) !== 0 ? 'build' : 'walk';
@@ -32,6 +34,7 @@ export function hexStateOf(facts: number): HexState {
 /** How an object takes a node of these {@link NODE_FACT} bits, or null. */
 export function hexTakeOf(facts: number): HexTake | null {
   if ((facts & NODE_FACT.blocked) !== 0) return 'blocks';
+  if ((facts & NODE_FACT.kept) !== 0) return 'keeps';
   return (facts & NODE_FACT.held) !== 0 ? 'holds' : null;
 }
 

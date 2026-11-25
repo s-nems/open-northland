@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GRID_FROM_ZOOM,
   HEIGHT_NUMBERS_FROM_ZOOM,
@@ -11,16 +11,30 @@ import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js
 
 const HEIGHTS = { low: 12, high: 87 };
 
-async function viewBar() {
+/** A ResizeObserver the test resizes by hand. */
+const resized: (() => void)[] = [];
+class HandResizes {
+  constructor(callback: () => void) {
+    resized.push(callback);
+  }
+  observe(): void {}
+  disconnect(): void {}
+}
+
+async function viewBar(view = document.createElement('div')) {
   const words = await loadEditorMessages('eng');
-  const bar = createViewBar(words.shell, HEIGHTS, () => {});
-  document.body.append(bar.element);
-  const toggles = [...bar.element.querySelectorAll('button')];
+  const bar = createViewBar(words.shell, HEIGHTS, view, () => {});
+  view.append(bar.element);
+  document.body.append(view);
+  const toggles = [...bar.element.querySelectorAll<HTMLButtonElement>('.editor-viewbar__layer')];
   return { bar, toggles };
 }
 
+beforeEach(() => vi.stubGlobal('ResizeObserver', HandResizes));
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  resized.length = 0;
   document.body.replaceChildren();
 });
 
@@ -63,8 +77,32 @@ describe('the view bar', () => {
     bar.setZoom(HEX_MARKS_FROM_ZOOM / 2);
     const rows = [...bar.legend.querySelectorAll('li')];
     expect(rows.map((row) => row.dataset.sign ?? null)).toEqual(['build', 'walk', 'blocked', 'water', null]);
-    expect(rows[4]?.textContent).toMatch(/^The marks show from 50\s?% zoom \(now 25\s?%\)\.$/);
+    expect(rows[4]?.textContent).toMatch(/^The marks show from 35\s?% zoom \(now 18\s?%\)\.$/);
     bar.setZoom(HEX_MARKS_FROM_ZOOM);
     expect(bar.legend.querySelectorAll('li')).toHaveLength(4);
+  });
+
+  it("folds the legend in a narrow view until the author opens it, then keeps the author's choice", async () => {
+    const view = document.createElement('div');
+    view.dataset.narrow = '';
+    const { bar } = await viewBar(view);
+    bar.toggle('occupied');
+    const head = bar.legend.querySelector('button');
+    const rows = bar.legend.querySelector('ul');
+    expect([head?.getAttribute('aria-expanded'), rows?.hidden]).toEqual(['false', true]);
+    // Its rows are announced as they change.
+    expect(rows?.getAttribute('aria-live')).toBe('polite');
+
+    head?.click();
+    expect([head?.getAttribute('aria-expanded'), rows?.hidden]).toEqual(['true', false]);
+    // The view stays narrow as it is laid out again.
+    for (const resize of resized) resize();
+    expect(rows?.hidden).toBe(false);
+  });
+
+  it('shows the legend open in a wide view', async () => {
+    const { bar } = await viewBar();
+    bar.toggle('walk');
+    expect(bar.legend.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
   });
 });

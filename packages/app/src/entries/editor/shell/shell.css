@@ -114,6 +114,7 @@
     .editor-stage,
     .editor-trail,
     .editor-legend,
+    .editor-legend__rows,
     .editor-popover,
     .editor-minimap-open,
     .editor-mouse__hint
@@ -310,14 +311,41 @@
   display: none;
 }
 .on-hud .editor-legend {
-  display: grid;
-  gap: 4px;
   max-width: min(360px, 100%);
-  margin: 0;
-  padding: 8px 10px;
+  padding: 0 10px;
   border: 1px solid var(--wood-lo);
   background: #121c19f2;
   font-size: 13px;
+}
+/* The fold: the legend's title with a chevron that points down while the rows show. */
+.on-hud .editor-legend__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--editor-min-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: 700 11.5px var(--font-caps);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-legend__head::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.on-hud .editor-legend__head[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+.on-hud .editor-legend__rows {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
   list-style: none;
 }
 .on-hud .editor-legend__row {

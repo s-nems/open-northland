@@ -1,15 +1,16 @@
 import { WashMesh } from '@open-northland/render';
-import { NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
+import type { NodeFactsAnswer } from '@open-northland/sim';
 import { Container } from 'pixi.js';
 import { TAKEN_RIM } from './catalogue.js';
 import type { CellGrid } from './cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from './grid.js';
+import { hexTakeOf } from './hexes.js';
 import { dashedLineQuads, lineQuad } from './lines.js';
 import type { NodeRange } from './range.js';
 
 /** „Zajęte hexy” (UI.md "View layers") in screen px: an outline inset into the hex, a dark line under a
- *  pale one, solid over a faint dark fill on a hex an object's walk body blocks and dashed on a hex it
- *  only holds. Editor design values. */
+ *  pale one, solid over a faint dark fill on a hex an object's walk body blocks and dashed on a hex an
+ *  object keeps free or stands on. Editor design values. */
 const INSET_PX = 1.5;
 const INK_HALF_PX = 1.75;
 const RIM_HALF_PX = 0.75;
@@ -60,9 +61,9 @@ export function createOccupiedLayer(cells: CellGrid, hexes: NodeFactsAnswer): Oc
       const px = 1 / scale;
       for (let hy = range.y0; hy <= range.y1; hy++) {
         for (let hx = range.x0; hx <= range.x1; hx++) {
-          const facts = hexes.facts[hy * hexes.width + hx] ?? 0;
-          const blocks = (facts & NODE_FACT.blocked) !== 0;
-          if (!blocks && (facts & NODE_FACT.held) === 0) continue;
+          const take = hexTakeOf(hexes.facts[hy * hexes.width + hx] ?? 0);
+          if (take === null) continue;
+          const blocks = take === 'blocks';
           nodeDiamond(hx, hy, cells, corners);
           insetDiamond(corners, INSET_PX * px);
           if (blocks) {

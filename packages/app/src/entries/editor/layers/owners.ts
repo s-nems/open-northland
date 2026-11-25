@@ -25,8 +25,8 @@ const WHITE = 0xffffff;
 const NUMBER_PX = 10;
 const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const HALF = 0.5;
-/** A flag this light or lighter takes the dark number, a darker one the light number: the relative
- *  luminance between the two inks' contrast with it. */
+/** A flag this light or lighter takes the dark outline and number, a darker one the light ones: the
+ *  relative luminance between the two inks' contrast with it. */
 const LIGHT_FLAG_LUMINANCE = 0.4;
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
@@ -59,15 +59,22 @@ function luminance(colour: number): number {
   );
 }
 
+/** The inks of a flag of `colour`: a dark outline and number on a light flag, light ones on a dark
+ *  flag, so a black player's pennant still shows on a dark map. */
+export function pennantInk(colour: number): number {
+  return luminance(colour) >= LIGHT_FLAG_LUMINANCE ? INK : LIGHT_INK;
+}
+
 /** A pennant's pole and flag in screen px, its pole's foot at the origin. */
 function pennantShape(colour: number): GraphicsContext {
+  const ink = pennantInk(colour);
   return new GraphicsContext()
     .moveTo(0, 0)
     .lineTo(0, -POLE_PX)
-    .stroke({ color: INK, width: POLE_WIDTH_PX })
+    .stroke({ color: ink, width: POLE_WIDTH_PX })
     .rect(0, -POLE_PX, FLAG_W_PX, FLAG_H_PX)
     .fill(colour)
-    .stroke({ color: INK, width: OUTLINE_PX });
+    .stroke({ color: ink, width: OUTLINE_PX });
 }
 
 interface Pennant {
@@ -151,7 +158,7 @@ export function createOwnersLayer(
         const colour = colourOf(player);
         pennant.flag.context = shapeOf(colour);
         pennant.number.text = String(player);
-        pennant.number.tint = luminance(colour) >= LIGHT_FLAG_LUMINANCE ? INK : LIGHT_INK;
+        pennant.number.tint = pennantInk(colour);
         const foot = projectTile(elevation, at.x / ONE, at.y / ONE);
         pennant.container.position.set(foot.x, foot.y);
         pennant.container.visible = true;

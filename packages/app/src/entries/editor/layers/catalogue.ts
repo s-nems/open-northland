@@ -13,9 +13,9 @@ export const HEX_LAYERS: ReadonlySet<ViewLayerId> = new Set(['grid', 'walk', 'oc
 export const GRID_FROM_ZOOM = 0.35;
 /** „Wysokości” numbers its cells from this zoom. An editor design value. */
 export const HEIGHT_NUMBERS_FROM_ZOOM = 1.5;
-/** „Chodzenie i budowa” marks inside a hex from this zoom, where a hex is 17 px wide. An editor design
- *  value. */
-export const HEX_MARKS_FROM_ZOOM = 0.5;
+/** „Chodzenie i budowa” marks inside a hex from the grid's zoom, a hex 12 px wide, since under it only
+ *  the colour carries the state. An editor design value. */
+export const HEX_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
 
@@ -38,13 +38,13 @@ export interface Wash {
   readonly alpha: number;
 }
 
-/** The washes of „Chodzenie i budowa”'s three land states (UI.md "View layers"): they differ in
- *  lightness as well as hue, and water keeps no wash. Editor design values, read by the layer and by the
- *  legend's signs. */
+/** The washes of „Chodzenie i budowa”'s three land states (UI.md "View layers"), drawn over the
+ *  sprites: they differ in lightness as well as hue, so they part under deuteranopia and protanopia too,
+ *  and water keeps no wash. Editor design values, read by the layer and by the legend's signs. */
 export const HEX_WASH: Readonly<Record<'build' | 'walk' | 'blocked', Wash>> = {
-  build: { colour: 0x9be8a0, alpha: 0.3 },
-  walk: { colour: 0xf2c14e, alpha: 0.45 },
-  blocked: { colour: 0xb3261e, alpha: 0.6 },
+  build: { colour: 0x35c759, alpha: 0.42 },
+  walk: { colour: 0xffd21f, alpha: 0.55 },
+  blocked: { colour: 0xc4161c, alpha: 0.68 },
 };
 /** „Zajęte hexy”'s outline: the pale of the game's build preview over a dark line. */
 export const TAKEN_RIM = 0xfff4d0;

@@ -10,6 +10,7 @@ const VOID = 0;
 const OFF_ROSTER = 3;
 const HOUSE = 1;
 const SIGNPOST = 2;
+const HEAP = 4;
 const TREE = 3;
 const ROCK = 690;
 
@@ -26,15 +27,20 @@ const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
 async function editorNames() {
   const words = await loadEditorMessages('pol');
   const content = sandboxContent();
-  const house = content.buildings[0];
+  // A building of an upgrade chain, standing a level up from its first.
+  const house = content.buildings.find((row) => row.upgradeTarget !== undefined);
   const wood = content.goods.find((good) => good.id === 'wood');
   if (house === undefined || wood === undefined) throw new Error('the sandbox has a house and wood');
   const world = {
     tick: 0,
     events: [],
     entities: [
-      { id: HOUSE, components: { Building: { buildingType: house.typeId }, Owner: { player: 1 } } },
+      {
+        id: HOUSE,
+        components: { Building: { buildingType: house.typeId, level: 1 }, Owner: { player: 1 } },
+      },
       { id: SIGNPOST, components: { Signpost: { links: [] }, Owner: { player: 0 } } },
+      { id: HEAP, components: { GroundDrop: { goodType: wood.typeId } } },
     ],
   };
   // One meadow cell, then one of the old water set.
@@ -54,20 +60,17 @@ async function editorNames() {
 }
 
 describe('the hex names', () => {
-  it('names a building with its owner, a resource the static layer draws by its good, and a landscape', async () => {
+  it('names a building with its level and owner, a resource the static layer draws by its good, and a landscape', async () => {
     const { names, words } = await editorNames();
-    expect(names.thing({ kind: 'entity', id: HOUSE })).toMatchObject({ owner: 1, building: true });
-    expect(names.thing({ kind: 'entity', id: SIGNPOST })).toEqual({
-      name: 'Drogowskaz',
-      owner: 0,
-      building: false,
+    expect(names.thing({ kind: 'entity', id: HOUSE })).toMatchObject({
+      name: expect.stringMatching(/, poziom 2$/),
+      owner: 1,
     });
-    expect(names.thing({ kind: 'entity', id: TREE })).toEqual({
-      name: 'Drewno',
-      owner: null,
-      building: false,
-    });
+    expect(names.thing({ kind: 'entity', id: SIGNPOST })).toEqual({ name: 'Drogowskaz', owner: 0 });
+    expect(names.thing({ kind: 'entity', id: TREE })).toEqual({ name: 'Drewno', owner: null });
     expect(names.thing({ kind: 'landscape', typeId: ROCK })?.name).toBe(words.shell.hexLine.landscape);
+    // A kind the line does not name leaves the hex to its ground.
+    expect(names.thing({ kind: 'entity', id: HEAP })).toBeNull();
   });
 
   it("names a seat's lobby colour in running text, the colour of its slot off the roster", async () => {

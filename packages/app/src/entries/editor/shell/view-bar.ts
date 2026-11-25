@@ -21,6 +21,7 @@ const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
 const BYTE = 0xff;
 const HEX_DIGITS = 6;
+const LEGEND_ROWS_ID = 'editor-legend-rows';
 
 function cssColour(colour: number): string {
   return `#${colour.toString(16).padStart(HEX_DIGITS, '0')}`;
@@ -38,16 +39,19 @@ export interface ViewBar {
   toggle(layer: ViewLayerId): void;
   /** The view's zoom, which a legend names while its layer waits for a closer one. */
   setZoom(scale: number): void;
+  dispose(): void;
 }
 
 /**
  * The view bar „Widok” over the map (UI.md "Map view"): a toggle per layer, one tab stop walked with the
- * arrows, and the legend of the layers that are on. Layers are kept for the session. `heights` is the
- * map's lowest and highest height, the ends of the „Wysokości” wash.
+ * arrows, and the legend of the layers that are on, which a button folds. Layers and the fold are kept
+ * for the session; until the author folds or opens the legend, it is folded in a narrow view
+ * (`data-narrow`). `heights` is the map's lowest and highest height, the ends of the „Wysokości” wash.
  */
 export function createViewBar(
   words: EditorMessages['shell'],
   heights: HeightRange,
+  view: HTMLElement,
   onLayer: (layer: ViewLayerId, on: boolean) => void,
 ): ViewBar {
   const bar = element('div', 'editor-viewbar');
@@ -56,11 +60,33 @@ export function createViewBar(
   const title = element('span', 'editor-viewbar__title');
   write(title, words.view);
   bar.append(title);
-  const legend = element('ul', 'editor-legend');
+  const legend = element('div', 'editor-legend');
+  const head = button('editor-legend__head');
+  write(head, words.legendTitle);
+  const rowList = element('ul', 'editor-legend__rows');
+  rowList.id = LEGEND_ROWS_ID;
+  head.setAttribute('aria-controls', LEGEND_ROWS_ID);
+  // A screen reader hears the rows a layer or the zoom changes.
+  rowList.setAttribute('aria-live', 'polite');
+  legend.append(head, rowList);
   // The signs take the colours the layers draw with.
   for (const [state, wash] of Object.entries(HEX_WASH))
     legend.style.setProperty(`--editor-hex-${state}`, cssWash(wash));
   legend.style.setProperty('--editor-taken-rim', cssColour(TAKEN_RIM));
+  /** Whether the author folded the legend; null follows the view's width. */
+  let folded: boolean | null = null;
+  const showFold = (): void => {
+    const shut = folded ?? 'narrow' in view.dataset;
+    setHidden(rowList, shut);
+    setAttribute(head, 'aria-expanded', String(!shut));
+    setTip(head, shut ? words.legendShow : words.legendHide);
+  };
+  head.addEventListener('click', () => {
+    folded = head.getAttribute('aria-expanded') === 'true';
+    showFold();
+  });
+  const observer = new ResizeObserver(showFold);
+  observer.observe(view);
   const dock = element('div', 'editor-viewdock');
   dock.append(bar, legend);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
@@ -126,7 +152,7 @@ export function createViewBar(
     const key = rows.map(({ sign, text }) => `${sign}:${text}`).join('\n');
     if (key === shownLegend) return;
     shownLegend = key;
-    legend.replaceChildren(
+    rowList.replaceChildren(
       ...rows.map(({ sign, text }) => {
         const row = element(
           'li',
@@ -157,6 +183,7 @@ export function createViewBar(
     onLayer(layer, next);
   };
   showLegend();
+  showFold();
   return {
     element: dock,
     legend,
@@ -165,5 +192,6 @@ export function createViewBar(
       scale = next;
       showLegend();
     },
+    dispose: () => observer.disconnect(),
   };
 }

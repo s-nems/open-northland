@@ -160,7 +160,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     world: deps.world,
     ownerColour: deps.ownerColour,
   });
-  const viewBar = createViewBar(shell, layers.heights, (layer, on) => layers.set(layer, on));
+  const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
@@ -284,6 +284,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       for (const popover of popovers) popover.dispose();
       check.dispose();
       minimap.dispose();
+      viewBar.dispose();
       layers.dispose();
       status.dispose();
       toasts.dispose();

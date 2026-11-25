@@ -7,7 +7,7 @@ import type { HexNames, NamedThing } from '../view/hex-names.js';
 /**
  * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, then
  * what the hex allows in the legend's words, each after the separator. A thing with an owner names it;
- * a building names the ground it keeps free as beside it.
+ * a hex a thing keeps free lies beside it.
  */
 export function hexLineText(hex: Hex, at: Tile, names: HexNames, words: EditorMessages['shell']): string {
   const { separator } = words.hexLine;
@@ -27,7 +27,7 @@ function thingText(hex: Hex, thing: NamedThing, names: HexNames, words: EditorMe
           player: thing.owner,
           colour: names.ownerColour(thing.owner),
         });
-  return hex.take === 'holds' && thing.building ? formatMessage(hexLine.beside, { thing: owned }) : owned;
+  return hex.take === 'keeps' ? formatMessage(hexLine.beside, { thing: owned }) : owned;
 }
 
 function groundText(hex: Hex, at: Tile, names: HexNames, words: EditorMessages['shell']): string | null {

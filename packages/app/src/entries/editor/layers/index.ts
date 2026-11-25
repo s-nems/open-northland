@@ -90,9 +90,10 @@ export interface ViewLayersDeps {
 }
 
 /**
- * The layers of the view bar: drawn in world px, the pennants and the cursor's hex over every sprite and
- * the rest over the ground and under them, each only over the part of the map the view shows plus a
- * margin, and drawn again when the view leaves that part. Nothing is drawn for a layer that is off.
+ * The layers of the view bar: drawn in world px, the hex layers, the pennants and the cursor's hex over
+ * every sprite and the others over the ground and under them, each only over the part of the map the
+ * view shows plus a margin, and drawn again when the view leaves that part. Nothing is drawn for a layer
+ * that is off.
  */
 export interface ViewLayers {
   /** The map's lowest and highest height, the ends of the „Wysokości” wash. */
@@ -129,20 +130,14 @@ export function createViewLayers({
   const walk = createWalkLayer(cells, elevation, hexes);
   const occupied = createOccupiedLayer(cells, hexes);
   const hovered = createHoverOutline(cells);
-  root.addChild(
-    flat.container,
-    heights.wash,
-    walk.wash,
-    walk.marks,
-    grid,
-    occupied.container,
-    heights.numbers,
-  );
+  root.addChild(flat.container, heights.wash, grid, heights.numbers);
   renderer.addViewOverlay(root);
-  // Over the sprites: a pennant marks a thing, and the cursor's hex shows under a tree or a roof.
+  // Over the sprites, translucent: a forest or a building no longer hides the states it causes, a
+  // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
   const owners = createOwnersLayer(world, elevation, ownerColour);
-  renderer.addViewMarks(owners.container);
-  renderer.addViewMarks(hovered.container);
+  const overSprites = new Container();
+  overSprites.addChild(walk.wash, walk.marks, occupied.container, owners.container, hovered.container);
+  renderer.addViewMarks(overSprites);
 
   const on = new Set<ViewLayerId>();
   /** The nodes each part was last drawn over; absent until it is drawn again. */
@@ -233,6 +228,7 @@ export function createViewLayers({
       occupied.dispose();
       owners.dispose();
       hovered.dispose();
+      overSprites.destroy();
       grid.destroy();
       root.destroy();
     },
