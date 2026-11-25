@@ -20,6 +20,7 @@ import {
 import type { ModelPart } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { type Referent, referentIn, replaceReferents } from './references.js';
+import { rewritten } from './rules.js';
 
 /** What becomes of the lines that name a deleted thing: they stay with that field empty, which the
  *  game refuses until the author fills it, or they go. */
@@ -156,17 +157,4 @@ function replacedAt(root: unknown, path: readonly (string | number)[], value: un
     return kept;
   }
   return { ...record, [key]: replacedAt(record[key], rest, value) };
-}
-
-/** `list` with each item changed by `change`, or left out where it answers null; the same list when
- *  no item changed. */
-function rewritten<Item>(list: Item[], change: (item: Item) => Item | null): Item[] {
-  let changed = false;
-  const next: Item[] = [];
-  for (const item of list) {
-    const after = change(item);
-    if (after !== item) changed = true;
-    if (after !== null) next.push(after);
-  }
-  return changed ? next : list;
 }

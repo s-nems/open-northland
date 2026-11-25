@@ -74,6 +74,19 @@ export function inserted<Item>(list: readonly Item[], at: number, item: Item, ma
 export const removedAt = <Item>(list: readonly Item[], at: number): Item[] =>
   list.filter((_, index) => index !== at);
 
+/** `list` with each item changed by `change`, or left out where it answers null; the same list when
+ *  no item changed. */
+export function rewritten<Item>(list: Item[], change: (item: Item, at: number) => Item | null): Item[] {
+  let changed = false;
+  const next: Item[] = [];
+  for (const [at, item] of list.entries()) {
+    const after = change(item, at);
+    if (after !== item) changed = true;
+    if (after !== null) next.push(after);
+  }
+  return changed ? next : list;
+}
+
 /** `script` with folder `at` changed by `change`; the same script when it returns the same folder. */
 function withFolder(script: ScriptDocument, at: number, change: (folder: Folder) => Folder): ScriptDocument {
   const folder = script.folders[at];
@@ -92,12 +105,13 @@ export function withRule(script: ScriptDocument, id: RuleId, change: (rule: Rule
 
 export const ruleOf = (script: ScriptDocument, id: RuleId): Rule => locate(script, id).rule;
 
+/** The id of every rule of `script`, in run order. */
+export const ruleIds = (script: ScriptDocument): RuleId[] =>
+  script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
+
 /** A new rule at `place`, with the next free rule id. */
 export function addRule(script: ScriptDocument, place: RulePlace): ScriptEdit & { readonly rule: RuleId } {
-  const rule = nextId(
-    'r',
-    script.folders.flatMap((folder) => folder.rules.map((one) => one.id)),
-  );
+  const rule = nextId('r', ruleIds(script));
   const next = withFolder(script, folderAt(script, place.folder), (folder) => ({
     ...folder,
     rules: inserted(folder.rules, place.at, newRule(rule), MAX_LONG_LIST_ENTRIES),
@@ -122,22 +136,25 @@ export function moveRule(script: ScriptDocument, id: RuleId, to: RulePlace): Scr
   return ruleEdit(script, next, step);
 }
 
-/** Rule `id` with one setting changed. An empty name and a rule not skipped leave their field out. */
+/** Rule `id` with one setting changed. */
 export function setRule(script: ScriptDocument, id: RuleId, change: RuleSetting): ScriptEdit {
-  const next = withRule(script, id, (rule) => {
-    switch (change.setting) {
-      case 'label':
-        return withField(rule, 'label', storedLabel(change.value));
-      case 'skip':
-        return withField(rule, 'skip', change.value ? true : undefined);
-      case 'active':
-      case 'visible':
-        return withField(rule, change.setting, change.value);
-      case 'goalText':
-        return withField(rule, 'goalText', change.value);
-    }
-  });
+  const next = withRule(script, id, (rule) => withSetting(rule, change));
   return ruleEdit(script, next, ruleStep(change.setting));
+}
+
+/** `rule` with one setting changed. An empty name and a rule not skipped leave their field out. */
+export function withSetting(rule: Rule, change: RuleSetting): Rule {
+  switch (change.setting) {
+    case 'label':
+      return withField(rule, 'label', storedLabel(change.value));
+    case 'skip':
+      return withField(rule, 'skip', change.value ? true : undefined);
+    case 'active':
+    case 'visible':
+      return withField(rule, change.setting, change.value);
+    case 'goalText':
+      return withField(rule, 'goalText', change.value);
+  }
 }
 
 /** `rule` with `key` holding `value`, or without `key` for undefined; the same rule when it holds it. */
