@@ -6,7 +6,6 @@ import {
   attackBeaten,
   launchTick,
   refillMen,
-  waveSize,
 } from '../../../src/systems/map-escalation/schedule.js';
 
 const SWORD = 'soldier_sword_long';
@@ -57,9 +56,8 @@ describe('map escalation schedule', () => {
     expect(apportion(MIX, 4)).toEqual([SWORD, SWORD, SHORT, BOW]);
   });
 
-  it('repeats past the scheduled launches on its interval, cycling the repeat waves', () => {
+  it('launches each attack on the tick of its second in the schedule', () => {
     expect([0, 1, 2, 3, 4].map((i) => launchTick(CONFIG, i))).toEqual([100, 200, 300, 400, 500].map(at));
-    expect([1, 2, 3, 4].map((i) => waveSize(CONFIG, i).ships)).toEqual([2, 0, 3, 0]);
   });
 
   it('ends an attack once its dead share reaches the configured part of the men it sent', () => {

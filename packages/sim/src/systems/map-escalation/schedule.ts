@@ -1,26 +1,12 @@
-import type { MapJobShare, MapSiege, MapSiegeWaveSize } from '@open-northland/data';
+import { type MapJobShare, type MapSiege, siegeAttack } from '@open-northland/data';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 
-// The siege's timetable as sim ticks: when each attack launches, how large it is, and the
-// guard's cap and refill beats. Pure functions of the schedule and the tick.
+// The siege's timetable as sim ticks: when each attack launches, when it ends, and the guard's cap
+// and refill beats. Pure functions of the schedule and the tick.
 
 /** The tick the attack at 0-based `index` launches on. */
 export function launchTick(siege: MapSiege, index: number): number {
-  const { launches, repeat } = siege.attacks;
-  const scheduled = launches[index];
-  if (scheduled !== undefined) return scheduled.atSeconds * TICKS_PER_SECOND;
-  const last = launches[launches.length - 1]?.atSeconds ?? 0;
-  const later = index - launches.length + 1;
-  return (last + later * repeat.everySeconds) * TICKS_PER_SECOND;
-}
-
-/** The men the attack at 0-based `index` sends against each targeted seat. */
-export function waveSize(siege: MapSiege, index: number): MapSiegeWaveSize {
-  const { launches, repeat } = siege.attacks;
-  const scheduled = launches[index];
-  if (scheduled !== undefined) return scheduled;
-  const cycle = repeat.waves;
-  return cycle[(index - launches.length) % cycle.length] ?? { landMen: 0, ships: 0 };
+  return siegeAttack(siege.attacks, index).atSeconds * TICKS_PER_SECOND;
 }
 
 /** Whether an attack that sent `sent` men, `living` of them alive, lost enough of them to end. */

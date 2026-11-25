@@ -31,3 +31,4 @@ export {
   type MapSiegeTarget,
   MapSiegeWaveSize,
 } from './schema.js';
+export { type SiegeAttack, type SiegeSchedule, siegeAttack } from './schedule.js';

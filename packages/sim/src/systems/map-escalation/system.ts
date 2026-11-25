@@ -1,4 +1,4 @@
-import type { MapSiege } from '@open-northland/data';
+import { type MapSiege, siegeAttack } from '@open-northland/data';
 import { mapEscalationProgress, Owner, Settler, writeMapEscalation } from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -14,7 +14,7 @@ import { gearTurn } from './gear.js';
 import { placeHeroes } from './heroes.js';
 import { fortressHolds, keepStands, occupiedTargets, siegeJobs, spawnAtKeep } from './keep.js';
 import { landingsTurn, launchLandings, revealShips } from './landings.js';
-import { attackBeaten, attackEndsTick, guardCap, launchTick, refillMen, waveSize } from './schedule.js';
+import { attackBeaten, attackEndsTick, guardCap, launchTick, refillMen } from './schedule.js';
 import { keepTowerGarrison } from './towers.js';
 
 /** Ticks between two checks of whether the running attack lost enough men, of its aims, of the
@@ -67,7 +67,7 @@ function launch(world: World, ctx: SystemContext, siege: MapSiege, index: number
     progress.launches = wave;
   });
   if (!keepStands(world, ctx.content, siege)) return;
-  const size = waveSize(siege, index);
+  const size = siegeAttack(siege.attacks, index);
   const jobs = siegeJobs(ctx, siege, size.landMen);
   const seaJobs = siegeJobs(ctx, siege, size.ships > 0 ? (siege.landings?.menPerShip ?? 0) : 0);
   const seats: number[] = [];
