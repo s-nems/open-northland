@@ -1,3 +1,4 @@
+import { MISSION_REMOVED_VEHICLES, MISSION_TELEPORT_VEHICLES } from '@open-northland/data';
 import {
   isValidPlayer,
   ownerOf,
@@ -35,13 +36,6 @@ import { type Handed, withOwners } from './seat-tribes.js';
 
 // The vehicle results of docs/formats/VEHICLES.md "Map scripts": every one goes through the seams a
 // seat command or a map load takes, so a scripted vehicle and a placed one are the same entity.
-
-/** How many vehicles one `RemoveVehiclesWithMissionId` takes, whatever carries the id (reading: the
- *  original fills a 50-entry buffer and stops). */
-const SCRIPT_REMOVAL_CAP = 50;
-
-/** How many vehicles one `MoveUnitsInArea` teleports beside its humans (reading: a 20-entry buffer). */
-const VEHICLE_TELEPORT_CAP = 20;
 
 /**
  * `SetVehicle`: a vehicle of the type at the point for the player and tribe, with the id; a point a
@@ -99,14 +93,14 @@ export function removeScriptedVehicles(pass: MissionPass, id: number): void {
 }
 
 /**
- * `RemoveVehiclesWithMissionId`: up to {@link SCRIPT_REMOVAL_CAP} vehicles with the id are removed the
+ * `RemoveVehiclesWithMissionId`: up to {@link MISSION_REMOVED_VEHICLES} vehicles with the id are removed the
  * same way, and with the flag every seated rider is taken off the board first, aboard or on its way.
  * Open: the original also stages a presentation callback on the two hexagon rings around each vehicle,
  * the same one its teleports stage, which is not identified and not mirrored.
  */
 export function removeScriptedVehiclesWithCrews(pass: MissionPass, id: number, crews: boolean): void {
   const { world, ctx } = pass;
-  for (const e of missionVehicles(world, id).slice(0, SCRIPT_REMOVAL_CAP)) {
+  for (const e of missionVehicles(world, id).slice(0, MISSION_REMOVED_VEHICLES)) {
     if (crews) {
       for (const seat of world.get(e, Vehicle).passengers) {
         if (seat !== null && world.isAlive(seat.entity)) removeSettlerSilently(world, seat.entity);
@@ -216,7 +210,7 @@ function stampVehicles(pass: MissionPass, player: number, id: number, keep: (e: 
   }
 }
 
-/** Teleport up to {@link VEHICLE_TELEPORT_CAP} vehicles onto the destination, even when occupied,
+/** Teleport up to {@link MISSION_TELEPORT_VEHICLES} vehicles onto the destination, even when occupied,
  *  then issue each the normal goto order. Carried vehicles stay attached to their carrier.
  *  Original behavior: stacking precedes the move order; not yet checked in the running original. */
 export function teleportVehiclesInArea(
@@ -231,7 +225,7 @@ export function teleportVehiclesInArea(
   if (terrain === undefined || !isValidPlayer(player)) return;
   let moved = 0;
   for (const e of [...vehicleIndex(world).ownedBy(player)]) {
-    if (moved >= VEHICLE_TELEPORT_CAP) break;
+    if (moved >= MISSION_TELEPORT_VEHICLES) break;
     // One riding a carrier, or on its way into one, stays with the ship (the original's carrier test).
     if (world.get(e, Vehicle).carrier !== null || vehicleAnchor(world, e) === null) continue;
     if (!withinRange(world, e, source, range)) continue;

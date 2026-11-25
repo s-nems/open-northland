@@ -1,3 +1,4 @@
+import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
 import { Person, Position, Resting, Settler } from '../../../components/index.js';
 import { type HalfCellNode, hexagonRing, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
 import type { NodeId } from '../../../nav/terrain/index.js';
@@ -11,10 +12,6 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { missionVehicles, ownedBy, scriptedHumans, withinRange } from '../targets.js';
 import { teleportVehiclesInArea } from './vehicles.js';
-
-/** How many humans one teleport line may carry, whatever it addresses (reading: the original fills a
- *  20-entry buffer and stops). */
-const TELEPORT_CAP = 20;
 
 /** Whether the map has ground at `point`. A teleport writes a position outright, so a line naming a
  *  spot off the lattice would strand its group there; a walk order needs no such guard, since it
@@ -59,20 +56,21 @@ export function dockScriptedVehicles(pass: MissionPass, id: number, point: HalfC
   }
 }
 
-/** Teleport up to {@link TELEPORT_CAP} humans with the id to the point and let them settle there. */
+/** Teleport up to {@link MISSION_TELEPORT_HUMANS} humans with the id to the point and let them settle
+ *  there. */
 export function teleportScriptedHumans(pass: MissionPass, id: number, point: HalfCellNode): void {
   if (!landable(pass, point)) return;
   const claimed = new Set<NodeId>();
-  for (const e of scriptedHumans(pass.world, id).slice(0, TELEPORT_CAP)) {
+  for (const e of scriptedHumans(pass.world, id).slice(0, MISSION_TELEPORT_HUMANS)) {
     teleportHuman(pass.world, pass.ctx, e, point, claimed);
   }
 }
 
 /**
- * Teleport up to {@link TELEPORT_CAP} of the player's free humans, and its vehicles standing in the area,
- * from around one point to another. The line is inert unless the destination lies farther than `range`
- * from the source, which is what keeps a repeating mission from shuffling the same crowd on the spot
- * (reading).
+ * Teleport up to {@link MISSION_TELEPORT_HUMANS} of the player's free humans, and its vehicles standing in
+ * the area, from around one point to another. The line is inert unless the destination lies farther
+ * than `range` from the source, which is what keeps a repeating mission from shuffling the same crowd
+ * on the spot (reading).
  */
 export function moveUnitsInArea(
   pass: MissionPass,
@@ -91,7 +89,8 @@ export function moveUnitsInArea(
       (e) =>
         !world.has(e, Resting) && ownedBy(world, e, op.player) && withinRange(world, e, op.point, op.range),
     );
-  for (const e of crowd.slice(0, TELEPORT_CAP)) teleportHuman(world, pass.ctx, e, destination, claimed);
+  for (const e of crowd.slice(0, MISSION_TELEPORT_HUMANS))
+    teleportHuman(world, pass.ctx, e, destination, claimed);
   teleportVehiclesInArea(pass, op.player, op.point, op.range, destination);
 }
 
