@@ -244,55 +244,45 @@ and on the GPU. The heap column is the headless run with every sprite loaded.
 
 ## Seams in the renderer
 
-`packages/render/src/gpu/world-renderer/world-renderer.ts`:
+The spike found sixteen seams. M3-02a opened those of the ground; the rest are open.
 
-1. `setTerrain` is the only terrain entry. A region method beside it must not make a new
-   `this.elevation` and must not call `weatherGround.setTerrain`, which resets the weather cover to its
-   equilibrium and drops the ground mask.
-2. `this.elevation` is a new `makeElevationField` closure per map with its highest lift scanned once.
-   The editor needs one field over its own lane, whose highest lift can grow, and the same instance
-   everywhere the old one went: the weather ground, `GroundTone` (`setGroundColours`), culling,
-   picking and the objects' lift.
-3. `WeatherGround` needs the mask's box rewritten and its rows uploaded. The lift byte relative to the
-   map's highest lift makes a new peak rewrite the whole mask; a fixed scale removes that.
-4. `setGroundColours` builds `GroundTone` over the brightness field and elevation once.
-5. `addMapObjects` and `removeMapObject` are the only object calls; a height edit needs objects moved
-   and reshaded where they stand.
+In place (`packages/render/src/gpu/` and `packages/render/src/data/terrain/`):
 
-`packages/render/src/gpu/terrain/` and `packages/render/src/data/terrain/`:
+- `WorldRenderer.updateTerrainRegion(box, 'height' | 'ground')` redraws an edited box beside
+  `setTerrain`, after the caller wrote the lanes it holds in place, and `finishTerrainEdit` runs what
+  reads the whole map at a stroke's end (the backdrop colour, `GroundTone`). The renderer keeps one
+  `EditableElevationField` per map, whose highest lift `raiseMaxLift` grows, and never resets the weather
+  cover.
+- `terrain/ground-blocks.ts` keeps the blocks by their place: a ground edit re-meshes the blocks its box
+  meets two cells out and swaps each in at its child index, shown as before; a height edit rewrites the
+  lifted `y` of the vertices on its nodes through the per-mesh node ids and uploads that byte span, and
+  re-meshes only a block whose flat triangles bake their shade. Every block's cull box is refitted when
+  the highest lift grows. A freed block also frees its meshes' texture views.
+- The ground mesher is made once per map (`texturedMesher`, `flatMesher`) and reads the water field, the
+  weather cover and the name dictionaries as they are when a block is meshed; a dictionary may only
+  grow at its end (`appendedNames`).
+- `terrain/shading-lane.ts` recomposes the shading lane over a box (`composeShadingBox`), writes its
+  padded rows and uploads them through Pixi's ranged `BufferImageSource.update(start, end)`.
+- `WaterGrid` keeps the water fractions and their neighbourhood and recomputes a box; a land map takes
+  its grid at its first ground edit.
+- The weather mask stores the elevation byte at a fixed scale, so a box rewrite (`writeGroundMaskBox`)
+  never needs the whole mask again.
+- `TerrainVertexColors` binds per block, and a re-meshed block takes the tints already applied;
+  `RoadLayer` takes a re-meshed block (`swapChunk`) and re-meshes the roads over lifted nodes (`relift`).
 
-6. `TerrainLayer.set` destroys every block and keeps `chunks` as an unkeyed array. A region rebuild
-   needs blocks keyed by their first cell and swapped at their child index, with the cull state kept.
-7. `buildGround` is module-private and resolves the pattern and transition dictionaries inside each
-   call; `buildChunks` only loops the whole map. A mesher made once per map and a build of one block
-   are the seam.
-8. `TerrainChunk` bounds are readonly and padded by the map's highest lift at build time.
-9. `buildGround`, `ChunkBatcher` and `meshGeometry` build through `number[]` and a merge copy; the
-   two-pass typed-array writer gives the same geometry. It also shortens a map load (950 to 372 ms of
-   meshing at 650 x 650).
-10. One `Shader` and one `Texture` per mesh, each subscribed to the shared sources, make teardown
-    scale with the map. Sharing one shader per page set and layer, or keeping shaders across a
-    rebuild, removes it.
-11. `composeShadingLane` and `padLaneRows` work on the whole map and return new arrays, and
-    `BufferImageSource.update()` uploads the whole texture. A box writer into the kept lane and its
-    padded rows, and an uploader of written rows for buffer textures, are needed;
-    `textures/written-page-source.ts` does the same for canvas pages.
-12. `makeWaterField` returns `NO_WATER` on a land map and hides its arrays; a box recompute and a
-    re-check of `TerrainLayer`'s `hasWater` gate when the first water is painted are needed.
-13. `TerrainVertexColors.bind` takes every geometry of the map and builds a whole-map index on first
-    use. A rebuilt block must bind alone and take the tints already applied; the per-mesh node ids
-    (`registerTerrainNodes`) also serve the in-place lift rewrite.
-14. `RoadLayer` keeps its own references to the blocks (`chunkByKey`) and needs a rebuilt block
-    swapped in and the roads of a lifted block re-meshed.
-15. `dominantGroundColour` runs on every set: 10 ms at 650 x 650.
+Open:
 
-`packages/render/src/gpu/map-objects/`:
-
-16. A `MapObjectSprite` bakes `lift` and `brightness`, `add` rebuilds whole decor chunks, and animated
-    batches hold the object record. Moving a decor object in place rewrites its quad's positions,
-    `aAnchor` and `aBrightness` with `updateByteRange`, puts the new record in the chunk's `quads`, the
-    layer's `decorByObject` and `objects`, and the animated and clipped batch slots, and grows the
-    chunk's bounds. Tall objects are cheap to remove and add.
+- Objects (M3-02b): a `MapObjectSprite` bakes `lift` and `brightness`, `add` rebuilds whole decor
+  chunks, and animated batches hold the object record. Moving a decor object in place rewrites its
+  quad's positions, `aAnchor` and `aBrightness` with `updateByteRange`, puts the new record in the
+  chunk's `quads`, the layer's `decorByObject` and `objects`, and the animated and clipped batch slots,
+  and grows the chunk's bounds. Tall objects are cheap to remove and add. `addMapObjects` and
+  `removeMapObject` are the only object calls today.
+- The mesher and the shaders (M3-02c): `buildGround`, `ChunkBatcher` and `meshGeometry` build through
+  `number[]` and a merge copy; the two-pass typed-array writer gives the same geometry and shortens a map
+  load (950 to 372 ms of meshing at 650 x 650). One `Shader` per mesh, subscribed to the shared sources,
+  makes teardown scale with the map; one shader per page set and layer, or shaders kept across a
+  rebuild, removes it.
 
 ## Not measured
 

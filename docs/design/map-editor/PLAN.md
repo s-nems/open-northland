@@ -1087,6 +1087,18 @@ Goal: an edit to the model reaches the screen without a full reload.
   terrain edit through a debug command redraw. If the row misses 300 ms after both seams, report it
   before building further: the fallback patches the drawn snapshot for a move and a delete only, and an
   added unit still waits for the rebuild.
+- From M3-02a: the region method is `WorldRenderer.updateTerrainRegion(box, 'height' | 'ground')`, and
+  `finishTerrainEdit()` ends a stroke. The bridge keeps the scene lanes it gave `setTerrain` as `number[]`
+  and writes the lowered box into them in place; a ground or transition dictionary may only gain names
+  at its end (anything else throws). `box` holds every cell whose lane changed, brightness included,
+  which reaches past a height edit; a box past the map is clipped. `'ground'` covers a box whose height
+  and brightness changed too. The map must carry a brightness lane. `setTerrain` stays for loading and
+  for a resize. The app builds its own height fields for picking and the objects' lift
+  (`entries/editor/view/scene.ts:70`, `entries/map/boot.ts:264`), whose `maxLift` does not grow: the
+  bridge or M3-02b takes the renderer's instance through an accessor or raises its own with
+  `raiseMaxLift`. `finishTerrainEdit` tones the grounded buildings from the `cells` array last given to
+  `setGroundColours`: the bridge rewrites that array in place where the edit changed a cell's colour
+  before calling it, or hands a new array to `setGroundColours`.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1166,9 +1178,9 @@ block bounds.
   (the edited cells and two more on every side, for the water field's 3 x 3 neighbourhood) and swaps
   them in at their child index. Per stamp on both paths: the shading lane over the edited cells and
   one more, the water fractions and neighbourhood, the weather mask's box, each written into the arrays
-  the layer keeps and uploaded by changed rows. At stroke end: the whole weather mask when the highest
-  lift grew (7.6 ms on 650 x 650; a mask lift on a fixed scale removes it), `dominantGroundColour`
-  (10 ms) and `GroundTone`. A rebuilt block takes the tints already applied; the road layer swaps it
+  the layer keeps and uploaded by changed rows. At stroke end: `dominantGroundColour` (10 ms) and
+  `GroundTone`; the weather mask holds the elevation byte on a fixed scale, so a raised peak needs no
+  whole-mask rewrite. A rebuilt block takes the tints already applied; the road layer swaps it
   in and re-meshes a lifted block. M2-08's bridge writes the lowered box into the lanes the renderer
   holds before it calls the region method. Targets on 650 x 650 at radius 5: the in-place path under
   1.5 ms; a rebuild over four blocks with today's mesher is measured and reported, and reaches its
@@ -1186,6 +1198,15 @@ block bounds.
   `setTerrain` of the edited terrain builds, for a height edit (in place) and a ground edit (rebuilt);
   stamp numbers on 650 x 650 and 1000 x 1000 against S2's target;
   `packages/render/test/gpu/shaders/budget.test.ts` and `npm run test:shaders` if a program changes.
+- Result: `updateTerrainRegion` at radius 5, 20 seeded stamps and 5 on block corners, medians, the
+  stamp alone and with the next frame's update and upload. Height in place: 0.15 ms (corner 0.20),
+  with the frame 0.28 ms on 650 x 650; 0.14 ms (0.23), 0.32 ms on 1000 x 1000. Ground rebuild with
+  today's mesher: 5.3 ms, over four blocks 10.6 ms (with the frame 5.8 and 11.2 ms) on 650 x 650;
+  7.3 ms and 13.6 ms on 1000 x 1000. A stamp that raises the highest lift 0.1 to 0.6 ms;
+  `finishTerrainEdit` 10.3 ms on 650 x 650 and 23.8 ms on 1000 x 1000, nearly all
+  `dominantGroundColour`. After every stamp each of the 441 and 1024 blocks equals a full set of the
+  edited lanes. Apple M2 Pro, Chromium 158 headless through Playwright, ANGLE Metal, muted; lanes
+  mirrored from `wielka_kolonizacja_iii_1_0`; load 7.7 to 8.0 on 10 cores from other work.
 
 #### M3-02c Typed-array ground mesher and shared terrain shaders (medium)
 Goal: a block's ground meshes are written straight into typed arrays and share their shaders, so a
@@ -1205,6 +1226,16 @@ rebuilt block fits the stamp budget and every map loads faster.
   and on a fixture with an unresolved pattern; map load time and the ground stamp on 650 x 650 and
   1000 x 1000 before and after; `packages/render/test/gpu/shaders/budget.test.ts` and
   `npm run test:shaders`; the game's golden screenshots unchanged.
+- From M3-02a: the new writer is one more `BlockMesher` (`gpu/terrain/geometry.ts`), made once per map
+  in `TerrainLayer.set` beside `texturedMesher`. It reads `lane.water` and `lane.cover` each time it
+  meshes a block, since both are replaced while a map is edited, and takes the dictionaries' new names
+  through `appendedNames`. It keeps `registerTerrainNodes` on every geometry (the per-block vertex
+  colours and the in-place lift read `terrainNodesOf`), `aPosition` as f32 pairs (the lift writes `y` at
+  `2v + 1`) and `aBrightnessUV` only on meshes that sample the shading lane: a block holding a mesh
+  without it is re-meshed on a height edit. A block is torn down in `GroundBlocks.remesh` through
+  `destroyTerrainMeshes`, which frees each mesh's own texture view; shared shaders change what it frees.
+  `test/gpu/terrain/terrain-layer.test.ts` (every block against a full set) and the probe's real-map
+  check guard the geometry.
 
 #### M3-02b Region rebuild of objects and minimap (medium)
 Goal: object sprites and decor chunks standing in the box, and the minimap cells, follow an edit.
@@ -1223,6 +1254,12 @@ Goal: object sprites and decor chunks standing in the box, and the minimap cells
   stroke end.
 - Verify: a render test that the decor chunks after a region update equal those a full load builds; a
   minimap test that an edited box's cells equal a full rebake.
+- From M3-02a: the renderer's height field is one `EditableElevationField` per map, raised by
+  `updateTerrainRegion`, but not exposed; the objects' lift needs that instance (an accessor beside
+  `brightnessField()`) or the app's own field raised with `raiseMaxLift`, and the app builds its own
+  today (`entries/editor/view/scene.ts:70`). `finishTerrainEdit` re-tones the grounded buildings from
+  the `cells` last given to `setGroundColours`, so refresh the minimap cells before it. Both packages
+  edit `world-renderer.ts`.
 
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
@@ -1247,6 +1284,9 @@ history.
   measured: as a radius its ground box spans up to nine blocks, and if it misses 8 ms it takes risk 2's middle
   band. S2's numbers were taken at a load of 8 to 15 on 10 cores; take the stamp and stroke windows
   on a quiet machine and report them beside S2's.
+- From M3-02a: the five height tools send `'height'`, „Podłoże” and „Woda” send `'ground'` to
+  `updateTerrainRegion`, with one call per frame for the frame's joined boxes; `finishTerrainEdit()`
+  runs in the stroke's `finally`. The renderer's share is in M3-02a's Result line.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.

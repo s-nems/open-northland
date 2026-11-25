@@ -112,8 +112,10 @@ Estimate, from structure only, for one brush stamp on a 650 x 650 map; M0-S2 mea
 - A stamp of radius 5 cells plus a two-cell ring for transitions and slope shading touches about 150 cells
   and 1 to 4 blocks; at the 12 vertex numbers each triangle corner pushes (`build-ground.ts:44-68`), a block
   is on the order of 100,000 numbers to rebuild.
-- Today the only path is the full `setTerrain`: all 441 blocks, 1.07 million triangles measured, tens of
-  millions of numbers, the shading lane, the water field and the weather mask.
+- The full `setTerrain` rebuilds all 441 blocks, 1.07 million triangles measured, tens of millions of
+  numbers, the shading lane, the water field and the weather mask. `WorldRenderer.updateTerrainRegion`
+  (M3-02a) redraws only an edited box: a height edit moves its vertices in place, a ground edit
+  re-meshes the blocks it reaches.
 - A height stamp also moves the object sprites in the area, updates the elevation field used by picking
   and culling, and, if the map's highest lift grows, every block's bounds (`geometry.ts:118-126`).
 - The minimap needs the changed cells' colours (`app/content/map/minimap-ground.ts`).
