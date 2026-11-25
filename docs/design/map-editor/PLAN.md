@@ -1907,6 +1907,14 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
 - From M6-06a: a text the editor writes into the map's texts goes through `writeText` and
   `newTextId` (`rules/script/texts.ts`), committed with the script as one step by `commitTextEdit`;
   the goal text and a text slot can use them.
+- From M6-03b: „Notatka” (UI.md "Opened rule") waits for a field of the format. Proposal for the
+  owner: an optional `note` on `Rule`, a text of at most 2,000 characters, stored and kept on export,
+  never lowered into the game's program; the opened rule then shows it as a multi-line field under
+  „Cele misji”, each change one undo step „notatka reguły”.
+- From M6-03b, a text package candidate: the picker describes an entry only by its example sentence
+  and its script name. The 38 entries on „Najczęstsze” (16 conditions, 22 effects; `COMMON_GOALS`,
+  `COMMON_RESULTS`) would each take one or two sentences on what the game does with it, in every
+  language, shown in the picker's description; it fits M10-03 or a small package of its own.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1933,7 +1941,8 @@ map as typed. Produces the point, area, square and group marks.
 - From M6-03b: a slot is a `.editor-slot` button of the opened rule (`stages/rules/opened/line-view.ts`)
   keyed `data-focus` `<list>:<index>:slot:<field>` (`lineKey`), an optional part left out a chip keyed
   `<list>:<index>:chip:<field>`; both carry `aria-disabled` and the tip `opened.slotNotBuilt` until
-  this package opens their popovers. „Uzupełnij” and the picker's „Zmień interwał” land on them. A
+  this package opens their popovers, and the standing line `opened.slotsNotBuilt` under the remarks
+  (`opened/remarks.ts`) goes with them. „Uzupełnij” and the picker's „Zmień interwał” land on them. A
   tribe beside a seat is stored null while the seat is unfilled (`blankFields`): when the author picks
   the seat, write the seat's tribe, or the part shows as an empty slot named „plemię”. „Używa:” names
   the places and groups as text; make them links once „Miejsca” and „Grupy” exist.
@@ -2118,10 +2127,10 @@ check with its stable id.
   tribe cannot raise.
 - From M6-03b: the opened rule states three findings of its own, each a link to its control: empty
   required slots („Uzupełnij”), off at start with nothing to switch it on, and repeating unpaced
-  (`stages/rules/opened/editor.ts`). A Check row about a rule counts in the list but is not listed in
-  the opened rule, since a finding's subject names the rule and not its line; to land a row on a line,
-  give the subject a line address and find the control by `lineKey`. A fix opens the rule through the
-  Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
+  (`stages/rules/opened/remarks.ts`). Under them it lists the sentences of the Check stage's warning
+  rows about the rule, as text, since a finding's subject names the rule and not its line; to land a
+  row on a line, give the subject a line address and find the control by `lineKey`. A fix opens the
+  rule through the Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
