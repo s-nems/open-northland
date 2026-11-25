@@ -14,6 +14,7 @@ import { components } from '@open-northland/sim';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { floatParam, formatSearch, HUMAN_TRIBE_PARAM, intParam, seatListParam } from '../../view/params.js';
 import { fogModeName } from '../fog.js';
+import { playerColour } from '../map/roster.js';
 import { RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';
 
 /**
@@ -120,9 +121,8 @@ export function sessionSearch(
   } else {
     if (session.world.mapId !== '') params.set('map', session.world.mapId);
     params.set('player', String(session.localSeat));
-    const authored = new Map(roster.map((slot) => [slot.player, slot.colorId]));
     const recoloured = session.seats
-      .filter((seat) => seat.color !== (authored.get(seat.player) ?? seat.player))
+      .filter((seat) => seat.color !== playerColour({ players: roster }, seat.player))
       .map((seat) => `${seat.player}:${seat.color}`);
     if (recoloured.length > 0) params.set('colors', recoloured.join(','));
     const authoredTribe = new Map(roster.map((slot) => [slot.player, slot.tribeId]));
@@ -217,8 +217,8 @@ function rosterSeats(
   if (typeof localSeat === 'number') players.add(localSeat);
   return orderedSeats(
     [...players].map((player) => {
-      // A seat the map never authored is a claimable one that keeps its slot id as its colour.
-      const slot = authored.get(player) ?? { player, colorId: player, type: 'human', claimable: true };
+      // A seat the map never authored is a claimable one.
+      const slot = authored.get(player) ?? { player, type: 'human' as const, claimable: true };
       const mode = seatMode(slot, localSeat, lists);
       const tribe = tribes.get(player) ?? (mode === 'human' ? humanTribe : undefined);
       // Only a computer seat plays at a difficulty; a stale pair for another seat is dropped.
@@ -226,7 +226,7 @@ function rosterSeats(
       return {
         player,
         mode,
-        color: overrides.get(player) ?? slot.colorId,
+        color: overrides.get(player) ?? playerColour({ players: roster }, player),
         ...(tribe === undefined ? {} : { tribe }),
         ...(difficulty === undefined ? {} : { difficulty }),
       };

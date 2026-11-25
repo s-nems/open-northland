@@ -1,4 +1,4 @@
-import type { MapScript, MapTextLanguage } from '@open-northland/data';
+import type { MapPlayerSlot, MapScript, MapTextLanguage } from '@open-northland/data';
 import { PRIMARY_TRIBE } from '../rules.js';
 import { localizedMapText } from './strings.js';
 
@@ -10,6 +10,14 @@ import { localizedMapText } from './strings.js';
  */
 export function playerTribe(script: Pick<MapScript, 'players'> | null, player: number | undefined): number {
   return script?.players.find((p) => p.player === player)?.tribeId ?? PRIMARY_TRIBE;
+}
+
+/** The seat's authored colour (`MapPlayerSlot.colorId`), its slot id off-roster. */
+export function playerColour(
+  roster: { readonly players: readonly Pick<MapPlayerSlot, 'player' | 'colorId'>[] } | null,
+  player: number,
+): number {
+  return roster?.players.find((p) => p.player === player)?.colorId ?? player;
 }
 
 /**

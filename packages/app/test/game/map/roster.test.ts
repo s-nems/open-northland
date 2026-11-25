@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playerNameMap, playerTribe } from '../../../src/game/map/roster.js';
+import { playerColour, playerNameMap, playerTribe } from '../../../src/game/map/roster.js';
 import { PRIMARY_TRIBE } from '../../../src/game/rules.js';
 
 /** `TRIBE_TYPE_HUMAN_*` codes the map roster carries. */
@@ -26,6 +26,15 @@ describe('playerTribe', () => {
     expect(playerTribe(script, 5)).toBe(PRIMARY_TRIBE);
     expect(playerTribe(script, undefined)).toBe(PRIMARY_TRIBE);
     expect(playerTribe(null, 0)).toBe(PRIMARY_TRIBE);
+  });
+});
+
+describe('playerColour', () => {
+  it('reads the seat’s authored colour, and its slot id off-roster', () => {
+    const script = { players: [{ player: 0, type: 'human' as const, tribeId: FRANK, colorId: 4 }] };
+    expect(playerColour(script, 0)).toBe(4);
+    expect(playerColour(script, 5)).toBe(5);
+    expect(playerColour(null, 2)).toBe(2);
   });
 });
 
