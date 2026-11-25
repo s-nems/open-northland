@@ -237,13 +237,9 @@ function buildRun(
       };
       animation.animated.push(animBatch);
     }
-    // A batch shaded only to be recoloured keeps its quads plain, whatever their objects' shade.
-    const brightness = lit(spec.objects) ? buffers.brightness : null;
     for (const [q, obj] of spec.objects.entries()) {
       placed(obj, {
         buffers: views,
-        anchors: buffers.anchors,
-        brightness,
         clips: buffers.clips,
         geometry,
         quadIndex: q,
@@ -327,6 +323,11 @@ function writeAnchor(anchors: Float32Array, quad: number, obj: MapObjectSprite):
   }
 }
 
+/** Write a quad's brightness multiplier over its four vertices. */
+function writeShade(brightness: Float32Array, quad: number, shade: number): void {
+  brightness.fill(shade, quad * VERTICES_PER_QUAD, (quad + 1) * VERTICES_PER_QUAD);
+}
+
 /** Write one lane batch's quads at `base` of the run: its own views for the quads, the run's buffers for
  *  the per-quad constants. */
 function writeBatch(
@@ -358,11 +359,8 @@ function writeBatch(
     const frame = laneFrameAt(obj, lane, 0);
     if (frame === undefined) continue;
     writeObjectQuad(views, q, obj, frame, laneMargin(lane));
-    buffers.brightness?.fill(
-      plain ? PLAIN_QUAD : (obj.brightness ?? 1),
-      quad * VERTICES_PER_QUAD,
-      (quad + 1) * VERTICES_PER_QUAD,
-    );
+    if (buffers.brightness !== null)
+      writeShade(buffers.brightness, quad, plain ? PLAIN_QUAD : (obj.brightness ?? 1));
   }
 }
 
@@ -492,10 +490,6 @@ function uploadAnimatedBatch(batch: AnimatedDecorBatch): void {
 interface DecorQuadRef {
   /** Its batch's views, which {@link quadIndex} counts in. */
   readonly buffers: QuadBuffers;
-  /** The mesh's `aAnchor` data, or null for a plain mesh. */
-  readonly anchors: Float32Array | null;
-  /** The mesh's `aBrightness` data where the quad's batch carries its objects' shade, else null. */
-  readonly brightness: Float32Array | null;
   /** The mesh's `aClip` data, or null for a plain mesh. */
   readonly clips: Float32Array | null;
   readonly geometry: MeshGeometry;
@@ -513,17 +507,22 @@ const ANCHOR_QUAD_BYTES = VERTICES_PER_QUAD * ANCHOR_FLOATS * Float32Array.BYTES
 const BRIGHTNESS_QUAD_BYTES = VERTICES_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
 const STILL_CLIP: readonly number[] = [NO_CLIP, NO_CLIP, NO_CLIP, NO_CLIP];
 
+/** Upload one quad of a mesh's `attribute`, `quadBytes` a quad. */
+function uploadQuad(geometry: MeshGeometry, attribute: string, meshQuad: number, quadBytes: number): void {
+  updateByteRange(geometry.getBuffer(attribute), meshQuad * quadBytes, quadBytes);
+}
+
 /** Collapse a quad for good: zeroed in place, and dropped from its batch's rewrite loop. */
 export function retireDecorQuad(quad: DecorQuadRef): void {
   quad.buffers.positions.fill(0, quad.quadIndex * FLOATS_PER_QUAD, (quad.quadIndex + 1) * FLOATS_PER_QUAD);
   const meshQuad = quad.firstQuad + quad.quadIndex;
-  updateByteRange(quad.geometry.getBuffer('aPosition'), meshQuad * CORNERS_QUAD_BYTES, CORNERS_QUAD_BYTES);
+  uploadQuad(quad.geometry, 'aPosition', meshQuad, CORNERS_QUAD_BYTES);
   if (quad.animated !== null) quad.animated.objects[quad.quadIndex] = null;
   if (quad.clipped !== null) quad.clipped.objects[quad.quadIndex] = null;
   // A quad drawn as written draws its zeroed corners: nothing.
   if (quad.clips !== null) {
     writeClip(quad.clips, meshQuad, STILL_CLIP);
-    updateByteRange(quad.geometry.getBuffer('aClip'), meshQuad * CLIP_QUAD_BYTES, CLIP_QUAD_BYTES);
+    uploadQuad(quad.geometry, 'aClip', meshQuad, CLIP_QUAD_BYTES);
   }
 }
 
@@ -551,23 +550,19 @@ function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): voi
   const frame = animated !== null ? animated.written[quadIndex] : laneFrameAt(to, lane, 0);
   if (frame !== undefined) {
     writeObjectQuad(quad.buffers, quadIndex, to, frame, laneMargin(lane));
-    updateByteRange(geometry.getBuffer('aPosition'), meshQuad * CORNERS_QUAD_BYTES, CORNERS_QUAD_BYTES);
+    uploadQuad(geometry, 'aPosition', meshQuad, CORNERS_QUAD_BYTES);
   }
-  if (quad.anchors !== null) {
-    writeAnchor(quad.anchors, meshQuad, to);
-    updateByteRange(geometry.getBuffer('aAnchor'), meshQuad * ANCHOR_QUAD_BYTES, ANCHOR_QUAD_BYTES);
+  const anchors = geometry.attributes.aAnchor?.buffer.data;
+  if (anchors instanceof Float32Array) {
+    writeAnchor(anchors, meshQuad, to);
+    uploadQuad(geometry, 'aAnchor', meshQuad, ANCHOR_QUAD_BYTES);
   }
-  if (quad.brightness !== null) {
-    quad.brightness.fill(
-      to.brightness ?? 1,
-      meshQuad * VERTICES_PER_QUAD,
-      (meshQuad + 1) * VERTICES_PER_QUAD,
-    );
-    updateByteRange(
-      geometry.getBuffer('aBrightness'),
-      meshQuad * BRIGHTNESS_QUAD_BYTES,
-      BRIGHTNESS_QUAD_BYTES,
-    );
+  // `to` keeps whether its old record had a shade: a defined one means a lit batch, whose mesh carries
+  // it per quad; an undefined one leaves what the build wrote, plain or neutral.
+  const brightness = geometry.attributes.aBrightness?.buffer.data;
+  if (to.brightness !== undefined && brightness instanceof Float32Array) {
+    writeShade(brightness, meshQuad, to.brightness);
+    uploadQuad(geometry, 'aBrightness', meshQuad, BRIGHTNESS_QUAD_BYTES);
   }
   if (animated !== null) animated.objects[quadIndex] = to;
   if (quad.clipped !== null) quad.clipped.objects[quadIndex] = to;
