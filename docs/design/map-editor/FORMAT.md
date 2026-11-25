@@ -101,6 +101,10 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - Every lane at its narrowest width, gap-coded sets as stated above, an all-zero `tints` lane left out.
   `shade`, `roughness`, `roads`, `objects.owners` and `picks` are always written, an empty set as an
   empty lane; `tints` is the one lane a terrain document may leave out.
+- `shade` and `roughness` hold only the cells and nodes whose value differs from the computed one
+  ("Stored and computed lanes"), in ascending index order. An exception equal to its rule's value is
+  not canonical; every writer derives the exceptions with `laneExceptions`
+  (`packages/data/src/map-format/derive/`).
 - Integers as JSON integers; the format has no fractional numbers.
 
 A save whose documents are byte-equal to the stored ones writes nothing. `identity.revision` and
@@ -266,8 +270,8 @@ interface TerrainDocument {
 | --- | --- | --- | --- |
 | ground, transitions, objects, elevation, tints, roads, fish | stored | authored or baked by the editor around each change | |
 | continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node; each fish swarm takes the label at its node | 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the original ids match on 91, and no reader needs them. No continent goal answers differently; fishing changes on 18 maps (U3) |
-| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | with `h` the cell's height, `s` the height two rows below it, `t` the height west of that and `w` the height west of its south-west neighbour, `d = 3 · (h − t) + s − w`; the shade is `127 + 3d / 2` truncated toward zero, every 4 steps above 200 or below 60 count as one, and it is clamped to 4..255. A cell is 0 when a triangle at its vertex is of logic type 0 or off the map, or a height it reads is off the map, which makes the border fade | 179 content maps: every cell, no exception (U1). Exact on 129 of the 130 owned files; the last differs in 983 cells of 15 rows above its bottom edge |
-| roughness (`lmpr`) | computed at load from the continents, then `roughness` exceptions overwrite | 0 where no continent is (void, and land or water regions under 20 nodes); 1 on a road node; otherwise the floor of the mean `moveresistance` (`trianglepatterntypes`) over the touching triangles of the node's own kind, the walkable ones on land and the water ones on water | 179 content maps: 29,513,975 of 29,515,512 nodes, exact on 148; 1,537 exceptions on 31 maps (U2) |
+| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | with `h` the cell's height, `b` the height two rows below it, `c` the height west of that and `w` the height west of its south-west neighbour, `d = 3 · (h − c) + b − w` and `s = 127 + trunc(3d / 2)`, `trunc` rounding toward zero. The shade is `200 + trunc((s − 200) / 4)` when `s` is above 200, `60 − trunc((60 − s) / 4)` when it is below 60, `s` otherwise, then clamped to 4..255. A cell is 0 when a triangle at its vertex is of logic type 0 or off the map, or a height it reads is off the map: the border and the map's edge fade to black | 179 content maps: every cell, no exception (U1). Exact on 129 of the 130 owned files; the last differs in 983 cells of 15 rows above its bottom edge |
+| roughness (`lmpr`) | computed at load from the continents, then `roughness` exceptions overwrite | 0 where no continent is (void, and land or water regions under 20 nodes); 1 on a road node; otherwise the floor of the mean `moveresistance` (`trianglepatterntypes`) over the touching triangles of the node's own kind, the walkable ones on land and the water ones on water. A pattern the content lacks counts as land of `moveresistance` 0. The values come from the pack's ground tables (each pattern's logic type, each logic type's walk, water and `moveresistance` fields) | 179 content maps: 29,513,975 of 29,515,512 nodes, exact on 148; 1,537 exceptions on 31 maps (U2) |
 | road presence (`lmro`) | computed, as the `roads` set itself | set where `roads` lists the node; the roughness rule reads it and no lane is built | exact on 130, and on the 180 files of the data pack |
 | `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
 
@@ -283,7 +287,10 @@ deterministic: no floats, no `Math.random`, no iteration order that depends on a
 only draws, but follows the same rule so the editor and the game agree byte for byte. A computed
 lane's rule is part of the format: a release that changes a rule bumps
 `MAP_FORMAT_VERSION`, and its migration step writes exceptions that keep every existing map's values.
-The rules are `packages/data/src/map-format/derive/`.
+The rules are `packages/data/src/map-format/derive/`. Continents, brightness and roughness read the
+pack's ground tables, a pattern's logic type and a logic type's walk, water and `moveresistance`
+fields: a pack that changes them changes the computed lanes of every map, while the exceptions a map
+stores stay as written.
 
 ## Script document
 
@@ -1174,14 +1181,16 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
 
 - **U1 Brightness. Closed by M1-04b.** The rule in "Stored and computed lanes" gives every cell of
   the 179 content maps its `embr` value, so no content map stores a `shade` exception; of the 130
-  owned files it misses one, in 983 cells of 15 rows above its bottom edge. The edge of the map is an
-  editor design value: original maps keep a void frame, so none reads a height off the map.
+  owned files it misses one, in 983 cells of 15 rows above its bottom edge. The map's edge is the
+  owner's ruling, since original maps keep a void frame and none reads a height off the map: a cell
+  that reads a triangle or a height off the map is 0.
 - **U2 Roughness. Closed by M1-04b.** The residue beside border triangles was nodes no continent
-  holds: they are 0. The rule in "Stored and computed lanes" gives 29,513,975 of the 29,515,512 nodes
-  of the 179 maps their `lmpr` value, every node on 148 maps, where the wording before missed 15,636
-  nodes and was exact on 31 maps. The importer stores the other 1,537 as `roughness` exceptions, 6,483
-  bytes over the corpus: 925 lie where the computed continents split the nodes otherwise than `lmco`,
-  612 where `lmco` and `lmpr` disagree with each other. Per map: `wybrzeze_czarow_sub4` 375,
+  holds: they are 0. A pattern the content lacks counts as land of `moveresistance` 0, by the owner's
+  ruling. The rule in "Stored and computed lanes" gives 29,513,975 of the 29,515,512 nodes of the 179
+  maps their `lmpr` value, every node on 148 maps, where the wording before missed 15,636 nodes and
+  was exact on 31 maps. The importer stores the other 1,537 as `roughness` exceptions, 6,483 bytes
+  over the corpus: 925 lie where the computed continents split the nodes otherwise than `lmco`, 612
+  where `lmco` and `lmpr` disagree with each other. Per map: `wybrzeze_czarow_sub4` 375,
   `wybrzeze_czarow_sub3` 298, `flagomania_1_0_01` 176, `wybrzeze_czarow_sc1` and `_sc2` 91 each,
   `mroczny_swiat_sub2` 86, `czarnoksieznik_z_szeolu` 63, `saracen_1_sub_1` 57, `upadek_krola_sub` 42,
   `saracen_3_sub_1` 39, `w_oku_niepewnosci` 29, `cn_2_dni_sub` and `saracen_4_sub_2` 24 each,
