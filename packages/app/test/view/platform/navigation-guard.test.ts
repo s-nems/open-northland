@@ -47,6 +47,12 @@ describe('navigation guard', () => {
     Object.defineProperty(navigator, 'webdriver', { value: false, configurable: true });
   });
 
+  it("drops the old entry from the address when the bare menu's empty search takes over", () => {
+    window.history.replaceState(null, '', GAME);
+    guard.pushEntryUrl('');
+    expect(window.location.search).toBe('');
+  });
+
   it('puts a trap entry under a game at the first gesture and pushes it back after a back traversal', () => {
     guard.pushEntryUrl(GAME);
     guard.guardEntry('map');

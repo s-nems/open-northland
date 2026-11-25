@@ -66,9 +66,10 @@ export function reloadDocument(): void {
   reloadPage();
 }
 
-/** Hands the document's address to the entry about to run in it; `swapToEntry` owns the handover. */
+/** Hands the document's address to the entry about to run in it; `swapToEntry` owns the handover. An
+ *  empty search, the bare menu's, is the path alone: as a relative URL it would keep the old search. */
 export function pushEntryUrl(search: string): void {
-  window.history.pushState(null, '', search);
+  window.history.pushState(null, '', search === '' ? window.location.pathname : search);
   swapped = true;
 }
 
