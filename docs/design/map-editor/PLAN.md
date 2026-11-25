@@ -317,7 +317,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M1-11, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | done |
 | M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | done |
 | M1-04c | Terrain consumers switched | medium | M1-04b | M1-05 (loader) | no | done |
-| M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | todo |
+| M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | done |
 | M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | todo |
 | M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | todo |
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | todo |
@@ -868,7 +868,7 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   catalogue API included. The content build writes a small conversion view (the IR rows the lift
   joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
   same view to its import worker. The API's conversion store keys on the view's IR version with `MAP_FORMAT_VERSION` (FORMAT.md "Engine work" item 17).
-- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 4 to 5),
+- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 5 to 6),
   `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
   `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
   `.wav` only; manifest version 2 to 3), both sides of the IPC in one commit; the travel rule moved off
@@ -1989,7 +1989,7 @@ from S7.
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
-- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 5 to 6 with its
+- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 6 to 7 with its
   fixture. The relay keeps the creator's map text for the room's life
   (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
   assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
