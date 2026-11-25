@@ -4,6 +4,7 @@ import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
 import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '../../view/boot/brand-art.js';
 import { warmGraphicsInBackground } from '../../view/graphics/shader-warmup.js';
+import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { bindDisplayMode } from '../../view/platform/fullscreen.js';
 import { servedByBrowser } from '../../view/platform/host.js';
 import { originalGameCheckOwed } from '../../view/platform/original-game-check.js';
@@ -101,7 +102,8 @@ function mainScreen(
 
   const nav = document.createElement('nav');
   nav.className = 'main-menu__nav';
-  for (const item of mainNavFor(servedByBrowser())) nav.append(navButton(item, open, launch));
+  for (const item of mainNavFor(servedByBrowser(), touchOnlyDevice()))
+    nav.append(navButton(item, open, launch));
 
   home.append(brand, nav);
   screen.append(home);

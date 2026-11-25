@@ -50,9 +50,12 @@ export const MAIN_NAV: readonly MainNavItem[] = [
   { id: 'exit', kind: 'exit' },
 ];
 
-/** A page cannot close the browser tab that opened it, so only the desktop shell offers an exit. */
-export function mainNavFor(browser: boolean): readonly MainNavItem[] {
-  return browser ? MAIN_NAV.filter((item) => item.kind !== 'exit') : MAIN_NAV;
+/** A page cannot close the browser tab that opened it, so only the desktop shell offers an exit. The
+ *  editor needs a mouse and a keyboard, so a touch-only device is not offered it. */
+export function mainNavFor(browser: boolean, touchOnly: boolean): readonly MainNavItem[] {
+  return MAIN_NAV.filter(
+    (item) => !(browser && item.kind === 'exit') && !(touchOnly && item.id === 'editor'),
+  );
 }
 
 /** Where Esc and the back link lead; `null` on the main screen. */

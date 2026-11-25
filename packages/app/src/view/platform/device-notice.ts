@@ -34,14 +34,19 @@ export interface DeviceEnv {
   readonly brave: boolean;
 }
 
-/**
- * The one notice to show, the gravest first. A touchscreen beside a trackpad or a mouse can play, and
- * a browser that answers neither pointer query (no pointer reported, or no support) is let through.
- */
+type PointerEnv = Pick<DeviceEnv, 'coarsePointer' | 'finePointer'>;
+
+/** Only a finger can point. A touchscreen beside a trackpad or a mouse can play, and a browser that
+ *  answers neither pointer query (no pointer reported, or no support) is let through. */
+function touchOnly(pointers: PointerEnv): boolean {
+  return pointers.coarsePointer && !pointers.finePointer;
+}
+
+/** The one notice to show, the gravest first. */
 export function deviceNotice(env: DeviceEnv): DeviceNoticeKind | null {
   if (!env.servedByBrowser || !env.playerRoute) return null;
   if (!env.webgl) return 'webgl';
-  if (!env.dismissed.has('touch') && env.coarsePointer && !env.finePointer) return 'touch';
+  if (!env.dismissed.has('touch') && touchOnly(env)) return 'touch';
   if (env.canvasReadback === 'replaced') return 'canvasReadback';
   // Shields shift canvas reads only while on, so an exact read means the player turned them off.
   if (!env.dismissed.has('braveShields') && env.brave && env.canvasReadback === 'shifted')
@@ -67,13 +72,24 @@ function rememberDismissed(kind: DeviceNoticeKind): void {
   }
 }
 
+function readPointers(): PointerEnv {
+  return {
+    coarsePointer: window.matchMedia('(any-pointer: coarse)').matches,
+    finePointer: window.matchMedia('(any-pointer: fine)').matches,
+  };
+}
+
+/** {@link touchOnly} for this device. */
+export function touchOnlyDevice(): boolean {
+  return touchOnly(readPointers());
+}
+
 function readDeviceEnv(params: URLSearchParams): DeviceEnv {
   return {
     servedByBrowser: servedByBrowser(),
     playerRoute: PLAYER_ROUTES.includes(routeFor(params).id),
     dismissed: readDismissed(),
-    coarsePointer: window.matchMedia('(any-pointer: coarse)').matches,
-    finePointer: window.matchMedia('(any-pointer: fine)').matches,
+    ...readPointers(),
     webgl: webglAvailable(),
     canvasReadback: canvasReadback(),
     brave: isBrave(),

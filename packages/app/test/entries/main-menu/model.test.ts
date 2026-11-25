@@ -41,8 +41,13 @@ describe('deepLinkScreen', () => {
 
 describe('MAIN_NAV', () => {
   it('offers the exit only in the desktop shell, since a page cannot close its browser tab', () => {
-    expect(mainNavFor(false).map((item) => item.id)).toContain('exit');
-    expect(mainNavFor(true).map((item) => item.id)).not.toContain('exit');
+    expect(mainNavFor(false, false).map((item) => item.id)).toContain('exit');
+    expect(mainNavFor(true, false).map((item) => item.id)).not.toContain('exit');
+  });
+
+  it('offers the map editor only to a device with a mouse or a trackpad', () => {
+    expect(mainNavFor(true, false).map((item) => item.id)).toContain('editor');
+    expect(mainNavFor(true, true).map((item) => item.id)).not.toContain('editor');
   });
 });
 
