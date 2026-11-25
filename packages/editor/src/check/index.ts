@@ -9,5 +9,6 @@ export {
   type ProblemCounts,
   type ProblemRow,
   type ProblemSection,
+  problemRowKey,
 } from './report.js';
 export { type ProblemSubject, subjectKey } from './subject.js';

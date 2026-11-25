@@ -13,13 +13,14 @@ export interface IntendedMark {
 export type ProblemSection = 'blocks' | 'warning' | 'todo' | 'intended';
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
 
-/** Equal findings (same check, same message) fold into one row naming every subject. */
+/** Equal findings (same check, same message) fold into one row that keeps each of them. */
 export interface ProblemRow {
   readonly section: ProblemSection;
   readonly check: CheckId;
   readonly stage: StageId;
   readonly message: CatalogueText;
-  readonly subjects: readonly ProblemSubject[];
+  /** In the order the checks reported them: each one's subject and fix. */
+  readonly findings: readonly Finding[];
   /** A refusal, or a step standing in for one: it stops „Zagraj”. */
   readonly blocksPlay: boolean;
 }
@@ -45,7 +46,7 @@ export function buildProblemReport(
   const replacing = findings.some(({ check }) => replacesPlayable(CHECKS[check]));
   const hidesRefusal = replacing && findings.some(({ check }) => isPlayableRefusal(CHECKS[check]));
 
-  type FoldedRow = ProblemRow & { subjects: ProblemSubject[] };
+  type FoldedRow = ProblemRow & { findings: Finding[] };
   const sections: Record<ProblemSection, Map<string, FoldedRow>> = {
     blocks: new Map(),
     warning: new Map(),
@@ -57,10 +58,10 @@ export function buildProblemReport(
     if (replacing && isPlayableRefusal(definition)) continue;
     const section = sectionOf(definition, marks.has(markKey(intendedMark(finding.check, finding.subject))));
     const rows = sections[section];
-    const fold = `${finding.check}\n${finding.message.key}\n${paramsKey(finding.message)}`;
+    const fold = foldKey(finding.check, finding.message);
     const row = rows.get(fold);
     if (row !== undefined) {
-      row.subjects.push(finding.subject);
+      row.findings.push(finding);
       continue;
     }
     rows.set(fold, {
@@ -68,11 +69,16 @@ export function buildProblemReport(
       check: finding.check,
       stage: stageOfCheck(finding.check),
       message: finding.message,
-      subjects: [finding.subject],
+      findings: [finding],
       blocksPlay: definition.severity === 'blocks' || (replacesPlayable(definition) && hidesRefusal),
     });
   }
   return SECTIONS.flatMap((section) => [...sections[section].values()]);
+}
+
+/** A row's identity across rebuilds of the list: its section and what it folds. */
+export function problemRowKey(row: ProblemRow): string {
+  return `${row.section}\n${foldKey(row.check, row.message)}`;
 }
 
 /** Rows counted on the tabs and the status bar, of one stage or all; intended rows leave the count. */
@@ -132,6 +138,10 @@ function tableIndex(check: CheckId): number {
 
 function markKey(mark: IntendedMark): string {
   return `${mark.check}\n${mark.subject}`;
+}
+
+function foldKey(check: CheckId, message: CatalogueText): string {
+  return `${check}\n${message.key}\n${paramsKey(message)}`;
 }
 
 function paramsKey(message: CatalogueText): string {

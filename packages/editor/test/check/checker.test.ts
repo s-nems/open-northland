@@ -13,6 +13,7 @@ const TERRAIN: Check<Model> = {
       check: 'terrain.unknownMaterial',
       subject: { subMap: null, thing: { kind: 'cell', cell } },
       message: { key: 'check.terrain.unknownMaterial', params: {} },
+      fix: { key: 'check.showOnMap', params: {} },
     })),
 };
 
@@ -26,6 +27,7 @@ const TEXTS: Check<Model> = {
             check: 'texts.writeDescription',
             subject: { subMap: null, thing: { kind: 'map' } },
             message: { key: 'check.texts.writeDescription', params: {} },
+            fix: { key: 'check.writeDescription', params: {} },
           },
         ],
 };

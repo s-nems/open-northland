@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/check/checker.js';
 import type { CheckId } from '../../src/check/ids.js';
-import { buildProblemReport, countProblems, intendedMarksToSave } from '../../src/check/report.js';
-import type { ProblemSubject } from '../../src/check/subject.js';
+import {
+  buildProblemReport,
+  countProblems,
+  intendedMarksToSave,
+  type ProblemRow,
+  problemRowKey,
+} from '../../src/check/report.js';
+import { type ProblemSubject, subjectKey } from '../../src/check/subject.js';
 
 const MAP: ProblemSubject = { subMap: null, thing: { kind: 'map' } };
 
@@ -11,8 +17,15 @@ function finding(
   subject: ProblemSubject = MAP,
   params: Record<string, string | number> = {},
 ) {
-  return { check, subject, message: { key: `check.${check}`, params } } satisfies Finding;
+  return {
+    check,
+    subject,
+    message: { key: `check.${check}`, params },
+    fix: { key: `check.fix.${check}`, params: { subject: subjectKey(subject) } },
+  } satisfies Finding;
 }
+
+const subjectsOf = (row: ProblemRow): ProblemSubject[] => row.findings.map((finding) => finding.subject);
 
 function cell(cell: number, subMap: ProblemSubject['subMap'] = null): ProblemSubject {
   return { subMap, thing: { kind: 'cell', cell } };
@@ -90,7 +103,7 @@ describe('problem report', () => {
       ],
       [{ check: 'terrain.unknownMaterial', subject: '/cell7' }],
     );
-    expect(rows.map((row) => [row.section, row.subjects])).toEqual([
+    expect(rows.map((row) => [row.section, subjectsOf(row)])).toEqual([
       ['warning', [cell(9)]],
       ['intended', [cell(7)]],
     ]);
@@ -106,9 +119,27 @@ describe('problem report', () => {
       ],
       [],
     );
-    expect(rows.map((row) => row.subjects)).toEqual([[cell(1), cell(3, 's1')], [cell(2)]]);
+    expect(rows.map(subjectsOf)).toEqual([[cell(1), cell(3, 's1')], [cell(2)]]);
+    expect(rows[0]?.findings.map((folded) => folded.fix.params)).toEqual([
+      { subject: '/cell1' },
+      { subject: 's1/cell3' },
+    ]);
     expect(countProblems(rows)).toEqual({ blocks: 0, warnings: 2, todo: 0 });
     expect(countProblems(rows, 'players')).toEqual({ blocks: 0, warnings: 0, todo: 0 });
+  });
+
+  it('keys a row by its section and fold, whatever order the findings came in', () => {
+    const lava = (at: number) => finding('terrain.unknownMaterial', cell(at), { material: 'lava' });
+    const first = buildProblemReport(
+      [lava(1), lava(2), lava(3)],
+      [{ check: 'terrain.unknownMaterial', subject: '/cell3' }],
+    );
+    const again = buildProblemReport(
+      [lava(3), lava(2)],
+      [{ check: 'terrain.unknownMaterial', subject: '/cell3' }],
+    );
+    expect(first.map(problemRowKey)).toEqual(again.map(problemRowKey));
+    expect(new Set(first.map(problemRowKey)).size).toBe(2);
   });
 
   it('drops on save a mark whose warning no longer fires', () => {

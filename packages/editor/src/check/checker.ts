@@ -6,6 +6,8 @@ export interface Finding {
   readonly check: CheckId;
   readonly subject: ProblemSubject;
   readonly message: CatalogueText;
+  /** The label of the control that leads to the fix, named after it („Postaw start gracza 3”). */
+  readonly fix: CatalogueText;
 }
 
 /** One pass over a model that may report several check ids; it reruns when a part they read changes. */

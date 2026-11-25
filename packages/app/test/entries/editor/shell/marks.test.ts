@@ -10,7 +10,7 @@ function row(section: ProblemRow['section'], stage: StageId): ProblemRow {
     check: 'players.noPersonSeat',
     stage,
     message: { key: 'check.row', params: {} },
-    subjects: [],
+    findings: [],
     blocksPlay: section === 'blocks',
   };
 }
