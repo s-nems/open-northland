@@ -465,8 +465,8 @@ export class WorldRenderer {
     return this.terrain.brightnessField();
   }
 
-  /** The height field over the elevation lane last given to {@link setTerrain}, which the ground, culling
-   *  and the objects' lift share: it reads the lane as it is now and its highest lift grows with
+  /** The height field the ground and culling read, over the elevation lane last given to
+   *  {@link setTerrain}: it reads the lane as it is now and its highest lift grows with
    *  {@link updateTerrainRegion}. Each {@link setTerrain} makes a new one. */
   elevationField(): ElevationField {
     return this.elevation;
