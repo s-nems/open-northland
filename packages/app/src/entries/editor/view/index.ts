@@ -20,6 +20,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell } from '../shell/index.js';
+import { contentNames } from '../stages/rules/content-names.js';
 import { createMapCamera } from './camera.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
@@ -119,7 +120,10 @@ function mountMapView(
     patternColours,
     camera,
     history: createHistory(),
-    // No check runs: the editor holds no model of the map for one to read.
+    // The editor reads no documents of a map yet, only the world the served map builds, so no stage
+    // edits a model and no check runs on one.
+    model: null,
+    ruleContent: contentNames(hexNaming.content, hexNaming.uiString),
     problems: null,
     world,
     hexes,

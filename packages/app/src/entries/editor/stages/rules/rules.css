@@ -1,0 +1,412 @@
+/* The Reguły stage: the list column on the left, what is opened on the right. Sizes are design px of
+   the HUD plane and editor design values; a line's height comes from list.ts. */
+.on-hud .editor-rules {
+  display: grid;
+  grid-template-columns: minmax(380px, 40%) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.on-hud .editor-rules__left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-rules__right {
+  min-width: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-rules__tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid #8d7549;
+}
+.on-hud .editor-rules__tabs .on-tab {
+  min-height: var(--editor-min-target);
+  padding: 7px 8px;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.on-hud .editor-rules__other {
+  padding: 14px 12px;
+}
+.on-hud
+  :is(
+    .editor-rules__panel,
+    .editor-rules__empty,
+    .editor-rules__view,
+    .editor-rules__bulk,
+    .editor-rules__counts,
+    .editor-rules__chosen,
+    .editor-rules__link,
+    .editor-rules__stuck
+  )[hidden] {
+  display: none;
+}
+
+/* ---------- search, „Filtry” and the three buttons in one row, wrapping in a narrow column ---------- */
+.on-hud .editor-rules__tools {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 12px 4px;
+}
+/* Wide enough for its placeholder in every language; the buttons wrap under it in a narrow column. */
+.on-hud .editor-rules__search {
+  flex: 1 1 230px;
+  min-width: 230px;
+  min-height: var(--editor-min-target);
+  padding-block: 0;
+}
+.on-hud.editor .editor-rules__tools .on-button {
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__countline {
+  flex-shrink: 0;
+  padding: 0 12px 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.on-hud :is(.editor-rules__counts, .editor-rules__bulk) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-rules__counts {
+  justify-content: space-between;
+}
+.on-hud .editor-rules__countactions {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__link {
+  min-height: var(--editor-min-target);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-rules__bulk {
+  flex-wrap: wrap;
+  color: var(--text-hi);
+}
+.on-hud.editor .editor-rules__bulk .on-button {
+  padding: 2px 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__unpick {
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  margin-left: auto;
+}
+
+/* ---------- the virtual list: lines laid out at fixed heights under a sticky folder heading ---------- */
+.on-hud .editor-rules__view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* The next heading pushes the stuck one up and out of the view. */
+  overflow: hidden;
+}
+.on-hud .editor-rules__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.on-hud .editor-rules__lines {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-rules__line {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+.on-hud .editor-rules__folder {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: var(--editor-rules-folder);
+  padding: 0 12px;
+  border: 0;
+  border-block: 1px solid var(--wood-lo);
+  background: linear-gradient(var(--wood), #3a2c1e);
+  color: #f6ecd4;
+  text-align: left;
+}
+.on-hud .editor-rules__tag .on-glyph {
+  width: 12px;
+  height: 12px;
+}
+.on-hud .editor-rules__folder[aria-expanded="false"] .on-glyph {
+  rotate: -90deg;
+}
+.on-hud .editor-rules__folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__count {
+  color: #e9dcbd;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The copy of the heading the top line belongs to, over the lines; list.ts keeps it beside the scroll
+   bar. */
+.on-hud .editor-rules__stuck {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  box-shadow: 0 3px 6px #0006;
+  cursor: pointer;
+}
+
+/* ---------- a rule: one line up to 1800 px window width, two lines from there ---------- */
+.on-hud .editor-rules__row {
+  display: grid;
+  grid-template-columns: 30px fit-content(42%) minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  width: 100%;
+  height: var(--editor-rules-row);
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-bottom: 1px solid #ffffff12;
+  background: none;
+  color: var(--text);
+  line-height: 1.3;
+  text-align: left;
+}
+.on-hud .editor-rules__row:hover {
+  background: #fff1;
+}
+.on-hud .editor-rules__row[aria-current="true"] {
+  background: #efd28f2e;
+  box-shadow: inset 4px 0 var(--bronze-hi);
+}
+.on-hud .editor-rules__row[data-picked] {
+  background: #9fc6e633;
+  box-shadow: inset 4px 0 #9fc6e6;
+}
+.on-hud .editor-rules__number {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.on-hud .editor-rules__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-hi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__row[data-skipped] .editor-rules__name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.on-hud :is(.editor-rules__short, .editor-rules__sentence) {
+  min-width: 0;
+  overflow: hidden;
+  color: #d9d0bb;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__row[aria-current="true"] :is(.editor-rules__short, .editor-rules__sentence) {
+  color: var(--text);
+}
+.on-hud .editor-rules__more {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.on-hud .editor-rules__sentence {
+  display: none;
+}
+.on-hud .editor-rules__tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .editor-rules__tag {
+  display: inline-grid;
+  place-items: center;
+  min-height: 18px;
+  padding: 0 5px;
+  border: 1px solid #fff5;
+  border-radius: 3px;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.on-hud .editor-rules__tag--dashed {
+  border-style: dashed;
+}
+/* A seat in the short form: its number on its lobby colour, no name. */
+.on-hud .editor-rules__seat {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  margin: 0 1px;
+  border: 1px solid #000a;
+  border-radius: 50%;
+  background: var(--editor-seat, #999);
+  color: #14110c;
+  font: 700 11.5px / 1 var(--font-body);
+  font-style: normal;
+  vertical-align: 1px;
+}
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__row {
+  grid-template: auto auto / 30px minmax(0, 1fr) auto;
+  align-content: center;
+}
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__number {
+  grid-row: span 2;
+  align-self: start;
+}
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__short {
+  display: none;
+}
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__sentence {
+  display: block;
+  grid-column: 2 / -1;
+  color: var(--muted);
+}
+
+/* ---------- empty list, the filter popover, the bulk popovers ---------- */
+.on-hud .editor-rules__empty {
+  display: grid;
+  gap: 10px;
+  padding: 14px 12px;
+}
+.on-hud .editor-rules__filterbox {
+  width: 380px;
+}
+.on-hud .editor-rules__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.on-hud.editor .editor-rules__filters .on-button {
+  padding: 2px 8px;
+  font-size: 12.5px;
+}
+.on-hud .editor-rules__chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.on-hud .editor-rules__uses-field {
+  min-height: var(--editor-min-target);
+  padding-block: 0;
+}
+.on-hud :is(.editor-rules__hits, .editor-rules__choices) {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-rules__hit {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.on-hud .editor-rules__hit:hover {
+  background: #fff1;
+}
+.on-hud .editor-rules__hit small {
+  color: var(--muted);
+}
+.on-hud .editor-rules__choicebox {
+  width: 300px;
+}
+.on-hud .editor-rules__choice {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* ---------- the delete dialog, modal over the editor in a plane of its own ---------- */
+.editor-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+}
+.editor-dialog::backdrop {
+  background: #0006;
+}
+.on-hud .editor-dialog__window {
+  top: 50%;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 56px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+}
+.on-hud .editor-dialog__list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-dialog__window .editor-note {
+  margin: 0 0 8px;
+}
+.on-hud .editor-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

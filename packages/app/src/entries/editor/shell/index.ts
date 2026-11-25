@@ -1,5 +1,5 @@
 import type { History, StepInfo } from '@open-northland/editor/history';
-import { STAGES, type StageId } from '@open-northland/editor/model';
+import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { cellColoursOf } from '../../../content/map/minimap-ground.js';
@@ -17,6 +17,8 @@ import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
+import type { ContentNames } from '../stages/rules/content-names.js';
+import { createRulesStage } from '../stages/rules/stage.js';
 import type { HexNames } from '../view/hex-names.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
@@ -54,6 +56,10 @@ export interface EditorShellDeps {
   readonly patternColours: readonly (number | undefined)[] | null;
   readonly camera: CameraController;
   readonly history: History;
+  /** The map's documents open for editing; null while the editor opens no documents of the map. */
+  readonly model: MapModel | null;
+  /** What a rule's sentence names from the content and the game's catalogues. */
+  readonly ruleContent: ContentNames;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
   /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -103,8 +109,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openStage: (next) => openStage(next),
     showProblems: () => showProblems(),
   });
+  const rules = createRulesStage({
+    words,
+    model: deps.model,
+    history,
+    content: deps.ruleContent,
+    frame: () => frame.element,
+    scale: () => root.currentScale(),
+  });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
-  const panels = createStagePanels(words, () => frame.togglePane(), { check: check.element });
+  const panels = createStagePanels(words, () => frame.togglePane(), {
+    rules: rules.element,
+    check: check.element,
+  });
   const status = createStatusBar(
     shell,
     { width: deps.terrain.width, height: deps.terrain.height },
@@ -119,6 +136,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** The map's rows read again, then the list, the summary and the tabs' marks from them alike. */
   const showProblems = (): void => {
     check.refresh();
+    rules.showProblems(check.rows());
     status.setSummary(problemSummary(check.rows(), shell.problems, bcp47Tag()));
     tabs.update(stage, markOf);
   };
@@ -219,7 +237,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
 
   const keys: ShellKeyActions = {
-    openPopover: () => popovers.find((popover) => popover.open),
+    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover(),
     help: () => toggle(help),
     travel,
     walk: (direction) => check.step(direction),
@@ -283,6 +301,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
       check.dispose();
+      rules.dispose();
       minimap.dispose();
       viewBar.dispose();
       layers.dispose();

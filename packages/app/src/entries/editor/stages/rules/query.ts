@@ -1,0 +1,87 @@
+import type { Rule } from '@open-northland/data/map-format';
+import type { Referent } from '@open-northland/editor/rules';
+import { searchWords } from '../../../../hud/dom/parts/name-search.js';
+
+/** The toggles of „Filtry” (UI.md "Rule list"), in the popover's order. */
+export const RULE_FILTERS = ['on', 'off', 'repeat', 'goal', 'warnings', 'skipped', 'unused'] as const;
+export type RuleFilter = (typeof RULE_FILTERS)[number];
+
+/** What the search and the filters read of a rule. */
+export interface RuleFacts {
+  readonly rule: Rule;
+  /** The number the author sees: the run index plus one. */
+  readonly number: number;
+  /** Its warnings in the map's problems. */
+  readonly warnings: number;
+  /** Off at the start, and no rule the game plays switches it on. */
+  readonly unused: boolean;
+  /** A line of it names the thing of „Które używają”. */
+  readonly uses: boolean;
+  /** Its name, sentence, goal text and script names, folded as the search folds a query; read only
+   *  while the search has words. */
+  readonly text: () => string;
+}
+
+/** The search field read: `#41` alone is that rule and no other, a bare number is also a word. */
+export interface SearchQuery {
+  readonly number: number | null;
+  readonly only: boolean;
+  readonly words: readonly string[];
+}
+
+/** The search, the toggled filters and the thing whose users the list shows. */
+export interface ListQuery {
+  readonly search: SearchQuery;
+  readonly filters: ReadonlySet<RuleFilter>;
+  readonly uses: Referent | null;
+}
+
+const RULE_NUMBER = /^#(\d+)$/;
+const BARE_NUMBER = /^\d+$/;
+
+export function parseSearch(query: string): SearchQuery {
+  const trimmed = query.trim();
+  const only = RULE_NUMBER.exec(trimmed);
+  if (only !== null) return { number: Number(only[1]), only: true, words: [] };
+  const number = BARE_NUMBER.test(trimmed) ? Number(trimmed) : null;
+  return { number, only: false, words: searchWords(trimmed) };
+}
+
+/** Whether the list shows less than every rule. */
+export function isFiltering({ search, filters, uses }: ListQuery): boolean {
+  return search.only || search.words.length > 0 || filters.size > 0 || uses !== null;
+}
+
+function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
+  const { rule } = facts;
+  switch (filter) {
+    case 'on':
+      return rule.active;
+    case 'off':
+      return !rule.active;
+    case 'repeat':
+      return rule.repeat === true;
+    case 'goal':
+      return rule.visible;
+    case 'warnings':
+      return facts.warnings > 0;
+    case 'skipped':
+      return rule.skip === true;
+    case 'unused':
+      return facts.unused;
+  }
+}
+
+function searchHolds({ number, only, words }: SearchQuery, facts: RuleFacts): boolean {
+  if (only) return facts.number === number;
+  if (words.length === 0 || facts.number === number) return true;
+  const text = facts.text();
+  return words.every((word) => text.includes(word));
+}
+
+/** Whether the rule passes the search, every toggled filter and „Które używają”. */
+export function matchesQuery(query: ListQuery, facts: RuleFacts): boolean {
+  if (query.uses !== null && !facts.uses) return false;
+  for (const filter of query.filters) if (!filterHolds(filter, facts)) return false;
+  return searchHolds(query.search, facts);
+}

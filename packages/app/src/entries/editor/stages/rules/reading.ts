@@ -1,0 +1,126 @@
+import type { Rule, RuleId } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import {
+  goalSentence,
+  resultSentence,
+  type ScriptIndex,
+  type SentenceContext,
+  sentenceText,
+} from '@open-northland/editor/rules';
+import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import {
+  bcp47Tag,
+  currentLocale,
+  formatMessage,
+  mapTextLanguage,
+  pluralForm,
+} from '../../../../i18n/index.js';
+import type { ContentNames } from './content-names.js';
+import type { NamingLine } from './deletion.js';
+import type { RuleRowView } from './list.js';
+import { type MapNames, mapNames } from './names.js';
+import { shortForm } from './short.js';
+import { ruleTexts } from './texts.js';
+
+/** Seconds between two checks of the rules, which a repeating rule without a time waits. */
+const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
+/** What an unfilled slot reads. */
+const GAP = '…';
+
+/** What a row shows of the author's work beside the rule itself. */
+export interface RowMarks {
+  readonly selected: boolean;
+  readonly picked: boolean;
+  readonly warnings: number;
+}
+
+/** How the stage words the rules of the main map. */
+export interface RuleReading {
+  readonly names: MapNames;
+  /** The words the search finds `rule` by, folded. */
+  search(rule: Rule): string;
+  row(id: RuleId, marks: RowMarks): RuleRowView;
+  /** „#12 „Fala 2””, or „#12” for a rule without a name. */
+  title(id: RuleId): string;
+  /** A line of another rule with its rule's title: „#7 „Fala 1”: włącz regułę „Fala 2””. */
+  namingLine(line: NamingLine): string;
+}
+
+/** The words of the model's main map in the editor's language; the map's texts in that language, else
+ *  in the one its readers fall back to. */
+export function ruleReading(
+  model: MapModel,
+  index: ScriptIndex,
+  content: ContentNames,
+  words: EditorMessages,
+): RuleReading {
+  const list = words.rules.list;
+  const tag = bcp47Tag();
+  const names = mapNames(model.main, () => model.meta, index, content, mapTextLanguage(currentLocale()));
+  const context: SentenceContext = {
+    vocabulary: words.rules.vocabulary,
+    names,
+    plural: (count, forms) => pluralForm(count, forms, tag),
+    checkSeconds: CHECK_SECONDS,
+  };
+  const texts = ruleTexts(model.main, index, context, GAP, (rule) =>
+    rule.goalText === undefined ? undefined : names.text(rule.goalText),
+  );
+  const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
+
+  /** The pause of a repeating rule as its sentence reads it, or null without one. */
+  const pauseOf = (rule: Rule): string | null => {
+    const last = rule.conditions.length - 1;
+    const line = rule.conditions[last];
+    if (last < 1 || line?.op !== 'TimeGone') return null;
+    return sentenceText(goalSentence(line, context, 'pause'), GAP);
+  };
+  const repeatTip = (rule: Rule): string | null => {
+    if (rule.repeat !== true) return null;
+    const pause = pauseOf(rule);
+    return pause === null ? list.tags.repeat : formatMessage(list.tags.repeatPause, { pause });
+  };
+  const title = (id: RuleId): string => {
+    const found = index.rule(id);
+    if (found === undefined) return id;
+    const number = formatMessage(list.number, { number: found.run + 1 });
+    return found.rule.label === undefined ? number : `${number} ${quoted(found.rule.label)}`;
+  };
+
+  return {
+    names,
+    search: (rule) => texts(rule).search,
+    row(id, marks) {
+      const found = index.rule(id);
+      if (found === undefined) throw new Error(`rules: the list shows a rule ${id} the script lacks`);
+      const { rule, run } = found;
+      const text = texts(rule);
+      return {
+        number: run + 1,
+        label: rule.label,
+        short: shortForm(rule, index.situation(id), text.sentence, context, GAP, tag),
+        sentence: text.plain,
+        repeat: repeatTip(rule),
+        goal: rule.visible,
+        offAtStart: !rule.active,
+        skipped: rule.skip === true,
+        ...marks,
+      };
+    },
+    title,
+    namingLine({ rule, list: where, index: at }) {
+      const holder = index.rule(rule)?.rule;
+      const condition = where === 'conditions' ? holder?.conditions[at] : undefined;
+      const action = where === 'actions' ? holder?.actions[at] : undefined;
+      const sentence =
+        condition !== undefined
+          ? goalSentence(condition, context)
+          : action !== undefined
+            ? resultSentence(action, context)
+            : null;
+      if (sentence === null) return title(rule);
+      return formatMessage(list.namingLine, { rule: title(rule), line: sentenceText(sentence, GAP) });
+    },
+  };
+}
