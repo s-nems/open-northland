@@ -380,7 +380,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
-| M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | todo |
+| M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
 | M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
 | M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | todo |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
