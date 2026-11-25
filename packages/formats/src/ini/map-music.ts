@@ -2,6 +2,7 @@
  * `[misc_music]` reducer: one `musictype` value per map, as a plain int or a `#DM_MUSIC_TYPE_*`
  * macro. Codes from the owned copy's `Data/GameSourceIncludes/logicdefines.inc`.
  */
+import { MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import type { RuleSection } from './grammar.js';
 import { codeOf } from './props.js';
 
@@ -47,9 +48,6 @@ const MUSIC_TYPE_CODES: Readonly<Record<string, number>> = {
   DM_MUSIC_TYPE_ADDON_MISSION_UNDERWORLD: 37,
   DM_MUSIC_TYPE_ADDON_MISSION_ASGARD: 38,
 };
-
-/** `DM_MUSIC_TYPE_MAXIMUM` - the first invalid code. */
-const MUSIC_TYPE_LIMIT = 39;
 
 /**
  * The `[misc_music]` `musictype` code, or undefined when the section, key, or a valid value is

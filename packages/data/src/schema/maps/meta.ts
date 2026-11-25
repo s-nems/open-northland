@@ -20,6 +20,9 @@ export function isMultiplayerMapType(types: readonly number[]): boolean {
 /** `CLEAN_MAP_TYPE_MAXIMUM`: the first code a `maptype` line may not carry. */
 export const MAP_TYPE_LIMIT = 7;
 
+/** `DM_MUSIC_TYPE_MAXIMUM`: the first music code a map may not carry. */
+export const MUSIC_TYPE_LIMIT = 39;
+
 /** A map that is another map played by other rules (`opennorthland.json`): the id that map's folder
  *  converts to, and this mode's name and one-line description. Without `of`, the base map's own rules
  *  named among its modes. */

@@ -25,7 +25,8 @@ Units: a **cell** is one diamond of the `W x H` grid; cell lanes are row-major, 
 coordinate (`hx`, `hy`); cell `(c, r)` sits at node `(2c + (r & 1), 2r)` and node lanes are indexed
 `hy * 2W + hx`. A **hex** is one step between neighbouring nodes in the hexagon metric, the Knowledge
 articles' "hex", so a range typed from a script needs no conversion; every `range` is in hexes. Times
-are seconds of game time, or **ticks** (12 per second) where stated.
+are seconds of game time, or **ticks** (12 per second) where stated. A length in **characters** counts
+UTF-16 code units, as a JavaScript string's `length` does.
 
 ## Files of a map
 
@@ -87,8 +88,8 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - `JSON.stringify` without indentation or trailing newline, UTF-8 without a byte order mark.
 - Object keys in the order the type in this file declares them; an optional field that is absent is
   left out, never written as `null` (a typed line's unfilled field is the one `null`, "Typed lines").
-- Record keys (`texts`, `MapText`, per-language maps) in ascending order: ids by their number, languages
-  in `LANGUAGES` order (`packages/data/src/languages.ts`).
+- Record keys (`texts`, `MapText`, per-language maps, a converted page's clips) in ascending order:
+  ids and clip numbers by their number, languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
   a list with no stated order keeps the order the author made.
 - Every lane at its narrowest width, gap-coded sets as stated above, an all-zero `tints` lane left out.
@@ -98,7 +99,10 @@ A writer emits every document in one form, so equal content gives equal bytes:
 
 A save whose documents are byte-equal to the stored ones writes nothing. `identity.revision` and
 `identity.saved` change only when at least one document of the map changes; autosave follows the
-same rule. A reader accepts any key order and any lane width; only writers are canonical.
+same rule. A reader accepts any key order and any lane width; only writers are canonical. A terrain
+document is canonical only as written from its decoded lanes (`encodeTerrain` in
+`packages/data/src/map-format/terrain-lanes.ts`): a lane read at a wider width keeps it until it is
+encoded again.
 
 ### Identifiers
 
@@ -656,7 +660,7 @@ Strict: an unknown field refuses the map.
 interface MetaDocument {
   readonly header: Header;                          // document: 'meta'
   readonly identity: {
-    readonly id: MapId;                             // equals header.map
+    readonly id: MapId;                             // equals header.map, a shape rule ("Validation" stage 4)
     readonly revision: number;                      // 1 on creation or import, +1 on every save
     readonly created: { readonly release: Release; readonly at: Instant };
     readonly saved: { readonly release: Release; readonly at: Instant };
@@ -668,17 +672,17 @@ interface MetaDocument {
   readonly kind: 'skirmish' | 'scenario';
   readonly ending: { readonly choice: Ending; readonly folder?: FolderId };   // "Jak kończy się gra"
   readonly checkedAgainst: { readonly pack: string };   // 64 lowercase hex: SHA-256 of the data pack the names were checked against (for a converted original, the pack it was converted from)
-  readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly copyOf?: MapId };  // folder: originals only, the source folder or archive path; copyOf: any copy
+  readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly copyOf?: MapId };  // folder: originals only, the source folder or archive path, and a folder on another kind refuses the map; copyOf: any copy
   readonly listing: {
     readonly types: readonly ('campaign' | 'singlePlayer' | 'demo' | 'multiplayer' | 'userSinglePlayer' | 'userMultiplayer')[];
     readonly multiplayerOnly?: true;
     readonly music?: number;                        // `DM_MUSIC_TYPE_*` 0..38
     readonly campaign?: { readonly campaign: number; readonly mission: number };   // converted campaign maps
-    readonly mode?: { readonly of: MapId; readonly name: MapText; readonly detail?: MapText };
+    readonly mode?: { readonly of: MapId; readonly name: MapText; readonly detail?: MapText };   // name as `title`, 1..256 characters; detail as `description`, 1..4096
     readonly roomDefaults?: { readonly oreYield?: 2 | 3 | 5 };
   };
   readonly picture?: AssetId;                       // the menu picture
-  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText; readonly music?: number }[];   // title as `title`
+  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText; readonly music?: number }[];   // title as `title`; music as `listing.music`, 0..38
   readonly assets: readonly Asset[];
   readonly intended: readonly { readonly check: string; readonly subject: string }[];
 }
@@ -691,13 +695,17 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 - The game shows `created`, `saved` and `origin` to people and never branches on them. Only the editor
   reads `kind`, `ending` and `intended`.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
-  emptied translation is removed. The one exception is an imported empty record of the strings
-  document ("Strings document"). A `title`, `description`, sub-map title or mode text missing in
-  `language` warns, as a strings record does.
+  emptied translation is removed. The one exception is a record of the strings document, which may
+  hold no language ("Strings document"). A `title`, `description`, sub-map title or mode text missing
+  in `language` warns, as a strings record does.
+- A language added to `LANGUAGES` bumps `MAP_FORMAT_VERSION`: a record keyed by language is strict and
+  refuses a key it does not know.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
   language with texts. The first version offers no way to change it (UI.md "Teksty i pliki").
 - **Frozen fields**: `header`, `identity.id`, `identity.saved.release` and `title` keep their shape in
-  every version, so a game can list a map of a newer version as "made with release X".
+  every version, so a game can list a map of a newer version as "made with release X". A reader of the
+  frozen fields takes `title` as any record of strings, so a newer language or a longer title still
+  lists.
 - `kind` sets editor defaults only. What the game reads is elsewhere: a `lobby` table makes the map
   play by its goal table (`packages/app/src/game/world/mission-script.ts:238`), and `listing.types`
   decides the menu lists. The editor writes both from the kind as defaults: a skirmish gets a lobby
@@ -711,7 +719,11 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   is empty for the main map or a sub-map id, and id is a rule, folder, place, group, unit, tribute,
   signal, text or page id, `seat<n>`, `cell<index>` or `map`; an asset id always takes the empty
   scope, since assets are map-wide. The editor drops a mark whose warning no longer fires when it
-  saves. Renaming a check id is a migration step.
+  saves. Renaming a check id is a migration step. A `subject` of another form is a stale mark: it
+  warns, and the editor drops it on save.
+- The texts of the strings document, `intended[].check` and `.subject`, `origin.folder` and the
+  `listing.campaign` numbers have no bound of their own; the 64 MiB document cap ("Validation" stage
+  1) bounds them.
 - `listing.mode.of` names the map this one is a mode of. The picker lists the maps the game has, each
   by its title in the editor's language (registry fallback order) with its id in small type, and
   stores the id.
@@ -726,15 +738,16 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 ```ts
 interface StringsDocument {
   readonly header: Header;                          // document: 'strings'
-  readonly texts: Readonly<Record<TextId, MapText>>;   // at least one language, except an imported empty record
+  readonly texts: Readonly<Record<TextId, MapText>>;   // a record may hold no language (below)
 }
 ```
 
 One record per text, so the Texts stage lists missing translations from one place. A text missing in
 `meta.language` warns; the game falls back along the registry order. The script and modules never
-copy a text. A record with no language exists only in a converted original, where the importer writes
-one for a text id the script names and the string tables lack ("Import of original maps"); the game
-shows it as it shows a missing string today, and the Texts stage lists it as untranslated.
+copy a text. The importer writes a record with no language for a text id the script names and the
+string tables lack ("Import of original maps"); the game shows it as it shows a missing string today,
+and the Texts stage lists it as untranslated. Such a record on an editor or generator map does not
+refuse the map either: the schema admits it, and it warns as an untranslated text.
 
 ## Briefing document
 
@@ -746,18 +759,20 @@ interface BriefingDocument {
 type Page = { readonly id: PageId; readonly label: string } & (   // label 1..256 characters, unique in the document; the editor offers 64
   | { readonly layout: readonly PageBlock[] }      // made in the editor: one layout, translated texts
   | { readonly converted: Partial<Record<Language, readonly HypertextBlock[]>>;   // a converted page, as rendered today
-      readonly voices?: Partial<Record<Language, Readonly<Record<string, AssetId>>>> });  // clip number to recording
+      readonly voices?: Partial<Record<Language, Readonly<Record<string, AssetId>>>> });  // clip number to recording; at least one language, each with a clip
 type PageBlock =
   | { readonly kind: 'title' | 'body'; readonly text: TextId; readonly align?: 'justify' | 'center' | 'right' }
   | { readonly kind: 'picture'; readonly asset: AssetId }
-  | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language
+  | { readonly kind: 'voice'; readonly assets: Partial<Record<Language, AssetId>> }   // one recording per language, in at least one
   | { readonly kind: 'blank'; readonly lines: number };   // 1..20
 ```
 
 A converted page keeps its `HypertextBlock`s; a `picture` block's `file` is `<assetId>.png` and a
 voice callback `[2000, clip, 0]` finds its recording in `voices[language][clip]`. `HypertextBlock` is
-today's block type (`packages/data/src/schema/gui/hypertext.ts`). The importer labels a converted
-page with its first title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`.
+today's block type (`packages/data/src/schema/gui/hypertext.ts`). A key of `voices[language]` is the
+clip number in decimal without leading zeros. An empty `voices`, a language in it with no clip, or a
+voice block with no recording refuses the map. The importer labels a converted page with its first
+title line, or `Strona <n>` when it has none, made unique with ` (2)`, ` (3)`.
 
 A page's `label` is the name the author and the rules see (RULES.md `{page}`); the player never sees
 it. The editor writes one layout: `title`, then `picture` when set, then `body`, then `voice` when set,
@@ -769,7 +784,7 @@ with no `blank` blocks; it reads any block order a later version or hand edit wr
 interface Asset {
   readonly id: AssetId;
   readonly type: 'image/png' | 'audio/ogg';        // audio/ogg holds Opus
-  readonly bytes: number;
+  readonly bytes: number;                          // 1 or more, within the cap of its type below
   readonly width?: number; readonly height?: number;   // required for image/png, absent for audio/ogg; px 1..1024
 }
 ```
@@ -877,15 +892,16 @@ The loader checks in this order and stops at the first stage that refuses:
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
    `saved.release`); an older one runs the migration chain, then the rest checks the migrated form.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
-   and value bounds; no repeated name in a name dictionary.
-5. **Identity**: id prefixes, uniqueness in each scope, group numbers unique per kind, signal and
-   tribute slots unique, seats unique.
+   and value bounds; no repeated name in a name dictionary; `identity.id` equal to `header.map`.
+5. **Identity**: id prefixes, uniqueness in each scope, page labels unique in their briefing document,
+   asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
+   seats unique.
 6. **References**: every reference resolves in its scope and to the right kind; no typed-line field
    is `null` ("empty field").
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
 8. **Fit**: units, fish and module points inside the lattice (`assertMapModulesFitMap`).
-9. **Assets**: every listed file present, hash and type matching.
+9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching.
 10. **Playable**, for every map whose `origin.kind` is not `original`: the main map lists at least one
     seat a person may take ("Seats and the lobby"), and every such seat owns at least one unit
     ("Places, groups, units"). A converted original keeps today's behaviour and is never refused here.

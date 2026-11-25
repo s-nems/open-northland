@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { FrozenMeta, MetaDocument } from '../../src/map-format/meta.js';
+
+const MAP = 'magiczny_las';
+const MIB = 1024 * 1024;
+const RELEASE = '0.9.1+dev';
+const TITLE = { pol: 'Magiczny las', eng: 'Magic forest' };
+
+function meta() {
+  return {
+    header: { document: 'meta', format: 1, map: MAP },
+    identity: {
+      id: MAP,
+      revision: 3,
+      created: { release: '0.9.0', at: '2026-11-01T10:00:00Z' },
+      saved: { release: RELEASE, at: '2026-11-25T08:30:00Z' },
+    },
+    title: TITLE,
+    language: 'pol',
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    checkedAgainst: { pack: 'ab'.repeat(32) },
+    origin: { kind: 'original', folder: 'maps/magiczny_las' },
+    listing: { types: ['singlePlayer'] },
+    subMaps: [],
+    assets: [],
+    intended: [],
+  };
+}
+
+function picture(index: number, bytes: number) {
+  return { id: index.toString(16).padStart(16, '0'), type: 'image/png', bytes, width: 318, height: 230 };
+}
+
+describe('meta document', () => {
+  it('is strict: an unknown field refuses it at any depth', () => {
+    const valid = meta();
+    expect(MetaDocument.safeParse(valid).success).toBe(true);
+    expect(MetaDocument.safeParse({ ...valid, licence: 'CC0' }).success).toBe(false);
+    expect(MetaDocument.safeParse({ ...valid, identity: { ...valid.identity, guid: 'x' } }).success).toBe(
+      false,
+    );
+    expect(MetaDocument.safeParse({ ...valid, header: { ...valid.header, subMap: 's1' } }).success).toBe(
+      false,
+    );
+  });
+
+  it('reads its frozen fields from a newer version, its title in any language and of any length', () => {
+    const newer = {
+      header: { document: 'meta', format: 7, map: MAP },
+      identity: { id: MAP, generation: 'b', saved: { release: '2.0.0', at: 1_800_000_000 } },
+      title: { eng: 'Magic forest', pol: 'Magiczny las', fin: `Taikametsä ${'.'.repeat(300)}` },
+      seasons: ['winter'],
+    };
+    expect(MetaDocument.safeParse(newer).success).toBe(false);
+    expect(FrozenMeta.parse(newer)).toEqual({
+      header: { document: 'meta', format: 7, map: MAP },
+      identity: { id: MAP, saved: { release: '2.0.0' } },
+      title: newer.title,
+    });
+  });
+
+  it("names the header's map as its identity", () => {
+    const other = meta();
+    const error = MetaDocument.safeParse({
+      ...other,
+      identity: { ...other.identity, id: 'kraina_lodu' },
+    }).error;
+    expect(error?.issues.map((issue) => issue.path.join('.'))).toEqual(['identity.id']);
+  });
+
+  it('keeps the source folder for converted originals only', () => {
+    const edited = { ...meta(), origin: { kind: 'editor', folder: 'maps/magiczny_las' } };
+    expect(MetaDocument.safeParse(edited).success).toBe(false);
+    expect(MetaDocument.safeParse({ ...edited, origin: { kind: 'editor', copyOf: MAP } }).success).toBe(true);
+  });
+
+  it('caps each asset by its type, and the assets by count and by bytes together', () => {
+    const recording = { id: 'ff'.repeat(8), type: 'audio/ogg', bytes: 1.5 * MIB };
+    const accepts = (assets: readonly object[]) => MetaDocument.safeParse({ ...meta(), assets }).success;
+    const fullPictures = Array.from({ length: 12 }, (_, index) => picture(index, 2 * MIB));
+    expect(accepts(fullPictures)).toBe(true);
+    expect(accepts([...fullPictures, { ...recording, bytes: 1 }])).toBe(false);
+    expect(accepts([picture(0, 2 * MIB + 1)])).toBe(false);
+    expect(accepts([picture(0, 0)])).toBe(false);
+    expect(accepts([{ ...picture(0, 1), width: 1025 }])).toBe(false);
+    expect(accepts([recording])).toBe(true);
+    expect(accepts([{ ...recording, bytes: 1.5 * MIB + 1 }])).toBe(false);
+    expect(accepts([{ ...recording, width: 1, height: 1 }])).toBe(false);
+    expect(accepts(Array.from({ length: 512 }, (_, index) => picture(index, 1)))).toBe(true);
+    expect(accepts(Array.from({ length: 513 }, (_, index) => picture(index, 1)))).toBe(false);
+  });
+});

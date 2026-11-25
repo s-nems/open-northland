@@ -789,7 +789,7 @@ this table edit the same record.
 
 ### Tab „Pliki”
 
-- Two budget bars. „Pliki: 3,7 z 16,0 MiB” (the asset cap of one map, FORMAT.md "Assets"; over it the
+- Two budget bars. „Pliki: 3,7 z 24,0 MiB” (the asset cap of one map, FORMAT.md "Assets"; over it the
   game refuses the map). „Pokój: 9,8 z 32,0 MiB po kompresji. Tyle pokój wysyła graczowi, który nie ma
   mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.” (the gzip envelope of documents and
   assets against the relay limit). Each: plain fill under 85 percent, striped gold from 85, striped red

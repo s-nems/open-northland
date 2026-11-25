@@ -1,0 +1,100 @@
+import { z } from 'zod';
+import { LANGUAGES } from '../languages.js';
+import { MapRoomDefaults } from '../map-modules/additions.js';
+import { MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
+import { MapAssets } from './assets.js';
+import { documentHeader, Header } from './header.js';
+import { AssetId, FolderId, MapId, SubMapId } from './ids.js';
+import { mapText } from './strings.js';
+
+const MAX_TITLE_CHARS = 256;
+const MAX_DESCRIPTION_CHARS = 4096;
+const MAX_AUTHOR_CHARS = 64;
+
+/** The game's version string. */
+const Release = z.string().regex(/^[0-9A-Za-z.+-]{1,32}$/);
+/** A UTC instant to the second, `YYYY-MM-DDTHH:MM:SSZ`. */
+const Instant = z.iso.datetime({ precision: 0 });
+const Stamp = z.strictObject({ release: Release, at: Instant });
+const Title = mapText(MAX_TITLE_CHARS);
+const Description = mapText(MAX_DESCRIPTION_CHARS);
+const MusicType = z
+  .number()
+  .int()
+  .min(0)
+  .max(MUSIC_TYPE_LIMIT - 1);
+/** The meta document is map-wide, so its header names no sub-map. */
+const MetaHeader = documentHeader('meta').omit({ subMap: true });
+
+/** Where the map came from. `folder`, the source folder or archive path, belongs to a converted
+ *  original only; `copyOf` names the map a copy was made from. */
+const Origin = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('original'), folder: z.string().optional(), copyOf: MapId.optional() }),
+  z.strictObject({ kind: z.enum(['editor', 'generator']), copyOf: MapId.optional() }),
+]);
+
+const Listing = z.strictObject({
+  /** The menu lists that show the map. */
+  types: z.array(
+    z.enum(['campaign', 'singlePlayer', 'demo', 'multiplayer', 'userSinglePlayer', 'userMultiplayer']),
+  ),
+  multiplayerOnly: z.literal(true).optional(),
+  music: MusicType.optional(),
+  /** A converted campaign map's place in its campaign. */
+  campaign: z.strictObject({ campaign: z.number().int(), mission: z.number().int() }).optional(),
+  /** This map played by other rules: the map it is a mode of, the mode's name and one line about it. */
+  mode: z.strictObject({ of: MapId, name: Title, detail: Description.optional() }).optional(),
+  roomDefaults: MapRoomDefaults.optional(),
+});
+
+/** The map's identity, texts about it, its listing, sub-maps and assets. Strict: an unknown field
+ *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. */
+export const MetaDocument = z
+  .strictObject({
+    header: MetaHeader,
+    identity: z.strictObject({
+      id: MapId,
+      /** 1 on creation or import, one more on every save that changes a document. */
+      revision: z.number().int().min(1),
+      created: Stamp,
+      saved: Stamp,
+    }),
+    title: Title,
+    description: Description.optional(),
+    /** The author's display name, never contact data. */
+    author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
+    /** The language every text must carry. */
+    language: z.enum(LANGUAGES),
+    kind: z.enum(['skirmish', 'scenario']),
+    /** How the match ends, and the folder the editor wrote that ending's rules into. */
+    ending: z.strictObject({
+      choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
+      folder: FolderId.optional(),
+    }),
+    /** The SHA-256 of the data pack the map's content names were checked against. */
+    checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }),
+    origin: Origin,
+    listing: Listing,
+    /** The menu picture. */
+    picture: AssetId.optional(),
+    /** In the order the lowered sub-map pairs number them from 1. */
+    subMaps: z.array(z.strictObject({ id: SubMapId, title: Title, music: MusicType.optional() })),
+    assets: MapAssets,
+    /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
+    intended: z.array(z.strictObject({ check: z.string(), subject: z.string() })),
+  })
+  .refine((meta) => meta.identity.id === meta.header.map, {
+    message: "is not the header's map",
+    path: ['identity', 'id'],
+  });
+export type MetaDocument = z.infer<typeof MetaDocument>;
+
+/** The meta fields every format version keeps in this shape, read from a meta document of any
+ *  version, so a game names the release a newer map needs. Other fields are ignored, and `title` is
+ *  read as any record of strings, since a newer version may add a language. */
+export const FrozenMeta = z.object({
+  header: MetaHeader.extend({ format: Header.shape.format }),
+  identity: z.object({ id: MapId, saved: z.object({ release: Release }) }),
+  title: z.record(z.string(), z.string()),
+});
+export type FrozenMeta = z.infer<typeof FrozenMeta>;
