@@ -318,7 +318,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | done |
 | M1-04c | Terrain consumers switched | medium | M1-04b | M1-05 (loader) | no | done |
 | M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | done |
-| M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | todo |
+| M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | done |
 | M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | todo |
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | todo |
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
