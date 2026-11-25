@@ -1,0 +1,239 @@
+import {
+  MAP_AI_CONDITION_SLOTS,
+  MAP_AI_DEFAULT_UNIT_LIMIT,
+  type MapAiCondition,
+  type MapAiSeat,
+  type MapAiTask,
+  type MapSectionLine,
+} from '@open-northland/data';
+import { AiCondition, AiTask, type ComputerSeat, NAMED_SEAT_PLAYER } from '@open-northland/data/map-format';
+import type { ScriptNames } from './names.js';
+import type { ScriptRegistry } from './registry.js';
+import { type LiftTally, Unstorable } from './report.js';
+import { isCount, isSeat } from './values.js';
+
+export interface ComputerContext {
+  readonly names: ScriptNames;
+  readonly registry: ScriptRegistry;
+  readonly tally: LiftTally;
+}
+
+/** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
+const ALWAYS_REFERENCE = 100000;
+const NEVER_REFERENCE = 100001;
+/** The combinator of an `OnConditions` line, by its code; any other code never holds. */
+const COMBINATORS = ['never', 'all', 'any', 'not', 'either'] as const;
+/** How many slots each combinator reads, where it reads fewer than the line may hold. */
+const SLOTS_READ: Readonly<Partial<Record<(typeof COMBINATORS)[number], number>>> = { not: 1, either: 2 };
+/** `DIPLOMACY_STATE_*` codes 1..3. */
+const STANCES = ['friend', 'neutral', 'enemy'] as const;
+/** `MILITARY_MODE_*` codes 0..4. */
+const ATTACK_STANCES = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
+/** The house type code of a house condition that takes any house. */
+const ANY_HOUSE_TYPE = 0;
+const AI_SECTION = 'aidata';
+
+/** The player an undecoded `[AIData]` line names, or undefined when it names none. */
+function linePlayer(line: MapSectionLine): number | undefined {
+  const token = line.values[0]?.trim() ?? '';
+  return line.section === AI_SECTION && /^\d+$/.test(token) ? Number.parseInt(token, 10) : undefined;
+}
+
+/** The undecoded `[AIData]` lines among `lines` of the seats whose program the document holds. */
+export function computerSeatLines(
+  lines: readonly MapSectionLine[],
+  ai: readonly MapAiSeat[],
+): Set<MapSectionLine> {
+  const programmed = new Set(ai.map((seat) => seat.player).filter(isSeat));
+  return new Set(
+    lines.filter((line) => {
+      const player = linePlayer(line);
+      return player !== undefined && programmed.has(player);
+    }),
+  );
+}
+
+/**
+ * The `[AIData]` program of every seat. Points and ranges become places, codes names, the loader's
+ * fixed references `always` and `never`. Of two condition lines for one slot the first counts, as in
+ * the game; a combinator or reference the game never holds is `never`; a `not` keeps the one slot
+ * and an `either` the two the game reads. A condition or task with a value its stored field cannot
+ * hold is left out. `lines` are the seats' undecoded lines, which each seat keeps.
+ */
+export function liftComputer(
+  context: ComputerContext,
+  ai: readonly MapAiSeat[],
+  lines: ReadonlySet<MapSectionLine>,
+): ComputerSeat[] {
+  const { registry, tally } = context;
+  const seats = new Map<number, ComputerSeat>();
+  for (const seat of ai) {
+    if (!isSeat(seat.player) || seats.has(seat.player)) {
+      tally.dropped('computerSeatPastSeats');
+      continue;
+    }
+    /** The row `make` gives, or none when the document cannot hold it. */
+    const row = <Row>(make: () => Row): Row[] => {
+      try {
+        return [registry.attempt(make)];
+      } catch (error) {
+        if (!(error instanceof Unstorable)) throw error;
+        tally.dropped('computerRowOutOfRange');
+        return [];
+      }
+    };
+    const slots = new Set<number>();
+    const conditions = seat.conditions.flatMap((condition) => {
+      if (slots.has(condition.slot)) {
+        tally.dropped('repeatedConditionSlot');
+        return [];
+      }
+      slots.add(condition.slot);
+      return row(() => liftCondition(context, condition));
+    });
+    const tasks = seat.tasks.flatMap((task) => row(() => liftTask(context, task)));
+    const position = seat.defaultPosition;
+    const defaultPosition =
+      position === undefined ? [] : row(() => registry.area(position.x, position.y, position.range));
+    /** A limit the seat stores; an absent one stays absent, and one that is no count is left out. */
+    const count = (limit: number | undefined): number | undefined => {
+      if (limit === undefined || isCount(limit)) return limit;
+      tally.dropped('computerRowOutOfRange');
+      return undefined;
+    };
+    // The default limit and a cap of 0 are the absent fields' meanings.
+    const limit = count(seat.unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? undefined : seat.unitLimit);
+    const cap = count(seat.maxUnitLimit === 0 ? undefined : seat.maxUnitLimit);
+    seats.set(seat.player, {
+      seat: seat.player,
+      allDisabled: seat.allDisabled,
+      computerDisabled: seat.computerDisabled,
+      disabledModules: [...new Set(seat.disabledComputerModules)],
+      ...(limit === undefined ? {} : { unitLimit: limit }),
+      ...(cap === undefined ? {} : { maxUnitLimit: cap }),
+      ...(defaultPosition[0] === undefined ? {} : { defaultPosition: defaultPosition[0] }),
+      conditions,
+      tasks,
+      unparsed: [...lines]
+        .filter((line) => linePlayer(line) === seat.player)
+        .map(({ key, values }) => ({ key, values: [...values] })),
+    });
+  }
+  tally.unparsed('undecodedLine', lines.size);
+  return [...seats.values()];
+}
+
+/** A reference to a condition: a slot, or one of the loader's fixed answers. */
+function reference(tally: LiftTally, value: number): number | 'always' | 'never' {
+  if (value === ALWAYS_REFERENCE) return 'always';
+  if (value === NEVER_REFERENCE) return 'never';
+  if (Number.isInteger(value) && value >= 0 && value < MAP_AI_CONDITION_SLOTS) return value;
+  tally.changed('neverHolds');
+  return 'never';
+}
+
+/** A script player a range condition counts: a seat, or `any` for player 20. */
+function countedPlayer(player: number): number | 'any' {
+  return player === NAMED_SEAT_PLAYER ? 'any' : player;
+}
+
+function checked<Row>(
+  schema: { safeParse(row: unknown): { success: boolean; data?: Row } },
+  row: unknown,
+): Row {
+  const parsed = schema.safeParse(row);
+  if (!parsed.success || parsed.data === undefined) throw new Unstorable('valueOutOfRange');
+  return parsed.data;
+}
+
+function liftCondition(context: ComputerContext, condition: MapAiCondition): AiCondition {
+  const { names, registry, tally } = context;
+  const { slot, kind } = condition;
+  switch (kind) {
+    case 'onConditions': {
+      const mode = COMBINATORS[condition.mode] ?? 'never';
+      if (COMBINATORS[condition.mode] === undefined) tally.changed('neverHolds');
+      const read = SLOTS_READ[mode] ?? condition.slots.length;
+      if (condition.slots.length > read) tally.changed('surplusConditionSlots');
+      const slots = condition.slots.slice(0, read).map((value) => reference(tally, value));
+      return checked(AiCondition, { slot, kind, sticky: condition.sticky, mode, slots });
+    }
+    case 'onDiplomacyChange': {
+      const { state, ...rest } = condition;
+      return checked(AiCondition, { ...rest, stance: STANCES[state - 1] });
+    }
+    case 'onCreatureInRange':
+    case 'onHouseInRange': {
+      const { x, y, range, player, ...rest } = condition;
+      const house =
+        condition.kind !== 'onHouseInRange'
+          ? {}
+          : {
+              houseType:
+                condition.houseType === ANY_HOUSE_TYPE
+                  ? 'any'
+                  : names.houseType.typed(condition.houseType)?.slug,
+            };
+      return checked(AiCondition, {
+        ...rest,
+        ...house,
+        area: registry.area(x, y, range),
+        player: countedPlayer(player),
+      });
+    }
+    case 'onNumberOfSoldiers':
+      return checked(AiCondition, { ...condition, player: countedPlayer(condition.player) });
+    case 'onExternal':
+      registry.signal(slot);
+      return checked(AiCondition, condition);
+    case 'true':
+    case 'onTime':
+    case 'onConditionChangeDelayed':
+    case 'onPlayerSeen':
+    case 'onPlayerDead':
+    case 'onTimer':
+      return checked(AiCondition, condition);
+  }
+}
+
+function liftTask(context: ComputerContext, task: MapAiTask): AiTask {
+  const { names, registry, tally } = context;
+  const condition = reference(tally, task.condition);
+  switch (task.kind) {
+    case 'defend': {
+      const { x, y, range, ...rest } = task;
+      return checked(AiTask, { ...rest, condition, area: registry.area(x, y, range) });
+    }
+    case 'attack': {
+      const { x, y, range, rallyX, rallyY, stance, ...rest } = task;
+      return checked(AiTask, {
+        ...rest,
+        condition,
+        area: registry.area(x, y, range),
+        rally: registry.point(rallyX, rallyY),
+        stance: ATTACK_STANCES[stance],
+      });
+    }
+    case 'createCreatures': {
+      const { x, y, missionId, tribe, job, ...rest } = task;
+      const authoredTribe = names.tribe.typed(tribe);
+      const authoredJob = names.job.resolve({ ref: 'id', id: job });
+      if (authoredTribe === undefined || authoredJob === undefined) throw new Unstorable('nameUnresolved');
+      const played = names.unit(authoredTribe, authoredJob);
+      if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
+      return checked(AiTask, {
+        ...rest,
+        condition,
+        ...played,
+        point: registry.point(x, y),
+        ...(missionId === 0 ? {} : { group: registry.group('people', missionId) }),
+      });
+    }
+    case 'changeDiplomacy': {
+      const { state, ...rest } = task;
+      return checked(AiTask, { ...rest, condition, stance: STANCES[state - 1] });
+    }
+    case 'selfDestroyPlayer':
+      return checked(AiTask, { kind: task.kind, condition });
+  }
+}

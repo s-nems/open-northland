@@ -18,6 +18,7 @@ function sources(fields: Partial<MapDocumentSources> = {}): MapDocumentSources {
     provenance: { kind: 'user', folder: 'Wyspa' },
     script: undefined,
     tables: { pol: { 0: 'Wyspa' } },
+    namedTexts: [],
     cutscenes: [0],
     briefing: {
       pages: {

@@ -6,7 +6,8 @@ import {
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
 import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
-import { type TerrainTables, terrainTables } from '../../src/terrain/lift.js';
+import { type ConversionTables, conversionTables } from '../../src/tables.js';
+import type { TerrainTables } from '../../src/terrain/lift.js';
 
 /** A 2x1 map.dat of meadow whose cells reduce to typeIds 2 and 5, with the ground lanes the lift needs. */
 export function mapDat(): Uint8Array {
@@ -53,7 +54,8 @@ const NO_OBJECT = 0xffff;
 const NO_BYTE = 0xff;
 const LAND = 2;
 
-/** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land. */
+/** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land;
+ *  and a handful of records a test script names. */
 export const CONVERSION_VIEW: MapConversionView = {
   patterns: [
     { editName: 'border', editGroups: ['misc'], logicType: 0 },
@@ -65,10 +67,54 @@ export const CONVERSION_VIEW: MapConversionView = {
     { name: 'snow', patternGroup: 'snow all' },
   ],
   triangleTypes: [{ type: LAND, isWater: false, humanCanWalkOn: true, moveResistance: 2 }],
+  joins: {
+    buildingBobs: [
+      { editName: 'viking headquarters', level: 0, typeId: 1, tribeId: 1 },
+      { editName: 'viking home', level: 0, typeId: 2, tribeId: 1 },
+      { editName: 'viking home', level: 1, typeId: 3, tribeId: 1 },
+    ],
+    buildings: [
+      { typeId: 1, id: 'headquarters', kind: 'storage' },
+      { typeId: 2, id: 'home_level_00', kind: 'home' },
+      { typeId: 3, id: 'home_level_01', kind: 'home' },
+    ],
+    jobs: [
+      { typeId: 8, id: 'collector' },
+      { typeId: 31, id: 'soldier_spear_wooden' },
+      { typeId: 33, id: 'soldier_sword_short' },
+      { typeId: 30, id: 'soldier_unarmed' },
+    ],
+    tribes: [
+      { typeId: 1, id: 'viking' },
+      { typeId: 2, id: 'frank' },
+      { typeId: 3, id: 'byzantine' },
+      { typeId: 42, id: 'dragon' },
+      { typeId: 10, id: 'cattle' },
+      { typeId: 35, id: 'butterflies' },
+    ],
+    goods: [
+      { typeId: 1, id: 'wood' },
+      { typeId: 2, id: 'stone' },
+    ],
+    // Two records share the ox cart's slug, as in the shipped catalog.
+    vehicles: [
+      { typeId: 1, id: 'handcart' },
+      { typeId: 6, id: 'oxcart' },
+      { typeId: 2, id: 'oxcart' },
+    ],
+    landscapeGfx: [{ index: 0, editName: 'tree pine' }],
+    animals: [
+      { tribeType: 10, hitpointsAdult: 100 },
+      { tribeType: 35, hitpointsAdult: 0 },
+    ],
+    jobExperience: [{ typeId: 3, id: 'collector_wood' }],
+  },
 };
 
-/** The tables of {@link liftableMapDat}'s patterns: snow over meadow, void last, land walked at 2. */
-export const TERRAIN_TABLES: TerrainTables = terrainTables(CONVERSION_VIEW);
+/** The tables of {@link CONVERSION_VIEW}; its terrain tables rank snow over meadow, void last, land
+ *  walked at 2. */
+export const TABLES: ConversionTables = conversionTables(CONVERSION_VIEW);
+export const TERRAIN_TABLES: TerrainTables = TABLES.terrain;
 
 /**
  * A 2 x 2 map.dat (16 half-cell nodes) with every lane the terrain lift reads: meadow ground with

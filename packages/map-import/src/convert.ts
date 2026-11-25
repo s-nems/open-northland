@@ -1,11 +1,12 @@
 import {
+  HALF_CELLS_PER_CELL,
   type MapMeta,
   type MapProvenance,
   MapScript,
   type MapsIndexEntry,
   mapDocumentsFingerprint,
 } from '@open-northland/data';
-import type { AssetId, MapAssetFile, TerrainDocument } from '@open-northland/data/map-format';
+import type { AssetId, MapAssetFile, ScriptDocument, TerrainDocument } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type CifDecodeBudget,
@@ -41,9 +42,12 @@ import {
   planMapOverlays,
 } from './overlays.js';
 import type { EncodedPicture } from './pictures.js';
+import { type LiftedScript, liftScript } from './script/lift.js';
+import { liftWarnings } from './script/report.js';
 import { resolveMapScript } from './script/resolve.js';
+import type { ConversionTables } from './tables.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
-import { liftTerrain, type TerrainTables } from './terrain/lift.js';
+import { liftTerrain } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
 import { convertBriefingVoices } from './voices.js';
 
@@ -102,8 +106,8 @@ export interface ConvertOptions {
     bytes: Uint8Array,
     terrain: MapDatTerrainFile,
   ) => MapDatTerrainFile['objects'];
-  /** The content tables the terrain lift reads, built once from the conversion view (`terrainTables`). */
-  readonly terrainTables: TerrainTables;
+  /** The content tables the lifts read, built once from the conversion view (`conversionTables`). */
+  readonly tables: ConversionTables;
   /** The encoder a map's recordings convert with, asked for only once a map holds one. */
   readonly opus: () => Promise<OggOpusEncoder>;
   readonly onProgress?: (progress: ConvertProgress) => void;
@@ -135,6 +139,8 @@ export interface ConvertedMap {
   readonly meta: MapMeta;
   /** `maps/<id>.script.json`, when the map ships a decodable script; it carries the authored units. */
   readonly script?: MapScript;
+  /** The script as the format's document, which no file holds while the game reads `script`. */
+  readonly scriptDocument: ScriptDocument;
   /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
   readonly documents: ConvertedDocuments;
   /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name. */
@@ -153,13 +159,14 @@ export interface ConvertedMap {
 
 /** `map` under the id `id`: its index row and its documents' headers take the id too. */
 export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
-  const { terrainDocument } = map;
+  const { terrainDocument, scriptDocument } = map;
   const { meta, strings, briefing } = map.documents;
   return {
     ...map,
     id,
     index: { ...map.index, id },
     terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } },
+    scriptDocument: { ...scriptDocument, header: { ...scriptDocument.header, map: id } },
     documents: {
       meta: { ...meta, header: { ...meta.header, map: id }, identity: { ...meta.identity, id } },
       strings: { ...strings, header: { ...strings.header, map: id } },
@@ -237,6 +244,28 @@ function readEntities(
   };
 }
 
+/**
+ * The folder's script as the format's document, over a map of `cells`, with a warning for each kind
+ * of loss. Throws `decode-failed` when it comes out as a document the format refuses.
+ */
+function liftFolderScript(
+  folder: MapFolder,
+  id: string,
+  script: MapScript | undefined,
+  cells: Pick<MapDatTerrainFile, 'width' | 'height'>,
+  tables: ConversionTables,
+): LiftedScript {
+  const lattice = { width: cells.width * HALF_CELLS_PER_CELL, height: cells.height * HALF_CELLS_PER_CELL };
+  let lifted: LiftedScript;
+  try {
+    lifted = liftScript({ id, script, lattice }, tables.script);
+  } catch (err) {
+    throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
+  }
+  for (const warning of liftWarnings(lifted.report)) folder.warn(warning);
+  return lifted;
+}
+
 /** The fingerprint of the documents as `mapFiles` writes them: through JSON, which drops `undefined`. */
 function servedFingerprint(terrain: TerrainDocument, script: MapScript | undefined): string {
   return mapDocumentsFingerprint(JSON.parse(JSON.stringify({ map: terrain, script: script ?? null })));
@@ -291,7 +320,7 @@ export async function convertMapFolder(
   try {
     terrainDocument = liftTerrain(
       { id, terrain, roads: mapDatRoads(dat, warn) },
-      options.terrainTables,
+      options.tables.terrain,
       warn,
     );
   } catch (err) {
@@ -361,6 +390,8 @@ export async function convertMapFolder(
   if (entities !== undefined)
     script = script === undefined ? MapScript.parse({ entities }) : { ...script, entities };
 
+  const lifted = liftFolderScript(folder, id, script, terrain, options.tables);
+
   report('briefing');
   const availableCharacters = Math.min(
     limits.hypertextCharacters ?? DEFAULT_IMPORT_LIMITS.hypertextCharacters,
@@ -417,6 +448,7 @@ export async function convertMapFolder(
       provenance,
       script,
       tables: stringTables,
+      namedTexts: lifted.texts,
       cutscenes,
       briefing: resolved,
       recordings,
@@ -430,6 +462,7 @@ export async function convertMapFolder(
     terrainDocument,
     meta,
     ...(script === undefined ? {} : { script }),
+    scriptDocument: lifted.document,
     documents,
     assets,
     ...(minimap === undefined ? {} : { minimap }),

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { MetaDocument } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
-import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
+import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
@@ -106,7 +106,7 @@ describe('convertCampaignStage', () => {
       [source()],
       out,
       new Set(),
-      TERRAIN_TABLES,
+      TABLES,
     );
     const id = campaignMapId(CAMPAIGN, MAP);
     expect(result.maps.map((map) => map.id)).toEqual([id]);
@@ -153,7 +153,7 @@ describe('convertCampaignStage', () => {
       data: join(pack, 'base'),
       corrections: await loadSourceCorrections(corrections, join(pack, 'base')),
     };
-    await convertCampaignStage(roots, pack, [source()], out, new Set(), TERRAIN_TABLES);
+    await convertCampaignStage(roots, pack, [source()], out, new Set(), TABLES);
 
     const id = campaignMapId(CAMPAIGN, MAP);
     const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
@@ -164,17 +164,10 @@ describe('convertCampaignStage', () => {
   it('refuses a campaign map whose id a base map uses, or a map of another campaign slot', async () => {
     const base = { data: join(pack, 'base') };
     await expect(
-      convertCampaignStage(
-        base,
-        pack,
-        [source()],
-        out,
-        new Set([campaignMapId(CAMPAIGN, MAP)]),
-        TERRAIN_TABLES,
-      ),
+      convertCampaignStage(base, pack, [source()], out, new Set([campaignMapId(CAMPAIGN, MAP)]), TABLES),
     ).rejects.toThrow(/collides with a base map/);
     await expect(
-      convertCampaignStage(base, pack, [source({ campaignId: 7 })], out, new Set(), TERRAIN_TABLES),
+      convertCampaignStage(base, pack, [source({ campaignId: 7 })], out, new Set(), TABLES),
     ).rejects.toThrow(/names campaign 100, not 7/);
   });
 
@@ -210,7 +203,7 @@ describe('convertCampaignStage', () => {
       [source()],
       out,
       new Set(),
-      TERRAIN_TABLES,
+      TABLES,
     );
     expect(result.maps[0]?.script?.missions[0]?.results).toEqual([
       { key: 'result', values: ['PlayCutscene', '500', '1'] },
@@ -221,14 +214,7 @@ describe('convertCampaignStage', () => {
   it('refuses a stage whose mission no map of the campaign holds', async () => {
     const stages = [{ missionId: MISSION_SLOT + 1, x: 0, y: 0 }];
     await expect(
-      convertCampaignStage(
-        { data: join(pack, 'base') },
-        pack,
-        [source({ stages })],
-        out,
-        new Set(),
-        TERRAIN_TABLES,
-      ),
+      convertCampaignStage({ data: join(pack, 'base') }, pack, [source({ stages })], out, new Set(), TABLES),
     ).rejects.toThrow(/no map for mission 3/);
   });
 });

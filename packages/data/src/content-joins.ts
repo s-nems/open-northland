@@ -12,6 +12,8 @@ export interface AuthoredBuildingGraphics {
 }
 
 interface AuthoredBuildingMatch {
+  /** The house's name as the content spells it; a legacy name joins as the house it maps to. */
+  readonly editName: string;
   readonly typeId: number;
   readonly tribeId: number;
   readonly graphics?: readonly AuthoredBuildingGraphics[];
@@ -176,6 +178,7 @@ export function contentJoins(rows: AuthoredJoinRows): ContentJoins {
         });
       }
       bobByNameLevel.set(key, {
+        editName: current?.editName ?? b.editName,
         typeId: b.typeId,
         tribeId,
         ...(graphics.length > 0 ? { graphics } : {}),

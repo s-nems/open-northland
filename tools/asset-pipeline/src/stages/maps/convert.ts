@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { type Language, MAP_ADDITIONS_FILE, type MapMeta, type MapScript } from '@open-northland/data';
 import type { AssetId } from '@open-northland/data/map-format';
 import {
+  type ConversionTables,
   type ConvertedMap,
   convertMapFolder,
   findMapFolders,
@@ -14,7 +15,6 @@ import {
   mapAdditionsGame,
   mapFiles,
   NO_IMPORT_LIMITS,
-  type TerrainTables,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
@@ -115,7 +115,7 @@ export async function readBaseMapTree(
 export async function convertMapDatTree(
   roots: SourceRoots,
   outDir: string,
-  terrainTables: TerrainTables,
+  tables: ConversionTables,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
 ): Promise<MapDatConversion[]> {
   const tree = await readBaseMapTree(roots);
@@ -146,10 +146,10 @@ export async function convertMapDatTree(
                 shippedFile: roots.corrections.shipped,
               }),
           ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
-          terrainTables,
+          tables,
           ...(stringCorrections === undefined
             ? {}
-            : { correctStrings: (id, tables) => correctMapStrings(stringCorrections, id, tables) }),
+            : { correctStrings: (id, strings) => correctMapStrings(stringCorrections, id, strings) }),
           ...(overlays === undefined ? {} : { overlays }),
           onWarning: (message) => console.warn(`[pipeline] ${message}`),
         },

@@ -4,7 +4,13 @@ import { createRequire } from 'node:module';
 import { CATALOG_MAP_ID, type CatalogConvertedMap } from '@open-northland/data';
 import { type MapConversionView, textLanguages } from '@open-northland/data/map-format';
 import { lazyOggOpusEncoder, OGG_OPUS_WASM, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
-import { convertMapTree, mapFiles, openArchive, renamedMap, terrainTables } from '@open-northland/map-import';
+import {
+  conversionTables,
+  convertMapTree,
+  mapFiles,
+  openArchive,
+  renamedMap,
+} from '@open-northland/map-import';
 import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, catalogOverlaySource } from './overlays.js';
 
@@ -69,7 +75,7 @@ export async function convertArchive(
   });
   const { maps: converted, skipped } = await convertMapTree(tree, {
     provenance: 'catalog',
-    terrainTables: terrainTables(options.view),
+    tables: conversionTables(options.view),
     opus: options.opus,
     overlays: catalogOverlaySource(options.mapOverlays),
     onWarning,

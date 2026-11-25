@@ -34,8 +34,8 @@ import { Amount, ContentName, Count, Mask, Stance } from './values.js';
 /** A placed building's place on its chain, counted from 0. */
 const MAX_BUILDING_LEVEL = 255;
 /** The fight experience tracks, which the IR has no record for. */
-const FIRST_FIGHT_TRACK = 71;
-const LAST_FIGHT_TRACK = 78;
+export const FIRST_FIGHT_TRACK = 71;
+export const LAST_FIGHT_TRACK = 78;
 
 /** An optional list is left out when empty, so equal content keeps one form. */
 const someOf = <Item extends z.ZodType>(item: Item) => z.array(item).min(1).optional();
@@ -134,7 +134,7 @@ const Group = z.discriminatedUnion('kind', [
 const Stock = z.strictObject({ good: ContentName, count: Amount });
 const FightTrack = z.number().int().min(FIRST_FIGHT_TRACK).max(LAST_FIGHT_TRACK);
 /** A placed building, person, animal, vehicle or signpost, in placement order. */
-const Unit = z.discriminatedUnion('kind', [
+export const Unit = z.discriminatedUnion('kind', [
   z.strictObject({
     id: UnitId,
     kind: z.literal('building'),
@@ -300,3 +300,5 @@ export type Rule = z.infer<typeof Rule>;
 export type Place = z.infer<typeof Place>;
 export type Group = z.infer<typeof Group>;
 export type Unit = z.infer<typeof Unit>;
+export type Family = z.infer<typeof Family>;
+export type RawSection = z.infer<typeof RawSection>;

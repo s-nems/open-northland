@@ -13,7 +13,7 @@ import { type ConvertedMap, type ConvertOptions, convertMapFolder } from '../src
 import { isMapTextFile } from '../src/layout.js';
 import { mapSourceTextDigest, readMapSourceText } from '../src/overlays.js';
 import { treeOf } from './support/folder.js';
-import { mapDat, plaintextMap, TERRAIN_TABLES } from './support/maps.js';
+import { mapDat, plaintextMap, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 
 /**
@@ -81,7 +81,7 @@ async function convert(
   const warnings: string[] = [];
   const mapOverlays = vi.fn((_digest: string) => overlays);
   const options: ConvertOptions = {
-    terrainTables: TERRAIN_TABLES,
+    tables: TABLES,
     opus: testOpus,
     provenance: 'mod',
     rootName: 'Wyprawa',

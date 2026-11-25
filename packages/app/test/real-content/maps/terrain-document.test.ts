@@ -3,16 +3,15 @@ import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
-  BriefingDocument,
   type DecodedTerrain,
-  MAP_FORMAT_VERSION,
+  type MapContentNames,
   MapConversionView,
   type MaterialTable,
-  MetaDocument,
+  mapContentNames,
   mapConversionViewPath,
+  mapStageRefusals,
   materialTable,
   ScriptDocument,
-  StringsDocument,
   transitionRef,
   writeMapDocument,
 } from '@open-northland/data/map-format';
@@ -30,6 +29,7 @@ import {
   triangleRankB,
   VOID_KIND,
 } from '@open-northland/editor/terrain';
+import { type ConversionTables, conversionTables } from '@open-northland/map-import';
 import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
@@ -39,10 +39,13 @@ import {
   hasRealIr,
   mapIds,
   mapsDir,
+  rawIrUnderTest,
   transitionRecordsUnderTest,
 } from '../helpers.js';
+import { liftedScript, servedTextDocuments } from './served-documents.js';
 
-/** The v1 terrain documents the content serves, read as the loader reads them. */
+/** The v1 terrain documents the content serves, read as the loader reads them, and each map whole
+ *  with its other served documents and its lifted script. */
 
 /** Decoding every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
@@ -159,6 +162,8 @@ interface ServedMap extends GroundTrip, TransitionTrip {
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
+  /** What the format's stages after the shape stage refuse the map's documents for. */
+  readonly refusals: readonly string[];
   /** The documents a save writes after the map opened in the editor with nothing edited. */
   readonly savedDocuments: readonly string[];
 }
@@ -168,63 +173,43 @@ const MAIN_DOCUMENTS: readonly DocumentRef[] = [
 ];
 const SAVED = { release: '0.9.0', at: '2026-01-01T00:00:00Z' };
 
-/** The script, strings, briefing and meta beside the lifted terrain, empty until the importer writes a
- *  converted map's own. */
-function companionDocuments(id: string) {
-  const header = (document: string) => ({ document, format: MAP_FORMAT_VERSION, map: id });
-  return {
-    script: ScriptDocument.parse({
-      header: header('script'),
-      seats: [],
-      relations: [],
-      relationLocks: [],
-      places: [],
-      groups: [],
-      signals: [],
-      tributes: [],
-      units: [],
-      families: [],
-      start: { papers: [], permissions: [], weather: [] },
-      folders: [{ id: 'f1', rules: [] }],
-      computer: [],
-      modules: {},
-      unparsed: [],
-    }),
-    strings: StringsDocument.parse({ header: header('strings'), texts: {} }),
-    briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
-    meta: MetaDocument.parse({
-      header: header('meta'),
-      identity: { id, revision: 1 },
-      title: { pol: id },
-      language: 'pol',
-      kind: 'scenario',
-      ending: { choice: 'ownRules' },
-      origin: { kind: 'original', folder: id },
-      listing: { types: ['singlePlayer'] },
-      subMaps: [],
-      assets: [],
-      intended: [],
-    }),
-  };
+/** The names of the content under test, which the format's content stage reads. */
+function contentNamesUnderTest(): MapContentNames {
+  return mapContentNames(rawIrUnderTest() as Parameters<typeof mapContentNames>[0]);
 }
 
-/** The documents a save writes after `terrain`, stored as the served `text`, opened in the editor beside
- *  the companion documents with nothing edited, every document a candidate. */
-function savedAfterOpening(id: string, text: string, terrain: DecodedTerrain): string[] {
-  const { meta, ...scope } = companionDocuments(id);
-  const stored = {
-    terrain: text,
-    script: writeMapDocument(ScriptDocument, scope.script),
-    strings: writeMapDocument(StringsDocument, scope.strings),
-    briefing: writeMapDocument(BriefingDocument, scope.briefing),
-    meta: writeMapDocument(MetaDocument, meta),
-  };
-  const model = openMapModel({ meta, main: { terrain, ...scope }, subMaps: new Map() });
+/**
+ * Map `id` whole, as its served documents and its lifted script make it: what the format's stages
+ * after the shape stage refuse it for, and the documents a save writes after it opened in the editor
+ * with nothing edited, every document a candidate. `text` is the served terrain document.
+ */
+function wholeMap(
+  id: string,
+  text: string,
+  terrain: DecodedTerrain,
+  tables: ConversionTables,
+  names: MapContentNames,
+): Pick<ServedMap, 'refusals' | 'savedDocuments'> {
+  const { texts, meta, strings, briefing } = servedTextDocuments(id);
+  const script = liftedScript(id, terrain, tables).document;
+  const map = { meta, main: { terrain, script, strings, briefing }, subMaps: new Map() };
+  const refusals = mapStageRefusals(map, null, names).flatMap(({ stage, refusals: reasons }) =>
+    reasons.map((refusal) => `${stage}: ${refusal.reason} at ${refusal.path.join('.')}`),
+  );
+  const stored = { ...texts, terrain: text, script: writeMapDocument(ScriptDocument, script) };
+  // Last: the model takes the decoded lanes as its own, though it writes none of them here.
+  const model = openMapModel(map);
   const save = saveDocuments(model, MAIN_DOCUMENTS, { documents: stored, subMaps: new Map() }, SAVED);
-  return save.writes.map((write) => write.document);
+  return { refusals, savedDocuments: save.writes.map((write) => write.document) };
 }
 
-function servedMap(id: string, materials: MaterialTable, rules: GroundRules): ServedMap {
+function servedMap(
+  id: string,
+  materials: MaterialTable,
+  rules: GroundRules,
+  tables: ConversionTables,
+  names: MapContentNames,
+): ServedMap {
   const text = readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8');
   const terrain = decodeTerrainDocument(JSON.parse(text));
   return {
@@ -234,13 +219,14 @@ function servedMap(id: string, materials: MaterialTable, rules: GroundRules): Se
     shadeExceptions: terrain.shade.cells.length,
     nodes: terrain.width * terrain.height * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL,
     roughnessExceptions: terrain.roughness.nodes.length,
-    // Last: the model takes the decoded lanes as its own, though it writes none of them here.
-    savedDocuments: savedAfterOpening(id, text, terrain),
+    ...wholeMap(id, text, terrain, tables, names),
   };
 }
 
-const sum = (maps: readonly ServedMap[], field: keyof Omit<ServedMap, 'id' | 'savedDocuments'>): number =>
-  maps.reduce((total, map) => total + map[field], 0);
+const sum = (
+  maps: readonly ServedMap[],
+  field: keyof Omit<ServedMap, 'id' | 'refusals' | 'savedDocuments'>,
+): number => maps.reduce((total, map) => total + map[field], 0);
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
   let maps: readonly ServedMap[] = [];
@@ -248,7 +234,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     const view = conversionViewUnderTest();
     const materials = materialTable(view);
     const rules = groundRules(view, transitionRecordsUnderTest());
-    maps = mapIds().map((id) => servedMap(id, materials, rules));
+    const tables = conversionTables(view);
+    const names = contentNamesUnderTest();
+    maps = mapIds().map((id) => servedMap(id, materials, rules, tables, names));
   }, CORPUS_TIMEOUT_MS);
 
   it('were lifted with the conversion view the content serves beside its IR', () => {
@@ -278,6 +266,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
 
   it('store no shade exception, the rule giving every cell its stored brightness', () => {
     expect(sum(maps, 'shadeExceptions')).toBe(0);
+  });
+
+  it('pass every stage of the format with their strings, briefing, meta and lifted script', () => {
+    expect(maps.flatMap(({ id, refusals }) => refusals.map((refusal) => `${id}: ${refusal}`))).toEqual([]);
   });
 
   it('open in the editor and save with nothing written and the revision kept', () => {

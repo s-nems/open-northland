@@ -28,7 +28,7 @@ const AiPoint = PointId.nullable();
 const label = Label.optional();
 
 /** One `AI_SetCondition_*` line. */
-const AiCondition = z.discriminatedUnion('kind', [
+export const AiCondition = z.discriminatedUnion('kind', [
   z.strictObject({ slot: ConditionSlot, kind: z.literal('true'), label }),
   z.strictObject({ slot: ConditionSlot, kind: z.literal('onTime'), label, ticks: Count }),
   z
@@ -120,7 +120,7 @@ const task = { priority: Count, condition: AiRef };
 const soldiers = { area: AiArea, min: Count, max: Count };
 
 /** One `AI_MainTask_*` line. */
-const AiTask = z.discriminatedUnion('kind', [
+export const AiTask = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('defend'), ...task, ...soldiers }),
   z.strictObject({
     kind: z.literal('attack'),

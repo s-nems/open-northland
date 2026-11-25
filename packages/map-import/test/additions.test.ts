@@ -4,7 +4,7 @@ import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
 import { mapIdFromFolderName } from '../src/folders.js';
 import { treeOf } from './support/folder.js';
-import { mapDat, plaintextMap, TERRAIN_TABLES } from './support/maps.js';
+import { mapDat, plaintextMap, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 
 const NAME = 'Forteca Ragnarok';
@@ -52,7 +52,7 @@ function additions(over: Record<string, unknown> = {}) {
 
 function convert(file: unknown, files: Record<string, string | Uint8Array> = plaintextMap(NAME)) {
   return convertMapFolder(treeOf({ ...files, [MAP_ADDITIONS_FILE]: JSON.stringify(file) }), '', {
-    terrainTables: TERRAIN_TABLES,
+    tables: TABLES,
     opus: testOpus,
     provenance: 'mod',
   });
@@ -136,7 +136,7 @@ describe('a map folder with opennorthland.json', () => {
   it('converts a folder without the file as before', async () => {
     const map = await convertMapFolder(treeOf(plaintextMap(NAME)), '', {
       opus: testOpus,
-      terrainTables: TERRAIN_TABLES,
+      tables: TABLES,
       provenance: 'mod',
     });
     expect(map.script?.modules).toBeUndefined();

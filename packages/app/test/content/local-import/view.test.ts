@@ -7,6 +7,17 @@ const VIEW = {
   patterns: [{ editName: 'meadow 01', editGroups: ['meadow'], logicType: 0 }],
   pointTypes: [{ name: 'meadow', patternGroup: 'meadow' }],
   triangleTypes: [{ type: 0, isWater: false, humanCanWalkOn: true, moveResistance: 0 }],
+  joins: {
+    buildingBobs: [{ editName: 'viking home', level: 0, typeId: 2, tribeId: 1 }],
+    buildings: [{ typeId: 2, id: 'home_level_00', kind: 'home' }],
+    jobs: [{ typeId: 8, id: 'collector' }],
+    tribes: [{ typeId: 1, id: 'viking' }],
+    goods: [{ typeId: 1, id: 'wood' }],
+    vehicles: [{ typeId: 1, id: 'handcart' }],
+    landscapeGfx: [{ index: 0, editName: 'tree pine' }],
+    animals: [{ tribeType: 10, hitpointsAdult: 100 }],
+    jobExperience: [{ typeId: 3, id: 'collector_wood' }],
+  },
 };
 const UNAVAILABLE = { name: 'LocalImportError', failure: 'worker-failed' };
 

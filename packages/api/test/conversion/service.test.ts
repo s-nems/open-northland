@@ -4,12 +4,12 @@ import { gunzipSync } from 'node:zlib';
 import { jsonFingerprint, type Language } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
+  conversionTables,
   convertMapTree,
   MAP_FILE_SUFFIXES,
   mapFiles,
   openArchive,
   renamedMap,
-  terrainTables,
 } from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../../src/catalog/snapshot.js';
@@ -98,7 +98,7 @@ describe('ConversionService', () => {
       await convertMapTree(await openArchive(archive), {
         opus: catalogueOpus,
         provenance: 'catalog',
-        terrainTables: terrainTables(CONVERSION_VIEW),
+        tables: conversionTables(CONVERSION_VIEW),
       })
     ).maps[0];
     if (direct === undefined) throw new Error('no direct map');

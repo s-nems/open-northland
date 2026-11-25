@@ -565,11 +565,13 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
   as it does today and the editor shows them as text with a warning. A line is raw when its opcode is
   unknown (34 corpus lines), a content name in it does not resolve (none in the corpus), a player
   token reads as an integer other than a seat or 20 (34 lines), a rule reference points past the
-  script (2 lines), a `stance` token is neither a state name nor a code 1..3 (28 lines), or any other
+  script (2 lines), a `stance` token is neither a state name nor a code 1..3 (28 lines), a building
+  slot names the number of an animals group of placed animals (none), or any other
   value lies outside its stored field's range: a negative group number, range, seconds, text or page
   number, a tribute slot outside 0..39, a signal outside 0..99, a `marker` outside 0..9, a `bit`
   outside 0..31, a `line` outside 0..4, a `behaviour` outside 0..4294967295 (none in the corpus). The
-  corpus has 98 raw lines on 17 of its 179 maps.
+  corpus has 98 raw lines on 17 of its 179 maps. A raw line names nothing: it makes no place, group,
+  signal or tribute.
 
 ### Typed lines
 
@@ -1065,8 +1067,10 @@ the holder of the map library can tell.
 The converters (`packages/map-import` for local and catalogue imports, the asset pipeline for shipped
 maps) convert as today, then lift the result into this format directly; they never go through the
 migration chain. Shipped and catalogue originals are converted again at each content build. The lift joins on
-rows of the game's content (a ground pattern's edit groups and logic type, the transition point
-types, later the script's slugs). Every converter gets them as one narrow conversion view: the
+rows of the game's content: a ground pattern's edit groups and logic type, the transition point
+types, and under `joins` the rows a script's names resolve through (`contentJoins`): the named
+`[GfxHouse]` records, the building, job, tribe, good and vehicle records with their slugs, the
+landscape names, the animal tribes and the experience tracks. Every converter gets them as one narrow conversion view: the
 pipeline from the IR it builds; the app's import worker and the catalogue API from the small file the
 content build writes beside the IR, `map-conversion-view/<irVersion>.json`, which the app fetches
 from the served content and the API reads at the same path under its data directory. A map has one
@@ -1113,11 +1117,25 @@ form everywhere; no reader finishes a conversion another one started.
   the same stance (5 rows) and a relation row repeated or written in the other order (54 rows) are
   stored once; an empty `debuginfo` (31 rules) gives no `label`; `nametribe` and `nametribeshort` for
   a seat the roster lacks (4 lines), which the game skips, are dropped; `mapguid` is not kept (two
-  pairs of corpus maps share one, so it never identified a map).
-- **Rows the typed form cannot hold** go to `unparsed` verbatim and lower back unchanged: an
-  `[allowedthings]` row naming a type the pack has no record for (8 rows, jobs 36 to 39), a
-  `diplomacy` row naming a seat above 15 (1 row), an `[AIData]` line no reader decodes (none in the
-  corpus; today's converter drops one line, an `HAI_Disable` without a seat, which names nothing).
+  pairs of corpus maps share one, so it never identified a map). Of two `diplomacy` rows for one
+  pair the later stance is stored, of two name lines for one seat and of two `setname` rows for one
+  number the first, each as the game reads them; a first-sighting pair written again (58 lines) is
+  stored once. A placement of a player that is neither a seat nor 20 is stored `wild`, as the game
+  gives it no owner, and a vehicle or signpost of such a player is dropped, as the game skips it
+  (none in the corpus). An animal placed with the number of a buildings group is stored without a
+  group (none). A condition or task of a computer seat with a value its stored field cannot hold,
+  and the program of a seat past 15, are dropped (none). A rule whose `successfullif` is none of
+  0..3 never holds in the game: it is stored with `skip` and the line in its `unparsed` (none).
+- **Rows the typed form cannot hold** go to `unparsed` and lower back unchanged: an
+  `[allowedthings]` row naming a type the pack has no record for (8 rows, jobs 36 to 39; a
+  permission's id is not read as a retired trade's replacement, since the game gives the row no
+  effect), a `diplomacy` row naming a seat above 15 (1 row), an `[AIData]` line no reader decodes (1
+  line, an `HAI_Disable` without a seat, which names nothing). A row that was decoded is written
+  with its section's lower-cased name, the key the original reads and its numbers as decimal tokens
+  in the source's order, so lowering parses it back into the row; a line that was never decoded
+  keeps its tokens as written. The line of a seat with a computer program goes to that seat's
+  `unparsed`, any other to the script's. A rule keeps what its header cannot hold in its own
+  `unparsed`: a `debuginfo` longer than a label, a `description` that is no text id.
 - **Goal text**: a rule without a `description` line imports as `goalText: 't0'`. Original behavior,
   unconfirmed against the running original: a rule's fields start at zero, so such a rule shows the
   map's string 0; the game does the same today. 152 corpus rules on 60 maps have no line; 58 of them
@@ -1128,8 +1146,10 @@ form everywhere; no reader finishes a conversion another one started.
   importer writes an empty record for each (a text with no language, a `converted` page with no
   language, labelled `Strona <n>`), so every reference resolves and the lowered program keeps the
   same numbers.
-- **Not imported, as today**: `[misc_startpositions]` (124 `startposition` lines on 82 maps) is not
-  read; a seat's start is the derived one ("Places, groups, units"). A `#` macro inside a `goal` or
+- **Not read, as today**: `[misc_startpositions]` (124 `startposition` lines on 82 maps) is kept
+  verbatim in `unparsed` and nothing reads it; a seat's start is the derived one ("Places, groups,
+  units"). So are the lines of a script section that make no row: 4 `setpalette` lines under
+  `[misc_humannames]`, which reads names only, 8 stray lines and 2 lobby continuation lines. A `#` macro inside a `goal` or
   `result` line is not expanded, so the 28 `SetDiplomacy` lines of one map that write
   `#DIPLOMACY_STATE_FRIEND` or `#DIPLOMACY_STATE_ENEMY` stay raw and do nothing, as today; how the
   original reads them is unconfirmed.

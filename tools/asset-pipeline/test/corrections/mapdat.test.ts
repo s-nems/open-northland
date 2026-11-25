@@ -10,7 +10,7 @@ import {
 } from '@open-northland/formats/mapdat/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encodeStringList } from '../../../../packages/formats/test/fixtures/mapdat.js';
-import { TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
+import { TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
@@ -89,9 +89,9 @@ describe('map.dat object corrections', () => {
   };
   /** The served objects as placement triples, the form the corrections name them in. */
   const convert = async (corrections: Awaited<ReturnType<typeof load>>) => {
-    await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
+    await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TABLES);
     const served = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8'));
-    return lowerTerrain(decodeTerrain(TerrainDocument.parse(served)), TERRAIN_TABLES.grounds).objects;
+    return lowerTerrain(decodeTerrain(TerrainDocument.parse(served)), TABLES.terrain.grounds).objects;
   };
   beforeEach(async () => {
     temp = await makeTempDir('mapdat-corrections');

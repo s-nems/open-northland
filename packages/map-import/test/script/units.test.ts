@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { liftIni } from '../support/script.js';
+
+const objects = (...lines: string[]) => `[StaticObjects]\n${lines.join('\n')}\n`;
+
+describe('units', () => {
+  it('places the kinds in order and names buildings, vehicles and people by unit id', () => {
+    const { document } = liftIni(
+      objects(
+        'sethuman 0 "viking" "collector" 6 6 30 4',
+        'setproducedgood "wood"',
+        'attachtohouse 4 4 1',
+        'attachtovehicle 8 8',
+        'moveintovehicle',
+        'setexpierence 3 40',
+        'setexpierence 72 5',
+        'sethuman 0 "viking" "collector" 7 7 0 0',
+        'marry 6 6 7 7',
+        'sethouse 0 "viking headquarters" 0 1 4 4 12',
+        'addgoods "wood" 20',
+        'addgoods "wood" 5',
+        'addgoods 2 3',
+        'setvehicle 0 "viking" "handcart" 8 8 9',
+        'setanimal 20 "cattle" "adult" 10 10 12 0',
+        'setanimal 20 "butterflies" "adult" 11 11 0 0',
+        'setguide 1 12 12',
+      ),
+    );
+    expect(document.units).toEqual([
+      {
+        id: 'u1',
+        kind: 'building',
+        hx: 4,
+        hy: 4,
+        seat: 0,
+        house: 'viking headquarters',
+        level: 0,
+        group: 'g1',
+        // One entry per good: a good stocked twice adds up, and a numeric name is its good.
+        stock: [
+          { good: 'wood', count: 25 },
+          { good: 'stone', count: 3 },
+        ],
+      },
+      { id: 'u2', kind: 'vehicle', hx: 8, hy: 8, seat: 0, tribe: 'viking', vehicle: 'handcart', group: 'g2' },
+      {
+        id: 'u3',
+        kind: 'person',
+        hx: 6,
+        hy: 6,
+        seat: 0,
+        tribe: 'viking',
+        job: 'collector',
+        group: 'g3',
+        behaviour: 4,
+        gathers: 'wood',
+        attachedTo: ['u1'],
+        crews: { vehicle: 'u2', inside: true },
+        experience: [
+          { track: 'collector_wood', amount: 40 },
+          { track: 72, amount: 5 },
+        ],
+      },
+      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'collector' },
+      // The cattle carry the number of the headquarters' group, which an animal cannot join.
+      { id: 'u5', kind: 'animal', hx: 10, hy: 10, seat: 'wild', species: 'cattle' },
+      { id: 'u6', kind: 'animal', hx: 11, hy: 11, seat: 'wild', species: 'butterflies' },
+      { id: 'u7', kind: 'signpost', hx: 12, hy: 12, seat: 1 },
+    ]);
+    expect(document.families).toEqual([{ kind: 'marry', woman: 'u3', man: 'u4' }]);
+    expect(document.groups).toEqual([
+      { id: 'g1', kind: 'buildings', number: 12 },
+      { id: 'g2', kind: 'vehicles', number: 9 },
+      { id: 'g3', kind: 'people', number: 30 },
+    ]);
+  });
+
+  it('stores a placed unit the content plays as another as that tribe and trade', () => {
+    const lifted = liftIni(objects('sethuman 2 "byzantine" "soldier_spear_wooden" 4 4 0 0'));
+    expect(lifted.document.units).toMatchObject([{ tribe: 'dragon', job: 'soldier_unarmed' }]);
+    expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+  });
+
+  it('leaves out the placements the world build skips, each with its reason', () => {
+    const lifted = liftIni(
+      objects(
+        'sethouse 0 "viking home" 0 1 4 4 0',
+        'sethouse 0 "viking home" 1 1 4 4 0',
+        'sethouse 0 "no such house" 0 1 6 6 0',
+        'sethouse 0 "viking home" 0 1 400 4 0',
+        'setvehicle 20 "viking" "handcart" 8 8 0',
+        'setguide 16 9 9',
+        'sethuman 0 "viking" "no such job" 5 5 0 0',
+        'sethuman 0 "viking" "collector" 10 10 0 0',
+        'setproducedgood "no such good"',
+        'attachtohouse 6 6 1',
+        'attachtovehicle 8 8',
+        'setexpierence 60 5',
+        'childOfWoman 10 10 30 30',
+      ),
+    );
+    expect(lifted.document.units.map(({ id, kind, hx, hy }) => [id, kind, hx, hy])).toEqual([
+      ['u1', 'building', 4, 4],
+      ['u2', 'person', 10, 10],
+    ]);
+    expect(lifted.document.families).toEqual([]);
+    expect(lifted.report.dropped).toEqual({
+      buildingOnTakenNode: 1,
+      unitNameUnresolved: 2,
+      unitOffMap: 1,
+      unitOfNoSeat: 2,
+      unitDetailUnresolved: 2,
+      linkToNothing: 3,
+    });
+  });
+
+  it('keeps a unit of a player that is no seat without an owner', () => {
+    const lifted = liftIni(
+      objects('sethouse 17 "viking home" 0 1 4 4 0', 'sethuman 20 "viking" "collector" 5 5 0 0'),
+    );
+    expect(lifted.document.units.map((unit) => unit.seat)).toEqual(['wild', 'wild']);
+    expect(lifted.report.changed).toEqual({ ownerless: 1 });
+  });
+
+  it('lays names, palettes and trades on the groups of their numbers', () => {
+    const lifted = liftIni(
+      '[misc_humannames]\nsetname 30 100\nsetname 30 101\n' +
+        '[misc_humangraphics]\nsetpalette 30 "Hero_Red"\nsetpalette 30 "hero_gold"\n' +
+        '[misc_tradeagreement]\ntradeagreement 12 1 4 2 1\ntradeagreement 12 1 0 2 1\ntradeagreement 12 99 4 2 1\n',
+    );
+    expect(lifted.document.groups).toEqual([
+      { id: 'g1', kind: 'people', number: 30, name: 't100', palettes: ['hero_red', 'hero_gold'] },
+      {
+        id: 'g2',
+        kind: 'buildings',
+        number: 12,
+        trades: [{ give: 'wood', giveAmount: 4, take: 'stone', takeAmount: 1 }],
+      },
+    ]);
+    expect([...lifted.texts]).toEqual(['t100']);
+    // A trade the typed form cannot hold keeps its numbers, in the source's order.
+    expect(lifted.document.unparsed).toEqual([
+      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '1', '0', '2', '1'] },
+      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '99', '4', '2', '1'] },
+    ]);
+    expect(lifted.report.dropped).toEqual({ repeatedRow: 1 });
+    expect(lifted.report.unparsed).toEqual({ valueOutOfRange: 1, nameWithoutRecord: 1 });
+  });
+});

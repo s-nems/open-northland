@@ -1,4 +1,4 @@
-import { type ConversionRows, mapConversionView } from './conversion-view.js';
+import { type GroundRows, groundView } from './conversion-view.js';
 import { materialTable } from './materials.js';
 
 /** A `[GfxHouse]` EditName and the levels its chain has. */
@@ -44,7 +44,7 @@ interface EditName {
 }
 
 /** The content lanes the names are read from. */
-export interface ContentNameRows extends ConversionRows {
+export interface ContentNameRows extends GroundRows {
   readonly tribes: readonly (Slug & { readonly typeId?: number | undefined })[];
   readonly animals: readonly { readonly tribeType?: number | undefined }[];
   readonly jobs: readonly Slug[];
@@ -81,7 +81,7 @@ export function mapContentNames(ir: ContentNameRows): MapContentNames {
     landscape: editNames(ir.landscapeGfx),
     patterns: editNames(ir.gfxPatterns),
     transitions: editNames(ir.gfxPatternTransitions),
-    materials: [...materialTable(mapConversionView(ir)).names],
+    materials: [...materialTable(groundView(ir)).names],
   };
 }
 

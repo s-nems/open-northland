@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
+import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { CORRECTIONS_DIR, loadSourceCorrections } from '../../src/corrections.js';
 import { readSourceFile } from '../../src/roots.js';
 import { extractIniTables } from '../../src/stages/ir/tables.js';
@@ -270,7 +270,7 @@ describe('source corrections', () => {
     await writeCorrection('swap', { reason: 'test', file: AI_INC, sha256: sha256(SHIPPED_AI), lines: SWAP });
     const roots = { data: mod, corrections: await loadSourceCorrections(dir, mod) };
 
-    const [map] = await convertMapDatTree(roots, join(temp.path, 'out'), TERRAIN_TABLES);
+    const [map] = await convertMapDatTree(roots, join(temp.path, 'out'), TABLES);
     expect(map?.script?.ai.map((row) => [row.player, row.defaultPosition])).toEqual([
       [1, { x: 10, y: 90, range: 55 }],
       [2, { x: 40, y: 2, range: 50 }],

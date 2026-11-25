@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { BOB_ATLASES_PATH } from '@open-northland/data';
 import { mapConversionView, mapConversionViewPath } from '@open-northland/data/map-format';
 import { decodePng } from '@open-northland/formats/png';
-import { terrainTables } from '@open-northland/map-import';
+import { conversionTables } from '@open-northland/map-import';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';
 import { CORRECTIONS_DIR, loadSourceCorrections } from './corrections.js';
@@ -194,7 +194,7 @@ export async function runPipeline(args: Args): Promise<void> {
   const viewFile = join(args.out, mapConversionViewPath(ir.manifest.version));
   await writeFileWithParents(viewFile, JSON.stringify(view));
   console.log(`[pipeline] map conversion view -> ${viewFile}`);
-  const tables = terrainTables(view);
+  const tables = conversionTables(view);
   const terrains = await convertMapDatTree(roots, args.out, tables, synthesizeMinimap);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
   const mapPictures = terrains.filter((t) => t.picture).length;

@@ -21,12 +21,14 @@ export function decodeMapText(bytes: Uint8Array, language: string): string {
 /**
  * A folder's string tables as the map's strings document: one record per string id, with the text
  * of every language whose table carries it. An empty translation is not stored, so a string every
- * table leaves empty keeps a record with no language. A string id no text id can name (negative, or
- * longer than an id's digits) is left out with a warning.
+ * table leaves empty keeps a record with no language, and so does each text of `named`, the ids the
+ * script names, that no table has. A string id no text id can name (negative, or longer than an
+ * id's digits) is left out with a warning.
  */
 export function liftStrings(
   mapId: string,
   tables: MapStringTables,
+  named: Iterable<TextId>,
   warn: (message: string) => void,
 ): StringsDocument {
   const texts: Record<TextId, MapText> = {};
@@ -43,6 +45,7 @@ export function liftStrings(
       if (text !== '') record[lang] = text;
     }
   }
+  for (const id of named) texts[id] ??= {};
   if (unnamed.size > 0) warn(`string id(s) no text id can name skipped: ${[...unnamed].join(', ')}`);
   return { header: { document: 'strings', format: MAP_FORMAT_VERSION, map: mapId }, texts };
 }

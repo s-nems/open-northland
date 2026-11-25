@@ -4,6 +4,7 @@ import { type MapConversionView, textLanguages } from '@open-northland/data/map-
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type ConvertProgress,
+  conversionTables,
   convertMapTree,
   MapImportError,
   type MapTree,
@@ -11,7 +12,6 @@ import {
   type OpenOptions,
   openArchive,
   renamedMap,
-  terrainTables,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { isMapFileSuffix, type MapFileSuffix } from '../map-source/files.js';
@@ -89,7 +89,7 @@ export async function prepareLocalImport(
   const warnings: string[] = [];
   const converted = await convertMapTree(tree, {
     provenance: 'user',
-    terrainTables: terrainTables(options.view),
+    tables: conversionTables(options.view),
     opus: options.opus,
     rootName: input.kind === 'archive' ? sourceName.replace(/\.[^.]+$/, '') || 'map' : sourceName,
     onProgress: (conversion) => progress({ phase: 'converting', conversion }),

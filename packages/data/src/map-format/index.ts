@@ -8,7 +8,7 @@ export {
   type PageBlock,
 } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
-export { type AiCondition, type AiTask, type ComputerSeat, computerReferences } from './computer.js';
+export { AiCondition, AiTask, type ComputerSeat, computerReferences } from './computer.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
 export * from './derive/index.js';
@@ -51,7 +51,18 @@ export {
   MetaDocument,
 } from './meta.js';
 export { type ModuleText, moduleTexts } from './module-texts.js';
-export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Unit } from './script.js';
+export {
+  type Family,
+  FIRST_FIGHT_TRACK,
+  type Folder,
+  type Group,
+  LAST_FIGHT_TRACK,
+  type Place,
+  type RawSection,
+  type Rule,
+  ScriptDocument,
+  Unit,
+} from './script.js';
 export { StringsDocument, textLanguages } from './strings.js';
 export { TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
@@ -78,5 +89,5 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export { Amount } from './values.js';
+export { Amount, ContentName } from './values.js';
 export * from './version.js';

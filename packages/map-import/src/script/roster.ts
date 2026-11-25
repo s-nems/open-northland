@@ -1,0 +1,294 @@
+import {
+  MAP_PLAYER_COLORS,
+  MAP_SPECIAL_ITEM_KIND_COUNT,
+  MAP_WEATHER_DENSITY_FULL,
+  type MapScript,
+  type MapSectionLine,
+} from '@open-northland/data';
+import { type RawSection, type ScriptDocument, TextId } from '@open-northland/data/map-format';
+import type { ScriptNames } from './names.js';
+
+import type { LiftTally, UnparsedReason } from './report.js';
+import { isAmount, isInt32, isSeat } from './values.js';
+
+export interface RosterContext {
+  readonly names: ScriptNames;
+  readonly tally: LiftTally;
+  /** Called with every text id a seat's name is. */
+  readonly texts: (id: TextId) => void;
+}
+
+type Roster = Pick<
+  ScriptDocument,
+  'seats' | 'lobby' | 'goals' | 'relations' | 'relationLocks' | 'start' | 'unparsed'
+>;
+type SeatEntry = ScriptDocument['seats'][number];
+type SeatControl = SeatEntry['type'];
+type LockKind = ScriptDocument['relationLocks'][number]['kind'];
+type MatchGoal = NonNullable<ScriptDocument['goals']>[number];
+type PlayerType = MapScript['players'][number]['type'];
+
+/** The `PLAYER_TYPE_*` code of each roster type, the number an unparsed row is written with. */
+const PLAYER_TYPE_CODES = { none: 0, human: 1, ai: 2 } as const satisfies Record<PlayerType, number>;
+const SEAT_CONTROLS = { none: 'none', human: 'human', ai: 'computer' } as const satisfies Record<
+  PlayerType,
+  SeatControl
+>;
+/** The `DIPLOMACY_STATE_*` code of each stance. */
+const STANCE_CODES = { friend: 1, neutral: 2, enemy: 3 } as const;
+/** The `[playermisc]` key of each lock a relation row of the script makes. */
+const LOCK_KEYS = {
+  notChangeable: 'relationnotchangeable',
+  hide: 'relationhide',
+  hideDetails: 'relationhidedetails',
+} as const;
+const FIRST_SEEN_KEY = 'noseenfirstmessage';
+/** The seat field each `[playermisc]` name line and flag line sets. */
+const SEAT_NAME_FIELDS: ReadonlyMap<string, 'name' | 'shortName'> = new Map([
+  ['nametribe', 'name'],
+  ['nametribeshort', 'shortName'],
+]);
+const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies' | 'hideInMenu'> = new Map([
+  ['playerneverdies', 'neverDies'],
+  ['playerhideinmenu', 'hideInMenu'],
+]);
+/** The section the game reads the seat lines from. */
+const SEAT_LINE_SECTIONS: ReadonlySet<string> = new Set(['playermisc', 'playerdata']);
+const GOALS_SECTION = 'misc_multiplayer_goals';
+const GOODS_GOAL_KEY = 'goalwonwhengoods';
+const INHABITANTS_GOAL_KEY = 'goalwonwheninhabitants';
+
+/** The integers `tokens` hold, or undefined when one of them is none. */
+function integers(tokens: readonly string[]): number[] | undefined {
+  const numbers = tokens.map((token) =>
+    /^-?\d+$/.test(token.trim()) ? Number.parseInt(token, 10) : Number.NaN,
+  );
+  return numbers.some(Number.isNaN) ? undefined : numbers;
+}
+
+/** Keeps a row the typed form cannot hold: `section` and `key` say where it lowers back to. */
+type Keep = (
+  reason: UnparsedReason,
+  section: string,
+  key: string,
+  values: readonly (number | string)[],
+) => void;
+
+/**
+ * The roster half of a script document: its seats with their names and flags, the lobby table, the
+ * match goals, the start relations and their locks, the starting papers, permissions and weather. A
+ * row the typed form cannot hold goes to `unparsed` with the section it lowers back to, its numbers
+ * as decimal tokens in the source's order; a `misc` line no field is made of goes there as written.
+ */
+export function liftRoster(context: RosterContext, script: MapScript): Roster {
+  const { names, tally } = context;
+  const unparsed: RawSection[] = [];
+  const keep: Keep = (reason, section, key, values) => {
+    unparsed.push({ section, key, values: values.map(String) });
+    tally.unparsed(reason);
+  };
+
+  const seats = new Map<number, SeatEntry>();
+  for (const { player, type, tribeId, colorId } of script.players) {
+    const tribe = names.placedTribe.typed(tribeId)?.slug;
+    const colour = MAP_PLAYER_COLORS[colorId];
+    const row = [player, PLAYER_TYPE_CODES[type], tribeId, colorId];
+    if (!isSeat(player)) keep('seatPastSeats', 'playerdata', 'player', row);
+    else if (tribe === undefined || colour === undefined)
+      keep('nameWithoutRecord', 'playerdata', 'player', row);
+    else if (!seats.has(player))
+      seats.set(player, { seat: player, type: SEAT_CONTROLS[type], tribe, colour });
+    else tally.dropped('repeatedRow');
+  }
+
+  const locks = new Map<string, ScriptDocument['relationLocks'][number]>();
+  const lock = (kind: LockKind, key: string, first: number, second: number): void => {
+    const [a, b] = first < second ? [first, second] : [second, first];
+    if (!isSeat(a) || !isSeat(b)) keep('seatPastSeats', 'playermisc', key, [first, second]);
+    else if (a === b) tally.dropped('pairOfOneSeat');
+    else if (locks.has(`${kind}:${a}:${b}`)) tally.dropped('repeatedRow');
+    else locks.set(`${kind}:${a}:${b}`, { kind, a, b });
+  };
+  for (const { kind, a, b } of script.relationFlags) lock(kind, LOCK_KEYS[kind], a, b);
+
+  for (const line of script.misc) seatLine(context, line, seats, lock, unparsed);
+
+  const relations = new Map<string, ScriptDocument['relations'][number]>();
+  for (const { from, to, state } of script.diplomacy) {
+    if (!isSeat(from) || !isSeat(to))
+      keep('seatPastSeats', 'playerdata', 'diplomacy', [from, to, STANCE_CODES[state]]);
+    else if (from === to) tally.dropped('pairOfOneSeat');
+    else {
+      // A pair written again takes the later stance, as the world build reads it.
+      if (relations.has(`${from}:${to}`)) tally.dropped('repeatedRow');
+      relations.set(`${from}:${to}`, { from, to, stance: state });
+    }
+  }
+
+  const goals = liftGoals(names, script.multiplayerGoals ?? [], keep);
+  const start = liftStart(names, script, keep);
+  const lobby = script.multiplayer === undefined ? undefined : liftLobby(context, script.multiplayer);
+  return {
+    seats: [...seats.values()],
+    ...(lobby === undefined ? {} : { lobby }),
+    ...(goals.length === 0 ? {} : { goals }),
+    relations: [...relations.values()],
+    relationLocks: [...locks.values()],
+    start,
+    unparsed,
+  };
+}
+
+/** The `[misc_multiplayer_goals]` rows whose goods the content has and whose counts start at 1. */
+function liftGoals(
+  names: ScriptNames,
+  rows: NonNullable<MapScript['multiplayerGoals']>,
+  keep: Keep,
+): MatchGoal[] {
+  const goals: MatchGoal[] = [];
+  for (const goal of rows) {
+    if (goal.kind === 'goods') {
+      const goods = goal.goods.map(({ good, amount }) => ({ good: names.good.typed(good)?.slug, amount }));
+      const typed = goods.flatMap(({ good, amount }) =>
+        good === undefined || !isAmount(amount) ? [] : [{ good, amount }],
+      );
+      const numbers = goal.goods.flatMap(({ good, amount }) => [good, amount]);
+      if (typed.length === goods.length) goals.push({ kind: 'goods', goods: typed });
+      else if (goods.some(({ good }) => good === undefined))
+        keep('nameWithoutRecord', GOALS_SECTION, GOODS_GOAL_KEY, numbers);
+      else keep('valueOutOfRange', GOALS_SECTION, GOODS_GOAL_KEY, numbers);
+    } else if (goal.kind === 'inhabitants') {
+      if (isAmount(goal.count)) goals.push(goal);
+      else keep('valueOutOfRange', GOALS_SECTION, INHABITANTS_GOAL_KEY, [goal.count, goal.soldiers ? 1 : 0]);
+    } else goals.push(goal);
+  }
+  return goals;
+}
+
+/** What the seats start with: the `[specialItems]` papers, the `[allowedthings]` permissions and the
+ *  `[misc_weather]` rectangles. */
+function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDocument['start'] {
+  const papers: ScriptDocument['start']['papers'] = [];
+  for (const { player, kind, param } of script.specialItems) {
+    const house = param === 0 ? undefined : names.houseType.typed(param)?.slug;
+    const fits = Number.isInteger(kind) && kind >= 1 && kind <= MAP_SPECIAL_ITEM_KIND_COUNT;
+    const row = [player, kind, param];
+    if (!isSeat(player)) keep('seatPastSeats', 'specialitems', 'add', row);
+    else if (param !== 0 && house === undefined) keep('nameWithoutRecord', 'specialitems', 'add', row);
+    else if (!fits) keep('valueOutOfRange', 'specialitems', 'add', row);
+    else papers.push({ seat: player, kind, ...(house === undefined ? {} : { house }) });
+  }
+
+  const permissions: ScriptDocument['start']['permissions'] = [];
+  for (const { player, tribe, kind, typeId, allowed } of script.permissions ?? []) {
+    const table = kind === 'job' ? names.job : kind === 'house' ? names.houseType : names.good;
+    const tribeSlug = names.placedTribe.typed(tribe)?.slug;
+    const name = table.typed(typeId)?.slug;
+    const key = `${allowed ? 'allow' : 'forbid'}${kind}`;
+    const row = [player, tribe, typeId];
+    if (!isSeat(player)) keep('seatPastSeats', 'allowedthings', key, row);
+    else if (tribeSlug === undefined || name === undefined)
+      keep('nameWithoutRecord', 'allowedthings', key, row);
+    else permissions.push({ seat: player, tribe: tribeSlug, kind, name, allowed });
+  }
+
+  const weather: ScriptDocument['start']['weather'] = [];
+  for (const row of script.weather) {
+    const { min, max, density } = row;
+    const corners = [min.hx, min.hy, max.hx, max.hy];
+    const fits =
+      corners.every(isInt32) &&
+      Number.isInteger(density) &&
+      density >= 0 &&
+      density <= MAP_WEATHER_DENSITY_FULL;
+    if (fits) weather.push(row);
+    else keep('valueOutOfRange', 'misc_weather', `set${row.weather}rectangle`, [...corners, density]);
+  }
+  return { papers, permissions, weather };
+}
+
+/**
+ * Reads one `misc` line: a seat's name, short name or flag, a first-sighting lock, or a line nothing
+ * is made of, which goes to `unparsed` as written. A name line of a seat the roster lacks is dropped,
+ * as the game skips it, and of two name lines for one seat the first counts.
+ */
+function seatLine(
+  context: RosterContext,
+  line: MapSectionLine,
+  seats: Map<number, SeatEntry>,
+  lock: (kind: LockKind, key: string, a: number, b: number) => void,
+  unparsed: RawSection[],
+): void {
+  const numbers = SEAT_LINE_SECTIONS.has(line.section) ? integers(line.values) : undefined;
+  if (numbers !== undefined && seatLineRead(context, line.key, numbers, seats, lock)) return;
+  unparsed.push({ section: line.section, key: line.key, values: [...line.values] });
+  context.tally.unparsed('undecodedLine');
+}
+
+/** Whether the seat line `key` with `numbers` was read into the seats or the locks, or dropped. */
+function seatLineRead(
+  { tally, texts }: RosterContext,
+  key: string,
+  numbers: readonly number[],
+  seats: Map<number, SeatEntry>,
+  lock: (kind: LockKind, key: string, a: number, b: number) => void,
+): boolean {
+  const [seat, second] = numbers;
+  const pair = seat !== undefined && second !== undefined && numbers.length === 2;
+  if (key === FIRST_SEEN_KEY) {
+    if (pair) lock('noFirstSeenMessage', key, seat, second);
+    return pair;
+  }
+  const nameField = SEAT_NAME_FIELDS.get(key);
+  if (nameField !== undefined) {
+    if (!pair) return false;
+    const entry = seats.get(seat);
+    const text = TextId.safeParse(`t${second}`).data;
+    if (entry === undefined) tally.dropped('nameOfUnlistedSeat');
+    else if (entry[nameField] !== undefined) tally.dropped('repeatedRow');
+    else if (text === undefined) return false;
+    else {
+      seats.set(seat, { ...entry, [nameField]: text });
+      texts(text);
+    }
+    return true;
+  }
+  const flagField = SEAT_FLAG_FIELDS.get(key);
+  if (flagField === undefined || numbers.length === 0 || numbers.some((flagged) => !seats.has(flagged)))
+    return false;
+  for (const flagged of numbers) {
+    const entry = seats.get(flagged);
+    if (entry !== undefined) seats.set(flagged, { ...entry, [flagField]: true });
+  }
+  return true;
+}
+
+/** The `[multiplayer]` table. A row for a seat past 15 goes to the table's own `unparsed`. */
+function liftLobby(
+  { tally }: RosterContext,
+  table: NonNullable<MapScript['multiplayer']>,
+): NonNullable<ScriptDocument['lobby']> {
+  const unparsed: RawSection[] = table.other.map(({ key, values }) => ({
+    section: 'multiplayer',
+    key,
+    values: [...values],
+  }));
+  tally.unparsed('undecodedLine', unparsed.length);
+  const offers: NonNullable<ScriptDocument['lobby']>['offers'] = [];
+  for (const { player, allowed } of table.slotOptions) {
+    if (isSeat(player) && !offers.some((offer) => offer.seat === player)) {
+      offers.push({ seat: player, allowed: [...new Set(allowed.map((type) => SEAT_CONTROLS[type]))] });
+      continue;
+    }
+    const codes = allowed.map((type) => PLAYER_TYPE_CODES[type]);
+    unparsed.push({ section: 'multiplayer', key: 'playeroption', values: [player, ...codes].map(String) });
+    tally.unparsed('seatPastSeats');
+  }
+  const hidden = [...new Set(table.hiddenSlots.filter(isSeat))];
+  const pastSeats = table.hiddenSlots.filter((seat) => !isSeat(seat));
+  if (pastSeats.length > 0) {
+    unparsed.push({ section: 'multiplayer', key: 'playerhideinmenu', values: pastSeats.map(String) });
+    tally.unparsed('seatPastSeats');
+  }
+  return { offers, hidden, fixedColours: table.fixedColors === true, unparsed };
+}

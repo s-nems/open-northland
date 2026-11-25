@@ -1,4 +1,4 @@
-import { type DecodedTerrain, type MapConversionView, transitionRef } from '@open-northland/data/map-format';
+import { type DecodedTerrain, type GroundView, transitionRef } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapModel, openMapModel } from '../../src/model/index.js';
 import type { GroundRules } from '../../src/terrain/ground-rules.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
@@ -30,7 +30,7 @@ const patterns = (names: readonly string[], editGroups: readonly string[], logic
  * `plaster 1x1` and `mud 2x2` of no ground kind, and void (`misc`). Meadow walks at a cost of 2,
  * mountain 4, plaster and mud 3, water 1.
  */
-export const GROUND_VIEW: MapConversionView = {
+export const GROUND_VIEW: GroundView = {
   patterns: [
     ...patterns(['border'], ['misc'], 0),
     ...patterns(['meadow 01'], ['meadow green', 'meadow all'], 2),

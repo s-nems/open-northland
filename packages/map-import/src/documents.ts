@@ -10,6 +10,7 @@ import {
   placedTextDocument,
   type StringsDocument,
   TEXT_DOCUMENT_KINDS,
+  type TextId,
 } from '@open-northland/data/map-format';
 import { briefingDocument, type ResolvedBriefing } from './briefing.js';
 import { MapImportError } from './errors.js';
@@ -34,6 +35,8 @@ export interface MapDocumentSources {
   readonly provenance: MapProvenance;
   readonly script: MapScript | undefined;
   readonly tables: MapStringTables;
+  /** The text ids the script document names. */
+  readonly namedTexts: Iterable<TextId>;
   /** The cutscene ids the script opens, ascending. */
   readonly cutscenes: readonly number[];
   readonly briefing: ResolvedBriefing | undefined;
@@ -78,7 +81,9 @@ export function liftMapDocuments(
   fitMapCaps(assets, recordings, folder);
   const listed = [...assets.values()].map(({ asset }) => asset);
 
-  const strings = liftStrings(source.mapId, source.tables, (message) => folder.warn(message));
+  const strings = liftStrings(source.mapId, source.tables, source.namedTexts, (message) =>
+    folder.warn(message),
+  );
   const briefing = briefingDocument(
     source.mapId,
     source.cutscenes,

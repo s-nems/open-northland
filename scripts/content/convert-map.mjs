@@ -169,7 +169,7 @@ const map = await mapImport.convertMapFolder(tree, key, {
   correctObjects: corrections.correctObjects,
   shippedFile: corrections.shipped,
   minimap: synthesizeMinimap,
-  terrainTables: mapImport.terrainTables(mapFormat.mapConversionView(ir)),
+  tables: mapImport.conversionTables(mapFormat.mapConversionView(ir)),
   correctStrings: (id, tables) => pipeline.strings.correctMapStrings(mapStringCorrections, id, tables),
   overlays: pipeline.overlays.mapOverlaySource(
     roots,

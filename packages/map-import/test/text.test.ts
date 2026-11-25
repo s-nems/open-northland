@@ -82,11 +82,13 @@ describe('liftStrings', () => {
     const strings = liftStrings(
       'wyspa',
       { pol: { 0: 'Wyspa', 1: '', 7: 'Opis' }, eng: { 0: 'Island', 1: '' }, ger: { [-1]: 'Fehler' } },
+      ['t7', 't12'],
       (message) => warnings.push(message),
     );
+    // A text the script names and no table has keeps an empty record, so the reference resolves.
     expect(strings).toEqual({
       header: { document: 'strings', format: 1, map: 'wyspa' },
-      texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' } },
+      texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' }, t12: {} },
     });
     expect(warnings).toEqual(['string id(s) no text id can name skipped: -1']);
   });

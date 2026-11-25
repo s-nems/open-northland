@@ -18,7 +18,7 @@ import { mapSourceTextDigest } from '@open-northland/map-import';
 import type { TranslationOverlays } from '@open-northland/translations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
-import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
+import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
@@ -103,7 +103,7 @@ describe('base maps stage', () => {
       }),
     };
 
-    const done = await convertMapDatTree(roots, temp.out, TERRAIN_TABLES);
+    const done = await convertMapDatTree(roots, temp.out, TABLES);
 
     const strings = async (id: string) =>
       StringsDocument.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`))).texts;
@@ -174,7 +174,7 @@ describe('base maps stage, an edit of a community map', () => {
       }),
     };
 
-    const [map] = await convertMapDatTree(roots, temp.out, TERRAIN_TABLES);
+    const [map] = await convertMapDatTree(roots, temp.out, TABLES);
 
     corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
@@ -475,7 +475,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [source()], temp.out, new Set(), TERRAIN_TABLES);
+    const result = await convertCampaignStage(roots, pack, [source()], temp.out, new Set(), TABLES);
 
     const [campaign] = result.index.campaigns;
     expect(campaign?.languages).toEqual(['pol', 'chs']);
@@ -543,7 +543,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [campaign], temp.out, new Set(), TERRAIN_TABLES);
+    const result = await convertCampaignStage(roots, pack, [campaign], temp.out, new Set(), TABLES);
 
     const [entry] = result.index.campaigns;
     expect(entry?.languages).toEqual(['pol', 'ita']);

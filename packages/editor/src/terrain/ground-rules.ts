@@ -1,8 +1,8 @@
 import { GROUND_WATER } from '@open-northland/data';
 import {
   type GroundTable,
+  type GroundView,
   groundTable,
-  type MapConversionView,
   materialTable,
 } from '@open-northland/data/map-format';
 import { type PatternTile, patternTile } from './pattern-tile.js';
@@ -39,7 +39,7 @@ export interface GroundRules {
  * tile of patterns its triangles take by position, and the transition rule over `records`, every
  * transition record of the content in its order.
  */
-export function groundRules(view: MapConversionView, records: readonly TransitionRecord[]): GroundRules {
+export function groundRules(view: GroundView, records: readonly TransitionRecord[]): GroundRules {
   const table = materialTable(view);
   const grounds = groundTable(view);
   const voidRank = table.names.length - 1;

@@ -5,7 +5,7 @@ import type { CifLine } from '@open-northland/formats/cif';
 import { describe, expect, it } from 'vitest';
 import { resolveMissionScript } from '../../../../../packages/app/src/game/world/mission-script.js';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
-import { groundedMapDat, TERRAIN_TABLES } from '../../../../../packages/map-import/test/support/maps.js';
+import { groundedMapDat, TABLES } from '../../../../../packages/map-import/test/support/maps.js';
 import {
   addPerson,
   Building,
@@ -55,9 +55,9 @@ async function correctedScript() {
       join(dir, 'lesson.json'),
       JSON.stringify({ ...named, file, sha256: createHash('sha256').update(bytes).digest('hex') }),
     );
-    const [original] = await convertMapDatTree({ data }, join(temp.path, 'original'), TERRAIN_TABLES);
+    const [original] = await convertMapDatTree({ data }, join(temp.path, 'original'), TABLES);
     const corrections = await loadSourceCorrections(dir, data);
-    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
+    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TABLES);
     corrections.assertApplied();
     const resolved = resolveMissionScript(map?.script?.missions ?? [], {
       jobs: [

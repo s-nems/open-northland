@@ -4,11 +4,11 @@ import {
   type DecodedTerrain,
   decodeTerrain,
   groundTable,
+  groundView,
   lowerTerrain,
   MAP_DOCUMENT_SUFFIXES,
   type MaterialTable,
   type MetaDocument,
-  mapConversionView,
   materialTable,
   placedTextDocument,
   type StringsDocument,
@@ -55,7 +55,7 @@ export function groundMaterials({
 }: ContentIr): MaterialTable | null {
   if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
     return null;
-  return materialTable(mapConversionView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
+  return materialTable(groundView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
 /**
