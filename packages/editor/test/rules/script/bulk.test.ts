@@ -25,10 +25,11 @@ describe('bulk edits', () => {
     const off = setRules(base, ['r1', 'r4'], { setting: 'active', value: false });
     expect([ruleOf(off.script, 'r1').active, ruleOf(off.script, 'r4').active]).toEqual([false, false]);
     expect(ruleOf(off.script, 'r5')).toBe(ruleOf(base, 'r5'));
-    expect(off.step).toEqual({ key: 'rules.steps.activeRules', params: { count: 2 } });
+    expect(off.step).toEqual({ key: 'rules.steps.inactiveRules', params: { count: 2 } });
     const skipped = setRules(rulesScript(), ['r2', 'r3'], { setting: 'skip', value: true });
     const back = setRules(skipped.script, ['r2', 'r3'], { setting: 'skip', value: false });
     expect(back.script).toEqual(rulesScript());
+    expect(back.step.key).toBe('rules.steps.restoreRules');
     expect(canonicalScript(back.script)).toStrictEqual(back.script);
   });
 

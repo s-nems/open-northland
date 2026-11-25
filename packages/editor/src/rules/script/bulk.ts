@@ -46,12 +46,20 @@ export interface BulkSetting {
   readonly value: boolean;
 }
 
-const BULK_STEPS = { active: 'activeRules', skip: 'skipRules' } as const;
+/** A bulk switch's undo step, named after what it did. */
+const BULK_STEPS = {
+  active: { on: 'activeRules', off: 'inactiveRules' },
+  skip: { on: 'skipRules', off: 'restoreRules' },
+} as const;
 
 /** Rules `ids` switched on or off at start, or left out of the game or brought back. */
 export function setRules(script: ScriptDocument, ids: readonly RuleId[], change: BulkSetting): ScriptEdit {
   const next = withRules(script, ids, (rule) => withSetting(rule, change));
-  return ruleEdit(script, next, ruleStep(BULK_STEPS[change.setting], counted(ids)));
+  return ruleEdit(
+    script,
+    next,
+    ruleStep(BULK_STEPS[change.setting][change.value ? 'on' : 'off'], counted(ids)),
+  );
 }
 
 /** What „Zmień gracza w polach” and „Zamień punkt, obszar albo grupę” replace: a seat, a place or a
