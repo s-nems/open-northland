@@ -32,6 +32,8 @@ export const ROAD_RESISTANCE = 1;
  * with ~zero intercept.
  */
 export const BRIGHTNESS_NEUTRAL = 127;
+/** The brightest `embr` value, the top of its byte. */
+export const SHADE_MAX = 255;
 
 /** A row-major per-node roughness lane (`lmpr`), one value per half-cell node (length = width*height*4). */
 export const RoughnessLane = z.array(z.number().int().min(0).max(ROUGHNESS_MAX));

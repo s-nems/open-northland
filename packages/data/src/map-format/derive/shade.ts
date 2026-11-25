@@ -1,4 +1,4 @@
-import { BRIGHTNESS_NEUTRAL } from '../../schema/maps/terrain/layers.js';
+import { BRIGHTNESS_NEUTRAL, SHADE_MAX } from '../../schema/maps/terrain/layers.js';
 import { type GroundLanes, type GroundTable, patternGrounds } from './ground.js';
 
 /** The weight of the fall from a cell to the cell two rows below and one column west. */
@@ -13,7 +13,6 @@ const BRIGHT_KNEE = 200;
 const DARK_KNEE = 60;
 const KNEE_COMPRESSION = 4;
 const SHADE_MIN = 4;
-const SHADE_MAX = 255;
 /** The shade of a cell beside the map's border, which fades the border to black. */
 const BORDER_SHADE = 0;
 

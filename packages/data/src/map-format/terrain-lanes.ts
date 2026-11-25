@@ -1,7 +1,7 @@
 import { VERTEX_PALETTE_ENTRIES } from '../schema/landscape/vertex-palette.js';
 import { TRANSITION_NONE, TRANSITION_PAIRS } from '../schema/maps/terrain/encoding.js';
 import { HALF_CELLS_PER_CELL } from '../schema/maps/terrain/file.js';
-import { ROUGHNESS_MAX } from '../schema/maps/terrain/layers.js';
+import { ROUGHNESS_MAX, SHADE_MAX } from '../schema/maps/terrain/layers.js';
 import { SEAT_MAX } from './ids.js';
 import {
   decodeIndexSet,
@@ -52,7 +52,6 @@ export function documentTransition(stored: number): number {
 }
 
 const ELEVATION_MAX = 255;
-const SHADE_MAX = 255;
 const OBJECT_LEVEL_MAX = 255;
 
 /** A terrain document with its lanes decoded: value lanes in their kept width, sets as ascending
