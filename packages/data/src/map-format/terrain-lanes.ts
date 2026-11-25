@@ -46,6 +46,11 @@ export const NO_OVERLAY = 0;
 /** How far a document's transition value sits above the stored `record * 6 + pair`. */
 const OVERLAY_OFFSET = 1;
 
+/** The transition value that draws pair `pair` of the record at `record` of the map's dictionary. */
+export function overlayValue(record: number, pair: number): number {
+  return record * TRANSITION_PAIRS + pair + OVERLAY_OFFSET;
+}
+
 /** The transition value a document holds for a stored `emt` value, whose 255 draws no overlay. */
 export function documentTransition(stored: number): number {
   return stored === TRANSITION_NONE ? NO_OVERLAY : stored + OVERLAY_OFFSET;

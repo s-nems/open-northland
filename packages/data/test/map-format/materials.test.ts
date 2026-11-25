@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapConversionView } from '../../src/map-format/conversion-view.js';
-import { inferMaterials, materialTable, nodeMaterial } from '../../src/map-format/materials.js';
+import { GROUND_KINDS, inferMaterials, materialTable, nodeMaterial } from '../../src/map-format/materials.js';
 
 const LAND = 2;
 const VOID = 0;
@@ -51,6 +51,24 @@ describe('ground materials', () => {
     expect(table.materialOf('border 02')).toBe(table.names.indexOf('misc'));
     expect(table.materialOf('loose 01')).toBeUndefined();
     expect(table.materialOf('meadow 99')).toBeUndefined();
+  });
+
+  it('gives each pattern its ground kind, the one of the smaller group when two match', () => {
+    const table = materialTable(VIEW);
+    const kind = (editName: string) => GROUND_KINDS[table.kindOf(editName) ?? -1];
+    expect(['meadow 02', 'dark 01', 'shallow 01', 'water 01'].map(kind)).toEqual([
+      'meadow',
+      'meadow dark',
+      'water bright',
+      'water',
+    ]);
+    // A kind the priority leaves out, no kind, no edit group, no such pattern.
+    expect(['overlay road', 'plaster 01', 'border 02', 'meadow 99'].map(table.kindOf)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('refuses a content set without a void pattern', () => {

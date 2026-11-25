@@ -12,7 +12,7 @@ import type { DecodedTerrain } from './terrain-lanes.js';
  * `House` through the materials `road all` and `house all`, which never occur as ground, ranks with
  * the materials of no kind, such as plaster and lava.
  */
-const GROUND_KIND_PRIORITY = [
+export const GROUND_KINDS: readonly string[] = [
   'ice',
   'snow',
   'meadow MegaDark',
@@ -30,13 +30,13 @@ const GROUND_KIND_PRIORITY = [
   'sand',
   'water bright',
   'water',
-] as const;
+];
 /** The rank of a material of no listed kind: below every kind. */
-const UNLISTED_RANK = GROUND_KIND_PRIORITY.length;
+const UNLISTED_RANK = GROUND_KINDS.length;
 /** The rank of void, the material of a pattern of no logic type: below everything. */
 const VOID_RANK = UNLISTED_RANK + 1;
 const KIND_RANK: ReadonlyMap<string, number> = new Map(
-  GROUND_KIND_PRIORITY.map((kind, rank) => [kind.toLowerCase(), rank]),
+  GROUND_KINDS.map((kind, rank) => [kind.toLowerCase(), rank]),
 );
 
 /** The ground materials of a content set, by priority. */
@@ -47,6 +47,9 @@ export interface MaterialTable {
   /** The index into `names` of the material of the pattern named `editName`; undefined for a name
    *  the content lacks or a pattern of no material. */
   materialOf(editName: string): number | undefined;
+  /** The index into {@link GROUND_KINDS} of the ground kind of the pattern named `editName`;
+   *  undefined for a pattern of no listed kind and for a name the content lacks. */
+  kindOf(editName: string): number | undefined;
 }
 
 /**
@@ -79,6 +82,7 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
     return KIND_RANK.get(kind?.name.toLowerCase() ?? '') ?? UNLISTED_RANK;
   };
   const kindRankOf = new Map<string, number>();
+  const kindByPattern = new Map<string, number>();
   const voids = new Set<string>();
   const materialByPattern = new Map<string, string>();
   const grouplessVoids = new Set<string>();
@@ -94,7 +98,9 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
     }
     if (editName !== undefined) materialByPattern.set(editName, material);
     if (logicType === LOGIC_TYPE_NONE) voids.add(material);
-    kindRankOf.set(material, Math.min(kindRankOf.get(material) ?? UNLISTED_RANK, kindRank(editGroups)));
+    const kind = kindRank(editGroups);
+    if (editName !== undefined && kind !== UNLISTED_RANK) kindByPattern.set(editName, kind);
+    kindRankOf.set(material, Math.min(kindRankOf.get(material) ?? UNLISTED_RANK, kind));
   }
   if (voids.size === 0)
     throw new Error(`no ground pattern of logic type ${LOGIC_TYPE_NONE} has an edit group to name void by`);
@@ -111,6 +117,7 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
       if (material !== undefined) return index.get(material);
       return grouplessVoids.has(editName) ? voidMaterial : undefined;
     },
+    kindOf: (editName) => kindByPattern.get(editName),
   };
 }
 
