@@ -1799,7 +1799,7 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   first line: `setLine` writes both lines of a shortcut row from the new first one, `deleteLine`
   removes the row, and `moveAction(from, to)` moves it to line `to` counted without it, which must
   start a row or follow the last: „↑” is `rows[k - 1].index`, „↓” `rows[k].index + rows[k + 1].count`.
-  A line index from `usesOf` maps to the row that holds it. „w obie strony” is `setShortcut(script,
+  A line index from `usesOf` maps to the row that holds it with `actionRowOf(actions, line)`. „w obie strony” is `setShortcut(script,
   id, index, on)`; RULES.md has it on by default, so the picker's `SetDiplomacy` entry calls
   `addShortcut(script, id, 'bothWays', blankResult('SetDiplomacy'))` and the „odblokuj” entry
   `addShortcut` with its shortcut's blank first line; a blank pair reads as the shortcut. „Powiel” is
@@ -1977,7 +1977,7 @@ check with its stable id.
   whose rule or row is `current` is a way to win; under „Własne reguły” a rule the game plays must
   hold a `MissionWon` line. `written: 'outdated'` (the rule names other players than the map has) and
   `waiting` can each be a row of their own. A check on the second line of a shortcut lands on the
-  row's first line (`actionRows`).
+  row's first line: `actionRowOf(actions, line).index`.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id

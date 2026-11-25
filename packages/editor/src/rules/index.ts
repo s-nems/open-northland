@@ -75,7 +75,7 @@ export {
   setFolderLabel,
   setRule,
 } from './script/rules.js';
-export { type ActionRow, actionRows } from './script/shortcuts.js';
+export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';
 export {
   type IndexedRule,
   type RuleSituation,
