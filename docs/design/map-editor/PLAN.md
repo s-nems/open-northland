@@ -288,7 +288,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
 | M1-11 | Ground-kind table in the IR (only if S1 asks) | small | S1 | `IR_VERSION` | no | todo |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
-| M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | todo |
+| M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | todo |
 | M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | todo |
@@ -1197,6 +1197,8 @@ where it misses its target.
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
 decides.
+- The design mockup is a wireframe, not product code, so `biome.json` leaves it out of
+  `npm run check`; that exclusion goes when the mockup leaves the tree.
 - Verify: `npm run check:docs`.
 
 #### M10-07 End-to-end journeys (medium)
