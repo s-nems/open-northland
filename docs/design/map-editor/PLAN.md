@@ -730,7 +730,7 @@ an original map plays with its roads and a road painted with „Droga” is a ro
 - Inputs: S5's roads count and what seeding changes.
 - Verify: standard gates, `npm run test:content` against the S5 list; preview of a map with roads.
 
-#### M1-11 Ground-kind table in the IR (small, only if S1 asks)
+#### M1-11 Ground-kind table in the IR (small)
 Goal: the `transitions.cif` ground kinds as an IR lane, for material inference and the transition
 rule. S1 asks: the link from a kind to its pattern group exists only in that file's `[pointtype]`
 sections, which the extractor skips, and names do not give it away (`concrete` is the group
