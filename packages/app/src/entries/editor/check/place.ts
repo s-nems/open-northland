@@ -1,5 +1,5 @@
 import type { ProblemSubject } from '@open-northland/editor/check';
-import { type ElevationField, projectTile } from '@open-northland/render';
+import { type ElevationField, projectTile } from '@open-northland/render/data';
 
 /** A point of the drawn map in projected pre-camera px, lifted by the ground under it. */
 export interface MapPoint {

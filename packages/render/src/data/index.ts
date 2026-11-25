@@ -97,6 +97,7 @@ export type {
   SpriteFrameRef,
 } from './sprites/settler-bindings.js';
 export type { CellBox } from './terrain/cell-box.js';
+export { type ElevationField, projectTile } from './terrain/elevation.js';
 export { cellNode, type NodeXY, nodeLift, triangleANodes, triangleBNodes } from './terrain/tessellation.js';
 export { patternSrcRect, type SrcRect, texturePageKey } from './terrain/uv.js';
 export { type WaterCellFractions, waterCellFractions } from './terrain/water.js';
