@@ -1,4 +1,4 @@
-import type { Camera, WorldBounds } from '@open-northland/render';
+import type { Camera, Viewport, WorldBounds } from '@open-northland/render';
 import { isFieldKey } from '../../hud/hotkeys.js';
 import { bindingFromKeyboardEvent, type KeyBindings } from '../../hud/keybindings.js';
 import { setCanvasCursor } from '../cursors/element.js';
@@ -89,6 +89,10 @@ export interface CameraController {
   zoomStep(direction: 1 | -1): void;
   /** Zoom to `scale` at once about the uncovered view's centre, within the view's range. */
   zoomTo(scale: number): void;
+  /** Move the view so world point `(x, y)` stands at the uncovered view's centre. */
+  centreOn(x: number, y: number): void;
+  /** The world box the uncovered part of the view shows. */
+  uncoveredView(): Viewport;
   /** Replace the frame outright; an in-flight drag keeps panning from the new frame. */
   jumpTo(next: Camera): void;
   /** Lower the zoom-out floor to {@link DEBUG_MIN_ZOOM}; relocking snaps a wider view back to the
@@ -523,6 +527,21 @@ export function createCameraController(
       const { x, y } = viewCentre();
       cam = clampCam(onLevel(zoomCameraAt(cam, scale / (cam.scale ?? 1), x, y, range)));
       targetScale = cam.scale ?? 1;
+    },
+    centreOn: (x, y) => {
+      const centre = viewCentre();
+      const scale = cam.scale ?? 1;
+      cam = clampCam({ offsetX: centre.x - x * scale, offsetY: centre.y - y * scale, scale });
+    },
+    uncoveredView: () => {
+      const res = resolution();
+      const scale = cam.scale ?? 1;
+      return {
+        minX: (insets.left - cam.offsetX) / scale,
+        minY: (insets.top - cam.offsetY) / scale,
+        maxX: (canvas.width / res - insets.right - cam.offsetX) / scale,
+        maxY: (canvas.height / res - insets.bottom - cam.offsetY) / scale,
+      };
     },
     zoomStep: (direction) => {
       if (suspended) return;
