@@ -101,6 +101,19 @@ export function createStatusBar(
   const percentFormat = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
 
   bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, zoom);
+  // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
+  // the right, then the map's size, last the left button's hint.
+  const [leftHint, ...constantHints] = mouse.hints;
+  const leaving = [...constantHints.reverse(), cells, ...(leftHint === undefined ? [] : [leftHint])];
+  const fit = (): void => {
+    for (const part of leaving) part.hidden = false;
+    for (const part of leaving) {
+      if (mouse.element.scrollWidth <= mouse.element.clientWidth) return;
+      part.hidden = true;
+    }
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(mouse.element);
 
   let mapShown = true;
   let scale = 1;
@@ -145,6 +158,6 @@ export function createStatusBar(
       if (!shown) position.show(null);
       showZoom();
     },
-    dispose: mouse.dispose,
+    dispose: () => observer.disconnect(),
   };
 }

@@ -31,9 +31,10 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 A click with a painting or placing tool always paints or places. A click with a selecting pointer on a
 thing of another stage opens that stage with the thing selected, and the trail offers the way back.
 A thing drawn smaller than 12 px on screen is never a click target for that jump. The status bar's
-mouse line always says what the left button does now („Lewy: maluje podłoże”), then tool keys, then the
+mouse line says first what the left button does now („Lewy: maluje podłoże”), then tool keys, then the
 constant hints; a stage without its tools yet says „Lewy: na razie nic (narzędzia w budowie)”. When the
-bar is narrow whole hints leave from the right; a word is never cut.
+bar is narrow, things leave whole in this order: the constant hints from the right, then „Rozmiar”, last
+the left button's hint; a word is never cut.
 
 ### Keyboard
 

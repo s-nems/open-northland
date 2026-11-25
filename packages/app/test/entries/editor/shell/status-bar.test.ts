@@ -57,4 +57,45 @@ describe('the status bar', () => {
     expect([zoomOut, zoomIn].map((button) => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
     expect(bar.element.querySelector('.editor-mouse')?.classList.contains('editor-mouse--off')).toBe(true);
   });
+
+  it('drops whole parts while the bar is narrow: the constant hints from the right, the size, the left hint', async () => {
+    let fit = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          fit = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { bar } = await statusBar();
+    const line = bar.element.querySelector<HTMLElement>('.editor-mouse');
+    const size = bar.element.querySelector<HTMLElement>('.editor-status__item');
+    if (line === null || size === null) throw new Error('the bar has no mouse line or size');
+    const hints = [...line.querySelectorAll<HTMLElement>('.editor-mouse__hint')];
+    const parts = [...hints, size];
+    /** The line fits once `leaving` parts have left the bar. */
+    const roomAfter = (leaving: number): void => {
+      Object.defineProperty(line, 'clientWidth', { configurable: true, get: () => 100 });
+      Object.defineProperty(line, 'scrollWidth', {
+        configurable: true,
+        get: () => (parts.filter((part) => part.hidden).length >= leaving ? 100 : 200),
+      });
+      fit();
+    };
+    const gone = () =>
+      [...hints.map((hint, at) => (hint.hidden ? `hint${at}` : '')), size.hidden ? 'size' : ''].filter(
+        Boolean,
+      );
+    roomAfter(2);
+    expect(gone()).toEqual(['hint1', 'hint2']);
+    roomAfter(3);
+    expect(gone()).toEqual(['hint1', 'hint2', 'size']);
+    roomAfter(4);
+    expect(gone()).toEqual(['hint0', 'hint1', 'hint2', 'size']);
+    roomAfter(0);
+    expect(gone()).toEqual([]);
+  });
 });

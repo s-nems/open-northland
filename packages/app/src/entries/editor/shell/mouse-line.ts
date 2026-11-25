@@ -42,12 +42,13 @@ function inputNode(input: HintInput, words: EditorMessages['shell']['mouse']): H
 }
 
 /**
- * The status bar's line of what the mouse does now (UI.md "Mouse"). When the bar is narrow whole hints
- * leave from the right; a word is never cut.
+ * The status bar's line of what the mouse does now (UI.md "Mouse"): the left button's hint first, then
+ * the hints that hold whatever the stage. The status bar decides which of them fit.
  */
 export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly element: HTMLElement;
-  dispose(): void;
+  /** Each hint, the left button's first. */
+  readonly hints: readonly HTMLElement[];
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
@@ -60,14 +61,5 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
     line.append(node);
     return node;
   });
-  const fit = (): void => {
-    for (const hint of hints) hint.hidden = false;
-    for (let index = hints.length - 1; index > 0 && line.scrollWidth > line.clientWidth; index--) {
-      const hint = hints[index];
-      if (hint !== undefined) hint.hidden = true;
-    }
-  };
-  const observer = new ResizeObserver(fit);
-  observer.observe(line);
-  return { element: line, dispose: () => observer.disconnect() };
+  return { element: line, hints };
 }

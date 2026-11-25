@@ -109,7 +109,15 @@
 }
 
 /* The parts that hide set a display of their own, which the hidden attribute must win over. */
-.on-hud :is(.editor-stage, .editor-trail, .editor-legend, .editor-popover, .editor-minimap-open)[hidden] {
+.on-hud
+  :is(
+    .editor-stage,
+    .editor-trail,
+    .editor-legend,
+    .editor-popover,
+    .editor-minimap-open,
+    .editor-mouse__hint
+  )[hidden] {
   display: none;
 }
 
@@ -444,9 +452,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.on-hud .editor-mouse__hint[hidden] {
-  display: none;
 }
 .on-hud .editor-mouse__key {
   display: inline-grid;
