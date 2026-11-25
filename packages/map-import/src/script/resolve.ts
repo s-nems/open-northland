@@ -1,9 +1,9 @@
 import type { MapScript, MapText } from '@open-northland/data';
 import { extractMapScript, iniBytesToSections, type RuleSection } from '@open-northland/formats/ini';
-import { errorMessage } from './errors.js';
-import type { MapFolder } from './folder.js';
-import { MAP_CIF_FILE, SCRIPT_FILES } from './layout.js';
-import { type MapStringTables, mapTextOf, preferredStringTable } from './meta.js';
+import { errorMessage } from '../errors.js';
+import type { MapFolder } from '../folder.js';
+import { MAP_CIF_FILE, SCRIPT_FILES } from '../layout.js';
+import { type MapStringTables, mapTextOf, preferredStringTable } from '../meta.js';
 
 /**
  * Resolves one map folder's player roster, diplomacy and mission triggers: the already-decoded sibling

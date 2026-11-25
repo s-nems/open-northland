@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resolveMapScript } from '../src/script.js';
-import { testFolder } from './support/folder.js';
+import { resolveMapScript } from '../../src/script/resolve.js';
+import { testFolder } from '../support/folder.js';
 
 /**
  * The per-folder script resolution (`script.ts`): plaintext `player.inc`/`mission.inc` → one

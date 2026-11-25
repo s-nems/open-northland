@@ -41,7 +41,7 @@ import {
   planMapOverlays,
 } from './overlays.js';
 import type { EncodedPicture } from './pictures.js';
-import { resolveMapScript } from './script.js';
+import { resolveMapScript } from './script/resolve.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
 import { liftTerrain, type TerrainTables } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
