@@ -30,14 +30,16 @@ function letterOf(event: KeyboardEvent): string | null {
 
 /**
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
- * stage. Cmd stands for Ctrl on a Mac. Inside a text field undo, redo and the letters are the field's;
- * F1, F8 and Esc reach the shell from anywhere. Holding a toggle's key switches it once; a held F8
- * walks on.
+ * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field undo,
+ * redo and the letters are the field's; F1, F8 and Esc reach the shell from anywhere. A held key that
+ * toggles or walks acts once.
  */
 export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
+  if (event.isComposing) return null;
   if (event.key === 'F1') return event.repeat ? null : 'help';
   if (event.key === 'Escape') return 'escape';
-  if (event.key === 'F8' && !(event.ctrlKey || event.metaKey || event.altKey)) {
+  if (event.key === 'F8') {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return null;
     return event.shiftKey ? 'previousProblem' : 'nextProblem';
   }
   if (event.altKey || isFieldKey(event)) return null;
@@ -51,6 +53,34 @@ export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
   if (letter === FLAT_VIEW_LETTER) return 'flatView';
   if (letter === MAP_PANE_LETTER) return 'mapPane';
   return null;
+}
+
+/** What the shell's keys do. A popover open takes every key but help and Esc. */
+export interface ShellKeyActions {
+  readonly openPopover: () => { close(): void } | undefined;
+  readonly help: () => void;
+  readonly travel: (direction: 'undo' | 'redo') => void;
+  readonly walk: (direction: 1 | -1) => void;
+  readonly flatView: () => void;
+  readonly mapPane: () => void;
+}
+
+/** Answer a keydown on the window as the shell's keys say (UI.md "Keyboard"). */
+export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions): void {
+  const key = shellKeyOf(event);
+  if (key === null) return;
+  const open = actions.openPopover();
+  if (key === 'escape') {
+    open?.close();
+    return;
+  }
+  event.preventDefault();
+  if (key === 'help') actions.help();
+  else if (open !== undefined) return;
+  else if (key === 'undo' || key === 'redo') actions.travel(key);
+  else if (key === 'nextProblem' || key === 'previousProblem') actions.walk(key === 'nextProblem' ? 1 : -1);
+  else if (key === 'flatView') actions.flatView();
+  else actions.mapPane();
 }
 
 /**

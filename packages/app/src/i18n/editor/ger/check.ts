@@ -9,6 +9,8 @@ export const check = {
   nextTip: 'Nächstes Problem (F8)',
   at: '{at} von {count}',
   listed: '{count} in der Liste',
+  withEach: '{position} · {each}',
+  each: '{at} von {count}',
   none: 'keine Probleme',
   sections: {
     blocks: {
@@ -28,6 +30,7 @@ export const check = {
       note: 'Sie zählen nicht als Hinweise. Die Markierung wird in der Karte gespeichert.',
     },
   },
+  sectionLabel: '{title}: {count}',
   stage: 'Schritt {stage}',
   intended: 'So gewollt',
   intendedAll: 'So gewollt (alle)',
@@ -35,13 +38,18 @@ export const check = {
   intendedAllTip:
     'Markiert alle diese Hinweise auf einmal. Sie bleiben abgeblendet in der Liste und zählen nicht mehr als Hinweise',
   unmark: 'Markierung aufheben',
+  unmarkAll: 'Markierungen aufheben (alle)',
   showEach: 'Jeden zeigen ({count})',
   foldEach: 'Liste einklappen',
   clear: 'Nichts zu beheben. Die Karte ist spielbereit.',
   notRunning:
     'Die Prüfung der Karte entsteht noch. Hier wird stehen, was das Spiel am Laden der Karte hindert und was einen Blick wert ist, und jede Zeile wird zu ihrer Behebung führen.',
   trail: 'Prüfung {at} von {count}',
+  trailFixed: 'Prüfung: behoben, {count} in der Liste',
+  trailIntended: 'Prüfung: gewollt, {count} in der Liste',
+  jumped: '{at} von {count}: {problem}',
+  jumpedNoPlace: '{at} von {count}: {problem} (ohne Ort auf der Karte)',
   backToList: 'Zurück zur Liste',
-  emptyList: 'Die Liste der Probleme ist leer.',
-  notRunningWalk: 'Die Prüfung der Karte entsteht noch, daher gibt es keine Liste zum Durchgehen.',
+  nothingToFix: 'Es gibt nichts zu beheben.',
+  notRunningWalk: 'Die Prüfung der Karte entsteht noch. Eine Liste der Probleme gibt es noch nicht.',
 } as const satisfies EditorMessages['check'];

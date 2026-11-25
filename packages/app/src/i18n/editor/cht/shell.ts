@@ -62,6 +62,7 @@ export const shell = {
   trailLabel: '你從哪裡來',
   trailBack: '返回：{stage}',
   trailClose: '關閉',
+  trailAbout: '{text}：{about}',
   trailUndone: '已在階段{stage}中復原',
   trailRedone: '已在階段{stage}中重做',
   toastUndone: '已復原：{step}（階段{stage}）',

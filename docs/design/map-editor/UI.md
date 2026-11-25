@@ -1203,13 +1203,25 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 - A row: the state mark, the sentence, „etap …”, a primary button named after the fix („Postaw start
   gracza 3”, „Otwórz regułę”, „Pokaż brakujące teksty”). The button opens the stage on the exact
   control: the player's row with start placement armed, the rule with the slot focused, the text table
-  filtered to the missing language, the object selected and centred. A click on the row itself only
-  marks it and centres its place on the map.
+  filtered to the missing language, the object selected and centred. A finding with nowhere to lead
+  has no primary button. A click on the row itself only marks it and centres its place on the map.
 - After the jump the trail reads „Sprawdzenie 4 z 14” with „Poprzedni” (Shift + F8),
-  „Następny” (F8) and „Wróć do listy”. Walking recomputes the list, so a fixed problem drops out and
-  the numbers follow. F8 inside Sprawdzenie walks the rows without leaving.
-- Equal findings on several rules fold into one row with a count („4 reguły „Dźwięk w tle”: Powtarza
-  się co 3 s…”), „Pokaż każdą” to unfold links to each rule, and one „Tak ma być (wszystkie)”.
+  „Następny” (F8) and „Wróć do listy”; its label's tooltip is the problem's sentence. A jump by F8 or
+  the trail's steps made outside Sprawdzenie also says „4 z 14: …” with the sentence in a toast, „(bez
+  miejsca na mapie)” after it for a row without a place. Wherever the view moves to a problem's place,
+  a ring pulses there for about 1.6 s and fades. Walking recomputes the list, so a fixed problem drops
+  out and the numbers follow, the trail's too. F8 inside Sprawdzenie walks the rows without leaving.
+- The walk, the stepper and „n z m” count the rows left to fix: „Zamierzone” stays in the list and out
+  of the walk, as it stays out of the counts. With nothing left, F8 says so.
+- Equal findings on several rules fold into one row whose sentence carries the count and noun („4
+  reguły „Dźwięk w tle”: Powtarza się co 3 s…”), with „Pokaż każdą” to unfold links to each rule and
+  one „Tak ma być (wszystkie)” („Cofnij oznaczenie (wszystkie)” once intended). The walk counts the row
+  once and steps through its findings, „Sprawdzenie 5 z 8 · reguła 2 z 3”; the row opens while the walk
+  stands on it, and a click on one of its links sets that count.
+- Keyboard: after „Tak ma być” the focus goes, without scrolling, to the first button of the next row
+  of the same section, the previous one if it was the last, and to the moved row's „Cofnij oznaczenie”
+  only once the section is empty; „Cofnij oznaczenie” does the same within „Zamierzone”. „Wróć do
+  listy” puts it on the current row's primary button.
 - A computer player without a unit is a „Warto sprawdzić” row. On a Potyczka, a seat a person may take
   that has units but no headquarters is a „Warto sprawdzić” row too (the game accepts it, FORMAT.md
   "Places, groups, units"); on a Scenariusz it is no row.

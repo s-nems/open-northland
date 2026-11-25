@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { editorText, loadEditorMessages } from '../../../src/i18n/editor/index.js';
+import { editorEach, editorText, loadEditorMessages } from '../../../src/i18n/editor/index.js';
 import { LOCALE_CODES } from '../../../src/i18n/index.js';
+import { editorWordsWithFold } from '../../support/editor-words.js';
 
 describe('loadEditorMessages', () => {
   it('loads each language its own catalogue', async () => {
@@ -18,5 +19,23 @@ describe('editorText', () => {
       'Position: 224, 264 (hexes)',
     );
     expect(editorText(words, { key: 'terrain.steps.paint', params: {} })).toBe('terrain.steps.paint');
+  });
+});
+
+describe('a folding sentence', () => {
+  it('picks its plural form by the count of findings, and names one of them for the walk', async () => {
+    const words = await editorWordsWithFold();
+    const read = (count: number) => editorText(words, { key: 'test.lava', params: { count } }, 'pl');
+    expect([read(1), read(3), read(5), read(22)]).toEqual([
+      'Pole z lawą.',
+      '3 pola z lawą.',
+      '5 pól z lawą.',
+      '22 pola z lawą.',
+    ]);
+    expect(editorText(words, { key: 'test.lava', params: {} }, 'pl')).toBe('test.lava');
+    expect([editorEach(words, 'test.lava', 2, 3), editorEach(words, 'shell.position', 1, 2)]).toEqual([
+      'pole 2 z 3',
+      null,
+    ]);
   });
 });

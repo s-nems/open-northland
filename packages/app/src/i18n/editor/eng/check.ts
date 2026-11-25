@@ -7,6 +7,8 @@ export const check = {
   nextTip: 'Next problem (F8)',
   at: '{at} of {count}',
   listed: '{count} in the list',
+  withEach: '{position} · {each}',
+  each: '{at} of {count}',
   none: 'no problems',
   sections: {
     blocks: { title: 'Blocks play', note: 'The game will not load the map until you fix this.' },
@@ -20,6 +22,7 @@ export const check = {
     },
     intended: { title: 'Intended', note: 'They do not count as notes. The mark is saved in the map.' },
   },
+  sectionLabel: '{title}: {count}',
   stage: 'stage {stage}',
   intended: 'Intended',
   intendedAll: 'Intended (all)',
@@ -27,13 +30,18 @@ export const check = {
   intendedAllTip:
     'Marks all these notes at once. They stay in the list, dimmed, and no longer count as notes',
   unmark: 'Remove the mark',
+  unmarkAll: 'Remove the marks (all)',
   showEach: 'Show each ({count})',
   foldEach: 'Fold the list',
   clear: 'Nothing to fix. The map is ready to play.',
   notRunning:
     'Checking the map is still being built. Here it will list what keeps the game from loading the map and what is worth a look, and each row will lead to its fix.',
   trail: 'Check {at} of {count}',
+  trailFixed: 'Check: fixed, {count} in the list',
+  trailIntended: 'Check: intended, {count} in the list',
+  jumped: '{at} of {count}: {problem}',
+  jumpedNoPlace: '{at} of {count}: {problem} (no place on the map)',
   backToList: 'Back to the list',
-  emptyList: 'The list of problems is empty.',
-  notRunningWalk: 'Checking the map is still being built, so there is no list to walk.',
+  nothingToFix: 'There is nothing to fix.',
+  notRunningWalk: 'Checking the map is still being built. There is no list of problems yet.',
 } as const;

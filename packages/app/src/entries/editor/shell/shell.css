@@ -510,11 +510,11 @@
   align-items: center;
   flex-shrink: 0;
   gap: 2px;
-  min-height: var(--editor-min-target);
   padding: 0 0 0 10px;
-  border: 1px solid var(--bronze);
   border-radius: 3px;
   background: #0f1512;
+  /* Drawn inside, so the 32 px targets in it keep the slot at their height. */
+  box-shadow: inset 0 0 0 1px var(--bronze);
   white-space: nowrap;
 }
 .on-hud .editor-trail__text {
@@ -522,12 +522,8 @@
   color: var(--text-hi);
   font-weight: 700;
 }
-/* The steps the entry offers and its way back sit in one row of links. */
-.on-hud .editor-trail__steps {
-  display: contents;
-}
 .on-hud .editor-trail__way {
-  min-height: 30px;
+  min-height: var(--editor-min-target);
   padding: 2px 8px;
   border: 0;
   border-left: 1px solid #fff3;
@@ -543,7 +539,7 @@
   display: grid;
   place-items: center;
   width: var(--editor-min-target);
-  height: 30px;
+  height: var(--editor-min-target);
   padding: 0;
   border: 0;
   border-left: 1px solid #fff3;

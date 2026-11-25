@@ -9,6 +9,8 @@ export const check = {
   nextTip: 'Следующая проблема (F8)',
   at: '{at} из {count}',
   listed: 'в списке: {count}',
+  withEach: '{position} · {each}',
+  each: '{at} из {count}',
   none: 'проблем нет',
   sections: {
     blocks: { title: 'Мешает игре', note: 'Игра не загрузит карту, пока вы это не исправите.' },
@@ -22,6 +24,7 @@ export const check = {
     },
     intended: { title: 'Намеренные', note: 'Они не считаются замечаниями. Отметка сохраняется в карте.' },
   },
+  sectionLabel: '{title}: {count}',
   stage: 'этап {stage}',
   intended: 'Так задумано',
   intendedAll: 'Так задумано (все)',
@@ -29,13 +32,18 @@ export const check = {
   intendedAllTip:
     'Отмечает все эти замечания сразу. Они остаются в списке приглушёнными и больше не считаются замечаниями',
   unmark: 'Снять отметку',
+  unmarkAll: 'Снять отметки (все)',
   showEach: 'Показать каждое ({count})',
   foldEach: 'Свернуть список',
   clear: 'Нечего исправлять. Карта готова к игре.',
   notRunning:
     'Проверка карты ещё в разработке. Здесь будет список того, из-за чего игра не загрузит карту, и того, что стоит проверить, и каждая строка приведёт к исправлению.',
   trail: 'Проверка {at} из {count}',
+  trailFixed: 'Проверка: исправлено, в списке: {count}',
+  trailIntended: 'Проверка: намеренное, в списке: {count}',
+  jumped: '{at} из {count}: {problem}',
+  jumpedNoPlace: '{at} из {count}: {problem} (без места на карте)',
   backToList: 'Назад к списку',
-  emptyList: 'Список проблем пуст.',
-  notRunningWalk: 'Проверка карты ещё в разработке, поэтому списка для перехода нет.',
+  nothingToFix: 'Исправлять нечего.',
+  notRunningWalk: 'Проверка карты ещё в разработке. Списка проблем пока нет.',
 } as const satisfies EditorMessages['check'];

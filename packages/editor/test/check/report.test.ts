@@ -120,7 +120,7 @@ describe('problem report', () => {
       [],
     );
     expect(rows.map(subjectsOf)).toEqual([[cell(1), cell(3, 's1')], [cell(2)]]);
-    expect(rows[0]?.findings.map((folded) => folded.fix.params)).toEqual([
+    expect(rows[0]?.findings.map((folded) => folded.fix?.params)).toEqual([
       { subject: '/cell1' },
       { subject: 's1/cell3' },
     ]);

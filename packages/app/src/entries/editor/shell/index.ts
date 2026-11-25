@@ -17,7 +17,7 @@ import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
-import { shellKeyOf } from './keys.js';
+import { handleShellKey, type ShellKeyActions } from './keys.js';
 import type { PaneState } from './layout.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
@@ -137,6 +137,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
   );
   plane.append(frame.element);
+  // Under the view's own controls, over the map.
+  frame.view.prepend(check.marker);
   camera.setEdgeHold(frame.dragging);
 
   const layers = createViewLayers({
@@ -178,7 +180,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     panels.show(next);
     showProblems();
     trail.stageOpened(next);
-    check.stageOpened(next);
   }
 
   /** Undo or redo one step; a step of another stage opens that stage and leaves the way back. */
@@ -204,27 +205,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     );
   }
 
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      const key = shellKeyOf(event);
-      if (key === null) return;
-      const open = popovers.find((popover) => popover.open);
-      if (key === 'escape') {
-        open?.close();
-        return;
-      }
-      event.preventDefault();
-      if (key === 'help') return toggle(help);
-      if (open !== undefined) return;
-      if (key === 'undo' || key === 'redo') travel(key);
-      else if (key === 'nextProblem' || key === 'previousProblem') check.step(key === 'nextProblem' ? 1 : -1);
-      else if (key === 'flatView') {
-        if (mapShown) viewBar.toggle('flat');
-      } else frame.togglePane();
+  const keys: ShellKeyActions = {
+    openPopover: () => popovers.find((popover) => popover.open),
+    help: () => toggle(help),
+    travel,
+    walk: (direction) => check.step(direction),
+    flatView: () => {
+      if (mapShown) viewBar.toggle('flat');
     },
-    { signal: lifetime.signal },
-  );
+    mapPane: () => frame.togglePane(),
+  };
+  window.addEventListener('keydown', (event) => handleShellKey(event, keys), { signal: lifetime.signal });
   // The interface keeps the game HUD's scale for the window it is in.
   const rescale = (): void => {
     const view = displayViewOf(window.innerWidth, window.innerHeight);
@@ -272,6 +263,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       lifetime.abort();
       camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
+      check.dispose();
       minimap.dispose();
       layers.dispose();
       status.dispose();

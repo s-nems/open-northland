@@ -12,6 +12,7 @@ import {
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import { BLOCKING_SIGN, type MarkState, type Problems, paintMark } from '../shell/marks.js';
+import { notBuiltCard } from '../shell/panels.js';
 
 /** The list's sections in UI.md "Sprawdzenie" order, each row's mark beside its sentence. */
 const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'intended'];
@@ -22,14 +23,22 @@ const ROW_MARK: Readonly<Record<ProblemSection, MarkState>> = {
   intended: 'started',
 };
 
-/** A row with its place in the list, which the stepper counts and the events name. */
+/** A row's sentence, which counts the findings it folds when its catalogue text has plural forms. */
+export function rowSentence(words: EditorMessages, row: ProblemRow): string {
+  return editorText(words, {
+    key: row.message.key,
+    params: { ...row.message.params, count: row.findings.length },
+  });
+}
+
+/** A row with its place in the list, which the events name. */
 interface IndexedRow {
   readonly row: ProblemRow;
   readonly index: number;
 }
 
 /** A control of a row, named so the keyboard finds it again after the list is drawn anew. */
-type RowControl = 'fix' | 'intended' | 'fold' | `link${number}`;
+type RowControl = 'first' | 'main' | 'intended' | 'fold' | `link${number}`;
 
 export interface ProblemListEvents {
   /** A click on a row itself. */
@@ -40,17 +49,30 @@ export interface ProblemListEvents {
   readonly step: (direction: 1 | -1) => void;
 }
 
+/** What the walk tells the list besides its rows. */
+export interface ListState {
+  /** The row the walk stands on and its finding, when it has one. */
+  readonly current: { readonly index: number; readonly finding: number | null } | null;
+  /** The stepper's reading: „3 z 8”, „8 na liście”, „brak problemów”. */
+  readonly position: string;
+  /** Whether anything is left to walk. */
+  readonly walkable: boolean;
+}
+
 /**
  * The Check stage's list (UI.md "Sprawdzenie"): a stepper over it, then one section per kind of row.
  * A row shows its mark, its sentence, its stage and the button named after its fix; a warning offers
- * „Tak ma być”. Equal findings folded into one row count in its mark and unfold into a link each.
+ * „Tak ma być”. A row folding equal findings unfolds into a link to each one's fix, and opens itself
+ * while the walk stands on it.
  */
 export interface ProblemList {
   readonly element: HTMLElement;
-  /** Draw `rows` with the row at `marked` current; null while no check runs on the map. */
-  show(rows: Problems, marked: number | null): void;
+  /** Draw `rows`, null while no check runs on the map. */
+  show(rows: Problems, state: ListState): void;
   /** Scroll the current row into view. */
   reveal(): void;
+  /** Hand the keyboard to the current row's main button, else to its first one. */
+  focusCurrent(): void;
 }
 
 export function createProblemList(words: EditorMessages, events: ProblemListEvents): ProblemList {
@@ -82,75 +104,113 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
   let controlOf = new WeakMap<Element, string>();
   /** Where the keyboard goes after the next drawing, once a toggle moved its row to another section. */
   let focusNext: string | null = null;
-  let shown: { rows: Problems; marked: number | null } | null = null;
+  let shown: { rows: Problems; state: ListState } | null = null;
 
-  const control = (id: string, node: HTMLButtonElement): HTMLButtonElement => {
-    controls.set(id, node);
-    controlOf.set(node, id);
+  const controlId = (row: ProblemRow, name: RowControl): string => `${name}\n${problemRowKey(row)}`;
+  const control = (row: ProblemRow, name: RowControl, node: HTMLButtonElement): HTMLButtonElement => {
+    for (const id of [controlId(row, name), controlId(row, 'first')]) {
+      if (controls.has(id)) continue;
+      controls.set(id, node);
+    }
+    controlOf.set(node, controlId(row, name));
     return node;
   };
-  const controlId = (row: ProblemRow, name: RowControl): string => `${name}\n${problemRowKey(row)}`;
 
-  function rowView(row: ProblemRow, index: number, current: boolean): HTMLLIElement {
+  /** A folded row's toggle in `actions` and its list of links, one per finding with a fix; null when
+   *  no finding leads anywhere. */
+  function foldView(
+    row: ProblemRow,
+    index: number,
+    state: ListState,
+    actions: HTMLElement,
+  ): HTMLElement | null {
+    const linked = row.findings.flatMap((finding, at) =>
+      finding.fix === null ? [] : [{ fix: finding.fix, at }],
+    );
+    if (linked.length === 0) return null;
+    const key = problemRowKey(row);
+    const fold = control(row, 'fold', button('on-button'));
+    const links = element('ul', 'editor-check__fold');
+    for (const { fix, at } of linked) {
+      const link = control(row, `link${at}`, button('editor-check__link'));
+      write(link, editorText(words, fix));
+      if (state.current?.index === index && state.current.finding === at)
+        link.setAttribute('aria-current', 'true');
+      link.addEventListener('click', () => events.fix(index, at));
+      const line = element('li', '');
+      line.append(link);
+      links.append(line);
+    }
+    const showFold = (open: boolean): void => {
+      fold.setAttribute('aria-expanded', String(open));
+      write(
+        fold,
+        open ? words.check.foldEach : formatMessage(words.check.showEach, { count: linked.length }),
+      );
+      setHidden(links, !open);
+    };
+    fold.addEventListener('click', () => {
+      const open = !unfolded.has(key);
+      if (open) unfolded.add(key);
+      else unfolded.delete(key);
+      showFold(open);
+    });
+    showFold(unfolded.has(key));
+    actions.append(fold);
+    return links;
+  }
+
+  /** The control the keyboard goes to once `row` left its section: the next row's first button there,
+   *  else the previous one's, else the moved row's own toggle in its new section. */
+  function focusAfterToggle(row: ProblemRow, rows: readonly ProblemRow[], moved: ProblemSection): string {
+    const section = rows.filter((other) => other.section === row.section);
+    const at = section.indexOf(row);
+    const neighbour = section[at + 1] ?? section[at - 1];
+    return neighbour === undefined
+      ? controlId({ ...row, section: moved }, 'intended')
+      : controlId(neighbour, 'first');
+  }
+
+  function rowView({ row, index }: IndexedRow, rows: readonly ProblemRow[], state: ListState): HTMLLIElement {
     const item = element('li', 'editor-check__row');
     item.dataset.section = row.section;
     item.dataset.stage = row.stage;
-    if (current) item.setAttribute('aria-current', 'true');
+    if (state.current?.index === index) item.setAttribute('aria-current', 'true');
     const folded = row.findings.length > 1;
     const mark = element('span', 'editor-mark');
-    const count = row.section === 'blocks' ? BLOCKING_SIGN : folded ? String(row.findings.length) : '';
-    paintMark(mark, ROW_MARK[row.section], count);
+    paintMark(mark, ROW_MARK[row.section], row.section === 'blocks' ? BLOCKING_SIGN : '');
     const text = element('p', 'editor-check__text');
     const sentence = element('span', '');
-    write(sentence, editorText(words, row.message));
+    write(sentence, rowSentence(words, row));
     const stage = element('small', '');
     write(stage, formatMessage(words.check.stage, { stage: words[row.stage].name }));
     text.append(sentence, stage);
     const actions = element('div', 'editor-check__actions');
     item.append(mark, text, actions);
-    const first = row.findings[0];
+    const fix = row.findings[0]?.fix ?? null;
     if (folded) {
-      const key = problemRowKey(row);
-      const fold = control(controlId(row, 'fold'), button('on-button'));
-      const links = element('ul', 'editor-check__fold');
-      row.findings.forEach((finding, at) => {
-        const link = control(controlId(row, `link${at}`), button('editor-check__link'));
-        write(link, editorText(words, finding.fix));
-        link.addEventListener('click', () => events.fix(index, at));
-        const line = element('li', '');
-        line.append(link);
-        links.append(line);
-      });
-      const showFold = (open: boolean): void => {
-        fold.setAttribute('aria-expanded', String(open));
-        write(
-          fold,
-          open ? words.check.foldEach : formatMessage(words.check.showEach, { count: row.findings.length }),
-        );
-        setHidden(links, !open);
-      };
-      fold.addEventListener('click', () => {
-        const open = !unfolded.has(key);
-        if (open) unfolded.add(key);
-        else unfolded.delete(key);
-        showFold(open);
-      });
-      showFold(unfolded.has(key));
-      actions.append(fold);
-      item.append(links);
-    } else if (first !== undefined) {
-      const fix = control(controlId(row, 'fix'), button('on-button on-button--primary', GLYPH.arrow));
-      fix.prepend(editorText(words, first.fix));
-      fix.addEventListener('click', () => events.fix(index, 0));
-      actions.append(fix);
+      const links = foldView(row, index, state, actions);
+      if (links !== null) item.append(links);
+    } else if (fix !== null) {
+      const main = control(row, 'main', button('on-button on-button--primary', GLYPH.arrow));
+      main.prepend(editorText(words, fix));
+      main.addEventListener('click', () => events.fix(index, 0));
+      actions.append(main);
     }
     if (row.section === 'warning' || row.section === 'intended') {
       const marking = row.section === 'warning';
-      const toggle = control(controlId(row, 'intended'), button('on-button'));
-      write(toggle, marking ? (folded ? words.check.intendedAll : words.check.intended) : words.check.unmark);
+      const toggle = control(row, 'intended', button('on-button'));
+      const label = marking
+        ? folded
+          ? words.check.intendedAll
+          : words.check.intended
+        : folded
+          ? words.check.unmarkAll
+          : words.check.unmark;
+      write(toggle, label);
       if (marking) setTip(toggle, folded ? words.check.intendedAllTip : words.check.intendedTip);
       toggle.addEventListener('click', () => {
-        focusNext = controlId({ ...row, section: marking ? 'intended' : 'warning' }, 'intended');
+        focusNext = focusAfterToggle(row, rows, marking ? 'intended' : 'warning');
         events.setIntended(index, marking);
       });
       actions.append(toggle);
@@ -163,28 +223,30 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     return item;
   }
 
-  /** A section's heading with its count, what its rows mean, and the rows with their list indexes. */
+  /** A section's heading with its count, what its rows mean, and its rows. */
   function sectionView(
     section: ProblemSection,
-    rows: readonly IndexedRow[],
-    marked: number | null,
+    own: readonly IndexedRow[],
+    rows: readonly ProblemRow[],
+    state: ListState,
   ): HTMLElement[] {
     const { title, note } = words.check.sections[section];
     const heading = element('h3', 'on-section');
-    const name = element('span', '');
+    heading.setAttribute('aria-label', formatMessage(words.check.sectionLabel, { title, count: own.length }));
+    const name = element('span', 'editor-check__title');
     write(name, title);
     const count = element('span', 'editor-check__count');
-    write(count, String(rows.length));
+    write(count, String(own.length));
     heading.append(name, count);
     const explain = element('p', 'editor-note');
     write(explain, note);
     const list = element('ul', 'editor-check__list');
     list.dataset.section = section;
-    for (const { row, index } of rows) list.append(rowView(row, index, index === marked));
+    for (const indexed of own) list.append(rowView(indexed, rows, state));
     return [heading, explain, list];
   }
 
-  function draw(rows: Problems, marked: number | null): void {
+  function draw(rows: Problems, state: ListState): void {
     const focused = document.activeElement;
     const restore =
       focusNext ?? (focused !== null && body.contains(focused) ? controlOf.get(focused) : undefined);
@@ -192,52 +254,57 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     controls = new Map();
     controlOf = new WeakMap();
     setHidden(stepper, rows === null);
-    const empty = rows === null || rows.length === 0;
-    setDisabled(previous, empty);
-    setDisabled(next, empty);
-    write(
-      position,
-      empty
-        ? words.check.none
-        : marked === null
-          ? formatMessage(words.check.listed, { count: rows.length })
-          : formatMessage(words.check.at, { at: marked + 1, count: rows.length }),
-    );
+    setDisabled(previous, !state.walkable);
+    setDisabled(next, !state.walkable);
+    write(position, state.position);
     if (rows === null) {
-      const card = element('div', 'editor-stage__note');
-      const title = element('p', 'editor-stage__note-title');
-      write(title, words.shell.notBuiltTitle);
-      const text = element('p', '');
-      write(text, words.check.notRunning);
-      card.append(title, text);
-      body.replaceChildren(card);
+      body.replaceChildren(notBuiltCard(words.shell.notBuiltTitle, words.check.notRunning).card);
       return;
     }
-    if (rows.length === 0) {
-      const clear = element('p', 'editor-check__clear', GLYPH.check);
-      clear.append(words.check.clear);
-      body.replaceChildren(clear);
-      return;
-    }
+    const current = rows[state.current?.index ?? -1];
+    if (current !== undefined && current.findings.length > 1) unfolded.add(problemRowKey(current));
     const indexed = rows.map((row, index): IndexedRow => ({ row, index }));
+    const clear: HTMLElement[] = [];
+    if (!state.walkable) {
+      const line = element('p', 'editor-check__clear', GLYPH.check);
+      line.append(words.check.clear);
+      clear.push(line);
+    }
+    // Drawn anew, the list keeps where the author scrolled it to.
+    const scrolled = body.scrollTop;
     body.replaceChildren(
+      ...clear,
       ...SECTIONS.flatMap((section) => {
         const own = indexed.filter(({ row }) => row.section === section);
-        return own.length === 0 ? [] : sectionView(section, own, marked);
+        return own.length === 0 ? [] : sectionView(section, own, rows, state);
       }),
     );
-    if (restore !== undefined) controls.get(restore)?.focus();
+    body.scrollTop = scrolled;
+    if (restore !== undefined) controls.get(restore)?.focus({ preventScroll: true });
   }
 
+  const sameState = (a: ListState, b: ListState): boolean =>
+    a.position === b.position &&
+    a.walkable === b.walkable &&
+    a.current?.index === b.current?.index &&
+    a.current?.finding === b.current?.finding;
+
+  const currentRow = (): Element | null => body.querySelector('.editor-check__row[aria-current="true"]');
+  const reveal = (): void => currentRow()?.scrollIntoView({ block: 'nearest' });
   return {
     element: root,
-    show(rows, marked) {
-      if (shown !== null && shown.rows === rows && shown.marked === marked) return;
-      shown = { rows, marked };
-      draw(rows, marked);
+    show(rows, state) {
+      if (shown !== null && shown.rows === rows && sameState(shown.state, state)) return;
+      shown = { rows, state };
+      draw(rows, state);
     },
-    reveal() {
-      body.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    reveal,
+    focusCurrent() {
+      const row = currentRow();
+      const main =
+        row?.querySelector<HTMLButtonElement>('.on-button--primary') ?? row?.querySelector('button');
+      if (main === null || main === undefined) reveal();
+      else main.focus();
     },
   };
 }

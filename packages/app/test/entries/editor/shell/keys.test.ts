@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { shellKeyOf } from '../../../../src/entries/editor/shell/keys.js';
+import {
+  handleShellKey,
+  type ShellKeyActions,
+  shellKeyOf,
+} from '../../../../src/entries/editor/shell/keys.js';
 
 /** The answer for a keydown dispatched at `target`, so the event carries it as a browser's does. */
 function keyAt(target: EventTarget, init: KeyboardEventInit): ReturnType<typeof shellKeyOf> | undefined {
@@ -37,13 +41,19 @@ describe('shellKeyOf', () => {
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
   });
 
-  it('walks the problems with F8 and Shift + F8 from anywhere, a held key stepping on', () => {
+  it('walks the problems with F8 and Shift + F8 from anywhere, once a press', () => {
     const field = document.body.appendChild(document.createElement('input'));
     expect(keyAt(document.body, { key: 'F8', code: 'F8' })).toBe('nextProblem');
     expect(keyAt(field, { shiftKey: true, key: 'F8', code: 'F8' })).toBe('previousProblem');
-    expect(keyAt(document.body, { key: 'F8', code: 'F8', repeat: true })).toBe('nextProblem');
+    expect(keyAt(document.body, { key: 'F8', code: 'F8', repeat: true })).toBeNull();
     expect(keyAt(document.body, { ctrlKey: true, key: 'F8', code: 'F8' })).toBeNull();
     expect(keyAt(document.body, { altKey: true, key: 'F8', code: 'F8' })).toBeNull();
+  });
+
+  it('leaves every key to an input method composing text', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    for (const key of ['F8', 'F1', 'Escape'])
+      expect(keyAt(field, { key, code: key, isComposing: true })).toBeNull();
   });
 
   it('switches a toggle once while its key is held, while undo steps on', () => {
@@ -52,5 +62,53 @@ describe('shellKeyOf', () => {
     expect(keyAt(page, { key: 'm', code: 'KeyM', repeat: true })).toBeNull();
     expect(keyAt(page, { key: 'F1', code: 'F1', repeat: true })).toBeNull();
     expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ', repeat: true })).toBe('undo');
+  });
+});
+
+describe('handleShellKey', () => {
+  /** The shell's actions as a log, with a popover that may be open. */
+  function shell(popoverOpen: boolean) {
+    const done: string[] = [];
+    let open = popoverOpen;
+    const actions: ShellKeyActions = {
+      openPopover: () => {
+        if (!open) return undefined;
+        return {
+          close: () => {
+            open = false;
+            done.push('close');
+          },
+        };
+      },
+      help: () => done.push('help'),
+      travel: (direction) => done.push(direction),
+      walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
+      flatView: () => done.push('flat'),
+      mapPane: () => done.push('pane'),
+    };
+    const press = (init: KeyboardEventInit): boolean => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      handleShellKey(event, actions);
+      return event.defaultPrevented;
+    };
+    return { done, press };
+  }
+
+  it('walks the problems with F8 and Shift + F8 and takes them from the page', () => {
+    const { done, press } = shell(false);
+    expect([press({ key: 'F8', code: 'F8' }), press({ shiftKey: true, key: 'F8', code: 'F8' })]).toEqual([
+      true,
+      true,
+    ]);
+    expect(done).toEqual(['next', 'previous']);
+  });
+
+  it('leaves the walk to an open popover, which Esc closes, while help still answers', () => {
+    const { done, press } = shell(true);
+    press({ key: 'F8', code: 'F8' });
+    press({ key: 'F1', code: 'F1' });
+    press({ key: 'Escape', code: 'Escape' });
+    press({ key: 'F8', code: 'F8' });
+    expect(done).toEqual(['help', 'close', 'next']);
   });
 });

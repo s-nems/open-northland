@@ -5,9 +5,17 @@ import type { ProblemSubject } from './subject.js';
 export interface Finding {
   readonly check: CheckId;
   readonly subject: ProblemSubject;
+  /**
+   * The row's sentence. A row folds equal findings, so a message whose findings may fold is written in
+   * plural forms chosen by `count`, the number of findings its row holds.
+   */
   readonly message: CatalogueText;
-  /** The label of the control that leads to the fix, named after it („Postaw start gracza 3”). */
-  readonly fix: CatalogueText;
+  /**
+   * The label of the control that leads to the fix, named after it („Postaw start gracza 3”); a folded
+   * row shows it as the link to this finding, so it names its subject where the message does not. Null
+   * when the finding leads nowhere.
+   */
+  readonly fix: CatalogueText | null;
 }
 
 /** One pass over a model that may report several check ids; it reruns when a part they read changes. */

@@ -1,31 +1,44 @@
 // @vitest-environment jsdom
-import { countProblems, type ProblemRow, type ProblemSection } from '@open-northland/editor/check';
+import {
+  countProblems,
+  type ProblemRow,
+  type ProblemSection,
+  type ProblemSubject,
+} from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
-import type { ElevationField } from '@open-northland/render';
+import type { ElevationField } from '@open-northland/render/data';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createCheckStage, type MapProblems } from '../../../../src/entries/editor/check/stage.js';
 import { createTrail } from '../../../../src/entries/editor/shell/trail.js';
-import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import { editorWordsWithFold } from '../../../support/editor-words.js';
 
 const MAP_WIDTH = 10;
 /** Every cell lifted alike, so a centred place shows the lift. */
 const LIFT = 16;
 const LIFTED: ElevationField = { maxLift: LIFT, liftAt: () => LIFT, liftAtNode: () => LIFT };
+const VIEW = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
 
-function row(section: ProblemSection, stage: StageId, cell: number): ProblemRow {
+const cell = (at: number): ProblemSubject => ({ subMap: null, thing: { kind: 'cell', cell: at } });
+const seat = (at: number): ProblemSubject => ({ subMap: null, thing: { kind: 'seat', seat: at } });
+
+function row(
+  section: ProblemSection,
+  stage: StageId,
+  name: string,
+  subjects: readonly ProblemSubject[] = [cell(0)],
+): ProblemRow {
+  const message = { key: `test.${name}`, params: {} };
   return {
     section,
     check: 'terrain.unknownMaterial',
     stage,
-    message: { key: 'test.row', params: { cell } },
-    findings: [
-      {
-        check: 'terrain.unknownMaterial',
-        subject: { subMap: null, thing: { kind: 'cell', cell } },
-        message: { key: 'test.row', params: { cell } },
-        fix: { key: 'test.fix', params: {} },
-      },
-    ],
+    message,
+    findings: subjects.map((subject, at) => ({
+      check: 'terrain.unknownMaterial',
+      subject,
+      message,
+      fix: { key: `test.fix-${name}-${at}`, params: {} },
+    })),
     blocksPlay: section === 'blocks',
   };
 }
@@ -45,9 +58,10 @@ function problemsOf(initial: ProblemRow[]): MapProblems & { list: ProblemRow[] }
   };
 }
 
-/** The stage in a shell's place: open stage, trail, toasts, camera centre, wired as the shell wires them. */
-async function shellAround(problems: MapProblems | null, opening: StageId) {
-  const words = await loadEditorMessages('pol');
+/** The stage where the shell puts it: an open stage whose change reads the rows again, the trail, toasts
+ *  and the camera's centre. The shell's keys reach `step`, which `keys.test.ts` covers. */
+async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | null, opening: StageId) {
+  const words = await editorWordsWithFold();
   let stage = opening;
   let centre: { x: number; y: number } | null = null;
   const toasts: string[] = [];
@@ -55,7 +69,6 @@ async function shellAround(problems: MapProblems | null, opening: StageId) {
     stage = next;
     check.refresh();
     trail.stageOpened(next);
-    check.stageOpened(next);
   };
   const trail = createTrail(words.shell, (id) => words[id].name, openStage);
   const check = createCheckStage({
@@ -63,24 +76,28 @@ async function shellAround(problems: MapProblems | null, opening: StageId) {
     problems,
     mapWidth: MAP_WIDTH,
     elevation: LIFTED,
-    camera: { centreOn: (x, y) => (centre = { x, y }) },
+    camera: { centreOn: (x, y) => (centre = { x, y }), uncoveredView: () => VIEW },
     trail,
     toast: (text) => toasts.push(text),
     stage: () => stage,
     openStage,
     showProblems: () => check.refresh(),
   });
-  document.body.append(check.element, trail.element);
+  document.body.append(check.element, check.marker, trail.element);
   check.refresh();
-  const trailButton = (name: string): HTMLButtonElement | undefined =>
-    [...trail.element.querySelectorAll('button')].find((node) => node.textContent === name);
+  const buttonIn = (root: Element, name: string): HTMLButtonElement | undefined =>
+    [...root.querySelectorAll('button')].find((node) => node.textContent === name);
   return {
     check,
     toasts,
+    problems,
     stage: () => stage,
     centre: () => centre,
     trailText: () => (trail.element.hidden ? null : trail.element.querySelector('span')?.textContent),
-    trailButton,
+    trailLabel: () => trail.element.querySelector('span'),
+    trailButton: (name: string) => buttonIn(trail.element, name),
+    listButton: (name: string) => buttonIn(check.element, name),
+    current: () => check.element.querySelector('[aria-current="true"] .editor-check__text span')?.textContent,
     position: () => check.element.querySelector('.editor-check__position')?.textContent,
   };
 }
@@ -95,10 +112,13 @@ afterEach(() => {
 });
 
 describe('the Check stage', () => {
-  it("opens a row's stage at its place from elsewhere, counts the walk on the trail and leads back", async () => {
-    // Cell 23 is column 3 of row 2; cell 13 is column 3 of row 1, an odd row half a cell to the right.
+  it("opens a row's stage at its place from elsewhere, names it, counts the walk and leads back to it", async () => {
+    // Cell 23 is column 3 of row 2; the seat has no place on the map.
     const shell = await shellAround(
-      problemsOf([row('blocks', 'players', 23), row('warning', 'terrain', 13)]),
+      problemsOf([
+        row('blocks', 'players', 'noStart', [cell(23)]),
+        row('warning', 'players', 'noIron', [seat(2)]),
+      ]),
       'terrain',
     );
     shell.check.step(1);
@@ -107,66 +127,129 @@ describe('the Check stage', () => {
       { x: 204, y: 2 * 38 - LIFT },
       'Sprawdzenie 1 z 2',
     ]);
-    shell.trailButton('Następny')?.click();
-    expect([shell.stage(), shell.centre(), shell.trailText()]).toEqual([
-      'terrain',
-      { x: 238, y: 38 - LIFT },
-      'Sprawdzenie 2 z 2',
+    expect([shell.trailLabel()?.dataset.tip, shell.trailLabel()?.getAttribute('aria-label')]).toEqual([
+      'test.noStart',
+      'Sprawdzenie 1 z 2: test.noStart',
     ]);
+    // Taken from the keyboard, the step keeps it: the next Enter steps on.
+    const next = shell.trailButton('Następny');
+    next?.focus();
+    next?.click();
+    expect([shell.trailText(), document.activeElement === next]).toEqual(['Sprawdzenie 2 z 2', true]);
+    expect(shell.toasts).toEqual(['1 z 2: test.noStart', '2 z 2: test.noIron (bez miejsca na mapie)']);
     shell.trailButton('Wróć do listy')?.click();
-    expect([shell.stage(), shell.trailText(), shell.position()]).toEqual(['check', null, '2 z 2']);
+    expect([shell.stage(), shell.trailText(), document.activeElement?.textContent]).toEqual([
+      'check',
+      null,
+      'test.fix-noIron-0',
+    ]);
+  });
+
+  it("hands the keyboard to the trail's label when a row's fix leaves the list", async () => {
+    const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'check');
+    const fix = shell.listButton('test.fix-noStart-0');
+    fix?.focus();
+    fix?.click();
+    expect([shell.stage(), document.activeElement === shell.trailLabel(), shell.toasts]).toEqual([
+      'players',
+      true,
+      [],
+    ]);
   });
 
   it('marks the next row inside Check and moves the view there without leaving', async () => {
     const shell = await shellAround(
-      problemsOf([row('blocks', 'players', 23), row('warning', 'terrain', 13)]),
+      problemsOf([
+        row('blocks', 'players', 'noStart', [cell(23)]),
+        row('warning', 'terrain', 'steep', [cell(13)]),
+      ]),
       'check',
     );
     shell.check.step(-1);
-    expect([shell.stage(), shell.centre(), shell.trailText(), shell.position()]).toEqual([
+    // Cell 13 is column 3 of row 1, an odd row half a cell to the right.
+    expect([shell.stage(), shell.centre(), shell.trailText(), shell.position(), shell.current()]).toEqual([
       'check',
       { x: 238, y: 38 - LIFT },
       null,
       '2 z 2',
+      'test.steep',
     ]);
-    expect(shell.check.element.querySelector('[aria-current="true"]')?.getAttribute('data-stage')).toBe(
-      'terrain',
-    );
   });
 
-  it('reads the list again on every step, so a fixed problem drops out and the numbers follow', async () => {
+  it('keeps its place as rows before it are fixed elsewhere, so a fix steps on to the next row', async () => {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const problems = problemsOf(names.map((name, at) => row('warning', 'terrain', name, [cell(at)])));
+    const shell = await shellAround(problems, 'check');
+    for (let step = 0; step < 5; step++) shell.check.step(1);
+    expect(shell.current()).toBe('test.E');
+    const without = (gone: readonly string[]) =>
+      problems.list.filter((each) => !gone.includes(each.message.key.slice('test.'.length)));
+    problems.list = without(['A', 'B']);
+    shell.check.refresh();
+    problems.list = without(['E']);
+    shell.check.step(1);
+    expect([shell.current(), shell.position()]).toEqual(['test.F', '3 z 4']);
+  });
+
+  it('walks past intended rows, and with only them left says there is nothing to fix', async () => {
     const problems = problemsOf([
-      row('blocks', 'players', 1),
-      row('blocks', 'players', 2),
-      row('warning', 'terrain', 3),
+      row('warning', 'terrain', 'steep'),
+      row('intended', 'objects', 'lonelyTree'),
     ]);
     const shell = await shellAround(problems, 'terrain');
     shell.check.step(1);
-    expect(shell.trailText()).toBe('Sprawdzenie 1 z 3');
-    problems.list = problems.list.slice(1);
-    // The row that took the fixed one's place: cell 2, column 2 of row 0.
     shell.check.step(1);
-    expect([shell.trailText(), shell.centre()]).toEqual(['Sprawdzenie 1 z 2', { x: 136, y: -LIFT }]);
+    expect([shell.trailText(), shell.toasts.length]).toEqual(['Sprawdzenie 1 z 1', 2]);
+    problems.list = problems.list.slice(1);
+    shell.check.step(1);
+    expect(shell.toasts.at(-1)).toBe('Nie ma nic do poprawy.');
+  });
+
+  it('walks a folded row finding by finding, and a link to one of them sets the count', async () => {
+    const lava = {
+      ...row('warning', 'terrain', 'lava', [cell(1), cell(2), cell(3)]),
+      message: { key: 'test.lava', params: {} },
+    };
+    const shell = await shellAround(problemsOf([lava, row('warning', 'objects', 'fishOnLand')]), 'terrain');
+    shell.check.step(1);
+    shell.check.step(1);
+    expect([shell.trailText(), shell.toasts.at(-1)]).toEqual([
+      'Sprawdzenie 1 z 2 · pole 2 z 3',
+      '1 z 2: 3 pola z lawą.',
+    ]);
+    shell.trailButton('Wróć do listy')?.click();
+    shell.listButton('test.fix-lava-2')?.click();
+    expect(shell.trailText()).toBe('Sprawdzenie 1 z 2 · pole 3 z 3');
+    shell.check.step(1);
+    expect(shell.trailText()).toBe('Sprawdzenie 2 z 2');
+  });
+
+  it('keeps the trail in step with a fix made without F8', async () => {
+    const problems = problemsOf(['A', 'B', 'C'].map((name) => row('warning', 'terrain', name)));
+    const shell = await shellAround(problems, 'terrain');
+    shell.check.step(1);
+    shell.check.step(1);
+    expect(shell.trailText()).toBe('Sprawdzenie 2 z 3');
+    problems.list = problems.list.filter((each) => each.message.key !== 'test.A');
+    shell.check.refresh();
+    expect(shell.trailText()).toBe('Sprawdzenie 1 z 2');
+    problems.list = problems.list.filter((each) => each.message.key !== 'test.B');
+    shell.check.refresh();
+    expect(shell.trailText()).toBe('Sprawdzenie: poprawione, 1 na liście');
   });
 
   it('marks a warning intended through the map, which takes it out of the count', async () => {
-    const shell = await shellAround(problemsOf([row('warning', 'terrain', 5)]), 'check');
-    [...shell.check.element.querySelectorAll('button')]
-      .find((node) => node.textContent === 'Tak ma być')
-      ?.click();
+    const shell = await shellAround(problemsOf([row('warning', 'terrain', 'steep')]), 'check');
+    shell.listButton('Tak ma być')?.click();
     const rows = shell.check.rows() ?? [];
     expect([rows.map((each) => each.section), countProblems(rows).warnings]).toEqual([['intended'], 0]);
   });
 
-  it('walks nothing while no check runs or the list is empty, and says why', async () => {
+  it('walks nothing while no check runs, and says why', async () => {
     const idle = await shellAround(null, 'terrain');
     idle.check.step(1);
-    const empty = await shellAround(problemsOf([]), 'terrain');
-    empty.check.step(-1);
-    expect([idle.toasts, empty.toasts, idle.stage(), empty.stage()]).toEqual([
-      ['Sprawdzanie mapy jeszcze powstaje, więc nie ma listy do przejścia.'],
-      ['Lista problemów jest pusta.'],
-      'terrain',
+    expect([idle.toasts, idle.stage()]).toEqual([
+      ['Sprawdzanie mapy jeszcze powstaje. Nie ma jeszcze listy problemów.'],
       'terrain',
     ]);
   });

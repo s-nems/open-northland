@@ -65,6 +65,7 @@ export const shell = {
   trailLabel: 'Откуда вы пришли',
   trailBack: 'Назад к: {stage}',
   trailClose: 'Закрыть',
+  trailAbout: '{text}: {about}',
   trailUndone: 'Отменено на этапе {stage}',
   trailRedone: 'Повторено на этапе {stage}',
   toastUndone: 'Отменено: {step} (этап {stage})',

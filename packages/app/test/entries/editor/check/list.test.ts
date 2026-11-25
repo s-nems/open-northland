@@ -2,16 +2,20 @@
 import type { Finding, ProblemRow, ProblemSection } from '@open-northland/editor/check';
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createProblemList, type ProblemListEvents } from '../../../../src/entries/editor/check/list.js';
+import {
+  createProblemList,
+  type ListState,
+  type ProblemListEvents,
+} from '../../../../src/entries/editor/check/list.js';
 import { stageMark } from '../../../../src/entries/editor/shell/marks.js';
-import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import { editorWordsWithFold } from '../../../support/editor-words.js';
 
-function finding(cell: number): Finding {
+function finding(cell: number, fix: string | null = `fix${cell}`): Finding {
   return {
     check: 'terrain.unknownMaterial',
     subject: { subMap: null, thing: { kind: 'cell', cell } },
     message: { key: 'test.row', params: {} },
-    fix: { key: `test.fix${cell}`, params: {} },
+    fix: fix === null ? null : { key: `test.${fix}`, params: {} },
   };
 }
 
@@ -27,12 +31,12 @@ function row(section: ProblemSection, stage: StageId, name: string, findings = [
 }
 
 const IDLE: ProblemListEvents = { mark: () => {}, fix: () => {}, setIntended: () => {}, step: () => {} };
+const STILL: ListState = { current: null, position: '', walkable: true };
 
-async function listOf(rows: ProblemRow[] | null, events: Partial<ProblemListEvents> = {}) {
-  const words = await loadEditorMessages('pol');
-  const list = createProblemList(words, { ...IDLE, ...events });
+async function listOf(rows: ProblemRow[] | null, events: Partial<ProblemListEvents> = {}, state = STILL) {
+  const list = createProblemList(await editorWordsWithFold(), { ...IDLE, ...events });
   document.body.append(list.element);
-  list.show(rows, null);
+  list.show(rows, state);
   return list;
 }
 
@@ -70,59 +74,100 @@ describe('the problem list', () => {
       else if (state === 'warnings') expect([count, own('blocks')]).toEqual([own('warning'), 0]);
       else expect([own('blocks'), own('warning')]).toEqual([0, 0]);
     }
-    const headings = [...document.querySelectorAll('.on-section')].map((heading) => heading.textContent);
+    const headings = [...document.querySelectorAll('.on-section')].map((heading) => [
+      heading.querySelector('.editor-check__title')?.textContent,
+      heading.querySelector('.editor-check__count')?.textContent,
+      heading.getAttribute('aria-label'),
+    ]);
     expect(headings).toEqual([
-      'Blokuje grę4',
-      'Warto sprawdzić4',
-      'Do zrobienia przed pierwszą grą1',
-      'Zamierzone1',
+      ['Blokuje grę', '4', 'Blokuje grę: 4'],
+      ['Warto sprawdzić', '4', 'Warto sprawdzić: 4'],
+      ['Do zrobienia przed pierwszą grą', '1', 'Do zrobienia przed pierwszą grą: 1'],
+      ['Zamierzone', '1', 'Zamierzone: 1'],
     ]);
   });
 
-  it('folds equal findings into a counted row that unfolds into a link to each fix', async () => {
+  it('counts a folded row in its sentence and links each finding that leads somewhere', async () => {
     const fixed: [number, number][] = [];
-    await listOf([row('warning', 'terrain', 'lava', [finding(4), finding(9)])], {
-      fix: (index, at) => fixed.push([index, at]),
-    });
-    expect(document.querySelector('.editor-check__row .editor-mark')?.textContent).toBe('2');
+    const fold = row('warning', 'terrain', 'lava', [finding(4), finding(5, null), finding(9)]);
+    await listOf([fold], { fix: (index, at) => fixed.push([index, at]) });
+    expect(document.querySelector('.editor-check__text span')?.textContent).toBe('3 pola z lawą.');
+    expect(document.querySelector('.editor-check__row .editor-mark')?.textContent).toBe('');
     expect(document.querySelector('.editor-check__row .on-button--primary')).toBeNull();
     expect(buttonNamed('test.fix4')?.closest('[hidden]')).not.toBeNull();
-    const fold = buttonNamed('Pokaż każdą (2)');
-    fold?.click();
+    buttonNamed('Pokaż każdą (2)')?.click();
     expect(buttonNamed('test.fix4')?.closest('[hidden]')).toBeNull();
     buttonNamed('test.fix9')?.click();
-    expect(fixed).toEqual([[0, 1]]);
+    expect(fixed).toEqual([[0, 2]]);
     expect(buttonNamed('Tak ma być (wszystkie)')).toBeDefined();
   });
 
-  it('keeps the keyboard on a warning marked intended, now in its new section', async () => {
-    const lava = row('warning', 'terrain', 'lava');
-    const steep = row('warning', 'terrain', 'steep');
-    const list = await listOf([lava, steep], {
-      setIntended: (index, intended) => {
-        expect([index, intended]).toEqual([0, true]);
-        list.show([steep, { ...lava, section: 'intended' }], null);
-      },
-    });
-    const toggle = buttonNamed('Tak ma być');
-    toggle?.focus();
-    toggle?.click();
-    const focused = document.activeElement;
-    expect(focused?.textContent).toBe('Cofnij oznaczenie');
-    expect(focused?.closest('.editor-check__list')?.getAttribute('data-section')).toBe('intended');
+  it('opens a folded row while the walk stands on it, its finding current', async () => {
+    const fold = row('intended', 'terrain', 'lava', [finding(4), finding(9)]);
+    await listOf([fold], {}, { current: { index: 0, finding: 1 }, position: '', walkable: false });
+    expect(buttonNamed('test.fix9')?.closest('[hidden]')).toBeNull();
+    expect(buttonNamed('test.fix9')?.getAttribute('aria-current')).toBe('true');
+    expect(buttonNamed('Cofnij oznaczenie (wszystkie)')).toBeDefined();
   });
 
-  it('says so while no check runs, and walks nothing in an empty list', async () => {
-    const list = await listOf(null);
+  it('gives a finding that leads nowhere no main button, and still „Tak ma być”', async () => {
+    await listOf([row('warning', 'terrain', 'lonely', [finding(3, null)])]);
+    expect(document.querySelector('.editor-check__row .on-button--primary')).toBeNull();
+    expect(buttonNamed('Tak ma być')).toBeDefined();
+  });
+
+  it('after „Tak ma być” keeps the keyboard in the section: the next row, the previous, then the moved one', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((name) =>
+      row('warning', 'terrain', name, [finding(0, `fix-${name}`)]),
+    );
+    if (a === undefined || b === undefined || c === undefined) throw new Error('rows');
+    let rows: ProblemRow[] = [a, b, c];
+    const moved = (target: ProblemRow, section: ProblemSection): ProblemRow[] =>
+      rows.map((each) => (each === target ? { ...each, section } : each));
+    const list = await listOf(rows, {
+      setIntended(index, intended) {
+        const target = rows[index];
+        if (target === undefined) throw new Error('row');
+        rows = moved(target, intended ? 'intended' : 'warning');
+        list.show(rows, STILL);
+      },
+    });
+    const press = (name: string): string | null | undefined => {
+      const toggle = [
+        ...document.querySelectorAll<HTMLButtonElement>(`.editor-check__list[data-section="warning"] button`),
+      ].find(
+        (node) =>
+          node.closest('li')?.querySelector('.on-button--primary')?.textContent === name &&
+          node.textContent === 'Tak ma być',
+      );
+      toggle?.focus();
+      toggle?.click();
+      return document.activeElement?.textContent;
+    };
+    expect(press('test.fix-a')).toBe('test.fix-b');
+    expect(press('test.fix-c')).toBe('test.fix-b');
+    expect(press('test.fix-b')).toBe('Cofnij oznaczenie');
+    expect(document.activeElement?.closest('li')?.querySelector('.on-button--primary')?.textContent).toBe(
+      'test.fix-b',
+    );
+  });
+
+  it('says so while no check runs, and walks nothing with only intended rows left', async () => {
+    const list = await listOf(null, {}, { current: null, position: '', walkable: false });
     expect(document.querySelector<HTMLElement>('.editor-check__stepper')?.hidden).toBe(true);
     expect(document.querySelector('.editor-stage__note')?.textContent).toContain(
       'Sprawdzanie mapy jeszcze powstaje',
     );
-    list.show([], null);
+    list.show([row('intended', 'objects', 'lonelyTree')], {
+      current: null,
+      position: 'brak problemów',
+      walkable: false,
+    });
     expect(document.querySelector('.editor-check__position')?.textContent).toBe('brak problemów');
     expect(buttonNamed('Następny')?.getAttribute('aria-disabled')).toBe('true');
     expect(document.querySelector('.editor-check__clear')?.textContent).toBe(
       'Nic do poprawy. Mapa jest gotowa do gry.',
     );
+    expect(rowsOf('intended')).toHaveLength(1);
   });
 });

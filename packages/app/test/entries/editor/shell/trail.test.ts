@@ -15,7 +15,14 @@ async function trailWithStages() {
       trail.stageOpened(stage);
     },
   );
-  const shown = (): string | null => (trail.element.hidden ? null : trail.element.textContent);
+  /** What the trail reads, its hidden steps left out; null while it is hidden. */
+  const shown = (): string | null =>
+    trail.element.hidden
+      ? null
+      : [...trail.element.children]
+          .filter((part) => !(part instanceof HTMLElement && part.hidden))
+          .map((part) => part.textContent)
+          .join('');
   const back = trail.element.querySelector('button');
   if (back === null) throw new Error('the trail has no way back');
   return { trail, opened, shown, back };
@@ -32,20 +39,41 @@ describe('the trail', () => {
     expect(shown()).toBeNull();
   });
 
-  it('offers its steps before a way back named after where it leads', async () => {
+  it('offers its steps and a way back of its own, on buttons that stay from entry to entry', async () => {
     const { trail, opened, shown } = await trailWithStages();
-    const stepped: number[] = [];
-    trail.show('Check 2 of 5', 'check', {
-      steps: [{ label: 'Next', tip: 'Next problem (F8)', run: () => stepped.push(1) }],
-      back: 'Back to the list',
-    });
-    expect(shown()).toBe('Check 2 of 5NextBack to the list');
-    const [next, back] = trail.element.querySelectorAll('button');
+    const stepped: string[] = [];
+    const walk = (at: number) =>
+      trail.show(`Check ${at} of 5`, 'check', {
+        steps: [{ label: 'Next', tip: 'Next problem (F8)', run: () => stepped.push(`next from ${at}`) }],
+        back: { label: 'Back to the list', run: () => stepped.push('back') },
+        about: `Problem ${at}`,
+      });
+    walk(2);
+    const [next] = trail.element.querySelectorAll('button');
+    walk(3);
+    expect(trail.element.querySelectorAll('button')[0]).toBe(next);
+    expect(shown()).toBe('Check 3 of 5NextBack to the list');
+    const label = trail.element.querySelector('span');
+    expect([label?.dataset.tip, label?.getAttribute('aria-label')]).toEqual([
+      'Problem 3',
+      'Check 3 of 5: Problem 3',
+    ]);
     next?.click();
-    back?.click();
-    expect([stepped, opened, shown()]).toEqual([[1], ['check'], null]);
+    trail.element.querySelectorAll('button')[1]?.click();
+    expect([stepped, opened]).toEqual([['next from 3', 'back'], []]);
     trail.show('Stage Objects opened', 'rules');
-    expect(shown()).toBe('Stage Objects openedBack to: Rules');
+    expect([shown(), next?.hidden]).toEqual(['Stage Objects openedBack to: Rules', true]);
+  });
+
+  it('rewrites an entry only while it holds the trail', async () => {
+    const { trail, shown } = await trailWithStages();
+    const back = { label: 'Back to the list', run: () => {} };
+    const walk = trail.show('Check 2 of 5', 'check', { steps: [], back });
+    walk.relabel('Check 2 of 4');
+    expect(shown()).toBe('Check 2 of 4Back to the list');
+    trail.show('Undone in stage Terrain', 'texts');
+    walk.relabel('Check 1 of 4');
+    expect([walk.current, shown()]).toEqual([false, 'Undone in stage TerrainBack to: Texts and files']);
   });
 
   it('leaves when the author returns to its origin stage by any other way, and stays on another stage', async () => {

@@ -1,5 +1,5 @@
 import type { CatalogueText } from '@open-northland/editor/model';
-import { formatMessage, type Locale } from '../index.js';
+import { bcp47Tag, formatMessage, type Locale, pluralForm } from '../index.js';
 import type { EditorMessages } from './eng/index.js';
 
 export type { EditorMessages } from './eng/index.js';
@@ -20,13 +20,41 @@ export function loadEditorMessages(locale: Locale): Promise<EditorMessages> {
   return EDITOR_CATALOGUES[locale]();
 }
 
-/** The text a catalogue key names in `words`, its parameters filled in; the key itself when `words`
- *  holds no text there, so a wrong key shows instead of failing. */
-export function editorText(words: EditorMessages, text: CatalogueText): string {
+/** The entry `key` names in `words`, a text or a group of texts, or undefined. */
+function entryAt(words: EditorMessages, key: string): unknown {
   let node: unknown = words;
-  for (const part of text.key.split('.')) {
-    if (typeof node !== 'object' || node === null || !Object.hasOwn(node, part)) return text.key;
+  for (const part of key.split('.')) {
+    if (typeof node !== 'object' || node === null || !Object.hasOwn(node, part)) return undefined;
     node = Reflect.get(node, part);
   }
-  return typeof node === 'string' ? formatMessage(node, text.params) : text.key;
+  return node;
+}
+
+function textIn(entry: unknown, name: string): string | undefined {
+  const text = typeof entry === 'object' && entry !== null ? Reflect.get(entry, name) : undefined;
+  return typeof text === 'string' ? text : undefined;
+}
+
+/**
+ * The text a catalogue key names in `words`, its parameters filled in. An entry in plural forms (`one`,
+ * `few`, `many`) picks its form by the `count` parameter, as `localeTag`'s language counts. The key
+ * itself when `words` holds no text there, so a wrong key shows instead of failing.
+ */
+export function editorText(words: EditorMessages, text: CatalogueText, localeTag = bcp47Tag()): string {
+  const entry = entryAt(words, text.key);
+  if (typeof entry === 'string') return formatMessage(entry, text.params);
+  const { count } = text.params;
+  const [one, few, many] = [textIn(entry, 'one'), textIn(entry, 'few'), textIn(entry, 'many')];
+  if (typeof count !== 'number' || one === undefined || few === undefined || many === undefined)
+    return text.key;
+  return formatMessage(pluralForm(count, { one, few, many }, localeTag), text.params);
+}
+
+/**
+ * How a walk names one of the findings a row folds under the sentence `key` names: that entry's `each`
+ * („reguła {at} z {count}”), filled in; null when the entry has none.
+ */
+export function editorEach(words: EditorMessages, key: string, at: number, count: number): string | null {
+  const each = textIn(entryAt(words, key), 'each');
+  return each === undefined ? null : formatMessage(each, { at, count });
 }

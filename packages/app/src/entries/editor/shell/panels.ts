@@ -19,17 +19,15 @@ interface PaneButton {
   readonly label: HTMLElement;
 }
 
-/** The body of a stage whose tools are not built yet, and the line of it that names the map. */
-function notBuiltBody(words: EditorMessages['shell']): { body: HTMLElement; note: HTMLElement } {
-  const body = element('div', 'editor-stage__body');
+/** The parchment card that says what is not built yet, and the line of it that says what to do meanwhile. */
+export function notBuiltCard(title: string, text: string): { card: HTMLElement; note: HTMLElement } {
   const card = element('div', 'editor-stage__note');
-  const title = element('p', 'editor-stage__note-title');
-  write(title, words.notBuiltTitle);
+  const heading = element('p', 'editor-stage__note-title');
+  write(heading, title);
   const note = element('p', '');
-  write(note, words.notBuilt);
-  card.append(title, note);
-  body.append(card);
-  return { body, note };
+  write(note, text);
+  card.append(heading, note);
+  return { card, note };
 }
 
 /**
@@ -60,9 +58,10 @@ export function createStagePanels(
     head.append(heading);
     let body = built[stage];
     if (body === undefined) {
-      const notBuilt = notBuiltBody(words.shell);
-      body = notBuilt.body;
-      if (wide) paneNotes.push(notBuilt.note);
+      const { card, note } = notBuiltCard(words.shell.notBuiltTitle, words.shell.notBuilt);
+      body = element('div', 'editor-stage__body');
+      body.append(card);
+      if (wide) paneNotes.push(note);
     }
     if (wide) {
       const toggle = button('on-button editor-stage__pane', GLYPH.map);
