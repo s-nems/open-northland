@@ -274,6 +274,11 @@ kind in at least 99.9% of them, an uncovered corner's in at most 1.2%.
 The sets are of triangles. A rule that reads only one material per vertex reproduces 94.09% of the
 land boundary triangles where this one reproduces 98.62%.
 
+The rule is project code (`packages/editor/src/terrain/transition-rule.ts`), and the committed
+comparison (`packages/app/test/real-content/maps/terrain-document.test.ts`) gives the spike's counts
+again: 98.62% of 2,630,835 land boundary triangles, 99.45% with a doubled layer counted as a match
+(21,815 triangles), 32,023 void triangles left out. It asserts only those two totals.
+
 ### Which of a kind's records
 
 Original maps hold one of the kind's first two records with no pattern by position: the second

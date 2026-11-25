@@ -13,11 +13,24 @@ import {
   materialTable,
   ScriptDocument,
   StringsDocument,
+  transitionRef,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { saveDocuments } from '@open-northland/editor/io';
 import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
-import { type GroundRules, groundRules, triangleRankA, triangleRankB } from '@open-northland/editor/terrain';
+import {
+  BARE_LAYER,
+  type GroundRules,
+  groundRules,
+  LAYERS_PER_CELL,
+  ruledLayer,
+  ruledLayers,
+  triangleKinds,
+  triangleRankA,
+  triangleRankB,
+  VOID_KIND,
+} from '@open-northland/editor/terrain';
+import { PAIR_BY_CORNERS } from '@open-northland/render/data';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import {
@@ -40,6 +53,13 @@ const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
  *  has at their cell: a floor under the content's 54.72%, so a broken tile table fails here. 103 of
  *  the 179 maps hold it on every such triangle and 49 on under 5%, which keeps the share this low. */
 const PATTERN_TILE_FLOOR = 0.54;
+/** The share of land triangles with an overlay, stored or due, whose two layers the transition rule
+ *  gives as stored, kind and corners: a floor under the content's 98.62%. Void triangles are left
+ *  out: maps store an overlay on some and none on others, and it never shows. */
+const TRANSITION_RULE_FLOOR = 0.985;
+/** The same share with a triangle that stores the rule's first layer twice counted as given: a floor
+ *  under the content's 99.45%, so the rest of the difference stays what it is. */
+const TRANSITION_RULE_DOUBLED_FLOOR = 0.994;
 /** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
  *  content's 99.995% (1,537 exceptions). */
 const ROUGHNESS_RULE_FLOOR = 0.99994;
@@ -81,8 +101,60 @@ function groundTrip(terrain: DecodedTerrain, table: MaterialTable, rules: Ground
   return trip;
 }
 
+/** What the transition rule gives back of the overlays one map stores. */
+interface TransitionTrip {
+  /** Land triangles that store an overlay or are due one by the rule. */
+  readonly overlaid: number;
+  /** Of those, the ones whose two layers the rule gives as stored. */
+  readonly ruledOverlays: number;
+  /** Of the others, the ones that store the rule's first layer in both layers, the rule giving one. */
+  readonly doubledOverlays: number;
+}
+
+function transitionTrip(terrain: DecodedTerrain, { transitions: rule }: GroundRules): TransitionTrip {
+  const { width, height, ground, transitions } = terrain;
+  const patternKinds = ground.patterns.map((name) => rule.kindOf(name));
+  const kindOf = (lane: ArrayLike<number>) => (cell: number) => patternKinds[lane[cell] ?? -1] ?? VOID_KIND;
+  const whole = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
+  const kinds = triangleKinds(width, whole, kindOf(ground.a), kindOf(ground.b));
+  const ruled = ruledLayers(width, height, kinds, whole, rule.drawn);
+  const recordKinds = transitions.records.map((name) => rule.kindOfRecord(name));
+  const storedLayer = (lane: ArrayLike<number>, cell: number, triangle: 'a' | 'b'): number => {
+    const ref = transitionRef(lane[cell] ?? 0);
+    if (ref === undefined) return BARE_LAYER;
+    return ruledLayer(recordKinds[ref.record] ?? VOID_KIND, PAIR_BY_CORNERS[triangle].indexOf(ref.pair));
+  };
+  const trip = { overlaid: 0, ruledOverlays: 0, doubledOverlays: 0 };
+  const count = (kind: number, first: number, second: number, due: number, dueSecond: number): void => {
+    if (kind === VOID_KIND) return;
+    if (first === BARE_LAYER && second === BARE_LAYER && due === BARE_LAYER && dueSecond === BARE_LAYER)
+      return;
+    trip.overlaid++;
+    if (first === due && second === dueSecond) trip.ruledOverlays++;
+    else if (first === due && second === due && dueSecond === BARE_LAYER) trip.doubledOverlays++;
+  };
+  for (let cell = 0; cell < width * height; cell++) {
+    const at = cell * LAYERS_PER_CELL;
+    count(
+      kinds.a[cell] ?? VOID_KIND,
+      storedLayer(transitions.a1, cell, 'a'),
+      storedLayer(transitions.a2, cell, 'a'),
+      ruled[at] ?? BARE_LAYER,
+      ruled[at + 2] ?? BARE_LAYER,
+    );
+    count(
+      kinds.b[cell] ?? VOID_KIND,
+      storedLayer(transitions.b1, cell, 'b'),
+      storedLayer(transitions.b2, cell, 'b'),
+      ruled[at + 1] ?? BARE_LAYER,
+      ruled[at + 3] ?? BARE_LAYER,
+    );
+  }
+  return trip;
+}
+
 /** What one served document holds. */
-interface ServedMap extends GroundTrip {
+interface ServedMap extends GroundTrip, TransitionTrip {
   readonly id: string;
   readonly shadeExceptions: number;
   readonly nodes: number;
@@ -159,6 +231,7 @@ function servedMap(id: string, materials: MaterialTable, rules: GroundRules): Se
   return {
     id,
     ...groundTrip(terrain, materials, rules),
+    ...transitionTrip(terrain, rules),
     shadeExceptions: terrain.shade.cells.length,
     nodes: terrain.width * terrain.height * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL,
     roughnessExceptions: terrain.roughness.nodes.length,
@@ -193,6 +266,14 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
   it('hold the pattern the editor tiles a material with on over half the tiled triangles', () => {
     expect(sum(maps, 'keptPatterns') / sum(maps, 'tiledTriangles')).toBeGreaterThanOrEqual(
       PATTERN_TILE_FLOOR,
+    );
+  });
+
+  it('hold the overlays the transition rule gives on nearly every land triangle with one', () => {
+    const overlaid = sum(maps, 'overlaid');
+    expect(sum(maps, 'ruledOverlays') / overlaid).toBeGreaterThanOrEqual(TRANSITION_RULE_FLOOR);
+    expect((sum(maps, 'ruledOverlays') + sum(maps, 'doubledOverlays')) / overlaid).toBeGreaterThanOrEqual(
+      TRANSITION_RULE_DOUBLED_FLOOR,
     );
   });
 

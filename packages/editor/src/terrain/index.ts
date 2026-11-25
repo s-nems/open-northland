@@ -8,5 +8,14 @@ export {
   terrainUpkeep,
   type UpkeepOptions,
 } from './terrain-upkeep.js';
-export type { TransitionRecord, TransitionRules } from './transition-rule.js';
+export {
+  BARE_LAYER,
+  LAYERS_PER_CELL,
+  ruledLayer,
+  ruledLayers,
+  type TransitionRecord,
+  type TransitionRules,
+  triangleKinds,
+  VOID_KIND,
+} from './transition-rule.js';
 export { triangleRankA, triangleRankB } from './triangles.js';
