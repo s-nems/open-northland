@@ -29,9 +29,11 @@
   that modules fit a map and its content. Imported modules sit in `MapScript.modules`, under `IR_VERSION`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
-  `@open-northland/data/map-format`, beside the IR's own map schemas in the package root.
-- `src/` root: lookups and pure helpers over parsed content, and the base64 byte pair that map lanes
-  and the network codecs share.
+  `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the
+  conversion view, the few IR rows a converter lifts an original map with, and the ground material
+  rules it lifts by.
+- `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
+  through, and the base64 byte pair that map lanes and the network codecs share.
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat.
 
