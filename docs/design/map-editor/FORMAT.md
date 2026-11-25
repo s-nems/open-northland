@@ -1196,7 +1196,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 7. **World build**: stop applying `joins.unit` to authored and spawned units
    (`packages/app/src/game/world/mission-script.ts:138`, `authored-placements.ts:237`, and
    `createdUnits` at `mission-script.ts:222`). Medium.
-8. **Render**: the transition value convention (`packages/render/src/data/terrain/transitions.ts`,
+8. **Render**: the transition value convention (`packages/data/src/map-format/terrain-lanes.ts`,
    `gpu/terrain/build-ground.ts`), brightness from the computed lane. Small.
 9. **Sub-maps**: resolve `SUB_MAP_CAMPAIGN_ID` inside the current map
    (`packages/app/src/entries/map/sub-missions.ts:84-95`); load sub-map documents by suffix; record and

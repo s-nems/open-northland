@@ -341,7 +341,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | done |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | done |
 | M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 | - | no | done |
-| M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
+| M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | done |
 | M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | done |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | done |
 | M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | done |
@@ -695,7 +695,7 @@ Goal: the game reads the v1 terrain document, with picture and play unchanged.
   same view to its import worker. This package writes the view's file in the content build, passes it to the app's import worker and to the API's converter, and makes the view required in `convertMapFolder`; the API's deployment must carry the file, which is named in the commit and the report.
 - Scope: `packages/app/src/content/map/` loaders, collision and minimap,
   `packages/render/src/data/scene/terrain-scene.ts`, the world build's terrain inputs, the transition
-  value convention in render (`packages/render/src/data/terrain/transitions.ts`,
+  value convention in render (`packages/data/src/map-format/terrain-lanes.ts`,
   `packages/render/src/gpu/terrain/build-ground.ts`), `typeIds` dropped from `TerrainMapFile`
   (`packages/data/src/schema/maps/terrain/file.ts:27`) with its readers (the no-content path in
   `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world),
