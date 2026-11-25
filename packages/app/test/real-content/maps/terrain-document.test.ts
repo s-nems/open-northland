@@ -21,6 +21,7 @@ import {
 } from '@open-northland/data/map-format';
 import { saveDocuments } from '@open-northland/editor/io';
 import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
+import { type GroundRules, groundRules, triangleRankA, triangleRankB } from '@open-northland/editor/terrain';
 import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
@@ -37,6 +38,10 @@ const CORPUS_TIMEOUT_MS = 600_000;
 /** The share of triangles whose material the vertex lane gives back: a floor under the 99.68% the
  *  content gives, so a rule change that loses ground fails here. */
 const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
+/** The share of triangles of a material with block patterns that hold the pattern the editor's tile
+ *  has at their cell: a floor under the content's 54.72%, so a broken tile table fails here. A third of
+ *  the maps tile otherwise, which keeps the share from going higher. */
+const PATTERN_TILE_FLOOR = 0.54;
 /** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
  *  content's 99.97% (8,807 nodes, 7,270 of them on roads). */
 const ROUGHNESS_RULE_FLOOR = 0.9995;
@@ -94,51 +99,48 @@ function differences(
   };
 }
 
-/**
- * Triangles whose material the lane gives back, over those whose corners lie on the map: a triangle
- * takes the lowest-priority material of its corners, A at the cell's node and the south-east and
- * south-west ones, B at its node and the east and south-east ones.
- */
-function materialRoundTrip(
-  terrain: DecodedTerrain,
-  table: MaterialTable,
-): { readonly triangles: number; readonly kept: number } {
+/** What the editor's ground rules give back of the ground one map stores. */
+interface GroundTrip {
+  readonly triangles: number;
+  /** Triangles whose stored pattern is of the material the vertex lane gives them. */
+  readonly keptTriangles: number;
+  /** Triangles whose stored pattern is of a material with block patterns. */
+  readonly tiledTriangles: number;
+  /** Of those, the ones holding the pattern their material has at their cell. */
+  readonly keptPatterns: number;
+}
+
+function groundTrip(terrain: DecodedTerrain, table: MaterialTable, rules: GroundRules): GroundTrip {
   const { width, height, materials, ground } = terrain;
-  const voidMaterial = table.names.length - 1;
-  const ranked = materials.names.map((name) => table.names.indexOf(name));
-  const vertex = (column: number, row: number) => ranked[materials.cells[row * width + column] ?? 0] ?? 0;
-  const stored = ground.patterns.map((name) => table.materialOf(name) ?? voidMaterial);
-  let triangles = 0;
-  let kept = 0;
-  for (let row = 0; row + 1 < height; row++) {
-    // Odd rows sit half a cell east, so the south-east cell below shares this column or the next.
-    const offset = row & 1;
+  const voidRank = rules.materials.length - 1;
+  const ranks = materials.names.map((name) => rules.rankOf(name));
+  const stored = ground.patterns.map((name) => table.materialOf(name) ?? voidRank);
+  const tiled = rules.materials.map(({ tool }, rank) => tool !== null && rank !== voidRank);
+  const trip = { triangles: 0, keptTriangles: 0, tiledTriangles: 0, keptPatterns: 0 };
+  const count = (pattern: number, rank: number, column: number, row: number): void => {
+    const material = stored[pattern] ?? voidRank;
+    trip.triangles++;
+    if (rank === material) trip.keptTriangles++;
+    if (tiled[material] !== true) return;
+    trip.tiledTriangles++;
+    if (ground.patterns[pattern] === rules.patternAt(material, column, row)) trip.keptPatterns++;
+  };
+  for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
-      const at = row * width + column;
-      const own = vertex(column, row);
-      const southEast = column + offset;
-      if (southEast - 1 >= 0 && southEast < width) {
-        triangles++;
-        const lowest = Math.max(own, vertex(southEast, row + 1), vertex(southEast - 1, row + 1));
-        if (lowest === stored[ground.a[at] ?? 0]) kept++;
-      }
-      if (column + 1 < width && southEast < width) {
-        triangles++;
-        const lowest = Math.max(own, vertex(column + 1, row), vertex(southEast, row + 1));
-        if (lowest === stored[ground.b[at] ?? 0]) kept++;
-      }
+      const cell = row * width + column;
+      const cells = materials.cells;
+      count(ground.a[cell] ?? 0, triangleRankA(cells, ranks, width, height, column, row), column, row);
+      count(ground.b[cell] ?? 0, triangleRankB(cells, ranks, width, height, column, row), column, row);
     }
   }
-  return { triangles, kept };
+  return trip;
 }
 
 /** What lifting one map showed. */
-interface LiftedMap {
+interface LiftedMap extends GroundTrip {
   readonly id: string;
   /** The warnings, and the dictionaries and lanes in which the document differs from the served file. */
   readonly mismatches: readonly string[];
-  readonly triangles: number;
-  readonly keptTriangles: number;
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
@@ -209,7 +211,7 @@ function savedAfterOpening(id: string, document: TerrainDocument, terrain: Decod
   return save.writes.map((write) => write.document);
 }
 
-function liftMap(id: string, tables: TerrainTables): LiftedMap {
+function liftMap(id: string, tables: TerrainTables, rules: GroundRules): LiftedMap {
   const map = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')) as TerrainMapFile;
   const warnings: string[] = [];
   const document = liftTerrain({ id, terrain: map, roads: new Uint32Array(0) }, tables, (message) =>
@@ -220,7 +222,6 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
   const derived = derivedLanes(terrain, tables.grounds, kinds);
   const dictionaries = [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types];
   const served = [map.ground?.patterns, map.transitions?.types, map.objects?.types];
-  const trip = materialRoundTrip(terrain, tables.materials);
   return {
     id,
     mismatches: [
@@ -230,8 +231,7 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
         .filter(([, at]) => at !== -1)
         .map(([lane, at]) => `${lane} at ${at}`),
     ],
-    triangles: trip.triangles,
-    keptTriangles: trip.kept,
+    ...groundTrip(terrain, tables.materials, rules),
     shadeExceptions: terrain.shade.cells.length,
     nodes: derived.roughness.length,
     roughnessExceptions: terrain.roughness.nodes.length,
@@ -250,7 +250,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
   beforeAll(() => {
     const view = conversionViewUnderTest();
     const tables = { materials: materialTable(view), grounds: groundTable(view) };
-    lifted = mapIds().map((id) => liftMap(id, tables));
+    const rules = groundRules(view);
+    lifted = mapIds().map((id) => liftMap(id, tables, rules));
   }, CORPUS_TIMEOUT_MS);
 
   it('lift every map to a document that decodes to the served lanes', () => {
@@ -261,6 +262,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
   it('keep the ground material of nearly every triangle', () => {
     expect(sum(lifted, 'keptTriangles') / sum(lifted, 'triangles')).toBeGreaterThanOrEqual(
       MATERIAL_ROUND_TRIP_FLOOR,
+    );
+  });
+
+  it('hold the pattern the editor tiles a material with on over half the tiled triangles', () => {
+    expect(sum(lifted, 'keptPatterns') / sum(lifted, 'tiledTriangles')).toBeGreaterThanOrEqual(
+      PATTERN_TILE_FLOOR,
     );
   });
 
