@@ -13,9 +13,9 @@ import {
   uniqueLabel,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
-import { type MapContent, nextId } from '../model/index.js';
+import { type MapContent, nextId, scopeOf } from '../model/index.js';
 import { clearPage } from '../rules/script/delete.js';
-import { clip, scopeOf, type TextEdit, textStep } from './edit.js';
+import { clip, type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
 type ConvertedPage = Extract<Page, { readonly converted: unknown }>;

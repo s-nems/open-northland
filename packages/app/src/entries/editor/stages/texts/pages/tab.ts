@@ -1,6 +1,6 @@
 import { briefingVoiceKey, callbackVoice, type Language } from '@open-northland/data';
 import type { RuleId, SubMapId, TextId } from '@open-northland/data/map-format';
-import type { MapModel, MapScopeModel } from '@open-northland/editor/model';
+import { type MapModel, type MapScopeModel, scopeOf } from '@open-northland/editor/model';
 import { type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
 import {
   addPage,
@@ -50,7 +50,7 @@ export interface PagesTabDeps {
   readonly stale: StaleMarks;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
-  /** Put an edit of the pages in place as one undo step of the stage. */
+  /** Put an edit of the pages in place as one undo step of the stage, which then draws the tab. */
   readonly commit: (edit: TextEdit) => void;
   /** Write a text of a page in `language`, as every text of the stage is written. */
   readonly commitText: (entry: MapTextEntry, language: Language, value: string) => void;
@@ -92,11 +92,6 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     }
     return index;
   };
-  const scopeOf = (subMap: SubMapId | null): MapScopeModel => {
-    const scope = subMap === null ? model.main : model.subMaps.get(subMap);
-    if (scope === undefined) throw new Error(`pages: the map has no sub-map ${subMap}`);
-    return scope;
-  };
   const required = (): Language => model.meta.language;
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, deps.localeTag), { count });
@@ -125,7 +120,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     delete: remove,
     replace() {
       const row = current();
-      if (row !== undefined) commit(replaceConvertedPage(model, row.subMap, row.id));
+      if (row !== undefined) deps.commit(replaceConvertedPage(model, row.subMap, row.id));
     },
     text(part, language, value) {
       const row = current();
@@ -154,15 +149,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
 
-  function commit(edit: TextEdit): void {
-    deps.commit(edit);
-    show();
-  }
-
   function add(): void {
     const made = addPage(model, null, (number) => formatMessage(own.newLabel, { number }));
     selected = pageKey({ subMap: null, id: made.page });
-    commit(made.edit);
+    deps.commit(made.edit);
     editor.focusName();
   }
 
@@ -170,8 +160,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const row = current();
     if (row === undefined) return;
     const edit = renamePage(model, row.subMap, row.id, value);
-    commit(edit);
-    const label = scopeOf(row.subMap).briefing.pages.find((each) => each.id === row.id)?.label ?? '';
+    deps.commit(edit);
+    const label = scopeOf(model, row.subMap).briefing.pages.find((each) => each.id === row.id)?.label ?? '';
     if (edit.clipped) deps.toast(words.texts.map.clipped);
     else if (value.trim() !== '' && label !== value.trim()) {
       deps.toast(formatMessage(own.renamed, { label: shownMapText(label) }));
@@ -185,7 +175,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const run = (): void => {
       // The page after it opens, or the one before it when it was the last.
       selected = (rows[at + 1] ?? rows[at - 1])?.key ?? null;
-      commit(deletePage(model, row.subMap, row.id));
+      deps.commit(deletePage(model, row.subMap, row.id));
       list.focusCurrent();
     };
     if (row.uses.length === 0) {
@@ -262,7 +252,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const beside = deps.beside();
     if (previewLanguage !== main && previewLanguage !== beside) previewLanguage = main;
     const shown = previewLanguage ?? main;
-    const scope = scopeOf(row.subMap);
+    const scope = scopeOf(model, row.subMap);
     const read = pageText(
       scope.briefing,
       row.page,

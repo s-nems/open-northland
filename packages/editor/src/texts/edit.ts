@@ -11,7 +11,7 @@ import {
   type TextId,
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
-import type { CatalogueText, MapContent, MapModel, MapScopeModel } from '../model/index.js';
+import { type CatalogueText, type MapContent, type MapModel, scopeOf } from '../model/index.js';
 import { type MapTextEntry, type MetaTextField, metaWords, type TextPlace } from './map-texts.js';
 import {
   BRIEFING_PARTS,
@@ -103,13 +103,6 @@ function withMetaWords(meta: MetaDocument, field: MetaTextField, words: TextWord
       return { ...meta, listing: { ...meta.listing, mode: next } };
     }
   }
-}
-
-/** The main map (`subMap` null) or a sub-map of `map`; throws for a sub-map it lacks. */
-export function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel {
-  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
-  if (scope === undefined) throw new Error(`texts: the map has no sub-map ${subMap}`);
-  return scope;
 }
 
 /** The step that writes the required language of `entry`, named after what the text is. */

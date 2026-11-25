@@ -61,6 +61,13 @@ export interface MapContent {
   readonly subMaps: ReadonlyMap<SubMapId, MapScopeModel>;
 }
 
+/** The main map (`subMap` null) or a sub-map of `map`; throws for a sub-map it lacks. */
+export function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel {
+  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
+  if (scope === undefined) throw new Error(`map model: the map has no sub-map ${subMap}`);
+  return scope;
+}
+
 /**
  * One map open in the editor: its meta document, the main map and its sub-maps. The terrain changes
  * in place through `editTerrain`, every other document by replacing it. Each change is told to the
