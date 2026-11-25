@@ -180,7 +180,7 @@ export function palisadeBodyCells(world: World, e: Entity, visit: BlockerVisit):
 /** One signpost's contribution: its anchor is an OBSTACLE no work flag or wall may cover. A building of
  *  any player pushes it aside instead (project rule; the original refuses a rival's post). It never
  *  blocks movement (no walk overlay). */
-function signpostBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
+export function signpostBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
   const p = world.tryGet(e, Position);
   if (p === undefined) return;
   const { hx, hy } = nodeOfPosition(p.x, p.y);

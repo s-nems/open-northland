@@ -17,14 +17,18 @@ import {
 import type { Entity, World } from '../ecs/world.js';
 import { nodeOfPosition } from '../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
-import { forEachVehicleFootprintNode } from '../systems/footprint/index.js';
 import { placementBlockerGrid } from '../systems/footprint/placement/blocker-grid.js';
 import {
+  type BlockerVisit,
   BUILDING_ZONE,
   buildingBlockerCells,
+  EXCLUSION,
+  MOVABLE_BODY,
   OBSTACLE,
   palisadeBodyCells,
   resourceBlockerCells,
+  signpostBlockerCells,
+  vehicleBlockerCells,
 } from '../systems/footprint/placement/blockers.js';
 import { buildingBodyMayCover } from '../systems/footprint/placement/building.js';
 import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
@@ -43,10 +47,15 @@ export const NODE_FACT = {
   road: 8,
   /** An object's walk body blocks the node. */
   blocked: 16,
-  /** An object takes the node without blocking walking: ground a building keeps free, the node a unit
-   *  stands on, a vehicle's disc, a signpost. */
-  held: 32,
+  /** An object keeps the node free without blocking walking: a building's reserved ring and the ground
+   *  its upgrades grow over, the build margin of a resource or a landscape object. */
+  kept: 32,
+  /** A unit, a vehicle's disc or a signpost stands on the node. */
+  held: 64,
 } as const;
+
+/** The bits of a node an object takes. */
+const TAKEN = NODE_FACT.blocked | NODE_FACT.kept | NODE_FACT.held;
 
 /** A taker entry that names nothing: of an entity where a landscape placement takes the node, of a
  *  placement where an entity does. */
@@ -58,7 +67,7 @@ export interface NodeFactsAnswer {
   readonly height: number;
   /** {@link NODE_FACT} bits per node, row-major. */
   readonly facts: Uint8Array;
-  /** The nodes an object blocks or holds, packed ascending as a {@link NodeSetAnswer}. */
+  /** The nodes an object blocks, keeps or holds, packed ascending as a {@link NodeSetAnswer}. */
   readonly taken: NodeSetAnswer;
   /** The entity that takes each node of {@link taken}, in its order, else {@link NO_TAKER}. */
   readonly takerEntities: Int32Array;
@@ -67,10 +76,12 @@ export interface NodeFactsAnswer {
   readonly takerLandscapes: Int32Array;
 }
 
-/** How strongly a thing claims a node: a walk body over a thing fixed on the ground (the ground a
- *  building keeps, a signpost), both over a mover standing there. */
-const BODY = 3;
-const FIXED = 2;
+/** How strongly a thing claims a node: a body over the ground a thing keeps free round it, both over a
+ *  signpost, all over a mover standing there. A claim of {@link KEPT} or more that blocks no walking
+ *  keeps the node. */
+const BODY = 4;
+const KEPT = 3;
+const POST = 2;
 const MOVER = 1;
 const UNCLAIMED = 0;
 
@@ -93,25 +104,33 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
   };
   const byEntity = (e: Entity, strength: number) => (hx: number, hy: number) =>
     take(hx, hy, strength, e, NO_TAKER);
+  /** The movable part of what a vehicle or a signpost blocks: the nodes it stands on. */
+  const movable =
+    (e: Entity, strength: number): BlockerVisit =>
+    (hx, hy, channel) => {
+      if (channel === MOVABLE_BODY) take(hx, hy, strength, e, NO_TAKER);
+    };
 
+  // The blocker channels the placement grid counts, so a claim names what that grid holds there.
   eachLandscapeBlockCell(world, terrain, (node, channel, typeId) => {
-    if (channel === 'walk') take(terrain.xOf(node), terrain.yOf(node), BODY, NO_TAKER, typeId);
+    take(terrain.xOf(node), terrain.yOf(node), channel === 'walk' ? BODY : KEPT, NO_TAKER, typeId);
   });
   for (const e of world.canonicalQuery(ResourceFootprint, Position)) {
     resourceBlockerCells(world, e, (hx, hy, channel) => {
       if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
+      else if (channel === EXCLUSION) take(hx, hy, KEPT, e, NO_TAKER);
     });
   }
   for (const e of world.canonicalQuery(Building, Position)) {
     buildingBlockerCells(world, content, e, (hx, hy, channel) => {
       if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
-      else if (channel === BUILDING_ZONE) take(hx, hy, FIXED, e, NO_TAKER);
+      else if (channel === BUILDING_ZONE) take(hx, hy, KEPT, e, NO_TAKER);
     });
   }
   for (const e of world.canonicalQuery(Palisade, Position)) palisadeBodyCells(world, e, byEntity(e, BODY));
-  for (const e of world.canonicalQuery(Signpost, Position)) standOn(world, e, byEntity(e, FIXED));
+  for (const e of world.canonicalQuery(Signpost, Position)) signpostBlockerCells(world, e, movable(e, POST));
   for (const e of world.canonicalQuery(Vehicle, Position))
-    forEachVehicleFootprintNode(world, content, terrain, e, byEntity(e, MOVER));
+    vehicleBlockerCells(world, content, e, movable(e, MOVER));
   for (const e of world.canonicalQuery(Settler, Position)) standOn(world, e, byEntity(e, MOVER));
 
   syncRoadLane(world, terrain);
@@ -128,10 +147,12 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       if (buildingBodyMayCover(grid, x, y)) bits |= NODE_FACT.build;
       if (terrain.isWater(node)) bits |= NODE_FACT.water;
       if (terrain.isRoad(node)) bits |= NODE_FACT.road;
+      const claimed = claim[node] ?? UNCLAIMED;
       if (walkBlocked) bits |= NODE_FACT.blocked;
-      else if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) bits |= NODE_FACT.held;
+      else if (claimed >= KEPT) bits |= NODE_FACT.kept;
+      else if (claimed !== UNCLAIMED) bits |= NODE_FACT.held;
       facts[node] = bits;
-      if ((bits & (NODE_FACT.blocked | NODE_FACT.held)) !== 0) takenCount++;
+      if ((bits & TAKEN) !== 0) takenCount++;
     }
   }
 
@@ -140,7 +161,7 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
   const takerLandscapes = new Int32Array(takenCount).fill(NO_TAKER);
   let at = 0;
   for (let node = 0; node < nodeCount; node++) {
-    if (((facts[node] ?? 0) & (NODE_FACT.blocked | NODE_FACT.held)) === 0) continue;
+    if (((facts[node] ?? 0) & TAKEN) === 0) continue;
     taken[at] = Math.floor(node / width) * NODE_SET_STRIDE + (node % width);
     if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) {
       takerEntities[at] = entities[node] ?? NO_TAKER;

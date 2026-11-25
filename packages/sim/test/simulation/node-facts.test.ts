@@ -1,82 +1,126 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Position } from '../../src/components/index.js';
+import { Building, Palisade, Position } from '../../src/components/index.js';
 import type { Entity } from '../../src/ecs/world.js';
 import {
-  halfCellMapFromCells,
   NO_TAKER,
   NODE_FACT,
   type NodeFactsAnswer,
   nodeSetIndexOf,
   ONE,
   positionOfNode,
+  type ScriptLandscapeType,
   Simulation,
 } from '../../src/index.js';
-import {
-  content,
-  GRASS,
-  TREE_GFX,
-  VIKING,
-  WATER,
-  WOOD,
-  WOOD_ATOMIC,
-  WOODCUTTER,
-} from '../systems/footprint/resource-footprint/content.js';
-import { placeResource, placeSettler } from '../systems/footprint/resource-footprint/support.js';
+import { createSignpost } from '../../src/systems/index.js';
+import { layRoad } from '../../src/systems/roads/index.js';
+import { createVehicle } from '../../src/systems/vehicles/index.js';
+import { ctxOf } from '../fixtures/context.js';
+import { settlerAt } from '../fixtures/settler.js';
+import { waterColumnMap } from '../fixtures/terrain.js';
+import { TREE_MAX_LEVEL, treeAt, treeContent } from '../fixtures/trees.js';
 
-/** A hut whose walls take its anchor and which keeps the six nodes around it free. */
+const VIKING = 1;
+const P0 = 0;
+const HANDCART = 1;
+/** A hut whose walls take its anchor and which keeps the nodes round it free. */
 const RING_HUT = 98;
-const RING_HUT_FOOTPRINT = {
-  blocked: [{ dx: 0, dy: 0 }],
-  familyBody: [{ dx: 0, dy: 0 }],
-  reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy }))),
-  door: { dx: 0, dy: 1 },
-};
-/** A landscape type that blocks walking on its own node, laid by the map. */
+/** A building of one node, walls and margin alike, whose placement answers for that node alone. */
+const ONE_NODE_HUT = 97;
+const ONE_NODE = [{ dx: 0, dy: 0 }];
+/** A rock the map lays: its node blocks walking, the next one east keeps buildings off. */
 const ROCK = 700;
-const ROCK_AT = { x: 4, y: 2 };
-/** The map's cells: grass with one column of water. */
-const CELLS = { width: 10, height: 5 };
-const WATER_COLUMN = 8;
+const WALL: ScriptLandscapeType = {
+  typeId: 691,
+  walk: [{ dx: 0, dy: 0 }],
+  build: [{ dx: 0, dy: 0 }],
+  groups: [],
+  wall: { maxHitpoints: 100, repairPerStrike: 3, construction: [{ goodType: 5, amount: 1 }] },
+};
+/** Cells: grass with one column of water. */
+const CELLS = { width: 12, height: 6 };
+const WATER_COLUMN = 10;
 const WATER_NODE = { x: 2 * WATER_COLUMN, y: 4 };
+const OPEN_NODE = { x: 2, y: 8 };
+const ROCK_AT = { x: 4, y: 2 };
 const TREE_AT = { x: 4, y: 6 };
 const HUT_AT = { x: 10, y: 4 };
 const SETTLER_AT = { x: 12, y: 8 };
-const OPEN_NODE = { x: 2, y: 8 };
+const CART_AT = { x: 14, y: 2 };
+const POST_AT = { x: 16, y: 8 };
+const WALL_AT = { x: 2, y: 10 };
+const ROAD_AT = { x: 8, y: 10 };
 
-function world(): {
+interface World {
   readonly sim: Simulation;
   readonly tree: Entity;
   readonly hut: Entity;
   readonly man: Entity;
-} {
-  const typeIds = Array.from({ length: CELLS.width * CELLS.height }, (_, cell) =>
-    cell % CELLS.width === WATER_COLUMN ? WATER : GRASS,
-  );
-  const base = content();
+  readonly cart: Entity;
+  readonly post: Entity;
+}
+
+function world(): World {
+  const base = treeContent();
   const sim = new Simulation({
     seed: 1,
     content: parseContentSet({
       ...base,
       buildings: [
         ...base.buildings,
-        { typeId: RING_HUT, id: 'ring_hut', kind: 'storage', footprint: RING_HUT_FOOTPRINT },
+        {
+          typeId: RING_HUT,
+          id: 'ring_hut',
+          kind: 'storage',
+          footprint: {
+            blocked: ONE_NODE,
+            familyBody: ONE_NODE,
+            reserved: [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ dx, dy }))),
+            door: { dx: 0, dy: 1 },
+          },
+        },
+        {
+          typeId: ONE_NODE_HUT,
+          id: 'one_node_hut',
+          kind: 'storage',
+          footprint: { blocked: ONE_NODE, familyBody: ONE_NODE, reserved: ONE_NODE, door: { dx: 0, dy: 1 } },
+        },
       ],
     }),
     map: {
-      ...halfCellMapFromCells({ ...CELLS, typeIds }),
+      ...waterColumnMap(CELLS.width, CELLS.height, WATER_COLUMN),
       landscapes: {
-        types: [{ typeId: ROCK, walk: [{ dx: 0, dy: 0 }], build: [{ dx: 0, dy: 0 }], groups: [] }],
+        types: [{ typeId: ROCK, walk: ONE_NODE, build: [{ dx: 1, dy: 0 }], groups: [] }, WALL],
         placements: [{ id: 0, typeId: ROCK, hx: ROCK_AT.x, hy: ROCK_AT.y, level: 1 }],
       },
     },
   });
-  const tree = placeResource(sim, WOOD, WOOD_ATOMIC, TREE_AT.x, TREE_AT.y);
+  sim.enqueueSetup({
+    kind: 'placePalisade',
+    gfxIndex: WALL.typeId,
+    x: WALL_AT.x,
+    y: WALL_AT.y,
+    tribe: VIKING,
+  });
+  sim.step();
+  const terrain = sim.terrain;
+  if (terrain === undefined) throw new Error('mapped sim expected');
+  const tree = treeAt(sim, TREE_AT.x, TREE_AT.y, TREE_MAX_LEVEL);
   const hut = sim.world.create();
   sim.world.add(hut, Position, positionOfNode(HUT_AT.x, HUT_AT.y));
   sim.world.add(hut, Building, { buildingType: RING_HUT, tribe: VIKING, built: ONE, level: 0 });
-  const man = placeSettler(sim, WOODCUTTER, SETTLER_AT.x, SETTLER_AT.y);
-  return { sim, tree, hut, man };
+  const man = settlerAt(sim, { jobType: null, position: positionOfNode(SETTLER_AT.x, SETTLER_AT.y) });
+  const cart = createVehicle(sim.world, ctxOf(sim), {
+    vehicleType: HANDCART,
+    x: CART_AT.x,
+    y: CART_AT.y,
+    tribe: VIKING,
+    owner: P0,
+  });
+  if (cart === null) throw new Error('the fixture has a handcart');
+  const post = createSignpost(sim.world, terrain, terrain.nodeAt(POST_AT.x, POST_AT.y), P0);
+  layRoad(sim.world, terrain, [terrain.nodeAt(ROAD_AT.x, ROAD_AT.y)]);
+  return { sim, tree, hut, man, cart, post };
 }
 
 function answerOf(sim: Simulation): NodeFactsAnswer {
@@ -85,7 +129,7 @@ function answerOf(sim: Simulation): NodeFactsAnswer {
   return answer;
 }
 
-/** The node's fact bits and what takes it: an entity, `rock` for the map's landscape, or null. */
+/** The node's fact bits by name and what takes it: an entity, `rock` for the map's rock, or null. */
 function factsAt(answer: NodeFactsAnswer, at: { readonly x: number; readonly y: number }) {
   const bits = answer.facts[at.y * answer.width + at.x] ?? 0;
   const named = (Object.keys(NODE_FACT) as (keyof typeof NODE_FACT)[]).filter(
@@ -93,10 +137,12 @@ function factsAt(answer: NodeFactsAnswer, at: { readonly x: number; readonly y: 
   );
   const index = nodeSetIndexOf(answer.taken, at.x, at.y);
   const entity = answer.takerEntities[index];
-  const taker =
-    index < 0 ? null : entity !== NO_TAKER ? entity : answer.takerLandscapes[index] === ROCK ? 'rock' : '?';
+  const landscape = answer.takerLandscapes[index];
+  const taker = index < 0 ? null : entity !== NO_TAKER ? entity : landscape === ROCK ? 'rock' : landscape;
   return { facts: named, taker };
 }
+
+const east = (at: { readonly x: number; readonly y: number }) => ({ x: at.x + 1, y: at.y });
 
 describe("a map's node facts", () => {
   it('read open ground as walking and building and water as neither', () => {
@@ -105,28 +151,51 @@ describe("a map's node facts", () => {
     expect(factsAt(answer, WATER_NODE)).toEqual({ facts: ['water'], taker: null });
   });
 
-  it("block a resource's and a map landscape's walk body and name what blocks it", () => {
+  it("block a tree's and a map rock's walk body and keep their build margins, naming each", () => {
     const { sim, tree } = world();
-    expect(sim.content.landscapeGfx.some((row) => row.index === TREE_GFX)).toBe(true);
     const answer = answerOf(sim);
     expect(factsAt(answer, TREE_AT)).toEqual({ facts: ['blocked'], taker: tree });
+    expect(factsAt(answer, east(TREE_AT))).toEqual({ facts: ['walk', 'kept'], taker: tree });
     expect(factsAt(answer, ROCK_AT)).toEqual({ facts: ['blocked'], taker: 'rock' });
-    // The tree's build margin keeps buildings off and lets settlers by, untaken.
-    expect(factsAt(answer, { x: TREE_AT.x + 1, y: TREE_AT.y })).toEqual({ facts: ['walk'], taker: null });
+    expect(factsAt(answer, east(ROCK_AT))).toEqual({ facts: ['walk', 'kept'], taker: 'rock' });
   });
 
-  it("block a building's walls and hold the ground it keeps free in its name", () => {
+  it("block a building's walls and keep the ground round them free in its name", () => {
     const { sim, hut } = world();
     const answer = answerOf(sim);
     expect(factsAt(answer, HUT_AT)).toEqual({ facts: ['blocked'], taker: hut });
-    expect(factsAt(answer, { x: HUT_AT.x + 1, y: HUT_AT.y })).toEqual({
-      facts: ['walk', 'held'],
-      taker: hut,
-    });
+    expect(factsAt(answer, east(HUT_AT))).toEqual({ facts: ['walk', 'kept'], taker: hut });
   });
 
-  it('hold the node a settler stands on, which stays open to walking and building', () => {
-    const { sim, man } = world();
-    expect(factsAt(answerOf(sim), SETTLER_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: man });
+  it('block a wall and mark a road', () => {
+    const { sim } = world();
+    const answer = answerOf(sim);
+    const [wall] = sim.world.canonicalQuery(Palisade);
+    expect(factsAt(answer, WALL_AT)).toEqual({ facts: ['blocked'], taker: wall });
+    expect(factsAt(answer, ROAD_AT)).toEqual({ facts: ['walk', 'build', 'road'], taker: null });
+  });
+
+  it('hold the node a settler, a vehicle or a signpost stands on, where a building may still stand', () => {
+    const { sim, man, cart, post } = world();
+    const answer = answerOf(sim);
+    expect(factsAt(answer, SETTLER_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: man });
+    // A building pushes a vehicle and a signpost aside rather than refusing their ground.
+    expect(factsAt(answer, CART_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: cart });
+    expect(factsAt(answer, POST_AT)).toEqual({ facts: ['walk', 'build', 'held'], taker: post });
+  });
+
+  it('answer building on every node as the placement command does for a building of that one node', () => {
+    const { sim } = world();
+    const answer = answerOf(sim);
+    const probe = sim.placementProbe(ONE_NODE_HUT);
+    if (probe === null) throw new Error('mapped sim expected');
+    const parted: string[] = [];
+    for (let y = 0; y < answer.height; y++) {
+      for (let x = 0; x < answer.width; x++) {
+        const build = ((answer.facts[y * answer.width + x] ?? 0) & NODE_FACT.build) !== 0;
+        if (build !== probe.canPlace(x, y)) parted.push(`${x},${y}`);
+      }
+    }
+    expect(parted).toEqual([]);
   });
 });
