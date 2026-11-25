@@ -54,6 +54,8 @@ export interface SentenceContext {
   plural(count: number, forms: CountForms): string;
   /** Seconds between two checks of the rules. */
   readonly checkSeconds: number;
+  /** Leaves the parenthesised asides out of every line, as a rule's one-line form reads it. */
+  readonly brief?: boolean;
 }
 
 /** How a slot reads beyond its stored kind. */

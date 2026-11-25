@@ -22,7 +22,7 @@ import {
 } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
 import type { Sentence, SentencePart } from './sentence.js';
-import { parseTemplate, type Token } from './template.js';
+import { parseTemplate, type Token, withoutAsides } from './template.js';
 import { duration, type SentenceContext, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
@@ -126,7 +126,9 @@ function partOf(token: Token, rendering: Rendering): SentencePart {
 }
 
 function render(template: string, rendering: Rendering): Sentence {
-  return parseTemplate(template).map((token) => partOf(token, rendering));
+  const tokens = parseTemplate(template);
+  const read = rendering.context.brief === true ? withoutAsides(tokens) : tokens;
+  return read.map((token) => partOf(token, rendering));
 }
 
 const rawSentence = (tokens: readonly string[]): Sentence => [{ kind: 'text', text: tokens.join(' ') }];

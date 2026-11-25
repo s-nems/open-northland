@@ -183,4 +183,19 @@ describe('line sentences', () => {
     );
     expect(sentenceText(sentence)).toBe('PlayerDied player=9');
   });
+
+  it('leaves the asides out of a line when the context is brief', () => {
+    const vocabulary = testVocabulary();
+    const words = {
+      ...vocabulary,
+      goals: { ...vocabulary.goals, PlayerDied: 'player {player} is out (lost every man)' },
+    };
+    const line = { op: 'PlayerDied', player: 2 } as const;
+    expect(sentenceText(goalSentence(line, { ...context, vocabulary: words }))).toBe(
+      'player 2 (red) is out (lost every man)',
+    );
+    expect(sentenceText(goalSentence(line, { ...context, vocabulary: words, brief: true }))).toBe(
+      'player 2 (red) is out',
+    );
+  });
 });

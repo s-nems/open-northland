@@ -56,3 +56,47 @@ export function fill(template: string, values: Readonly<Record<string, string | 
     })
     .join('');
 }
+
+/** The brackets of an aside, the full-width ones of the Chinese templates among them. */
+const ASIDE_OPENS = new Set(['(', '（']);
+const ASIDE_CLOSES = new Set([')', '）']);
+
+/**
+ * `tokens` without their parenthesised asides and the spaces before each. The slots inside an aside go
+ * with it, and so does a part whose slot was inside one.
+ */
+export function withoutAsides(tokens: readonly Token[]): readonly Token[] {
+  const kept: Token[] = [];
+  let depth = 0;
+  /** Takes the spaces before an aside off the end of what is kept. */
+  const trimEnd = (text: string): string => {
+    const last = kept.at(-1);
+    if (text !== '' || last?.kind !== 'text') return text.trimEnd();
+    kept.pop();
+    const trimmed = last.text.trimEnd();
+    if (trimmed !== '') kept.push({ kind: 'text', text: trimmed });
+    return '';
+  };
+  for (const token of tokens) {
+    if (token.kind === 'slot') {
+      if (depth === 0) kept.push(token);
+      continue;
+    }
+    if (token.kind === 'optional') {
+      if (depth > 0) continue;
+      const inner = withoutAsides(token.tokens);
+      if (inner.some((each) => each.kind === 'slot')) kept.push({ ...token, tokens: inner });
+      continue;
+    }
+    let text = '';
+    for (const char of token.text) {
+      if (ASIDE_OPENS.has(char)) {
+        if (depth === 0) text = trimEnd(text);
+        depth += 1;
+      } else if (ASIDE_CLOSES.has(char) && depth > 0) depth -= 1;
+      else if (depth === 0) text += char;
+    }
+    if (text !== '') kept.push({ kind: 'text', text });
+  }
+  return kept;
+}
