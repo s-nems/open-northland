@@ -1,6 +1,6 @@
 import { open } from 'node:fs/promises';
 import type { CatalogConversion, CatalogEntry } from '@open-northland/data';
-import { DEFAULT_IMPORT_LIMITS, detectArchiveFormat, MapImportError } from '@open-northland/map-import';
+import { detectArchiveFormat, MapImportError } from '@open-northland/map-import';
 import { type CatalogSnapshot, catalogSnapshot, sha256Hex } from '../catalog/snapshot.js';
 import type { SyncedCatalog } from '../catalog/sync.js';
 import type { Log } from '../catalog/thumbnails.js';
@@ -9,6 +9,7 @@ import { errorMessage } from '../log.js';
 import { isMissing } from '../store.js';
 import type { Fetch } from '../upstream/strapi.js';
 import { DownloadError, type DownloadLimits, downloadArchive } from './download.js';
+import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, overlayFingerprints, overlaysUnchanged } from './overlays.js';
 import type {
   ArchiveSource,
@@ -42,7 +43,7 @@ function upstreamFileName(url: string): string {
 }
 
 export const DEFAULT_DOWNLOAD_LIMITS: DownloadLimits = {
-  maxBytes: DEFAULT_IMPORT_LIMITS.archiveBytes,
+  maxBytes: CATALOGUE_IMPORT_LIMITS.archiveBytes,
   timeoutMs: DOWNLOAD_TIMEOUT_MS,
 };
 

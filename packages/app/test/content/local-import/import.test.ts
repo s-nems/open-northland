@@ -67,6 +67,11 @@ describe('local conversion and retained sources', () => {
   });
 
   it('rejects folder paths and declared sizes before reading a blob', () => {
+    const largest = new Blob();
+    Object.defineProperty(largest, 'size', { value: DEFAULT_IMPORT_LIMITS.entryBytes });
+    expect(
+      checkedLocalInput({ kind: 'folder', name: 'map', files: [{ path: 'map.dat', file: largest }] }),
+    ).toMatchObject({ files: [{ path: 'map.dat' }] });
     const oversized = new Blob();
     Object.defineProperty(oversized, 'size', { value: DEFAULT_IMPORT_LIMITS.entryBytes + 1 });
     expect(() =>

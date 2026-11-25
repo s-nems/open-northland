@@ -86,7 +86,8 @@ kept archive on the next catalogue, without an IR change; the other entries keep
   untrusted screenshot URLs are omitted.
 - Catalogue limits: 2 MiB and 100 records per page; 16 MiB, 5000 records and 100 pages per sync.
   Byte limits apply after decompression, before JSON parsing. A rejected page fails the sync.
-- Archive conversion uses the shared importer limits, including a 64 MiB archive limit.
+- Archive conversion uses the importer's limits with the server's own byte bounds: 64 MiB an archive,
+  128 MiB unpacked, 16 MiB an entry.
 
 ## Endpoints
 

@@ -183,7 +183,7 @@ Limits:
 | Web map store budget, user maps never evicted | 512 MiB | `installed.ts:11`, `:123` |
 | Desktop file / commit | 64 MiB / 512 MiB | `packages/desktop/src/maps/installed.ts:24`, `store.ts:25` |
 | Desktop voice suffix | languages `pol`, `eng`, `ger`, `rus` only | `packages/desktop/src/maps/installed.ts:21` |
-| Import archive / unpacked / entry | 64 / 128 / 16 MiB | `packages/map-import/src/limits.ts:41-43` |
+| Import archive / unpacked / entry | 256 / 512 / 128 MiB | `packages/map-import/src/limits.ts:43-45` |
 | Import cells per map / picture | 1024 x 1024 / 16 Mpx | `limits.ts:49`, `:55` |
 
 The terrain documents are plain JSON number arrays (`terrain/layers.ts:5`). The largest generated map

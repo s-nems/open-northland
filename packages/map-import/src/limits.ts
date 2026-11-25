@@ -36,11 +36,13 @@ export interface ImportLimits {
   readonly totalCifDecodeUnits: number;
 }
 
-/** Defaults sized from the culturesnation catalogue: its largest archive unpacks to 20 MB, its largest
- *  entry is 5.7 MB, one archive lists at most 2367 entries, and a map folder sits at most three deep. */
-const DEFAULT_ARCHIVE_BYTES = 64 * MIB;
-const DEFAULT_UNPACKED_BYTES = 128 * MIB;
-const DEFAULT_ENTRY_BYTES = 16 * MIB;
+/** Byte bounds leave several times the largest known import: a player's campaign holds a single
+ *  `map.dat` of about 30 MB, while the culturesnation catalogue's largest archive unpacks to 20 MB
+ *  with a largest entry of 5.7 MB. The cell bounds below, not these, bound what a decode builds.
+ *  One catalogue archive lists at most 2367 entries, and a map folder sits at most three deep. */
+const DEFAULT_ARCHIVE_BYTES = 256 * MIB;
+const DEFAULT_UNPACKED_BYTES = 512 * MIB;
+const DEFAULT_ENTRY_BYTES = 128 * MIB;
 const DEFAULT_ENTRIES = 5000;
 const DEFAULT_DEPTH = 8;
 /** The largest known map is 500x500 cells. About four times its area leaves room for bigger custom

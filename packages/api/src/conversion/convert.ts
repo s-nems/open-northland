@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { CATALOG_MAP_ID, type CatalogConvertedMap, mapStringLanguages } from '@open-northland/data';
 import { type ConvertedMap, convertMapTree, mapFiles, openArchive } from '@open-northland/map-import';
+import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, catalogOverlaySource } from './overlays.js';
 
 const UNRAR_WASM_PATH = 'node-unrar-js/esm/js/unrar.wasm';
@@ -50,7 +51,11 @@ export async function convertArchive(
   options: ConvertArchiveOptions,
 ): Promise<ArchiveConversion> {
   const onWarning = options.onWarning ?? (() => undefined);
-  const tree = await openArchive(bytes, { unrarWasm: options.unrarWasm, name: entryId });
+  const tree = await openArchive(bytes, {
+    unrarWasm: options.unrarWasm,
+    name: entryId,
+    limits: CATALOGUE_IMPORT_LIMITS,
+  });
   const { maps: converted, skipped } = await convertMapTree(tree, {
     provenance: 'catalog',
     overlays: catalogOverlaySource(options.mapOverlays),
