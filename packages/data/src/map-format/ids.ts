@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
+import { Int32 } from './values.js';
 
 /** `n` of a numbered id: a decimal integer without leading zeros, at most 9 digits. */
 const ID_NUMBER = '(0|[1-9][0-9]{0,8})';
@@ -16,6 +17,8 @@ export type MapId = z.infer<typeof MapId>;
 
 export const SubMapId = numberedId('s');
 export type SubMapId = z.infer<typeof SubMapId>;
+/** A separate map by the campaign and mission numbers its listing carries. */
+export const CampaignPair = z.strictObject({ campaign: Int32, mission: Int32 });
 export const RuleId = numberedId('r');
 export type RuleId = z.infer<typeof RuleId>;
 export const FolderId = numberedId('f');

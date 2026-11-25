@@ -4,7 +4,7 @@ import { MapRoomDefaults } from '../map-modules/additions.js';
 import { MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
 import { documentHeader, Header } from './header.js';
-import { AssetId, FolderId, MapId, SubMapId } from './ids.js';
+import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
 
 const MAX_TITLE_CHARS = 256;
@@ -41,7 +41,7 @@ const Listing = z.strictObject({
   multiplayerOnly: z.literal(true).optional(),
   music: MusicType.optional(),
   /** A converted campaign map's place in its campaign. */
-  campaign: z.strictObject({ campaign: z.number().int(), mission: z.number().int() }).optional(),
+  campaign: CampaignPair.optional(),
   /** This map played by other rules: the map it is a mode of, the mode's name and one line about it. */
   mode: z.strictObject({ of: MapId, name: Title, detail: Description.optional() }).optional(),
   roomDefaults: MapRoomDefaults.optional(),
