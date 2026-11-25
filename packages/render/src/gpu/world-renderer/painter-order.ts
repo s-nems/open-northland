@@ -41,6 +41,9 @@ export interface WorldSceneLayers {
   readonly groupNumbers: Container;
   /** A barracks' rally banner: over every sprite, so the soldiers gathered on it never hide it. */
   readonly rallyBanners: Container;
+  /** A view's own marks over the things they name, such as an editor's owner pennants: over every
+   *  sprite and under the pings. */
+  readonly viewMarks: Container;
   /** A player's map pings: over every sprite and mark, so a ping behind a building still shows. */
   readonly mapPings: Container;
   readonly geometryDebug: Container;
@@ -77,6 +80,7 @@ export function mountPainterOrder(world: Container, layers: WorldSceneLayers): v
     layers.importMarkers,
     layers.groupNumbers,
     layers.rallyBanners,
+    layers.viewMarks,
     layers.mapPings,
     layers.geometryDebug,
   );

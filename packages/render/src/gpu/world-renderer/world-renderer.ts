@@ -167,6 +167,7 @@ export class WorldRenderer {
   private markItems: readonly TargetMark[] | null = null;
   private readonly hud = new HudLayer();
   private readonly viewOverlay = new Container();
+  private readonly viewMarks = new Container();
   private readonly chrome: WorldChrome;
   /** The current map's height field; flat until `setTerrain` loads a map carrying an elevation lane. One
    *  instance per map, so a region edit's raised peak reaches every reader. */
@@ -269,6 +270,7 @@ export class WorldRenderer {
       placementWash: this.placementOverlay.container,
       placementGround: this.placementGhost.groundContainer,
       viewOverlay: this.viewOverlay,
+      viewMarks: this.viewMarks,
       sprites: this.spriteLayer,
       occlusionGhosts: pool.occlusionGhosts.container,
       ...this.marks.slots,
@@ -904,6 +906,11 @@ export class WorldRenderer {
   /** Draw `layer` in world px over the ground and its washes, under the selection and every sprite. */
   addViewOverlay(layer: Container): void {
     this.viewOverlay.addChild(layer);
+  }
+
+  /** Draw `layer` in world px over every sprite, as the marks of the things under it. */
+  addViewMarks(layer: Container): void {
+    this.viewMarks.addChild(layer);
   }
 
   updatePlacementOverlay(frame: PlacementOverlayFrame | null): void {

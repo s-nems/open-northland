@@ -87,6 +87,7 @@ const SLOTS = [
   'importMarkers',
   'groupNumbers',
   'rallyBanners',
+  'viewMarks',
   'mapPings',
   'geometryDebug',
 ] as const satisfies readonly (keyof WorldSceneLayers)[];
