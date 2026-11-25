@@ -475,14 +475,17 @@ export const RESULT_ROWS = {
 } as const satisfies { readonly [Op in ResultOp]: Row<ResultOf<Op>> };
 
 /** Sentences that stand for two lines the editor writes together (RULES.md section 4 "Shortcuts"):
- *  `first`, then `second` with the same attitude or names, read from the fields of the first. */
+ *  `first`, then `second` with the same attitude or names, read from the fields of the first. A
+ *  shortcut `onByDefault` is what a picker entry of its first line writes. */
 export const SHORTCUT_ROWS = {
-  /** A toward B, then B toward A. */
-  bothWays: { first: 'SetDiplomacy', second: 'SetDiplomacy' },
-  unlockHouse: { first: 'AllowHouse', second: 'EnableHouse' },
-  unlockJob: { first: 'AllowJob', second: 'EnableJob' },
-  unlockGood: { first: 'AllowGood', second: 'EnableGood' },
-} as const satisfies Readonly<Record<string, { readonly first: ResultOp; readonly second: ResultOp }>>;
+  /** A toward B, then B toward A; RULES.md section 3 "Diplomacy direction" has it on by default. */
+  bothWays: { first: 'SetDiplomacy', second: 'SetDiplomacy', onByDefault: true },
+  unlockHouse: { first: 'AllowHouse', second: 'EnableHouse', onByDefault: false },
+  unlockJob: { first: 'AllowJob', second: 'EnableJob', onByDefault: false },
+  unlockGood: { first: 'AllowGood', second: 'EnableGood', onByDefault: false },
+} as const satisfies Readonly<
+  Record<string, { readonly first: ResultOp; readonly second: ResultOp; readonly onByDefault: boolean }>
+>;
 export type Shortcut = keyof typeof SHORTCUT_ROWS;
 
 /** One entry of the picker. */
@@ -574,6 +577,14 @@ export function entryFacts(entry: CatalogueEntry): EntryFacts {
       };
     }
   }
+}
+
+/** Whether the game runs lines of `op` of `table`; a line of the two it does not run keeps its place
+ *  with a note that the game ignores it. */
+export function runsInGame(table: 'goals' | 'results', op: GoalOp | ResultOp): boolean {
+  const rows: Readonly<Record<string, { readonly category: RuleCategory; readonly picker?: string }>> =
+    table === 'goals' ? GOAL_ROWS : RESULT_ROWS;
+  return rows[op]?.picker !== 'notRun';
 }
 
 /** How many lines of `table` the game does not run; the picker leaves them out and says so. */

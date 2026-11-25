@@ -21,6 +21,7 @@ import {
   type Shortcut,
 } from '../catalogue.js';
 import { blankGoal, blankResult } from '../script/lines.js';
+import { entryWrites } from '../script/shortcuts.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
 import { duration, type SentenceContext, slotText } from './values.js';
@@ -166,16 +167,17 @@ export function shortcutSentence(shortcut: Shortcut, line: TypedResult, context:
   return render(context.vocabulary.shortcuts[shortcut], resultRendering(line, context));
 }
 
-/** A picker entry as the sentence of a new line, its gaps unfilled. */
+/** A picker entry as the sentence of what it writes ({@link entryWrites}), its gaps unfilled. */
 export function entrySentence(entry: CatalogueEntry, context: SentenceContext): Sentence {
-  switch (entry.table) {
-    case 'goals':
-      return goalSentence(blankGoal(entry.op), context);
-    case 'results':
-      return resultSentence(blankResult(entry.op), context);
-    case 'shortcuts': {
-      const { first } = SHORTCUT_ROWS[entry.op];
-      return shortcutSentence(entry.op, blankResult(first), context);
+  const writes = entryWrites(entry);
+  switch (writes.kind) {
+    case 'goal':
+      return goalSentence(blankGoal(writes.op), context);
+    case 'result':
+      return resultSentence(blankResult(writes.op), context);
+    case 'shortcut': {
+      const { first } = SHORTCUT_ROWS[writes.shortcut];
+      return shortcutSentence(writes.shortcut, blankResult(first), context);
     }
   }
 }

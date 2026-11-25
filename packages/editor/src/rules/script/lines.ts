@@ -13,6 +13,7 @@ import {
   type TypedResult,
 } from '@open-northland/data/map-format';
 import {
+  type CatalogueEntry,
   GOAL_ROWS,
   type GoalOp,
   type Neutral,
@@ -20,12 +21,13 @@ import {
   type ResultOp,
   type RuleCategory,
   SEAT_TRIBE,
+  SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { isTime, type Paced, type PacedEdit, pacedEdit, pausable, repeatTimes, withPause } from './repeat.js';
 import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
-import { actionRowAt, shortcutLines } from './shortcuts.js';
+import { actionRowAt, entryWrites, shortcutLines } from './shortcuts.js';
 
 /** A catalogue row of any opcode, as far as its neutral values go. */
 interface Neutrals {
@@ -209,6 +211,25 @@ export function addShortcut(
     return { ...rule, actions: inserted(once, once.length, lines[1], MAX_LIST_ENTRIES) };
   });
   return ruleEdit(script, next, ruleStep('newAction'));
+}
+
+/**
+ * What picker entry `entry` writes ({@link entryWrites}) as the last line of rule `id`: a blank
+ * condition through {@link addLine}, which minds the pause, a blank action, or a shortcut's two lines.
+ */
+export function addEntry(script: ScriptDocument, id: RuleId, entry: CatalogueEntry): AddedLine {
+  const writes = entryWrites(entry);
+  switch (writes.kind) {
+    case 'goal':
+      return addLine(script, id, { list: 'conditions', line: blankGoal(writes.op) });
+    case 'result':
+      return addLine(script, id, { list: 'actions', line: blankResult(writes.op) });
+    case 'shortcut': {
+      const first = blankResult(SHORTCUT_ROWS[writes.shortcut].first);
+      // An action changes no rule's pace and is never refused.
+      return { ...addShortcut(script, id, writes.shortcut, first), pause: null, refused: null };
+    }
+  }
 }
 
 /** The steps of turning a shortcut on and off, by the shortcut. */

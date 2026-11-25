@@ -1,0 +1,152 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import {
+  GOAL_FIELDS,
+  type Group,
+  type LineField,
+  type LineValue,
+  type Place,
+  RESULT_FIELDS,
+  type TypedGoal,
+  type TypedResult,
+} from '@open-northland/data/map-format';
+import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
+import { blankGoal, blankResult } from '../script/lines.js';
+import { entryWrites } from '../script/shortcuts.js';
+import { goalRow, goalSentence, type RowView, resultRow, resultSentence, shortcutSentence } from './line.js';
+import type { Sentence } from './sentence.js';
+import type { SentenceContext, SentenceNames } from './values.js';
+
+type TypedLine = TypedGoal | TypedResult;
+type GroupKind = Group['kind'];
+
+/** The example's place and group of each kind, by id. */
+const POINT = 'p1';
+const AREA = 'a1';
+const SQUARE = 'sq1';
+const GROUPS = { people: 'g1', vehicles: 'g2', buildings: 'g3', animals: 'g4' } as const satisfies Readonly<
+  Record<GroupKind, string>
+>;
+
+// Editor design values: what a picker entry's one filled example (UI.md "Picker") puts in each kind of
+// field. Content values are names of the game's own data; the map's things are the example's own.
+const EXAMPLE_VALUES = {
+  seat: 2,
+  wildSeat: 2,
+  everySeat: 2,
+  /** The seat's own tribe; a tribe field a line requires names a species instead. */
+  tribe: 'viking',
+  job: 'soldier_sword_short',
+  vehicleType: 'ship_small',
+  good: 'wood',
+  houseType: 'barracks',
+  house: 'viking barracks',
+  landscape: 'pine 01',
+  point: POINT,
+  area: AREA,
+  areaOrWholeMap: AREA,
+  square: SQUARE,
+  range: 6,
+  seconds: 600,
+  people: GROUPS.people,
+  peopleOrKeep: GROUPS.people,
+  vehicles: GROUPS.vehicles,
+  buildings: GROUPS.buildings,
+  animals: GROUPS.animals,
+  rule: 'r1',
+  text: 't1',
+  page: 'pg1',
+  tribute: 'tr1',
+  signal: 'sg1',
+  map: 's1',
+  separateMap: { campaign: 2, mission: 5 },
+  stance: 'enemy',
+  mask: MISSION_BEHAVIOUR.INVULNERABLE,
+  flag: true,
+  integer: 8,
+  marker: 3,
+  bit: 0,
+  infoLine: 0,
+} as const satisfies Readonly<Record<LineValue, unknown>>;
+const EXAMPLE_SPECIES = 'wolves';
+/** Fields the example fills otherwise than by their kind: a level the game counts, a second player
+ *  apart from the first. */
+const FIELD_EXAMPLES: Readonly<Record<string, unknown>> = { level: 1, otherPlayer: 0 };
+
+/** The example's value of a required field. */
+function exampleValue({ name, value }: LineField): unknown {
+  if (value === 'tribe') return EXAMPLE_SPECIES;
+  if (Object.hasOwn(FIELD_EXAMPLES, name)) return FIELD_EXAMPLES[name];
+  return EXAMPLE_VALUES[value];
+}
+
+/** `blank` with every required field filled, and a tribe beside a seat at the seat's own tribe, which
+ *  the sentence hides; every other optional part stays at rest. */
+function exampleLine<Line extends TypedLine>(blank: Line, fields: readonly LineField[], row: RowView): Line {
+  const filled: Record<string, unknown> = { ...blank };
+  for (const field of fields) {
+    const neutral = row.optional?.[field.name];
+    if (neutral === undefined) filled[field.name] = exampleValue(field);
+    else if (neutral === SEAT_TRIBE) filled[field.name] = EXAMPLE_VALUES.tribe;
+  }
+  // Each field holds a value of its own kind.
+  return filled as Line;
+}
+
+/** The names of the example's things in the vocabulary's language; content names are the game's. */
+function exampleNames(context: SentenceContext): SentenceNames {
+  const labels = context.vocabulary.examples;
+  const place = (id: string): Place | undefined => {
+    const at = { hx: 0, hy: 0 };
+    if (id === POINT) return { id: POINT, kind: 'point', ...at, label: labels.point };
+    if (id === AREA)
+      return { id: AREA, kind: 'area', ...at, range: EXAMPLE_VALUES.range, label: labels.area };
+    if (id === SQUARE)
+      return { id: SQUARE, kind: 'square', ...at, half: EXAMPLE_VALUES.range, label: labels.square };
+    return undefined;
+  };
+  const group = (id: string): Group | undefined => {
+    const kind = (Object.keys(GROUPS) as GroupKind[]).find((each) => GROUPS[each] === id);
+    return kind === undefined ? undefined : { id: GROUPS[kind], kind, number: 0, label: labels[kind] };
+  };
+  const { content, building, stance, sound } = context.names;
+  return {
+    content,
+    building,
+    stance,
+    sound,
+    seatName: () => undefined,
+    seatTribe: () => EXAMPLE_VALUES.tribe,
+    place,
+    group,
+    rule: () => ({ label: labels.rule, number: 1 }),
+    tribute: () => ({ label: labels.tribute, number: 0 }),
+    signal: () => ({ label: labels.signal, number: 0 }),
+    page: () => labels.page,
+    subMap: () => labels.subMap,
+    text: () => labels.text,
+  };
+}
+
+/** A picker entry as one filled example of what it writes ({@link entryWrites}): „gracz 2 dostaje: 8 ×
+ *  Miecznik w punkcie „Plaża””. */
+export function entryExample(entry: CatalogueEntry, context: SentenceContext): Sentence {
+  const example = { ...context, names: exampleNames(context) };
+  const writes = entryWrites(entry);
+  switch (writes.kind) {
+    case 'goal':
+      return goalSentence(
+        exampleLine(blankGoal(writes.op), GOAL_FIELDS[writes.op], goalRow(writes.op)),
+        example,
+      );
+    case 'result':
+      return resultSentence(
+        exampleLine(blankResult(writes.op), RESULT_FIELDS[writes.op], resultRow(writes.op)),
+        example,
+      );
+    case 'shortcut': {
+      const { first } = SHORTCUT_ROWS[writes.shortcut];
+      const line = exampleLine(blankResult(first), RESULT_FIELDS[first], resultRow(first));
+      return shortcutSentence(writes.shortcut, line, example);
+    }
+  }
+}

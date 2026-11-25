@@ -1,6 +1,7 @@
 import type { GoalLine, ResultLine } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
+  addEntry,
   addLine,
   blankGoal,
   blankResult,
@@ -110,6 +111,25 @@ describe('rule lines', () => {
     );
     expect(() => setLine(rulesScript(), 'r3', 1, { list: 'conditions', line: time(-1) })).toThrow(RangeError);
     expect(() => setLine(rulesScript(), 'r3', 5, { list: 'conditions', line: time(90) })).toThrow(RangeError);
+  });
+
+  it('writes what a picker entry stands for: a blank line, or both lines of a shortcut on by default', () => {
+    const condition = addEntry(timedRepeating(), 'r3', { table: 'goals', op: 'TimeGone' });
+    expect(condition.refused).toBe('oneInterval');
+    const action = addEntry(rulesScript(), 'r4', { table: 'results', op: 'AllowHouse' });
+    expect(ruleOf(action.script, 'r4').actions.slice(1)).toEqual([blankResult('AllowHouse')]);
+    const diplomacy = addEntry(rulesScript(), 'r4', { table: 'results', op: 'SetDiplomacy' });
+    expect(ruleOf(diplomacy.script, 'r4').actions.slice(1)).toEqual([
+      blankResult('SetDiplomacy'),
+      blankResult('SetDiplomacy'),
+    ]);
+    const unlock = addEntry(rulesScript(), 'r4', { table: 'shortcuts', op: 'unlockHouse' });
+    expect(
+      ruleOf(unlock.script, 'r4')
+        .actions.slice(1)
+        .map((line) => line.op),
+    ).toEqual(['AllowHouse', 'EnableHouse']);
+    expect(unlock.step.key).toBe('rules.steps.newAction');
   });
 
   it('moves an action to another place in the order', () => {

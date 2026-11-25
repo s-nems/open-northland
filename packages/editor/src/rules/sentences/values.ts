@@ -4,6 +4,8 @@ import {
   type LineField,
   NAMED_SEAT_PLAYER,
   type Place,
+  type TypedGoal,
+  type TypedResult,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data/map-format';
 import { TRAIT_PRESETS } from '../catalogue.js';
@@ -11,6 +13,19 @@ import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
 export type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType' | 'landscape';
+
+type SlotsOf<Line> = Line extends unknown
+  ? {
+      [Field in keyof Line]-?: Field extends 'op'
+        ? never
+        : NonNullable<Line[Field]> extends boolean
+          ? never
+          : Field;
+    }[keyof Line]
+  : never;
+/** A field a sentence shows as a slot, by name: every field of a typed line but a flag, which its
+ *  template reads. */
+export type SlotName = SlotsOf<TypedGoal | TypedResult>;
 
 /** A thing of the script with a number of its own beside its optional name. */
 export interface Numbered {
@@ -108,7 +123,8 @@ function seatText(value: number | string, context: SentenceContext): string {
   return name === undefined ? String(value) : fill(values.seat, { number: value, name });
 }
 
-function placeText(id: string, context: SentenceContext): string {
+/** A place as a sentence names it: its name in quotes, or its node and size. */
+export function placeText(id: string, context: SentenceContext): string {
   const place = context.names.place(id);
   if (place === undefined) return id;
   if (place.label !== undefined) return quoted(place.label, context);
@@ -124,7 +140,8 @@ function placeText(id: string, context: SentenceContext): string {
   }
 }
 
-function groupText(id: string, context: SentenceContext): string {
+/** A group as a sentence names it: its name in quotes, or its number. */
+export function groupText(id: string, context: SentenceContext): string {
   if (id === 'untagged') return fill(context.vocabulary.values.untagged, { number: UNTAGGED_GROUP_NUMBER });
   const group = context.names.group(id);
   return numberedText(group, id, context);

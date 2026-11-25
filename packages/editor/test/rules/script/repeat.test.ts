@@ -1,6 +1,6 @@
 import type { GoalLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { repeatTimes, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
+import { addPause, repeatTimes, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -94,6 +94,28 @@ describe('repeating rules', () => {
       expect(ruleOf(own.script, 'r1').conditions).toEqual([dead, time(90)]);
     },
   );
+
+  it('puts the default pause back last in a repeating rule no time paces, and leaves any other rule', () => {
+    const unpaced = repeating([dead, done]);
+    const edit = addPause(unpaced, 'r1');
+    expect(edit.pause).toBe('added');
+    expect(ruleOf(edit.script, 'r1').conditions).toEqual([dead, done, PAUSE]);
+    expect(edit.step.key).toBe('rules.steps.pause');
+    for (const kept of [
+      repeating([dead, time(90)]),
+      scriptWith([dead]),
+      setRequire(unpaced, 'r1', 'any').script,
+    ]) {
+      const none = addPause(kept, 'r1');
+      expect(none.script).toBe(kept);
+      expect(none.pause).toBeNull();
+    }
+  });
+
+  it('names the step of a switch by the way it went', () => {
+    expect(setRepeat(scriptWith([dead]), 'r1', true).step.key).toBe('rules.steps.repeat');
+    expect(setRepeat(rulesScript(), 'r3', false).step.key).toBe('rules.steps.once');
+  });
 
   it('gives a repeating rule whose conditions now must all hold the default pause when it has no time', () => {
     const unpaced = withRule(rulesScript(), 'r3', (one) => ({ ...one, require: 'any', conditions: [dead] }));

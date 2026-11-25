@@ -10,6 +10,7 @@ export {
   type ResultOp,
   RULE_CATEGORIES,
   type RuleCategory,
+  runsInGame,
   type Shortcut,
 } from './catalogue.js';
 export {
@@ -94,6 +95,7 @@ export {
 } from './script/ending.js';
 export {
   type AddedLine,
+  addEntry,
   addLine,
   addShortcut,
   blankGoal,
@@ -107,6 +109,7 @@ export {
 } from './script/lines.js';
 export type { Referent } from './script/references.js';
 export {
+  addPause,
   type PacedEdit,
   type PauseChange,
   type RepeatTimes,
@@ -134,6 +137,7 @@ export {
 } from './script/used-by.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
 export { vocabularyProblems } from './sentences/check.js';
+export { entryExample } from './sentences/example.js';
 export {
   entrySentence,
   goalSentence,
@@ -141,7 +145,16 @@ export {
   shortcutSentence,
   type TimeReading,
 } from './sentences/line.js';
-export { ruleSentence, timeReadings } from './sentences/rule.js';
+export { firesAtStart, repeatsUnpaced, ruleSentence, timeReadings } from './sentences/rule.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
-export type { ContentKind, Numbered, SentenceContext, SentenceNames } from './sentences/values.js';
+export {
+  type ContentKind,
+  duration,
+  groupText,
+  type Numbered,
+  placeText,
+  type SentenceContext,
+  type SentenceNames,
+  type SlotName,
+} from './sentences/values.js';
 export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';

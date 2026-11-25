@@ -93,6 +93,21 @@ export function testVocabulary(): RuleVocabulary {
     animalTraits: named(Object.keys(ANIMAL_FLAG)),
     chests: named(Object.keys(MISSION_CHEST_KINDS)),
     categories: Object.fromEntries(RULE_CATEGORIES.map((category) => [category, `category ${category}`])),
+    examples: named([
+      'point',
+      'area',
+      'square',
+      'people',
+      'vehicles',
+      'buildings',
+      'animals',
+      'rule',
+      'tribute',
+      'signal',
+      'page',
+      'text',
+      'subMap',
+    ]),
     search: { kindWords: 'condition action', goals: { TimeGone: 'minutes' }, results: { MoveHuman: 'beam' } },
   };
   // The tables built every opcode, reading and plural form the rows ask for.

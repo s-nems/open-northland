@@ -112,6 +112,22 @@ export interface RuleVocabulary {
   readonly animalTraits: { readonly [K in keyof typeof ANIMAL_FLAG]: string };
   readonly chests: { readonly [K in keyof typeof MISSION_CHEST_KINDS]: string };
   readonly categories: { readonly [C in RuleCategory]: string };
+  /** The names of the things a picker entry's filled example names: a point „Plaża”, a group „Fala”. */
+  readonly examples: {
+    readonly point: string;
+    readonly area: string;
+    readonly square: string;
+    readonly people: string;
+    readonly vehicles: string;
+    readonly buildings: string;
+    readonly animals: string;
+    readonly rule: string;
+    readonly tribute: string;
+    readonly signal: string;
+    readonly page: string;
+    readonly text: string;
+    readonly subMap: string;
+  };
   readonly search: {
     /** Words for the kind of entry, which alone match nothing. */
     readonly kindWords: string;

@@ -86,7 +86,19 @@ function editorPause({ conditions }: Rule): number | undefined {
  * and keeps every other condition.
  */
 export function setRepeat(script: ScriptDocument, id: RuleId, repeat: boolean): PacedEdit {
-  return pacedEdit(script, id, 'repeat', repeating(ruleOf(script, id), repeat));
+  return pacedEdit(script, id, repeat ? 'repeat' : 'once', repeating(ruleOf(script, id), repeat));
+}
+
+/**
+ * Rule `id` with the default pause back as its last condition: a repeating rule whose every condition
+ * must hold and that no time paces, such as one whose pause the author removed. Any other rule stays
+ * as it is.
+ */
+export function addPause(script: ScriptDocument, id: RuleId): PacedEdit {
+  const rule = ruleOf(script, id);
+  if (!pausable(rule) || holdsTime(rule.conditions))
+    return pacedEdit(script, id, 'pause', { rule, pause: null });
+  return pacedEdit(script, id, 'pause', { rule: withPause(rule), pause: 'added' });
 }
 
 function repeating(rule: Rule, repeat: boolean): Paced {

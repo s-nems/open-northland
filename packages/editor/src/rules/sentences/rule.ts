@@ -141,18 +141,29 @@ function actionSentence(
     : shortcutSentence(shortcut, line, context);
 }
 
-/** The opening of a rule nothing holds back: at the start, or as soon as something switches it on. A
- *  repeating one fires at every check, not only at the start. */
-function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceContext): string {
-  const { atStart, onSwitch } = context.vocabulary.rule;
-  return rule.active && !situation.switchedOnAgain && rule.repeat !== true ? atStart : onSwitch;
+/** Whether a rule nothing holds back fires at the start of the game rather than as soon as something
+ *  switches it on. A repeating one fires at every check, not only at the start. */
+export function firesAtStart(rule: Rule, situation: RuleSituation): boolean {
+  return rule.active && !situation.switchedOnAgain && rule.repeat !== true;
 }
 
-/** Once, or repeating; a time paces the repeats only where every condition must hold. */
+/** The opening of a rule nothing holds back. */
+function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceContext): string {
+  const { atStart, onSwitch } = context.vocabulary.rule;
+  return firesAtStart(rule, situation) ? atStart : onSwitch;
+}
+
+/** Whether `rule` repeats with no time to pace it, so it fires at every check while its conditions
+ *  hold: a time paces the repeats only where every condition must hold. */
+export function repeatsUnpaced(rule: Rule): boolean {
+  return rule.repeat === true && !(allMustHold(rule) && holdsTime(rule.conditions));
+}
+
+/** Once, or repeating. */
 function endingOf(rule: Rule, context: SentenceContext): Sentence {
   const { endings } = context.vocabulary;
   if (rule.repeat !== true) return [{ kind: 'text', text: endings.once }];
-  if (allMustHold(rule) && holdsTime(rule.conditions)) return [{ kind: 'text', text: endings.repeat }];
+  if (!repeatsUnpaced(rule)) return [{ kind: 'text', text: endings.repeat }];
   const time = duration(context.checkSeconds, context);
   return [{ kind: 'text', text: fill(endings.repeatUnpaced, { time }) }];
 }

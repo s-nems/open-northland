@@ -10,6 +10,7 @@ import {
   addFolder,
   addRule,
   moveRule,
+  type RuleSetting,
   ruleOf,
   setFolderLabel,
   setRule,
@@ -72,7 +73,11 @@ describe('rule edits', () => {
     expect('skip' in ruleOf(script, 'r3')).toBe(false);
     expect('goalText' in ruleOf(script, 'r4')).toBe(false);
     expect(canonicalScript(script)).toStrictEqual(script);
-    expect(setRule(script, 'r5', { setting: 'active', value: false }).step.key).toBe('rules.steps.active');
+    const step = (change: RuleSetting) => setRule(script, 'r5', change).step.key;
+    expect(step({ setting: 'active', value: false })).toBe('rules.steps.switchOff');
+    expect(step({ setting: 'visible', value: true })).toBe('rules.steps.showGoal');
+    expect(step({ setting: 'skip', value: false })).toBe('rules.steps.restore');
+    expect(step({ setting: 'label', value: 'Fala' })).toBe('rules.steps.label');
   });
 
   it('refuses a rule past the longest folder and a line past the longest list of the format', () => {

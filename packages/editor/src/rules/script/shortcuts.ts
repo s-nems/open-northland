@@ -1,5 +1,11 @@
 import { RESULT_FIELDS, type ResultLine, type TypedResult } from '@open-northland/data/map-format';
-import { type ResultOp, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
+import {
+  type CatalogueEntry,
+  type GoalOp,
+  type ResultOp,
+  SHORTCUT_ROWS,
+  type Shortcut,
+} from '../catalogue.js';
 import { sameLine } from './references.js';
 
 /**
@@ -18,6 +24,29 @@ const SHORTCUTS = Object.keys(SHORTCUT_ROWS) as readonly Shortcut[];
 /** The shortcut whose first line is of `op`; each shortcut starts with an opcode of its own. */
 function shortcutStartedBy(op: ResultOp): Shortcut | null {
   return SHORTCUTS.find((shortcut) => SHORTCUT_ROWS[shortcut].first === op) ?? null;
+}
+
+/** What a picker entry writes: a condition, an action, or a shortcut's two lines. */
+export type EntryWrites =
+  | { readonly kind: 'goal'; readonly op: GoalOp }
+  | { readonly kind: 'result'; readonly op: ResultOp }
+  | { readonly kind: 'shortcut'; readonly shortcut: Shortcut };
+
+/** What picker entry `entry` writes: an action that starts a shortcut on by default writes the
+ *  shortcut, as the shortcut's own entry does. */
+export function entryWrites(entry: CatalogueEntry): EntryWrites {
+  switch (entry.table) {
+    case 'goals':
+      return { kind: 'goal', op: entry.op };
+    case 'shortcuts':
+      return { kind: 'shortcut', shortcut: entry.op };
+    case 'results': {
+      const shortcut = shortcutStartedBy(entry.op);
+      return shortcut !== null && SHORTCUT_ROWS[shortcut].onByDefault
+        ? { kind: 'shortcut', shortcut }
+        : { kind: 'result', op: entry.op };
+    }
+  }
 }
 
 /**

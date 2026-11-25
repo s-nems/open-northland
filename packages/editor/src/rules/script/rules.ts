@@ -10,7 +10,7 @@ import {
   type TextId,
 } from '@open-northland/data/map-format';
 import type { CatalogueText } from '../../model/index.js';
-import { ruleStep, type ScriptEdit } from './edit.js';
+import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { nextId } from './ids.js';
 
 /** A place among the rules: a folder and the position in it. */
@@ -161,10 +161,25 @@ export function moveRule(script: ScriptDocument, id: RuleId, to: RulePlace): Scr
   return ruleEdit(script, next, step);
 }
 
+/** The undo step of each setting, by what it set: a switch names the way it went. */
+function settingStep(change: RuleSetting): RuleStep {
+  switch (change.setting) {
+    case 'label':
+    case 'goalText':
+      return change.setting;
+    case 'active':
+      return change.value ? 'switchOn' : 'switchOff';
+    case 'visible':
+      return change.value ? 'showGoal' : 'hideGoal';
+    case 'skip':
+      return change.value ? 'skip' : 'restore';
+  }
+}
+
 /** Rule `id` with one setting changed. */
 export function setRule(script: ScriptDocument, id: RuleId, change: RuleSetting): ScriptEdit {
   const next = withRule(script, id, (rule) => withSetting(rule, change));
-  return ruleEdit(script, next, ruleStep(change.setting));
+  return ruleEdit(script, next, ruleStep(settingStep(change)));
 }
 
 /** `rule` with one setting changed. An empty name and a rule not skipped leave their field out. */
