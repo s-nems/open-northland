@@ -153,7 +153,16 @@ and the match back to the editor, through the app's entry swap (`swapToEntry`), 
 navigation.
 
 **First screen, library, dialogs.** With no maps: two cards, „Pusta mapa” and „Kopia mapy z gry” with
-starter maps marked „dobra na początek”, plus „Wczytaj z pliku”. „Nowa mapa” asks the kind („Potyczka”
+starter maps marked „dobra na początek”, plus „Wczytaj z pliku” and „Wczytaj folder”. Both take an
+editor zip or a map in the original game's format (ZIP, RAR, C2M, an installer EXE, or a map folder),
+as does a drop on the first screen or on „Moje mapy”; the hint under them is the game's own
+`localImport.hint`. An original map is converted with the game's progress lines („Rozpakowywanie…”,
+„Przygotowywanie map: 1 / 3”) and „Anuluj”; an archive with several maps first lists them with
+checkboxes, all ticked. Each converted map becomes a card in „Moje mapy”; with one map the editor opens
+it. The dialog „Mapa wczytana” then says „To kopia w nowym formacie. Plik na dysku zostaje bez zmian,
+a edytor nie zapisuje map w starym formacie.” and lists what the conversion left out, with „Otwórz
+Sprawdzenie” and „OK”; with nothing left out it is a toast. A file that is no map gives the game's
+import refusal with its reason. „Nowa mapa” asks the kind („Potyczka”
 or „Scenariusz”), the size (120, 200, 350 cells or „Własny rozmiar” up to 1000), the ground and the
 name; Enter confirms. „Moje mapy”: cards with „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Usuń”
 (to a bin kept 30 days, with „Przywróć” in the toast), search and two orders. „Zmień rozmiar mapy”: new

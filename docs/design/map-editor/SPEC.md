@@ -30,7 +30,7 @@ word. Everything in this table is required before that merge.
 | Modes and modules | everything `opennorthland.json` carries today: siege, heroes, gear schedule, death drops, demobilized start, room defaults, map modes |
 | Texts and files | translations, briefing pages, the map picture, briefing pictures and voice recordings |
 | Sub-maps | a map holds its sub-maps (see "Sub-maps") |
-| Library and exchange | "Moje mapy" with autosave, zip export and import, "Zagraj" |
+| Library and exchange | "Moje mapy" with autosave, zip export and import, opening an original-format map from disk, "Zagraj" |
 
 Out of scope: creating campaigns (stage order, world map, films), publishing to the map catalogue from
 the editor, random map generation, templates, symmetry painting, a day and night setting, export to
@@ -64,6 +64,12 @@ why.
   first merge.
 - Editing a map shipped with the game or installed from the catalogue always saves a copy under a new
   identity; the shipped map stays as it is. Any map can be saved under a new identity.
+- An author can open a map in the original game's format from disk: a map folder, or an archive in
+  one of the forms the game's own "Wczytaj mapę" accepts. The editor converts it with the game's
+  importer and opens the converted copy as an editor map in "Moje mapy". Work continues on that copy;
+  the file on disk is never changed, and the editor never writes the original format. Whatever the
+  conversion could not carry over is listed for the author at once and stays visible in the Check
+  stage.
 
 ### Zagraj
 

@@ -44,7 +44,9 @@ that word finds the thing.
 | Hex | Hex | game catalogue `knowledge` `unit.steps` ("1 hex, 2 hexy, 5 hexów") | script coordinates (nodes of the half-cell lattice) and ranges (steps between nodes) | a number typed from an old script needs no conversion |
 | Odkryj (obszar); odkryty teren | Reveal (an area); revealed ground | Knowledge "Mgła i widzenie" ("raz odkryty pozostaje widoczny"), game catalogue `surfaces` `alliedVisionDetail` ("odkryty teren") | `ExploreArea` | search matches "odsłoń", "mgła", "reveal" |
 | Wiersz informacji | Info line | game catalogue `content`, scene "Prezentacja skryptu" ("wypisuje dwa wiersze informacji w prawym górnym rogu") | `InfoShowString`, `InfoClear`, `InfoCount*` | search matches "napis na ekranie", the script names; kind of text in the „Gdzie” column of „Teksty reguł” |
-| Wczytaj z pliku | Load from a file | game catalogue `map-catalogue` `localImport.file` | import | search matches "import" |
+| Wczytaj z pliku | Load from a file | game catalogue `map-catalogue` `localImport.file` | import | search matches "import"; takes an editor zip or an original-format archive |
+| Wczytaj folder | Load a folder | game catalogue `map-catalogue` `localImport.folder` | import | an original-format map folder |
+| Mapa wczytana | Map loaded | editor term | none | dialog after an original-format map is converted |
 | Wiedza | Knowledge | game catalogue `surfaces` `mainMenu.items.knowledge` | none | help popover link |
 | Ląd, Piasek, Plaża, Skała, Śnieg, Bagno | Land, Sand, Beach, Rock, Snow, Swamp | Knowledge, the building rules table ("Teren") | ground pattern names | palette search matches the pattern name |
 | Stado | Herd | game catalogue `game` ("Stado nie ma właściciela...") | `setanimal` | "Ile zwierząt w stadzie" in an object's properties |

@@ -404,6 +404,20 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Cost.** Review rounds during implementation; mockups carry placeholders.
 - **Evidence.** SPEC.md "Graphics"; mockup/README.md list of missing pictures.
 
+### Original-format maps open from disk, one way
+
+- **Decision.** „Wczytaj z pliku” and „Wczytaj folder” accept a map in the original game's format and
+  open its converted copy as an editor map. There is no way back to the original format.
+- **Alternatives.** Only maps already installed in the game; a separate converter tool; writing the
+  original format too.
+- **Why.** Most authors keep their maps in progress as original-format folders and archives, so
+  without this they would start from nothing. The game's importer already reads those forms and
+  writes the editor's documents after M1, so the editor adds an entrance, not a converter. Writing
+  the original format would bind every new field to what that format can hold.
+- **Cost.** What the conversion cannot carry over has to be shown to the author; the importer's
+  limits and refusals become the editor's.
+- **Evidence.** `packages/map-import`; `packages/app/src/content/local-import/`.
+
 ## Rejected or deferred
 
 | Item | Status and reason |

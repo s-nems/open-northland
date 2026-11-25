@@ -346,12 +346,13 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
+| M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08 | M8-05 („Wczytaj z pliku”) | no | todo |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
 | M10-03 | Editor help pages | small | M9-03 | - | no | todo |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
-| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M8-05, M3-07, M4-03, M5-02c, M6-05, M7-02 | - | no | todo |
+| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M9-05, M8-05, M3-07, M4-03, M5-02c, M6-05, M7-02 | - | no | todo |
 | M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
 Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
@@ -1151,6 +1152,24 @@ back in the pause menu to the same stage.
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
 - Verify: unit tests that deleting a sub-map empties the rule fields naming it; preview.
 
+#### M9-05 Original-format maps from disk (medium)
+Goal: an author picks or drops a map folder or archive in the original game's format; the editor
+converts it and opens the converted copy from „Moje mapy” (SPEC.md "Storage shared with the game",
+UI.md "First screen, library, dialogs").
+- Scope: the entrance only. Reuse the game's local import (`packages/app/src/content/local-import/`:
+  picker, drop, limits, worker conversion, desktop path) and `packages/map-import`; store the result
+  as an editor map under a new identity instead of an installed map; turn the importer's warnings
+  (raw script lines, names without a slug, dropped lines, missing texts or pictures) into rows of the
+  problem model (M8-01) and into the „Mapa wczytana” list. „Wczytaj z pliku” tells an editor zip
+  (M8-05) from an original archive by its content, not its name.
+- A lone `map.dat` without its folder: report what the importer makes of it. If it converts to a
+  usable terrain-only map, accept it and say in the list what was missing; otherwise refuse it with
+  the reason and name the folder as the thing to pick.
+- Verify: a test that a synthetic original-format folder and the same map as an archive both end as
+  one editor map with equal documents, and that a second load makes a second map, never a
+  replacement; a test that each importer warning kind reaches the problem model; preview on web and
+  desktop with a real map folder, a C2M and an archive holding several maps.
+
 ## M10 Polish and merge preparation
 
 #### M10-01 Rules fingerprint in saves (small)
@@ -1184,7 +1203,7 @@ decides.
 Goal: automated proof that a map of the original game survives the whole path an author takes:
 converted, opened, edited, saved, opened again and played. Package tests cover each step alone; this
 package covers the chain.
-- Scope: three tiers, each in the existing test mode that fits it, none a new runner.
+- Scope: four tiers, each in the existing test mode that fits it, none a new runner.
   1. Corpus, headless, in `npm run test:content`: every converted map is opened as a copy through the
      editor model, takes one scripted edit per stage (a ground and height stamp, a tint, a placed and a
      removed object, a moved start, a changed rule, a changed text), is saved, and is opened again. The
@@ -1197,11 +1216,13 @@ package covers the chain.
      „Kopia mapy z gry” of one small map, a brush stroke, save, reload the page, open the map from
      „Moje mapy”, „Zagraj”, the match runs, the way back returns to the same stage; then zip export
      and import of that map give equal documents.
-- The original `map.dat` enters through the pipeline's converter, never through the editor, so tier 1
-  starts from the converted corpus; the converter's own byte-level tests stay in `npm run test:pipeline`.
+- A fourth tier, from disk, in `npm run test:content`: a handful of the corpus's maps in their
+  original folder form go through M9-05's entrance instead of the content build, take the same
+  scripted edits, are saved, reopened and played as in tier 2. The converter's own byte-level tests
+  stay in `npm run test:pipeline`.
 - The tick count, the handful of maps and the scripted edits are named constants in one support
   file, labelled as test design values.
-- Verify: the three tiers pass; the report gives each tier's run time and the tiers' cost added to
+- Verify: the four tiers pass; the report gives each tier's run time and the tiers' cost added to
   `test:content` and `test:gate`. A map that fails is reported by name, never skipped.
 
 #### M10-06 Final rebase, gates and review (medium)
