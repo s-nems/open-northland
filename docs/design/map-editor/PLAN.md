@@ -1099,6 +1099,8 @@ rebuilt block fits the stamp budget and every map loads faster.
   walk every mesh's listeners (0.5 ms a stamp on 650 x 650, 1.1 ms on 1000 x 1000). The spike's
   writer fell back to today's path on an unresolved pattern and never ran the stand-in triangles;
   the package covers both. Target on 650 x 650 at radius 5: a rebuild over four blocks under 6.5 ms.
+- It lands with the branch's one merge like every package, though the game gains from it too (owner's
+  ruling).
 - Verify: a render test that every block's geometry equals what today's mesher builds, on a real map
   and on a fixture with an unresolved pattern; map load time and the ground stamp on 650 x 650 and
   1000 x 1000 before and after; `packages/render/test/gpu/shaders/budget.test.ts` and
@@ -1540,10 +1542,11 @@ Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 100
 where it misses its target.
 - From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): the terrain geometry takes 228 bytes
   a triangle, held in the page and again on the GPU once drawn: 243 MB on 650 x 650 and 570 MB on
-  1000 x 1000, with a JS heap of 0.84 and 1.8 GB once the objects are loaded. It is the 1000 x 1000
-  risk: measure the editor's memory there and, if it fails, cut the vertex (shared vertices, values
+  1000 x 1000, with a JS heap of 0.84 and 1.8 GB once the objects are loaded. The owner ruled that
+  the editor supports 1000 x 1000 in the browser as on the desktop, so this is a requirement, not a
+  warning: measure the editor's memory there and, if a tab cannot hold it, cut the vertex (shared vertices, values
   read from lane textures, page copies kept only for attributes the editor rewrites). A full
-  `setTerrain` takes 1.0 s and 2.3 to 2.5 s; M3-02a's typed-array mesher brings its meshing to 372 and
+  `setTerrain` takes 1.0 s and 2.3 to 2.5 s; M3-02c's typed-array mesher brings its meshing to 372 and
   872 ms.
 - Verify: the numbers in the report, each with scenario, tool and machine.
 
