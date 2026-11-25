@@ -1,4 +1,4 @@
-import type { Container, TextureSource } from 'pixi.js';
+import type { TextureSource } from 'pixi.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   type BrightnessField,
@@ -15,14 +15,13 @@ import {
 } from '../../data/terrain/index.js';
 import { ChunkBatcher, type TerrainBatch, type TerrainLayerKind } from './chunk-batcher.js';
 import {
-  buildChunks,
+  type BlockMesher,
   DEFAULT_TILE_COLOUR,
   flatTileColour,
   type LaneShading,
   liftFn,
   type NodeLiftFn,
   positions,
-  type TerrainChunk,
 } from './geometry.js';
 import type { GroundPattern, TerrainTextureSet } from './textures.js';
 
@@ -67,22 +66,21 @@ function pushTriangle(
   batch.indices.push(base, base + 1, base + 2);
 }
 
-/** One batched mesh per texture page per draw layer plus a fallback trace for unbound triangles, per
- *  block - built once from the grid, so the layer's cull can skip off-screen ground. */
-export function buildTextured(
-  parent: Container,
+/** The textured ground's block mesher: one batched mesh per texture page per draw layer plus a fallback
+ *  trace for unbound triangles, per block. */
+export function texturedMesher(
   terrain: SceneTerrain,
   textures: TerrainTextureSet,
   elevation: ElevationField,
   brightness: BrightnessField,
   lane: LaneShading,
-): TerrainChunk[] {
+): BlockMesher {
   if (terrain.ground !== undefined && textures.groundFor !== undefined) {
-    return buildGround(parent, terrain, terrain.ground, textures, elevation, brightness, lane);
+    return groundMesher(terrain, terrain.ground, textures, elevation, brightness, lane);
   }
   const lift = liftFn(terrain, elevation);
   const shaded = lane.brightnessTex !== undefined;
-  return buildChunks(parent, terrain, elevation.maxLift, (c0, r0, c1, r1) => {
+  return (c0, r0, c1, r1) => {
     const batcher = new ChunkBatcher(lane.brightnessTex, lane.waveUniforms, lane.cover);
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
@@ -118,7 +116,7 @@ export function buildTextured(
       }
     }
     return batcher.children();
-  });
+  };
 }
 
 /**
@@ -126,15 +124,14 @@ export function buildTextured(
  * baked into its `empa`/`empb` lanes, plus the `emt1..emt4` transition overlays as translucent RGBA
  * triangles.
  */
-function buildGround(
-  parent: Container,
+function groundMesher(
   terrain: SceneTerrain,
   ground: NonNullable<SceneTerrain['ground']>,
   textures: TerrainTextureSet,
   elevation: ElevationField,
   brightness: BrightnessField,
   lane: LaneShading,
-): TerrainChunk[] {
+): BlockMesher {
   // Resolve the map's compact pattern list once (index-aligned); nulls fall back per triangle.
   const resolved: ({
     source: TextureSource;
@@ -166,7 +163,7 @@ function buildGround(
   });
   const lift = liftFn(terrain, elevation);
   const shaded = lane.brightnessTex !== undefined;
-  return buildChunks(parent, terrain, elevation.maxLift, (c0, r0, c1, r1) => {
+  return (c0, r0, c1, r1) => {
     const batcher = new ChunkBatcher(lane.brightnessTex, lane.waveUniforms, lane.cover);
     const pushOverlay = (
       laneValue: number,
@@ -235,5 +232,5 @@ function buildGround(
       }
     }
     return batcher.children();
-  });
+  };
 }

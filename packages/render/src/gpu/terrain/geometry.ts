@@ -95,6 +95,9 @@ export interface TerrainChunk {
   readonly maxY: number;
 }
 
+/** Meshes one block's inclusive tile range; made once per map, so a block can be meshed again alone. */
+export type BlockMesher = (c0: number, r0: number, c1: number, r1: number) => TerrainChild[];
+
 /**
  * Split the grid into {@link TERRAIN_CHUNK_TILES}-square blocks, handing `meshBlock` each block's
  * inclusive tile range. A block's AABB comes from its corner cells' triangle extents, so no per-cell
@@ -104,7 +107,7 @@ export function buildChunks(
   parent: Container,
   terrain: SceneTerrain,
   maxLift: number,
-  meshBlock: (c0: number, r0: number, c1: number, r1: number) => TerrainChild[],
+  meshBlock: BlockMesher,
 ): TerrainChunk[] {
   const chunks: TerrainChunk[] = [];
   for (let r0 = 0; r0 < terrain.height; r0 += TERRAIN_CHUNK_TILES) {

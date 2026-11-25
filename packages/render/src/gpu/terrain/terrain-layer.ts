@@ -18,10 +18,11 @@ import {
   makeGroundCoverTexture,
   makeGroundCoverUniforms,
 } from '../weather/ground-cover-shading.js';
-import { buildFlat } from './build-flat.js';
-import { buildTextured } from './build-ground.js';
+import { flatMesher } from './build-flat.js';
+import { texturedMesher } from './build-ground.js';
 import { rebindCoverTexture } from './chunk-batcher.js';
 import {
+  buildChunks,
   DEFAULT_TILE_COLOUR,
   dominantGroundColour,
   type LaneShading,
@@ -153,10 +154,11 @@ export class TerrainLayer {
       waveUniforms: this.waveGroup,
       cover: { texture: this.coverTex, uniforms: this.coverUniforms },
     };
-    this.chunks =
+    const mesher =
       textures !== undefined
-        ? buildTextured(this.container, terrain, textures, elevation, brightness, lane)
-        : buildFlat(this.container, terrain, elevation, brightness);
+        ? texturedMesher(terrain, textures, elevation, brightness, lane)
+        : flatMesher(terrain, elevation, brightness);
+    this.chunks = buildChunks(this.container, terrain, elevation.maxLift, mesher);
     this.vertexColors.bind(
       this.chunks.flatMap((chunk) =>
         chunk.container.children.flatMap((child) => (child instanceof Mesh ? [child.geometry] : [])),

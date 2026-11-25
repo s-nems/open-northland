@@ -1,4 +1,4 @@
-import { type Container, Mesh, Texture } from 'pixi.js';
+import { Mesh, Texture } from 'pixi.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   type BrightnessField,
@@ -14,22 +14,21 @@ import {
   type TerrainBatch,
   type TerrainChild,
 } from './chunk-batcher.js';
-import { buildChunks, flatTileColour, liftFn, positions, type TerrainChunk } from './geometry.js';
+import { type BlockMesher, flatTileColour, liftFn, positions } from './geometry.js';
 import { makeTintedTerrainShader } from './shading.js';
 
 /**
- * The flat-tint placeholder ground: a single-type block is one draw call regardless of tile count. A
- * shaded map scales each cell's tint CPU-side.
+ * The flat-tint placeholder ground's block mesher: a single-type block is one draw call regardless of
+ * tile count. A shaded map scales each cell's tint CPU-side.
  */
-export function buildFlat(
-  parent: Container,
+export function flatMesher(
   terrain: SceneTerrain,
   elevation: ElevationField,
   brightness: BrightnessField,
-): TerrainChunk[] {
+): BlockMesher {
   const lift = liftFn(terrain, elevation);
   const shaded = brightness.shaded;
-  return buildChunks(parent, terrain, elevation.maxLift, (c0, r0, c1, r1) => {
+  return (c0, r0, c1, r1) => {
     const byColour = new Map<number, TerrainBatch>();
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
@@ -63,5 +62,5 @@ export function buildFlat(
       children.push(mesh);
     }
     return children;
-  });
+  };
 }
