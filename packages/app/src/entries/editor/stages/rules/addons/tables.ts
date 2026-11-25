@@ -42,7 +42,7 @@ export function tableButton<Value, Refusal extends string>(
   let reason = '';
   control.addEventListener('click', () => {
     if (reason !== '') {
-      note.say(reason);
+      ctx.say(note, reason);
       return;
     }
     const count = options.count();

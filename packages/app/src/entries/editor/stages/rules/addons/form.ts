@@ -59,6 +59,9 @@ export interface FormContext<Value, Refusal extends string> {
   commit(edit: FormEdit<Refusal>, note: Note, params?: RefusalParams): boolean;
   /** Why an edit is refused, in words. */
   refusal(refused: Refusal, params?: RefusalParams): string;
+  /** `note` says `text` in place of what the form said about earlier edits, as for a press the form
+   *  refuses before it reaches the map. */
+  say(note: Note, text: string): void;
   /** Registers a control the form shows the value through. */
   control<Shown extends Control<Value>>(control: Shown): Shown;
   /** Whether the form filled value `key` in and the author has not set it yet; marking and settling
@@ -204,6 +207,10 @@ export function createAddonForm<Value, Refusal extends string>(
     last: { x: cells.width * HALF_CELLS_PER_CELL - 1, y: cells.height * HALF_CELLS_PER_CELL - 1 },
     commit,
     refusal: (refused, params = {}) => spec.refusal(refused, params),
+    say(line, text) {
+      clearNotes();
+      line.say(text);
+    },
     control(control) {
       collecting.push(control);
       return control;

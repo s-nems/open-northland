@@ -37,7 +37,7 @@ export function seatToggles<Value, Refusal extends string>(
     control.addEventListener('click', () => {
       const on = control.getAttribute('aria-pressed') !== 'true';
       if (!on && held.filter((listed) => listed !== seat).length < options.least.count)
-        note.say(options.least.why);
+        ctx.say(note, options.least.why);
       else options.write(seat, on, note);
     });
     return control;
@@ -114,7 +114,7 @@ export function goodsList<Value, Refusal extends string>(
     setAttribute(remove, 'aria-disabled', String(last));
     setHidden(remove, !enabled);
     remove.addEventListener('click', () => {
-      if (last) note.say(options.least.why);
+      if (last) ctx.say(note, options.least.why);
       else options.remove(index, note);
     });
     item.append(name, remove);

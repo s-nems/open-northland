@@ -1,116 +1,30 @@
 // @vitest-environment jsdom
 
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
-import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, setSiegeNumber } from '@open-northland/editor/rules';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { describe, expect, it } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { siegeScript } from '../../../../../../../editor/test/fixtures/siege.js';
-import type { ContentChoices } from '../../../../../../src/entries/editor/stages/rules/addons/choices.js';
-import type { ContentNames } from '../../../../../../src/entries/editor/stages/rules/content-names.js';
-import {
-  createRulesStage,
-  type RulesStage,
-} from '../../../../../../src/entries/editor/stages/rules/stage.js';
-import { type EditorMessages, loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 import { formatMessage } from '../../../../../../src/i18n/index.js';
+import {
+  click,
+  control,
+  input,
+  notes,
+  openAddons,
+  settle,
+  switchOf,
+  tabs,
+  type,
+  useAddonsPage,
+} from '../../../../../support/addons-tab.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../../support/keyboard-focus.js';
 
-const CONTENT: ContentNames = {
-  content: (_kind, name) => name,
-  building: (house) => house,
-  stance: (stance) => stance,
-  sound: () => undefined,
-};
-const CHOICES: ContentChoices = {
-  tribes: [],
-  fighters: [],
-  buildings: [],
-  ships: [],
-  carts: [],
-  equipment: [],
-  weapons: [],
-};
-
-class NoResizes {
-  observe(): void {}
-  disconnect(): void {}
-}
-
-interface Opened {
-  readonly words: EditorMessages['rules']['addons'];
-  readonly model: MapModel;
-  readonly history: History;
-  readonly stage: RulesStage;
-  readonly toasts: string[];
-  readonly stages: string[];
-}
-
-const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
-const click = (node: Element, keys: MouseEventInit = {}) =>
-  node.dispatchEvent(new MouseEvent('click', { bubbles: true, ...keys }));
-
-/** The Rules stage over `script`, on its Dodatki tab. */
-async function open(script: ScriptDocument): Promise<Opened> {
-  const words = await loadEditorMessages('pol');
-  const { model } = openWithScript(script);
-  const history = createHistory();
-  const toasts: string[] = [];
-  const stages: string[] = [];
-  const stage = createRulesStage({
-    words,
-    model,
-    history,
-    content: CONTENT,
-    choices: CHOICES,
-    maps: [],
-    frame: () => document.body,
-    scale: () => 1,
-    toast: (text) => toasts.push(text),
-    openStage: (next) => stages.push(next),
-  });
-  document.body.append(stage.element);
-  const addons = tabs().at(-1);
-  if (addons !== undefined) click(addons);
-  return { words: words.rules.addons, model, history, stage, toasts, stages };
-}
-
-const switchOf = () => {
-  const found = document.querySelector<HTMLButtonElement>('.editor-addon__switch .on-switch');
-  if (found === null) throw new Error('no siege switch');
-  return found;
-};
-const control = <Node extends HTMLElement = HTMLInputElement>(key: string): Node => {
-  const found = document.querySelector<Node>(`[data-key="${key}"]`);
-  if (found === null) throw new Error(`no control ${key}`);
-  return found;
-};
-const input = (key: string) => control(key);
-/** Types `text` into field `key` and leaves it, which commits it. */
-const type = (key: string, text: string) => {
-  const field = input(key);
-  field.value = text;
-  field.dispatchEvent(new Event('change'));
-};
 const siegeOf = (model: MapModel) => model.main.script.modules.siege;
-/** What the form says beside its controls now. */
-const notes = () =>
-  [...document.querySelectorAll<HTMLElement>('.editor-addon__note')]
-    .filter((line) => !line.hidden)
-    .map((line) => line.textContent);
-/** The timers the form waits on: the focus that follows a retimed attack. */
-const settle = () => new Promise((done) => setTimeout(done));
+const open = (script: ScriptDocument) => openAddons(script);
 
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', NoResizes);
-  Element.prototype.scrollIntoView = () => {};
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-});
+useAddonsPage();
 
 describe('the Dodatki tab', () => {
   it('lists the add-ons with their state and opens the siege form beside them', async () => {

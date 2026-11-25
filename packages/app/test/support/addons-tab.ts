@@ -1,0 +1,121 @@
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import { createHistory, type History } from '@open-northland/editor/history';
+import type { MapModel } from '@open-northland/editor/model';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { openWithScript } from '../../../editor/test/fixtures/rules.js';
+import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/rules/addons/choices.js';
+import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
+import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { click, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
+
+export { click } from './rules-stage.js';
+
+// The Rules stage opened on its Dodatki tab over a fixture script, and how a test works its forms.
+
+const choice = (slug: string) => ({ slug, name: slug });
+const CHOICES: ContentChoices = {
+  tribes: ['viking', 'frank'].map(choice),
+  fighters: ['soldier_sword_long', 'soldier_bow_long'].map(choice),
+  buildings: [],
+  ships: [],
+  carts: [],
+  equipment: ['armor_leather', 'armor_wool', 'shoes', 'sword_long'].map(choice),
+  weapons: ['spear_wooden', 'spear_iron', 'sword_long'].map(choice),
+};
+/** The maps the fixture's game lists. */
+export const MAPS: readonly MapChoice[] = [
+  { id: 'fjord', title: 'Fiord' },
+  { id: 'forteca', title: 'Forteca' },
+];
+
+export interface OpenedAddons {
+  readonly words: EditorMessages['rules']['addons'];
+  readonly model: MapModel;
+  readonly history: History;
+  readonly stage: RulesStage;
+  readonly toasts: string[];
+  readonly stages: string[];
+}
+
+/** Stubs what jsdom lacks for the forms, and clears the page after each test. */
+export function useAddonsPage(): void {
+  beforeEach(stubRulesLayout);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+}
+
+export const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
+
+/** The Rules stage over `script`, on its Dodatki tab with the add-on at `addon` of its list chosen,
+ *  the game listing `maps`. */
+export async function openAddons(
+  script: ScriptDocument,
+  addon = 0,
+  maps: readonly MapChoice[] = MAPS,
+): Promise<OpenedAddons> {
+  const words = await loadEditorMessages('pol');
+  const { model } = openWithScript(script);
+  const history = createHistory();
+  const toasts: string[] = [];
+  const stages: string[] = [];
+  const stage = createRulesStage({
+    words,
+    model,
+    history,
+    content: STORED_NAMES,
+    choices: CHOICES,
+    maps,
+    frame: () => document.body,
+    scale: () => 1,
+    toast: (text) => toasts.push(text),
+    openStage: (next) => stages.push(next),
+  });
+  document.body.append(stage.element);
+  const addons = tabs().at(-1);
+  if (addons !== undefined) click(addons);
+  const row = document.querySelectorAll('.editor-addons__row')[addon];
+  if (row !== undefined) click(row);
+  return { words: words.rules.addons, model, history, stage, toasts, stages };
+}
+
+/** The form shown now. */
+export function shownForm(): HTMLElement {
+  const found = document.querySelector<HTMLElement>('.editor-addons__detail > .editor-addon:not([hidden])');
+  if (found === null) throw new Error('no form shown');
+  return found;
+}
+export const switchOf = () => {
+  const found = shownForm().querySelector<HTMLButtonElement>('.editor-addon__switch .on-switch');
+  if (found === null) throw new Error('no switch');
+  return found;
+};
+export const control = <Node extends HTMLElement = HTMLInputElement>(key: string): Node => {
+  const found = shownForm().querySelector<Node>(`[data-key="${key}"]`);
+  if (found === null) throw new Error(`no control ${key}`);
+  return found;
+};
+export const input = (key: string) => control(key);
+/** Types `text` into field `key` and leaves it, which commits it. */
+export const type = (key: string, text: string) => {
+  const field = input(key);
+  field.value = text;
+  field.dispatchEvent(new Event('change'));
+};
+/** What the shown form says beside its controls now. */
+export const notes = () =>
+  [...shownForm().querySelectorAll<HTMLElement>('.editor-addon__note')]
+    .filter((line) => !line.hidden)
+    .map((line) => line.textContent);
+/** The timers a form waits on: the focus that follows a retimed row. */
+export const settle = () => new Promise((done) => setTimeout(done));
+/** Picks the choice of the dropdown `key` whose label starts with `label`. */
+export function pick(key: string, label: string): void {
+  const option = [
+    ...shownForm().querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`),
+  ].find((node) => node.textContent?.startsWith(label));
+  if (option === undefined) throw new Error(`no choice ${label} in ${key}`);
+  click(option);
+}
