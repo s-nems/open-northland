@@ -171,6 +171,8 @@ that word finds the thing.
 | Nagranie lektora | Voice recording | editor term | briefing voice file | "Odprawy" and "Pliki" |
 | Obraz mapy | Map picture | editor term | map preview picture | "Mapa" tab |
 | Pliki | Files | editor term | none | tab of Teksty i pliki |
+| Obsługiwane pliki | Supported files | editor term | none | line under the drop area of „Pliki” |
+| Konwertuję nagranie | Converting the recording | editor term | none | a recording's row in „Pliki” while it converts |
 
 ## Inconsistencies resolved
 

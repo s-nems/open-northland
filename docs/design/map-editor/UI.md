@@ -790,12 +790,23 @@ this table edit the same record.
   mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.” (the gzip envelope of documents and
   assets against the relay limit). Each: plain fill under 85 percent, striped gold from 85, striped red
   at 100.
-- Drop area with „Dodaj plik” and the caps: a picture at most 2 MiB and 2048 px a side, stored as PNG;
-  a recording at most 1 MiB after conversion to Ogg Opus; the minimap is never uploaded.
-- After an upload a toast states the conversion: „Nagranie zmniejszono z 4,2 do 0,6 MiB (Ogg Opus).”
-  or „Obraz „przelecz.jpg” zapisano jako PNG: 1,2 MiB.”
-- Error state: a refused file (over its cap, or over the map budget) adds nothing and shows a red alert
-  row under the drop area with the reason and „Rozumiem”. It stays until dismissed or the next upload.
+- Drop area with „Dodaj plik” and the caps: a picture at most 2 MiB and 1024 px a side, stored as PNG,
+  a larger one scaled down; a recording at most 1 MiB after conversion to Ogg Opus (about 5 minutes);
+  the minimap is never uploaded. Under it the line „Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP,
+  AVIF; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.” (FORMAT.md "Recording conversion", "Picture
+  conversion").
+- While a recording converts, its row is already in the file table with „Konwertuję nagranie…” in
+  place of its size and no actions; the stage stays usable. About a second per minute of recording; the
+  first upload of a session also fetches the converter. A picture converts too fast to show the state.
+- After an upload a toast states the conversion: „Nagranie zmniejszono z 4,2 do 0,6 MiB (Ogg Opus).”,
+  „Obraz „przelecz.jpg” zapisano jako PNG: 1,2 MiB.” or, scaled down, „Obraz „przelecz.jpg”
+  zmniejszono do 1024 × 683 px i zapisano jako PNG: 1,5 MiB.” A recording is always converted, an Ogg
+  Opus file and a stereo one (mixed to mono) included.
+- Error state: a refused file adds nothing and shows a red alert row under the drop area with the
+  reason and „Rozumiem”. It stays until dismissed or the next upload. The reasons: „Nie umiem odczytać
+  pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
+  „Nagranie „wstep.wav” po konwersji ma 1,2 MiB, limit to 1 MiB (około 5 minut). Skróć je albo
+  podziel.”; „Plik nie mieści się w limicie mapy: 15,8 MiB zajęte, ten ma 0,6 MiB, limit 16,0 MiB.”
 - File table: name with a kind glyph, kind, size (a recording also shows its size before conversion),
   „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz”, „Zastąp” (keeps every
   use), „Usuń” (asks when the file is used; the uses become empty).
@@ -819,11 +830,13 @@ this table edit the same record.
 - Undo names: „opis mapy”, „zmiana nazwy mapy”, „tekst reguły”, „tłumaczenie tekstu”, „nowy język: X”,
   „usunięcie języka: X”, „nowa strona odprawy”, „zmiana nazwy strony odprawy”, „usunięcie strony
   odprawy”, „nowy plik”, „usunięcie pliku”, „obraz mapy”, „obraz odprawy”, „nagranie lektora”.
+  A recording's „nowy plik” step lands when its conversion ends.
 
 ### What the mockup fakes or cannot show
 
 - The file picker and drag and drop: „Dodaj plik” takes the next file of a fixed list of four (the
   third is over the picture cap on purpose). No bytes are read, converted or played.
+  The conversion state, the scaled-down toast and the unreadable-file reason are not shown.
 - „Podgląd”, „Odtwórz” and „Zastąp” answer with a toast. Pictures are labelled placeholders.
 - One budget bar, labelled as what the room sends, against the 16 MiB asset cap; the editor shows the
   two bars above. Their 85 and 100 percent looks and the over-budget Check row cannot be reached with
