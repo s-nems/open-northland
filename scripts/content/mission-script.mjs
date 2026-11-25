@@ -50,21 +50,18 @@ if (script === undefined) {
   process.exit(1);
 }
 const meta = sidecar('.meta.json') ?? {};
-const strings = sidecar('.strings.json')?.[lang] ?? {};
-const briefing = sidecar('.briefing.json')?.texts?.[lang] ?? {};
+const strings = sidecar('.strings.json')?.texts ?? {};
+/** Each converted page's blocks in `lang`, by its cutscene number (`pg<n>`). */
+const briefing = Object.fromEntries(
+  (sidecar('.briefing.json')?.pages ?? [])
+    .filter((page) => page.converted?.[lang] !== undefined)
+    .map((page) => [page.id.slice('pg'.length), page.converted[lang]]),
+);
 
 const supported = { goal: new Set(systems.SUPPORTED_GOALS), result: new Set(systems.SUPPORTED_RESULTS) };
 const SUCCESSFUL_IF = { 0: 'all', 1: 'any', 2: 'half', 3: 'none' };
-const MAP_TYPE_NAMES = {
-  1: 'single-player campaign',
-  2: 'single-player free',
-  3: 'single-player demo',
-  4: 'multiplayer free',
-  5: 'user single-player',
-  6: 'user multiplayer',
-};
 
-const text = (id) => (id === undefined || id < 0 ? undefined : strings[String(id)]);
+const text = (id) => (id === undefined || id < 0 ? undefined : strings[`t${id}`]?.[lang]);
 const quoted = (value) => (value === undefined ? '' : ` "${value}"`);
 
 function formatArg(key, value) {
@@ -115,12 +112,13 @@ function pageText(page) {
     .join('\n');
 }
 
-const name = meta.name?.[lang] ?? meta.name?.eng ?? mapId;
+const name = meta.title?.[lang] ?? meta.title?.eng ?? mapId;
 console.log(`# ${mapId}: ${name}`);
 if (meta.description?.[lang]) console.log(`${meta.description[lang]}`);
-const types = (meta.mapTypes ?? []).map((type) => MAP_TYPE_NAMES[type] ?? `type ${type}`).join(', ');
+const types = (meta.listing?.types ?? []).join(', ');
+const campaign = meta.listing?.campaign;
 console.log(
-  `types: ${types || 'none'}${meta.campaign ? `; campaign ${meta.campaign.campaignId} mission ${meta.campaign.missionId}` : ''}`,
+  `types: ${types || 'none'}${campaign ? `; campaign ${campaign.campaign} mission ${campaign.mission}` : ''}`,
 );
 console.log(`source: ${script.source?.file ?? '?'}`);
 
