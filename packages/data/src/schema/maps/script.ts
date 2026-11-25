@@ -11,8 +11,21 @@ import { MapText } from './strings.js';
  * through; packed `map.cif`s store the resolved numbers.
  */
 
+/** The original's player colours by name; a colour's `PLAYER_COLOR_ID_*` code is its index. */
+export const MAP_PLAYER_COLORS = [
+  'blue',
+  'red',
+  'yellow',
+  'cyan',
+  'green',
+  'purple',
+  'grey',
+  'orange',
+  'neon',
+  'black',
+] as const;
 /** How many player-colour ids the original defines (`PLAYER_COLOR_ID_MAXIMUM`): ids are `0..9`. */
-export const MAP_PLAYER_COLOR_COUNT = 10;
+export const MAP_PLAYER_COLOR_COUNT = MAP_PLAYER_COLORS.length;
 
 /** Original behavior: the tribe a `sethuman` name no table holds reads as. It has no people, so nothing
  *  draws its humans. */
@@ -171,6 +184,8 @@ export type ComputerModuleId = z.infer<typeof ComputerModuleId>;
 
 /** How many condition slots a seat's program may declare: the loader refuses a slot at or past this. */
 export const MAP_AI_CONDITION_SLOTS = 100;
+/** The most condition slots one `OnConditions` line combines. */
+export const MAP_AI_COMBINED_CONDITIONS = 10;
 
 const mapPoint = z.number().int();
 const slot = z.number().int().nonnegative().lt(MAP_AI_CONDITION_SLOTS);
@@ -192,7 +207,7 @@ export const MapAiCondition = z.discriminatedUnion('kind', [
     sticky: z.boolean(),
     /** The combinator: 1 all of, 2 any of, 3 not the one, 4 either of two; another value never holds. */
     mode: z.number().int(),
-    slots: z.array(conditionRef).max(10),
+    slots: z.array(conditionRef).max(MAP_AI_COMBINED_CONDITIONS),
   }),
   z.strictObject({
     kind: z.literal('onConditionChangeDelayed'),

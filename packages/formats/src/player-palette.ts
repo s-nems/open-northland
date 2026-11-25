@@ -5,6 +5,7 @@
  * toned approximations of player 0's with no original equivalent.
  */
 
+import { MAP_PLAYER_COLORS } from '@open-northland/data';
 import { assertPaletteBytes, PALETTE_RGB_BYTES } from './image.js';
 
 /** Length of a 16-colour `[GfxPalette16]` ramp; colour range `n` holds indices `16n..16n+15`. */
@@ -19,6 +20,8 @@ const TEAM_COLOR_RANGES: readonly number[] = [1, 2, 14, 15];
 const EMBLEM_COLOR_RANGE = 4;
 /** RGB bytes per palette entry. */
 const RGB_BYTES = 3;
+/** The digits of the colour number in a shipped `playerNN.pcx`. */
+const PCX_NUMBER_DIGITS = 2;
 
 /**
  * A synthetic colour's tone over a reference ramp: every entry takes `hue` (degrees), its saturation is
@@ -57,16 +60,11 @@ const LIGHT_GOLD: PlayerTone = { hue: 48, shade: 0.45 };
  * (`logicdefines.inc`) and read their `pcx` files from `Data/engine2d/bin/palettes/creatures/`.
  */
 export const PLAYER_COLORS: readonly PlayerColorDef[] = [
-  { id: 0, name: 'blue', source: { kind: 'pcx', file: 'player01.pcx' } },
-  { id: 1, name: 'red', source: { kind: 'pcx', file: 'player02.pcx' } },
-  { id: 2, name: 'yellow', source: { kind: 'pcx', file: 'player03.pcx' } },
-  { id: 3, name: 'cyan', source: { kind: 'pcx', file: 'player04.pcx' } },
-  { id: 4, name: 'green', source: { kind: 'pcx', file: 'player05.pcx' } },
-  { id: 5, name: 'purple', source: { kind: 'pcx', file: 'player06.pcx' } },
-  { id: 6, name: 'grey', source: { kind: 'pcx', file: 'player07.pcx' } },
-  { id: 7, name: 'orange', source: { kind: 'pcx', file: 'player08.pcx' } },
-  { id: 8, name: 'neon', source: { kind: 'pcx', file: 'player09.pcx' } },
-  { id: 9, name: 'black', source: { kind: 'pcx', file: 'player10.pcx' } },
+  // The shipped files number the colours from 01.
+  ...MAP_PLAYER_COLORS.map((name, id): PlayerColorDef => {
+    const number = String(id + 1).padStart(PCX_NUMBER_DIGITS, '0');
+    return { id, name, source: { kind: 'pcx', file: `player${number}.pcx` } };
+  }),
   // Hue-rotated to fill the gaps between the shipped hues.
   { id: 10, name: 'spring', source: { kind: 'synthetic', hue: 140 } },
   { id: 11, name: 'teal', source: { kind: 'synthetic', hue: 168 } },

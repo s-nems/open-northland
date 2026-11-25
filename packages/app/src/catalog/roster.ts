@@ -1,3 +1,4 @@
+import { MAP_PLAYER_COLORS } from '@open-northland/data';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 import type { BobSeqRow } from '../content/ir/rows.js';
 import { lookStem } from '../content/settler-gfx/index.js';
@@ -30,16 +31,7 @@ export const INDEXED_CHARACTER_PALETTE = 'indexed';
  * the original's 10 (`playerNN.pcx`) then 14 toned extras. Blue is the human player's default.
  */
 export const PLAYER_COLOR_NAMES = [
-  'blue',
-  'red',
-  'yellow',
-  'cyan',
-  'green',
-  'purple',
-  'grey',
-  'orange',
-  'neon',
-  'black',
+  ...MAP_PLAYER_COLORS,
   'spring',
   'teal',
   'azure',
