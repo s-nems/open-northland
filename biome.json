@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**"]
+    "includes": ["**", "!docs/design/map-editor/mockup"]
   },
   "formatter": {
     "enabled": true,
