@@ -26,9 +26,3 @@ export function forEachRuleLine(script: ScriptDocument, visit: (line: RuleLine) 
     }
   }
 }
-
-/** What a typed line holds in the field named `name`: its value, or null while unfilled. */
-export function storedIn(line: GoalLine | ResultLine, name: string): unknown {
-  const stored: Readonly<Record<string, unknown>> = line;
-  return stored[name];
-}

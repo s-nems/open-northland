@@ -2,7 +2,7 @@ import type { MapModulesContentNames, ModuleContentKind } from '../../map-module
 import { mapModuleSlugs } from '../../map-modules/fit.js';
 import type { MapContentNames } from '../content-names.js';
 import type { MapDocuments } from '../files.js';
-import type { LineValue } from '../lines.js';
+import { type LineValue, storedIn } from '../lines.js';
 import {
   type ContentNameKind,
   type FindingDocument,
@@ -11,7 +11,7 @@ import {
   type MapRefusal,
   refusal,
 } from './findings.js';
-import { forEachRuleLine, storedIn } from './lines.js';
+import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
 
 /** The names of a data pack, ready to look a name up in. */

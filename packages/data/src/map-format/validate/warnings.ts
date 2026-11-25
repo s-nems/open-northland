@@ -2,8 +2,8 @@ import { mapHoldsNode } from '../../map-modules/fit.js';
 import type { ComputerSeat } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { AssetId, SEAT_MAX } from '../ids.js';
-import { GOAL_FIELDS, type LineValue } from '../lines.js';
-import type { Rule, ScriptDocument } from '../script.js';
+import { holdsTime, type LineValue, SEAT_VALUES, storedIn } from '../lines.js';
+import type { ScriptDocument } from '../script.js';
 import type { ContentNameIndex } from './content.js';
 import {
   type FindingDocument,
@@ -13,17 +13,13 @@ import {
   type WarningId,
   warning,
 } from './findings.js';
-import { forEachRuleLine, storedIn } from './lines.js';
+import { forEachRuleLine } from './lines.js';
 import { assetReferences } from './references.js';
 import type { ScopeIds, ValidatedScope } from './scope.js';
 
 const META: FindingDocument = { document: 'meta', subMap: null };
-/** The line values that hold a seat. */
-const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat']);
 /** The field value in which the game reads script player 20 as no seat. */
 const UNREAD_WILD: LineValue = 'seat';
-/** The field value of a time condition. */
-const TIME: LineValue = 'seconds';
 const WHOLE_MAP_SUBJECT = 'map';
 const SEAT_SUBJECT = /^seat(0|[1-9][0-9]*)$/;
 const CELL_SUBJECT = /^cell(0|[1-9][0-9]*)$/;
@@ -167,7 +163,7 @@ function scriptWarnings(
   });
   for (const [folderAt, folder] of script.folders.entries()) {
     for (const [ruleAt, rule] of folder.rules.entries()) {
-      if (rule.repeat !== true || isTimed(rule.conditions)) continue;
+      if (rule.repeat !== true || holdsTime(rule.conditions)) continue;
       warnings.push(
         warning('script.repeatWithoutTime', at, ['folders', folderAt, 'rules', ruleAt], { id: rule.id }),
       );
@@ -222,12 +218,5 @@ function subjectExists(
   const { places, groups, units, rules, folders, tributes, signals, texts, pages } = scope.ids;
   return [places, groups, units, rules, folders, tributes, signals, texts, pages].some((ids) =>
     ids.has(thing),
-  );
-}
-
-/** Whether a typed condition among `conditions` holds a time. */
-function isTimed(conditions: Rule['conditions']): boolean {
-  return conditions.some(
-    (line) => line.op !== 'raw' && GOAL_FIELDS[line.op].some((field) => field.value === TIME),
   );
 }

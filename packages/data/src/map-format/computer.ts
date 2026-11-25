@@ -170,3 +170,41 @@ export const ComputerSeat = z.strictObject({
 export type ComputerSeat = z.infer<typeof ComputerSeat>;
 export type AiCondition = z.infer<typeof AiCondition>;
 export type AiTask = z.infer<typeof AiTask>;
+
+/** Where a field of a computer seat lies in it. */
+type ComputerPath = readonly (string | number)[];
+
+/**
+ * What a computer seat's program names. A place and a condition may be null, a field the author has
+ * not filled; a filled condition is a slot number the game addresses directly, so it resolves to
+ * nothing. The kind of group a created creature joins is not fixed, so a group only has to exist.
+ */
+export type ComputerReference =
+  | { readonly path: ComputerPath; readonly names: 'place'; readonly value: string | null }
+  | { readonly path: ComputerPath; readonly names: 'condition'; readonly value: number | string | null }
+  | { readonly path: ComputerPath; readonly names: 'group'; readonly value: string };
+
+export function computerReferences(computer: ComputerSeat): ComputerReference[] {
+  const references: ComputerReference[] = [];
+  const place = (path: ComputerPath, value: string | null) =>
+    references.push({ path, names: 'place', value });
+  const condition = (path: ComputerPath, value: number | string | null) =>
+    references.push({ path, names: 'condition', value });
+  if (computer.defaultPosition !== undefined) place(['defaultPosition'], computer.defaultPosition);
+  for (const [index, row] of computer.conditions.entries()) {
+    if ('area' in row) place(['conditions', index, 'area'], row.area);
+    if (row.kind !== 'onConditions') continue;
+    for (const [at, slot] of row.slots.entries()) condition(['conditions', index, 'slots', at], slot);
+  }
+  for (const [index, task] of computer.tasks.entries()) {
+    condition(['tasks', index, 'condition'], task.condition);
+    if ('area' in task) place(['tasks', index, 'area'], task.area);
+    if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
+    if (task.kind !== 'createCreatures') continue;
+    place(['tasks', index, 'point'], task.point);
+    if (task.group !== undefined) {
+      references.push({ path: ['tasks', index, 'group'], names: 'group', value: task.group });
+    }
+  }
+  return references;
+}

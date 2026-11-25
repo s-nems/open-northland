@@ -1,34 +1,12 @@
 import type { Asset } from '../assets.js';
-import type { ComputerSeat } from '../computer.js';
+import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
-import type { LineValue } from '../lines.js';
+import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../lines.js';
 import type { Group, ScriptDocument, Unit } from '../script.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
-import { forEachRuleLine, storedIn } from './lines.js';
+import { forEachRuleLine } from './lines.js';
 import type { ValidatedScope } from './scope.js';
 
-/** What a line's field names by id. */
-type Target = 'place' | Group['kind'] | 'rule' | 'text' | 'page' | 'tribute' | 'signal' | 'subMap';
-
-const LINE_TARGETS: Readonly<Partial<Record<LineValue, Target>>> = {
-  point: 'place',
-  area: 'place',
-  areaOrWholeMap: 'place',
-  square: 'place',
-  people: 'people',
-  peopleOrKeep: 'people',
-  vehicles: 'vehicles',
-  buildings: 'buildings',
-  animals: 'animals',
-  rule: 'rule',
-  text: 'text',
-  page: 'page',
-  tribute: 'tribute',
-  signal: 'signal',
-  map: 'subMap',
-};
-/** The values a reference field holds in place of an id. */
-const NAMED_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'keep', 'wholeMap']);
 /** The group kind a unit of each kind belongs to; a signpost joins none. */
 const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
   building: 'buildings',
@@ -92,7 +70,7 @@ export function referenceRefusals(
       if (value === null) refusals.push(refusal('references.emptyField', at, path, {}));
       else check(value);
     };
-    const named = (path: FindingPath, target: Target, id: string) => {
+    const named = (path: FindingPath, target: LineTarget, id: string) => {
       if (target === 'place') known(path, id, ids.places);
       else if (target === 'rule') known(path, id, ids.rules);
       else if (target === 'text') known(path, id, ids.texts);
@@ -236,40 +214,6 @@ function unitReferences(
     if (family.kind === 'marry') unit([...path, 'man'], family.man, 'person');
     else unit([...path, 'child'], family.child, 'person');
   }
-}
-
-/**
- * What a computer seat's program names. A place and a condition may be null, a field the author has
- * not filled; a filled condition is a slot number the game addresses directly, so it resolves to
- * nothing. The kind of group a created creature joins is not fixed, so a group only has to exist.
- */
-type ComputerReference =
-  | { readonly path: FindingPath; readonly names: 'place'; readonly value: string | null }
-  | { readonly path: FindingPath; readonly names: 'condition'; readonly value: number | string | null }
-  | { readonly path: FindingPath; readonly names: 'group'; readonly value: string };
-
-function computerReferences(computer: ComputerSeat): ComputerReference[] {
-  const references: ComputerReference[] = [];
-  const place = (path: FindingPath, value: string | null) => references.push({ path, names: 'place', value });
-  const condition = (path: FindingPath, value: number | string | null) =>
-    references.push({ path, names: 'condition', value });
-  if (computer.defaultPosition !== undefined) place(['defaultPosition'], computer.defaultPosition);
-  for (const [index, row] of computer.conditions.entries()) {
-    if ('area' in row) place(['conditions', index, 'area'], row.area);
-    if (row.kind !== 'onConditions') continue;
-    for (const [at, slot] of row.slots.entries()) condition(['conditions', index, 'slots', at], slot);
-  }
-  for (const [index, task] of computer.tasks.entries()) {
-    condition(['tasks', index, 'condition'], task.condition);
-    if ('area' in task) place(['tasks', index, 'area'], task.area);
-    if ('rally' in task) place(['tasks', index, 'rally'], task.rally);
-    if (task.kind !== 'createCreatures') continue;
-    place(['tasks', index, 'point'], task.point);
-    if (task.group !== undefined) {
-      references.push({ path: ['tasks', index, 'group'], names: 'group', value: task.group });
-    }
-  }
-  return references;
 }
 
 /** Every text the modules name: their notices' lines and their heroes' names. */

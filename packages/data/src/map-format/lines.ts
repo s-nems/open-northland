@@ -96,6 +96,45 @@ const LINE_VALUES = {
 } satisfies Record<string, z.ZodType>;
 export type LineValue = keyof typeof LINE_VALUES;
 
+/** What a field names by id, by the value it holds: a place, a group of a kind, or a rule, text, page,
+ *  tribute, signal or sub-map. */
+export type LineTarget =
+  | 'place'
+  | 'people'
+  | 'vehicles'
+  | 'buildings'
+  | 'animals'
+  | 'rule'
+  | 'text'
+  | 'page'
+  | 'tribute'
+  | 'signal'
+  | 'subMap';
+
+export const LINE_TARGETS: Readonly<Partial<Record<LineValue, LineTarget>>> = {
+  point: 'place',
+  area: 'place',
+  areaOrWholeMap: 'place',
+  square: 'place',
+  people: 'people',
+  peopleOrKeep: 'people',
+  vehicles: 'vehicles',
+  buildings: 'buildings',
+  animals: 'animals',
+  rule: 'rule',
+  text: 'text',
+  page: 'page',
+  tribute: 'tribute',
+  signal: 'signal',
+  map: 'subMap',
+};
+/** The values a reference field holds in place of an id. */
+export const NAMED_FORMS: ReadonlySet<unknown> = new Set(['untagged', 'keep', 'wholeMap']);
+/** The line values that hold a seat. */
+export const SEAT_VALUES: ReadonlySet<LineValue> = new Set(['seat', 'wildSeat', 'everySeat']);
+/** The field value of a time condition. */
+const TIME: LineValue = 'seconds';
+
 /** A stored field: its name and what it holds. */
 interface FieldSpec {
   readonly field: string;
@@ -351,3 +390,16 @@ export type ResultLine = TypedResult | RawLine;
 export const GoalLine = lineSchema(GOAL_FIELDS) as unknown as z.ZodType<GoalLine, GoalLine>;
 /** An action of a rule. */
 export const ResultLine = lineSchema(RESULT_FIELDS) as unknown as z.ZodType<ResultLine, ResultLine>;
+
+/** Whether a typed condition among `conditions` holds a time. */
+export function holdsTime(conditions: readonly GoalLine[]): boolean {
+  return conditions.some(
+    (line) => line.op !== 'raw' && GOAL_FIELDS[line.op].some((field) => field.value === TIME),
+  );
+}
+
+/** What a typed line holds in the field named `name`: its value, or null while unfilled. */
+export function storedIn(line: GoalLine | ResultLine, name: string): unknown {
+  const stored: Readonly<Record<string, unknown>> = line;
+  return stored[name];
+}
