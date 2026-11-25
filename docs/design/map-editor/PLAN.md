@@ -1783,6 +1783,9 @@ common list and search over aliases and original names.
   seven languages.
 - Verify: tests of the grammar rules (lead choice, joiner, plural form, hidden neutral parts), not of
   each row; search finds `SetHumanX` by "spawn".
+- Follow-up from M6-03a: a row's short form cuts the full line sentences, read without their asides
+  (`SentenceContext.brief`); hand-written short templates for the most frequent entries remain a
+  candidate.
 
 #### M6-03a Rule list (medium)
 Goal: the Reguły stage's list on real maps: folders, search, filters, bulk selection, a virtual list.
@@ -1817,6 +1820,8 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
 - Read: UI.md section 6 "Opened rule", "Picker".
 - Verify: unit tests of the pause handling (switching to „Powtarzaj” adds the pause last; adding a time
   condition removes it); preview; owner review.
+- Follow-up from M6-03a: highlighting the search's hits in the rows and the opened rule is left for
+  later.
 - From M6-01a: the pause handling is in the model, with its tests (`rules/script/repeat.ts`,
   `lines.ts`); this package shows its results. `setRepeat`, `setRequire`, `addLine` and `deleteLine`
   return `pause`: `added`, `removed` or `unpaced` for the toast or warning; the editor writes no pause
@@ -1983,6 +1988,8 @@ where today a malformed document falls back to null (`packages/app/src/content/m
 #### M8-03 Check stage and jump-to (medium)
 Goal: the always-visible list, stepping with F8, counts on the tabs, a click opens the owning stage.
 - Verify: a unit test that the tab counts equal the list's rows per stage; preview.
+- Follow-up from M6-03a: the Rules stage lives in `entries/editor/stages/rules/` as this plan places
+  stages, the Check stage in `entries/editor/check/`; the folder convention is settled separately.
 
 #### M8-04 Checks catalogue (medium)
 Goal: the rule traps of RULES.md section 3, no way to win, seats that own no unit, a Potyczka person
