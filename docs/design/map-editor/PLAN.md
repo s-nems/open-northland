@@ -365,7 +365,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
 | M6-01a | Rules model | medium | M2-03, M0-D1 (S4 part) | - | no | todo |
 | M6-01b | Rule operations | medium | M6-01a | - | no | todo |
-| M6-02 | Sentence renderer and search | medium | M2-01, M2-02, M1-03b | - | no | todo |
+| M6-02 | Sentence renderer and search | medium | M2-01, M2-02, M1-03b | - | no | done |
 | M6-03a | Rule list | medium | M6-01a, M6-02, M2-05, M0-D2 | - | no | todo |
 | M6-03b | Rule editor and picker | medium | M6-03a, M6-01b | - | no | todo |
 | M6-04 | Slot pickers and map picks | medium | M6-03b, M2-04a | - | no | todo |
