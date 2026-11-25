@@ -625,7 +625,7 @@ warnings; the content-name check over a narrow IR view. FORMAT.md "Engine work" 
   stages do not run; one test that a converted original skips stages 7 and 10.
 
 #### M1-04a Content joins to data; terrain lift (medium)
-Goal: both converters write the v1 terrain document.
+Goal: both converters lift the terrain into the v1 terrain document in memory; M1-04c writes it.
 - Read: FORMAT.md "Terrain document", "Import of original maps".
 - Scope: first commit moves `contentJoins` and its narrow row types from
   `packages/app/src/game/world/content-joins.ts` to `packages/data` (app imports them from there);
@@ -664,6 +664,11 @@ FORMAT.md "Engine work" item 3; settles U1 and U2.
 - Verify: per rule a synthetic test from a hand-built terrain (a slope, a lake under 20 nodes, a road
   node); in `npm run test:content` the computed lane plus exceptions equals the stored lane on every
   map, and for continents the partition and fish checks above; `npm run test:engines`.
+- From M1-04a: `liftTerrain` (`packages/map-import/src/terrain/lift.ts`) writes `shade` and
+  `roughness` as empty sets; this package writes their exceptions there. The served file still holds
+  the stored `embr` and `lmpr` as `brightness` and `roughness`: add them to the lift's input lanes
+  (`LiftedLanes`). The corpus check of the lifted document is
+  `packages/app/test/real-content/maps/terrain-document.test.ts`.
 
 #### M1-04c Terrain consumers switched (medium)
 Goal: the game reads the v1 terrain document, with picture and play unchanged.
@@ -681,6 +686,18 @@ Goal: the game reads the v1 terrain document, with picture and play unchanged.
   half) and 8. Knowledge: any article the continent labelling contradicts, every language.
 - Verify: `npm run test:content` with M1-02's comparison (lanes and fingerprint equal, or the S5 list
   exactly); `npm run test:pipeline`; preview of three maps in `?map=`.
+- From M1-04a: `convertMapFolder` lifts when its options carry `materials`, the `MaterialTable` the
+  caller builds once with `materialTable(mapConversionView(ir))`; make it required (with the
+  pipeline stages' parameters) and let `mapFiles` write `terrainDocument` at `.json`. Every caller
+  that renames a converted map goes through `renamedMap`, which moves the document's header too
+  (the local import and the API already do). The view, JSON for 927 patterns and 19 point types, is
+  92,115 bytes, 3,934 gzipped; its fields are `patterns[].editName?`, `.editGroups`, `.logicType`
+  and `pointTypes[].name`, `.patternGroup`. The synthetic `map.dat` fixtures of the pipeline tests
+  have no ground lanes: with the table required the lift refuses them (`decode-failed`, "no ground
+  lanes"). The served file still carries `entities` and `typeIds`, which the document has not;
+  units move into the script only in M1-06a. The document's transition values are
+  `documentTransition` of the stored ones (0 none, else stored + 1, `NO_OVERLAY`), exported from
+  `terrain-lanes.ts` for render.
 
 #### M1-05 Texts, briefing, meta and assets end to end (medium)
 Goal: strings as one record per text, briefing pages by id, pictures and voices as hashed assets,
@@ -720,6 +737,9 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
   against its field's range, fall back to a raw line with a named reason) and its `[AIData]` lift; its
   scan of the raw script sources, which counts what the sidecars cannot show (a missing `description`
   line, undecoded AI lines).
+- From M1-04a: `contentJoins` and `AuthoredJoinRows` live in `packages/data/src/content-joins.ts`
+  (`@open-northland/data`). Their rows join `MapConversionView` and `mapConversionView` in
+  `packages/data/src/map-format/conversion-view.ts`, narrowed to the fields the joins read.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -1106,6 +1126,12 @@ Goal: recompute materials and ground variants inside a box, from the material an
   99.68%) and the pattern rule matches at least 49% of block-pattern triangles (S1: 49.45%; it cannot
   go higher, about half of the maps are tiled at another phase, and the test only guards against a
   broken table).
+- From M1-04a: `materialTable(view)` (materials highest first, ties in content order, void last) and
+  `inferMaterials` are in `packages/data/src/map-format/materials.ts`, the kind priority private
+  there; export a pattern's kind from that file when the transition rule needs it. The 99.6% floor
+  over the corpus is already asserted in
+  `packages/app/test/real-content/maps/terrain-document.test.ts` with a local corner rule; switch it
+  to the editor's triangle rule when that lands.
 
 #### M3-01b Transitions in a box and hand picks (medium)
 Goal: transitions recomputed inside a box, with picks protected or dropped as FORMAT.md states.
