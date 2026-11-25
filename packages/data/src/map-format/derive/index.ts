@@ -12,3 +12,4 @@ export {
   groundTable,
   type TriangleGround,
 } from './ground.js';
+export { shadeRule } from './shade.js';
