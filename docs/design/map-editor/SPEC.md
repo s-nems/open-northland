@@ -365,11 +365,10 @@ say which release a newer map needs.
 - Reuse the game's existing UI art first. Goods, buildings, settlers, objects and animals always show
   the game's own sprites.
 - Raster art the game does not have (tool icons, panel chrome, empty-state and recipe pictures,
-  marks for places and groups) is produced under the owner's art process, during implementation, for
-  the part that needs it, in bounded batches the owner reviews. Approved pictures land in
-  `packages/app/src/assets/ui/` as plain reviewed files and join the reviewed list of
-  `scripts/check-repository-assets.mjs`; generation sources and recipes are not committed in this
-  repository. Until then a mockup marks a missing picture as a placeholder instead of a hand-drawn
+  marks for places and groups) is generated during implementation, for the part that needs it, in
+  bounded batches the owner reviews. Approved pictures land in `packages/app/src/assets/ui/editor/`
+  as plain reviewed files and join the reviewed list of `scripts/check-repository-assets.mjs`; each
+  batch's sources and recipe are committed too (PLAN.md "Pictures"). Until then a mockup marks a missing picture as a placeholder instead of a hand-drawn
   substitute.
 
 ## Review of the interface
