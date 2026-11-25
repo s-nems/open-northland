@@ -1,8 +1,9 @@
 # Lane encoding: measured
 
 The terrain document's lane encoding becomes a public contract with the first editor release. This
-note measures the candidate encodings at 650 x 650 and 1000 x 1000 cells and recommends one. The
-benchmark scripts were throwaway and live outside the repository.
+note measures the candidate encodings at 650 x 650 and 1000 x 1000 cells and recommends one, then what
+writing and loading the chosen form costs in the app's map stores. The benchmark scripts were
+throwaway and live outside the repository.
 
 ## Method
 
@@ -70,15 +71,8 @@ Zod's output to typed arrays. For the E rows and "C, gzip at rest", the stored b
 F, 800 x 800 with no format change: 55.2 MB, gzip 6.2 MB, Chromium load 1050 ms with Zod and 135 ms
 with B's loop. The same map as base64 is 28.8 MB and loads in 33 ms.
 
-**Autosave in Chromium**, 1000 x 1000 (650 x 650 in brackets). A put is timed until its IndexedDB
-transaction completes, which is wall time, not main-thread time.
-
-| Path | Serialize on the main thread ms | Put ms |
-| --- | --- | --- |
-| Numbers text | 438 (172) | 136 (55) |
-| Base64 text | 14 (6) | 76 (30) |
-| Typed doc stored as is (structured clone, no text) | 0 | 49 (20) |
-| Worker: `postMessage` copies the typed doc, the worker serializes and puts | 8 (3) main thread | numbers 590 (232), base64 104 (40) wall |
+**Autosave** was first timed here on today's lane set; "Library writes at size" below replaces those
+numbers with the planned lane set, the app's real stores and the desktop shell.
 
 **Placements** (the `objects` section alone, 1000 x 1000): numbers as today 32.9 MB, gzip 5.1 MB;
 numbers without the all-neutral `owners` 24.6 MB, gzip 5.1 MB; base64 u16 triples with u8 levels and
@@ -103,10 +97,10 @@ gap-coded u32 nodes 35.7 MB, gzip 6.1 MB.
   source), so D is larger than A after gzip and its nested pairs parse slower than flat numbers.
 - gzip at rest (E) repeats what HTTP and the room transfer already do and adds 1.6 s to a 1000 x 1000
   save. F leaves A at 1.05 s per load on an 800 x 800 map.
-- The autosave does not have to go through the file format. Storing the typed doc by structured clone
-  costs 49 ms with no serialization, and a worker leaves the main thread 8 ms for any encoding. So
-  the autosave hitch is solvable under every option; the encodings differ on load, export, transfer
-  and memory.
+- The autosave hitch is solvable under every option: a worker that encodes and writes leaves the main
+  thread only the copy of the typed doc (7 ms at 1000 x 1000, "Library writes at size"). The format
+  rules out storing the typed doc itself ("Autosave writes the same documents"), so the encodings
+  differ on load, export, transfer and memory.
 
 ## Non-performance costs
 
@@ -141,11 +135,149 @@ B is the fallback if the owner weighs plain-JSON tooling above 2x bytes. It then
 raised and the autosave moved to a worker or to structured clone. Reject A (Zod per element), D (no
 runs in the lanes that dominate), E (gzip twice, 2 s saves) and F (a smaller limit that fixes nothing).
 
+## Library writes at size
+
+Spike M0-S6: what an autosave and a load of a whole v1 pack cost through the app's two map stores.
+The probe scripts were throwaway and are not in the repository.
+
+### Method
+
+- **Pack.** The synthetic maps of "Method" above, encoded in the planned lane set by FORMAT.md's
+  rules (narrowest width per lane, gap-coded node and cell sets, `tints` left out): `materials`,
+  `ground`, `transitions`, `elevation`, `shade`, `roughness`, `roads`, `objects`, `fish`. Exception
+  lists take the worst map's share in [derived-lanes.md](derived-lanes.md) (0.15% of cells for
+  `shade`, 0.34% of nodes for `roughness`), roads 0.5% of nodes. The other four documents are the
+  largest of each kind in the converted corpus: Walhalla's script (0.47 MB), the largest briefing
+  (1.02 MB), strings and meta. Assets, where named, are 16 random 1 MiB files, the 16 MiB cap.
+- **Web.** `browserInstalledMapStorage()` from `packages/app/src/content/map-source/storage.ts`
+  bundled unchanged, in the page or in a module worker. Chromium 158.0.8127.18 through Playwright
+  1.65.0, `channel: 'chromium'`, headless, `--mute-audio`, a persistent temporary profile.
+- **Desktop.** `createDesktopMapStore` from `packages/desktop/src/maps/store.ts` bundled unchanged:
+  in Node 26.5.0 for the shell side, and in Electron 45.3.0 (Chromium 156) behind a hidden sandboxed
+  window whose preload exposes the same `maps.commit` as the shell's, rooted in a temporary directory.
+- **Main thread.** The longest gap between ticks of a `MessageChannel` loop running through the
+  operation, which is the longest task; the synchronous time inside `IDBObjectStore.put` (the value
+  is cloned there) and inside `ipcRenderer.invoke` (the arguments are serialized there) is timed
+  separately. Wall time runs until the transaction completes or the commit resolves.
+- **Machine.** Apple M2 Pro, 32 GB, macOS, shared with other agents: every row names the load average
+  (1, 5, 15 minutes) before its block. Medians of 7 repetitions after one warm-up, with (min-max).
+
+### Pack sizes
+
+| Map | Terrain MB | Pack MB | Pack with 16 MiB assets MB |
+| --- | --- | --- | --- |
+| 650 x 650, 611,260 objects | 9.81 | 11.33 | 28.11 |
+| 1000 x 1000, 1,655,636 objects | 24.55 | 26.07 | 42.85 |
+
+The terrain is 24.55 MB, not the 35.7 MB estimated above for the planned set. The estimate stored
+node columns at u32; by the narrowest-width rule the objects' gaps fit u16 here (largest gap under
+65,536), which saves 4.4 MB. The exception lists are sized from the rules, not from U1's default,
+under which every cell off brightness 127 (971,666 cells) is a `shade` exception and adds 2.6 MB. The
+remaining 4.2 MB is not traced. A map whose gaps need u32 is about 18% larger, and every write time
+below grows about linearly with the bytes.
+
+### Writing a whole pack
+
+Load is 14.7 to 17.7 for the Chromium rows and 20.2 18.7 26.1 for the Node rows. Electron ran three
+times, at 18.7, about 40, and 18 to 26; its rows give the three medians.
+
+| Scenario, 1000 x 1000 (650 x 650) | Tool | Longest main-thread task ms | Wall ms |
+| --- | --- | --- | --- |
+| Encode and commit on the main thread | Chromium | 69.7 (66.2-71.5) (27.9); of it `put` 37.3 (16.3) | 120.0 (115.7-128.0) (52.2) |
+| The same with 16 MiB of assets | Chromium | 72.2 (66.3-75.6) (30.0) | 146.1 (136.3-158.8) (80.5) |
+| Encode lane by lane, yielding between lanes, then commit | Chromium | 41.5 (38.1-46.3) (24.6) | 141.8 (129.2-168.2) (73.9) |
+| Worker encodes and commits; the page posts a copy of the typed doc | Chromium | 7.1 (6.9-7.8) (4.3) | 158.1 (143.0-182.7) (62.0) |
+| The same with 16 MiB of assets posted | Chromium | 11.9 (11.0-14.8) (8.2) | 178.5 (163.4-237.4) (87.6) |
+| Worker encodes and writes the terrain document alone | Chromium | 4.4 (3.8-4.8) (1.9) | 117.8 (114.7-124.5) (52.6) |
+| Script document alone, on the main thread | Chromium | 1.5 (1.4-1.6) | 2.4 (2.3-2.4) |
+| Post only the changed lanes to a worker: `elevation` (1 MB) / `objects` (11.6 MB) | Chromium | 0.1 (0.1-0.2) / 1.9 (1.7-6.3) | - |
+| Encoding alone on the main thread | Electron | 67.6 / 75.2 / 87.3 | - |
+| `window.desktop.maps.commit` from the main thread | Electron | 12.0 (10.7-18.4) / 16.4 (13.2-21.3) / 22.1 (11.2-73.4); 650: 5.0 / 9.6 / 5.4 | 51 / 75 / 69 |
+| The same with 16 MiB of assets | Electron | 17.1 / 20.1 / 23.7 | 82 / 91 / 157 |
+| Worker encodes and posts the commit over a `MessagePort` to the main process | Electron | 7.2 / 8.6 / 8.4; 650: 4.5 / 5.0 / 4.9 | 129 / 169 / 156 |
+| One document over IPC: terrain / script | Electron | 8.4 / 9.8 / 15.9 and 0.2 | - |
+| The shell's `commit` of the whole pack | Node | event loop 2.4 (1.0-13.2) | 25.7 (17.0-53.7) (13.6) |
+| The same with 16 MiB of assets | Node | 3.4 (2.3-96.9) | 63.5 (46.8-189.4) (48.4) |
+| Writing one document beside the live one, then a rename: terrain / script | Node | 0.9 / 0.3 | 19.5 (12.5-34.4) / 1.5 (1.2-2.5) |
+| A new generation folder with one document written and the rest hard-linked, then the manifest rename: script / terrain (load 60) | Node | - | 19.1 (14.7-28.9) / 30.0 (23.3-54.0) |
+| `fsync` of the 24.55 MB terrain file (load 14.6) | Node | - | write 9.5, write and `fsync` 13.0 |
+
+- Encoding on the main thread misses 16 ms at both sizes. Encoding lane by lane does not help: the
+  largest lane or the UTF-8 step is 38 ms, and one `put` of the 24.55 MB terrain is a single 37 ms task
+  that cannot be split.
+- A worker that encodes and writes keeps the main thread under 16 ms on both platforms. On desktop
+  that needs a port from the worker to the shell; a `maps.commit` from the page costs 11 to 22 ms at
+  1000 x 1000, at or over the budget on this machine.
+- The encoder here took 35 ms for the planned terrain at 1000 x 1000 against 17 ms above for today's
+  lanes: its width scans and gap coding may account for that; M1-01's codec decides the real number.
+
+### Bytes per autosave
+
+- Web: the page hands IndexedDB 26.07 MB (42.85 MB with assets). Chromium stores the terrain value
+  compressed: after one save the database holds 9.1 MB, the terrain file 8.76 MB and the script
+  0.47 MB uncompressed; after ten more saves of the same map it holds 11.1 MB, so nothing piles up and
+  each save writes about 9.2 MB to disk. Random asset bytes do not compress: 28.6 MB with them.
+- Desktop: every commit writes the whole pack uncompressed into a new generation folder, 26.07 MB
+  (42.85 MB with assets), then deletes the previous one. At rest one generation exists, during a commit
+  two. Nothing is flushed with `fsync`.
+- A per-document write of the script is 0.47 MB on both.
+
+### Load at 1000 x 1000
+
+Chromium, load 16.9 18.0 26.1, the map stored by the web store; computed-lane rows are stand-ins doing
+the walk FORMAT.md's rules describe, not the rules of M1-04b.
+
+| Step | ms 1000 x 1000 | ms 650 x 650 |
+| --- | --- | --- |
+| Read from IndexedDB | 17.4 (16.6-23.0) | 8.2 |
+| UTF-8 decode, `JSON.parse`, base64 decode, value checks | 4.9, 2.2, 9.3, 14.2 | 1.8, 0.8, 3.2, 5.5 |
+| `groundLattice` (`packages/data/src/ground-lattice.ts`, unchanged) | 397.8 (388.0-428.3) | 177.1 |
+| Continents flood fill | 111.7 (77.2-150.0) | 51.5 |
+| Roughness | 33.5 (31.2-41.9) | 18.4 |
+| Brightness | 8.8 (4.9-11.2) | 4.7 |
+| Total, one main-thread task | 593 (570-686) | 281 (256-304) |
+
+The encoded lanes load in about 48 ms; the computed lanes cost the rest, and `groundLattice` most of
+it. The game already builds that lattice for collision (`packages/app/src/content/map/collision.ts`),
+so continents can share it.
+
+### At quota
+
+- Web, browser quota: a temporary profile gets 10 GiB per origin here (95 GB free). The DevTools
+  protocol's `Storage.overrideQuotaForOrigin` is accepted and changes nothing in this build, so the
+  profile was put on a 400 MB volume. It took 26 packs of 1000 x 1000 (`usage` 242.5 MB, counted
+  compressed); the 27th failed with `QuotaExceededError` (empty message) while about 150 MB were still
+  free on the volume. The failed map left no file and no record, the 26 others stayed whole;
+  overwriting a stored map failed the same way and kept the old copy; a 0.47 MB script write passed.
+- Web, the app's budget: `MAX_INSTALLED_MAP_BYTES` is 512 MiB counted from the uncompressed
+  `record.size`, and a user's maps are never evicted, so about 20 maps of 1000 x 1000 (11 with full
+  assets, 45 of 650 x 650) fill it; the next install throws `MapStorageFullError` before any write.
+- Desktop: no budget. On a 150 MB volume 5 packs fitted and the 6th failed with `ENOSPC`; the staged
+  generation was removed, the manifest kept its 5 maps, and overwriting a stored map failed too, since
+  the new generation is written before the old one goes, so a full pack of free space is needed. The
+  page receives a plain `Error` whose message reads "Error invoking remote method 'maps:commit':
+  Error: ENOSPC: no space left on device, write", with no `code`; the menu's import message
+  (`localImportMessage`) then shows its generic storage failure, not its "full" text.
+
+### Not settled by M0-S6
+
+- One machine, loaded by other agents (Electron's three runs give 12, 16 and 22 ms for the same
+  commit); no small laptop, Firefox or Safari.
+- Disk bytes on web are directory sizes, not the bytes the process wrote; whether Chromium always
+  compresses large values was not checked.
+- The free-space reserve at which Chromium refuses a write (about 150 MB on a 400 MB volume) is
+  observed, not explained.
+- Without `navigator.storage.persist()` a browser may evict the origin's data under storage
+  pressure; the app never asks for it. Not measured.
+- `fsync` on APFS does not flush the drive's cache (`F_FULLFSYNC` does).
+- The `MessagePort` route with several windows or after a page reload was not tested.
+- Little-endian hosts only; the codec was the probe's, not M1-01's.
+
 ## Not measured
 
 - The target small laptop: all numbers are from an M2 Pro.
-- Browser memory, Firefox, Safari, and the desktop build's Chromium version.
-- How much of an IndexedDB put or a `CompressionStream` runs on the main thread.
-- Load from the library to the first frame, and timings for the planned lane set (sizes only).
+- Browser memory, Firefox and Safari.
+- How much of a `CompressionStream` runs on the main thread.
+- Load from the library to the first frame.
 - Packed gaps narrower than u32 or varints, and a numbers writer that puts one row per line for diffs.
 - A real 1000 x 1000 map: the synthetic one mirrors a single map, whose owners are all neutral.
