@@ -1145,6 +1145,9 @@ Goal: the frame of the approved mockup around the live view.
   (`view/cursors/element.ts`), and snap a zoom within an epsilon of 100 % onto it before a key step.
   To check by hand: a trackpad pinch (a Ctrl wheel event) zooms at a natural rate, and Space after a
   mouse click on a button grabs the map instead of pressing the button.
+- From M6-06b: Ctrl+Z pressed right after Enter, while the focus stays in the text field that just
+  committed, undoes the browser's own edit of the field instead of the editor's step, and the two
+  histories then disagree. The editor's undo key should win in a field whose value is committed.
 - Read: UI.md sections 1 and 2.
 - Scope: `packages/app/src/entries/editor/shell/`: stage tabs with their states, side panel and
   workspace layouts with the splitter, status bar (problem summary from M8-01, size, cursor in hexes,
