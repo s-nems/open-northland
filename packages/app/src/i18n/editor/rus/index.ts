@@ -1,0 +1,18 @@
+import type { EditorMessages } from '../eng/index.js';
+import { check } from './check.js';
+import { objects } from './objects.js';
+import { players } from './players.js';
+import { rules } from './rules.js';
+import { shell } from './shell.js';
+import { terrain } from './terrain.js';
+import { texts } from './texts.js';
+
+export const editorMessages = {
+  shell,
+  terrain,
+  objects,
+  players,
+  rules,
+  texts,
+  check,
+} as const satisfies EditorMessages;
