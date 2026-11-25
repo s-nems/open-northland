@@ -148,6 +148,7 @@ describe('briefingDocument', () => {
         },
       },
       () => undefined,
+      () => undefined,
     );
     expect(document.pages.map((page) => page.label)).toEqual([
       'Prolog',
@@ -163,6 +164,7 @@ describe('briefingDocument', () => {
       [5, 9],
       { pol: { '5': [say(1), say(2)] }, eng: { '5': [say(1)] } },
       (voice) => (voice.lang === 'pol' && voice.id === 2 ? undefined : RECORDING),
+      () => undefined,
     );
     expect(document).toEqual({
       header: { document: 'briefing', format: 1, map: 'wyspa' },
@@ -176,5 +178,19 @@ describe('briefingDocument', () => {
         { id: 'pg9', label: 'Strona 9', converted: {} },
       ],
     });
+  });
+
+  it('leaves out a cutscene past the page ids a map holds, with a warning', () => {
+    const warnings: string[] = [];
+    const past = 1_000_000_000;
+    const document = briefingDocument(
+      'wyspa',
+      [5, past],
+      {},
+      () => undefined,
+      (message) => warnings.push(message),
+    );
+    expect(document.pages.map((page) => page.id)).toEqual(['pg5']);
+    expect(warnings).toEqual([expect.stringContaining(`cutscene ${past}`)]);
   });
 });

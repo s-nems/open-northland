@@ -449,9 +449,9 @@ export async function convertMapFolder(
 }
 
 /**
- * Converts every map folder of `tree`. A folder whose `map.dat` does not decode is skipped and
- * listed; a tree without a map folder throws `no-map`, one where no map decodes `decode-failed`, and
- * one with a map over the decode limits `too-large`.
+ * Converts every map folder of `tree`. A folder whose map does not convert is skipped and listed; a
+ * tree without a map folder throws `no-map`, one where no map converts `decode-failed`, and one
+ * with a map over the decode limits `too-large`.
  */
 export async function convertMapTree(tree: MapTree, options: ConvertOptions): Promise<MapTreeConversion> {
   const hypertextBudget = options.hypertextBudget ?? {

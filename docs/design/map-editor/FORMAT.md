@@ -872,10 +872,15 @@ interface Asset {
 - A recording is Ogg Opus, mono, 48 kHz, at most 1.5 MiB (about 6.5 minutes; the corpus's longest
   clip, 263 s, is 1,026 KiB). It is converted on upload in the editor and at import with one encoder
   and one setting (see "Recording conversion"), so the same source recording gets the same bytes and
-  one asset id whichever way it enters a map.
-- A map holds at most 512 assets and 24 MiB of asset bytes. These caps refuse the map. Equal bytes are
-  one asset; the loader refuses a listed file that is missing or whose SHA-256 does not start with its
-  id, and ignores unlisted files. Measured against the corpus in
+  one asset id whichever way it enters a map. At import a clip longer than the cap holds at
+  32 kbit/s (393 s) is left out with a warning before it is decoded, and so is one that does not
+  convert; the rest of the map converts.
+- A map holds at most 512 assets and 24 MiB of asset bytes. These caps refuse an editor map at
+  save. A converted map that passes them leaves recordings out, the largest first and equal sizes by
+  asset id, each with a warning, until it fits; it is refused only when its pictures alone do not
+  fit, and the rest of its archive still converts. Equal bytes are one asset; the loader refuses a
+  listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted
+  files. Measured against the corpus in
   [research/briefing-assets.md](research/briefing-assets.md): with recordings at 32 kbit/s every map
   fits, the largest (`straznicypolnocy`, 104 MiB of WAV with its sub-maps) at 18.98 MiB.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset

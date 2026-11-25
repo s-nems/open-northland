@@ -248,6 +248,7 @@ describe('liftMeta', () => {
         name: { pol: '', eng: 'x'.repeat(257) },
         description: { pol: 'Opis' },
         musicType: 39,
+        campaign: { campaignId: 2 ** 31, missionId: 1 },
         mode: { of: 'Not An Id', name: { pol: 'Tryb' } },
       },
       strings: strings({ t3: { ger: 'Insel' } }),
@@ -260,6 +261,7 @@ describe('liftMeta', () => {
       expect.stringContaining('eng name is longer than 256 characters'),
       expect.stringContaining('music 39'),
       expect.stringContaining('mode of Not An Id'),
+      expect.stringContaining('campaign 2147483648 mission 1'),
     ]);
   });
 

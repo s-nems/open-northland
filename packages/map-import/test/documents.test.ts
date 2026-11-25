@@ -56,10 +56,51 @@ describe('liftMapDocuments', () => {
     expect(dir.warnings).toEqual([expect.stringContaining("recording pol:2 is over a map's caps")]);
   });
 
-  it('refuses a map whose assets together pass the map`s cap', () => {
-    const recordings = new Map(
-      Array.from({ length: 17 }, (_, i) => [`pol:${i}`, ogg(ASSET_MAX_BYTES['audio/ogg'], i)] as const),
+  it('leaves recordings out, the largest first and equal sizes by id, until the assets fit the map`s caps', () => {
+    const full = ASSET_MAX_BYTES['audio/ogg'];
+    const smaller = full / 2;
+    const FULL_RECORDINGS = 16;
+    const SMALLER_RECORDINGS = 2;
+    const recordings = new Map([
+      ...Array.from({ length: FULL_RECORDINGS }, (_, i) => [`pol:${i}`, ogg(full, i)] as const),
+      ...Array.from(
+        { length: SMALLER_RECORDINGS },
+        (_, i) => [`pol:${FULL_RECORDINGS + i}`, ogg(smaller, FULL_RECORDINGS + i)] as const,
+      ),
+    ]);
+    // 16 full and 2 half-size recordings pass 24 MiB by 1.5 MiB: one full one goes, the first by id.
+    const firstById = [...recordings.entries()]
+      .filter(([, bytes]) => bytes.length === full)
+      .map(([key, bytes]) => [key, assetIdOf(bytes)] as const)
+      .sort(([, a], [, b]) => (a < b ? -1 : 1))
+      .slice(0, 1)
+      .map(([key]) => key);
+    const dir = testFolder();
+    const { assets } = liftMapDocuments(sources({ recordings }), dir.folder);
+    expect(assets.size).toBe(FULL_RECORDINGS + SMALLER_RECORDINGS - 1);
+    expect(dir.warnings).toEqual(
+      firstById.map((key) => expect.stringContaining(`recording ${key} (1.50 MiB)`)),
     );
-    expect(() => liftMapDocuments(sources({ recordings }), testFolder().folder)).toThrow(MapImportError);
+  });
+
+  it('refuses a map whose pictures alone pass the map`s caps, and one whose documents do not convert', () => {
+    const PICTURES = 13;
+    const picture = (fill: number) => ({
+      png: new Uint8Array(ASSET_MAX_BYTES['image/png']).fill(fill),
+      width: 1,
+      height: 1,
+    });
+    const pictures = new Map(Array.from({ length: PICTURES }, (_, i) => [`p${i}.png`, picture(i)] as const));
+    const briefing = { pages: {}, pictures };
+    const refusal = (fields: Partial<MapDocumentSources>) => {
+      try {
+        liftMapDocuments(sources(fields), testFolder().folder);
+      } catch (error) {
+        return error instanceof MapImportError ? error.kind : 'other';
+      }
+      return 'none';
+    };
+    expect(refusal({ briefing })).toBe('decode-failed');
+    expect(refusal({ mapId: 'Not An Id' })).toBe('decode-failed');
   });
 });

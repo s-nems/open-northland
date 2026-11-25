@@ -15,6 +15,7 @@ import {
   MAP_FORMAT_VERSION,
   MAX_LABEL_CHARS,
   type Page,
+  PageId,
 } from '@open-northland/data/map-format';
 import {
   DEFAULT_HYPERTEXT_CHARACTERS,
@@ -185,18 +186,25 @@ const FIRST_REPEAT = 2;
 /**
  * The briefing document of the pages `ids` names, in that order: each page converted as `pages`
  * renders it per language, with the recording `recordingOf` gives each clip its callbacks speak. A
- * page no language renders stays, with no language, so a script that opens it still finds it.
+ * page no language renders stays, with no language, so a script that opens it still finds it. An id
+ * no page id can hold is left out with a warning.
  */
 export function briefingDocument(
   mapId: string,
   ids: readonly number[],
   pages: RenderedPages,
   recordingOf: (voice: BriefingVoice) => AssetId | undefined,
+  warn: (message: string) => void,
 ): BriefingDocument {
   const labels = new Set<string>();
+  const pageIds = ids.filter((id) => {
+    const fits = PageId.safeParse(`pg${id}`).success;
+    if (!fits) warn(`cutscene ${id} is past the page ids a map holds; its page is left out`);
+    return fits;
+  });
   return {
     header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: mapId },
-    pages: ids.map((id): Page => {
+    pages: pageIds.map((id): Page => {
       const converted: Partial<Record<Language, HypertextBlock[]>> = {};
       const voices: Partial<Record<Language, Record<string, AssetId>>> = {};
       for (const lang of MAP_TEXT_LANGUAGES) {

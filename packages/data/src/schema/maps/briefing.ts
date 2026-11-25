@@ -13,12 +13,14 @@ export interface BriefingVoice {
 const isMapTextLanguage = (lang: string): lang is MapTextLanguage =>
   (MAP_TEXT_LANGUAGES as readonly string[]).includes(lang);
 
-/** The clip a callback speaks in `lang`, or null for another callback kind or language. */
+/** The clip a callback speaks in `lang`, or null for another callback kind or language, or a clip
+ *  number no file can be named by. */
 export function callbackVoice(
   lang: string | null,
   [kind, id]: readonly [number, number, number],
 ): BriefingVoice | null {
-  if (kind !== BRIEFING_VOICE_CALLBACK || id < 0 || lang === null || !isMapTextLanguage(lang)) return null;
+  if (kind !== BRIEFING_VOICE_CALLBACK || !Number.isSafeInteger(id) || id < 0) return null;
+  if (lang === null || !isMapTextLanguage(lang)) return null;
   return { lang, id };
 }
 

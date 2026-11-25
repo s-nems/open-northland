@@ -7,7 +7,9 @@ import {
   type MapAssetFile,
   MapAssets,
   type MetaDocument,
+  placedTextDocument,
   type StringsDocument,
+  TEXT_DOCUMENT_KINDS,
 } from '@open-northland/data/map-format';
 import { briefingDocument, type ResolvedBriefing } from './briefing.js';
 import { MapImportError } from './errors.js';
@@ -40,11 +42,15 @@ export interface MapDocumentSources {
   readonly picture: EncodedPicture | undefined;
 }
 
+const MIB = 1024 * 1024;
+
 /**
  * The documents a map is served as, and the assets they name: its menu picture, its pages'
  * pictures and their recordings, in that order. A menu picture or a recording over its type's caps
- * is left out with a warning, as a source without it would be; assets over a map's caps together
- * refuse the map as `too-large`.
+ * is left out with a warning, as a source without it would be. While the assets together pass a
+ * map's caps, recordings are left out, the largest first, each with a warning; a map whose pictures
+ * alone pass them, or whose documents do not come out as the format's, is refused as
+ * `decode-failed`, so the rest of its archive still converts.
  */
 export function liftMapDocuments(
   source: MapDocumentSources,
@@ -70,18 +76,16 @@ export function liftMapDocuments(
     const asset: Asset = { id: assetIdOf(ogg), type: 'audio/ogg', bytes: ogg.length };
     if (keep(asset, ogg, `recording ${key}`)) recordings.set(key, asset.id);
   }
+  fitMapCaps(assets, recordings, folder);
   const listed = [...assets.values()].map(({ asset }) => asset);
-  const total = MapAssets.safeParse(listed);
-  if (!total.success) {
-    throw new MapImportError(
-      'too-large',
-      `${folder.rel}: ${total.error.issues[0]?.message ?? 'assets over the caps'}`,
-    );
-  }
 
   const strings = liftStrings(source.mapId, source.tables, (message) => folder.warn(message));
-  const briefing = briefingDocument(source.mapId, source.cutscenes, source.briefing?.pages ?? {}, (voice) =>
-    recordings.get(briefingVoiceKey(voice)),
+  const briefing = briefingDocument(
+    source.mapId,
+    source.cutscenes,
+    source.briefing?.pages ?? {},
+    (voice) => recordings.get(briefingVoiceKey(voice)),
+    (message) => folder.warn(message),
   );
   const meta = liftMeta(
     {
@@ -95,8 +99,51 @@ export function liftMapDocuments(
     },
     (message) => folder.warn(message),
   );
+  const documents = { meta, strings, briefing };
+  for (const kind of TEXT_DOCUMENT_KINDS) {
+    const read = placedTextDocument(kind, documents[kind], source.mapId);
+    if (!read.ok) {
+      throw new MapImportError(
+        'decode-failed',
+        `${folder.rel}: its ${kind} document does not convert: ${read.problem}`,
+      );
+    }
+  }
   const files = new Map(
     [...assets].map(([id, { asset, bytes }]) => [id, { type: asset.type, bytes }] as const),
   );
-  return { documents: { meta, strings, briefing }, assets: files };
+  return { documents, assets: files };
+}
+
+/**
+ * Leaves recordings out of `assets`, the largest first and equal sizes by id, until the assets fit
+ * a map's caps; a clip whose recording goes out goes silent. Throws when the pictures alone do not
+ * fit.
+ */
+function fitMapCaps(
+  assets: Map<AssetId, { readonly asset: Asset }>,
+  recordings: Map<string, AssetId>,
+  folder: MapFolder,
+): void {
+  const fits = () => MapAssets.safeParse([...assets.values()].map(({ asset }) => asset));
+  const largestFirst = [...assets.values()]
+    .map(({ asset }) => asset)
+    .filter((asset) => asset.type === 'audio/ogg')
+    .sort((a, b) => b.bytes - a.bytes || (a.id < b.id ? -1 : 1));
+  for (const asset of largestFirst) {
+    if (fits().success) return;
+    assets.delete(asset.id);
+    const clips = [...recordings].filter(([, id]) => id === asset.id).map(([key]) => key);
+    for (const key of clips) recordings.delete(key);
+    const size = (asset.bytes / MIB).toFixed(2);
+    folder.warn(`recording ${clips.join(', ')} (${size} MiB) is left out so the map's assets fit its caps`);
+  }
+  const total = fits();
+  if (!total.success) {
+    const reason = total.error.issues[0]?.message ?? 'assets over the caps';
+    throw new MapImportError(
+      'decode-failed',
+      `${folder.rel}: its pictures alone pass a map's caps: ${reason}`,
+    );
+  }
 }

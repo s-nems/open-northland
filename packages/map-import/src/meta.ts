@@ -13,6 +13,7 @@ import {
 import {
   type Asset,
   type AssetId,
+  CampaignPair,
   type ListingType,
   MAP_FORMAT_VERSION,
   MAX_DESCRIPTION_CHARS,
@@ -271,16 +272,28 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
   const musicFits = music === undefined || (music >= 0 && music < MUSIC_TYPE_LIMIT);
   if (!musicFits) warn(`music ${music} is not one the game plays; the map plays none`);
   const lifted = mode === undefined ? undefined : liftMode(mode, warn);
+  const place = campaign === undefined ? undefined : campaignPlace(campaign, warn);
   return {
     types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE[code] ?? []),
     ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(music === undefined || !musicFits ? {} : { music }),
-    ...(campaign === undefined
-      ? {}
-      : { campaign: { campaign: campaign.campaignId, mission: campaign.missionId } }),
+    ...(place === undefined ? {} : { campaign: place }),
     ...(lifted === undefined ? {} : { mode: lifted }),
     ...(meta.roomDefaults === undefined ? {} : { roomDefaults: meta.roomDefaults }),
   };
+}
+
+/** The campaign and mission numbers a listing holds, or none with a warning past their range. */
+function campaignPlace(
+  campaign: NonNullable<MapMeta['campaign']>,
+  warn: (message: string) => void,
+): MetaDocument['listing']['campaign'] {
+  const place = CampaignPair.safeParse({ campaign: campaign.campaignId, mission: campaign.missionId });
+  if (place.success) return place.data;
+  warn(
+    `campaign ${campaign.campaignId} mission ${campaign.missionId} is past the numbers a map holds; the map lists without them`,
+  );
+  return undefined;
 }
 
 function liftMode(
