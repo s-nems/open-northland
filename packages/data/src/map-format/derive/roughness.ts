@@ -58,12 +58,10 @@ export function roughnessLane(
     }
   }
   const out = new Uint8Array(nodeWidth * nodeHeight);
-  for (let node = 0; node < out.length; node++) {
-    // A node of a continent is land or water, so a triangle of its kind touches it.
+  for (const [node, count] of counts.entries()) {
+    // A node of a continent is land or water, so a triangle of its kind touches it: `count` > 0.
     out[node] =
-      continents[node] === NO_CONTINENT
-        ? UNREACHED_ROUGHNESS
-        : Math.floor((sums[node] ?? 0) / (counts[node] ?? 1));
+      continents[node] === NO_CONTINENT ? UNREACHED_ROUGHNESS : Math.floor((sums[node] ?? 0) / count);
   }
   const roads = terrain.roads.nodes;
   for (let i = 0; i < roads.length; i++) {
