@@ -309,8 +309,9 @@ FORMAT.md owns every field. The rules it implements:
 - Importing an original map translates positions and codes to identifiers and names, keeps its
   painted roads, and gives no lossy change in play beyond what FORMAT.md "Import of original maps"
   lists.
-- Continents are not stored: the game computes them from the terrain at load. Before this is final,
-  the owner sees the list of existing maps whose fish or rule outcomes change (PLAN.md M0-S5).
+- Continents are not stored: the game computes them from the terrain at load. No rule outcome of an
+  existing map changes; on 18 maps fish swarms that no fisher reaches today become fishable
+  (FORMAT.md U3).
 - Brightness and roughness are computed by a stated rule, with stored exceptions where a map differs.
 - The world build seeds the roads the format keeps into the simulation's road network, so a road
   painted in the editor or kept from an original map is a road of the match (PLAN.md M1-10).

@@ -24,7 +24,7 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
 | Middle button drag, Space + drag | pans the view |
 | Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 % |
-| Alt + click | picks from the map what the tool paints: a ground, a height, a tint, a road kind, an object kind |
+| Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind |
 | Click on the minimap, drag on it | moves the view there |
 
 A click with a painting or placing tool always paints or places. A click with a selecting pointer on a
@@ -188,7 +188,7 @@ terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, �
 | „Podłoże” (B) | palette with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
 | „Woda” (W) | „Płytka” / „Głęboka”; same brush | writes the shallow or deep water material on each covered vertex and sets its height to 0 |
 | „Barwa” (C) | swatches of the game's vertex colour table (FORMAT.md `tints`, entries 1 to 255) with an „Ostatnie” row of 6, and „Bez barwy” (entry 0), which clears; a number field stands in for the swatches under the condition RULES.md section 4 gives for the tint slot; „Tylko ląd” off; same brush | writes the tint of each covered cell; with „Tylko ląd” on, water keeps its tint, as the rule „zabarw ląd” leaves it |
-| „Droga” (A) | the road kinds the content draws (FORMAT.md `roads.kinds`), numbered until PLAN.md M0-S5 says what each means; „Usuń drogę”; width 1 to 3 nodes (1), an editor design value | lays the road kind on each covered land node and skips water, or removes the road there |
+| „Droga” (A) | „Droga” / „Usuń drogę”; width 1 to 3 nodes (1), an editor design value. The game has one road (FORMAT.md `roads`), so there is nothing to choose | lays the road on each covered land node and skips water, or removes the road there |
 | „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on; „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” (see States) | drags a screen rectangle; in paste and move a click drops the ghost |
 | „Popraw pole” (H) | 12 transition variants (the six corner masks of the two records the rule offers, FORMAT.md "Terrain document"), „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
 | „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. „Podnieś” says „Dno podniesione powyżej 0 staje się lądem.”: a water vertex raised above 0 takes the land material most of its neighbours have, or the map's starting ground when none has one. The steps 5, 10, 25 and the falloff are editor design values, named constants in `packages/editor/src/terrain/` | changes height within 0 to 250 |

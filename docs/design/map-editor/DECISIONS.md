@@ -188,10 +188,13 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Decision.** The continent lane is not stored; the game computes it from the terrain at load.
 - **Alternatives.** Keep the original's lane and relabel it after an edit (a PLAN.md cut option).
 - **Why.** One rule for game and editor, no stale lane. The computed partition equals the original's
-  up to renumbering on 100 of 130 maps and covers at least 98.97% of nodes on the rest; the original
-  ids match on only 49, and no reader needs them.
-- **Cost.** Fish matching or continent conditions may answer differently on some originals. The owner
-  sees that list before this is final.
+  up to renumbering on 151 of the 179 content maps and covers at least 98.97% of nodes on the rest;
+  the original ids match on 91, and no reader needs them. Neither continent goal of the corpus
+  answers differently.
+- **Cost.** A fish swarm takes the continent at its node. On 18 maps 408 swarms, which store a
+  continent number no water around them has, become fishable; the original most likely keeps them
+  unreachable, so this is a deliberate difference from it. The simulation's map fingerprint changes on
+  the 88 maps whose ids differ.
 - **Evidence.** `research/derived-lanes.md`; FORMAT.md U3; PLAN.md M0-S5.
 
 ### Derived lanes are recomputed by a stated rule
@@ -245,10 +248,16 @@ Reopening a decision means bringing new evidence of the same kind.
   own.
 - **Alternatives.** Keep dropping them; keep them as appearance only.
 - **Why.** Roughness depends on roads, an import should not lose authored data, and an author who
-  paints a road expects it to be one in the match.
-- **Cost.** Seeding moves goldens and the simulation's map fingerprint; how many maps carry roads is
-  unknown.
-- **Evidence.** `research/derived-lanes.md` "What stays open"; FORMAT.md U6; PLAN.md M1-10 and
+  paints a road expects it to be one in the match. In the original a painted road is the same road
+  flag that building a road in a match sets (read from its code, not confirmed in the running game).
+  45 of the 179 maps carry roads, 8,688 nodes, and none is drawn or known to the simulation today.
+- **Cost.** On those 45 maps the roads are drawn, fields are no longer sown on 4,058 road nodes of
+  plantable ground, trees do not regrow within 2 rings of a road, routes and computer players take the
+  roads into account, and the state hash changes. Walking pace does not change: `lmpr` already holds
+  1 on every walkable road node. After 8 minutes of play the counts of settlers, buildings and goods
+  differ by about as much as another seed makes them differ. No committed golden moves, and the
+  simulation's map fingerprint does not include roads.
+- **Evidence.** `research/derived-lanes.md` "Roads"; FORMAT.md U6; PLAN.md M1-10 and
   "Options to cut scope".
 
 ### Sub-maps live inside the map, single-player only
