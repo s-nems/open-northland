@@ -162,6 +162,31 @@ script, which M2-04b adds beside `bench:browser`. Targets, as editor design valu
 - **Comments and documents.** Comments state the current contract; design notes stay in this folder
   until the merge moves them (Definition of done).
 
+### Code quality
+
+The editor is a large body of new code, so the bar is the root `AGENTS.md` "Code quality" section
+applied without exceptions, and a package that cannot meet it in its scope says so instead of landing
+a shortcut.
+
+- **Reuse first.** Before writing a function, search the owning feature and
+  [engine-reuse.md](research/engine-reuse.md) for one that already does it. The editor draws through
+  the game's renderer, reads maps through the game's importer and loader, and validates through the
+  format's own validators; a second implementation of any of them is a defect. Extract a shared piece
+  only when the second real caller exists, and move it instead of copying it.
+- **No debt.** No `TODO`, no temporary shim, no flag kept for a later package, no duplicated rule, no
+  dead export, no stub that pretends to work. What a package leaves out, the plan already assigns to
+  another package; anything else goes into the report as a candidate.
+- **Small, single-purpose modules.** One responsibility per file and per function; a narrow interface
+  with a concrete caller; state owned in one place; data flowing one way from the map model to the
+  views. No framework, service layer or base class without a second real use.
+- **The simplest design that meets the plan.** No configuration nobody sets, no extension point nobody
+  uses, no abstraction for a future package.
+- **Tests on rules.** Each rule a package adds is proved at the lowest useful layer
+  ("Writing tests on this branch").
+- **Review before integration.** The integrator has every package that lands code reviewed
+  independently, on its exact diff, for correctness, ownership, reuse and needless complexity. Verified
+  findings are fixed on the package branch before it is fast-forwarded; nothing is deferred to M10.
+
 ### Pictures
 
 - Reuse the game's UI art first (`packages/app/src/assets/ui/foundation/`, cursors, minimap frame).
