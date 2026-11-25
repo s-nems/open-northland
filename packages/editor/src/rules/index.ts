@@ -13,7 +13,65 @@ export {
   runsInGame,
   type Shortcut,
 } from './catalogue.js';
-export type { Bounds, ModuleEdit, ModuleNode } from './modules/module.js';
+export {
+  blankDeathDrops,
+  type DeathDrops,
+  type DeathDropsEdit,
+  setWithheldSeat,
+  switchDeathDrops,
+} from './modules/death-drops.js';
+export {
+  addGearGood,
+  addGearRow,
+  blankGearSchedule,
+  deleteGearRow,
+  type GearCell,
+  type GearEdit,
+  type GearNumberColumn,
+  type GearRefusal,
+  type GearSchedule,
+  type GearStepName,
+  type GearTable,
+  gearColumnBounds,
+  gearNotice,
+  gearTableState,
+  setGearCell,
+  setGearNotice,
+  setGearSeat,
+  switchGearSchedule,
+} from './modules/gear.js';
+export {
+  addHero,
+  addHeroGood,
+  addHeroRefusal,
+  blankHeroes,
+  deleteHero,
+  deleteHeroGood,
+  type Hero,
+  type HeroCell,
+  type HeroEdit,
+  type Heroes,
+  type HeroNumber,
+  type HeroRefusal,
+  type HeroStepName,
+  heroBounds,
+  heroScale,
+  setHeroCell,
+  setHeroName,
+  switchHeroes,
+} from './modules/heroes.js';
+export {
+  blankMode,
+  type Mode,
+  type ModeEdit,
+  type ModeRefusal,
+  type ModeStepName,
+  setModeOf,
+  setModeText,
+  switchMode,
+} from './modules/mode.js';
+export { type Bounds, type ModuleEdit, type ModuleNode, switchModule } from './modules/module.js';
+export type { SeatListRefusal } from './modules/seats.js';
 export {
   blankSiege,
   type Siege,

@@ -3,6 +3,33 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
 import type { CatalogueEntry } from '../../../src/rules/catalogue.js';
+import {
+  blankDeathDrops,
+  setWithheldSeat,
+  switchDeathDrops,
+} from '../../../src/rules/modules/death-drops.js';
+import {
+  addGearGood,
+  addGearRow,
+  blankGearSchedule,
+  deleteGearRow,
+  type GearTable,
+  setGearCell,
+  setGearNotice,
+  setGearSeat,
+  switchGearSchedule,
+} from '../../../src/rules/modules/gear.js';
+import {
+  addHero,
+  addHeroGood,
+  blankHeroes,
+  deleteHero,
+  setHeroCell,
+  setHeroName,
+  switchHeroes,
+} from '../../../src/rules/modules/heroes.js';
+import { blankMode, setModeOf, setModeText, switchMode } from '../../../src/rules/modules/mode.js';
+import { switchModule } from '../../../src/rules/modules/module.js';
 import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
 import {
   blankSiegePart,
@@ -45,9 +72,10 @@ import { addPause, setRepeat, setRequire } from '../../../src/rules/script/repea
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
+import { modulesScript } from '../../fixtures/modules.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
-import { canonicalScript } from '../../support/canonical-script.js';
+import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
 
 /** A scope whose script a test replaces, as the map model's scopes do. */
 function scope(script: ScriptDocument): { script: ScriptDocument } {
@@ -190,6 +218,99 @@ const ENTRIES: readonly CatalogueEntry[] = [
   { table: 'shortcuts', op: 'unlockHouse' },
 ];
 
+const GEAR_TABLES: readonly Exclude<GearTable, { table: 'goods' }>[] = [
+  { table: 'steps' },
+  { table: 'grants', step: 0 },
+  { table: 'upgrades', step: 0 },
+];
+/** The maps a walk's mode may be a mode of. */
+const MODE_MAPS = ['fjord', 'forteca'];
+
+/** One edit of the add-ons other than the siege chosen by `draw`, as their forms make them; undefined
+ *  where the script has none to edit. */
+function randomModuleEdit(
+  meta: MetaDocument,
+  script: ScriptDocument,
+  strings: StringsDocument,
+  draw: (bound: number) => number,
+): ScriptEdit | EndingEdit | TextScriptEdit | undefined {
+  const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
+  const { gearSchedule, heroes, deathDrops, demobilizedStart } = script.modules;
+  const seat = pick(script.seats)?.seat ?? 0;
+  switch (draw(6)) {
+    case 0: {
+      if (gearSchedule === undefined) return switchGearSchedule(script, blankGearSchedule(script));
+      const table = pick(GEAR_TABLES) ?? { table: 'steps' };
+      switch (draw(7)) {
+        case 0:
+          return switchGearSchedule(script, null);
+        case 1:
+          return setGearSeat(script, seat, draw(2) === 0);
+        case 2:
+          return addGearRow(script, table);
+        case 3: {
+          const step = gearSchedule.steps[0];
+          const rows =
+            table.table === 'steps'
+              ? gearSchedule.steps
+              : table.table === 'grants'
+                ? step?.grants
+                : step?.weaponUpgrades;
+          return rows === undefined || rows.length === 0 ? undefined : deleteGearRow(script, table, 0);
+        }
+        case 4:
+          return setGearCell(script, { table: 'steps', row: 0, column: 'atSeconds', value: 60 * draw(120) });
+        case 5:
+          return gearSchedule.steps[0]?.grants.length === 0
+            ? undefined
+            : addGearGood(script, 0, 0, pick(['shoes', 'armor_wool', 'amulet_speed']) ?? 'shoes');
+        default:
+          return setGearNotice(script, strings, 0, 'title', 'pol', pick(['', 'Zbroje', 'Miecze']) ?? '');
+      }
+    }
+    case 1: {
+      if (heroes === undefined) return switchHeroes(script, blankHeroes(script, SIEGE_CELLS));
+      switch (draw(6)) {
+        case 0:
+          return switchHeroes(script, null);
+        case 1:
+          return addHero(script);
+        case 2:
+          return deleteHero(script, 0);
+        case 3:
+          return setHeroCell(script, { row: 0, column: 'scalePct', value: pick([50, 100, 150]) ?? 100 });
+        case 4:
+          return addHeroGood(script, 0, pick(['shoes', 'sword_long']) ?? 'shoes');
+        default:
+          return setHeroName(script, strings, 0, 'pol', pick(['', 'Bjarni', 'Ragnar']) ?? '');
+      }
+    }
+    case 2:
+      if (deathDrops === undefined) return switchDeathDrops(script, blankDeathDrops(script));
+      return draw(3) === 0 ? switchDeathDrops(script, null) : setWithheldSeat(script, seat, draw(2) === 0);
+    case 3:
+      return switchModule(script, 'demobilizedStart', demobilizedStart === undefined ? {} : null);
+    default: {
+      const mode = meta.listing.mode;
+      if (mode === undefined) return switchMode(script, meta, blankMode(meta, MODE_MAPS));
+      switch (draw(4)) {
+        case 0:
+          return switchMode(script, meta, null);
+        case 1:
+          return setModeOf(script, meta, pick(MODE_MAPS) ?? 'fjord');
+        default:
+          return setModeText(
+            script,
+            meta,
+            draw(2) === 0 ? 'name' : 'detail',
+            pick(['pol', 'eng'] as const) ?? 'pol',
+            pick(['', 'Ragnarök']) ?? '',
+          );
+      }
+    }
+  }
+}
+
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
 function randomEdit(
@@ -219,7 +340,7 @@ function randomEdit(
   const rows = actionRows(rule.actions);
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
-  switch (draw(26)) {
+  switch (draw(27)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -315,6 +436,8 @@ function randomEdit(
     }
     case 24:
       return addPause(script, rule.id);
+    case 25:
+      return randomModuleEdit(meta, script, strings, draw);
     default: {
       const ending = pick(ENDINGS);
       return ending === undefined
@@ -338,6 +461,10 @@ type EditChoice = typeof randomEdit;
 /** Mostly siege edits, every fourth one of the rules, so a walk works the siege's tables and texts. */
 const siegeFirst: EditChoice = (meta, script, strings, draw) =>
   draw(4) === 0 ? randomEdit(meta, script, strings, draw) : randomSiegeEdit(script, strings, draw);
+
+/** Mostly edits of the other add-ons, every fourth one of the rules. */
+const modulesFirst: EditChoice = (meta, script, strings, draw) =>
+  draw(4) === 0 ? randomEdit(meta, script, strings, draw) : randomModuleEdit(meta, script, strings, draw);
 
 function walk(
   script: ScriptDocument,
@@ -363,7 +490,10 @@ function walk(
     }
     const now = model.main.script;
     expect(answers(index, now, first)).toEqual(answers(scriptIndex(scope(now)), now, first));
-    if (canonicalEach === 'step' || step === steps - 1) expect(canonicalScript(now)).toStrictEqual(now);
+    if (canonicalEach === 'step' || step === steps - 1) {
+      expect(canonicalScript(now)).toStrictEqual(now);
+      expect(canonicalMeta(model.meta)).toStrictEqual(model.meta);
+    }
   }
   while (history.undo() !== null);
   expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
@@ -491,5 +621,9 @@ describe('script index', () => {
 
   it('answers through seeded edits of the siege and its texts as an index built anew', () => {
     walk(siegeScript(), SMALL_STEPS, 'step', siegeFirst);
+  });
+
+  it('answers through seeded edits of the other add-ons, their texts and the mode as an index built anew', () => {
+    walk(modulesScript(), SMALL_STEPS, 'step', modulesFirst);
   });
 });

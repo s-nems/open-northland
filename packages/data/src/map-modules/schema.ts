@@ -41,8 +41,12 @@ const MIN_END_PCT = 1;
 const MIN_INTERVAL = 1;
 /** The longest content slug. */
 const MAX_SLUG = 64;
-/** A list a siege cannot run without holds one entry at least. */
+/** A list a module cannot run without holds one entry at least. */
 const MIN_ENTRIES = 1;
+/** The least chance a gear grant is drawn with, in percent; a grant never drawn would give nothing. */
+const MIN_CHANCE_PCT = 1;
+/** The least a placed hero lives with. */
+const MIN_HITPOINTS = 1;
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);
@@ -147,8 +151,8 @@ const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 
  *  then `extraChancePct` for one more, a different one of `goods`; the good's own equip category names
  *  the slot, a misc good the first free one. */
 const MapGearGrant = z.strictObject({
-  goods: z.array(slug).min(1).max(MAX_LIST),
-  chancePct: pct.min(1).default(100),
+  goods: z.array(slug).min(MIN_ENTRIES).max(MAX_LIST),
+  chancePct: pct.min(MIN_CHANCE_PCT).default(FULL_PCT),
   extraChancePct: pct.default(0),
 });
 
@@ -159,6 +163,36 @@ const MapWeaponUpgrade = z.strictObject({ from: slug, to: slug });
 /** The drawn sizes a hero may take, in percent: past them his art would crowd or vanish among the others. */
 const HERO_SCALE_MIN_PCT = 50;
 const HERO_SCALE_MAX_PCT = 200;
+
+/** The bounds of the gear schedule's fields as the schemas here hold them, for a form that offers them. */
+export const MAP_GEAR_SCHEDULE_BOUNDS = {
+  seats: MAX_SEATS,
+  minEntries: MIN_ENTRIES,
+  steps: MAX_GEAR_STEPS,
+  list: MAX_LIST,
+  seconds: MAX_SECONDS,
+  percent: FULL_PCT,
+  minChancePct: MIN_CHANCE_PCT,
+  slug: MAX_SLUG,
+} as const;
+
+/** The bounds of the placed heroes' fields as the schemas here hold them, for a form that offers them. */
+export const MAP_HEROES_BOUNDS = {
+  placed: MAX_LIST,
+  minEntries: MIN_ENTRIES,
+  equipment: MAX_LIST,
+  minHitpoints: MIN_HITPOINTS,
+  hitpoints: MAX_HITPOINTS,
+  minScalePct: HERO_SCALE_MIN_PCT,
+  maxScalePct: HERO_SCALE_MAX_PCT,
+  /** The drawn size of a hero without one of his own. */
+  fullScalePct: FULL_PCT,
+  mapPoint: MAX_MAP_POINT,
+  slug: MAX_SLUG,
+} as const;
+
+/** The bounds of the death drops' seats as the schema here holds them. */
+export const MAP_DEATH_DROPS_BOUNDS = { seats: MAX_SEATS, minEntries: MIN_ENTRIES } as const;
 
 /** How one set of module schemas names the map's texts, and what every module carries. */
 interface ModuleForms<
@@ -319,8 +353,8 @@ export function mapModuleSchemas<
   /** Gear handed out over time: the seats whose soldiers get it, and the steps, ascending. A placed hero
    *  keeps what he was placed with. */
   const gearFields = {
-    seats: z.array(seat).min(1).max(MAX_SEATS),
-    steps: z.array(gearStep).min(1).max(MAX_GEAR_STEPS),
+    seats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
+    steps: z.array(gearStep).min(MIN_ENTRIES).max(MAX_GEAR_STEPS),
   };
   const gearSchedule = z
     .strictObject({ ...carried, ...gearFields })
@@ -339,7 +373,7 @@ export function mapModuleSchemas<
     tribe: slug,
     x: mapPoint,
     y: mapPoint,
-    hitpoints: z.number().int().min(1).max(MAX_HITPOINTS),
+    hitpoints: z.number().int().min(MIN_HITPOINTS).max(MAX_HITPOINTS),
     equipment: z.array(slug).max(MAX_LIST).default([]),
     ...heroName,
     /** Marked the way a map marks its heroes: the owner-coloured hero glow, and needs that never fall. */
@@ -349,11 +383,14 @@ export function mapModuleSchemas<
   });
 
   /** The defenders placed once, at match start. None comes back. */
-  const heroes = z.strictObject({ ...carried, placed: z.array(hero).min(1).max(MAX_LIST) });
+  const heroes = z.strictObject({ ...carried, placed: z.array(hero).min(MIN_ENTRIES).max(MAX_LIST) });
 
   /** A fallen character of one of `withheldSeats` drops nothing: everything it wore and carried stays
    *  with its bones. */
-  const deathDrops = z.strictObject({ ...carried, withheldSeats: z.array(seat).min(1).max(MAX_SEATS) });
+  const deathDrops = z.strictObject({
+    ...carried,
+    withheldSeats: z.array(seat).min(MIN_ENTRIES).max(MAX_SEATS),
+  });
 
   /** At match start every soldier of a seat the computer player runs becomes a civilian, so the seat
    *  builds up with them; human, idle and map-scripted seats keep theirs. */

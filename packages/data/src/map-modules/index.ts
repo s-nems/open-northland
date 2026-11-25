@@ -19,6 +19,9 @@ export {
 } from './fit.js';
 export { type SiegeAttack, type SiegeSchedule, siegeAttack } from './schedule.js';
 export {
+  MAP_DEATH_DROPS_BOUNDS,
+  MAP_GEAR_SCHEDULE_BOUNDS,
+  MAP_HEROES_BOUNDS,
   MAP_SIEGE_BOUNDS,
   MapDeathDrops,
   MapDemobilizedStart,

@@ -1,0 +1,413 @@
+import { type Language, MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
+import type { ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
+import type { CatalogueText } from '../../model/index.js';
+import type { TextScriptEdit } from '../script/edit.js';
+import {
+  assertSlug,
+  assertWithin,
+  type Bounds,
+  type ModuleEdit,
+  type ModuleOf,
+  moduleEdit,
+  moduleOf,
+  moduleStep,
+  refusedModuleEdit,
+  switchModule,
+} from './module.js';
+import { noticed, writtenNotice } from './notice.js';
+import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
+import { computerSeats, toggledSeat } from './seats.js';
+
+// The gear schedule of a map's modules (the „Dostawy uzbrojenia w czasie” form of the Dodatki tab):
+// at each step's time every soldier of its seats gets the step's grants and weapon upgrades, and so does
+// every soldier they make later; the game's map escalation plays it.
+
+export type GearSchedule = ModuleOf<'gearSchedule'>;
+type GearStep = GearSchedule['steps'][number];
+type GearGrant = GearStep['grants'][number];
+type WeaponUpgrade = GearStep['weaponUpgrades'][number];
+
+/** Why an edit of the schedule left the script as it was: a list is at its longest (`full`) or keeps its
+ *  last entry (`last`); a step would give nothing (`givesNothing`); a new step would fall past the
+ *  longest time (`lateStep`); a step would share its time with another (`sameTime`). */
+export type GearRefusal = 'full' | 'last' | 'givesNothing' | 'lateStep' | 'sameTime';
+
+export type GearEdit = ModuleEdit<GearRefusal>;
+
+/** The undo steps of the gear form, each a key under `rules.addons.gearSchedule.steps`. */
+export type GearStepName =
+  | 'on'
+  | 'off'
+  | 'addSeat'
+  | 'deleteSeat'
+  | 'addStep'
+  | 'deleteStep'
+  | 'stepTime'
+  | 'stepNotice'
+  | 'addGrant'
+  | 'deleteGrant'
+  | 'addGood'
+  | 'deleteGood'
+  | 'chance'
+  | 'extraChance'
+  | 'addUpgrade'
+  | 'deleteUpgrade'
+  | 'upgradeFrom'
+  | 'upgradeTo';
+
+/** A list of the schedule: its steps, a step's grants or weapon upgrades, a grant's goods. */
+export type GearTable =
+  | { readonly table: 'steps' }
+  | { readonly table: 'grants' | 'upgrades'; readonly step: number }
+  | { readonly table: 'goods'; readonly step: number; readonly grant: number };
+
+/** One value of a list's row and its new value. */
+export type GearCell =
+  | { readonly table: 'steps'; readonly row: number; readonly column: 'atSeconds'; readonly value: number }
+  | {
+      readonly table: 'grants';
+      readonly step: number;
+      readonly row: number;
+      readonly column: 'chancePct' | 'extraChancePct';
+      readonly value: number;
+    }
+  | {
+      readonly table: 'upgrades';
+      readonly step: number;
+      readonly row: number;
+      readonly column: 'from' | 'to';
+      readonly value: string;
+    };
+
+/** A number column of the lists. */
+export type GearNumberColumn = 'atSeconds' | 'chancePct' | 'extraChancePct';
+
+const {
+  seats: mostSeats,
+  minEntries,
+  steps: mostSteps,
+  list,
+  seconds,
+  percent,
+  minChancePct,
+  slug,
+} = MAP_GEAR_SCHEDULE_BOUNDS;
+
+const MINUTE = 60;
+/** A new schedule: one step at 1:00:00 that hands out leather armour to every soldier, the content's
+ *  siege map's first step in short. Editor design values. */
+const NEW_STEP_SECONDS = 60 * MINUTE;
+const NEW_GRANT: GearGrant = { goods: ['armor_leather'], chancePct: percent, extraChancePct: 0 };
+/** A new upgrade turns wooden spears into iron ones, as the content's siege map's first step does.
+ *  Editor design value. */
+const NEW_UPGRADE: WeaponUpgrade = { from: 'spear_wooden', to: 'spear_iron' };
+/** The time a new step takes after the last one: 15:00, the content's siege map's steps' beat. Editor
+ *  design value. */
+const NEW_STEP_GAP_SECONDS = 15 * MINUTE;
+
+function gearStep(step: GearStepName, params: CatalogueText['params'] = {}): CatalogueText {
+  return moduleStep('gearSchedule', step, params);
+}
+
+function gearEdit(
+  script: ScriptDocument,
+  gear: GearSchedule,
+  step: GearStepName,
+  params: CatalogueText['params'] = {},
+): GearEdit {
+  return moduleEdit(script, 'gearSchedule', gear, gearStep(step, params));
+}
+
+function refused(
+  script: ScriptDocument,
+  step: GearStepName,
+  why: GearRefusal,
+  params: CatalogueText['params'] = {},
+): GearEdit {
+  return refusedModuleEdit(script, gearStep(step, params), why);
+}
+
+/** A schedule to switch on: the computer's seats get leather armour at 1:00:00. Null on a map without
+ *  seats. */
+export function blankGearSchedule(script: ScriptDocument): GearSchedule | null {
+  const seats = computerSeats(script);
+  if (seats.length === 0) return null;
+  return {
+    seats,
+    steps: [{ atSeconds: NEW_STEP_SECONDS, grants: [cloneGrant(NEW_GRANT)], weaponUpgrades: [] }],
+  };
+}
+
+/** Switches the schedule on with `gear`, which a form kept or {@link blankGearSchedule} made, or off for
+ *  null. */
+export function switchGearSchedule(script: ScriptDocument, gear: GearSchedule | null): GearEdit {
+  return switchModule(script, 'gearSchedule', gear);
+}
+
+/** Seat `seat`'s soldiers get the schedule's gear, or no longer; the last seat stays (`last`). */
+export function setGearSeat(script: ScriptDocument, seat: Seat, on: boolean): GearEdit {
+  const gear = moduleOf(script, 'gearSchedule');
+  const step = on ? 'addSeat' : 'deleteSeat';
+  const seats = toggledSeat(gear.seats, seat, on, { least: minEntries, most: mostSeats });
+  if (typeof seats === 'string') return refused(script, step, seats, { seat });
+  return gearEdit(script, seats === gear.seats ? gear : { ...gear, seats: [...seats] }, step, { seat });
+}
+
+const cloneGrant = (grant: GearGrant): GearGrant => ({ ...grant, goods: [...grant.goods] });
+const cloneStep = ({ atSeconds, grants, weaponUpgrades }: GearStep): GearStep => ({
+  atSeconds,
+  grants: grants.map(cloneGrant),
+  weaponUpgrades: weaponUpgrades.map((upgrade) => ({ ...upgrade })),
+});
+
+/** Whether a step gives something, as the module asks of each one. */
+const gives = (step: GearStep): boolean => step.grants.length + step.weaponUpgrades.length > 0;
+
+/** How a list is read, written back and counted, and the steps that add or take a row. */
+interface GearRows<Row> extends Rows<Row, GearSchedule> {
+  readonly add: GearStepName;
+  readonly delete: GearStepName;
+}
+
+function withStep(gear: GearSchedule, at: number, step: GearStep): GearSchedule {
+  return { ...gear, steps: gear.steps.map((each, index) => (index === at ? step : each)) };
+}
+
+function stepRows(gear: GearSchedule): GearRows<GearStep> {
+  return {
+    rows: gear.steps,
+    put: (steps) => ({ ...gear, steps: [...steps] }),
+    min: minEntries,
+    max: mostSteps,
+    add: 'addStep',
+    delete: 'deleteStep',
+  };
+}
+
+function grantRows(gear: GearSchedule, at: number): GearRows<GearGrant> {
+  const step = rowAt(gear.steps, at, 'steps');
+  return {
+    rows: step.grants,
+    put: (grants) => withStep(gear, at, { ...step, grants: [...grants] }),
+    min: 0,
+    max: list,
+    add: 'addGrant',
+    delete: 'deleteGrant',
+  };
+}
+
+function upgradeRows(gear: GearSchedule, at: number): GearRows<WeaponUpgrade> {
+  const step = rowAt(gear.steps, at, 'steps');
+  return {
+    rows: step.weaponUpgrades,
+    put: (weaponUpgrades) => withStep(gear, at, { ...step, weaponUpgrades: [...weaponUpgrades] }),
+    min: 0,
+    max: list,
+    add: 'addUpgrade',
+    delete: 'deleteUpgrade',
+  };
+}
+
+function goodRows(gear: GearSchedule, at: number, grant: number): GearRows<string> {
+  const grants = grantRows(gear, at);
+  const owner = rowAt(grants.rows, grant, 'grants');
+  return {
+    rows: owner.goods,
+    put: (goods) =>
+      grants.put(
+        grants.rows.map((each, index) => (index === grant ? { ...owner, goods: [...goods] } : each)),
+      ),
+    min: minEntries,
+    max: list,
+    add: 'addGood',
+    delete: 'deleteGood',
+  };
+}
+
+function rowsOf(gear: GearSchedule, table: GearTable): GearRows<unknown> {
+  switch (table.table) {
+    case 'steps':
+      return stepRows(gear);
+    case 'grants':
+      return grantRows(gear, table.step);
+    case 'upgrades':
+      return upgradeRows(gear, table.step);
+    case 'goods':
+      return goodRows(gear, table.step, table.grant);
+  }
+}
+
+/** Whose numbers name a row in its step: the step's own, then the row's within it. */
+function rowParams(table: GearTable, row: number) {
+  switch (table.table) {
+    case 'steps':
+      return { n: row + 1 };
+    case 'grants':
+    case 'upgrades':
+      return { step: table.step + 1, n: row + 1 };
+    case 'goods':
+      return { step: table.step + 1, n: table.grant + 1 };
+  }
+}
+
+/** How many rows a list holds, the least and the most it may, and why a new row is refused, null when
+ *  one may be added. */
+export interface GearTableState {
+  readonly count: number;
+  readonly min: number;
+  readonly max: number;
+  readonly addRefused: GearRefusal | null;
+}
+
+export function gearTableState(script: ScriptDocument, table: GearTable): GearTableState {
+  const gear = moduleOf(script, 'gearSchedule');
+  const { rows, min, max } = rowsOf(gear, table);
+  return { count: rows.length, min, max, addRefused: addRefusal(gear, table) };
+}
+
+function addRefusal(gear: GearSchedule, table: GearTable): GearRefusal | null {
+  const { rows, max } = rowsOf(gear, table);
+  if (rows.length >= max) return 'full';
+  if (table.table === 'steps' && (gear.steps.at(-1)?.atSeconds ?? 0) >= seconds) return 'lateStep';
+  return null;
+}
+
+/**
+ * A new row at the end of a list, which repeats the last: a step 15:00 after the last with its grants
+ * and upgrades but no notice, a grant or an upgrade as the step's last one or a new one. A good is added
+ * by {@link addGearGood}.
+ */
+export function addGearRow(script: ScriptDocument, table: Exclude<GearTable, { table: 'goods' }>): GearEdit {
+  const gear = moduleOf(script, 'gearSchedule');
+  const rows = rowsOf(gear, table);
+  const params = rowParams(table, rows.rows.length);
+  const why = addRefusal(gear, table);
+  if (why !== null) return refused(script, rows.add, why, params);
+  switch (table.table) {
+    case 'steps': {
+      const last = rowAt(gear.steps, gear.steps.length - 1, 'steps');
+      const atSeconds = Math.min(seconds, last.atSeconds + NEW_STEP_GAP_SECONDS);
+      return gearEdit(
+        script,
+        stepRows(gear).put([...gear.steps, { ...cloneStep(last), atSeconds }]),
+        rows.add,
+        params,
+      );
+    }
+    case 'grants': {
+      const grants = grantRows(gear, table.step);
+      const last = grants.rows.at(-1) ?? NEW_GRANT;
+      return gearEdit(script, grants.put([...grants.rows, cloneGrant(last)]), rows.add, params);
+    }
+    case 'upgrades': {
+      const upgrades = upgradeRows(gear, table.step);
+      const last = upgrades.rows.at(-1) ?? NEW_UPGRADE;
+      return gearEdit(script, upgrades.put([...upgrades.rows, { ...last }]), rows.add, params);
+    }
+  }
+}
+
+/** Good `good` joins grant `grant` of step `step`; a good it lists already leaves it as it is. */
+export function addGearGood(script: ScriptDocument, step: number, grant: number, good: string): GearEdit {
+  assertSlug(good, slug);
+  const gear = moduleOf(script, 'gearSchedule');
+  const table = { table: 'goods', step, grant } as const;
+  const goods = goodRows(gear, step, grant);
+  const params = rowParams(table, goods.rows.length);
+  if (goods.rows.includes(good)) return gearEdit(script, gear, 'addGood', params);
+  if (goods.rows.length >= goods.max) return refused(script, 'addGood', 'full', params);
+  return gearEdit(script, goods.put([...goods.rows, good]), 'addGood', params);
+}
+
+/** Row `row` of a list taken out; a list at its least keeps it (`last`), and a step keeps the grant or
+ *  upgrade it would give nothing without (`givesNothing`). */
+export function deleteGearRow(script: ScriptDocument, table: GearTable, row: number): GearEdit {
+  const gear = moduleOf(script, 'gearSchedule');
+  const rows = rowsOf(gear, table);
+  const params = rowParams(table, row);
+  const without = withoutRow(rows, row, table.table);
+  if (without === null) return refused(script, rows.delete, 'last', params);
+  if (table.table !== 'steps' && !gives(rowAt(without.steps, table.step, 'steps')))
+    return refused(script, rows.delete, 'givesNothing', params);
+  return gearEdit(script, without, rows.delete, params);
+}
+
+/** The bounds of a number column. */
+export function gearColumnBounds(column: GearNumberColumn): Bounds {
+  switch (column) {
+    case 'atSeconds':
+      return { min: 0, max: seconds };
+    case 'chancePct':
+      return { min: minChancePct, max: percent };
+    case 'extraChancePct':
+      return { min: 0, max: percent };
+  }
+}
+
+const CELL_STEPS = {
+  atSeconds: 'stepTime',
+  chancePct: 'chance',
+  extraChancePct: 'extraChance',
+  from: 'upgradeFrom',
+  to: 'upgradeTo',
+} as const satisfies Record<GearCell['column'], GearStepName>;
+
+/** Cell `cell` set. A step's new time puts the steps back in order of time, and a time another step has
+ *  leaves the script as it was (`sameTime`). */
+export function setGearCell(script: ScriptDocument, cell: GearCell): GearEdit {
+  const gear = moduleOf(script, 'gearSchedule');
+  const step = CELL_STEPS[cell.column];
+  switch (cell.table) {
+    case 'steps': {
+      assertWithin(cell.value, gearColumnBounds(cell.column));
+      const params = rowParams(cell, cell.row);
+      const old = rowAt(gear.steps, cell.row, 'steps');
+      if (old.atSeconds === cell.value) return gearEdit(script, gear, step, params);
+      const ordered = retimed(gear.steps, cell.row, cell.value);
+      if (ordered === null) return refused(script, step, 'sameTime', params);
+      return gearEdit(script, stepRows(gear).put(ordered), step, params);
+    }
+    case 'grants': {
+      assertWithin(cell.value, gearColumnBounds(cell.column));
+      const { column, value } = cell;
+      const change = (grant: GearGrant): GearGrant =>
+        column === 'chancePct' ? { ...grant, chancePct: value } : { ...grant, extraChancePct: value };
+      const next = changedRow(gear, grantRows(gear, cell.step), cell.row, change, 'grants');
+      return gearEdit(script, next, step, rowParams(cell, cell.row));
+    }
+    case 'upgrades': {
+      assertSlug(cell.value, slug);
+      const { column, value } = cell;
+      const change = (upgrade: WeaponUpgrade): WeaponUpgrade =>
+        column === 'from' ? { ...upgrade, from: value } : { ...upgrade, to: value };
+      const next = changedRow(gear, upgradeRows(gear, cell.step), cell.row, change, 'upgrades');
+      return gearEdit(script, next, step, rowParams(cell, cell.row));
+    }
+  }
+}
+
+/** The notice step `step` shows when it falls due, undefined where none shows. */
+export function gearNotice(gear: GearSchedule, step: number) {
+  return gear.steps[step]?.notice;
+}
+
+/** Line `line` of step `step`'s notice reads `typed` in `language`, as `writtenNotice` writes a
+ *  notice's line, committed with the script as one step. */
+export function setGearNotice(
+  script: ScriptDocument,
+  strings: StringsDocument,
+  step: number,
+  line: 'title' | 'detail',
+  language: Language,
+  typed: string,
+): TextScriptEdit {
+  const gear = moduleOf(script, 'gearSchedule');
+  const old = rowAt(gear.steps, step, 'steps');
+  const written = writtenNotice(strings, old.notice, line, language, typed);
+  const next = written.notice === old.notice ? gear : withStep(gear, step, noticed(old, written.notice));
+  return {
+    ...gearEdit(script, next, 'stepNotice', { n: step + 1 }),
+    baseStrings: strings,
+    records: written.records,
+  };
+}
