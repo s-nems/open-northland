@@ -153,7 +153,10 @@ that word finds the thing.
 | Nieużywane (reguły) | Unused (rules) | editor term | a mission that is off and never activated | filter of the rule list |
 | Pokaż te reguły na liście | Show these rules in the list | editor term | none | "Używają go reguły" of a point, an area or a group |
 | Oblężenie; Dostawy uzbrojenia w czasie; Bohaterowie; Łupy po poległych; Start bez wojska; Tryb tej mapy | Siege; Gear schedule; Heroes; Death drops; Demobilized start; Mode of a map | editor term ("Bohater" is the game's word) | modules of `opennorthland.json` | "Dodatki" tab of the Rules stage |
-| Twierdza; Ataki; Cele; Straż twierdzy; Części dodatkowe | Stronghold; Attacks; Targets; Guard; Optional parts | editor term (siege form) | siege module fields | „Oblężenie” form |
+| Twierdza; Ataki; Cele ataku; Straż twierdzy; Części dodatkowe | Stronghold; Attacks; Attack targets; Guard; Optional parts | editor term (siege form); „Cele ataku” stays apart from the stage's „Cele misji” | siege module fields | „Oblężenie” form |
+| Atak (a row of „Zaplanowane ataki”); Początek; Napastnik; Desant; Komunikat; Drugi wiersz | Attack; Start; Raider; Landing; Notice; Second line | editor term (siege form) | a launch, its `atSeconds`, a target's raider seat, a sea landing, a notice's title and detail | „Oblężenie” form; the step names say „atak”, never „start” |
+| Chorągiewka tragarzy | Porters' flag | the game's „chorągiewka” of a work area (game catalogue `game` „Wbij chorągiewkę”, „przy chorągiewce”) | the porters' flag point | „Części dodatkowe” of the „Oblężenie” form |
+| do ustawienia | to set | editor term | none | tag of a point the editor filled in that the author has not set yet |
 | Ilu graczy? | How many players? | editor term | none | first screen of the Players stage |
 | Postaw start / Przestaw na mapie | Place start / Move on the map | editor term | headquarters position, `sethouse` | player row and start detail |
 | Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |

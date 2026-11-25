@@ -821,7 +821,7 @@ picked on the map from the form.
 
 **Mode.** "This map is a mode of": a picker that lists the game's maps by title, each with its id in
 small type, and stores the id (FORMAT.md `listing.mode.of`), plus the mode's name and one line about it
-as inline texts. Shown only when the author asks to make a mode.
+as inline texts. Listed with the other add-ons and off until the author switches it on (UI.md "Dodatki").
 
 Room defaults are not a form here: ore yield, the one room setting a map presets, sits in the Players
 stage's „Ustawienia pokoju” (UI.md "Ustawienia pokoju").
