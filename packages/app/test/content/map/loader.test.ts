@@ -7,7 +7,6 @@ import {
   loadTerrainMap,
 } from '../../../src/content/map/loader.js';
 import { briefingDocument, metaDocument, stringsDocument } from '../../support/catalog-maps.js';
-import { EMPTY_SNAPSHOT } from '../../support/snapshot.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
