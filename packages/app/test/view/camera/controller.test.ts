@@ -928,6 +928,18 @@ describe('createCameraController view options', () => {
     view.ctl.dispose();
   });
 
+  it('halts a zoom step that would pass the stop the view gives on it', () => {
+    const { ctl } = installView({ stepStop: 1 });
+    ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.95 });
+    ctl.zoomStep(1);
+    glide(ctl);
+    expect(ctl.camera().scale).toBe(1);
+    ctl.zoomStep(1);
+    glide(ctl);
+    expect(ctl.camera().scale).toBeCloseTo(1.1);
+    ctl.dispose();
+  });
+
   it('lets go of a held Space on blur and on suspension', () => {
     const view = installView();
     view.press('Space');

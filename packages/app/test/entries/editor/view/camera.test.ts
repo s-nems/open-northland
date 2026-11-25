@@ -14,12 +14,13 @@ function keyAt(target: EventTarget, init: KeyboardEventInit): ReturnType<typeof 
 }
 
 describe('zoomKeyOf', () => {
-  it('reads Ctrl or Cmd with plus, its unshifted key, the keypad plus and minus, and nothing else', () => {
+  it('reads Ctrl or Cmd with plus, its unshifted key, the keypad plus, minus and 0, and nothing else', () => {
     const page = document.body;
     expect(keyAt(page, { ctrlKey: true, key: '+' })).toBe(1);
     expect(keyAt(page, { metaKey: true, key: '=' })).toBe(1);
     expect(keyAt(page, { ctrlKey: true, key: 'Add', code: 'NumpadAdd' })).toBe(1);
     expect(keyAt(page, { ctrlKey: true, key: '-' })).toBe(-1);
+    expect(keyAt(page, { metaKey: true, key: '0' })).toBe('actualSize');
     expect(keyAt(page, { key: '+' })).toBeNull();
     expect(keyAt(page, { ctrlKey: true, altKey: true, key: '+' })).toBeNull();
   });

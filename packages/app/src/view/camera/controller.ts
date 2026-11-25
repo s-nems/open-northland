@@ -126,6 +126,8 @@ export interface CameraViewOptions {
   /** Every drag grabs the map: the point under the cursor stays under it and the cursor shows, whatever
    *  the game's drag-scroll speed and direction. */
   readonly grabDrag?: boolean;
+  /** A zoom step that would pass this scale stops on it, so the steps find their way back to it. */
+  readonly stepStop?: number;
 }
 
 /** CSS px a display-covering window may fall short of the screen by, for page-zoom rounding. */
@@ -296,7 +298,10 @@ export function createCameraController(
       return;
     }
     // Retarget the glide rather than zoom outright, so stacked notches read as one magnification.
-    targetScale = Math.min(range.max, Math.max(range.min, targetScale * WHEEL_ZOOM_STEP ** notches));
+    glideTo(targetScale * WHEEL_ZOOM_STEP ** notches, x, y);
+  };
+  const glideTo = (scale: number, x: number, y: number): void => {
+    targetScale = Math.min(range.max, Math.max(range.min, scale));
     zoomAnchorX = x;
     zoomAnchorY = y;
   };
@@ -506,7 +511,13 @@ export function createCameraController(
     zoomStep: (direction) => {
       if (suspended) return;
       const res = resolution();
-      zoomNotches(direction, canvas.width / res / 2, canvas.height / res / 2);
+      const x = canvas.width / res / 2;
+      const y = canvas.height / res / 2;
+      const stop = options.stepStop;
+      const next = targetScale * WHEEL_ZOOM_STEP ** direction;
+      const passesStop = stop !== undefined && (targetScale - stop) * (next - stop) < 0;
+      if (passesStop && !activeInputSettings.integerScaling) glideTo(stop, x, y);
+      else zoomNotches(direction, x, y);
     },
     dispose: () => {
       dragging = false;
