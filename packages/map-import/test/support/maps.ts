@@ -83,6 +83,9 @@ export const CONVERSION_VIEW: MapConversionView = {
       { typeId: 31, id: 'soldier_spear_wooden' },
       { typeId: 33, id: 'soldier_sword_short' },
       { typeId: 30, id: 'soldier_unarmed' },
+      // Two trades share one slug, so the second has no slug of its own.
+      { typeId: 50, id: 'trader' },
+      { typeId: 51, id: 'trader', name: 'sea trader' },
     ],
     tribes: [
       { typeId: 1, id: 'viking' },

@@ -131,6 +131,22 @@ describe('units', () => {
     expect(() => liftIni(objects(lines))).toThrow(/^script: the map makes no valid script document/);
   });
 
+  it('skips a unit the world build skips even where its name has no slug of its own', () => {
+    // The game joins `sea trader` to a trade that shares its slug with another, which no unit stores.
+    const lifted = liftIni(
+      objects(
+        'sethuman 0 "viking" "sea trader" 900 900 0 0',
+        'setvehicle 20 "viking" "oxcart" 4 4 0',
+        'sethouse 0 "viking home" 0 1 900 900 0',
+      ),
+    );
+    expect(lifted.document.units).toEqual([]);
+    expect(lifted.report.dropped).toEqual({ unitOffMap: 2, unitOfNoSeat: 1 });
+    expect(() => liftIni(objects('sethuman 0 "viking" "sea trader" 4 4 0 0'))).toThrow(
+      /placed person 1 holds what no unit stores \(nameUnresolved\)/,
+    );
+  });
+
   it('keeps a unit of a player that is no seat without an owner', () => {
     const lifted = liftIni(
       objects('sethouse 17 "viking home" 0 1 4 4 0', 'sethuman 20 "viking" "collector" 5 5 0 0'),

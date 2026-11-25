@@ -99,7 +99,9 @@ export function liftUnits(
   };
   /**
    * Adds the unit `make` gives, unless it is one the world build skips. A unit the game places and
-   * the document cannot hold refuses the map: a unit has no place to keep a source line in.
+   * the document cannot hold refuses the map: a unit has no place to keep a source line in. So
+   * `make` checks what makes the world build skip a unit, its node, seat and name, before anything
+   * that only a placed unit must hold.
    */
   const place = (kind: Unit['kind'], make: () => UnitFields): UnitId | undefined => {
     const id: UnitId = `u${units.length + 1}`;
@@ -132,9 +134,9 @@ export function liftUnits(
 
   for (const b of entities?.buildings ?? []) {
     const id = place('building', () => {
-      const house = named(names.house(b.name, b.level));
       const node = placed(b.hx, b.hy);
       if (buildingAt.has(nodeKey(b.hx, b.hy))) throw new Dropped('buildingOnTakenNode');
+      const house = named(names.house(b.name, b.level));
       return {
         kind: 'building',
         ...node,
@@ -150,10 +152,10 @@ export function liftUnits(
   for (const v of entities?.vehicles ?? []) {
     const id = place('vehicle', () => ({
       kind: 'vehicle',
-      vehicle: named(names.vehicleType.named(v.type)).slug,
-      tribe: named(names.placedTribe.named(v.tribe)).slug,
       ...placed(v.hx, v.hy),
       seat: seat(v.player),
+      vehicle: named(names.vehicleType.named(v.type)).slug,
+      tribe: named(names.placedTribe.named(v.tribe)).slug,
       ...group('vehicles', v.missionId),
       ...stock(v.goods),
     }));
@@ -161,9 +163,9 @@ export function liftUnits(
   }
   for (const h of entities?.humans ?? []) {
     const id = place('person', () => {
+      const node = placed(h.hx, h.hy);
       const authoredJob = named(names.job.named(h.role));
       const authoredTribe = named(names.placedTribe.named(h.tribe));
-      const node = placed(h.hx, h.hy);
       const played = names.unit(authoredTribe, authoredJob);
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
       const gathers = h.producedGood === undefined ? undefined : names.good.named(h.producedGood)?.slug;
@@ -204,8 +206,8 @@ export function liftUnits(
   for (const a of entities?.animals ?? []) {
     place('animal', () => ({
       kind: 'animal',
-      species: named(names.species(a.species)),
       ...placed(a.hx, a.hy),
+      species: named(names.species(a.species)),
       seat: owner(a.player),
       ...group('animals', a.missionId),
       ...(a.behaviour === undefined || a.behaviour === 0 ? {} : { behaviour: a.behaviour }),
