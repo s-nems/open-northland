@@ -26,7 +26,7 @@ import {
 import { cutTokens, keptLines } from './kept-lines.js';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type LiftTally, Unstorable, withinCap } from './report.js';
+import { type ChangeKind, type LiftTally, Unstorable, withinCap } from './report.js';
 import { isCount, isSeat } from './values.js';
 
 export interface ComputerContext {
@@ -34,6 +34,9 @@ export interface ComputerContext {
   readonly registry: ScriptRegistry;
   readonly tally: LiftTally;
 }
+
+/** Notes a change of form a row makes, which counts once the row is typed. */
+type Note = (change: ChangeKind) => void;
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
 const ALWAYS_REFERENCE = 100000;
@@ -99,10 +102,14 @@ export function liftComputer(
       continue;
     }
     const refused: ComputerLine[] = [];
-    /** The row `make` gives, or none with its `line` kept when the typed form cannot hold it. */
-    const row = <Row>(make: () => Row, line: () => ComputerLine): Row[] => {
+    /** The row `make` gives with the changes it notes, or none with its `line` kept, and no change
+     *  counted, when the typed form cannot hold it. */
+    const row = <Row>(make: (note: Note) => Row, line: () => ComputerLine): Row[] => {
+      const changes: ChangeKind[] = [];
       try {
-        return [registry.attempt(make)];
+        const made = registry.attempt(() => make((change) => changes.push(change)));
+        for (const change of changes) tally.changed(change);
+        return [made];
       } catch (error) {
         if (!(error instanceof Unstorable)) throw error;
         refused.push(line());
@@ -127,13 +134,13 @@ export function liftComputer(
       }
       slots.add(condition.slot);
       return row(
-        () => liftCondition(context, condition),
+        (note) => liftCondition(context, note, condition),
         () => conditionLine(player, condition),
       );
     });
     const tasks = seat.tasks.flatMap((task) =>
       row(
-        () => liftTask(context, task),
+        (note) => liftTask(context, note, task),
         () => taskLine(player, task),
       ),
     );
@@ -181,11 +188,11 @@ function stored<Value>(fits: boolean, value: Value): Value {
 }
 
 /** A reference to a condition: a slot, or one of the loader's fixed answers. */
-function reference(tally: LiftTally, value: number): number | 'always' | 'never' {
+function reference(note: Note, value: number): number | 'always' | 'never' {
   if (value === ALWAYS_REFERENCE) return 'always';
   if (value === NEVER_REFERENCE) return 'never';
   if (Number.isInteger(value) && value >= 0 && value < MAP_AI_CONDITION_SLOTS) return value;
-  tally.changed('neverHolds');
+  note('neverHolds');
   return 'never';
 }
 
@@ -209,16 +216,16 @@ function recorded<Record>(record: Record | undefined): Record {
   return record;
 }
 
-function liftCondition(context: ComputerContext, condition: MapAiCondition): AiCondition {
-  const { names, registry, tally } = context;
+function liftCondition(context: ComputerContext, note: Note, condition: MapAiCondition): AiCondition {
+  const { names, registry } = context;
   const { slot, kind } = condition;
   switch (kind) {
     case 'onConditions': {
       const mode = COMBINATORS[condition.mode] ?? 'never';
-      if (COMBINATORS[condition.mode] === undefined) tally.changed('neverHolds');
+      if (COMBINATORS[condition.mode] === undefined) note('neverHolds');
       const read = SLOTS_READ[mode] ?? condition.slots.length;
-      if (condition.slots.length > read) tally.changed('surplusConditionSlots');
-      const slots = condition.slots.slice(0, read).map((value) => reference(tally, value));
+      if (condition.slots.length > read) note('surplusConditionSlots');
+      const slots = condition.slots.slice(0, read).map((value) => reference(note, value));
       return checked(AiCondition, { slot, kind, sticky: condition.sticky, mode, slots });
     }
     case 'onDiplomacyChange': {
@@ -259,9 +266,9 @@ function liftCondition(context: ComputerContext, condition: MapAiCondition): AiC
   }
 }
 
-function liftTask(context: ComputerContext, task: MapAiTask): AiTask {
-  const { names, registry, tally } = context;
-  const condition = reference(tally, task.condition);
+function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask {
+  const { names, registry } = context;
+  const condition = reference(note, task.condition);
   switch (task.kind) {
     case 'defend': {
       const { x, y, range, ...rest } = task;
@@ -282,7 +289,7 @@ function liftTask(context: ComputerContext, task: MapAiTask): AiTask {
       const authoredTribe = recorded(names.tribe.typed(tribe));
       const authoredJob = recorded(names.job.resolve({ ref: 'id', id: job }));
       const played = names.unit(authoredTribe, authoredJob);
-      if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
+      if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) note('legacyUnit');
       return checked(AiTask, {
         ...rest,
         condition,

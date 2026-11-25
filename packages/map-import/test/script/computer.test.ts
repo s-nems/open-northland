@@ -171,3 +171,11 @@ describe('computer seats', () => {
     });
   });
 });
+
+it('counts no change of a row that ends up kept as its line', () => {
+  // The spawned unit is one the content plays as another, and its group number no group holds.
+  const lifted = liftIni(ai('AI_Disable 3', 'AI_MainTask_CreateCreatures 3 1 250 3 31 16 17 4294967296 5 1'));
+  expect(lifted.document.computer[0]?.tasks).toEqual([]);
+  expect(lifted.document.computer[0]?.unparsed).toHaveLength(1);
+  expect(lifted.report.changed).toEqual({});
+});
