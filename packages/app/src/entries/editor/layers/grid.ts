@@ -32,6 +32,53 @@ function cornerLift(i: number, j: number, cells: CellGrid, nodes: NodeGrid): num
   return (lift(left) + lift(right)) / 2;
 }
 
+/** Lattice point `(i, j)` in world px, lifted as {@link cornerLift} lifts a corner. */
+function latticePoint(i: number, j: number, cells: CellGrid, nodes: NodeGrid): readonly [number, number] {
+  return [(i * NODE_STEP_X) / 2, j * NODE_STEP_Y - cornerLift(i, j, cells, nodes)];
+}
+
+/** A diamond's corners in world px, `[x, y]` each: top, right, bottom and left. */
+export const DIAMOND_CORNERS = 4;
+
+/** The corners of node `(hx, hy)`'s diamond, where the grid draws them, written into `out` as
+ *  {@link DIAMOND_CORNERS} `x, y` pairs. */
+export function nodeDiamond(hx: number, hy: number, cells: CellGrid, out: Float32Array): void {
+  const nodes = nodeBounds(cells);
+  const i = 2 * hx + (hy & 1);
+  writeCorner(out, 0, i, hy - 1, cells, nodes);
+  writeCorner(out, 1, i + 1, hy, cells, nodes);
+  writeCorner(out, 2, i, hy + 1, cells, nodes);
+  writeCorner(out, 3, i - 1, hy, cells, nodes);
+}
+
+/** The four edges of a diamond's corners, each handed to `edge` from one corner to the next. */
+export function eachDiamondEdge(
+  corners: Float32Array,
+  edge: (x0: number, y0: number, x1: number, y1: number) => void,
+): void {
+  for (let corner = 0; corner < DIAMOND_CORNERS; corner++) {
+    const next = (corner + 1) % DIAMOND_CORNERS;
+    edge(
+      corners[2 * corner] ?? 0,
+      corners[2 * corner + 1] ?? 0,
+      corners[2 * next] ?? 0,
+      corners[2 * next + 1] ?? 0,
+    );
+  }
+}
+
+function writeCorner(
+  out: Float32Array,
+  corner: number,
+  i: number,
+  j: number,
+  cells: CellGrid,
+  nodes: NodeGrid,
+) {
+  out[2 * corner] = (i * NODE_STEP_X) / 2;
+  out[2 * corner + 1] = j * NODE_STEP_Y - cornerLift(i, j, cells, nodes);
+}
+
 /**
  * The outline of every node of `range`, each edge once, as lines along the two diagonals of the lattice
  * that follow the ground's lift. A line breaks where neither node beside an edge is in the range.
@@ -43,10 +90,7 @@ export function drawGrid(graphics: Graphics, range: NodeRange, cells: CellGrid, 
   const i1 = 2 * range.x1 + 2;
   const j0 = range.y0 - 1;
   const j1 = range.y1 + 1;
-  const point = (i: number, j: number): readonly [number, number] => [
-    (i * NODE_STEP_X) / 2,
-    j * NODE_STEP_Y - cornerLift(i, j, cells, nodes),
-  ];
+  const point = (i: number, j: number): readonly [number, number] => latticePoint(i, j, cells, nodes);
   // Down to the right: `i - j` is constant; the edge from (i, j) to (i + 1, j + 1) borders the nodes
   // (i + 1, j) and (i, j + 1). Up to the right: `i + j` is constant; the edge from (i, j) to
   // (i + 1, j - 1) borders the nodes (i + 1, j) and (i, j - 1).

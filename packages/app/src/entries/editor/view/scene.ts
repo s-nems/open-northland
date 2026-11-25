@@ -7,7 +7,7 @@ import {
   terrainMapToScene,
   type WorldRenderer,
 } from '@open-northland/render';
-import type { WorldSnapshot } from '@open-northland/sim';
+import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import { loadMapScript, loadTerrainMap } from '../../../content/map/loader.js';
@@ -19,6 +19,7 @@ import { sandboxGoods } from '../../../game/sandbox/index.js';
 import { worldTribes } from '../../../game/world-tribes.js';
 import { presentationPack } from '../../../presentation/pack.js';
 import type { SessionHost } from '../../../session/index.js';
+import { teamSwatch } from '../../../view/accessibility/team-colour.js';
 import type { BootProgress } from '../../../view/boot/progress.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
 import { drawMapLandscape } from '../../../view/map-objects/landscape.js';
@@ -59,6 +60,10 @@ export interface MapScene {
   readonly canShowNight: () => Promise<boolean>;
   /** The ground's pages, which the view's own pictures of the ground read their colours from. */
   readonly textures: TerrainTextureSet;
+  /** The editor world's facts of every node. */
+  readonly hexes: NodeFactsAnswer;
+  /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
+  readonly ownerColour: (player: number) => number;
 }
 
 /** The map's documents as a match loads them, an installed catalogue map's from its own store; null
@@ -148,6 +153,8 @@ export async function buildMapScene(
       world: world.snapshot,
       tints,
       textures: terrain,
+      hexes: world.hexes,
+      ownerColour: (player) => teamSwatch(playerColour(script, player)),
       // The world never runs its script, so only the tint it starts with can bring a night.
       canShowNight: () => worldCanShowNight({ ...light, missions: undefined }, lightOptions),
     };

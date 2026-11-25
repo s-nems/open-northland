@@ -1,6 +1,7 @@
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
+import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { cellColoursOf } from '../../../content/map/minimap-ground.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
@@ -52,6 +53,11 @@ export interface EditorShellDeps {
   readonly history: History;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
+  /** The editor world and its facts of every node, which the hex layers read. */
+  readonly world: WorldSnapshot;
+  readonly hexes: NodeFactsAnswer;
+  /** An owner's pennant colour. */
+  readonly ownerColour: (player: number) => number;
   readonly onLeave: () => void;
 }
 
@@ -146,6 +152,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     terrain: deps.terrain,
     elevation: deps.elevation,
     flatColours: flatColoursOf(deps.terrain, deps.patternColours),
+    hexes: deps.hexes,
+    world: deps.world,
+    ownerColour: deps.ownerColour,
   });
   const viewBar = createViewBar(shell, layers.heights, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
@@ -236,7 +245,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const stepName = (step: StepInfo | null): string | null =>
     step === null ? null : editorText(words, step.name);
   return {
-    showPosition: status.showPosition,
+    showPosition(position) {
+      status.showPosition(position);
+      const node = position === null || position === 'offMap' ? null : position;
+      layers.hover(mapShown ? node : null);
+    },
     mapShown: () => mapShown,
     afterFrame() {
       tips.refresh();

@@ -5,25 +5,43 @@ import {
   type Viewport,
   type WorldRenderer,
 } from '@open-northland/render';
+import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
-import { nodeBounds } from '../../../view/picking.js';
-import { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, type ViewLayerId } from './catalogue.js';
+import { nodeBounds, type Tile } from '../../../view/picking.js';
+import {
+  GRID_FROM_ZOOM,
+  HEIGHT_NUMBERS_FROM_ZOOM,
+  HEX_LAYERS,
+  HEX_MARKS_FROM_ZOOM,
+  OWNER_NUMBERS_FROM_ZOOM,
+  type ViewLayerId,
+} from './catalogue.js';
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
 import { createFlatLayer, type FlatColours } from './flat.js';
 import { drawGrid, GRID_THICK_FROM_ZOOM } from './grid.js';
 import { createHeightsLayer, type HeightRange, heightRange } from './heights.js';
+import { createHoverOutline } from './hover.js';
+import { createOccupiedLayer } from './occupied.js';
+import { createOwnersLayer } from './owners.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from './range.js';
+import { createWalkLayer } from './walk.js';
 
 /** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
 const UNREAD_GROUND = 0x808080;
+/** „Zajęte hexy” sizes its lines for steps of the zoom, this many a doubling, so a zoom redraws it
+ *  only now and then. */
+const OUTLINE_STEPS_PER_DOUBLING = 4;
 
 /** What a layer draws, each kept over its own part of the map. */
-type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid';
+type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid' | 'walk' | 'marks' | 'occupied' | 'owners';
 const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   grid: ['grid'],
   heights: ['wash', 'numbers'],
+  walk: ['walk', 'marks'],
+  occupied: ['occupied'],
+  owners: ['owners'],
   flat: ['flat'],
 };
 
@@ -63,12 +81,18 @@ export interface ViewLayersDeps {
   readonly terrain: SceneTerrain;
   readonly elevation: ElevationField;
   readonly flatColours: FlatColours;
+  /** The editor world's facts of every node, which the hex layers draw. */
+  readonly hexes: NodeFactsAnswer;
+  /** The editor world, whose owned things carry the pennants. */
+  readonly world: WorldSnapshot;
+  /** An owner's pennant colour. */
+  readonly ownerColour: (player: number) => number;
 }
 
 /**
- * The layers of the view bar that need no world: drawn in world px over the ground and under every
- * sprite, each only over the part of the map the view shows plus a margin, and drawn again when the
- * view leaves that part. Nothing is drawn for a layer that is off.
+ * The layers of the view bar: drawn in world px, the pennants and the cursor's hex over every sprite and
+ * the rest over the ground and under them, each only over the part of the map the view shows plus a
+ * margin, and drawn again when the view leaves that part. Nothing is drawn for a layer that is off.
  */
 export interface ViewLayers {
   /** The map's lowest and highest height, the ends of the „Wysokości” wash. */
@@ -76,10 +100,20 @@ export interface ViewLayers {
   set(layer: ViewLayerId, on: boolean): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
+  /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
+  hover(hex: Tile | null): void;
   dispose(): void;
 }
 
-export function createViewLayers({ renderer, terrain, elevation, flatColours }: ViewLayersDeps): ViewLayers {
+export function createViewLayers({
+  renderer,
+  terrain,
+  elevation,
+  flatColours,
+  hexes,
+  world,
+  ownerColour,
+}: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
     width: terrain.width,
@@ -92,8 +126,23 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
   const range = heightRange(lane);
   const heights = createHeightsLayer(cells, elevation, lane, range);
   const grid = new Graphics();
-  root.addChild(flat.container, heights.wash, grid, heights.numbers);
+  const walk = createWalkLayer(cells, elevation, hexes);
+  const occupied = createOccupiedLayer(cells, hexes);
+  const hovered = createHoverOutline(cells);
+  root.addChild(
+    flat.container,
+    heights.wash,
+    walk.wash,
+    walk.marks,
+    grid,
+    occupied.container,
+    heights.numbers,
+  );
   renderer.addViewOverlay(root);
+  // Over the sprites: a pennant marks a thing, and the cursor's hex shows under a tree or a roof.
+  const owners = createOwnersLayer(world, elevation, ownerColour);
+  renderer.addViewMarks(owners.container);
+  renderer.addViewMarks(hovered.container);
 
   const on = new Set<ViewLayerId>();
   /** The nodes each part was last drawn over; absent until it is drawn again. */
@@ -101,6 +150,11 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
   let last: { readonly view: Viewport; readonly scale: number } | null = null;
   /** Whether the grid was last drawn with its thick line. */
   let thickGrid = false;
+  /** The zoom step „Zajęte hexy” was last drawn for. */
+  let outlineStep: number | null = null;
+  let hex: Tile | null = null;
+  /** The zoom the pennants and the cursor's outline were last sized for. */
+  let sizedFor: number | null = null;
 
   /** Draw `part` over the nodes around `visible` unless they are drawn already. */
   const keep = (part: LayerPart, visible: NodeRange | null, draw: (nodes: NodeRange) => void): void => {
@@ -127,6 +181,30 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
     if (thick !== thickGrid) drawn.delete('grid');
     thickGrid = thick;
     if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, cells, thick));
+    walk.wash.visible = on.has('walk');
+    if (on.has('walk')) keep('walk', visible, (range) => walk.drawWash(range));
+    const marked = on.has('walk') && scale >= HEX_MARKS_FROM_ZOOM;
+    walk.marks.visible = marked;
+    if (marked) keep('marks', visible, (range) => walk.drawMarks(range));
+    const taken = on.has('occupied') && scale >= GRID_FROM_ZOOM;
+    occupied.container.visible = taken;
+    const step = Math.round(Math.log2(scale) * OUTLINE_STEPS_PER_DOUBLING);
+    if (step !== outlineStep) drawn.delete('occupied');
+    outlineStep = step;
+    if (taken)
+      keep('occupied', visible, (range) => occupied.draw(range, 2 ** (step / OUTLINE_STEPS_PER_DOUBLING)));
+    owners.container.visible = on.has('owners');
+    if (on.has('owners')) keep('owners', visible, (range) => owners.draw(range));
+    if (scale !== sizedFor) {
+      sizedFor = scale;
+      owners.rescale(scale, scale >= OWNER_NUMBERS_FROM_ZOOM);
+      outline();
+    }
+  };
+  /** The cursor's hex, while a hex layer is on. */
+  const outline = (): void => {
+    const shown = [...HEX_LAYERS].some((layer) => on.has(layer)) ? hex : null;
+    hovered.draw(shown, last?.scale ?? 1);
   };
 
   return {
@@ -137,14 +215,24 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
       // A layer switched on draws afresh: the view may have moved while it was off.
       if (next) for (const part of PARTS_OF[layer]) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
+      outline();
     },
     frame(view, scale) {
       last = { view, scale };
       redraw(view, scale);
     },
+    hover(next) {
+      if (next?.col === hex?.col && next?.row === hex?.row) return;
+      hex = next;
+      outline();
+    },
     dispose() {
       flat.dispose();
       heights.dispose();
+      walk.dispose();
+      occupied.dispose();
+      owners.dispose();
+      hovered.dispose();
       grid.destroy();
       root.destroy();
     },

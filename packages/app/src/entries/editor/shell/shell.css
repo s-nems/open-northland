@@ -326,6 +326,11 @@
   gap: 7px;
   line-height: 1.3;
 }
+/* A note under a layer's rows lines up with their words. */
+.on-hud .editor-legend__note {
+  padding-left: 21px;
+  color: var(--muted);
+}
 .on-hud .editor-legend__sign {
   flex-shrink: 0;
   width: 14px;
@@ -333,14 +338,66 @@
   margin-top: 2px;
   border: 1px solid #fff9;
 }
-.on-hud .editor-legend__row[data-layer="grid"] .editor-legend__sign {
+.on-hud .editor-legend__row[data-sign="grid"] .editor-legend__sign {
   transform: rotate(45deg) scale(0.8);
 }
-.on-hud .editor-legend__row[data-layer="heights"] .editor-legend__sign {
+.on-hud .editor-legend__row[data-sign="heights"] .editor-legend__sign {
   background: linear-gradient(90deg, #3d5a2a, #dfe8c6);
 }
-.on-hud .editor-legend__row[data-layer="flat"] .editor-legend__sign {
+.on-hud .editor-legend__row[data-sign="flat"] .editor-legend__sign {
   background: linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);
+}
+/* „Chodzenie i budowa”: the washes the view bar sets from the layer, over a ground shade, with the
+   layer's marks; water shows as itself. */
+.on-hud
+  .editor-legend__row:is([data-sign="build"], [data-sign="walk"], [data-sign="blocked"])
+  .editor-legend__sign {
+  border-color: #14110c;
+  background-color: #6a7a4a;
+}
+.on-hud .editor-legend__row[data-sign="build"] .editor-legend__sign {
+  background-image: linear-gradient(var(--editor-hex-build), var(--editor-hex-build));
+}
+.on-hud .editor-legend__row[data-sign="walk"] .editor-legend__sign {
+  background-image:
+    linear-gradient(to top right, transparent 43%, #14110c 43% 57%, transparent 57%),
+    linear-gradient(var(--editor-hex-walk), var(--editor-hex-walk));
+}
+.on-hud .editor-legend__row[data-sign="blocked"] .editor-legend__sign {
+  background-image:
+    linear-gradient(to top right, transparent 43%, #fff 43% 57%, transparent 57%),
+    linear-gradient(to bottom right, transparent 43%, #fff 43% 57%, transparent 57%),
+    linear-gradient(var(--editor-hex-blocked), var(--editor-hex-blocked));
+}
+.on-hud .editor-legend__row[data-sign="water"] .editor-legend__sign {
+  border-color: #14110c;
+  background: #3e6f96;
+}
+/* „Zajęte hexy”: the layer's pale line over a dark one, solid over a faint fill or dashed. */
+.on-hud .editor-legend__row:is([data-sign="blocks"], [data-sign="holds"]) .editor-legend__sign {
+  border: 2px solid var(--editor-taken-rim);
+  outline: 1px solid #14110c;
+}
+.on-hud .editor-legend__row[data-sign="blocks"] .editor-legend__sign {
+  background: #14110c59;
+}
+.on-hud .editor-legend__row[data-sign="holds"] .editor-legend__sign {
+  border-style: dashed;
+}
+/* „Właściciele”: a flag with a player's number, and none. */
+.on-hud .editor-legend__row[data-sign="owner"] .editor-legend__sign {
+  border-color: #14110c;
+  background: #e6d33e;
+  color: #14110c;
+  font: 700 10px / 12px var(--font-body);
+  font-style: normal;
+  text-align: center;
+}
+.on-hud .editor-legend__row[data-sign="owner"] .editor-legend__sign::after {
+  content: "1";
+}
+.on-hud .editor-legend__row[data-sign="nobody"] .editor-legend__sign {
+  border-style: dashed;
 }
 
 /* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */

@@ -4,13 +4,31 @@ import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
   GRID_FROM_ZOOM,
   HEIGHT_NUMBERS_FROM_ZOOM,
+  HEX_MARKS_FROM_ZOOM,
+  HEX_WASH,
+  LEGEND_ROWS,
+  OWNER_NUMBERS_FROM_ZOOM,
+  TAKEN_RIM,
   VIEW_LAYERS,
   type ViewLayerId,
+  type Wash,
 } from '../layers/catalogue.js';
 import type { HeightRange } from '../layers/heights.js';
 import { keyboardFocusWithin } from './keys.js';
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
+const RED_SHIFT = 16;
+const GREEN_SHIFT = 8;
+const BYTE = 0xff;
+const HEX_DIGITS = 6;
+
+function cssColour(colour: number): string {
+  return `#${colour.toString(16).padStart(HEX_DIGITS, '0')}`;
+}
+
+function cssWash({ colour, alpha }: Wash): string {
+  return `rgb(${(colour >> RED_SHIFT) & BYTE} ${(colour >> GREEN_SHIFT) & BYTE} ${colour & BYTE} / ${alpha})`;
+}
 
 export interface ViewBar {
   /** The bar with its legend under it. */
@@ -39,14 +57,21 @@ export function createViewBar(
   write(title, words.view);
   bar.append(title);
   const legend = element('ul', 'editor-legend');
+  // The signs take the colours the layers draw with.
+  for (const [state, wash] of Object.entries(HEX_WASH))
+    legend.style.setProperty(`--editor-hex-${state}`, cssWash(wash));
+  legend.style.setProperty('--editor-taken-rim', cssColour(TAKEN_RIM));
   const dock = element('div', 'editor-viewdock');
   dock.append(bar, legend);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
-  /** The layers that draw their outlines or numbers only from a zoom, and what their legend says until
-   *  then. */
+  /** The layers that draw their outlines, marks or numbers only from a zoom, and what their legend says
+   *  until then. */
   const waits: Readonly<Partial<Record<ViewLayerId, { readonly from: number; readonly later: string }>>> = {
     grid: { from: GRID_FROM_ZOOM, later: words.layers.grid.later },
     heights: { from: HEIGHT_NUMBERS_FROM_ZOOM, later: words.layers.heights.later },
+    walk: { from: HEX_MARKS_FROM_ZOOM, later: words.layers.walk.later },
+    occupied: { from: GRID_FROM_ZOOM, later: words.layers.occupied.later },
+    owners: { from: OWNER_NUMBERS_FROM_ZOOM, later: words.layers.owners.later },
   };
   const on = new Set<ViewLayerId>();
   let scale = 1;
@@ -55,6 +80,7 @@ export function createViewBar(
 
   const toggles = VIEW_LAYERS.map((layer, index) => {
     const toggle = button('on-button editor-viewbar__layer');
+    toggle.dataset.layer = layer;
     write(toggle, words.layers[layer].name);
     const from = waits[layer]?.from;
     setTip(
@@ -81,30 +107,41 @@ export function createViewBar(
     next.focus();
   });
 
-  /** A layer's legend, and while it waits for a closer zoom, from which zoom it draws. */
-  const legendOf = (layer: ViewLayerId): string => {
-    const text = formatMessage(words.layers[layer].legend, { low: heights.low, high: heights.high });
+  /** A layer's legend rows, and while the layer waits for a closer zoom, a note from which zoom it draws:
+   *  a row without a sign. */
+  const legendOf = (layer: ViewLayerId): { readonly sign: string | null; readonly text: string }[] => {
+    const rows: { readonly sign: string | null; readonly text: string }[] = LEGEND_ROWS[layer].map(
+      (sign) => ({
+        sign,
+        text: formatMessage(words.legend[sign], { low: heights.low, high: heights.high }),
+      }),
+    );
     const wait = waits[layer];
-    if (wait === undefined || scale >= wait.from) return text;
-    return `${text} ${formatMessage(wait.later, { zoom: percent.format(wait.from), now: percent.format(scale) })}`;
+    if (wait === undefined || scale >= wait.from) return rows;
+    const zooms = { zoom: percent.format(wait.from), now: percent.format(scale) };
+    return [...rows, { sign: null, text: formatMessage(wait.later, zooms) }];
   };
   const showLegend = (): void => {
-    const rows = VIEW_LAYERS.filter((layer) => on.has(layer)).map((layer) => ({
-      layer,
-      text: legendOf(layer),
-    }));
-    const key = rows.map(({ layer, text }) => `${layer}:${text}`).join('\n');
+    const rows = VIEW_LAYERS.filter((layer) => on.has(layer)).flatMap(legendOf);
+    const key = rows.map(({ sign, text }) => `${sign}:${text}`).join('\n');
     if (key === shownLegend) return;
     shownLegend = key;
     legend.replaceChildren(
-      ...rows.map(({ layer, text }) => {
-        const row = element('li', 'editor-legend__row');
-        row.dataset.layer = layer;
-        const sign = element('i', 'editor-legend__sign');
-        sign.setAttribute('aria-hidden', 'true');
+      ...rows.map(({ sign, text }) => {
+        const row = element(
+          'li',
+          sign === null ? 'editor-legend__row editor-legend__note' : 'editor-legend__row',
+        );
         const words = element('span', '');
         write(words, text);
-        row.append(sign, words);
+        if (sign === null) {
+          row.append(words);
+          return row;
+        }
+        row.dataset.sign = sign;
+        const mark = element('i', 'editor-legend__sign');
+        mark.setAttribute('aria-hidden', 'true');
+        row.append(mark, words);
         return row;
       }),
     );

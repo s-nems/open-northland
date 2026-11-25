@@ -95,7 +95,7 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  { renderer, terrainGrid, elevation, world, tints }: MapScene,
+  { renderer, terrainGrid, elevation, world, tints, hexes, ownerColour }: MapScene,
   words: EditorMessages,
   mapId: string,
   patternColours: readonly (number | undefined)[] | null,
@@ -120,6 +120,9 @@ function mountMapView(
     history: createHistory(),
     // No check runs: the editor holds no model of the map for one to read.
     problems: null,
+    world,
+    hexes,
+    ownerColour,
     onLeave: () => leave(menuSearch()),
   });
   // The pointer in client px, null once it left the window; a new object per move.
