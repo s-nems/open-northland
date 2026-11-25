@@ -49,6 +49,8 @@ export const rules = {
     deleteGroup: 'usunięcie grupy',
     deleteTribute: 'usunięcie trybutu',
     deleteSignal: 'usunięcie sygnału',
+    bothWays: 'w obie strony',
+    unlock: 'odblokuj',
   },
   vocabulary: {
     goals: {

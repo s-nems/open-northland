@@ -20,10 +20,12 @@ import {
   type ResultOp,
   type RuleCategory,
   SEAT_TRIBE,
+  type Shortcut,
 } from '../catalogue.js';
-import { ruleStep, type ScriptEdit } from './edit.js';
+import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { isTime, type Paced, type PacedEdit, pacedEdit, pausable, repeatTimes, withPause } from './repeat.js';
 import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
+import { actionRowAt, shortcutLines } from './shortcuts.js';
 
 /** A catalogue row of any opcode, as far as its neutral values go. */
 interface Neutrals {
@@ -117,7 +119,11 @@ function withAdded(rule: Rule, added: ListedLine): Paced {
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
 }
 
-/** The line `index` of rule `id` replaced by `replaced`, a line of the same opcode with other values. */
+/**
+ * The line `index` of rule `id` replaced by `replaced`, a line of the same opcode with other values. An
+ * action is addressed by the first line of its row (`actionRows`): a shortcut's row takes both of its
+ * lines from the new first one.
+ */
 export function setLine(script: ScriptDocument, id: RuleId, index: number, replaced: ListedLine): ScriptEdit {
   checked(replaced);
   const next = withRule(script, id, (rule) => {
@@ -126,17 +132,29 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
     if (current.op !== replaced.line.op) {
       throw new Error(`rules: a ${current.op} line cannot become a ${replaced.line.op} line`);
     }
-    return replaced.list === 'conditions'
-      ? { ...rule, conditions: rule.conditions.map((line, at) => (at === index ? replaced.line : line)) }
-      : { ...rule, actions: rule.actions.map((line, at) => (at === index ? replaced.line : line)) };
+    if (replaced.list === 'conditions') {
+      return {
+        ...rule,
+        conditions: rule.conditions.map((line, at) => (at === index ? replaced.line : line)),
+      };
+    }
+    const { count, shortcut } = actionRowAt(rule.actions, index);
+    const written =
+      count === 1 || shortcut === null || replaced.line.op === 'raw'
+        ? [replaced.line]
+        : shortcutLines(shortcut, replaced.line);
+    return {
+      ...rule,
+      actions: [...rule.actions.slice(0, index), ...written, ...rule.actions.slice(index + written.length)],
+    };
   });
   return ruleEdit(script, next, ruleStep(CHANGED[replaced.list]));
 }
 
 /**
- * Rule `id` without line `index` of `list`. A repeating rule that loses its last time condition gets
- * the default pause back where every condition must hold; it is unpaced where not, or where the
- * author removed the pause itself.
+ * Rule `id` without line `index` of `list`; an action row a shortcut wrote goes with both its lines. A
+ * repeating rule that loses its last time condition gets the default pause back where every condition
+ * must hold; it is unpaced where not, or where the author removed the pause itself.
  */
 export function deleteLine(
   script: ScriptDocument,
@@ -149,8 +167,9 @@ export function deleteLine(
 
 function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced {
   if (list === 'actions') {
-    lineAt(rule.actions, index);
-    return { rule: { ...rule, actions: removedAt(rule.actions, index) }, pause: null };
+    const { count } = actionRowAt(rule.actions, index);
+    const actions = [...rule.actions.slice(0, index), ...rule.actions.slice(index + count)];
+    return { rule: { ...rule, actions }, pause: null };
   }
   const removed = lineAt(rule.conditions, index);
   const next = { ...rule, conditions: removedAt(rule.conditions, index) };
@@ -160,12 +179,66 @@ function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced
   return { rule: withPause(next), pause: 'added' };
 }
 
-/** The action `from` of rule `id` moved to `to`, the position counted without it. */
+/**
+ * The action row starting at line `from` of rule `id` moved to line `to`, counted without it. `to`
+ * must start a row of the other actions or follow the last, so a shortcut's two lines stay together.
+ */
 export function moveAction(script: ScriptDocument, id: RuleId, from: number, to: number): ScriptEdit {
   const next = withRule(script, id, (rule) => {
-    const moved = lineAt(rule.actions, from);
+    const { count } = actionRowAt(rule.actions, from);
     if (from === to) return rule;
-    return { ...rule, actions: inserted(removedAt(rule.actions, from), to, moved, MAX_LIST_ENTRIES) };
+    const moved = rule.actions.slice(from, from + count);
+    const rest = [...rule.actions.slice(0, from), ...rule.actions.slice(from + count)];
+    if (to !== rest.length) actionRowAt(rest, to);
+    return { ...rule, actions: [...rest.slice(0, to), ...moved, ...rest.slice(to)] };
   });
   return ruleEdit(script, next, ruleStep('moveAction'));
+}
+
+/** `first` and the line its shortcut writes after it, as the last actions of rule `id`. */
+export function addShortcut(
+  script: ScriptDocument,
+  id: RuleId,
+  shortcut: Shortcut,
+  first: TypedResult,
+): ScriptEdit {
+  const lines = shortcutLines(shortcut, first);
+  for (const line of lines) checked({ list: 'actions', line });
+  const next = withRule(script, id, (rule) => {
+    const once = inserted(rule.actions, rule.actions.length, lines[0], MAX_LIST_ENTRIES);
+    return { ...rule, actions: inserted(once, once.length, lines[1], MAX_LIST_ENTRIES) };
+  });
+  return ruleEdit(script, next, ruleStep('newAction'));
+}
+
+/** The steps of turning a shortcut on and off, by the shortcut. */
+const SHORTCUT_STEPS = {
+  bothWays: 'bothWays',
+  unlockHouse: 'unlock',
+  unlockJob: 'unlock',
+  unlockGood: 'unlock',
+} as const satisfies Readonly<Record<Shortcut, RuleStep>>;
+
+/**
+ * The action at line `index` of rule `id` with its shortcut on or off: on writes the shortcut's second
+ * line after a line that starts one, off takes the second line out and leaves the first alone. A row
+ * already as asked stays as it is.
+ */
+export function setShortcut(script: ScriptDocument, id: RuleId, index: number, on: boolean): ScriptEdit {
+  const rule = ruleOf(script, id);
+  const { count, shortcut } = actionRowAt(rule.actions, index);
+  const first = rule.actions[index];
+  if (shortcut === null || first === undefined || first.op === 'raw') {
+    throw new Error(`rules: the action ${index} of ${id} starts no shortcut`);
+  }
+  const step = ruleStep(SHORTCUT_STEPS[shortcut]);
+  if ((count === 2) === on) return ruleEdit(script, script, step);
+  const actions = on
+    ? inserted(rule.actions, index + 1, shortcutLines(shortcut, first)[1], MAX_LIST_ENTRIES)
+    : removedAt(rule.actions, index + 1);
+  return ruleEdit(
+    script,
+    withRule(script, id, () => ({ ...rule, actions })),
+    step,
+  );
 }

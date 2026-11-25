@@ -32,6 +32,8 @@ export const rules = {
     deleteGroup: '刪除群組',
     deleteTribute: '刪除貢品',
     deleteSignal: '刪除訊號',
+    bothWays: '雙向',
+    unlock: '解鎖',
   },
   vocabulary: {
     goals: {

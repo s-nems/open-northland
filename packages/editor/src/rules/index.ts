@@ -23,6 +23,7 @@ export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.
 export {
   type AddedLine,
   addLine,
+  addShortcut,
   blankGoal,
   blankResult,
   deleteLine,
@@ -30,6 +31,7 @@ export {
   type ListedLine,
   moveAction,
   setLine,
+  setShortcut,
 } from './script/lines.js';
 export type { Referent } from './script/references.js';
 export {
@@ -49,6 +51,7 @@ export {
   setFolderLabel,
   setRule,
 } from './script/rules.js';
+export { type ActionRow, actionRows } from './script/shortcuts.js';
 export {
   type IndexedRule,
   type RuleSituation,

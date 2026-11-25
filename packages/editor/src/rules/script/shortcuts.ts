@@ -1,0 +1,68 @@
+import { RESULT_FIELDS, type ResultLine, type TypedResult } from '@open-northland/data/map-format';
+import { type ResultOp, SHORTCUT_ROWS, type Shortcut } from '../catalogue.js';
+import { sameLine } from './references.js';
+
+/**
+ * One action of a rule as the editor shows it, from line `index`: that line alone, or with the next
+ * the two lines of a shortcut, which read as one (`count` 2). `shortcut` is the shortcut the first line
+ * starts, on with two lines and off with one; null for a line that starts none.
+ */
+export interface ActionRow {
+  readonly index: number;
+  readonly count: 1 | 2;
+  readonly shortcut: Shortcut | null;
+}
+
+const SHORTCUTS = Object.keys(SHORTCUT_ROWS) as readonly Shortcut[];
+
+/** The shortcut whose first line is of `op`; each shortcut starts with an opcode of its own. */
+function shortcutStartedBy(op: ResultOp): Shortcut | null {
+  return SHORTCUTS.find((shortcut) => SHORTCUT_ROWS[shortcut].first === op) ?? null;
+}
+
+/**
+ * The two lines `shortcut` writes for its first line `first` (RULES.md section 4 "Shortcuts"): A
+ * toward B then B toward A with the same attitude, or the Allow line then the Enable line of the same
+ * seat, tribe and name.
+ */
+export function shortcutLines(shortcut: Shortcut, first: TypedResult): readonly [TypedResult, TypedResult] {
+  const { first: op, second } = SHORTCUT_ROWS[shortcut];
+  if (first.op !== op) throw new Error(`rules: ${shortcut} starts with a ${op} line, not ${first.op}`);
+  if (first.op === 'SetDiplomacy') {
+    return [first, { ...first, player: first.otherPlayer, otherPlayer: first.player }];
+  }
+  // An unlock's second line holds the fields of its first, of the Enable opcode that shares them.
+  return [first, { ...first, op: second } as TypedResult];
+}
+
+/** The row of `actions` that starts at line `index`, with the line after it where they pair. */
+function rowFrom(actions: readonly ResultLine[], index: number): ActionRow {
+  const first = actions[index];
+  if (first === undefined || first.op === 'raw') return { index, count: 1, shortcut: null };
+  const shortcut = shortcutStartedBy(first.op);
+  if (shortcut === null) return { index, count: 1, shortcut };
+  const [, second] = shortcutLines(shortcut, first);
+  const next = actions[index + 1];
+  const pairs = next !== undefined && sameLine(second, next, RESULT_FIELDS[second.op]);
+  return { index, count: pairs ? 2 : 1, shortcut };
+}
+
+/** The rows of `actions` in order: two adjacent lines of exactly a shortcut's shape make one row, read
+ *  from the first line on, so of three such lines the first two pair. */
+export function actionRows(actions: readonly ResultLine[]): readonly ActionRow[] {
+  const rows: ActionRow[] = [];
+  for (let index = 0; index < actions.length; ) {
+    const row = rowFrom(actions, index);
+    rows.push(row);
+    index += row.count;
+  }
+  return rows;
+}
+
+/** The row of `actions` that starts at line `index`; throws for a line inside a shortcut's row or past
+ *  the end. */
+export function actionRowAt(actions: readonly ResultLine[], index: number): ActionRow {
+  const row = actionRows(actions).find((candidate) => candidate.index === index);
+  if (row === undefined) throw new RangeError(`rules: no action row starts at line ${index}`);
+  return row;
+}

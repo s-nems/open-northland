@@ -35,6 +35,8 @@ export const rules = {
     deleteGroup: 'Gruppe löschen',
     deleteTribute: 'Tribut löschen',
     deleteSignal: 'Signal löschen',
+    bothWays: 'in beide Richtungen',
+    unlock: 'freischalten',
   },
   vocabulary: {
     goals: {

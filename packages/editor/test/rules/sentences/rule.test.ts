@@ -113,6 +113,22 @@ describe('rule sentences', () => {
     const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));
     expect(lines).toEqual(['conditions 0', 'conditions 1', 'actions 0', 'actions 1']);
   });
+
+  it('reads the two lines of a shortcut as one action, addressed by the first', () => {
+    const toward = (player: number, otherPlayer: number): ResultLine => ({
+      op: 'SetDiplomacy',
+      player,
+      otherPlayer,
+      stance: 'friend',
+    });
+    const shape = { conditions: [dead], actions: [toward(2, 3), toward(3, 2), win] };
+    expect(read(shape)).toBe(
+      'When PlayerDied player=3 (yellow): bothWays player=2 (red) otherPlayer=3 (yellow) stance=friend, then MissionWon player=2 (red). Once.',
+    );
+    const sentence = ruleSentence(rule(shape), { switchedOnAgain: false }, context);
+    const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));
+    expect(lines).toEqual(['conditions 0', 'actions 0', 'actions 2']);
+  });
 });
 
 describe('time readings', () => {

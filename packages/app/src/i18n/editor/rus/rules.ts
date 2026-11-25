@@ -49,6 +49,8 @@ export const rules = {
     deleteGroup: 'удаление группы',
     deleteTribute: 'удаление дани',
     deleteSignal: 'удаление сигнала',
+    bothWays: 'в обе стороны',
+    unlock: 'разблокировка',
   },
   vocabulary: {
     goals: {

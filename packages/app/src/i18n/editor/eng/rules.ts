@@ -34,6 +34,8 @@ export const rules = {
     deleteGroup: 'deleting a group',
     deleteTribute: 'deleting a tribute',
     deleteSignal: 'deleting a signal',
+    bothWays: 'both ways',
+    unlock: 'unlock',
   } satisfies Readonly<Record<RuleStep, string>>,
   vocabulary: {
     goals: {

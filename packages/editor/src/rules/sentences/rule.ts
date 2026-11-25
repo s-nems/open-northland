@@ -1,7 +1,8 @@
 import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
 import { repeatTimes } from '../script/repeat.js';
+import { type ActionRow, actionRows } from '../script/shortcuts.js';
 import type { RuleSituation } from '../script/used-by.js';
-import { goalSentence, resultSentence, type TimeReading } from './line.js';
+import { goalSentence, resultSentence, shortcutSentence, type TimeReading } from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate } from './template.js';
 import { duration, type SentenceContext } from './values.js';
@@ -74,8 +75,8 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   if (rule.actions.length === 0) return [{ kind: 'text', text: templates.empty }];
   const ending = endingOf(rule, context);
   const actions = joined(
-    rule.actions.map((line, index) => [
-      { kind: 'line', list: 'actions', index, parts: resultSentence(line, context) },
+    actionRows(rule.actions).map((row) => [
+      { kind: 'line', list: 'actions', index: row.index, parts: actionSentence(rule.actions, row, context) },
     ]),
     vocabulary.joiners.next,
   );
@@ -125,6 +126,19 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   if (pause !== undefined)
     conditions = compose(templates.pause, { conditions, time: timePart(pause, context) });
   return compose(templates[require], { conditions, actions, ending });
+}
+
+/** An action row as one action: its line, or the shortcut its two lines make. */
+function actionSentence(
+  actions: Rule['actions'],
+  { index, count, shortcut }: ActionRow,
+  context: SentenceContext,
+): Sentence {
+  const line = actions[index];
+  if (line === undefined) throw new RangeError(`rules: no action ${index}`);
+  return count === 1 || shortcut === null || line.op === 'raw'
+    ? resultSentence(line, context)
+    : shortcutSentence(shortcut, line, context);
 }
 
 /** The opening of a rule nothing holds back: at the start, or as soon as something switches it on. A

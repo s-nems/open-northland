@@ -1,9 +1,11 @@
 import {
   GOAL_FIELDS,
+  type GoalLine,
   LINE_TARGETS,
   type LineField,
   NAMED_FORMS,
   RESULT_FIELDS,
+  type ResultLine,
   type Rule,
   SEAT_VALUES,
   storedIn,
@@ -64,4 +66,21 @@ export function replaceReferents<Line extends TypedLine>(
   }
   // Each answer takes the place of a referent of its field's kind.
   return (replaced ?? line) as Line;
+}
+
+/** Whether `b` is a typed line of the opcode of `a`, whose fields are `fields`, holding the same value
+ *  in every field. */
+export function sameLine(a: TypedLine, b: GoalLine | ResultLine, fields: readonly LineField[]): boolean {
+  return b.op === a.op && fields.every(({ name }) => sameValue(storedIn(a, name), storedIn(b, name)));
+}
+
+/** A field holds a number, text, boolean or null, or a separate map's pair of numbers. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const entries = Object.entries(a);
+  return (
+    entries.length === Object.keys(b).length &&
+    entries.every(([key, value]) => sameValue(value, (b as Readonly<Record<string, unknown>>)[key]))
+  );
 }
