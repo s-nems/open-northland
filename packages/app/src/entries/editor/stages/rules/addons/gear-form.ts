@@ -306,8 +306,8 @@ function stepCard(
         `steps.${at}.notice`,
         words.fields.notice,
         (gear) => gearNotice(gear, at),
-        (which, text, note) =>
-          ctx.commit(setGearNotice(ctx.script(), ctx.strings(), at, which, ctx.language, text), note),
+        (which, text, kept) =>
+          setGearNotice(ctx.script(), ctx.strings(), at, which, ctx.language, text, kept),
       ),
     ),
     grantsTable,

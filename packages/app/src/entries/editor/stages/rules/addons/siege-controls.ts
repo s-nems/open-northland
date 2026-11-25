@@ -1,4 +1,5 @@
 import {
+  type ModuleNotice,
   type NoticeAt,
   type Siege,
   type SiegeName,
@@ -161,7 +162,7 @@ export function siegeNoticeLine(
     (siege) => siegeNotice(siege, where),
     which,
     note,
-    (text) => writeNotice(ctx, where, which, text, note),
+    (text, kept) => noticeEdit(ctx, where, which, text, kept),
   );
 }
 
@@ -177,16 +178,16 @@ export function siegeNoticeFields(
     key,
     name,
     (siege) => siegeNotice(siege, where),
-    (which, text, note) => writeNotice(ctx, where, which, text, note),
+    (which, text, kept) => noticeEdit(ctx, where, which, text, kept),
   );
 }
 
-function writeNotice(
+function noticeEdit(
   ctx: SiegeFormContext,
   where: NoticeAt,
   which: 'title' | 'detail',
   text: string,
-  note: Note,
-): void {
-  ctx.commit(setSiegeNotice(ctx.script(), ctx.strings(), where, which, ctx.language, text), note);
+  kept: ModuleNotice | undefined,
+) {
+  return setSiegeNotice(ctx.script(), ctx.strings(), where, which, ctx.language, text, kept);
 }

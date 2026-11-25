@@ -14,7 +14,7 @@ import {
   refusedModuleEdit,
   switchModule,
 } from './module.js';
-import { noticed, writtenNotice } from './notice.js';
+import { type ModuleNotice, noticed, writtenNotice } from './notice.js';
 import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import { computerSeats, toggledSeat } from './seats.js';
 
@@ -399,7 +399,7 @@ export function gearNotice(gear: GearSchedule, step: number) {
 }
 
 /** Line `line` of step `step`'s notice reads `typed` in `language`, as `writtenNotice` writes a
- *  notice's line, committed with the script as one step. */
+ *  notice's line, `kept` included, committed with the script as one step. */
 export function setGearNotice(
   script: ScriptDocument,
   strings: StringsDocument,
@@ -407,10 +407,11 @@ export function setGearNotice(
   line: 'title' | 'detail',
   language: Language,
   typed: string,
+  kept?: ModuleNotice,
 ): TextScriptEdit {
   const gear = moduleOf(script, 'gearSchedule');
   const old = rowAt(gear.steps, step, 'steps');
-  const written = writtenNotice(strings, old.notice, line, language, typed);
+  const written = writtenNotice(strings, old.notice, line, language, typed, kept);
   const next = written.notice === old.notice ? gear : withStep(gear, step, noticed(old, written.notice));
   return {
     ...gearEdit(script, next, 'stepNotice', { n: step + 1 }),

@@ -64,7 +64,9 @@ export const addons = {
       title: 'Notice ({language})',
       detail: 'Second line ({language})',
       detailWaits: 'Write the first line first.',
-      emptied: 'An empty notice goes when you leave the field, with its second line and its translations.',
+      emptied:
+        'An empty notice leaves the map when you leave the field. The editor keeps it with its second line until you type the first again.',
+      detailKept: 'The second line is not saved without the first; it comes back when you type the first.',
     },
     textsNote:
       "Texts marked ({language}) are written in the map's language: {name}. Translations are added in the Texts and files stage.",

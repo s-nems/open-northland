@@ -44,8 +44,10 @@ export function writtenLine(
 
 /**
  * Line `line` of `notice` reading `typed` in `language`. An emptied title takes the notice out, an
- * emptied second line the line; a second line needs a title. The notice comes back the same object when
- * the texts it names are the same.
+ * emptied second line the line; a second line needs a title. A title written where no notice shows
+ * brings back `kept`, a notice whose title the author emptied this session, as far as its texts are
+ * still in the map: its title takes the line, and its second line comes back with it. The notice comes
+ * back the same object when the texts it names are the same.
  */
 export function writtenNotice(
   strings: StringsDocument,
@@ -53,11 +55,16 @@ export function writtenNotice(
   line: 'title' | 'detail',
   language: Language,
   typed: string,
+  kept?: ModuleNotice,
 ): { readonly notice: ModuleNotice | undefined; readonly records: Records } {
   if (line === 'title') {
-    const title = writtenLine(strings, notice?.title, language, typed);
+    const held = (id: TextId | undefined) =>
+      id !== undefined && strings.texts[id] !== undefined ? id : undefined;
+    const title = writtenLine(strings, notice?.title ?? held(kept?.title), language, typed);
     if (title.id === undefined) return { notice: undefined, records: title.records };
-    return { notice: notice ?? { title: title.id }, records: title.records };
+    const detail = notice === undefined ? held(kept?.detail) : undefined;
+    const restored = detail === undefined ? { title: title.id } : { title: title.id, detail };
+    return { notice: notice ?? restored, records: title.records };
   }
   if (notice === undefined) throw new Error('rules: a second line needs a notice with a title');
   const detail = writtenLine(strings, notice.detail, language, typed);

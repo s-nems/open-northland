@@ -1,7 +1,7 @@
 import type { TextId } from '@open-northland/data/map-format';
-import type { Bounds, ModuleNode } from '@open-northland/editor/rules';
+import type { Bounds, ModuleNode, ModuleNotice } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../../game/map/strings.js';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { ContentChoice } from './choices.js';
@@ -15,7 +15,7 @@ import {
   type TypedTexts,
   textControl,
 } from './fields.js';
-import type { FormContext, FormWords } from './form.js';
+import type { FormContext, FormEdit, FormWords } from './form.js';
 
 // The parts every add-on form builds its groups from.
 
@@ -102,48 +102,77 @@ export function textOf<Value, Refusal extends string>(
   return { text, fallback: text === '' ? (localizedMapText(record, ctx.language) ?? '') : '' };
 }
 
-/** The title or the second line of a notice, written in the map's language; the second line waits for
- *  a title, and an emptied title says what goes with it. */
+/** A notice's title and optional second line, each a text of the map. */
+type Notice = { readonly title: TextId; readonly detail?: TextId | undefined };
+
+/**
+ * The title or the second line of the notice at `key`, written in the map's language through `edit`.
+ * The second line waits for a title. An emptied title says what goes with it, and the form keeps the
+ * notice for the session: its second line shows, unchangeable, until a title written there brings
+ * both back.
+ */
 export function noticeLine<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,
   key: string,
-  read: (value: Value) => { readonly title: TextId; readonly detail?: TextId | undefined } | undefined,
+  read: (value: Value) => Notice | undefined,
   which: 'title' | 'detail',
   note: Note,
-  write: (text: string) => void,
+  edit: (text: string, kept: ModuleNotice | undefined) => FormEdit<Refusal>,
 ): Control<Value> {
   const { notice } = ctx.form;
+  const noticeKey = key.slice(0, key.lastIndexOf('.'));
+  let shown: Notice | undefined;
+  const kept = () => (shown === undefined ? ctx.keptNotice(noticeKey) : undefined);
   return ctx.control(
     textControl<Value>({
       key,
       label: formatMessage(notice[which], { language: ctx.languageTag }),
-      read: (value) => textOf(ctx, read(value)?.[which]),
+      read: (value) => {
+        shown = read(value);
+        return textOf(ctx, which === 'title' ? shown?.title : (shown ?? kept())?.detail);
+      },
       open: (value) => which === 'title' || read(value) !== undefined,
       waits: notice.detailWaits,
       note,
       emptied: which === 'title' ? notice.emptied : null,
-      write,
+      write(text) {
+        const before = shown;
+        const restored = kept();
+        const emptied = which === 'title' && text.trim() === '' && before !== undefined;
+        if (emptied) ctx.keepNotice(noticeKey, before);
+        if (ctx.commit(edit(text, restored), note) && which === 'title' && !emptied)
+          ctx.keepNotice(noticeKey, undefined);
+      },
     }),
   );
 }
 
-/** A notice as two fields: `name` over its title, then its second line. */
+/** A notice as two fields: `name` over its title, then its second line, which says while it waits
+ *  for a title that it is not saved without one. */
 export function noticeFields<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,
   key: string,
   name: string,
-  read: (value: Value) => { readonly title: TextId; readonly detail?: TextId | undefined } | undefined,
-  write: (which: 'title' | 'detail', text: string, note: Note) => void,
+  read: (value: Value) => Notice | undefined,
+  edit: (which: 'title' | 'detail', text: string, kept: ModuleNotice | undefined) => FormEdit<Refusal>,
 ): HTMLElement[] {
   const { notice } = ctx.form;
   const tag = { language: ctx.languageTag };
   const line = (which: 'title' | 'detail', label: string) => {
     const note = createNote();
-    const control = noticeLine(ctx, `${key}.${which}`, read, which, note, (text) => write(which, text, note));
+    const control = noticeLine(ctx, `${key}.${which}`, read, which, note, (text, kept) =>
+      edit(which, text, kept),
+    );
     return field(label, control.element, null, note).element;
   };
-  return [
-    line('title', formatMessage(notice.named, { name, ...tag })),
-    line('detail', formatMessage(notice.detail, tag)),
-  ];
+  const detail = line('detail', formatMessage(notice.detail, tag));
+  const waiting = element('p', 'editor-note editor-addon__hint');
+  write(waiting, notice.detailKept);
+  ctx.control<Control<Value>>({
+    element: waiting,
+    show: (value) =>
+      setHidden(waiting, read(value) !== undefined || ctx.keptNotice(key)?.detail === undefined),
+  });
+  detail.append(waiting);
+  return [line('title', formatMessage(notice.named, { name, ...tag })), detail];
 }

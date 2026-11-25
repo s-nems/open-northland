@@ -72,6 +72,7 @@ export {
   switchMode,
 } from './modules/mode.js';
 export { type Bounds, type ModuleEdit, type ModuleNode, switchModule } from './modules/module.js';
+export type { ModuleNotice } from './modules/notice.js';
 export type { SeatListRefusal } from './modules/seats.js';
 export {
   blankSiege,

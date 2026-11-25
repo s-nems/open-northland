@@ -61,7 +61,9 @@ export const addons = {
       detail: 'Zweite Zeile ({language})',
       detailWaits: 'Schreib zuerst die erste Zeile.',
       emptied:
-        'Eine leere Meldung verschwindet beim Verlassen des Felds, mit ihrer zweiten Zeile und ihren Übersetzungen.',
+        'Eine leere Meldung verschwindet aus der Karte, wenn du das Feld verlässt. Der Editor behält sie mit ihrer zweiten Zeile, bis du die erste wieder eingibst.',
+      detailKept:
+        'Die zweite Zeile wird ohne die erste nicht gespeichert; sie kehrt zurück, sobald du die erste eingibst.',
     },
     textsNote:
       'Mit ({language}) markierte Texte schreibst du in der Sprache der Karte: {name}. Übersetzungen fügst du in der Stufe Texte und Dateien hinzu.',

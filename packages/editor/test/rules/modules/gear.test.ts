@@ -120,4 +120,22 @@ describe('gear schedule', () => {
     history.undo();
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
   });
+
+  it('brings back an emptied notice with its second line when its title is written again', () => {
+    const { model } = openWithScript(modulesScript());
+    const history = createHistory();
+    commitScriptAndTextsEdit(
+      model,
+      history,
+      null,
+      setGearNotice(model.main.script, model.main.strings, 0, 'detail', 'pol', 'Miecze'),
+    );
+    const kept = gearOf({ script: model.main.script }).steps[0]?.notice;
+    const emptied = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', '');
+    expect(gearOf(emptied).steps[0]?.notice).toBeUndefined();
+    commitScriptAndTextsEdit(model, history, null, emptied);
+    const again = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', 'Znowu', kept);
+    expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', detail: 't2' });
+    expect(again.records.get('t1')?.after).toEqual({ pol: 'Znowu' });
+  });
 });

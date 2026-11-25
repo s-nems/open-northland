@@ -49,7 +49,7 @@ const NOTICE_STEPS: Readonly<Record<NoticeAt['at'], SiegeStep>> = {
 
 /**
  * Line `line` of the notice at `where` reads `typed` in `language`, as `writtenNotice` writes a
- * notice's line, committed with the script as one step.
+ * notice's line, `kept` included, committed with the script as one step.
  */
 export function setSiegeNotice(
   script: ScriptDocument,
@@ -58,10 +58,11 @@ export function setSiegeNotice(
   line: 'title' | 'detail',
   language: Language,
   typed: string,
+  kept?: ModuleNotice,
 ): TextScriptEdit {
   const siege = siegeOf(script);
   const old = siegeNotice(siege, where);
-  const written = writtenNotice(strings, old, line, language, typed);
+  const written = writtenNotice(strings, old, line, language, typed, kept);
   const changed = written.notice === old ? siege : withNotice(siege, where, written.notice);
   const params = where.at === 'launch' ? { n: where.row + 1 } : {};
   return {

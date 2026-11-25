@@ -8,6 +8,7 @@ import {
   commitScriptEdit,
   type MetaScriptEdit,
   type ModuleEdit,
+  type ModuleNotice,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -70,6 +71,10 @@ export interface FormContext<Value, Refusal extends string> {
   markUnset(keys: readonly string[]): void;
   settle(key: string): void;
   shiftUnset(shift: (keys: ReadonlySet<string>) => Set<string>): void;
+  /** The notice at `key` whose title the author emptied this session, which a title written there
+   *  brings back with its second line; forgotten once rows move or the form draws a group anew. */
+  keptNotice(key: string): ModuleNotice | undefined;
+  keepNotice(key: string, notice: ModuleNotice | undefined): void;
   /** The row the author changed through its field `field` moved from row `from` to row `to` of
    *  `table`: the focus follows it there, to the field it was on or, when the drawing took the focus,
    *  to `field`, and the row shows where it went. */
@@ -145,6 +150,7 @@ export function createAddonForm<Value, Refusal extends string>(
   const cells = { width: scope.terrain.width, height: scope.terrain.height };
   let kept: Value | null = null;
   let unset = new Set<string>();
+  const keptNotices = new Map<string, ModuleNotice>();
 
   const root = element('article', 'editor-addon');
   root.tabIndex = -1;
@@ -231,7 +237,13 @@ export function createAddonForm<Value, Refusal extends string>(
       unset = shift(unset);
       render();
     },
+    keptNotice: (key) => keptNotices.get(key),
+    keepNotice(key, notice) {
+      if (notice === undefined) keptNotices.delete(key);
+      else keptNotices.set(key, notice);
+    },
     follow(table, from, to, field) {
+      keptNotices.clear();
       // After the focus move the commit came with, as Tab leaves the changed field.
       setTimeout(() => {
         const prefix = `${table}.${from}.`;
@@ -381,6 +393,8 @@ export function createAddonForm<Value, Refusal extends string>(
       return { shape, element, controls: collecting };
     });
     if (redrawn) {
+      // A group drawn anew may hold other rows at the same places.
+      keptNotices.clear();
       if (!root.contains(document.activeElement)) refocus(key);
       for (const held of unset) if (!drawnControl(held)) unset.delete(held);
     }

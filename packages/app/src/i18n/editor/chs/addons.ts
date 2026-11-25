@@ -57,7 +57,8 @@ export const addons = {
       title: '通知（{language}）',
       detail: '第二行（{language}）',
       detailWaits: '请先写第一行。',
-      emptied: '空的通知会在你离开此栏时消失，连同第二行和译文。',
+      emptied: '离开字段后，空提示会从地图中移除。编辑器会连同第二行一起记住它，直到你再次输入第一行。',
+      detailKept: '没有第一行，第二行不会保存；输入第一行后它会恢复。',
     },
     textsNote: '标有（{language}）的文本用地图的语言书写：{name}。翻译在“文本和文件”阶段添加。',
     input: {

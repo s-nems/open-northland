@@ -53,7 +53,9 @@ export const addons = {
       title: 'Komunikat ({language})',
       detail: 'Drugi wiersz ({language})',
       detailWaits: 'Najpierw wpisz pierwszy wiersz.',
-      emptied: 'Pusty komunikat zniknie po wyjściu z pola, razem z drugim wierszem i tłumaczeniami.',
+      emptied:
+        'Pusty komunikat zniknie z mapy po wyjściu z pola. Edytor zapamięta go z drugim wierszem, dopóki znów nie wpiszesz pierwszego.',
+      detailKept: 'Drugi wiersz nie zapisze się bez pierwszego; wróci, gdy wpiszesz pierwszy.',
     },
     textsNote:
       'Teksty oznaczone ({language}) piszesz w języku mapy: {name}. Tłumaczenia dodasz w etapie Teksty i pliki.',

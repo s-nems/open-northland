@@ -64,7 +64,9 @@ export const addons = {
       title: 'Avviso ({language})',
       detail: 'Seconda riga ({language})',
       detailWaits: 'Scrivi prima la prima riga.',
-      emptied: 'Un avviso vuoto sparisce quando lasci il campo, con la seconda riga e le traduzioni.',
+      emptied:
+        "Un avviso vuoto sparisce dalla mappa quando lasci il campo. L'editor lo ricorda con la seconda riga finché non riscrivi la prima.",
+      detailKept: 'La seconda riga non si salva senza la prima; torna quando scrivi la prima.',
     },
     textsNote:
       'I testi segnati ({language}) si scrivono nella lingua della mappa: {name}. Le traduzioni si aggiungono nella fase Testi e file.',
