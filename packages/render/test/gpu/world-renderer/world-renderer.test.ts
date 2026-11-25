@@ -10,6 +10,8 @@ import {
   UniformGroup,
 } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
+import { makeElevationField, NO_WATER, WaterGrid } from '../../../src/data/terrain/index.js';
+import { buildWeatherField } from '../../../src/data/weather/field.js';
 import type { MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import {
   markPixelArtSource,
@@ -18,6 +20,7 @@ import {
   setWorldShadowStyle,
   worldShadowStyle,
 } from '../../../src/gpu/pixel-art/registry.js';
+import { buildGroundMask } from '../../../src/gpu/weather/ground-mask.js';
 import { BASELINE_ENHANCEMENTS, WorldRenderer } from '../../../src/gpu/world-renderer/index.js';
 import { mountPainterOrder, type WorldSceneLayers } from '../../../src/gpu/world-renderer/painter-order.js';
 import { entity, fogViewOf, snapshotOf } from '../../support/fixtures.js';
@@ -333,5 +336,61 @@ describe('WorldRenderer scene graph', () => {
     expect(app.stage.children.length).toBeGreaterThan(0);
     renderer.dispose();
     expect(app.stage.children).toHaveLength(0);
+  });
+});
+
+describe('WorldRenderer.updateTerrainRegion', () => {
+  /** The weather mask texels the ground reactions sample under `root`. */
+  function weatherMaskUnder(root: Container): number[] {
+    const pending: Container[] = [root];
+    for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+      const mask = node instanceof Mesh ? node.shader?.resources.uGroundTex : undefined;
+      if (mask instanceof BufferImageSource) return [...(mask.resource as Uint8Array)];
+      pending.push(...node.children);
+    }
+    throw new Error('no ground reactions mesh');
+  }
+
+  it('clips an edit reaching past the map, leaving the cells beside the edge as they were', () => {
+    const width = 6;
+    const height = 4;
+    const cells = width * height;
+    const a = new Array<number>(cells).fill(0);
+    const ground = { patterns: ['block meadow 00', 'block water 01'], a, b: a };
+    const elevation = Array.from({ length: cells }, (_, i) => (i * 5) % 40);
+    const app = stubApp();
+    const renderer = new WorldRenderer(app);
+    const source = new BufferImageSource({ resource: new Uint8Array(64 * 64 * 4), width: 64, height: 64 });
+    const tile = { pageKey: 'ground', coordsA: [0, 0, 63, 63, 0, 63], coordsB: [0, 0, 63, 0, 63, 63] };
+    renderer.setTerrain(
+      {
+        width,
+        height,
+        typeIds: new Array(cells).fill(0),
+        brightness: new Array(cells).fill(127),
+        elevation,
+        ground,
+      },
+      { pages: new Map([['ground', source]]), cellFor: () => undefined, groundFor: () => tile },
+    );
+    const area = { min: { hx: 0, hy: 0 }, max: { hx: 2 * width - 1, hy: 2 * height - 1 } };
+    renderer.setWeatherField(
+      buildWeatherField([{ weather: 'rain', ...area, density: 5000 }], 2 * width, 2 * height),
+    );
+    renderer.update({ snapshot: snapshotOf([]), camera: { offsetX: 0, offsetY: 0, scale: 1 } });
+    // Water and a hill painted into the last two columns, by a box reaching two columns past them.
+    for (let row = 1; row <= 2; row++) {
+      for (let col = width - 2; col < width; col++) {
+        a[row * width + col] = 1;
+        elevation[row * width + col] = 200;
+      }
+    }
+    renderer.updateTerrainRegion({ minCol: width - 2, maxCol: width + 1, minRow: 1, maxRow: 2 }, 'ground');
+    renderer.updateTerrainRegion({ minCol: -3, maxCol: -1, minRow: 0, maxRow: height - 1 }, 'height');
+    const water = WaterGrid.of(ground, width, height)?.field ?? NO_WATER;
+    const full = buildGroundMask(width, height, water, makeElevationField(elevation, width, height));
+    expect(weatherMaskUnder(app.stage)).toEqual([...full.data]);
+    renderer.dispose();
+    source.destroy();
   });
 });

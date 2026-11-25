@@ -21,7 +21,9 @@ import {
 } from '../../data/scene/index.js';
 import {
   type BrightnessField,
+  type CellBox,
   type EditableElevationField,
+  growBox,
   makeElevationField,
   WaterClock,
 } from '../../data/terrain/index.js';
@@ -71,7 +73,7 @@ import { worldShaderSettings } from '../shaders/warmup.js';
 import { type EntityBounds, SpritePool } from '../sprite-pool/index.js';
 import { OCCLUDER_FADE_ALPHA } from '../sprite-pool/occlusion.js';
 import { StillSpriteMesh } from '../still-mesh/still-mesh.js';
-import { TerrainLayer } from '../terrain/index.js';
+import { type TerrainEdit, TerrainLayer } from '../terrain/index.js';
 import type { TerrainTextureSet } from '../terrain/textures.js';
 import { TextureCache } from '../textures/texture-cache.js';
 import { WeatherGround } from '../weather/ground-weather.js';
@@ -145,6 +147,12 @@ export class WorldRenderer {
   private readonly groundWaves: GroundWaveLayer;
   private readonly pool: SpritePool;
   private groundTone: GroundTone | null = null;
+  /** The per-cell ground colours {@link groundTone} reads, kept to tone the ground again after an edit. */
+  private groundCells: {
+    readonly cells: Uint32Array;
+    readonly width: number;
+    readonly height: number;
+  } | null = null;
   private readonly fog = new WorldFog();
   private readonly placementOverlay: PlacementOverlayLayer;
   private readonly constructionPlots: ConstructionPlotLayer;
@@ -158,8 +166,11 @@ export class WorldRenderer {
   private markItems: readonly TargetMark[] | null = null;
   private readonly hud = new HudLayer();
   private readonly chrome: WorldChrome;
-  /** The current map's height field; flat until `setTerrain` loads a map carrying an elevation lane. */
+  /** The current map's height field; flat until `setTerrain` loads a map carrying an elevation lane. One
+   *  instance per map, so a region edit's raised peak reaches every reader. */
   private elevation: EditableElevationField = makeElevationField(undefined, 0, 0);
+  /** The current map's size in cells, which a region edit is clipped to. */
+  private mapSize = { width: 0, height: 0 };
   private readonly portrait: PortraitInsetLayer;
   /** The depth bands one portrait inset hid, reused across insets and frames. */
   private readonly insetBands: Container[] = [];
@@ -351,9 +362,11 @@ export class WorldRenderer {
     this.fog.setView(view, remembered);
   }
 
-  /** Call once per map, and again after a terrain edit. */
+  /** Call once per map, and again when a map changes size; an edit within the map goes through
+   *  {@link updateTerrainRegion}. */
   setTerrain(terrain: SceneTerrain, textures?: TerrainTextureSet): void {
     this.fog.setRoadLattice(2 * terrain.width);
+    this.mapSize = { width: terrain.width, height: terrain.height };
     this.elevation = makeElevationField(terrain.elevation, terrain.width, terrain.height);
     this.terrain.set(terrain, textures, this.elevation);
     this.weatherGround.setTerrain({
@@ -363,6 +376,31 @@ export class WorldRenderer {
       elevation: this.elevation,
     });
     this.weatherSky.setMapSize(terrain.width, terrain.height);
+  }
+
+  /**
+   * Redraw `box` of the ground after the caller changed the lanes of the terrain last given to
+   * {@link setTerrain} in place: every cell whose lane changed lies in `box`, a ground or transition
+   * dictionary only gained names at its end, and the map carries a brightness lane. A box reaching past
+   * the map is clipped to it. The ground, its shading and water, the culling pad and the weather mask
+   * follow; the weather cover carries on.
+   */
+  updateTerrainRegion(box: CellBox, edit: TerrainEdit): void {
+    const edited = growBox(box, 0, this.mapSize.width, this.mapSize.height);
+    if (edited.minCol > edited.maxCol || edited.minRow > edited.maxRow) return;
+    this.terrain.updateRegion(edited, edit);
+    this.weatherGround.updateGround(this.terrain.waterField(), edited);
+  }
+
+  /**
+   * After an edit's last {@link updateTerrainRegion}, at a stroke's end: the ground's backdrop colour,
+   * and the grounded buildings' tone from the ground colours last given to {@link setGroundColours},
+   * which the caller has rewritten in place where the edit changed them, or hands over anew instead.
+   */
+  finishTerrainEdit(): void {
+    this.terrain.finishEdit();
+    const ground = this.groundCells;
+    if (ground !== null) this.setGroundColours(ground.cells, ground.width, ground.height);
   }
 
   /** The map's weather field, after {@link setTerrain} and again after every change; null for none. */
@@ -429,6 +467,7 @@ export class WorldRenderer {
   /** The map's per-cell ground colours (`0xRRGGBB`, or the minimap's unresolved sentinel), which the
    *  feet of buildings and walls take on; null sets nothing into the ground. Call after {@link setTerrain}. */
   setGroundColours(cells: Uint32Array | null, width: number, height: number): void {
+    this.groundCells = cells === null ? null : { cells, width, height };
     this.groundTone =
       cells === null
         ? null
