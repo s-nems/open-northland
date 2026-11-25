@@ -12,6 +12,13 @@ import type { TerrainCoverBinding, WaveUniforms } from './shading.js';
  */
 export const TERRAIN_CHUNK_TILES = 32;
 
+/** The key of the block holding cell (`col`, `row`) on a map `width` cells wide: blocks numbered
+ *  row-major. */
+export function blockKeyOf(col: number, row: number, width: number): number {
+  const columns = Math.ceil(width / TERRAIN_CHUNK_TILES);
+  return Math.floor(row / TERRAIN_CHUNK_TILES) * columns + Math.floor(col / TERRAIN_CHUNK_TILES);
+}
+
 /** A flat colour per landscape typeId for the placeholder terrain, cycled past the table's end.
  *  Indexed by the app's semantic terrain classes. The app keeps its `TERRAIN_CLASS_BASE` a multiple of
  *  this length so re-banded class ids still index back to their own colour; changing the length breaks

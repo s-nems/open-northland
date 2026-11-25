@@ -22,6 +22,7 @@ import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
 import { rebindCoverTexture } from './chunk-batcher.js';
 import {
+  blockKeyOf,
   buildChunks,
   DEFAULT_TILE_COLOUR,
   dominantGroundColour,
@@ -159,13 +160,13 @@ export class TerrainLayer {
         ? texturedMesher(terrain, textures, elevation, brightness, lane)
         : flatMesher(terrain, elevation, brightness);
     this.chunks = buildChunks(this.container, terrain, elevation.maxLift, mesher);
-    this.vertexColors.bind(
-      this.chunks.flatMap((chunk) =>
+    this.vertexColors.reset(2 * terrain.width, 2 * terrain.height);
+    for (const chunk of this.chunks) {
+      this.vertexColors.bind(
+        blockKeyOf(chunk.c0, chunk.r0, terrain.width),
         chunk.container.children.flatMap((child) => (child instanceof Mesh ? [child.geometry] : [])),
-      ),
-      2 * terrain.width,
-      2 * terrain.height,
-    );
+      );
+    }
     if (textures !== undefined) {
       this.roads = RoadLayer.create(
         terrain,

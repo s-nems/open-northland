@@ -17,13 +17,7 @@ import {
 } from '../../data/terrain/index.js';
 import { destroyMeshChildren } from '../mesh-teardown.js';
 import { ChunkBatcher, rebindCoverTexture, type TerrainBatch } from './chunk-batcher.js';
-import {
-  type LaneShading,
-  type NodeLiftFn,
-  positions,
-  TERRAIN_CHUNK_TILES,
-  type TerrainChunk,
-} from './geometry.js';
+import { blockKeyOf, type LaneShading, type NodeLiftFn, positions, type TerrainChunk } from './geometry.js';
 import type { TerrainCoverBinding } from './shading.js';
 import type { TerrainTextureSet } from './textures.js';
 
@@ -96,7 +90,6 @@ export class RoadLayer {
   /** Blocks whose mesh no longer matches their roads. */
   private readonly dirty = new Set<number>();
   private readonly nodeWidth: number;
-  private readonly chunkColumns: number;
   private cover: TerrainCoverBinding;
 
   private constructor(
@@ -110,7 +103,6 @@ export class RoadLayer {
     private readonly container: Container,
   ) {
     this.nodeWidth = 2 * terrain.width;
-    this.chunkColumns = Math.ceil(terrain.width / TERRAIN_CHUNK_TILES);
     this.cover = lane.cover;
     for (const chunk of chunks) this.chunkByKey.set(this.chunkKeyOf(chunk.c0, chunk.r0), chunk);
     for (const id of roads) this.move(id, true);
@@ -168,7 +160,7 @@ export class RoadLayer {
   }
 
   private chunkKeyOf(col: number, row: number): number {
-    return Math.floor(row / TERRAIN_CHUNK_TILES) * this.chunkColumns + Math.floor(col / TERRAIN_CHUNK_TILES);
+    return blockKeyOf(col, row, this.terrain.width);
   }
 
   private inGrid(col: number, row: number): boolean {
