@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
 import {
@@ -10,13 +10,12 @@ import {
   groundLatticeOf,
   groundTable,
   type MaterialTable,
-  mapConversionView,
   materialTable,
   TerrainDocument,
 } from '@open-northland/data/map-format';
 import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr, rawIrUnderTest } from '../helpers.js';
+import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 
 /**
  * Every decoded map of the content lifted into the v1 terrain document over the same run's IR. The
@@ -30,24 +29,11 @@ const CORPUS_TIMEOUT_MS = 600_000;
 /** The share of triangles whose material the vertex lane gives back: a floor under the 99.68% the
  *  content gives, so a rule change that loses ground fails here. */
 const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
-/** The shares of cells and nodes whose stored shade and roughness the rules give, before the
- *  exceptions: floors under the content's 100% and 99.97% (8,807 nodes, 7,270 of them on roads). */
-const SHADE_RULE_FLOOR = 0.9999;
+/** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
+ *  content's 99.97% (8,807 nodes, 7,270 of them on roads). */
 const ROUGHNESS_RULE_FLOOR = 0.9995;
 /** A per-object owner that no seat takes, for an unowned object. */
 const NO_OWNER = -1;
-
-type ConversionRows = Parameters<typeof mapConversionView>[0];
-
-const mapsDir = (): string => resolve(contentDir(), 'maps');
-
-/** A map id is a dotless slug, so a dotted stem is a sidecar, not terrain. */
-function mapIds(): string[] {
-  return readdirSync(mapsDir())
-    .filter((file) => file.endsWith('.json') && !file.slice(0, -'.json'.length).includes('.'))
-    .map((file) => file.slice(0, -'.json'.length))
-    .sort();
-}
 
 /** The first index where `lane` and `expected` differ, -1 when they hold the same values; a plain
  *  loop, since a deep comparison of every map's lanes costs seconds. */
@@ -145,7 +131,6 @@ interface LiftedMap {
   readonly mismatches: readonly string[];
   readonly triangles: number;
   readonly keptTriangles: number;
-  readonly cells: number;
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
@@ -174,7 +159,6 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
     ],
     triangles: trip.triangles,
     keptTriangles: trip.kept,
-    cells: derived.shade.length,
     shadeExceptions: terrain.shade.cells.length,
     nodes: derived.roughness.length,
     roughnessExceptions: terrain.roughness.nodes.length,
@@ -187,7 +171,7 @@ const sum = (maps: readonly LiftedMap[], field: keyof Omit<LiftedMap, 'id' | 'mi
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
   let lifted: readonly LiftedMap[] = [];
   beforeAll(() => {
-    const view = mapConversionView(rawIrUnderTest() as ConversionRows);
+    const view = conversionViewUnderTest();
     const tables = { materials: materialTable(view), grounds: groundTable(view) };
     lifted = mapIds().map((id) => liftMap(id, tables));
   }, CORPUS_TIMEOUT_MS);
@@ -203,10 +187,11 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
     );
   });
 
-  it('store the shade and roughness of nearly every cell and node by the rules, not as exceptions', () => {
-    expect(1 - sum(lifted, 'shadeExceptions') / sum(lifted, 'cells')).toBeGreaterThanOrEqual(
-      SHADE_RULE_FLOOR,
-    );
+  it('store no shade exception, the rule giving every cell its stored brightness', () => {
+    expect(sum(lifted, 'shadeExceptions')).toBe(0);
+  });
+
+  it('store the roughness of nearly every node by the rule, not as an exception', () => {
     expect(1 - sum(lifted, 'roughnessExceptions') / sum(lifted, 'nodes')).toBeGreaterThanOrEqual(
       ROUGHNESS_RULE_FLOOR,
     );

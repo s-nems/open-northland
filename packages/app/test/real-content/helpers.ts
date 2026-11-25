@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { BOB_ATLASES_PATH, BobAtlasSet, bobAtlasManifest, type ContentSet } from '@open-northland/data';
+import { type MapConversionView, mapConversionView } from '@open-northland/data/map-format';
 import {
   type AtlasManifest,
   indexAtlasFrames,
@@ -75,6 +76,25 @@ export function irPath(): string {
 /** `describe.runIf` gate: the whole suite skips on a checkout without generated content. */
 export function hasRealIr(): boolean {
   return existsSync(irPath());
+}
+
+/** The served decoded maps under test, `<content>/maps/`. */
+export function mapsDir(): string {
+  return resolve(contentDir(), 'maps');
+}
+
+/** The ids of the decoded map grids under test, sorted. A map id is a dotless slug, so a dotted stem
+ *  is a sidecar (`.meta.json`, `.script.json`, `.strings.json`, `.briefing.json`), not terrain. */
+export function mapIds(): string[] {
+  return readdirSync(mapsDir())
+    .filter((file) => file.endsWith('.json') && !file.slice(0, -'.json'.length).includes('.'))
+    .map((file) => file.slice(0, -'.json'.length))
+    .sort();
+}
+
+/** The conversion view of the raw IR under test, the rows a converter lifts an original map with. */
+export function conversionViewUnderTest(): MapConversionView {
+  return mapConversionView(rawIrUnderTest() as Parameters<typeof mapConversionView>[0]);
 }
 
 /** The raw IR plus its sim-ready merge, loaded once per test run. */

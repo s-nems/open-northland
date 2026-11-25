@@ -15,7 +15,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
 import { mapChestSpawns } from '../../../src/content/map/resources.js';
 import { newWorldSim } from '../../../src/game/world/build.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
 
 /**
  * Cross-file invariants between the decoded maps (`<content>/maps/*.json`) and the IR - the seam
@@ -56,30 +56,20 @@ const CROSSINGS = [
  *  abutment's own build margin, shallow enough to stay on the near shore. */
 const BANK_SEARCH_ROWS = 16;
 
-function mapsDir(): string {
-  return resolve(contentDir(), 'maps');
-}
-
-/** Decoded map grids: a map id is a dotless slug, so a dotted stem is a sidecar (`.meta.json`,
- *  `.script.json`, `.strings.json`, `.briefing.json` carry menu text, the script, the string table and
- *  the briefing, not terrain). */
-function mapFiles(): string[] {
-  return readdirSync(mapsDir())
-    .filter((f) => f.endsWith('.json') && !f.slice(0, -'.json'.length).includes('.'))
-    .sort();
-}
-
 let parsed: ReadonlyMap<string, TerrainMapFile> | null = null;
 
 /** Zod-parse every map once for the whole file (~7s for the full 125-map set). */
 function parsedMaps(): ReadonlyMap<string, TerrainMapFile> {
   parsed ??= new Map(
-    mapFiles().map((f) => [f, parseTerrainMap(JSON.parse(readFileSync(resolve(mapsDir(), f), 'utf8')))]),
+    mapIds().map((id) => [
+      id,
+      parseTerrainMap(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8'))),
+    ]),
   );
   return parsed;
 }
 
-describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decoded map invariants', () => {
+describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', () => {
   it(
     'ships at least one decoded map and every one passes the loader schema',
     () => {
@@ -94,9 +84,9 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
     async () => {
       const { real } = await loadContentUnderTest();
       const known = new Set(real.landscape.map((t) => t.typeId));
-      for (const [file, map] of parsedMaps()) {
+      for (const [id, map] of parsedMaps()) {
         const unknown = [...new Set(map.typeIds)].filter((t) => !known.has(t));
-        expect(unknown, `map ${file} references landscape typeIds absent from ir.json`).toEqual([]);
+        expect(unknown, `map ${id} references landscape typeIds absent from ir.json`).toEqual([]);
       }
     },
     MAP_PARSE_TIMEOUT_MS,
@@ -145,9 +135,9 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
       const irRaw = rawIrUnderTest() as { landscapeGfx?: readonly { editName: string }[] };
       const known = new Set((irRaw.landscapeGfx ?? []).map((g) => g.editName));
       expect(known.size).toBeGreaterThan(0);
-      for (const [file, map] of parsedMaps()) {
+      for (const [id, map] of parsedMaps()) {
         const unknown = (map.objects?.types ?? []).filter((n) => !known.has(n));
-        expect(unknown, `map ${file} places objects absent from ir.json landscapeGfx`).toEqual([]);
+        expect(unknown, `map ${id} places objects absent from ir.json landscapeGfx`).toEqual([]);
       }
     },
     MAP_PARSE_TIMEOUT_MS,
@@ -161,16 +151,16 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
       const { real } = await loadContentUnderTest();
       const known = new Set(real.vehicles.flatMap((v) => [v.id, v.name ?? v.id]));
       let crews = 0;
-      for (const [file, map] of parsedMaps()) {
+      for (const [id, map] of parsedMaps()) {
         const placed = map.entities?.vehicles ?? [];
         const unknown = placed.map((v) => v.type).filter((t) => !known.has(t));
-        expect(unknown, `map ${file} places vehicle types absent from ir.json`).toEqual([]);
+        expect(unknown, `map ${id} places vehicle types absent from ir.json`).toEqual([]);
         const spots = new Set(placed.map((v) => `${v.hx},${v.hy}`));
         for (const human of map.entities?.humans ?? []) {
           const crew = human.boardVehicleAt;
           if (crew === undefined) continue;
           crews++;
-          expect(spots.has(`${crew.hx},${crew.hy}`), `map ${file} crews a vehicle no setvehicle placed`).toBe(
+          expect(spots.has(`${crew.hx},${crew.hy}`), `map ${id} crews a vehicle no setvehicle placed`).toBe(
             true,
           );
         }
@@ -249,7 +239,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
       const ir = rawIrUnderTest() as ContentIr;
       const welds: string[] = [];
       let compared = 0;
-      for (const [file, map] of parsedMaps()) {
+      for (const [id, map] of parsedMaps()) {
         const continents = map.continents;
         if (continents === undefined || map.ground === undefined) continue;
         compared++;
@@ -271,7 +261,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
         }
         for (const held of continentsOf.values()) {
           const joined = [...held].filter(([, nodes]) => nodes > STRAY_NODES).map(([continent]) => continent);
-          if (joined.length > 1) welds.push(`${file}: continents ${joined.join(', ')}`);
+          if (joined.length > 1) welds.push(`${id}: continents ${joined.join(', ')}`);
         }
       }
       expect(compared).toBeGreaterThan(0);
@@ -288,7 +278,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))('decode
       async () => {
         const { merge } = await loadContentUnderTest();
         const ir = rawIrUnderTest() as ContentIr;
-        const map = parsedMaps().get(`${crossing.map}.json`);
+        const map = parsedMaps().get(crossing.map);
         if (map === undefined) throw new Error(`no decoded ${crossing.map}`);
         const objects = map.objects;
         if (objects === undefined) throw new Error(`${crossing.map} carries no object lane`);

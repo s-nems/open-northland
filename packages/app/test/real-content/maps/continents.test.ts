@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   GROUND_LAND,
@@ -15,11 +15,10 @@ import {
   type GroundTable,
   groundLatticeOf,
   groundTable,
-  mapConversionView,
 } from '@open-northland/data/map-format';
 import { hexDistanceBetween, systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contentDir, hasRealIr, rawIrUnderTest } from '../helpers.js';
+import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 
 /**
  * The continents the loader computes against the `lmco` lane and the fish table each content map
@@ -58,18 +57,6 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   lowcypustyni2: 1,
   magiczny_las: 0,
 };
-
-type ConversionRows = Parameters<typeof mapConversionView>[0];
-
-const mapsDir = (): string => resolve(contentDir(), 'maps');
-
-/** A map id is a dotless slug, so a dotted stem is a sidecar, not terrain. */
-function mapIds(): string[] {
-  return readdirSync(mapsDir())
-    .filter((file) => file.endsWith('.json') && !file.slice(0, -'.json'.length).includes('.'))
-    .map((file) => file.slice(0, -'.json'.length))
-    .sort();
-}
 
 /**
  * The nodes on which two labellings agree once each label of `computed` is paired with the label of
@@ -183,7 +170,7 @@ function mapContinents(id: string, grounds: GroundTable): MapContinents {
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('continents of the content maps', () => {
   let maps: readonly MapContinents[] = [];
   beforeAll(() => {
-    const grounds = groundTable(mapConversionView(rawIrUnderTest() as ConversionRows));
+    const grounds = groundTable(conversionViewUnderTest());
     maps = mapIds().map((id) => mapContinents(id, grounds));
   }, CORPUS_TIMEOUT_MS);
 
