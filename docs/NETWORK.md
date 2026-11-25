@@ -795,7 +795,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
-| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES`, `MAX_MAP_DOCUMENT_BYTES` [app] | 4, 64 MiB, 64 MiB | Verified custom maps in browser storage; an inflated map envelope. |
+| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app], `MAX_MAP_DOCUMENT_BYTES` [data] | 4, 64 MiB, 64 MiB | Verified custom maps in browser storage; an inflated map envelope. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

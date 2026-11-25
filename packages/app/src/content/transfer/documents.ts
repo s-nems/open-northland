@@ -6,12 +6,11 @@ import {
   mapDocumentsFingerprint,
   parseTerrainMap,
 } from '@open-northland/data';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 export const MAX_MAP_TRANSFER_BYTES = MAX_BLOB_BYTES;
-// A map too large for the relay can still be verified and played locally.
-export const MAX_MAP_DOCUMENT_BYTES = 64 * 1024 * 1024;
 export interface VerifiedMapDocuments {
   readonly mapId: string;
   readonly fingerprint: string;

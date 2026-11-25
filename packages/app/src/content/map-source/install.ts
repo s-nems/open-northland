@@ -7,10 +7,10 @@ import {
   type MapsIndexEntry,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import {
   loadVerifiedMapDocuments,
-  MAX_MAP_DOCUMENT_BYTES,
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from '../transfer/documents.js';

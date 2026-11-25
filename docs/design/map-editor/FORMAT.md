@@ -919,7 +919,7 @@ Names are checked against the pack's slugs only; the legacy alias tables (`LEGAC
 The loader checks in this order and stops at the first stage that refuses:
 
 1. **Size**: every asset within its cap ("Assets"); the documents of the map and its sub-maps together
-   at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`, `packages/app/src/content/transfer/documents.ts`), which
+   at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`, `packages/data/src/map-format/files.ts`), which
    also bounds each document.
 2. **Parse and header**: valid JSON; `document` matches the file; the same `map` everywhere; `subMap`
    present exactly on a listed sub-map's files.

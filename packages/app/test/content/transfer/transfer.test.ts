@@ -1,11 +1,11 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64, mapDocumentsFingerprint } from '@open-northland/data';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodeMapTransfer,
   encodeMapTransfer,
   loadVerifiedMapDocuments,
-  MAX_MAP_DOCUMENT_BYTES,
   MAX_MAP_TRANSFER_BYTES,
   readVerifiedMapDocuments,
   verifyMapDocuments,
