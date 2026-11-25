@@ -14,7 +14,7 @@ import {
   verifyDevServer,
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
-import { intervalQuantiles, mirrorMap, parseMapSize, WINDOWS } from './editor-plan.mjs';
+import { intervalQuantiles, mirrorMap, PAN_KEYS, PAN_LEG_MS, parseMapSize, WINDOWS } from './editor-plan.mjs';
 
 const [mapId, origin, output = 'bench-out/editor', secondsText = '15'] = process.argv.slice(2);
 if (!mapId || !origin || process.argv.length > 6)
@@ -66,7 +66,7 @@ async function writeReport() {
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...metadata.reports.map(
       (r) =>
-        `| ${r.name} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
+        `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
     ),
     '',
   ];
@@ -79,9 +79,19 @@ async function taskSeconds(cdp) {
   return metrics.find((metric) => metric.name === 'TaskDuration')?.value ?? 0;
 }
 
+/** Hold the arrow keys in turn for `ms`, a leg each. */
+async function pan(page, ms) {
+  for (let leg = 0; leg * PAN_LEG_MS < ms; leg++) {
+    const key = PAN_KEYS[leg % PAN_KEYS.length];
+    await page.keyboard.down(key);
+    await page.waitForTimeout(Math.min(PAN_LEG_MS, ms - leg * PAN_LEG_MS));
+    await page.keyboard.up(key);
+  }
+}
+
 /** Open the map as window `name` shows it, settle, and measure its frame intervals and page-thread time. */
-async function measureWindow(page, cdp, name, spec, farthest) {
-  const zoom = spec.zoom === 'farthest' ? farthest : spec.zoom;
+async function measureWindow(page, cdp, name, spec, zooms) {
+  const zoom = typeof spec.zoom === 'number' ? spec.zoom : zooms[spec.zoom];
   const search = new URLSearchParams({
     editor: mapId,
     zoom: String(zoom),
@@ -98,6 +108,8 @@ async function measureWindow(page, cdp, name, spec, farthest) {
   );
   const openMs = Date.now() - openedAt;
   for (const layer of spec.layers) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
+  // A toggle the mouse pressed keeps the focus; the arrows then pan the map.
+  await page.evaluate(() => document.activeElement?.blur());
   // The pointer rests over the middle of the view, away from the edges that scroll it.
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
   await page.waitForTimeout(WARM_MS);
@@ -116,7 +128,8 @@ async function measureWindow(page, cdp, name, spec, farthest) {
     };
     requestAnimationFrame(tick);
   });
-  await page.waitForTimeout(seconds * MS_PER_SECOND);
+  if (spec.pan) await pan(page, seconds * MS_PER_SECOND);
+  else await page.waitForTimeout(seconds * MS_PER_SECOND);
   const probe = await page.evaluate(() => {
     window.__editorRaf.stop = true;
     return {
@@ -132,6 +145,7 @@ async function measureWindow(page, cdp, name, spec, farthest) {
     name,
     search: `?${search}`,
     layers: spec.layers,
+    pan: spec.pan,
     valid: !probe.hidden && raf.frames > 0 && !invalidSystemLoad,
     targetP95Ms: spec.targetP95Ms,
     raf,
@@ -171,12 +185,13 @@ try {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await page.goto(url.origin);
-  const { farthest, hardware } = await page.evaluate(async () => {
+  const { zooms, hardware } = await page.evaluate(async () => {
     const { EDITOR_ZOOM_RANGE } = await import('/src/entries/editor/view/camera.ts');
+    const { GRID_FROM_ZOOM } = await import('/src/entries/editor/layers/catalogue.ts');
     const gl = document.createElement('canvas').getContext('webgl2');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
     return {
-      farthest: EDITOR_ZOOM_RANGE.min,
+      zooms: { farthest: EDITOR_ZOOM_RANGE.min, hexes: GRID_FROM_ZOOM },
       hardware: {
         userAgent: navigator.userAgent,
         hardwareConcurrency: navigator.hardwareConcurrency,
@@ -186,7 +201,7 @@ try {
   });
   metadata.hardware = hardware;
   for (const [name, spec] of Object.entries(WINDOWS)) {
-    metadata.reports.push(await measureWindow(page, cdp, name, spec, farthest));
+    metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
     await writeReport();
   }
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);

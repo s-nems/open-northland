@@ -2,16 +2,26 @@
 import { quantile } from './gpu-plan.mjs';
 
 /**
- * Every window the run measures, in order: what the view shows, the view bar's layers switched on, and
- * the map editor plan's target for its frame intervals. `wide` opens the map at its middle, as the editor
- * does, at the farthest zoom and under a snowfall over the whole map; the `hexes` windows add the hex
- * layers there and at 100 %, held to the same target.
+ * Every window the run measures, in order: what the view shows, the view bar's layers switched on, whether
+ * the view pans, and the map editor plan's target for its frame intervals. `wide` opens the map at its
+ * middle, as the editor does, at the farthest zoom and under a snowfall over the whole map. The `hexes`
+ * windows add the hex layers there, at the zoom from which „Zajęte hexy” and the marks draw (`hexes`, the
+ * most hexes they draw) and at 100 %; a panning window holds the arrow keys, so the layers draw again
+ * as the view leaves what they drew. Each is held to the same target.
  */
+const HEX_LAYERS = ['walk', 'occupied', 'owners'];
 export const WINDOWS = {
-  wide: { zoom: 'farthest', weather: 'snow', layers: [], targetP95Ms: 20 },
-  wideHexes: { zoom: 'farthest', weather: 'snow', layers: ['walk', 'occupied'], targetP95Ms: 20 },
-  closeHexes: { zoom: 1, weather: 'snow', layers: ['walk', 'occupied', 'owners'], targetP95Ms: 20 },
+  wide: { zoom: 'farthest', weather: 'snow', layers: [], pan: false, targetP95Ms: 20 },
+  wideHexes: { zoom: 'farthest', weather: 'snow', layers: ['walk', 'owners'], pan: false, targetP95Ms: 20 },
+  takenHexes: { zoom: 'hexes', weather: 'snow', layers: HEX_LAYERS, pan: false, targetP95Ms: 20 },
+  closeHexes: { zoom: 1, weather: 'snow', layers: HEX_LAYERS, pan: false, targetP95Ms: 20 },
+  panWideHexes: { zoom: 'farthest', weather: 'snow', layers: ['walk', 'owners'], pan: true, targetP95Ms: 20 },
+  panTakenHexes: { zoom: 'hexes', weather: 'snow', layers: HEX_LAYERS, pan: true, targetP95Ms: 20 },
 };
+
+/** A panning window holds one arrow key this long, then the other, so the view stays over the map. */
+export const PAN_LEG_MS = 1500;
+export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 
 /** The map editor plan's large map, in cells. */
 const DEFAULT_SIZE = { width: 650, height: 650 };
