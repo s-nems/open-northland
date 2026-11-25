@@ -915,6 +915,15 @@ describe('createCameraController view options', () => {
     view.ctl.dispose();
   });
 
+  it('takes a zoom a hair off the stop as on it, so a step leaves the stop', () => {
+    const { ctl } = installView({ stepStop: 1 });
+    ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.999 });
+    ctl.zoomStep(1);
+    glide(ctl);
+    expect(ctl.camera().scale).toBeCloseTo(1.1);
+    ctl.dispose();
+  });
+
   it('halts a zoom step that would pass the stop the view gives on it', () => {
     const { ctl } = installView({ stepStop: 1 });
     ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.95 });

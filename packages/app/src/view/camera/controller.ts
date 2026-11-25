@@ -121,6 +121,10 @@ export interface CameraViewOptions {
   readonly stepStop?: number;
 }
 
+/** A scale within this of a view's step stop counts as on it, so a key step from a wheel zoom that ended
+ *  a hair short of the stop leaves it instead of landing back on it. */
+const STEP_STOP_SNAP = 0.005;
+
 /** CSS px a display-covering window may fall short of the screen by, for page-zoom rounding. */
 const DISPLAY_FIT_SLACK = 1;
 
@@ -498,6 +502,7 @@ export function createCameraController(
       const x = canvas.width / res / 2;
       const y = canvas.height / res / 2;
       const stop = options.stepStop;
+      if (stop !== undefined && Math.abs(targetScale - stop) < STEP_STOP_SNAP) targetScale = stop;
       const next = targetScale * WHEEL_ZOOM_STEP ** direction;
       const passesStop = stop !== undefined && (targetScale - stop) * (next - stop) < 0;
       if (passesStop && !activeInputSettings.integerScaling) glideTo(stop, x, y);
