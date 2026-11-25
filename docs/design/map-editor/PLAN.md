@@ -374,7 +374,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | todo |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
-| M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | todo |
+| M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | todo |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | todo |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
