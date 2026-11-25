@@ -231,3 +231,12 @@ export {
   type SlotName,
 } from './sentences/values.js';
 export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';
+export {
+  filledLine,
+  type NumberPick,
+  restingLine,
+  type SeatTribes,
+  type SlotLine,
+  type SlotPick,
+  slotPick,
+} from './slots.js';
