@@ -15,7 +15,6 @@ import type { MatchRulesView, SaveGame, SaveGameHeader } from '@open-northland/s
 import type { Application } from 'pixi.js';
 import { MONSTER_TRIBES } from '../../catalog/creatures.js';
 import { WONDER_TRIBE } from '../../catalog/wonders.js';
-import { authoredBuildingSheet } from '../../content/building-gfx/authored.js';
 import { loadIr } from '../../content/ir/load.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import {
@@ -29,7 +28,6 @@ import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.
 import { mapFetch } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
 import type { RealContentMerge } from '../../content/real-content.js';
-import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
 import { contentFetch } from '../../content/url.js';
 import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
@@ -38,7 +36,6 @@ import { sessionSeating } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
 import type { SessionRosterSlot } from '../../game/match/session-url.js';
 import { sandboxGoods } from '../../game/sandbox/index.js';
-import { resolveAuthoredPlacements } from '../../game/world/authored-placements.js';
 import { terrainSceneFor } from '../../game/world/index.js';
 import { type WorldTribes, worldTribes } from '../../game/world-tribes.js';
 import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
@@ -56,6 +53,7 @@ import {
   haltOnMissingGraphics,
   loadLocalizedRealContent,
 } from '../../view/runtime/world-bootstrap.js';
+import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world-sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import type { MapWorldDocuments, MapWorldPlacements } from './world-inputs.js';
 
@@ -315,10 +313,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     let sheet: SpriteSheet;
     let terrain: TerrainTextureSet;
     try {
-      sheet =
-        pack !== null
-          ? await pack.spriteSheet(ir, goods, params)
-          : await resolveSpriteSheet(goods, tribes, adminCharacterTribes);
+      sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes, adminCharacterTribes);
       if (early?.failed) return early.stop();
       await boot.begin('terrain');
       terrain = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
@@ -336,19 +331,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const hosted = await (early?.world() ?? hostMapWorld(plan, documents));
     if (hosted === null) return null;
     const { host } = hosted;
-    if (pack === null && loaded?.entities !== undefined && ir !== null) {
-      const { placements } = resolveAuthoredPlacements(loaded.entities, ir, {
-        width: loaded.width * 2,
-        height: loaded.height * 2,
-      });
-      const authored = authoredBuildingSheet(sheet, placements, host.snapshot(), ir);
-      sheet = authored.sheet;
-      if (authored.skipped > 0) {
-        diag.warn('content', 'authored building bodies unavailable - falling back', {
-          count: authored.skipped,
-        });
-      }
-    }
+    sheet = withAuthoredBuildingBodies(sheet, pack, loaded, ir, host.snapshot());
     const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');

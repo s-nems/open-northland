@@ -15,7 +15,6 @@ import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
 import type { RealContentMerge } from '../../content/real-content.js';
-import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
 import { diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
 import type { MissionBriefSource } from '../../game/map/mission-brief.js';
 import { matchIsContested } from '../../game/match/participants.js';
@@ -56,6 +55,7 @@ import {
   loadLocalizedRealContent,
   terrainColourOption,
 } from '../../view/runtime/world-bootstrap.js';
+import { loadWorldSpriteSheet } from '../../view/runtime/world-sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
 import { mountUnknownSceneOverlay } from './overlay.js';
 import { mountSceneStages } from './stages.js';
@@ -163,10 +163,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   await boot.begin('sprites');
   // Goods are global sandbox content, not scene-local data.
   const pack = presentationPack(params);
-  const sheet =
-    pack !== null
-      ? await pack.spriteSheet(ir, sim.content.goods, params)
-      : await resolveSpriteSheet(sim.content.goods, scene.graphicTribes);
+  const sheet = await loadWorldSpriteSheet(pack, ir, sim.content.goods, params, scene.graphicTribes);
   await boot.begin('terrain');
   let terrain: TerrainTextureSet;
   try {
