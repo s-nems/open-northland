@@ -344,7 +344,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
 | M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | done |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | done |
-| M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | todo |
+| M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | done |
 | M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | todo |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | todo |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
