@@ -136,10 +136,30 @@ the write. The popover names the cause with its numbers, one of three: „Za ma�
 map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.” (the web build's own budget), „Za mało miejsca
 w przeglądarce na tę mapę (26 MiB).” (the browser's quota or a full device) and „Za mało miejsca na
 dysku na tę mapę (26 MiB).” (desktop). Under it „Ostatni zapis z 14:32 jest nienaruszony.”, since a
-refused write leaves the stored version whole. Then „Zapisz do pliku”, „Otwórz Moje mapy”, which
-lists the maps with their sizes so the author can delete some, and „Spróbuj ponownie”. The next change
-tries again by itself; nothing retries in a loop. Any other failure reads „Nie udało się zapisać mapy.”
-with the same last-save line and buttons.
+refused write leaves the stored version whole. Then „Niezapisane: 3 zmiany. Są w otwartym edytorze:
+pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.”, counting the
+undo steps made since the last write that succeeded. Then „Zapisz do pliku”, which always works and
+writes the map as it is open now, „Otwórz Moje mapy”, which lists the maps with their sizes so the
+author can delete some, and „Spróbuj ponownie” (primary). Any other failure reads „Nie udało się
+zapisać mapy.” with the same lines and buttons.
+
+- How it shows: the save state turns into a round red seal with an exclamation mark and the bold
+  words „Nie zapisano”; its tooltip gives the time of the last save. One toast says „Nie udało się
+  zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.” The popover opens on a click, never by
+  itself, so it does not take the focus from a field or a stroke.
+- Retries follow the autosave's own cadence (PLAN.md M9-01): a write is tried about 2 s after the
+  last finished operation and, under continuous work, at most every 30 s. While the store refuses,
+  each such try ends in „Nie zapisano” again without a second toast; nothing retries in a loop
+  between changes. A try that succeeds turns the state to „Zapisano” and says „Mapa zapisana.” in a
+  toast.
+- Nothing is lost while the editor stays open, so nothing blocks editing. What could lose work asks
+  first, in the dialog „Mapa nie jest zapisana” with the cause as its subtitle, the last-save line
+  and the unsaved count: „Zagraj” (it plays the stored map, so the dialog says „„Zagraj” gra na
+  zapisanej mapie, więc najpierw mapa musi się zapisać.” and offers no way around), „Wróć do menu”,
+  and opening or creating another map. Buttons: „Wyjdź bez zapisu” (not for „Zagraj”), „Zapisz do
+  pliku”, „Spróbuj ponownie”, „Zostań w edytorze” (primary). Opening „Moje mapy” itself does not
+  ask, since the map stays open under it. Closing the browser tab or the desktop window gets the
+  platform's own "leave without saving" question.
 
 **Status bar.** Undo, redo; the problem summary („1 problem blokuje grę, 12 uwag”, „mapa w budowie:
 2 kroki do zrobienia”, „gotowa do gry”), which opens Sprawdzenie; the trail; the mouse line;
@@ -147,7 +167,7 @@ with the same last-save line and buttons.
 with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
 **Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
-hexy”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
+hexy”, „Właściciele”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
 button. One hint card per side stage, top left: it leaves when the author does what it says or presses
 „Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
 from the part of the view no bar or pane covers, so every corner of the map can be brought out from
@@ -168,6 +188,7 @@ together. Colours and sizes below are editor design values in `shell/`.
 | „Zasoby złóż” | the amount beside every deposit and shoal | „liczba przy złożu: ile surowca w nim jest” | always |
 | „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 17 px (below 50 %) |
 | „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście”, „przerywana linia: tylko zajmuje hex” | not drawn under 12 px, as the grid |
+| „Właściciele” | a pennant in the owner's colour, with the owner's script number, over everything that has an owner, see below | „chorągiewka: właściciel, w środku numer gracza”, „bez chorągiewki: dzikie albo niczyje” | the pennant stays at every zoom; under 50 % it is a small flag without its number |
 | „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
 | „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie” | always |
 
@@ -198,6 +219,21 @@ building keeps free around itself, and the hex a person, an animal or a vehicle 
 layer of its own, not a part of „Chodzenie i budowa”: that one answers what a hex allows, this one
 which object is the reason and how far it reaches, and the two read well together.
 
+„Właściciele” says whose a thing is. A match shows that through marks of its running state (a heart
+over a player's animal, the signs by a building's door, the crew flag of a tower); the editor's world
+is built once and never stepped, so it has none of them, and an owned sheep looks like a wild one.
+The layer draws one mark instead of the three: a pennant on a short pole, 13 x 11 px on screen at
+every zoom, filled with the owner's lobby colour inside a dark outline, the owner's script number in
+it. It stands over every animal, building, person, vehicle and signpost of a seat and over every
+owned wall and gate. A wild animal and a wall or gate that is „niczyje” get none, so the absence of a
+pennant is the statement. A converted building or person of the script's player 20 gets a grey
+pennant with „20”. The colour is never the only sign: the number is in the pennant, and under 50 %
+zoom, where the number leaves, the hex line still names the owner. Off by default, since a map
+should first look as it does in a match; kept for the session like every layer and the same in every
+stage. Things of a closed seat are not in the view (section 5), so they get no pennant. The layer
+reads owners from the editor world's snapshot and, for walls and gates, from the terrain document's
+owner lanes, and draws by what the screen shows.
+
 The hex line follows „Pozycja” in the status bar at all times, whatever layers are on: what stands on
 the hex under the cursor, or else its ground, then its state in the legend's words. „Pozycja: 224,
 264 (hexy) · Łąka · chodzenie i budowa”; „· Skała · tylko chodzenie”; „· Dąb · nie do przejścia”;
@@ -225,26 +261,88 @@ navigation.
 starter maps marked „dobra na początek”, plus „Wczytaj z pliku” and „Wczytaj folder”. Both take an
 editor zip or a map in the original game's format (ZIP, RAR, C2M, an installer EXE, or a map folder),
 as does a drop on the first screen or on „Moje mapy”; the hint under them is the game's own
-`localImport.hint`. An original map is converted with the game's progress lines („Rozpakowywanie…”,
-„Przygotowywanie map: 1 / 3”) and „Anuluj”; an archive with several maps first lists them with
-checkboxes, all ticked. Each converted map becomes a card in „Moje mapy”; with one map the editor opens
-it. The dialog „Mapa wczytana” then says „To kopia w nowym formacie. Plik na dysku zostaje bez zmian,
-a edytor nie zapisuje map w starym formacie.” and lists what the conversion left out, with „Otwórz
-Sprawdzenie” and „OK”; with nothing left out it is a toast. A file that is no map gives the game's
-import refusal with its reason. „Nowa mapa” asks the kind („Potyczka”
+`localImport.hint`. "Loading an original-format map" below is the flow. „Nowa mapa” asks the kind („Potyczka”
 or „Scenariusz”), the size (120, 200, 350 cells or „Własny rozmiar” up to 1000), the ground and the
 name; Enter confirms. „Moje mapy”: cards with „Otwórz”, „Zagraj”, „Powiel”, „Zapisz do pliku”, „Usuń”
 (to a bin kept 30 days, with „Przywróć” in the toast), search and two orders. „Zmień rozmiar mapy”: new
 size 60 to 1000, a nine-way side picker, a picture of old against new, and the list of what a crop
 removes with the rules that use it.
 
+**Loading an original-format map.** The author picks one file or one folder; the system's own picker
+opens, and a drop works the same. Nothing asks which format it is: the editor tells an editor zip
+from an original archive by its content.
+
+1. *Progress.* A dialog „Wczytuję „{name}”” with the game's progress lines in turn („Odczytywanie
+   plików…”, „Rozpakowywanie…”, „Przygotowywanie map: 1 / 3”, „Zapisywanie map…”), a bar and
+   „Anuluj”, which leaves „Moje mapy” as it was and says so in a toast.
+2. *Several maps.* An archive or folder that holds more than one map first lists them, „W „{name}”
+   są 3 mapy”, each with a checkbox, all ticked, and „Wczytaj zaznaczone”. Each chosen map becomes a
+   map of its own; none replaces another, and a second load of the same file makes second copies.
+3. *Result, one map.* The editor opens the copy on Teren and shows the dialog „Mapa wczytana”:
+   „To kopia w nowym formacie. Plik na dysku zostaje bez zmian, a edytor nie zapisuje map w starym
+   formacie.” Under it two lists, each row one plain sentence with its count: „Nie przeniesiono”
+   (script lines the game does not understand, kept as text; objects, buildings and people whose name
+   the game's data lacks or that stand outside the map or on a taken spot, skipped as the game skips
+   them; texts, briefing pages and pictures the script names and the folder lacks, left empty) and
+   „Zmieniono przy konwersji” (recordings converted to Ogg Opus with the sizes, a picture scaled down
+   to 1024 px, painted roads that became roads of the match). A copy the game would refuse says so
+   first, on a parchment note: „Kopia jest wersją roboczą. Gra jej nie wczyta, dopóki nie naprawisz 1
+   problemu: …”, naming the first blocking row. Buttons „Otwórz Sprawdzenie” and „OK” (primary). The
+   same rows are rows of Sprawdzenie from then on. With both lists empty and nothing blocking, the
+   dialog is the toast „Mapa „{title}” wczytana jako kopia w nowym formacie. Wszystko się
+   przeniosło.”
+4. *Result, several maps.* „Moje mapy” shows the new cards and one dialog, „Wczytano 2 z 3 map”,
+   lists every map: a converted one with „Nie przeniesiono: 2, zmieniono: 1. Szczegóły w Sprawdzeniu
+   tej mapy.” or „Wszystko się przeniosło.”, a refused one with a dashed edge and its reason.
+5. *A lone `map.dat`.* When the importer makes a terrain-only map of it, the map loads and the note
+   says „Wczytano sam teren. Żeby wczytać całą mapę, wybierz jej folder, a nie sam plik map.dat.”,
+   with „Nie przeniesiono” naming the missing script (no players, buildings, people or rules) and the
+   missing texts. When it cannot, the refusal below names the folder as the thing to pick.
+
+A refusal is the dialog „Nie wczytano mapy” with the picked name as its subtitle. Its one sentence
+says what the picked thing lacks and what to pick instead, then „W „Moich mapach” nic się nie
+zmieniło.”, with „Wybierz inny plik” or „Wybierz inny folder” (primary) and „Zamknij”. The reasons:
+
+| Picked | Reason |
+| --- | --- |
+| a file or folder with no map in it | „W pliku „{name}” nie ma mapy. Mapa w starym formacie to folder z plikiem map.dat: wybierz archiwum, w którym jest taki folder.” |
+| a folder without `map.dat` | „W folderze „{name}” brakuje pliku map.dat, czyli terenu mapy. Wybierz folder, w którym leży map.dat.” |
+| a lone `map.dat` the importer cannot convert | „Sam plik map.dat nie wystarczy: brakuje {what}. Wybierz cały folder mapy.” |
+| a `map.dat` that does not decode | „Nie umiem odczytać terenu mapy „{name}”: plik map.dat jest uszkodzony albo pochodzi z innej gry.” |
+| an archive of another kind, one over the import limit, files that could not be read, a conversion that did not start, two things dropped at once | the game's own `localImport` texts (`unsupported`, `tooLarge`, `readFailed`, `workerFailed`, `oneInput`) |
+| no room to store the copy | the „Nie zapisano” cause with its numbers, and „Otwórz Moje mapy” in place of the picker button |
+
+A picture's size never refuses a map: this entrance scales it down and lists it under „Zmieniono przy
+konwersji”.
+
+**An editor map in the game's map list.** The game lists the author's maps in the lists their kind
+names (FORMAT.md `listing.types`: a Potyczka under „Wolna gra” and „Multiplayer”, a Scenariusz under
+„Wolna gra”) and under „Wszystkie”, among its own maps. Every map from „Moje mapy” carries the tag
+„Z edytora” after its name, in the row and on the details card; a shipped or catalogue map carries
+none, and a map loaded through the game's own „Wczytaj mapę” keeps the game's „Z pliku”. A draft is
+the same row with three differences: a dashed edge and a darker ground under text of full contrast,
+the tag „wersja robocza” after „Z edytora”, and a third line with a warning sign and the game's
+first reason, „Gra jej nie wczyta: Gracz 3 (Kupcy z południa) nie ma żadnej jednostki.” The row can
+be selected, so the card can explain: „Gra nie wczyta tej mapy.”, the reason, „To wersja robocza z
+edytora map: popraw ją tam, a wróci na listę jako zwykła mapa.”, the button „Otwórz w edytorze”
+(primary; opens the editor on that map's Sprawdzenie) and the play button disabled with a dashed
+edge. A room's map picker shows the same row and cannot choose it. A map of a newer format is the
+same row with the tag „z nowszej wersji gry”, the reason „Zrobiona w wersji {release}. Zaktualizuj
+grę, żeby na niej zagrać.” and no editor button, since it cannot be edited either.
+
 **Fakes.** The map view is flat diamonds, not the renderer, at half the game's size: a hex is 17 px
 wide at 100 %, so the grid and „Zajęte hexy” start at 70 % there and the marks at 100 %. Hex states
 come from the placeholder ground and from footprints invented per kind of object; zoomed out, the
 mockup colours blocks of four hexes. Edge scrolling is named in the help and not built. The mockup
 scales by its own steps (1.15 from 1800 px wide, 1.4 from 2400 px), not by the HUD's function. Nothing
-is saved; the bin is a list. The library opens one of two demo maps whatever card is chosen. Resize and file dialogs change
-nothing. The running game is a still with the pause menu. „Nie zapisano” is described, not drawn.
+is saved; the bin is a list. The library opens one of two demo maps whatever card is chosen. Resize dialogs change
+nothing. The running game is a still with the pause menu. „Nie zapisano” is reached through a button
+of the save popover marked „Makieta”, which makes the next write fail and shows the three causes in
+turn; a new map is not guarded. Loading from disk reads no file: a list of sample files and folders
+stands in for the system picker, the progress is a timer, and whatever converts opens the demo
+scenario. The game's map list is a stand-in screen opened from „Moje mapy” („Makieta: pokaż tę
+listę”) or `#nowa-gra`; its filter tabs do nothing. „Właściciele” draws over the placeholder marks
+and has no grey pennant for player 20.
 
 ## 3. Teren
 
@@ -388,6 +486,12 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
 - „Ilość” for deposits and shoals. A deposit offers the levels its kind has (the format's object
   level, FORMAT.md "Terrain document"), each shown with the amount the game's content gives it
   („Ilość: Żelazo, poziom 3”). A shoal takes 1 to 30 fish (FORMAT.md `fish`), default 10.
+- The same object level under its own word for the other kinds that have one: „Wzrost” for a
+  growing object (a tree, a bush, mushrooms, herbs, a crop), a select of the states the kind has
+  from the youngest to the grown one, default the grown one; „Zawartość skrzyni” for a chest, a
+  select of the contents types (1 to 96) under the editor's names with the number first; „Ile sztuk”
+  for a pile of goods, 1 to 5. A kind with one state shows no field. „Rozsiej” places grown plants and
+  has the switch „Różny wiek”, off by default, which draws each plant's state by the stroke's seed.
 - „Ile zwierząt w stadzie”: 1 to 20, default 4.
 - For „Budynki i ludzie”: one line per player without a start, „gracz 3 (Kupcy z południa) nie ma
   startu. Postaw start”, which opens Gracze with that start armed; with no players at all, „Nie ma
@@ -399,7 +503,7 @@ An invalid spot refuses at the cursor and places nothing; no Check row is writte
 brush outline) turns red with a cross, the reason is drawn under it and replaces the left-button text
 of the status bar: „ryby tylko na wodzie”, „statek tylko na wodzie”, „drzewa nie rosną na skale / na
 śniegu / w wodzie / na stromym zboczu”, „tu nie da się budować”, „tu nie da się dojść”, „to miejsce
-jest zajęte”, „poza mapą”. A stroke that placed nothing ends with the toast „Nic tu nie stanęło:
+jest zajęte”, „poza mapą”, „na mapie jest już 500 ławic” (the format's limit, FORMAT.md `fish`). A stroke that placed nothing ends with the toast „Nic tu nie stanęło:
 (reason).” A move or a paste onto a refused spot is not carried out.
 
 ### Selection and properties („Zaznacz”)
@@ -412,7 +516,16 @@ jest zajęte”, „poza mapą”. A stroke that placed nothing ends with the to
   „Używają go reguły”, up to six links `#n „name”` that open the rule and leave the trail „Wróć do:
   Obiekty”, which restores the selection. A person also has „Rodzina” with „Małżonek” and „Dziecko
   kobiety” (the placed families of the map format); a building has „Zapasy w budynku” (good, amount,
-  „Usuń”, „Dodaj towar…”).
+  „Usuń”, „Dodaj towar…”) and „Oferty handlowe” (section 5 "Oferty handlowe": the same rows, edited
+  here for this building). A plant, a chest and a pile of goods have the level field of "Options".
+- A converted building or person of the script's player 20 (FORMAT.md `seat: 'wild'`) shows the
+  owner chip „20 dzikie”, which no other object offers. It can be given to a player and not given
+  back.
+- What the format stores about a unit and no field here edits stays with the unit through every
+  move, copy and paste: a person's home and workplace, crew place in a vehicle, experience, behaviour
+  and gathered good, an animal's behaviour, a vehicle's load. A unit that carries any of them shows
+  one read-only line under its properties, „Z mapy: dom i praca, doświadczenie, zachowanie”, naming
+  which. No field edits them in the first version.
 - Several objects: „Zaznaczono 14 obiektów”, the count per kind, „Właściciel wszystkich” when every one
   can have an owner, the groups they are in.
 - Actions: „Kopiuj”, „Wklej” (the ghost follows the cursor, a click pastes, repeated until Esc),
@@ -424,7 +537,7 @@ jest zajęte”, „poza mapą”. A stroke that placed nothing ends with the to
 
 ### Eraser, find, count line
 
-- „Gumka”: „Co usuwa gumka” chips „Wszystko” (default) and the six categories; „Rozmiar gumki” 1 to 25,
+- „Gumka”: „Co usuwa gumka” chips „Wszystko” (default) and the eight categories; „Rozmiar gumki” 1 to 25,
   default 5. Marked objects turn red with a cross until the button is released.
 - „Znajdź na mapie…”: a list with „Cały rodzaj” (categories present) and „Jeden obiekt” (kinds present
   with counts). Choosing one centres the first hit with a white ring and shows „Poprzedni”, „2 z 9”,
@@ -432,11 +545,16 @@ jest zajęte”, „poza mapą”. A stroke that placed nothing ends with the to
 - Count line, the stage summary: „Na mapie: 163 drzewa, 26 skał, 13 złóż, 28 zwierząt, 7 ławic, 35
   budynków i ludzi.” On an empty map „Na mapie: 0 drzew, 0 złóż, 0 zwierząt.” Animals count heads, not
   herds.
+- The view does not hold what a closed seat owns (section 5 "Zamknięty gracz"), so this stage can
+  neither select, find nor erase it, and the count line leaves it out. A dashed line under the count
+  says so while such things exist: „Ukryte: 27 obiektów zamkniętego gracza 2. Gra ich nie tworzy.
+  Otwórz etap Gracze”, the last words a link. „Zajęte hexy” and the hex line do not see them either.
 
 ### Stored in the map versus the session
 
-Map: every object with kind, node, owner where the kind has one, a deposit's level and a shoal's count;
-each animal of a herd as its own unit; family links, building stock. Session only: tool, category,
+Map: every object with kind, node, owner where the kind has one, the object level (a deposit's
+amount, a plant's growth, a chest's contents, a pile's count) and a shoal's count;
+each animal of a herd as its own unit; family links, building stock, a building's trade offers. Session only: tool, category,
 chosen kind and preset, brush sizes, density, the two switches and filters, sticky owner and amounts,
 recent row, clipboard, selection, find position.
 
@@ -457,6 +575,9 @@ recent row, clipboard, selection, find position.
 - Group membership is matched by position; the real format links by identifier.
 - Family links and building stock are stored but nothing checks them (for example that the spouse is
   an adult of the other sex). Rotating a pasted set, object variants and sizes are not shown.
+- „Wzrost” is four invented states on every tree, „Zawartość skrzyni” five invented contents; a pile
+  of goods, „Różny wiek”, the chip „20 dzikie” and the line „Z mapy: …” are not shown. A building's
+  „Oferty handlowe” are kept on the building and are not the list the Players stage shows.
 
 ## 5. Gracze
 
@@ -487,15 +608,53 @@ edge and its start is ringed on the map.
 | Start state | „Postaw start” (primary button) | Arms placement; while armed the button reads „Kliknij na mapie…” and is pressed, a second click disarms. When set it reads „✓ start 60, 68” (hexes) and a click centres the map on it |
 | Remove (x) | | Deletes the player; see "Deleting" |
 | Plemię | „Wiking” | The game's five civilizations. On a Potyczka a note under the select says the room lets a person play the seat as any other civilization, as it does today, so the tribe is only the room's starting pick. A converted seat of a monster tribe shows its tribe and cannot be changed |
-| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy” and keeps exactly one „Człowiek”: choosing it for another player turns the former one into „Komputer” in the same undo step. FORMAT.md "Seats and the lobby" says how each is written and what the game's lobby shows for it („Komputer” there reads „AI mapy”, the lobby's name for a seat no person takes). „AI mapy” is „Komputer” with a plan; choosing it opens „Plan komputera” |
+| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy”, „Zamknięte” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy”, „Zamknięte” and keeps exactly one „Człowiek”: choosing it for another player turns the former one into „Komputer” in the same undo step. FORMAT.md "Seats and the lobby" says how each is written and what the game's lobby shows for it („Komputer” there reads „AI mapy”, the lobby's name for a seat no person takes). „AI mapy” is „Komputer” with a plan; choosing it opens „Plan komputera”. „Zamknięte” is "Zamknięty gracz" below |
 | Drużyna | „bez drużyny” | „Drużyna 1” to „Drużyna 8” |
 
 Under the list: „Dodaj gracza” (takes the lowest free number, arms its start; disabled at 16 players,
 numbers 0 to 15),
 „Porównanie startów”, and a count line („Bez miejsca startu: 2 graczy. Gra nie wczyta mapy, dopóki
 ktoś go nie ma.”). It counts the players a person may take that own no unit: only those block play
-(FORMAT.md "Validation" stage 10). A computer player without a unit is a warning, and so is a person's
+(FORMAT.md "Validation" stage 10). With a closed player on the map the line adds „W grze: 3 graczy,
+1 zamknięty.” A computer player without a unit is a warning, and so is a person's
 seat without a headquarters on a Potyczka; on a Scenariusz a start of people only is normal.
+
+**Zamknięty gracz.** The author closes a player by choosing „Zamknięte” in „Sterowanie” (FORMAT.md
+"Seats and the lobby": `type: 'none'`), one undo step „sterowanie gracza 2”. A closed player is not
+in the match: the game creates none of its units, and the lobby does not list it. Closing deletes
+nothing. The player keeps its number, colour, name, tribe, team, attitudes, start, kit, papers,
+bans, offers and plan, and rules keep naming it; choosing another control brings all of it back.
+
+- *In the list.* The row has a dashed edge, the number on its colour is crossed by a dark slash
+  inside a dashed outline, and the start state reads „start 168, 184 · ukryty” (a click still
+  centres the map there) or „bez startu”. A line across the row says it in words: „Zamknięty: nie ma
+  go w grze ani w lobby. Ma na mapie: 27 budynków i ludzi. Nic z tego nie powstaje i nie widać tego
+  na mapie.” A closed player without a start is not counted as missing one.
+- *On the map.* The editor's world is the match's world, so nothing a closed player owns is in the
+  view, in any stage. The Players stage therefore says what exists: the row's count, and the start
+  itself as a hollow dashed circle with the number and the label „Start: 2 czerwony (zamknięty)”,
+  without a start surroundings ring. The mark is the stage's own, like every start mark.
+- *In the detail.* A parchment note first: „Ten gracz jest zamknięty. Nie ma go w grze ani w lobby i
+  pokój nie może go otworzyć. Ma na mapie: 27 budynków i ludzi. Nic z tego nie powstaje w grze, więc
+  widok mapy też tego nie pokazuje. Start, zestaw, stosunki i reguły zostają zapisane i wracają, gdy
+  go otworzysz.” with „Otwórz gracza (Komputer)”, which names and restores the control the player
+  had. Closing writes `type: 'none'` and leaves the seat's lobby row and plan in place, so after the
+  map is reopened the button reads the control from them: „AI mapy” with a plan, „Wybiera pokój”
+  with a lobby row that offers a person, otherwise „Komputer”.
+  „Przestaw na mapie” and „Postaw start” are disabled with the tooltip „Najpierw otwórz gracza:
+  zamkniętego nie widać na mapie”; kit, people, buildings, stock, papers, bans and offers stay
+  editable, since they are data.
+- *What the lobby may change.* Nothing. A closed player has no row in the lobby, so a room can
+  neither seat a person there nor set a computer. That is the difference from „Wybiera pokój”, where
+  the room may leave the seat empty („Brak”) and may also fill it; the note under the control select
+  of a Potyczka says „Zamknięte wyłącza gracza na stałe. Żeby zdecydował pokój, wybierz „Wybiera
+  pokój”.” The player count the game shows for the map leaves closed players out.
+- *Elsewhere.* „Drużyny i stosunki” keeps the player with the tag „zamknięty”; its team and
+  attitudes stay editable. Obiekty says how much is hidden (section 4). Sprawdzenie gets two „Warto
+  sprawdzić” rows, each with „Pokaż gracza”: „Gracz 2 (czerwony) jest zamknięty, a ma na mapie: 27
+  budynków i ludzi. Nic z tego nie powstanie w grze.” and „Gracz 2 (czerwony) jest zamknięty, a
+  używa go 5 reguł. Te reguły nie znajdą jego ludzi ani budynków.” A map on which every player a
+  person may take is closed blocks play through the Playable stage's own row.
 
 **Deleting.** Numbers never change. A deleted number leaves a dashed gap row „Numer 1 jest wolny.
 Numery się nie zmieniają.” between its neighbours, and the next added player fills the lowest gap. It
@@ -529,8 +688,50 @@ people only is made by removing it from „Budynki” or by placing people in Ob
   button, and removing the headquarters asks first, then leaves a start of people only; „Dodaj
   budynek…” adds one (the same building may be added twice). Stock without a headquarters goes to the
   first remaining building, and „Zapasy” is disabled when none remains.
-- „Skopiuj start innym graczom”: copies kit, people, buildings and stock to every other player, never
-  the position. One undo step, one toast with the count.
+- „Papiery” (FORMAT.md `start.papers`, the game's word for them): the papers the player holds from
+  the first tick, a list in the order the game hands them out, at most 100 a player. A row is the
+  paper under the game's own name with a remove button; „Dodaj papier…” offers the three kinds the
+  game acts on: „Umieść wybrany przez ciebie budynek”, „Umieść budynek…” and „Umieść budynek i
+  zapełnij jego skład…”. The last two put a building select into the row, so it reads „Umieść
+  [Studnia]” or „Umieść [Dom (poziom 1)] i zapełnij jego skład”. The other four kinds (the game's
+  „Prolongata” and the three „Zezwolenie na …”) are entries the game lists and never uses; a
+  converted map keeps them as rows with „z przekonwertowanej mapy; gra pokazuje ten papier i nic z
+  nim nie robi”, removable, never offered. A note says a room can switch papers off with its
+  „Papiery” setting. Undo name „papier na start: gracz 0”.
+- „Zakazy mapy” (FORMAT.md `start.permissions`; the Knowledge window's word): what the map forbids
+  this player until a rule lifts it. A map ban names a profession the player's people cannot learn,
+  a building the player cannot put up, or a product the player's workshops cannot make. It is not
+  about maps or sub-maps. Three rows of chips, „Zawody”, „Budynki”, „Wyroby”, each chip a thing with
+  an x; „Dodaj zakaz…” is one select grouped by the three kinds, listing what the player's tribe has
+  and is not banned yet. The editor writes each ban for the player's tribe with `allowed: false`;
+  when a room lets a person play the seat as another civilization, the game moves the seat's rows to
+  that civilization. A converted map's rows for another tribe show the tribe after the name („Koszary
+  [plemię: Frank]”), and its `allowed: true` rows are kept and shown as one folded line („Wiersze
+  „dozwolone” z mapy: 12”), since they forbid nothing. The note under the list counts the rules that
+  lift this player's bans („zdejmij zakaz mapy”, RULES.md R29, R30, R42) and links to them. Undo
+  names „zakaz mapy: gracz 0”, „zdjęcie zakazu mapy: gracz 0”.
+- „Skopiuj start innym graczom”: copies kit, people, buildings, stock, papers and bans to every
+  other player, never the position and never trade offers. One undo step, one toast with the count.
+- „Oferty handlowe” (FORMAT.md `trades` of a buildings group; the game's word in the trade window):
+  the format knows no agreement between two players. An offer belongs to a building: a merchant who
+  comes there gives N of one good and gets M of another, and the game lets every player trade there
+  who is on friendly terms with the owner in both directions. The block lists the offers of the
+  player's buildings, each a card: the building's name, then „kupiec oddaje [10] × [Drewno]” and „i
+  dostaje [2] × [Żelazo]”, amounts 1 to 999, and a remove button. „Dodaj ofertę w budynku…” picks
+  one of the player's buildings. A building in no group gets a buildings group of its own with its
+  first offer, named after the building; in a group, the offers are the group's and the card says
+  „Te oferty ma cała grupa „Faktoria” (3 budynki).” The game trades only at buildings of players a
+  computer runs: for „Komputer” and „AI mapy” the note explains who may trade and that the computer
+  refills the offered good; for any other control it says „Gra handluje tylko w budynkach graczy,
+  którymi steruje komputer. Przy sterowaniu „Człowiek” te oferty nie działają.” and Sprawdzenie
+  lists one „Warto sprawdzić” row. A map holds at most 60 offers, the number the game registers; the
+  note shows the count and the add control is disabled at the limit. Undo name „oferta handlowa:
+  gracz 1”.
+- „Dla wprawnych”, a closed disclosure that opens by itself when one of its switches is on: „Nie
+  odpada z gry” (`neverDies`: the game does not count the player as defeated and leaves it out of
+  the rivals to defeat) and „Ukryty na liście graczy” (`hideInMenu`, and the seat in `lobby.hidden`
+  on a map with a lobby table: the map card and the lobby do not list it). Each tooltip gives the
+  script key.
 - „Komputer”: for „Komputer” and „AI mapy” a note that the control alone is enough and the button
   „Plan komputera (dla wprawnych)”; for other controls a line saying why the plan is not offered.
 
@@ -566,6 +767,14 @@ Sprawdzenie.
 - Pair editor under the grid: three buttons „przyjazny”, „neutralny”, „wrogi” and the switch „w obie
   strony”, on by default. On: one choice writes both directions. Off: two rows („0 wobec 2”, „2 wobec
   0”). Turning it back on copies the first direction onto the second.
+- „Blokady tej pary” under the pair editor (FORMAT.md `relationLocks`), a closed disclosure with the
+  count of locks that are on: „Gracze nie mogą zmienić tego stosunku” (`notChangeable`; the game's
+  diplomacy window then says „Zmiana zablokowana przez scenariusz”, and a rule can still change the
+  attitude), „Ukryj tę parę w oknie Dyplomacja” (`hide`) and „Bez przycisków stosunku”
+  (`hideDetails`). A lock belongs to the pair, whatever „w obie strony” says, and the tooltip gives
+  its script key. A converted `noFirstSeenMessage` row, which the game does not read, is kept and
+  shown as a fourth line without a switch. Scenariusz only, as the grid; a converted Potyczka keeps
+  its locks unseen. Undo name „blokada stosunku graczy 0 i 1”.
 
 ### Ustawienia pokoju
 
@@ -573,6 +782,8 @@ One row, „Złoża”, the only room setting a map presets (SPEC "Players"; FOR
 `listing.roomDefaults`): a select with the lobby's option texts ×2, ×3, ×5 and „Wybiera pokój”
 (the default, which stores nothing). A line under it says that the room chooses every other setting
 („Mapa”, „Mgła wojny”, „Rozwój zawodów” and the rest) and that the map cannot lock any of them.
+On a Potyczka a switch „Kolory z mapy” stands above the row (FORMAT.md `lobby.fixedColours`): on, the
+room's colour pickers are locked and every player keeps the colour of its row. Off by default.
 
 ### Plan komputera (dla wprawnych)
 
@@ -605,9 +816,11 @@ selects the player and centres the map pane on the start. The table is advice: i
 Left click on the map selects a start (or places one while armed); right click and Esc cancel the
 armed state; pan and zoom as everywhere. No stage-specific letter keys.
 
-**Stored in the map:** players with number, colour, name (a text), tribe, control, the start (the
-headquarters unit) and the units the kit placed, their stock, and the plan; attitudes per direction,
-teams among them as „przyjazny” both ways; the ore yield preset. **Editor session only:** the selected
+**Stored in the map:** players with number, colour, name (a text), tribe, control (a closed player
+keeps everything else), the start (the headquarters unit) and the units the kit placed, their stock,
+papers, map bans, the trade offers of its buildings' groups, the two „Dla wprawnych” switches, and
+the plan; attitudes per direction, teams among them as „przyjazny” both ways, and the locks of a
+pair; the ore yield preset and „Kolory z mapy”. **Editor session only:** the selected
 player and pair, the open tab, the armed state, „Oryginalne nazwy”, which kit a changed start came from.
 
 **What the mockup fakes.** The ghost checks a square of placeholder cells, not the real footprint of
@@ -621,7 +834,12 @@ words); the editor uses the five of RULES.md section 6. The kit contents, footpr
 settings with a „gracze mogą zmienić” switch each, and a regroup switch for teams on a Potyczka; the
 editor offers 16 players, the ore yield row alone and no lock switches. Its ore yield select offers ×2,
 ×3, ×5 with ×3 preselected and no „Wybiera pokój”; the editor's default is „Wybiera pokój”, which
-stores nothing.
+stores nothing. Papers, bans and offers pick from the mockup's short lists of buildings, professions
+and goods; a ban carries no tribe; an offer names a building of the start's list by its name and
+shows no group; the limit of 60 offers and the Sprawdzenie row for an offer of a person's seat are
+not built. A closed player's hidden count adds the start's people and buildings to the placed
+objects, and the control select carries no note. Only the placed objects leave the map, since the
+start's units were never drawn. „Blokady tej pary” has no fourth line.
 
 ## 6. Reguły
 
@@ -795,13 +1013,32 @@ list left (300 px, 250 px under 1500 px wide) and detail right; the other tabs a
 | Fallback line | „Gdy brakuje tłumaczenia, gracz zobaczy tekst po polsku.” | Always visible. |
 
 A text is "missing" in a language when it has text in the required language, its rule is not „Pomiń w
-grze”, and the translation is empty. Counted: map name, map description, player names, rule texts,
+grze”, and the translation is empty. Counted: map name, map description, the titles of sub-maps, the
+name and detail of „Tryb tej mapy” (FORMAT.md `listing.mode`), player names, rule texts,
 title and text of editor-made briefing pages. Voice recordings are never counted. The required language
 is the map's `language` (FORMAT.md "Meta document"): the editor's interface language for a new map,
 the first source language with texts for a converted one; the mockup shows Polish.
 
 ### Tab „Mapa”
 
+- „Rodzaj mapy”, first on the tab: a segmented control „Potyczka” / „Scenariusz” with the kind's
+  sentence from „Nowa mapa” under it and „Rodzaj niczego w edytorze nie blokuje: zmienia to, co
+  edytor podpowiada.” This is where the kind is changed after the map exists; the card „Tak zobaczy
+  ją gracz” beside it shows the result. Choosing the other kind opens „Zmienić rodzaj mapy na:
+  Potyczka?” with two lists, „Zmieni się” and „Zostaje”, computed from the map, then „Anuluj” and
+  „Zmień na: Potyczka”. One undo step, „zmiana rodzaju mapy: Potyczka”, which brings everything back.
+  What a change writes (FORMAT.md "Meta document", "Seats and the lobby"):
+
+  | | To Scenariusz | To Potyczka |
+  | --- | --- | --- |
+  | Lists | `listing.types` becomes `['userSinglePlayer']`: the map leaves „Multiplayer” | `['userMultiplayer', 'userSinglePlayer']` |
+  | Lobby | the lobby table, the goal table and „Kolory z mapy” are removed | a lobby table is written |
+  | Sterowanie | the lowest-numbered „Wybiera pokój” becomes „Człowiek”, the others „Komputer” | „Człowiek” becomes „Wybiera pokój” |
+  | Stosunki | the grid appears with what the teams give: „wrogi” between teams | every pair of different teams becomes „wrogi” and its locks are removed; the dialog counts the attitudes that change |
+  | Jak kończy się gra | „Ostatni na mapie” becomes „Pokonanie rywali”, a goal table row becomes the rule of the same choice | „Pokonanie rywali” becomes „Ostatni na mapie”, a „Towary” or „Mieszkańcy” rule becomes a goal table row, „Limit czasu” becomes „Ostatni na mapie”. Ending rules the author edited stay as ordinary rules, the others are removed; the dialog says which |
+
+  „Komputer”, „AI mapy” and „Zamknięte” stay, and so do terrain, objects, players with their starts,
+  teams, every rule, text, page and file. „Własne reguły” stays on both.
 - „Nazwa mapy”: the same value as the top bar field, 40 characters. „Opis (najwyżej 240 znaków)”:
   textarea, empty by default. Each has a language tag (PL) and, when a second language is shown, the
   same field beside it with the placeholder „brak tłumaczenia”.
@@ -843,7 +1080,9 @@ this table edit the same record.
   pages), whose „Gdzie” links open their own tab, and the count line says how many („Brakuje 10 tekstów
   w języku angielskim, w tym 4 poza regułami”). Empty result: „Wszystko jest przetłumaczone na English.”
 - „Nieużywane”: texts the game will not show: translations left by deleted rules or slots (read-only,
-  with „Usuń”) and texts of rules marked „Pomiń w grze”. The two filters exclude each other.
+  with „Usuń”), texts of rules marked „Pomiń w grze”, and a converted player's short name („Krótka
+  nazwa gracza”, FORMAT.md `shortName`), which the game reads nowhere and the editor writes for no
+  new player. The two filters exclude each other.
 - Empty state: Potyczka „Potyczka nie potrzebuje reguł, więc nie ma tu czego tłumaczyć.”; Scenariusz
   explains that texts appear by themselves and offers „Zacznij od gotowych reguł”.
 
@@ -872,7 +1111,8 @@ this table edit the same record.
 ### Tab „Pliki”
 
 - Two budget bars. „Pliki: 3,7 z 24,0 MiB” (the asset cap of one map, FORMAT.md "Assets"; over it the
-  game refuses the map). „Pokój: 9,8 z 32,0 MiB po kompresji. Tyle pokój wysyła graczowi, który nie ma
+  game refuses the map), followed by the count against the format's other cap, „Plików: 14 z 512”; at
+  512 an upload is refused with „Mapa ma już 512 plików. Usuń nieużywane, żeby dodać nowy.” „Pokój: 9,8 z 32,0 MiB po kompresji. Tyle pokój wysyła graczowi, który nie ma
   mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.” (the gzip envelope of documents and
   assets against the relay limit). Each: plain fill under 85 percent, striped gold from 85, striped red
   at 100.
@@ -910,10 +1150,10 @@ this table edit the same record.
 - Check rows: „Dodaj krótki opis mapy na listę map.” (to do, never stops „Zagraj”) lands on the
   description field; „W języku angielskim brakuje 10 tekstów. Gracz zobaczy je po polsku.” lands on
   the filtered table with the first missing cell focused; unused files and an exceeded budget land on „Pliki”.
-- Stored in the map: description, author, picture, music, every text with its translations (the
+- Stored in the map: the kind, description, author, picture, music, every text with its translations (the
   strings document), pages, files. Only in the session: the open tab, filters,
   search, the selected page, the preview language, the upload error.
-- Undo names: „opis mapy”, „zmiana nazwy mapy”, „tekst reguły”, „tłumaczenie tekstu”, „nowy język: X”,
+- Undo names: „zmiana rodzaju mapy: Scenariusz”, „opis mapy”, „zmiana nazwy mapy”, „tekst reguły”, „tłumaczenie tekstu”, „nowy język: X”,
   „usunięcie języka: X”, „nowa strona odprawy”, „zmiana nazwy strony odprawy”, „usunięcie strony
   odprawy”, „nowy plik”, „usunięcie pliku”, „obraz mapy”, „obraz odprawy”, „nagranie lektora”.
   A recording's „nowy plik” step lands when its conversion ends.
@@ -934,6 +1174,10 @@ this table edit the same record.
 - The „Mapa” tab offers „Pogoda” (Mapa, Zmienna, Zima, Wyłączona) and „Muzyka” (Mapa, Nacja) as map
   defaults, and the text kind of an info line reads „Napis na ekranie”; the editor offers the music
   piece alone and says „Wiersz informacji”.
+- A change of kind turns the controls, the attitudes and a time-limit ending over and writes no
+  ending rules or goal table rows; its dialog names the locks and the edited ending rules only in
+  words. Sub-map titles, the mode's texts and „Krótka nazwa gracza” are not in the demo. The file
+  count line stands in the one budget bar.
 
 ## 8. Sprawdzenie
 
@@ -963,6 +1207,12 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 - A computer player without a unit is a „Warto sprawdzić” row. On a Potyczka, a seat a person may take
   that has units but no headquarters is a „Warto sprawdzić” row too (the game accepts it, FORMAT.md
   "Places, groups, units"); on a Scenariusz it is no row.
+- What an import of an original-format map could not carry over (section 2 "Loading an
+  original-format map") are „Warto sprawdzić” rows from the first moment: one row per kind of
+  finding with its count, „Pokaż każdą” where the things can be shown, and „Tak ma być”.
+- A closed player with units or with rules that name it gives the two rows of section 5 "Zamknięty
+  gracz"; a trade offer at a building of a player no computer runs gives one row (section 5 „Oferty
+  handlowe”).
 - Stage tabs and the status summary count the same rows as this list.
 
 **Fakes.** Two fixed findings of the demo scenario (a steep start, no iron in reach) stand in for the

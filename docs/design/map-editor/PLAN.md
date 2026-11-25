@@ -1045,6 +1045,10 @@ under the cursor, as UI.md "View layers" states them.
 - Verify: unit tests of a node's state from a synthetic world (ground, water, an object's footprint,
   a unit); `bench:editor` at full zoom out on 650 x 650 with both layers on, inside the frame budget;
   screenshots beside the mockup.
+- From the design gaps: this package also draws the view layer „Właściciele” (UI.md "View layers"):
+  a pennant with the owner's number over every owned unit of the editor world's snapshot and every
+  owned wall and gate of the terrain document, by what the screen shows; the number leaves under
+  50 % zoom; things of a closed seat are not in the snapshot and get none.
 
 #### M2-06 Undo history (medium)
 Goal: one history per map across stages, its sub-maps included, each step named and tagged with its
@@ -1434,6 +1438,9 @@ levels, one object per node; walls and gates with owners.
   `loadMapObjects` over a one-placement list. Produces the four Objects tool icons.
 - Verify: unit tests that a second object on a taken node is refused and that an owner is accepted only
   on walls and gates; the `bench:editor` script placing window against "Measuring"; preview.
+- From the design gaps: the object level has a field per kind (UI.md section 4 "Options"): „Wzrost”
+  for a growing object, „Zawartość skrzyni” for a chest (1 to 96, the editor's names), „Ile sztuk”
+  for a pile of goods. The eraser's filter has one chip per category, eight with „Efekty” and „Inne”.
 
 #### M4-02 Scatter brushes (medium)
 Goal: one stroke places a natural group, from presets kept as data
@@ -1442,21 +1449,25 @@ fifteen scatter preset pictures.
 - Verify: a unit test on a hand-built 20 x 20 grid that a stroke never puts a kind on ground its preset
   excludes, never two objects on one node, and with „Tylko tam, gdzie to rośnie” off still never a land
   object on water; preview; owner review of the look.
+- From the design gaps: „Rozsiej” places grown plants; the switch „Różny wiek” draws each plant's
+  growth state by the stroke's seed (UI.md section 4 "Options").
 
 #### M4-03 Animals, fish, object eraser, find (medium)
 Goal: animals as units, fish swarms, the eraser that leaves ground alone, find on map, the walking
 and building view layer.
 - Verify: unit tests that a herd of N places N animal units and that a shoal off water is refused;
   preview.
+- From the design gaps: the 501st shoal is refused at the cursor with „na mapie jest już 500 ławic”
+  (UI.md section 4 "Refusal").
 
 ## M5 Players and starts
 
 #### M5-D Players stage sign-off (small, design, owner review)
 Goal: the owner signs off the designed Players stage (UI.md section 5, mockup README decision 7)
 while engine packages run: seats 0 to 15, teams written as relations, ore yield as the only room
-default. Still to place at this review: papers, map bans, trade agreements and a closed seat
-(„Zamknięte”), which SPEC requires and UI.md does not yet show. Anything the review changes lands in
-UI.md and the mockup here.
+default. UI.md section 5 also places papers, map bans, trade offers, a closed seat („Zamknięte”),
+the locks of a pair and the seat switches for a veteran;
+[research/sign-off-stages.md](research/sign-off-stages.md) records each of those decisions.
 - Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M5-01 Roster, relations, lobby and start settings (medium)
@@ -1473,6 +1484,15 @@ section (papers, map bans).
 - Verify: unit tests that each control writes FORMAT.md's "Written as" row and that `mapLobbySlots` and
   `authoredVacantMode` then read the lobby column; that teams read back from relations; preview of the
   lobby on the saved map.
+- From the design gaps: UI.md section 5 now places what M5-D left open. This package builds
+  „Zamknięte” (the control, the row, the hollow start mark, the note with „Otwórz gracza”, the two
+  Sprawdzenie rows; the view keeps hiding the seat's units, so `buildMapWorld` needs no option),
+  „Papiery” and „Zakazy mapy” in the start detail, „Blokady tej pary”, the two „Dla wprawnych”
+  switches and „Kolory z mapy”. Before building, confirm against the lobby and the map card what
+  `hideInMenu` and `lobby.hidden` each hide, and that a `type: 'none'` seat may keep its lobby row
+  and its `computer[]` entry through validation; UI.md states both as the design intends them.
+  `start.papers` stores a building only, so a converted „Zezwolenie na naukę” or „na produkcję”
+  cannot name its profession or good: report what the lift does with those rows.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -1490,11 +1510,18 @@ Goal: buildings with level and stock, settlers, vehicles, signposts and families
 unit id, trade agreements of a building group, deleting a seat with what it owns.
 - Verify: unit tests that deleting a seat removes its units and empties the rule fields that name it,
   and that deleting a unit drops the family links naming it; preview.
+- From the design gaps: „Oferty handlowe” (UI.md section 5): an offer is edited per building and
+  stored on its buildings group; the first offer of a building in no group creates the group. At
+  most 60 offers a map. A unit's fields no control edits (home and workplace, crew place,
+  experience, behaviour, gathered good, load) travel with it through move, copy and paste, and show
+  as the read-only line „Z mapy: …”; a converted unit of player 20 shows the chip „20 dzikie”.
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
 start (UI.md section 4).
 - Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
+- From the design gaps: a building's properties carry „Oferty handlowe”, the same rows as the start
+  detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
@@ -1591,6 +1618,8 @@ Goal: one required language, optional languages with their missing lists, inline
 the rules and the player rows.
 - Verify: unit tests of the missing count (a skipped rule's text does not count; a player name does);
   preview.
+- From the design gaps: the missing count also takes sub-map titles and the name and detail of
+  „Tryb tej mapy”; a converted seat's short name is a row of „Nieużywane” (UI.md section 7).
 
 #### M7-02 Briefing pages (medium)
 Goal: pages made in the editor with one layout and translated texts, previewed through the game's
@@ -1615,6 +1644,8 @@ from S7.
   1024 px steps down until it fits; preview playing a voice in a match.
 - From M0-S7: its worker that takes WAV bytes or decoded samples and returns the Ogg Opus file with
   per-step times; its picture conversion that measures PNG sizes per longest side.
+- From the design gaps: „Pliki” shows the count against the 512-asset cap and refuses the 513th
+  upload with its reason (UI.md section 7).
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
@@ -1655,6 +1686,10 @@ where today a malformed document falls back to null (`packages/app/src/content/m
 - Scope: `packages/app/src/content/map-source/`, `packages/app/src/content/map/`, the New Game list;
   Knowledge articles about the map list, if any, every language.
 - Verify: unit tests per refusal kind; preview.
+- From the design gaps: UI.md "An editor map in the game's map list" is the row: the tag „Z edytora”
+  on every map of „Moje mapy”, and for a draft the dashed row, the tag „wersja robocza”, the first
+  reason as a third line, a card that explains and offers „Otwórz w edytorze”, and a disabled play
+  button, also in a room's map picker. A newer-format map is the same row without the editor button.
 
 #### M8-03 Check stage and jump-to (medium)
 Goal: the always-visible list, stepping with F8, counts on the tabs, a click opens the owning stage.
@@ -1668,6 +1703,9 @@ check with its stable id.
 - From M8-01: one check may report several ids, so the format validator (M1-03c) is wrapped once.
   The refusal stage list in `check/ids.ts` is then imported from the validator instead of declared.
 - Verify: one test per check on a hand-built map; the 526-rule map's list in a preview.
+- From the design gaps: rows for a closed seat that owns units or is named by rules, for a trade
+  offer at a building of a seat no computer runs, and one row per kind of import finding (UI.md
+  section 8).
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -1680,9 +1718,10 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 
 #### M9-D Library, first screen and Zagraj sign-off (small, design, owner review)
 Goal: the owner signs off the first screen, „Nowa mapa”, „Moje mapy” and the „Zagraj” flow of UI.md
-"Shell" while engine packages run. Still to design at this review, since UI.md does not show them:
-the New Game row of a draft (M8-02), the save failure state, and where the author changes the map's
-kind later (SPEC "Map kind").
+"Shell" while engine packages run. UI.md also holds the New Game row of a draft (M8-02), the save
+failure state, the place where the author changes the map's kind later (SPEC "Map kind") and the
+flow of loading an original-format map;
+[research/sign-off-stages.md](research/sign-off-stages.md) records each of those decisions.
 - Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M9-01 Moje mapy and autosave (medium)
@@ -1708,11 +1747,18 @@ including failure.
   largest converted map.
 - Verify: a unit test that autosave of an unchanged map writes nothing; the `bench:editor` script
   autosave and library-to-first-frame numbers against "Measuring"; preview.
+- From the design gaps: UI.md "„Nie zapisano”" is the failure state: the seal and one toast, the
+  popover with the cause, the last save and the unsaved count, retries on the autosave's cadence
+  only, and the dialog „Mapa nie jest zapisana” before „Wróć do menu”, another map, or a closed tab
+  or window.
 
 #### M9-02 First screen and New map (medium)
 Goal: blank map (size, ground, skirmish or scenario setting the defaults) or a game map opened as a
 copy; changing the kind later. Produces the two first-screen pictures.
 - Verify: unit tests that each kind writes FORMAT.md's defaults; preview.
+- From the design gaps: the kind is changed in „Rodzaj mapy” on the „Mapa” tab of Teksty i pliki;
+  UI.md section 7 has the dialog and the table of what each direction writes. Verify also that a
+  change and its undo give back equal documents.
 
 #### M9-03 Zagraj and the way back (medium)
 Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
@@ -1721,6 +1767,8 @@ back in the pause menu to the same stage.
   parameter kept across the match, the lobby with the map chosen.
 - Verify: a unit test that „Zagraj” is refused exactly when the check model has a blocking row;
   preview round trip on web and desktop.
+- From the design gaps: while the last write was refused, „Zagraj” opens „Mapa nie jest zapisana”
+  and does not start the match (UI.md "„Nie zapisano”").
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
@@ -1747,6 +1795,12 @@ UI.md "First screen, library, dialogs").
   one editor map with equal documents, and that a second load makes a second map, never a
   replacement; a test that each importer warning kind reaches the problem model; preview on web and
   desktop with a real map folder, a C2M and an archive holding several maps.
+- From the design gaps: UI.md "Loading an original-format map" is the flow: progress with „Anuluj”,
+  the list of an archive's maps, „Mapa wczytana” with „Nie przeniesiono” and „Zmieniono przy
+  konwersji”, the summary for several maps, and the refusal „Nie wczytano mapy” with the table of
+  reasons, each saying what the map lacks and what to pick. The dialog names a copy that is a draft:
+  stored as an editor map, a converted original meets validation stages 7 and 10, which it never
+  met as an original, so say in the report how many corpus maps become drafts this way.
 
 ## M10 Polish and merge preparation
 

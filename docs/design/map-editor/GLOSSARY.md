@@ -30,7 +30,9 @@ that word finds the thing.
 | Stosunek: przyjazny, neutralny, wrogi | Attitude: friendly, neutral, hostile | game catalogue `game` `diplomacyWindow.attitude`, `diplomacyStances` | diplomacy state | search matches "dyplomacja", "sojusznik", "wróg" |
 | Trybut | Tribute | game catalogue `game` `tribute`, `diplomacyWindow.tributes` | tribute | search matches "danina", "opłata" |
 | Odkrycie | Discovery | game catalogue `game` `technologyRequires` ("Wymagane odkrycia") | enable (technology) | search matches "technologia", `EnableHouse` |
-| Zakaz mapy | Map ban | Knowledge "Zawody i szkoła" ("Zakazy mapy zostają") | allow | search matches `AllowHouse` |
+| Zakaz mapy; Zakazy mapy: Zawody, Budynki, Wyroby | Map ban; map bans: professions, buildings, products | Knowledge "Zawody i szkoła" ("Zakazy mapy zostają"); „wyrób” as the rule sentence „zdejmij zakaz mapy … na wyrób” | allow, a row of `[allowedthings]` | „Zakazy mapy” in a player's start; search matches `AllowHouse`, `AllowJob`, `AllowGood` |
+| Papiery; Umieść wybrany przez ciebie budynek, Umieść '…', Umieść '…' i zapełnij jego skład, Prolongata | Papers; the paper kinds | game catalogue `game` `papers`, `hud.papers` | special items (`[specialItems]`) | „Papiery” in a player's start; search matches "special item", "papier" |
+| Oferty handlowe | Trade offers | game catalogue `game` trade window `offers` | trade agreement, a row of a house group | a player's start and a building's properties; search matches "umowa handlowa", "trade" |
 | Cele misji | Mission objectives | game catalogue `game` `missionBook.goalsKicker` | visible mission, goals window | search matches "zadanie", "cel", `visible` |
 | Księga misji | Mission book | game catalogue `game` `missionBook.tabsLabel` | mission window | same word |
 | Odprawa | Briefing | game catalogue `game` `missionBook.noBriefing` | cutscene | search matches "briefing", "cutscene", `PlayCutscene` |
@@ -49,7 +51,11 @@ that word finds the thing.
 | Wiersz informacji | Info line | game catalogue `content`, scene "Prezentacja skryptu" ("wypisuje dwa wiersze informacji w prawym górnym rogu") | `InfoShowString`, `InfoClear`, `InfoCount*` | search matches "napis na ekranie", the script names; kind of text in the „Gdzie” column of „Teksty reguł” |
 | Wczytaj z pliku | Load from a file | game catalogue `map-catalogue` `localImport.file` | import | search matches "import"; takes an editor zip or an original-format archive |
 | Wczytaj folder | Load a folder | game catalogue `map-catalogue` `localImport.folder` | import | an original-format map folder |
-| Mapa wczytana | Map loaded | editor term | none | dialog after an original-format map is converted |
+| Mapa wczytana; Nie przeniesiono; Zmieniono przy konwersji | Map loaded; Not carried over; Changed in conversion | editor term | none | dialog after an original-format map is converted, and its two lists |
+| Nie wczytano mapy; Wybierz inny plik, Wybierz inny folder | The map was not loaded; Pick another file, Pick another folder | editor term beside the game's `localImport` refusals | none | refusal of a picked file or folder: it says what the map lacks |
+| Wczytaj zaznaczone | Load the ticked ones | editor term | none | list of an archive's maps |
+| Z pliku | From a file | game catalogue `map-catalogue` `localImport.local` | none | the game's tag of a map loaded through its own „Wczytaj mapę” |
+| Zmiana zablokowana przez scenariusz | Change locked by the scenario | game catalogue `game` `diplomacyWindow.blocked.details` | `notChangeable` relation flag | what „Gracze nie mogą zmienić tego stosunku” makes the diplomacy window say |
 | Wiedza | Knowledge | game catalogue `surfaces` `mainMenu.items.knowledge` | none | help popover link |
 | Ląd, Piasek, Plaża, Skała, Śnieg, Bagno | Land, Sand, Beach, Rock, Snow, Swamp | Knowledge, the building rules table ("Teren") | ground pattern names | palette search matches the pattern name |
 | Stado | Herd | game catalogue `game` ("Stado nie ma właściciela...") | `setanimal` | "Ile zwierząt w stadzie" in an object's properties |
@@ -65,6 +71,7 @@ that word finds the thing.
 | --- | --- | --- | --- | --- |
 | Teren, Obiekty, Gracze, Reguły, Teksty i pliki, Sprawdzenie | Terrain, Objects, Players, Rules, Texts and files, Check | editor term (stage names) | none | tabs |
 | Potyczka / Scenariusz | Skirmish / Scenario | editor term, owner's decision | multiplayer map / mission map | "New map" dialog |
+| Rodzaj mapy; Zmieni się; Zostaje | Map kind; Will change; Stays | editor term | none | first control of the „Mapa” tab in Teksty i pliki, and the two lists of its dialog |
 | Reguła | Rule | editor term, owner's decision | mission, one `[MissionData]` section; trigger | search matches "misja", "mission", "trigger", "wyzwalacz" |
 | Warunek / Warunki | Condition | editor term, owner's decision | `goal` line, by its name (`TimeGone`) | picker search matches the script name; "Oryginalne nazwy" prints it under every line |
 | Skutek / Skutki | Action | editor term, owner's decision | `result` line (`SetHumanX`) | as above; search also matches "akcja", "wynik" |
@@ -112,6 +119,9 @@ that word finds the thing.
 | Rodzaje podłoża | Ground kinds | editor term (flat view, key V) | none | marks hand-picked cells |
 | Siatka | Grid | editor term (view layer) | none | outlines every hex of „Pozycja” |
 | Zajęte hexy | Taken hexes | editor term (view layer) on the game's "hex" | walk and build block areas of an object | view bar; a solid outline blocks walking, a dashed one only takes the hex |
+| Właściciele | Owners | editor term (view layer) on the editor's own „Właściciel” | none | view bar: a pennant with the owner's number over everything a player owns |
+| chorągiewka | pennant | editor term | none | the mark of the layer „Właściciele”, in its legend |
+| 20 dzikie | 20 wild | editor term on the script's number | script player 20 on a building or a person | owner chip of a converted unit; grey pennant |
 | chodzenie i budowa / tylko chodzenie / nie do przejścia / woda, tylko statki | walking and building / walking only / no way through / water, ships only | editor term (states of a hex) | passability, buildability | legend of „Chodzenie i budowa” and the hex line after „Pozycja” |
 | przy: (obiekt) | beside: (object) | editor term | the ground a building keeps free | hex line after „Pozycja” |
 | Wróć do menu | Back to the menu | game catalogue `game` `hud.returnToMenu` | none | „Moje mapy”, the first screen and the help popover |
@@ -119,6 +129,9 @@ that word finds the thing.
 | Zaznacz, Kopiuj, Wklej, Przenieś, Odbij, Obróć | Select, Copy, Paste, Move, Mirror, Rotate | editor term | region tools | keys in tooltips |
 | Blokuje grę / Warto sprawdzić / Tak ma być | Blocks play / Worth checking / Intended | editor term | none | Check stage |
 | Wersja robocza | Draft | editor term | none | export of a map the game would refuse |
+| Z edytora | From the editor | editor term, pair of the game's „Z pliku” | none | tag of an editor map in the game's map lists |
+| wersja robocza (tag); Gra jej nie wczyta: …; Otwórz w edytorze | draft (tag); The game will not load it: …; Open in the editor | editor term | none | a draft's row and card in the game's map lists |
+| z nowszej wersji gry | from a newer version of the game | editor term | none | tag of a map of a newer format in the game's map lists |
 | Zagraj | Play | editor term | none | top bar, F5 |
 | Moje mapy | My maps | editor term | none | top bar |
 | Zapisz do pliku | Save to a file | editor term, pair of the game's "Wczytaj z pliku" | export | search matches "eksport", "zip" |
@@ -128,6 +141,9 @@ that word finds the thing.
 | Nie udało się zapisać mapy. | The map could not be saved. | game catalogue `mapCatalogue` `localImport.storageFailed` (first sentence) | none | the „Nie zapisano” popover |
 | Otwórz Moje mapy | Open My maps | editor term | none | the „Nie zapisano” popover |
 | Spróbuj ponownie | Try again | editor term | none | the „Nie zapisano” popover |
+| Niezapisane: N zmian | Unsaved: N changes | editor term | none | the „Nie zapisano” popover and the dialog „Mapa nie jest zapisana” |
+| Mapa nie jest zapisana; Wyjdź bez zapisu; Zostań w edytorze | The map is not saved; Leave without saving; Stay in the editor | editor term | none | dialog before „Zagraj”, „Wróć do menu” or another map while the last write was refused |
+| Mapa zapisana. | The map is saved. | editor term | none | toast after a write that follows „Nie zapisano” |
 | Pokonanie rywali, Limit czasu, Własne reguły | Defeat the rivals, Time limit, Own rules | editor term; „rywali” is the game's word (game catalogue, „Pokonaj wszystkich rywali w rozgrywce”) | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
 | Szczegóły / Zwiń | Details / Fold | editor term | none | end of the "Jak kończy się gra" line |
 | Wskaż na mapie | Pick on the map | editor term | none | end of every point, area and group list; the map shows a banner with "Anuluj" |
@@ -143,6 +159,12 @@ that word finds the thing.
 | Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |
 | Skopiuj start innym graczom | Copy the start to other players | editor term | none | start detail |
 | Wybiera pokój | The room decides | editor term | none | control select, Potyczka only |
+| Zamknięte; zamknięty (gracz); Otwórz gracza | Closed; closed (player); Open the player | editor term; the lobby shows nothing for such a seat, and its own „Brak” is the room's choice on an open one | player type `none` | last choice of „Sterowanie”; search matches "none", "brak", "wyłączony" |
+| ukryty (start); Ukryte: N obiektów zamkniętego gracza | hidden (start); Hidden: N objects of a closed player | editor term | none | a closed player's row in Gracze; the line under the count in Obiekty |
+| Dla wprawnych: Nie odpada z gry, Ukryty na liście graczy | For the advanced: never out of the game, hidden in the player list | editor term | `playerneverdies`, `playerhideinmenu` | disclosure at the end of a player's start; the tooltip gives the script key |
+| Blokady tej pary: Gracze nie mogą zmienić tego stosunku, Ukryj tę parę w oknie Dyplomacja, Bez przycisków stosunku | Locks of the pair: players cannot change the attitude, hide the pair in the diplomacy window, no attitude buttons | editor term on the game's "Dyplomacja" | `notChangeable`, `hide`, `hideDetails` relation flags | under the pair editor of „Drużyny i stosunki”; the tooltip gives the script key |
+| Kolory z mapy | Colours from the map | editor term | `playerfixcolors` | switch of „Ustawienia pokoju” on a Potyczka |
+| kupiec oddaje … i dostaje … | the merchant gives … and gets … | editor term, after the game's „Oferujesz {n} {good}, dostajesz {m} {good}” | the give and take columns of a trade agreement | a trade offer's two lines |
 | bez drużyny | no team | editor term beside game catalogue `surfaces` lobby `team` | none | team select |
 | w obie strony | both ways | editor term (same as the rule sentence) | two `SetDiplomacy` lines | pair editor of "Drużyny i stosunki" |
 | Porównanie startów; Miejsce pod budowę | Start comparison; Room to build | editor term | none | button under the player list |
@@ -168,8 +190,13 @@ that word finds the thing.
 | Inne | Other | editor term (Objects category) | landscape objects outside the other categories | catalogue chip; search matches the graphic name |
 | Kolor | Colour | game catalogue `surfaces` `playerColors` | player colour | player row in Gracze |
 | Nazwa gracza | Player name | editor term | `nametribe` | player row; kind of text in „Teksty reguł” |
+| Krótka nazwa gracza | Short player name | editor term | `nametribeshort` | filter „Nieużywane” of „Teksty reguł”, on converted maps only |
 | Ławica ryb | Fish shoal | editor term on game catalogue `content` `goods` "Ryba" | fish resource | search matches "ryby", "fish" |
 | Ilość | Amount (of a deposit or shoal) | editor term | resource amount | properties; view layer "Zasoby złóż" |
+| Wzrost; Różny wiek | Growth; Mixed age | editor term | object level of a growing landscape object | properties of a plant; switch of „Rozsiej” |
+| Zawartość skrzyni | Chest contents | editor term on the game's "Skrzynia" | object level of a chest, the contents type 1 to 96 | properties of a chest; the number leads the name |
+| Ile sztuk | How many pieces | editor term | object level of a goods pile | properties of a pile of goods |
+| Z mapy: … | From the map: … | editor term | attachments, crew place, experience, behaviour, gathered good, load of a unit | read-only line in a unit's properties |
 | Zasoby złóż | Deposit amounts | editor term (view layer) | none | view bar |
 | Rodzina: Małżonek, Dziecko kobiety | Family: spouse, child of a woman | editor term | `marry`, `childOfWoman` lines | properties of a placed person |
 | Zapasy w budynku | Building stock | editor term | `addgoods` | properties of a placed building |
@@ -184,6 +211,7 @@ that word finds the thing.
 | Nagranie lektora | Voice recording | editor term | briefing voice file | "Odprawy" and "Pliki" |
 | Obraz mapy | Map picture | editor term | map preview picture | "Mapa" tab |
 | Pliki | Files | editor term | none | tab of Teksty i pliki |
+| Plików: N z 512 | Files: N of 512 | editor term | none | after the budget bar of „Pliki” |
 | Obsługiwane pliki | Supported files | editor term | none | line under the drop area of „Pliki” |
 | Konwertuję nagranie | Converting the recording | editor term | none | a recording's row in „Pliki” while it converts |
 
@@ -218,7 +246,12 @@ that word finds the thing.
 
 ## Questions for the owner
 
-None is open. PLAN.md M0-D2 settled the last three: the scenario ending is „Pokonanie rywali”, the
-way back to the game's menu is „Wróć do menu” (UI.md "Shell"), and the interface scale is the game
-HUD's own (UI.md "Focus, contrast and size"). A later sign-off package that finds an undecided word
-lists it here until its stage is signed off.
+PLAN.md M0-D2 settled the scenario ending („Pokonanie rywali”), the way back to the game's menu
+(„Wróć do menu”, UI.md "Shell") and the interface scale (the game HUD's own, UI.md "Focus, contrast
+and size"). Two words wait for the owner's word, with the editor's choice in use until then
+([research/sign-off-stages.md](research/sign-off-stages.md)):
+
+- the view layer of ownership marks is „Właściciele”, a noun like every other layer of the view bar,
+  in place of the working name „Pokaż oznaczenia”;
+- a seat that is not in the match is „Zamknięte” in the control select and „zamknięty” as a word
+  about the player, beside the lobby's „Brak” for a seat the room leaves empty.
