@@ -89,13 +89,13 @@ export function getInt(sec: RuleSection, key: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-/** One token as its numeric code: a plain int, or a `#MACRO` looked up case-insensitively in `macros`;
- *  undefined for anything else, the caller owning the range check. */
 /** `table`'s own entry for `key`: a key a script wrote names no inherited member (`constructor`). */
 export function ownEntry<Value>(table: Readonly<Record<string, Value>>, key: string): Value | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
+/** One token as its numeric code: a plain int, or a `#MACRO` looked up case-insensitively in `macros`;
+ *  undefined for anything else, the caller owning the range check. */
 export function codeOf(
   token: string | undefined,
   macros: Readonly<Record<string, number>>,
