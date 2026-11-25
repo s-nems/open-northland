@@ -7,7 +7,7 @@ import type { TerrainGround, TerrainObjects, TerrainTransitions } from './layers
  * lowered by `lowerTerrain`, its lanes as plain arrays, its computed lanes with the document's
  * exceptions written over them. Cell lanes are row-major over `width x height`, node lanes over the
  * `2W x 2H` half-cell lattice. The sim reads the ground, the lattice, `elevation`, `tints`,
- * `continents`, `roughness` and the fish; render reads the ground, the overlays, `elevation`,
+ * `continents`, `roughness`, the fish and the roads; render reads the ground, the overlays, `elevation`,
  * `brightness` and `tints`.
  */
 export interface TerrainMapFile {
@@ -37,6 +37,8 @@ export interface TerrainMapFile {
   readonly roughness: readonly number[];
   /** The fish swarms, in authored order, each labelled with the continent at its node. */
   readonly fishSwarms: readonly MapFishSwarm[];
+  /** The painted road nodes, ascending node ids. */
+  readonly roads: readonly number[];
   /** The ground lattice the continents and roughness were computed over, which the collision reuses. */
   readonly lattice: GroundLattice;
 }

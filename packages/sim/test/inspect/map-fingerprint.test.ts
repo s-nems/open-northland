@@ -38,6 +38,13 @@ describe('Simulation.mapFingerprint', () => {
     expect(sim.mapFingerprint).toBe(mapFingerprint(map));
   });
 
+  it('leaves the painted roads out, since a save carries the road network', () => {
+    const map = grassCellMap(4, 3);
+    const fingerprintOf = (terrain: TerrainMap) =>
+      new Simulation({ seed: 1, content: testContent(), map: terrain }).mapFingerprint;
+    expect(fingerprintOf({ ...map, roads: [0, 5] })).toBe(fingerprintOf(map));
+  });
+
   it('digests columnar placements as the objects they hold', () => {
     const listed: ScriptLandscapePlacement[] = [
       { id: 0, typeId: 3, hx: 1, hy: 2, level: 1 },

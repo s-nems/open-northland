@@ -10,10 +10,12 @@ import {
 } from './harvestable-handover.js';
 import { SightDeferral } from './sight-deferral.js';
 
-/** A decoded map's placed landscape objects as the static layer drew them. */
+/** A decoded map's placed landscape objects as the static layer drew them, and its painted roads. */
 export interface StaticLayerObjects<Sprite> {
   readonly placements: readonly number[];
   readonly byPlacement: ReadonlyMap<number, Sprite>;
+  /** The painted road nodes, row-major half-cell ids. */
+  readonly roads: readonly number[];
 }
 
 /** What working a harvestable moves: a node's `Resource.remaining`, a bush's `BerryBush.stage`. */
@@ -148,6 +150,7 @@ export function bindStaticLayer<Sprite>(
     tracked,
     objects.placements,
     scenery,
+    objects.roads,
     content,
     snapshot,
     nodeWidth,

@@ -194,5 +194,6 @@ export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): T
     waterContinents: map.continents,
     roughness: map.roughness,
     fishSwarms: map.fishSwarms,
+    roads: map.roads,
   };
 }

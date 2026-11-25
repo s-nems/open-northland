@@ -363,8 +363,9 @@ export {
   slayAtomicOfSpecies,
 } from './readviews/tribes/livestock.js';
 export { awaitsDraughtAnimal, isShipVehicle, isSiegeVehicle } from './readviews/vehicles.js';
-// The laid road count, which the road scene's acceptance reads.
-export { roadNodeCount } from './roads/index.js';
+// The laid road count, which the road scene's acceptance reads; the map's painted roads, which a world
+// build lays before tick zero.
+export { roadNodeCount, seedMapRoads } from './roads/index.js';
 export {
   BACK_SIDE_HIT_PCT,
   BEHIND_HIT_PCT,

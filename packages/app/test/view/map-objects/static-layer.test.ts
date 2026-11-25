@@ -51,7 +51,7 @@ function bind(
       },
       removeMapObject: (sprite: string) => removed.push(sprite),
     },
-    { placements: PLACEMENTS, byPlacement: SPRITES },
+    { placements: PLACEMENTS, byPlacement: SPRITES, roads: [] },
     harvestables,
     { buildings: TYPES },
     () => snapshotOf([building(1, HOUSE, 4, 4), ...bush]),

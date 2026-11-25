@@ -151,7 +151,11 @@ export async function presentMapWorld(
     staticObjects !== undefined && loaded !== null && simHeld !== null
       ? bindStaticLayer(
           renderer,
-          { placements: loaded.objects.placements, byPlacement: staticObjects.byPlacement },
+          {
+            placements: loaded.objects.placements,
+            byPlacement: staticObjects.byPlacement,
+            roads: loaded.roads,
+          },
           stagedSave === null
             ? {
                 kind: 'fresh',

@@ -158,7 +158,7 @@ export async function buildMapScene(
     const { staticObjects } = await drawMapLandscape(app, renderer, map, entities, ir, elevation, pack);
     if (staticObjects !== undefined) {
       const buildings = world.sandboxBuildings ?? content?.buildings ?? [];
-      bindWorldToStaticLayer(renderer, map.objects.placements, staticObjects, world, buildings, map);
+      bindWorldToStaticLayer(renderer, staticObjects, world, buildings, map);
     }
     const materials = groundMaterials(ir);
     return {
@@ -208,7 +208,6 @@ function startLight(world: EditorWorld): Pick<SessionHost, 'missions' | 'landsca
  */
 function bindWorldToStaticLayer(
   renderer: WorldRenderer,
-  placements: readonly number[],
   staticObjects: LoadedMapObjects,
   world: EditorWorld,
   buildings: ContentSet['buildings'],
@@ -216,7 +215,7 @@ function bindWorldToStaticLayer(
 ): void {
   bindStaticLayer(
     renderer,
-    { placements, byPlacement: staticObjects.byPlacement },
+    { placements: map.objects.placements, byPlacement: staticObjects.byPlacement, roads: map.roads },
     {
       kind: 'fresh',
       placementByEntity: world.harvestablePlacements,

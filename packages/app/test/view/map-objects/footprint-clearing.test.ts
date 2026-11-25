@@ -81,7 +81,11 @@ function buildingAt(id: number, typeId: number, hx: number, hy: number, tribe = 
   return { id, components: { Building: { buildingType: typeId, tribe }, Position: positionOfNode(hx, hy) } };
 }
 
-function bind(entities: readonly Ent[], seesNode: (hx: number, hy: number) => boolean = () => true) {
+function bind(
+  entities: readonly Ent[],
+  seesNode: (hx: number, hy: number) => boolean = () => true,
+  mapRoads: readonly number[] = [],
+) {
   const removed: string[] = [];
   let snapshot = snapshotOf(entities);
   const view = testSight(seesNode);
@@ -90,6 +94,7 @@ function bind(entities: readonly Ent[], seesNode: (hx: number, hy: number) => bo
     { removeMapObject: (sprite: string) => removed.push(sprite) },
     PLACEMENTS,
     SPRITES,
+    mapRoads,
     { buildings: TYPES },
     () => snapshot,
     NODE_WIDTH,
@@ -176,6 +181,21 @@ describe('footprint clearing of static landscape sprites', () => {
       },
     ]);
     expect(removed.sort()).toEqual(['anchor-grass', 'far-grass', 'far-mushroom', 'front-grass']);
+  });
+
+  it('keeps the scenery the map stands on its own painted roads and clears it under any other road', () => {
+    const painted = 11 * NODE_WIDTH + 10;
+    const { removed } = bind(
+      [
+        roadShard(1, [
+          [10, 11],
+          [20, 20],
+        ]),
+      ],
+      () => true,
+      [painted],
+    );
+    expect(removed.sort()).toEqual(['far-grass', 'far-mushroom']);
   });
 
   it('clears the scenery on the nodes a road or wall clears as the event arrives', () => {

@@ -97,6 +97,8 @@ export function newWorldSim(
   if (map.fishSwarms !== undefined && sim.terrain !== undefined) {
     systems.addFishSwarms(sim.world, sim.terrain, map.fishSwarms);
   }
+  if (map.roads !== undefined && sim.terrain !== undefined)
+    systems.seedMapRoads(sim.world, sim.terrain, map.roads);
   for (const row of script.permissions ?? []) components.setMapPermission(sim.world, row);
   components.seedMapWeather(sim.world, script.weather ?? []);
   for (const row of script.relationFlags ?? []) {

@@ -1,10 +1,17 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { components, FOG_MODE, FOG_STATE } from '@open-northland/sim';
+import { components, FOG_MODE, FOG_STATE, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { lowerMapTerrain } from '../../../src/content/map/loader.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMapFile, meadowMap, scriptEntities } from '../../support/world-maps.js';
+import {
+  AUTHORED_MAP_SIDE,
+  authoredMapFile,
+  decodedTerrain,
+  meadowMap,
+  scriptEntities,
+} from '../../support/world-maps.js';
 
 /**
  * Which world the `?map=` entry lands on for a given decode, and the session rules it carries in.
@@ -142,6 +149,18 @@ describe('buildMapWorld', () => {
     expect(world.kind).toBe('bare');
     expect([...world.sim.world.query(components.Position)]).toHaveLength(0);
     expect(world.harvestablePlacements).toEqual([]);
+  });
+
+  it("lays the map's painted roads where a walker stands, not on the map frame", () => {
+    const meadow = { hx: AUTHORED_MAP_SIDE, hy: AUTHORED_MAP_SIDE };
+    const nodes = Uint32Array.of(0, meadow.hy * 2 * AUTHORED_MAP_SIDE + meadow.hx);
+    const map = lowerMapTerrain(
+      decodedTerrain(AUTHORED_MAP_SIDE, AUTHORED_MAP_SIDE, { roads: { nodes } }),
+      {},
+    );
+    const { sim } = buildMapWorld({ ...NO_SESSION_FLAGS, map, ir: AUTHORED_IR });
+    expect(systems.roadNodeCount(sim.world)).toBe(1);
+    expect(sim.terrain?.isRoad(sim.terrain.nodeAt(meadow.hx, meadow.hy))).toBe(true);
   });
 
   it("places a map's authored entities once the IR resolves them", () => {

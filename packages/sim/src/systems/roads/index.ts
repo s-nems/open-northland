@@ -102,6 +102,21 @@ export function layRoad(world: World, terrain: TerrainGraph, nodes: Iterable<Nod
   if (!terrain.extendRoads(from, roadRevision(world), fresh)) syncRoadLane(world, terrain);
 }
 
+/**
+ * Lay a map's painted roads before tick zero on the nodes of `nodes` a walker can stand on; a road on
+ * water, rock or void could never be walked, so it is left out. Original behavior, unconfirmed against
+ * the running original: a map point's road flag loads with the map, and a road built in the match sets
+ * the same flag. Throws on an id off the grid, which the map's decoder already refuses.
+ */
+export function seedMapRoads(world: World, terrain: TerrainGraph, nodes: readonly number[]): void {
+  const walkable: NodeId[] = [];
+  for (const id of nodes) {
+    const node = id as NodeId;
+    if (terrain.isWalkable(node)) walkable.push(node);
+  }
+  layRoad(world, terrain, walkable);
+}
+
 /** Take the road off those of `nodes` that carry one and mirror the change into the terrain's lanes at
  *  once. A shard left empty keeps its carrier, so the revisions {@link roadAreaKey} sums only grow.
  *  System-internal, like {@link layRoad}. */

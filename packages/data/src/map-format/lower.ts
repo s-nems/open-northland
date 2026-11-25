@@ -8,8 +8,8 @@ import type { DecodedTerrain } from './terrain-lanes.js';
 /**
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as
  * plain arrays, the objects as placement triples, the continents, shade and roughness computed over
- * one ground lattice with the document's exceptions written over them, and each fish swarm labelled
- * with the continent at its node.
+ * one ground lattice with the document's exceptions written over them, each fish swarm labelled
+ * with the continent at its node, and the painted road nodes.
  */
 export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): TerrainMapFile {
   const { width, height, ground, transitions } = terrain;
@@ -33,6 +33,7 @@ export function lowerTerrain(terrain: DecodedTerrain, grounds: GroundTable): Ter
     continents: Array.from(continents),
     roughness: Array.from(roughness),
     fishSwarms: labelledFish(terrain, continents),
+    roads: Array.from(terrain.roads.nodes),
     lattice,
   };
 }

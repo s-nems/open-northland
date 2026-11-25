@@ -30,6 +30,9 @@ export interface TerrainMap {
   readonly tints?: readonly number[];
   /** Authored fish-manager rows, already addressed on this half-cell grid. */
   readonly fishSwarms?: readonly FishSwarmInput[] | undefined;
+  /** The map's painted road nodes, row-major ids, which a world build lays with `seedMapRoads`. Left
+   *  out of the map fingerprint: a save carries the road network itself. */
+  readonly roads?: readonly number[] | undefined;
   /** Half-cell grid width, twice the map's cell columns. */
   readonly width: number;
   /** Half-cell grid height, twice the map's cell rows. */

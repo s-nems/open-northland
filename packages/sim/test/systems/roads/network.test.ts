@@ -16,7 +16,14 @@ import {
   NO_ROAD_DISTANCE,
 } from '../../../src/nav/terrain/road-distance.js';
 import { NO_ROAD_NETWORK } from '../../../src/nav/terrain/road-networks.js';
-import { layRoad, liftRoad, roadAreaKey, roadNodes, roadRevision } from '../../../src/systems/roads/index.js';
+import {
+  layRoad,
+  liftRoad,
+  roadAreaKey,
+  roadNodes,
+  roadRevision,
+  seedMapRoads,
+} from '../../../src/systems/roads/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap, roughNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
 
@@ -78,6 +85,15 @@ describe('road network', () => {
     expect(terrain.roughnessAt(snow)).toBe(SNOW);
     expect([...roadNodes(sim.world)]).toEqual([snow]);
     expect([terrain.isRoad(snow), terrain.isRoad(sand)]).toEqual([true, false]);
+  });
+
+  it("seeds a map's painted roads on the nodes a walker stands on and refuses an id off the grid", () => {
+    const { width, height, waterColumn } = RANDOM_MAP_CELLS;
+    const { sim, terrain } = mappedSim(waterColumnMap(width, height, waterColumn));
+    const [bank, water] = [terrain.nodeAt(0, 0), terrain.nodeAt(2 * waterColumn, 0)];
+    seedMapRoads(sim.world, terrain, [bank, water]);
+    expect([...roadNodes(sim.world)]).toEqual([bank]);
+    expect(() => seedMapRoads(sim.world, terrain, [terrain.nodeCount])).toThrow(/out of range/);
   });
 
   it('lifts a road off its nodes and moves every area key it touches, an emptied shard included', () => {
