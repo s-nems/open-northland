@@ -156,7 +156,11 @@ that word finds the thing.
 | Twierdza; Ataki; Cele ataku; Straż twierdzy; Części dodatkowe | Stronghold; Attacks; Attack targets; Guard; Optional parts | editor term (siege form); „Cele ataku” stays apart from the stage's „Cele misji” | siege module fields | „Oblężenie” form |
 | Atak (a row of „Zaplanowane ataki”); Początek; Napastnik; Desant; Komunikat; Drugi wiersz | Attack; Start; Raider; Landing; Notice; Second line | editor term (siege form) | a launch, its `atSeconds`, a target's raider seat, a sea landing, a notice's title and detail | „Oblężenie” form; the step names say „atak”, never „start” |
 | Chorągiewka tragarzy | Porters' flag | the game's „chorągiewka” of a work area (game catalogue `game` „Wbij chorągiewkę”, „przy chorągiewce”) | the porters' flag point | „Części dodatkowe” of the „Oblężenie” form |
-| do ustawienia | to set | editor term | none | tag of a point the editor filled in that the author has not set yet |
+| do ustawienia | to set | editor term | none | tag of a point, or of the map a mode is of, that the editor filled in and the author has not set yet |
+| Dostawa; Pora; Przydział; Drugi towar; Ulepszenie broni | Delivery; Time; Grant; Second good; Weapon upgrade | editor term (gear form); „Towar” is the game's word | a gear step, its `atSeconds`, a grant, its `extraChancePct`, a weapon upgrade | „Dostawy uzbrojenia w czasie” form |
+| Postacie; Wygląd bohatera; Rozmiar; Wyposażenie | Characters; A hero's look; Size; Equipment | editor term (heroes form) | the placed heroes, a hero's `hero` mark, his `scalePct`, his `equipment` | „Bohaterowie” form |
+| Mapa, której to tryb; Nazwa trybu; Jedno zdanie o trybie | Map it is a mode of; Name of the mode; One line about the mode | editor term | `listing.mode` `of`, `name`, `detail` | „Tryb tej mapy” form |
+| nie ma na mapie | not on the map | editor term | a seat an imported add-on names that the map lacks | the seats of the add-on forms |
 | Ilu graczy? | How many players? | editor term | none | first screen of the Players stage |
 | Postaw start / Przestaw na mapie | Place start / Move on the map | editor term | headquarters position, `sethouse` | player row and start detail |
 | Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |

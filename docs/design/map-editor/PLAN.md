@@ -1678,6 +1678,7 @@ map of a size up to 1000 x 1000 and one ground.
   a `shade` exception equal to the 0 the shading rule gives at the edge leaves the lane.
 - From M6-06a: the siege's points are inline nodes the fit stage holds to the lattice: a resize moves
   them with the map and a crop lists the ones it cuts off.
+- From M6-06b: a placed hero's point (`heroes.placed[n]` `x`, `y`) is one of them too.
 
 - From M3-01b: a blank map of one material holds no transition (`NO_OVERLAY` in the four lanes and
   an empty `transitions` dictionary), which is what the rule gives ground of one kind. The rule lays
@@ -1852,6 +1853,10 @@ unit id, trade agreements of a building group, deleting a seat with what it owns
 - From M6-06a: the siege names seats (stronghold, each target and its raider) and the format's fit
   stage refuses a module that names a seat the map lacks (`assertMapModulesFitMap`): deleting such a
   seat takes it out of the siege or switches the siege off, and the dialog says so.
+- From M6-06b: the gear schedule's seats, each hero's seat and the death drops' withheld seats name
+  seats too (`mapModuleSeats`). Deleting such a seat takes it out of the gear and death drops lists
+  (`setGearSeat`, `setWithheldSeat`, which refuse the last one: switch the add-on off then) and deletes
+  the seat's heroes (`deleteHero`, or switch the heroes off with the last).
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
@@ -2024,6 +2029,8 @@ map as typed. Produces the point, area, square and group marks.
   tribe beside a seat is stored null while the seat is unfilled (`blankFields`): when the author picks
   the seat, write the seat's tribe, or the part shows as an empty slot named „plemię”. „Używa:” names
   the places and groups as text; make them links once „Miejsca” and „Grupy” exist.
+- From M6-06b: a hero's point is the same `pointField` (`heroes.<n>.point`) and needs „Wskaż na
+  mapie” too.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -2246,6 +2253,10 @@ check with its stable id.
   rules without a time; rows in `unparsed` (140 undecoded lines, 124 of them `startposition`; 8
   permissions for retired trades; 1 relation toward player 20). The one corpus number that holds a
   placed house and animals a rule spawns is a `buildings` group that an animals slot reads.
+- From M6-06b: candidate rows for the other add-ons: a hero whose trade or tribe the content lacks
+  (the game does not place him), a granted good without an equip slot (the game skips it), a weapon
+  upgrade whose goods are not weapons, an add-on naming a seat the map lacks (the forms show it as „nie
+  ma na mapie”), and a mode of a map the game does not list.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -2326,6 +2337,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M7-01: `mapTexts` lists the texts of every scope, the sub-maps' after the main map's, so the
   missing counts are map-wide; a sub-map's rows of „Teksty reguł” show its title before „Gdzie” and
   lead nowhere while the Rules stage shows the main map only.
+- From M6-06b: the „Mapy podrzędne” list under the add-ons is `stages/rules/addons/sub-maps.ts`, read
+  only: each sub-map's title in the editor's language and its size. „Dodaj mapę podrzędną” and a row's
+  „Edytuj” (switch to it) belong here: the map model's sub-maps are fixed when the map opens.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
@@ -2385,6 +2399,10 @@ language.
 #### M10-04 Performance pass (medium)
 Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
 where it misses its target.
+- From M6-06b: the gear form at the schema's largest (50 deliveries of 50 grants of 20 goods each)
+  opens in about 2.5 s and shows again in 1.7 s (headless Chromium, Apple M2 Pro, load about 10); the
+  content's siege map's 13 deliveries open within two frames. Collapse a delivery's grants past a
+  count if an author meets it.
 - From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): the terrain geometry takes 228 bytes
   a triangle, held in the page and again on the GPU once drawn: 243 MB on 650 x 650 and 570 MB on
   1000 x 1000, with a JS heap of 0.84 and 1.8 GB once the objects are loaded. The owner ruled that
