@@ -6,7 +6,7 @@ type HelpRow = keyof EditorMessages['shell']['helpRows'];
 
 /** The help's tables (UI.md "Keyboard", "Mouse"): only what the editor does today. */
 const MOUSE_ROWS: readonly HelpRow[] = ['drag', 'edge', 'wheel', 'minimap'];
-const KEY_ROWS: readonly HelpRow[] = ['undo', 'arrows', 'zoom', 'pane', 'help', 'escape'];
+const KEY_ROWS: readonly HelpRow[] = ['undo', 'arrows', 'zoom', 'flat', 'pane', 'help', 'escape'];
 
 function table(words: EditorMessages['shell'], rows: readonly HelpRow[]): HTMLElement {
   const body = element('tbody', '');

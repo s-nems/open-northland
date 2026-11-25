@@ -84,6 +84,25 @@ export const shell = {
   zoomIn: 'Heranzoomen',
   zoomOut: 'Herauszoomen',
   zoomTip: 'Zoom. Strg + 0 stellt 100% ein',
+  view: 'Ansicht',
+  viewLabel: 'Ansicht der Karte',
+  layers: {
+    grid: {
+      name: 'Gitter',
+      tip: 'Das Gitter der Hexfelder, derselben, die die Anzeige „Position“ zählt',
+      legend: 'Hexgitter: eine Masche ist ein Hexfeld der Anzeige „Position“. Sichtbar ab {zoom} Zoom.',
+    },
+    heights: {
+      name: 'Höhen',
+      tip: 'Die Höhe des Geländes. Die Zahlen erscheinen ab {zoom} Zoom',
+      legend: 'Je heller, desto höher. Die Zahlen erscheinen ab {zoom} Zoom.',
+    },
+    flat: {
+      name: 'Untergrundarten',
+      tip: 'Eine flache Ansicht: nur die Arten des Untergrunds, ohne Schatten und Tönung',
+      legend: 'Jede Art von Untergrund in einer flachen Farbe, ohne Schatten und Tönung.',
+    },
+  },
   minimapHide: 'Minikarte ausblenden',
   helpMouse: 'Maus',
   helpKeys: 'Tasten',
@@ -111,6 +130,7 @@ export const shell = {
       does: 'verschieben die Ansicht, welche Tasten auch immer im Spiel belegt sind',
     },
     zoom: { keys: 'Strg + Plus, Strg + Minus, Strg + 0', does: 'heranzoomen, herauszoomen, Zoom 100%' },
+    flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
     pane: { keys: 'M', does: 'Karte im breiten Aufbau zeigen oder ausblenden (Regeln, Texte und Dateien)' },
     help: { keys: 'F1', does: 'diese Hilfe' },
     escape: { keys: 'Esc', does: 'schließt das offene Fenster. Verlässt nie den Editor' },

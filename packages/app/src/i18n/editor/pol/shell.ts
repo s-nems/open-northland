@@ -81,6 +81,25 @@ export const shell = {
   zoomIn: 'Przybliż',
   zoomOut: 'Oddal',
   zoomTip: 'Powiększenie. Ctrl + 0 ustawia 100%',
+  view: 'Widok',
+  viewLabel: 'Widok mapy',
+  layers: {
+    grid: {
+      name: 'Siatka',
+      tip: 'Siatka hexów, tych samych co w odczycie „Pozycja”',
+      legend: 'Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”. Widać ją od powiększenia {zoom}.',
+    },
+    heights: {
+      name: 'Wysokości',
+      tip: 'Wysokość terenu. Liczby widać od powiększenia {zoom}',
+      legend: 'Im jaśniej, tym wyżej. Liczby widać od powiększenia {zoom}.',
+    },
+    flat: {
+      name: 'Rodzaje podłoża',
+      tip: 'Płaski widok: same rodzaje podłoża, bez cieni i barw',
+      legend: 'Każdy rodzaj podłoża jednym płaskim kolorem, bez cieni i barw.',
+    },
+  },
   minimapHide: 'Schowaj minimapę',
   helpMouse: 'Mysz',
   helpKeys: 'Klawisze',
@@ -102,6 +121,7 @@ export const shell = {
     undo: { keys: 'Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', does: 'cofnij, ponów (na Macu Cmd)' },
     arrows: { keys: 'Strzałki', does: 'przesuwają widok, jakiekolwiek klawisze ustawiono w grze' },
     zoom: { keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0', does: 'przybliż, oddal, powiększenie 100%' },
+    flat: { keys: 'V', does: 'płaski widok „Rodzaje podłoża”' },
     pane: { keys: 'M', does: 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)' },
     help: { keys: 'F1', does: 'ta pomoc' },
     escape: { keys: 'Esc', does: 'zamyka otwarte okienko. Nigdy nie wychodzi z edytora' },

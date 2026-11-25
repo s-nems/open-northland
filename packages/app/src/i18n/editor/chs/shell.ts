@@ -79,6 +79,25 @@ export const shell = {
   zoomIn: '放大',
   zoomOut: '缩小',
   zoomTip: '缩放。Ctrl + 0 设为100%',
+  view: '视图',
+  viewLabel: '地图视图',
+  layers: {
+    grid: {
+      name: '网格',
+      tip: '格的网格，与“位置”读数所计的格相同',
+      legend: '格的网格：一个网眼就是“位置”读数中的一格。缩放到{zoom}起可见。',
+    },
+    heights: {
+      name: '高度',
+      tip: '地形的高度。缩放到{zoom}起显示数字',
+      legend: '越亮越高。缩放到{zoom}起显示数字。',
+    },
+    flat: {
+      name: '地面种类',
+      tip: '平面视图：只显示地面种类，不带阴影和色调',
+      legend: '每种地面一种平涂颜色，不带阴影和色调。',
+    },
+  },
   minimapHide: '隐藏小地图',
   helpMouse: '鼠标',
   helpKeys: '按键',
@@ -97,6 +116,7 @@ export const shell = {
     undo: { keys: 'Ctrl + Z、Ctrl + Shift + Z、Ctrl + Y', does: '撤销、重做（Mac上为Cmd）' },
     arrows: { keys: '方向键', does: '移动视图，不论游戏中如何设置按键' },
     zoom: { keys: 'Ctrl + 加号、Ctrl + 减号、Ctrl + 0', does: '放大、缩小、缩放100%' },
+    flat: { keys: 'V', does: '平面视图“地面种类”' },
     pane: { keys: 'M', does: '在宽布局中显示或隐藏地图（规则、文本和文件）' },
     help: { keys: 'F1', does: '本帮助' },
     escape: { keys: 'Esc', does: '关闭打开的窗口。绝不会退出编辑器' },

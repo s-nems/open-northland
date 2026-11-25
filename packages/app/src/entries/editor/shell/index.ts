@@ -1,7 +1,13 @@
 import { countProblems, type ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { STAGES, type StageId } from '@open-northland/editor/model';
-import { type Camera, cellColoursFromGround, type SceneTerrain } from '@open-northland/render';
+import {
+  type Camera,
+  cellColoursFromGround,
+  type ElevationField,
+  type SceneTerrain,
+  type WorldRenderer,
+} from '@open-northland/render';
 import { findMapSource } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
@@ -13,6 +19,7 @@ import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../.
 import type { CameraController } from '../../../view/camera/index.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
+import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { shellKeyOf } from './keys.js';
@@ -26,6 +33,7 @@ import { createStatusBar } from './status-bar.js';
 import { createToasts } from './toast.js';
 import { createTopBar } from './top-bar.js';
 import { createTrail } from './trail.js';
+import { createViewBar } from './view-bar.js';
 import './shell.css';
 
 export type { CursorPosition } from './position.js';
@@ -51,7 +59,9 @@ export interface EditorShellDeps {
   readonly canvas: HTMLCanvasElement;
   readonly words: EditorMessages;
   readonly mapId: string;
+  readonly renderer: WorldRenderer;
   readonly terrain: SceneTerrain;
+  readonly elevation: ElevationField;
   /** The mean colour of each of the map's ground patterns, or null without ground lanes or pages. */
   readonly patternColours: readonly (number | undefined)[] | null;
   readonly camera: CameraController;
@@ -59,7 +69,7 @@ export interface EditorShellDeps {
   readonly onLeave: () => void;
 }
 
-/** The frame around the map view: stages, panels, bars, minimap, help and the keys. */
+/** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
 export interface EditorShell {
   showPosition(position: CursorPosition): void;
   /** After each drawn frame: what follows the camera and the history. */
@@ -112,6 +122,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   );
   plane.append(frame.element);
 
+  const layers = createViewLayers({
+    renderer: deps.renderer,
+    terrain: deps.terrain,
+    elevation: deps.elevation,
+    flatColours: flatColoursOf(deps.terrain, deps.patternColours),
+  });
+  const viewBar = createViewBar(shell, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
@@ -120,7 +137,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
-  frame.view.append(minimap.element);
+  frame.view.append(viewBar.element, viewBar.legend, minimap.element);
   const toasts = createToasts(plane);
 
   const library = createPopover(frame.element, top.library, 'editor-library');
@@ -181,6 +198,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (key === 'help') return toggle(help);
       if (open !== undefined) return;
       if (key === 'undo' || key === 'redo') travel(key);
+      else if (key === 'flatView') viewBar.toggle('flat');
       else frame.togglePane();
     },
     { signal: lifetime.signal },
@@ -214,6 +232,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         viewMoved = false;
         const scale = view.scale ?? 1;
         const shown = camera.uncoveredView();
+        layers.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
       }
@@ -227,6 +246,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       lifetime.abort();
       for (const popover of popovers) popover.dispose();
       minimap.dispose();
+      layers.dispose();
       status.dispose();
       toasts.dispose();
       frame.dispose();

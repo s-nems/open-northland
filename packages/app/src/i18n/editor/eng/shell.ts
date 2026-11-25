@@ -80,6 +80,25 @@ export const shell = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomTip: 'Zoom. Ctrl + 0 sets 100%',
+  view: 'View',
+  viewLabel: 'Map view',
+  layers: {
+    grid: {
+      name: 'Grid',
+      tip: 'The grid of hexes, the same ones the "Position" reading counts',
+      legend: 'Hex grid: one mesh is one hex of the "Position" reading. It shows from {zoom} zoom.',
+    },
+    heights: {
+      name: 'Heights',
+      tip: 'The height of the ground. The numbers show from {zoom} zoom',
+      legend: 'The lighter, the higher. The numbers show from {zoom} zoom.',
+    },
+    flat: {
+      name: 'Ground kinds',
+      tip: 'A flat view: the kinds of ground alone, without shading or tint',
+      legend: 'Each kind of ground in one flat colour, without shading or tint.',
+    },
+  },
   minimapHide: 'Hide the minimap',
   helpMouse: 'Mouse',
   helpKeys: 'Keys',
@@ -101,6 +120,7 @@ export const shell = {
     undo: { keys: 'Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y', does: 'undo, redo (Cmd on a Mac)' },
     arrows: { keys: 'Arrows', does: 'move the view, whatever keys the game has for it' },
     zoom: { keys: 'Ctrl + plus, Ctrl + minus, Ctrl + 0', does: 'zoom in, zoom out, zoom 100%' },
+    flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
     pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
     help: { keys: 'F1', does: 'this help' },
     escape: { keys: 'Esc', does: 'closes the open window. It never leaves the editor' },

@@ -78,8 +78,8 @@ export async function openMapView(
     if (scene === null) return;
     await boot.begin('shaders');
     await linkWorldPrograms(app.renderer, shaders, scene.canShowNight, () => boot.begin('nightShaders'));
-    // The ground's colours for the shell's minimap, read from the original pages as the match's
-    // minimap reads them.
+    // The ground's colours for the shell's flat layer and minimap, read from the original pages as the
+    // match's minimap reads them.
     const patternColours =
       presentationPack(params) === null ? await loadPatternColours(scene.terrainGrid, scene.textures) : null;
     mountMapView(canvas, app, params, scene, words, mapId, patternColours);
@@ -112,7 +112,9 @@ function mountMapView(
     canvas,
     words,
     mapId,
+    renderer,
     terrain: terrainGrid,
+    elevation,
     patternColours,
     camera,
     history: createHistory(),

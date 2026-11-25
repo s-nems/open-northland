@@ -82,6 +82,26 @@ export const shell = {
   zoomIn: 'Ingrandisci',
   zoomOut: 'Rimpicciolisci',
   zoomTip: 'Ingrandimento. Ctrl + 0 imposta il 100%',
+  view: 'Vista',
+  viewLabel: 'Vista della mappa',
+  layers: {
+    grid: {
+      name: 'Griglia',
+      tip: 'La griglia degli esagoni, gli stessi che conta la lettura «Posizione»',
+      legend:
+        'Griglia di esagoni: una maglia è un esagono della lettura «Posizione». Si vede da {zoom} di ingrandimento.',
+    },
+    heights: {
+      name: 'Altezze',
+      tip: "L'altezza del terreno. I numeri si vedono da {zoom} di ingrandimento",
+      legend: 'Più chiaro, più alto. I numeri si vedono da {zoom} di ingrandimento.',
+    },
+    flat: {
+      name: 'Tipi di suolo',
+      tip: 'Una vista piatta: solo i tipi di suolo, senza ombre né tinte',
+      legend: 'Ogni tipo di suolo in un colore piatto, senza ombre né tinte.',
+    },
+  },
   minimapHide: 'Nascondi la minimappa',
   helpMouse: 'Mouse',
   helpKeys: 'Tasti',
@@ -106,6 +126,7 @@ export const shell = {
       keys: 'Ctrl + più, Ctrl + meno, Ctrl + 0',
       does: 'ingrandisci, rimpicciolisci, ingrandimento 100%',
     },
+    flat: { keys: 'V', does: 'la vista piatta «Tipi di suolo»' },
     pane: { keys: 'M', does: 'mostra o nascondi la mappa nella disposizione larga (Regole, Testi e file)' },
     help: { keys: 'F1', does: 'questo aiuto' },
     escape: { keys: 'Esc', does: "chiude la finestra aperta. Non esce mai dall'editor" },

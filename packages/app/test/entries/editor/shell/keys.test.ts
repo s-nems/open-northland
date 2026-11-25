@@ -13,12 +13,14 @@ function keyAt(target: EventTarget, init: KeyboardEventInit): ReturnType<typeof 
 }
 
 describe('shellKeyOf', () => {
-  it('undoes and redoes with Ctrl or Cmd, and takes M bare, on any layout', () => {
+  it('undoes and redoes with Ctrl or Cmd, and takes V and M bare, on any layout', () => {
     const page = document.body;
     expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
     expect(keyAt(page, { metaKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
     expect(keyAt(page, { ctrlKey: true, shiftKey: true, key: 'Z', code: 'KeyZ' })).toBe('redo');
     expect(keyAt(page, { ctrlKey: true, key: 'y', code: 'KeyY' })).toBe('redo');
+    expect(keyAt(page, { key: 'v', code: 'KeyV' })).toBe('flatView');
+    expect(keyAt(page, { key: 'м', code: 'KeyV' })).toBe('flatView');
     expect(keyAt(page, { key: 'm', code: 'KeyM' })).toBe('mapPane');
     expect(keyAt(page, { key: 'ь', code: 'KeyM' })).toBe('mapPane');
     expect(keyAt(page, { shiftKey: true, key: 'M', code: 'KeyM' })).toBeNull();
@@ -30,6 +32,7 @@ describe('shellKeyOf', () => {
     const field = document.body.appendChild(document.createElement('input'));
     expect(keyAt(field, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBeNull();
     expect(keyAt(field, { key: 'm', code: 'KeyM' })).toBeNull();
+    expect(keyAt(field, { key: 'v', code: 'KeyV' })).toBeNull();
     expect(keyAt(field, { key: 'F1', code: 'F1' })).toBe('help');
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
   });

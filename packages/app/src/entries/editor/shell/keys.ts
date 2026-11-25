@@ -1,9 +1,10 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
 
 /** What a key asks of the shell (UI.md "Keyboard"). */
-export type ShellKey = 'undo' | 'redo' | 'mapPane' | 'help' | 'escape';
+export type ShellKey = 'undo' | 'redo' | 'flatView' | 'mapPane' | 'help' | 'escape';
 
 /** The shell's letters; a stage's tool letters never reuse them. */
+const FLAT_VIEW_LETTER = 'v';
 const MAP_PANE_LETTER = 'm';
 const UNDO_LETTER = 'z';
 const REDO_LETTER = 'y';
@@ -35,6 +36,7 @@ export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
     return null;
   }
   if (event.shiftKey) return null;
+  if (letter === FLAT_VIEW_LETTER) return 'flatView';
   if (letter === MAP_PANE_LETTER) return 'mapPane';
   return null;
 }
