@@ -4,6 +4,7 @@ import { button, element, isDisabled, setDisabled, setTip, write } from '../../.
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createPopover, type Popover } from '../../shell/popover.js';
+import type { ReplaceKind } from './replace-dialog.js';
 
 /** A folder a moved rule can go to. */
 export interface FolderChoice {
@@ -21,6 +22,8 @@ export interface BulkBarDeps {
   readonly skip: (skip: boolean) => void;
   readonly move: (folder: FolderId) => void;
   readonly switchAtStart: (active: boolean) => void;
+  /** Swap a seat, or a place or group, the selection names for another. */
+  readonly replace: (kind: ReplaceKind) => void;
   readonly delete: () => void;
   readonly clear: () => void;
 }
@@ -37,8 +40,8 @@ export interface BulkBar {
 /**
  * The bulk bar that stands in the count line while rules are selected (UI.md "Rule list"): their count,
  * „Pomiń w grze” or „Przywróć do gry”, „Przenieś do folderu”, „Więcej” and „Usuń”, and a button that
- * clears the selection. The edits of „Więcej” the editor cannot make yet stand there with a dashed
- * edge and say so.
+ * clears the selection. An edit of „Więcej” the editor cannot make yet stands there with a dashed
+ * edge and says so.
  */
 export function createBulkBar(deps: BulkBarDeps): BulkBar {
   const { words } = deps;
@@ -101,9 +104,9 @@ export function createBulkBar(deps: BulkBarDeps): BulkBar {
     choices(moreOf.body, [
       { label: words.switchOn, run: () => deps.switchAtStart(true) },
       { label: words.switchOff, run: () => deps.switchAtStart(false) },
-      { label: words.changeSeat, tip: words.notBuilt },
+      { label: words.changeSeat, run: () => deps.replace('seat') },
       { label: words.shiftTimes, tip: words.notBuilt },
-      { label: words.replacePlace, tip: words.notBuilt },
+      { label: words.replacePlace, run: () => deps.replace('place') },
     ]);
     moreOf.toggle();
   });

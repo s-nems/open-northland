@@ -11,6 +11,7 @@ import {
   deleteRules,
   moveRules,
   type ResultOp,
+  replaceInRules,
   type ScriptEdit,
   scriptIndex,
   setFolderLabel,
@@ -28,7 +29,7 @@ import type { ContentChoices, MapChoice } from './addons/choices.js';
 import { createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
-import { type DeleteDialog, openDeleteDialog } from './delete-dialog.js';
+import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
 import { type ListItem, listItems } from './layout.js';
@@ -44,6 +45,7 @@ import {
   type RuleFilter,
 } from './query.js';
 import { ruleReading } from './reading.js';
+import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
 import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
@@ -144,7 +146,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const copiedFrom = new Map<RuleId, RuleId>();
   const picked = new Set<RuleId>();
   let warnings: ReadonlyMap<string, number> | null = null;
-  let dialog: DeleteDialog | null = null;
+  let dialog: { close(): void } | null = null;
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
@@ -244,6 +246,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       commit(moveRules(script(), [...picked], folder));
     },
     switchAtStart: (active) => commit(setRules(script(), [...picked], { setting: 'active', value: active })),
+    replace: (kind) => askToReplace(kind),
     delete: () => askToDelete(pickedInRunOrder()),
     clear: () => {
       picked.clear();
@@ -530,6 +533,26 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
         dialog = null;
       },
     });
+  }
+
+  /** Swap what the selected rules name of `kind` for another, or say they name nothing of it. */
+  function askToReplace(kind: ReplaceKind): void {
+    const ids = pickedInRunOrder();
+    dialog = openReplaceDialog({
+      words: words.rules,
+      kind,
+      script: script(),
+      named: [...new Set(ids.flatMap((id) => index.namedBy(id)))],
+      names: reading.names,
+      context: reading.context,
+      scale: deps.scale(),
+      closeLabel: messages().hud.shell.close,
+      replace: (from, to) => commit(replaceInRules(script(), ids, from, to)),
+      closed: () => {
+        dialog = null;
+      },
+    });
+    if (dialog === null) deps.toast(kind === 'seat' ? list.bulk.noSeats : list.bulk.noPlaces);
   }
 
   /** The open rule back in view, as a cleared search or filter leaves the list. */
