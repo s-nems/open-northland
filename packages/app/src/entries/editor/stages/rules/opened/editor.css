@@ -1,0 +1,290 @@
+/* The opened rule in the right column of the Reguły stage. Sizes are design px of the HUD plane and
+   editor design values. */
+.on-hud .editor-rule {
+  max-width: 900px;
+}
+.on-hud .editor-rule[hidden] {
+  display: none;
+}
+.on-hud .editor-rule__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-rule__number {
+  color: var(--muted);
+  font: 700 15px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-rule__name {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-hi);
+  font: 700 17px var(--font-title);
+}
+.on-hud .editor-rule__name:is(:hover, :focus) {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .editor-rule__head-tools {
+  display: flex;
+  gap: 4px;
+}
+.on-hud.editor .editor-rule__head-tools .on-button {
+  min-width: var(--editor-min-target);
+  padding: 4px 8px;
+}
+
+/* ---------- the state row: two switches and „Raz / Powtarzaj” ---------- */
+.on-hud .editor-rule__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  margin: 6px 0 2px;
+}
+.on-hud .editor-rule__switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  white-space: nowrap;
+}
+.on-hud .editor-rule__repeat {
+  width: 190px;
+}
+
+/* ---------- the whole rule as one sentence, on parchment like the game's notes ---------- */
+.on-hud .editor-rule__sentence {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+/* A link inside the opened rule's words: a warning's way to its control, another rule. */
+.on-hud .editor-link {
+  min-height: var(--editor-min-target);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #ffe9a8;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-rule__warnings {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--warning);
+  border-left-width: 4px;
+  background: #efbe701f;
+  list-style: none;
+}
+.on-hud .editor-rule__warnings li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-rule__warnings .editor-link {
+  padding: 0;
+}
+.on-hud .editor-rule__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.on-hud .editor-rule__require {
+  min-width: 260px;
+}
+
+/* ---------- „Warunki” and „Skutki”: a line, its slots, its tools ---------- */
+.on-hud .editor-rule__lines {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-rule__line {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 6px;
+  padding: 4px 4px 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+}
+/* The pause the editor writes reads as the last condition, with a quieter edge. */
+.on-hud .editor-rule__line[data-pause] {
+  border-style: dashed;
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-rule__count {
+  padding-top: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-rule__words {
+  min-width: 0;
+  line-height: 2.1;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-rule__tools {
+  display: flex;
+  gap: 2px;
+}
+.on-hud .editor-rule__tool {
+  display: grid;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+}
+.on-hud .editor-rule__tool:hover:not([aria-disabled="true"]) {
+  background: #fff2;
+  color: var(--text-hi);
+}
+.on-hud .editor-rule__tool[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.on-hud .editor-rule__tool .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+/* A slot: a typed field inside a sentence, its value on parchment. */
+.on-hud .editor-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  margin: 0 1px;
+  padding: 1px 8px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  vertical-align: baseline;
+}
+/* A seat's slot carries its lobby colour beside its number and name. */
+.on-hud .editor-slot[data-seat]::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border: 1px solid #14110c;
+  border-radius: 50%;
+  background: var(--editor-seat, #999);
+}
+/* A required empty slot: a gold dashed box named by what it waits for. */
+.on-hud .editor-slot[data-empty] {
+  border: 2px dashed var(--warning);
+  background: #0006;
+  color: var(--warning);
+}
+/* An optional part left out, or a shortcut's switch: a quiet chip. */
+.on-hud .editor-option {
+  min-height: 26px;
+  margin: 0 1px;
+  padding: 1px 7px;
+  border: 1px dashed #fff5;
+  border-radius: 3px;
+  background: none;
+  color: #d9d0bb;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.on-hud button.editor-option::before {
+  content: "+ ";
+}
+.on-hud .editor-option[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--bronze-hi);
+  background: #efd28f33;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-option[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+/* The script names: shown under every line while „Oryginalne nazwy” is on. */
+.on-hud .editor-rule__op {
+  display: none;
+  color: #c9bfa6;
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
+  line-height: 1.4;
+}
+.on-hud .editor-rule[data-originals="true"] .editor-rule__op {
+  display: block;
+}
+.on-hud .editor-rule__hidden {
+  margin: 0 0 8px;
+  opacity: 0.7;
+}
+.on-hud .editor-rule__note {
+  display: block;
+  color: var(--warning);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.on-hud .editor-rule__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+/* A line or control a warning landed on, outlined for a moment. */
+.on-hud .editor-rule [data-flash] {
+  outline: 3px solid #ffe9a8;
+  outline-offset: 2px;
+}
+
+/* ---------- „Cele misji” and „Powiązania” ---------- */
+.on-hud .editor-rule__goal {
+  justify-content: space-between;
+  white-space: normal;
+}
+.on-hud .editor-rule__sub {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.on-hud .editor-rule__goaltext {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--bronze-lo);
+  color: var(--text);
+}
+.on-hud .editor-rule__links {
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.on-hud .editor-rule__links .editor-link {
+  color: var(--bronze-hi);
+}
+.on-hud .editor-rules__originals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}

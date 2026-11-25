@@ -33,6 +33,8 @@ export interface CheckStageDeps {
   /** The stage open now. */
   readonly stage: () => StageId;
   readonly openStage: (stage: StageId) => void;
+  /** Show the thing a finding is about in the stage that opened for it. */
+  readonly show: (subject: ProblemSubject) => void;
   /** Read the rows again and show them in the list, the status bar and the tabs. */
   readonly showProblems: () => void;
 }
@@ -147,7 +149,9 @@ export function createCheckStage(deps: CheckStageDeps): CheckStage {
     mark = markStop(rows, stop);
     about = rowSentence(words, stop.row);
     if (deps.stage() !== stop.row.stage) deps.openStage(stop.row.stage);
-    const placed = centre(stop.row.findings[stop.finding]?.subject);
+    const subject = stop.row.findings[stop.finding]?.subject;
+    if (subject !== undefined) deps.show(subject);
+    const placed = centre(subject);
     draw();
     walkTrail = deps.trail.show(trailText(), 'check', {
       steps: [

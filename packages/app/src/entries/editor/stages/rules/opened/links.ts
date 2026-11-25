@@ -1,0 +1,51 @@
+import type { Group, Place, RuleId } from '@open-northland/data/map-format';
+import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
+
+/** How another rule's line names a rule: it switches the rule on or off, shows it in the mission
+ *  objectives or hides it, or waits for it. */
+export type LinkKind = 'on' | 'off' | 'shown' | 'waits';
+export const LINK_KINDS: readonly LinkKind[] = ['on', 'off', 'shown', 'waits'];
+
+/** Another rule that names the opened one, and whether the game leaves it out. */
+export interface RuleLink {
+  readonly rule: RuleId;
+  readonly skipped: boolean;
+}
+
+/** The actions that name a rule; every condition that names one waits for it. */
+const ACTION_LINKS: Readonly<Record<string, LinkKind>> = {
+  ActivateMission: 'on',
+  DeactivateMission: 'off',
+  SetVisible: 'shown',
+};
+
+/** The rules whose lines name rule `id` (UI.md "Opened rule", „Powiązania”), by how they name it, each
+ *  once and in run order; its own lines are left out. */
+export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind, readonly RuleLink[]> {
+  const links = new Map<LinkKind, RuleLink[]>();
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line' || use.rule === id) continue;
+    const kind = use.list === 'conditions' ? 'waits' : ACTION_LINKS[use.op];
+    if (kind === undefined) continue;
+    const listed = links.get(kind) ?? [];
+    if (!listed.some((link) => link.rule === use.rule)) listed.push({ rule: use.rule, skipped: use.skipped });
+    links.set(kind, listed);
+  }
+  return links;
+}
+
+/** A place or a group the opened rule names. */
+export type UsedThing =
+  | { readonly kind: 'place'; readonly place: Place }
+  | { readonly kind: 'group'; readonly group: Group };
+
+/** The places and groups rule `id` names, each once, in the order of its lines: „Używa:”. */
+export function usedThings(index: ScriptIndex, names: SentenceNames, id: RuleId): readonly UsedThing[] {
+  return index.namedBy(id).flatMap((referent): UsedThing[] => {
+    if (typeof referent !== 'string') return [];
+    const place = names.place(referent);
+    if (place !== undefined) return [{ kind: 'place', place }];
+    const group = names.group(referent);
+    return group === undefined ? [] : [{ kind: 'group', group }];
+  });
+}

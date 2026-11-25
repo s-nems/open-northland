@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
+  gridWalk,
   handleShellKey,
   rowWalk,
   type ShellKeyActions,
@@ -121,5 +122,27 @@ describe('rowWalk', () => {
     expect(rowWalk('End', 1, 5)).toBe(4);
     expect(rowWalk('Home', 3, 5)).toBe(0);
     expect(rowWalk('ArrowDown', 3, 5)).toBeNull();
+  });
+});
+
+describe('gridWalk', () => {
+  const columns = [3, 1, 2];
+  it('steps along a line and from line to line without passing an end', () => {
+    expect(gridWalk('ArrowRight', { line: 0, column: 1 }, columns)).toEqual({ line: 0, column: 2 });
+    expect(gridWalk('ArrowRight', { line: 0, column: 2 }, columns)).toBeNull();
+    expect(gridWalk('ArrowLeft', { line: 2, column: 0 }, columns)).toBeNull();
+    expect(gridWalk('ArrowUp', { line: 0, column: 0 }, columns)).toBeNull();
+    expect(gridWalk('ArrowDown', { line: 2, column: 1 }, columns)).toBeNull();
+  });
+
+  it('keeps the place in the line as far as the next line reaches', () => {
+    expect(gridWalk('ArrowDown', { line: 0, column: 2 }, columns)).toEqual({ line: 1, column: 0 });
+    expect(gridWalk('ArrowUp', { line: 2, column: 1 }, columns)).toEqual({ line: 1, column: 0 });
+  });
+
+  it('goes to the first control of the first and the last line with Home and End', () => {
+    expect(gridWalk('End', { line: 0, column: 2 }, columns)).toEqual({ line: 2, column: 0 });
+    expect(gridWalk('Home', { line: 2, column: 1 }, columns)).toEqual({ line: 0, column: 0 });
+    expect(gridWalk('Enter', { line: 0, column: 0 }, columns)).toBeNull();
   });
 });

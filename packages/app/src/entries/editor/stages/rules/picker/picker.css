@@ -1,0 +1,123 @@
+/* The picker of a new condition or action: search on top, three columns under it. Sizes are design px
+   of the HUD plane and editor design values. */
+.on-hud .editor-picker__search {
+  width: 100%;
+  min-height: var(--editor-min-target);
+  margin-bottom: 8px;
+}
+.on-hud .editor-picker__columns {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 280px;
+  gap: 10px;
+  /* The dialog stands whole in a window of the editor's least height. */
+  height: min(430px, calc(100vh / var(--hud-scale) - 330px));
+}
+.on-hud .editor-picker__columns > * {
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.on-hud :is(.editor-picker__shelf, .editor-picker__entry) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.on-hud .editor-picker__shelf {
+  justify-content: space-between;
+}
+.on-hud :is(.editor-picker__shelf, .editor-picker__entry):hover {
+  background: #fff1;
+}
+.on-hud :is(.editor-picker__shelf, .editor-picker__entry)[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f2e;
+  color: var(--text-hi);
+}
+.on-hud .editor-picker__shelf small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-picker__found {
+  padding: 6px 8px;
+  color: var(--bronze-hi);
+  font-weight: 700;
+}
+/* An entry: the sentence with its gaps, then one filled example. */
+.on-hud .editor-picker__entry {
+  display: block;
+}
+.on-hud .editor-picker__line {
+  display: block;
+  line-height: 1.5;
+}
+.on-hud .editor-picker__entry[aria-pressed="true"] .editor-picker__line {
+  font-weight: 700;
+}
+.on-hud .editor-picker__gap {
+  padding: 0 2px;
+  border-bottom: 1px dashed currentColor;
+  font-style: normal;
+}
+.on-hud .editor-picker__entry .editor-option {
+  display: inline-block;
+  min-height: 0;
+  font-weight: 400;
+}
+.on-hud .editor-picker__example {
+  display: block;
+  margin-top: 1px;
+  color: #ddd3bb;
+  font-size: 12.5px;
+  font-style: italic;
+}
+.on-hud .editor-picker__none {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+.on-hud .editor-picker__none p {
+  margin: 0;
+}
+.on-hud .editor-picker__none-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.on-hud .editor-picker__about {
+  padding: 8px 10px;
+}
+.on-hud .editor-picker__about .editor-rule__sentence {
+  margin-top: 0;
+}
+.on-hud .editor-picker__about dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+}
+.on-hud .editor-picker__about dt {
+  color: var(--muted);
+}
+.on-hud .editor-picker__about dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-picker__about code {
+  font:
+    12.5px ui-monospace,
+    Menlo,
+    monospace;
+}

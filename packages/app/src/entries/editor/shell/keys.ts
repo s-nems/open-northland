@@ -125,3 +125,34 @@ export function rowWalk(key: string, at: number, count: number): number | null {
 export function columnWalk(key: string, at: number, count: number): number | null {
   return walk(COLUMN_STEPS, key, at, count);
 }
+
+/** A control of a grid: its line and its place in the line. */
+export interface GridPlace {
+  readonly line: number;
+  readonly column: number;
+}
+
+/**
+ * Where `key` walks a list of lines that each hold `columns[line]` controls, from `at` (UI.md
+ * "Keyboard": one tab stop per list, the arrows inside). Up and down keep the place in the line as
+ * far as the next line reaches, left and right step along the line; none of them goes past an end.
+ * Home and End go to the first control of the first and the last line. Null for a key that does not
+ * walk it, or a walk that stays.
+ */
+export function gridWalk(key: string, at: GridPlace, columns: readonly number[]): GridPlace | null {
+  const lines = columns.length;
+  if (lines === 0) return null;
+  if (key === FIRST_KEY) return { line: 0, column: 0 };
+  if (key === LAST_KEY) return { line: lines - 1, column: 0 };
+  const across = ROW_STEPS[key];
+  if (across !== undefined) {
+    const column = at.column + across;
+    return column < 0 || column >= (columns[at.line] ?? 0) ? null : { line: at.line, column };
+  }
+  const down = COLUMN_STEPS[key];
+  if (down === undefined) return null;
+  const line = at.line + down;
+  const reach = columns[line];
+  if (reach === undefined || reach === 0) return null;
+  return { line, column: Math.min(at.column, reach - 1) };
+}

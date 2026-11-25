@@ -110,6 +110,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text) => toasts.show(text),
     stage: () => stage,
     openStage: (next) => openStage(next),
+    show: (subject) => {
+      if (subject.subMap === null && subject.thing.kind === 'id') rules.select(subject.thing.id);
+    },
     showProblems: () => showProblems(),
   });
   const rules = createRulesStage({
@@ -125,8 +128,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
-    rules: rules.element,
-    check: check.element,
+    rules: { body: rules.element, ...(rules.head === null ? {} : { head: rules.head }) },
+    check: { body: check.element },
   });
   const status = createStatusBar(
     shell,

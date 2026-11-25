@@ -65,6 +65,7 @@ async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | nu
   let stage = opening;
   let centre: { x: number; y: number } | null = null;
   const toasts: string[] = [];
+  const shown: ProblemSubject[] = [];
   const openStage = (next: StageId): void => {
     stage = next;
     check.refresh();
@@ -81,6 +82,7 @@ async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | nu
     toast: (text) => toasts.push(text),
     stage: () => stage,
     openStage,
+    show: (subject) => shown.push(subject),
     showProblems: () => check.refresh(),
   });
   document.body.append(check.element, check.marker, trail.element);
@@ -90,6 +92,7 @@ async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | nu
   return {
     check,
     toasts,
+    shown,
     problems,
     stage: () => stage,
     centre: () => centre,
@@ -137,6 +140,11 @@ describe('the Check stage', () => {
     next?.click();
     expect([shell.trailText(), document.activeElement === next]).toEqual(['Sprawdzenie 2 z 2', true]);
     expect(shell.toasts).toEqual(['1 z 2: test.noStart', '2 z 2: test.noIron (bez miejsca na mapie)']);
+    // The stage that opened shows what each finding is about.
+    expect(shell.shown.map((subject) => subject.thing)).toEqual([
+      { kind: 'cell', cell: 23 },
+      { kind: 'seat', seat: 2 },
+    ]);
     shell.trailButton('Wróć do listy')?.click();
     expect([shell.stage(), shell.trailText(), document.activeElement?.textContent]).toEqual([
       'check',

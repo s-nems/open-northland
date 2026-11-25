@@ -2,90 +2,33 @@
 
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
-import { createHistory, type History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import { createHistory } from '@open-northland/editor/history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import type { ContentChoices } from '../../../../../src/entries/editor/stages/rules/addons/choices.js';
-import type { ContentNames } from '../../../../../src/entries/editor/stages/rules/content-names.js';
-import { createRulesStage, type RulesStage } from '../../../../../src/entries/editor/stages/rules/stage.js';
-import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import { createRulesStage } from '../../../../../src/entries/editor/stages/rules/stage.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  NO_CHOICES,
+  openRulesStage as open,
+  ruleRow as row,
+  ruleRows as rows,
+  rulesOf,
+  STORED_NAMES,
+  searchRules as search,
+  stubRulesLayout,
+  VIEW_HEIGHT,
+} from '../../../../support/rules-stage.js';
 
-const CONTENT: ContentNames = {
-  content: (_kind, name) => name,
-  building: (house) => house,
-  stance: (stance) => stance,
-  sound: () => undefined,
-};
-const CHOICES: ContentChoices = { tribes: [], fighters: [], buildings: [], ships: [], carts: [] };
-/** Design px the list's view is tall: every line of the fixture fits. */
-const VIEW_HEIGHT = 600;
-
-class NoResizes {
-  observe(): void {}
-  disconnect(): void {}
-}
-
-interface Opened {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly history: History;
-  readonly stage: RulesStage;
-}
-
-/** The Rules stage over the fixture's rules script, folder „Start” r1 to r3 and folder „Koniec” r4, r5,
- *  or over `script`. */
-async function open(script: ScriptDocument = rulesScript()): Promise<Opened> {
-  const words = await loadEditorMessages('pol');
-  const { model } = openWithScript(script);
-  const history = createHistory();
-  const stage = createRulesStage({
-    words,
-    model,
-    history,
-    content: CONTENT,
-    choices: CHOICES,
-    toast: () => {},
-    openStage: () => {},
-    frame: () => document.body,
-    scale: () => 1,
-  });
-  document.body.append(stage.element);
-  stage.showProblems(null);
-  return { words, model, history, stage };
-}
-
-const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];
-const numbers = () => rows().map((row) => row.querySelector('.editor-rules__number')?.textContent);
-const row = (number: number) => {
-  const found = rows().find(
-    (each) => each.querySelector('.editor-rules__number')?.textContent === String(number),
-  );
-  if (found === undefined) throw new Error(`no row ${number}`);
-  return found;
-};
-const buttonNamed = (name: string) => {
-  const found = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === name);
-  if (found === undefined) throw new Error(`no button ${name}`);
-  return found;
-};
-const click = (node: Element, keys: MouseEventInit = {}) =>
-  node.dispatchEvent(new MouseEvent('click', { bubbles: true, ...keys }));
-const search = (text: string) => {
-  const input = document.querySelector<HTMLInputElement>('.editor-rules__search input');
-  if (input === null) throw new Error('no search field');
-  input.value = text;
-  input.dispatchEvent(new Event('input'));
-};
+const numbers = () => rows().map((each) => each.querySelector('.editor-rules__number')?.textContent);
 const summary = () => document.querySelector('.editor-rules__summary')?.textContent;
-const rulesOf = (model: MapModel) => model.main.script.folders.flatMap((folder) => folder.rules);
 const picks = () =>
   rows()
     .filter((each) => each.hasAttribute('data-picked'))
     .map((each) => each.dataset.rule);
-const key = (target: Element, init: KeyboardEventInit) =>
-  target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
 /** The fixture's script with rule `id` changed. */
 function withRule(id: string, change: Record<string, unknown>): ScriptDocument {
   const base = rulesScript();
@@ -98,17 +41,7 @@ function withRule(id: string, change: Record<string, unknown>): ScriptDocument {
   });
 }
 
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', NoResizes);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
+beforeEach(stubRulesLayout);
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -122,12 +55,12 @@ describe('the Rules stage', () => {
       words,
       model: null,
       history: createHistory(),
-      content: CONTENT,
-      choices: CHOICES,
-      toast: () => {},
-      openStage: () => {},
+      content: STORED_NAMES,
+      choices: NO_CHOICES,
       frame: () => document.body,
       scale: () => 1,
+      toast: () => {},
+      openStage: () => {},
     });
     expect(stage.element.textContent).toContain(words.rules.list.unavailable);
     expect(stage.element.querySelector('.editor-rules__row')).toBeNull();

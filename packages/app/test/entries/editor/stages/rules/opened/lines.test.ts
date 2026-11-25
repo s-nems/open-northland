@@ -1,0 +1,111 @@
+import type { Rule } from '@open-northland/data/map-format';
+import { type RuleSituation, type SentenceContext, sentenceText } from '@open-northland/editor/rules';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  CHECK_SECONDS,
+  polishPlural,
+  testNames,
+} from '../../../../../../../editor/test/support/rule-vocabulary.js';
+import {
+  actionLines,
+  conditionLines,
+  emptySlots,
+} from '../../../../../../src/entries/editor/stages/rules/opened/lines.js';
+import { optionalLabel } from '../../../../../../src/entries/editor/stages/rules/sentence-view.js';
+import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
+
+let context: SentenceContext;
+beforeAll(async () => {
+  const words = await loadEditorMessages('pol');
+  context = {
+    vocabulary: words.rules.vocabulary,
+    names: testNames(),
+    plural: polishPlural,
+    checkSeconds: CHECK_SECONDS,
+  };
+});
+
+const ONCE: RuleSituation = { switchedOnAgain: false };
+const rule = (fields: Partial<Rule>): Rule => ({
+  id: 'r9',
+  active: true,
+  visible: false,
+  require: 'all',
+  conditions: [],
+  actions: [],
+  ...fields,
+});
+
+describe('the lines of the opened rule', () => {
+  it('reads a shortcut pair as one action row from its first line, and a lone first line as itself', () => {
+    const lines = actionLines(
+      rule({
+        actions: [
+          { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
+          { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
+          { op: 'AllowHouse', player: 2, tribe: 'viking', houseType: 'barracks' },
+        ],
+      }),
+      context,
+    );
+    expect(lines.map((line) => [line.index, line.names, line.shortcut])).toEqual([
+      [0, ['SetDiplomacy', 'SetDiplomacy'], { shortcut: 'bothWays', on: true }],
+      [2, ['AllowHouse'], { shortcut: 'unlockHouse', on: false }],
+    ]);
+    expect(sentenceText(lines[0]?.sentence ?? [])).toContain('w obie strony');
+    expect(lines[0]?.seat('player')).toBe(2);
+    expect(lines[0]?.seat('stance')).toBeUndefined();
+  });
+
+  it('marks the pause of a repeating rule and reads its time as the pause', () => {
+    const lines = conditionLines(
+      rule({
+        repeat: true,
+        conditions: [
+          { op: 'PlayerDied', player: 2 },
+          { op: 'TimeGone', seconds: 60 },
+        ],
+      }),
+      ONCE,
+      context,
+    );
+    expect(lines.map((line) => line.pause)).toEqual([false, true]);
+    expect(sentenceText(lines[1]?.sentence ?? [])).toBe('nie częściej niż co 1 min');
+  });
+
+  it('says why the game reads a line otherwise than its sentence', () => {
+    const lines = conditionLines(
+      rule({
+        conditions: [
+          { op: 'raw', tokens: ['NumberOfHumansNearPos', '1'] },
+          { op: 'IsLandscapePlayer10ConstructionSignOnPoint', point: 'p1' },
+          { op: 'PlayerDied', player: 2 },
+        ],
+      }),
+      ONCE,
+      context,
+    );
+    expect(lines.map((line) => line.note)).toEqual(['raw', 'notRun', null]);
+  });
+
+  it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
+    const empty = emptySlots(
+      actionLines(
+        rule({
+          actions: [
+            { op: 'MissionWon', player: null },
+            { op: 'AllowHouse', player: 2, tribe: null, houseType: null },
+          ],
+        }),
+        context,
+      ),
+    );
+    expect(empty.map(({ index, field }) => [index, field])).toEqual([
+      [0, 'player'],
+      [1, 'houseType'],
+      [1, 'tribe'],
+    ]);
+    const within = empty[2]?.within;
+    expect(within === null || within === undefined ? null : optionalLabel(within)).toBe('plemię');
+  });
+});

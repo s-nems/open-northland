@@ -27,7 +27,7 @@ import { ruleTexts } from './texts.js';
 /** Seconds between two checks of the rules, which a repeating rule without a time waits. */
 const CHECK_SECONDS = systems.MISSION_EVALUATION_TICKS / TICKS_PER_SECOND;
 /** What an unfilled slot reads. */
-const GAP = '…';
+export const GAP = '…';
 
 /** What a row shows of the author's work beside the rule itself. */
 export interface RowMarks {
@@ -39,6 +39,12 @@ export interface RowMarks {
 /** How the stage words the rules of the main map. */
 export interface RuleReading {
   readonly names: MapNames;
+  /** What a line's sentence is rendered with. */
+  readonly context: SentenceContext;
+  /** The whole sentence of `rule`, an unfilled slot read as a gap. */
+  sentence(rule: Rule): string;
+  /** The pause of a repeating rule as its sentence reads it, or null without one. */
+  pause(rule: Rule): string | null;
   /** The words the search finds `rule` by, folded. */
   search(rule: Rule): string;
   row(id: RuleId, marks: RowMarks): RuleRowView;
@@ -98,6 +104,9 @@ export function ruleReading(
 
   return {
     names,
+    context,
+    sentence: (rule) => texts(rule).plain,
+    pause: pauseOf,
     search: (rule) => texts(rule).search,
     row(id, marks) {
       const found = index.rule(id);

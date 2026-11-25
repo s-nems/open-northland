@@ -213,6 +213,13 @@
 .on-hud .editor-stage__pane {
   flex-shrink: 0;
 }
+/* A stage's own header controls stand right, before the pane button. */
+.on-hud .editor-stage__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 .on-hud .editor-stage__body {
   flex: 1;
   min-height: 0;

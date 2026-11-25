@@ -42,10 +42,17 @@ type LinePart = Extract<SentencePart, { readonly kind: 'line' }>;
 const isLine = (part: SentencePart, list: LinePart['list']): part is LinePart =>
   part.kind === 'line' && part.list === list;
 
-function fieldsOf(line: GoalLine | ResultLine, list: LinePart['list']): readonly LineField[] {
+/** The seat field `field` of `line` holds; undefined for a field that holds no seat. */
+export function seatIn(
+  line: GoalLine | ResultLine,
+  list: LinePart['list'],
+  field: string,
+): number | undefined {
   const table: Readonly<Record<string, readonly LineField[] | undefined>> =
     list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
-  return table[line.op] ?? [];
+  const found = line.op === 'raw' ? undefined : table[line.op]?.find(({ name }) => name === field);
+  const value = found === undefined ? undefined : storedIn(line, field);
+  return found !== undefined && SEAT_VALUES.has(found.value) && typeof value === 'number' ? value : undefined;
 }
 
 /** The pieces of `parts`, a seat slot of `line` as a chip; an unfilled slot reads `gap`. */
@@ -55,16 +62,13 @@ function piecesOf(
   list: LinePart['list'],
   gap: string,
 ): ShortPiece[] {
-  const fields = line === undefined ? [] : fieldsOf(line, list);
   const pieceOf = (part: SentencePart): ShortPiece[] => {
     switch (part.kind) {
       case 'text':
         return [{ kind: 'text', text: part.text }];
       case 'slot': {
-        const field = fields.find((candidate) => candidate.name === part.field);
-        const value = line === undefined || field === undefined ? undefined : storedIn(line, field.name);
-        if (field !== undefined && SEAT_VALUES.has(field.value) && typeof value === 'number')
-          return [{ kind: 'seat', seat: value }];
+        const seat = line === undefined ? undefined : seatIn(line, list, part.field);
+        if (seat !== undefined) return [{ kind: 'seat', seat }];
         return [{ kind: 'text', text: part.text ?? gap }];
       }
       case 'optional':

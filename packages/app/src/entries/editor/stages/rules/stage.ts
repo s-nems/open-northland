@@ -1,4 +1,4 @@
-import type { FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import { type FolderId, type Rule, RuleId, type ScriptDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, StageId } from '@open-northland/editor/model';
@@ -29,6 +29,7 @@ import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
+import { createRuleColumn } from './opened/column.js';
 import {
   isFiltering,
   type ListQuery,
@@ -70,8 +71,12 @@ export interface RulesStageDeps {
 export interface RulesStage {
   /** The stage's panel content. */
   readonly element: HTMLElement;
+  /** The stage's controls in its header: „Oryginalne nazwy”; null while it reads no rules. */
+  readonly head: HTMLElement | null;
   /** Read the map's problems: a rule's warnings. */
   showProblems(rows: Problems): void;
+  /** Open rule `id` of the main map, shown in the list; any other id is left alone. */
+  select(id: string): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -88,7 +93,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   if (model === null) {
     const body = element('div', 'editor-stage__body');
     body.append(notBuiltCard(words.shell.notBuiltTitle, words.rules.list.unavailable).card);
-    return { element: body, showProblems: () => {}, openPopover: () => undefined, dispose: () => {} };
+    return {
+      element: body,
+      head: null,
+      showProblems: () => {},
+      select: () => {},
+      openPopover: () => undefined,
+      dispose: () => {},
+    };
   }
   return createRuleWorkspace(deps, model);
 }
@@ -110,6 +122,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   /** Folders the author folded; kept for the session. */
   const folded = new Set<FolderId>();
   let selected: RuleId | null = null;
+  /** The rule the right column last scrolled to the top for. */
+  let scrolledFor: RuleId | null = null;
   const picked = new Set<RuleId>();
   let warnings: ReadonlyMap<string, number> | null = null;
   let dialog: DeleteDialog | null = null;
@@ -122,9 +136,21 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
   const left = element('div', 'editor-rules__left');
+  const opened = createRuleColumn({
+    words,
+    model,
+    reading,
+    index,
+    commit,
+    toast: deps.toast,
+    scale: deps.scale,
+    select: (id) => selectRule(id),
+    delete: (id) => askToDelete([id]),
+    switchedOnByOthers,
+  });
+  // The right column shows the opened rule, or the chosen add-on on the Dodatki tab.
   const right = element('div', 'editor-rules__right');
-  const opened = notBuiltCard(words.shell.notBuiltTitle, list.openedNotBuilt).card;
-  right.append(opened);
+  right.append(opened.element);
   root.append(left, right);
 
   const tabs = createRulesTabs(list, (next) => {
@@ -291,6 +317,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     tools.showFilters(filters.size + (uses === null ? 0 : 1));
     filterPopover.redraw();
     drawTabs();
+    opened.show(selected);
+    // A rule opened anew opens at its top.
+    if (selected !== scrolledFor) right.scrollTop = 0;
+    scrolledFor = selected;
   }
   function paragraph(text: string): HTMLElement {
     const node = element('p', 'editor-note');
@@ -316,7 +346,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     setHidden(rulesPanel, tab !== 'rules');
     setHidden(otherPanel, tab === 'rules' || tab === 'addons');
     setHidden(addons.list, tab !== 'addons');
-    setHidden(opened, tab === 'addons');
+    setHidden(opened.element, tab === 'addons');
     setHidden(addons.detail, tab !== 'addons');
   }
 
@@ -385,6 +415,19 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     picked.clear();
     commit(edit);
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === edit.rule);
+    opened.focusName();
+  }
+  /** Open rule `id` alone, shown in the list: a search or a filter that hides it lets go, and its folder
+   *  unfolds. */
+  function selectRule(id: RuleId): void {
+    const current = query();
+    if (isFiltering(current) && !shownRules(current).has(id)) clearQuery();
+    const folder = script().folders.find((each) => each.rules.some((rule) => rule.id === id));
+    if (folder !== undefined) folded.delete(folder.id);
+    selected = id;
+    picked.clear();
+    render();
+    ruleList.reveal((item) => item.kind === 'rule' && item.rule === id);
   }
   /** A new folder at the end, named „Folder n” after the count of folders it makes. */
   function addNewFolder(): void {
@@ -482,12 +525,19 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
 
   return {
     element: root,
+    head: opened.head,
     showProblems(rows) {
       warnings = rows === null ? null : ruleWarnings(rows);
       render();
     },
+    select(id) {
+      const rule = RuleId.safeParse(id);
+      if (rule.success && index.rule(rule.data) !== undefined) selectRule(rule.data);
+    },
     openPopover() {
       if (dialog !== null) return dialog;
+      const picker = opened.picker();
+      if (picker !== null) return picker;
       if (filterPopover.open) return filterPopover;
       return bulk.openPopover();
     },

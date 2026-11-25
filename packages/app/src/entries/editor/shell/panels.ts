@@ -13,6 +13,12 @@ export interface StagePanels {
   focusPaneButton(stage: StageId): void;
 }
 
+/** What a built stage puts in its panel: its body, and controls of its own in its header. */
+export interface StageContent {
+  readonly body: HTMLElement;
+  readonly head?: HTMLElement;
+}
+
 /** A wide stage's map button. */
 interface PaneButton {
   readonly toggle: HTMLButtonElement;
@@ -32,13 +38,14 @@ export function notBuiltCard(title: string, text: string): { card: HTMLElement; 
 
 /**
  * The panel of every stage: its name and what it holds, then its content, which `built` gives for the
- * stages that have one. A stage whose tools are not built yet says so in its body, and says what the
- * author can do meanwhile. A wide stage's header carries the button that shows or hides its map pane.
+ * stages that have one, with the controls a stage keeps in its header. A stage whose tools are not
+ * built yet says so in its body, and says what the author can do meanwhile. A wide stage's header
+ * carries the button that shows or hides its map pane.
  */
 export function createStagePanels(
   words: EditorMessages,
   onPaneButton: () => void,
-  built: Partial<Readonly<Record<StageId, HTMLElement>>>,
+  built: Partial<Readonly<Record<StageId, StageContent>>>,
 ): StagePanels {
   const panel = element('aside', 'on-panel editor-panel');
   const paneButtons = new Map<StageId, PaneButton>();
@@ -56,7 +63,12 @@ export function createStagePanels(
     write(summary, words[stage].summary);
     heading.append(title, summary);
     head.append(heading);
-    let body = built[stage];
+    const content = built[stage];
+    if (content?.head !== undefined) {
+      content.head.classList.add('editor-stage__tools');
+      head.append(content.head);
+    }
+    let body = content?.body;
     if (body === undefined) {
       const { card, note } = notBuiltCard(words.shell.notBuiltTitle, words.shell.notBuilt);
       body = element('div', 'editor-stage__body');

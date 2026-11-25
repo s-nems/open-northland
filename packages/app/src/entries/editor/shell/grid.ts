@@ -1,0 +1,58 @@
+import { type GridPlace, gridWalk, keyboardFocusWithin } from './keys.js';
+
+/** The controls of a list, line by line, in order. */
+export type GridLines = readonly (readonly HTMLElement[])[];
+
+export interface RovingGrid {
+  /** After the controls were drawn anew: one of them takes the tab stop, the one with the focus or
+   *  else the first. */
+  rest(): void;
+}
+
+function placeOf(lines: GridLines, control: EventTarget | null): GridPlace | null {
+  if (!(control instanceof HTMLElement)) return null;
+  for (const [line, controls] of lines.entries()) {
+    const column = controls.indexOf(control);
+    if (column >= 0) return { line, column };
+  }
+  return null;
+}
+
+/**
+ * The controls of `root` as one tab stop (UI.md "Keyboard"): Tab reaches one of them, and once the
+ * keyboard put the focus there the arrows, Home and End walk them by {@link gridWalk}; after a click
+ * the arrows stay the map's. `lines` reads the controls as they are drawn now.
+ */
+export function rovingGrid(root: HTMLElement, lines: () => GridLines): RovingGrid {
+  const keyboardFocused = keyboardFocusWithin(root);
+  const restOn = (resting: HTMLElement | undefined): void => {
+    for (const control of lines().flat()) control.tabIndex = control === resting ? 0 : -1;
+  };
+  root.addEventListener('focusin', (event) => {
+    const drawn = lines();
+    if (placeOf(drawn, event.target) !== null && event.target instanceof HTMLElement) restOn(event.target);
+  });
+  root.addEventListener('keydown', (event) => {
+    if (!keyboardFocused(event)) return;
+    const drawn = lines();
+    const at = placeOf(drawn, event.target);
+    if (at === null) return;
+    const to = gridWalk(
+      event.key,
+      at,
+      drawn.map((controls) => controls.length),
+    );
+    const control = to === null ? undefined : drawn[to.line]?.[to.column];
+    if (control === undefined) return;
+    event.preventDefault();
+    restOn(control);
+    control.focus();
+  });
+  return {
+    rest() {
+      const drawn = lines();
+      const focused = drawn.flat().find((control) => control === document.activeElement);
+      restOn(focused ?? drawn[0]?.[0]);
+    },
+  };
+}
