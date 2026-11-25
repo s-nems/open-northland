@@ -1,0 +1,53 @@
+import type { TypedResult } from '@open-northland/data/map-format';
+import { blankResult, scriptIndex } from '@open-northland/editor/rules';
+import { describe, expect, it } from 'vitest';
+import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { ruleReading } from '../../../../../../src/entries/editor/stages/rules/reading.js';
+import { slotChoices } from '../../../../../../src/entries/editor/stages/rules/slots/entries.js';
+import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
+import { NO_CHOICES, STORED_NAMES } from '../../../../../support/rules-stage.js';
+
+const HOUSES = [
+  { slug: 'viking hq', level: 0, tribe: 'viking', name: 'Siedziba' },
+  { slug: 'frank hq', level: 0, tribe: 'frank', name: 'Zamek' },
+  { slug: 'frank hq', level: 1, tribe: 'frank', name: 'Zamek (poziom 2)' },
+];
+
+async function source() {
+  const words = await loadEditorMessages('pol');
+  const { model } = openWithScript(rulesScript());
+  const reading = ruleReading(model, scriptIndex(model.main), STORED_NAMES, words);
+  return {
+    script: model.main.script,
+    pages: [],
+    subMaps: [],
+    choices: { ...NO_CHOICES, houses: HOUSES },
+    reading,
+    words: words.rules,
+  };
+}
+
+describe('the entries of a slot list', () => {
+  it('offers the buildings of the tribe the seat plays, each with its level, and every one without a seat', async () => {
+    const from = await source();
+    const house = (player: number | null) =>
+      slotChoices(
+        { kind: 'house' },
+        { list: 'actions', line: { ...blankResult('SetHouse'), player } as TypedResult },
+        from,
+      );
+    expect(house(2)).toEqual([
+      { label: 'Zamek', value: 'frank hq', with: { level: 0 } },
+      { label: 'Zamek (poziom 2)', value: 'frank hq', with: { level: 1 } },
+    ]);
+    expect(house(null)?.map((entry) => entry.detail)).toEqual(['viking', 'frank', 'frank']);
+  });
+
+  it('adds the named form of player 20 only where the field takes it', async () => {
+    const from = await source();
+    const line = { list: 'actions', line: blankResult('InfoShowString') } as const;
+    const every = slotChoices({ kind: 'seat', form: 'every' }, line, from);
+    expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
+    expect(slotChoices({ kind: 'seat', form: null }, line, from)).toHaveLength(3);
+  });
+});

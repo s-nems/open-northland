@@ -6,9 +6,10 @@ const FRAME_EDGE = 8;
 
 /**
  * A small panel under the control that opened it (above it when there is no room below), inside the
- * frame, next to its control in the focus order. Opening it puts the focus on the panel itself, so no
- * key presses a control in it by accident; it closes when the focus leaves it. Its control again or Esc
- * through its owner close it and hand the keyboard back to the control.
+ * frame, next to its control in the focus order, or at the end of `host` where the control's own
+ * container takes keys of its own. Opening it puts the focus on the panel itself, so no key presses a
+ * control in it by accident; it closes when the focus leaves it. Its control again or Esc through its
+ * owner close it and hand the keyboard back to the control.
  */
 export interface Popover {
   readonly body: HTMLElement;
@@ -23,6 +24,7 @@ export function createPopover(
   anchor: HTMLButtonElement,
   className: string,
   label: string,
+  host?: HTMLElement,
 ): Popover {
   const body = element('div', `editor-popover on-panel ${className}`);
   body.setAttribute('role', 'dialog');
@@ -30,7 +32,8 @@ export function createPopover(
   body.tabIndex = -1;
   body.hidden = true;
   setAttribute(anchor, 'aria-expanded', 'false');
-  anchor.after(body);
+  if (host === undefined) anchor.after(body);
+  else host.append(body);
   const place = (): void => {
     const box = frame.getBoundingClientRect();
     // The frame is a scaled plane: client px over its design px.

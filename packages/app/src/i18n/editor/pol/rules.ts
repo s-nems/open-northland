@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { slots } from './slots.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -277,8 +278,10 @@ export const rules = {
     rawAction: 'Gra nie rozumie tej linii i nic z nią nie robi. Linia zostaje w mapie bez zmian.',
     notRun: 'Gra pomija tę linię.',
     repeatLine: 'ActivateMission tej reguły: edytor dopisuje tę linię na końcu, żeby reguła się powtarzała.',
-    slotNotBuilt: 'Wybór wartości jeszcze powstaje.',
-    optionalTip: 'Część dodatkowa, może zostać pusta. Jej wybór jeszcze powstaje.',
+    optionalTip: 'Część dodatkowa, może zostać pusta. Kliknij, żeby ją dopisać do zdania.',
+    flip: 'zamień',
+    flipTip: 'Zamień na: {sentence}',
+    unshownTip: 'To pole nie stoi teraz w zdaniu. Kliknij, żeby je ustawić.',
     objectives: 'Cele misji',
     showGoal: 'Pokaż w celach misji',
     showGoalTip: 'W skrypcie: visible, description',
@@ -315,7 +318,6 @@ export const rules = {
     foldWhole: 'Zwiń zdanie',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    slotsNotBuilt: 'Wybór wartości w polach jeszcze powstaje.',
     writeInTexts: 'Napisz w Tekstach',
     copyName: '{name} (kopia)',
     pauseUnpacedRemoved:
@@ -972,4 +974,5 @@ export const rules = {
     },
   },
   addons,
+  slots,
 } as const satisfies EditorMessages['rules'];

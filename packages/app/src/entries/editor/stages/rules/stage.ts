@@ -5,6 +5,7 @@ import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addFolder,
   addRule,
+  commitScriptAndTextsEdit,
   commitScriptEdit,
   type DeletedLines,
   deleteRules,
@@ -14,6 +15,7 @@ import {
   scriptIndex,
   setFolderLabel,
   setRules,
+  type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -142,6 +144,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
   const query = (): ListQuery => ({ search: parseSearch(search), filters, uses: uses?.referent ?? null });
   const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, null, edit);
+  const commitText = (edit: TextScriptEdit): void => commitScriptAndTextsEdit(model, history, null, edit);
 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
@@ -152,6 +155,9 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     reading,
     index,
     commit,
+    commitText,
+    choices: deps.choices,
+    frame: deps.frame,
     toast: deps.toast,
     scale: deps.scale,
     select: (id) => selectRule(id),
@@ -165,7 +171,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     },
     delete: (id) => askToDelete([id]),
     switchedOnByOthers,
-    openTexts: () => deps.openStage('texts'),
+    openStage: deps.openStage,
   });
   // The right column shows the opened rule, or the chosen add-on on the Dodatki tab.
   const right = element('div', 'editor-rules__right');

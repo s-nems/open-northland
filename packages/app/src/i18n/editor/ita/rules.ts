@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { slots } from './slots.js';
 
 /** `one` for the count 1, `many` for every other; Italian has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -265,8 +266,10 @@ export const rules = {
     notRun: 'Il gioco salta questa riga.',
     repeatLine:
       "ActivateMission di questa regola: l'editor scrive questa riga in fondo, perché la regola si ripeta.",
-    slotNotBuilt: 'La scelta di un valore è ancora in costruzione.',
-    optionalTip: 'Una parte aggiuntiva, che può restare vuota. La sua scelta è ancora in costruzione.',
+    optionalTip: 'Una parte aggiuntiva, che può restare vuota. Fai clic per aggiungerla alla frase.',
+    flip: 'inverti',
+    flipTip: 'Inverti in: {sentence}',
+    unshownTip: 'Questo campo ora non compare nella frase. Fai clic per impostarlo.',
     objectives: 'Obiettivi della missione',
     showGoal: 'Mostra negli obiettivi della missione',
     showGoalTip: 'Nello script: visible, description',
@@ -303,7 +306,6 @@ export const rules = {
     foldWhole: 'Riduci la frase',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    slotsNotBuilt: 'La scelta dei valori nei campi è ancora in costruzione.',
     writeInTexts: 'Scrivilo in Testi',
     copyName: '{name} (copia)',
     pauseUnpacedRemoved:
@@ -970,4 +972,5 @@ export const rules = {
     },
   },
   addons,
+  slots,
 } as const satisfies EditorMessages['rules'];

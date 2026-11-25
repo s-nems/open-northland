@@ -46,7 +46,7 @@ function unpacedControl(rule: Rule): string {
  * What the opened rule lacks (UI.md "Opened rule"), each a link to the control that fixes it: its
  * empty slots line by line („Uzupełnij: skutek 1: gracz, ile · skutek 2: zawód”), being off at start
  * with nothing to switch it on, repeating with no time to pace it; then the Check stage's remarks about
- * it, by their sentences; then a standing line that the slots cannot be filled yet.
+ * it, by their sentences.
  */
 export function createRemarks(deps: RemarksDeps): {
   readonly element: HTMLElement;
@@ -56,9 +56,7 @@ export function createRemarks(deps: RemarksDeps): {
   const body = element('div', 'editor-rule__remarks');
   const list = element('ul', 'editor-rule__warnings');
   list.setAttribute('aria-label', opened.warningsLabel);
-  const slots = element('p', 'editor-note editor-rule__slots-note');
-  write(slots, opened.slotsNotBuilt);
-  body.append(list, slots);
+  body.append(list);
   let said = '';
 
   const remarksOf = (rule: Rule, lines: readonly LineView[], checks: readonly string[]): Remark[] => {

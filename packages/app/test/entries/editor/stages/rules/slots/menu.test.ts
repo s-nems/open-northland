@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  openRulesStage,
+  ruleRow,
+  rulesOf,
+  stubRulesLayout,
+} from '../../../../../support/rules-stage.js';
+
+const control = (name: string) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(
+    (node) => node.dataset.focus === name,
+  );
+  if (found === undefined) throw new Error(`no control ${name}`);
+  return found;
+};
+const menu = () => document.querySelector<HTMLElement>('.editor-slot-menu:not([hidden])');
+const entries = () =>
+  [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].map((entry) =>
+    entry.textContent?.trim(),
+  );
+const entry = (label: string) => {
+  const found = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].find(
+    (each) => each.querySelector('span')?.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no entry ${label}`);
+  return found;
+};
+const typeInto = (input: HTMLInputElement | null | undefined, text: string) => {
+  if (input === null || input === undefined) throw new Error('no field');
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+  key(input, { key: 'Enter' });
+};
+
+/** The fixture's script with an action that spawns people, its tribe and group parts at rest. */
+function spawning() {
+  const script = rulesScript();
+  const [start, end] = script.folders;
+  if (start === undefined || end === undefined) throw new Error('no folders');
+  const [r1, ...rest] = start.rules;
+  if (r1 === undefined) throw new Error('no rule');
+  const spawn = {
+    op: 'SetHumanX',
+    player: 0,
+    tribe: 'viking',
+    job: 'carrier',
+    point: 'p1',
+    people: 'untagged',
+    behaviour: 0,
+    amount: 4,
+  } as const;
+  const actions = [...r1.actions, spawn];
+  return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
+}
+
+beforeEach(stubRulesLayout);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe('a slot of the opened rule', () => {
+  it('lists the points by name, fills the empty one picked as one undo step and keeps the keyboard there', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    expect(entries()).toEqual(['Plaża10, 12']);
+    click(entry('Plaża'));
+    expect(menu()).toBeNull();
+    expect(rulesOf(model)[4]?.actions[2]).toEqual({ op: 'SendHuman', people: 'untagged', point: 'p1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
+    expect(document.activeElement).toBe(control('actions:2:slot:point'));
+  });
+
+  it('lists the roster by number and name, and the tribe left out follows the seat picked', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    click(control('actions:3:slot:player'));
+    expect(entries()).toEqual([
+      '0 (niebieski)viking · człowiek',
+      '1 (czerwony)viking · komputer',
+      '2 (żółty)frank · komputer',
+    ]);
+    click(entry('2 (żółty)'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ player: 2, tribe: 'frank' });
+  });
+
+  it('makes a new group named in a dialog and sets it, both in one undo step', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Nowa grupa'));
+    const field = document.querySelector<HTMLInputElement>('dialog input');
+    expect(field?.value).toBe('Grupa 3');
+    typeInto(field, 'Zwiad');
+    expect(model.main.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Zwiad' });
+    expect(rulesOf(model)[2]?.actions[0]).toEqual({ op: 'SendHuman', people: 'g3', point: 'p1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newGroup');
+    history.undo();
+    expect(model.main.script.groups.map((group) => group.id)).toEqual(['g1', 'g2']);
+    expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ people: 'g1' });
+  });
+
+  it('takes a time as minutes and seconds, and a count past its bound only once the author sees it', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    typeInto(menu()?.querySelector('input'), '1:30');
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 90 });
+    click(ruleRow(1));
+    click(control('actions:3:slot:amount'));
+    const amount = menu()?.querySelector('input');
+    typeInto(amount, '99999999999');
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toContain('2147483647');
+    key(amount as HTMLInputElement, { key: 'Enter' });
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 2147483647 });
+  });
+
+  it('writes a text slot into the map texts in its language, in the same step as the line', async () => {
+    const { model, history } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('actions:0:slot:text'));
+    expect(menu()?.querySelector('.editor-slot-menu__tag')?.textContent).toBe('PL');
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    expect(field?.value).toBe('Witaj');
+    typeInto(field, 'Zapłać za most');
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Zapłać za most' });
+    history.undo();
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Witaj' });
+  });
+
+  it('fills an optional part from its chip and leaves it out again', async () => {
+    const { model } = await openRulesStage(spawning());
+    click(ruleRow(1));
+    click(control('actions:3:chip:people'));
+    click(entry('Bjarni'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'g1' });
+    click(control('actions:3:slot:people'));
+    click(buttonNamed('Usuń to pole ze zdania'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ people: 'untagged' });
+  });
+
+  it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(1));
+    click(control('actions:0:flip:replay'));
+    expect(rulesOf(model)[0]?.actions[0]).toEqual({ op: 'PlayCutscene', page: 'pg1', replay: true });
+    click(control('actions:1:chip:area'));
+    expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
+    click(entry('Wioska'));
+    expect(rulesOf(model)[0]?.actions[1]).toEqual({ op: 'ExploreArea', player: 0, area: 'a1' });
+  });
+});

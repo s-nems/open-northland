@@ -12,6 +12,7 @@ export {
   type RuleCategory,
   runsInGame,
   type Shortcut,
+  TRAIT_PRESETS,
 } from './catalogue.js';
 export {
   blankDeathDrops,
@@ -232,11 +233,12 @@ export {
 } from './sentences/values.js';
 export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';
 export {
-  filledLine,
+  filledSlot,
   type NumberPick,
-  restingLine,
+  restingSlot,
   type SeatTribes,
   type SlotLine,
   type SlotPick,
   slotPick,
+  slotText,
 } from './slots.js';

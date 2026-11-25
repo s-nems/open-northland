@@ -1,4 +1,4 @@
-import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
+import { MAP_TYPE, type MapsIndexEntry, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../../../sim/test/fixtures/content.js';
 import {
@@ -24,6 +24,67 @@ describe('content choices of the add-on forms', () => {
     expect(slugs(choices.fighters)).toEqual(['hero_saber_hatschi', 'soldier_unarmed']);
     expect(slugs(choices.ships)).toEqual(['ship_small']);
     expect(slugs(choices.carts)).toEqual(['cart_no_ox', 'handcart', 'oxcart']);
+  });
+
+  it('offers the animals by species, their ages apart from the jobs, and each record with its size', () => {
+    const content = parseContentSet({
+      ...testContent(),
+      jobs: [...testContent().jobs, { typeId: 48, id: 'baby_animal' }, { typeId: 49, id: 'adult_animal' }],
+      buildingBobs: [
+        {
+          tribeId: 1,
+          typeId: 1,
+          level: 1,
+          bmd: 'a',
+          paletteName: 'house01',
+          editName: 'viking hq',
+          bobId: 2,
+        },
+        {
+          tribeId: 1,
+          typeId: 1,
+          level: 0,
+          bmd: 'a',
+          paletteName: 'house01',
+          editName: 'viking hq',
+          bobId: 1,
+        },
+      ],
+      landscapeGfx: [
+        { index: 0, editName: 'tree 01', logicType: 2, maxValency: 3 },
+        { index: 1, editName: 'stone 01', logicType: 2 },
+        { index: 2, logicType: 2 },
+      ],
+      landscape: testContent().landscape.map((type) =>
+        type.typeId === 2 ? { ...type, maxValency: 2 } : type,
+      ),
+      sounds: { ...testContent().sounds, staticGroups: [{ name: 'Horn', logicSoundTypes: [7, 3] }] },
+    });
+    const choices = contentChoices(content, NAMES);
+    expect(slugs(choices.species)).toEqual([
+      'test_bear',
+      'test_bees',
+      'test_boar',
+      'test_butterfly',
+      'test_cow',
+      'test_deer',
+      'test_wolves',
+    ]);
+    expect(slugs(choices.ages)).toEqual(['baby_animal', 'adult_animal']);
+    expect(slugs(choices.jobs)).not.toContain('adult_animal');
+    expect(choices.jobs.filter((job) => job.slug === 'carrier')).toHaveLength(1);
+    expect(choices.houses.map(({ level, tribe }) => [level, tribe])).toEqual([
+      [1, 'viking'],
+      [0, 'viking'],
+    ]);
+    expect(choices.landscapes.map(({ slug, largest }) => [slug, largest])).toEqual([
+      ['stone 01', 2],
+      ['tree 01', 2],
+    ]);
+    expect(choices.sounds).toEqual([
+      { id: 3, name: 'Horn' },
+      { id: 7, name: 'Horn' },
+    ]);
   });
 });
 

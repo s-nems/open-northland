@@ -10,7 +10,24 @@ export interface ContentChoice {
   readonly name: string;
 }
 
-/** What the add-on forms offer from the content, each list by name. */
+/** A `[GfxHouse]` record at one level, of the tribe whose slug it names. */
+export interface HouseChoice extends ContentChoice {
+  readonly level: number;
+  readonly tribe: string | undefined;
+}
+
+/** A landscape graphic and the largest size a line may lay it at. */
+export interface LandscapeChoice extends ContentChoice {
+  readonly largest: number;
+}
+
+/** A script sound id and the sound bank's own name of the group that plays it. */
+export interface SoundChoice {
+  readonly id: number;
+  readonly name: string;
+}
+
+/** What the forms and the slots of the Reguły stage offer from the content, each list by name. */
 export interface ContentChoices {
   /** The playable tribes. */
   readonly tribes: readonly ContentChoice[];
@@ -25,15 +42,40 @@ export interface ContentChoices {
   readonly equipment: readonly ContentChoice[];
   /** The goods a soldier fights with, which a weapon upgrade trades. */
   readonly weapons: readonly ContentChoice[];
+  /** The tribes of the animals. */
+  readonly species: readonly ContentChoice[];
+  /** Every job but an animal's age. */
+  readonly jobs: readonly ContentChoice[];
+  /** The jobs an animal takes for its age. */
+  readonly ages: readonly ContentChoice[];
+  readonly vehicles: readonly ContentChoice[];
+  readonly goods: readonly ContentChoice[];
+  /** Every `[GfxHouse]` record at each of its levels, ordered by name. */
+  readonly houses: readonly HouseChoice[];
+  readonly landscapes: readonly LandscapeChoice[];
+  /** The ids a group of the sound bank binds, in order. */
+  readonly sounds: readonly SoundChoice[];
 }
+
+/** The jobs `jobtypes.ini` gives an animal for its age, young then grown. */
+const ANIMAL_AGES: readonly string[] = ['baby_animal', 'adult_animal'];
 
 export function contentChoices(content: ContentSet, names: ContentNames): ContentChoices {
   const compare = compareLabels();
+  const byName = <Choice extends ContentChoice>(list: Choice[]): Choice[] =>
+    list.sort((a, b) => compare(a.name, b.name));
   const choices = (kind: Parameters<ContentNames['content']>[0], slugs: readonly string[]) =>
-    slugs.map((slug) => ({ slug, name: names.content(kind, slug) })).sort((a, b) => compare(a.name, b.name));
+    byName(slugs.map((slug) => ({ slug, name: names.content(kind, slug) })));
   const vehicles = content.vehicles;
   const cart = (vehicle: (typeof vehicles)[number]) =>
     !systems.isShipVehicle(vehicle) && !systems.isSiegeVehicle(vehicle);
+  const animalTribes = new Set(content.animals.map((animal) => animal.tribeType));
+  const tribeSlugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  const logicTypes = new Map(content.landscape.map((type) => [type.typeId, type]));
+  const sounds = new Map<number, string>();
+  for (const group of content.sounds.staticGroups) {
+    for (const id of group.logicSoundTypes) if (!sounds.has(id)) sounds.set(id, group.name);
+  }
   return {
     tribes: choices(
       'tribe',
@@ -63,6 +105,47 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       'good',
       content.goods.filter((good) => good.equip?.category === 'weapon').map((good) => good.id),
     ),
+    species: choices(
+      'tribe',
+      content.tribes.filter((tribe) => animalTribes.has(tribe.typeId)).map((tribe) => tribe.id),
+    ),
+    jobs: choices('job', [
+      ...new Set(content.jobs.map((job) => job.id).filter((slug) => !ANIMAL_AGES.includes(slug))),
+    ]),
+    ages: ANIMAL_AGES.filter((slug) => content.jobs.some((job) => job.id === slug)).map((slug) => ({
+      slug,
+      name: names.content('job', slug),
+    })),
+    vehicles: choices(
+      'vehicleType',
+      vehicles.map((vehicle) => vehicle.id),
+    ),
+    goods: choices(
+      'good',
+      content.goods.map((good) => good.id),
+    ),
+    houses: byName(
+      content.buildingBobs.flatMap(({ editName, level, tribeId }) =>
+        editName === undefined
+          ? []
+          : [
+              {
+                slug: editName,
+                level,
+                tribe: tribeSlugs.get(tribeId),
+                name: names.building(editName, level),
+              },
+            ],
+      ),
+    ),
+    landscapes: byName(
+      content.landscapeGfx.flatMap(({ editName, maxValency, logicType }) => {
+        if (editName === undefined) return [];
+        const ofType = logicTypes.get(logicType)?.maxValency ?? 0;
+        return [{ slug: editName, name: editName, largest: Math.min(maxValency ?? ofType, ofType) }];
+      }),
+    ),
+    sounds: [...sounds].sort(([a], [b]) => a - b).map(([id, name]) => ({ id, name })),
   };
 }
 

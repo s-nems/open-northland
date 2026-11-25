@@ -21,6 +21,14 @@ const CHOICES: ContentChoices = {
   carts: [],
   equipment: ['armor_leather', 'armor_wool', 'shoes', 'sword_long'].map(choice),
   weapons: ['spear_wooden', 'spear_iron', 'sword_long'].map(choice),
+  species: [],
+  jobs: [],
+  ages: [],
+  vehicles: [],
+  goods: [],
+  houses: [],
+  landscapes: [],
+  sounds: [],
 };
 /** The maps the fixture's game lists. */
 export const MAPS: readonly MapChoice[] = [

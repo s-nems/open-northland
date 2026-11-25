@@ -1,0 +1,131 @@
+/* The popover of a slot of the opened rule (UI.md "Opened rule"). Editor design values. */
+.on-hud .editor-slot-menu {
+  display: grid;
+  gap: 8px;
+  width: 340px;
+}
+.on-hud .editor-choices {
+  display: grid;
+  gap: 6px;
+}
+.on-hud .editor-choices__list {
+  display: grid;
+  gap: 2px;
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.on-hud .editor-choices__entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--editor-min-target);
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.on-hud .editor-choices__entry:hover {
+  background: #fff1;
+}
+.on-hud .editor-choices__entry small {
+  margin-left: auto;
+  color: var(--muted);
+  text-align: right;
+}
+/* The value the slot holds now, never by colour alone: a bronze edge and a tick. */
+.on-hud .editor-choices__entry[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f22;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-choices__entry[aria-pressed="true"]::before {
+  content: "✓";
+}
+.on-hud .editor-choices__swatch {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #14110c;
+  border-radius: 50%;
+  background: var(--editor-seat, #999);
+}
+.on-hud .editor-slot-menu__entry {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.on-hud .editor-slot-menu__input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--editor-min-target);
+  padding: 5px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  box-shadow: inset 0 2px 4px #0008;
+  color: var(--text-hi);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-slot-menu__tag {
+  padding: 2px 6px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  color: var(--bronze-hi);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.08em;
+}
+.on-hud .editor-slot-menu__label {
+  color: var(--bronze-hi);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.on-hud .editor-slot-menu__words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-slot-menu__words .on-button[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-slot-menu__checks {
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.on-hud .editor-slot-menu__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--editor-min-target);
+  color: var(--text);
+}
+.on-hud .editor-slot-menu__mask,
+.on-hud .editor-slot-menu__pair {
+  display: grid;
+  gap: 6px;
+}
+.on-hud .editor-slot-menu__wide {
+  width: 100%;
+}
+.on-hud .editor-name-dialog__field {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 12px;
+  color: var(--text);
+}
+/* A flag the line's words read: a quiet chip that flips it. */
+.on-hud button.editor-option--flip::before {
+  content: "⇄ ";
+}

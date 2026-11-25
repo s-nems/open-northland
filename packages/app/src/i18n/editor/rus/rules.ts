@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { slots } from './slots.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -286,8 +287,10 @@ export const rules = {
     notRun: 'Игра пропускает эту строку.',
     repeatLine:
       'ActivateMission этого правила: редактор дописывает эту строку в конце, чтобы правило повторялось.',
-    slotNotBuilt: 'Выбор значения ещё в разработке.',
-    optionalTip: 'Дополнительная часть, может остаться пустой. Её выбор ещё в разработке.',
+    optionalTip: 'Дополнительная часть, может остаться пустой. Нажмите, чтобы добавить её в предложение.',
+    flip: 'поменять',
+    flipTip: 'Поменять на: {sentence}',
+    unshownTip: 'Этого поля сейчас нет в предложении. Нажмите, чтобы задать его.',
     objectives: 'Цели миссии',
     showGoal: 'Показать в целях миссии',
     showGoalTip: 'В скрипте: visible, description',
@@ -324,7 +327,6 @@ export const rules = {
     foldWhole: 'Свернуть предложение',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    slotsNotBuilt: 'Выбор значений в полях ещё в разработке.',
     writeInTexts: 'Написать в «Текстах»',
     copyName: '{name} (копия)',
     pauseUnpacedRemoved:
@@ -991,4 +993,5 @@ export const rules = {
     },
   },
   addons,
+  slots,
 } as const satisfies EditorMessages['rules'];

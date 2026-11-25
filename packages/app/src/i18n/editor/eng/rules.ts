@@ -1,6 +1,7 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import { addons } from './addons.js';
+import { slots } from './slots.js';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -263,8 +264,10 @@ export const rules = {
       'The game does not understand this line and does nothing with it. The line stays in the map as it is.',
     notRun: 'The game skips this line.',
     repeatLine: 'ActivateMission of this rule: the editor writes this line last, so the rule repeats.',
-    slotNotBuilt: 'Choosing a value is still being built.',
-    optionalTip: 'An optional part, which may stay empty. Choosing it is still being built.',
+    optionalTip: 'An optional part, which may stay empty. Click to add it to the sentence.',
+    flip: 'switch',
+    flipTip: 'Switch to: {sentence}',
+    unshownTip: 'This field does not stand in the sentence now. Click to set it.',
     objectives: 'Mission objectives',
     showGoal: 'Show in mission objectives',
     showGoalTip: 'In the script: visible, description',
@@ -300,7 +303,6 @@ export const rules = {
     foldWhole: 'Fold the sentence',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    slotsNotBuilt: 'Choosing values in the slots is still being built.',
     writeInTexts: 'Write it in Texts',
     copyName: '{name} (copy)',
     pauseUnpacedRemoved:
@@ -951,4 +953,5 @@ export const rules = {
     },
   } satisfies RuleVocabulary,
   addons,
+  slots,
 } as const;

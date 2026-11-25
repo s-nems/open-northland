@@ -3,12 +3,15 @@ import {
   actionRows,
   addPause,
   deleteLine,
+  filledSlot,
   firesAtStart,
   moveAction,
   type PacedEdit,
   type RuleSituation,
   repeatsUnpaced,
+  type SlotLine,
   sentenceText,
+  setLine,
   setRequire,
   setShortcut,
 } from '@open-northland/editor/rules';
@@ -16,10 +19,12 @@ import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { GAP } from '../reading.js';
+import { optionalLabel } from '../sentence-view.js';
+import type { SlotTarget } from '../slots/menu.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps } from './head.js';
-import { createLineList, type LineActions, lineKey } from './line-view.js';
-import { actionLines, conditionLines, type LineList, type LineView } from './lines.js';
+import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
+import { actionLines, conditionLines, flagOn, type LineList, type LineView } from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
 import './editor.css';
 
@@ -40,6 +45,8 @@ export interface RuleEditorDeps extends HeadDeps, AboutDeps, Pick<RemarksDeps, '
   readonly commitPaced: (edit: PacedEdit, rule: RuleId, removed?: string) => void;
   /** Open the picker of a new line of `list`. */
   readonly pick: (id: RuleId, list: LineList) => void;
+  /** Open the popover of a slot. */
+  readonly openSlot: (target: SlotTarget) => void;
 }
 
 export interface RuleEditor {
@@ -117,6 +124,37 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
     shortcut(line, on) {
       const id = drawn?.id;
       if (id !== undefined) deps.commit(setShortcut(deps.script(), id, line.index, on));
+    },
+    slot(line, field, anchor, within, shown) {
+      const id = drawn?.id;
+      if (id === undefined) return;
+      const keys = [
+        lineKey(line.list, line.index, `slot:${field}`),
+        lineKey(line.list, line.index, `chip:${field}`),
+      ];
+      deps.openSlot({
+        rule: id,
+        list: line.list,
+        index: line.index,
+        field,
+        anchor,
+        host: root,
+        optional: within === null ? null : { label: optionalLabel(within), shown },
+        noun: slotNoun(opened, field, within),
+        refocus: () => keys.some(focusKey),
+      });
+    },
+    flip(line, field) {
+      const rule = current();
+      const flipped = rule?.[line.list][line.index];
+      if (rule === undefined || flipped === undefined || flipped.op === 'raw') return;
+      // The line stands in the list it was read from.
+      const slot = { list: line.list, line: flipped } as SlotLine;
+      const on = flagOn(flipped, field);
+      deps.commit(
+        setLine(deps.script(), rule.id, line.index, filledSlot(slot, { [field]: !on }, reading.names)),
+      );
+      focusKey(lineKey(line.list, line.index, `flip:${field}`));
     },
   };
   const lineDeps = { words: opened, seatChip: reading.names.seatChip, actions: lineActions };

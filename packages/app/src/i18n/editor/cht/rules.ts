@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { slots } from './slots.js';
 
 /** Chinese has no plural: every count reads the same text. */
 const anyCount = (text: string) => ({ one: text, few: text, many: text });
@@ -240,8 +241,10 @@ export const rules = {
     rawAction: '遊戲不理解這一行，不會對它做任何事。這一行原樣保留在地圖中。',
     notRun: '遊戲會跳過這一行。',
     repeatLine: '這條規則的 ActivateMission：編輯器把這一行寫在最後，讓規則重複。',
-    slotNotBuilt: '選擇數值的功能仍在製作中。',
-    optionalTip: '附加部分，可以留空。選擇它的功能仍在製作中。',
+    optionalTip: '附加部分，可以留空。點擊即可加入句子。',
+    flip: '切換',
+    flipTip: '切換為：{sentence}',
+    unshownTip: '這個欄位現在不在句子裡。點擊即可設定。',
     objectives: '任務目標',
     showGoal: '在任務目標中顯示',
     showGoalTip: '腳本中：visible, description',
@@ -277,7 +280,6 @@ export const rules = {
     foldWhole: '收起句子',
     fillGroup: '{line}：',
     groupJoiner: ' · ',
-    slotsNotBuilt: '在欄位中選擇數值的功能仍在製作中。',
     writeInTexts: '在「文本」中填寫',
     copyName: '{name}（副本）',
     pauseUnpacedRemoved:
@@ -840,4 +842,5 @@ export const rules = {
     },
   },
   addons,
+  slots,
 } as const satisfies EditorMessages['rules'];

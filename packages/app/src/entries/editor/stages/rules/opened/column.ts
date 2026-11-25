@@ -1,6 +1,6 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addEntry,
   type CatalogueSearch,
@@ -12,6 +12,7 @@ import {
   type ScriptEdit,
   type ScriptIndex,
   sentenceText,
+  type TextScriptEdit,
   takesNoSecondTime,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
@@ -27,8 +28,10 @@ import {
 } from '../../../../../i18n/index.js';
 import { rowSentence } from '../../../check/list.js';
 import { notBuiltCard } from '../../../shell/panels.js';
+import type { ContentChoices } from '../addons/choices.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { GAP, type RuleReading } from '../reading.js';
+import { createSlotMenus } from '../slots/menu.js';
 import { createRuleEditor } from './editor.js';
 import type { LineList } from './lines.js';
 
@@ -44,6 +47,12 @@ export interface RuleColumnDeps {
   readonly index: ScriptIndex;
   /** Commit an edit of the main map's script as one undo step. */
   readonly commit: (edit: ScriptEdit) => void;
+  /** Commit an edit of the main map's script and texts as one undo step. */
+  readonly commitText: (edit: TextScriptEdit) => void;
+  /** What the slots offer from the content. */
+  readonly choices: ContentChoices;
+  /** The editor's frame, which a slot's popover keeps inside. */
+  readonly frame: () => HTMLElement;
   readonly toast: (text: string) => void;
   /** The interface scale of the editor's plane, which the picker's own plane takes. */
   readonly scale: () => number;
@@ -55,8 +64,8 @@ export interface RuleColumnDeps {
   readonly delete: (id: RuleId) => void;
   /** Whether a line of another rule the game plays switches rule `id` on. */
   readonly switchedOnByOthers: (id: RuleId) => boolean;
-  /** Open the Texts and files stage. */
-  readonly openTexts: () => void;
+  /** Open another stage of the editor. */
+  readonly openStage: (stage: StageId) => void;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -70,8 +79,8 @@ export interface RuleColumn {
   showProblems(rows: readonly ProblemRow[] | null): void;
   /** Put the keyboard in the open rule's name. */
   focusName(): void;
-  /** The picker while it is open. */
-  picker(): Picker | null;
+  /** The picker, or a slot's popover or dialog, while it is open. */
+  picker(): { close(): void } | null;
   dispose(): void;
 }
 
@@ -92,6 +101,20 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   let checks: ReadonlyMap<string, readonly string[]> = new Map();
 
   const nothingOpen = notBuiltCard(words.shell.notBuiltTitle, opened.nothingOpen).card;
+  const slots = createSlotMenus({
+    words,
+    model,
+    reading,
+    index,
+    choices: deps.choices,
+    frame: deps.frame,
+    scale: deps.scale,
+    commit: deps.commit,
+    commitText: deps.commitText,
+    select: deps.select,
+    openStage: deps.openStage,
+    toast: deps.toast,
+  });
   const editor = createRuleEditor({
     words,
     reading,
@@ -104,8 +127,9 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     duplicated: deps.duplicated,
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
+    openSlot: (target) => slots.open(target),
     switchedOnByOthers: deps.switchedOnByOthers,
-    openTexts: deps.openTexts,
+    openTexts: () => deps.openStage('texts'),
   });
   const column = element('div', 'editor-rules__opened');
   column.append(nothingOpen, editor.element);
@@ -243,9 +267,10 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
       show(shown);
     },
     focusName: () => editor.focusName(),
-    picker: () => picker,
+    picker: () => picker ?? slots.current(),
     dispose() {
       picker?.close();
+      slots.dispose();
       editor.dispose();
     },
   };

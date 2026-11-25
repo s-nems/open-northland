@@ -1,12 +1,16 @@
-import { MISSION_GUI_MARKERS } from '@open-northland/data';
+import { type Language, MISSION_GUI_MARKERS } from '@open-northland/data';
 import {
   GOAL_FIELDS,
   type LineField,
   RESULT_FIELDS,
+  type StringsDocument,
   storedIn,
+  type TextId,
   type TypedGoal,
   type TypedResult,
 } from '@open-northland/data/map-format';
+import type { RecordChange } from '../history/index.js';
+import { newTextId, writeRecord } from '../texts/records.js';
 import { SEAT_TRIBE } from './catalogue.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
 import { goalRow, type RowView, resultRow } from './sentences/line.js';
@@ -172,37 +176,50 @@ function tribeAtRest(slot: SlotLine, names: SeatTribes): boolean {
 }
 
 /**
- * The line of `slot` with field `name` holding `value`. A tribe beside the seat that was left out stays
- * so when another seat is picked: it takes the new seat's tribe (FORMAT.md "Typed lines" stores it null
+ * `slot` with its line's fields holding `values`. A tribe beside the seat that was left out stays so
+ * when another seat is picked: it takes the new seat's tribe (FORMAT.md "Typed lines" stores it null
  * only while the seat is unfilled).
  */
-export function filledLine<Slot extends SlotLine>(
+export function filledSlot<Slot extends SlotLine>(
   slot: Slot,
-  name: string,
-  value: unknown,
+  values: Readonly<Record<string, unknown>>,
   names: SeatTribes,
-): Slot['line'] {
-  const filled: Readonly<Record<string, unknown>> = { ...slot.line, [name]: value };
-  const follows = name === SEAT_FIELD && typeof value === 'number' && tribeAtRest(slot, names);
-  const tribe = follows ? names.seatTribe(value) : undefined;
-  // The field is the line's own, so the record stays a line of its opcode.
-  return (tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe }) as Slot['line'];
+): Slot {
+  const filled: Readonly<Record<string, unknown>> = { ...slot.line, ...values };
+  const seat = values[SEAT_FIELD];
+  const follows = typeof seat === 'number' && !(TRIBE_FIELD in values) && tribeAtRest(slot, names);
+  const tribe = follows ? names.seatTribe(seat) : undefined;
+  const line = tribe === undefined ? filled : { ...filled, [TRIBE_FIELD]: tribe };
+  // Only the line's own fields change, so it stays a line of its opcode in its list.
+  return { ...slot, line } as Slot;
 }
 
 /**
- * The line of `slot` with optional part `name` left out again: holding its neutral value (FORMAT.md
- * "Typed lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled.
- * Throws for a field no optional part of the line holds.
+ * `slot` with optional part `name` left out again: holding its neutral value (FORMAT.md "Typed
+ * lines"), a tribe beside a seat that seat's own tribe, or null while the seat is unfilled. Throws for
+ * a field no optional part of the line holds.
  */
-export function restingLine<Slot extends SlotLine>(
-  slot: Slot,
-  name: string,
-  names: SeatTribes,
-): Slot['line'] {
+export function restingSlot<Slot extends SlotLine>(slot: Slot, name: string, names: SeatTribes): Slot {
   const neutral = rowOf(slot).optional?.[name];
   if (neutral === undefined) throw new Error(`rules: ${slot.line.op} has no optional ${name}`);
-  if (neutral !== SEAT_TRIBE) return filledLine(slot, name, neutral, names);
+  if (neutral !== SEAT_TRIBE) return filledSlot(slot, { [name]: neutral }, names);
   const seat = storedIn(slot.line, SEAT_FIELD);
   const tribe = typeof seat === 'number' ? (names.seatTribe(seat) ?? null) : null;
-  return filledLine(slot, name, tribe, names);
+  return filledSlot(slot, { [name]: tribe }, names);
+}
+
+/**
+ * What a text slot holds once the author typed `typed` in `language`, its ends trimmed: the text it
+ * names already, rewritten, or a new one, with the records that write it; an emptied slot names none,
+ * and its text stays for the Texts stage. No record changes where the text reads so already.
+ */
+export function slotText(
+  strings: StringsDocument,
+  named: TextId | null,
+  language: Language,
+  typed: string,
+): { readonly records: ReadonlyMap<TextId, RecordChange>; readonly text: TextId | null } {
+  if (typed.trim() === '') return { records: new Map(), text: null };
+  const id = named ?? newTextId(strings);
+  return { records: writeRecord(strings, id, language, typed), text: id };
 }

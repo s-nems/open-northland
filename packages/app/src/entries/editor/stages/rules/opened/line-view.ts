@@ -1,4 +1,4 @@
-import type { SentencePart } from '@open-northland/editor/rules';
+import { sentenceText } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
@@ -11,10 +11,12 @@ import {
   write,
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../names.js';
+import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
-import type { LineList, LineView } from './lines.js';
+import { type LineList, type LineView, slotFields } from './lines.js';
 
 type Words = EditorMessages['rules']['opened'];
 
@@ -23,6 +25,17 @@ export interface LineActions {
   remove(line: LineView): void;
   move(line: LineView, by: 1 | -1): void;
   shortcut(line: LineView, on: boolean): void;
+  /** Open the popover of slot `field` from `anchor`, in the optional part `within`, which `shown` says
+   *  the sentence shows. */
+  slot(
+    line: LineView,
+    field: string,
+    anchor: HTMLButtonElement,
+    within: OptionalPart | null,
+    shown: boolean,
+  ): void;
+  /** Flip flag `field`, which the line's words read. */
+  flip(line: LineView, field: string): void;
 }
 
 export interface LineDeps {
@@ -100,19 +113,32 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
           slot.dataset.seat = '';
           setStyleVar(slot, '--editor-seat', chip.fill);
         }
-        setDisabled(slot, true);
-        setTip(slot, words.slotNotBuilt);
+        slot.addEventListener('click', () => actions.slot(view, part.field, slot, within, within !== null));
         return slot;
       },
       hidden(part) {
         const chip = control('editor-option', `chip:${part.field}`);
         write(chip, optionalLabel(part));
-        setDisabled(chip, true);
         setTip(chip, words.optionalTip);
+        chip.addEventListener('click', () => actions.slot(view, part.field, chip, part, false));
         return chip;
       },
     }),
   );
+  for (const field of view.unshown) {
+    const chip = control('editor-option', `chip:${field}`);
+    write(chip, slotNoun(words, field, null));
+    setTip(chip, words.unshownTip);
+    chip.addEventListener('click', () => actions.slot(view, field, chip, null, false));
+    text.append(' ', chip);
+  }
+  for (const { field, sentence } of view.flips) {
+    const flip = control('editor-option editor-option--flip', `flip:${field}`);
+    write(flip, words.flip);
+    setTip(flip, formatMessage(words.flipTip, { sentence: sentenceText(sentence, GAP) }));
+    flip.addEventListener('click', () => actions.flip(view, field));
+    text.append(' ', flip);
+  }
   const body = element('div', 'editor-rule__words');
   body.append(text);
   if (view.shortcut !== null) {
@@ -158,30 +184,14 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   return { view, item, controls: [...item.querySelectorAll<HTMLElement>('[data-focus]')] };
 }
 
-/** The fields of the slots `parts` holds, in order. */
-function slotFields(parts: readonly SentencePart[]): string[] {
-  const fieldsOf = (part: SentencePart): string[] => {
-    switch (part.kind) {
-      case 'text':
-        return [];
-      case 'slot':
-        return [part.field];
-      case 'optional':
-      case 'line':
-        return slotFields(part.parts);
-    }
-  };
-  return parts.flatMap(fieldsOf);
-}
-
 /** Everything a drawn line shows: a line with the same signature is drawn as it was. */
 function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string {
   const seats = slotFields(view.sentence).map((field) => {
     const seat = view.seat(field);
     return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
   });
-  const { list, index, sentence, names, note, pause, shortcut } = view;
-  return JSON.stringify([list, index, place, sentence, names, note, pause, shortcut, seats]);
+  const { list, index, sentence, names, note, pause, shortcut, flips, unshown } = view;
+  return JSON.stringify([list, index, place, sentence, names, note, pause, shortcut, flips, unshown, seats]);
 }
 
 const DELETE_KEY = 'Delete';

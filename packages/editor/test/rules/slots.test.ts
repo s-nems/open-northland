@@ -1,7 +1,8 @@
-import type { TypedGoal, TypedResult } from '@open-northland/data/map-format';
+import { StringsDocument, type TypedGoal, type TypedResult } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankGoal, blankResult } from '../../src/rules/script/lines.js';
-import { filledLine, restingLine, type SlotLine, slotPick } from '../../src/rules/slots.js';
+import { filledSlot, restingSlot, type SlotLine, slotPick, slotText } from '../../src/rules/slots.js';
+import { MAP_ID } from '../fixtures/map.js';
 
 const action = (line: TypedResult): SlotLine => ({ list: 'actions', line });
 const condition = (line: TypedGoal): SlotLine => ({ list: 'conditions', line });
@@ -48,11 +49,11 @@ describe('what a slot takes', () => {
 describe('a slot edit', () => {
   it('gives a tribe left out the seat picked, and keeps one the author chose', () => {
     const spawn = action(blankResult('SetHumanX'));
-    const seated = filledLine(spawn, 'player', 1, names);
-    expect(seated).toMatchObject({ player: 1, tribe: 'frank' });
-    expect(filledLine(action(seated), 'player', 0, names)).toMatchObject({ player: 0, tribe: 'viking' });
-    const chosen = filledLine(action(seated), 'tribe', 'viking', names);
-    expect(filledLine(action(chosen), 'player', 1, names)).toMatchObject({ player: 1, tribe: 'viking' });
+    const seated = filledSlot(spawn, { player: 1 }, names);
+    expect(seated.line).toMatchObject({ player: 1, tribe: 'frank' });
+    expect(filledSlot(seated, { player: 0 }, names).line).toMatchObject({ player: 0, tribe: 'viking' });
+    const chosen = filledSlot(seated, { tribe: 'viking' }, names);
+    expect(filledSlot(chosen, { player: 1 }, names).line).toMatchObject({ player: 1, tribe: 'viking' });
   });
 
   it('leaves an optional part out at its neutral value, a tribe at the seat own one', () => {
@@ -62,8 +63,29 @@ describe('a slot edit', () => {
       tribe: 'viking',
       people: 'g1',
     } as TypedResult);
-    expect(restingLine(spawn, 'people', names)).toMatchObject({ people: 'untagged' });
-    expect(restingLine(spawn, 'tribe', names)).toMatchObject({ tribe: 'frank' });
-    expect(() => restingLine(spawn, 'job', names)).toThrow('optional');
+    expect(restingSlot(spawn, 'people', names).line).toMatchObject({ people: 'untagged' });
+    expect(restingSlot(spawn, 'tribe', names).line).toMatchObject({ tribe: 'frank' });
+    expect(() => restingSlot(spawn, 'job', names)).toThrow('optional');
+  });
+});
+
+describe('a text slot', () => {
+  const strings = StringsDocument.parse({
+    header: { document: 'strings', format: 1, map: MAP_ID },
+    texts: { t1: { pol: 'Brama', eng: 'Gate' }, t4: { pol: 'Most' } },
+  });
+
+  it('rewrites the text it names in the language typed, keeping its other languages', () => {
+    const written = slotText(strings, 't1', 'pol', '  Brama zachodnia ');
+    expect(written.text).toBe('t1');
+    expect(written.records.get('t1')?.after).toEqual({ pol: 'Brama zachodnia', eng: 'Gate' });
+    expect(slotText(strings, 't1', 'pol', 'Brama').records.size).toBe(0);
+  });
+
+  it('writes a new text for an empty slot and names none once emptied', () => {
+    const written = slotText(strings, null, 'pol', 'Wieża');
+    expect(written.text).toBe('t5');
+    expect(written.records.get('t5')).toEqual({ before: undefined, after: { pol: 'Wieża' } });
+    expect(slotText(strings, 't4', 'pol', '   ')).toEqual({ records: new Map(), text: null });
   });
 });

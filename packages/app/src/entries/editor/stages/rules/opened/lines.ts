@@ -1,10 +1,21 @@
-import type { GoalLine, ResultLine, Rule } from '@open-northland/data/map-format';
+import {
+  GOAL_FIELDS,
+  type GoalLine,
+  type LineField,
+  RESULT_FIELDS,
+  type ResultLine,
+  type Rule,
+  storedIn,
+  type TypedGoal,
+  type TypedResult,
+} from '@open-northland/data/map-format';
 import {
   actionRowSentence,
   actionRows,
   goalSentence,
   type RuleSituation,
   repeatTimes,
+  resultSentence,
   runsInGame,
   type Sentence,
   type SentenceContext,
@@ -33,8 +44,62 @@ export interface LineView {
   readonly pause: boolean;
   /** The shortcut the action starts, on while it writes both lines. */
   readonly shortcut: { readonly shortcut: Shortcut; readonly on: boolean } | null;
+  /** Each flag of the line, which its words read rather than a slot, with the sentence the line reads
+   *  once it is flipped. */
+  readonly flips: readonly Flip[];
+  /** The fields the sentence reads in its words, not as a slot, as a whole-map reveal its area. */
+  readonly unshown: readonly string[];
   /** The seat a slot of the line names, by its field; undefined for any other slot. */
   seat(field: string): number | undefined;
+}
+
+/** A flag of a line and the sentence the line reads once the flag is flipped. */
+export interface Flip {
+  readonly field: string;
+  readonly sentence: Sentence;
+}
+
+/** The fields of the slots `parts` holds, in order, the slots of an optional part left out among them. */
+export function slotFields(parts: readonly SentencePart[]): string[] {
+  const fieldsOf = (part: SentencePart): string[] => {
+    switch (part.kind) {
+      case 'text':
+        return [];
+      case 'slot':
+        return [part.field];
+      case 'optional':
+      case 'line':
+        return slotFields(part.parts);
+    }
+  };
+  return parts.flatMap(fieldsOf);
+}
+
+/** The fields of `fields` but the flags that `sentence` shows no slot of. */
+function unshownOf(fields: readonly LineField[], sentence: Sentence): string[] {
+  const shown = new Set(slotFields(sentence));
+  return fields
+    .filter((field) => field.value !== 'flag' && !shown.has(field.name))
+    .map((field) => field.name);
+}
+
+/** A flag reads on while it holds anything but false (`byFlag`). */
+export const flagOn = (line: GoalLine | ResultLine, field: string): boolean =>
+  storedIn(line, field) !== false;
+
+/** The flips of `line`, whose fields `fields` are, each sentence read by `read`. */
+function flipsOf<Line extends TypedGoal | TypedResult>(
+  line: Line,
+  fields: readonly LineField[],
+  read: (line: Line) => Sentence,
+): Flip[] {
+  return fields
+    .filter((field) => field.value === 'flag')
+    .map(({ name }) => {
+      // A flag of the line's own, flipped, keeps it a line of its opcode.
+      const flipped = { ...line, [name]: !flagOn(line, name) } as Line;
+      return { field: name, sentence: read(flipped) };
+    });
 }
 
 /** A slot of the opened rule the author has not filled, and the optional part it stands in. */
@@ -59,14 +124,20 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
   const { pause } = repeatTimes(rule);
   return rule.conditions.map((line, index) => {
     const reading = readings[index];
+    const sentence = goalSentence(line, context, reading);
     return {
       list: 'conditions',
       index,
-      sentence: goalSentence(line, context, reading),
+      sentence,
       names: [scriptName(line)],
       note: noteOf(line, 'conditions'),
       pause: index === pause && reading === 'pause',
       shortcut: null,
+      flips:
+        line.op === 'raw'
+          ? []
+          : flipsOf(line, GOAL_FIELDS[line.op], (flipped) => goalSentence(flipped, context, reading)),
+      unshown: line.op === 'raw' ? [] : unshownOf(GOAL_FIELDS[line.op], sentence),
       seat: (field) => seatIn(line, 'conditions', field),
     };
   });
@@ -78,15 +149,21 @@ export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
     const line = rule.actions[index];
     if (line === undefined) throw new RangeError(`rules: no action ${index} in ${rule.id}`);
     const lines = rule.actions.slice(index, index + count);
+    // The shortcut's switch stands beside the row, so its words are not read twice.
+    const sentence = actionRowSentence(rule.actions, { index, count, shortcut }, context, true);
     return {
       list: 'actions',
       index,
-      // The shortcut's switch stands beside the row, so its words are not read twice.
-      sentence: actionRowSentence(rule.actions, { index, count, shortcut }, context, true),
+      sentence,
       names: lines.map(scriptName),
       note: noteOf(line, 'actions'),
       pause: false,
       shortcut: shortcut === null ? null : { shortcut, on: count === 2 },
+      flips:
+        line.op === 'raw'
+          ? []
+          : flipsOf(line, RESULT_FIELDS[line.op], (flipped) => resultSentence(flipped, context)),
+      unshown: line.op === 'raw' ? [] : unshownOf(RESULT_FIELDS[line.op], sentence),
       seat: (field) => seatIn(line, 'actions', field),
     };
   });

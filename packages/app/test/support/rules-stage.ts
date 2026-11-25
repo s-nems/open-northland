@@ -24,6 +24,14 @@ export const NO_CHOICES: ContentChoices = {
   carts: [],
   equipment: [],
   weapons: [],
+  species: [],
+  jobs: [],
+  ages: [],
+  vehicles: [],
+  goods: [],
+  houses: [],
+  landscapes: [],
+  sounds: [],
 };
 /** Design px the rule list's view is tall: every line of the fixture fits. */
 export const VIEW_HEIGHT = 600;

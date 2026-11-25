@@ -295,7 +295,7 @@ describe('the opened rule', () => {
     expect(opens).toEqual(['texts']);
   });
 
-  it("lists the Check stage's remarks about the rule, and a standing line that the slots wait", async () => {
+  it("lists the Check stage's remarks about the rule", async () => {
     const { stage, words } = await openRulesStage();
     stage.showProblems([
       {
@@ -317,9 +317,6 @@ describe('the opened rule', () => {
     click(ruleRow(4));
     expect(document.querySelector('.editor-rule__warnings')?.textContent).toContain(
       words.rules.opened.neverOn,
-    );
-    expect(document.querySelector('.editor-rule__slots-note')?.textContent).toBe(
-      words.rules.opened.slotsNotBuilt,
     );
   });
 
