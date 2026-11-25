@@ -95,14 +95,21 @@ the canonical legal wording.
 
 ## Persisted state
 
-The game is unreleased: no save or fixture exists outside this repository and its developers'
-machines. Persisted formats are replaced, never migrated:
+Map documents are migrated from the first release that ships the map editor on. Every other
+persisted format is replaced, never migrated:
 
 - A layout change bumps the format's version and regenerates its committed fixture in the same
   commit. A reader accepts exactly its own version and rejects every other one. Do not write
-  version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or omitted.
+  version-lifting steps, keep historical fixtures, or tolerate a field an older build wrote or
+  omitted. A save of another release is refused with a message that says so.
+- Map documents (`packages/data/src/map-format/`) are the exception. A release that changes them
+  freezes `MAP_FORMAT_VERSION` and adds one migration step from the previous released version, with
+  that version's fixture. A reader migrates every older released version and refuses a newer one.
+  Between releases the unreleased version changes without a step. Converted original maps are
+  converted again, not migrated.
 - Do not keep a code path only so an old golden, state hash, component shape, or hand-made test
-  fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior change.
+  fixture survives. Fix the fixture and move the golden in the same commit, naming the behavior
+  change.
 - Generated content is gated, not migrated; `packages/data/AGENTS.md` owns that gate.
 
 ## Working with content

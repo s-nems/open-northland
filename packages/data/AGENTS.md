@@ -13,7 +13,8 @@
   when the source does.
 - This package contains data rules and pure helpers. It does not import app, sim, render, browser, or
   Node I/O code.
-- Any schema change bumps `IR_VERSION`, a new lane included.
+- Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
+  `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration").
 
 ## Layout
 
@@ -26,6 +27,8 @@
   demobilized start), each module versioned on its own, naming content by slug and text by map string
   id; the schema of a map folder's `opennorthland.json` (modules, mode, room defaults); and the check
   that modules fit a map and its content. Imported modules sit in `MapScript.modules`, under `IR_VERSION`.
+- `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
+  versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`.
 - `src/` root: lookups and pure helpers over parsed content.
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat.
