@@ -124,7 +124,11 @@ describe('verified map documents and bounded transfer', () => {
   it('can retain a large local document while refusing its relay envelope', async () => {
     const source = verifyMapDocuments('island', MAP, {
       misc: [
-        { key: 'text', values: [incompressibleText(MAX_MAP_TRANSFER_BYTES + MAX_MAP_TRANSFER_BYTES / 2)] },
+        {
+          section: 'playermisc',
+          key: 'text',
+          values: [incompressibleText(MAX_MAP_TRANSFER_BYTES + MAX_MAP_TRANSFER_BYTES / 2)],
+        },
       ],
     });
     expect(source.fingerprint).toMatch(/^[a-f0-9]{64}$/);

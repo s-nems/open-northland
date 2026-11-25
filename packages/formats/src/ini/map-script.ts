@@ -23,7 +23,7 @@ import { GOOD_TYPE_CODES } from './good-type-codes.js';
 import { BARE_QUOTE, type RuleProp, type RuleSection } from './grammar.js';
 import { HOUSE_TYPE_CODES } from './house-type-codes.js';
 import { makeSource, normalizePaletteName, type SourceRef } from './ir-fields.js';
-import { weatherRectangles } from './map-weather.js';
+import { weatherRectangle } from './map-weather.js';
 import { codeOf } from './props.js';
 
 /**
@@ -214,13 +214,17 @@ function multiplayerSection(sec: RuleSection, out: NonNullable<MapScript['multip
  * Folds one `[misc_multiplayer_goals]` section into `out`, the way the original's loader reads it:
  * keys match in any case, a row past the last slot and an unknown key are skipped, `goalwonwhengoods`
  * takes `good amount` pairs while numbers follow (a missing amount reads 0), and
- * `goalwonwheninhabitants` reads a missing number as 0.
+ * `goalwonwheninhabitants` reads a missing number as 0. A skipped row goes to `skipped`.
  */
-function multiplayerGoalsSection(sec: RuleSection, out: MapMultiplayerGoal[]): void {
+function multiplayerGoalsSection(
+  sec: RuleSection,
+  out: MapMultiplayerGoal[],
+  skipped: (p: RuleProp) => void,
+): void {
   for (const p of sec.props) {
-    if (out.length === MAP_MULTIPLAYER_GOALS_MAX) return;
     const key = p.key.toLowerCase();
-    if (key === 'goalwonwhengoods') {
+    if (out.length === MAP_MULTIPLAYER_GOALS_MAX) skipped(p);
+    else if (key === 'goalwonwhengoods') {
       const goods: { good: number; amount: number }[] = [];
       for (let i = 0; i < p.values.length && goods.length < MAP_GOAL_GOODS_MAX; i += 2) {
         const good = code(p.values[i]);
@@ -238,7 +242,7 @@ function multiplayerGoalsSection(sec: RuleSection, out: MapMultiplayerGoal[]): v
       out.push({ kind: 'wonByMission' });
     } else if (key === 'goallostbymission') {
       out.push({ kind: 'lostByMission' });
-    }
+    } else skipped(p);
   }
 }
 
@@ -420,13 +424,17 @@ const AI_TASK_LINES: Readonly<Record<string, (r: AiLineReader) => MapAiTask>> = 
 /**
  * Folds one `[AIData]` section into `out`, one row per player, keyed case-insensitively like the
  * original: the seat toggles, the unit limits, the soldiers' default position and the
- * scripted handler's condition and task program.
+ * scripted handler's condition and task program. A line that names no player, has an unknown key or
+ * makes a row the schema refuses goes to `skipped`.
  */
-function aiSection(sec: RuleSection, out: MapAiSeat[]): void {
+function aiSection(sec: RuleSection, out: MapAiSeat[], skipped: (p: RuleProp) => void): void {
   for (const p of sec.props) {
     const key = p.key.toLowerCase();
     const player = int(p.values[0]);
-    if (player === undefined || player < 0) continue;
+    if (player === undefined || player < 0) {
+      skipped(p);
+      continue;
+    }
     const seat = (): MapAiSeat => {
       let row = out.find((r) => r.player === player);
       if (row === undefined) {
@@ -458,14 +466,16 @@ function aiSection(sec: RuleSection, out: MapAiSeat[]): void {
       const y = reader.int();
       seat().defaultPosition = { x, y, range: reader.int() };
     } else if (condition !== undefined) {
-      // A row the schema refuses (a negative slot, range or count) is dropped here, where the loader
+      // A row the schema refuses (a negative slot, range or count) is skipped here, where the loader
       // would read the value unsigned, rather than failing the whole sidecar at the final parse.
       const row = MapAiCondition.safeParse(condition(reader.int(), reader));
       if (row.success) seat().conditions.push(row.data);
+      else skipped(p);
     } else if (task !== undefined) {
       const row = MapAiTask.safeParse(task(reader));
       if (row.success) seat().tasks.push(row.data);
-    }
+      else skipped(p);
+    } else skipped(p);
   }
 }
 
@@ -557,10 +567,14 @@ function humanPaletteRow(p: RuleProp): MapScript['humanPalettes'][number] | unde
     : { humanId, recipe: normalizePaletteName(recipe) };
 }
 
+/** The section of a seat's authored start positions, which nothing reads: its lines are kept. */
+const START_POSITIONS_SECTION = 'misc_startpositions';
+
 /**
- * Reduces a map's decoded sections into its validated {@link MapScript}, keeping every `playermisc`
- * line and unrecognized `playerdata` or `specialItems` line lossless in `misc`, the `misc_*`
- * rows typed, and one mission per repeated `MissionData` section in authored order. Section names match
+ * Reduces a map's decoded sections into its validated {@link MapScript}, the `misc_*` rows typed and
+ * one mission per repeated `MissionData` section in authored order. `misc` keeps, with the section it
+ * stood in, every `playermisc` line and every line of a script section no row was made of: an
+ * unrecognized or malformed one, and the `[misc_startpositions]` lines. Section names match
  * case-insensitively (the corpus carries both `[AIData]` and `[aidata]`), and a duplicate `player`
  * slot keeps its first row. Returns undefined when no section yields anything, and the caller then
  * emits no script sidecar.
@@ -583,6 +597,9 @@ export function extractMapScript(sections: readonly RuleSection[], src: SourceRe
   let multiplayerGoals: MapMultiplayerGoal[] | undefined;
   for (const sec of sections) {
     const name = sec.name.toLowerCase();
+    const keep = (p: RuleProp): void => {
+      misc.push({ section: name, ...asLine(p) });
+    };
     if (name === 'allowedthings') {
       for (const p of sec.props) {
         const kind = PERMISSION_KINDS[p.key];
@@ -599,25 +616,34 @@ export function extractMapScript(sections: readonly RuleSection[], src: SourceRe
           typeId >= 0
         ) {
           permissions.push({ player, tribe, kind, typeId, allowed });
-        } else misc.push(asLine(p));
+        } else keep(p);
       }
     } else if (name === 'misc_humannames') {
       for (const p of sec.props) {
         const row = humanNameRow(p);
-        if (row !== undefined) humanNames.push(row);
+        if (row === undefined) keep(p);
+        else humanNames.push(row);
       }
     } else if (name === 'misc_humangraphics') {
       for (const p of sec.props) {
         const row = humanPaletteRow(p);
-        if (row !== undefined) humanPalettes.push(row);
+        if (row === undefined) keep(p);
+        else humanPalettes.push(row);
       }
     } else if (name === 'misc_tradeagreement') {
       for (const p of sec.props) {
         const row = tradeAgreementRow(p);
-        if (row !== undefined) tradeAgreements.push(row);
+        if (row === undefined) keep(p);
+        else tradeAgreements.push(row);
       }
     } else if (name === 'misc_weather') {
-      weather.push(...weatherRectangles(sec));
+      for (const p of sec.props) {
+        const row = weatherRectangle(p);
+        if (row === undefined) keep(p);
+        else weather.push(row);
+      }
+    } else if (name === START_POSITIONS_SECTION) {
+      for (const p of sec.props) keep(p);
     } else if (name === 'playerdata') {
       for (const p of sec.props) {
         if (p.key === 'player') {
@@ -634,18 +660,18 @@ export function extractMapScript(sections: readonly RuleSection[], src: SourceRe
             continue;
           }
         }
-        misc.push(asLine(p));
+        keep(p);
       }
     } else if (name === 'playermisc') {
       for (const p of sec.props) {
         const row = relationFlagRow(p);
-        if (row === undefined) misc.push(asLine(p));
+        if (row === undefined) keep(p);
         else relationFlags.push(row);
       }
     } else if (name === 'specialitems') {
       for (const p of sec.props) {
         const row = p.key === 'add' ? specialItemRow(p) : undefined;
-        if (row === undefined) misc.push(asLine(p));
+        if (row === undefined) keep(p);
         else specialItems.push(row);
       }
     } else if (name === 'multiplayer') {
@@ -653,9 +679,9 @@ export function extractMapScript(sections: readonly RuleSection[], src: SourceRe
       multiplayerSection(sec, multiplayer);
     } else if (name === 'misc_multiplayer_goals') {
       multiplayerGoals ??= [];
-      multiplayerGoalsSection(sec, multiplayerGoals);
+      multiplayerGoalsSection(sec, multiplayerGoals, keep);
     } else if (name === 'aidata') {
-      aiSection(sec, ai);
+      aiSection(sec, ai, keep);
     } else if (name === 'missiondata') {
       missions.push(mission(sec));
     }

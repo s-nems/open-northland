@@ -10,7 +10,11 @@ import {
   scriptMatchParticipants,
 } from '../../../src/game/match/participants.js';
 
-const line = (...values: string[]): { key: string; values: string[] } => ({ key: 'x', values });
+const line = (key: string, ...values: string[]): MapScript['misc'][number] => ({
+  section: 'playermisc',
+  key,
+  values,
+});
 
 function script(over: Partial<MapScript> = {}): MapScript {
   return {
@@ -32,11 +36,7 @@ function script(over: Partial<MapScript> = {}): MapScript {
 describe('neverDiesSeats and matchParticipants', () => {
   it('reads the playerneverdies rows and drops those seats from the match', () => {
     const s = script({
-      misc: [
-        line('nametribe', '0', '50'),
-        { key: 'playerneverdies', values: ['7'] },
-        { key: 'playerneverdies', values: ['2'] },
-      ],
+      misc: [line('nametribe', '0', '50'), line('playerneverdies', '7'), line('playerneverdies', '2')],
     });
     expect(neverDiesSeats(s)).toEqual([2, 7]);
     expect(
@@ -54,7 +54,7 @@ it('takes passive authored seats into account and exempts never-dying seats', ()
     scriptMatchParticipants(
       script({
         players: [0, 1, 2].map((player) => ({ player, type: 'ai', tribeId: 1, colorId: 0 })),
-        misc: [{ key: 'playerneverdies', values: ['1'] }],
+        misc: [line('playerneverdies', '1')],
       }),
     ),
   ).toEqual([0, 2]);

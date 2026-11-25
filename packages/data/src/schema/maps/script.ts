@@ -96,6 +96,10 @@ export const MapScriptLine = z.strictObject({
 });
 export type MapScriptLine = z.infer<typeof MapScriptLine>;
 
+/** A script line no row was made of, with the lower-cased name of the section it stood in. */
+export const MapSectionLine = MapScriptLine.extend({ section: z.string() });
+export type MapSectionLine = z.infer<typeof MapSectionLine>;
+
 /**
  * One `[multiplayer]` `playeroption <slot> <type…>` row: which `PLAYER_TYPE_*` values the lobby
  * offers for the slot (`none` = closed). This is the seat-eligibility table, so a slot authored `ai`
@@ -409,8 +413,8 @@ export const MapWeatherRectangle = z.strictObject({
 });
 export type MapWeatherRectangle = z.infer<typeof MapWeatherRectangle>;
 
-/** The whole decoded script: `misc` keeps `playermisc` and unrecognised `playerdata` lines lossless,
- *  and `missions` stays in authored order. */
+/** The whole decoded script: `misc` keeps every `playermisc` line and the lines of the other script
+ *  sections that made no row, and `missions` stays in authored order. */
 export const MapScript = z.strictObject({
   players: z.array(MapPlayerSlot).default([]),
   diplomacy: z.array(MapDiplomacy).default([]),
@@ -435,7 +439,7 @@ export const MapScript = z.strictObject({
       }),
     )
     .optional(),
-  misc: z.array(MapScriptLine).default([]),
+  misc: z.array(MapSectionLine).default([]),
   /** The `[misc_humannames]` rows in file order, when the map ships the section. */
   humanNames: z.array(MapHumanName).default([]),
   /** The `[misc_humangraphics]` rows in file order, when the map ships the section. */

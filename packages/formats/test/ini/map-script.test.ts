@@ -96,17 +96,19 @@ goal "True"
       { kind: 'hideDetails', a: 0, b: 1 },
       { kind: 'hide', a: 3, b: 0 }, // `relationhide 3`: the missing slot reads 0
     ]);
-    // playermisc + unrecognized playerdata/specialItems lines land lossless in misc, file order preserved.
-    expect(script?.misc).toEqual([
-      { key: 'noseenfirstmessage', values: ['0', '5'] },
-      { key: 'nametribe', values: ['0', '50'] },
-      { key: 'nametribeshort', values: ['0', '60'] },
-      { key: 'playerneverdies', values: ['2'] },
-      { key: 'add', values: ['2', '#SPECIAL_ITEM_TYPE_NONE'] },
-      { key: 'add', values: ['X', '#SPECIAL_ITEM_TYPE_LETTER_TO_SET_ANY_HOUSE'] },
-      { key: 'remove', values: ['0', '#SPECIAL_ITEM_TYPE_LETTER_TO_SET_ANY_HOUSE'] },
+    // Every playermisc line and every line that made no row lands in misc with its section, in file order.
+    expect(script?.misc.map((line) => [line.section, line.key, ...line.values])).toEqual([
+      ['playerdata', 'noseenfirstmessage', '0', '5'],
+      ['playermisc', 'nametribe', '0', '50'],
+      ['playermisc', 'nametribeshort', '0', '60'],
+      ['playermisc', 'playerneverdies', '2'],
+      ['specialitems', 'add', '2', '#SPECIAL_ITEM_TYPE_NONE'],
+      ['specialitems', 'add', 'X', '#SPECIAL_ITEM_TYPE_LETTER_TO_SET_ANY_HOUSE'],
+      ['specialitems', 'remove', '0', '#SPECIAL_ITEM_TYPE_LETTER_TO_SET_ANY_HOUSE'],
+      ['misc_humannames', 'setname', 'x', '7'],
+      ['misc_tradeagreement', 'tradeagreement', '901', '#GOOD_TYPE_NOTAGOOD', '4', '#GOOD_TYPE_GOLD', '1'],
     ]);
-    // The human-name rows are typed; a malformed one is dropped rather than failing the map.
+    // The human-name rows are typed; a malformed one stays in misc rather than failing the map.
     expect(script?.humanNames).toEqual([
       { humanId: 100, stringId: 100 },
       { humanId: 101, stringId: 101 },
@@ -261,7 +263,11 @@ playerfixcolors 1
         tasks: [],
       },
     ]);
-    expect(script?.misc).toEqual([]);
+    // A switch no reader decodes and a line that names no player are kept, not dropped.
+    expect(script?.misc).toEqual([
+      { section: 'aidata', key: 'HAI_DisableHouseBuild', values: ['3', '2'] },
+      { section: 'aidata', key: 'HAI_Disable', values: ['x'] },
+    ]);
   });
 
   it('keeps the computer master switch independent of individual capability switches', () => {
@@ -467,7 +473,9 @@ forbidjob 2 1 #UNKNOWN_JOB
     { player: 2, tribe: 1, kind: 'good', typeId: 7, allowed: false },
     { player: 2, tribe: 1, kind: 'house', typeId: 4, allowed: true },
   ]);
-  expect(script?.misc).toEqual([{ key: 'forbidjob', values: ['2', '1', '#UNKNOWN_JOB'] }]);
+  expect(script?.misc).toEqual([
+    { section: 'allowedthings', key: 'forbidjob', values: ['2', '1', '#UNKNOWN_JOB'] },
+  ]);
 });
 
 describe('extractMapScript [misc_weather]', () => {
@@ -535,11 +543,14 @@ setpalette 202
     ]);
   });
 
-  it('ignores a setpalette written under [misc_humannames], which reads setname only', () => {
+  it('reads no palette from a setpalette written under [misc_humannames], which reads setname only', () => {
     const text = '[misc_humannames]\nsetname 250 250\nsetpalette 250 "Vik_WoMan_POW"\n';
     const script = extractMapScript(parseIniSections(text), SRC);
     expect(script?.humanNames).toEqual([{ humanId: 250, stringId: 250 }]);
     expect(script?.humanPalettes).toEqual([]);
+    expect(script?.misc).toEqual([
+      { section: 'misc_humannames', key: 'setpalette', values: ['250', 'Vik_WoMan_POW'] },
+    ]);
   });
 
   it('reads the packed map.cif skin the same way', () => {
