@@ -398,3 +398,53 @@
 .on-hud .editor-addon__timeline .editor-note {
   margin-top: 6px;
 }
+
+/* ---------- seat and goods lists ---------- */
+.on-hud .editor-addon__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .editor-addon__chip[data-missing="true"] {
+  border-style: dashed;
+}
+.on-hud .editor-addon__goods {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+}
+.on-hud .editor-addon__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .editor-addon__tag .editor-addon__remove {
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+}
+.on-hud .editor-addon__pick {
+  max-width: 220px;
+}
+.on-hud .editor-addon__tag .editor-addon__remove[hidden],
+.on-hud .editor-addon__pick[hidden] {
+  display: none;
+}
+
+/* ---------- sub-maps ---------- */
+.on-hud .editor-addons__entries {
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-addons__entries li {
+  padding: 5px 8px;
+  border-bottom: 1px solid #ffffff12;
+  color: var(--text-hi);
+}
