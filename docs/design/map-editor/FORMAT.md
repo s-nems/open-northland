@@ -243,7 +243,7 @@ interface ScriptDocument {
   readonly lobby?: Lobby;                        // the `[multiplayer]` table; its presence makes a multiplayer map
   readonly goals?: readonly MatchGoal[];         // `[misc_multiplayer_goals]`, at most 19
   readonly relations: readonly { readonly from: Seat; readonly to: Seat; readonly stance: Stance }[];  // directed
-  readonly relationLocks: readonly { readonly kind: 'notChangeable' | 'hide' | 'hideDetails'; readonly a: Seat; readonly b: Seat }[];
+  readonly relationLocks: readonly { readonly kind: 'notChangeable' | 'hide' | 'hideDetails' | 'noFirstSeenMessage'; readonly a: Seat; readonly b: Seat }[];
   readonly places: readonly Place[];
   readonly groups: readonly Group[];
   readonly signals: readonly { readonly id: SignalId; readonly slot: number; readonly label?: string }[];   // slot 0..99, unique
@@ -272,6 +272,11 @@ characters; the editor offers 64.
   no such set as „bez drużyny”.
 - `relationLocks`: unordered pairs, `a < b`, at most one row per `(kind, a, b)`. A team in the editor
   writes no lock; „zablokowany” in UI.md means the editor's grid keeps a team pair at „przyjazny”.
+  `noFirstSeenMessage` is the `[playermisc]` `noseenfirstmessage <a> <b>` row: every one of the 476
+  corpus lines names two seats, so it is a pair and not a seat flag. Original behavior, unconfirmed
+  against the running original: the row silences the first-sighting message between the two seats in
+  both directions, and only when both seats are in use, like the three relation rows. The game does
+  not read it today; it lowers to the same `misc` line.
 - `folders`: at least one folder; a folder may be empty. A new map has one folder `f1` with no rules.
 
 ### Seats and the lobby
@@ -285,7 +290,6 @@ interface SeatEntry {
   readonly name?: TextId;                      // `nametribe`
   readonly shortName?: TextId;                 // `nametribeshort`
   readonly neverDies?: true;                   // `playerneverdies`
-  readonly noFirstSeenMessage?: true;          // `noseenfirstmessage`
   readonly hideInMenu?: true;                  // `playerhideinmenu` of `[playermisc]`
 }
 interface Lobby {
@@ -358,12 +362,12 @@ type Group = {
       readonly trades?: readonly { readonly give: string; readonly giveAmount: number; readonly take: string; readonly takeAmount: number }[] }  // amounts 1..2147483647
   | { readonly kind: 'animals' });
 type Unit = { readonly id: UnitId; readonly hx: number; readonly hy: number } & (
-  | { readonly kind: 'building'; readonly seat: Seat | 'wild'; readonly house: string; readonly level: number;   // level 1..255
+  | { readonly kind: 'building'; readonly seat: Seat | 'wild'; readonly house: string; readonly level: number;   // level 0..255
       readonly group?: GroupId; readonly stock?: readonly Stock[] }
   | { readonly kind: 'person'; readonly seat: Seat | 'wild'; readonly tribe: string; readonly job: string;
       readonly group?: GroupId; readonly behaviour?: number; readonly gathers?: string;
       readonly attachedTo?: readonly UnitId[]; readonly crews?: { readonly vehicle: UnitId; readonly inside: boolean };
-      readonly experience?: readonly { readonly track: string; readonly amount: number }[] }
+      readonly experience?: readonly { readonly track: string | number; readonly amount: number }[] }
   | { readonly kind: 'animal'; readonly seat: Seat | 'wild'; readonly species: string;
       readonly group?: GroupId; readonly behaviour?: number }
   | { readonly kind: 'vehicle'; readonly seat: Seat; readonly tribe: string; readonly vehicle: string;
@@ -383,15 +387,22 @@ type Family =
   `animals`, a person's `people`, a vehicle's `vehicles`. Numbers are unique per kind, except that
   `buildings` and `animals` share one space (the game's `objectId`), so a number is unique across both.
   The importer splits an `objectId` number by what it holds: houses become a `buildings` group, animals
-  an `animals` group; a number that holds both, or only appears in rules, becomes a `buildings` group
-  and a rule slot that reads it as animals warns.
+  an `animals` group. A number that only appears in rules takes its kind from the slots that name it:
+  `animals` when only animal slots do (11 corpus numbers), otherwise `buildings` (26). A number that
+  holds both houses and animals becomes a `buildings` group and a rule slot that reads it as animals
+  warns (one corpus number: a placed house and five cattle a rule spawns).
 - `'untagged'` (group 0) names every person, vehicle, building or animal never given a group, of every
   player ([MISSIONS.md](../../formats/MISSIONS.md) "Mission object ids"); the line's own player field
   does not narrow it.
 - `seat: 'wild'` on a building or person keeps a converted placement owned by player 20; the editor
   places buildings and people only for listed seats.
 - `house` is a `[GfxHouse]` EditName and `level` picks the building on its chain; `tribe`, `job`,
-  `species`, `vehicle`, `good`, `gathers` and `track` are IR slugs (`id`). `behaviour` is the 32-bit
+  `species`, `vehicle`, `good` and `gathers` are IR slugs (`id`). A building's `level` counts from 0,
+  as `sethouse` writes it (5,389 of the corpus's 6,644 placed buildings are level 0). `track` is a
+  `jobExperience` slug, or the number 71..78 of a fight track, which the IR has no record for: 226 of
+  the corpus's 655 entries name 72, 73 or 75, and the game adds them to the person's own fight
+  counter. `species` also takes an animal tribe without a living record (the butterflies, 2,935
+  placements), which the game draws and never simulates. `behaviour` is the 32-bit
   mask the `*BehaviourFlag` results share. `attachedTo` keeps authored order; the world build takes
   the first home as the home and the first other building as the workplace, as today.
   `attachedTo` names building units, `crews.vehicle` a vehicle unit, a family's ids person units.
@@ -424,7 +435,7 @@ interface Rule {
   readonly label?: string;            // `debuginfo`
   readonly active: boolean;           // "Włączona na starcie"
   readonly visible: boolean;          // "Pokaż w celach misji"
-  readonly goalText?: TextId;         // `description`; absent lists nothing (the original's -1)
+  readonly goalText?: TextId;         // `description`; absent lists nothing and lowers to the original's -1
   readonly require: 'all' | 'any' | 'half' | 'none';   // `successfullif` 0..3
   readonly when: readonly Line[];     // conditions (`goal` lines), in order
   readonly then: readonly Line[];     // actions (`result` lines), in order
@@ -450,8 +461,13 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Raw line**: `tokens` are the values as written, `tokens[0]` the opcode name; the game decodes them
   as it does today and the editor shows them as text with a warning. A line is raw when its opcode is
-  unknown (34 corpus lines), a content name in it does not resolve, a player token reads as an integer
-  other than a seat or 20 (34 corpus values), or a rule reference points past the script.
+  unknown (34 corpus lines), a content name in it does not resolve (none in the corpus), a player
+  token reads as an integer other than a seat or 20 (34 lines), a rule reference points past the
+  script (2 lines), a `stance` token is neither a state name nor a code 1..3 (28 lines), or any other
+  value lies outside its stored field's range: a negative group number, range, seconds, text or page
+  number, a tribute slot outside 0..39, a signal outside 0..99, a `marker` outside 0..9, a `bit`
+  outside 0..31, a `line` outside 0..4, a `behaviour` outside 0..4294967295 (none in the corpus). The
+  corpus has 98 raw lines on 17 of its 179 maps.
 
 ### Typed lines
 
@@ -573,7 +589,8 @@ type AiTask =
   `guideBuild`, `homeExpansion`, `houseBuild`, `houseUpgrade`, `military`, `roadBuild`.
 - `onConditions.mode` lowers to today's codes: `all` 1, `any` 2, `not` 3, `either` 4, `never` 0 (any
   code the game never holds imports as `never`). `not` takes exactly one slot, `either` exactly two, the
-  others 1..10. `onConditionChangeDelayed.source` is a slot 0..99.
+  others 1..10; the game reads only the first slot of `not` and the first two of `either`, so the
+  importer drops further ones. `onConditionChangeDelayed.source` is a slot 0..99.
 - `attack.stance` lowers to `MILITARY_MODE_*` (`packages/sim/src/systems/readviews/stances.ts`):
   `none` 0, `attack` 1, `defend` 2, `ignore` 3, `flee` 4.
 - `houseType: 'any'` lowers to 0; a slug lowers to its house type id.
@@ -641,7 +658,8 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 - The game shows `created`, `saved` and `origin` to people and never branches on them. Only the editor
   reads `kind`, `ending` and `intended`.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
-  emptied translation is removed. A `title`, `description`, sub-map title or mode text missing in
+  emptied translation is removed. The one exception is an imported empty record of the strings
+  document ("Strings document"). A `title`, `description`, sub-map title or mode text missing in
   `language` warns, as a strings record does.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
   language with texts. The first version offers no way to change it (UI.md "Teksty i pliki").
@@ -674,13 +692,15 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 ```ts
 interface StringsDocument {
   readonly header: Header;                          // document: 'strings'
-  readonly texts: Readonly<Record<TextId, MapText>>;   // every record has at least one language
+  readonly texts: Readonly<Record<TextId, MapText>>;   // at least one language, except an imported empty record
 }
 ```
 
 One record per text, so the Texts stage lists missing translations from one place. A text missing in
 `meta.language` warns; the game falls back along the registry order. The script and modules never
-copy a text.
+copy a text. A record with no language exists only in a converted original, where the importer writes
+one for a text id the script names and the string tables lack ("Import of original maps"); the game
+shows it as it shows a missing string today, and the Texts stage lists it as untranslated.
 
 ## Briefing document
 
@@ -753,7 +773,8 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    groups `missionId` numbers, group names, palettes and trades `humanNames`, `humanPalettes` and
    `tradeAgreements` rows.
 4. **Seats**: the tribe slug becomes its typeId (the `TRIBE_TYPE` code), the colour its code 0..9,
-   `name` and `shortName` a `MapText` from the strings document. Permissions, papers, match goals,
+   `name` and `shortName` a `MapText` from the strings document (none for an empty record), a
+   `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
    trades and computer seats turn slugs into the codes today's schema holds.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
    label each fish swarm with the continent at its node. Roads seed the sim's road network once the
@@ -840,30 +861,55 @@ migration chain. Shipped and catalogue originals are converted again at each con
 | none | `materials` inferred per vertex from the touching patterns' edit groups |
 | `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `attach`, `boardVehicleAt` from nodes to unit ids |
 | mission object ids, `humanNames`, `humanPalettes`, `tradeAgreements` | groups per kind keeping their numbers, with names, palettes and trades |
-| `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies`, `noseenfirstmessage`, `playerhideinmenu` | `seats`; copied texts dropped; other `misc` lines to `unparsed` |
-| `missions[]` | one folder `f1` of rules `r<index>`; `debugName` to `label`; self re-arm as last action to `repeat` |
+| `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies`, `playerhideinmenu` | `seats`; copied texts dropped; other `misc` lines to `unparsed` |
+| `relationFlags`, `misc` `noseenfirstmessage` | `relationLocks`, each pair once with `a < b` |
+| `missions[]` | one folder `f1` of rules `r<index>`; a non-empty `debugName` to `label`; `description` to `goalText`, -1 to none, a missing line to `t0`; self re-arm as last action to `repeat` |
 | `goal` / `result` lines | typed lines; raw as listed under "Rules" |
 | point and point-range tokens | places, one point per distinct `(hx, hy)`, one area per distinct `(hx, hy, range)`, and for `SetWeather` one square per distinct `(hx, hy, range)` |
 | `SetExternalFlag` flags and `OnExternal` slots; tribute slots | signals; tributes; one per slot used |
-| string tables per language | `texts`, inverted per text id |
-| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus) |
+| string tables per language | `texts`, inverted per text id; an empty record for each text id the script names and no table has |
+| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
 | AI ticks, codes, 100000, 100001, player 20 | kept ticks; slugs and names; `'always'`, `'never'`, `'any'` |
 | `meta.provenance`, `mapTypes`, `musicType`, `mode`, `roomDefaults`, `campaign` | `origin`, `listing` |
 | none | `kind` from the lobby table (skirmish when present), `ending` inferred, `language` the first source language with texts |
 
 - **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
-  names included (897 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
+  names included (867 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
   `packages/app/src/game/world/content-joins.ts`) move to `packages/data` first, since
   `packages/map-import` cannot import app. It applies
   `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and
   spawned as the dragon) once, so the world build no longer rewrites authored units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
-  zero (403 lines) becomes `'wholeMap'`; a `description` of -1 and an absent one both import as no
-  `goalText`; an `onConditions` mode or condition reference the game never holds imports as
-  `'never'`; placements the world build skips today (unresolved names, outside the map, a second
-  building on an anchor) are dropped with an import note; the `attach` slot column, which nothing
-  reads, is dropped; `mapguid` is not kept.
+  zero (403 lines) becomes `'wholeMap'`; an `onConditions` mode or condition reference the game never
+  holds imports as `'never'` (none in the corpus); a second condition line for a slot already
+  declared is dropped, since the game keeps the first (12 lines on 2 maps); a `not` condition keeps
+  its first slot and an `either` its first two (1 line); placements the world build skips today
+  (unresolved names, outside the map, a second building on an anchor) are dropped with an import
+  note; the `attach` slot column, which nothing reads, is dropped; a repeated `diplomacy` row with
+  the same stance (5 rows) and a relation row repeated or written in the other order (54 rows) are
+  stored once; an empty `debuginfo` (31 rules) gives no `label`; `nametribe` and `nametribeshort` for
+  a seat the roster lacks (4 lines), which the game skips, are dropped; `mapguid` is not kept (two
+  pairs of corpus maps share one, so it never identified a map).
+- **Rows the typed form cannot hold** go to `unparsed` verbatim and lower back unchanged: an
+  `[allowedthings]` row naming a type the pack has no record for (8 rows, jobs 36 to 39), a
+  `diplomacy` row naming a seat above 15 (1 row), an `[AIData]` line no reader decodes (none in the
+  corpus; today's converter drops one line, an `HAI_Disable` without a seat, which names nothing).
+- **Goal text**: a rule without a `description` line imports as `goalText: 't0'`. Original behavior,
+  unconfirmed against the running original: a rule's fields start at zero, so such a rule shows the
+  map's string 0; the game does the same today. 152 corpus rules on 60 maps have no line; 58 of them
+  are listed in the mission window at some point, on 57 maps, where string 0 is the map's main goal.
+  Only -1 imports as no `goalText`; no corpus rule writes `description 0`.
+- **References the source lacks**: a converted script names 63 texts and pages its folder does not
+  ship, on 26 maps (10 `PlayCutscene` pages, 12 goal texts, 22 `setname` names, 19 seat names). The
+  importer writes an empty record for each (a text with no language, a `converted` page with no
+  language, labelled `Strona <n>`), so every reference resolves and the lowered program keeps the
+  same numbers.
+- **Not imported, as today**: `[misc_startpositions]` (124 `startposition` lines on 82 maps) is not
+  read; a seat's start is the derived one ("Places, groups, units"). A `#` macro inside a `goal` or
+  `result` line is not expanded, so the 28 `SetDiplomacy` lines of one map that write
+  `#DIPLOMACY_STATE_FRIEND` or `#DIPLOMACY_STATE_ENEMY` stay raw and do nothing, as today; how the
+  original reads them is unconfirmed.
 - **Lossy cases that change something**: the continent labelling (U3); recordings become Opus; joined
   sub-maps leave the menu and the campaigns index; sub-map pairs become sub-map ids.
 - **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
@@ -1004,9 +1050,12 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   kinds of `transitions.cif` (not in the IR yet) are the vocabulary. The lane is editor-only, so a
   later answer is a rename step, not a refusal. M0-S1. Default: the vocabulary is the edit groups; a
   vertex takes the first edit group of the pattern that covers most of its touching triangles.
-- **U5 Slugs.** Jobs `vehicle_cart` (3 records) and `vehicle_ship` (2) share slugs; check every kind
-  and whether any map names a record its slug cannot reach. M0-S4. Default: the first record wins, as
-  the joins resolve today.
+- **U5 Slugs. Closed by M0-S4.** The first record wins, as the joins resolve today. Only jobs share
+  slugs: `vehicle_cart` (records 50, 51, 55) and `vehicle_ship` (52, 53), so records 51, 53 and 55
+  cannot be named. Tribes and species, goods, vehicles, house types and landscape names are unique,
+  and so is a house's EditName and level except `Mur h` and `Mur V` at level 0, which five tribes
+  share under one type and the join already reads as the first tribe's. No corpus rule line,
+  placement, permission, paper or computer task names a record its slug cannot reach.
 - **U6 Roads.** How many maps carry `emmi`, what its values mean, how they draw, and how the sim takes
   a road laid at world build. M0-S5. Default: `roads.kinds` keep the `emmi` byte verbatim.
 - **U7 Opus.** An encoder for the browser and Node under a compatible licence, its bit rate, and per-map
@@ -1016,14 +1065,19 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   final lane set at 1000 x 1000 (bytes, load, save, computed-lane cost) in Chromium on the reference
   laptop (PLAN.md "Measuring"); the envelope with 16 MiB of assets against the raised bounds. M0-S6,
   M0-S7. Default: the caps in "Assets".
-- **U9 Round trip.** The import proof over the corpus ("Import of original maps", last point). M0-S4,
+- **U9 Round trip.** The import proof over the corpus ("Import of original maps", last point). M0-S4
+  proved the rules and the computer tables: lifted and lowered, all 179 maps give the same resolved
+  mission program (44,320 of 44,418 lines typed, 98 raw) and the same `[AIData]` rows; placements and
+  the sim fingerprint remain. M0-S4,
   M1-02.
 - **U10 Check ids.** The editor's check catalogue must exist with stable ids before `intended` freezes.
   M8-01 writes the id table (`packages/editor/src/check/ids.ts`), M8-04 fills it; ids are
   `<stage>.<camelCase>`, such as `rule.repeatWithoutPause`.
-- **U11 Missing description.** RULES.md says the original reads a missing `description` as string 0;
-  the sim treats it as none. Confirm before both import as no `goalText`. M0-S4. Default: both import
-  as no `goalText`.
+- **U11 Missing description. Closed by M0-S4.** A missing `description` line imports as
+  `goalText: 't0'` and only -1 as none ("Import of original maps", Goal text). The converter already
+  writes 0 for a missing line and the sim lists any text id from 0 up, so importing it as none would
+  change the resolved program of 60 corpus maps and take the main goal out of the mission window on
+  57.
 
 ## Choices made in this document
 
@@ -1039,9 +1093,14 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
 | `repeat` flag, line appended at lowering; pause read from the first `TimeGone` | store the hidden line; a pause marker | nothing to keep in sync; SPEC calls the pause an ordinary time condition |
 | Computer-player conditions identified by slot, signals name a slot, AI times in ticks | condition ids, seconds | the game addresses slots by number at run time; 3 corpus times are not whole seconds |
 | Group-level name, palettes and trades | per unit | the game applies them per group; lossless |
-| Places deduplicated by coordinates at import; rules and computer tasks reference places, modules and weather keep nodes | one place per line; places everywhere | at most 341 points and 129 areas per corpus map; module forms are configuration, not rules |
+| Places deduplicated by coordinates at import; rules and computer tasks reference places, modules and weather keep nodes | one place per line; places everywhere | at most 347 points and 150 areas per corpus map, computer tasks included; module forms are configuration, not rules |
 | Converted originals keep the folder slug as their stored id; editor maps get a UUID v4 | new ids for every map | campaigns, saves and modes name shipped maps by slug |
 | Seats 0..15 | 0..19 | the sim has 16 seats; the lines holding the 22 corpus values 16 and 17 stay raw |
+| A missing `description` imports as text 0 | import it as no goal text | the game shows string 0 for it today; 57 corpus maps list their main goal that way |
+| Empty text and page records for references a converted source lacks | warn instead of refusing for originals; raw lines | "References" stays one rule for every map, and the lowered program keeps its numbers |
+| `noFirstSeenMessage` is a relation lock kind | a seat flag; a list on the seat | the source row is an unordered pair read like the relation rows |
+| Fight experience tracks stay numbers 71..78 | invented slugs | the IR has no record for them; the same rule as the other unnamed numbers |
+| An `objectId` number known only from rules takes the kind of its slots | always `buildings` | 11 corpus numbers are read only as animals and would each warn |
 | Seat control stored as `type` plus lobby offers | one control enum | all 10 corpus combinations survive and the lobby reads them as today |
 | Numbers where no name source exists: music, sound, chest kinds, film, tint, behaviour, paper kind | invented names | no readable table names them; behaviour bits are partly unconfirmed |
 | Converted recordings become Opus at import; assets named by 16 hex of SHA-256 | keep WAV; the full hash | a converted map must fit the room limit too; matches today's picture names |

@@ -171,7 +171,7 @@ Reopening a decision means bringing new evidence of the same kind.
   travel as migration steps. Converted originals are converted again at each content build, so their
   names always resolve or become raw lines, as today.
 - **Cost.** A map made against a newer pack does not play on an older one.
-- **Evidence.** FORMAT.md "World build" (last paragraph), "Import of original maps" (34 raw lines).
+- **Evidence.** FORMAT.md "World build" (last paragraph), "Import of original maps" (98 raw lines).
 
 ### Editing a shipped map saves a copy
 

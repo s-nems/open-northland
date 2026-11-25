@@ -260,7 +260,7 @@ follows the diplomacy window's „Nie spotkano jeszcze innych plemion”.
 | R52 | `RemoveHumansNearPos` | area | 20 | | remove everyone from area {area} | usuń wszystkich ludzi z obszaru {area} |
 | R21 | `ChangeHumanPlayerId` | people, player | 266 | C | player {player} takes over group {people} | gracz {player} przejmuje grupę {people} |
 | R80 | `ChangeAnimalPlayerIdInArea` | player, species, area, n, player2 | 6 | | player {player2} takes over up to {n} × {species} of player {player} in area {area} | gracz {player2} przejmuje najwyżej {n} × {species} gracza {player} z obszaru {area} |
-| R66 | `ChangeMissionIdOfHumanInRange` | player, people, area | 39 | | the people of player {player} in area {area} join group {people} | ludzie gracza {player} w obszarze {area} trafiają do grupy {people} |
+| R66 | `ChangeMissionIdOfHumanInRange` | player, people, area | 35 | | the people of player {player} in area {area} join group {people} | ludzie gracza {player} w obszarze {area} trafiają do grupy {people} |
 | R56 | `ChangeHumanObjectIdInArea` | player, area, people | 16 | | the people of player {player} in area {area} join group {people} | ludzie gracza {player} w obszarze {area} trafiają do grupy {people} |
 | R67 | `ChangeMissionIdOfPlayer` | player, people | 1 | | every person of player {player} joins group {people} | wszyscy ludzie gracza {player} trafiają do grupy {people} |
 | R50 | `SetHumanBehaviourFlag` | people, traits, on/off | 436 | | group {people}: switch on [off] behaviour {traits} | grupa {people}: włącz [wyłącz] zachowanie {traits} |
@@ -269,7 +269,10 @@ follows the diplomacy window's „Nie spotkano jeszcze innych plemion”.
 | R57 | `HealHumansInArea` | area | 31 | | heal everyone in area {area} | ulecz wszystkich w obszarze {area} |
 | R60 | `SetHumanName` | people, text | 138 | | the first person of group {people} is named "{text}" | pierwsza osoba z grupy {people} dostaje imię „{text}” |
 
-R56 and R66 read the same; the picker lists one of them (see "Unknowns"). The marker of R36 is the
+R56 and R66 read the same. Import keeps each line's own opcode and a save never rewrites one into
+the other, because the opcode name is part of the resolved program a save is checked against; the
+picker lists R66 only, the more used of the two (35 lines against 16 in today's sidecars) and the one
+whose argument order matches `ChangeMissionIdOfVehiclesInRange`. The marker of R36 is the
 one the game draws over a figure a script singled out ("nosi nad nią znacznik").
 
 ### Places and movement
@@ -861,9 +864,6 @@ sentence templates live in the editor catalogue in all seven languages (PLAN.md 
 
 ## Unknowns to verify
 
-- The two duplicate group actions (R56, R66): which one the editor writes on save, and whether import
-  keeps the original spelling for round trips (PLAN.md M0-S4). Default: import keeps each line's own
-  opcode; the picker lists R66 only.
 - Which content lists the editor can read for each picker: the sound group names by
   `logicSoundType`, the vertex colour table, the house records per tribe with levels, the landscape
   sizes. Each exists in generated content; their reach from the editor route is measured by PLAN.md

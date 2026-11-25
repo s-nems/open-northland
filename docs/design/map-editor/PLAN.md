@@ -579,6 +579,9 @@ Goal: the script document, with typed lines generated from the opcode table.
 - Verify: the generator, run on a two-row synthetic table, gives the expected fields, the `point` plus
   `range` merge and an override; a line with a `null` field parses; a `SetWeather` line takes a square
   and refuses an area.
+- From M0-S4: its stored-field table (parameter kind to field name, the `point` plus `range`, sub-map
+  and `MoveUnitsInArea` merges, the override rows) built from the two opcode tables gives unique field
+  names for all 166 opcodes; start `lines.ts` from it.
 
 #### M1-03c Validation stages and reasons (medium)
 Goal: `validate.ts` with the ten stages of FORMAT.md "Validation", their refusal reasons and the
@@ -641,6 +644,10 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
 - Scope: `packages/map-import/src/script.ts`, the pipeline, script fixtures; the legacy unit rewrite
   moved from world build to import (FORMAT.md "Engine work" item 7). Not: sim source.
 - Verify: `npm run test:pipeline`; the S4 counts reproduced in `npm run test:content` (raw lines, drops).
+- From M0-S4: its line lift (decode, join names to slugs with the legacy unit rewrite, check each value
+  against its field's range, fall back to a raw line with a named reason) and its `[AIData]` lift; its
+  scan of the raw script sources, which counts what the sidecars cannot show (a missing `description`
+  line, undecoded AI lines).
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -650,6 +657,8 @@ Goal: the world build lowers v1 to today's program.
   the playtest driver. A sim change here is a defect.
 - Verify: `npm run test:content` comparison (mission program and placements equal on every map), the
   standard gates; preview of a scenario map's opening briefing and first rule.
+- From M0-S4: its lowering of typed lines, rules and computer seats to today's rows, and its per-map
+  comparison of the resolved program before and after, which names the first differing rule and line.
 
 #### M1-07a Listing, rules fingerprint, content stamp (medium)
 Goal: everything derived from the documents follows v1, and generated content is rebuilt when the
@@ -1334,7 +1343,14 @@ Ranked by how likely they are to sink the branch.
    grows. Result: pending.
 5. **Rules do not survive the trip through ids and names.** 7,234 rules and 44,418 lines, names in
    several spellings, AI lines dropped today. Spike M0-S4. Any lost line or differing program gets
-   its own package before M1-06a. Result: pending.
+   its own package before M1-06a. Result: the trip holds, no package added. Lifted to typed rules
+   and lowered, all 179 maps give the same resolved mission program and the same `[AIData]` rows;
+   44,320 of 44,418 lines are typed and 98 raw (34 unknown opcodes, 34 player values, 28 unreadable
+   stances, 2 rule references past the script). No link is ambiguous by node, today's converter drops
+   1 of 5,069 AI lines, 2 pairs of maps share a `mapguid`, 1 `objectId` number holds houses and
+   animals. The format changed where the corpus did not fit: a missing `description` is text 0 (60
+   maps differed otherwise), empty records for 63 references on 26 maps, building level from 0,
+   fight tracks as numbers, `noFirstSeenMessage` as a pair (FORMAT.md, U5 and U11 closed).
 6. **Continents and roads change outcomes on original maps.** The original's continent lane is
    stale on several maps; roads were never imported. Spike M0-S5 gives the owner the list; if many
    maps change, the lane stays baked (an option below). Result: pending.
