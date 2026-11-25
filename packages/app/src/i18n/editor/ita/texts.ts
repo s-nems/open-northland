@@ -127,6 +127,9 @@ export const texts = {
     noText: 'nessun testo',
     toCheck: 'da controllare',
     toCheckTip: 'Il testo ({language}) è cambiato dopo la traduzione. Controlla la traduzione.',
+    hiddenCharacters: 'caratteri nascosti',
+    hiddenCharactersTip:
+      'Il testo contiene caratteri di controllo o segni della direzione di scrittura che un campo non mostra. Il gioco li legge così come sono salvati.',
     drop: 'Rimuovi',
     dropTip: 'Rimuovi questo testo dalla mappa',
     openRule: 'Apri la regola',

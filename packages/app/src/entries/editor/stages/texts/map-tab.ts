@@ -11,7 +11,7 @@ import {
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { shownMapText } from '../../shell/map-text.js';
+import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import type { RowContext } from './row-words.js';
 
 /** The longest map name and description the editor offers, editor design values (UI.md "Tab „Mapa”");
@@ -33,6 +33,8 @@ export interface MapTabView {
   readonly description: TextWords;
   /** The tag „do sprawdzenia” of the second language's name and description, or null. */
   readonly stale: Readonly<Record<MapTabText, { readonly text: string; readonly tip: string } | null>>;
+  /** A shown language of the text holds characters a field hides. */
+  readonly hidden: Readonly<Record<MapTabText, boolean>>;
   readonly author: string;
   readonly music: number | null;
   /** „Tak zobaczy ją gracz”: the name, the line under it, and the description or null. */
@@ -59,6 +61,7 @@ interface FieldPair {
   readonly tags: readonly [HTMLElement, HTMLElement];
   readonly second: HTMLElement;
   readonly stale: HTMLElement;
+  readonly hidden: HTMLElement;
 }
 
 /**
@@ -116,8 +119,10 @@ export function createMapTab(
     const second = element('label', 'editor-texts__pairfield');
     const stale = element('span', 'editor-texts__stale');
     second.append(tags[1], fields[1], stale);
-    root.append(caption, first, second);
-    return { root, fields, tags, second, stale };
+    const hidden = element('p', 'editor-note editor-texts__hiddennote');
+    write(hidden, words.table.hiddenCharactersTip);
+    root.append(caption, first, second, hidden);
+    return { root, fields, tags, second, stale, hidden };
   };
   const name = pair('title', map.name, false, OFFERED_NAME_CHARS);
   const description = pair(
@@ -198,8 +203,10 @@ export function createMapTab(
     words: TextWords,
     label: string,
     stale: MapTabView['stale'][MapTabText],
+    hidden: boolean,
   ): void => {
     const { required, beside } = language;
+    setHidden(shown.hidden, !hidden);
     write(shown.tags[0], names[required]);
     setField(shown.fields[0], words[required] ?? '');
     setAttribute(
@@ -227,8 +234,14 @@ export function createMapTab(
     show(view) {
       language = { required: view.required, beside: view.beside };
       write(kind, map.kinds[view.kind]);
-      showPair(name, view.name, words.kinds.mapName, view.stale.title);
-      showPair(description, view.description, words.kinds.mapDescription, view.stale.description);
+      showPair(name, view.name, words.kinds.mapName, view.stale.title, view.hidden.title);
+      showPair(
+        description,
+        view.description,
+        words.kinds.mapDescription,
+        view.stale.description,
+        view.hidden.description,
+      );
       setField(author, view.author);
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
       // A skirmish needs nothing more than name, description and picture: the rest folds away.
@@ -270,6 +283,8 @@ export function mapTabView(model: MapModel, context: RowContext): MapTabView {
     formatMessage(pluralForm(players, map.players, localeTag), { count: players }),
     ...(meta.author === undefined ? [] : [formatMessage(map.by, { name: meta.author.name })]),
   ].join(map.metaJoiner);
+  const holdsHidden = (text: TextWords): boolean =>
+    [required, beside].some((each) => each !== null && hasHiddenCharacters(text[each] ?? ''));
   const staleTag = (key: MapTabText, text: TextWords) =>
     beside !== null && text[beside] !== undefined && stale.isStale(key, beside, text[required])
       ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
@@ -281,6 +296,7 @@ export function mapTabView(model: MapModel, context: RowContext): MapTabView {
     name: title,
     description,
     stale: { title: staleTag('title', title), description: staleTag('description', description) },
+    hidden: { title: holdsHidden(title), description: holdsHidden(description) },
     author: meta.author?.name ?? '',
     music: meta.listing.music ?? null,
     card: {

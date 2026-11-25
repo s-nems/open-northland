@@ -10,12 +10,19 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { shownMapText } from '../../shell/map-text.js';
 import type { TextRow } from './rows.js';
 
 /** Design px of a row: the „Gdzie” link over the kind of text, an editor design value. */
 const ROW_HEIGHT = 46;
 /** Rows drawn beyond each edge of the view, in design px, so a scroll shows no gap before the next draw. */
 const DRAWN_MARGIN_PX = 230;
+
+/** A word after a cell's field, with its tooltip. */
+export interface CellTag {
+  readonly text: string;
+  readonly tip: string;
+}
 
 /** A cell of a row: one language of its text. */
 export interface CellView {
@@ -26,8 +33,8 @@ export interface CellView {
   /** No translation where the required language has text: a gold edge and a placeholder. */
   readonly missing: boolean;
   readonly placeholder: string;
-  /** The tag „do sprawdzenia”, or null. */
-  readonly stale: { readonly text: string; readonly tip: string } | null;
+  /** Tags after the field, such as „do sprawdzenia”. */
+  readonly tags: readonly CellTag[];
   readonly label: string;
   /** The longest text the editor offers here, or null for no bound of its own. */
   readonly maxLength: number | null;
@@ -95,6 +102,13 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
   root.append(head, scroller);
   setStyleVar(root, '--editor-texts-row', `${ROW_HEIGHT}px`);
 
+  /** What each field showed of its stored text, which a browser may change on the way in (a line
+   *  break leaves a single-line field): only what the author typed over it commits. */
+  const shown = new WeakMap<HTMLInputElement, string>();
+  const showValue = (field: HTMLInputElement, value: string): void => {
+    field.value = value;
+    shown.set(field, field.value);
+  };
   let rows: readonly TextRow[] = [];
   let places = new Map<string, number>();
   const drawn = new Map<string, DrawnRow>();
@@ -118,7 +132,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
         field.dataset.language = view.language;
         cell.prepend(field);
       }
-      if (document.activeElement !== field) field.value = view.value;
+      if (document.activeElement !== field) showValue(field, view.value);
       field.placeholder = view.placeholder;
       setAttribute(field, 'aria-label', view.label);
       if (view.maxLength === null) field.removeAttribute('maxlength');
@@ -129,17 +143,14 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
         text = element('span', 'editor-texts__gone editor-maptext');
         cell.prepend(text);
       }
-      write(text, view.value);
+      write(text, shownMapText(view.value));
     }
-    let tag = cell.querySelector<HTMLElement>('.editor-texts__stale');
-    if (view.stale === null) tag?.remove();
-    else {
-      if (tag === null) {
-        tag = element('span', 'editor-texts__stale');
-        cell.append(tag);
-      }
-      write(tag, view.stale.text);
-      setTip(tag, view.stale.tip);
+    for (const old of cell.querySelectorAll('.editor-texts__stale')) old.remove();
+    for (const { text: word, tip } of view.tags) {
+      const tag = element('span', 'editor-texts__stale');
+      write(tag, word);
+      setTip(tag, tip);
+      cell.append(tag);
     }
     cell.dataset.key = row.key;
   };
@@ -278,10 +289,13 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     const language = field.dataset.language;
     if (parts === undefined || language === undefined) return;
     const view = events.describe(parts.row).cells.find((cell) => cell.language === language);
-    if (view === undefined || view.value === field.value.trim()) return;
+    if (view === undefined || field.value === shown.get(field)) return;
     events.commit(parts.row, view.language, field.value);
     // The stored text, trimmed, or kept as it was where the edit was refused.
-    field.value = events.describe(parts.row).cells.find((cell) => cell.language === language)?.value ?? '';
+    showValue(
+      field,
+      events.describe(parts.row).cells.find((cell) => cell.language === language)?.value ?? '',
+    );
   };
 
   lines.addEventListener('focusin', (event) => {
@@ -304,7 +318,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     if (parts === undefined || language === undefined) return;
     if (event.key === 'Escape') {
       const view = events.describe(parts.row).cells.find((cell) => cell.language === language);
-      field.value = view?.value ?? field.value;
+      if (view !== undefined) showValue(field, view.value);
       field.blur();
       return;
     }

@@ -138,6 +138,9 @@ export const texts = {
     noText: 'brak tekstu',
     toCheck: 'do sprawdzenia',
     toCheckTip: 'Tekst ({language}) zmienił się po przetłumaczeniu. Sprawdź tłumaczenie.',
+    hiddenCharacters: 'ukryte znaki',
+    hiddenCharactersTip:
+      'Tekst ma znaki sterujące albo znaki kierunku pisma, których pole nie pokazuje. Gra czyta je tak, jak są zapisane.',
     drop: 'Usuń',
     dropTip: 'Usuń ten tekst z mapy',
     openRule: 'Otwórz regułę',

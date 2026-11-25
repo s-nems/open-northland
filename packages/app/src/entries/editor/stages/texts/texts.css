@@ -20,7 +20,8 @@
     .editor-texts__place,
     .editor-texts__moreheading,
     .editor-texts__pairfield,
-    .editor-texts__stale
+    .editor-texts__stale,
+    .editor-texts__hiddennote
   )[hidden] {
   display: none;
 }
@@ -187,6 +188,9 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
+}
+.on-hud .editor-texts__hiddennote {
+  grid-column: 1 / -1;
 }
 .on-hud .editor-texts__single {
   flex-direction: column;

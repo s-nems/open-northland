@@ -4,7 +4,7 @@ import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/ed
 import { foldText } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
-import { shownMapText } from '../../shell/map-text.js';
+import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { OFFERED_DESCRIPTION_CHARS, OFFERED_NAME_CHARS } from './map-tab.js';
 import { filteredRows, type TableFilter, type TextRow } from './rows.js';
 import type { StaleMarks } from './stale.js';
@@ -137,12 +137,16 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
     editable: !row.unnamed,
     missing: translation && isMissing(entry, language, required),
     placeholder: translation ? table.untranslated : table.noText,
-    stale:
-      translation &&
+    tags: [
+      ...(translation &&
       entry.words[language] !== undefined &&
       stale.isStale(row.key, language, entry.words[required])
-        ? { text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }
-        : null,
+        ? [{ text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }]
+        : []),
+      ...(hasHiddenCharacters(entry.words[language] ?? '')
+        ? [{ text: table.hiddenCharacters, tip: table.hiddenCharactersTip }]
+        : []),
+    ],
     label: formatMessage(table.cellLabel, { where, kind: words.kinds[row.kind], language: names[language] }),
     maxLength,
   });

@@ -113,6 +113,8 @@ export const texts = {
     noText: '没有文本',
     toCheck: '待检查',
     toCheckTip: '翻译之后，{language}文本已经改变。请检查翻译。',
+    hiddenCharacters: '隐藏字符',
+    hiddenCharactersTip: '文本包含控制字符或书写方向标记，输入框不会显示它们。游戏会按保存的样子读取。',
     drop: '删除',
     dropTip: '从地图中删除这条文本',
     openRule: '打开规则',

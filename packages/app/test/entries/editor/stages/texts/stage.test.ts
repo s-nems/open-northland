@@ -2,6 +2,7 @@
 
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { createTextsStage, type TextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
@@ -172,6 +173,21 @@ describe('the Texts stage', () => {
     first.value = 'Erik';
     key(first, { key: 'Escape' });
     expect(first.value).toBe('Eric');
+  });
+
+  it('keeps a text a field cannot show whole until the author types over it, and tags it', async () => {
+    const { model, history } = await open();
+    const entry = mapTexts(model)
+      .entries()
+      .find(({ place }) => place.kind === 'record' && place.subMap === null && place.text === 't4');
+    if (entry === undefined) throw new Error('no t4');
+    commitTextEdit(model, history, setText(model, entry, 'eng', 'Fr\u202eanks\nof the west'));
+    await settled();
+    const field = cell('Gracz 1', 'eng');
+    expect(field.parentElement?.querySelector('.editor-texts__stale')?.textContent).toBe('ukryte znaki');
+    field.focus();
+    key(field, { key: 'Enter' });
+    expect(model.main.strings.texts.t4?.eng).toBe('Fr\u202eanks\nof the west');
   });
 
   it('finds a text by its words without diacritics, and Esc clears the search', async () => {

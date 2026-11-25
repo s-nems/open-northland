@@ -125,6 +125,9 @@ export const texts = {
     noText: 'kein Text',
     toCheck: 'prüfen',
     toCheckTip: 'Der Text ({language}) hat sich nach der Übersetzung geändert. Prüfe die Übersetzung.',
+    hiddenCharacters: 'versteckte Zeichen',
+    hiddenCharactersTip:
+      'Der Text enthält Steuerzeichen oder Zeichen für die Schreibrichtung, die ein Feld nicht zeigt. Das Spiel liest sie so, wie sie gespeichert sind.',
     drop: 'Entfernen',
     dropTip: 'Diesen Text aus der Karte entfernen',
     openRule: 'Regel öffnen',
