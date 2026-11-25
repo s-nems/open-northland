@@ -52,7 +52,8 @@ export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () 
     switchOn: (gear) => switchGearSchedule(scope.script, gear),
     switchOff: () => switchGearSchedule(scope.script, null),
     filled: () => [],
-    refusal: (refused, params) => formatMessage(words.refusals[refused], params),
+    refusal: (refused, params) =>
+      formatMessage(words.refusals[refused], { max: MAP_GEAR_SCHEDULE_BOUNDS.seats, ...params }),
     sections: (ctx) => [
       {
         shape: (_gear, on) => shapeOf(on),

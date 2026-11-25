@@ -16,7 +16,6 @@ export {
 export {
   blankDeathDrops,
   type DeathDrops,
-  type DeathDropsEdit,
   setWithheldSeat,
   switchDeathDrops,
 } from './modules/death-drops.js';
@@ -26,7 +25,6 @@ export {
   blankGearSchedule,
   deleteGearRow,
   type GearCell,
-  type GearEdit,
   type GearNumberColumn,
   type GearRefusal,
   type GearSchedule,
@@ -49,8 +47,6 @@ export {
   deleteHero,
   deleteHeroGood,
   type Hero,
-  type HeroCell,
-  type HeroEdit,
   type Heroes,
   type HeroNumber,
   type HeroRefusal,
@@ -64,7 +60,6 @@ export {
 export {
   blankMode,
   type Mode,
-  type ModeEdit,
   type ModeRefusal,
   type ModeStepName,
   setModeOf,
@@ -77,7 +72,6 @@ export type { SeatListRefusal } from './modules/seats.js';
 export {
   blankSiege,
   type Siege,
-  type SiegeEdit,
   type SiegePart,
   type SiegeRefusal,
   type SiegeRole,
