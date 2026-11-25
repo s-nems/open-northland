@@ -1,5 +1,6 @@
 import { LOGIC_TYPE_NONE } from '../schema/landscape/objects.js';
 import type { MapConversionView } from './conversion-view.js';
+import type { GroundLanes } from './derive/ground.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
 
 /**
@@ -112,13 +113,10 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
   };
 }
 
-/** A map's ground: each cell's two triangle patterns, as indexes into `patterns`. */
-export interface GroundPatterns {
+/** A map's ground with the size of its grid. */
+export interface GroundPatterns extends GroundLanes {
   readonly width: number;
   readonly height: number;
-  readonly patterns: readonly string[];
-  readonly a: ArrayLike<number>;
-  readonly b: ArrayLike<number>;
 }
 
 /**
