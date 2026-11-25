@@ -139,11 +139,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       const use = row?.uses[at];
       if (row === undefined || use === undefined || row.subMap !== null) return;
       left = link;
-      deps.openRule(
-        use.rule,
-        use,
-        formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) }),
-      );
+      const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
+      deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
     },
   });
   const book = createPageBook(own, (language) => {
