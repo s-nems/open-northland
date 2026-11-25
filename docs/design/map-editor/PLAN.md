@@ -703,18 +703,37 @@ Goal: the game reads the v1 terrain document, with picture and play unchanged.
   half) and 8. Knowledge: any article the continent labelling contradicts, every language.
 - Verify: `npm run test:content` with M1-02's comparison (lanes and fingerprint equal, or the S5 list
   exactly); `npm run test:pipeline`; preview of three maps in `?map=`.
-- From M1-04a: `convertMapFolder` lifts when its options carry `materials`, the `MaterialTable` the
-  caller builds once with `materialTable(mapConversionView(ir))`; make it required (with the
-  pipeline stages' parameters) and let `mapFiles` write `terrainDocument` at `.json`. Every caller
+- From M1-04a: `convertMapFolder` lifts when its options carry `terrainTables` (`TerrainTables`,
+  `{ materials, grounds }`, from `@open-northland/map-import`), which the caller builds once from
+  one view: `{ materials: materialTable(view), grounds: groundTable(view) }` with
+  `view = mapConversionView(ir)`, as `tools/asset-pipeline/src/run.ts` does; make it required (with
+  the pipeline stages' parameters) and let `mapFiles` write `terrainDocument` at `.json`. Every caller
   that renames a converted map goes through `renamedMap`, which moves the document's header too
-  (the local import and the API already do). The view, JSON for 927 patterns and 19 point types, is
-  92,115 bytes, 3,934 gzipped; its fields are `patterns[].editName?`, `.editGroups`, `.logicType`
-  and `pointTypes[].name`, `.patternGroup`. The synthetic `map.dat` fixtures of the pipeline tests
+  (the local import and the API already do). The view, JSON for 927 patterns, 19 point types and 10
+  triangle types, is 92,816 bytes, 4,062 gzipped; its fields are `patterns[].editName?`,
+  `.editGroups`, `.logicType`, `pointTypes[].name`, `.patternGroup` and `triangleTypes[].type`,
+  `.isWater`, `.humanCanWalkOn`, `.moveResistance`. The synthetic `map.dat` fixtures of the pipeline tests
   have no ground lanes: with the table required the lift refuses them (`decode-failed`, "no ground
   lanes"). The served file still carries `entities` and `typeIds`, which the document has not;
   units move into the script only in M1-06a. The document's transition values are
   `documentTransition` of the stored ones (0 none, else stored + 1, `NO_OVERLAY`), exported from
   `terrain-lanes.ts` for render.
+- From M1-04b: the loader computes the lanes with `derivedLanes(decoded, grounds, kinds)`
+  (`packages/data/src/map-format/derive/`): `continents` per node (0 none), `shade` per cell and
+  `roughness` per node, the document's exceptions written over the rules. Pass the `kinds` of the
+  lattice the collision already builds (`groundLatticeOf` over `groundTable`, as `collision.ts` does
+  now) rather than building a second one: at 1000 x 1000 the lattice costs 640 to 720 ms, continents
+  160 to 330, roughness 135 to 160 and shade 25 to 35 (Node on the reference machine at a load of 21
+  to 33). The sim's `waterContinents` is `continents`, a fish swarm's continent the label at its
+  node; render reads `shade`, the sim `roughness`. `BRIGHTNESS_NEUTRAL`, `SHADE_MAX` and
+  `ROAD_RESISTANCE` live in `@open-northland/data`. The corpus tests
+  `packages/app/test/real-content/maps/terrain-document.test.ts` and `continents.test.ts` compare with
+  the served `brightness`, `roughness`, `continents` and fish `continent`: when the served file stops
+  carrying them, give the tests another source of the stored values or retire them as M1-02's
+  comparison is. The served file has no roads, so the terrain test counts each road node as a
+  roughness exception (8,807 nodes instead of 1,537); tighten `ROUGHNESS_RULE_FLOOR` once the served
+  document carries its roads. The render fallback that hillshades a map without `embr` has no
+  caller once shade is always computed.
 
 #### M1-05 Texts, briefing, meta and assets end to end (medium)
 Goal: strings as one record per text, briefing pages by id, pictures and voices as hashed assets,
@@ -1205,6 +1224,15 @@ Goal: recompute materials and ground variants inside a box, from the material an
   over the corpus is already asserted in
   `packages/app/test/real-content/maps/terrain-document.test.ts` with a local corner rule; switch it
   to the editor's triangle rule when that lands.
+- From M1-04b: `derive/` computes whole lanes only; the box variants are this package's. A cell's
+  shade reads the six triangles at its vertex and the heights at (c − 1, r + 2), (c, r + 2) and
+  (c − 2 + (r & 1), r + 1), so a height edit changes the shade of cells up to two rows above it. A
+  node's roughness reads the triangles touching it, the lattice kinds and the continents, and
+  continents are global: a stroke that changes node kinds can carry a region across 20 nodes far from
+  the box, so recompute the continents of the whole map (or of every region the box touches) before
+  the roughness inside it. `shadeLane`, `roughnessLane` and `continentLabels` are exported from their
+  modules, not yet from the map-format index. Exceptions follow FORMAT.md "Canonical form": store
+  only values that differ from the rule, through `laneExceptions`.
 
 #### M3-01b Transitions in a box and hand picks (medium)
 Goal: transitions recomputed inside a box, with picks protected or dropped as FORMAT.md states.
