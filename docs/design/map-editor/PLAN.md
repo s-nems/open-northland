@@ -342,7 +342,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | done |
 | M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 | - | no | todo |
 | M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
-| M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | todo |
+| M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | done |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | todo |
 | M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | todo |
 | M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | todo |
