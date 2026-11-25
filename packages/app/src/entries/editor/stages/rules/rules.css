@@ -404,3 +404,10 @@
 .on-hud .editor-frame[data-armed="narrow"] .editor-rules__left {
   display: none;
 }
+/* A bulk replacement: what the selection names, then what takes its place, each its caption over it. */
+.on-hud .editor-replace__field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  color: var(--text);
+}

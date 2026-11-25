@@ -107,10 +107,12 @@ export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | 
     },
   });
   const field = (caption: string, control: HTMLElement): HTMLElement => {
-    const row = element('label', 'editor-replace__field');
+    const row = element('div', 'editor-replace__field');
     const text = element('span', '');
     write(text, caption);
-    row.append(text, control);
+    const frame = element('span', 'on-res-field');
+    frame.append(control);
+    row.append(text, frame);
     return row;
   };
   const to = dropdownControl<string>({
