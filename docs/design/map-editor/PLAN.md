@@ -792,6 +792,13 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
   repeating rules read `repeat: true` with their pause or interval by position (`repeatTimes` in
   `packages/editor/src/rules/script/repeat.ts`), the used-by index (`scriptIndex`) builds over it,
   and the map saves to byte-equal documents with an unchanged revision.
+- From M6-01b: the corpus check can count the action rows `actionRows` reads as shortcuts (adjacent
+  `SetDiplomacy` lines the other way round with one attitude, an Allow line and the Enable line of
+  its seat, tribe and name) and show that every lifted script opens, renders and saves with them.
+  `readEnding` reads an imported map's `meta.ending` as this lift sets it: with no ending folder, and
+  on a skirmish the goal table's goods and inhabitants rows as the choice when exactly one row
+  matches it; any other set of such rows reads `edited`, and the next `setEnding` replaces it with
+  one row.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -1654,6 +1661,13 @@ section (papers, map bans).
   no pennant for it and the grey „20” pennant UI.md once named cannot occur. Showing „20 dzikie” in
   the view needs M1-06a to carry `seat: 'wild'` onto the unit and the world build to keep it on the
   entity; decide here whether the editor shows it and how.
+- From M6-01b: the line „Jak kończy się gra: {choice}” reads `readEnding(meta, script)`: `choice`, and
+  `waiting` for „czeka na graczy”. On a skirmish the goal table's goods and inhabitants rows are the
+  ending's: `setEnding` writes and removes them and keeps the `wonByMission` and `lostByMission`
+  rows, so this stage writes no such row. A scenario's ending rule names seats: the lowest human seat
+  wins, and „Pokonanie rywali” waits for every other seat in use that can die (a `neverDies` seat is
+  no rival). After a roster change `readEnding(...).written` reads `outdated`; opening Reguły rewrites
+  it (M6-05).
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -1751,6 +1765,18 @@ Goal: the Reguły stage's list on real maps: folders, search, filters, bulk sele
   „wszystkie warunki naraz” now fire as soon as they are on: the dialog says so. Commit every edit
   with `commitScriptEdit`. Measured on a script of Walhalla's size: the index builds in 3 ms, an edit
   with its undo step and the index catching up costs under 0.1 ms.
+- From M6-01b: a row's short form counts action rows, not lines: `actionRows(rule.actions)`, where a
+  shortcut's two lines are one row (`count` 2) read through `shortcutSentence`, as `ruleSentence`
+  does. The bulk bar: „Pomiń w grze” / „Przywróć do gry” and „Włączone” / „Wyłączone na starcie” are
+  `setRules(script, ids, { setting: 'skip' | 'active', value })`; „Przenieś do folderu” is
+  `moveRules(script, ids, folder)`, which puts them at the folder's end in run order; „Zmień gracza w
+  polach” is `replaceInRules(script, ids, fromSeat, toSeat)`; „Zamień punkt, obszar albo grupę” is
+  `replaceInRules(script, ids, from, to)` with a place or group of the same kind, which throws
+  otherwise; „Przesuń czasy” is `shiftTimes(script, ids, seconds)`, which leaves the pause of a
+  repeating rule, refuses with `refused: 'outOfRange'` (the script unchanged) a time that would fall
+  before 0, and lists in `paceChanged` the repeating rules whose interval moved, which now repeat at
+  another pace: the dialog says so. Every bulk step's name counts the selection. A folder's „Powiel”
+  is `duplicateFolder(script, id)`, which returns the copy's id.
 
 #### M6-03b Rule editor and picker (medium)
 Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the picker dialog.
@@ -1767,6 +1793,18 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   „↑” „↓”: `moveRule` at ±1; Skutki order: `moveAction`; a slot edit: `setLine` (same opcode); a
   picker entry: `blankGoal` / `blankResult`, then `addLine`. „Powiązania”: `usesOf(rule)` by op,
   lines of skipped rules marked; „Używa:”: `namedBy(rule)`.
+- From M6-01b: Skutki are rows. `actionRows(rule.actions)` gives each row's first line `index`, its
+  `count` (2 for a shortcut's two lines) and `shortcut`: the shortcut its first line starts, on with
+  two lines and off with one, null for any other line. Every action edit addresses a row by its
+  first line: `setLine` writes both lines of a shortcut row from the new first one, `deleteLine`
+  removes the row, and `moveAction(from, to)` moves it to line `to` counted without it, which must
+  start a row or follow the last: „↑” is `rows[k - 1].index`, „↓” `rows[k].index + rows[k + 1].count`.
+  A line index from `usesOf` maps to the row that holds it. „w obie strony” is `setShortcut(script,
+  id, index, on)`; RULES.md has it on by default, so the picker's `SetDiplomacy` entry calls
+  `addShortcut(script, id, 'bothWays', blankResult('SetDiplomacy'))` and the „odblokuj” entry
+  `addShortcut` with its shortcut's blank first line; a blank pair reads as the shortcut. „Powiel” is
+  `duplicateRule(script, id)`: the copy follows the rule, takes the next free id, keeps its name,
+  settings and goal text, and its lines that name the rule itself name the copy.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1781,6 +1819,10 @@ map as typed. Produces the point, area, square and group marks.
   computer-plan uses come as `where: 'computer'`. Deleting a place, group, tribute or signal is
   `deleteFromScript`, which empties lines and computer fields and takes units and created creatures
   out of a deleted group; its dialog lists `usesOf`.
+- From M6-01b: a slot of a shortcut row edits the row's first line through `setLine`, which writes
+  the second (the seats the other way round, or the same names). „Zamień punkt, obszar albo grupę”
+  over a bulk selection is `replaceInRules`, which takes only a place or a group of the kind it
+  replaces.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -1789,6 +1831,19 @@ match-end setting. Produces the recipe pictures.
   its folder.
 - Verify: per recipe a unit test of the rules it writes; one recipe's rules fire in a headless run of
   the saved map through `npm run mission:script`; preview.
+- From M6-01b: the writer is `setEnding(meta, script, setting, label, edited?)`, committed with
+  `commitEndingEdit` as one step over the script and the meta document. `label` is the choice's name
+  in the author's language and names a new folder; rewriting the same choice keeps the names, and
+  rewriting a rule nobody changed keeps its folder's and its own id even when the choice changes, so
+  a rule that waits for it now waits for the new ending. `readEnding` gives the line its state:
+  `setting` holds the numbers read back from the written rule or row, null where nothing written
+  holds them (the form then shows UI.md's defaults, 200 and 60:00, which the map does not store);
+  `written: 'edited'` with a folder asks „Zostaw jako moje reguły” (`'keep'`) or „Usuń te reguły”
+  (`'remove'`), and `setEnding` throws there without the answer. `removed` names the folder that
+  went, for the toast with „Cofnij”; the lines of other rules that named its rule are emptied, so the
+  toast can count `usesOf` of its rules before the commit. On opening Reguły, when not `waiting` and
+  `written` is `none` or `outdated` for a choice that writes a rule, write it with `setting` or the
+  form's values and say so in a toast. A recipe that writes a shortcut's lines uses `addShortcut`.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -1916,6 +1971,11 @@ check with its stable id.
   plays: lines of skipped rules switch nothing on. Rule edits report the part `rules`, a deleted
   group also `units`, a changed computer plan `seats`. The emptied fields of a deletion are the
   validator's `references.emptyField`, a draft to fill.
+- From M6-01b: "no way to win" reads `readEnding(meta, script)`: a choice other than „Własne reguły”
+  whose rule or row is `current` is a way to win; under „Własne reguły” a rule the game plays must
+  hold a `MissionWon` line. `written: 'outdated'` (the rule names other players than the map has) and
+  `waiting` can each be a row of their own. A check on the second line of a shortcut lands on the
+  row's first line (`actionRows`).
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -1971,6 +2031,9 @@ copy; changing the kind later. Produces the two first-screen pictures.
 - From the design gaps: the kind is changed in „Rodzaj mapy” on the „Mapa” tab of Teksty i pliki;
   UI.md section 7 has the dialog and the table of what each direction writes. Verify also that a
   change and its undo give back equal documents.
+- From M6-01b: a kind change sets `meta.kind`, then calls `setEnding` with the setting UI.md's
+  table names for the new kind and `edited: 'keep'` for ending rules the author changed, and commits
+  the whole change as one step; `readEnding` under the old kind gives the setting to carry over.
 
 #### M9-03 Zagraj and the way back (medium)
 Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
