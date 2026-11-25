@@ -3,13 +3,12 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   GROUND_LAND,
-  type GroundKind,
   type GroundLattice,
-  groundLattice,
   type LandscapeBlockArea,
+  LOGIC_TYPE_NONE,
   type TerrainMapFile,
-  triangleGroundKind,
 } from '@open-northland/data';
+import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import {
   TERRAIN_BARREN,
@@ -63,15 +62,14 @@ export interface CollisionIrView {
     | undefined;
 }
 
-/** The ground logicType of the map frame and void filler, the one with no `trianglepatterntypes` row. */
-const BORDER_LOGIC_TYPE = 0;
 /** A node's edge mask with no direction open. */
 const NO_EDGES = 0;
 
 /** logicType → terrain class from the extracted `trianglepatterntypes.cif` flags. */
 function groundClassTable(ir: CollisionIrView): ReadonlyMap<number, number> {
   const table = new Map<number, number>();
-  table.set(BORDER_LOGIC_TYPE, TERRAIN_IMPASSABLE); // the one logicType with no row (named approximation)
+  // The map frame and void filler: the one logicType with no row (named approximation).
+  table.set(LOGIC_TYPE_NONE, TERRAIN_IMPASSABLE);
   for (const t of ir.trianglePatternTypes ?? []) {
     if (t.humanCanWalkOn !== true) table.set(t.type, TERRAIN_IMPASSABLE);
     else if (t.houseCanBeBuildOn !== true) table.set(t.type, TERRAIN_MARGIN);
@@ -127,21 +125,14 @@ function joinTriangleClasses(a: number, b: number): number {
 }
 
 /**
- * The map's ground lattice by the original's rule (`groundLattice`), each triangle's kind from its
- * pattern (`triangleGroundKind`), so ground the content does not resolve counts as land, as the
- * ground classes treat it. Undefined without a ground lane.
+ * The map's ground lattice by the original's rule (`groundLattice`), each triangle's kind read
+ * through the map format's ground table, so ground the content does not resolve counts as land, as
+ * the ground classes treat it. Undefined without a ground lane.
  */
 function mapGroundLattice(map: TerrainMapFile, ir: CollisionIrView): GroundLattice | undefined {
-  const ground = map.ground;
-  if (ground === undefined) return undefined;
-  const rows = new Map((ir.trianglePatternTypes ?? []).map((t) => [t.type, t]));
-  const logicTypeByName = new Map((ir.gfxPatterns ?? []).map((p) => [p.editName, p.logicType]));
-  const kindOfPattern = ground.patterns.map((name): GroundKind => {
-    const logicType = logicTypeByName.get(name);
-    return triangleGroundKind(logicType, logicType === undefined ? undefined : rows.get(logicType));
-  });
-  const kindOf = (dictIndex: number): GroundKind => kindOfPattern[dictIndex] ?? GROUND_LAND;
-  return groundLattice(map.width, map.height, ground.a.map(kindOf), ground.b.map(kindOf));
+  if (map.ground === undefined) return undefined;
+  const table = groundTable({ patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] });
+  return groundLatticeOf(map.width, map.height, map.ground, table);
 }
 
 /**
