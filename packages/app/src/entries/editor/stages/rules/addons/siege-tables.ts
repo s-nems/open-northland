@@ -21,7 +21,7 @@ import {
 } from './fields.js';
 import { choicesOf, rangedLabel, typedTexts } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
-import { tableButton } from './tables.js';
+import { rowsTable, type TableColumn, tableButton } from './tables.js';
 
 // The siege form's tables: rows of cells with a note under each, a delete button each and an add
 // button under them.
@@ -57,13 +57,9 @@ export function rowButton(
   });
 }
 
-/** A column of a table: its heading, the key of its cells and the control of its cell in a row. A
- *  column of ships dims while the landings are off. */
-export interface Column {
-  readonly label: string;
-  readonly key: string;
+/** A column of a siege table; a column of ships dims while the landings are off. */
+export interface Column extends TableColumn<Siege> {
   readonly ships?: boolean;
-  cell(key: string, row: number, note: Note): Control<Siege>;
 }
 
 /** Marks `node` idle while the siege's landings are off. */
@@ -74,7 +70,7 @@ export function idleWithoutLandings(ctx: SiegeFormContext, node: HTMLElement): v
   });
 }
 
-/** A table of rows, each with a note under it and a delete button, and an add button under them. */
+/** A siege table, as {@link rowsTable} draws it with the siege's buttons. */
 export function table(
   ctx: SiegeFormContext,
   options: {
@@ -88,72 +84,28 @@ export function table(
     readonly deleted?: (row: number) => void;
   },
 ): HTMLElement {
-  const { key, columns } = options;
-  const root = element('div', 'editor-addon__rows');
-  const caption = element('h5', 'editor-addon__caption');
-  ctx.control({ element: caption, show: (siege) => write(caption, options.caption(siege)) });
-  const grid = element('table', 'editor-addon__table');
-  const head = element('tr', '');
-  for (const column of columns) {
-    const cell = element('th', '');
-    write(cell, column.label);
-    if (column.ships === true) idleWithoutLandings(ctx, cell);
-    head.append(cell);
-  }
-  head.append(element('th', ''));
-  const thead = element('thead', '');
-  thead.append(head);
-  const tbody = element('tbody', '');
-  const rowKey = (row: number) => `${key}.${row}`;
-  for (let row = 0; row < options.rows; row++) {
-    const note = createNote();
-    const line = element('tr', '');
-    line.setAttribute('data-row', rowKey(row));
-    for (const column of columns) {
-      const cell = element('td', '');
-      cell.append(column.cell(`${rowKey(row)}.${column.key}`, row, note).element);
-      if (column.ships === true) idleWithoutLandings(ctx, cell);
-      line.append(cell);
-    }
-    const remove = element('td', 'editor-addon__remove-cell');
-    remove.append(
-      ctx.control(
-        rowButton(ctx, {
-          table: options.table,
-          key: `${rowKey(row)}.delete`,
-          words: options.words,
-          row,
-          note,
-          rowKey,
-          deleted: () => options.deleted?.(row),
-        }),
-      ).element,
-    );
-    line.append(remove);
-    const noteRow = element('tr', 'editor-addon__note-row');
-    const noteCell = element('td', '');
-    noteCell.colSpan = columns.length + 1;
-    noteCell.append(note.element);
-    noteRow.append(noteCell);
-    tbody.append(line, noteRow);
-  }
-  grid.append(thead, tbody);
-  const addNote = createNote();
-  const add = ctx.control(
-    rowButton(ctx, {
-      table: options.table,
-      key: `${key}.add`,
-      words: options.words,
-      row: null,
-      note: addNote,
-      rowKey,
-      ...(options.added === undefined ? {} : { added: options.added }),
-    }),
-  );
-  root.append(caption);
-  if (options.rows > 0) root.append(grid);
-  root.append(add.element, addNote.element);
-  return root;
+  const { key } = options;
+  const idle = (node: HTMLElement) => idleWithoutLandings(ctx, node);
+  return rowsTable(ctx, {
+    key,
+    caption: options.caption,
+    rows: options.rows,
+    columns: options.columns.map((column) => (column.ships === true ? { ...column, mark: idle } : column)),
+    button: (row, note, rowKey) =>
+      rowButton(ctx, {
+        table: options.table,
+        key: row === null ? `${key}.add` : `${rowKey(row)}.delete`,
+        words: options.words,
+        row,
+        note,
+        rowKey,
+        ...(row === null
+          ? options.added === undefined
+            ? {}
+            : { added: options.added }
+          : { deleted: () => options.deleted?.(row) }),
+      }),
+  });
 }
 
 /** A number column of a table, its heading carrying the bounds the author keeps. */
