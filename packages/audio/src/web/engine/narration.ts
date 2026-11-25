@@ -56,11 +56,16 @@ interface Line {
  */
 export class Narration {
   private line: Line | null = null;
-  /** Each clip decodes once: a replay or a page's return reuses its buffer, a refused clip its refusal.
-   *  Keyed by the bytes, which the briefing loader keeps once per clip and world. */
-  private readonly buffers = new WeakMap<Uint8Array, Promise<AudioBuffer | null>>();
-  /** Each clip stretches once per tempo, on the first line spoken at it. */
-  private readonly stretched = new WeakMap<AudioBuffer, Map<NarrationRate, AudioBuffer>>();
+  /** Only the clip last asked for stays decoded, so a replay of it reuses its buffer and a refused
+   *  clip its refusal. The corpus's longest clip, 263 s, decodes to about 50 MB of 32-bit samples at
+   *  48 kHz: a cache of every clip played would grow by that much per clip for the whole world. */
+  private decoded: { readonly clip: Uint8Array; readonly buffer: Promise<AudioBuffer | null> } | null = null;
+  /** The line's buffer at the tempo it last spoke at besides 1, about 40 MB more for that clip at 1.25. */
+  private stretched: {
+    readonly buffer: AudioBuffer;
+    readonly rate: NarrationRate;
+    readonly copy: AudioBuffer;
+  } | null = null;
   private rate: NarrationRate = 1;
 
   constructor(
@@ -71,16 +76,15 @@ export class Narration {
 
   /** `clip` decoded for speaking, or null when the context does not decode it or cannot hold it. */
   decode(clip: Uint8Array): Promise<AudioBuffer | null> {
-    let buffer = this.buffers.get(clip);
-    if (buffer === undefined) {
+    if (this.decoded?.clip !== clip) {
       // The context takes the bytes it decodes, so it gets a copy and the loader keeps the clip.
-      buffer = this.ctx.decodeAudioData(clip.slice().buffer).then(
+      const buffer = this.ctx.decodeAudioData(clip.slice().buffer).then(
         (decoded) => (decoded.duration > 0 ? decoded : null),
         () => null,
       );
-      this.buffers.set(clip, buffer);
+      this.decoded = { clip, buffer };
     }
-    return buffer;
+    return this.decoded.buffer;
   }
 
   /** Start a decoded clip, cutting the line still speaking. */
@@ -175,21 +179,17 @@ export class Narration {
 
   private atRate(buffer: AudioBuffer, rate: NarrationRate): AudioBuffer {
     if (rate === 1) return buffer;
-    let byRate = this.stretched.get(buffer);
-    if (byRate === undefined) {
-      byRate = new Map();
-      this.stretched.set(buffer, byRate);
-    }
-    const known = byRate.get(rate);
-    if (known !== undefined) return known;
+    const known = this.stretched;
+    if (known !== null && known.buffer === buffer && known.rate === rate) return known.copy;
+    this.stretched = null;
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
     const out = stretchChannels(channels, buffer.sampleRate, rate);
-    const stretched = this.ctx.createBuffer(out.length, out[0]?.length ?? 0, buffer.sampleRate);
+    const copy = this.ctx.createBuffer(out.length, out[0]?.length ?? 0, buffer.sampleRate);
     out.forEach((samples, channel) => {
-      stretched.getChannelData(channel).set(samples);
+      copy.getChannelData(channel).set(samples);
     });
-    byRate.set(rate, stretched);
-    return stretched;
+    this.stretched = { buffer, rate, copy };
+    return copy;
   }
 
   /** Silence the line's source; the line itself stays where it was put. */
