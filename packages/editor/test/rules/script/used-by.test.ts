@@ -1,18 +1,30 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
+import { saveDocuments } from '../../../src/io/index.js';
+import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
+import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
 import { commitScriptEdit, type ScriptEdit } from '../../../src/rules/script/edit.js';
 import {
+  commitEndingEdit,
+  type EndingEdit,
+  type EndingSetting,
+  setEnding,
+} from '../../../src/rules/script/ending.js';
+import {
   addLine,
+  addShortcut,
   deleteLine,
   type ListedLine,
   moveAction,
   setLine,
+  setShortcut,
 } from '../../../src/rules/script/lines.js';
 import type { Referent } from '../../../src/rules/script/references.js';
 import { setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
+import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -62,9 +74,23 @@ function draws(seed: number): (bound: number) => number {
   };
 }
 
-/** One edit of `script` chosen by `draw`, as the stage would make it; undefined for an edit the
- *  script has nothing to make it on. */
-function randomEdit(script: ScriptDocument, draw: (bound: number) => number): ScriptEdit | undefined {
+const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
+/** The endings the walk sets, each a choice with numbers a scenario's rule holds. */
+const ENDINGS: readonly EndingSetting[] = [
+  { choice: 'eliminate' },
+  { choice: 'ownRules' },
+  { choice: 'goods', good: 'wood', amount: 200 },
+  { choice: 'soldiers', amount: 40 },
+  { choice: 'timeLimit', seconds: 3600, outcome: 'lost' },
+];
+
+/** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
+ *  has nothing to make it on. */
+function randomEdit(
+  meta: MetaDocument,
+  script: ScriptDocument,
+  draw: (bound: number) => number,
+): ScriptEdit | EndingEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
   const rules = script.folders.flatMap((folder) => folder.rules);
   const rule = pick(rules);
@@ -78,11 +104,15 @@ function randomEdit(script: ScriptDocument, draw: (bound: number) => number): Sc
     { list: 'conditions', line: { op: 'FindPosByHumans', people: 'g1', area: 'a1' } },
     { list: 'actions', line: { op: 'ActivateMission', rule: other } },
     { list: 'actions', line: { op: 'SendHuman', people: 'g1', point: 'p1' } },
+    { list: 'actions', line: { op: 'SetDiplomacy', player: 0, otherPlayer: 2, stance: 'enemy' } },
   ];
   const list = draw(2) === 0 ? 'conditions' : 'actions';
   const things = [...script.places, ...script.groups, ...script.tributes, ...script.signals];
   const switchOn = rule.actions.findIndex((line) => line.op === 'ActivateMission');
-  switch (draw(13)) {
+  const rows = actionRows(rule.actions);
+  const row = pick(rows);
+  const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
+  switch (draw(23)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -108,18 +138,25 @@ function randomEdit(script: ScriptDocument, draw: (bound: number) => number): Sc
       return line === undefined ? undefined : addLine(script, rule.id, line);
     }
     case 6:
+      if (list === 'actions')
+        return row === undefined ? undefined : deleteLine(script, rule.id, list, row.index);
       return rule[list].length === 0 ? undefined : deleteLine(script, rule.id, list, draw(rule[list].length));
     case 7:
-      return switchOn < 0
+      return switchOn < 0 || rows.every((one) => one.index !== switchOn)
         ? undefined
         : setLine(script, rule.id, switchOn, {
             list: 'actions',
             line: { op: 'ActivateMission', rule: other },
           });
-    case 8:
-      return rule.actions.length === 0
-        ? undefined
-        : moveAction(script, rule.id, draw(rule.actions.length), draw(rule.actions.length));
+    case 8: {
+      if (row === undefined) return undefined;
+      const rest = actionRows([
+        ...rule.actions.slice(0, row.index),
+        ...rule.actions.slice(row.index + row.count),
+      ]);
+      const to = pick([...rest.map((one) => one.index), rule.actions.length - row.count]) ?? 0;
+      return moveAction(script, rule.id, row.index, to);
+    }
     case 9:
       return rules.length < 2
         ? undefined
@@ -130,20 +167,60 @@ function randomEdit(script: ScriptDocument, draw: (bound: number) => number): Sc
     }
     case 11:
       return addFolder(script, draw(script.folders.length + 1));
-    default:
+    case 12:
       return setFolderLabel(script, folder.id, pick(['', 'Fale']));
+    case 13:
+      return duplicateRule(script, rule.id);
+    case 14:
+      return folder.rules.length > LARGE_FOLDER ? undefined : duplicateFolder(script, folder.id);
+    case 15:
+      return moveRules(script, selection, folder.id);
+    case 16:
+      return setRules(script, selection, {
+        setting: draw(2) === 0 ? 'active' : 'skip',
+        value: draw(2) === 0,
+      });
+    case 17:
+      return replaceInRules(script, selection, draw(3), draw(3));
+    case 18:
+      return script.places.some((place) => place.id === 'a2') &&
+        script.places.some((place) => place.id === 'a1')
+        ? replaceInRules(script, selection, 'a1', 'a2')
+        : undefined;
+    case 19:
+      return shiftTimes(script, selection, pick([-120, 60, 600]) ?? 0);
+    case 20:
+      return addShortcut(script, rule.id, 'bothWays', {
+        op: 'SetDiplomacy',
+        player: 1,
+        otherPlayer: 2,
+        stance: 'friend',
+      });
+    case 21:
+      return row?.shortcut === null || row === undefined
+        ? undefined
+        : setShortcut(script, rule.id, row.index, draw(2) === 0);
+    default: {
+      const ending = pick(ENDINGS);
+      return ending === undefined
+        ? undefined
+        : setEnding(meta, script, ending, 'Koniec', pick(['keep', 'remove'] as const));
+    }
   }
 }
+
+/** Above this many rules a folder is not copied, so a walk over the large script stays in its size. */
+const LARGE_FOLDER = 100;
 
 /**
  * Walks `steps` seeded edits, undos and redos of `script` through the map model and its history, and
  * after each step checks that the index kept up answers as one built anew, and that the script in place
  * is canonical: after every step, or only after the last where reading a large script back would
- * take seconds.
+ * take seconds. Undoing every step then gives the documents as they were loaded.
  */
 function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'walk'): void {
-  const { model } = openWithScript(script);
-  const history = createHistory();
+  const { model, stored } = openWithScript(script);
+  const history = createHistory({ maxSteps: steps, maxBytes: Number.POSITIVE_INFINITY });
   const index = scriptIndex(model.main);
   const draw = draws(SEED);
   const first = script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
@@ -152,13 +229,16 @@ function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'wa
     if (choice === 0) history.undo();
     else if (choice === 1) history.redo();
     else {
-      const edit = randomEdit(model.main.script, draw);
-      if (edit !== undefined) commitScriptEdit(model, history, null, edit);
+      const edit = randomEdit(model.meta, model.main.script, draw);
+      if (edit !== undefined && 'baseMeta' in edit) commitEndingEdit(model, history, edit);
+      else if (edit !== undefined) commitScriptEdit(model, history, null, edit);
     }
     const now = model.main.script;
     expect(answers(index, now, first)).toEqual(answers(scriptIndex(scope(now)), now, first));
     if (canonicalEach === 'step' || step === steps - 1) expect(canonicalScript(now)).toStrictEqual(now);
   }
+  while (history.undo() !== null);
+  expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
 }
 
 describe('script index', () => {
