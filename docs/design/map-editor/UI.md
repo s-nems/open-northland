@@ -126,6 +126,16 @@ map has none); the save state „Zapisano” / „Zapisywanie…” / „Nie zap
 pliku” and the list of saved versions; saved versions are not required for the first merge, SPEC
 "Storage shared with the game", and the list is left out until they exist); „Zagraj” (F5); help (F1).
 
+**„Nie zapisano”.** The map stays open and editable and its undo history stays; only the store refused
+the write. The popover names the cause with its numbers, one of three: „Za mało miejsca w bibliotece
+map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.” (the web build's own budget), „Za mało miejsca
+w przeglądarce na tę mapę (26 MiB).” (the browser's quota or a full device) and „Za mało miejsca na
+dysku na tę mapę (26 MiB).” (desktop). Under it „Ostatni zapis z 14:32 jest nienaruszony.”, since a
+refused write leaves the stored version whole. Then „Zapisz kopię do pliku”, „Otwórz Moje mapy”, which
+lists the maps with their sizes so the author can delete some, and „Spróbuj ponownie”. The next change
+tries again by itself; nothing retries in a loop. Any other failure reads „Nie udało się zapisać mapy.”
+with the same last-save line and buttons.
+
 **Status bar.** Undo, redo; the problem summary („1 problem blokuje grę, 12 uwag”, „mapa w budowie:
 2 kroki do zrobienia”, „gotowa do gry”), which opens Sprawdzenie; the trail; the mouse line;
 „Rozmiar: 120 x 120 pól” (opens resize; tooltip gives cells and hexes); „Pozycja: 224, 264 (hexy)”;

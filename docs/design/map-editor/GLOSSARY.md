@@ -109,6 +109,12 @@ that word finds the thing.
 | Zagraj | Play | editor term | none | top bar, F5 |
 | Moje mapy | My maps | editor term | none | top bar |
 | Zapisz do pliku | Save to a file | editor term, pair of the game's "Wczytaj z pliku" | export | search matches "eksport", "zip" |
+| Zapisano / Zapisywanie… / Nie zapisano | Saved / Saving… / Not saved | editor term (save state) | none | top bar |
+| Za mało miejsca w bibliotece map / w przeglądarce / na dysku | Not enough room in the map library / in the browser / on the disk | editor term, built on the game's `mapCatalogue.localImport.full` („Za mało miejsca.”) | none | the „Nie zapisano” popover |
+| Ostatni zapis z 14:32 jest nienaruszony. | The last save, from 14:32, is intact. | editor term | none | the „Nie zapisano” popover |
+| Nie udało się zapisać mapy. | The map could not be saved. | game catalogue `mapCatalogue` `localImport.storageFailed` (first sentence) | none | the „Nie zapisano” popover |
+| Otwórz Moje mapy | Open My maps | editor term | none | the „Nie zapisano” popover |
+| Spróbuj ponownie | Try again | editor term | none | the „Nie zapisano” popover |
 | Zniszczenie wrogów, Limit czasu, Własne reguły | Destroy the enemies, Time limit, Own rules | editor term | rules ending in `MissionWon`, `MissionFailed` | choices of "Jak kończy się gra"; "Limit czasu" only on a scenario |
 | Szczegóły / Zwiń | Details / Fold | editor term | none | end of the "Jak kończy się gra" line |
 | Wskaż na mapie | Pick on the map | editor term | none | end of every point, area and group list; the map shows a banner with "Anuluj" |
