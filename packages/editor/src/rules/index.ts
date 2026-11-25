@@ -1,1 +1,24 @@
-export {};
+export {
+  type CatalogueEntry,
+  COMMON_GOALS,
+  COMMON_RESULTS,
+  catalogueEntries,
+  type GoalOp,
+  type ResultOp,
+  RULE_CATEGORIES,
+  type RuleCategory,
+  type Shortcut,
+} from './catalogue.js';
+export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
+export { vocabularyProblems } from './sentences/check.js';
+export {
+  entrySentence,
+  goalSentence,
+  resultSentence,
+  shortcutSentence,
+  type TimeReading,
+} from './sentences/line.js';
+export { type RuleSituation, ruleSentence, timeReadings } from './sentences/rule.js';
+export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
+export type { ContentKind, Numbered, SentenceContext, SentenceNames } from './sentences/values.js';
+export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';

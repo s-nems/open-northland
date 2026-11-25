@@ -1,0 +1,242 @@
+import { type Group, type LineField, NAMED_SEAT_PLAYER, type Place } from '@open-northland/data/map-format';
+import { CHEST_KINDS, TRAIT_BITS, TRAIT_PRESETS } from '../catalogue.js';
+import { fill } from './template.js';
+import type { CountForms, RuleVocabulary } from './vocabulary.js';
+
+export type ContentKind = 'tribe' | 'job' | 'vehicleType' | 'good' | 'houseType' | 'landscape';
+
+/** A thing of the script with a number of its own beside its optional name. */
+export interface Numbered {
+  readonly label?: string | undefined;
+  readonly number: number;
+}
+
+/** What the slots of a sentence name, in the shown language: the game's words and the map's things.
+ *  A lookup answers undefined for an id the map lacks, and the sentence shows the id. */
+export interface SentenceNames {
+  /** The seat's authored name, else its lobby colour name; undefined for a seat the roster lacks. */
+  seatName(seat: number): string | undefined;
+  /** The tribe slug the seat plays. */
+  seatTribe(seat: number): string | undefined;
+  /** A content record's name as the game's catalogue gives it. */
+  content(kind: ContentKind, name: string): string;
+  /** A `[GfxHouse]` record on its chain, named with its level as the game names it. */
+  building(house: string, level: number | null): string;
+  stance(stance: 'friend' | 'neutral' | 'enemy'): string;
+  /** The sound bank's own name of the group a script sound id plays. */
+  sound(id: number): string | undefined;
+  place(id: string): Place | undefined;
+  group(id: string): Group | undefined;
+  /** `number` is the rule's run number. */
+  rule(id: string): Numbered | undefined;
+  /** `number` is the slot. */
+  tribute(id: string): Numbered | undefined;
+  /** `number` is the slot. */
+  signal(id: string): Numbered | undefined;
+  page(id: string): string | undefined;
+  subMap(id: string): string | undefined;
+  /** The text in the shown language. */
+  text(id: string): string | undefined;
+}
+
+/** What a sentence is rendered with. */
+export interface SentenceContext {
+  readonly vocabulary: RuleVocabulary;
+  readonly names: SentenceNames;
+  /** The form of `forms` that `count` takes in the vocabulary's language. */
+  plural(count: number, forms: CountForms): string;
+  /** Seconds between two checks of the rules. */
+  readonly checkSeconds: number;
+}
+
+/** How a slot reads beyond its stored kind. */
+interface SlotStyle {
+  /** A level the game counts from one. */
+  readonly fromOne: boolean;
+  /** A mask none of whose bits is named. */
+  readonly plainMask: boolean;
+}
+
+const SECONDS_PER_MINUTE = 60;
+const CLOCK_DIGITS = 2;
+/** Info lines read 1 to 5 from the top, as the player sees them. */
+const FIRST_INFO_LINE = 1;
+
+/** Seconds of game time as `m:ss`; minutes run past 59. */
+export function clock(seconds: number): string {
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
+  return `${minutes}:${String(seconds % SECONDS_PER_MINUTE).padStart(CLOCK_DIGITS, '0')}`;
+}
+
+/** `{count}` of `forms` filled with `count` in the form its number takes. */
+function counted(count: number, forms: CountForms, context: SentenceContext): string {
+  return fill(context.plural(count, forms), { count });
+}
+
+function quoted(text: string, context: SentenceContext): string {
+  return fill(context.vocabulary.values.quoted, { text });
+}
+
+function numberedText(thing: Numbered | undefined, id: string, context: SentenceContext): string {
+  if (thing === undefined) return id;
+  return thing.label === undefined ? String(thing.number) : quoted(thing.label, context);
+}
+
+function seatText(value: number | string, context: SentenceContext): string {
+  const { values } = context.vocabulary;
+  if (typeof value === 'string') {
+    return fill(values.seat, {
+      number: NAMED_SEAT_PLAYER,
+      name: value === 'every' ? values.every : values.wild,
+    });
+  }
+  const name = context.names.seatName(value);
+  return name === undefined ? String(value) : fill(values.seat, { number: value, name });
+}
+
+function placeText(id: string, context: SentenceContext): string {
+  const place = context.names.place(id);
+  if (place === undefined) return id;
+  if (place.label !== undefined) return quoted(place.label, context);
+  const { values } = context.vocabulary;
+  const at = { x: place.hx, y: place.hy };
+  switch (place.kind) {
+    case 'point':
+      return fill(values.point, at);
+    case 'area':
+      return fill(values.area, { ...at, range: counted(place.range, values.hexes, context) });
+    case 'square':
+      return fill(values.square, { ...at, half: counted(place.half, values.hexes, context) });
+  }
+}
+
+function groupText(id: string, context: SentenceContext): string {
+  if (id === 'untagged') return quoted(context.vocabulary.values.untagged, context);
+  const group = context.names.group(id);
+  return numberedText(group, id, context);
+}
+
+function ruleText(id: string, context: SentenceContext): string {
+  const rule = context.names.rule(id);
+  if (rule === undefined || rule.label !== undefined) return numberedText(rule, id, context);
+  return fill(context.vocabulary.values.rule, { number: rule.number });
+}
+
+const isSet = (mask: number, bit: number) => ((mask >>> bit) & 1) === 1;
+
+/** A preset's name, else the named traits and the leftover bits as one number. */
+function traitsText(mask: number, context: SentenceContext): string {
+  const { traits, values } = context.vocabulary;
+  const preset = TRAIT_PRESETS.find((candidate) => candidate.mask === mask);
+  if (preset !== undefined) return traits[preset.name];
+  const parts: string[] = TRAIT_BITS.filter(([bit]) => isSet(mask, bit)).map(([, trait]) => traits[trait]);
+  const rest = TRAIT_BITS.reduce((left, [bit]) => (left & ~(1 << bit)) >>> 0, mask >>> 0);
+  if (rest !== 0) parts.push(fill(values.otherTraits, { mask: rest }));
+  return parts.length === 0 ? values.none : parts.join(values.list);
+}
+
+function chestText(mask: number, context: SentenceContext): string {
+  const { chests, values } = context.vocabulary;
+  const kinds = CHEST_KINDS.filter((_, bit) => isSet(mask, bit));
+  return kinds.length === 0 ? values.none : kinds.map((kind) => chests[kind]).join(values.list);
+}
+
+function mapText(value: unknown, context: SentenceContext): string {
+  if (typeof value === 'object' && value !== null && 'campaign' in value && 'mission' in value) {
+    const { campaign, mission } = value;
+    return fill(context.vocabulary.values.campaignMap, {
+      campaign: String(campaign),
+      mission: String(mission),
+    });
+  }
+  const id = String(value);
+  const title = context.names.subMap(id);
+  return title === undefined ? id : quoted(title, context);
+}
+
+function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
+  if (name === 'chestKinds') return chestText(value, context);
+  if (name === 'sound') {
+    const sound = context.names.sound(value);
+    return sound === undefined ? String(value) : quoted(sound, context);
+  }
+  return String(style.fromOne ? value + 1 : value);
+}
+
+/** How a filled field reads in a sentence; `level` stands beside a building. */
+export function slotText(
+  { name, value: kind }: LineField,
+  value: string | number | boolean | object,
+  level: number | null,
+  style: SlotStyle,
+  context: SentenceContext,
+): string {
+  const { names } = context;
+  if (typeof value === 'number') {
+    switch (kind) {
+      case 'seconds':
+        return clock(value);
+      case 'mask':
+        return style.plainMask ? String(value) : traitsText(value, context);
+      case 'infoLine':
+        return String(value + FIRST_INFO_LINE);
+      case 'integer':
+        return integerText(name, value, style, context);
+      case 'seat':
+      case 'wildSeat':
+      case 'everySeat':
+        return seatText(value, context);
+      default:
+        return String(value);
+    }
+  }
+  if (typeof value !== 'string')
+    return kind === 'map' || kind === 'separateMap' ? mapText(value, context) : '';
+  switch (kind) {
+    case 'seat':
+    case 'wildSeat':
+    case 'everySeat':
+      return seatText(value, context);
+    case 'tribe':
+    case 'job':
+    case 'vehicleType':
+    case 'good':
+    case 'houseType':
+    case 'landscape':
+      return names.content(kind, value);
+    case 'house':
+      return names.building(value, level);
+    case 'point':
+    case 'area':
+    case 'areaOrWholeMap':
+    case 'square':
+      return placeText(value, context);
+    case 'people':
+    case 'peopleOrKeep':
+    case 'vehicles':
+    case 'buildings':
+    case 'animals':
+      return groupText(value, context);
+    case 'rule':
+      return ruleText(value, context);
+    case 'tribute':
+      return numberedText(names.tribute(value), value, context);
+    case 'signal':
+      return numberedText(names.signal(value), value, context);
+    case 'text': {
+      const text = names.text(value);
+      return text === undefined ? context.vocabulary.values.noText : quoted(text, context);
+    }
+    case 'page': {
+      const label = names.page(value);
+      return label === undefined ? value : quoted(label, context);
+    }
+    case 'map':
+    case 'separateMap':
+      return mapText(value, context);
+    case 'stance':
+      return value === 'friend' || value === 'neutral' || value === 'enemy' ? names.stance(value) : value;
+    default:
+      return value;
+  }
+}

@@ -1,0 +1,148 @@
+import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
+import {
+  CHEST_KINDS,
+  type GoalOp,
+  type ResultOp,
+  RULE_CATEGORIES,
+  SHORTCUT_ROWS,
+  TRAIT_BITS,
+  TRAIT_PRESETS,
+} from '../../src/rules/catalogue.js';
+import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
+import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
+import type { CountForms, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
+
+type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>;
+
+/** `Op field={field} [ field={field}]`, each reading and plural form marked, so a test reads which
+ *  template and which parts a line took. */
+function templateOf(op: string, fields: readonly LineField[], row: RowView): Entry {
+  const absorbed = fields.some((field) => field.value === 'house') ? 'level' : undefined;
+  const parts = fields
+    .filter((field) => field.value !== 'flag' && field.name !== absorbed)
+    .map(({ name }) => (row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`));
+  const figures = Object.keys(row.figures ?? {}).map((name) => ` ${name}={${name}}`);
+  const base = `${op}${parts.join('')}${figures.join('')}`;
+  const forms = (text: string): string | CountForms =>
+    row.counted === undefined ? text : { one: `${text} (one)`, few: `${text} (few)`, many: `${text} (many)` };
+  if (row.readings === undefined) return forms(base);
+  return Object.fromEntries(row.readings.names.map((reading) => [reading, forms(`${base} (${reading})`)]));
+}
+
+const goals = Object.fromEntries(
+  Object.entries(GOAL_FIELDS).map(([op, fields]) => [op, templateOf(op, fields, goalRow(op as GoalOp))]),
+);
+const results = Object.fromEntries(
+  Object.entries(RESULT_FIELDS).map(([op, fields]) => [
+    op,
+    templateOf(op, fields, resultRow(op as ResultOp)),
+  ]),
+);
+const shortcuts = Object.fromEntries(
+  Object.entries(SHORTCUT_ROWS).map(([shortcut, { first }]) => [
+    shortcut,
+    templateOf(shortcut, RESULT_FIELDS[first], resultRow(first)),
+  ]),
+);
+
+/** Words for every template of the catalogue, in a test's own shape. */
+export function testVocabulary(): RuleVocabulary {
+  const words = {
+    goals,
+    results,
+    shortcuts,
+    time: {
+      afterStart: 'after {seconds} of play',
+      every: 'every {seconds}',
+      pause: 'and at most every {seconds}',
+    },
+    rule: {
+      all: 'When {conditions}: {actions}. {ending}',
+      any: 'When {conditions}: {actions}. {ending}',
+      half: 'When half of: {conditions}; then {actions}. {ending}',
+      none: 'When none of: {conditions}; then {actions}. {ending}',
+      atStart: 'At start: {actions}. {ending}',
+      onSwitch: 'On switch: {actions}. {ending}',
+      afterTime: 'After {time}: {actions}. {ending}',
+      afterTimeWhen: 'After {time}, when {conditions}: {actions}. {ending}',
+      every: 'Every {time}: {actions}. {ending}',
+      everyWhen: 'Every {time}, when {conditions}: {actions}. {ending}',
+      pause: '{conditions}, at most every {time}',
+      empty: 'Nothing yet.',
+    },
+    joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },
+    endings: { once: 'Once.', repeat: 'Repeat.', repeatUnpaced: 'Repeat every {seconds} s.' },
+    values: {
+      seat: '{number} ({name})',
+      wild: 'wild',
+      every: 'every player',
+      quoted: '"{text}"',
+      untagged: 'no group',
+      point: '{x}, {y}',
+      area: '{x}, {y} (range {range})',
+      square: '{x}, {y} (half {half})',
+      hexes: { one: '{count} hex', few: '{count} hexes (few)', many: '{count} hexes' },
+      rule: '#{number}',
+      campaignMap: '{mission} of {campaign}',
+      noText: '(no text)',
+      list: ', ',
+      otherTraits: 'other ({mask})',
+      none: 'none',
+    },
+    traits: Object.fromEntries(
+      [...TRAIT_BITS.map(([, trait]) => trait), ...TRAIT_PRESETS.map(({ name }) => name)].map((name) => [
+        name,
+        name,
+      ]),
+    ),
+    chests: Object.fromEntries(CHEST_KINDS.map((kind) => [kind, kind])),
+    categories: Object.fromEntries(RULE_CATEGORIES.map((category) => [category, `category ${category}`])),
+    search: { kindWords: 'condition action', goals: { TimeGone: 'minutes' }, results: { MoveHuman: 'beam' } },
+  };
+  // The tables built every opcode, reading and plural form the rows ask for.
+  return words as unknown as RuleVocabulary;
+}
+
+const PLURAL_RULES = new Intl.PluralRules('pl');
+
+/** Polish plural forms, so a test sees one, few and many apart. */
+export function polishPlural(count: number, forms: CountForms): string {
+  const category = PLURAL_RULES.select(count);
+  return category === 'one' ? forms.one : category === 'few' ? forms.few : forms.many;
+}
+
+/** A small map: seat 2 red Viking, seat 3 yellow Frank; point p1 „Beach”, area a1 unnamed. */
+export function testNames(overrides: Partial<SentenceNames> = {}): SentenceNames {
+  return {
+    seatName: (seat) => ({ 2: 'red', 3: 'yellow' })[seat],
+    seatTribe: (seat) => ({ 2: 'viking', 3: 'frank' })[seat],
+    content: (kind, name) => `${kind}:${name}`,
+    building: (house, level) => `${house} L${level ?? '?'}`,
+    stance: (stance) => stance,
+    sound: (id) => (id === 56 ? 'Magic Horn' : undefined),
+    place: (id) =>
+      ({
+        p1: { id: 'p1', kind: 'point', hx: 64, hy: 40, label: 'Beach' },
+        a1: { id: 'a1', kind: 'area', hx: 120, hy: 88, range: 3 },
+        sq1: { id: 'sq1', kind: 'square', hx: 10, hy: 12, half: 1 },
+      })[id] as never,
+    group: (id) =>
+      ({
+        g1: { id: 'g1', kind: 'people', number: 301, label: 'Wave' },
+        g2: { id: 'g2', kind: 'vehicles', number: 60 },
+      })[id] as never,
+    rule: (id) => (id === 'r1' ? { label: 'Wave 2', number: 41 } : id === 'r2' ? { number: 7 } : undefined),
+    tribute: () => ({ number: 3 }),
+    signal: () => ({ label: 'Attack', number: 12 }),
+    page: () => 'Opening',
+    subMap: () => 'Cave',
+    text: (id) => (id === 't1' ? 'Hello' : undefined),
+    ...overrides,
+  };
+}
+
+export const CHECK_SECONDS = 3;
+
+export function testContext(vocabulary: RuleVocabulary = testVocabulary()): SentenceContext {
+  return { vocabulary, names: testNames(), plural: polishPlural, checkSeconds: CHECK_SECONDS };
+}

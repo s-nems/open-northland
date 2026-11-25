@@ -1,0 +1,111 @@
+import type {
+  ChestKind,
+  GOAL_ROWS,
+  GoalOp,
+  RESULT_ROWS,
+  ResultOp,
+  RuleCategory,
+  Shortcut,
+  Trait,
+  TraitPreset,
+} from '../catalogue.js';
+
+/** A text in each plural form the game's catalogues use; a language without plurals repeats one. */
+export interface CountForms {
+  readonly one: string;
+  readonly few: string;
+  readonly many: string;
+}
+
+type FormOf<Row> = Row extends { readonly counted: string } ? CountForms : string;
+type TemplateOf<Row> = Row extends {
+  readonly readings: { readonly names: readonly (infer Name extends string)[] };
+}
+  ? { readonly [N in Name]: FormOf<Row> }
+  : FormOf<Row>;
+
+/**
+ * One language's rule words, as the app's editor catalogue writes them: a template for every goal
+ * and result, in the shape its catalogue row asks for, so an opcode without one is a compile error.
+ * A template names a line's fields as `{field}`; `[...]` is a part shown only while the one field in
+ * it holds another value than its neutral one.
+ */
+export interface RuleVocabulary {
+  readonly goals: { readonly [Op in GoalOp]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
+  readonly results: { readonly [Op in ResultOp]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
+  /** Read from the fields of the shortcut's second line. */
+  readonly shortcuts: { readonly [S in Shortcut]: string };
+  /** `TimeGone` by its role in a rule; its own template reads the time since the rule was switched on. */
+  readonly time: {
+    /** In a rule on at start that nothing switches on again. */
+    readonly afterStart: string;
+    /** The interval of a repeating rule. */
+    readonly every: string;
+    /** The last condition of a repeating rule without an interval. */
+    readonly pause: string;
+  };
+  /** The whole rule: `{conditions}`, `{actions}` and the lifted `{time}`. */
+  readonly rule: {
+    readonly all: string;
+    readonly any: string;
+    readonly half: string;
+    readonly none: string;
+    readonly atStart: string;
+    readonly onSwitch: string;
+    readonly afterTime: string;
+    readonly afterTimeWhen: string;
+    readonly every: string;
+    readonly everyWhen: string;
+    /** Follows the conditions of a rule with a pause. */
+    readonly pause: string;
+    readonly empty: string;
+  };
+  readonly joiners: {
+    readonly and: string;
+    readonly or: string;
+    /** Between the conditions the „co najmniej połowa” and „żaden” leads list. */
+    readonly list: string;
+    /** Between actions, which run in order. */
+    readonly next: string;
+  };
+  readonly endings: {
+    readonly once: string;
+    readonly repeat: string;
+    /** A repeating rule with no time condition, which fires at every check while its conditions hold. */
+    readonly repeatUnpaced: string;
+  };
+  readonly values: {
+    /** A seat: `{number}`, then `{name}`, the authored or colour name. */
+    readonly seat: string;
+    readonly wild: string;
+    readonly every: string;
+    /** A name the author gave. */
+    readonly quoted: string;
+    readonly untagged: string;
+    /** A place without a name, by its node and range. */
+    readonly point: string;
+    readonly area: string;
+    readonly square: string;
+    readonly hexes: CountForms;
+    /** A rule without a name, by its run number. */
+    readonly rule: string;
+    readonly campaignMap: string;
+    readonly noText: string;
+    /** Between the items of a list of traits or chest kinds. */
+    readonly list: string;
+    /** Bits of a behaviour mask no trait names, as `{mask}`. */
+    readonly otherTraits: string;
+    /** An empty mask of traits or chest kinds. */
+    readonly none: string;
+  };
+  readonly traits: { readonly [T in Trait | TraitPreset]: string };
+  readonly chests: { readonly [K in ChestKind]: string };
+  readonly categories: { readonly [C in RuleCategory]: string };
+  readonly search: {
+    /** Words for the kind of entry, which alone match nothing. */
+    readonly kindWords: string;
+    /** Everyday words an author of this language searches by. */
+    readonly goals: { readonly [Op in GoalOp]?: string };
+    readonly results: { readonly [Op in ResultOp]?: string };
+  };
+}

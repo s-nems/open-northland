@@ -1,0 +1,170 @@
+import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
+import { SHORTCUT_ROWS } from '../catalogue.js';
+import { goalRow, isCountForms, type RowView, resultRow, type TemplateEntry } from './line.js';
+import { parseTemplate, placeholders } from './template.js';
+import type { RuleVocabulary } from './vocabulary.js';
+
+type Group = 'time' | 'rule' | 'endings' | 'values';
+type Expected = { readonly [G in Group]: { readonly [K in keyof RuleVocabulary[G]]: readonly string[] } };
+
+const RULE_PARTS = ['conditions', 'actions', 'ending'];
+const TIMED_PARTS = ['time', 'actions', 'ending'];
+
+/** The placeholders each word of the rule frame names. */
+const EXPECTED: Expected = {
+  time: { afterStart: ['seconds'], every: ['seconds'], pause: ['seconds'] },
+  rule: {
+    all: RULE_PARTS,
+    any: RULE_PARTS,
+    half: RULE_PARTS,
+    none: RULE_PARTS,
+    atStart: ['actions', 'ending'],
+    onSwitch: ['actions', 'ending'],
+    afterTime: TIMED_PARTS,
+    afterTimeWhen: [...TIMED_PARTS, 'conditions'],
+    every: TIMED_PARTS,
+    everyWhen: [...TIMED_PARTS, 'conditions'],
+    pause: ['conditions', 'time'],
+    empty: [],
+  },
+  endings: { once: [], repeat: [], repeatUnpaced: ['seconds'] },
+  values: {
+    seat: ['number', 'name'],
+    wild: [],
+    every: [],
+    quoted: ['text'],
+    untagged: [],
+    point: ['x', 'y'],
+    area: ['x', 'y', 'range'],
+    square: ['x', 'y', 'half'],
+    hexes: ['count'],
+    rule: ['number'],
+    campaignMap: ['campaign', 'mission'],
+    noText: [],
+    list: [],
+    otherTraits: ['mask'],
+    none: [],
+  },
+};
+
+/** Each form of an entry by its reading and plural form: `on`, `on/few`, `few`. */
+function formsOf(entry: TemplateEntry): readonly (readonly [string, string])[] {
+  if (typeof entry === 'string') return [['', entry]];
+  if (isCountForms(entry)) return Object.entries(entry);
+  return Object.entries(entry).flatMap(([reading, form]) =>
+    typeof form === 'string'
+      ? [[reading, form] as const]
+      : formsOf(form).map(([plural, text]) => [`${reading}/${plural}`, text] as const),
+  );
+}
+
+/** What a form shows: its slots, and its optional parts in brackets. */
+function shown(template: string): string {
+  const names = parseTemplate(template).map((token) =>
+    token.kind === 'optional' ? `[${token.name}]` : token.kind === 'slot' ? token.name : '',
+  );
+  return [...new Set(names.filter((name) => name !== ''))].sort().join(' ');
+}
+
+function lineProblems(
+  where: string,
+  // A catalogue that does not type-check against the vocabulary may still lack an entry.
+  entry: TemplateEntry | undefined,
+  reference: TemplateEntry,
+  fields: readonly LineField[],
+  row: RowView,
+): readonly string[] {
+  if (entry === undefined) return [`${where}: missing`];
+  const problems: string[] = [];
+  const own = new Map(formsOf(entry));
+  const theirs = new Map(formsOf(reference));
+  if ([...own.keys()].join() !== [...theirs.keys()].join())
+    return [`${where}: other forms than the reference`];
+  const absorbed = fields.some((field) => field.value === 'house') ? ['level'] : [];
+  const used = new Set<string>();
+  for (const [form, template] of own) {
+    const at = form === '' ? where : `${where} (${form})`;
+    try {
+      for (const token of parseTemplate(template)) {
+        if (token.kind === 'text') continue;
+        const field = fields.find((candidate) => candidate.name === token.name);
+        const isOptional = row.optional?.[token.name] !== undefined;
+        used.add(token.name);
+        if (field === undefined && row.figures?.[token.name] === undefined)
+          problems.push(`${at}: names ${token.name}`);
+        if (field?.value === 'flag' || absorbed.includes(token.name))
+          problems.push(`${at}: shows ${token.name}`);
+        if ((token.kind === 'optional') !== isOptional)
+          problems.push(`${at}: ${token.name} is ${isOptional ? '' : 'not '}optional`);
+      }
+      const reference = theirs.get(form);
+      if (reference !== undefined && shown(template) !== shown(reference)) {
+        problems.push(`${at}: shows ${shown(template)} where the reference shows ${shown(reference)}`);
+      }
+    } catch (error) {
+      problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  for (const field of fields) {
+    if (field.value !== 'flag' && !absorbed.includes(field.name) && !used.has(field.name)) {
+      problems.push(`${where}: never shows ${field.name}`);
+    }
+  }
+  return problems;
+}
+
+function frameProblems(vocabulary: RuleVocabulary): readonly string[] {
+  const problems: string[] = [];
+  for (const group of Object.keys(EXPECTED) as Group[]) {
+    const expected: Readonly<Record<string, readonly string[]>> = EXPECTED[group];
+    const words: Readonly<Record<string, TemplateEntry>> | undefined = vocabulary[group];
+    for (const [key, names] of Object.entries(expected)) {
+      const entry = words?.[key];
+      if (entry === undefined) problems.push(`${group}.${key}: missing`);
+      for (const [form, template] of entry === undefined ? [] : formsOf(entry)) {
+        const at = `${group}.${key}${form === '' ? '' : ` (${form})`}`;
+        try {
+          const found = [...new Set(placeholders(template))].sort().join(' ');
+          if (found !== [...names].sort().join(' ')) problems.push(`${at}: names ${found || 'nothing'}`);
+        } catch (error) {
+          problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * What is wrong with one language's rule words: a template that does not parse, names a field its
+ * opcode lacks, shows a flag or misses an optional part, or shows other fields than `reference` (the
+ * English words) in the same form. A complete vocabulary returns nothing.
+ */
+export function vocabularyProblems(vocabulary: RuleVocabulary, reference: RuleVocabulary): readonly string[] {
+  const goals = Object.entries(GOAL_FIELDS).flatMap(([op, fields]) => {
+    const key = op as keyof typeof GOAL_FIELDS;
+    return lineProblems(`goals.${op}`, vocabulary.goals[key], reference.goals[key], fields, goalRow(key));
+  });
+  const results = Object.entries(RESULT_FIELDS).flatMap(([op, fields]) => {
+    const key = op as keyof typeof RESULT_FIELDS;
+    return lineProblems(
+      `results.${op}`,
+      vocabulary.results[key],
+      reference.results[key],
+      fields,
+      resultRow(key),
+    );
+  });
+  const shortcuts = Object.entries(SHORTCUT_ROWS).flatMap(([shortcut, { first }]) => {
+    const key = shortcut as keyof typeof SHORTCUT_ROWS;
+    const own = vocabulary.shortcuts[key];
+    return lineProblems(
+      `shortcuts.${shortcut}`,
+      own,
+      reference.shortcuts[key],
+      RESULT_FIELDS[first],
+      resultRow(first),
+    );
+  });
+  return [...goals, ...results, ...shortcuts, ...frameProblems(vocabulary)];
+}
