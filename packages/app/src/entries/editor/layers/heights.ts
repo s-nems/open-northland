@@ -1,13 +1,7 @@
 import { type ElevationField, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
-import {
-  cellNode,
-  fogWashIndices,
-  fogWashLattice,
-  fogWashPositions,
-  nodeLift,
-} from '@open-northland/render/data';
-import { BitmapText, BufferImageSource, Container, Mesh, MeshGeometry, Texture } from 'pixi.js';
-import type { CellGrid, CellRange } from './cells.js';
+import { cellNode, nodeLift } from '@open-northland/render/data';
+import { BitmapText, BufferImageSource, Container, Mesh, Texture } from 'pixi.js';
+import { type CellGrid, type CellRange, latticeGeometry } from './cells.js';
 
 /** „Wysokości” (UI.md "View layers"): a wash from dark low ground to light high ground, the two ends of
  *  the legend's sign. Editor design values. */
@@ -19,7 +13,6 @@ const RAMP_TEXELS = 256;
 const RGBA = 4;
 const ALPHA = 3;
 const OPAQUE = 0xff;
-const XY = 2;
 /** World px of a cell's height number, and its dark rim for contrast on any ground. Editor design values. */
 const NUMBER_PX = 12;
 const NUMBER_FILL = 0xfff6de;
@@ -30,8 +23,6 @@ const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const HALF = 0.5;
 /** Strip textures sample their one row at its middle. */
 const STRIP_V = 0.5;
-/** Every lattice vertex washes, so the fog wash's rule of skipping clear triangles keeps all of them. */
-const SHOWN = 1;
 
 /** The lowest and the highest height of a map, the ends of the wash. */
 export interface HeightRange {
@@ -68,11 +59,9 @@ function rampTexture(): Texture {
 }
 
 /**
- * „Wysokości”: the height wash on the fog wash's lattice, which lifts its vertices as the ground mesh
- * does and keeps a steep slope from folding a strip over the one behind it, so the wash never stacks;
- * the shade blends between the cells' heights from the map's lowest to its highest. Each cell's height
- * shows as a number at its centre once there is room for it. `heights` is the map's elevation lane,
- * row-major per cell.
+ * „Wysokości”: the height wash on the ground's lattice (`latticeGeometry`), its shade blending between
+ * the cells' heights from the map's lowest to its highest. Each cell's height shows as a number at its
+ * centre once there is room for it. `heights` is the map's elevation lane, row-major per cell.
  */
 export interface HeightsLayer {
   readonly wash: Container;
@@ -121,28 +110,14 @@ export function createHeightsLayer(
     numbers.addChild(made);
     return made;
   };
-  const washGeometry = (band: CellRange): MeshGeometry => {
-    const tiles = { minCol: band.c0, maxCol: band.c1, minRow: band.r0, maxRow: band.r1 };
-    const { cols, rows } = fogWashLattice(tiles);
-    const uvs = new Float32Array(cols * rows * XY);
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const at = (j * cols + i) * XY;
-        uvs[at] = rampAt(valueAt(tiles.minCol - 1 + i, tiles.minRow + j));
-        uvs[at + 1] = STRIP_V;
-      }
-    }
-    return new MeshGeometry({
-      positions: fogWashPositions(tiles, cells.width, cells.height, elevation),
-      uvs,
-      indices: fogWashIndices(tiles, new Uint8Array(cols * rows).fill(SHOWN)),
-    });
-  };
   return {
     wash,
     numbers,
     drawWash(band) {
-      const geometry = washGeometry(band);
+      const geometry = latticeGeometry(band, cells, elevation, (col, row, uvs, at) => {
+        uvs[at] = rampAt(valueAt(col, row));
+        uvs[at + 1] = STRIP_V;
+      });
       if (mesh === null) {
         mesh = new Mesh({ geometry, texture });
         wash.addChild(mesh);

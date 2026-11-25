@@ -1,5 +1,13 @@
-import { halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
-import { type NodeXY, nodeLift, triangleANodes, triangleBNodes } from '@open-northland/render/data';
+import { type ElevationField, halfCellToScreenX, halfCellToScreenY } from '@open-northland/render';
+import {
+  fogWashIndices,
+  fogWashLattice,
+  fogWashPositions,
+  type NodeXY,
+  nodeLift,
+  triangleANodes,
+  triangleBNodes,
+} from '@open-northland/render/data';
 import { MeshGeometry } from 'pixi.js';
 import type { NodeRange } from './range.js';
 
@@ -65,4 +73,35 @@ export function groundGeometry(range: CellRange, cells: CellGrid, u: StripU): Me
     }
   }
   return new MeshGeometry({ positions, uvs, indices });
+}
+
+/** Every lattice vertex washes, so the fog wash's rule of skipping clear triangles keeps all of them. */
+const SHOWN = 1;
+
+/** Where a lattice vertex samples a texture: its `(u, v)` written into `uvs` at `at` and `at + 1`. */
+type LatticeUv = (col: number, row: number, uvs: Float32Array, at: number) => void;
+
+/**
+ * The fog wash's lattice over the cells of `range`: the ground mesh's own vertices, one per cell centre
+ * node, lifted as the ground lifts them, and a steep slope kept from folding a strip over the one behind
+ * it, so a wash on it never stacks. Each vertex samples a texture at `uv` of its cell, which may lie one
+ * column either side of the range and one row below it.
+ */
+export function latticeGeometry(
+  range: CellRange,
+  cells: CellGrid,
+  elevation: ElevationField,
+  uv: LatticeUv,
+): MeshGeometry {
+  const tiles = { minCol: range.c0, maxCol: range.c1, minRow: range.r0, maxRow: range.r1 };
+  const { cols, rows } = fogWashLattice(tiles);
+  const uvs = new Float32Array(cols * rows * XY);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) uv(tiles.minCol - 1 + i, tiles.minRow + j, uvs, (j * cols + i) * XY);
+  }
+  return new MeshGeometry({
+    positions: fogWashPositions(tiles, cells.width, cells.height, elevation),
+    uvs,
+    indices: fogWashIndices(tiles, new Uint8Array(cols * rows).fill(SHOWN)),
+  });
 }
