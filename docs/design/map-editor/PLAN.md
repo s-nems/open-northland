@@ -313,7 +313,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
 | M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | done |
 | M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | done |
-| M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
+| M1-03c | Validation stages and reasons | medium | M1-03b | - | no | done |
 | M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M1-11, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | done |
 | M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | done |
 | M1-04c | Terrain consumers switched | medium | M1-04b | M1-05 (loader) | no | todo |
