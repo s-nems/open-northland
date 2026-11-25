@@ -12,7 +12,7 @@ import {
   type SimEvent,
   SnapshotMirror,
 } from '@open-northland/sim';
-import { type DiagEntry, diag } from '../../diag/log.js';
+import { type DiagEntry, diag, relayWorkerLog } from '../../diag/log.js';
 import { diagCadenceAt } from '../../diag/session.js';
 import type { SystemProfileRow } from '../../diag/system-profile.js';
 import type { SaveFile } from '../../view/runtime/save-load/codec.js';
@@ -688,11 +688,6 @@ function seatIndex(row: number, column: number): number | null {
   const seats = components.MAX_PLAYERS;
   const inTable = (seat: number) => Number.isInteger(seat) && seat >= 0 && seat < seats;
   return inTable(row) && inTable(column) ? row * seats + column : null;
-}
-
-/** The worker's boot log, entered into this thread's ring and console as it was logged there. */
-function relayWorkerLog(entries: readonly DiagEntry[]): void {
-  for (const entry of entries) diag.log(entry.channel, entry.level, `worker: ${entry.message}`, entry.data);
 }
 
 /** Before the first facts land the weapon and armor goods are unknown: no gear line to show. */

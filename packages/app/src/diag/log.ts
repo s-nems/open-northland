@@ -125,3 +125,8 @@ export class DiagLog {
 
 /** The one app-wide logger instance; do not construct a per-module `DiagLog`. */
 export const diag = new DiagLog();
+
+/** A worker's log, entered into this thread's ring and console as it was logged there. */
+export function relayWorkerLog(entries: readonly DiagEntry[]): void {
+  for (const entry of entries) diag.log(entry.channel, entry.level, `worker: ${entry.message}`, entry.data);
+}
