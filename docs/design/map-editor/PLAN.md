@@ -269,7 +269,7 @@ commits on `main` in those 30 days: `app/src/i18n/catalogs` 276, `sim/src/save` 
   world build lowers v1 ids and names to the numeric program the sim runs today, which FORMAT.md
   names as its principle.
 - **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 210), the installed-map record version
-  (3), the desktop manifest version (2) and the room envelope version (3) collide with `main` on every
+  (3), the desktop manifest version (2) and the room envelope version (4) collide with `main` on every
   rebase that bumps them. Resolve by taking `main`'s value plus one.
 - **Goldens.** The format switch aims at no sim change on the corpus. A golden or state hash that
   must move (continents at load, roads, M0-S5) moves in one named commit, redone on rebase if `main`
@@ -757,6 +757,12 @@ identity inside meta, strict meta.
   the pipeline's settings, byte-identical to Node; its corpus scan that joins sub-maps and totals each
   map's pictures and converted recordings against the caps, as a `test:content` check that no shipped
   map exceeds them.
+- From M1-04c: `mapFiles` writes the terrain as `writeMapDocument(TerrainDocument, …)`; the other files
+  keep their sidecar forms. The game loads a map with `loadTerrainMap` (a `DecodedTerrain`) and lowers
+  it with `lowerMapTerrain(decoded, ir)` once the IR is in (`entries/map/boot.ts`). Real-content tests
+  read a served map through `servedTerrain` (`packages/app/test/real-content/helpers.ts`); unit tests
+  build one with `decodedTerrain`, `meadowMap`, `tinyTerrainDocument` and `scriptEntities`
+  (`packages/app/test/support/world-maps.ts`).
 
 #### M1-06a Script lift in the importer (medium)
 Goal: the converters write the v1 script document: rules with ids, places (squares included), groups of
@@ -799,6 +805,13 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
   on a skirmish the goal table's goods and inhabitants rows as the choice when exactly one row
   matches it; any other set of such rows (two goods, or goods and people) reads `edited`, and the
   next `setEnding` asks the author to keep or remove them.
+- From M1-04c: the authored units live in the served script sidecar as `MapScript.entities`
+  (`TerrainEntities`, `packages/data/src/schema/maps/script.ts`); a map whose script does not decode
+  carries them in an otherwise empty script (`MapScript.parse({ entities })`), which lists no seat.
+  The world build reads `script.entities` through `MapWorldOptions.entities`
+  (`packages/app/src/entries/map/world.ts`), set by `entries/map/boot.ts`, the network save check
+  (`entries/main-menu/network/save.ts`) and the editor's scene (`entries/editor/view/scene.ts`).
+  Lifting them into `units` removes `MapScript.entities` and bumps `IR_VERSION` again.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -815,6 +828,11 @@ Goal: the world build lowers v1 to today's program.
   standard gates; preview of a scenario map's opening briefing and first rule.
 - From M0-S4: its lowering of typed lines, rules and computer seats to today's rows, and its per-map
   comparison of the resolved program before and after, which names the first differing rule and line.
+- From M1-04c: `packages/data/src/map-format/lower.ts` holds `lowerTerrain`, the terrain half of the
+  lowering; the script's goes beside it. A format baseline recorded before M1-04c differs on its
+  continent labels on 89 maps and on the built world on 54 (the 18 maps whose fishing changes, U3,
+  and renumbered swarm labels on the rest): record it again over the integration branch
+  (`ON_FORMAT_BASELINE=write`) before comparing.
 
 #### M1-07a Listing, rules fingerprint, content stamp (medium)
 Goal: everything derived from the documents follows v1, and generated content is rebuilt when the
@@ -827,6 +845,11 @@ format changes.
   (`packages/api/src/conversion/`, `packages/api/src/main.ts:26`). FORMAT.md "Engine work" items 10
   and 17.
 - Verify: `npm run test:content`; a script test that a stamp with another format version reads stale.
+- From M1-04c: `mapDocumentsFingerprint` leaves the terrain document's `header` out (`withoutHeader`
+  in `packages/data/src/fingerprint/json.ts`), so a renamed map keeps its fingerprint; the rules
+  fingerprint keeps that. The API reads the view through `viewConverter`
+  (`packages/api/src/conversion/view.ts`, called from `main.ts`): without the file of its IR version
+  every conversion fails naming the path, and the rest of the API serves.
 
 #### M1-07b Sub-maps joined and resolved (medium)
 Goal: sub-maps join their parent at import and play through the sub-map pair.
@@ -845,7 +868,7 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   catalogue API included. The content build writes a small conversion view (the IR rows the lift
   joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
   same view to its import worker. The API's conversion store keys on the view's IR version with `MAP_FORMAT_VERSION` (FORMAT.md "Engine work" item 17).
-- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 3 to 4),
+- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 4 to 5),
   `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
   `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
   `.wav` only; manifest version 2 to 3), both sides of the IPC in one commit; the travel rule moved off
@@ -865,6 +888,14 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
   `ON_RELAY_PARITY=on npm run test:content`; a unit test that an envelope at the raised inflate bound
   decodes and one byte past it is refused.
+- From M1-04c: envelope version 4 carries the terrain document as served. `verifyMapDocuments`
+  decodes it to refuse a bad lane, then the boot (`entries/map/boot.ts`) and the network save check
+  (`entries/main-menu/network/save.ts`) decode it again, about 8 ms each on lowcypustyni2: the verified
+  parse is frozen, and decoded lanes are typed arrays it cannot freeze, so the handle keeps the
+  document. The save check also lowers the terrain to restore the world, about 0.46 s on
+  lowcypustyni2, and the boot lowers it again; handing the lowered terrain on needs a cache keyed by
+  the handle and the IR. The local import's request (`LocalImportRequest`) carries the view, which
+  the main menu fetches from `/map-conversion-view/<irVersion>.json`.
 
 #### M1-08b Per-document writes in the map stores (medium)
 Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
@@ -922,6 +953,9 @@ an original map plays with its roads and a road painted with „Droga” is a ro
 - Worth carrying over from M0-S5: a run of each road map with and without its roads beside a
   control run on another seed, comparing entity counts per component after a fixed number of ticks.
 - Verify: standard gates, the tests above; preview of a map with roads (`asgard-campaign_01_07`).
+- From M1-04c: the served document carries the roads the converter reads from `map.dat`, and the boot
+  holds them decoded (`DecodedTerrain.roads.nodes`, `entries/map/boot.ts`); `TerrainMapFile` has no
+  roads, so the seeding takes them from the decoded terrain or adds them to the lowering.
 
 #### M1-11 Ground-kind table in the IR (small)
 Goal: the `transitions.cif` ground kinds as an IR lane, for material inference and the transition
@@ -1905,7 +1939,7 @@ from S7.
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
-- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 4 to 5 with its
+- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 5 to 6 with its
   fixture. The relay keeps the creator's map text for the room's life
   (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
   assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
@@ -2135,6 +2169,14 @@ where it misses its target.
   windows before choosing. `decodedTerrainOf` (51 / 129 ms a scope) reads node lanes value by value;
   reading the u8 and u16 lanes as 32-bit words and skipping empty words took roads from 22 to 3 ms and
   roughness from 20 to 3 to 8 ms in a probe at 1000 x 1000.
+- From M1-04c: a map's load computes the ground lattice, continents, shade and roughness on the main
+  thread. A Node probe of load, lowering and collision on an Apple M2 Pro, lowcypustyni2 (500 x 500):
+  486 ms before at a load average of 2.2 and 595 ms after at 10.8, so that pair ran at different
+  loads; run back to back at about 9, 491 ms before (parse 297, collision 194) and 544 ms after
+  (decode 8, lowering 461, collision 75); in a 418 ms lowering the lattice took 114 ms and the
+  computed lanes 241 ms.
+  wielka_kolonizacja_iii_1_0: 596 and 623 ms at about 9. Move the lattice, continents and roughness
+  to the session worker, and measure the browser boot before and after at one load.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
