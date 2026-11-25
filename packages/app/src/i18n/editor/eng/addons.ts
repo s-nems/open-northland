@@ -77,6 +77,7 @@ export const addons = {
       point: 'Type a whole number, or "x, y" for both.',
     },
     missingSeat: '{seat} (not on the map)',
+    missingName: '{name} (not in the game)',
     goods: { add: 'Add a good', remove: 'Delete: {name}' },
   },
   siege: {

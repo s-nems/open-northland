@@ -72,6 +72,7 @@ export const addons = {
       point: 'Введите целое число или «x, y» для обоих.',
     },
     missingSeat: '{seat} (нет на карте)',
+    missingName: '{name} (нет в игре)',
     goods: { add: 'Добавить товар', remove: 'Удалить: {name}' },
   },
   siege: {

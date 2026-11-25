@@ -68,6 +68,7 @@ export const addons = {
       point: '请输入整数，或同时输入“x, y”。',
     },
     missingSeat: '{seat}（不在地图上）',
+    missingName: '{name}（游戏中没有）',
     goods: { add: '添加物品', remove: '删除：{name}' },
   },
   siege: {

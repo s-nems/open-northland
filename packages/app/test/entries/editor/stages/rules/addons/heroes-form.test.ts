@@ -53,16 +53,20 @@ describe('the heroes form', () => {
     expect(unset()).toEqual(['heroes.1.point.x', 'heroes.1.point.y']);
   });
 
-  it('opens on an imported hero of a seat the map lacks and shows the seat as stored', async () => {
+  it('opens on an imported hero of a seat the map lacks and a trade the game lacks, and says so', async () => {
     const script = modulesScript();
     const heroes = script.modules.heroes;
     if (heroes === undefined) throw new Error('no fixture heroes');
     const hero = heroes.placed[0];
     if (hero === undefined) throw new Error('no fixture hero');
+    const job = 'no_such_job';
     await openAddons(
-      ScriptDocument.parse({ ...script, modules: { heroes: { placed: [{ ...hero, seat: 9 }] } } }),
+      ScriptDocument.parse({ ...script, modules: { heroes: { placed: [{ ...hero, seat: 9, job }] } } }),
       HEROES,
     );
     expect(control<HTMLButtonElement>('heroes.0.seat').textContent).toBe('9 (nie ma na mapie)');
+    expect(control<HTMLButtonElement>('heroes.0.job').textContent).toBe('no_such_job (nie ma w grze)');
+    const tags = [...shownForm().querySelectorAll('[data-row="heroes.0"] .editor-addon__tag')];
+    expect(tags.map((tag) => tag.textContent)).toEqual(['sword_long', 'armor_plate (nie ma w grze)']);
   });
 });

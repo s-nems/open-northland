@@ -66,6 +66,7 @@ export const addons = {
       point: 'Wpisz liczbę całkowitą albo „x, y” dla obu naraz.',
     },
     missingSeat: '{seat} (nie ma na mapie)',
+    missingName: '{name} (nie ma w grze)',
     goods: { add: 'Dodaj towar', remove: 'Usuń: {name}' },
   },
   siege: {

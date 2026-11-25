@@ -117,6 +117,7 @@ function nameSelect(
       label,
       read: (heroes) => heroes.placed[row]?.[column],
       choices: () => choicesOf(list),
+      unknown: ctx.form.missingName,
       write: (value) => ctx.commit(setHeroCell(ctx.script(), { row, column, value }), note),
     }),
   );

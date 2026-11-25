@@ -74,6 +74,7 @@ export const addons = {
       point: 'Gib eine ganze Zahl ein oder „x, y“ für beide.',
     },
     missingSeat: '{seat} (nicht auf der Karte)',
+    missingName: '{name} (nicht im Spiel)',
     goods: { add: 'Ware hinzufügen', remove: 'Löschen: {name}' },
   },
   siege: {

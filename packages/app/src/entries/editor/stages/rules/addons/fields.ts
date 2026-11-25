@@ -289,6 +289,8 @@ export interface SelectOptions<Value> {
   readonly read: (value: Value) => string | undefined;
   readonly choices: (value: Value) => readonly DropdownChoice<string>[];
   readonly write: (id: string) => void;
+  /** How a stored value the list lacks shows, `{name}` filled with it; as it is stored when absent. */
+  readonly unknown?: string;
 }
 
 /** One of a list, as the game's dropdowns pick; a value the list lacks shows as it is stored. */
@@ -309,7 +311,8 @@ export function selectControl<Value>(options: SelectOptions<Value>): Control<Val
       const id = options.read(value) ?? '';
       const choices = options.choices(value);
       const listed = choices.some((choice) => choice.id === id);
-      dropdown.setEntries(listed || id === '' ? choices : [...choices, { id, label: id }]);
+      const label = options.unknown === undefined ? id : formatMessage(options.unknown, { name: id });
+      dropdown.setEntries(listed || id === '' ? choices : [...choices, { id, label }]);
       dropdown.setActive(id);
       dropdown.setDisabled(!enabled);
     },

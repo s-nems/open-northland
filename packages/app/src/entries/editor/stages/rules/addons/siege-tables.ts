@@ -145,6 +145,7 @@ export function jobColumn(
           label: `${label} ${row + 1}`,
           read: (siege) => read(siege, row),
           choices: () => choicesOf(ctx.choices.fighters),
+          unknown: ctx.form.missingName,
           write: (job) => ctx.commit(setSiegeCell(ctx.script(), cell(row, job)), note),
         }),
       ),

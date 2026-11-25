@@ -79,6 +79,7 @@ export function nameField(
       label,
       read: (siege) => siegeName(siege, name),
       choices: () => choicesOf(list),
+      unknown: ctx.form.missingName,
       write: (slug) => ctx.commit(setSiegeName(ctx.script(), name, slug), note),
     }),
   );

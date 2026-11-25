@@ -97,7 +97,9 @@ export function goodsList<Value, Refusal extends string>(
   const note = options.note ?? createNote();
   const root = element('span', 'editor-addon__goods');
   const tags = element('span', 'editor-addon__chips');
-  const nameOf = (slug: string) => options.choices.find((choice) => choice.slug === slug)?.name ?? slug;
+  const nameOf = (slug: string) =>
+    options.choices.find((choice) => choice.slug === slug)?.name ??
+    formatMessage(form.missingName, { name: slug });
   const pick = dropdownControl<string>({
     label: `${options.label}: ${form.goods.add}`,
     className: 'on-res-select',
