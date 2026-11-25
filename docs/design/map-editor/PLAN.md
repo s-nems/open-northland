@@ -332,7 +332,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
 | M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | done |
-| M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
+| M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | done |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
 | M2-05b | Hex layers and the hex line | medium | M2-05, M2-04b | - | no | todo |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
@@ -1087,6 +1087,17 @@ the New Game list at once.
 
 #### M2-08 Model-to-renderer bridge (medium)
 Goal: an edit to the model reaches the screen without a full reload.
+- From M2-04b: the editor's world is the world a match starts in, built by the match's own builder
+  (`buildMapWorldFromInputs` with an observer's session, seed 1 and the script off) in
+  `packages/app/src/entries/editor/view/world/`, because the renderer picks a building's skin and a
+  settler's look by entity id: any other build order shows the author another map than the player
+  gets. A test compares the two worlds entity by entity. The seam for a prebuilt terrain graph
+  therefore goes into `buildMapWorld` (`entries/map/world.ts`), shared with the match. What a rebuild
+  must change: the worker builds once and ends; the authored building bodies are baked once by entity
+  id into the sheet the renderer takes when it is made; the snapshot is a fixed dependency of the view
+  loop; the static layer's binding is one way (cleared scenery and retired quads do not come back).
+  Building the largest map's world takes 1.0 to 1.3 s in the worker, the snapshot reaches the main
+  thread in 4 to 11 ms. Units of a closed seat are hidden as in a match; no shipped map has any.
 - Scope: `packages/app/src/entries/editor/view/bridge.ts`: lowering a changed box of the v1 terrain to
   the scene lanes the renderer draws (`terrainMapToScene` for the box), handing it to M3-02a's region
   method once that exists (a whole `setTerrain` until then). Units have one owner, the sim's own build:
@@ -1415,6 +1426,10 @@ UI.md and the mockup here.
 Goal: edit seats 0 to 15 with colour, name, tribe and control, relations (teams included), lobby
 options, the match goal table, the ore yield preset (the only room default) and the script's start
 section (papers, map bans).
+- From M2-04b: the view hides the units of a closed seat as a match does, since it is the match's
+  world. If the Players stage must show them, the seam is an option of `buildMapWorld`. A match's
+  own projections are absent in the editor: door signs, smoke, hearts over a player's animals, a
+  tower's crew flag, open gates; the owner decides here whether ownership marks get a view toggle.
 - Read: UI.md section 5; FORMAT.md "Seats and the lobby".
 - Scope: `packages/app/src/entries/editor/stages/players/`, reusing
   `packages/app/src/entries/main-menu/lobby-controls/`; `packages/editor/src/players/seats.ts`.
