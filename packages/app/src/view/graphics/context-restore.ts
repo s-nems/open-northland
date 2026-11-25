@@ -1,5 +1,8 @@
 import type { ShaderWarmup } from '@open-northland/render';
+import type { Application } from 'pixi.js';
+import { logGpuContextLoss } from '../../diag/gpu-context.js';
 import { type DiagLog, diag } from '../../diag/log.js';
+import { relinkAfterContextRestore } from './shader-warmup.js';
 
 /**
  * Whether the world waits for its programs after the game canvas got its WebGL context back. Pixi
@@ -41,4 +44,16 @@ export function holdWorldAfterContextRestore(
     { signal },
   );
   return () => held;
+}
+
+/** A game canvas's context losses logged, dated by `tick`, and its world held after each restore until
+ *  `app`'s renderer has linked its programs again; the answer is true while held. */
+export function holdWorldOnContextLoss(
+  canvas: EventTarget,
+  app: Pick<Application, 'renderer'>,
+  tick: () => number,
+  signal: AbortSignal,
+): () => boolean {
+  logGpuContextLoss(canvas, tick, signal);
+  return holdWorldAfterContextRestore(canvas, signal, () => relinkAfterContextRestore(app.renderer, signal));
 }

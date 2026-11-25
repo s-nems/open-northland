@@ -49,7 +49,6 @@ import { loadPlayerPaletteLut } from '../../content/gui/player-palettes.js';
 import { type BriefingVoiceLoader, briefingVoicePlayer } from '../../content/map-source/briefing-voices.js';
 import type { FellingClips } from '../../content/object-gfx/felling-clips.js';
 import { hasDebugFlag } from '../../diag/debug-flags.js';
-import { logGpuContextLoss } from '../../diag/gpu-context.js';
 import {
   currentDiagGameSession,
   FrameStats,
@@ -133,9 +132,9 @@ import {
   mountGameToolPanel,
   palisadeToolsOf,
 } from '../game-tool-panel.js';
-import { holdWorldAfterContextRestore } from '../graphics/context-restore.js';
+import { holdWorldOnContextLoss } from '../graphics/context-restore.js';
 import { detailModeOf, drawnEnhancementsOf, enhancementsOf } from '../graphics/enhancements.js';
-import { applyWhenWarmed, relinkAfterContextRestore } from '../graphics/shader-warmup.js';
+import { applyWhenWarmed } from '../graphics/shader-warmup.js';
 import { createSignpostMapOverlay } from '../map-overlays/signposts.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
@@ -429,10 +428,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   let verdict: MatchResultOverlay | null = null;
   let destroyed = false;
   const lifetime = new AbortController();
-  logGpuContextLoss(canvas, () => host.tick, lifetime.signal);
-  const worldHeld = holdWorldAfterContextRestore(canvas, lifetime.signal, () =>
-    relinkAfterContextRestore(app.renderer, lifetime.signal),
-  );
+  const worldHeld = holdWorldOnContextLoss(canvas, app, () => host.tick, lifetime.signal);
   const teardownWorld = createWorldTeardown({
     app,
     canvas,
