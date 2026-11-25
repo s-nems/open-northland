@@ -16,6 +16,7 @@ import {
   MAP_TOP_MARGIN,
   MIN_ZOOM,
 } from '../../../src/view/camera/index.js';
+import { setCanvasCursor } from '../../../src/view/cursors/element.js';
 
 /** Which DOM events arm and disarm the camera controller's RTS edge-scroll probe, and which key
  *  bindings drive the held-key pan. */
@@ -146,7 +147,10 @@ const install = (
     win,
     doc,
     /** The cursor a held Space shows over the map. */
+    grabCursor: (): string | null => canvasAttributes.get('data-cursor-grab') ?? null,
+    /** The cursor a tool waiting for a click on the map shows. */
     pickCursor: (): string | null => canvasAttributes.get('data-cursor-pick') ?? null,
+    canvas,
     fillScreen: (): void => {
       win.screen = { width: CANVAS_W, height: CANVAS_H };
     },
@@ -859,11 +863,13 @@ describe('createCameraController view options', () => {
 
   it('drags with the left button while Space is held, showing the grab, and only for a view that asks', () => {
     const view = installView();
+    setCanvasCursor(view.canvas, 'pick', 'crosshair');
     view.press('Space');
-    expect(view.pickCursor()).toBe('grab');
+    expect(view.grabCursor()).toBe('grab');
     expect(leftDragPans(view)).toBe(true);
     view.release('Space');
-    expect(view.pickCursor()).toBeNull();
+    expect(view.grabCursor()).toBeNull();
+    expect(view.pickCursor()).toBe('crosshair');
     expect(leftDragPans(view)).toBe(false);
     view.ctl.dispose();
 
@@ -930,7 +936,7 @@ describe('createCameraController view options', () => {
     view.ctl.setSuspended(true);
     view.ctl.setSuspended(false);
     expect(leftDragPans(view)).toBe(false);
-    expect(view.pickCursor()).toBeNull();
+    expect(view.grabCursor()).toBeNull();
     view.ctl.dispose();
   });
 });

@@ -318,7 +318,7 @@ export function createCameraController(
   const setSpaceHeld = (next: boolean): void => {
     spaceHeld = next;
     // The cursor shows the grab a press would take; a running drag shows its own.
-    setCanvasCursor(canvas, 'pick', next ? 'grab' : null);
+    setCanvasCursor(canvas, 'grab', next ? 'grab' : null);
   };
   // Space stays a control's where the keyboard focused one, as Tab then Space presses it on any page,
   // and where the pointer rests on one. Over the map it is the drag's, so a button focused by an

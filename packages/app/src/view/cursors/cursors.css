@@ -58,3 +58,8 @@ canvas[data-cursor-placement] {
 canvas[data-cursor-signal] {
   cursor: var(--world-cursor-signal);
 }
+
+/* Space held over the map grabs it whatever tool waits for a click. */
+canvas[data-cursor-grab] {
+  cursor: var(--world-cursor-grab);
+}
