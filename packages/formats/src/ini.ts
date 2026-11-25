@@ -71,7 +71,7 @@ export {
   extractStringTable,
   type StringnNames,
 } from './ini/string-tables.js';
-export { extractPatterns, extractPatternTransitions } from './ini/terrain.js';
+export { extractPatternPointTypes, extractPatterns, extractPatternTransitions } from './ini/terrain.js';
 export {
   extractAnimals,
   extractArmor,

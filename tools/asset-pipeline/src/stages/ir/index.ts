@@ -12,6 +12,7 @@ import {
   extractLandscapeGfx,
   extractPaletteIndex,
   extractParticles,
+  extractPatternPointTypes,
   extractPatterns,
   extractPatternTransitions,
   extractSounds,
@@ -91,7 +92,15 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     layer: 'base',
   });
   const transitionFile = 'Data/engine2d/inis/patterntransitions/transitions.cif';
-  const gfxPatternTransitions = await loadCifTable(roots, transitionFile, extractPatternTransitions, []);
+  const { gfxPatternTransitions, gfxPatternPointTypes } = await loadCifTable(
+    roots,
+    transitionFile,
+    (sections, src) => ({
+      gfxPatternTransitions: extractPatternTransitions(sections, src),
+      gfxPatternPointTypes: extractPatternPointTypes(sections, src),
+    }),
+    { gfxPatternTransitions: [], gfxPatternPointTypes: [] },
+  );
   const landscapeFile = 'Data/engine2d/inis/landscapes/landscapes.cif';
   const landscapeGfx = await loadCifTable(roots, landscapeFile, extractLandscapeGfx, []);
   const gatheringPipeline = buildGatheringPipeline(goods, landscapeGfx);
@@ -136,6 +145,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     gatheringPipeline,
     gfxPatterns,
     gfxPatternTransitions,
+    gfxPatternPointTypes,
     terrainPatterns,
     trianglePatternTypes: triangleTypes,
     bobSequences,

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CifLine } from '../../src/cif.js';
-import { cifLinesToSections, extractPatterns, extractPatternTransitions } from '../../src/ini.js';
+import {
+  cifLinesToSections,
+  extractPatternPointTypes,
+  extractPatterns,
+  extractPatternTransitions,
+} from '../../src/ini.js';
 
 describe('extractPatterns', () => {
   // Mirrors Data/engine2d/inis/patterns/pattern.cif as cifLinesToSections yields it: level-1 CamelCase
@@ -109,39 +114,40 @@ describe('extractPatterns', () => {
   });
 });
 
-describe('extractPatternTransitions', () => {
-  // Mirrors Data/engine2d/inis/patterntransitions/transitions.cif as cifLinesToSections yields it:
-  // level-1 lowercase `transition` headers, level-2 props, SIX repeated GfxCoordsA/GfxCoordsB lines
-  // (file order = the pair index a map lane's `value % 6` selects). Two of the six pairs suffice to
-  // prove the order is kept; the sibling `pointtype` sections must be ignored.
-  const lines: CifLine[] = [
-    { level: 1, text: 'pointtype' },
-    { level: 2, text: 'name "meadow"' },
-    { level: 2, text: 'patterngroup "meadow green"' },
-    { level: 1, text: 'transition' },
-    { level: 2, text: 'name "meadow 1"' },
-    { level: 2, text: 'pointtype "meadow"' },
-    { level: 2, text: 'GfxTexture "data\\engine2d\\bin\\textures\\tran_meadow.pcx"' },
-    { level: 2, text: 'GfxTextureAlpha "data\\engine2d\\bin\\textures\\tran_meadow_a.pcx"' },
-    { level: 2, text: 'GfxCoordsA 0 0 63 63 0 63' },
-    { level: 2, text: 'GfxCoordsB 0 0 63 0 63 63' },
-    { level: 2, text: 'GfxCoordsA 64 0 127 63 64 63' },
-    { level: 2, text: 'GfxCoordsB 64 0 127 0 127 63' },
-    { level: 1, text: 'transition' },
-    { level: 2, text: 'name "degenerate"' },
-    { level: 2, text: 'GfxCoordsA 1 2 3 4 5' }, // wrong arity -> the LINE is dropped, the record stays
-  ];
+// Mirrors Data/engine2d/inis/patterntransitions/transitions.cif as cifLinesToSections yields it:
+// level-1 lowercase `pointtype` and `transition` headers, level-2 props, SIX repeated
+// GfxCoordsA/GfxCoordsB lines per transition (file order = the pair index a map lane's `value % 6`
+// selects). Two of the six pairs suffice to prove the order is kept. The real file holds every
+// `pointtype` before the transitions; one after them proves each extractor reads only its own sections.
+const TRANSITIONS_FILE = 'Data/engine2d/inis/patterntransitions/transitions.cif';
+const transitionLines: CifLine[] = [
+  { level: 1, text: 'pointtype' },
+  { level: 2, text: 'name "meadow"' },
+  { level: 2, text: 'patterngroup "meadow green"' },
+  { level: 1, text: 'transition' },
+  { level: 2, text: 'name "meadow 1"' },
+  { level: 2, text: 'pointtype "meadow"' },
+  { level: 2, text: 'GfxTexture "data\\engine2d\\bin\\textures\\tran_meadow.pcx"' },
+  { level: 2, text: 'GfxTextureAlpha "data\\engine2d\\bin\\textures\\tran_meadow_a.pcx"' },
+  { level: 2, text: 'GfxCoordsA 0 0 63 63 0 63' },
+  { level: 2, text: 'GfxCoordsB 0 0 63 0 63 63' },
+  { level: 2, text: 'GfxCoordsA 64 0 127 63 64 63' },
+  { level: 2, text: 'GfxCoordsB 64 0 127 0 127 63' },
+  { level: 1, text: 'transition' },
+  { level: 2, text: 'name "degenerate"' },
+  { level: 2, text: 'GfxCoordsA 1 2 3 4 5' }, // wrong arity -> the LINE is dropped, the record stays
+  { level: 1, text: 'pointtype' },
+  { level: 2, text: 'name "DesertBrown"' },
+  { level: 2, text: 'patterngroup "DesertBrown all"' },
+];
 
+describe('extractPatternTransitions', () => {
   it('maps [transition] to validated IR: positional index, name join key, both pictures, ordered pairs', () => {
-    const records = extractPatternTransitions(cifLinesToSections(lines), {
-      file: 'Data/engine2d/inis/patterntransitions/transitions.cif',
+    const records = extractPatternTransitions(cifLinesToSections(transitionLines), {
+      file: TRANSITIONS_FILE,
       layer: 'base',
     });
-    const src = {
-      file: 'Data/engine2d/inis/patterntransitions/transitions.cif',
-      block: 'transition',
-      layer: 'base',
-    };
+    const src = { file: TRANSITIONS_FILE, block: 'transition', layer: 'base' };
     expect(records).toEqual([
       {
         index: 0,
@@ -170,5 +176,31 @@ describe('extractPatternTransitions', () => {
         source: src,
       },
     ]);
+  });
+});
+
+describe('extractPatternPointTypes', () => {
+  it('reads each [pointtype] as a name and pattern group, in file order, with letter case kept', () => {
+    const src = { file: TRANSITIONS_FILE, block: 'pointtype', layer: 'base' };
+    expect(extractPatternPointTypes(cifLinesToSections(transitionLines), { file: TRANSITIONS_FILE })).toEqual(
+      [
+        { name: 'meadow', patternGroup: 'meadow green', source: src },
+        { name: 'DesertBrown', patternGroup: 'DesertBrown all', source: src },
+      ],
+    );
+  });
+
+  it('fails on a [pointtype] without a name or a pattern group, naming the key and the file', () => {
+    const pointType = (line: string) =>
+      cifLinesToSections([
+        { level: 1, text: 'pointtype' },
+        { level: 2, text: line },
+      ]);
+    expect(() => extractPatternPointTypes(pointType('name "meadow"'), { file: TRANSITIONS_FILE })).toThrow(
+      `ini: [pointtype] without a \`patterngroup\` in ${TRANSITIONS_FILE}`,
+    );
+    expect(() =>
+      extractPatternPointTypes(pointType('patterngroup "meadow green"'), { file: TRANSITIONS_FILE }),
+    ).toThrow(`ini: [pointtype] without a \`name\` in ${TRANSITIONS_FILE}`);
   });
 });

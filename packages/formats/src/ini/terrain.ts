@@ -1,7 +1,12 @@
 /**
  * Terrain GFX patterns and transitions.
  */
-import { GfxPattern, GfxPatternTransition, type TrianglePatternType } from '@open-northland/data';
+import {
+  GfxPattern,
+  GfxPatternPointType,
+  GfxPatternTransition,
+  type TrianglePatternType,
+} from '@open-northland/data';
 import type { RuleSection } from './grammar.js';
 import { makeSource, normalizeAssetPath, type SourceRef } from './ir-fields.js';
 import { findProp, getInt, getIntRows, getIntTuple, getStr } from './props.js';
@@ -43,8 +48,7 @@ export function extractPatterns(sections: readonly RuleSection[], src: SourceRef
  * Extracts the `[transition]` ground-overlay records from `transitions.cif` into validated
  * {@link GfxPatternTransition} IR: an RGB texture plus a separate alpha-mask picture, and six repeated
  * `GfxCoordsA`/`GfxCoordsB` triangle-UV lines kept in file order because a map lane's `value % 6`
- * selects the pair positionally. The sibling `[pointtype]` editor sections are not extracted, and like
- * {@link extractPatterns} every record keeps its positional index.
+ * selects the pair positionally. Like {@link extractPatterns}, every record keeps its positional index.
  */
 export function extractPatternTransitions(
   sections: readonly RuleSection[],
@@ -71,4 +75,30 @@ export function extractPatternTransitions(
     );
   }
   return records;
+}
+
+const POINT_TYPE_BLOCK = 'pointtype';
+
+/** Extracts the `[pointtype]` sections of `transitions.cif` into validated {@link GfxPatternPointType}
+ *  rows, in file order. */
+export function extractPatternPointTypes(
+  sections: readonly RuleSection[],
+  src: SourceRef,
+): GfxPatternPointType[] {
+  return sections
+    .filter((sec) => sec.name === POINT_TYPE_BLOCK)
+    .map((sec) =>
+      GfxPatternPointType.parse({
+        name: requirePointTypeKey(sec, 'name', src),
+        patternGroup: requirePointTypeKey(sec, 'patterngroup', src),
+        source: makeSource(src, POINT_TYPE_BLOCK),
+      }),
+    );
+}
+
+/** A point type without its name or group joins nothing, so it fails the run naming the file. */
+function requirePointTypeKey(sec: RuleSection, key: string, src: SourceRef): string {
+  const value = getStr(sec, key);
+  if (value === undefined) throw new Error(`ini: [${POINT_TYPE_BLOCK}] without a \`${key}\` in ${src.file}`);
+  return value;
 }

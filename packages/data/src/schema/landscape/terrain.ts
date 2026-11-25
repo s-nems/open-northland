@@ -89,7 +89,7 @@ export const GfxPatternTransition = z.strictObject({
   index: z.number().int().nonnegative(),
   /** `name` - the join key a decoded map's `transitions.types` dictionary entries reference. */
   editName: z.string().optional(),
-  /** `pointtype` - the editor's transition-point class (e.g. `meadow`, `sand`). */
+  /** `pointtype` - the {@link GfxPatternPointType.name} of this overlay's family (e.g. `meadow`). */
   pointType: z.string().optional(),
   /** `GfxTexture` - the normalized RGB `tran_*.pcx` path (decoded to a PNG by the pcx stage). */
   texture: z.string().optional(),
@@ -102,3 +102,19 @@ export const GfxPatternTransition = z.strictObject({
   source: Provenance.optional(),
 });
 export type GfxPatternTransition = z.infer<typeof GfxPatternTransition>;
+
+/**
+ * One `[pointtype]` from `Data/engine2d/inis/patterntransitions/transitions.cif` - a terrain family the
+ * `[transition]` overlays are drawn for, and the {@link GfxPattern.editGroups} entry whose patterns
+ * belong to it. Both strings stay verbatim; their letter case differs from the patterns' groups and the
+ * transitions' `pointtype` (`DesertBrown all` against `desertBrown all`, `Road` against `road`). The
+ * file's section order is not a priority order.
+ */
+export const GfxPatternPointType = z.strictObject({
+  /** `name` - the family a {@link GfxPatternTransition.pointType} names. */
+  name: z.string(),
+  /** `patterngroup` - the {@link GfxPattern.editGroups} entry of this family's patterns. */
+  patternGroup: z.string(),
+  source: Provenance.optional(),
+});
+export type GfxPatternPointType = z.infer<typeof GfxPatternPointType>;
