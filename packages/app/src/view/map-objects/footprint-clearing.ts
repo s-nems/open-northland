@@ -49,8 +49,8 @@ function nodeKey(hx: number, hy: number): string {
  * A building's walk-block footprint and the nodes a road or wall covers are bare ground: the static
  * sprites on them leave the layer when the building is placed or upgraded or the road or wall ordered,
  * and at bind for every building, road, road site and wall already there (original behavior: a house's
- * placement removes the landscape objects in its walk-block area). The map's painted roads, `mapRoads`,
- * keep the scenery the map stands on them, as the map was drawn. Ground cleared later under the
+ * placement removes the landscape objects in its walk-block area). Project rule: scenery the map places
+ * on its own painted roads, `mapRoads`, stays drawn. Ground cleared later under the
  * viewer's fog keeps its scenery until the viewer sees it. `deferAtBind` holds back the clearing at bind
  * too, for a layer restored as the viewer last saw it. `nodeWidth` is the map's width in half-cell nodes,
  * the stride of the road network's node ids.
