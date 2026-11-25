@@ -1137,6 +1137,25 @@ Goal: an edit to the model reaches the screen without a full reload.
   `raiseMaxLift`. `finishTerrainEdit` tones the grounded buildings from the `cells` array last given to
   `setGroundColours`: the bridge rewrites that array in place where the edit changed a cell's colour
   before calling it, or hands a new array to `setGroundColours`.
+- From M3-02b: the editor view reads its height field from the renderer (`renderer.elevationField()`,
+  `entries/editor/view/scene.ts`): one field for the ground, culling, picking and the objects' lift,
+  whose highest lift grows with `updateTerrainRegion`; read it again after every `setTerrain`. After an
+  `updateTerrainRegion` that changed heights or shading, the bridge calls
+  `WorldRenderer.moveMapObjects(moves)`: each drawn record whose lift or shade changed (its node, or a
+  cell of its walk footprint, within the edited cells plus one) maps to the same object placed
+  again, its other fields the same, `lift` from the renderer's field (`liftAtNode`, left out at 0) and
+  `brightness` from `renderer.brightnessField()` over its walk footprint as `loadMapObjects` reads it,
+  and a clip's `once.rest` placed again the same way. The layer then holds what a load of the new
+  records builds; a pair differing in more is removed and added, correct but slower. `loadMapObjects`
+  places a record in a closure (`placeAt`, `content/object-gfx/objects.ts`), so the bridge moves that
+  out to place one again, and keeps the new records in its placement map. Before `finishTerrainEdit`
+  it rewrites the box of the cell colours it gave `setGroundColours` with
+  `writeCellColoursInBox(ground, width, box, colourOfPattern, cells)`; `loadMinimapCellColours` keeps
+  its per-pattern colours to itself, and a name the ground dictionary gains needs its page read. The
+  minimap picture bakes its scene once (`createMinimapSurface`), and a height edit moves the map's mean
+  height, which every cell's light reads: the picture follows an edit only by a new scene and a whole
+  rebake at the stroke's end. Shore waves (`setGroundWaves`) bake their lift at load and have no move
+  seam.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1298,6 +1317,20 @@ Goal: object sprites and decor chunks standing in the box, and the minimap cells
   today (`entries/editor/view/scene.ts:70`). `finishTerrainEdit` re-tones the grounded buildings from
   the `cells` last given to `setGroundColours`, so refresh the minimap cells before it. Both packages
   edit `world-renderer.ts`.
+- Result: `MapObjectLayer.move` over the objects in a height stamp's box (edited cells and one more),
+  20 seeded stamps and 5 on block corners, medians of two runs, the layer call alone; building the new
+  records adds 0.15 to 0.2 ms at radius 5 and 0.7 to 0.9 ms at radius 16, the next frame's update and
+  upload 0.3 to 0.8 ms. 650 x 650 (464,143 sprites): radius 5, 254 objects, 0.83 / 0.88 ms against
+  8.0 / 8.1 ms for today's remove and add; radius 16, 1427 objects, 3.4 / 3.1 ms against
+  15.5 / 17.6 ms. 1000 x 1000 (1,212,264 sprites): radius 5, 263 objects, 0.84 / 0.85 ms against
+  6.5 / 5.9 ms; radius 16, 1726 objects, 3.4 / 4.0 ms against 16.3 / 18.4 ms. About 0.2 ms of the
+  radius-5 call keeps each touched chunk's records in the build's order, which S2's prototype did not.
+  After the stamps every mesh of the 252 and 576 decor chunks equals a load of the moved records
+  attribute by attribute, and six 1440 x 900 views draw the same pixels. The cell colours of a
+  radius-16 box take 0.02 ms; a whole minimap cell field 158 ms on 650 x 650 and 341 ms on
+  1000 x 1000 (Node 26). Apple M2 Pro, Chromium 158 headless through Playwright, ANGLE Metal, muted;
+  objects and lanes mirrored from `wielka_kolonizacja_iii_1_0`; load 6.5 to 7.9 on 10 cores from
+  other work.
 
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
@@ -1325,6 +1358,9 @@ history.
 - From M3-02a: the five height tools send `'height'`, „Podłoże” and „Woda” send `'ground'` to
   `updateTerrainRegion`, with one call per frame for the frame's joined boxes; `finishTerrainEdit()`
   runs in the stroke's `finally`. The renderer's share is in M3-02a's Result line.
+- From M3-02b: the five height tools and „Woda” also move the objects standing on the changed cells,
+  through the bridge's `moveMapObjects` call (M2-08) in the same frame as `updateTerrainRegion`; its cost
+  is in M3-02b's Result line. „Woda” on a shore leaves the shore waves at their old lift (M2-08).
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.

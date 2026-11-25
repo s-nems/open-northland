@@ -81,6 +81,7 @@ Landscape objects and decor are incremental already:
 - A map object sprite bakes its terrain lift at load (`app/content/object-gfx/objects.ts:270`) and takes
   the brightness field, so a height or shading edit must move and reshade the sprites standing on it;
   recreating them through `add` rebuilds their whole decor chunks ([terrain-redraw.md](terrain-redraw.md)).
+  `WorldRenderer.moveMapObjects` (M3-02b) redraws each one where it lies instead.
 
 Static input versus snapshot: terrain, landscape objects (trees, stones, deposits, decor, effects), shore
 waves and ambient creatures come from the map document. Buildings, settlers, animals, vehicles, fields,
@@ -118,7 +119,8 @@ Estimate, from structure only, for one brush stamp on a 650 x 650 map; M0-S2 mea
   re-meshes the blocks it reaches.
 - A height stamp also moves the object sprites in the area, updates the elevation field used by picking
   and culling, and, if the map's highest lift grows, every block's bounds (`geometry.ts:118-126`).
-- The minimap needs the changed cells' colours (`app/content/map/minimap-ground.ts`).
+- The minimap needs the changed cells' colours (`app/content/map/minimap-ground.ts`);
+  `writeCellColoursInBox` (M3-02b) rewrites a box of them.
 - The sim collision grid is a whole-map build (`world.ts:153`); keeping a sim in step per stamp would cost
   a world rebuild, so the editor should not.
 

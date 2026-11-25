@@ -244,9 +244,10 @@ and on the GPU. The heap column is the headless run with every sprite loaded.
 
 ## Seams in the renderer
 
-The spike found sixteen seams. M3-02a opened those of the ground; the rest are open.
+The spike found sixteen seams. M3-02a opened those of the ground and M3-02b those of the objects and
+the minimap cells; the mesher's are open.
 
-In place (`packages/render/src/gpu/` and `packages/render/src/data/terrain/`):
+In place (`packages/render/src/gpu/`, `packages/render/src/data/terrain/` and `data/minimap/`):
 
 - `WorldRenderer.updateTerrainRegion(box, 'height' | 'ground')` redraws an edited box beside
   `setTerrain`, after the caller wrote the lanes it holds in place, and `finishTerrainEdit` runs what
@@ -269,15 +270,18 @@ In place (`packages/render/src/gpu/` and `packages/render/src/data/terrain/`):
   never needs the whole mask again.
 - `TerrainVertexColors` binds per block, and a re-meshed block takes the tints already applied;
   `RoadLayer` takes a re-meshed block (`swapChunk`) and re-meshes the roads over lifted nodes (`relift`).
+- `WorldRenderer.moveMapObjects` (`MapObjectLayer.move`) takes each object's old record and the same
+  object placed again with its new `lift` and `brightness`. A decor object's quads take the new corners,
+  `aAnchor` and `aBrightness` where they lie (`moveDecorQuads`, uploaded with `updateByteRange`), and the
+  new record takes the old one's place in the chunk's `quads`, in the build's order, in the animated
+  and clipped batch slots, the light index and a playing clip. A tall object takes its old place in its
+  block and mints anew. Chunk and bin bounds hold the pre-lift feet, and the cull pad grows with the
+  height field, so nothing is refitted. A pair that differs in more is removed and added.
+- `writeCellColoursInBox` rewrites a box of the per-cell ground colours that the minimap and
+  `GroundTone` read.
 
 Open:
 
-- Objects (M3-02b): a `MapObjectSprite` bakes `lift` and `brightness`, `add` rebuilds whole decor
-  chunks, and animated batches hold the object record. Moving a decor object in place rewrites its
-  quad's positions, `aAnchor` and `aBrightness` with `updateByteRange`, puts the new record in the
-  chunk's `quads`, the layer's `decorByObject` and `objects`, and the animated and clipped batch slots,
-  and grows the chunk's bounds. Tall objects are cheap to remove and add. `addMapObjects` and
-  `removeMapObject` are the only object calls today.
 - The mesher and the shaders (M3-02c): `buildGround`, `ChunkBatcher` and `meshGeometry` build through
   `number[]` and a merge copy; the two-pass typed-array writer gives the same geometry and shortens a map
   load (950 to 372 ms of meshing at 650 x 650). One `Shader` per mesh, subscribed to the shared sources,
@@ -292,7 +296,8 @@ Open:
   of a stamp is here.
 - A real brush's mix of triangles: the ground stamp paints one water pattern with its transitions
   cleared.
-- The in-place decor shift against a rebuilt chunk, roads re-meshed, `GroundTone`, the minimap, fog.
+- Roads re-meshed, `GroundTone`, the minimap picture, fog. (M3-02b compared the in-place decor move
+  with a load of the moved records.)
 - Tints on a rebuilt block: the probe's per-vertex write is a cost stand-in.
 - Brush sizes above radius 16; UI.md allows size 25.
 - Frame intervals of a stroke in a real frame loop (`bench:editor`).
