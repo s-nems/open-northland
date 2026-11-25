@@ -668,8 +668,17 @@ identity inside meta, strict meta.
   `packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`. FORMAT.md "Engine
   work" items 13 (assets and voices) and 16 (converted pages). Not: the transfer codec (M1-08), the
   script.
+- Required: narration decodes Opus. `Narration.play` (`packages/audio/src/web/engine/narration.ts`)
+  takes WAV bytes and refuses Ogg Opus, so the voice loader decodes a recording through the context's
+  `decodeAudioData` before it reaches `narrate` (FORMAT.md "Engine work" item 16). Recordings follow
+  FORMAT.md "Recording conversion"; the local import runs in the app, so the encoder's browser loader
+  (FORMAT.md U7) lands here and is shared with the pipeline and M7-03.
 - Verify: `npm run test:pipeline`, `npm run test:content`; a mission book with a voice and a picture in
-  a preview.
+  a preview, the voice a converted briefing recording that plays to its end.
+- From M0-S7: its browser loader that instantiates the package's `simd.wasm` and encodes Ogg Opus with
+  the pipeline's settings, byte-identical to Node; its corpus scan that joins sub-maps and totals each
+  map's pictures and converted recordings against the caps, as a `test:content` check that no shipped
+  map exceeds them.
 
 #### M1-06a Script lift in the importer (medium)
 Goal: the converters write the v1 script document: rules with ids, places (squares included), groups of
@@ -726,8 +735,14 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   `meta.provenance` to the listing row and installed record, so editor maps can be delivered
   (`mapDeliveryAllowed`, `codec.ts`). A room never sends sub-map documents. FORMAT.md "Engine work" items
   14 and 15 (documents). Not: sending assets through a room (M7-04).
+- Raised bounds (FORMAT.md "Engine work" item 15): the inflate bound of a received envelope from
+  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 16 MiB of assets and their
+  keys, about 85.4 MiB; `MAX_CACHED_MAP_BYTES` (`cache-store.ts`) from 64 to 128 MiB, since one envelope
+  with 16 MiB of assets is 24.3 MiB of stored text. `MAX_BLOB_BYTES` and the relay's message bound
+  stay.
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
-  `ON_RELAY_PARITY=on npm run test:content`.
+  `ON_RELAY_PARITY=on npm run test:content`; a unit test that an envelope at the raised inflate bound
+  decodes and one byte past it is refused.
 
 #### M1-08b Per-document writes in the map stores (medium)
 Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
@@ -1285,16 +1300,33 @@ mission book; converted pages kept as they are; page labels unique.
 #### M7-03 Uploads and assets (medium)
 Goal: PNG pictures and voices converted to Ogg Opus on upload, stored as hashed assets, with the caps
 from S7.
-- Verify: unit tests that equal bytes give one asset and that a file over its cap is refused with its
-  reason; preview playing a voice in a match.
+- Read: FORMAT.md "Assets", "Recording conversion", "Picture conversion"; UI.md 7 „Pliki”.
+- Scope: conversion runs in a worker. The encoder module and its wasm (392 KiB, 146 KiB brotli) load
+  lazily on the first voice upload. A WAV is decoded by `decodeWav` in the worker; any other recording
+  by `decodeAudioData` on the page (under 70 ms for 60 s, no long task), whose samples move to the
+  worker. Every recording is re-encoded, an uploaded Ogg Opus included, and mixed to mono. Pictures go
+  through `createImageBitmap` and an `OffscreenCanvas` to PNG, scaled to 1024 px on the longer side and
+  stepped down by a quarter while the PNG exceeds 2 MiB. Accepted and refused inputs as FORMAT.md
+  lists them; a refused file names its reason. Never encode on the main thread: there a 60 s
+  recording is one 0.8 s task.
+- Verify: unit tests that equal bytes give one asset, that a file over its cap is refused with its
+  reason, that an undecodable file is refused with its reason, and that a picture over 2 MiB at
+  1024 px steps down until it fits; preview playing a voice in a match.
+- From M0-S7: its worker that takes WAV bytes or decoded samples and returns the Ogg Opus file with
+  per-step times; its picture conversion that measures PNG sizes per longest side.
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
 - Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 4 to 5 with its
-  fixture.
+  fixture. The relay keeps the creator's map text for the room's life
+  (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 25 MB per room with 16 MiB of
+  assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
+  25.4 MB (20 s at 10 Mbit/s).
 - Verify: `npm run test:slow`, `ON_RELAY_PARITY=on npm run test:content`; a two-browser room in a
   preview.
+- From M0-S7: its envelope builder that packs a map's documents with real assets as base64 in the
+  JSON and reports the gzip, wire and inflated sizes against the bounds.
 
 ## M8 Check and export
 
@@ -1581,7 +1613,16 @@ Ranked by how likely they are to sink the branch.
    costs 593 ms at 1000 x 1000, 400 of them `groundLattice`. Numbers in
    [lane-encoding.md](research/lane-encoding.md) "Library writes at size".
 8. **Briefing files do not fit a room.** A room sends words only today (`codec.ts:28`). Spike
-   M0-S7 may lower the caps or keep networked play to words (an option). Result: pending.
+   M0-S7 may lower the caps or keep networked play to words (an option). Result: the files travel;
+   the byte caps stay, recordings go to 24 kbit/s and the picture side cap to 1024 px. At 24 kbit/s
+   every corpus map fits 16 MiB, the largest (`straznicypolnocy`, 104 MiB of WAV) at 14.46 MiB; at
+   32 kbit/s it is 18.98 and the loader would refuse it. No picture comes near 2 MiB (largest
+   151 KiB, 593 px), no recording near 1 MiB (largest 777 KiB). The pipeline's WebAssembly encoder
+   runs in a page through its own loader (392 KiB of wasm, 146 KiB brotli) and gives the bytes Node
+   gives; a 60 s recording takes about 0.8 s, one long task on the main thread and none in a worker.
+   `SampleCache` plays the result sample-exact, but narration takes WAV only (M1-05). An envelope
+   with 16 MiB of assets is 18.19 MiB of gzip, inside 32 MiB once two bounds are raised (M1-08).
+   Numbers in [briefing-assets.md](research/briefing-assets.md).
 9. **Parallel agents collide.** Shared files: the mockup, the editor catalogue, `world-renderer.ts`.
    Retired by the conflicts column, per-stage catalogue files, per-folder exports and one integrator
    who alone writes the status table.
