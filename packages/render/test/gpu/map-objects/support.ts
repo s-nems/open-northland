@@ -1,6 +1,7 @@
 import type { Container, Mesh, Texture } from 'pixi.js';
 import type { Viewport } from '../../../src/data/projection/index.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
+import type { DecorChunk } from '../../../src/gpu/map-objects/decor-batch.js';
 import { CLIP_FLOATS, NO_CLIP } from '../../../src/gpu/map-objects/decor-clip.js';
 import type { MapObjectLayer } from '../../../src/gpu/map-objects/index.js';
 
@@ -24,6 +25,11 @@ function decorBatchGeometry(layer: MapObjectLayer): { positions: Float32Array; u
   const geometry = mesh?.geometry;
   if (geometry === undefined) throw new Error('expected one decor batch mesh');
   return geometry;
+}
+
+/** The layer's decor chunks by key, which hold its records' slots and the chunks' bounds. */
+export function decorChunksOf(layer: MapObjectLayer): ReadonlyMap<string, DecorChunk> {
+  return (layer as unknown as { decorChunks: ReadonlyMap<string, DecorChunk> }).decorChunks;
 }
 
 /** A quad's placement is observable as its written vertices. */

@@ -237,9 +237,13 @@ function buildRun(
       };
       animation.animated.push(animBatch);
     }
+    // A batch shaded only to be recoloured keeps its quads plain, whatever their objects' shade.
+    const brightness = lit(spec.objects) ? buffers.brightness : null;
     for (const [q, obj] of spec.objects.entries()) {
       placed(obj, {
-        positions: views.positions,
+        buffers: views,
+        anchors: buffers.anchors,
+        brightness,
         clips: buffers.clips,
         geometry,
         quadIndex: q,
@@ -486,12 +490,17 @@ function uploadAnimatedBatch(batch: AnimatedDecorBatch): void {
 
 /** Where one quad of a decor object lives. */
 interface DecorQuadRef {
-  readonly positions: Float32Array;
+  /** Its batch's views, which {@link quadIndex} counts in. */
+  readonly buffers: QuadBuffers;
+  /** The mesh's `aAnchor` data, or null for a plain mesh. */
+  readonly anchors: Float32Array | null;
+  /** The mesh's `aBrightness` data where the quad's batch carries its objects' shade, else null. */
+  readonly brightness: Float32Array | null;
   /** The mesh's `aClip` data, or null for a plain mesh. */
   readonly clips: Float32Array | null;
   readonly geometry: MeshGeometry;
   readonly quadIndex: number;
-  /** Where {@link positions} starts in the mesh, in quads. */
+  /** Where {@link buffers} starts in the mesh, in quads. */
   readonly firstQuad: number;
   /** The rewrite batch the quad belongs to, or null for a still (never-rewritten) batch. */
   readonly animated: AnimatedDecorBatch | null;
@@ -500,11 +509,13 @@ interface DecorQuadRef {
 }
 
 const CLIP_QUAD_BYTES = VERTICES_PER_QUAD * CLIP_FLOATS * Float32Array.BYTES_PER_ELEMENT;
+const ANCHOR_QUAD_BYTES = VERTICES_PER_QUAD * ANCHOR_FLOATS * Float32Array.BYTES_PER_ELEMENT;
+const BRIGHTNESS_QUAD_BYTES = VERTICES_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
 const STILL_CLIP: readonly number[] = [NO_CLIP, NO_CLIP, NO_CLIP, NO_CLIP];
 
 /** Collapse a quad for good: zeroed in place, and dropped from its batch's rewrite loop. */
 export function retireDecorQuad(quad: DecorQuadRef): void {
-  quad.positions.fill(0, quad.quadIndex * FLOATS_PER_QUAD, (quad.quadIndex + 1) * FLOATS_PER_QUAD);
+  quad.buffers.positions.fill(0, quad.quadIndex * FLOATS_PER_QUAD, (quad.quadIndex + 1) * FLOATS_PER_QUAD);
   const meshQuad = quad.firstQuad + quad.quadIndex;
   updateByteRange(quad.geometry.getBuffer('aPosition'), meshQuad * CORNERS_QUAD_BYTES, CORNERS_QUAD_BYTES);
   if (quad.animated !== null) quad.animated.objects[quad.quadIndex] = null;
@@ -517,9 +528,49 @@ export function retireDecorQuad(quad: DecorQuadRef): void {
 }
 
 /** A decor object's quads: its body, and its cast shadow when it carries one. */
-interface DecorObjectQuads {
+export interface DecorObjectQuads {
   readonly body: DecorQuadRef;
   shadow: DecorQuadRef | null;
+}
+
+/**
+ * Draw `to` through the quads of the object `quads` belong to: `to` is that object placed again, with
+ * only its lift and shade changed. Each quad's corners, feet and shade are rewritten where they lie
+ * and uploaded, and its batches take `to` in the object's slot, as a build from `to` would have them.
+ */
+export function moveDecorQuads(quads: DecorObjectQuads, to: MapObjectSprite): void {
+  moveQuad(quads.body, 'body', to);
+  if (quads.shadow !== null) moveQuad(quads.shadow, 'shadow', to);
+}
+
+function moveQuad(quad: DecorQuadRef, lane: DecorLane, to: MapObjectSprite): void {
+  const { geometry, quadIndex, animated } = quad;
+  const meshQuad = quad.firstQuad + quadIndex;
+  // The pose the quad holds: an animated batch's last write, else the build's pose of tick 0. A pose
+  // without a frame left the quad collapsed.
+  const frame = animated !== null ? animated.written[quadIndex] : laneFrameAt(to, lane, 0);
+  if (frame !== undefined) {
+    writeObjectQuad(quad.buffers, quadIndex, to, frame, laneMargin(lane));
+    updateByteRange(geometry.getBuffer('aPosition'), meshQuad * CORNERS_QUAD_BYTES, CORNERS_QUAD_BYTES);
+  }
+  if (quad.anchors !== null) {
+    writeAnchor(quad.anchors, meshQuad, to);
+    updateByteRange(geometry.getBuffer('aAnchor'), meshQuad * ANCHOR_QUAD_BYTES, ANCHOR_QUAD_BYTES);
+  }
+  if (quad.brightness !== null) {
+    quad.brightness.fill(
+      to.brightness ?? 1,
+      meshQuad * VERTICES_PER_QUAD,
+      (meshQuad + 1) * VERTICES_PER_QUAD,
+    );
+    updateByteRange(
+      geometry.getBuffer('aBrightness'),
+      meshQuad * BRIGHTNESS_QUAD_BYTES,
+      BRIGHTNESS_QUAD_BYTES,
+    );
+  }
+  if (animated !== null) animated.objects[quadIndex] = to;
+  if (quad.clipped !== null) quad.clipped.objects[quadIndex] = to;
 }
 
 /**
@@ -541,7 +592,8 @@ export interface DecorChunk {
   readonly clipped: ClipDecorBatch[];
   /** The {@link animated} and {@link clipped} quads by where they draw. */
   readonly animatedBins: readonly AnimatedBin[];
-  readonly quads: Map<MapObjectSprite, DecorObjectQuads>;
+  /** Each object's quads, in the order the chunk batched them. */
+  quads: Map<MapObjectSprite, DecorObjectQuads>;
   /** The meshes of the {@link MapObjectSprite.seeThrough} objects, bodies and cast shadows, drawn over
    *  the rest of their lane. */
   readonly seeThrough: readonly Container[];

@@ -238,6 +238,24 @@ export class TallObjectLayer {
     return true;
   }
 
+  /**
+   * Put `to` in the place of the tall object `from` in its block, where a build from `to` would hold
+   * it; `to` stands at `from`'s feet. Its sprites mint anew on the next update that shows it. False
+   * when `from` is not a tall object.
+   */
+  replace(from: MapObjectSprite, to: MapObjectSprite): boolean {
+    const block = this.blockByObject.get(from);
+    if (block === undefined) return false;
+    this.blockByObject.delete(from);
+    const i = block.objects.findIndex((po) => po.obj === from);
+    const po = block.objects[i];
+    if (po === undefined) return true;
+    this.release(block, po);
+    block.objects[i] = unminted(to);
+    this.blockByObject.set(to, block);
+    return true;
+  }
+
   /** Detach a member and destroy its sprites. */
   private release(block: TallBlock, po: PooledObject): void {
     if (this.detach(po)) block.attachedCount--;

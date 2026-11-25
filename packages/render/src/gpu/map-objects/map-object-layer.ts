@@ -16,7 +16,9 @@ import {
   buildDecorChunk,
   type DecorBatchStyle,
   type DecorChunk,
+  type DecorObjectQuads,
   fadeDecorChunk,
+  moveDecorQuads,
   retireDecorQuad,
 } from './decor-batch.js';
 import { DecorClipTable, makeDecorClipUniforms, writeDecorClipUniforms } from './decor-clip.js';
@@ -214,6 +216,60 @@ export class MapObjectLayer {
     // The cached earliest end may now name a removed clip; the next check just finds nothing due.
     if (playing >= 0) this.playing.splice(playing, 1);
     this.detach(obj);
+  }
+
+  /**
+   * Draw each record of `moves` in the place of the record it is keyed by, after a terrain edit moved
+   * the ground under it: the same object placed again, with a new lift and shade. Its quads are
+   * rewritten where they lie and a tall one takes its old place in its block, so the layer holds what
+   * a load of the new records builds. A pair differing in anything else, or keyed by a clip that gave
+   * way to its resting still, is removed and added; a key the layer does not hold is skipped.
+   */
+  move(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
+    const added: MapObjectSprite[] = [];
+    const rekeyed = new Map<DecorChunk, Map<MapObjectSprite, MapObjectSprite>>();
+    for (const [from, to] of moves) {
+      const drawn = this.objects.has(from);
+      if (!drawn && !this.restOf.has(from)) continue;
+      if (!drawn || !placedAgain(from, to)) {
+        this.remove(from);
+        added.push(to);
+        continue;
+      }
+      this.objects.delete(from);
+      this.objects.add(to);
+      this.lights.remove(from);
+      this.lights.add(to);
+      if (to.once !== undefined) {
+        const clip = this.playing.findIndex((playing) => playing.obj === from);
+        const playing = this.playing[clip];
+        if (playing !== undefined) this.playing[clip] = { obj: to, once: to.once, end: playing.end };
+      }
+      if (this.tall.replace(from, to)) continue;
+      const key = this.decorByObject.get(from);
+      const chunk = key === undefined ? undefined : this.decorChunks.get(key);
+      const quads = chunk?.quads.get(from);
+      if (key === undefined || chunk === undefined || quads === undefined) continue;
+      moveDecorQuads(quads, to);
+      this.decorByObject.delete(from);
+      this.decorByObject.set(to, key);
+      let renamed = rekeyed.get(chunk);
+      if (renamed === undefined) {
+        renamed = new Map();
+        rekeyed.set(chunk, renamed);
+      }
+      renamed.set(from, to);
+    }
+    // In the build's order, so a later rebuild of the chunk batches as a load would.
+    for (const [chunk, renamed] of rekeyed) {
+      const quads = new Map<MapObjectSprite, DecorObjectQuads>();
+      chunk.quads.forEach((placed, obj) => {
+        quads.set(renamed.get(obj) ?? obj, placed);
+      });
+      chunk.quads = quads;
+    }
+    if (added.length > 0) this.add(added);
+    this.lastInputs = null;
   }
 
   /** Swap every one-shot clip that ended by `tick` for its resting still, or retire it. */
@@ -414,6 +470,24 @@ export class MapObjectLayer {
     this.decorStyle.cover.texture.destroy();
     this.decorStyle.clips.table.destroy();
   }
+}
+
+/** Whether `to` is `from` placed again, changed at most in its lift and in its shade's value: it then
+ *  draws through `from`'s quads, batches and block. */
+function placedAgain(from: MapObjectSprite, to: MapObjectSprite): boolean {
+  return (
+    to.x === from.x &&
+    to.y === from.y &&
+    to.source === from.source &&
+    to.frames === from.frames &&
+    to.shadow === from.shadow &&
+    to.scale === from.scale &&
+    to.phase === from.phase &&
+    to.decor === from.decor &&
+    to.seeThrough === from.seeThrough &&
+    to.once?.from === from.once?.from &&
+    (to.brightness === undefined) === (from.brightness === undefined)
+  );
 }
 
 function destroyDecorChunk(chunk: DecorChunk): void {
