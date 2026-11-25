@@ -352,11 +352,11 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | todo |
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
-| M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | todo |
+| M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | todo |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
 | M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | todo |
-| M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | todo |
+| M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | todo |
 | M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | todo |
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | todo |
@@ -373,7 +373,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | todo |
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | todo |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | todo |
-| M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | todo |
+| M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | todo |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | todo |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | todo |
@@ -383,7 +383,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | todo |
 | M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
 | M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | todo |
-| M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | todo |
+| M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | done |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | todo |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
