@@ -11,6 +11,7 @@ import {
   OVERLAY_LANGUAGES,
   PACK_LANGUAGES,
 } from '@open-northland/data';
+import type { MaterialTable } from '@open-northland/data/map-format';
 import {
   type ConvertedMap,
   convertMapFolder,
@@ -87,6 +88,7 @@ async function convertCampaignMap(
   campaign: CampaignSource,
   map: CampaignSource['maps'][number],
   synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
+  materials: MaterialTable | undefined,
 ): Promise<ConvertedMap> {
   const { folder, tree, key } = await readCampaignMapTree(roots, packRoot, campaign, map);
   const stringCorrections = roots.mapStringCorrections;
@@ -103,6 +105,7 @@ async function convertCampaignMap(
           shippedFile: roots.corrections.shipped,
         }),
     ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
+    ...(materials === undefined ? {} : { materials }),
     ...(stringCorrections === undefined
       ? {}
       : { correctStrings: (id, tables) => correctMapStrings(stringCorrections, id, tables) }),
@@ -214,10 +217,11 @@ async function convertCampaign(
   outDir: string,
   campaign: CampaignSource,
   synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
+  materials: MaterialTable | undefined,
 ): Promise<{ readonly entry: Campaign; readonly maps: readonly ConvertedMap[] }> {
   const maps: ConvertedMap[] = [];
   for (const map of campaign.maps) {
-    const converted = await convertCampaignMap(roots, packRoot, campaign, map, synthesizeMinimap);
+    const converted = await convertCampaignMap(roots, packRoot, campaign, map, synthesizeMinimap, materials);
     for (const [name, data] of mapFiles(converted))
       await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
     await writePagePictures(outDir, converted.pictures);
@@ -310,6 +314,7 @@ export async function convertCampaignStage(
   outDir: string,
   baseMapIds: ReadonlySet<string>,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
+  materials?: MaterialTable,
 ): Promise<CampaignStageResult> {
   await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
   const entries: Campaign[] = [];
@@ -319,7 +324,14 @@ export async function convertCampaignStage(
       const id = campaignMapId(campaign.id, map.id);
       if (baseMapIds.has(id)) throw new Error(`campaign map ${id} collides with a base map`);
     }
-    const { entry, maps } = await convertCampaign(roots, packRoot, outDir, campaign, synthesizeMinimap);
+    const { entry, maps } = await convertCampaign(
+      roots,
+      packRoot,
+      outDir,
+      campaign,
+      synthesizeMinimap,
+      materials,
+    );
     entries.push(entry);
     done.push(...maps.map(summarizeConversion));
   }

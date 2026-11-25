@@ -15,6 +15,7 @@ import { type GroundLayer, groundFromMapDat } from './ground.js';
 import type { DecodedMap } from './lane.js';
 import { type ObjectsLayer, objectsFromMapDat } from './objects.js';
 import { brightnessFromMapDat, elevationFromMapDat, tintsFromMapDat } from './per-cell.js';
+import { roadsFromMapDat } from './roads.js';
 import { roughnessFromMapDat } from './roughness.js';
 import { shoreFromMapDat } from './shore.js';
 import { type TransitionsLayer, transitionsFromMapDat } from './transitions.js';
@@ -104,4 +105,16 @@ export function mapDatToTerrain(
     ...layer('roughness', 'roughness lane', () => roughnessFromMapDat(decoded), warn),
     ...(fishSwarms === undefined ? {} : { fishSwarms }),
   };
+}
+
+/** The painted road's nodes in one `map.dat` whose grid decodes; an unreadable road lane goes to
+ *  `warn` and the map goes without its road. */
+export function mapDatRoads(bytes: Uint8Array, warn: (message: string) => void): Uint32Array {
+  const map = decodeMapDat(bytes);
+  try {
+    return roadsFromMapDat({ map, size: decodeMapSize(map) }, warn);
+  } catch (err) {
+    warn(`road lane unreadable, emitting the map without its road: ${errorMessage(err)}`);
+    return new Uint32Array(0);
+  }
 }

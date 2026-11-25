@@ -22,7 +22,9 @@ export interface MapConversionView {
 
 /** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
 export function mapConversionView(ir: {
-  readonly gfxPatterns: readonly ConversionPattern[];
+  readonly gfxPatterns: readonly (Omit<ConversionPattern, 'editName'> & {
+    readonly editName?: string | undefined;
+  })[];
   readonly gfxPatternPointTypes: readonly ConversionPointType[];
 }): MapConversionView {
   return {

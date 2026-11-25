@@ -1,4 +1,5 @@
 import { VERTEX_PALETTE_ENTRIES } from '../schema/landscape/vertex-palette.js';
+import { TRANSITION_NONE, TRANSITION_PAIRS } from '../schema/maps/terrain/encoding.js';
 import { HALF_CELLS_PER_CELL } from '../schema/maps/terrain/file.js';
 import { ROUGHNESS_MAX } from '../schema/maps/terrain/layers.js';
 import { SEAT_MAX } from './ids.js';
@@ -35,12 +36,20 @@ type Kept<Kind extends keyof typeof TERRAIN_LANE_MEMORY> = LaneArrays[(typeof TE
 
 /** The largest value of the u16 the index lanes are kept at. */
 const KEPT_INDEX_MAX = 0xffff;
-/** A transition record's six corner masks. */
-const TRANSITION_PAIRS = 6;
 /** The most names a dictionary holds: every index its u16 lane reaches. */
 export const MAX_DICTIONARY_NAMES = KEPT_INDEX_MAX + 1;
 /** The most transition records whose values `record * 6 + pair + 1` stay within u16. */
 export const MAX_TRANSITION_RECORDS = Math.floor(KEPT_INDEX_MAX / TRANSITION_PAIRS);
+
+/** The transition value that draws no overlay; any other is `record * 6 + pair + 1`. */
+export const NO_OVERLAY = 0;
+/** How far a document's transition value sits above the stored `record * 6 + pair`. */
+const OVERLAY_OFFSET = 1;
+
+/** The transition value a document holds for a stored `emt` value, whose 255 draws no overlay. */
+export function documentTransition(stored: number): number {
+  return stored === TRANSITION_NONE ? NO_OVERLAY : stored + OVERLAY_OFFSET;
+}
 
 const ELEVATION_MAX = 255;
 const SHADE_MAX = 255;

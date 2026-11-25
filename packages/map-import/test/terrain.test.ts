@@ -7,7 +7,7 @@ import {
 } from '@open-northland/formats/mapdat/index';
 import { describe, expect, it, vi } from 'vitest';
 import { buildMapDat, encodeStringList } from '../../formats/test/fixtures/mapdat.js';
-import { mapDatToTerrain } from '../src/terrain/index.js';
+import { mapDatRoads, mapDatToTerrain } from '../src/terrain/index.js';
 
 function fishPayload(
   entries: readonly { slot: number; hx: number; hy: number; count: number; continent: number }[],
@@ -122,6 +122,24 @@ describe('mapDatToTerrain', () => {
     const warn = vi.fn();
     expect(mapDatToTerrain(short, warn).roughness).toBeUndefined();
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/roughness lane unreadable/));
+  });
+
+  it('reads the painted road from emmi, and leaves out a road lane it cannot read with a warning', () => {
+    const withRoad = (lane: Uint8Array) =>
+      encodeMapDat([
+        { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2, height: 1 }) },
+        { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(8)) },
+        { tag: 'emmi', version: 1, payload: packMapLayer(lane) },
+      ]);
+    const warnings: string[] = [];
+    const warn = (message: string) => warnings.push(message);
+    expect(mapDatRoads(withRoad(Uint8Array.from([0, 4, 8, 0, 0, 0, 4, 0])), warn)).toEqual(
+      Uint32Array.from([1, 2, 6]),
+    );
+    expect(mapDatRoads(withRoad(new Uint8Array(7)), warn)).toEqual(new Uint32Array(0));
+    expect(warnings).toEqual([
+      expect.stringMatching(/road lane unreadable.*emmi road lane has 7 half-cells, expected 8/),
+    ]);
   });
 
   it('throws on a map.dat with no lmlt landscape-type chunk', () => {

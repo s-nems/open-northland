@@ -1,4 +1,5 @@
-import { mapDocumentsFingerprint } from '@open-northland/data';
+import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION, mapDocumentsFingerprint } from '@open-northland/data';
+import { decodeTerrain } from '@open-northland/data/map-format';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
 import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
 import { encodePcx } from '@open-northland/formats/pcx';
@@ -14,7 +15,7 @@ import { DEFAULT_IMPORT_LIMITS, NO_IMPORT_LIMITS } from '../src/limits.js';
 import type { MapDatTerrainFile } from '../src/terrain/index.js';
 import { treeFromFolder } from '../src/tree.js';
 import { latin1, treeOf } from './support/folder.js';
-import { mapDat, plaintextMap, under } from './support/maps.js';
+import { liftableMapDat, MATERIALS, mapDat, plaintextMap, under } from './support/maps.js';
 
 async function failure(promise: Promise<unknown>): Promise<{ kind: MapImportFailure; message: string }> {
   try {
@@ -230,6 +231,43 @@ describe('convertMapTree', () => {
     expect(minimap).toHaveBeenCalledWith(expect.objectContaining({ width: 2, height: 1 }));
     expect(map.minimap).toEqual(Uint8Array.of(9));
     expect(map.index.minimap).toBe(true);
+  });
+
+  it('lifts the terrain after its object edits into a v1 document, the served files unchanged', async () => {
+    const felled = {
+      version: MAP_ADDITIONS_VERSION,
+      objects: [{ hx: 2, hy: 1, from: { type: 'tree pine', level: 3, owner: null }, to: null }],
+    };
+    const files = { 'map.dat': liftableMapDat(), [MAP_ADDITIONS_FILE]: JSON.stringify(felled) };
+    const plain = await convertMapFolder(treeOf(files), '', { provenance: 'mod', id: 'felled' });
+    const lifted = await convertMapFolder(treeOf(files), '', {
+      provenance: 'mod',
+      id: 'felled',
+      materials: MATERIALS,
+    });
+    expect(plain.terrainDocument).toBeUndefined();
+    expect(mapFiles(lifted)).toEqual(mapFiles(plain));
+    const document = lifted.terrainDocument;
+    if (document === undefined) throw new Error('no terrain document');
+    expect(document.header.map).toBe('felled');
+    const { objects, roads } = decodeTerrain(document);
+    expect(objects.nodes).toEqual(Uint32Array.from([9]));
+    expect(roads.nodes).toEqual(Uint32Array.from([1, 2, 15]));
+  });
+
+  it('fails a map the terrain lift cannot take, or whose document the loader would refuse', async () => {
+    const convert = (dat: Uint8Array) =>
+      convertMapFolder(treeOf({ 'map.dat': dat }), '', { provenance: 'mod', materials: MATERIALS });
+    await expect(convert(mapDat())).rejects.toMatchObject({
+      kind: 'decode-failed',
+      message: expect.stringMatching(/no ground lanes/),
+    });
+    await expect(convert(liftableMapDat(['tree pine', 'tree pine']))).rejects.toMatchObject({
+      kind: 'decode-failed',
+      message: expect.stringMatching(
+        /no valid terrain document: objects\.types\.1 repeats the name "tree pine"/,
+      ),
+    });
   });
 });
 

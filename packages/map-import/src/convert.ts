@@ -7,6 +7,7 @@ import {
   type MapsIndexEntry,
   mapDocumentsFingerprint,
 } from '@open-northland/data';
+import type { MaterialTable, TerrainDocument } from '@open-northland/data/map-format';
 import {
   type CifDecodeBudget,
   type CifDecodeLimits,
@@ -39,7 +40,8 @@ import {
   planMapOverlays,
 } from './overlays.js';
 import { resolveMapScript } from './script.js';
-import { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
+import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
+import { liftTerrain } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
 import { resolveBriefingVoices } from './voices.js';
 
@@ -98,6 +100,10 @@ export interface ConvertOptions {
     bytes: Uint8Array,
     terrain: MapDatTerrainFile,
   ) => MapDatTerrainFile['objects'];
+  /** The ground materials the terrain lift infers by, built once from the conversion view.
+   *  Optional only while the game reads the served terrain file; without it the map gets no
+   *  `terrainDocument`. */
+  readonly materials?: MaterialTable;
   readonly onProgress?: (progress: ConvertProgress) => void;
   /** Recoverable problems: an unreadable optional file or layer, which the map then goes without. */
   readonly onWarning?: (message: string) => void;
@@ -123,6 +129,8 @@ export interface ConvertedMap {
   readonly folder: string;
   /** `maps/<id>.json`. */
   readonly terrain: MapDatTerrainFile;
+  /** The terrain as a v1 document, lifted when the options carry the ground materials. */
+  readonly terrainDocument?: TerrainDocument;
   /** `maps/<id>.meta.json`. */
   readonly meta: MapMeta;
   /** `maps/<id>.strings.json`, when the folder ships a string table. */
@@ -267,6 +275,15 @@ export async function convertMapFolder(
   }
   const additions = readMapAdditions(folder);
   if (additions !== undefined) terrain = terrainWithObjectEdits(folder, additions, terrain);
+  let terrainDocument: TerrainDocument | undefined;
+  if (options.materials !== undefined) {
+    const warn = (message: string): void => folder.warn(message);
+    try {
+      terrainDocument = liftTerrain({ id, terrain, roads: mapDatRoads(dat, warn) }, options.materials, warn);
+    } catch (err) {
+      throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
+    }
+  }
 
   report('entities');
   const unknownVerbs = new Set<string>();
@@ -384,6 +401,7 @@ export async function convertMapFolder(
     id,
     folder: folder.path,
     terrain,
+    ...(terrainDocument === undefined ? {} : { terrainDocument }),
     meta,
     ...(strings === undefined ? {} : { strings }),
     ...(script === undefined ? {} : { script }),

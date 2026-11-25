@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BOB_ATLASES_PATH } from '@open-northland/data';
+import { mapConversionView, materialTable } from '@open-northland/data/map-format';
 import { decodePng } from '@open-northland/formats/png';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';
@@ -190,7 +191,8 @@ export async function runPipeline(args: Args): Promise<void> {
       }
     },
   });
-  const terrains = await convertMapDatTree(roots, args.out, synthesizeMinimap);
+  const materials = materialTable(mapConversionView(ir));
+  const terrains = await convertMapDatTree(roots, args.out, synthesizeMinimap, materials);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
   const mapPictures = terrains.filter((t) => t.picture).length;
   const minimaps = terrains.filter((t) => t.minimap).length;
@@ -211,6 +213,7 @@ export async function runPipeline(args: Args): Promise<void> {
     args.out,
     new Set(terrains.map((map) => map.id)),
     synthesizeMinimap,
+    materials,
   );
   console.log(
     `[pipeline] campaigns: ${campaigns.index.campaigns.length} campaign(s), ${campaigns.maps.length} map(s) ` +

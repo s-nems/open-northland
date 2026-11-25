@@ -74,6 +74,7 @@ The simulation uses the half-cell lattice directly. Cell `(column, row)` maps to
 | `lmpr` | half-cell | walking roughness 0..5 per node: a human's step off a node costs `2·lmpr + 2` ticks shod and `2·lmpr + 4` barefoot (rested; two more once due for sleep, one more hauling), and the same value wears its shoes or, barefoot, its food bar. Every owned map carries it and every `lmro` road node holds 1 |
 | `lafm` | fixed records | authored fish swarms: populated position/count records become persistent sim stocks |
 | `emvc` | cell | the author's `vertexcolors` palette index per cell, 0 neutral; emitted as `tints` only when a cell is tinted |
+| `emmi` | half-cell | the painted road: 0 none, 4 or 8 the road's two texture variants, the only values the data pack's maps hold; the terrain lift keeps the nodes that are not 0 as the road and warns on any other value |
 
 ### Verified `lafm` fish table
 
@@ -136,7 +137,6 @@ Treat these meanings as probe targets, not implementation evidence, until they a
 | `lmro`, `lmsb`, `lmhf`, `emm1` | derivable | road presence, walk-sector point marks, zeros, road-overlay visibility |
 | `lmao` | derivable | attach-point vector per node, encoded `(-dx - (dy << 8)) & 0xffff` |
 | `lasw` | derivable | pathfinding sector graph: 10x10-cell sectors, land and water planes, 52 bytes each |
-| `emmi` | authored | road-overlay type per half-cell node |
 
 Ground collision currently joins `empa` and `empb` through `gfxPatterns` to
 `trianglePatternTypes`. Imported maps already contain their final ground patterns and transition
