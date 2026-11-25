@@ -8,7 +8,7 @@ import {
   type SessionDriver,
   seatColourOf,
 } from '@open-northland/lockstep';
-import { type Camera, terrainWorldBounds } from '@open-northland/render';
+import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { soundScenery } from '../../content/audio/scenery.js';
@@ -33,7 +33,7 @@ import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import { currentLocale, messages } from '../../i18n/index.js';
 import { ambientWeatherFor } from '../../view/ambient-weather.js';
 import { cameraCenteredOnTile, createCameraController } from '../../view/camera/index.js';
-import { mapZoomParam } from '../../view/camera/map-zoom.js';
+import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';
 import { drawNightShaders } from '../../view/graphics/night-shaders.js';
 import { linkGameRenderer } from '../../view/graphics/shader-warmup.js';
 import { bindStaticLayer } from '../../view/map-objects/static-layer.js';
@@ -95,17 +95,6 @@ export interface MapRuntime {
 function ended(signal: AbortSignal): Promise<false> {
   if (signal.aborted) return Promise.resolve(false);
   return new Promise((resolve) => signal.addEventListener('abort', () => resolve(false), { once: true }));
-}
-
-/** `?center=x,y` in integer tile coords; `null` when the value is absent or malformed. */
-function centerTile(raw: string | null, width: number, height: number, zoom: number): Camera | null {
-  if (raw === null) return null;
-  const parts = raw.split(',').map((s) => Number.parseInt(s, 10));
-  const [tx, ty] = parts;
-  if (parts.length !== 2 || tx === undefined || ty === undefined || Number.isNaN(tx) || Number.isNaN(ty)) {
-    return null;
-  }
-  return cameraCenteredOnTile(tx, ty, zoom, width, height);
 }
 
 /** Mount the HUD over the assembled world and start its frame loop. */
@@ -208,7 +197,7 @@ export async function presentMapWorld(
     startWorldZoomFor(displayViewOf(initialViewport.width, initialViewport.height)),
   );
   const initialCamera =
-    centerTile(params.get('center'), initialViewport.width, initialViewport.height, zoom) ??
+    mapCenterParam(params, initialViewport.width, initialViewport.height, zoom) ??
     cameraCenteredOnTile(focus.x, focus.y, zoom, initialViewport.width, initialViewport.height);
   const cameraSettings = readStoredSettings();
   const cameraCtl = createCameraController(
