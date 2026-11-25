@@ -155,7 +155,7 @@ interface TerrainDocument {
   readonly shade?: { readonly cells: Lane; readonly values: Lane };
   /** Nodes whose walking roughness differs from the roughness rule (imported deviations). */
   readonly roughness?: { readonly nodes: Lane; readonly values: Lane };
-  /** Painted roads: the nodes they cover and the road overlay kind of each. */
+  /** Painted roads: the nodes they cover and the texture variant of each. */
   readonly roads?: { readonly nodes: Lane; readonly kinds: Lane };
   /** Landscape objects: trees, stones, deposits, crops, decor, shore waves, walls and gates. */
   readonly objects: {
@@ -178,7 +178,7 @@ interface TerrainDocument {
 | `transitions.*` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < records.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
 | `elevation` | cell | 0..255; the editor writes at most 250, the highest value original maps hold | u8 | |
 | `tints` | cell | < `VERTEX_PALETTE_ENTRIES` | u8 | |
-| `shade`, `roughness`, `roads` (`cells` or `nodes` / `values` or `kinds`) | exception or road node | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`), road kind 1..255 | u32 or narrower / u8 | |
+| `shade`, `roughness`, `roads` (`cells` or `nodes` / `values` or `kinds`) | exception or road node | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`), road variant 1..2 | u32 or narrower / u8 | |
 | `objects.nodes` | object | gap-coded node set | the first index or the largest gap decides | |
 | `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
 | `objects.level` | object | 0..255 | u8 | |
@@ -198,6 +198,14 @@ interface TerrainDocument {
   triangles that touch it.
 - `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
   continent: the loader labels it with the computed continent at its node.
+- `roads`: there is one road. `kinds` holds each node's texture variant, 1 for the transition
+  `overlay road 1` and 2 for `overlay road 2`; an imported node keeps the variant its map stored. The
+  editor writes, for a node it paints, the variant the renderer draws there. The simulation's road
+  network carries nodes only, and the renderer draws every road node with the variant a fixed hash of
+  the node picks, as for a road built in a match, so an imported node's stored variant is kept but not
+  drawn. The editor paints roads on land only. A stored node no walker can stand on stays in the
+  document and the world build does not seed it; the corpus has 7: 3 on water on
+  `wonder-campaign_03_08`, 4 with roughness 0 that no walker stands on.
 - `materials.names` are `GfxPattern` edit group names. A pattern's material is its smallest edit
   group: the one with the fewest patterns in the content, the first listed on a tie. The 927 patterns
   fall into 30 materials this way, each pattern into one. A triangle takes the lowest-priority
@@ -228,13 +236,13 @@ interface TerrainDocument {
 
 ### Stored and computed lanes
 
-| Lane | Kind | Rule, as behavior | Measured on 130 owned `map.dat` files ([research/derived-lanes.md](research/derived-lanes.md)) |
+| Lane | Kind | Rule, as behavior | Measured ([research/derived-lanes.md](research/derived-lanes.md)): on 130 owned `map.dat` files, or on the 179 content maps where stated |
 | --- | --- | --- | --- |
 | ground, transitions, objects, elevation, tints, roads, fish | stored | authored or baked by the editor around each change | |
-| continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node | same partition up to renumbering on 100 maps, at least 98.97% of nodes on the rest; the original ids match on 49, and no reader needs them |
+| continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node; each fish swarm takes the label at its node | 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the original ids match on 91, and no reader needs them. No continent goal answers differently; fishing changes on 18 maps (U3) |
 | brightness (`embr`) | computed at load, then `shade` exceptions overwrite | a weighted difference of three neighbouring heights on the staggered grid around neutral 127, compressed at both ends of the range; a cell next to a triangle of logic type 0 is 0, which makes the border fade | exact on 129 maps, 99.85% of cells on the last |
-| roughness (`lmpr`) | computed at load, then `roughness` exceptions overwrite | the floor of the mean `moveresistance` (`trianglepatterntypes`) over the land triangles touching the node; water nodes and road nodes take 1, void nodes 0 | exact on 105 maps, at least 99.66% of nodes on the rest |
-| road presence (`lmro`) | computed | set where `roads` lists the node | exact on 130 |
+| roughness (`lmpr`) | computed at load, then `roughness` exceptions overwrite | the floor of the mean `moveresistance` (`trianglepatterntypes`) over the land triangles touching the node; water nodes and road nodes take 1, void nodes 0 | exact on 105 maps, at least 99.66% of nodes on the rest; rebuilt from this wording on the 179 content maps, exact on 31, with residue beside the map border (U2) |
+| road presence (`lmro`) | computed | set where `roads` lists the node | exact on 130, and on the 180 files of the data pack |
 | `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
 
 Ground and transitions are stored, and the editor bakes them from `materials` around a stroke: a
@@ -795,8 +803,9 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
    trades and computer seats turn slugs into the codes today's schema holds.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
-   label each fish swarm with the continent at its node. Roads seed the sim's road network once the
-   road seeding package lands ("Engine work" item 20).
+   label each fish swarm with the continent at its node. Lay the `roads` nodes a walker can stand
+   on into the sim's road network before the first tick ("Engine work" item 20); any other node stays
+   in the document and is not laid. The network takes no variant.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
    rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
    by their order on the page.
@@ -872,7 +881,7 @@ migration chain. Shipped and catalogue originals are converted again at each con
 | map id from the folder | `identity.id` = the same slug; `origin.kind: 'original'`, `origin.folder` |
 | `typeIds`, `shore`; `continents`, fish `continent` | dropped; continents computed at load |
 | `brightness`, `roughness` | the rule's values plus exceptions where the stored lane differs |
-| `emmi` (dropped today) | `roads` |
+| `emmi` (dropped today) | `roads`: the nodes where it is not 0; value 4 is variant 1, value 8 variant 2, the only values original maps hold; any other value imports as variant 1 with a warning |
 | transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
 | `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
 | `opennorthland.json` objects edits | applied to the objects before lifting |
@@ -928,8 +937,10 @@ migration chain. Shipped and catalogue originals are converted again at each con
   `result` line is not expanded, so the 28 `SetDiplomacy` lines of one map that write
   `#DIPLOMACY_STATE_FRIEND` or `#DIPLOMACY_STATE_ENEMY` stay raw and do nothing, as today; how the
   original reads them is unconfirmed.
-- **Lossy cases that change something**: the continent labelling (U3); recordings become Opus; joined
-  sub-maps leave the menu and the campaigns index; sub-map pairs become sub-map ids.
+- **Lossy cases that change something**: the continent labelling (U3: 408 fish swarms on 18 maps
+  that no fisher reaches today become fishable); the painted roads of 45 maps become roads of the
+  match (U6); recordings become Opus; joined sub-maps leave the menu and the campaigns index; sub-map
+  pairs become sub-map ids.
 - **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
   shipped maps, the archive for a catalogue entry, the folder or archive of a local import). When every
   pair names exactly one map there and no other map's pair names the same target, each target joins
@@ -940,7 +951,8 @@ migration chain. Shipped and catalogue originals are converted again at each con
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
   world inputs as today's: the same resolved mission program except sub-map pairs and whole-map
   `ExploreArea` coordinates, the same authored placements, and the same sim `mapFingerprint` except
-  where the continent labelling differs (U3).
+  on the 88 maps whose computed continent ids differ from `lmco` (U3). Roads are not part of that
+  fingerprint.
 
 ## Migration
 
@@ -1043,9 +1055,11 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     schemas); `docs/DATA-FORMAT.md` map sections; migration chain and fixtures. Small.
 19. **External generator**: write the new documents (header, materials, no `typeIds`, continents,
     brightness or roughness). Medium, outside this repository.
-20. **Road seeding**: seed `roads` into the sim's road network at world build (needs a setup path in
-    `packages/sim/src/systems/roads/`); moves goldens and the sim's map fingerprint on maps with roads.
-    Its own package; the editor's road tool depends on it. Medium.
+20. **Road seeding**: lay the walkable nodes of `roads` into the sim's road network at world build
+    (needs a setup path in `packages/sim/src/systems/roads/`). The road network becomes world state
+    that saves carry; the sim's map fingerprint stays without roads. It changes the state hash of the 45
+    maps with roads and no committed golden. Its own package; the editor's road tool depends on it.
+    Medium.
 
 ## Unknowns to verify before the format freezes
 
@@ -1056,14 +1070,23 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   owned maps; the exception count per map is the result. M1-04b. Default: the rule gives the neutral 127
   (`BRIGHTNESS_NEUTRAL`, `packages/render/src/data/terrain/brightness.ts`) everywhere, and the importer
   stores every cell that differs as a `shade` exception, so imported maps look unchanged.
-- **U2 Roughness with roads.** Import `emmi`, compare the rule with `lmpr` on all maps, and check that
-  the residue is road and void nodes. M0-S5, M1-04b. Default: every differing node is a `roughness`
-  exception.
-- **U3 Continents.** For every map, compare the computed partition with `lmco`, and whether a fish
-  swarm's water or a continent condition (`HumanIsOnContinent`, `BuildHouseOnContinent`,
-  `ChangeMissionIdOfPlayersVehiclesOnContinent`) answers differently; show the owner the list (SPEC).
-  Confirm that the research's node typing is `groundLattice`'s and which neighbours join. M0-S5.
-  Default: the six lattice neighbours of `groundLattice` join.
+- **U2 Roughness with roads.** The road part is closed by M0-S5: `lmpr` is 1 on 8,684 of the 8,688
+  road nodes (the other 4 are not walkable), and with road nodes at 1 the rule leaves no residue on
+  any road node. The rule as worded in "Stored and computed lanes" still leaves 15,636 nodes on the
+  179 maps, about half of them beside a border triangle, and is exact on 31 maps only. M1-04b settles
+  the rest. Default: every differing node is a `roughness` exception.
+- **U3 Continents. Closed by M0-S5.** Continents are labelled at load and never stored, by the rule
+  in "Stored and computed lanes": the node kinds of `groundLattice`, the six lattice neighbours
+  joined. The two continent goals of the corpus (`HumanIsOnContinent` on `asgard-campaign_01_04`,
+  `BuildHouseOnContinent` on `northland-campaign_02_06`) answer the same everywhere, and
+  `ChangeMissionIdOfPlayersVehiclesOnContinent` reads movement components, not this lane. Fishing
+  changes on 18 maps: 408 swarms holding 9,725 fish store a continent number in the original fish
+  table that differs from the lane at their own node, so no fisher reaches them today; labelled at
+  load they become fishable, and on 7 of the maps the pairs of swarms that feed each other change
+  too. The cause is the stored number, not the rule: labelling swarms from `lmco` gives the same
+  result. This is a deliberate difference from the original, which most likely keeps the stored
+  numbers (read from its code, not confirmed in the running game). The map list is in
+  [research/derived-lanes.md](research/derived-lanes.md).
 - **U4 Materials. Closed by M0-S1.** The vocabulary is the edit groups, and a pattern belongs to one
   material, its smallest edit group: 30 materials split the 927 patterns. The first edit group does
   not work as the name (`meadow 01` and `meadow dark 01` both list `meadow all` first), and the 19
@@ -1081,8 +1104,13 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   and so is a house's EditName and level except `Mur h` and `Mur V` at level 0, which five tribes
   share under one type and the join already reads as the first tribe's. No corpus rule line,
   placement, permission, paper or computer task names a record its slug cannot reach.
-- **U6 Roads.** How many maps carry `emmi`, what its values mean, how they draw, and how the sim takes
-  a road laid at world build. M0-S5. Default: `roads.kinds` keep the `emmi` byte verbatim.
+- **U6 Roads. Closed by M0-S5.** 45 of the 179 maps carry `emmi`, 8,688 nodes. There is one road:
+  the values 4 and 8 are its two texture variants, about equally common on every map, and the bits
+  for `overlay house` are never used. `lmro` is `emmi != 0` on every file. The roads are kept and
+  seeded ("World build" step 5, "Engine work" item 20): `roads` as described under "Terrain
+  document". Walking pace on them does not change, since `lmpr` already holds 1 there; fields are
+  not sown on them, trees do not regrow beside them, routes and computer players take them into
+  account, and they are drawn, which they are not today.
 - **U7 Opus.** An encoder for the browser and Node under a compatible licence, its bit rate, and per-map
   totals after conversion (the largest map holds 96 MiB of WAV) against the 16 MiB cap. M0-S7.
   Default: the pipeline's encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`), mono 48 kHz.
@@ -1143,4 +1171,7 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
 | Pause marked by its position | a `pause` flag | nothing to keep in sync; the lowered program is the same |
 | Four group kinds, buildings and animals sharing numbers | one `objects` kind | the rule pickers need the kind; the game's number space stays one |
 | A `square` place for weather | an area read as a square | one place draws one shape, and import keeps weather squares apart from areas |
+| Continents labelled at load, fish swarms included | keep the `lmco` lane and the fish table's numbers | one rule for game and editor; the only effect on originals is 408 swarms on 18 maps becoming fishable, a deliberate difference from the original |
+| Painted roads kept and seeded; the road network carries no variant, the renderer draws the node hash's, the document keeps an imported node's stored variant | roads as appearance only; a variant in the sim's road network | a painted road is a road of the match; the sim stays as it is; the stored value survives a round trip |
+| Road nodes no walker stands on are not seeded | seed every stored node | the corpus holds 7 such nodes, 3 of them on water; a road there can never be walked |
 | Room defaults: ore yield only | add fog and profession development, as the mockup shows | the engine has those as room settings (`fog`, `progression` in `SessionRules`, `packages/app/src/game/match/session-rules.ts`) but no map default; each can arrive later in one step |
