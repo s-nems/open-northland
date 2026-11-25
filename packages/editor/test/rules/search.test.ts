@@ -15,7 +15,7 @@ const polish: RuleVocabulary = {
   search: {
     kindWords: 'warunek skutek',
     goals: { TimeGone: 'minut odliczanie', PlayerDied: 'ёлка' },
-    results: { SetHumanX: 'wojownik żołnierz', MoveHuman: '传送士兵' },
+    results: { SetHumanX: 'wojownik żołnierz', MoveHuman: '传送士兵', AddGoodsToAnyStock: 'zachowanie' },
   },
 };
 const search = catalogueSearch([testContext(polish), testContext()]);
@@ -54,6 +54,16 @@ describe('catalogue search', () => {
     expect(found('results', 'spawn').slice(0, 2)).toEqual(['SetHumanX', 'SetAnimal']);
     expect(found('results', 'spawn')).not.toContain('SetHuman');
     expect(found('goals', 'construction')).not.toContain('IsLandscapePlayer10ConstructionSignOnPoint');
+  });
+
+  it('puts an entry whose keywords hold a word ahead of one whose text holds it', () => {
+    // „zachowanie” is a keyword of one entry and a word of SetHumanX's sentence.
+    expect(found('results', 'zachowanie').slice(0, 2)).toEqual(['AddGoodsToAnyStock', 'SetHumanX']);
+  });
+
+  it('finds a longer word by a keyword that is its stem, and a keyword by its beginning', () => {
+    expect(found('goals', 'minutach')).toEqual(['TimeGone']);
+    expect(found('results', 'żołn')).toEqual(['SetHumanX']);
   });
 
   it('offers the unlock shortcut by both original names', () => {

@@ -11,10 +11,19 @@ import type { SentenceContext } from './sentences/values.js';
 
 type Table = 'goals' | 'results';
 
+/** Editor design values: a keyword this long or longer is a stem, which also finds the longer words
+ *  that start with it („minut” finds „minutach”); a query word this long or longer also finds the
+ *  keywords it starts, as the author types them. */
+const STEM_LETTERS = 4;
+const PREFIX_LETTERS = 3;
+
 interface Indexed {
   readonly entry: CatalogueEntry;
   /** The original names, as a query spells them. */
   readonly names: readonly string[];
+  /** The script and everyday words its row and each language give it. */
+  readonly keywords: readonly string[];
+  /** Its original names, its keywords, its sentence with every part and its category. */
   readonly text: string;
 }
 
@@ -51,26 +60,29 @@ function entriesOf(table: Table): readonly CatalogueEntry[] {
 
 /**
  * The picker's search over `contexts`, the author's language first (RULES.md section 2: the author's
- * language and English). An entry matches by its sentence, its category, its original names and the
- * script and everyday words its row and each language give it. It renders every entry in every
- * language, so the caller builds it once per set of languages and keeps it.
+ * language and English). An entry matches by its keywords, the script and everyday words its row and
+ * each language give it, and by any part of its text: its sentence, its category, its original names
+ * and its keywords. It renders every
+ * entry in every language, so the caller builds it once per set of languages and keeps it.
  */
 export function catalogueSearch(contexts: readonly SentenceContext[]): CatalogueSearch {
   const index = (table: Table) =>
     entriesOf(table).map((entry) => {
       const facts = entryFacts(entry);
-      const words = contexts.flatMap((context) => {
-        const aliases: Readonly<Record<string, string | undefined>> = context.vocabulary.search[facts.table];
-        return [
-          sentenceText(everyPart(entrySentence(entry, context)), ' '),
-          context.vocabulary.categories[facts.category],
-          ...facts.names.map((op) => aliases[op] ?? ''),
-        ];
+      const everyday = contexts.flatMap((context) => {
+        const words: Readonly<Record<string, string | undefined>> = context.vocabulary.search[facts.table];
+        return facts.names.map((op) => words[op] ?? '');
       });
+      const body = contexts.flatMap((context) => [
+        sentenceText(everyPart(entrySentence(entry, context)), ' '),
+        context.vocabulary.categories[facts.category],
+      ]);
+      const keywords = folded([...facts.aliases, ...everyday].join(' '));
       return {
         entry,
         names: facts.names.map(folded),
-        text: folded([...facts.names, ...facts.aliases, ...words].join(' ')),
+        keywords: keywords.split(' ').filter((word) => word !== ''),
+        text: folded([...facts.names, keywords, ...body].join(' ')),
       };
     });
   const kindWords = contexts.flatMap((context) => folded(context.vocabulary.search.kindWords).split(' '));
@@ -79,10 +91,19 @@ export function catalogueSearch(contexts: readonly SentenceContext[]): Catalogue
 
 const DIGITS = /^\p{N}+$/u;
 
+/** Whether query word `word` finds keyword `keyword`: the same word, a word its stem begins, or the
+ *  beginning of it as typed. */
+function findsKeyword(word: string, keyword: string): boolean {
+  if (word === keyword) return true;
+  if (keyword.length >= STEM_LETTERS && word.startsWith(keyword)) return true;
+  return word.length >= PREFIX_LETTERS && keyword.startsWith(word);
+}
+
 /**
- * The entries of `table` that every word of `query` finds, an entry named exactly as the query
- * first. Digits and words for the kind of entry are left out of the query; a query left empty finds
- * nothing.
+ * The entries of `table` that every word of `query` finds among their keywords or in their text: an
+ * entry named exactly as the query first, then the more words found among an entry's keywords the
+ * earlier, else in the catalogue's order. Digits and words for the kind of entry are left out of the
+ * query; a query left empty finds nothing.
  */
 export function searchCatalogue(
   search: CatalogueSearch,
@@ -94,7 +115,15 @@ export function searchCatalogue(
     .split(' ')
     .filter((word) => word !== '' && !DIGITS.test(word) && !search.kindWords.has(word));
   if (words.length === 0) return [];
-  const found = search.entries[table].filter(({ text }) => words.every((word) => text.includes(word)));
-  const exact = found.filter(({ names }) => names.includes(whole));
-  return [...exact, ...found.filter((item) => !exact.includes(item))].map(({ entry }) => entry);
+  const found = search.entries[table].flatMap((item) => {
+    let keywordHits = 0;
+    for (const word of words) {
+      if (item.keywords.some((keyword) => findsKeyword(word, keyword))) keywordHits += 1;
+      else if (!item.text.includes(word)) return [];
+    }
+    const exact = item.names.includes(whole);
+    return [{ item, rank: exact ? Number.POSITIVE_INFINITY : keywordHits }];
+  });
+  // A stable sort keeps the catalogue's order among entries of one rank.
+  return found.sort((a, b) => b.rank - a.rank).map(({ item }) => item.entry);
 }
