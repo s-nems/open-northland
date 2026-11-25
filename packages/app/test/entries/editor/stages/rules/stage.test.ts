@@ -11,6 +11,7 @@ import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus
 import {
   buttonNamed,
   click,
+  fakeMap,
   key,
   NO_CHOICES,
   openRulesStage as open,
@@ -62,6 +63,7 @@ describe('the Rules stage', () => {
       scale: () => 1,
       toast: () => {},
       openStage: () => {},
+      map: fakeMap(),
     });
     expect(stage.element.textContent).toContain(words.rules.list.unavailable);
     expect(stage.element.querySelector('.editor-rules__row')).toBeNull();

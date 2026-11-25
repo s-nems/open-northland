@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+
+import type { Group, Unit } from '@open-northland/data/map-format';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { memberAt } from '../../../../../../src/entries/editor/stages/rules/slots/map-picks.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  openRulesStage,
+  ruleRow,
+  rulesOf,
+  stubRulesLayout,
+} from '../../../../../support/rules-stage.js';
+
+const control = (name: string) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('[data-focus]')].find(
+    (node) => node.dataset.focus === name,
+  );
+  if (found === undefined) throw new Error(`no control ${name}`);
+  return found;
+};
+const dialogInputs = () => [...document.querySelectorAll<HTMLInputElement>('dialog input')];
+const type = (input: HTMLInputElement | undefined, text: string) => {
+  if (input === undefined) throw new Error('no field');
+  input.value = text;
+  input.dispatchEvent(new Event('input'));
+};
+
+/** The fixture with a condition that measures a range between two groups. */
+function measuring() {
+  const script = rulesScript();
+  const [start, end] = script.folders;
+  if (start === undefined || end === undefined) throw new Error('no folders');
+  const [r1, ...rest] = start.rules;
+  if (r1 === undefined) throw new Error('no rule');
+  const near = { op: 'FindHumansByHumans', people: 'g1', otherPeople: 'g1', range: 5 } as const;
+  return { ...script, folders: [{ ...start, rules: [{ ...r1, conditions: [near] }, ...rest] }, end] };
+}
+
+beforeEach(stubRulesLayout);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe('the map of the opened rule', () => {
+  it('draws the places of the open rule by name and the members of its groups in their owner colour', async () => {
+    const { map } = await openRulesStage();
+    click(ruleRow(2));
+    expect(map.marks()).toEqual({
+      places: [{ kind: 'area', hx: 20, hy: 22, size: 5, label: 'Wioska', lit: false }],
+      members: [{ hx: 2, hy: 2, round: true, colour: 0, label: 'Bjarni', lit: false }],
+    });
+  });
+
+  it('makes an area picked and dragged on the map, named and set in the slot, as one undo step', async () => {
+    const { model, history, map } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('conditions:0:slot:area'));
+    click(buttonNamed('Wskaż na mapie nowy obszar'));
+    expect(map.armed()?.drag).toBe('range');
+    map.armed()?.dragging?.({ col: 30, row: 40 }, 4);
+    expect(map.marks()?.places.at(-1)).toMatchObject({ hx: 30, hy: 40, size: 4, lit: true });
+    map.click(30, 40, 4);
+    const [x, y, range, name] = dialogInputs();
+    expect([x?.value, y?.value, range?.value, name?.value]).toEqual(['30', '40', '4', 'Obszar 3']);
+    type(range, '6');
+    expect(map.marks()?.places.at(-1)).toMatchObject({ size: 6 });
+    type(name, 'Przełęcz');
+    key(name as HTMLInputElement, { key: 'Enter' });
+    expect(model.main.script.places.at(-1)).toEqual({
+      id: 'a3',
+      kind: 'area',
+      hx: 30,
+      hy: 40,
+      range: 6,
+      label: 'Przełęcz',
+    });
+    expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a3' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newArea');
+    expect(map.marks()?.places.map((place) => place.label)).toEqual(['Przełęcz']);
+    history.undo();
+    expect(model.main.script.places.map((place) => place.id)).toEqual(['p1', 'a1', 'a2', 'sq1']);
+    expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a1' });
+  });
+
+  it('gives a plain click an area of ten hexes, and leaves nothing made when the dialog is left', async () => {
+    const { model, map } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('conditions:0:slot:area'));
+    click(buttonNamed('Wskaż na mapie nowy obszar'));
+    map.click(3, 4);
+    expect(dialogInputs()[2]?.value).toBe('10');
+    click(buttonNamed('Anuluj'));
+    expect(model.main.script.places).toHaveLength(4);
+    expect(map.marks()?.places.every((place) => !place.lit)).toBe(true);
+  });
+
+  it('puts the placements clicked into the group while the map stays armed, and says when none stands there', async () => {
+    const { model, history, map, toasts } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
+    expect(map.marks()?.members.every((member) => member.lit)).toBe(true);
+    map.click(7, 6);
+    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.joinGroup');
+    map.click(30, 30);
+    expect(toasts.at(-1)).toBe('Tu nie stoi nic, co ta grupa może objąć.');
+    expect(map.armed()).not.toBeNull();
+    map.cancel();
+    expect(map.marks()?.members.every((member) => !member.lit)).toBe(true);
+  });
+
+  it('draws a range round the first member of the line group while it is typed', async () => {
+    const { map } = await openRulesStage(measuring());
+    click(ruleRow(1));
+    click(control('conditions:0:slot:range'));
+    expect(map.marks()?.places.at(-1)).toMatchObject({ kind: 'area', hx: 2, hy: 2, size: 5, lit: true });
+    type(document.querySelector<HTMLInputElement>('.editor-slot-menu input') ?? undefined, '8');
+    expect(map.marks()?.places.at(-1)).toMatchObject({ size: 8, label: '8 hexów' });
+  });
+});
+
+describe('a member picked on the map', () => {
+  const group: Group = { id: 'g1', kind: 'people', number: 1 };
+  const person = (id: `u${number}`, hx: number, hy: number): Unit => ({
+    id,
+    kind: 'person',
+    hx,
+    hy,
+    seat: 0,
+    tribe: 'viking',
+    job: 'carrier',
+  });
+
+  it('is the nearest placement of the group kind within two hexes', () => {
+    const building: Unit = { id: 'u9', kind: 'building', hx: 10, hy: 10, seat: 0, house: 'hq', level: 0 };
+    const units = [person('u1', 13, 10), person('u2', 11, 10), building];
+    expect(memberAt(units, group, { col: 10, row: 10 })).toBe('u2');
+    expect(memberAt(units, group, { col: 20, row: 20 })).toBeNull();
+  });
+});

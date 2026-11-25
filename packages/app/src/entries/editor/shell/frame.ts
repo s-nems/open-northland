@@ -4,6 +4,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
 import { keyboardFocusWithin } from './keys.js';
 import {
+  ARMED_LIST_ASIDE_PX,
+  ARMED_PANE_SHARE,
   clampPaneWidth,
   defaultPaneWidth,
   NARROW_VIEW_PX,
@@ -30,6 +32,9 @@ export interface ShellFrame {
   setStage(stage: StageId): void;
   /** Show or hide the open wide stage's map pane; a side stage has none. */
   togglePane(): void;
+  /** While the map is armed a wide stage's pane shows, at least half of the frame, the rule list
+   *  stepping aside in a narrow frame; disarmed, the pane goes back to how it stood. */
+  setArmed(armed: boolean): void;
   /** Whether the author drags the splitter now. */
   dragging(): boolean;
   dispose(): void;
@@ -69,6 +74,8 @@ export function createShellFrame(
   let stage: StageId | null = null;
   const paneOpen = new Map<StageId, boolean>();
   let paneWidth: number | null = null;
+  /** How the pane stood when the map was armed, put back once it is not. */
+  let beforeArmed: { readonly open: boolean; readonly width: number | null } | null = null;
   const frameWidth = (): number => frame.offsetWidth;
   const wide = (): boolean => stage !== null && STAGE_LAYOUT[stage] === 'wide';
   const paneState = (): PaneState => {
@@ -156,6 +163,23 @@ export function createShellFrame(
     },
     togglePane() {
       setPane(paneState() === 'closed');
+    },
+    setArmed(armed) {
+      if (!armed) {
+        delete frame.dataset.armed;
+        if (beforeArmed !== null) {
+          const { open, width } = beforeArmed;
+          beforeArmed = null;
+          if (width !== null) setPaneWidth(width);
+          setPane(open);
+        }
+        return;
+      }
+      frame.dataset.armed = frameWidth() < ARMED_LIST_ASIDE_PX ? 'narrow' : 'wide';
+      if (!wide() || beforeArmed !== null) return;
+      beforeArmed = { open: paneState() === 'open', width: paneWidth };
+      setPaneWidth(Math.max(paneWidth ?? 0, frameWidth() * ARMED_PANE_SHARE));
+      setPane(true);
     },
     dragging: () => dragging,
     dispose() {

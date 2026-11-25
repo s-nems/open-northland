@@ -32,6 +32,7 @@ import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
+import { createRuleMarks, type RulesMap } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
 import {
   isFiltering,
@@ -42,6 +43,7 @@ import {
   type RuleFilter,
 } from './query.js';
 import { ruleReading } from './reading.js';
+import { placeWhere } from './slots/entries.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { type UseCandidate, useCandidates } from './uses.js';
@@ -70,6 +72,8 @@ export interface RulesStageDeps {
   readonly openStage: (stage: StageId) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
+  /** The map the stage draws its marks on and picks places from. */
+  readonly map: RulesMap;
 }
 
 /** The Reguły stage. */
@@ -149,11 +153,21 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
   const left = element('div', 'editor-rules__left');
+  const marks = createRuleMarks({
+    map: deps.map,
+    index,
+    names: reading.names,
+    script,
+    words: words.rules,
+    where: (place) => placeWhere(place, { reading, words: words.rules }),
+  });
   const opened = createRuleColumn({
     words,
     model,
     reading,
     index,
+    map: deps.map,
+    marks,
     commit,
     commitText,
     choices: deps.choices,

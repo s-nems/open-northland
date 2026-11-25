@@ -5,6 +5,7 @@ export const shell = {
   mapUnavailable: 'The map "{map}" could not be opened.',
   mapUnavailableReason: 'The map is missing or damaged.',
   stages: 'Stages of work: {stages}',
+  armedCancel: 'Cancel',
   position: 'Position: {x}, {y} (hexes)',
   positionOffMap: 'Position: off the map',
   positionNone: 'Position: - (hexes)',

@@ -13,16 +13,19 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
+import type { Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
+import { createMarksLayer } from '../marks/layer.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import type { HexNames } from '../view/hex-names.js';
+import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { hexLineText } from './hex-line.js';
@@ -76,6 +79,8 @@ export interface EditorShellDeps {
   readonly hexNames: HexNames;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
+  /** The node under a client point of the map, or null off the map or over the interface. */
+  readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   readonly onLeave: () => void;
 }
 
@@ -120,6 +125,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     showProblems: () => showProblems(),
   });
+  // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
+  const marks = createMarksLayer(
+    {
+      width: deps.terrain.width,
+      height: deps.terrain.height,
+      liftAt: (col, row) => deps.elevation.liftAt(col, row),
+    },
+    deps.elevation,
+  );
+  deps.renderer.addViewMarks(marks.container);
   const rules = createRulesStage({
     words,
     model: deps.model,
@@ -131,6 +146,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text) => toasts.show(text),
     openStage: (next) => openStage(next),
     scale: () => root.currentScale(),
+    map: {
+      show: (shown) => marks.show(shown),
+      arm: (pick) => armed.arm(pick),
+      cancel: () => armed.cancel(),
+      ownerColour: deps.ownerColour,
+    },
   });
   const texts = createTextsStage({
     words,
@@ -201,6 +222,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   plane.append(frame.element);
   // Under the view's own controls, over the map.
   frame.view.prepend(check.marker);
+  const armed = createArmedMap({
+    words: shell,
+    view: frame.view,
+    canvas: deps.canvas,
+    nodeAt: deps.nodeAt,
+    armed(mouse) {
+      frame.setArmed(mouse !== null);
+      status.setLeftHint(mouse);
+    },
+  });
   camera.setEdgeHold(frame.dragging);
 
   const layers = createViewLayers({
@@ -240,6 +271,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   function openStage(next: StageId): void {
     for (const popover of popovers) popover.close();
+    // A pick waits for a click of the stage that armed it.
+    if (next !== stage) armed.cancel();
+    marks.container.visible = next === 'rules';
     stage = next;
     frame.setStage(next);
     panels.show(next);
@@ -276,7 +310,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
 
   const keys: ShellKeyActions = {
-    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover() ?? texts.openPopover(),
+    openPopover: () =>
+      popovers.find((popover) => popover.open) ??
+      rules.openPopover() ??
+      texts.openPopover() ??
+      armed.current() ??
+      undefined,
     help: () => toggle(help),
     travel,
     walk: (direction) => check.step(direction),
@@ -335,6 +374,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const scale = view.scale ?? 1;
         const shown = camera.uncoveredView();
         layers.frame(shown, scale);
+        marks.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
@@ -355,9 +395,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       check.dispose();
       rules.dispose();
       texts.dispose();
+      armed.dispose();
       minimap.dispose();
       viewBar.dispose();
       layers.dispose();
+      marks.dispose();
       status.dispose();
       toasts.dispose();
       frame.dispose();

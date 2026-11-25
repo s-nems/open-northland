@@ -50,6 +50,8 @@ export interface StatusBar {
   /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
    *  blank. */
   setMapShown(shown: boolean): void;
+  /** What the left button does while the map is armed; null for its usual hint. */
+  setLeftHint(does: string | null): void;
   dispose(): void;
 }
 
@@ -167,6 +169,7 @@ export function createStatusBar(
       }
       showZoom();
     },
+    setLeftHint: (does) => mouse.setLeft(does),
     dispose: () => observer.disconnect(),
   };
 }

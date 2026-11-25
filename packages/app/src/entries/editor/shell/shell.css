@@ -795,3 +795,27 @@
 .on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
   color: inherit;
 }
+
+/* ---------- the armed map: a banner at the top centre and a gold inner edge (UI.md "Toasts and the
+   trail") ---------- */
+.on-hud .editor-armed {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 40px);
+  padding: 6px 8px 6px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--bronze-hi);
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-armed[hidden] {
+  display: none;
+}
+.on-hud .editor-view[data-armed] {
+  box-shadow: inset 0 0 0 3px var(--active);
+}

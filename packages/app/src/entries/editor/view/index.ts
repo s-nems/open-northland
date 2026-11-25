@@ -141,6 +141,10 @@ function mountMapView(
     hexes,
     hexNames: createHexNames({ ...hexNaming, words }),
     ownerColour,
+    nodeAt(x, y) {
+      const position = cursorPosition({ x, y });
+      return position === null || position === 'offMap' ? null : position;
+    },
     onLeave: () => leave(menuSearch()),
   });
   // The pointer in client px, null once it left the window; a new object per move.

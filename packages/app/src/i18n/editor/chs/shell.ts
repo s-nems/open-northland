@@ -7,6 +7,7 @@ export const shell = {
   mapUnavailable: '无法打开地图“{map}”。',
   mapUnavailableReason: '地图不存在或已损坏。',
   stages: '工作阶段：{stages}',
+  armedCancel: '取消',
   position: '位置：{x}, {y}（格）',
   positionOffMap: '位置：地图外',
   positionNone: '位置：-（格）',

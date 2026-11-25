@@ -4,15 +4,21 @@ import { storedIn } from '@open-northland/data/map-format';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addGroup,
+  addPlace,
   addSignal,
   addTribute,
   filledSlot,
+  goalSentence,
+  joinGroup,
+  type NewPlace,
   type NewSlotThing,
   restingSlot,
+  resultSentence,
   type ScriptEdit,
   type ScriptIndex,
   type SlotLine,
   type SlotPick,
+  sentenceText,
   setLine,
   slotPick,
   slotText,
@@ -22,21 +28,23 @@ import {
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../../../i18n/index.js';
+import type { NodeGrid } from '../../../layers/range.js';
+import type { PlaceMark } from '../../../marks/layer.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../addons/choices.js';
+import type { RuleMarks, RulesMap } from '../map-marks.js';
 import type { LineList } from '../opened/lines.js';
-import type { RuleReading } from '../reading.js';
+import { GAP, type RuleReading } from '../reading.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
 import { type SlotChoice, slotChoices } from './entries.js';
 import { maskChecklist, typedText, typedValue, wordRow } from './inputs.js';
+import { type MapPickDeps, pickMembers, pickPlace, RANGE_MAX } from './map-picks.js';
 import { openNameDialog } from './name-dialog.js';
 import './slots.css';
 
 /** The largest number a script field holds, and the largest mask. */
 const INT32_MAX = 2 ** 31 - 1;
 const UINT32_MAX = 2 ** 32 - 1;
-/** The ranges the editor offers, in hexes (FORMAT.md "Places"). An editor design value. */
-const RANGE_MAX = 2047;
 /** The vertex colour table's entries a tint names (RULES.md section 4). */
 const TINT_MIN = 1;
 const TINT_MAX = 255;
@@ -80,6 +88,10 @@ export interface SlotMenuDeps {
   readonly select: (id: RuleId) => void;
   readonly openStage: (stage: StageId) => void;
   readonly toast: (text: string) => void;
+  readonly map: RulesMap;
+  readonly marks: RuleMarks;
+  /** The map's lattice, which bounds a typed position. */
+  readonly nodes: NodeGrid;
 }
 
 /** The popovers of the opened rule's slots, one open at a time. */
@@ -95,6 +107,7 @@ interface TypedLook {
   readonly clock?: boolean;
   readonly shift?: number;
   readonly hint?: string;
+  readonly typing?: (value: number | null) => void;
 }
 
 /** A line's slot read anew: what the script holds there now, or null once it is gone. */
@@ -186,6 +199,27 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     closeMenu();
     go();
   };
+  const pickDeps: MapPickDeps = {
+    words: slots,
+    map: deps.map,
+    marks: deps.marks,
+    nodes: deps.nodes,
+    scale: deps.scale,
+    closeLabel: messages().hud.shell.close,
+  };
+  /** The sentence of the target's line, which a pick's banner names. */
+  const sentenceOf = (target: SlotTarget): string => {
+    const now = found(target);
+    if (now === null) return '';
+    const { slot } = now;
+    const sentence =
+      slot.list === 'conditions'
+        ? goalSentence(slot.line, reading.context)
+        : resultSentence(slot.line, reading.context);
+    return sentenceText(sentence, GAP);
+  };
+  const groupName = (group: { readonly label?: string | undefined; readonly number: number }): string =>
+    group.label ?? formatMessage(slots.groupNumber, { number: group.number });
   const extras = (target: SlotTarget, pick: SlotPick, value: unknown): HTMLElement[] => {
     const action = (text: string, run: () => void, primary = false): HTMLButtonElement => {
       const control = button(
@@ -205,10 +239,47 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         return scope.script.seats.length > 0
           ? []
           : [note(slots.noSeats), action(slots.openPlayers, () => leaveFor(() => deps.openStage('players')))];
+      case 'place': {
+        const { place } = pick;
+        const count = scope.script.places.filter((each) => each.kind === place).length + 1;
+        const proposed = formatMessage(slots.proposedPlaces[place], { number: count });
+        const made = (spot: NewPlace, name: string): void => {
+          const added = addPlace(scope.script, spot, name);
+          put(target, { [target.field]: added.id }, added);
+        };
+        return [
+          action(
+            slots.picks[place],
+            () =>
+              leaveFor(() => pickPlace(pickDeps, place, sentenceOf(target), proposed, made, target.refocus)),
+            true,
+          ),
+        ];
+      }
       case 'group': {
         const { group } = pick;
         const proposed = formatMessage(slots.groupProposed, { number: counted(scope.script.groups) });
+        const held = typeof value === 'string' ? names.group(value) : undefined;
+        const members =
+          held === undefined
+            ? []
+            : [
+                action(slots.pickMembers, () =>
+                  leaveFor(() =>
+                    pickMembers(
+                      pickDeps,
+                      held,
+                      groupName(held),
+                      () => scope.script,
+                      (unit) => deps.commit(joinGroup(scope.script, unit, held.id)),
+                      () => deps.toast(slots.noMember),
+                      target.refocus,
+                    ),
+                  ),
+                ),
+              ];
         return [
+          ...members,
           action(slots.newGroup, () =>
             askName(
               target,
@@ -283,7 +354,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   /** The typed value of a number kind; null for a kind that takes none. */
   const typedFor = (target: SlotTarget, pick: SlotPick, value: unknown, line: SlotLine) => {
     const held = typeof value === 'number' ? value : null;
-    const spec = (min: number, max: number, { clock = false, shift = 0, hint }: TypedLook = {}) =>
+    const spec = (min: number, max: number, { clock = false, shift = 0, hint, typing }: TypedLook = {}) =>
       typedValue({
         label: target.noun,
         value: held === null ? null : held + shift,
@@ -292,6 +363,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         clock,
         words: slots.typed,
         ...(hint === undefined ? {} : { hint }),
+        ...(typing === undefined ? {} : { typing }),
         done: (typed) => put(target, { [target.field]: typed - shift }),
       });
     switch (pick.kind) {
@@ -302,8 +374,11 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         const largest = deps.choices.landscapes.find((each) => each.slug === graphic)?.largest ?? INT32_MAX;
         return spec(0, largest);
       }
-      case 'range':
-        return spec(0, RANGE_MAX, { hint: formatMessage(slots.rangeNote, { max: RANGE_MAX }) });
+      case 'range': {
+        const ring = (range: number | null): void => deps.marks.preview(ringOf(line, range));
+        ring(held);
+        return spec(0, RANGE_MAX, { hint: formatMessage(slots.rangeNote, { max: RANGE_MAX }), typing: ring });
+      }
       case 'time':
         return spec(0, INT32_MAX, { clock: true, hint: slots.timeNote });
       case 'tint':
@@ -315,6 +390,29 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       default:
         return null;
     }
+  };
+
+  /**
+   * The range of `line` drawn as typed (RULES.md section 4: a ruler round the first group's placement):
+   * round the first member placed of the first group the line names, else round its first place.
+   */
+  const ringOf = (line: SlotLine, range: number | null): PlaceMark | null => {
+    if (range === null) return null;
+    for (const value of Object.values(line.line)) {
+      if (typeof value !== 'string') continue;
+      const group = names.group(value);
+      const member =
+        group === undefined
+          ? undefined
+          : scope.script.units.find((unit) => 'group' in unit && unit.group === group.id);
+      const place = names.place(value);
+      const at = member ?? place;
+      if (at === undefined) continue;
+      const { values } = words.rules.vocabulary;
+      const label = formatMessage(reading.context.plural(range, values.hexes), { count: range });
+      return { kind: 'area', hx: at.hx, hy: at.hy, size: range, label, lit: true };
+    }
+    return null;
   };
 
   /** The two numbers of a separate map. */
@@ -461,7 +559,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       if (now === null) return;
       const pick = slotPick(now.slot, target.field);
       const title = target.noun.charAt(0).toLocaleUpperCase(bcp47Tag()) + target.noun.slice(1);
-      popover = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, target.host);
+      popover = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
+        host: target.host,
+        hidden: () => deps.marks.preview(null),
+      });
       const heading = element('h3', 'on-section');
       write(heading, title);
       const parts = content(target, pick, now);

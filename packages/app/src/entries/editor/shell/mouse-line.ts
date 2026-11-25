@@ -11,7 +11,8 @@ interface MouseHint {
 }
 
 /** What the left button does now, first (UI.md "Mouse"), then the hints that hold whatever the stage:
- *  moving the view and zooming. No stage has a tool yet, so the left button does nothing. */
+ *  moving the view and zooming. No stage has a tool yet, so the left button does nothing until a pick
+ *  arms the map. */
 function hintsOf(words: EditorMessages['shell']['mouse']): readonly MouseHint[] {
   return [
     { inputs: [{ mouse: 'left' }], does: words.nothing },
@@ -49,17 +50,28 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly element: HTMLElement;
   /** Each hint, the left button's first. */
   readonly hints: readonly HTMLElement[];
+  /** What the left button does now, while the map is armed; null for nothing. */
+  setLeft(does: string | null): void;
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
+  const texts: HTMLElement[] = [];
   const hints = hintsOf(words).map((hint) => {
     const node = element('span', 'editor-mouse__hint');
     for (const input of hint.inputs) node.append(inputNode(input, words));
     const does = element('span', '');
     write(does, hint.does);
+    texts.push(does);
     node.append(does);
     line.append(node);
     return node;
   });
-  return { element: line, hints };
+  const [left] = texts;
+  return {
+    element: line,
+    hints,
+    setLeft(does) {
+      if (left !== undefined) write(left, does ?? words.nothing);
+    },
+  };
 }

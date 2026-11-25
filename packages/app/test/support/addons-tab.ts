@@ -6,7 +6,7 @@ import { openWithScript } from '../../../editor/test/fixtures/rules.js';
 import type { ContentChoices, MapChoice } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
-import { click, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
+import { click, fakeMap, STORED_NAMES, stubRulesLayout } from './rules-stage.js';
 
 export { click } from './rules-stage.js';
 
@@ -80,6 +80,7 @@ export async function openAddons(
     scale: () => 1,
     toast: (text) => toasts.push(text),
     openStage: (next) => stages.push(next),
+    map: fakeMap(),
   });
   document.body.append(stage.element);
   const addons = tabs().at(-1);

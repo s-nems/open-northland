@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createArmedMap, type MapPick } from '../../../../src/entries/editor/shell/armed.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+import type { Tile } from '../../../../src/view/picking.js';
+
+/** One client px a node, so a pointer's client point is the node it stands on. */
+async function armedMap() {
+  const view = document.body.appendChild(document.createElement('div'));
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  canvas.setPointerCapture = () => {};
+  const hints: (string | null)[] = [];
+  const map = createArmedMap({
+    words: (await loadEditorMessages('pol')).shell,
+    view,
+    canvas,
+    nodeAt: (x, y) => ({ col: x, row: y }),
+    armed: (mouse) => hints.push(mouse),
+  });
+  const pointer = (type: string, col: number, row: number, button = 0) =>
+    canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button, bubbles: true }));
+  return { view, canvas, map, hints, pointer };
+}
+
+function pick(drag: MapPick['drag'], stays = false) {
+  const picked: [Tile, number][] = [];
+  const cancelled = vi.fn();
+  const spec: MapPick = {
+    purpose: 'Wskaż punkt',
+    mouse: 'wskazuje punkt',
+    drag,
+    picked: (at, size) => picked.push([at, size]),
+    stays,
+    cancelled,
+  };
+  return { spec, picked, cancelled };
+}
+
+afterEach(() => document.body.replaceChildren());
+
+describe('the armed map', () => {
+  it('names its purpose in the banner and the status bar until the pick lands', async () => {
+    const { view, map, hints, pointer } = await armedMap();
+    const area = pick('range');
+    map.arm(area.spec);
+    expect(view.querySelector('.editor-armed')?.textContent).toBe('Wskaż punktAnuluj');
+    expect(view.hasAttribute('data-armed')).toBe(true);
+    pointer('pointerdown', 10, 10);
+    pointer('pointerup', 13, 10);
+    expect(area.picked).toEqual([[{ col: 10, row: 10 }, 3]]);
+    expect(hints).toEqual(['wskazuje punkt', null]);
+    expect(map.current()).toBeNull();
+  });
+
+  it('measures a square drag in nodes either way, and stays armed for members until cancelled', async () => {
+    const { map, pointer } = await armedMap();
+    const square = pick('half', true);
+    map.arm(square.spec);
+    pointer('pointerdown', 10, 10);
+    pointer('pointerup', 12, 15);
+    expect(square.picked).toEqual([[{ col: 10, row: 10 }, 5]]);
+    expect(map.current()).not.toBeNull();
+    map.current()?.close();
+    expect(square.cancelled).toHaveBeenCalledOnce();
+  });
+
+  it('cancels on the right button, and when another pick arms the map', async () => {
+    const { map, canvas } = await armedMap();
+    const first = pick(null);
+    map.arm(first.spec);
+    map.arm(pick(null).spec);
+    expect(first.cancelled).toHaveBeenCalledOnce();
+    const contextMenu = new MouseEvent('contextmenu', { cancelable: true, bubbles: true });
+    canvas.dispatchEvent(contextMenu);
+    expect(contextMenu.defaultPrevented).toBe(true);
+    expect(map.current()).toBeNull();
+  });
+});

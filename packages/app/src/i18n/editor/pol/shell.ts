@@ -7,6 +7,7 @@ export const shell = {
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',
   mapUnavailableReason: 'Mapy nie ma albo jest uszkodzona.',
   stages: 'Etapy pracy: {stages}',
+  armedCancel: 'Anuluj',
   position: 'Pozycja: {x}, {y} (hexy)',
   positionOffMap: 'Pozycja: poza mapą',
   positionNone: 'Pozycja: - (hexy)',

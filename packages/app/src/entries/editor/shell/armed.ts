@@ -1,0 +1,175 @@
+import { hexDistanceBetween } from '@open-northland/sim';
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import type { Tile } from '../../../view/picking.js';
+
+const LEFT_BUTTON = 0;
+const SPACE_CODE = 'Space';
+
+/**
+ * What the next click on the map means while it is armed (UI.md "Toasts and the trail": the armed
+ * banner). A press picks the node under the pointer; where `drag` names a size, the drag from it sets
+ * that size: the range in hexes of an area, or the half side of a square in nodes either way.
+ */
+export interface MapPick {
+  /** The banner's words: what the click is for. */
+  readonly purpose: string;
+  /** What the left button does while the map is armed, for the status bar. */
+  readonly mouse: string;
+  readonly drag: 'range' | 'half' | null;
+  /** While the button is down: the node pressed and the size the drag gives so far. */
+  readonly dragging?: (at: Tile, size: number) => void;
+  /** The button came up: the node pressed and the size dragged, 0 for a click without a drag. */
+  readonly picked: (at: Tile, size: number) => void;
+  /** The map stays armed after a pick, until Esc, as member picking does. */
+  readonly stays: boolean;
+  /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
+  readonly cancelled: () => void;
+}
+
+export interface ArmedMapDeps {
+  readonly words: EditorMessages['shell'];
+  /** The map view, whose top centre holds the banner. */
+  readonly view: HTMLElement;
+  readonly canvas: HTMLCanvasElement;
+  /** The node under a client point of the map, or null off the map or over the interface. */
+  readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  /** The map was armed with the left button's hint, or disarmed with null. */
+  readonly armed: (mouse: string | null) => void;
+}
+
+export interface ArmedMap {
+  arm(pick: MapPick): void;
+  /** End an armed pick as cancelled. */
+  cancel(): void;
+  /** The armed pick, which Esc cancels; null while the map is not armed. */
+  current(): { close(): void } | null;
+  dispose(): void;
+}
+
+/** The size a drag from `from` to `to` gives. */
+function sizeOf(drag: MapPick['drag'], from: Tile, to: Tile): number {
+  if (drag === 'range') return hexDistanceBetween(from.col, from.row, to.col, to.row);
+  if (drag === 'half') return Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+  return 0;
+}
+
+/**
+ * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (Space
+ * held leaves the press to the map's grab), and the right button, which cancels. One pick at a time:
+ * arming again cancels the one before.
+ */
+export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  const banner = element('div', 'editor-armed on-panel');
+  banner.setAttribute('role', 'status');
+  banner.hidden = true;
+  const text = element('span', 'editor-armed__text');
+  const cancelButton = button('on-button');
+  write(cancelButton, deps.words.armedCancel);
+  banner.append(text, cancelButton);
+  deps.view.prepend(banner);
+
+  let pick: MapPick | null = null;
+  let pressed: { readonly at: Tile; readonly pointer: number } | null = null;
+  let spaceHeld = false;
+
+  const end = (): void => {
+    pick = null;
+    pressed = null;
+    banner.hidden = true;
+    delete deps.view.dataset.armed;
+    deps.armed(null);
+  };
+  const cancel = (): void => {
+    const ending = pick;
+    if (ending === null) return;
+    end();
+    ending.cancelled();
+  };
+  cancelButton.addEventListener('click', cancel);
+
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.code === SPACE_CODE) spaceHeld = true;
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.code === SPACE_CODE) spaceHeld = false;
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'blur',
+    () => {
+      spaceHeld = false;
+    },
+    { signal },
+  );
+  deps.canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (pick === null || event.button !== LEFT_BUTTON || spaceHeld) return;
+      const at = deps.nodeAt(event.clientX, event.clientY);
+      if (at === null) return;
+      pressed = { at, pointer: event.pointerId };
+      deps.canvas.setPointerCapture(event.pointerId);
+      pick.dragging?.(at, 0);
+    },
+    { signal },
+  );
+  deps.canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      if (pick === null || pressed === null || pressed.pointer !== event.pointerId || pick.drag === null)
+        return;
+      const to = deps.nodeAt(event.clientX, event.clientY);
+      if (to !== null) pick.dragging?.(pressed.at, sizeOf(pick.drag, pressed.at, to));
+    },
+    { signal },
+  );
+  deps.canvas.addEventListener(
+    'pointerup',
+    (event) => {
+      const landing = pick;
+      if (landing === null || pressed === null || pressed.pointer !== event.pointerId) return;
+      const to = deps.nodeAt(event.clientX, event.clientY) ?? pressed.at;
+      const { at } = pressed;
+      pressed = null;
+      if (!landing.stays) end();
+      landing.picked(at, sizeOf(landing.drag, at, to));
+    },
+    { signal },
+  );
+  deps.canvas.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (pick === null) return;
+      event.preventDefault();
+      cancel();
+    },
+    { signal },
+  );
+
+  return {
+    arm(next) {
+      cancel();
+      pick = next;
+      write(text, next.purpose);
+      banner.hidden = false;
+      deps.view.dataset.armed = '';
+      deps.armed(next.mouse);
+    },
+    cancel,
+    current: () => (pick === null ? null : { close: cancel }),
+    dispose() {
+      lifetime.abort();
+      banner.remove();
+    },
+  };
+}

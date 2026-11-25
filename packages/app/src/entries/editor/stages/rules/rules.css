@@ -397,3 +397,10 @@
   justify-content: flex-start;
   text-align: left;
 }
+/* While the map is armed in a narrow frame the rule list steps aside for the opened rule and the map. */
+.on-hud .editor-frame[data-armed="narrow"] .editor-rules {
+  grid-template-columns: minmax(0, 1fr);
+}
+.on-hud .editor-frame[data-armed="narrow"] .editor-rules__left {
+  display: none;
+}

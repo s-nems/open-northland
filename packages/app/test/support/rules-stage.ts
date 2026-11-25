@@ -3,8 +3,11 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
+import type { MapMarks } from '../../src/entries/editor/marks/layer.js';
+import type { MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
+import type { RulesMap } from '../../src/entries/editor/stages/rules/map-marks.js';
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 
@@ -59,6 +62,43 @@ export function stubRulesLayout(): void {
   Element.prototype.scrollIntoView = () => {};
 }
 
+/** A map that keeps what the stage last showed and armed, so a test can pick on it. */
+export interface FakeMap extends RulesMap {
+  readonly marks: () => MapMarks | null;
+  readonly armed: () => MapPick | null;
+  /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
+  click(col: number, row: number, size?: number): void;
+}
+
+/** Owners in their seat's number, so a mark's colour tells its owner. */
+export function fakeMap(): FakeMap {
+  let marks: MapMarks | null = null;
+  let armed: MapPick | null = null;
+  return {
+    show: (next) => {
+      marks = next;
+    },
+    arm: (pick) => {
+      armed?.cancelled();
+      armed = pick;
+    },
+    cancel: () => {
+      const ending = armed;
+      armed = null;
+      ending?.cancelled();
+    },
+    ownerColour: (player) => player,
+    marks: () => marks,
+    armed: () => armed,
+    click(col, row, size = 0) {
+      const landing = armed;
+      if (landing === null) throw new Error('the map is not armed');
+      if (!landing.stays) armed = null;
+      landing.picked({ col, row }, size);
+    },
+  };
+}
+
 export interface OpenedStage {
   readonly words: EditorMessages;
   readonly model: MapModel;
@@ -68,6 +108,7 @@ export interface OpenedStage {
   readonly toasts: string[];
   /** Every stage the Rules stage asked to open. */
   readonly opens: string[];
+  readonly map: FakeMap;
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
@@ -78,6 +119,7 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
   const history = createHistory();
   const toasts: string[] = [];
   const opens: string[] = [];
+  const map = fakeMap();
   const stage = createRulesStage({
     words,
     model,
@@ -89,10 +131,11 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
     scale: () => 1,
     toast: (text) => toasts.push(text),
     openStage: (next) => opens.push(next),
+    map,
   });
   document.body.append(stage.element);
   stage.showProblems(null);
-  return { words, model, history, stage, toasts, opens };
+  return { words, model, history, stage, toasts, opens, map };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

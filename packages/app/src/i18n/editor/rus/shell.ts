@@ -7,6 +7,7 @@ export const shell = {
   mapUnavailable: 'Не удалось открыть карту «{map}».',
   mapUnavailableReason: 'Карты нет или она повреждена.',
   stages: 'Этапы работы: {stages}',
+  armedCancel: 'Отмена',
   position: 'Позиция: {x}, {y} (гексы)',
   positionOffMap: 'Позиция: за пределами карты',
   positionNone: 'Позиция: - (гексы)',

@@ -8,8 +8,8 @@ const FRAME_EDGE = 8;
  * A small panel under the control that opened it (above it when there is no room below), inside the
  * frame, next to its control in the focus order, or at the end of `host` where the control's own
  * container takes keys of its own. Opening it puts the focus on the panel itself, so no key presses a
- * control in it by accident; it closes when the focus leaves it. Its control again or Esc through its
- * owner close it and hand the keyboard back to the control.
+ * control in it by accident; it closes when the focus leaves it, and tells `hidden` however it closed.
+ * Its control again or Esc through its owner close it and hand the keyboard back to the control.
  */
 export interface Popover {
   readonly body: HTMLElement;
@@ -24,7 +24,7 @@ export function createPopover(
   anchor: HTMLButtonElement,
   className: string,
   label: string,
-  host?: HTMLElement,
+  where: { readonly host?: HTMLElement; readonly hidden?: () => void } = {},
 ): Popover {
   const body = element('div', `editor-popover on-panel ${className}`);
   body.setAttribute('role', 'dialog');
@@ -32,8 +32,8 @@ export function createPopover(
   body.tabIndex = -1;
   body.hidden = true;
   setAttribute(anchor, 'aria-expanded', 'false');
-  if (host === undefined) anchor.after(body);
-  else host.append(body);
+  if (where.host === undefined) anchor.after(body);
+  else where.host.append(body);
   const place = (): void => {
     const box = frame.getBoundingClientRect();
     // The frame is a scaled plane: client px over its design px.
@@ -49,8 +49,10 @@ export function createPopover(
     body.style.top = `${Math.max(FRAME_EDGE, top)}px`;
   };
   const hide = (): void => {
+    if (body.hidden) return;
     body.hidden = true;
     setAttribute(anchor, 'aria-expanded', 'false');
+    where.hidden?.();
   };
   // Focus moving to the control is its toggle's to handle.
   body.addEventListener('focusout', (event) => {

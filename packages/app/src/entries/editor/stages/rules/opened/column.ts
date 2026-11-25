@@ -26,9 +26,11 @@ import {
   type PluralForms,
   pluralForm,
 } from '../../../../../i18n/index.js';
+import { nodeBounds } from '../../../../../view/picking.js';
 import { rowSentence } from '../../../check/list.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { ContentChoices } from '../addons/choices.js';
+import type { RuleMarks, RulesMap } from '../map-marks.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { GAP, type RuleReading } from '../reading.js';
 import { createSlotMenus } from '../slots/menu.js';
@@ -66,6 +68,9 @@ export interface RuleColumnDeps {
   readonly switchedOnByOthers: (id: RuleId) => boolean;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
+  readonly map: RulesMap;
+  /** What the map shows of the open rule. */
+  readonly marks: RuleMarks;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -114,6 +119,9 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     select: deps.select,
     openStage: deps.openStage,
     toast: deps.toast,
+    map: deps.map,
+    marks: deps.marks,
+    nodes: nodeBounds(model.main.terrain),
   });
   const editor = createRuleEditor({
     words,
@@ -147,6 +155,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
 
   function show(id: RuleId | null): void {
     shown = id;
+    deps.marks.showRule(id);
     setHidden(nothingOpen, id !== null);
     setHidden(editor.element, id === null);
     if (id !== null) editor.show(id, originals, checks.get(id) ?? []);
