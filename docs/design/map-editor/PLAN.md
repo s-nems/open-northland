@@ -1759,6 +1759,11 @@ section (papers, map bans).
   wins, and „Pokonanie rywali” waits for every other seat in use that can die (a `neverDies` seat is
   no rival). After a roster change `readEnding(...).written` reads `outdated`; opening Reguły rewrites
   it (M6-05).
+- From M7-01: a player's name is a record of the strings document (`seats[].name`). The player row
+  edits it as „Teksty reguł” does, with `setText` and `commitTextEdit` (`@open-northland/editor/texts`),
+  finding the record's entry by its `place` in `mapTexts(model).entries()`; the required language's
+  step is „nazwa gracza”. A new player's name takes the next free `t<n>`. Player rows in „Teksty
+  reguł” lead nowhere yet: `rowLeads` (`stages/texts/row-words.ts`) gets the seat case.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -1915,6 +1920,12 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   and its script name. The 38 entries on „Najczęstsze” (16 conditions, 22 effects; `COMMON_GOALS`,
   `COMMON_RESULTS`) would each take one or two sentences on what the game does with it, in every
   language, shown in the picker's description; it fits M10-03 or a small package of its own.
+- From M7-01: a rule's goal text and the text slots of its lines are records of the strings document;
+  the opened rule writes them with `setText` and `commitTextEdit` (`@open-northland/editor/texts`),
+  finding the entry by its `place` in `mapTexts(model).entries()`. `commitTextEdit` records a step of
+  the Texts stage: give it the stage when a text written in Reguły should undo there. „Gdzie” in
+  „Teksty reguł” calls `RulesStage.showRule(rule)` and leaves the trail „Teksty reguł · Wróć do:
+  Teksty i pliki”; putting the focus on the slot itself is this package's part.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1990,6 +2001,9 @@ Goal: the five other add-on forms and the „Mapy podrzędne” list.
   `setSiegeNotice` writes. „Tryb tej mapy” lives in the meta document: a meta edit commits as
   `commitEndingEdit` does. The module bounds come from `MAP_SIEGE_BOUNDS` in
   `map-modules/schema.ts`; add the other modules' beside it.
+- From M7-01: the texts an add-on names (`moduleTexts`, exported by the map format) are rows
+  „Dodatki: …” of „Teksty reguł” that lead nowhere yet (`rowLeads`); a form writes its texts with
+  `setText` and `commitTextEdit` as the table does.
 
 #### M6-07 Tribute and signal forms (small)
 Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES.md section 4.
@@ -2022,6 +2036,14 @@ Goal: pages made in the editor with one layout and translated texts, previewed t
 mission book; converted pages kept as they are; page labels unique.
 - Verify: a unit test that a new page gets a unique label and that a rename keeps every rule's
   reference; preview in the editor and in a match.
+- From M7-01: the texts model is `packages/editor/src/texts/`. A page's title and body are records of
+  its scope's strings, named as `{ kind: 'page' }` uses, so they already count among the missing
+  texts and show under „Tylko brakujące”; `setText` writes them with the step „tekst odprawy” in the
+  required language. A new page's texts take the next free `t<n>`. `removeLanguage` already takes a
+  page's recording in the language (a voice block left without one goes) and a converted page's
+  blocks and clips in it, keeping a converted page's last language; its dialog counts both. The tab
+  is `panels.pages` in `stages/texts/stage.ts`, a not-built card under a count of every scope's
+  pages; page rows of „Tylko brakujące” lead nowhere yet (`rowLeads`).
 
 #### M7-03 Uploads and assets (medium)
 Goal: PNG pictures and voices converted to Ogg Opus on upload, stored as hashed assets, with the caps
@@ -2042,6 +2064,11 @@ from S7.
   per-step times; its picture conversion that measures PNG sizes per longest side.
 - From the design gaps: „Pliki” shows the count against the 512-asset cap and refuses the 513th
   upload with its reason (UI.md section 7).
+- From M7-01: „Obraz mapy” on the „Mapa” tab is a note (`texts.map.pictureNotBuilt`) in
+  `stages/texts/map-tab.ts`, and the card „Tak zobaczy ją gracz” shows neither the picture nor the
+  minimap; the tab „Pliki” is `panels.files` in `stages/texts/stage.ts`, a not-built card under the
+  count of `meta.assets`. An edit that changes which assets a page names reports the model parts
+  `['texts', 'assets']`, as `removeLanguage` does.
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
@@ -2131,6 +2158,12 @@ check with its stable id.
   rows about the rule, as text, since a finding's subject names the rule and not its line; to land a
   row on a line, give the subject a line address and find the control by `lineKey`. A fix opens the
   rule through the Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
+- From M7-01: the row of missing translations counts `missingTexts(mapTexts(model).entries(),
+  language, meta.language)` (`packages/editor/src/texts/`) for each of `mapTexts(model).languages()`
+  but `meta.language`: the number the language chip and „Tylko brakujące” show. Its fix opens the
+  Texts stage with „Tylko brakujące” on, as the chip does (`pick` in `stages/texts/stage.ts`), and
+  puts the focus on the first missing cell, which needs an entry point on `TextsStage`. A record
+  nothing names is what `dropText` removes; a test proves the map then still passes the validator.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -2192,6 +2225,8 @@ copy; changing the kind later. Produces the two first-screen pictures.
   and `edited: 'keep'`, and commits the whole change as one step: a rule or goal table row nobody
   changed goes without asking (a skirmish writes no rule, a scenario no goods or people row), one the
   author changed stays.
+- From M7-01: the „Mapa” tab shows the kind as a line with a note (`texts.map.kindNotBuilt`) in
+  `stages/texts/map-tab.ts`; the segmented control „Rodzaj mapy” takes its place.
 
 #### M9-03 Zagraj and the way back (medium)
 Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
@@ -2206,6 +2241,9 @@ back in the pause menu to the same stage.
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
 - Verify: unit tests that deleting a sub-map empties the rule fields naming it; preview.
+- From M7-01: `mapTexts` lists the texts of every scope, the sub-maps' after the main map's, so the
+  missing counts are map-wide; a sub-map's rows of „Teksty reguł” show its title before „Gdzie” and
+  lead nowhere while the Rules stage shows the main map only.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
