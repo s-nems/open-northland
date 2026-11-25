@@ -82,8 +82,6 @@ function refusalWords(refusal: RecordingRefusal): string {
       return `has ${refusal.channels} channels, more than a recording takes (${MAX_RECORDING_CHANNELS})`;
     case 'rate':
       return `runs at ${refusal.sampleRate} Hz, faster than a recording takes (${MAX_RECORDING_SAMPLE_RATE} Hz)`;
-    case 'samples':
-      return `holds ${refusal.samples} samples, more than a recording takes (${refusal.max})`;
     case 'long':
       return `runs ${Math.round(refusal.seconds)} s, longer than a recording holds (${Math.floor(refusal.max)} s)`;
   }

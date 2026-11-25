@@ -67,19 +67,6 @@ describe('convertBriefingVoices', () => {
     ]);
   });
 
-  it('leaves out a clip whose samples across its channels pass the decode budget', async () => {
-    const STEREO = 2;
-    const HIGHEST_RATE = 48_000;
-    const dir = testFolder();
-    dir.write(
-      'sfx/pol/0001.wav',
-      silentWav(HIGHEST_RATE, Math.ceil(MAX_RECORDING_SECONDS * HIGHEST_RATE) + 1, STEREO),
-    );
-    const recordings = await convertBriefingVoices(dir.folder, speaking(1), testOpus);
-    expect(recordings.size).toBe(0);
-    expect(dir.warnings).toEqual([expect.stringContaining('samples, more than a recording takes')]);
-  });
-
   it('leaves out a clip longer than a recording holds before decoding it', async () => {
     const dir = testFolder();
     dir.write('sfx/pol/0001.wav', silentWav(LOW_RATE, Math.ceil((MAX_RECORDING_SECONDS + 1) * LOW_RATE)));
