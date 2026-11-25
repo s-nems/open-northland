@@ -31,13 +31,16 @@ describe('roster', () => {
       { kind: 'hide', a: 0, b: 1 },
       { kind: 'noFirstSeenMessage', a: 0, b: 1 },
     ]);
+    // A pair of one seat and a row past the seats keep their numbers; the line nothing reads follows.
     expect(lifted.document.unparsed).toEqual([
-      { section: 'playermisc', key: 'something', values: ['1', '2'] },
+      { section: 'playermisc', key: 'relationnotchangeable', values: ['2', '2'] },
+      { section: 'playerdata', key: 'diplomacy', values: ['1', '1', '1'] },
       { section: 'playerdata', key: 'diplomacy', values: ['4', '20', '3'] },
+      { section: 'playermisc', key: 'something', values: ['1', '2'] },
     ]);
     expect([...lifted.texts].sort()).toEqual(['t50', 't60']);
-    expect(lifted.report.dropped).toEqual({ repeatedRow: 4, pairOfOneSeat: 2, nameOfUnlistedSeat: 1 });
-    expect(lifted.report.unparsed).toEqual({ undecodedLine: 1, seatPastSeats: 1 });
+    expect(lifted.report.dropped).toEqual({ repeatedRow: 4, nameOfUnlistedSeat: 1 });
+    expect(lifted.report.unparsed).toEqual({ undecodedLine: 1, seatPastSeats: 1, pairOfOneSeat: 2 });
   });
 
   it('lifts the lobby table, the match goals and what a seat starts with', () => {
@@ -86,12 +89,12 @@ describe('roster', () => {
     // What the typed form cannot hold keeps its numbers, and a retired trade's id is not rewritten:
     // the permission names no trade the content has, as in the game.
     expect(document.unparsed).toEqual([
-      { section: 'misc_startpositions', key: 'startposition', values: ['0', '12', '14'] },
       { section: 'misc_multiplayer_goals', key: 'goalwonwhengoods', values: ['99', '5'] },
       { section: 'misc_multiplayer_goals', key: 'goalwonwheninhabitants', values: ['0', '0'] },
       { section: 'specialitems', key: 'add', values: ['1', '3', '999'] },
       { section: 'allowedthings', key: 'forbidjob', values: ['0', '1', '36'] },
       { section: 'misc_weather', key: 'setrainrectangle', values: ['0', '0', '4', '4', '20000'] },
+      { section: 'misc_startpositions', key: 'startposition', values: ['0', '12', '14'] },
     ]);
   });
 

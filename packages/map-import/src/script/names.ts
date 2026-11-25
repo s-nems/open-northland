@@ -1,5 +1,6 @@
 import { type ContentJoins, contentJoins, type MissionNameRef } from '@open-northland/data';
 import type { ConversionJoinRows } from '@open-northland/data/map-format';
+import { Unstorable } from './report.js';
 
 /** A content record as a document names it, with the type id the game knows it by. */
 export interface NamedRecord {
@@ -7,11 +8,15 @@ export interface NamedRecord {
   readonly slug: string;
 }
 
-/** The records of one kind, reached the ways a script names them. */
+/**
+ * The records of one kind, reached the ways a script names them. A lookup answers undefined where
+ * the game joins the name to nothing, and throws {@link Unstorable} where the game joins it to a
+ * record no slug leads back to, which a document cannot name.
+ */
 export interface NameTable {
   /** The record `name` names, a retired name as the record played in its place. */
   named(name: string): NamedRecord | undefined;
-  /** The record of type `typeId`. */
+  /** The record of type `typeId`, or undefined where no slug stands for it. */
   typed(typeId: number): NamedRecord | undefined;
   /** The record a script token names: a name, or the bare type id maps author in its place, a
    *  retired id as the record played in its place. */
@@ -27,7 +32,8 @@ export interface UnitNames {
 /**
  * The names a script holds, each joined to the slug the content spells it by. A name joins through
  * `contentJoins`, the joins the world build resolves the same names with, and counts as resolved
- * only when its slug leads back to the same record.
+ * only when its slug leads back to the same record. Each lookup answers undefined for a name the
+ * game joins to nothing and throws {@link Unstorable} for one it joins to a record no slug names.
  */
 export interface ScriptNames {
   /** A civilization, monster or living animal species, as a rule line names one. */
@@ -46,7 +52,8 @@ export interface ScriptNames {
   species(name: string): string | undefined;
   /** The `jobExperience` slug of track `typeId`. */
   experienceTrack(typeId: number): string | undefined;
-  /** The tribe and trade a settler placed or spawned as `tribe` and `job` plays as. */
+  /** The tribe and trade a settler placed or spawned as `tribe` and `job` plays as; throws
+   *  {@link Unstorable} where no slug names one of them. */
   unit(tribe: NamedRecord, job: NamedRecord): UnitNames;
 }
 
@@ -74,21 +81,21 @@ export function scriptNames(rows: ConversionJoinRows): ScriptNames {
     house: (name, level) => houseName(joins, name, level),
     landscape: (name) => {
       const index = joins.landscape(name);
-      const editName = index === undefined ? undefined : landscapeNames.get(index);
-      return editName !== undefined && joins.landscape(editName) === index ? editName : undefined;
+      if (index === undefined) return undefined;
+      const editName = landscapeNames.get(index);
+      return faithful(editName !== undefined && joins.landscape(editName) === index ? editName : undefined);
     },
     species: (name) => {
-      const typeId = joins.species(name) ?? joins.ambientSpecies(name);
-      return typeId === undefined ? undefined : tribeSlugs.get(typeId);
+      const animal = (spelled: string) => joins.species(spelled) ?? joins.ambientSpecies(spelled);
+      const typeId = animal(name);
+      if (typeId === undefined) return undefined;
+      const slug = tribeSlugs.get(typeId);
+      return faithful(slug !== undefined && animal(slug) === typeId ? slug : undefined);
     },
     experienceTrack: (typeId) => tracks.get(typeId),
     unit: (authoredTribe, authoredJob) => {
       const played = joins.unit(authoredTribe.typeId, authoredJob.typeId);
-      // A pair the content plays as another names records the content has.
-      return {
-        tribe: tribe.typed(played.tribe)?.slug ?? authoredTribe.slug,
-        job: job.typed(played.job)?.slug ?? authoredJob.slug,
-      };
+      return { tribe: faithful(tribe.typed(played.tribe)).slug, job: faithful(job.typed(played.job)).slug };
     },
   };
 }
@@ -112,7 +119,7 @@ function nameTable(
   };
   const named = (name: string): NamedRecord | undefined => {
     const typeId = join(name);
-    return typeId === undefined ? undefined : typed(typeId);
+    return typeId === undefined ? undefined : faithful(typed(typeId));
   };
   return { named, typed, resolve: (ref) => (ref.ref === 'id' ? typed(played(ref.id)) : named(ref.name)) };
 }
@@ -121,5 +128,11 @@ function houseName(joins: ContentJoins, name: string, level: number): string | u
   const hit = joins.buildingBob(name, level);
   if (hit === undefined) return undefined;
   const back = joins.buildingBob(hit.editName, level);
-  return back?.typeId === hit.typeId && back.tribeId === hit.tribeId ? hit.editName : undefined;
+  return faithful(back?.typeId === hit.typeId && back.tribeId === hit.tribeId ? hit.editName : undefined);
+}
+
+/** `name`, a record the game joined, as a document names it; throws where no slug leads back to it. */
+function faithful<Name>(name: Name | undefined): Name {
+  if (name === undefined) throw new Unstorable('nameUnresolved');
+  return name;
 }

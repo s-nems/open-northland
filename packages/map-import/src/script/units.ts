@@ -4,13 +4,14 @@ import {
   FIRST_FIGHT_TRACK,
   type GroupId,
   LAST_FIGHT_TRACK,
+  MAX_LONG_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
   Unit,
   type UnitId,
 } from '@open-northland/data/map-format';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type DropReason, type LiftTally, Unstorable } from './report.js';
+import { type DropReason, type LiftTally, ScriptRefused, Unstorable, withinCap } from './report.js';
 import { isAmount, isSeat } from './values.js';
 
 /** The size of a map's lattice, in nodes. */
@@ -32,7 +33,7 @@ type Experience = NonNullable<Person['experience']>;
 type GroupKind = 'people' | 'vehicles' | 'buildings' | 'animals';
 type UnitFields = Unit extends infer U ? (U extends Unit ? Omit<U, 'id'> : never) : never;
 
-/** A placement the document does not hold, and why. */
+/** A placement the world build skips, and why. */
 class Dropped extends Error {
   constructor(readonly reason: DropReason) {
     super(reason);
@@ -81,40 +82,48 @@ export function liftUnits(
   };
   const group = (kind: GroupKind, number: number | undefined): { readonly group?: GroupId } => {
     if (number === undefined || number === 0) return {};
-    if (kind === 'animals' && registry.objectGroupKind(number) === 'buildings') {
-      tally.changed('animalInBuildingsGroup');
-      return {};
-    }
+    // Buildings and animals share their numbers, and a unit joins only a group of its own kind.
+    if (kind === 'animals' && registry.objectGroupKind(number) === 'buildings')
+      throw new ScriptRefused(`an animal carries ${number}, the number of a buildings group`);
     return { group: registry.group(kind, number) };
   };
   const stock = (goods: readonly { readonly name: string; readonly count: number }[] | undefined) => {
     const counts = new Map<string, number>();
     for (const { name, count } of goods ?? []) {
       const good = names.good.named(name)?.slug;
-      const sum = (good === undefined ? 0 : (counts.get(good) ?? 0)) + count;
-      if (good === undefined || !isAmount(sum)) tally.dropped('unitDetailUnresolved');
-      else counts.set(good, sum);
+      if (good === undefined) tally.dropped('unitDetailUnresolved');
+      else counts.set(good, amount((counts.get(good) ?? 0) + count));
     }
     const rows: Stock = [...counts].map(([good, count]) => ({ good, count }));
     return rows.length === 0 ? {} : { stock: rows };
   };
-  /** Adds the unit `make` gives, unless it is one the document does not hold. */
-  const place = (make: () => UnitFields): UnitId | undefined => {
+  /**
+   * Adds the unit `make` gives, unless it is one the world build skips. A unit the game places and
+   * the document cannot hold refuses the map: a unit has no place to keep a source line in.
+   */
+  const place = (kind: Unit['kind'], make: () => UnitFields): UnitId | undefined => {
     const id: UnitId = `u${units.length + 1}`;
     try {
-      const unit = registry.attempt(() => {
-        const parsed = Unit.safeParse({ id, ...make() });
-        if (!parsed.success) throw new Unstorable('valueOutOfRange');
-        return parsed.data;
-      });
-      units.push(unit);
+      const fields = make();
+      const parsed = Unit.safeParse({ id, ...fields });
+      if (!parsed.success) throw new Unstorable('valueOutOfRange');
+      withinCap(units.length + 1, MAX_LONG_LIST_ENTRIES, 'the units');
+      units.push(parsed.data);
       return id;
     } catch (error) {
-      if (error instanceof Dropped) tally.dropped(error.reason);
-      else if (error instanceof Unstorable) tally.dropped('unitOutOfRange');
-      else throw error;
+      if (error instanceof Unstorable)
+        throw new ScriptRefused(
+          `placed ${kind} ${units.length + 1} holds what no unit stores (${error.reason})`,
+        );
+      if (!(error instanceof Dropped)) throw error;
+      tally.dropped(error.reason);
       return undefined;
     }
+  };
+  /** `value`, an amount a unit stores; any other the game still counts, so it is no drop. */
+  const amount = (value: number): number => {
+    if (!isAmount(value)) throw new Unstorable('valueOutOfRange');
+    return value;
   };
   const remember = (at: Map<string, UnitId>, hx: number, hy: number, id: UnitId | undefined): void => {
     const key = nodeKey(hx, hy);
@@ -122,7 +131,7 @@ export function liftUnits(
   };
 
   for (const b of entities?.buildings ?? []) {
-    const id = place(() => {
+    const id = place('building', () => {
       const house = named(names.house(b.name, b.level));
       const node = placed(b.hx, b.hy);
       if (buildingAt.has(nodeKey(b.hx, b.hy))) throw new Dropped('buildingOnTakenNode');
@@ -139,7 +148,7 @@ export function liftUnits(
     remember(buildingAt, b.hx, b.hy, id);
   }
   for (const v of entities?.vehicles ?? []) {
-    const id = place(() => ({
+    const id = place('vehicle', () => ({
       kind: 'vehicle',
       vehicle: named(names.vehicleType.named(v.type)).slug,
       tribe: named(names.placedTribe.named(v.tribe)).slug,
@@ -151,7 +160,7 @@ export function liftUnits(
     remember(vehicleAt, v.hx, v.hy, id);
   }
   for (const h of entities?.humans ?? []) {
-    const id = place(() => {
+    const id = place('person', () => {
       const authoredJob = named(names.job.named(h.role));
       const authoredTribe = named(names.placedTribe.named(h.tribe));
       const node = placed(h.hx, h.hy);
@@ -167,11 +176,12 @@ export function liftUnits(
       const boarded = h.boardVehicleAt;
       const vehicle = boarded === undefined ? undefined : vehicleAt.get(nodeKey(boarded.hx, boarded.hy));
       if (boarded !== undefined && vehicle === undefined) tally.dropped('linkToNothing');
-      const experience: Experience = (h.experience ?? []).flatMap(({ track, amount }) => {
+      const experience: Experience = (h.experience ?? []).map(({ track, amount: gained }) => {
         const fight = track >= FIRST_FIGHT_TRACK && track <= LAST_FIGHT_TRACK;
         const stored = fight ? track : names.experienceTrack(track);
-        if (stored === undefined || !isAmount(amount)) tally.dropped('unitDetailUnresolved');
-        return stored === undefined || !isAmount(amount) ? [] : [{ track: stored, amount }];
+        // The game counts a track without a record too, so such a line cannot be left out.
+        if (stored === undefined) throw new Unstorable('nameUnresolved');
+        return { track: stored, amount: amount(gained) };
       });
       return {
         kind: 'person',
@@ -192,7 +202,7 @@ export function liftUnits(
     remember(personAt, h.hx, h.hy, id);
   }
   for (const a of entities?.animals ?? []) {
-    place(() => ({
+    place('animal', () => ({
       kind: 'animal',
       species: named(names.species(a.species)),
       ...placed(a.hx, a.hy),
@@ -202,7 +212,7 @@ export function liftUnits(
     }));
   }
   for (const guide of entities?.guides ?? []) {
-    place(() => ({ kind: 'signpost', seat: seat(guide.player), ...placed(guide.hx, guide.hy) }));
+    place('signpost', () => ({ kind: 'signpost', seat: seat(guide.player), ...placed(guide.hx, guide.hy) }));
   }
 
   const families: Family[] = [];

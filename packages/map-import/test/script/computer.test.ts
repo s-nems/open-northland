@@ -107,7 +107,7 @@ describe('computer seats', () => {
     expect(lifted.report.changed).toEqual({ surplusConditionSlots: 1, neverHolds: 1 });
   });
 
-  it('leaves out a row whose value no stored field holds, and keeps a line of no seat with the script', () => {
+  it('keeps a row the typed form cannot hold as the line the original reads, since the game runs it', () => {
     const lifted = liftIni(
       ai(
         'AI_Disable 1',
@@ -116,17 +116,58 @@ describe('computer seats', () => {
         'AI_SetCondition_OnHouseInRange 1 2 0 4 4 2 0 0 999 0',
         'AI_MainTask_Attack 1 1 0 4 4 2 0 0 4 4 9',
         'AI_MainTask_CreateCreatures 1 1 0 77 31 4 4 0 1 0',
+        'AI_UnitLimit 1 -4',
+        'AI_SetCondition_OnTime 1 9 3',
         'AI_Disable 40',
+        'AI_SetCondition_OnConditionChangeDelayed 40 2 1 0 1 5',
+        'AI_MainTask_SelfDestroyPlayer 40 100000',
         'HAI_Disable x',
         'AI_NoSuchLine 9 1',
       ),
     );
-    expect(lifted.document.computer).toMatchObject([{ seat: 1, conditions: [], tasks: [] }]);
+    expect(lifted.document.computer).toEqual([
+      {
+        seat: 1,
+        allDisabled: true,
+        computerDisabled: false,
+        disabledModules: [],
+        conditions: [{ slot: 9, kind: 'onTime', ticks: 2160 }],
+        tasks: [],
+        unparsed: [
+          { key: 'AI_SetCondition_OnPlayerDead', values: ['1', '0', '33'] },
+          { key: 'AI_SetCondition_OnDiplomacyChange', values: ['1', '1', '0', '0', '2', '9'] },
+          {
+            key: 'AI_SetCondition_OnHouseInRange',
+            values: ['1', '2', '0', '4', '4', '2', '0', '0', '999', '0'],
+          },
+          { key: 'AI_MainTask_Attack', values: ['1', '1', '0', '4', '4', '2', '0', '0', '4', '4', '9'] },
+          {
+            key: 'AI_MainTask_CreateCreatures',
+            values: ['1', '1', '0', '77', '31', '4', '4', '0', '1', '0'],
+          },
+          { key: 'AI_UnitLimit', values: ['1', '-4'] },
+        ],
+      },
+    ]);
+    // A refused row leaves no place behind, and the program of a seat past 15 stays whole.
     expect(lifted.document.places).toEqual([]);
     expect(lifted.document.unparsed).toEqual([
+      { section: 'aidata', key: 'AI_Disable', values: ['40'] },
+      {
+        section: 'aidata',
+        key: 'AI_SetCondition_OnConditionChangeDelayed',
+        values: ['40', '2', '1', '0', '1', '5'],
+      },
+      { section: 'aidata', key: 'AI_MainTask_SelfDestroyPlayer', values: ['40', '100000'] },
       { section: 'aidata', key: 'HAI_Disable', values: ['x'] },
       { section: 'aidata', key: 'AI_NoSuchLine', values: ['9', '1'] },
     ]);
-    expect(lifted.report.dropped).toEqual({ computerRowOutOfRange: 5, computerSeatPastSeats: 1 });
+    expect(lifted.report.dropped).toEqual({});
+    expect(lifted.report.unparsed).toEqual({
+      valueOutOfRange: 4,
+      nameWithoutRecord: 2,
+      seatPastSeats: 3,
+      undecodedLine: 2,
+    });
   });
 });

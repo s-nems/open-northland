@@ -2,10 +2,11 @@ import { MapScript } from '@open-northland/data';
 import { MAP_FORMAT_VERSION, type MapId, ScriptDocument, type TextId } from '@open-northland/data/map-format';
 import { computerSeatLines, liftComputer } from './computer.js';
 import { liftGroupRows } from './groups.js';
+import { keptLines } from './kept-lines.js';
 import { liftModules } from './modules.js';
 import type { ScriptNames } from './names.js';
 import { ScriptRegistry } from './registry.js';
-import { LiftTally, type ScriptLiftReport } from './report.js';
+import { LiftTally, type ScriptLiftReport, ScriptRefused } from './report.js';
 import { liftRoster } from './roster.js';
 import { buildingSlotNumbers, liftRules } from './rules.js';
 import { type Lattice, liftUnits } from './units.js';
@@ -32,8 +33,8 @@ export interface LiftedScript {
  * content's slugs, joined as the world build joins them, so `names` decides what resolves. What the
  * typed form cannot hold stays as a raw line or an `unparsed` row, or is left out where the game
  * skips it too, each counted by reason in `report`. A map without a script lifts to an empty one.
- * Throws (`script:` prefix) when the document comes out as one the format refuses, as a list over
- * its cap does.
+ * Throws `ScriptRefused` (`script:` prefix) for a script no document holds: something the game reads
+ * is past a list's cap or outside its field's range and has no raw or `unparsed` place.
  */
 export function liftScript({ id, script: source, lattice }: ScriptSource, names: ScriptNames): LiftedScript {
   const script = source ?? MapScript.parse({});
@@ -46,7 +47,7 @@ export function liftScript({ id, script: source, lattice }: ScriptSource, names:
   const context = { names, registry, tally, texts };
 
   const { units, families } = liftUnits({ ...context, lattice }, script.entities);
-  const trades = liftGroupRows(context, script);
+  const groupRows = liftGroupRows(context, script);
   const folders = liftRules(
     { ...context, rules: script.missions.length, buildingNumbers: buildingSlotNumbers(script.missions) },
     script.missions,
@@ -60,7 +61,8 @@ export function liftScript({ id, script: source, lattice }: ScriptSource, names:
   const modules = liftModules(script.modules, texts);
 
   const { places, groups, signals, tributes } = registry.listed();
-  const { seats, lobby, goals, relations, relationLocks, start, unparsed } = roster;
+  const { seats, lobby, goals, relations, relationLocks, start } = roster;
+  const kept = [...roster.kept, ...groupRows, ...computer.kept];
   const parsed = ScriptDocument.safeParse({
     header: { document: 'script', format: MAP_FORMAT_VERSION, map: id },
     seats,
@@ -76,15 +78,13 @@ export function liftScript({ id, script: source, lattice }: ScriptSource, names:
     families,
     start,
     folders,
-    computer,
+    computer: computer.computer,
     modules,
-    unparsed: [...unparsed, ...trades],
+    unparsed: keptLines(kept, roster.unread, tally, 'the kept rows of the script'),
   });
   if (!parsed.success) {
     const [issue] = parsed.error.issues;
-    throw new Error(
-      `script: the map makes no valid script document: ${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`,
-    );
+    throw new ScriptRefused(`${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`);
   }
   return { document: parsed.data, texts: named, report: tally.report() };
 }

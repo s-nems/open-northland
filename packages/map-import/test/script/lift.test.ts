@@ -1,5 +1,10 @@
 import type { MapScript } from '@open-northland/data';
-import { decodeTerrain, type MapContentNames, mapStageRefusals } from '@open-northland/data/map-format';
+import {
+  decodeTerrain,
+  MAX_LIST_ENTRIES,
+  type MapContentNames,
+  mapStageRefusals,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { type ConvertedMap, convertMapFolder, convertMapTree } from '../../src/convert.js';
 import { liftScript } from '../../src/script/lift.js';
@@ -25,6 +30,9 @@ const NO_NAMES: MapContentNames = {
   transitions: [],
   materials: [],
 };
+/** How much longer four times the script may take to lift: well under the sixteen of quadratic work,
+ *  with room for a contended machine. */
+const LINEAR_GROWTH_LIMIT = 9;
 const CELLS = 10;
 const LAND = 2;
 
@@ -177,7 +185,7 @@ describe('liftScript on hostile scripts', () => {
         '[AIData]\nAI_Disable 0\nAI_Disable 0\nAI_SetCondition_True 0 3\nAI_SetCondition_True 0 3\n' +
         `${ruleOf('goal "PayTribute" 3', 'goal "PayTribute" 3', 'goal "HousesDied" 6', 'goal "AnimalsDied" 6')}`,
       'sethouse 0 "viking home" 0 1 4 4 6\naddgoods "wood" 1\naddgoods "WOOD" 2\n' +
-        'setanimal 20 "cattle" "adult" 6 6 6 0\nsetanimal 20 "cattle" "adult" 6 6 7 0\n',
+        'setanimal 20 "cattle" "adult" 6 6 7 0\n',
     );
     const { scriptDocument: script } = map;
     // The roster of the map's own `player.inc` holds seats 0 and 1 first.
@@ -190,8 +198,6 @@ describe('liftScript on hostile scripts', () => {
     expect(script.tributes).toEqual([{ id: 'tr3', slot: 3 }]);
     expect(script.units.map((unit) => [unit.kind, 'group' in unit ? unit.group : undefined])).toEqual([
       ['building', 'g1'],
-      // An animal placed with a house's number joins no group: the two share their numbers.
-      ['animal', undefined],
       ['animal', 'g2'],
     ]);
     expect(script.units[0]).toMatchObject({ stock: [{ good: 'wood', count: 3 }] });
@@ -202,45 +208,76 @@ describe('liftScript on hostile scripts', () => {
     expect(refusals).toEqual([]);
   });
 
-  it('bounds what one unit and one seat may hold by leaving the row out', () => {
+  it('refuses a map whose placed unit holds a number no unit stores', () => {
     const script = scriptOf('[playerdata]\nplayer 0 1 1 0\n');
     const absurd: MapScript = {
       ...script,
       entities: {
-        buildings: [{ name: 'viking home', level: 2 ** 40, player: 0, hx: 1, hy: 1 }],
-        humans: [
-          { tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, missionId: 2 ** 40 },
-          { tribe: 'viking', role: 'collector', player: 2 ** 40, hx: 3, hy: 3, behaviourFlags: 2 ** 40 },
-        ],
-        animals: [{ species: 'cattle', player: 20, hx: 2 ** 40, hy: 0 }],
+        buildings: [],
+        humans: [{ tribe: 'viking', role: 'collector', player: 0, hx: 2, hy: 2, behaviourFlags: 2 ** 40 }],
+        animals: [],
         vehicles: [],
         guides: [],
         familyLinks: [],
       },
-      ai: [
-        {
-          player: 0,
-          allDisabled: false,
-          computerDisabled: false,
-          disabledComputerModules: [],
-          unitLimit: -5,
-          maxUnitLimit: 2 ** 40,
-          conditions: [{ kind: 'onTime', slot: 0, ticks: 2 ** 40 }],
-          tasks: [{ kind: 'defend', priority: -1, condition: 0, x: 1, y: 1, range: 2 ** 40, min: 0, max: 0 }],
-        },
-      ],
     };
-    const lifted = liftScript({ id: 'wyspa', script: absurd, lattice: LATTICE }, TABLES.script);
-    expect(lifted.document.units).toEqual([]);
-    expect(lifted.document.computer).toMatchObject([{ seat: 0, conditions: [], tasks: [] }]);
-    expect(lifted.document.computer[0]).not.toHaveProperty('unitLimit');
-    expect(lifted.document.places).toEqual([]);
-    expect(lifted.report.dropped).toEqual({
-      unitNameUnresolved: 1,
-      unitOutOfRange: 2,
-      unitOffMap: 1,
-      computerRowOutOfRange: 4,
+    expect(() => liftScript({ id: 'wyspa', script: absurd, lattice: LATTICE }, TABLES.script)).toThrow(
+      /^script: the map makes no valid script document: placed person 1/,
+    );
+  });
+
+  it('keeps the lines nothing reads up to the cap of a list and cuts a line to the cap of its tokens', () => {
+    const tokens = new Array(MAX_LIST_ENTRIES + 5).fill('7').join(' ');
+    const stray = new Array(MAX_LIST_ENTRIES + 3)
+      .fill('[misc_startpositions]\nstartposition 0 1 1')
+      .join('\n');
+    const lifted = liftIni(
+      `[playerdata]\nplayer 0 1 1 0\ndiplomacy 0 0 1\n${stray}\n${ruleOf(`goal "NoSuchGoal" ${tokens}`)}`,
+    );
+    // The row the game reads stays; the lines nothing reads fill the rest of the list.
+    expect(lifted.document.unparsed).toHaveLength(MAX_LIST_ENTRIES);
+    expect(lifted.document.unparsed[0]).toEqual({
+      section: 'playerdata',
+      key: 'diplomacy',
+      values: ['0', '0', '1'],
     });
+    const [raw] = lifted.document.folders[0]?.rules[0]?.conditions ?? [];
+    expect(raw?.op === 'raw' && raw.tokens.length).toBe(MAX_LIST_ENTRIES);
+    expect(lifted.report.dropped).toEqual({ unreadLinePastCap: 4, unreadTokensCut: 1 });
+    expect(liftWarnings(lifted.report)).toEqual([
+      'script lines kept as raw lines: unknownOpcode 1',
+      'script rows left out: unreadTokensCut 1, unreadLinePastCap 4',
+    ]);
+  });
+
+  it('refuses a list the game reads past its cap as soon as it passes it', () => {
+    const palettes = new Array(MAX_LIST_ENTRIES + 1).fill('setpalette 5 "skin_a"').join('\n');
+    expect(() => liftIni(`[misc_humangraphics]\n${palettes}\n`)).toThrow(
+      /the palettes of group number 5 holds 4097 entries, more than 4096/,
+    );
+  });
+
+  it('lifts a very large script in time that grows with its size, not with its square', () => {
+    /** The milliseconds a script of `rows` palette rows, trades, name lines and rules takes. */
+    const elapsed = (rows: number): number => {
+      const each = (make: (n: number) => string) =>
+        Array.from({ length: rows }, (_, n) => make(n)).join('\n');
+      const ini =
+        `[misc_humangraphics]\n${each((n) => `setpalette ${1 + (n % 4000)} "skin_a"`)}\n` +
+        `[misc_tradeagreement]\n${each((n) => `tradeagreement ${1 + (n % 4000)} 1 4 2 1`)}\n` +
+        `[misc_humannames]\n${each((n) => `setname ${n + 1} ${n}`)}\n` +
+        `[AIData]\n${each((n) => `HAI_DisableHouseBuild ${n % 16} ${n}`)}\nAI_Disable 3\n` +
+        each((n) => ruleOf(`goal "FindPosByHumans" ${n + 1} ${n} 4 2`));
+      const script = scriptOf(ini);
+      const start = performance.now();
+      liftScript({ id: 'wyspa', script, lattice: LATTICE }, TABLES.script);
+      return performance.now() - start;
+    };
+    elapsed(2_000);
+    const small = elapsed(8_000);
+    const large = elapsed(32_000);
+    // Four times the rows: linear work takes about four times as long, quadratic work sixteen.
+    expect(large / small).toBeLessThan(LINEAR_GROWTH_LIMIT);
   });
 });
 

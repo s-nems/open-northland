@@ -1,15 +1,16 @@
 import { MAP_AI_CONDITION_SLOTS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
-import type {
-  AreaId,
-  Group,
-  GroupId,
-  Place,
-  PointId,
-  SignalId,
-  SquareId,
-  TributeId,
+import {
+  type AreaId,
+  type Group,
+  type GroupId,
+  MAX_LONG_LIST_ENTRIES,
+  type Place,
+  type PointId,
+  type SignalId,
+  type SquareId,
+  type TributeId,
 } from '@open-northland/data/map-format';
-import { Unstorable } from './report.js';
+import { Unstorable, withinCap } from './report.js';
 import { isAmount, isCount, isInt32 } from './values.js';
 
 type GroupKind = Group['kind'];
@@ -94,6 +95,7 @@ export class ScriptRegistry {
         throw new Unstorable('groupOfOtherKind');
       return known.id;
     }
+    withinCap(this.groups.length + 1, MAX_LONG_LIST_ENTRIES, 'the groups');
     const group: Group = { id: `${GROUP_ID_PREFIX}${this.groups.length + 1}`, kind, number };
     this.groups.push(group);
     this.groupByNumber.set(key, group);
@@ -178,6 +180,7 @@ export class ScriptRegistry {
     const known = this.placeIds.get(key);
     // The key holds the place's kind, so the id found under it is of that kind.
     if (known !== undefined) return known as Id;
+    withinCap(this.places.length + 1, MAX_LONG_LIST_ENTRIES, 'the places');
     const place = make(this.placed[kind] + 1);
     this.placed[kind]++;
     this.places.push(place);

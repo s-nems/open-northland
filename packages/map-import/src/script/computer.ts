@@ -6,10 +6,27 @@ import {
   type MapAiTask,
   type MapSectionLine,
 } from '@open-northland/data';
-import { AiCondition, AiTask, type ComputerSeat, NAMED_SEAT_PLAYER } from '@open-northland/data/map-format';
+import {
+  AiCondition,
+  AiTask,
+  type ComputerSeat,
+  MAX_LIST_ENTRIES,
+  NAMED_SEAT_PLAYER,
+  type RawSection,
+} from '@open-northland/data/map-format';
+import {
+  type ComputerLine,
+  conditionLine,
+  defaultPositionLine,
+  maxUnitLimitLine,
+  seatLines,
+  taskLine,
+  unitLimitLine,
+} from './computer-lines.js';
+import { cutTokens, keptLines } from './kept-lines.js';
 import type { ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
-import { type LiftTally, Unstorable } from './report.js';
+import { type LiftTally, Unstorable, withinCap } from './report.js';
 import { isCount, isSeat } from './values.js';
 
 export interface ComputerContext {
@@ -57,31 +74,51 @@ export function computerSeatLines(
  * The `[AIData]` program of every seat. Points and ranges become places, codes names, the loader's
  * fixed references `always` and `never`. Of two condition lines for one slot the first counts, as in
  * the game; a combinator or reference the game never holds is `never`; a `not` keeps the one slot
- * and an `either` the two the game reads. A condition or task with a value its stored field cannot
- * hold is left out. `lines` are the seats' undecoded lines, which each seat keeps.
+ * and an `either` the two the game reads. A condition, task, limit or position the typed form cannot
+ * hold goes to its seat's `unparsed` as the line the original reads, since the game runs it; so do
+ * `lines`, the seats' undecoded lines. The program of a seat past 15 comes back whole as `kept`, the
+ * lines of section `aidata` for the script's `unparsed`.
  */
 export function liftComputer(
   context: ComputerContext,
   ai: readonly MapAiSeat[],
   lines: ReadonlySet<MapSectionLine>,
-): ComputerSeat[] {
+): { readonly computer: ComputerSeat[]; readonly kept: RawSection[] } {
   const { registry, tally } = context;
   const seats = new Map<number, ComputerSeat>();
+  const kept: RawSection[] = [];
   for (const seat of ai) {
-    if (!isSeat(seat.player) || seats.has(seat.player)) {
-      tally.dropped('computerSeatPastSeats');
+    if (seats.has(seat.player)) {
+      tally.dropped('repeatedRow');
       continue;
     }
-    /** The row `make` gives, or none when the document cannot hold it. */
-    const row = <Row>(make: () => Row): Row[] => {
+    if (!isSeat(seat.player)) {
+      const program = seatLines(seat);
+      kept.push(...program.map((line) => ({ section: AI_SECTION, ...line })));
+      tally.unparsed('seatPastSeats', program.length);
+      continue;
+    }
+    const refused: ComputerLine[] = [];
+    /** The row `make` gives, or none with its `line` kept when the typed form cannot hold it. */
+    const row = <Row>(make: () => Row, line: () => ComputerLine): Row[] => {
       try {
         return [registry.attempt(make)];
       } catch (error) {
         if (!(error instanceof Unstorable)) throw error;
-        tally.dropped('computerRowOutOfRange');
+        refused.push(line());
+        tally.unparsed(error.reason === 'nameUnresolved' ? 'nameWithoutRecord' : 'valueOutOfRange');
         return [];
       }
     };
+    /** A limit the seat stores, or none with its `line` kept when it is no count. */
+    const count = (limit: number | undefined, line: (limit: number) => ComputerLine) =>
+      limit === undefined
+        ? []
+        : row(
+            () => stored(isCount(limit), limit),
+            () => line(limit),
+          );
+    const { player } = seat;
     const slots = new Set<number>();
     const conditions = seat.conditions.flatMap((condition) => {
       if (slots.has(condition.slot)) {
@@ -89,38 +126,58 @@ export function liftComputer(
         return [];
       }
       slots.add(condition.slot);
-      return row(() => liftCondition(context, condition));
+      return row(
+        () => liftCondition(context, condition),
+        () => conditionLine(player, condition),
+      );
     });
-    const tasks = seat.tasks.flatMap((task) => row(() => liftTask(context, task)));
+    const tasks = seat.tasks.flatMap((task) =>
+      row(
+        () => liftTask(context, task),
+        () => taskLine(player, task),
+      ),
+    );
+    withinCap(tasks.length, MAX_LIST_ENTRIES, `the tasks of computer seat ${player}`);
     const position = seat.defaultPosition;
     const defaultPosition =
-      position === undefined ? [] : row(() => registry.area(position.x, position.y, position.range));
-    /** A limit the seat stores; an absent one stays absent, and one that is no count is left out. */
-    const count = (limit: number | undefined): number | undefined => {
-      if (limit === undefined || isCount(limit)) return limit;
-      tally.dropped('computerRowOutOfRange');
-      return undefined;
-    };
+      position === undefined
+        ? []
+        : row(
+            () => registry.area(position.x, position.y, position.range),
+            () => defaultPositionLine(player, position),
+          );
     // The default limit and a cap of 0 are the absent fields' meanings.
-    const limit = count(seat.unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? undefined : seat.unitLimit);
-    const cap = count(seat.maxUnitLimit === 0 ? undefined : seat.maxUnitLimit);
-    seats.set(seat.player, {
-      seat: seat.player,
+    const [unitLimit] = count(
+      seat.unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? undefined : seat.unitLimit,
+      (limit) => unitLimitLine(player, limit),
+    );
+    const [maxUnitLimit] = count(seat.maxUnitLimit === 0 ? undefined : seat.maxUnitLimit, (limit) =>
+      maxUnitLimitLine(player, limit),
+    );
+    const undecoded = [...lines]
+      .filter((line) => linePlayer(line) === player)
+      .map(({ key, values }) => ({ key, values: cutTokens(values, tally) }));
+    tally.unparsed('undecodedLine', undecoded.length);
+    seats.set(player, {
+      seat: player,
       allDisabled: seat.allDisabled,
       computerDisabled: seat.computerDisabled,
       disabledModules: [...new Set(seat.disabledComputerModules)],
-      ...(limit === undefined ? {} : { unitLimit: limit }),
-      ...(cap === undefined ? {} : { maxUnitLimit: cap }),
+      ...(unitLimit === undefined ? {} : { unitLimit }),
+      ...(maxUnitLimit === undefined ? {} : { maxUnitLimit }),
       ...(defaultPosition[0] === undefined ? {} : { defaultPosition: defaultPosition[0] }),
       conditions,
       tasks,
-      unparsed: [...lines]
-        .filter((line) => linePlayer(line) === seat.player)
-        .map(({ key, values }) => ({ key, values: [...values] })),
+      unparsed: keptLines(refused, undecoded, tally, `the kept lines of computer seat ${player}`),
     });
   }
-  tally.unparsed('undecodedLine', lines.size);
-  return [...seats.values()];
+  return { computer: [...seats.values()], kept };
+}
+
+/** `value` where `fits`, a value its field stores; throws {@link Unstorable} otherwise. */
+function stored<Value>(fits: boolean, value: Value): Value {
+  if (!fits) throw new Unstorable('valueOutOfRange');
+  return value;
 }
 
 /** A reference to a condition: a slot, or one of the loader's fixed answers. */
@@ -144,6 +201,12 @@ function checked<Row>(
   const parsed = schema.safeParse(row);
   if (!parsed.success || parsed.data === undefined) throw new Unstorable('valueOutOfRange');
   return parsed.data;
+}
+
+/** `record`, or {@link Unstorable} for a type id no slug of the content stands for. */
+function recorded<Record>(record: Record | undefined): Record {
+  if (record === undefined) throw new Unstorable('nameUnresolved');
+  return record;
 }
 
 function liftCondition(context: ComputerContext, condition: MapAiCondition): AiCondition {
@@ -172,7 +235,7 @@ function liftCondition(context: ComputerContext, condition: MapAiCondition): AiC
               houseType:
                 condition.houseType === ANY_HOUSE_TYPE
                   ? 'any'
-                  : names.houseType.typed(condition.houseType)?.slug,
+                  : recorded(names.houseType.typed(condition.houseType)).slug,
             };
       return checked(AiCondition, {
         ...rest,
@@ -216,9 +279,8 @@ function liftTask(context: ComputerContext, task: MapAiTask): AiTask {
     }
     case 'createCreatures': {
       const { x, y, missionId, tribe, job, ...rest } = task;
-      const authoredTribe = names.tribe.typed(tribe);
-      const authoredJob = names.job.resolve({ ref: 'id', id: job });
-      if (authoredTribe === undefined || authoredJob === undefined) throw new Unstorable('nameUnresolved');
+      const authoredTribe = recorded(names.tribe.typed(tribe));
+      const authoredJob = recorded(names.job.resolve({ ref: 'id', id: job }));
       const played = names.unit(authoredTribe, authoredJob);
       if (played.tribe !== authoredTribe.slug || played.job !== authoredJob.slug) tally.changed('legacyUnit');
       return checked(AiTask, {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RawLineReason } from '../../src/script/report.js';
+import { liftWarnings, type RawLineReason } from '../../src/script/report.js';
+import { NEVER_SECONDS } from '../../src/script/rules.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The rules of the lifted document, in run order. */
@@ -215,7 +216,7 @@ describe('rules', () => {
 
   it('keeps a header the rule cannot hold in its unparsed lines', () => {
     const long = 'x'.repeat(300);
-    const lifted = liftIni(`[MissionData]\ndebuginfo "${long}"\ndescription -7\nsuccessfullif 9\n`);
+    const lifted = liftIni(`[MissionData]\ndebuginfo "${long}"\ndescription -7\n`);
     expect(lifted.document.folders[0]?.rules).toEqual([
       {
         id: 'r0',
@@ -224,15 +225,38 @@ describe('rules', () => {
         require: 'all',
         conditions: [],
         actions: [],
-        skip: true,
         unparsed: [
           { key: 'debuginfo', values: [long] },
           { key: 'description', values: ['-7'] },
-          { key: 'successfullif', values: ['9'] },
         ],
       },
     ]);
     expect(lifted.report.unparsed).toEqual({ labelTooLong: 1, ruleHeaderOutOfRange: 1 });
+  });
+
+  it('stores a rule the game holds for no count as one that needs a time no match reaches', () => {
+    const lifted = liftIni(
+      '[MissionData]\nactive 1\nvisible 1\ndescription 4\nsuccessfullif 9\n' +
+        'goal "BuildHumans" 0 "collector" 3 7\nresult "MissionWon" 0\n',
+    );
+    // What the next package lowers: every condition and the time, under `all`, so the rule's goals
+    // are still evaluated, it lists its goal text, and a probe of it answers false.
+    expect(lifted.document.folders[0]?.rules).toEqual([
+      {
+        id: 'r0',
+        active: true,
+        visible: true,
+        goalText: 't4',
+        require: 'all',
+        conditions: [
+          { op: 'BuildHumans', player: 0, job: 'collector', amount: 3, people: 'g1' },
+          { op: 'TimeGone', seconds: NEVER_SECONDS },
+        ],
+        actions: [{ op: 'MissionWon', player: 0 }],
+        unparsed: [{ key: 'successfullif', values: ['9'] }],
+      },
+    ]);
     expect(lifted.report.changed).toEqual({ ruleNeverHolds: 1 });
+    expect(liftWarnings(lifted.report)).toEqual(['script rows changed: ruleNeverHolds 1']);
   });
 });

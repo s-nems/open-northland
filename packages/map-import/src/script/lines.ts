@@ -21,6 +21,7 @@ import {
   TextId,
   UNTAGGED_GROUP_NUMBER,
 } from '@open-northland/data/map-format';
+import { cutTokens } from './kept-lines.js';
 import type { NameTable, ScriptNames } from './names.js';
 import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, Unstorable } from './report.js';
@@ -261,6 +262,6 @@ export function liftLine(context: LineContext, key: LineKey, line: MapScriptLine
     if (!(error instanceof Unstorable)) throw error;
     context.tally.raw(error.reason);
     // A line without tokens names no opcode; the format's raw line holds at least one token.
-    return { op: 'raw', tokens: line.values.length === 0 ? [''] : [...line.values] };
+    return { op: 'raw', tokens: line.values.length === 0 ? [''] : cutTokens(line.values, context.tally) };
   }
 }

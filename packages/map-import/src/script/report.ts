@@ -15,73 +15,75 @@ export type RawLineReason =
   /** A slot reading buildings names the number of an animals group. */
   | 'groupOfOtherKind';
 
-/** Why a source row is kept verbatim in an `unparsed` list instead of its typed place. */
+/** Why a source row is kept in an `unparsed` list instead of its typed place; it lowers back as it
+ *  was, so none of them changes play. */
 export type UnparsedReason =
   /** A line of a script section no reader decodes. */
   | 'undecodedLine'
-  /** A roster, relation, lock, paper or permission row naming a seat past 15. */
+  /** A row naming a seat past 15, and the program of such a seat. */
   | 'seatPastSeats'
-  /** A row naming a tribe, job, house type or good the content has no record for. */
+  /** A row naming a tribe, job, house type or good no slug of the content stands for. */
   | 'nameWithoutRecord'
   /** A row with a number outside its stored field's range. */
   | 'valueOutOfRange'
+  /** A relation or lock of a seat with itself. */
+  | 'pairOfOneSeat'
+  /** A trade on the number of an animals group. */
+  | 'groupOfOtherKind'
   /** A rule's `debuginfo` longer than a label. */
   | 'labelTooLong'
   /** A rule header value the rule's fields cannot hold. */
   | 'ruleHeaderOutOfRange';
 
-/** Why a source row is left out of the document. None of them changes play. */
+/** Why a source row is left out of the document. Each is without effect on play, for the reason its
+ *  line gives. */
 export type DropReason =
-  /** A name line for a seat the roster lacks, which the game skips. */
+  /** A name line for a seat the roster lacks: the game names only the seats of the roster. */
   | 'nameOfUnlistedSeat'
-  /** A seat name, a relation or a lock written again; the row the game keeps is stored. */
+  /** A row written again: the game keeps one row per seat, pair, lock or number, and that one is
+   *  stored. */
   | 'repeatedRow'
-  /** A relation or lock of a seat with itself. */
-  | 'pairOfOneSeat'
-  /** A second condition line for a slot of a computer seat, of which the game keeps the first. */
+  /** A second condition line for a slot of a computer seat: the game keeps the first. */
   | 'repeatedConditionSlot'
-  /** A condition or task of a computer seat with a value outside its stored field's range. */
-  | 'computerRowOutOfRange'
-  /** A computer program of a seat past 15. */
-  | 'computerSeatPastSeats'
-  /** A placement whose name joins to no record, which the world build skips. */
+  /** A placement whose name the game joins to no record: the world build skips it. */
   | 'unitNameUnresolved'
-  /** A placement outside the map, which the world build skips. */
+  /** A placement outside the map: the world build skips it. */
   | 'unitOffMap'
-  /** A building on a node an earlier building stands on, which the world build skips. */
+  /** A building on a node an earlier building stands on: the world build skips it. */
   | 'buildingOnTakenNode'
-  /** A vehicle or signpost of a player that is no seat, which the world build skips. */
+  /** A vehicle or signpost of a player that is no seat: the world build skips it. */
   | 'unitOfNoSeat'
-  /** A placement with a value outside its stored field's range. */
-  | 'unitOutOfRange'
-  /** A stock, experience or gathered-good entry of a placement that names no record or no amount. */
+  /** A stocked or gathered good the game joins to no record: the world build drops the good and
+   *  keeps the unit. */
   | 'unitDetailUnresolved'
-  /** An attachment or crew seat naming no placed building or vehicle, and a family link naming no
-   *  placed person. */
+  /** An attachment or crew place naming no placed building or vehicle, which the world build drops,
+   *  and a family link whose node no placed person stands on, which links nobody. */
   | 'linkToNothing'
-  /** A name, palette or trade row for a group number the format cannot hold. */
-  | 'groupRowOutOfRange';
+  /** A line nothing reads, past the lines an `unparsed` list holds. */
+  | 'unreadLinePastCap'
+  /** The tokens of a line past the tokens a kept line holds: no reader of the game reads that far. */
+  | 'unreadTokensCut';
 
-/** What a typed row holds differently from its source, without a change in play. */
+/** What a typed row holds differently from its source. Only `ruleNeverHolds` can change play. */
 export type ChangeKind =
   /** A line with fewer or more tokens than its opcode reads: missing ones read 0, surplus ones go. */
   | 'tokenCount'
   /** An `ExploreArea` with a zero in its point or range, which reveals the whole map. */
   | 'wholeMap'
-  /** A spawn line or task naming a unit the content plays as another tribe and trade. */
+  /** A spawn line, task or placement of a unit the content plays as another tribe and trade. */
   | 'legacyUnit'
   /** A self-activation as a rule's last action, stored as `repeat`. */
   | 'repeat'
-  /** A rule without a `successfullif` code the game knows, which never holds and is stored skipped. */
+  /** A rule whose `successfullif` is none of 0..3, which never holds in the game: stored as a rule
+   *  that needs every condition and one more that no match reaches (`NEVER_SECONDS`). */
   | 'ruleNeverHolds'
   /** A `not` or `either` condition with more slots than the game reads. */
   | 'surplusConditionSlots'
   /** A combinator or a condition reference the game never holds, stored as `never`. */
   | 'neverHolds'
-  /** A unit of a player that is neither a seat nor 20, stored as `wild`: the game gives it no owner. */
-  | 'ownerless'
-  /** An animal placed with the number of a buildings group, stored without a group. */
-  | 'animalInBuildingsGroup';
+  /** A unit of a player that is neither a seat nor 20, stored as `wild`: the game gives neither an
+   *  owner. */
+  | 'ownerless';
 
 /** How the lift of one script went: what it kept raw, kept verbatim, left out and changed, by reason. */
 export interface ScriptLiftReport {
@@ -96,6 +98,22 @@ export class Unstorable extends Error {
   constructor(readonly reason: RawLineReason) {
     super(reason);
   }
+}
+
+/**
+ * A script no document holds, though the game may play it: something the game reads is past a list's
+ * cap or outside a field's range, and no raw line or `unparsed` row can keep it. The map is not
+ * converted.
+ */
+export class ScriptRefused extends Error {
+  constructor(what: string) {
+    super(`script: the map makes no valid script document: ${what}`);
+  }
+}
+
+/** Throws {@link ScriptRefused} when a list of `count` entries the game reads passes `max`. */
+export function withinCap(count: number, max: number, what: string): void {
+  if (count > max) throw new ScriptRefused(`${what} holds ${count} entries, more than ${max}`);
 }
 
 /** The counts of one lift, taken as it goes. */
@@ -131,28 +149,35 @@ export class LiftTally {
   }
 }
 
-/** The reasons that lose nothing an author wrote: a line nothing reads kept as written, and a row
- *  written twice stored once. They are counted and warn of nothing. */
+/** The reasons that lose nothing an author wrote: a line nothing reads kept as written, a row
+ *  written twice stored once, a pair of one seat kept. They are counted and warn of nothing. */
 const SILENT_REASONS: ReadonlySet<string> = new Set<UnparsedReason | DropReason>([
   'undecodedLine',
   'repeatedRow',
   'pairOfOneSeat',
 ]);
+/** The changes of form an author must hear of, since they can change play. */
+const TOLD_CHANGES: ReadonlySet<string> = new Set<ChangeKind>(['ruleNeverHolds']);
 
-/** `what`, then each reason of `counts` that is worth a warning with its count; none without one. */
-function warning(what: string, counts: Readonly<Partial<Record<string, number>>>): string[] {
-  const told = Object.entries(counts).filter(([reason]) => !SILENT_REASONS.has(reason));
-  return told.length === 0
+/** `what`, then each reason of `counts` that `told` picks with its count; none without one. */
+function warning(
+  what: string,
+  counts: Readonly<Partial<Record<string, number>>>,
+  told: (reason: string) => boolean = (reason) => !SILENT_REASONS.has(reason),
+): string[] {
+  const named = Object.entries(counts).filter(([reason]) => told(reason));
+  return named.length === 0
     ? []
-    : [`${what}: ${told.map(([reason, count]) => `${reason} ${count}`).join(', ')}`];
+    : [`${what}: ${named.map(([reason, count]) => `${reason} ${count}`).join(', ')}`];
 }
 
 /** One warning per kind of loss of `report`, naming each reason with its count. What only changed
- *  form warns of nothing. */
+ *  form without a change in play warns of nothing. */
 export function liftWarnings(report: ScriptLiftReport): string[] {
   return [
     ...warning('script lines kept as raw lines', report.rawLines),
     ...warning('script rows kept unparsed', report.unparsed),
     ...warning('script rows left out', report.dropped),
+    ...warning('script rows changed', report.changed, (kind) => TOLD_CHANGES.has(kind)),
   ];
 }
