@@ -13,9 +13,11 @@ import { contentDir } from './dir.mjs';
 
 let decodeMissionGoal;
 let decodeMissionResult;
+let MAP_DOCUMENT_SUFFIXES;
 let systems;
 try {
   ({ decodeMissionGoal, decodeMissionResult } = await import('../../packages/data/dist/index.js'));
+  ({ MAP_DOCUMENT_SUFFIXES } = await import('../../packages/data/dist/map-format/index.js'));
   ({ systems } = await import('../../packages/sim/dist/index.js'));
 } catch (err) {
   console.error(`mission-script needs the workspace built (npx tsc --build): ${String(err)}`);
@@ -40,20 +42,21 @@ if (mapId === undefined) {
 }
 
 const mapsDir = resolve(contentDir(), 'maps');
-const sidecar = (suffix) => {
-  const path = resolve(mapsDir, `${mapId}${suffix}`);
+/** One of the map's documents by its kind, or undefined when the map has none. */
+const sidecar = (kind) => {
+  const path = resolve(mapsDir, `${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`);
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
 };
-const script = sidecar('.script.json');
+const script = sidecar('script');
 if (script === undefined) {
-  console.error(`no ${mapId}.script.json under ${mapsDir} (ON_CONTENT_DIR or content/)`);
+  console.error(`no ${mapId}${MAP_DOCUMENT_SUFFIXES.script} under ${mapsDir} (ON_CONTENT_DIR or content/)`);
   process.exit(1);
 }
-const meta = sidecar('.meta.json') ?? {};
-const strings = sidecar('.strings.json')?.texts ?? {};
+const meta = sidecar('meta') ?? {};
+const strings = sidecar('strings')?.texts ?? {};
 /** Each converted page's blocks in `lang`, by its cutscene number (`pg<n>`). */
 const briefing = Object.fromEntries(
-  (sidecar('.briefing.json')?.pages ?? [])
+  (sidecar('briefing')?.pages ?? [])
     .filter((page) => page.converted?.[lang] !== undefined)
     .map((page) => [page.id.slice('pg'.length), page.converted[lang]]),
 );

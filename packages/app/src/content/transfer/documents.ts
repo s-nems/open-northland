@@ -3,6 +3,7 @@ import {
   type BriefingDocument,
   decodeTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
   type MetaDocument,
   placedTextDocument,
@@ -159,19 +160,22 @@ export async function loadVerifiedMapDocuments(
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<VerifiedMapDocuments | null> {
   validMapId(mapId);
-  const kinds = ['terrain', 'script', 'strings', 'briefing', 'meta'] as const;
-  const [map, script, strings, briefing, meta] = await Promise.all(
-    kinds.map((kind) => readDocument(`/maps/${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`, fetchImpl)),
+  const read = new Map(
+    await Promise.all(
+      MAP_DOCUMENTS.map(
+        async (kind) =>
+          [kind, await readDocument(`/maps/${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`, fetchImpl)] as const,
+      ),
+    ),
   );
+  const map = read.get('terrain') ?? null;
   if (map === null) return null;
   // A local text document that is not this map's as its schema reads it plays as absent, as a
   // single-player boot reads it.
-  const own = (kind: TextDocumentKind, value: unknown): unknown =>
-    placedTextDocument(kind, value, mapId).ok ? value : null;
-  const words = {
-    strings: own('strings', strings),
-    briefing: own('briefing', briefing),
-    meta: own('meta', meta),
+  const own = (kind: TextDocumentKind): unknown => {
+    const value = read.get(kind) ?? null;
+    return placedTextDocument(kind, value, mapId).ok ? value : null;
   };
-  return verifyMapDocuments(mapId, map, script, words);
+  const words = { strings: own('strings'), briefing: own('briefing'), meta: own('meta') };
+  return verifyMapDocuments(mapId, map, read.get('script') ?? null, words);
 }

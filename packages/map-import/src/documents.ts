@@ -14,6 +14,7 @@ import {
 import { briefingDocument, type ResolvedBriefing } from './briefing.js';
 import { MapImportError } from './errors.js';
 import type { MapFolder } from './folder.js';
+import { MIB } from './limits.js';
 import { liftMeta, type MapStringTables } from './meta.js';
 import { type EncodedPicture, pictureAsset } from './pictures.js';
 import { liftStrings } from './text.js';
@@ -41,8 +42,6 @@ export interface MapDocumentSources {
   /** The authored menu picture. */
   readonly picture: EncodedPicture | undefined;
 }
-
-const MIB = 1024 * 1024;
 
 /**
  * The documents a map is served as, and the assets they name: its menu picture, its pages'

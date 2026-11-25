@@ -1,7 +1,7 @@
 import { DEFAULT_CIF_DECODE_UNITS } from '@open-northland/formats/cif';
 import { DEFAULT_HYPERTEXT_CHARACTERS } from '@open-northland/formats/hypertext';
 
-const MIB = 1024 * 1024;
+export const MIB = 1024 * 1024;
 const MEGAPIXEL = 1024 * 1024;
 
 /** The largest checked campaign consumes 1,283,400 characters including picture discovery.

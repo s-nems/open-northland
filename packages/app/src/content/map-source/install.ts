@@ -10,6 +10,7 @@ import {
   placedTextDocument,
   TEXT_DOCUMENT_KINDS,
   type TextDocumentKind,
+  type TextDocuments,
 } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import {
@@ -104,11 +105,14 @@ function json(bytes: Uint8Array, url: string): unknown {
   }
 }
 
-/** Checks one document the way the loaders will read it, so a stored map never fails at boot; the
- *  meta document comes back, for the assets it lists. */
-function checkDocument(mapId: string, suffix: MapFileSuffix, bytes: Uint8Array, url: string) {
-  const kind = CHECKED_DOCUMENTS.get(suffix);
-  if (kind === undefined) return null;
+/** `bytes` as map `mapId`'s `kind` document, checked the way the loaders will read it, so a stored map
+ *  never fails at boot. */
+function checkedDocument<K extends TextDocumentKind>(
+  mapId: string,
+  kind: K,
+  bytes: Uint8Array,
+  url: string,
+): TextDocuments[K] {
   const read = placedTextDocument(kind, json(bytes, url), mapId);
   if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
   return read.document;
@@ -181,10 +185,13 @@ export async function installCatalogEntry(
         downloadedBytes += bytes.byteLength;
         if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
           throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
-        const document = checkDocument(map.mapId, suffix, bytes, url);
-        if (document !== null && 'assets' in document) {
-          assets = document.assets;
+        const kind = CHECKED_DOCUMENTS.get(suffix);
+        if (kind === 'meta') {
+          // The meta document lists the assets to fetch next.
+          assets = checkedDocument(map.mapId, kind, bytes, url).assets;
           total += assets.length;
+        } else if (kind !== undefined) {
+          checkedDocument(map.mapId, kind, bytes, url);
         }
         files.set(suffix, bytes);
       }
