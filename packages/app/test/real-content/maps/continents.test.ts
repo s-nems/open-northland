@@ -9,8 +9,8 @@ import {
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
   type MapFishSwarm,
-  MapMeta,
 } from '@open-northland/data';
+import { MetaDocument } from '@open-northland/data/map-format';
 import {
   decodeFishSwarms,
   decodeMapDat,
@@ -96,8 +96,10 @@ interface StoredContinents {
 }
 
 function storedContinents(root: string, id: string): StoredContinents {
-  const meta = MapMeta.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.meta.json`), 'utf8')));
-  const folder = meta.provenance?.folder;
+  const { origin } = MetaDocument.parse(
+    JSON.parse(readFileSync(resolve(mapsDir(), `${id}.meta.json`), 'utf8')),
+  );
+  const folder = origin.kind === 'original' ? origin.folder : undefined;
   if (folder === undefined) throw new Error(`${id}: its meta records no source folder`);
   const map = decodeMapDat(readFileSync(sourceMapDat(root, folder)));
   const size = decodeMapSize(map);

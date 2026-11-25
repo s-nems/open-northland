@@ -194,12 +194,11 @@ function companionDocuments(id: string) {
     briefing: BriefingDocument.parse({ header: header('briefing'), pages: [] }),
     meta: MetaDocument.parse({
       header: header('meta'),
-      identity: { id, revision: 1, created: SAVED, saved: SAVED },
+      identity: { id, revision: 1 },
       title: { pol: id },
       language: 'pol',
       kind: 'scenario',
       ending: { choice: 'ownRules' },
-      checkedAgainst: { pack: '0'.repeat(64) },
       origin: { kind: 'original', folder: id },
       listing: { types: ['singlePlayer'] },
       subMaps: [],
