@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapDocumentsFingerprint } from '../../src/index.js';
 
-const MAP = { width: 1, height: 1, typeIds: [0], entities: [{ verb: 'sethouse', x: 1, y: 2 }] };
+const MAP = { header: { document: 'terrain', format: 1, map: 'wyspa' }, width: 1, height: 1 };
 const scriptFrom = (file: string) => ({
   players: [],
   ai: [{ conditions: [{ kind: 'onConditionChangeDelayed', slot: 1, source: 2 }] }],
@@ -15,10 +15,13 @@ describe('mapDocumentsFingerprint', () => {
     );
   });
 
-  it('changes with an entity', () => {
-    const moved = { ...MAP, entities: [{ verb: 'sethouse', x: 1, y: 3 }] };
+  it('ignores the map id the terrain names, and changes with its content', () => {
     const script = scriptFrom('wyspa/map.cif');
-    expect(mapDocumentsFingerprint({ map: moved, script })).not.toBe(
+    const renamed = { ...MAP, header: { ...MAP.header, map: 'user-wyspa-1' } };
+    expect(mapDocumentsFingerprint({ map: renamed, script })).toBe(
+      mapDocumentsFingerprint({ map: MAP, script }),
+    );
+    expect(mapDocumentsFingerprint({ map: { ...MAP, width: 2 }, script })).not.toBe(
       mapDocumentsFingerprint({ map: MAP, script }),
     );
   });
