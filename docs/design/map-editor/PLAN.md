@@ -1548,9 +1548,12 @@ where it misses its target.
 - From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): the terrain geometry takes 228 bytes
   a triangle, held in the page and again on the GPU once drawn: 243 MB on 650 x 650 and 570 MB on
   1000 x 1000, with a JS heap of 0.84 and 1.8 GB once the objects are loaded. The owner ruled that
-  the editor supports 1000 x 1000 in the browser as on the desktop, so this is a requirement, not a
-  warning: measure the editor's memory there and, if a tab cannot hold it, cut the vertex (shared vertices, values
-  read from lane textures, page copies kept only for attributes the editor rewrites). A full
+  the editor supports maps up to 1000 x 1000. The desktop app must hold them. Where a browser has a
+  hard limit a tab cannot pass (memory per tab, GPU buffers), the editor says so before it opens or
+  resizes to such a map, names the limit and points the author to the desktop app. Measure the
+  editor's memory at 1000 x 1000 in both, first cut the vertex (shared vertices, values
+  read from lane textures, page copies kept only for attributes the editor rewrites), and add the
+  browser notice only for what still does not fit. Its wording goes to the owner with UI.md. A full
   `setTerrain` takes 1.0 s and 2.3 to 2.5 s; M3-02c's typed-array mesher brings its meshing to 372 and
   872 ms.
 - Verify: the numbers in the report, each with scenario, tool and machine.
