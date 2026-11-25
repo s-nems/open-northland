@@ -797,8 +797,8 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
   its seat, tribe and name) and show that every lifted script opens, renders and saves with them.
   `readEnding` reads an imported map's `meta.ending` as this lift sets it: with no ending folder, and
   on a skirmish the goal table's goods and inhabitants rows as the choice when exactly one row
-  matches it; any other set of such rows reads `edited`, and the next `setEnding` replaces it with
-  one row.
+  matches it; any other set of such rows (two goods, or goods and people) reads `edited`, and the
+  next `setEnding` asks the author to keep or remove them.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -1838,10 +1838,12 @@ match-end setting. Produces the recipe pictures.
   a rule that waits for it now waits for the new ending. `readEnding` gives the line its state:
   `setting` holds the numbers read back from the written rule or row, null where nothing written
   holds them (the form then shows UI.md's defaults, 200 and 60:00, which the map does not store);
-  `written: 'edited'` with a folder asks „Zostaw jako moje reguły” (`'keep'`) or „Usuń te reguły”
-  (`'remove'`), and `setEnding` throws there without the answer. `removed` names the folder that
-  went, for the toast with „Cofnij”; the lines of other rules that named its rule are emptied, so the
-  toast can count `usesOf` of its rules before the commit. On opening Reguły, when not `waiting` and
+  `written: 'edited'` (ending rules, or goal table rows that count goods or people, the author
+  changed) asks „Zostaw jako moje reguły” (`'keep'`) or „Usuń te reguły” (`'remove'`), and
+  `setEnding` throws there without the answer; kept rows stay and get no row written over them.
+  `removed` names the folder that went and counts the goal table rows that went, for the toast with
+  „Cofnij”; the lines of other rules that named a rule that went are emptied, so the toast can count
+  `usesOf` of its rules before the commit. On opening Reguły, when not `waiting` and
   `written` is `none` or `outdated` for a choice that writes a rule, write it with `setting` or the
   form's values and say so in a toast. A recipe that writes a shortcut's lines uses `addShortcut`.
 
@@ -2031,9 +2033,12 @@ copy; changing the kind later. Produces the two first-screen pictures.
 - From the design gaps: the kind is changed in „Rodzaj mapy” on the „Mapa” tab of Teksty i pliki;
   UI.md section 7 has the dialog and the table of what each direction writes. Verify also that a
   change and its undo give back equal documents.
-- From M6-01b: a kind change sets `meta.kind`, then calls `setEnding` with the setting UI.md's
-  table names for the new kind and `edited: 'keep'` for ending rules the author changed, and commits
-  the whole change as one step; `readEnding` under the old kind gives the setting to carry over.
+- From M6-01b: a kind change sets `meta.kind` and leaves `meta.ending` as it was; `readEnding` then
+  reads what the old kind wrote as `outdated` (or `edited` where the author changed it) and its
+  `setting`. It calls `setEnding` with that meta, the setting UI.md's table names for the new kind
+  and `edited: 'keep'`, and commits the whole change as one step: a rule or goal table row nobody
+  changed goes without asking (a skirmish writes no rule, a scenario no goods or people row), one the
+  author changed stays.
 
 #### M9-03 Zagraj and the way back (medium)
 Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way

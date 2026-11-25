@@ -26,23 +26,23 @@ export function endingRows(setting: EndingSetting): MatchGoal[] {
   }
 }
 
-/** The setting the ending rows of a skirmish hold for `choice`; null where they hold another. */
+/** The setting the ending rows of a skirmish hold for `choice`: one row of the choice's kind; null for
+ *  no row or any other rows. */
 export function rowsSetting(rows: readonly MatchGoal[], choice: Ending): EndingSetting | null {
   const [row, ...rest] = rows;
-  if (rest.length > 0) return null;
+  if (row === undefined || rest.length > 0) return null;
   switch (choice) {
-    case 'eliminate':
-    case 'ownRules':
-      return row === undefined ? { choice } : null;
     case 'goods': {
-      const [good, ...others] = row?.kind === 'goods' ? row.goods : [];
+      const [good, ...others] = row.kind === 'goods' ? row.goods : [];
       return good === undefined || others.length > 0 ? null : { choice, ...good };
     }
     case 'inhabitants':
     case 'soldiers':
-      return row?.kind === 'inhabitants' && row.soldiers === (choice === 'soldiers')
+      return row.kind === 'inhabitants' && row.soldiers === (choice === 'soldiers')
         ? { choice, amount: row.count }
         : null;
+    case 'eliminate':
+    case 'ownRules':
     case 'timeLimit':
       return null;
   }

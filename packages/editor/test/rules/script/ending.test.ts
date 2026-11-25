@@ -83,7 +83,7 @@ describe('how the match ends', () => {
     expect(folders(shorter.script).at(-1)).toEqual(['f3', LABEL, ['r6']]);
     expect(ruleOf(shorter.script, 'r6').conditions).toEqual([{ op: 'TimeGone', seconds: 1800 }]);
     expect(shorter.meta.ending).toEqual({ choice: 'timeLimit', folder: 'f3' });
-    expect(shorter.removed).toBeNull();
+    expect(shorter.removed).toEqual({ folder: null, rows: 0 });
     const goods = setEnding(
       shorter.meta,
       shorter.script,
@@ -113,7 +113,7 @@ describe('how the match ends', () => {
     expect(kept.meta.ending).toEqual({ choice: 'timeLimit', folder: 'f4' });
     const removed = setEnding(written.meta, edited.script, timeLimit(600), LABEL, 'remove');
     expect(folders(removed.script).slice(-1)).toEqual([['f4', LABEL, ['r7']]]);
-    expect(removed.removed).toBe('f3');
+    expect(removed.removed).toEqual({ folder: 'f3', rows: 0 });
   });
 
   it('removes its untouched folder for „Własne reguły”, emptying the lines of other rules that named it', () => {
@@ -125,7 +125,7 @@ describe('how the match ends', () => {
     const own = setEnding(written.meta, named.script, { choice: 'ownRules' }, LABEL);
     expect(folders(own.script)).toEqual(folders(rulesScript()));
     expect(ruleOf(own.script, 'r4').conditions).toEqual([{ op: 'IsMissionDone', rule: null }]);
-    expect(own.removed).toBe('f3');
+    expect(own.removed).toEqual({ folder: 'f3', rows: 0 });
     expect(own.meta.ending).toEqual({ choice: 'ownRules' });
   });
 
@@ -205,16 +205,75 @@ describe('how the match ends', () => {
     expect(canonicalScript(soldiers.script)).toStrictEqual(soldiers.script);
   });
 
-  it('reads goal table rows the choice does not describe as edited, and replaces them', () => {
-    const goals: ScriptDocument['goals'] = [
-      { kind: 'goods', goods: [{ good: 'wood', amount: 5 }] },
-      { kind: 'goods', goods: [{ good: 'stone', amount: 5 }] },
+  it('asks about goal table rows the choice does not write, keeping them or replacing them', () => {
+    const several: ScriptDocument['goals'] = [
+      {
+        kind: 'goods',
+        goods: [
+          { good: 'wood', amount: 200 },
+          { good: 'stone', amount: 100 },
+        ],
+      },
+      { kind: 'wonByMission' },
     ];
-    const script: ScriptDocument = { ...rulesScript(), goals };
+    const script: ScriptDocument = { ...rulesScript(), goals: several };
     const meta: MetaDocument = { ...skirmish(), ending: { choice: 'goods' } };
     expect(readEnding(meta, script)).toMatchObject({ written: 'edited', setting: null });
-    const edit = setEnding(meta, script, { choice: 'goods', good: 'wood', amount: 9 }, LABEL);
-    expect(edit.script.goals).toEqual([{ kind: 'goods', goods: [{ good: 'wood', amount: 9 }] }]);
+    const wood: EndingSetting = { choice: 'goods', good: 'wood', amount: 9 };
+    expect(() => setEnding(meta, script, wood, LABEL)).toThrow('say whether');
+    const kept = setEnding(meta, script, wood, LABEL, 'keep');
+    expect(kept.script).toBe(script);
+    expect(kept.removed).toEqual({ folder: null, rows: 0 });
+    const replaced = setEnding(meta, script, wood, LABEL, 'remove');
+    expect(replaced.script.goals).toEqual([
+      { kind: 'goods', goods: [{ good: 'wood', amount: 9 }] },
+      { kind: 'wonByMission' },
+    ]);
+    expect(replaced.removed).toEqual({ folder: null, rows: 1 });
+    const mixed: ScriptDocument = {
+      ...rulesScript(),
+      goals: [
+        { kind: 'goods', goods: [{ good: 'wood', amount: 200 }] },
+        { kind: 'inhabitants', count: 50, soldiers: false },
+      ],
+    };
+    expect(readEnding(meta, mixed).written).toBe('edited');
+    expect(setEnding(meta, mixed, { choice: 'eliminate' }, LABEL, 'remove').removed.rows).toBe(2);
+  });
+
+  it('takes the rule a scenario wrote out of a skirmish, asking only when the author changed it', () => {
+    const written = setEnding(scenario(), rulesScript(), { choice: 'eliminate' }, LABEL);
+    const turned: MetaDocument = { ...written.meta, kind: 'skirmish' };
+    expect(readEnding(turned, written.script)).toMatchObject({
+      written: 'outdated',
+      setting: { choice: 'eliminate' },
+    });
+    const last = setEnding(turned, written.script, { choice: 'eliminate' }, LABEL);
+    expect(folders(last.script)).toEqual(folders(rulesScript()));
+    expect(last.removed).toEqual({ folder: 'f3', rows: 0 });
+    expect(last.meta.ending).toEqual({ choice: 'eliminate' });
+    expect(readEnding(last.meta, last.script).written).toBe('current');
+    const changed = addLine(written.script, 'r6', { list: 'actions', line: { op: 'MissionWon', player: 1 } });
+    expect(() => setEnding(turned, changed.script, { choice: 'eliminate' }, LABEL)).toThrow('say whether');
+    const kept = setEnding(turned, changed.script, { choice: 'eliminate' }, LABEL, 'keep');
+    expect(ruleOf(kept.script, 'r6')).toBe(ruleOf(changed.script, 'r6'));
+    expect(kept.meta.ending).toEqual({ choice: 'eliminate' });
+  });
+
+  it('turns a skirmish’s goal table row into the rule of the same choice on a scenario', () => {
+    const goods: EndingSetting = { choice: 'goods', good: 'wood', amount: 200 };
+    const table: ScriptDocument = { ...rulesScript(), goals: [{ kind: 'wonByMission' }] };
+    const row = setEnding(skirmish(), table, goods, LABEL);
+    const turned: MetaDocument = { ...row.meta, kind: 'scenario' };
+    expect(readEnding(turned, row.script)).toMatchObject({ written: 'outdated', setting: goods });
+    const rule = setEnding(turned, row.script, goods, LABEL);
+    expect(rule.script.goals).toEqual([{ kind: 'wonByMission' }]);
+    expect(ruleOf(rule.script, 'r6').conditions).toEqual([
+      { op: 'GoodsGlobal', player: 0, good: 'wood', amount: 200 },
+    ]);
+    expect(rule.removed).toEqual({ folder: null, rows: 1 });
+    expect(rule.parts).toEqual(['rules', 'seats']);
+    expect(readEnding(rule.meta, rule.script)).toMatchObject({ written: 'current', setting: goods });
   });
 
   it('commits the script and the meta document as one step, whose undo gives the loaded documents', () => {

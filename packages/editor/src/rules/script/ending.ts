@@ -43,7 +43,8 @@ export interface EndingReading {
   /**
    * What the editor wrote for the choice. `none`: nothing, where the choice writes something.
    * `current`: what it would write now. `outdated`: what it wrote for other players than the map has
-   * now. `edited`: rules the author changed since, or rules a skirmish's choice never writes.
+   * now, or for the other kind of map. `edited`: ending rules, or goal table rows that count goods or
+   * people, that the author changed since or that the choice does not write.
    */
   readonly written: 'none' | 'current' | 'outdated' | 'edited';
   /** The choice writes a rule and waits for the players it names. */
@@ -52,13 +53,15 @@ export interface EndingReading {
 
 /** A change of the ending: the main map's script and the meta document. */
 export type EndingEdit = MetaScriptEdit & {
-  /** The folder whose rules the edit took out with the last choice, for the toast with „Cofnij”. */
-  readonly removed: FolderId | null;
+  /** What the edit took out with the last choice, for the toast with „Cofnij”: the folder of its
+   *  rules, and how many goal table rows that count goods or people it wrote no row for. */
+  readonly removed: { readonly folder: FolderId | null; readonly rows: number };
   /** The choice waits for players, so the edit wrote no rule for it. */
   readonly waiting: boolean;
 };
 
-/** What the author decides about ending rules they changed: they stay as an ordinary folder, or go. */
+/** What the author decides about ending rules or goal table rows they changed: they stay, the rules
+ *  as an ordinary folder, or go. */
 export type EditedEnding = 'keep' | 'remove';
 
 /** Editor design value (UI.md "How the match ends"): a choice that names players writes nothing
@@ -182,45 +185,58 @@ function sameRule(written: Rule, rule: Rule): boolean {
   );
 }
 
-/** The folder the meta document names as the ending's, when the script holds it. */
-function endingFolder(meta: MetaDocument, script: ScriptDocument): Folder | undefined {
-  const { folder } = meta.ending;
-  return folder === undefined ? undefined : script.folders.find((one) => one.id === folder);
+/**
+ * What stands in `script` of what the editor wrote for the meta document's choice, judged by its own
+ * shape whatever the map's kind: the ending's folder, with the setting and players its rule was written
+ * for or null where the author changed it, and the goal table rows that count goods or people, with
+ * the setting they hold or null where they hold another.
+ */
+function writtenOf(meta: MetaDocument, script: ScriptDocument) {
+  const { choice, folder: id } = meta.ending;
+  const folder = id === undefined ? undefined : script.folders.find((one) => one.id === id);
+  const [rule, ...others] = folder?.rules ?? [];
+  const read = rule === undefined || others.length > 0 ? null : writtenFor(rule, choice);
+  const untouched =
+    rule !== undefined && read !== null && sameRule(endingRule(rule.id, read.setting, read.players), rule);
+  const rows = (script.goals ?? []).filter(endsMatch);
+  return {
+    folder: folder === undefined ? undefined : { folder, rule, read: untouched ? read : null },
+    rows: { count: rows.length, setting: rowsSetting(rows, choice) },
+  };
+}
+
+/** Whether the author changed what the editor wrote: the ending's rules, or the goal table's ending
+ *  rows. */
+function editedIn({ folder, rows }: ReturnType<typeof writtenOf>): boolean {
+  return (folder !== undefined && folder.read === null) || (rows.count > 0 && rows.setting === null);
 }
 
 /** How the main map's ending stands: the choice, its numbers, and what the editor wrote for it. */
 export function readEnding(meta: MetaDocument, script: ScriptDocument): EndingReading {
   const { choice } = meta.ending;
-  const folder = endingFolder(meta, script);
-  if (meta.kind === 'skirmish') {
-    const rows = (script.goals ?? []).filter(endsMatch);
-    const setting = rowsSetting(rows, choice);
-    const edited = folder !== undefined || (setting === null && rows.length > 0);
-    return {
-      choice,
-      setting,
-      written: edited ? 'edited' : setting === null ? 'none' : 'current',
-      waiting: false,
-    };
-  }
+  const written = writtenOf(meta, script);
   const players = playersOf(script);
-  const waiting = waits(choice, players);
-  const edited = { choice, setting: null, written: 'edited', waiting } as const;
-  if (choice === 'ownRules')
-    return folder === undefined ? { choice, setting: { choice }, written: 'current', waiting } : edited;
-  if (folder === undefined)
-    return { choice, setting: choice === 'eliminate' ? { choice } : null, written: 'none', waiting };
-  const [rule, ...others] = folder.rules;
-  const read = rule === undefined || others.length > 0 ? null : writtenFor(rule, choice);
-  if (
-    rule === undefined ||
-    read === null ||
-    !sameRule(endingRule(rule.id, read.setting, read.players), rule)
-  ) {
-    return edited;
+  const skirmish = meta.kind === 'skirmish';
+  const waiting = !skirmish && waits(choice, players);
+  if (editedIn(written)) return { choice, setting: null, written: 'edited', waiting };
+  const { folder, rows } = written;
+  const plain = choice === 'eliminate' || choice === 'ownRules' ? { choice } : null;
+  const setting = folder?.read?.setting ?? rows.setting ?? plain;
+  // What the other kind of map writes is left over until the ending is written again.
+  const leftover = skirmish ? folder !== undefined : rows.count > 0;
+  if (leftover) return { choice, setting, written: 'outdated', waiting };
+  if (skirmish) {
+    const writesRow = choice === 'goods' || choice === 'inhabitants' || choice === 'soldiers';
+    return { choice, setting, written: writesRow && rows.count === 0 ? 'none' : 'current', waiting };
+  }
+  if (choice === 'ownRules') return { choice, setting, written: 'current', waiting };
+  const read = folder?.read;
+  const rule = folder?.rule;
+  if (read === undefined || read === null || rule === undefined) {
+    return { choice, setting, written: 'none', waiting };
   }
   const current = players !== null && sameRule(endingRule(rule.id, read.setting, players), rule);
-  return { choice, setting: read.setting, written: current ? 'current' : 'outdated', waiting };
+  return { choice, setting, written: current ? 'current' : 'outdated', waiting };
 }
 
 /** Refuses a setting whose numbers or names no rule or goal table row could hold. */
@@ -240,10 +256,10 @@ function checkedSetting(setting: EndingSetting): void {
  * The main map's ending set to `setting` (RULES.md "How the match ends"). A scenario's choice writes
  * one rule, on at start, into a folder of its own named `label` at the end of the rules, or nothing
  * while it waits for players or for „Własne reguły”; a skirmish's choice writes the goal table's
- * goods or people row, or no such row. Rules the editor wrote and nobody changed are rewritten in
- * place, keeping their folder's and their own id, or go when the new choice writes none; rules the
- * author changed stay or go as `edited` says, which a caller must give when {@link readEnding} reads
- * `edited` with a folder. The lines of other rules that name a rule that goes are emptied.
+ * goods or people row, or no such row. What the editor wrote and nobody changed is rewritten, a rule
+ * in place keeping its folder's and its own id, or goes when the new choice writes none there; rules
+ * or rows the author changed stay or go as `edited` says, which a caller must give when
+ * {@link readEnding} reads `edited`. The lines of other rules that name a rule that goes are emptied.
  */
 export function setEnding(
   meta: MetaDocument,
@@ -253,22 +269,23 @@ export function setEnding(
   edited?: EditedEnding,
 ): EndingEdit {
   checkedSetting(setting);
-  const reading = readEnding(meta, script);
-  const folder = endingFolder(meta, script);
-  if (folder !== undefined && reading.written === 'edited' && edited === undefined) {
-    throw new Error('rules: the author changed the ending rules; say whether they stay');
+  const written = writtenOf(meta, script);
+  if (editedIn(written) && edited === undefined) {
+    throw new Error('rules: the author changed the ending rules or rows; say whether they stay');
   }
+  const { folder: own, rows } = written;
+  const folder = own?.folder;
   const skirmish = meta.kind === 'skirmish';
   const players = playersOf(script);
   const waiting = !skirmish && waits(setting.choice, players);
-  const untouched = folder !== undefined && reading.written !== 'edited';
+  const untouched = own !== undefined && own.read !== null;
   const removes = folder !== undefined && (untouched || edited === 'remove');
   let next = script;
-  let written: FolderId | undefined;
+  let id: FolderId | undefined;
   let removed: FolderId | null = null;
   if (!skirmish && writesRule(setting) && !waiting && players !== null) {
     const same = setting.choice === meta.ending.choice;
-    const [old] = folder?.rules ?? [];
+    const old = own?.rule;
     if (untouched && folder !== undefined && old !== undefined) {
       // A rewrite keeps the ids other rules name, and the names while the choice stays.
       const rule = named(endingRule(old.id, setting, players), same ? old.label : undefined);
@@ -279,10 +296,10 @@ export function setEnding(
         );
         next = { ...script, folders: script.folders.map((one) => (one === folder ? kept : one)) };
       }
-      written = folder.id;
+      id = folder.id;
     } else {
       // The new ids follow the ones in place, so none of the rules that go hands its id on.
-      written = nextId(
+      id = nextId(
         'f',
         script.folders.map((one) => one.id),
       );
@@ -291,7 +308,7 @@ export function setEnding(
         next = deleteFolder(next, folder.id);
         removed = folder.id;
       }
-      const added = named<Folder>({ id: written, rules: [rule] }, storedLabel(label));
+      const added = named<Folder>({ id, rules: [rule] }, storedLabel(label));
       next = { ...next, folders: inserted(next.folders, next.folders.length, added, MAX_LIST_ENTRIES) };
     }
   } else if (removes) {
@@ -299,16 +316,20 @@ export function setEnding(
     removed = folder.id;
   }
   const parts: ModelPart[] = next === script ? [] : ['rules'];
-  if (skirmish) {
+  let removedRows = 0;
+  const keepsRows = rows.count > 0 && rows.setting === null && edited === 'keep';
+  if (!keepsRows) {
+    // A scenario's ending is its rule, so the rows that end a skirmish go.
     const goals = next.goals ?? [];
-    const rows = withRows(goals, endingRows(setting));
-    if (rows !== goals) {
-      next = withGoals(next, rows);
+    const ending = skirmish ? endingRows(setting) : [];
+    const table = withRows(goals, ending);
+    if (table !== goals) {
+      next = withGoals(next, table);
       parts.push('seats');
+      if (ending.length === 0 || rows.setting === null) removedRows = rows.count;
     }
   }
-  const ending =
-    written === undefined ? { choice: setting.choice } : { choice: setting.choice, folder: written };
+  const ending = id === undefined ? { choice: setting.choice } : { choice: setting.choice, folder: id };
   const sameEnding = meta.ending.choice === ending.choice && meta.ending.folder === ending.folder;
   return {
     base: script,
@@ -317,7 +338,7 @@ export function setEnding(
     meta: sameEnding ? meta : { ...meta, ending },
     step: ruleStep('ending'),
     parts,
-    removed,
+    removed: { folder: removed, rows: removedRows },
     waiting,
   };
 }
