@@ -46,9 +46,11 @@ async function shippedSource(): Promise<mapSources.MapSource> {
 it('shows a shipped map`s page pictures from its served assets and any other picture as the history book`s', async () => {
   const briefing = briefingDocument('wyspa', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
+    { id: 'pg1', label: 'Strona 1', layout: [{ kind: 'picture', asset: ASSET }] },
   ]);
   const pictures = await mapBriefingPictures('wyspa', briefing, shippedSource);
   expect(pictures.url(picture(OTHER).file)).toBe(`/maps/wyspa.asset-${OTHER}.png`);
+  expect(pictures.url(picture(ASSET).file)).toBe(`/maps/wyspa.asset-${ASSET}.png`);
   expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
 });
 

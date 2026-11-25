@@ -364,7 +364,13 @@ export async function presentMapWorld(
         : (localizedMapText(meta?.listing.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
-      page: (id) => briefingPage(world.briefing, currentLocale(), id),
+      page: (id) =>
+        briefingPage(
+          world.briefing,
+          { strings: world.strings, assets: meta?.assets ?? [] },
+          currentLocale(),
+          id,
+        ),
       fallback: mapBriefFallback(meta, currentLocale()),
       skirmishGoal:
         !isSpectator(session) && hasEliminationGoal(hosted.matchRules, localPlayer)

@@ -39,6 +39,22 @@ describe('mapBriefingVoices', () => {
     expect(files).toHaveBeenCalledWith(`/maps/island.asset-${RECORDING}.ogg`);
   });
 
+  it('reads an editor page`s recordings by the clips its voice blocks speak, past the converted ones', async () => {
+    const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([5])));
+    const made: BriefingDocument = {
+      ...briefing({ pol: { '3': RECORDING } }),
+      pages: [
+        ...briefing({ pol: { '3': RECORDING } }).pages,
+        { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'voice', assets: { eng: OTHER_RECORDING } }] },
+      ],
+    };
+    const voices = await mapBriefingVoices('island', made, async () => source(files));
+    expect(voices.has({ lang: 'eng', id: 4 })).toBe(true);
+    expect(voices.has({ lang: 'pol', id: 4 })).toBe(false);
+    await voices.load({ lang: 'eng', id: 4 });
+    expect(files).toHaveBeenCalledWith(`/maps/island.asset-${OTHER_RECORDING}.ogg`);
+  });
+
   it('notes a listed recording the map`s files lack', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(null, { status: 404 }));
     const voices = await mapBriefingVoices('island', briefing({ pol: { '1': RECORDING } }), async () =>

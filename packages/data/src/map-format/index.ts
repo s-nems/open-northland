@@ -41,6 +41,13 @@ export {
   type TypedResult,
 } from './lines.js';
 export { lowerTerrain } from './lower.js';
+export {
+  editorPageClips,
+  type LayoutPage,
+  type LoweredPage,
+  lowerPage,
+  type PageSources,
+} from './lower-page.js';
 export * from './materials.js';
 export {
   FrozenMeta,

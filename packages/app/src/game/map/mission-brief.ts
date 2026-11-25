@@ -1,5 +1,11 @@
 import { type HypertextBlock, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
-import type { BriefingDocument, MetaDocument } from '@open-northland/data/map-format';
+import {
+  type BriefingDocument,
+  editorPageClips,
+  lowerPage,
+  type MetaDocument,
+  type PageSources,
+} from '@open-northland/data/map-format';
 import {
   type MatchOutcome,
   type MissionScript,
@@ -114,15 +120,17 @@ export function mapBriefFallback(
 /** A goal description starting with this is printed without it, in the window's emphasis colour. */
 export const GOAL_EMPHASIS_MARK = '@';
 
-/** The converted briefing page for cutscene `id` in `lang`, falling back through the authoring
- *  languages. A page made in the editor shows none: its layout is not rendered for the reader. */
+/** The briefing page for cutscene `id` in `lang`: a converted page in the first authoring language
+ *  along the reader's order that renders it, a page made in the editor rendered from its texts. */
 export function briefingPage(
   briefing: BriefingDocument | null,
+  sources: PageSources,
   lang: MapTextLanguage,
   id: number | null,
 ): BriefingText | null {
   const page = id === null ? undefined : briefing?.pages.find((candidate) => candidate.id === `pg${id}`);
-  if (page === undefined || !('converted' in page)) return null;
+  if (briefing === null || page === undefined) return null;
+  if ('layout' in page) return lowerPage(page, sources, editorPageClips(briefing).get(page.id) ?? [], lang);
   for (const candidate of textReadingOrder(lang)) {
     const blocks = page.converted[candidate];
     if (blocks !== undefined && blocks.length > 0) return { blocks, lang: candidate };

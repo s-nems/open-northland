@@ -1,5 +1,5 @@
 import type { HypertextBlock, Language } from '@open-northland/data';
-import type { BriefingDocument } from '@open-northland/data/map-format';
+import type { BriefingDocument, PageSources } from '@open-northland/data/map-format';
 import type { MissionStatus } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -72,6 +72,9 @@ function briefingOf(converted: Partial<Record<Language, HypertextBlock[]>>): Bri
   };
 }
 
+/** A converted page reads nothing beside its blocks. */
+const NO_SOURCES: PageSources = { strings: null, assets: [] };
+
 describe('briefingPage and missionBrief', () => {
   const POLISH: HypertextBlock[] = [
     { kind: 'text', style: 'title', text: 'BURZA PIASKOWA' },
@@ -87,27 +90,51 @@ describe('briefingPage and missionBrief', () => {
   };
 
   const source = (skirmishGoal: string | null): MissionBriefSource => ({
-    page: (id) => briefingPage(briefing, 'pol', id),
+    page: (id) => briefingPage(briefing, NO_SOURCES, 'pol', id),
     fallback: { title: 'Burza Piaskowa', description: 'Opis z menu.' },
     skirmishGoal,
   });
 
   it('prefers the app language and falls back through the authoring languages', () => {
-    expect(firstText(briefingPage(briefing, 'eng', 500))).toBe('The vikings laid siege.');
-    expect(firstText(briefingPage(briefing, 'ger', 500))).toBe('BURZA PIASKOWA');
+    expect(firstText(briefingPage(briefing, NO_SOURCES, 'eng', 500))).toBe('The vikings laid siege.');
+    expect(firstText(briefingPage(briefing, NO_SOURCES, 'ger', 500))).toBe('BURZA PIASKOWA');
     // The page keeps the language it was found in, which sets its hyphenation.
-    expect(briefingPage(briefing, 'ger', 500)?.lang).toBe('pol');
-    expect(briefingPage(briefing, 'pol', 7)).toBeNull();
-    expect(briefingPage(null, 'pol', 500)).toBeNull();
+    expect(briefingPage(briefing, NO_SOURCES, 'ger', 500)?.lang).toBe('pol');
+    expect(briefingPage(briefing, NO_SOURCES, 'pol', 7)).toBeNull();
+    expect(briefingPage(null, NO_SOURCES, 'pol', 500)).toBeNull();
   });
 
-  it('shows no page a briefing holds in no language, nor one made in the editor', () => {
-    expect(briefingPage(briefingOf({}), 'pol', 500)).toBeNull();
-    const layout: BriefingDocument = {
+  it('shows no page a briefing holds in no language', () => {
+    expect(briefingPage(briefingOf({}), NO_SOURCES, 'pol', 500)).toBeNull();
+  });
+
+  it('renders a page made in the editor from its texts, its voice speaking a clip past the converted ones', () => {
+    const voice = 'fedcba9876543210';
+    const made: BriefingDocument = {
       ...briefing,
-      pages: [{ id: 'pg500', label: 'Plan', layout: [{ kind: 'title', text: 't1' }] }],
+      pages: [
+        {
+          id: 'pg500',
+          label: 'Plan',
+          layout: [
+            { kind: 'title', text: 't1' },
+            { kind: 'voice', assets: { eng: voice } },
+          ],
+        },
+        { id: 'pg501', label: 'Stara', converted: { pol: POLISH }, voices: { pol: { '4': voice } } },
+      ],
     };
-    expect(briefingPage(layout, 'pol', 500)).toBeNull();
+    const strings = {
+      header: { document: 'strings', format: 1, map: 'burza' },
+      texts: { t1: { pol: 'Plan', eng: 'The plan' } },
+    } as const;
+    expect(briefingPage(made, { strings, assets: [] }, 'eng', 500)).toEqual({
+      blocks: [
+        { kind: 'text', style: 'title', text: 'The plan' },
+        { kind: 'callback', args: [2000, 5, 0] },
+      ],
+      lang: 'eng',
+    });
   });
 
   it('reads German and Russian pages before considering other languages', () => {
@@ -118,9 +145,9 @@ describe('briefingPage and missionBrief', () => {
       ger: [{ kind: 'text', style: 'body', text: 'Fixture DE' }],
       rus: russian,
     });
-    expect(firstText(briefingPage(translated, 'ger', 500))).toBe('Fixture DE');
-    expect(firstText(briefingPage(translated, 'rus', 500))).toBe('Fixture RU');
-    expect(briefingPage(briefingOf({ rus: russian }), 'eng', 500)?.lang).toBe('rus');
+    expect(firstText(briefingPage(translated, NO_SOURCES, 'ger', 500))).toBe('Fixture DE');
+    expect(firstText(briefingPage(translated, NO_SOURCES, 'rus', 500))).toBe('Fixture RU');
+    expect(briefingPage(briefingOf({ rus: russian }), NO_SOURCES, 'eng', 500)?.lang).toBe('rus');
   });
 
   it('carries the page as authored, else the map name over its menu description', () => {

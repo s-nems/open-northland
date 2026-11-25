@@ -1,0 +1,144 @@
+import { type Language, textReadingOrder } from '../languages.js';
+import type { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
+import { callbackClip, voiceCallback } from '../schema/maps/briefing.js';
+import type { Asset } from './assets.js';
+import { type BriefingDocument, convertedPictureFile, type Page } from './briefing.js';
+import type { PageId, TextId } from './ids.js';
+import type { StringsDocument } from './strings.js';
+
+/** A briefing page made in the editor: one layout, its texts in the strings document. */
+export type LayoutPage = Extract<Page, { readonly layout: unknown }>;
+
+/**
+ * The clip each voice block of an editor page speaks in the game, per page in block order. They are
+ * numbered on from the largest clip a converted page names, page by page in document order, so one table
+ * of the map's recordings by language and clip serves every page.
+ */
+export function editorPageClips(briefing: BriefingDocument): ReadonlyMap<PageId, readonly number[]> {
+  let last = 0;
+  for (const page of briefing.pages) {
+    if ('layout' in page) continue;
+    for (const blocks of Object.values(page.converted)) {
+      for (const block of blocks) {
+        const clip = block.kind === 'callback' ? callbackClip(block.args) : null;
+        if (clip !== null) last = Math.max(last, clip);
+      }
+    }
+    for (const clips of Object.values(page.voices ?? {})) {
+      for (const clip of Object.keys(clips)) last = Math.max(last, Number(clip));
+    }
+  }
+  const clips = new Map<PageId, readonly number[]>();
+  for (const page of briefing.pages) {
+    if (!('layout' in page)) continue;
+    const voices = page.layout.filter((block) => block.kind === 'voice');
+    if (voices.length > 0)
+      clips.set(
+        page.id,
+        voices.map(() => ++last),
+      );
+  }
+  return clips;
+}
+
+/** What an editor page reads beside its layout: its scope's texts and the map's assets. */
+export interface PageSources {
+  readonly strings: StringsDocument | null;
+  readonly assets: readonly Asset[];
+}
+
+/** An editor page as the mission book reads it, and the language its text is shown in. */
+export interface LoweredPage {
+  readonly blocks: readonly HypertextBlock[];
+  readonly lang: Language;
+}
+
+/** A line that holds no more than spaces separates paragraphs. */
+const EMPTY_LINE = /^\s*$/u;
+
+/** A body text as paragraphs, each separated from the one before by the empty lines between them. */
+function bodyBlocks(text: string, align: HypertextAlign | undefined): HypertextBlock[] {
+  const blocks: HypertextBlock[] = [];
+  const aligned = align === undefined ? {} : { align };
+  let lines: string[] = [];
+  let blanks = 0;
+  const close = (): void => {
+    if (lines.length === 0) return;
+    if (blocks.length > 0) blocks.push({ kind: 'blank', lines: blanks });
+    blocks.push({ kind: 'text', style: 'body', text: lines.join('\n').trim(), ...aligned });
+    lines = [];
+    blanks = 0;
+  };
+  for (const line of text.split('\n')) {
+    if (!EMPTY_LINE.test(line)) {
+      lines.push(line);
+      continue;
+    }
+    close();
+    blanks += 1;
+  }
+  close();
+  return blocks;
+}
+
+/**
+ * Editor page `page` rendered for a reader of `lang` (FORMAT.md "World build"): its title and body read
+ * along the reader's text order, each body paragraph a paragraph of the book, its picture by the asset
+ * that holds it, and each voice block a callback speaking `clips` in block order. The page reads in
+ * the language its body is shown in, else its title, else the reader's.
+ */
+export function lowerPage(
+  page: LayoutPage,
+  { strings, assets }: PageSources,
+  clips: readonly number[],
+  lang: Language,
+): LoweredPage {
+  const order = textReadingOrder(lang);
+  const read = (id: TextId): { readonly text: string; readonly lang: Language } | null => {
+    const words = strings?.texts[id];
+    for (const code of order) {
+      const text = words?.[code];
+      if (text !== undefined && text.trim() !== '') return { text, lang: code };
+    }
+    return null;
+  };
+  const blocks: HypertextBlock[] = [];
+  let titleLang: Language | null = null;
+  let bodyLang: Language | null = null;
+  let voice = 0;
+  for (const block of page.layout) {
+    switch (block.kind) {
+      case 'title': {
+        const found = read(block.text);
+        if (found === null) break;
+        titleLang ??= found.lang;
+        const aligned = block.align === undefined ? {} : { align: block.align };
+        blocks.push({ kind: 'text', style: 'title', text: found.text.trim(), ...aligned });
+        break;
+      }
+      case 'body': {
+        const found = read(block.text);
+        if (found === null) break;
+        bodyLang ??= found.lang;
+        blocks.push(...bodyBlocks(found.text, block.align));
+        break;
+      }
+      case 'picture': {
+        const asset = assets.find((each) => each.id === block.asset);
+        if (asset?.type !== 'image/png') break;
+        const file = convertedPictureFile(asset.id);
+        blocks.push({ kind: 'picture', file, width: asset.width, height: asset.height });
+        break;
+      }
+      case 'voice': {
+        const clip = clips[voice++];
+        if (clip !== undefined) blocks.push({ kind: 'callback', args: voiceCallback(clip) });
+        break;
+      }
+      case 'blank':
+        blocks.push({ kind: 'blank', lines: block.lines });
+        break;
+    }
+  }
+  return { blocks, lang: bodyLang ?? titleLang ?? lang };
+}
