@@ -963,6 +963,19 @@ describe('createCameraController view options', () => {
     ctl.dispose();
   });
 
+  it('zooms to a scale at once about the centre of the part of the view an interface leaves uncovered', () => {
+    const { ctl } = installView();
+    ctl.setViewInsets({ top: 0, right: 200, bottom: 0, left: 0 });
+    ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 2 });
+    const centre = { x: (CANVAS_W - 200) / 2, y: CANVAS_H / 2 };
+    const worldX = (centre.x - ctl.camera().offsetX) / 2;
+    ctl.zoomTo(1);
+    const cam = ctl.camera();
+    expect(cam.scale).toBe(1);
+    expect(centre.x - cam.offsetX).toBeCloseTo(worldX);
+    ctl.dispose();
+  });
+
   it('takes a zoom a hair off the stop as on it, so a step leaves the stop', () => {
     const { ctl } = installView({ stepStop: 1 });
     ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.999 });

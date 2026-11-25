@@ -8,7 +8,6 @@ import {
   cameraCenteredOnTile,
   createCameraController,
   type ZoomRange,
-  zoomCameraAt,
 } from '../../../view/camera/index.js';
 import { mapCenterParam, mapZoomParam } from '../../../view/camera/map-params.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
@@ -76,12 +75,7 @@ export function createMapCamera(
       if (key === null) return;
       event.preventDefault(); // the page's own zoom
       if (key !== 'actualSize') camera.zoomStep(key);
-      else {
-        const view = camera.camera();
-        const centre = { x: app.screen.width / 2, y: app.screen.height / 2 };
-        const factor = ACTUAL_SIZE / (view.scale ?? ACTUAL_SIZE);
-        camera.jumpTo(zoomCameraAt(view, factor, centre.x, centre.y, EDITOR_ZOOM_RANGE));
-      }
+      else camera.zoomTo(ACTUAL_SIZE);
     },
     { signal },
   );

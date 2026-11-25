@@ -87,6 +87,8 @@ export interface CameraController {
   update(dtMs: number): void;
   /** One wheel notch in (+1) or out (-1) about the uncovered view's centre, for zoom keys and buttons. */
   zoomStep(direction: 1 | -1): void;
+  /** Zoom to `scale` at once about the uncovered view's centre, within the view's range. */
+  zoomTo(scale: number): void;
   /** Replace the frame outright; an in-flight drag keeps panning from the new frame. */
   jumpTo(next: Camera): void;
   /** Lower the zoom-out floor to {@link DEBUG_MIN_ZOOM}; relocking snaps a wider view back to the
@@ -515,6 +517,12 @@ export function createCameraController(
       if (desiredX !== 0 || desiredY !== 0) {
         cam = clampCam(panCamera(cam, (desiredX * dt) / 1000, (desiredY * dt) / 1000));
       }
+    },
+    zoomTo: (scale) => {
+      if (suspended) return;
+      const { x, y } = viewCentre();
+      cam = clampCam(onLevel(zoomCameraAt(cam, scale / (cam.scale ?? 1), x, y, range)));
+      targetScale = cam.scale ?? 1;
     },
     zoomStep: (direction) => {
       if (suspended) return;
