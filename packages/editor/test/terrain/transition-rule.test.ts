@@ -83,22 +83,47 @@ describe('transition rule', () => {
   });
 
   it('lays the two highest kinds in two layers and drops a third', () => {
-    // B of (3, 4) has the corners (3, 4), (4, 4) and (3, 5). Meadow in A of (4, 4) touches the last
-    // two, mountain in B of (4, 4) the second, sand in A of (3, 3) the first two.
-    const layers = layersOn(WATER, [
-      [4, 4, 'a', MEADOW],
-      [4, 4, 'b', MOUNTAIN],
-      [3, 3, 'a', SAND],
-    ]);
-    expect([layers['3,4 b1'], layers['3,4 b2']]).toEqual([
-      ruledLayer(MEADOW, SECOND | THIRD),
-      ruledLayer(MOUNTAIN, SECOND),
-    ]);
-    // A of (3, 3) itself is sand under both.
-    expect([layers['3,3 a1'], layers['3,3 a2']]).toEqual([
-      ruledLayer(MEADOW, SECOND),
-      ruledLayer(MOUNTAIN, SECOND),
-    ]);
+    // Meadow in A of (4, 4), mountain in B of (4, 4) and sand in A of (3, 3) all touch the vertex
+    // (4, 4). B of (3, 4) and B of (3, 3) have three kinds over them and take meadow and mountain;
+    // the sand triangle takes both, the mountain one meadow alone.
+    expect(
+      layersOn(WATER, [
+        [4, 4, 'a', MEADOW],
+        [4, 4, 'b', MOUNTAIN],
+        [3, 3, 'a', SAND],
+      ]),
+    ).toEqual({
+      '3,2 a1': ruledLayer(SAND, SECOND),
+      '3,2 b1': ruledLayer(SAND, THIRD),
+      '4,2 a1': ruledLayer(SAND, THIRD),
+      '2,3 a1': ruledLayer(SAND, SECOND),
+      '2,3 b1': ruledLayer(SAND, SECOND | THIRD),
+      '3,3 a1': ruledLayer(MEADOW, SECOND),
+      '3,3 b1': ruledLayer(MEADOW, THIRD),
+      '3,3 a2': ruledLayer(MOUNTAIN, SECOND),
+      '3,3 b2': ruledLayer(MOUNTAIN, THIRD),
+      '4,3 a1': ruledLayer(MEADOW, THIRD),
+      '4,3 b1': ruledLayer(MOUNTAIN, THIRD),
+      '4,3 a2': ruledLayer(MOUNTAIN, SECOND | THIRD),
+      '5,3 a1': ruledLayer(MOUNTAIN, THIRD),
+      '2,4 b1': ruledLayer(SAND, SECOND),
+      '3,4 a1': ruledLayer(MEADOW, SECOND),
+      '3,4 b1': ruledLayer(MEADOW, SECOND | THIRD),
+      '3,4 a2': ruledLayer(SAND, OWN),
+      '3,4 b2': ruledLayer(MOUNTAIN, SECOND),
+      '4,4 b1': ruledLayer(MEADOW, OWN | THIRD),
+      '5,4 a1': ruledLayer(MEADOW, THIRD),
+      '5,4 b1': ruledLayer(MOUNTAIN, OWN),
+      '5,4 a2': ruledLayer(MOUNTAIN, OWN | THIRD),
+      '2,5 b1': ruledLayer(MEADOW, SECOND),
+      '3,5 a1': ruledLayer(MEADOW, OWN),
+      '3,5 b1': ruledLayer(MEADOW, OWN | SECOND),
+      '3,5 b2': ruledLayer(MOUNTAIN, SECOND),
+      '4,5 a1': ruledLayer(MEADOW, OWN),
+      '4,5 b1': ruledLayer(MEADOW, OWN),
+      '4,5 a2': ruledLayer(MOUNTAIN, OWN),
+      '4,5 b2': ruledLayer(MOUNTAIN, OWN),
+    });
   });
 
   it('leaves the layer of a kind on all three corners bare and gives the next kind the second layer', () => {

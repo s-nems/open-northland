@@ -1547,8 +1547,9 @@ history.
   fills get them with no further call, and each `edit.flush()` tells the four `transitions*` lanes
   with the boxes of the values that changed. `paint` also tells the upkeep the cells the brush
   covered; a height tool calls `upkeep.covered(cells)` itself, with the cells of its stamp, beside
-  `elevationChanged(box)`. A layer is compared with the map before the edit, not before the stamp:
-  where a later stamp brings the rule's answer back, the layer takes back the value it held, so one
+  `elevationChanged(box)`. A triangle's two layers are compared together with the map before the
+  edit, not before the stamp, and rewritten together: where a later stamp brings the rule's answer
+  back, they take back the values they held, so one
   edit gives the transitions of one comparison however many stamps or materials it paints. With
   the protection off a covered cell and its six neighbours lose their `shade` exception at the
   stamp, which moves the drawn brightness then and not at the stroke's end. The editor's share with

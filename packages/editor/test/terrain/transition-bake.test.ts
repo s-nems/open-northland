@@ -117,6 +117,22 @@ describe('transition bake', () => {
     expect([...transitionsA1].filter((value) => value !== NO_OVERLAY).length).toBeGreaterThan(2);
   });
 
+  it('takes a doubled second layer off with the first once the ground it rested on is gone', () => {
+    const { model, terrain } = openGround(mountainMap());
+    stroke(model, terrain, { material: 'meadow green', spread: true }, [[at(6, 6)]]);
+    // B of (4, 6) holds meadow on its east corner; an import would store it in both layers.
+    const { transitionsB1, transitionsB2 } = terrain.lanes;
+    const doubled = transitionsB1[at(4, 6)] ?? NO_OVERLAY;
+    expect(doubled).not.toBe(NO_OVERLAY);
+    prepare(model, (edit) => edit.set('transitionsB2', at(4, 6), doubled));
+    // A stroke that leaves the triangle's answer alone keeps the doubled layer.
+    stroke(model, terrain, { material: 'meadow green', spread: true }, [[at(10, 10)]]);
+    expect(transitionsB2[at(4, 6)]).toBe(doubled);
+    const everyVertex = Array.from(terrain.lanes.materials.keys());
+    stroke(model, terrain, { material: 'mountain all', spread: false }, [everyVertex]);
+    expect([transitionsB1[at(4, 6)], transitionsB2[at(4, 6)]]).toEqual([NO_OVERLAY, NO_OVERLAY]);
+  });
+
   it('gives a layer back its imported value when later stamps of the stroke undo what an earlier one brought', () => {
     // Water with meadow in B of (3, 3) and a lone mountain vertex at (3, 5). Triangle A of (4, 4)
     // has the corners (4, 4) of meadow, (4, 5) of water and (3, 5): painting meadow on (4, 5) makes
@@ -215,10 +231,10 @@ describe('transition bake', () => {
       for (const [slot, { lane, triangle, layer }] of LAYER_LANES.entries()) {
         const expected = (before.lanes[slot] ?? []).map((held, cell) => {
           const answer = after[cell * LAYERS_PER_CELL + slot] ?? BARE_LAYER;
-          if (
-            terrain.lanes.picks[cell] === IN_SET ||
-            answer === before.ruled[cell * LAYERS_PER_CELL + slot]
-          ) {
+          // A triangle's two layers sit two slots apart; the rule's answer is both together.
+          const first = cell * LAYERS_PER_CELL + (slot % 2);
+          const same = [first, first + 2].every((place) => after[place] === before.ruled[place]);
+          if (terrain.lanes.picks[cell] === IN_SET || same) {
             if (held !== NO_OVERLAY) kept++;
             return held;
           }

@@ -1,4 +1,9 @@
-import { GROUND_KINDS, type GroundTable, type MaterialTable } from '@open-northland/data/map-format';
+import {
+  GROUND_KINDS,
+  type GroundTable,
+  groundKindNamed,
+  type MaterialTable,
+} from '@open-northland/data/map-format';
 import { ALL_CORNERS, type CellBox, growBox, mixBits, PAIR_BY_CORNERS } from '@open-northland/render/data';
 
 /**
@@ -53,7 +58,7 @@ const RECORD_VARIANTS = 2;
 
 /** The layers of overlays a triangle holds, and the triangles of a cell. */
 const LAYERS = 2;
-const TRIANGLES = 2;
+export const TRIANGLES = 2;
 /** The layers of one cell, in the order {@link ruledLayers} gives them: A1, B1, A2, B2. */
 export const LAYERS_PER_CELL = LAYERS * TRIANGLES;
 
@@ -95,11 +100,10 @@ export function transitionRules(
   grounds: GroundTable,
   records: readonly TransitionRecord[],
 ): TransitionRules {
-  const kindByName = new Map(GROUND_KINDS.map((name, kind) => [name.toLowerCase(), kind]));
   const recordsOf: string[][] = GROUND_KINDS.map(() => []);
   const kindByRecord = new Map<string, number>();
   for (const { editName, pointType } of records) {
-    const kind = kindByName.get(pointType?.toLowerCase() ?? '');
+    const kind = groundKindNamed(pointType ?? '');
     if (editName === undefined || kind === undefined) continue;
     kindByRecord.set(editName, kind);
     const ofKind = recordsOf[kind];

@@ -281,11 +281,13 @@ interface TerrainDocument {
   writes the cell's material and height when the brush covers its vertex. With it off, a stroke that
   touches the cell or one of its neighbours recomputes the cell and drops it from `picks`. A cell's
   neighbours are the six cells that share an edge or a corner node with it on the staggered grid. A
+  stroke touches a cell when its brush covers the cell's vertex, whatever it changed there. A
   `shade` exception behaves the same, imported ones included. The switch is an editor tool option and
   is not stored; only `picks`, `transitions` and `shade` are. Imported cells are not in `picks` and need no
   protection of their own: a stroke rewrites a triangle's pattern only where the triangle's material
   changed, and a transition only where the transition rule's answer before the stroke and after it
-  differs. Imported values the rules do not reproduce stay until a stroke changes what they rest on.
+  differs. The answer is a triangle's, both layers together: where either layer's kind or corners
+  differ, the stroke rewrites both layers of the triangle. Imported values the rules do not reproduce stay until a stroke changes what they rest on.
   A `roughness` exception rests on the triangles that touch its node: a stroke that rewrites the
   pattern of one of them drops the exception, and the node takes the rule's value. Any other
   `roughness` exception keeps its value and leaves the lane only where the stroke made the rule give

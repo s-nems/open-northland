@@ -45,10 +45,11 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   ground changes and keeps `shade` and `roughness` canonical: an exception holds its value through
   the edit and leaves the lane where its rule came to give that value. A roughness exception also
   leaves where the edit rewrote a triangle touching its node (FORMAT.md "Terrain document").
-- A transition layer is rewritten only where the transition rule answers otherwise, kind and
-  corners, than on the map before the edit, and takes back the value it held before the edit where
-  a later stamp brings the answer back. Imported overlays the rule does not give, doubled layers and
-  overlays on void among them, stay until an edit changes the ground they rest on.
+- A triangle's two transition layers are rewritten together, and only where the transition rule
+  answers for either otherwise, kind and corners, than on the map before the edit; where a later
+  stamp brings the answer back, both take back the values they held before the edit. Imported
+  overlays the rule does not give, doubled layers and overlays on void among them, stay until an
+  edit changes the ground they rest on.
 - A cell in `picks` keeps its transitions under every stroke. With „Chroń ręcznie poprawione pola”
   off, a cell whose vertex the brush covers, whatever the brush changed there, and each of its six
   neighbours leave `picks`, take the rule's overlays and drop their `shade` exception.
