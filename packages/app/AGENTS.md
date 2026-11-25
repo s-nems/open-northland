@@ -66,7 +66,7 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   on the main thread when the worker's client asks for a world, and posts its inputs to the network
   worker, which builds, adopts and serves it.
 - `entries/main-menu/original-game/` is the one folder-check screen, shown before the menu while
-  the check is owed; `launch.ts` sends an owed `?map=` or `?relay=` visit to the menu. A
+  the check is owed; `launch.ts` sends an owed `?map=`, `?relay=` or `?editor` visit to the menu. A
   browser-served production page owes it until `originalGameVerified` is set in the menu settings
   store; a dev server checks only when the URL carries `originalGameCheck`, and browser harnesses
   seed the flag (`scripts/browser/harness-settings.mjs`). Under the desktop shell,
