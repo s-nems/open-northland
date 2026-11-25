@@ -127,6 +127,7 @@ script, which M2-04b adds beside `bench:browser`. Targets, as editor design valu
 | Rule list | scrolling Walhalla's 526 rules for 5 s | p95 frame interval under 20 ms |
 | Autosave | 650 x 650 and 1000 x 1000 pack, main-thread ms | under 16 ms main thread (risk 7) |
 | Library to first frame | open a 650 x 650 map from „Moje mapy” | under 3 s |
+| A unit edit | move one building on a 650 x 650 map, from the edit to the rebuilt snapshot drawn | under 300 ms (risk 4) |
 
 ### Previews
 
@@ -823,23 +824,35 @@ Goal: any map draws in the editor exactly as in a match, weather included, with 
 - Read: UI.md section 1 "Mouse", section 2 "Map view"; [engine-reuse.md](research/engine-reuse.md)
   sections 2 and 6.
 - Scope: `packages/app/src/entries/editor/view/`: content loading as `packages/app/src/entries/map/boot.ts`
-  does (IR, sprite sheet, `loadRealTerrain`, `loadMapObjects`, ambient creatures, ground waves)
-  through `presentationPack()` (`packages/app/src/presentation/pack.ts`), its own frame loop and
+  does (IR, sprite sheet, `loadRealTerrain`, `loadMapObjects`, ambient creatures, ground waves), from
+  those leaf loaders and never from `boot.ts` itself, which re-exports the match view
+  ([engine-reuse.md](research/engine-reuse.md) section 8), through `presentationPack()`
+  (`packages/app/src/presentation/pack.ts`), its own frame loop and
   presentation clock, `WorldRenderer` (`packages/render/src/gpu/world-renderer/world-renderer.ts`),
   `createCameraController` (`packages/app/src/view/camera/controller.ts:125`), picking
   (`packages/app/src/view/picking.ts`), weather from the script's weather areas (`buildWeatherField`
   from render, as `packages/app/src/view/weather-feed.ts:70` calls it; `setWeatherField`,
-  `world-renderer.ts:369`). Not: `game-view.ts`, match HUD, sim source.
+  `world-renderer.ts:369`). Every landscape object of the map, harvestable ones, chests, fields and
+  goods on the ground included, stays a static quad of the map object layer; the static layer is not
+  bound to a sim. Not: `game-view.ts`, match HUD, sim source.
 - Verify: three maps side by side with `?map=` in a preview, judged by a human; console clean.
 
 #### M2-04b Entities in the view and `bench:editor` (medium)
-Goal: authored buildings, settlers, animals and vehicles drawn as S3 decided; the editor's browser
-benchmark.
-- Scope: `packages/app/src/entries/editor/view/`; `scripts/bench/browser/editor.mjs` and the
-  `bench:editor` script, a muted Playwright probe in the shape of `bench:browser` with windows for full
-  zoom-out (`wide`) and a scripted brush stroke (filled in by M3-03).
+Goal: authored buildings, settlers, animals and vehicles drawn from the editor world, as S3 decided;
+the editor's browser benchmark.
+- Read: [engine-reuse.md](research/engine-reuse.md) sections 3 and 8.
+- Scope: `packages/app/src/entries/editor/view/`: the editor world, built in a worker from the map's
+  documents through the leaf builders the map entry uses (`buildScriptLandscapeTerrain`,
+  `runAuthoredMap`, `setupPlacementTribes`, `spawnMapPalisades`): the authored units and palisades, no
+  harvestables, the script off, no computer seat, the observer as player. The worker posts its
+  snapshot; the view draws it with `WorldRenderer.update` and never steps it, feeding its presentation
+  clock as `tick` so animation and weather move. Palisades come from the sim because a static quad
+  draws a lone stake, not a joined wall. `scripts/bench/browser/editor.mjs` and the `bench:editor`
+  script, a muted Playwright probe in the shape of `bench:browser` with windows for full zoom-out
+  (`wide`), a scripted brush stroke (filled in by M3-03) and a unit edit (filled in by M2-08).
 - Verify: the `bench:editor` script on a 650 x 650 map with weather, `wide` window, against the target in
-  "Measuring"; preview with a map that places units.
+  "Measuring"; preview with a map that places units and palisades (`mroczny_swiat`), judged by a human
+  against the same map in `?map=`.
 
 #### M2-05 Shell (medium)
 Goal: the frame of the approved mockup around the live view.
@@ -893,10 +906,31 @@ the New Game list at once.
 Goal: an edit to the model reaches the screen without a full reload.
 - Scope: `packages/app/src/entries/editor/view/bridge.ts`: lowering a changed box of the v1 terrain to
   the scene lanes the renderer draws (`terrainMapToScene` for the box), handing it to M3-02a's region
-  method once that exists (a whole `setTerrain` until then); units drawn per S3 (a world rebuild under
-  S3's threshold, or placement ghosts until an idle rebuild).
+  method once that exists (a whole `setTerrain` until then). Units have one owner, the sim's own build:
+  a unit edit sends the edited documents to M2-04b's worker, which rebuilds the editor world with the
+  collision terrain and the terrain graph kept from the last build, and the snapshot it posts replaces
+  the drawn one. Until it arrives the view shows feedback at once: the building ghost
+  (`updatePlacementGhost`) for a building or a signpost, a node marker (`updatePlacementOverlay`) for a
+  settler, an animal or a vehicle and for a deleted unit. Edits made while a rebuild runs wait and only
+  the newest document is built. A ground, height, water, road or landscape object edit drops the kept
+  terrain, and the next rebuild makes it again (1 to 1.5 s on 650 x 650 in the worker; the drawn
+  snapshot stays until then).
+- Sim seams, in `packages/sim`, each in a commit of its own:
+  - a prebuilt graph: `SimOptions` (`packages/sim/src/simulation.ts:185`) takes a `TerrainGraph` that
+    `buildTerrainGraph` made from the same map and content, instead of building one, and the
+    constructor drops the road mirror (`syncRoads`, `nav/terrain/graph.ts:280`) a graph kept from an
+    earlier world carries;
+  - only if the unit edit row of `bench:editor` misses its target with the first seam: the per-world
+    caches the placement tick builds from terrain and landscape objects (walk-block mask, landscape
+    block counts, route regions; engine-reuse section 8) seeded from a base kept with the graph.
+  Palisades join the placement tick, so the build takes one tick.
 - Verify: a unit test that the scene lanes of an edited box equal the same box of a full lowering of
-  the edited map; preview: an edit through a debug command redraws.
+  the edited map; a sim unit test that a world built on an adopted graph, after earlier worlds used it,
+  has the snapshot and `hashState` of a world built from the map; standard gates and
+  `npm run test:content`; the unit edit row of `bench:editor` against "Measuring"; preview: a unit and a
+  terrain edit through a debug command redraw. If the row misses 300 ms after both seams, report it
+  before building further: the fallback patches the drawn snapshot for a move and a delete only, and an
+  added unit still waits for the rebuild.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1092,7 +1126,9 @@ Goal: a seat's start (its headquarters, or its first unit when it has none) plac
 kit; kits always place a headquarters.
 - Scope: `packages/editor/src/players/kits.ts` (the kit table from shipped multiplayer maps, UI.md
   "Start detail"; footprint radii, rings and `MIN_START_GAP_HEXES` as editor design values), placement
-  and „Przestaw”, „Skopiuj start innym graczom”.
+  and „Przestaw”, „Skopiuj start innym graczom”. Placing or moving a start is one edit for the whole
+  kit, so the view rebuilds once (M2-08); while the author drags it, the headquarters shows as the
+  building ghost and the kit's other units as node markers.
 - Verify: unit tests that a placed kit's units sit at their offsets or the nearest free node, that a
   start closer than the gap is refused, and that „Przestaw” moves a people-only start's units together; the saved map's starts play in `?map=`.
 
@@ -1444,7 +1480,17 @@ Ranked by how likely they are to sink the branch.
    with i18n, view params and diagnostics (engine-reuse section 1). Spike M0-S3: rebuild the world
    on each entity edit when that costs under 300 ms on 650 x 650; else edited entities draw as
    placement ghosts (`updatePlacementGhost`, `world-renderer.ts:877`) until an idle rebuild, and M2-08
-   grows. Result: pending.
+   grows. Result: rebuild, with the terrain reused. The editor world (authored units and palisades,
+   no harvestables, script or computer seat) built once and never stepped draws correctly. Built from
+   scratch it costs about 1.1 s on 650 x 650, most of it terrain alone: the collision terrain 330 ms
+   and the terrain graph the `Simulation` constructor builds 460 ms. Reusing both from the previous
+   build, a unit edit comes back from a worker thread as a snapshot in 275 ms on 650 x 650 and 140 ms
+   on the largest real map, measured on a loaded machine; drawing it adds 7 to 13 ms. That is under the
+   threshold but not far under. The sim takes no
+   prebuilt graph today, so M2-08 adds that seam, and a second one for the per-world caches the
+   placement tick builds from terrain if its measurement misses the target. The app imports the leaf
+   loaders and builders without match state, never `entries/map/boot.ts`. Numbers and import evidence
+   in [engine-reuse.md](research/engine-reuse.md) section 8.
 5. **Rules do not survive the trip through ids and names.** 7,234 rules and 44,418 lines, names in
    several spellings, AI lines dropped today. Spike M0-S4. Any lost line or differing program gets
    its own package before M1-06a. Result: the trip holds, no package added. Lifted to typed rules
