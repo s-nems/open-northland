@@ -1,6 +1,6 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { RuleId } from '@open-northland/data/map-format';
-import type { History } from '@open-northland/editor/history';
+import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
@@ -330,7 +330,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   /** Write a text, marking its translations „do sprawdzenia” when the required language changed. */
   function commitText(entry: MapTextEntry, language: Language, value: string): void {
     const edit = setText(model, entry, language, value);
-    if (!edit.swaps.some((swap) => swap.next !== swap.base)) return;
+    if (!edit.swaps.some(swapChanges)) return;
     const key = placeKey(entry.place);
     const main = required();
     if (language === main) {

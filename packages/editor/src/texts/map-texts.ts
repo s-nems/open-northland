@@ -1,6 +1,19 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { MetaDocument, SubMapId, TextId } from '@open-northland/data/map-format';
-import type { MapContent, MapScopeModel, ScopeDocuments } from '../model/index.js';
+import type {
+  BriefingDocument,
+  MetaDocument,
+  StringsDocument,
+  SubMapId,
+  TextId,
+} from '@open-northland/data/map-format';
+import {
+  type MapContent,
+  type MapScopeModel,
+  type ScopeDocuments,
+  type StringsPatch,
+  stringsPatchOf,
+} from '../model/index.js';
+import { isMissing } from './missing.js';
 import { showsText, type TextUse, textUses } from './uses.js';
 
 /** A text in each language it is written in. */
@@ -47,22 +60,89 @@ export interface MapTexts {
   /**
    * Every text of the map, in order: the meta document's title, description, sub-map titles, and on
    * a map that is a mode the mode's name and detail; then per scope, the main map first, each record
-   * the scope names in the order of its first use, then every record nothing names, by id.
+   * the scope names in the order of its first use, then every record nothing names, by id. An entry
+   * whose text, uses and place stay is the same object from answer to answer.
    */
   entries(): readonly MapTextEntry[];
-  /** The languages any text of the map is written in, in registry order. */
+  /** The entry at `place`; undefined for a place the map does not hold. */
+  entryOf(place: TextPlace): MapTextEntry | undefined;
+  /** The languages any text, converted briefing page or recording of the map is written in, in
+   *  registry order. */
   languages(): readonly Language[];
+  /** How many texts miss `language` ({@link isMissing}) against the map's required language. */
+  missingCount(language: Language): number;
 }
 
-/** What a scope's entries were read from. */
+/** How many patches a reader follows back to the strings it last read before reading anew. */
+const MAX_PATCH_CHAIN = 8;
+
+/** What a scope's entries were read from, and what they hold. */
 interface ScopeTexts extends ScopeDocuments {
   readonly uses: ReadonlyMap<TextId, readonly TextUse[]>;
   readonly entries: readonly MapTextEntry[];
+  /** Each record's place in `entries`. */
+  readonly at: ReadonlyMap<TextId, number>;
+  /** How many records hold each language. */
+  readonly written: ReadonlyMap<Language, number>;
+  /** The languages of converted briefing pages and recordings. */
+  readonly briefingLanguages: ReadonlySet<Language>;
+  /** The language the missing counts are against, and how many records miss each language. */
+  readonly required: Language;
+  readonly missing: ReadonlyMap<Language, number>;
+}
+
+/** Add `sign` times the languages `entry` holds and misses to the counts. */
+function count(
+  entry: MapTextEntry,
+  required: Language,
+  sign: 1 | -1,
+  written: Map<Language, number>,
+  missing: Map<Language, number>,
+): void {
+  for (const language of Object.keys(entry.words) as Language[]) {
+    written.set(language, (written.get(language) ?? 0) + sign);
+  }
+  for (const language of LANGUAGES) {
+    if (isMissing(entry, language, required)) missing.set(language, (missing.get(language) ?? 0) + sign);
+  }
+}
+
+/** The languages a briefing holds beside its texts: converted pages and recordings. */
+function briefingLanguagesOf(briefing: BriefingDocument): Set<Language> {
+  const found = new Set<Language>();
+  const add = (record: object) => {
+    for (const language of Object.keys(record) as Language[]) found.add(language);
+  };
+  for (const page of briefing.pages) {
+    if ('layout' in page) {
+      for (const block of page.layout) if (block.kind === 'voice') add(block.assets);
+    } else {
+      add(page.converted);
+      add(page.voices ?? {});
+    }
+  }
+  return found;
+}
+
+/** The ids the patches between `from` and `to` wrote, or null when `to` is no patch of `from` within
+ *  {@link MAX_PATCH_CHAIN} steps. */
+function patchedIds(from: StringsDocument, to: StringsDocument): Set<TextId> | null {
+  const ids = new Set<TextId>();
+  let at: StringsDocument = to;
+  for (let step = 0; step < MAX_PATCH_CHAIN; step++) {
+    if (at === from) return ids;
+    const patch: StringsPatch | undefined = stringsPatchOf(at);
+    if (patch === undefined) return null;
+    for (const id of patch.ids) ids.add(id);
+    at = patch.from;
+  }
+  return at === from ? ids : null;
 }
 
 /**
- * The texts of `map`. A scope's uses are read again only when its script or briefing is new, and its
- * entries only when one of its documents is, so an edit of the texts reads no rule.
+ * The texts of `map`. A scope's uses are read again only when its script or briefing is new. When
+ * only its strings are new and a patch made them from the ones last read, only the patched records
+ * are read again and every other entry keeps its object; otherwise the scope is read anew.
  */
 export function mapTexts(map: MapContent): MapTexts {
   const scopes = new Map<SubMapId | null, ScopeTexts>();
@@ -70,33 +150,84 @@ export function mapTexts(map: MapContent): MapTexts {
   let held: {
     readonly parts: readonly (readonly MapTextEntry[])[];
     readonly entries: readonly MapTextEntry[];
-    readonly languages: readonly Language[];
   } | null = null;
 
-  const scopeEntries = (scope: MapScopeModel): readonly MapTextEntry[] => {
+  const recordEntry = (
+    subMap: SubMapId | null,
+    text: TextId,
+    words: MapTextEntry['words'],
+    uses: readonly TextUse[],
+  ): MapTextEntry => ({
+    place: { kind: 'record', subMap, text },
+    words,
+    uses,
+    shown: uses.some(showsText),
+  });
+
+  const readScope = (scope: MapScopeModel, last: ScopeTexts | undefined, required: Language): ScopeTexts => {
     const { subMap, script, briefing, strings } = scope;
-    const last = scopes.get(subMap);
-    if (last?.script === script && last.briefing === briefing && last.strings === strings)
-      return last.entries;
     const uses = last?.script === script && last.briefing === briefing ? last.uses : textUses(scope);
     const entries: MapTextEntry[] = [];
+    const at = new Map<TextId, number>();
     for (const [text, named] of uses) {
-      const words = strings.texts[text] ?? NO_WORDS;
-      entries.push({
-        place: { kind: 'record', subMap, text },
-        words,
-        uses: named,
-        shown: named.some(showsText),
-      });
+      at.set(text, entries.length);
+      entries.push(recordEntry(subMap, text, strings.texts[text] ?? NO_WORDS, named));
     }
     for (const [id, words] of Object.entries(strings.texts)) {
       // The document's keys are its text ids.
       const text = id as TextId;
-      if (!uses.has(text))
-        entries.push({ place: { kind: 'record', subMap, text }, words, uses: [], shown: false });
+      if (uses.has(text)) continue;
+      at.set(text, entries.length);
+      entries.push(recordEntry(subMap, text, words, []));
     }
-    scopes.set(subMap, { script, briefing, strings, uses, entries });
-    return entries;
+    const written = new Map<Language, number>();
+    const missing = new Map<Language, number>();
+    for (const entry of entries) count(entry, required, 1, written, missing);
+    const briefingLanguages =
+      last?.briefing === briefing ? last.briefingLanguages : briefingLanguagesOf(briefing);
+    return { script, briefing, strings, uses, entries, at, written, briefingLanguages, required, missing };
+  };
+
+  /** `last` with the records `ids` read again from `strings`; null where a record came or went. */
+  const patchScope = (
+    last: ScopeTexts,
+    strings: StringsDocument,
+    ids: ReadonlySet<TextId>,
+  ): ScopeTexts | null => {
+    const entries = [...last.entries];
+    const written = new Map(last.written);
+    const missing = new Map(last.missing);
+    for (const id of ids) {
+      const index = last.at.get(id);
+      const old = index === undefined ? undefined : entries[index];
+      const words = strings.texts[id];
+      if (index === undefined || old === undefined || (words === undefined && old.uses.length === 0)) {
+        return null;
+      }
+      const next = { ...old, words: words ?? NO_WORDS };
+      count(old, last.required, -1, written, missing);
+      count(next, last.required, 1, written, missing);
+      entries[index] = next;
+    }
+    return { ...last, strings, entries, written, missing };
+  };
+
+  const scopeTexts = (scope: MapScopeModel): ScopeTexts => {
+    const { subMap, script, briefing, strings } = scope;
+    const required = map.meta.language;
+    const last = scopes.get(subMap);
+    if (last?.script === script && last.briefing === briefing && last.required === required) {
+      if (last.strings === strings) return last;
+      const ids = patchedIds(last.strings, strings);
+      const patched = ids === null ? null : patchScope(last, strings, ids);
+      if (patched !== null) {
+        scopes.set(subMap, patched);
+        return patched;
+      }
+    }
+    const read = readScope(scope, last, required);
+    scopes.set(subMap, read);
+    return read;
   };
 
   const metaEntries = (meta: MetaDocument): readonly MapTextEntry[] => {
@@ -124,19 +255,47 @@ export function mapTexts(map: MapContent): MapTexts {
     return entries;
   };
 
-  const current = () => {
-    const parts = [metaEntries(map.meta), ...[map.main, ...map.subMaps.values()].map(scopeEntries)];
-    if (held?.parts.length === parts.length && held.parts.every((part, at) => part === parts[at]))
-      return held;
-    const entries = parts.flat();
-    const written = new Set<string>();
-    for (const { words } of entries) for (const language of Object.keys(words)) written.add(language);
-    held = { parts, entries, languages: LANGUAGES.filter((language) => written.has(language)) };
-    return held;
-  };
+  const allScopes = (): ScopeTexts[] => [map.main, ...map.subMaps.values()].map(scopeTexts);
 
   return {
-    entries: () => current().entries,
-    languages: () => current().languages,
+    entries() {
+      const parts = [metaEntries(map.meta), ...allScopes().map((scope) => scope.entries)];
+      if (held?.parts.length === parts.length && held.parts.every((part, at) => part === parts[at]))
+        return held.entries;
+      held = { parts, entries: parts.flat() };
+      return held.entries;
+    },
+    entryOf(place) {
+      if (place.kind !== 'record') {
+        return metaEntries(map.meta).find(
+          (entry) =>
+            entry.place.kind === place.kind &&
+            (place.kind !== 'subMapTitle' ||
+              (entry.place.kind === 'subMapTitle' && entry.place.subMap === place.subMap)),
+        );
+      }
+      const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);
+      if (scope === undefined) return undefined;
+      const texts = scopeTexts(scope);
+      const index = texts.at.get(place.text);
+      return index === undefined ? undefined : texts.entries[index];
+    },
+    languages() {
+      const found = new Set<Language>();
+      for (const { words } of metaEntries(map.meta)) {
+        for (const language of Object.keys(words) as Language[]) found.add(language);
+      }
+      for (const scope of allScopes()) {
+        for (const [language, records] of scope.written) if (records > 0) found.add(language);
+        for (const language of scope.briefingLanguages) found.add(language);
+      }
+      return LANGUAGES.filter((language) => found.has(language));
+    },
+    missingCount(language) {
+      const required = map.meta.language;
+      let missing = metaEntries(map.meta).filter((entry) => isMissing(entry, language, required)).length;
+      for (const scope of allScopes()) missing += scope.missing.get(language) ?? 0;
+      return missing;
+    },
   };
 }

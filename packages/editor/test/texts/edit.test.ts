@@ -1,6 +1,8 @@
-import type { Language } from '@open-northland/data';
+import { LANGUAGES, type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import {
   BriefingDocument,
+  MAX_AUTHOR_CHARS,
+  MAX_TITLE_CHARS,
   MetaDocument,
   StringsDocument,
   type SubMapId,
@@ -15,6 +17,7 @@ import {
   commitTextEdit,
   dropText,
   type MapTextEntry,
+  type MapTexts,
   mapTexts,
   removeLanguage,
   setAuthor,
@@ -73,8 +76,10 @@ function revalidated(model: MapModel, stored: ReturnType<typeof textsFixture>['s
   );
 }
 
-const nextOf = (edit: TextEdit, document: string) =>
-  edit.swaps.find((swap) => swap.document === document)?.next;
+const nextOf = (edit: TextEdit, document: string) => {
+  const swap = edit.swaps.find((each) => each.document === document);
+  return swap !== undefined && 'next' in swap ? swap.next : undefined;
+};
 
 describe('writing a text', () => {
   it('writes a translation, trimmed, as „tłumaczenie tekstu”, and an emptied one leaves the record', () => {
@@ -120,8 +125,8 @@ describe('removing a language', () => {
   it('takes its words from every text and its recordings from every page, and counts them', () => {
     const { model, history, stored } = opened();
     const removal = removeLanguage(model, 'eng', 'English');
-    // Title, mode name, t1, t2, t5, t9, t10, t12, the converted page; the voice and the clip.
-    expect([removal.texts, removal.voices]).toEqual([9, 2]);
+    // Title, mode name, t1, t2, t5, t9, t10 and t12; the converted page; the voice and the clip.
+    expect([removal.texts, removal.pages, removal.voices]).toEqual([8, 1, 2]);
     expect(removal.edit.step).toEqual({ key: 'texts.steps.removeLanguage', params: { language: 'English' } });
     commitTextEdit(model, history, removal.edit);
 
@@ -139,18 +144,24 @@ describe('removing a language', () => {
     expect(revalidated(model, stored).ok).toBe(true);
   });
 
+  it('refuses the required language', () => {
+    const { model } = opened();
+    expect(() => removeLanguage(model, 'pol', 'Polski')).toThrow('required language');
+  });
+
   it('keeps what the format requires: a title’s and a converted page’s last language', () => {
     const { model, history } = opened();
-    commitTextEdit(model, history, removeLanguage(model, 'pol', 'Polski').edit);
-    const removal = removeLanguage(model, 'eng', 'English');
-    commitTextEdit(model, history, removal.edit);
+    commitTextEdit(model, history, setText(model, entryOf(model, 'title'), 'pol', ''));
+    expect(model.meta.title).toEqual({ eng: 'Fjord' });
+    commitTextEdit(model, history, englishOnlyBriefing(model));
+    commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
     expect(model.meta.title).toEqual({ eng: 'Fjord' });
     expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ text: 'Old page' }] } });
   });
 
   it('removes a voice block whose only recording was in the language', () => {
     const { model, history } = opened();
-    commitTextEdit(model, history, removeLanguage(model, 'pol', 'Polski').edit);
+    commitTextEdit(model, history, englishOnlyBriefing(model));
     commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
     const page = model.main.briefing.pages[0];
     expect(page !== undefined && 'layout' in page && page.layout.map((block) => block.kind)).toEqual([
@@ -158,6 +169,58 @@ describe('removing a language', () => {
       'picture',
       'body',
     ]);
+  });
+
+  it('counts a language only a converted page or a recording holds among the map’s languages', () => {
+    const { model, history } = opened();
+    commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
+    commitTextEdit(model, history, englishOnlyBriefing(model));
+    expect(mapTexts(model).languages()).toEqual(['pol', 'eng']);
+    const removal = removeLanguage(model, 'eng', 'English');
+    expect([removal.texts, removal.pages, removal.voices]).toEqual([0, 0, 1]);
+  });
+});
+
+/** The fixture's briefing with the editor page's voice in English alone and the converted page in
+ *  English alone. */
+function englishOnlyBriefing(model: MapModel): TextEdit {
+  const base = model.main.briefing;
+  const pages = base.pages.map((page) => {
+    if ('layout' in page) {
+      return {
+        ...page,
+        layout: page.layout.map((block) =>
+          block.kind === 'voice' ? { kind: 'voice' as const, assets: { eng: '2222222222222222' } } : block,
+        ),
+      };
+    }
+    return { ...page, converted: { eng: page.converted.eng ?? [] } };
+  });
+  return {
+    step: { key: 'texts.steps.pageText', params: {} },
+    subMap: null,
+    swaps: [{ document: 'briefing', subMap: null, base, next: { ...base, pages }, parts: ['texts'] }],
+    clipped: false,
+  };
+}
+
+describe('the bounds of a text', () => {
+  it('cuts a text to the length the format holds there and says so; a record has no bound', () => {
+    const { model } = opened();
+    const long = `${'ż'.repeat(MAX_TITLE_CHARS - 1)}😀tail`;
+    const title = setText(model, entryOf(model, 'title'), 'pol', long);
+    expect(title.clipped).toBe(true);
+    const meta = title.swaps[0]?.document === 'meta' ? title.swaps[0].next : undefined;
+    // The emoji's two halves would end past the bound, so the text ends before it.
+    expect(meta?.title.pol).toBe('ż'.repeat(MAX_TITLE_CHARS - 1));
+    expect(setText(model, entryOf(model, 'record', 't1'), 'pol', long).clipped).toBe(false);
+    expect(setAuthor(model, 'x'.repeat(MAX_AUTHOR_CHARS + 5)).clipped).toBe(true);
+  });
+
+  it('refuses a music piece the format does not number', () => {
+    const { model } = opened();
+    expect(() => setMusic(model, MUSIC_TYPE_LIMIT)).toThrow('no music piece');
+    expect(setMusic(model, MUSIC_TYPE_LIMIT - 1).swaps).toHaveLength(1);
   });
 });
 
@@ -193,6 +256,16 @@ const STEPS = 400;
 const WALK_LANGUAGES: readonly Language[] = ['pol', 'eng', 'ger', 'chs'];
 const VALUES = ['', ' ', 'Nowy tekst', '  Zima  ', 'Winter', '\u202eodwrócony', 'a\u0007b'];
 
+/** That `kept`, which followed the walk, answers as texts read anew from the map. */
+function expectReadAnew(kept: MapTexts, model: MapModel): void {
+  const fresh = mapTexts(model);
+  expect(kept.entries()).toEqual(fresh.entries());
+  expect(kept.languages()).toEqual(fresh.languages());
+  expect(LANGUAGES.map((language) => kept.missingCount(language))).toEqual(
+    LANGUAGES.map((language) => fresh.missingCount(language)),
+  );
+}
+
 /** Each document of the map, as a store would write it and read it back. */
 function expectCanonical(model: MapModel): void {
   expect(MetaDocument.parse(JSON.parse(writeMapDocument(MetaDocument, model.meta)))).toStrictEqual(
@@ -215,7 +288,11 @@ function randomEdit(model: MapModel, draw: (bound: number) => number): TextEdit 
   const entries = mapTexts(model).entries();
   switch (draw(8)) {
     case 0:
-      return removeLanguage(model, pick(WALK_LANGUAGES), 'język').edit;
+      return removeLanguage(
+        model,
+        pick(WALK_LANGUAGES.filter((language) => language !== model.meta.language)),
+        'język',
+      ).edit;
     case 1: {
       const unnamed = entries.flatMap(({ place, uses }) =>
         place.kind === 'record' && uses.length === 0 ? [place] : [],
@@ -229,15 +306,16 @@ function randomEdit(model: MapModel, draw: (bound: number) => number): TextEdit 
     case 2:
       return setAuthor(model, pick(VALUES));
     case 3:
-      return setMusic(model, pick([null, 0, 38]));
+      return setMusic(model, pick([null, 0, MUSIC_TYPE_LIMIT - 1]));
     default:
       return setText(model, pick(entries), pick(WALK_LANGUAGES), pick(VALUES));
   }
 }
 
 describe('a seeded walk of text edits', () => {
-  it('keeps every document canonical, and undoing every step writes nothing', () => {
+  it('keeps every document canonical and the texts read as anew, and undoing every step writes nothing', () => {
     const { model, stored } = opened();
+    const kept = mapTexts(model);
     const history = createHistory({ maxSteps: STEPS, maxBytes: Number.POSITIVE_INFINITY });
     const draw = draws(SEED);
     for (let step = 0; step < STEPS; step++) {
@@ -246,6 +324,7 @@ describe('a seeded walk of text edits', () => {
       else if (choice === 1) history.redo();
       else commitTextEdit(model, history, randomEdit(model, draw));
       expectCanonical(model);
+      expectReadAnew(kept, model);
     }
     expect(revalidated(model, stored).ok).toBe(true);
     while (history.undo() !== null);

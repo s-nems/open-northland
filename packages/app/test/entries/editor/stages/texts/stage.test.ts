@@ -229,7 +229,7 @@ describe('the Texts stage', () => {
 
     click(document.querySelector('.editor-texts__lang-remove') as Element);
     const dialog = document.querySelector('dialog');
-    expect(dialog?.textContent).toContain('Zniknie 9 przetłumaczonych tekstów.');
+    expect(dialog?.textContent).toContain('Zniknie 8 przetłumaczonych tekstów.');
     click(buttonNamed('Usuń język'));
     expect(chips()).toEqual([]);
     history.undo();

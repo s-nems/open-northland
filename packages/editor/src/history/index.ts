@@ -1,4 +1,10 @@
-export { commitDocumentEdit, type DocumentEdit, type DocumentSwap } from './document-edit.js';
+export {
+  commitDocumentEdit,
+  type DocumentEdit,
+  type DocumentSwap,
+  type RecordChange,
+  swapChanges,
+} from './document-edit.js';
 export {
   type Change,
   createHistory,

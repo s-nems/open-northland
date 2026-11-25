@@ -14,6 +14,13 @@ export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
 export { STAGES, type StageId } from './stages.js';
 export {
+  patchStrings,
+  type RecordWrites,
+  type StringsPatch,
+  stringsPatchOf,
+  type TextRecord,
+} from './strings-patch.js';
+export {
   type CellLane,
   decodedTerrainOf,
   type EditorTerrain,
