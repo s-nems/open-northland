@@ -1642,6 +1642,16 @@ Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all t
 - Verify: unit tests that „Tylko ląd” leaves a water cell's tint, that a road stroke skips water
   nodes and that a stroke of each tool is one undo step; the `bench:editor` stroke window for a tint
   stroke against "Measuring"; preview of a tinted map and of a map with rain and snow areas.
+- From M1-10: the world build lays the document's `roads` before tick zero: `lowerTerrain` writes
+  them to `TerrainMapFile.roads`, the collision terrain carries them as `TerrainMap.roads`, and
+  `newWorldSim` (`packages/app/src/game/world/build.ts`) calls `systems.seedMapRoads`. A stroke
+  therefore needs no game code: the match and the editor's world (`buildMapWorldFromInputs`) pick
+  the edited set up at their next build. Only the nodes `TerrainGraph.isWalkable` holds are laid:
+  water, rock, void and the map frame (land no lattice edge leaves) get none, so a stroke that keeps
+  to walkable ground is laid whole and a node elsewhere stays in the document unlaid. The static
+  layer keeps the map's scenery on the document's road nodes (`StaticLayerObjects.roads`, 1,136
+  objects stand on painted roads in the corpus, mostly grass and ferns); a road built in the match
+  clears its node's scenery as before.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
@@ -2245,6 +2255,12 @@ where it misses its target.
   computed lanes 241 ms.
   wielka_kolonizacja_iii_1_0: 596 and 623 ms at about 9. Move the lattice, continents and roughness
   to the session worker, and measure the browser boot before and after at one load.
+- From M1-10: a world build lays the map's roads once, before tick zero (`seedMapRoads`); the first
+  lay mirrors the network into the terrain's road lanes at a cost that follows the map's nodes, not
+  its roads. Median of 7 in Node on an Apple M2 Pro at a load of about 8: 26 ms on
+  asgard-campaign_01_07 (220 x 432, 1,909 road nodes), 13 ms on wybrzeze_czarow (250 x 250, 945) and
+  on boso_przez_swiat (250 x 250, 618). Every editor world rebuild (M2-08) pays it again on a map
+  with roads; measure it at 1000 x 1000 with the unit edit row of `bench:editor`.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner

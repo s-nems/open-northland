@@ -180,9 +180,16 @@ world on seed 8:
 
 - Whether the original relabels fish swarms anywhere after loading; the reading above covers the load
   and the catch, not every caller.
-- The play comparison counts entities after 8 minutes without a human player; it is coarse, and the
-  probe laid the roads after the world build's first step, not inside it.
-- The `mroczny_swiat_sub3` difference was not traced to a cause.
+- The play comparison counts entities after 8 minutes without a human player, so it is coarse. Rerun
+  with the roads laid inside the world build (M1-10: 6,000 ticks, seed 7 with and without the roads,
+  seed 8 with them as the control): summed over the 45 maps, the roads move the count of people by
+  48 (the other seed by 29), buildings by 9 (15), stockpiles by 119 (123), crops by 50 (64) and
+  resources by 65 (90).
+- `mroczny_swiat_sub3`: every death in those 8 minutes is a Frankish villager of seat 1, killed by the
+  player's own soldiers, whose fight with the village starts unordered at tick 72. On seed 7, 25 die
+  with the roads and 29 without; on seed 8, 26 and 27. The roads change the routes of the chase,
+  which moves the toll about as much as another seed does. The earlier 10 people came from laying
+  the roads after the first tick.
 
 ## Ground materials and transitions
 
