@@ -39,8 +39,8 @@ const CORPUS_TIMEOUT_MS = 600_000;
  *  content gives, so a rule change that loses ground fails here. */
 const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
 /** The share of triangles of a material with block patterns that hold the pattern the editor's tile
- *  has at their cell: a floor under the content's 54.72%, so a broken tile table fails here. A third of
- *  the maps tile otherwise, which keeps the share from going higher. */
+ *  has at their cell: a floor under the content's 54.72%, so a broken tile table fails here. 103 of
+ *  the 179 maps hold it on every such triangle and 49 on under 5%, which keeps the share this low. */
 const PATTERN_TILE_FLOOR = 0.54;
 /** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
  *  content's 99.97% (8,807 nodes, 7,270 of them on roads). */

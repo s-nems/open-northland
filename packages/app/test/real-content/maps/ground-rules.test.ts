@@ -1,4 +1,4 @@
-import { groundRules } from '@open-northland/editor/terrain';
+import { groundRules, TILING_BLOCKS } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import { conversionViewUnderTest, hasRealIr } from '../helpers.js';
 
@@ -19,5 +19,10 @@ describe.runIf(hasRealIr())('ground rules of the content', () => {
       'water all',
       'water bright',
     ]);
+  });
+
+  it('name a material of the content in every row of the tiling table', () => {
+    const names = groundRules(conversionViewUnderTest()).materials.map(({ name }) => name);
+    expect(Object.keys(TILING_BLOCKS).filter((name) => !names.includes(name))).toEqual([]);
   });
 });
