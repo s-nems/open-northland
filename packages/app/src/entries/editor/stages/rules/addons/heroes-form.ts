@@ -38,7 +38,7 @@ import { tableButton } from './tables.js';
 type HeroWords = EditorMessages['rules']['addons']['heroes'];
 type HeroContext = FormContext<Heroes, HeroRefusal>;
 
-const { equipment: mostGoods, placed: mostHeroes } = MAP_HEROES_BOUNDS;
+const { equipment: mostGoods, placed: mostHeroes, minEntries } = MAP_HEROES_BOUNDS;
 const pointKey = (row: number) => `heroes.${row}.point`;
 
 /**
@@ -259,7 +259,8 @@ function heroCard(ctx: HeroContext, words: HeroWords, row: number): HTMLElement 
       row,
       note: removeNote,
       rowKey: (at) => `heroes.${at}`,
-      refused: () => ((ctx.script().modules.heroes?.placed.length ?? 0) <= 1 ? words.refusals.last : ''),
+      refused: () =>
+        (ctx.script().modules.heroes?.placed.length ?? 0) <= minEntries ? words.refusals.last : '',
       count: () => ctx.script().modules.heroes?.placed.length ?? 0,
       edit: () => deleteHero(ctx.script(), row),
       deleted: () => ctx.shiftUnset((keys) => afterRowDeleted(keys, 'heroes', row)),

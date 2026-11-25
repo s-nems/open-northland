@@ -33,6 +33,7 @@ export {
   type GearStepName,
   type GearTable,
   gearColumnBounds,
+  gearDeleteRefusal,
   gearNotice,
   gearTableState,
   setGearCell,

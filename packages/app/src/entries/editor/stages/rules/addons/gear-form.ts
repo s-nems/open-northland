@@ -10,6 +10,7 @@ import {
   type GearSchedule,
   type GearTable,
   gearColumnBounds,
+  gearDeleteRefusal,
   gearNotice,
   gearTableState,
   setGearCell,
@@ -31,7 +32,7 @@ type GearWords = EditorMessages['rules']['addons']['gearSchedule'];
 type GearContext = FormContext<GearSchedule, GearRefusal>;
 
 const { minEntries } = MAP_GEAR_SCHEDULE_BOUNDS;
-const key = (...values: readonly unknown[]) => JSON.stringify(values);
+const shapeOf = (...values: readonly unknown[]) => JSON.stringify(values);
 
 /**
  * The „Dostawy uzbrojenia w czasie” form (RULES.md section 7): the seats whose soldiers get the gear,
@@ -54,12 +55,12 @@ export function createGearForm(deps: AddonFormDeps & { readonly openPlayers: () 
     refusal: (refused, params) => formatMessage(words.refusals[refused], params),
     sections: (ctx) => [
       {
-        shape: (_gear, on) => key(on),
+        shape: (_gear, on) => shapeOf(on),
         build: () => seatsSection(ctx, words),
       },
       {
         shape: (gear, on) =>
-          key(
+          shapeOf(
             on,
             gear.steps.map((step) => [step.grants.length, step.weaponUpgrades.length]),
           ),
@@ -92,15 +93,6 @@ function reasonOf(ctx: GearContext, words: GearWords, table: GearTable, refused:
   return ctx.refusal(refused, { max: gearTableState(ctx.script(), table).max });
 }
 
-/** Why row `row` of `table` may not go: the list keeps its least, or the step would give nothing. */
-function deleteRefusal(gear: GearSchedule, table: GearTable, count: number, min: number): GearRefusal | null {
-  if (count <= min) return 'last';
-  if (table.table !== 'grants' && table.table !== 'upgrades') return null;
-  const step = gear.steps[table.step];
-  const other = table.table === 'grants' ? step?.weaponUpgrades.length : step?.grants.length;
-  return count === 1 && other === 0 ? 'givesNothing' : null;
-}
-
 function button(
   ctx: GearContext,
   words: GearWords,
@@ -117,17 +109,15 @@ function button(
     row,
     note,
     rowKey,
-    refused() {
-      const state = gearTableState(ctx.script(), table);
-      const gear = ctx.script().modules.gearSchedule;
-      const refused =
+    refused: () =>
+      reasonOf(
+        ctx,
+        words,
+        table,
         row === null
-          ? state.addRefused
-          : gear === undefined
-            ? null
-            : deleteRefusal(gear, table, state.count, state.min);
-      return reasonOf(ctx, words, table, refused);
-    },
+          ? gearTableState(ctx.script(), table).addRefused
+          : gearDeleteRefusal(ctx.script(), table, row),
+      ),
     count: () => gearTableState(ctx.script(), table).count,
     edit: () => (row === null ? addGearRow(ctx.script(), table) : deleteGearRow(ctx.script(), table, row)),
   });

@@ -319,16 +319,23 @@ export function addGearGood(script: ScriptDocument, step: number, grant: number,
   return gearEdit(script, goods.put([...goods.rows, good]), 'addGood', params);
 }
 
-/** Row `row` of a list taken out; a list at its least keeps it (`last`), and a step keeps the grant or
- *  upgrade it would give nothing without (`givesNothing`). */
+/** Why row `row` of a list may not go: the list keeps its least (`last`), or the step would give nothing
+ *  without it (`givesNothing`); null when it may. */
+export function gearDeleteRefusal(script: ScriptDocument, table: GearTable, row: number): GearRefusal | null {
+  const without = withoutRow(rowsOf(moduleOf(script, 'gearSchedule'), table), row, table.table);
+  if (without === null) return 'last';
+  if (table.table !== 'steps' && !gives(rowAt(without.steps, table.step, 'steps'))) return 'givesNothing';
+  return null;
+}
+
+/** Row `row` of a list taken out, unless {@link gearDeleteRefusal} keeps it. */
 export function deleteGearRow(script: ScriptDocument, table: GearTable, row: number): GearEdit {
   const gear = moduleOf(script, 'gearSchedule');
   const rows = rowsOf(gear, table);
   const params = rowParams(table, row);
+  const why = gearDeleteRefusal(script, table, row);
   const without = withoutRow(rows, row, table.table);
-  if (without === null) return refused(script, rows.delete, 'last', params);
-  if (table.table !== 'steps' && !gives(rowAt(without.steps, table.step, 'steps')))
-    return refused(script, rows.delete, 'givesNothing', params);
+  if (why !== null || without === null) return refused(script, rows.delete, why ?? 'last', params);
   return gearEdit(script, without, rows.delete, params);
 }
 
