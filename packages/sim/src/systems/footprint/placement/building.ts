@@ -38,33 +38,28 @@ function canPlaceAnchor(
   x: number,
   y: number,
 ): boolean {
-  const { terrain, obstacle, movableBody, exclusion, palisadeBody, buildingZone } = grid;
+  const { terrain } = grid;
   const w = terrain.width;
   const h = terrain.height;
-  // 1. Reserved zone - the max-level body plus the source's margin ring: on the map, on buildable ground,
-  //    clear of OBSTACLE nodes and other buildings' reserved zones, so two buildings' reserved rings never
-  //    overlap. Vehicles and signposts are discounted: placement pushes them aside.
+  // 1. Reserved zone - the max-level body plus the source's margin ring.
   for (let i = 0; i < footprint.reserved.length; i++) {
     const c = footprint.reserved[i];
     if (c === undefined) continue;
     const cx = x + footprintCellDx(y, c);
     const cy = y + c.dy;
     if (cx < 0 || cy < 0 || cx >= w || cy >= h) return false;
-    if (!terrain.isBuildable(terrain.nodeAt(cx, cy))) return false; // blocking terrain too close
-    const slot = cy * w + cx;
-    if ((obstacle[slot] ?? 0) > (movableBody[slot] ?? 0) || (buildingZone[slot] ?? 0) > 0) return false;
+    if (!reservedCellOpen(grid, cx, cy)) return false;
   }
-  // 2. Family body, the largest body the level chain reaches: clear of resource EXCLUSION zones and wall
-  //    bodies, so placing level 0 already reserves the top level's space. familyBody ⊆ reserved, so loop 1
-  //    already proved every cell in-bounds; the guard only shields a hand-authored footprint that breaks that.
+  // 2. Family body, the largest body the level chain reaches, so placing level 0 already reserves the top
+  //    level's space. familyBody ⊆ reserved, so loop 1 already proved every cell in-bounds; the guard only
+  //    shields a hand-authored footprint that breaks that.
   for (let i = 0; i < footprint.familyBody.length; i++) {
     const c = footprint.familyBody[i];
     if (c === undefined) continue;
     const cx = x + footprintCellDx(y, c);
     const cy = y + c.dy;
     if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue;
-    const slot = cy * w + cx;
-    if ((exclusion[slot] ?? 0) > 0 || (palisadeBody[slot] ?? 0) > 0) return false;
+    if (!bodyCellOpen(grid, cy * w + cx)) return false;
   }
   // 3. `logicbuildonbiopattern`: wells and hives need grass (`plantable`) under their walk-block body.
   // Project rule: one body node on grass is enough, so a well or hive fits on the edge of a small patch.
@@ -73,6 +68,21 @@ function canPlaceAnchor(
   return (
     !buildOnBioPattern || footprint.blocked.length === 0 || bodyTouchesGrass(terrain, footprint.blocked, x, y)
   );
+}
+
+/** Whether a reserved zone may cover on-map node `(x, y)`: buildable ground clear of OBSTACLE nodes and
+ *  other buildings' reserved zones, so two buildings' reserved rings never overlap. Vehicles and
+ *  signposts are discounted: placement pushes them aside. */
+function reservedCellOpen(grid: PlacementGrid, x: number, y: number): boolean {
+  const { terrain, obstacle, movableBody, buildingZone } = grid;
+  if (!terrain.isBuildable(terrain.nodeAt(x, y))) return false; // blocking terrain too close
+  const slot = y * terrain.width + x;
+  return (obstacle[slot] ?? 0) <= (movableBody[slot] ?? 0) && (buildingZone[slot] ?? 0) === 0;
+}
+
+/** Whether a family body may cover node `slot`: clear of resource EXCLUSION zones and wall bodies. */
+function bodyCellOpen(grid: PlacementGrid, slot: number): boolean {
+  return (grid.exclusion[slot] ?? 0) === 0 && (grid.palisadeBody[slot] ?? 0) === 0;
 }
 
 function bodyTouchesGrass(
