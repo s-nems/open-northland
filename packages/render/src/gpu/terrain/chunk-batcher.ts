@@ -1,5 +1,6 @@
 import { type Container, Mesh, MeshGeometry, type Shader, Texture, type TextureSource } from 'pixi.js';
 import { scaleColour } from '../../data/terrain/index.js';
+import { destroyMeshChildren } from '../mesh-teardown.js';
 import {
   makeShadedTerrainShader,
   makeTintedTerrainShader,
@@ -75,6 +76,13 @@ export function meshGeometry(batch: TerrainBatch): MeshGeometry {
     geometry.addAttribute('aWater', { buffer: new Float32Array(batch.water), format: 'float32x3' });
   }
   return geometry;
+}
+
+/** Free a terrain block's or road block's meshes: their geometry, shader and own texture view, which
+ *  would otherwise keep listening to the page it views; the pages stay. */
+export function destroyTerrainMeshes(container: Container): void {
+  destroyMeshChildren(container);
+  container.destroy({ children: true, texture: true });
 }
 
 /** Point `container`'s shaded meshes at a resized weather cover texture before the old one is destroyed. */

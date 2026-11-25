@@ -1,6 +1,8 @@
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/index.js';
 import type { SceneGround } from '../scene/index.js';
+import { type CellBox, growBox } from './cell-box.js';
 import { clampedCellAt } from './cell-field.js';
+import { appendedNames } from './dictionary.js';
 import { nodeCell } from './tessellation.js';
 
 /**
@@ -68,6 +70,58 @@ export interface WaterCellFractions {
   readonly deep: Float32Array;
 }
 
+/** Per name of a ground pattern dictionary, 1 where the pattern paints water, and 1 where it paints
+ *  deep water. */
+interface PatternWater {
+  readonly names: string[];
+  readonly water: number[];
+  readonly deep: number[];
+}
+
+const noPatterns = (): PatternWater => ({ names: [], water: [], deep: [] });
+
+/** Extend `flags` over the names a grown dictionary added since. */
+function classifyPatterns(flags: PatternWater, patterns: readonly string[]): void {
+  for (const name of appendedNames(flags.names, patterns)) {
+    const water = paintsWater(name) ? 1 : 0;
+    flags.water.push(water);
+    flags.deep.push(water === 1 && !SHALLOW_PATTERN_NAME.test(name) ? 1 : 0);
+  }
+}
+
+/** Whether a cell of the ground draws water. */
+function drawsWater(flags: PatternWater, ground: SceneGround): boolean {
+  for (let i = 0; i < ground.a.length; i++) {
+    if (flags.water[ground.a[i] ?? -1] === 1 || flags.water[ground.b[i] ?? -1] === 1) return true;
+  }
+  return false;
+}
+
+/** Write `box`'s cells of `fractions` from the ground lanes; returns how many cells drawing water the
+ *  box gained, negative when it lost some. */
+function writeFractions(
+  fractions: WaterCellFractions,
+  flags: PatternWater,
+  ground: SceneGround,
+  width: number,
+  box: CellBox,
+): number {
+  let gained = 0;
+  for (let row = box.minRow; row <= box.maxRow; row++) {
+    for (let col = box.minCol; col <= box.maxCol; col++) {
+      const i = row * width + col;
+      const a = ground.a[i] ?? -1;
+      const b = ground.b[i] ?? -1;
+      const before = fractions.water[i] ?? 0;
+      const water = ((flags.water[a] ?? 0) + (flags.water[b] ?? 0)) / 2;
+      fractions.water[i] = water;
+      fractions.deep[i] = ((flags.deep[a] ?? 0) + (flags.deep[b] ?? 0)) / 2;
+      gained += (water > 0 ? 1 : 0) - (before > 0 ? 1 : 0);
+    }
+  }
+  return gained;
+}
+
 /** The per-cell water fractions of a map's ground lanes, or `undefined` when no cell draws water. */
 export function waterCellFractions(
   ground: SceneGround | undefined,
@@ -75,75 +129,114 @@ export function waterCellFractions(
   height: number,
 ): WaterCellFractions | undefined {
   if (ground === undefined || width <= 0 || height <= 0) return undefined;
-  const waterPattern = ground.patterns.map((name) => (paintsWater(name) ? 1 : 0));
-  const deepPattern = ground.patterns.map((name, i) =>
-    waterPattern[i] === 1 && !SHALLOW_PATTERN_NAME.test(name) ? 1 : 0,
-  );
-  const cells = width * height;
-  const water = new Float32Array(cells);
-  const deep = new Float32Array(cells);
-  let anyWater = false;
-  for (let i = 0; i < cells; i++) {
-    const a = ground.a[i] ?? -1;
-    const b = ground.b[i] ?? -1;
-    const w = ((waterPattern[a] ?? 0) + (waterPattern[b] ?? 0)) / 2;
-    water[i] = w;
-    deep[i] = ((deepPattern[a] ?? 0) + (deepPattern[b] ?? 0)) / 2;
-    if (w > 0) anyWater = true;
-  }
+  const fractions = { water: new Float32Array(width * height), deep: new Float32Array(width * height) };
+  const flags = noPatterns();
+  classifyPatterns(flags, ground.patterns);
+  const box = { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 };
   // A dictionary may name water no cell draws - still a land map.
-  return anyWater ? { water, deep } : undefined;
+  return writeFractions(fractions, flags, ground, width, box) > 0 ? fractions : undefined;
 }
 
-export function makeWaterField(ground: SceneGround | undefined, width: number, height: number): WaterField {
-  const fractions = waterCellFractions(ground, width, height);
-  if (fractions === undefined) return NO_WATER;
-  const { water, deep } = fractions;
-  const cells = width * height;
-  const at = clampedCellAt(water, width, height);
+/**
+ * A map's water field over arrays it keeps, so a region edit of the ground recomputes its box in place
+ * and every holder of {@link field} reads the edit.
+ */
+export class WaterGrid {
+  readonly field: WaterField;
+  private readonly fractions: WaterCellFractions;
+  /** Per cell, the minimum water fraction over its 3×3 neighbourhood: the node's swell amplitude. */
+  private readonly amp: Float32Array;
+  /** Per cell, the mean water fraction over its 3×3 neighbourhood. */
+  private readonly shore: Float32Array;
+  private flags = noPatterns();
+  private waterCells = 0;
+
+  /** The whole map's water, from its ground lanes; null on a land map, which allocates nothing. */
+  static of(ground: SceneGround, width: number, height: number): WaterGrid | null {
+    const flags = noPatterns();
+    classifyPatterns(flags, ground.patterns);
+    if (!drawsWater(flags, ground)) return null;
+    const grid = new WaterGrid(width, height);
+    grid.flags = flags;
+    grid.update(ground, { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 });
+    return grid;
+  }
+
+  /** A map drawing no water yet. */
+  static blank(width: number, height: number): WaterGrid {
+    return new WaterGrid(width, height);
+  }
+
+  private constructor(
+    private readonly width: number,
+    private readonly height: number,
+  ) {
+    const cells = width * height;
+    this.fractions = { water: new Float32Array(cells), deep: new Float32Array(cells) };
+    this.amp = new Float32Array(cells);
+    this.shore = new Float32Array(cells);
+    // Surface and depth take the node's own cell, like the brightness lane: the varying then fades each
+    // across the coast triangle instead of stepping at the node.
+    const surfaceCell = this.cellValue(this.fractions.water);
+    this.field = {
+      wave: nodeValue(this.cellValue(this.amp)),
+      surface: nodeValue(surfaceCell),
+      deep: nodeValue(this.cellValue(this.fractions.deep)),
+      shore: nodeValue(this.cellValue(this.shore)),
+      surfaceCell,
+    };
+  }
+
+  /** Whether any cell draws water. */
+  get any(): boolean {
+    return this.waterCells > 0;
+  }
+
+  /** Recompute `box`'s cells, within the map, after the ground lanes changed there, and the neighbourhood
+   *  they reach. The pattern dictionary may have grown at its end since the last update. */
+  update(ground: SceneGround, box: CellBox): void {
+    classifyPatterns(this.flags, ground.patterns);
+    this.waterCells += writeFractions(this.fractions, this.flags, ground, this.width, box);
+    this.neighbourhood(growBox(box, 1, this.width, this.height));
+  }
+
   // Node amplitude = the minimum water fraction over the node's 3×3 cell neighbourhood, so any node a
   // land triangle can reach stays exactly still and the coastline never warps. The shader's varying
   // interpolation ramps the band between them across one triangle. The shore is the same
   // neighbourhood's mean, which ramps across the coast on both sides of the painted line.
-  const amp = new Float32Array(cells);
-  const shore = new Float32Array(cells);
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      let min = 1;
-      let sum = 0;
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          const v = at(col + dc, row + dr);
-          if (v < min) min = v;
-          sum += v;
+  private neighbourhood(box: CellBox): void {
+    const at = clampedCellAt(this.fractions.water, this.width, this.height);
+    for (let row = box.minRow; row <= box.maxRow; row++) {
+      for (let col = box.minCol; col <= box.maxCol; col++) {
+        let min = 1;
+        let sum = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const v = at(col + dc, row + dr);
+            if (v < min) min = v;
+            sum += v;
+          }
         }
+        this.amp[row * this.width + col] = min;
+        this.shore[row * this.width + col] = sum / NEIGHBOURHOOD_CELLS;
       }
-      amp[row * width + col] = min;
-      shore[row * width + col] = sum / NEIGHBOURHOOD_CELLS;
     }
   }
-  // Surface and depth take the node's own cell, like the brightness lane: the varying then fades each
-  // across the coast triangle instead of stepping at the node.
-  const cellValue =
-    (values: Float32Array): WaterCellFn =>
-    (col, row) => {
+
+  private cellValue(values: Float32Array): WaterCellFn {
+    const { width, height } = this;
+    return (col, row) => {
       const c = col < 0 ? 0 : col >= width ? width - 1 : col;
       const r = row < 0 ? 0 : row >= height ? height - 1 : row;
       return values[r * width + c] ?? 0;
     };
-  const nodeValue = (atCell: WaterCellFn): WaterNodeFn => {
-    return (hx, hy) => {
-      const [col, row] = nodeCell(hx, hy);
-      return atCell(col, row);
-    };
-  };
-  const surfaceCell = cellValue(water);
-  return {
-    wave: nodeValue(cellValue(amp)),
-    surface: nodeValue(surfaceCell),
-    deep: nodeValue(cellValue(deep)),
-    shore: nodeValue(cellValue(shore)),
-    surfaceCell,
+  }
+}
+
+function nodeValue(atCell: WaterCellFn): WaterNodeFn {
+  return (hx, hy) => {
+    const [col, row] = nodeCell(hx, hy);
+    return atCell(col, row);
   };
 }
 

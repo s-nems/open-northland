@@ -8,6 +8,11 @@ export function registerTerrainNodes(geometry: MeshGeometry, nodes: readonly num
   nodeCoordinates.set(geometry, Int32Array.from(nodes));
 }
 
+/** The `(hx, hy)` pairs a terrain mesh's vertices sit on, in vertex order. */
+export function terrainNodesOf(geometry: MeshGeometry): Int32Array | undefined {
+  return nodeCoordinates.get(geometry);
+}
+
 interface ColorMesh {
   readonly buffer: Buffer;
   readonly colors: Float32Array;

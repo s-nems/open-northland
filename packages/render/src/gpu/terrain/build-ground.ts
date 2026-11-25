@@ -1,6 +1,7 @@
 import type { TextureSource } from 'pixi.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
+  appendedNames,
   type BrightnessField,
   type ElevationField,
   type NodeXY,
@@ -30,12 +31,41 @@ import type { GroundPattern, TerrainTextureSet } from './textures.js';
  * path is an approximation kept for synthetic grids.
  */
 
+interface ResolvedPattern {
+  readonly source: TextureSource;
+  readonly pageKey: string;
+  readonly pattern: GroundPattern;
+  readonly paintsWater: boolean;
+}
+
 interface ResolvedTransition {
   readonly pageKey: string;
   readonly source: TextureSource;
   readonly coordsA: readonly (readonly number[])[];
   readonly coordsB: readonly (readonly number[])[];
   readonly paintsWater: boolean;
+}
+
+function resolvePattern(textures: TerrainTextureSet, name: string): ResolvedPattern | null {
+  const pattern = textures.groundFor?.(name);
+  if (pattern === undefined) return null;
+  const source = textures.pages.get(pattern.pageKey);
+  if (source === undefined) return null;
+  return { source, pageKey: pattern.pageKey, pattern, paintsWater: paintsWater(name) };
+}
+
+function resolveTransition(textures: TerrainTextureSet, name: string): ResolvedTransition | null {
+  const t = textures.transitionFor?.(name);
+  if (t === undefined) return null;
+  const source = textures.pages.get(t.pageKey);
+  if (source === undefined) return null;
+  return {
+    pageKey: t.pageKey,
+    source,
+    coordsA: t.coordsA,
+    coordsB: t.coordsB,
+    paintsWater: paintsWater(name),
+  };
 }
 
 /** `shadesWater` keeps the water shading off land paint that shares a node with water: a shore
@@ -132,38 +162,24 @@ function groundMesher(
   brightness: BrightnessField,
   lane: LaneShading,
 ): BlockMesher {
-  // Resolve the map's compact pattern list once (index-aligned); nulls fall back per triangle.
-  const resolved: ({
-    source: TextureSource;
-    pageKey: string;
-    pattern: GroundPattern;
-    paintsWater: boolean;
-  } | null)[] = ground.patterns.map((name) => {
-    const pattern = textures.groundFor?.(name);
-    if (pattern === undefined) return null;
-    const source = textures.pages.get(pattern.pageKey);
-    if (source === undefined) return null;
-    return { source, pageKey: pattern.pageKey, pattern, paintsWater: paintsWater(name) };
-  });
-  // Resolve the map's transition dictionary once (index-aligned). A name the IR lacks, or a page that
-  // failed to load, resolves null and that overlay is skipped.
+  // Each dictionary name resolves once (index-aligned); a name the IR lacks, or a page that failed to
+  // load, resolves null, and its triangle falls back or its overlay is skipped.
+  const resolved: (ResolvedPattern | null)[] = [];
+  const resolvedTransitions: (ResolvedTransition | null)[] = [];
+  const patternNames: string[] = [];
+  const transitionNames: string[] = [];
   const transitions = terrain.transitions;
-  const resolvedTransitions: (ResolvedTransition | null)[] = (transitions?.types ?? []).map((name) => {
-    const t = textures.transitionFor?.(name);
-    if (t === undefined) return null;
-    const source = textures.pages.get(t.pageKey);
-    if (source === undefined) return null;
-    return {
-      pageKey: t.pageKey,
-      source,
-      coordsA: t.coordsA,
-      coordsB: t.coordsB,
-      paintsWater: paintsWater(name),
-    };
-  });
+  // An edited map's dictionaries may grow at their end between two blocks.
+  const resolveAdded = (): void => {
+    for (const name of appendedNames(patternNames, ground.patterns))
+      resolved.push(resolvePattern(textures, name));
+    for (const name of appendedNames(transitionNames, transitions?.types ?? []))
+      resolvedTransitions.push(resolveTransition(textures, name));
+  };
   const lift = liftFn(terrain, elevation);
   const shaded = lane.brightnessTex !== undefined;
   return (c0, r0, c1, r1) => {
+    resolveAdded();
     const batcher = new ChunkBatcher(lane.brightnessTex, lane.waveUniforms, lane.cover);
     const pushOverlay = (
       laneValue: number,

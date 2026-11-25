@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SceneGround } from '../../../src/data/scene/index.js';
-import { cellNode, makeWaterField, NO_WATER } from '../../../src/data/terrain/index.js';
+import { cellNode, NO_WATER, type WaterField, WaterGrid } from '../../../src/data/terrain/index.js';
 
 const MEADOW = 0;
 const DEEP = 1;
@@ -22,16 +22,26 @@ function groundOf(
   return { patterns: ['block meadow 00', 'block water 01', 'block water shallow 02'], a, b };
 }
 
-describe('makeWaterField', () => {
-  it('returns the shared still field without ground lanes or without any water pattern', () => {
-    expect(makeWaterField(undefined, 4, 4)).toBe(NO_WATER);
+/** The water field of `ground`, still on a land map. */
+const fieldOf = (ground: SceneGround, width: number, height: number): WaterField =>
+  WaterGrid.of(ground, width, height)?.field ?? NO_WATER;
+
+describe('WaterGrid', () => {
+  it('allocates nothing for a map whose dictionary names water no cell draws', () => {
     expect(
-      makeWaterField(
+      WaterGrid.of(
         groundOf(4, 4, () => MEADOW),
         4,
         4,
       ),
-    ).toBe(NO_WATER);
+    ).toBeNull();
+    expect(
+      WaterGrid.of(
+        groundOf(4, 4, (cell) => (cell === 5 ? DEEP : MEADOW)),
+        4,
+        4,
+      )?.any,
+    ).toBe(true);
   });
 
   it('bobs 1 deep inside water and 0 on any node a land triangle can reach', () => {
@@ -42,7 +52,7 @@ describe('makeWaterField', () => {
       const c = cell % 7;
       return r >= 1 && r <= 5 && c >= 1 && c <= 5;
     };
-    const { wave } = makeWaterField(
+    const { wave } = fieldOf(
       groundOf(7, 7, (cell) => (inPond(cell) ? DEEP : MEADOW)),
       7,
       7,
@@ -56,7 +66,7 @@ describe('makeWaterField', () => {
 
   it('ramps the shore value across the coast: open water 1, inland 0, the coast between', () => {
     // Row-major 5×1: two meadow cells, then three water cells.
-    const { shore } = makeWaterField(
+    const { shore } = fieldOf(
       groundOf(5, 1, (cell) => (cell < 2 ? MEADOW : DEEP)),
       5,
       1,
@@ -70,7 +80,7 @@ describe('makeWaterField', () => {
 
   it('shades by the painted family: shallows are surface only, deep water both, a mixed cell half', () => {
     // Row-major 4×1: land | shallow | deep | one shallow and one deep triangle.
-    const field = makeWaterField(
+    const field = fieldOf(
       groundOf(4, 1, (cell) => [MEADOW, SHALLOW, DEEP, [SHALLOW, DEEP] as const][cell] ?? MEADOW),
       4,
       1,
@@ -86,7 +96,7 @@ describe('makeWaterField', () => {
   });
 
   it('counts a half-water cell as half surface and keeps it still', () => {
-    const field = makeWaterField(
+    const field = fieldOf(
       groundOf(3, 3, (cell) => (cell === 4 ? ([MEADOW, DEEP] as const) : MEADOW)),
       3,
       3,

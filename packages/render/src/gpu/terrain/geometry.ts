@@ -1,7 +1,13 @@
 import { type BufferImageSource, Container } from 'pixi.js';
 import { halfCellToScreen, TILE_HALF_H, TILE_HALF_W } from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
-import { type ElevationField, type NodeXY, nodeLift, type WaterField } from '../../data/terrain/index.js';
+import {
+  type CellBox,
+  type ElevationField,
+  type NodeXY,
+  nodeLift,
+  type WaterField,
+} from '../../data/terrain/index.js';
 import type { TerrainChild } from './chunk-batcher.js';
 import type { TerrainCoverBinding, WaveUniforms } from './shading.js';
 
@@ -17,6 +23,17 @@ export const TERRAIN_CHUNK_TILES = 32;
 export function blockKeyOf(col: number, row: number, width: number): number {
   const columns = Math.ceil(width / TERRAIN_CHUNK_TILES);
   return Math.floor(row / TERRAIN_CHUNK_TILES) * columns + Math.floor(col / TERRAIN_CHUNK_TILES);
+}
+
+/** The keys of the blocks holding a cell of `box` on a map `width` cells wide. */
+export function blockKeysMeeting(box: CellBox, width: number): number[] {
+  const keys: number[] = [];
+  const first = (cell: number): number => Math.floor(cell / TERRAIN_CHUNK_TILES) * TERRAIN_CHUNK_TILES;
+  for (let row = first(box.minRow); row <= box.maxRow; row += TERRAIN_CHUNK_TILES) {
+    for (let col = first(box.minCol); col <= box.maxCol; col += TERRAIN_CHUNK_TILES)
+      keys.push(blockKeyOf(col, row, width));
+  }
+  return keys;
 }
 
 /** A flat colour per landscape typeId for the placeholder terrain, cycled past the table's end.
@@ -59,21 +76,22 @@ export function dominantGroundColour(typeIds: readonly number[]): number {
 /** A node's upward lift in world px. */
 export type NodeLiftFn = (hx: number, hy: number) => number;
 
-export const NO_LIFT: NodeLiftFn = () => 0;
-
-/** The map's shading and water inputs. `laneTexWidth` is the padded width, the brightness-lane `u`
- *  denominator. */
+/** The map's shading and water inputs, read when a block is meshed. `laneTexWidth` is the padded
+ *  width, the brightness-lane `u` denominator. */
 export interface LaneShading {
   readonly brightnessTex: BufferImageSource | undefined;
   readonly laneTexWidth: number;
-  readonly water: WaterField;
+  /** Replaced when a region edit paints a land map's first water. */
+  water: WaterField;
   readonly waveUniforms: WaveUniforms;
-  readonly cover: TerrainCoverBinding;
+  /** Replaced when the weather cover grid is resized. */
+  cover: TerrainCoverBinding;
 }
 
+/** The lift `elevation` gives a node now, so a mesher made once per map follows an edited lane. */
 export function liftFn(terrain: SceneTerrain, elevation: ElevationField): NodeLiftFn {
-  if (elevation.maxLift <= 0) return NO_LIFT;
-  return (hx, hy) => nodeLift(elevation.liftAt, hx, hy, terrain.width, terrain.height);
+  return (hx, hy) =>
+    elevation.maxLift > 0 ? nodeLift(elevation.liftAt, hx, hy, terrain.width, terrain.height) : 0;
 }
 
 /** One triangle's 3 lifted vertex positions (flat `[x0,y0, …]`, world px) from its lattice nodes. */
@@ -97,7 +115,8 @@ export interface TerrainChunk {
   readonly c0: number;
   readonly r0: number;
   readonly minX: number;
-  readonly minY: number;
+  /** {@link blockTop}, raised when an edit lifts the map's highest ground. */
+  minY: number;
   readonly maxX: number;
   readonly maxY: number;
 }
@@ -105,38 +124,53 @@ export interface TerrainChunk {
 /** Meshes one block's inclusive tile range; made once per map, so a block can be meshed again alone. */
 export type BlockMesher = (c0: number, r0: number, c1: number, r1: number) => TerrainChild[];
 
+/** The top of the cull box of a block starting at row `r0`. The lift only ever raises a vertex (−y) and
+ *  the analytic box cannot see it, so the top extends by the map-wide max so culling never clips ground
+ *  baked up a hill. */
+export function blockTop(r0: number, maxLift: number): number {
+  return r0 * TILE_HALF_H - maxLift;
+}
+
 /**
- * Split the grid into {@link TERRAIN_CHUNK_TILES}-square blocks, handing `meshBlock` each block's
- * inclusive tile range. A block's AABB comes from its corner cells' triangle extents, so no per-cell
- * scan is needed. The block container stays at the world origin.
+ * Mesh the block whose first cell is (`c0`, `r0`) into its own container. Its AABB comes from its
+ * corner cells' triangle extents, so no per-cell scan is needed. The block container stays at the world
+ * origin.
  */
+export function meshBlock(
+  terrain: SceneTerrain,
+  c0: number,
+  r0: number,
+  maxLift: number,
+  mesher: BlockMesher,
+): TerrainChunk {
+  const c1 = Math.min(c0 + TERRAIN_CHUNK_TILES, terrain.width) - 1;
+  const r1 = Math.min(r0 + TERRAIN_CHUNK_TILES, terrain.height) - 1;
+  const container = new Container();
+  for (const child of mesher(c0, r0, c1, r1)) container.addChild(child);
+  return {
+    container,
+    c0,
+    r0,
+    minX: (2 * c0 - 1) * TILE_HALF_W,
+    maxX: (2 * c1 + 3) * TILE_HALF_W,
+    minY: blockTop(r0, maxLift),
+    maxY: (r1 + 1) * TILE_HALF_H,
+  };
+}
+
+/** Split the grid into {@link TERRAIN_CHUNK_TILES}-square blocks, each meshed by {@link meshBlock}. */
 export function buildChunks(
   parent: Container,
   terrain: SceneTerrain,
   maxLift: number,
-  meshBlock: BlockMesher,
+  mesher: BlockMesher,
 ): TerrainChunk[] {
   const chunks: TerrainChunk[] = [];
   for (let r0 = 0; r0 < terrain.height; r0 += TERRAIN_CHUNK_TILES) {
     for (let c0 = 0; c0 < terrain.width; c0 += TERRAIN_CHUNK_TILES) {
-      const c1 = Math.min(c0 + TERRAIN_CHUNK_TILES, terrain.width) - 1;
-      const r1 = Math.min(r0 + TERRAIN_CHUNK_TILES, terrain.height) - 1;
-      const children = meshBlock(c0, r0, c1, r1);
-      if (children.length === 0) continue;
-      const container = new Container();
-      for (const child of children) container.addChild(child);
-      parent.addChild(container);
-      chunks.push({
-        container,
-        c0,
-        r0,
-        minX: (2 * c0 - 1) * TILE_HALF_W,
-        maxX: (2 * c1 + 3) * TILE_HALF_W,
-        // The lift only ever raises a vertex (−y) and the analytic box cannot see it, so extend the
-        // top by the map-wide max so culling never clips ground baked up a hill.
-        minY: r0 * TILE_HALF_H - maxLift,
-        maxY: (r1 + 1) * TILE_HALF_H,
-      });
+      const chunk = meshBlock(terrain, c0, r0, maxLift, mesher);
+      parent.addChild(chunk.container);
+      chunks.push(chunk);
     }
   }
   return chunks;

@@ -2,7 +2,9 @@ import { Container, type TextureSource } from 'pixi.js';
 import type { RoadChanges, SceneTerrain } from '../../data/scene/index.js';
 import {
   type Barycentric,
+  type CellBox,
   cellsNearNode,
+  growBox,
   type HalfTriangle,
   halfTrianglesA,
   halfTrianglesB,
@@ -15,10 +17,20 @@ import {
   triangleRoadNodes,
   triangleUVs,
 } from '../../data/terrain/index.js';
-import { destroyMeshChildren } from '../mesh-teardown.js';
-import { ChunkBatcher, rebindCoverTexture, type TerrainBatch } from './chunk-batcher.js';
-import { blockKeyOf, type LaneShading, type NodeLiftFn, positions, type TerrainChunk } from './geometry.js';
-import type { TerrainCoverBinding } from './shading.js';
+import {
+  ChunkBatcher,
+  destroyTerrainMeshes,
+  rebindCoverTexture,
+  type TerrainBatch,
+} from './chunk-batcher.js';
+import {
+  blockKeyOf,
+  blockKeysMeeting,
+  type LaneShading,
+  type NodeLiftFn,
+  positions,
+  type TerrainChunk,
+} from './geometry.js';
 import type { TerrainTextureSet } from './textures.js';
 
 /** One resolved road texture: its page and the pattern's `coordsA`/`coordsB` point tuples, one per pair
@@ -90,7 +102,6 @@ export class RoadLayer {
   /** Blocks whose mesh no longer matches their roads. */
   private readonly dirty = new Set<number>();
   private readonly nodeWidth: number;
-  private cover: TerrainCoverBinding;
 
   private constructor(
     private readonly terrain: SceneTerrain,
@@ -103,7 +114,6 @@ export class RoadLayer {
     private readonly container: Container,
   ) {
     this.nodeWidth = 2 * terrain.width;
-    this.cover = lane.cover;
     for (const chunk of chunks) this.chunkByKey.set(this.chunkKeyOf(chunk.c0, chunk.r0), chunk);
     for (const id of roads) this.move(id, true);
   }
@@ -133,10 +143,23 @@ export class RoadLayer {
     if (mesh !== undefined) mesh.visible = chunk.container.visible;
   }
 
-  /** Follow the ground onto a resized weather cover texture. */
-  rebindCover(cover: TerrainCoverBinding): void {
-    this.cover = cover;
-    for (const container of this.meshes.values()) rebindCoverTexture(container, cover.texture);
+  /** Take a ground block meshed again in place of the one it replaced. */
+  swapChunk(chunk: TerrainChunk): void {
+    this.chunkByKey.set(this.chunkKeyOf(chunk.c0, chunk.r0), chunk);
+    this.cullChunk(chunk);
+  }
+
+  /** Mark the blocks whose roads cross a node of an `edited` cell, whose lift changed. */
+  relift(edited: CellBox): void {
+    const reach = growBox(edited, 1, this.terrain.width, this.terrain.height);
+    for (const key of blockKeysMeeting(reach, this.terrain.width)) {
+      if (this.byChunk.has(key)) this.dirty.add(key);
+    }
+  }
+
+  /** Follow the ground's resized weather cover texture, already in the lane's cover binding. */
+  rebindCover(): void {
+    for (const container of this.meshes.values()) rebindCoverTexture(container, this.lane.cover.texture);
   }
 
   /** Re-mesh the marked blocks the cull just showed. */
@@ -151,8 +174,7 @@ export class RoadLayer {
 
   destroy(): void {
     for (const container of this.meshes.values()) {
-      destroyMeshChildren(container);
-      container.destroy({ children: true });
+      destroyTerrainMeshes(container);
     }
     this.meshes.clear();
     this.byChunk.clear();
@@ -210,8 +232,7 @@ export class RoadLayer {
   private remesh(key: number): void {
     const old = this.meshes.get(key);
     if (old !== undefined) {
-      destroyMeshChildren(old);
-      old.destroy({ children: true });
+      destroyTerrainMeshes(old);
       this.meshes.delete(key);
     }
     const chunk = this.chunkByKey.get(key);
@@ -224,7 +245,7 @@ export class RoadLayer {
           triangles.set(`${ref.col},${ref.row},${ref.which}`, ref);
       }
     }
-    const batcher = new ChunkBatcher(this.lane.brightnessTex, this.lane.waveUniforms, this.cover);
+    const batcher = new ChunkBatcher(this.lane.brightnessTex, this.lane.waveUniforms, this.lane.cover);
     for (const ref of triangles.values()) this.paintTriangle(batcher, ref);
     const container = new Container();
     for (const child of batcher.children()) container.addChild(child);

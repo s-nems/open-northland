@@ -21,7 +21,7 @@ import {
 } from '../../data/scene/index.js';
 import {
   type BrightnessField,
-  type ElevationField,
+  type EditableElevationField,
   makeElevationField,
   WaterClock,
 } from '../../data/terrain/index.js';
@@ -159,7 +159,7 @@ export class WorldRenderer {
   private readonly hud = new HudLayer();
   private readonly chrome: WorldChrome;
   /** The current map's height field; flat until `setTerrain` loads a map carrying an elevation lane. */
-  private elevation: ElevationField = makeElevationField(undefined, 0, 0);
+  private elevation: EditableElevationField = makeElevationField(undefined, 0, 0);
   private readonly portrait: PortraitInsetLayer;
   /** The depth bands one portrait inset hid, reused across insets and frames. */
   private readonly insetBands: Container[] = [];

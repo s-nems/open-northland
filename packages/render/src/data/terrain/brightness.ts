@@ -16,8 +16,8 @@ import { makeCellSampler } from './cell-field.js';
 export const BRIGHTNESS_NEUTRAL = 127;
 
 /**
- * An immutable per-cell brightness field - the CPU twin of the ground shader's texture sampling, and
- * bound to it: same bilinear, same edge clamp.
+ * A per-cell brightness field over its lane, which a terrain edit recomposes in place - the CPU twin of
+ * the ground shader's texture sampling, and bound to it: same bilinear, same edge clamp.
  */
 export interface BrightnessField {
   /** False when the map has no lane, so consumers skip the shading work entirely. */

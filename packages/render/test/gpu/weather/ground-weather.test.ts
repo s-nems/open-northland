@@ -1,9 +1,10 @@
 import { BufferImageSource, Mesh, UniformGroup } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
-import { makeElevationField, NO_WATER } from '../../../src/data/terrain/index.js';
+import { describe, expect, it, vi } from 'vitest';
+import { makeElevationField, NO_WATER, WaterGrid } from '../../../src/data/terrain/index.js';
 import { buildWeatherField } from '../../../src/data/weather/field.js';
 import type { WeatherConditions } from '../../../src/data/weather/types.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
+import { buildGroundMask } from '../../../src/gpu/weather/ground-mask.js';
 import { type WeatherCoverTarget, WeatherGround } from '../../../src/gpu/weather/ground-weather.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
@@ -131,6 +132,58 @@ describe('WeatherGround cover targets', () => {
     ground.update(null, VIEW, 1);
     expect(decor.calls.at(-1)).toBeNull();
     expect(terrain.calls.at(-1)).toBeNull();
+    ground.destroy();
+  });
+});
+
+describe('WeatherGround after a region edit', () => {
+  const cells = WIDTH * HEIGHT;
+  /** The mask texture the reactions sample. */
+  function maskTexture(ground: WeatherGround): BufferImageSource | undefined {
+    const resources = ground.container.children.find((child) => child instanceof Mesh)?.shader?.resources;
+    return resources?.uGroundTex as BufferImageSource | undefined;
+  }
+
+  it('rewrites the edited cells of the mask and uploads their rows alone, a raised peak included', () => {
+    const a = new Array<number>(cells).fill(0);
+    const lanes = { patterns: ['block meadow 00', 'block water 01'], a, b: a };
+    const elevation = Array.from({ length: cells }, (_, i) => (i * 7) % 50);
+    const field = makeElevationField(elevation, WIDTH, HEIGHT);
+    const ground = new WeatherGround([]);
+    ground.setTerrain({ width: WIDTH, height: HEIGHT, water: NO_WATER, elevation: field });
+    ground.setField(rainField(5000));
+    ground.update(RAINING, VIEW, 0);
+    const uploads: [number, number][] = [];
+    const upload = vi.spyOn(BufferImageSource.prototype, 'update').mockImplementation(function (
+      this: BufferImageSource,
+      start = 0,
+      end = Number.POSITIVE_INFINITY,
+    ) {
+      if (this === maskTexture(ground)) uploads.push([start, end]);
+    });
+    // A pond dug below the peak, then a hill raised far above it.
+    const pond = { minCol: 3, maxCol: 6, minRow: 4, maxRow: 8 };
+    const hill = { minCol: 12, maxCol: 14, minRow: 10, maxRow: 11 };
+    for (const [box, pattern, height] of [
+      [pond, 1, 10],
+      [hill, 0, 200],
+    ] as const) {
+      for (let row = box.minRow; row <= box.maxRow; row++) {
+        for (let col = box.minCol; col <= box.maxCol; col++) {
+          a[row * WIDTH + col] = pattern;
+          elevation[row * WIDTH + col] = height;
+        }
+      }
+      const water = WaterGrid.of(lanes, WIDTH, HEIGHT)?.field ?? NO_WATER;
+      field.raiseMaxLift(box);
+      ground.updateGround(water, box);
+      const texture = maskTexture(ground);
+      expect([...((texture?.resource as Uint8Array | undefined) ?? [])]).toEqual([
+        ...buildGroundMask(WIDTH, HEIGHT, water, field).data,
+      ]);
+      expect(uploads.at(-1)).toEqual([box.minRow * WIDTH, (box.maxRow + 1) * WIDTH]);
+    }
+    upload.mockRestore();
     ground.destroy();
   });
 });

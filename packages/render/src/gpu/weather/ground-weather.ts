@@ -1,13 +1,13 @@
 import { Container } from 'pixi.js';
 import type { Camera } from '../../data/projection/index.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../../data/projection/index.js';
-import type { ElevationField, WaterField } from '../../data/terrain/index.js';
+import type { CellBox, ElevationField, WaterField } from '../../data/terrain/index.js';
 import { WeatherCover } from '../../data/weather/cover.js';
 import type { WeatherField } from '../../data/weather/field.js';
 import type { WeatherConditions } from '../../data/weather/types.js';
 import { groundBudget, type MutableActivity, type MutableBudget, weatherActivity } from './ground-budget.js';
 import { PUDDLE_RING_LIFE_S } from './ground-cover-shading.js';
-import { buildGroundMask } from './ground-mask.js';
+import { buildGroundMask, type GroundMask, writeGroundMaskBox } from './ground-mask.js';
 import { GroundReactions } from './ground-reactions.js';
 
 /** A layer the cover shades: the terrain (`TerrainLayer.setWeatherCover`) and the flat decor. */
@@ -50,7 +50,8 @@ export class WeatherGround {
   private readonly reactions = new GroundReactions();
   private field: WeatherField | null = null;
   private terrain: WeatherGroundTerrain | null = null;
-  private groundReady = false;
+  /** Built on first need, so a dry map never pays for the per-cell mask. */
+  private mask: GroundMask | null = null;
   private enabled = true;
   private coverShown = false;
   private readonly activity: MutableActivity = { rain: 0, snow: 0, sand: 0 };
@@ -69,10 +70,20 @@ export class WeatherGround {
   /** Call once per map, after the terrain is set: the next field starts its cover at equilibrium. */
   setTerrain(terrain: WeatherGroundTerrain): void {
     this.terrain = terrain;
-    this.groundReady = false;
+    this.mask = null;
     this.cover.setField(null);
     this.clearCover();
     if (this.field !== null) this.setField(this.field);
+  }
+
+  /** After a region edit of the ground: the water the terrain draws now, and the mask's cells in `box`,
+   *  within the map, rewritten once the mask is built. The weather cover carries on. */
+  updateGround(water: WaterField, box: CellBox): void {
+    if (this.terrain === null) return;
+    this.terrain = { ...this.terrain, water };
+    if (this.mask === null) return;
+    writeGroundMaskBox(this.mask, water, this.terrain.elevation, box);
+    this.reactions.updateGroundRows(box.minRow, box.maxRow);
   }
 
   /** The map's weather field, again after every change (a script's `SetWeather`); null for none. */
@@ -119,12 +130,10 @@ export class WeatherGround {
     const activity = weatherActivity(conditions, field, centreHx, centreHy, this.activity);
     this.tickCover(gameSeconds, activity.rain);
     const budget = groundBudget(ground.width, ground.height, activity, conditions, this.budget);
-    if (budget.splashes + budget.ripples + budget.wisps > 0 && !this.groundReady) {
-      // Built on first need, so a dry map never pays for the per-cell mask.
-      this.reactions.setGround(
-        buildGroundMask(this.terrain.width, this.terrain.height, this.terrain.water, this.terrain.elevation),
-      );
-      this.groundReady = true;
+    if (budget.splashes + budget.ripples + budget.wisps > 0 && this.mask === null) {
+      const { width, height, water, elevation } = this.terrain;
+      this.mask = buildGroundMask(width, height, water, elevation);
+      this.reactions.setGround(this.mask);
     }
     // Wind arrives in screen px per second; the reactions live in world px.
     this.reactions.draw(

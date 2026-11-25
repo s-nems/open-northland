@@ -366,6 +366,12 @@ export class GroundReactions {
     this.uniforms.update();
   }
 
+  /** Upload rows `minRow..maxRow` of the mask {@link setGround} last took, after they were rewritten. */
+  updateGroundRows(minRow: number, maxRow: number): void {
+    const texWidth = this.groundTex.width;
+    this.groundTex.update(minRow * texWidth, (maxRow + 1) * texWidth);
+  }
+
   /** Point this frame's reactions at `view`; a group without running slots hides its mesh. */
   draw(
     view: GroundView,

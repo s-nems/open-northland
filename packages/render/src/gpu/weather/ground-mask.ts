@@ -1,4 +1,9 @@
-import { type ElevationField, elevationLiftPerUnit, type WaterField } from '../../data/terrain/index.js';
+import {
+  type CellBox,
+  type ElevationField,
+  elevationLiftPerUnit,
+  type WaterField,
+} from '../../data/terrain/index.js';
 
 const BYTE_MAX = 255;
 /** RG8 rows pad to WebGL's default 4-byte unpack alignment: two texels. */
@@ -25,14 +30,25 @@ export function buildGroundMask(
 ): GroundMask {
   const texWidth = Math.ceil(Math.max(1, width) / ROW_ALIGN_TEXELS) * ROW_ALIGN_TEXELS;
   const rows = Math.max(1, height);
-  const data = new Uint8Array(texWidth * rows * 2);
+  const mask = { data: new Uint8Array(texWidth * rows * 2), texWidth, width, height };
+  writeGroundMaskBox(mask, water, elevation, { minCol: 0, maxCol: width - 1, minRow: 0, maxRow: height - 1 });
+  return mask;
+}
+
+/** Rewrite the cells of `box`, within the map, from the ground's water and elevation now. */
+export function writeGroundMaskBox(
+  mask: GroundMask,
+  water: WaterField,
+  elevation: ElevationField,
+  box: CellBox,
+): void {
+  const { data, texWidth } = mask;
   const liftPerUnit = elevationLiftPerUnit();
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
+  for (let row = box.minRow; row <= box.maxRow; row++) {
+    for (let col = box.minCol; col <= box.maxCol; col++) {
       const i = (row * texWidth + col) * 2;
       data[i] = Math.round(water.surfaceCell(col, row) * BYTE_MAX);
       data[i + 1] = Math.round(elevation.liftAt(col, row) / liftPerUnit);
     }
   }
-  return { data, texWidth, width, height };
 }

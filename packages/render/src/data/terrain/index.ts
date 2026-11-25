@@ -2,8 +2,11 @@
  *  headlessly. */
 
 export { BRIGHTNESS_NEUTRAL, type BrightnessField, makeBrightnessField, scaleColour } from './brightness.js';
+export { type CellBox, growBox } from './cell-box.js';
 export { clampedCellAt, makeCellSampler } from './cell-field.js';
+export { appendedNames } from './dictionary.js';
 export {
+  type EditableElevationField,
   type ElevationField,
   elevationLiftPerUnit,
   makeElevationField,
@@ -12,7 +15,7 @@ export {
   terrainLiftAt,
   terrainLiftAtNode,
 } from './elevation.js';
-export { composeShadingLane } from './hillshade.js';
+export { composeShadingBox, composeShadingLane } from './hillshade.js';
 export {
   type Barycentric,
   cellsNearNode,
@@ -46,12 +49,12 @@ export {
   triangleUVs,
 } from './uv.js';
 export {
-  makeWaterField,
   NO_WATER,
   paintsWater,
   type WaterCellFn,
   type WaterCellFractions,
   type WaterField,
+  WaterGrid,
   type WaterNodeFn,
   waterCellFractions,
   waterSurfaceAt,

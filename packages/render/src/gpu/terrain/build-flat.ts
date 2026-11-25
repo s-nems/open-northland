@@ -55,7 +55,8 @@ export function flatMesher(
     for (const [colour, batch] of byColour) {
       const mesh = new Mesh({
         geometry: meshGeometry(batch),
-        texture: Texture.WHITE,
+        // A view of its own, freed with the mesh; the shared white texture is never destroyed.
+        texture: new Texture({ source: Texture.WHITE.source }),
         shader: makeTintedTerrainShader(Texture.WHITE.source, undefined),
       });
       mesh.tint = colour;

@@ -1,4 +1,5 @@
 import { halfCellToScreen, TILE_HALF_H, tileToScreen } from '../projection/index.js';
+import type { CellBox } from './cell-box.js';
 import { makeCellSampler } from './cell-field.js';
 import { nodeCell } from './tessellation.js';
 
@@ -32,6 +33,14 @@ export interface ElevationField {
    * approximation of the triangle plane.
    */
   liftAtNode(hx: number, hy: number): number;
+}
+
+/** An {@link ElevationField} over a lane the editor changes in place: the lift reads the lane as it is
+ *  now, and {@link raiseMaxLift} keeps the cull pad above every edited cell. */
+export interface EditableElevationField extends ElevationField {
+  /** Raise {@link ElevationField.maxLift} to the highest cell of `box`, where the lane changed; it never
+   *  falls while the field lives. */
+  raiseMaxLift(box: CellBox): void;
 }
 
 /**
@@ -69,26 +78,40 @@ export function projectNode(
   return { x: p.x, y: p.y - terrainLiftAtNode(elevation, hx, hy) };
 }
 
-/** Shared so a map with no elevation lane allocates nothing. */
-const FLAT_FIELD: ElevationField = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
+/** Shared so a map with no elevation lane allocates nothing; it has no lane to edit. */
+const FLAT_FIELD: EditableElevationField = {
+  maxLift: 0,
+  liftAt: () => 0,
+  liftAtNode: () => 0,
+  raiseMaxLift: () => {},
+};
 
 /** Build an {@link ElevationField} from a decoded map's `elevation` lane (row-major, length
- *  `width·height`, raw byte values). */
+ *  `width·height`, raw byte values), read by reference. */
 export function makeElevationField(
   elevation: readonly number[] | undefined,
   width: number,
   height: number,
-): ElevationField {
+): EditableElevationField {
   if (elevation === undefined || elevation.length === 0 || width <= 0 || height <= 0) return FLAT_FIELD;
 
   let maxElev = 0;
   for (const e of elevation) if (e > maxElev) maxElev = e;
   const liftPerUnit = elevationLiftPerUnit();
-  const maxLift = maxElev * liftPerUnit;
 
   const sample = makeCellSampler(elevation, width, height);
   return {
-    maxLift,
+    get maxLift(): number {
+      return maxElev * liftPerUnit;
+    },
+    raiseMaxLift(box: CellBox): void {
+      for (let row = box.minRow; row <= box.maxRow; row++) {
+        for (let col = box.minCol; col <= box.maxCol; col++) {
+          const e = elevation[row * width + col] ?? 0;
+          if (e > maxElev) maxElev = e;
+        }
+      }
+    },
     liftAt: (col: number, row: number): number => sample(col, row) * liftPerUnit,
     liftAtNode: (hx: number, hy: number): number => {
       const row = hy / 2;

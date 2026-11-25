@@ -16,7 +16,7 @@ import {
   washMark,
 } from '../../../src/data/effects/index.js';
 import type { SceneGround } from '../../../src/data/scene/index.js';
-import { makeWaterField, NO_WATER, waterSurfaceAt } from '../../../src/data/terrain/index.js';
+import { NO_WATER, WaterGrid, waterSurfaceAt } from '../../../src/data/terrain/index.js';
 import { ShipWakeLayer } from '../../../src/gpu/overlays/ship-wake-layer.js';
 import type { DrawnGeometry, ShipAfloat } from '../../../src/gpu/sprite-pool/index.js';
 import { buildAlphaMask } from '../../../src/gpu/sprite-pool/picking/alpha-mask.js';
@@ -202,7 +202,7 @@ describe('waterSurfaceAt', () => {
     a: Array.from({ length: width * height }, (_, i) => (i % width < 2 ? 1 : 0)),
     b: Array.from({ length: width * height }, (_, i) => (i % width < 2 ? 1 : 0)),
   };
-  const field = makeWaterField(ground, width, height);
+  const field = WaterGrid.of(ground, width, height)?.field ?? NO_WATER;
   const CELL_W = 68;
   const ROW = 76; // an even row, so its cells carry no stagger
 
@@ -247,11 +247,12 @@ describe('ShipWakeLayer', () => {
   });
 
   it('draws nothing on dry land when the map has a water mask', () => {
-    const land = makeWaterField(
-      { patterns: ['block meadow 00', 'block water 01'], a: [1, 0, 0, 0], b: [1, 0, 0, 0] },
-      2,
-      2,
-    );
+    const land =
+      WaterGrid.of(
+        { patterns: ['block meadow 00', 'block water 01'], a: [1, 0, 0, 0], b: [1, 0, 0, 0] },
+        2,
+        2,
+      )?.field ?? NO_WATER;
     const layer = new ShipWakeLayer();
     layer.draw([sailing], drawnAt({ x: 5000, y: 5000 }), land, 20);
     expect(visibleMarks(layer)).toBe(0);
