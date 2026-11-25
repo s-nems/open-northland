@@ -112,8 +112,9 @@
 }
 
 /* The ring at a problem's place: over the map and its objects, under the view's own controls. It
-   pulses twice and fades; marker.ts sets how long. 56 px across, an editor design value. */
-.on-hud .editor-place-marks {
+   pulses twice and fades; marker.ts sets how long. 56 px across, an editor design value. The layer
+   covers the view, so it outranks the view's rule that its children take the pointer. */
+.on-hud .editor-view > .editor-place-marks {
   position: absolute;
   inset: 0;
   overflow: hidden;
