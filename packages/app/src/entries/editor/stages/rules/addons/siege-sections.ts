@@ -138,7 +138,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
           const to = ctx
             .script()
             .modules.siege?.attacks.launches.findIndex((each) => each.atSeconds === value);
-          if (to !== undefined && to >= 0) ctx.follow('launches', row, to);
+          if (to !== undefined && to >= 0) ctx.follow('launches', row, to, 'atSeconds');
         },
       },
     );

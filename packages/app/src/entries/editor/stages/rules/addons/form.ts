@@ -70,9 +70,10 @@ export interface FormContext<Value, Refusal extends string> {
   markUnset(keys: readonly string[]): void;
   settle(key: string): void;
   shiftUnset(shift: (keys: ReadonlySet<string>) => Set<string>): void;
-  /** The row the author changed moved from row `from` to row `to` of `table`: the focus follows it
-   *  there, and the row shows where it went. */
-  follow(table: string, from: number, to: number): void;
+  /** The row the author changed through its field `field` moved from row `from` to row `to` of
+   *  `table`: the focus follows it there, to the field it was on or, when the drawing took the focus,
+   *  to `field`, and the row shows where it went. */
+  follow(table: string, from: number, to: number, field: string): void;
   /** Hand the keyboard to the control of `key` in the form as it is drawn now, or to the first control
    *  of the row `key` names. */
   focus(key: string): void;
@@ -192,6 +193,9 @@ export function createAddonForm<Value, Refusal extends string>(
   }[] = [];
   let collecting: Control<Value>[] = [];
   let committing = false;
+  /** Whether the form is drawing, and whether something asked it to draw again meanwhile. */
+  let rendering = false;
+  let again = false;
   /** What the form was drawn from; anything else changing leaves it as it is. */
   let drawn: readonly unknown[] | null = null;
 
@@ -227,13 +231,15 @@ export function createAddonForm<Value, Refusal extends string>(
       unset = shift(unset);
       render();
     },
-    follow(table, from, to) {
+    follow(table, from, to, field) {
       // After the focus move the commit came with, as Tab leaves the changed field.
       setTimeout(() => {
         const prefix = `${table}.${from}.`;
-        const key = document.activeElement?.getAttribute(KEY_ATTRIBUTE);
+        const focused = document.activeElement;
+        const key = focused?.getAttribute(KEY_ATTRIBUTE);
         if (from !== to && key?.startsWith(prefix) === true)
           context.focus(`${table}.${to}.${key.slice(prefix.length)}`);
+        else if (!root.contains(focused)) context.focus(`${table}.${to}.${field}`);
         const row = root.querySelector<HTMLElement>(`[data-row="${table}.${to}"]`);
         if (row === null) return;
         row.scrollIntoView({ block: 'nearest' });
@@ -264,6 +270,9 @@ export function createAddonForm<Value, Refusal extends string>(
     for (const line of root.querySelectorAll<HTMLElement>(`.${NOTE_CLASS}`)) setHidden(line, true);
   }
   function commit(edit: FormEdit<Refusal>, line: Note, params: RefusalParams = {}): boolean {
+    // A field the drawing takes away fires its change as it loses the focus; that is no edit of the
+    // author's, and its row may hold another value by now.
+    if (rendering) return false;
     clearNotes();
     committing = true;
     try {
@@ -320,7 +329,24 @@ export function createAddonForm<Value, Refusal extends string>(
     render();
   }
 
+  /** Draw what the map holds; a call while drawing draws once more after. */
   function render(): void {
+    if (rendering) {
+      again = true;
+      return;
+    }
+    rendering = true;
+    try {
+      do {
+        again = false;
+        draw();
+      } while (again);
+    } finally {
+      rendering = false;
+    }
+  }
+
+  function draw(): void {
     const value = spec.read();
     drawn = [value, ...spec.watched()];
     if (value !== undefined) kept = value;

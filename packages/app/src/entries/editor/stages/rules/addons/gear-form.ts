@@ -205,7 +205,7 @@ function stepCard(
     // A retimed delivery takes its place in order of time, and the focus goes with it.
     (row, value) => {
       const to = ctx.script().modules.gearSchedule?.steps.findIndex((step) => step.atSeconds === value);
-      if (to !== undefined && to >= 0) ctx.follow('steps', row, to);
+      if (to !== undefined && to >= 0) ctx.follow('steps', row, to, 'atSeconds');
     },
   )(`steps.${at}.atSeconds`, at, timeNote);
   const grantsKey = `steps.${at}.grants`;

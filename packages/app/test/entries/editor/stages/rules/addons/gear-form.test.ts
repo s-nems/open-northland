@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { modulesScript } from '../../../../../../../editor/test/fixtures/modules.js';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
@@ -49,6 +49,27 @@ describe('the gear schedule form', () => {
     await settle();
     expect(document.activeElement?.getAttribute('data-key')).toBe('steps.1.notice.title');
     expect(input('steps.1.atSeconds').value).toBe('2:00:00');
+  });
+
+  it('keeps a delivery retimed past one of another shape, its time field holding the focus, when the field the drawing takes fires its change', async () => {
+    const opened = await openAddons(modulesScript(), GEAR);
+    const replace = Element.prototype.replaceWith;
+    // As a browser does: the focused field the drawing takes away fires its change as it blurs, and a
+    // node no longer in its parent cannot be replaced.
+    vi.spyOn(Element.prototype, 'replaceWith').mockImplementation(function (this: Element, ...nodes) {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLInputElement && this.contains(focused))
+        focused.dispatchEvent(new Event('change'));
+      if (this.parentNode === null) throw new DOMException('no longer a child', 'NotFoundError');
+      replace.apply(this, nodes);
+    });
+    input('steps.1.atSeconds').focus();
+    type('steps.1.atSeconds', '0:10');
+    await settle();
+    expect(gearOf(opened)?.steps.map((step) => step.atSeconds)).toEqual([10, 3600]);
+    expect(gearOf(opened)?.steps[0]?.grants).toHaveLength(1);
+    expect(notes()).toEqual([]);
+    expect(document.activeElement?.getAttribute('data-key')).toBe('steps.0.atSeconds');
   });
 
   it("adds a good from the pick, and keeps a grant's last good and the grant a delivery needs", async () => {
