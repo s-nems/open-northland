@@ -13,29 +13,3 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
   const by = y1 + uy;
   mesh.shape.quad(ax - uy, ay + ux, bx - uy, by + ux, bx + uy, by - ux, ax + uy, ay - ux);
 }
-
-/** {@link lineQuad} in dashes `dash` long with gaps `gap` long, from the segment's start; a dash the end
- *  cuts short stays short. */
-export function dashedLineQuads(
-  mesh: WashMesh,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  half: number,
-  dash: number,
-  gap: number,
-): void {
-  const length = Math.hypot(x1 - x0, y1 - y0);
-  for (let from = 0; from < length; from += dash + gap) {
-    const to = Math.min(length, from + dash);
-    lineQuad(
-      mesh,
-      x0 + ((x1 - x0) * from) / length,
-      y0 + ((y1 - y0) * from) / length,
-      x0 + ((x1 - x0) * to) / length,
-      y0 + ((y1 - y0) * to) / length,
-      half,
-    );
-  }
-}

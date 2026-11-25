@@ -30,9 +30,6 @@ import { createWalkLayer } from './walk.js';
 const DRAWN_MARGIN = 0.25;
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
 const UNREAD_GROUND = 0x808080;
-/** „Zajęte hexy” sizes its lines for steps of the zoom, this many a doubling, so a zoom redraws it
- *  only now and then. */
-const OUTLINE_STEPS_PER_DOUBLING = 4;
 
 /** What a layer draws, each kept over its own part of the map. */
 type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid' | 'walk' | 'marks' | 'occupied' | 'owners';
@@ -145,8 +142,6 @@ export function createViewLayers({
   let last: { readonly view: Viewport; readonly scale: number } | null = null;
   /** Whether the grid was last drawn with its thick line. */
   let thickGrid = false;
-  /** The zoom step „Zajęte hexy” was last drawn for. */
-  let outlineStep: number | null = null;
   let hex: Tile | null = null;
   /** The zoom the pennants and the cursor's outline were last sized for. */
   let sizedFor: number | null = null;
@@ -183,11 +178,8 @@ export function createViewLayers({
     if (marked) keep('marks', visible, (range) => walk.drawMarks(range));
     const taken = on.has('occupied') && scale >= GRID_FROM_ZOOM;
     occupied.container.visible = taken;
-    const step = Math.round(Math.log2(scale) * OUTLINE_STEPS_PER_DOUBLING);
-    if (step !== outlineStep) drawn.delete('occupied');
-    outlineStep = step;
-    if (taken)
-      keep('occupied', visible, (range) => occupied.draw(range, 2 ** (step / OUTLINE_STEPS_PER_DOUBLING)));
+    occupied.setZoom(scale);
+    if (taken) keep('occupied', visible, (range) => occupied.draw(range));
     owners.container.visible = on.has('owners');
     if (on.has('owners')) keep('owners', visible, (range) => owners.draw(range));
     if (scale !== sizedFor) {
