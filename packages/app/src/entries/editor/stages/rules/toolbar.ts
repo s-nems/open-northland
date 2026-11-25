@@ -62,14 +62,18 @@ export function createRuleToolbar(words: EditorMessages['rules']['list']): RuleT
   };
 }
 
-/** The line under the toolbar: the list's count with „Zwiń” and „Rozwiń”, or while it is filtered its
- *  matches with „Wyczyść filtry”; the bulk bar stands there instead while rules are selected. */
+/** What narrows the list: the search alone, or filters too. */
+export type Narrowing = 'search' | 'filters';
+
+/** The line under the toolbar: the list's count with „Zwiń” and „Rozwiń”, or while it is narrowed its
+ *  matches with „Wyczyść” for a search alone and „Wyczyść filtry” otherwise; the bulk bar stands there
+ *  instead while rules are selected. */
 export interface CountLine {
   readonly element: HTMLElement;
   readonly foldAll: HTMLButtonElement;
   readonly unfoldAll: HTMLButtonElement;
   readonly clearFilters: HTMLButtonElement;
-  show(summary: string, filtering: boolean, bulk: boolean): void;
+  show(summary: string, narrowed: Narrowing | null, bulk: boolean): void;
 }
 
 export function createCountLine(words: EditorMessages['rules']['list'], bulk: HTMLElement): CountLine {
@@ -94,13 +98,14 @@ export function createCountLine(words: EditorMessages['rules']['list'], bulk: HT
     foldAll,
     unfoldAll,
     clearFilters,
-    show(text, filtering, bulkShown) {
+    show(text, narrowed, bulkShown) {
       write(summary, text);
       setHidden(counts, bulkShown);
       setHidden(bulk, !bulkShown);
-      setHidden(foldAll, filtering);
-      setHidden(unfoldAll, filtering);
-      setHidden(clearFilters, !filtering);
+      setHidden(foldAll, narrowed !== null);
+      setHidden(unfoldAll, narrowed !== null);
+      setHidden(clearFilters, narrowed === null);
+      write(clearFilters, narrowed === 'search' ? words.clearSearch : words.clearFilters);
     },
   };
 }

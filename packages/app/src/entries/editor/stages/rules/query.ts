@@ -13,8 +13,9 @@ export interface RuleFacts {
   readonly number: number;
   /** Its warnings in the map's problems. */
   readonly warnings: number;
-  /** Off at the start, and no rule the game plays switches it on. */
-  readonly unused: boolean;
+  /** Off at the start, and no other rule the game plays switches it on; read only while its filter
+   *  is on. */
+  readonly unused: () => boolean;
   /** A line of it names the thing of „Które używają”. */
   readonly uses: boolean;
   /** Its name, sentence, goal text and script names, folded as the search folds a query; read only
@@ -68,7 +69,7 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
     case 'skipped':
       return rule.skip === true;
     case 'unused':
-      return facts.unused;
+      return facts.unused();
   }
 }
 

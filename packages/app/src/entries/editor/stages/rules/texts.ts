@@ -1,4 +1,5 @@
-import type { GoalLine, ResultLine, Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { GoalLine, MetaDocument, ResultLine, Rule, RuleId } from '@open-northland/data/map-format';
+import type { ScopeDocuments } from '@open-northland/editor/model';
 import {
   ruleSentence,
   type ScriptIndex,
@@ -22,21 +23,31 @@ const scriptName = (line: GoalLine | ResultLine): string =>
 
 /**
  * The texts of the scope's rules, each made when first asked for and kept while the scope holds the
- * same script. An edit of one rule can change the words of others (its name or number in their
- * sentences), so a new script makes them anew. `goalText` is a rule's text in the mission objectives.
+ * same documents. An edit of one rule can change the words of others (its name or number in their
+ * sentences), and the texts, the briefing and the meta document name what the lines name, so any
+ * new one of them makes the texts anew. `goalText` is a rule's text in the mission objectives.
  */
 export function ruleTexts(
-  scope: { readonly script: ScriptDocument },
+  scope: ScopeDocuments,
+  meta: () => MetaDocument,
   index: ScriptIndex,
   context: SentenceContext,
   gap: string,
   goalText: (rule: Rule) => string | undefined,
 ): (rule: Rule) => RuleText {
-  let made: ScriptDocument | undefined;
+  let made: (ScopeDocuments & { readonly meta: MetaDocument }) | null = null;
   const texts = new Map<RuleId, RuleText>();
   return (rule) => {
-    if (scope.script !== made) {
-      made = scope.script;
+    const { script, strings, briefing } = scope;
+    const now = meta();
+    if (
+      made === null ||
+      made.script !== script ||
+      made.strings !== strings ||
+      made.briefing !== briefing ||
+      made.meta !== now
+    ) {
+      made = { script, strings, briefing, meta: now };
       texts.clear();
     }
     const known = texts.get(rule.id);

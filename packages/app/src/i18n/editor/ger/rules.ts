@@ -60,9 +60,10 @@ export const rules = {
     },
     tabNotBuilt: 'Dieser Reiter ist noch im Bau. Die Regeln der Karte stehen im Reiter „Regeln“.',
     toolsLabel: 'Werkzeuge der Regelliste',
-    search: 'Suche: Wort, Name, #41',
+    search: 'Suche, #41',
     searchLabel: 'Regeln suchen',
-    searchTip: 'Sucht in Namen, Sätzen, Zieltexten und Skriptnamen. #41 öffnet die Regel mit dieser Nummer.',
+    searchTip:
+      'Sucht ein Wort oder einen Namen in Namen, Sätzen, Zieltexten und Skriptnamen. #41 öffnet die Regel mit dieser Nummer.',
     filtersButton: 'Filter',
     filtersCount: 'Filter ({count})',
     add: 'Regel hinzufügen',
@@ -75,6 +76,7 @@ export const rules = {
     foldAll: 'Einklappen',
     unfoldAll: 'Ausklappen',
     clearFilters: 'Filter löschen',
+    clearSearch: 'Leeren',
     summary: '{rules}, {folders}, in Prüfreihenfolge',
     rules: counted('{count} Regel', '{count} Regeln'),
     folders: counted('{count} Ordner', '{count} Ordner'),
@@ -127,7 +129,7 @@ export const rules = {
       usesLabel: 'Regeln zeigen, die benutzen',
       usesNone: 'So etwas gibt es auf dieser Karte nicht.',
       chosen: '{kind}: {name}',
-      remove: 'Entfernen',
+      remove: 'Abnehmen',
       kinds: { seat: 'Spieler', point: 'Punkt', area: 'Bereich', group: 'Gruppe' },
     },
     bulk: {
@@ -136,8 +138,8 @@ export const rules = {
       restore: 'Wieder ins Spiel',
       move: 'In einen Ordner verschieben',
       more: 'Mehr',
-      switchOn: 'Zu Beginn eingeschaltet',
-      switchOff: 'Zu Beginn ausgeschaltet',
+      switchOn: 'Zu Beginn einschalten',
+      switchOff: 'Zu Beginn ausschalten',
       changeSeat: 'Spieler in den Feldern ändern',
       shiftTimes: 'Zeiten verschieben',
       replacePlace: 'Punkt, Bereich oder Gruppe ersetzen',
@@ -147,18 +149,29 @@ export const rules = {
     },
     delete: {
       title: counted('Die Regel löschen?', '{count} Regeln löschen?'),
-      named: counted(
-        '{count} Zeile anderer Regeln verweist darauf.',
-        '{count} Zeilen anderer Regeln verweisen darauf.',
+      namedOne: counted(
+        '{count} Zeile einer anderen Regel verweist auf sie.',
+        '{count} Zeilen anderer Regeln verweisen auf sie.',
       ),
-      unnamed: 'Keine Zeile einer anderen Regel verweist darauf.',
+      namedMany: counted(
+        '{count} Zeile einer anderen Regel verweist auf sie.',
+        '{count} Zeilen anderer Regeln verweisen auf sie.',
+      ),
+      unnamedOne: 'Keine Zeile einer anderen Regel verweist auf sie.',
+      unnamedMany: 'Keine Zeile einer anderen Regel verweist auf sie.',
       lines: 'Zeilen anderer Regeln',
-      choice:
-        'Diese Zeilen kannst du löschen oder behalten. Behaltene Zeilen bekommen ein leeres Regelfeld, das das Spiel blockiert, bis du es füllst. Die Prüfung zeigt jedes davon.',
-      firesAtOnce:
-        'Mit diesen Zeilen verschwindet die letzte Bedingung dieser Regeln: {rules}. Sie lösen aus, sobald sie eingeschaltet werden.',
-      neverFires:
-        'Mit diesen Zeilen verschwindet die letzte Bedingung dieser Regeln: {rules}. Ihnen genügt eine beliebige Bedingung, sie haben aber keine, darum lösen sie nie aus.',
+      keep: 'Zeilen behalten: In ihnen bleibt ein leeres Regelfeld, und die Karte startet nicht, bis du es füllst.',
+      remove: 'Zeilen auch löschen: {what}.',
+      removeOnly: 'sie verschwinden aus den anderen Regeln',
+      firesAtOnce: counted(
+        'Regel {rules} verliert ihre einzige Bedingung und löst aus, sobald sie eingeschaltet wird',
+        'die Regeln {rules} verlieren ihre einzige Bedingung und lösen aus, sobald sie eingeschaltet werden',
+      ),
+      neverFires: counted(
+        'Regel {rules} verliert ihre einzige Bedingung und löst nie aus, da ihr eine beliebige Bedingung genügt',
+        'die Regeln {rules} verlieren ihre einzige Bedingung und lösen nie aus, da ihnen eine beliebige Bedingung genügt',
+      ),
+      consequences: '; ',
       listJoiner: ', ',
       andMore: 'und {count} weitere',
       undo: 'Rückgängig (Strg + Z) holt alles zurück.',
@@ -166,8 +179,6 @@ export const rules = {
       delete: counted('Regel löschen', 'Regeln löschen'),
       deleteWithLines: counted('Regel und diese Zeilen löschen', 'Regeln und diese Zeilen löschen'),
       keepLines: counted('Regel löschen, Zeilen behalten', 'Regeln löschen, Zeilen behalten'),
-      keepLinesTip:
-        'Die Zeilen bleiben mit einem leeren Regelfeld, das das Spiel blockiert, bis du es füllst.',
     },
   },
   vocabulary: {

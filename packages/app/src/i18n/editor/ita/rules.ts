@@ -60,10 +60,10 @@ export const rules = {
     },
     tabNotBuilt: 'Questa scheda è ancora in costruzione. Le regole della mappa sono nella scheda «Regole».',
     toolsLabel: 'Strumenti della lista delle regole',
-    search: 'Cerca: parola, nome, #41',
+    search: 'Cerca, #41',
     searchLabel: 'Cerca le regole',
     searchTip:
-      'Cerca nei nomi, nelle frasi, nei testi degli obiettivi e nei nomi dello script. #41 apre la regola con quel numero.',
+      'Cerca una parola o un nome nei nomi, nelle frasi, nei testi degli obiettivi e nei nomi dello script. #41 apre la regola con quel numero.',
     filtersButton: 'Filtri',
     filtersCount: 'Filtri ({count})',
     add: 'Aggiungi regola',
@@ -75,6 +75,7 @@ export const rules = {
     foldAll: 'Chiudi',
     unfoldAll: 'Apri',
     clearFilters: 'Azzera i filtri',
+    clearSearch: 'Cancella',
     summary: '{rules}, {folders}, in ordine di controllo',
     rules: counted('{count} regola', '{count} regole'),
     folders: counted('{count} cartella', '{count} cartelle'),
@@ -139,8 +140,8 @@ export const rules = {
       restore: 'Rimetti in partita',
       move: 'Sposta in una cartella',
       more: 'Altro',
-      switchOn: "Attive all'inizio",
-      switchOff: "Spente all'inizio",
+      switchOn: "Attiva all'inizio",
+      switchOff: "Disattiva all'inizio",
       changeSeat: 'Cambia il giocatore nei campi',
       shiftTimes: 'Sposta i tempi',
       replacePlace: "Sostituisci un punto, un'area o un gruppo",
@@ -150,18 +151,29 @@ export const rules = {
     },
     delete: {
       title: counted('Eliminare la regola?', 'Eliminare {count} regole?'),
-      named: counted(
-        '{count} riga di altre regole vi fa riferimento.',
+      namedOne: counted(
+        "{count} riga di un'altra regola vi fa riferimento.",
         '{count} righe di altre regole vi fanno riferimento.',
       ),
-      unnamed: "Nessuna riga di un'altra regola vi fa riferimento.",
+      namedMany: counted(
+        "{count} riga di un'altra regola vi fa riferimento.",
+        '{count} righe di altre regole vi fanno riferimento.',
+      ),
+      unnamedOne: "Nessuna riga di un'altra regola vi fa riferimento.",
+      unnamedMany: "Nessuna riga di un'altra regola vi fa riferimento.",
       lines: 'Righe di altre regole',
-      choice:
-        'Puoi eliminare queste righe o tenerle. Le righe tenute avranno un campo regola vuoto, che blocca la partita finché non lo riempi. La Verifica li mostra uno per uno.',
-      firesAtOnce:
-        "Con queste righe sparisce l'ultima condizione di queste regole: {rules}. Scatteranno appena vengono attivate.",
-      neverFires:
-        "Con queste righe sparisce l'ultima condizione di queste regole: {rules}. A loro basta una condizione qualsiasi e non ne hanno nessuna, quindi non scatteranno mai.",
+      keep: 'Tieni le righe: vi resterà un campo regola vuoto, e la mappa non partirà finché non lo riempi.',
+      remove: 'Elimina anche le righe: {what}.',
+      removeOnly: 'spariranno dalle altre regole',
+      firesAtOnce: counted(
+        'la regola {rules} perderà la sua unica condizione e scatterà appena attivata',
+        'le regole {rules} perderanno la loro unica condizione e scatteranno appena attivate',
+      ),
+      neverFires: counted(
+        'la regola {rules} perderà la sua unica condizione e non scatterà mai, perché le basta una condizione qualsiasi',
+        'le regole {rules} perderanno la loro unica condizione e non scatteranno mai, perché basta loro una condizione qualsiasi',
+      ),
+      consequences: '; ',
       listJoiner: ', ',
       andMore: 'e altre {count}',
       undo: 'Annulla (Ctrl + Z) riporta tutto.',
@@ -169,7 +181,6 @@ export const rules = {
       delete: counted('Elimina la regola', 'Elimina le regole'),
       deleteWithLines: counted('Elimina la regola e queste righe', 'Elimina le regole e queste righe'),
       keepLines: counted('Elimina la regola, tieni le righe', 'Elimina le regole, tieni le righe'),
-      keepLinesTip: 'Le righe restano con un campo regola vuoto, che blocca la partita finché non lo riempi.',
     },
   },
   vocabulary: {

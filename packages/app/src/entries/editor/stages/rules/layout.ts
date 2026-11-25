@@ -24,6 +24,10 @@ export interface ItemHeights {
 export interface ListLayout {
   readonly items: readonly ListItem[];
   readonly tops: readonly number[];
+  /** Per line, the line of its folder's heading. */
+  readonly headings: readonly number[];
+  /** Per heading line, the next heading's line; the count of lines after the last. */
+  readonly nextHeading: ReadonlyMap<number, number>;
   readonly height: number;
 }
 
@@ -58,12 +62,21 @@ export function listItems(
 
 export function layOut(items: readonly ListItem[], heights: ItemHeights): ListLayout {
   const tops: number[] = [];
+  const headings: number[] = [];
+  const nextHeading = new Map<number, number>();
   let height = 0;
-  for (const item of items) {
+  let heading = -1;
+  for (const [at, item] of items.entries()) {
     tops.push(height);
     height += heights[item.kind];
+    if (item.kind === 'folder') {
+      if (heading >= 0) nextHeading.set(heading, at);
+      heading = at;
+    }
+    headings.push(heading);
   }
-  return { items, tops, height };
+  if (heading >= 0) nextHeading.set(heading, items.length);
+  return { items, tops, headings, nextHeading, height };
 }
 
 /** The first line whose top is past `y`; the count of lines when none is. */
@@ -94,19 +107,21 @@ export function itemsInView(
 /**
  * The folder heading that stays at the top of the view: the heading of the folder whose lines are
  * under the view's top edge, and how far up the next heading pushes it (0 or less). Null while the
- * view's top is on no folder.
+ * view's top is on no folder. It costs a search of the lines, however many a folder holds.
  */
 export function stuckHeading(
-  { items, tops }: ListLayout,
+  { tops, headings, nextHeading }: ListLayout,
   scrollTop: number,
   heights: ItemHeights,
 ): { readonly item: number; readonly offset: number } | null {
-  let at = Math.max(0, firstBelow(tops, scrollTop) - 1);
-  while (at >= 0 && items[at]?.kind !== 'folder') at--;
+  const at = headings[Math.max(0, firstBelow(tops, scrollTop) - 1)] ?? -1;
   if (at < 0) return null;
-  let next = at + 1;
-  while (next < items.length && items[next]?.kind !== 'folder') next++;
-  const nextTop = tops[next];
+  const nextTop = tops[nextHeading.get(at) ?? tops.length];
   const offset = nextTop === undefined ? 0 : Math.min(0, nextTop - scrollTop - heights.folder);
   return { item: at, offset };
+}
+
+/** The line under height `y` of the list, the first for a `y` above it. */
+export function lineAt({ tops }: ListLayout, y: number): number {
+  return Math.max(0, firstBelow(tops, y) - 1);
 }

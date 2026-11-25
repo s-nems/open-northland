@@ -74,10 +74,10 @@ export const rules = {
     },
     tabNotBuilt: 'Ta zakładka jeszcze powstaje. Reguły mapy są w zakładce „Reguły”.',
     toolsLabel: 'Narzędzia listy reguł',
-    search: 'Szukaj: słowo, nazwa, #41',
+    search: 'Szukaj, #41',
     searchLabel: 'Szukaj reguł',
     searchTip:
-      'Szuka w nazwach, zdaniach, tekstach celów i nazwach ze skryptu. #41 otwiera regułę o tym numerze.',
+      'Szukaj słowa lub nazwy w nazwach, zdaniach, tekstach celów i nazwach ze skryptu. #41 otwiera regułę o tym numerze.',
     filtersButton: 'Filtry',
     filtersCount: 'Filtry ({count})',
     add: 'Dodaj regułę',
@@ -89,6 +89,7 @@ export const rules = {
     foldAll: 'Zwiń',
     unfoldAll: 'Rozwiń',
     clearFilters: 'Wyczyść filtry',
+    clearSearch: 'Wyczyść',
     summary: '{rules}, {folders}, w kolejności sprawdzania',
     rules: forms('{count} reguła', '{count} reguły', '{count} reguł'),
     folders: forms('{count} folder', '{count} foldery', '{count} folderów'),
@@ -140,7 +141,7 @@ export const rules = {
       usesLabel: 'Pokaż reguły, które używają',
       usesNone: 'Nic takiego nie ma na tej mapie.',
       chosen: '{kind}: {name}',
-      remove: 'Usuń',
+      remove: 'Zdejmij',
       kinds: { seat: 'gracz', point: 'punkt', area: 'obszar', group: 'grupa' },
     },
     bulk: {
@@ -149,8 +150,8 @@ export const rules = {
       restore: 'Przywróć do gry',
       move: 'Przenieś do folderu',
       more: 'Więcej',
-      switchOn: 'Włączone na starcie',
-      switchOff: 'Wyłączone na starcie',
+      switchOn: 'Włącz na starcie',
+      switchOff: 'Wyłącz na starcie',
       changeSeat: 'Zmień gracza w polach',
       shiftTimes: 'Przesuń czasy',
       replacePlace: 'Zamień punkt, obszar albo grupę',
@@ -160,19 +161,33 @@ export const rules = {
     },
     delete: {
       title: forms('Usunąć regułę?', 'Usunąć {count} reguły?', 'Usunąć {count} reguł?'),
-      named: forms(
-        'W innych regułach odwołuje się do tego {count} linia.',
-        'W innych regułach odwołują się do tego {count} linie.',
-        'W innych regułach odwołuje się do tego {count} linii.',
+      namedOne: forms(
+        'Odwołuje się do niej {count} linia innej reguły.',
+        'Odwołują się do niej {count} linie innych reguł.',
+        'Odwołuje się do niej {count} linii innych reguł.',
       ),
-      unnamed: 'Żadna linia innej reguły się do tego nie odwołuje.',
+      namedMany: forms(
+        'Odwołuje się do nich {count} linia innej reguły.',
+        'Odwołują się do nich {count} linie innych reguł.',
+        'Odwołuje się do nich {count} linii innych reguł.',
+      ),
+      unnamedOne: 'Żadna linia innej reguły się do niej nie odwołuje.',
+      unnamedMany: 'Żadna linia innej reguły się do nich nie odwołuje.',
       lines: 'Linie innych reguł',
-      choice:
-        'Te linie możesz usunąć albo zostawić. Zostawione dostaną puste pole reguły, które blokuje grę, dopóki go nie wypełnisz. Sprawdzenie pokaże każde z nich.',
-      firesAtOnce:
-        'Z tymi liniami zniknie ostatni warunek tych reguł: {rules}. Zadziałają, gdy tylko zostaną włączone.',
-      neverFires:
-        'Z tymi liniami zniknie ostatni warunek tych reguł: {rules}. Wystarczy im którykolwiek warunek, a nie mają żadnego, więc nigdy nie zadziałają.',
+      keep: 'Zostaw linie: zostanie w nich puste pole reguły, mapa nie ruszy, dopóki go nie uzupełnisz.',
+      remove: 'Usuń też linie: {what}.',
+      removeOnly: 'znikną z innych reguł',
+      firesAtOnce: forms(
+        'reguła {rules} straci jedyny warunek i zadziała zaraz po włączeniu',
+        'reguły {rules} stracą jedyny warunek i zadziałają zaraz po włączeniu',
+        'reguły {rules} stracą jedyny warunek i zadziałają zaraz po włączeniu',
+      ),
+      neverFires: forms(
+        'reguła {rules} straci jedyny warunek i nigdy nie zadziała, bo wystarcza jej którykolwiek z warunków',
+        'reguły {rules} stracą jedyny warunek i nigdy nie zadziałają, bo wystarcza im którykolwiek z warunków',
+        'reguły {rules} stracą jedyny warunek i nigdy nie zadziałają, bo wystarcza im którykolwiek z warunków',
+      ),
+      consequences: '; ',
       listJoiner: ', ',
       andMore: 'i jeszcze {count}',
       undo: 'Cofnij (Ctrl + Z) przywraca wszystko.',
@@ -180,7 +195,6 @@ export const rules = {
       delete: forms('Usuń regułę', 'Usuń reguły', 'Usuń reguły'),
       deleteWithLines: forms('Usuń regułę i te linie', 'Usuń reguły i te linie', 'Usuń reguły i te linie'),
       keepLines: forms('Usuń regułę, linie zostaw', 'Usuń reguły, linie zostaw', 'Usuń reguły, linie zostaw'),
-      keepLinesTip: 'Linie zostaną z pustym polem reguły, które blokuje grę, dopóki go nie wypełnisz.',
     },
   },
   vocabulary: {

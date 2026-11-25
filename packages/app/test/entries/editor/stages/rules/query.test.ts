@@ -21,7 +21,7 @@ function facts(number: number, fields: Partial<Rule> = {}, more: Partial<RuleFac
     },
     number,
     warnings: 0,
-    unused: false,
+    unused: () => false,
     uses: false,
     text: () => `fala ${number}\nwyslij grupe fala do punktu plaza 41`,
     ...more,
@@ -50,7 +50,7 @@ describe('the rule list query', () => {
   });
 
   it('keeps a rule only when every toggled filter holds', () => {
-    const offAndUnused = facts(2, { active: false }, { unused: true });
+    const offAndUnused = facts(2, { active: false }, { unused: () => true });
     expect(matchesQuery(query('', ['off', 'unused']), offAndUnused)).toBe(true);
     expect(matchesQuery(query('', ['off', 'unused']), facts(2, { active: false }))).toBe(false);
     expect(matchesQuery(query('', ['skipped']), facts(2, { skip: true }))).toBe(true);

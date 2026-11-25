@@ -1,6 +1,6 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { DeletedLines } from '@open-northland/editor/rules';
-import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import { createHudPlane } from '../../../../hud/dom/root.js';
 import { createHudWindow } from '../../../../hud/dom/window.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -34,8 +34,8 @@ export interface DeleteDialog {
 /**
  * The dialog „Usuń” opens (UI.md "Rule list" and "Opened rule"): the rules to delete and every line of
  * another rule that names one of them. Those lines can stay with their rule field empty, which blocks
- * play until the author fills it, or go with the rules; the dialog says which rules the second choice
- * leaves without a condition. Modal: it keeps the keyboard inside, Enter confirms the primary choice
+ * play until the author fills it, or go with the rules; the dialog says what each choice leaves, the
+ * rules the second one leaves without a condition among it. Modal: it keeps the keyboard inside, Enter confirms the primary choice
  * and Esc cancels.
  */
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
@@ -52,9 +52,16 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const title = counted(words.title, rules);
   dialog.setAttribute('aria-label', title);
   const named = deletion.lines.length;
+  const one = rules === 1;
+  const subtitle =
+    named === 0
+      ? one
+        ? words.unnamedOne
+        : words.unnamedMany
+      : counted(one ? words.namedOne : words.namedMany, named);
   const window = createHudWindow(plane.element, {
     title,
-    subtitle: named === 0 ? words.unnamed : counted(words.named, named),
+    subtitle,
     closeLabel: deps.closeLabel,
     width: DIALOG_WIDTH,
     compact: true,
@@ -76,8 +83,8 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
     }
     return list;
   };
-  const note = (text: string): HTMLElement => {
-    const paragraph = element('p', 'editor-note');
+  const note = (text: string, className = 'editor-note'): HTMLElement => {
+    const paragraph = element('p', className);
     write(paragraph, text);
     return paragraph;
   };
@@ -85,12 +92,22 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   if (named > 0) {
     const heading = element('h3', 'on-section');
     write(heading, words.lines);
-    window.body.append(heading, listOf(deletion.lines, deps.line), note(words.choice));
-    const titles = (ids: readonly RuleId[]) => ids.map(deps.title).join(words.listJoiner);
-    if (deletion.firesAtOnce.length > 0)
-      window.body.append(note(formatMessage(words.firesAtOnce, { rules: titles(deletion.firesAtOnce) })));
-    if (deletion.neverFires.length > 0)
-      window.body.append(note(formatMessage(words.neverFires, { rules: titles(deletion.neverFires) })));
+    // Each choice says what it leaves: the rules that lose their last condition go with the lines.
+    const titled = (forms: PluralForms, ids: readonly RuleId[]): string =>
+      formatMessage(pluralForm(ids.length, forms, tag), {
+        rules: ids.map(deps.title).join(words.listJoiner),
+      });
+    const lost = [
+      ...(deletion.firesAtOnce.length > 0 ? [titled(words.firesAtOnce, deletion.firesAtOnce)] : []),
+      ...(deletion.neverFires.length > 0 ? [titled(words.neverFires, deletion.neverFires)] : []),
+    ];
+    const removed = lost.length > 0 ? lost.join(words.consequences) : words.removeOnly;
+    window.body.append(
+      heading,
+      listOf(deletion.lines, deps.line),
+      note(words.keep, 'editor-dialog__choice'),
+      note(formatMessage(words.remove, { what: removed }), 'editor-dialog__choice'),
+    );
   }
   window.body.append(note(words.undo));
 
@@ -98,10 +115,9 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const cancel = button('on-button');
   write(cancel, words.cancel);
   cancel.addEventListener('click', () => close());
-  const choice = (label: string, lines: DeletedLines, primary: boolean, tip = ''): HTMLButtonElement => {
+  const choice = (label: string, lines: DeletedLines, primary: boolean): HTMLButtonElement => {
     const action = button(primary ? 'on-button on-button--primary' : 'on-button');
     write(action, label);
-    setTip(action, tip);
     action.addEventListener('click', () => {
       close();
       deps.confirm(lines);
@@ -111,7 +127,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   // Without naming lines both choices delete alike.
   const primary = choice(counted(named === 0 ? words.delete : words.deleteWithLines, rules), 'remove', true);
   foot.append(cancel);
-  if (named > 0) foot.append(choice(counted(words.keepLines, rules), 'clear', false, words.keepLinesTip));
+  if (named > 0) foot.append(choice(counted(words.keepLines, rules), 'clear', false));
   foot.append(primary);
   window.body.append(foot);
 

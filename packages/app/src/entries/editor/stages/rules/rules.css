@@ -60,18 +60,22 @@
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   padding: 6px 12px 4px;
 }
-/* Wide enough for its placeholder in every language; the buttons wrap under it in a narrow column. */
+/* The search's least width, an editor design value: its short placeholder whole, the four buttons beside
+   it at 1366 px in most languages. */
+.on-hud .editor-rules__tools {
+  --editor-rules-search-min: 150px;
+}
 .on-hud .editor-rules__search {
-  flex: 1 1 230px;
-  min-width: 230px;
+  flex: 1 1 var(--editor-rules-search-min);
+  min-width: var(--editor-rules-search-min);
   min-height: var(--editor-min-target);
   padding-block: 0;
 }
 .on-hud.editor .editor-rules__tools .on-button {
-  padding: 4px 8px;
+  padding: 4px 6px;
   white-space: nowrap;
 }
 .on-hud .editor-rules__countline {
@@ -239,13 +243,39 @@
   overflow: hidden;
   color: #d9d0bb;
   font-size: 13px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The cause and the effect are cut apart: where both are too long the cause keeps 45 % of the room and
+   the effect the rest, and either takes what the other leaves. Editor design values. */
+.on-hud .editor-rules__short {
+  display: flex;
+  align-items: center;
+}
+.on-hud :is(.editor-rules__cause, .editor-rules__effect) {
+  display: flex;
+  min-width: 0;
+  max-width: max-content;
+}
+.on-hud .editor-rules__cause {
+  flex: 45 1 0;
+}
+.on-hud .editor-rules__effect {
+  flex: 55 1 0;
+}
+.on-hud .editor-rules__clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.on-hud .editor-rules__arrow {
+  flex: none;
+  padding: 0 5px;
 }
 .on-hud .editor-rules__row[aria-current="true"] :is(.editor-rules__short, .editor-rules__sentence) {
   color: var(--text);
 }
 .on-hud .editor-rules__more {
+  flex: none;
   margin-left: 4px;
   color: var(--muted);
   font-size: 12px;
@@ -273,6 +303,15 @@
 .on-hud .editor-rules__tag--dashed {
   border-style: dashed;
 }
+/* On a map without rules the list is only as tall as its folders, with the card under them. */
+.on-hud .editor-rules__view[data-fit="true"] {
+  flex: 0 1 var(--editor-rules-height);
+}
+/* The row's content carries its tooltip, so a pointer resting on it shows the sentence and a keyboard
+   focus on the row does not lay it over the next rows. */
+.on-hud .editor-rules__content {
+  display: contents;
+}
 /* A seat in the short form: its number on its lobby colour, no name. */
 .on-hud .editor-rules__seat {
   display: inline-grid;
@@ -283,7 +322,7 @@
   border: 1px solid #000a;
   border-radius: 50%;
   background: var(--editor-seat, #999);
-  color: #14110c;
+  color: var(--editor-seat-ink, #14110c);
   font: 700 11.5px / 1 var(--font-body);
   font-style: normal;
   vertical-align: 1px;
@@ -300,9 +339,12 @@
   display: none;
 }
 .on-hud .editor-rules__view[data-lines="two"] .editor-rules__sentence {
-  display: block;
+  display: -webkit-box;
   grid-column: 2 / -1;
   color: var(--muted);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* ---------- empty list, the filter popover, the bulk popovers ---------- */
@@ -400,7 +442,8 @@
   padding-left: 18px;
   overflow-wrap: anywhere;
 }
-.on-hud .editor-dialog__window .editor-note {
+.on-hud .editor-dialog__window .editor-note,
+.on-hud .editor-dialog__choice {
   margin: 0 0 8px;
 }
 .on-hud .editor-dialog__foot {

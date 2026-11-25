@@ -104,4 +104,20 @@ describe("a rule row's short form", () => {
       actions: 0,
     });
   });
+
+  it("counts the actions as the rule lists them, a shortcut's two lines as one", () => {
+    const form = short(
+      rule({
+        actions: [
+          { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
+          { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
+          { op: 'MissionWon', player: 3 },
+        ],
+      }),
+    );
+    expect(read(form)).toMatchObject({
+      action: 'ustaw stosunek gracza [2] wobec gracza [3]: friend, w obie strony',
+      actions: 1,
+    });
+  });
 });

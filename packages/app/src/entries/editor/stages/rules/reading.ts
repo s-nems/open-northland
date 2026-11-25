@@ -3,6 +3,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import {
   goalSentence,
   resultSentence,
+  ruleSentence,
   type ScriptIndex,
   type SentenceContext,
   sentenceText,
@@ -64,8 +65,15 @@ export function ruleReading(
     plural: (count, forms) => pluralForm(count, forms, tag),
     checkSeconds: CHECK_SECONDS,
   };
-  const texts = ruleTexts(model.main, index, context, GAP, (rule) =>
-    rule.goalText === undefined ? undefined : names.text(rule.goalText),
+  // A row's short form reads its lines without their asides.
+  const brief: SentenceContext = { ...context, brief: true };
+  const texts = ruleTexts(
+    model.main,
+    () => model.meta,
+    index,
+    context,
+    GAP,
+    (rule) => (rule.goalText === undefined ? undefined : names.text(rule.goalText)),
   );
   const quoted = (text: string): string => formatMessage(words.rules.vocabulary.values.quoted, { text });
 
@@ -96,10 +104,11 @@ export function ruleReading(
       if (found === undefined) throw new Error(`rules: the list shows a rule ${id} the script lacks`);
       const { rule, run } = found;
       const text = texts(rule);
+      const situation = index.situation(id);
       return {
         number: run + 1,
         label: rule.label,
-        short: shortForm(rule, index.situation(id), text.sentence, context, GAP, tag),
+        short: shortForm(rule, situation, ruleSentence(rule, situation, brief), brief, GAP, tag),
         sentence: text.plain,
         repeat: repeatTip(rule),
         goal: rule.visible,

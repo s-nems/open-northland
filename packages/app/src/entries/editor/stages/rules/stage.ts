@@ -8,8 +8,12 @@ import {
   commitScriptEdit,
   type DeletedLines,
   deleteRules,
+  moveRules,
+  type ResultOp,
   type ScriptEdit,
   scriptIndex,
+  setFolderLabel,
+  setRules,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -17,7 +21,6 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createBulkBar } from './bulk.js';
-import { moveRulesToFolder, skipRules, switchRulesAtStart } from './bulk-edits.js';
 import type { ContentNames } from './content-names.js';
 import { type DeleteDialog, openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
@@ -37,6 +40,11 @@ import { createRulesTabs, type RulesTab } from './tabs.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
+
+/** The action that switches a rule on. */
+const SWITCH_ON: ResultOp = 'ActivateMission';
+/** The filters that exclude each other: a rule is on or off at the start. */
+const EXCLUSIVE: Readonly<Partial<Record<RuleFilter, RuleFilter>>> = { on: 'off', off: 'on' };
 
 export interface RulesStageDeps {
   readonly words: EditorMessages;
@@ -126,12 +134,12 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     folders: () =>
       script().folders.map((folder, at) => ({ id: folder.id, name: folderName(folder.label, at) })),
     allSkipped: () => [...picked].every((id) => index.rule(id)?.rule.skip === true),
-    skip: (skip) => commit(skipRules(script(), pickedInRunOrder(), skip)),
+    skip: (skip) => commit(setRules(script(), [...picked], { setting: 'skip', value: skip })),
     move: (folder) => {
       folded.delete(folder);
-      commit(moveRulesToFolder(script(), pickedInRunOrder(), folder));
+      commit(moveRules(script(), [...picked], folder));
     },
-    switchAtStart: (active) => commit(switchRulesAtStart(script(), pickedInRunOrder(), active)),
+    switchAtStart: (active) => commit(setRules(script(), [...picked], { setting: 'active', value: active })),
     delete: () => askToDelete(pickedInRunOrder()),
     clear: () => {
       picked.clear();
@@ -154,11 +162,20 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
           : String(item.total);
         return { name: folderName(folder?.label, item.at), count, warned };
       },
-      seatColour: (seat) => reading.names.seatColour(seat),
+      seatChip: (seat) => reading.names.seatChip(seat),
     },
-    { rule: pickRow, folder: toggleFolder },
+    {
+      rule: pickRow,
+      folder: toggleFolder,
+      pickAll() {
+        for (const item of items) if (item.kind === 'rule') picked.add(item.rule);
+        render();
+      },
+      delete: (rule) => askToDelete(picked.size > 0 ? pickedInRunOrder() : rule === null ? [] : [rule]),
+    },
   );
-  rulesPanel.append(tools.element, countLine.element, emptyNote, ruleList.element);
+  // On a map without rules the card stands under the folders.
+  rulesPanel.append(tools.element, countLine.element, ruleList.element, emptyNote);
 
   const filterPopover = createFilterPopover({
     words: list,
@@ -168,6 +185,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     candidates: () => useCandidates(script(), reading.names, words.rules.vocabulary.values),
     toggle(filter) {
       if (!filters.delete(filter)) filters.add(filter);
+      const other = EXCLUSIVE[filter];
+      if (other !== undefined && filters.has(filter)) filters.delete(other);
       render();
     },
     use(candidate) {
@@ -187,12 +206,18 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     return isFiltering(query());
   }
   // ---------- drawing ----------
+  /** Whether a line of another rule the game plays switches rule `id` on. */
+  function switchedOnByOthers(id: RuleId): boolean {
+    return index
+      .usesOf(id)
+      .some((use) => use.where === 'line' && use.op === SWITCH_ON && use.rule !== id && !use.skipped);
+  }
   function factsOf(rule: Rule, run: number, users: ReadonlySet<RuleId> | null): RuleFacts {
     return {
       rule,
       number: run + 1,
       warnings: warningsOf(rule.id),
-      unused: !rule.active && !index.situation(rule.id).switchedOnAgain,
+      unused: () => !rule.active && !switchedOnByOthers(rule.id),
       uses: users?.has(rule.id) === true,
       text: () => reading.search(rule),
     };
@@ -217,17 +242,19 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     const narrowed = isFiltering(current);
     const all = rules();
     const shown = narrowed ? shownRules(current) : null;
+    // A rule the search or a filter hides leaves the bulk selection.
+    if (shown !== null) for (const id of picked) if (!shown.has(id)) picked.delete(id);
     items = listItems(
       script().folders,
       (rule) => shown?.has(rule) ?? true,
       (folder) => !folded.has(folder),
       narrowed,
     );
-    ruleList.show(items);
     const none = all.length === 0;
+    ruleList.show(items, none);
     const missed = !none && narrowed && shown?.size === 0;
     setHidden(emptyNote, !none && !missed);
-    setHidden(ruleList.element, none || missed === true);
+    setHidden(ruleList.element, missed === true);
     if (none) showEmpty();
     else if (missed) emptyNote.replaceChildren(paragraph(list.noMatch));
     setHidden(countLine.element, none);
@@ -239,7 +266,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
             rules: counted(list.rules, all.length),
             folders: counted(list.folders, script().folders.length),
           }),
-      narrowed,
+      narrowed ? (filters.size === 0 && uses === null ? 'search' : 'filters') : null,
       picked.size > 0,
     );
     tools.showFilters(filters.size + (uses === null ? 0 : 1));
@@ -272,25 +299,44 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   }
 
   // ---------- the author's actions ----------
+  /** A plain click opens a rule and ends the bulk selection; Ctrl adds or takes one rule, the open one
+   *  joining with the first; Shift takes the range from the open rule. */
   function pickRow(rule: RuleId, pick: RowPick): void {
-    if (pick === 'select') {
-      selected = rule;
-      ruleList.redraw();
-      return;
+    switch (pick) {
+      case 'select':
+        selected = rule;
+        picked.clear();
+        break;
+      case 'add':
+        picked.add(rule);
+        break;
+      case 'toggle':
+        if (picked.size === 0 && selected !== null && selected !== rule) picked.add(selected);
+        if (!picked.delete(rule)) picked.add(rule);
+        break;
+      case 'range': {
+        const order = items.flatMap((item) => (item.kind === 'rule' ? [item.rule] : []));
+        const from = selected === null ? -1 : order.indexOf(selected);
+        const to = order.indexOf(rule);
+        if (from < 0) picked.add(rule);
+        else for (const each of order.slice(Math.min(from, to), Math.max(from, to) + 1)) picked.add(each);
+        break;
+      }
     }
-    if (pick === 'range' && selected !== null) {
-      const order = items.flatMap((item) => (item.kind === 'rule' ? [item.rule] : []));
-      const [from, to] = [order.indexOf(selected), order.indexOf(rule)].sort((a, b) => a - b);
-      if (from !== undefined && to !== undefined && from >= 0)
-        for (const each of order.slice(from, to + 1)) picked.add(each);
-      else picked.add(rule);
-    } else if (!picked.delete(rule)) picked.add(rule);
     render();
   }
-  function toggleFolder(folder: FolderId): void {
+  function toggleFolder(folder: FolderId, open?: boolean): void {
     if (filtering()) return;
-    if (!folded.delete(folder)) folded.add(folder);
+    if (open ?? folded.has(folder)) folded.delete(folder);
+    else folded.add(folder);
     render();
+  }
+  /** The search and every filter off. */
+  function clearQuery(): void {
+    search = '';
+    tools.search.value = '';
+    filters.clear();
+    uses = null;
   }
   function pickedInRunOrder(): RuleId[] {
     return rules()
@@ -310,15 +356,23 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     const at =
       open === undefined ? folder.rules.length : folder.rules.findIndex((rule) => rule.id === selected) + 1;
     const edit = addRule(current, { folder: folder.id, at });
+    // What a search or a filter would hide shows.
+    clearQuery();
     folded.delete(folder.id);
     selected = edit.rule;
+    picked.clear();
     commit(edit);
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === edit.rule);
   }
+  /** A new folder at the end, named „Folder n” after the count of folders it makes. */
   function addNewFolder(): void {
-    const edit = addFolder(script(), script().folders.length);
-    commit(edit);
-    ruleList.reveal((item) => item.kind === 'folder' && item.folder === edit.folder);
+    const current = script();
+    const added = addFolder(current, current.folders.length);
+    const label = formatMessage(list.folderName, { number: current.folders.length + 1 });
+    const named = setFolderLabel(added.script, added.folder, label);
+    clearQuery();
+    commit({ ...named, base: added.base, step: added.step });
+    ruleList.reveal((item) => item.kind === 'folder' && item.folder === added.folder);
   }
   function askToDelete(ids: readonly RuleId[]): void {
     if (ids.length === 0) return;
@@ -332,6 +386,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       confirm: (lines: DeletedLines) => {
         for (const each of ids) picked.delete(each);
         commit(deleteRules(script(), ids, lines));
+        ruleList.focus();
       },
       closed: () => {
         dialog = null;
@@ -339,10 +394,17 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     });
   }
 
+  /** The open rule back in view, as a cleared search or filter leaves the list. */
+  const revealSelected = (): void => {
+    const open = selected;
+    if (open !== null) ruleList.reveal((item) => item.kind === 'rule' && item.rule === open);
+  };
   const { search: input } = tools;
-  input.addEventListener('input', () => {
+  const onSearch = (): void => {
+    const cleared = search.trim() !== '' && input.value.trim() === '';
     search = input.value;
     render();
+    if (cleared) revealSelected();
     const parsed = parseSearch(search);
     if (!parsed.only || parsed.number === null) return;
     const found = rules()[parsed.number - 1];
@@ -350,10 +412,19 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     selected = found.id;
     ruleList.redraw();
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === found.id);
-  });
-  // Esc leaves the field (UI.md "Keyboard"); a popover open first takes it in the shell.
+  };
+  // Typing, the field's cross and Esc alike; Esc in an empty field leaves it (UI.md "Keyboard").
+  input.addEventListener('input', onSearch);
+  input.addEventListener('search', onSearch);
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !filterPopover.open) input.blur();
+    if (event.key !== 'Escape') return;
+    if (input.value === '') {
+      input.blur();
+      return;
+    }
+    event.preventDefault();
+    input.value = '';
+    onSearch();
   });
   tools.filters.addEventListener('click', () => filterPopover.toggle());
   tools.add.addEventListener('click', addNewRule);
@@ -367,16 +438,22 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     render();
   });
   countLine.clearFilters.addEventListener('click', () => {
-    search = '';
-    input.value = '';
-    filters.clear();
-    uses = null;
+    clearQuery();
+    render();
+    revealSelected();
+  });
+  // Esc ends the bulk selection once no popover of the stage takes it; the shell keeps the editor.
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.target === input || picked.size === 0) return;
+    if (filterPopover.open || bulk.openPopover() !== undefined) return;
+    picked.clear();
     render();
   });
 
-  // The list follows the script in place, an undo or redo of another stage's step included.
+  // The list follows the main map's documents in place, an undo or redo of another stage's step
+  // included: the script, and the texts, briefing and meta document its sentences read.
   const unlisten = model.listen((change) => {
-    if (change.kind === 'document' && change.subMap === null && change.document === 'script') render();
+    if (change.kind === 'document' && change.subMap === null) render();
   });
   render();
 

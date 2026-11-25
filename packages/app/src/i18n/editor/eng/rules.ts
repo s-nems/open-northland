@@ -60,10 +60,10 @@ export const rules = {
     },
     tabNotBuilt: 'This tab is still being built. The map\'s rules are on the "Rules" tab.',
     toolsLabel: 'Rule list tools',
-    search: 'Search: word, name, #41',
+    search: 'Search, #41',
     searchLabel: 'Search the rules',
     searchTip:
-      'Searches names, sentences, objective texts and script names. #41 opens the rule with that number.',
+      'Search for a word or a name in names, sentences, objective texts and script names. #41 opens the rule with that number.',
     filtersButton: 'Filters',
     filtersCount: 'Filters ({count})',
     add: 'Add rule',
@@ -76,6 +76,7 @@ export const rules = {
     foldAll: 'Fold',
     unfoldAll: 'Unfold',
     clearFilters: 'Clear filters',
+    clearSearch: 'Clear',
     summary: '{rules}, {folders}, in checking order',
     rules: counted('{count} rule', '{count} rules'),
     folders: counted('{count} folder', '{count} folders'),
@@ -127,7 +128,7 @@ export const rules = {
       usesLabel: 'Show the rules that use',
       usesNone: 'Nothing like that is on this map.',
       chosen: '{kind}: {name}',
-      remove: 'Remove',
+      remove: 'Take off',
       kinds: { seat: 'player', point: 'point', area: 'area', group: 'group' },
     },
     bulk: {
@@ -136,8 +137,8 @@ export const rules = {
       restore: 'Put back in the game',
       move: 'Move to a folder',
       more: 'More',
-      switchOn: 'Switched on at start',
-      switchOff: 'Switched off at start',
+      switchOn: 'Switch on at start',
+      switchOff: 'Switch off at start',
       changeSeat: 'Change the player in the fields',
       shiftTimes: 'Shift the times',
       replacePlace: 'Replace a point, area or group',
@@ -147,18 +148,29 @@ export const rules = {
     },
     delete: {
       title: counted('Delete the rule?', 'Delete {count} rules?'),
-      named: counted(
-        '{count} line of other rules refers to this.',
-        '{count} lines of other rules refer to this.',
+      namedOne: counted(
+        '{count} line of another rule refers to it.',
+        '{count} lines of other rules refer to it.',
       ),
-      unnamed: 'No line of another rule refers to this.',
+      namedMany: counted(
+        '{count} line of another rule refers to them.',
+        '{count} lines of other rules refer to them.',
+      ),
+      unnamedOne: 'No line of another rule refers to it.',
+      unnamedMany: 'No line of another rule refers to them.',
       lines: 'Lines of other rules',
-      choice:
-        'You can delete these lines or keep them. Kept lines get an empty rule field, which blocks play until you fill it. The Check shows each of them.',
-      firesAtOnce:
-        'These lines take the last condition of these rules with them: {rules}. They will fire as soon as they are switched on.',
-      neverFires:
-        'These lines take the last condition of these rules with them: {rules}. Any one condition would do for them and they have none, so they will never fire.',
+      keep: 'Keep the lines: an empty rule field stays in them, and the map will not start until you fill it.',
+      remove: 'Delete the lines too: {what}.',
+      removeOnly: 'they leave the other rules',
+      firesAtOnce: counted(
+        'rule {rules} loses its only condition and fires as soon as it is switched on',
+        'rules {rules} lose their only condition and fire as soon as they are switched on',
+      ),
+      neverFires: counted(
+        'rule {rules} loses its only condition and never fires, as any one condition would do for it',
+        'rules {rules} lose their only condition and never fire, as any one condition would do for them',
+      ),
+      consequences: '; ',
       listJoiner: ', ',
       andMore: 'and {count} more',
       undo: 'Undo (Ctrl + Z) brings everything back.',
@@ -166,7 +178,6 @@ export const rules = {
       delete: counted('Delete the rule', 'Delete the rules'),
       deleteWithLines: counted('Delete the rule and these lines', 'Delete the rules and these lines'),
       keepLines: counted('Delete the rule, keep the lines', 'Delete the rules, keep the lines'),
-      keepLinesTip: 'The lines stay with an empty rule field, which blocks play until you fill it.',
     },
   },
   vocabulary: {

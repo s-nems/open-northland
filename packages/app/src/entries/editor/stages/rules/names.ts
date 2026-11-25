@@ -4,17 +4,28 @@ import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import { bcp47Tag, messages } from '../../../../i18n/index.js';
-import { teamSwatchHex } from '../../../../view/accessibility/team-colour.js';
+import { teamSwatch } from '../../../../view/accessibility/team-colour.js';
+import { seatInk } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type MapColour = SeatEntry['colour'];
 
-/** The names a rule's sentence takes from the map, and the colour of a seat's chip. */
-export interface MapNames extends SentenceNames {
-  /** The seat's lobby colour as a CSS colour; undefined for a seat the roster lacks. */
-  seatColour(seat: number): string | undefined;
+/** A seat's chip in CSS colours: its lobby colour, and the ink its number reads in on it. */
+export interface SeatChip {
+  readonly fill: string;
+  readonly ink: string;
 }
+
+/** The names a rule's sentence takes from the map, and a seat's chip. */
+export interface MapNames extends SentenceNames {
+  /** Undefined for a seat the roster lacks. */
+  seatChip(seat: number): SeatChip | undefined;
+}
+
+const HEX_RADIX = 16;
+const HEX_DIGITS = 6;
+const cssColour = (colour: number): string => `#${colour.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
 
 /** One lookup per list of the script, made again only when that list is new. */
 function keyed<Row, Key>(key: (row: Row) => Key): (rows: readonly Row[]) => ReadonlyMap<Key, Row> {
@@ -67,9 +78,11 @@ export function mapNames(
       return (entry.name === undefined ? undefined : text(entry.name)) ?? colourName(entry.colour);
     },
     seatTribe: (number) => seat(number)?.tribe,
-    seatColour(number) {
+    seatChip(number) {
       const entry = seat(number);
-      return entry === undefined ? undefined : teamSwatchHex(MAP_PLAYER_COLORS.indexOf(entry.colour));
+      if (entry === undefined) return undefined;
+      const fill = teamSwatch(MAP_PLAYER_COLORS.indexOf(entry.colour));
+      return { fill: cssColour(fill), ink: cssColour(seatInk(fill)) };
     },
     place: (id) => places(scope.script.places).get(id),
     group: (id) => groups(scope.script.groups).get(id),

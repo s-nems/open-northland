@@ -11,15 +11,17 @@ import {
   type ListItem,
   type ListLayout,
   layOut,
+  lineAt,
   stuckHeading,
 } from './layout.js';
+import type { SeatChip } from './names.js';
 import type { ShortForm, ShortPiece } from './short.js';
 
 /** Line heights in design px, editor design values: a one-line row keeps the 32 px target, a row
- *  from {@link TWO_LINES_FROM_PX} shows its whole sentence on a second line. */
+ *  from {@link TWO_LINES_FROM_PX} shows its whole sentence in up to two more lines. */
 const ONE_LINE: ItemHeights = { folder: 34, rule: 32 };
-const TWO_LINES: ItemHeights = { folder: 34, rule: 50 };
-/** UI.md "Rule list": rows take two lines from this window width. */
+const TWO_LINES: ItemHeights = { folder: 34, rule: 66 };
+/** UI.md "Rule list": rows take more lines from this window width. */
 const TWO_LINES_FROM_PX = 1800;
 /** Lines drawn beyond each edge of the view, in design px, so a scroll shows no gap before the next
  *  draw. */
@@ -57,41 +59,54 @@ type FolderItem = Extract<ListItem, { readonly kind: 'folder' }>;
 export interface RuleListSource {
   rule(id: RuleId): RuleRowView;
   folder(item: FolderItem): FolderHeadingView;
-  /** A seat's chip colour; undefined for a seat the roster lacks. */
-  seatColour(seat: number): string | undefined;
+  /** A seat's chip; undefined for a seat the roster lacks. */
+  seatChip(seat: number): SeatChip | undefined;
 }
 
-/** How a click on a row chooses: alone, adding to the bulk selection, or a range from the open rule. */
-export type RowPick = 'select' | 'toggle' | 'range';
+/** How a row is chosen: alone, toggled in the bulk selection, the range from the open rule, or added
+ *  to the selection as Shift and an arrow walk over it. */
+export type RowPick = 'select' | 'toggle' | 'range' | 'add';
 
 export interface RuleListEvents {
   rule(id: RuleId, pick: RowPick): void;
-  folder(id: FolderId): void;
+  /** Fold or unfold a folder; `open` undefined turns it over. */
+  folder(id: FolderId, open?: boolean): void;
+  /** Ctrl + A: every rule the list shows. */
+  pickAll(): void;
+  /** Delete on a line: the rule under the keyboard, null on a heading. */
+  delete(rule: RuleId | null): void;
 }
 
 export interface RuleList {
   readonly element: HTMLElement;
-  /** Lay out `items` and draw the lines in view. */
-  show(items: readonly ListItem[]): void;
+  /** Lay out `items` and draw the lines in view. `fit` makes the list only as tall as its lines. */
+  show(items: readonly ListItem[], fit: boolean): void;
   /** Draw the lines in view again, their rows read anew. */
   redraw(): void;
   /** Scroll the first line `which` picks into view. */
   reveal(which: (item: ListItem) => boolean): void;
+  /** Hand the keyboard to the line it stood on, else to the list's resting line. */
+  focus(): void;
   dispose(): void;
 }
 
 const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
+/** On a heading the right arrow unfolds its folder and the left one folds it. */
+const FOLD_KEYS: Readonly<Record<string, boolean>> = { ArrowRight: true, ArrowLeft: false };
 const FIRST_KEY = 'Home';
 const LAST_KEY = 'End';
+const DELETE_KEY = 'Delete';
+const ALL_LETTER = 'a';
 
 const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
 
 /**
  * The virtual rule list (UI.md "Rule list", RULES.md section 8): folders in run order with sticky
  * headings, a rule a row. Only the lines in view and a margin around them are in the document, laid
- * out at fixed heights, so a list of the largest script draws as fast as a short one. The list is one
- * tab stop: once the keyboard put the focus in it, the arrows, Home and End walk its lines; after a
- * click the arrows pan the map.
+ * out at fixed heights, so a list of the largest script draws as fast as a short one; the line the
+ * keyboard stands on stays in the document while it is scrolled away. The list is one tab stop: once
+ * the keyboard put the focus in it, the arrows, Home and End walk its lines and Shift with an arrow
+ * selects; after a click the arrows pan the map. Ctrl + A selects what it shows and Delete deletes.
  */
 export function createRuleList(
   words: EditorMessages['rules']['list'],
@@ -113,13 +128,18 @@ export function createRuleList(
     typeof window.matchMedia === 'function' ? window.matchMedia(`(min-width: ${TWO_LINES_FROM_PX}px)`) : null;
   let heights = ONE_LINE;
   let layout: ListLayout = layOut([], heights);
+  /** Each line's place, by key. */
+  let places = new Map<string, number>();
   let drawn: { readonly from: number; readonly to: number } | null = null;
   /** The line the keyboard stands on, kept while the list is drawn anew. */
   let focusKey: string | null = null;
   /** The controls drawn now, by line key. */
   let controls = new Map<string, HTMLButtonElement>();
-  /** The folder the stuck heading stands for. */
-  let stuckFolder: FolderId | null = null;
+  /** The heading the stuck copy shows, its folder, and the layout it was drawn from. */
+  let stuckDrawn: { readonly item: number; readonly folder: FolderId; readonly layout: ListLayout } | null =
+    null;
+  /** A folder the stuck copy folded, whose heading goes to the top of the view once it is drawn. */
+  let foldedFromTop: FolderId | null = null;
 
   const applyHeights = (): void => {
     heights = twoLines?.matches === true ? TWO_LINES : ONE_LINE;
@@ -132,27 +152,33 @@ export function createRuleList(
   const seatChip = (seat: number): HTMLElement => {
     const chip = element('i', 'editor-rules__seat');
     write(chip, String(seat));
-    const colour = source.seatColour(seat);
-    if (colour !== undefined) setStyleVar(chip, '--editor-seat', colour);
+    const colours = source.seatChip(seat);
+    if (colours !== undefined) {
+      setStyleVar(chip, '--editor-seat', colours.fill);
+      setStyleVar(chip, '--editor-seat-ink', colours.ink);
+    }
     return chip;
   };
-  const appendPieces = (into: HTMLElement, pieces: readonly ShortPiece[]): void => {
-    for (const piece of pieces) into.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
-  };
-  const more = (count: number): HTMLElement[] => {
-    if (count === 0) return [];
-    const node = element('small', 'editor-rules__more');
-    write(node, formatMessage(words.more, { count }));
-    return [node];
+  /** A cause or an effect of the short form, cut on its own, with the count of the rest after it. */
+  const segment = (className: string, pieces: readonly ShortPiece[], rest: number): HTMLElement => {
+    const node = element('span', className);
+    const clip = element('span', 'editor-rules__clip');
+    for (const piece of pieces) clip.append(piece.kind === 'text' ? piece.text : seatChip(piece.seat));
+    node.append(clip);
+    if (rest > 0) {
+      const more = element('small', 'editor-rules__more');
+      write(more, formatMessage(words.more, { count: rest }));
+      node.append(more);
+    }
+    return node;
   };
   const shortView = ({ lead, moreConditions, action, moreActions }: ShortForm): HTMLElement => {
     const node = element('span', 'editor-rules__short');
-    appendPieces(node, lead);
-    node.append(...more(moreConditions));
+    node.append(segment('editor-rules__cause', lead, moreConditions));
     if (action === null) return node;
-    node.append(` ${words.arrow} `);
-    appendPieces(node, action);
-    node.append(...more(moreActions));
+    const arrow = element('span', 'editor-rules__arrow');
+    write(arrow, words.arrow);
+    node.append(arrow, segment('editor-rules__effect', action, moreActions));
     return node;
   };
   const tagView = (text: string, tip: string, dashed = false): HTMLElement => {
@@ -199,8 +225,13 @@ export function createRuleList(
     }
     const sentence = element('span', 'editor-rules__sentence');
     write(sentence, view.sentence);
-    row.append(number, name, shortView(view.short), tags, sentence);
-    setTip(row, view.sentence);
+    // The sentence is the tip of the row's content, which the pointer rests on; on the row itself a
+    // keyboard focus would show it over the next rows.
+    const content = element('span', 'editor-rules__content');
+    content.append(number, name, shortView(view.short), tags, sentence);
+    setTip(content, view.sentence);
+    row.setAttribute('aria-description', view.sentence);
+    row.append(content);
     onPress(row, (event) =>
       events.rule(id, event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'select'),
     );
@@ -222,7 +253,7 @@ export function createRuleList(
     return into;
   }
 
-  function lineAt(index: number): HTMLLIElement | null {
+  function lineAtPlace(index: number): HTMLLIElement | null {
     const item = layout.items[index];
     const top = layout.tops[index];
     if (item === undefined || top === undefined) return null;
@@ -241,6 +272,26 @@ export function createRuleList(
     return line;
   }
 
+  /** The stuck copy of the heading over the top line: drawn anew only when its folder or the layout
+   *  changed, otherwise only moved as the next heading pushes it. */
+  function drawStuck(top: number): void {
+    const heading = stuckHeading(layout, top, heights);
+    const item = heading === null ? undefined : layout.items[heading.item];
+    const own = heading === null ? undefined : layout.tops[heading.item];
+    const shows = heading !== null && item?.kind === 'folder' && own !== undefined && top > own;
+    stuck.hidden = !shows;
+    if (!shows) {
+      stuckDrawn = null;
+      return;
+    }
+    if (stuckDrawn?.item !== heading.item || stuckDrawn.layout !== layout) {
+      folderHeading(item, stuck);
+      stuck.style.width = `${scroller.clientWidth}px`;
+      stuckDrawn = { item: heading.item, folder: item.folder, layout };
+    }
+    stuck.style.transform = `translateY(${heading.offset}px)`;
+  }
+
   /** Draw the lines in view, and the heading over them; `always` draws when the same lines are in view. */
   function draw(always: boolean): void {
     const top = scroller.scrollTop;
@@ -251,7 +302,13 @@ export function createRuleList(
       controls = new Map();
       const shown: HTMLLIElement[] = [];
       for (let index = range.from; index < range.to; index++) {
-        const line = lineAt(index);
+        const line = lineAtPlace(index);
+        if (line !== null) shown.push(line);
+      }
+      // The line the keyboard stands on stays while it is scrolled away, so the focus stays in the list.
+      const kept = focusKey === null ? undefined : places.get(focusKey);
+      if (focused && kept !== undefined && (kept < range.from || kept >= range.to)) {
+        const line = lineAtPlace(kept);
         if (line !== null) shown.push(line);
       }
       lines.replaceChildren(...shown);
@@ -265,17 +322,7 @@ export function createRuleList(
         if (focused && resting.dataset.key === focusKey) resting.focus({ preventScroll: true });
       }
     }
-    const heading = stuckHeading(layout, top, heights);
-    const item = heading === null ? undefined : layout.items[heading.item];
-    const own = heading === null ? undefined : layout.tops[heading.item];
-    const shows = item?.kind === 'folder' && own !== undefined && top > own;
-    stuck.hidden = !shows;
-    stuckFolder = shows ? item.folder : null;
-    if (shows && heading !== null) {
-      folderHeading(item, stuck);
-      stuck.style.width = `${scroller.clientWidth}px`;
-      stuck.style.transform = `translateY(${heading.offset}px)`;
-    }
+    drawStuck(top);
   }
 
   /** Scroll so line `index` is wholly in view, under the stuck heading. */
@@ -289,16 +336,26 @@ export function createRuleList(
       scroller.scrollTop = top + heights[item.kind] - scroller.clientHeight;
   }
 
+  const setLayout = (items: readonly ListItem[]): void => {
+    layout = layOut(items, heights);
+    places = new Map(items.map((item, index) => [keyOf(item), index]));
+    lines.style.height = `${layout.height}px`;
+  };
+
   stuck.addEventListener('click', () => {
-    if (stuckFolder !== null) events.folder(stuckFolder);
+    if (stuckDrawn === null) return;
+    foldedFromTop = stuckDrawn.folder;
+    events.folder(stuckDrawn.folder);
   });
   scroller.addEventListener('scroll', () => draw(false));
   const resize = new ResizeObserver(() => draw(true));
   resize.observe(scroller);
+  // Across the width where rows change their height, the line at the top stays there.
   const onWidth = (): void => {
+    const top = lineAt(layout, scroller.scrollTop);
     applyHeights();
-    layout = layOut(layout.items, heights);
-    lines.style.height = `${layout.height}px`;
+    setLayout(layout.items);
+    scroller.scrollTop = layout.tops[top] ?? 0;
     draw(true);
   };
   twoLines?.addEventListener('change', onWidth);
@@ -307,34 +364,68 @@ export function createRuleList(
     if (event.target instanceof HTMLElement && event.target.dataset.key !== undefined)
       focusKey = event.target.dataset.key;
   });
+  /** Put the keyboard on line `index`, scrolled into view. */
+  const walkTo = (index: number): void => {
+    const item = layout.items[index];
+    if (item === undefined) return;
+    focusKey = keyOf(item);
+    bringIntoView(index);
+    draw(true);
+    controls.get(focusKey)?.focus({ preventScroll: true });
+  };
   // A line the mouse focused leaves the arrows to the map (UI.md "Keyboard").
   const keyboardFocused = keyboardFocusWithin(lines);
   lines.addEventListener('keydown', (event) => {
+    const at = focusKey === null ? -1 : (places.get(focusKey) ?? -1);
+    const here = layout.items[at];
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === ALL_LETTER) {
+      event.preventDefault();
+      events.pickAll();
+      return;
+    }
+    if (event.key === DELETE_KEY) {
+      event.preventDefault();
+      events.delete(here?.kind === 'rule' ? here.rule : null);
+      return;
+    }
     if (!keyboardFocused(event)) return;
-    const at = layout.items.findIndex((item) => keyOf(item) === focusKey);
+    const unfold = FOLD_KEYS[event.key];
+    if (unfold !== undefined && here?.kind === 'folder') {
+      event.preventDefault();
+      events.folder(here.folder, unfold);
+      return;
+    }
     const step = STEP_KEYS[event.key];
+    const last = layout.items.length - 1;
     const target =
       event.key === FIRST_KEY
         ? 0
         : event.key === LAST_KEY
-          ? layout.items.length - 1
+          ? last
           : step === undefined
             ? null
-            : Math.min(layout.items.length - 1, Math.max(0, at + step));
-    const item = target === null ? undefined : layout.items[target];
-    if (target === null || item === undefined) return;
+            : Math.min(last, Math.max(0, at + step));
+    if (target === null || layout.items[target] === undefined) return;
     event.preventDefault();
-    focusKey = keyOf(item);
-    bringIntoView(target);
-    draw(true);
-    controls.get(focusKey)?.focus({ preventScroll: true });
+    const goes = layout.items[target];
+    if (event.shiftKey && step !== undefined) {
+      if (here?.kind === 'rule') events.rule(here.rule, 'add');
+      if (goes?.kind === 'rule') events.rule(goes.rule, 'add');
+    }
+    walkTo(target);
   });
 
   return {
     element: root,
-    show(items) {
-      layout = layOut(items, heights);
-      lines.style.height = `${layout.height}px`;
+    show(items, fit) {
+      setLayout(items);
+      root.dataset.fit = String(fit);
+      setStyleVar(root, '--editor-rules-height', `${layout.height}px`);
+      if (foldedFromTop !== null) {
+        const heading = places.get(`f ${foldedFromTop}`);
+        foldedFromTop = null;
+        if (heading !== undefined) scroller.scrollTop = layout.tops[heading] ?? 0;
+      }
       draw(true);
     },
     redraw: () => draw(true),
@@ -343,6 +434,11 @@ export function createRuleList(
       if (index < 0) return;
       bringIntoView(index);
       draw(true);
+    },
+    focus() {
+      const at = focusKey === null ? undefined : places.get(focusKey);
+      if (at !== undefined) walkTo(at);
+      else lines.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
     },
     dispose() {
       resize.disconnect();
