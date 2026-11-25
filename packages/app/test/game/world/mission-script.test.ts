@@ -1,11 +1,7 @@
-import { type MapMission, MapScript } from '@open-northland/data';
+import { type AuthoredJoinRows, type MapMission, MapScript } from '@open-northland/data';
 import { SUCCESSFUL_IF } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  type AuthoredJoinRows,
-  mapScriptWorld,
-  resolveMissionScript,
-} from '../../../src/game/world/index.js';
+import { mapScriptWorld, resolveMissionScript } from '../../../src/game/world/index.js';
 
 /**
  * The map-script join: `[MissionData]` lines become typed opcodes with every content name already a

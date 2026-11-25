@@ -1,4 +1,5 @@
-import { LEGACY_HOUSE_NAMES, LEGACY_JOBS, LEGACY_UNITS } from '@open-northland/data';
+import { LEGACY_HOUSE_NAMES } from './catalog/legacy-house-names.js';
+import { LEGACY_JOBS, LEGACY_UNITS } from './catalog/legacy-unit-names.js';
 
 /** The decoded body choices of one authored house, in palette order. */
 export interface AuthoredBuildingGraphics {

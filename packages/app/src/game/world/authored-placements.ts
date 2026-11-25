@@ -1,5 +1,8 @@
 import {
+  type AuthoredBuildingGraphics,
+  type AuthoredJoinRows,
   BUILDING_KIND,
+  contentJoins,
   type MapHumanName,
   type MapHumanPalette,
   NO_PEOPLE_TRIBE,
@@ -7,7 +10,6 @@ import {
 } from '@open-northland/data';
 import { components, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
-import { type AuthoredBuildingGraphics, type AuthoredJoinRows, contentJoins } from './content-joins.js';
 
 function isBlankName(name: string): boolean {
   return name.trim() === '';

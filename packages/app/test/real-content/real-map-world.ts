@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type ContentSet, MapScript, mapLobbySlots } from '@open-northland/data';
+import { type AuthoredJoinRows, type ContentSet, MapScript, mapLobbySlots } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import type { ContentIr } from '../../src/content/ir/rows.js';
@@ -9,7 +9,7 @@ import { buildMapWorldFromInputs, type MapWorldInputs } from '../../src/entries/
 import { matchParticipants, neverDiesSeats } from '../../src/game/match/participants.js';
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
-import { type AuthoredJoinRows, mapScriptWorld } from '../../src/game/world/index.js';
+import { mapScriptWorld } from '../../src/game/world/index.js';
 import { contentDir, loadContentUnderTest, rawIrUnderTest } from './helpers.js';
 
 /**

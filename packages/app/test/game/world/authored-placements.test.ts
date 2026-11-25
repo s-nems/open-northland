@@ -1,5 +1,6 @@
+import type { AuthoredJoinRows } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { type AuthoredJoinRows, resolveAuthoredPlacements } from '../../../src/game/world/index.js';
+import { resolveAuthoredPlacements } from '../../../src/game/world/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, WILD_ANIMAL_PLAYER } from '../../support/authored-entities.js';
 import { authoredMap } from '../../support/world-maps.js';
 

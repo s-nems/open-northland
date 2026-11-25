@@ -1,8 +1,7 @@
-import type { TerrainMapFile } from '@open-northland/data';
+import { contentJoins, type TerrainMapFile } from '@open-northland/data';
 import { type ElevationField, halfCellToScreen, type MapObjectSprite } from '@open-northland/render';
 import { AMBIENT_LOOK_BY_TRIBE } from '../../catalog/animal-roster.js';
 import { diag } from '../../diag/index.js';
-import { contentJoins } from '../../game/world/content-joins.js';
 import { GFX_ANIM_MODE_LOOP } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';

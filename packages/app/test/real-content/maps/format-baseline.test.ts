@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { jsonFingerprint, MapsIndex, mapLobbySlots } from '@open-northland/data';
+import { type AuthoredJoinRows, jsonFingerprint, MapsIndex, mapLobbySlots } from '@open-northland/data';
 import { mapFingerprint, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -11,11 +11,7 @@ import type { ContentFetch } from '../../../src/content/url.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { sessionMapScript } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import {
-  type AuthoredJoinRows,
-  resolveAuthoredPlacements,
-  terrainSceneFor,
-} from '../../../src/game/world/index.js';
+import { resolveAuthoredPlacements, terrainSceneFor } from '../../../src/game/world/index.js';
 import { checkoutRoot } from '../../support/checkout-root.js';
 import { contentDir, hasRealIr, irPath, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 

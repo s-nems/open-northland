@@ -1,4 +1,7 @@
 import {
+  type AuthoredJoinRows,
+  type ContentJoins,
+  contentJoins,
   decodeMissionGoal,
   decodeMissionResult,
   type MapAiSeat,
@@ -14,8 +17,6 @@ import { MISSION_HOUSE_NAME_FIELD, MISSION_LANDSCAPE_NAME_FIELD } from '@open-no
 import { diag } from '../../diag/index.js';
 import { multiplayerMatchGoals, neverDiesSeats, scriptMatchParticipants } from '../match/participants.js';
 import type { MapScriptWorld } from './build.js';
-import type { AuthoredJoinRows, ContentJoins } from './content-joins.js';
-import { contentJoins } from './content-joins.js';
 
 /**
  * The id a name the catalog does not know resolves to. No content typeId is negative, so every

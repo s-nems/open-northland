@@ -1,15 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript } from '@open-northland/data';
+import { type AuthoredJoinRows, MapScript } from '@open-northland/data';
 import type { Entity } from '@open-northland/sim';
 import { components, Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  type AuthoredJoinRows,
-  MISSION_NAME_FIELDS,
-  resolveMissionScript,
-  UNRESOLVED_NAME,
-} from '../../../src/game/world/index.js';
+import { MISSION_NAME_FIELDS, resolveMissionScript, UNRESOLVED_NAME } from '../../../src/game/world/index.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 import { realMapWorld } from '../real-map-world.js';
 

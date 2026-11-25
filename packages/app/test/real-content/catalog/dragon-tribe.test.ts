@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import type { MapMission } from '@open-northland/data';
+import type { AuthoredJoinRows, MapMission } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { ATTACK_ATOMIC } from '../../../src/catalog/atomics.js';
@@ -9,7 +9,7 @@ import {
   NATURAL_WEAPON_TYPE,
 } from '../../../src/catalog/creatures.js';
 import { JOB_HERO_SWORD, JOB_SOLDIER_UNARMED } from '../../../src/catalog/jobs.js';
-import { type AuthoredJoinRows, resolveMissionScript } from '../../../src/game/world/index.js';
+import { resolveMissionScript } from '../../../src/game/world/index.js';
 import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 import { realMapPath, realMapScript, realMapWorld } from '../real-map-world.js';
 

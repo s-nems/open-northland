@@ -975,8 +975,8 @@ no reader finishes a conversion another one started.
 
 - **Names**: the importer writes canonical slugs through the same joins the world build uses, numeric
   names included (867 corpus lines such as `EnableHouse 0 "viking" 41`). Those joins (`contentJoins`,
-  `packages/app/src/game/world/content-joins.ts`) move to `packages/data` first, since
-  `packages/map-import` cannot import app. It applies
+  `packages/data/src/content-joins.ts`) live in `packages/data`, which `packages/map-import` can
+  import. It applies
   `LEGACY_HOUSE_NAMES`, `LEGACY_JOBS` and `LEGACY_UNITS` (the Byzantine wooden spearman placed and
   spawned as the dragon) once, so the world build no longer rewrites authored units.
 - **Lossy cases**, all without a change in play: token-count mismatches (308 lines) import typed with

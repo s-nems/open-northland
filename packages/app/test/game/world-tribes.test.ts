@@ -1,6 +1,5 @@
-import { MapScript, type TerrainMapFile } from '@open-northland/data';
+import { type AuthoredJoinRows, MapScript, type TerrainMapFile } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { AuthoredJoinRows } from '../../src/game/world/index.js';
 import { worldTribes } from '../../src/game/world-tribes.js';
 
 /**

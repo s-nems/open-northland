@@ -1,5 +1,6 @@
+import type { AuthoredJoinRows } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { AuthoredJoinRows, AuthoredPlacement } from '../../../src/game/world/index.js';
+import type { AuthoredPlacement } from '../../../src/game/world/index.js';
 import { authoredCatalogExtras } from '../../../src/game/world/index.js';
 
 const building = (typeId: number, tribe = 1): AuthoredPlacement => ({

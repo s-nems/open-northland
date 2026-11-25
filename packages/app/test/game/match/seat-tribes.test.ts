@@ -1,4 +1,4 @@
-import { MapScript } from '@open-northland/data';
+import { type AuthoredJoinRows, MapScript } from '@open-northland/data';
 import { type GameSession, NO_RULE_OVERRIDES, type SessionSeat } from '@open-northland/lockstep';
 import {
   components,
@@ -12,7 +12,6 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import { seatedMissions, seatTribeRemap, sessionMapScript } from '../../../src/game/match/seat-tribes.js';
-import type { AuthoredJoinRows } from '../../../src/game/world/index.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { authoredMapFile } from '../../support/world-maps.js';

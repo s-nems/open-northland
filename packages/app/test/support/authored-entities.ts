@@ -1,4 +1,5 @@
-import type { AuthoredEntities, AuthoredJoinRows } from '../../src/game/world/index.js';
+import type { AuthoredJoinRows } from '@open-northland/data';
+import type { AuthoredEntities } from '../../src/game/world/index.js';
 
 /** `setanimal`'s wild owner: past the original's last player slot, so the herd belongs to nobody. */
 export const WILD_ANIMAL_PLAYER = 20;

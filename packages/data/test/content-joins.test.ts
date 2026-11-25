@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type AuthoredJoinRows, contentJoins } from '../../../src/game/world/index.js';
+import { type AuthoredJoinRows, contentJoins } from '../src/content-joins.js';
 
 const BYZANTINE = 3;
 const DRAGON = 42;

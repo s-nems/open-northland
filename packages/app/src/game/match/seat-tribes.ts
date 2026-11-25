@@ -1,4 +1,5 @@
 import {
+  type AuthoredJoinRows,
   type BuildingFootprint,
   type BuildingRecordFootprint,
   type BuildingTribeVariant,
@@ -17,7 +18,6 @@ import {
 } from '@open-northland/sim';
 import type { AuthoredPlacement } from '../world/authored-placements.js';
 import type { MapScriptWorld } from '../world/build.js';
-import type { AuthoredJoinRows } from '../world/content-joins.js';
 import { mapScriptWorld } from '../world/mission-script.js';
 import {
   type FlowingThing,

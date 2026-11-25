@@ -1,8 +1,13 @@
-import { decodeMissionResult, type MapScript, type TerrainMapFile } from '@open-northland/data';
+import {
+  type AuthoredJoinRows,
+  contentJoins,
+  decodeMissionResult,
+  type MapScript,
+  type TerrainMapFile,
+} from '@open-northland/data';
 import type { FlowingThing } from './match/seat-flows.js';
 import { MAP_TRIBES, type SeatTribeRemap } from './match/seat-tribes.js';
 import { PRIMARY_TRIBE } from './rules.js';
-import { type AuthoredJoinRows, contentJoins } from './world/index.js';
 
 /**
  * The civilizations one world draws, the first of which is the base: it backs a building type or a

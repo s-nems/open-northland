@@ -1,6 +1,5 @@
-import { LEGACY_HOUSE_NAMES } from '@open-northland/data';
+import { type AuthoredJoinRows, contentJoins, LEGACY_HOUSE_NAMES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { type AuthoredJoinRows, contentJoins } from '../../../src/game/world/index.js';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 describe.runIf(hasRealIr())('the legacy house names over the served house table', () => {

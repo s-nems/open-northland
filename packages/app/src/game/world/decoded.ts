@@ -1,3 +1,4 @@
+import type { AuthoredJoinRows } from '@open-northland/data';
 import type { Simulation, TerrainMap } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
@@ -5,7 +6,6 @@ import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.
 import { authoredCatalogExtras } from './authored-catalog.js';
 import { type AuthoredEntities, resolveAuthoredPlacements } from './authored-placements.js';
 import { enqueueFamilyLinks, enqueuePlacements, type MapScriptWorld, newWorldSim } from './build.js';
-import type { AuthoredJoinRows } from './content-joins.js';
 
 /**
  * A sim on a real decoded map with no placed entities, for an imported map carrying no authored
