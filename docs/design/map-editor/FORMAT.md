@@ -674,9 +674,10 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   none (`eliminate` on a multiplayer map, `ownRules`) or writes only goal table rows. The choice's
   parameters are read back from those rules and rows; they are not stored twice.
 - `intended` marks a warning as intended. `check` is the stable id of the editor's check
-  (`rule.repeatWithoutPause`); `subject` names what the warning is about: `<scope>/<id>`, where scope
-  is empty for the main map or a sub-map id, and id is a rule, place, group, unit, text or page id,
-  `seat<n>`, `cell<index>` or `map`. The editor drops a mark whose warning no longer fires when it
+  (`rules.repeatWithoutPause`); `subject` names what the warning is about: `<scope>/<id>`, where scope
+  is empty for the main map or a sub-map id, and id is a rule, folder, place, group, unit, tribute,
+  signal, text or page id, `seat<n>`, `cell<index>` or `map`; an asset id always takes the empty
+  scope, since assets are map-wide. The editor drops a mark whose warning no longer fires when it
   saves. Renaming a check id is a migration step.
 - `listing.mode.of` names the map this one is a mode of. The picker lists the maps the game has, each
   by its title in the editor's language (registry fallback order) with its id in small type, and
@@ -1072,7 +1073,8 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   M1-02.
 - **U10 Check ids.** The editor's check catalogue must exist with stable ids before `intended` freezes.
   M8-01 writes the id table (`packages/editor/src/check/ids.ts`), M8-04 fills it; ids are
-  `<stage>.<camelCase>`, such as `rule.repeatWithoutPause`.
+  `<stage>.<camelCase>`, the stage being the editor stage that owns the problem, such as
+  `rules.repeatWithoutPause`.
 - **U11 Missing description. Closed by M0-S4.** A missing `description` line imports as
   `goalText: 't0'` and only -1 as none ("Import of original maps", Goal text). The converter already
   writes 0 for a missing line and the sim lists any text id from 0 up, so importing it as none would
