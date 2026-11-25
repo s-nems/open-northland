@@ -8,6 +8,7 @@ import {
 } from '@open-northland/sim';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { ownerPlayerOf, positionOf } from '../../../game/snapshot/index.js';
+import { seatInk } from '../shell/seat-ink.js';
 import type { NodeRange } from './range.js';
 
 /** A pennant (UI.md "View layers") in screen px at every zoom: a flag on a short pole, filled with the
@@ -19,19 +20,10 @@ const FLAG_H_PX = 11;
 const POLE_WIDTH_PX = 2;
 const OUTLINE_PX = 1.5;
 const SMALL_SCALE = 0.55;
-const INK = 0x14110c;
-const LIGHT_INK = 0xfff6de;
 const WHITE = 0xffffff;
 const NUMBER_PX = 10;
 const NUMBER_FONT = 'Alegreya Sans, sans-serif';
 const HALF = 0.5;
-/** A flag this light or lighter takes the dark outline and number, a darker one the light ones: the
- *  relative luminance between the two inks' contrast with it. */
-const LIGHT_FLAG_LUMINANCE = 0.4;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
-const BYTE = 0xff;
-const LUMA = { red: 0.2126, green: 0.7152, blue: 0.0722 } as const;
 /** A node's tile coordinates: two nodes a cell either way. */
 const NODES_PER_TILE = 2;
 
@@ -50,24 +42,9 @@ const OWNED_THINGS: SnapshotIndexSpec<TileBuckets<number>> = {
   },
 };
 
-function luminance(colour: number): number {
-  return (
-    (LUMA.red * ((colour >> RED_SHIFT) & BYTE) +
-      LUMA.green * ((colour >> GREEN_SHIFT) & BYTE) +
-      LUMA.blue * (colour & BYTE)) /
-    BYTE
-  );
-}
-
-/** The inks of a flag of `colour`: a dark outline and number on a light flag, light ones on a dark
- *  flag, so a black player's pennant still shows on a dark map. */
-export function pennantInk(colour: number): number {
-  return luminance(colour) >= LIGHT_FLAG_LUMINANCE ? INK : LIGHT_INK;
-}
-
 /** A pennant's pole and flag in screen px, its pole's foot at the origin. */
 function pennantShape(colour: number): GraphicsContext {
-  const ink = pennantInk(colour);
+  const ink = seatInk(colour);
   return new GraphicsContext()
     .moveTo(0, 0)
     .lineTo(0, -POLE_PX)
@@ -158,7 +135,7 @@ export function createOwnersLayer(
         const colour = colourOf(player);
         pennant.flag.context = shapeOf(colour);
         pennant.number.text = String(player);
-        pennant.number.tint = pennantInk(colour);
+        pennant.number.tint = seatInk(colour);
         const foot = projectTile(elevation, at.x / ONE, at.y / ONE);
         pennant.container.position.set(foot.x, foot.y);
         pennant.container.visible = true;
