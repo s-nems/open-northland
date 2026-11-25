@@ -10,9 +10,11 @@ COPY . .
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --workspace @open-northland/api --include-workspace-root --no-audit --no-fund \
     && npx tsc --build packages/api \
-    && mkdir -p /app/node_modules/@open-northland /app/node_modules/@noble /app/packages \
-    && for dep in fflate node-unrar-js zod; do cp -R node_modules/$dep /app/node_modules/$dep; done \
-    && cp -R node_modules/@noble/hashes /app/node_modules/@noble/hashes \
+    && mkdir -p /app/node_modules/@open-northland /app/packages \
+    && for dep in fflate node-unrar-js zod @noble/hashes @evan/opus; do \
+         mkdir -p "/app/node_modules/$(dirname "$dep")" \
+         && cp -R "node_modules/$dep" "/app/node_modules/$dep"; \
+       done \
     && for pkg in api map-import formats data translations; do \
          mkdir -p /app/packages/$pkg \
          && cp packages/$pkg/package.json /app/packages/$pkg/ \
