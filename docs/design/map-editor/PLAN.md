@@ -2049,6 +2049,11 @@ map as typed. Produces the point, area, square and group marks.
   the places and groups as text; make them links once „Miejsca” and „Grupy” exist.
 - From M6-06b: a hero's point is the same `pointField` (`heroes.<n>.point`) and needs „Wskaż na
   mapie” too.
+- From M7-02: a `{page}` slot picks a page of the rule's scope by its `label`; a new page made from
+  the slot is `addPage(model, subMap, label)` (`packages/editor/src/texts/pages.ts`), `label(n)` the
+  catalogue's `texts.pages.newLabel`, and leaves the trail „Nowa strona odprawy · Wróć do: Reguły”
+  (UI.md). The Rules stage opens a rule at a line through `select(id, { list, index })`, which the
+  Odprawy tab's links use.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -2086,6 +2091,9 @@ match-end setting. Produces the recipe pictures.
   its position typed again and drawn as typed, and `made` gets the new place to write with
   `addPlace`; a preview mark goes through `RuleMarks.preview`. New groups take `addGroup` (the lowest
   number the kind's space lacks).
+- From M7-02: „Odprawa na start” in the list of the Odprawy tab (`stages/texts/pages/list.ts`) is
+  disabled with the tip `rules.list.recipesNotBuilt`; it opens „Gotowe reguły” in Reguły with a trail
+  back (UI.md "Tab „Odprawy”"). A recipe that shows a page writes it with `addPage`.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -2184,6 +2192,16 @@ from S7.
   minimap; the tab „Pliki” is `panels.files` in `stages/texts/stage.ts`, a not-built card under the
   count of `meta.assets`. An edit that changes which assets a page names reports the model parts
   `['texts', 'assets']`, as `removeLanguage` does.
+- From M7-02: the open page of „Odprawy” (`stages/texts/pages/editor.ts`) shows its picture and its
+  recording per shown language read-only, each with a note (`texts.pages.pictureLater`, `voiceNote`);
+  the file slots take their place. The edits that set them belong in `packages/editor/src/texts/pages.ts`
+  beside `addPage`, writing the one layout through `layoutOf` (title, picture when set, body, voice
+  when set) as the steps „obraz odprawy” and „nagranie lektora” with `BRIEFING_PARTS`. The preview
+  (`stages/texts/pages/book.ts`) is the game's mission book: it takes no picture URL and its narration
+  player is silent (notes `pictureNotShown`, `voiceShown`); give it the map's asset URLs and a player.
+  In a match an editor page's picture and recordings already resolve by asset id
+  (`lowerPage`, `editorPageClips` in `data/map-format/lower-page.ts`; `mapBriefingPictures`,
+  `mapBriefingVoices`), so a voice uploaded here plays in a match.
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
@@ -2376,6 +2394,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   „Edytuj” (switch to it) belong here: the map model's sub-maps are fixed when the map opens.
 - From M6-04: the map slot lists `meta.subMaps` by title, then two number fields for a separate map's
   campaign and number (`slots/typed.ts` `pairPart`); it says sub-maps play in single-player only.
+- From M7-02: „Odprawy” lists every scope's pages, a sub-map's under its title, and edits them;
+  „Nowa strona” adds to the main map (`pages/tab.ts` `add`), and the links to a sub-map's rules lead
+  nowhere (`leads: row.subMap === null`). With the sub-map switch, add to the scope shown.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
