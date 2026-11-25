@@ -312,7 +312,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | done |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
 | M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | done |
-| M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
+| M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | done |
 | M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
 | M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M1-11, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | done |
 | M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | todo |
@@ -621,6 +621,23 @@ warnings; the content-name check over a narrow IR view. FORMAT.md "Engine work" 
   `identity.id` unlike `header.map` at stage 4. Stage 5 owns id, page label and asset id uniqueness.
   The asset caps in `assets.ts` are private: stage 8 exports what it needs. No function computes an
   asset id yet (16 hex of SHA-256); stage 9 and M1-05 share one.
+- From M1-03b: `ScriptDocument` is in `script.ts`, the computer seat's program in `computer.ts`; a rule
+  holds `conditions: GoalLine[]` and `actions: ResultLine[]`. Stage 4 already refuses, through the
+  strict schemas: id prefixes (so a point, an area and a square cannot stand for one another),
+  `from` equal to `to` in a relation, `a` not below `b` in a lock, the arity of combined conditions,
+  a document without a folder, an empty optional list, a neutral optional value, every range. Sets
+  parse sorted, which removes no duplicate: stage 5 owns uniqueness of seats, computer seats, offer
+  rows, the values of `allowed`, `hidden` and `disabledModules`, ids in each scope, signal and tribute
+  slots, group numbers per kind (buildings and animals share one space), relations per pair, locks
+  per kind and pair, condition slots in a computer seat, a good in a stock. Stage 6 walks a line
+  through `GOAL_FIELDS[op]` / `RESULT_FIELDS[op]`, whose `value` says what a field names; "empty
+  field" covers a line's fields and, in the computer seat, `condition`, `area`, `rally`, `point`, the
+  slots of a combined condition and `defaultPosition`. The warning about a 20 the game does not read
+  is `'wild'` in a field whose `value` is `'seat'`. Stage 8: `map-modules/fit.ts` takes the IR's
+  `MapModules`, which the format's modules are not assignable to; type the fit by the fields it reads.
+  Settle here, with FORMAT.md: an absent `unitLimit` means the game's default (80, a constant private
+  to the sim), so 80 and absent are one content with two spellings, and an `experience` row with
+  amount 0 adds nothing; move the default beside the schema and refuse both neutral spellings.
 - Verify: one test per stage that a document failing it is refused with its reason and that the later
   stages do not run; one test that a converted original skips stages 7 and 10.
 
@@ -725,6 +742,11 @@ identity inside meta, strict meta.
 #### M1-06a Script lift in the importer (medium)
 Goal: the converters write the v1 script document: rules with ids, places (squares included), groups of
 four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs, raw lines.
+- From M1-03b: the importer leaves out an empty optional list (an empty goals section imports as no
+  `goals`), a `behaviour` of 0, a `maxUnitLimit` of 0 and an empty `unparsed`; the schema sorts the
+  sets; a rule's fields are `conditions` and `actions`. A typed line's fields come in token order from
+  `GOAL_FIELDS` / `RESULT_FIELDS`, and a field's `params` names the decoded parameters it joins
+  (area from point and range, destination from index and extra, map from campaign and map id).
 - Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
   catalogue API included. The content build writes a small conversion view (the IR rows the lift
   joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
@@ -743,6 +765,11 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
+- From M1-03b: lowering follows a field's `value`: `'wild'` and `'every'` give 20, `'untagged'` 0
+  (also `toVehicles`), `'keep'` 12345 (the constant is private to the sim's population goal: move it
+  to `packages/data/src/missions/` with this package), `'wholeMap'` `0 0 0`, a sub-map id
+  `2147483647 k`. A `null` never reaches lowering, since stage 6 refuses it. An absent `behaviour` or
+  `maxUnitLimit` lowers to 0, an absent `defaultPosition` to no line.
 - Scope: `packages/data/src/map-format/lower.ts`; `packages/app/src/game/world/` (`mission-script.ts`,
   `authored-placements.ts`, `decoded.ts`), `packages/app/src/entries/map/world*.ts`,
   `packages/app/src/game/map/`, `packages/app/src/game/match/`, mission tools (`npm run mission:script`),
