@@ -2,19 +2,18 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
+import { nodeBounds } from '../../../view/picking.js';
 import { SHELL_GLYPH } from './glyphs.js';
-import type { ProblemSummary } from './marks.js';
+import { type ProblemSummary, paintMark } from './marks.js';
 import { createMouseLine } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
-import { paintMark } from './stage-tabs.js';
 
-/** Cells across and down; a cell is two hexes across. */
+/** Cells across and down. */
 interface MapSize {
   readonly width: number;
   readonly height: number;
 }
 
-const NODES_PER_CELL = 2;
 /** What the summary's seal shows while something blocks play. */
 const BLOCKING_SIGN = '!';
 
@@ -71,17 +70,9 @@ export function createStatusBar(
       cells: pluralForm(size.height, words.cells, bcp47Tag()),
     }),
   );
-  setTip(
-    cells,
-    formatMessage(words.sizeTip, {
-      width: size.width * NODES_PER_CELL,
-      height: size.height * NODES_PER_CELL,
-    }),
-  );
-  const position = createPositionReadout(words, {
-    width: size.width * NODES_PER_CELL,
-    height: size.height * NODES_PER_CELL,
-  });
+  const nodes = nodeBounds(size);
+  setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
+  const position = createPositionReadout(words, nodes);
 
   const zoom = element('div', 'editor-zoom');
   const zoomOut = button('on-medallion', GLYPH.minus);

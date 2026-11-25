@@ -35,7 +35,7 @@ const TRIANGLES_PER_CELL = 2;
 const STRIP_V = 0.5;
 
 /** Where a corner of a ground triangle samples a strip texture across its width, 0 to 1. */
-export type StripU = (col: number, row: number, half: 'a' | 'b', corner: NodeXY) => number;
+type StripU = (col: number, row: number, half: 'a' | 'b', corner: NodeXY) => number;
 
 /**
  * The ground mesh's triangles over the cells of `range`, A then B per cell as the ground draws them,

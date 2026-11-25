@@ -1,6 +1,6 @@
-import type { ProblemCounts, ProblemRow } from '@open-northland/editor/check';
-import { countProblems } from '@open-northland/editor/check';
+import { countProblems, type ProblemCounts, type ProblemRow } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
+import { GLYPH } from '../../../hud/dom/icons.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index.js';
 
@@ -9,6 +9,15 @@ import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index
  * size"): an empty ring, a tick, a count in a square (warnings) or a count in a round seal (blocks play).
  */
 export type MarkState = 'empty' | 'started' | 'warnings' | 'blocking';
+
+/** Show a state on a mark: a ring, a tick, or the count in a square or a seal. */
+export function paintMark(mark: HTMLElement, state: MarkState, count: string): void {
+  if (mark.dataset.state === state && mark.textContent === count) return;
+  mark.dataset.state = state;
+  // Replaces a tick's glyph too, which a text write that finds no text to change would keep.
+  if (state === 'started') mark.innerHTML = GLYPH.check;
+  else mark.textContent = count;
+}
 
 export interface StageMark {
   readonly state: MarkState;

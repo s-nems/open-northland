@@ -1,21 +1,11 @@
 import { STAGES, type StageId } from '@open-northland/editor/model';
-import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import type { MarkState, StageMark } from './marks.js';
+import { paintMark, type StageMark } from './marks.js';
 
 const NEXT_KEY = 'ArrowRight';
 const PREVIOUS_KEY = 'ArrowLeft';
-
-/** Show a state on a mark: a ring, a tick, or the count in a square or a seal. */
-export function paintMark(mark: HTMLElement, state: MarkState, count: string): void {
-  if (mark.dataset.state === state && mark.textContent === count) return;
-  mark.dataset.state = state;
-  // Replaces a tick's glyph too, which a text write that finds no text to change would keep.
-  if (state === 'started') mark.innerHTML = GLYPH.check;
-  else mark.textContent = count;
-}
 
 export interface StageTabs {
   readonly element: HTMLElement;

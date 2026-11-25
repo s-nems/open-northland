@@ -22,7 +22,8 @@ const NUMBER_FILL = 0xfff6de;
 const NUMBER_RIM = 0x0d100d;
 const NUMBER_RIM_PX = 3;
 const NUMBER_FONT = 'Alegreya Sans, sans-serif';
-const CENTRE = 0.5;
+/** The middle of a number, and of a texel. */
+const HALF = 0.5;
 
 /** The wash per lane byte value. */
 function washTexture(): Texture {
@@ -74,7 +75,7 @@ export function createHeightsLayer(cells: CellGrid, heights: readonly number[]):
         stroke: { color: NUMBER_RIM, width: NUMBER_RIM_PX },
       },
     });
-    made.anchor.set(CENTRE);
+    made.anchor.set(HALF);
     numbers.addChild(made);
     return made;
   };
@@ -85,7 +86,7 @@ export function createHeightsLayer(cells: CellGrid, heights: readonly number[]):
       const geometry = groundGeometry(range, cells, (_col, _row, _half, [hx, hy]) => {
         // The ground mesh's own rule: a border node lies flat, so it washes as height 0.
         const value = nodeLift(valueAt, hx, hy, cells.width, cells.height);
-        return (value + CENTRE) / LANE_VALUES;
+        return (value + HALF) / LANE_VALUES;
       });
       if (mesh === null) {
         mesh = new Mesh({ geometry, texture });

@@ -6,6 +6,7 @@ import {
   type WorldRenderer,
 } from '@open-northland/render';
 import { Container, Graphics } from 'pixi.js';
+import { nodeBounds } from '../../../view/picking.js';
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
 import { createFlatLayer, type FlatColours } from './flat.js';
 import { drawGrid } from './grid.js';
@@ -25,7 +26,6 @@ export const HEIGHT_NUMBERS_FROM_ZOOM = 1.5;
 const DRAWN_MARGIN = 0.25;
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
 const UNREAD_GROUND = 0x808080;
-const NODES_PER_CELL = 2;
 
 /** What a layer draws, each kept over its own part of the map. */
 type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid';
@@ -86,7 +86,7 @@ export interface ViewLayers {
 }
 
 export function createViewLayers({ renderer, terrain, elevation, flatColours }: ViewLayersDeps): ViewLayers {
-  const nodes: NodeGrid = { width: terrain.width * NODES_PER_CELL, height: terrain.height * NODES_PER_CELL };
+  const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
     width: terrain.width,
     height: terrain.height,
