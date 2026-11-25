@@ -127,15 +127,18 @@ Estimate, from structure only, for one brush stamp on a 650 x 650 map:
 - `?scene` (`app/entries/scene/index.ts:77`) builds a sim on the main thread, serves it through
   `inlineSessionHost` (`app/session/inline-host.ts:31`) and runs the full match view. The `?map=` worker
   session takes a `paused` option (`map.ts:57`); `renderer.setPaused` (`world-renderer.ts:343`) shows the paused state.
-- A built map world already stands at tick 1, not 0, because of the placement step (`world.ts:114`).
+- A built map world stands at tick 2, not 0: `runAuthoredMap` runs one placement tick
+  (`app/game/world/decoded.ts:66`, `PLACEMENT_DRAIN_TICKS`, `world.ts:114`) and `buildMapWorld` steps once
+  more after the harvestables (`world.ts:133`). Measured on every map of section 8.
 - A snapshot that no mirror produced still works: `indexesOf` builds its indexes from the entity list on
   first read (`packages/sim/src/inspect/snapshot-indexes.ts:272`), so a hand-made snapshot can be drawn.
 - Weather and decor animate on `tick + alpha`; a sim that never steps freezes them. The water clock
   uses UI time. To show weather as a match does, the editor feeds its own presentation clock as `tick`.
 - Basis: the shot pattern (own frame loop, `WorldRenderer` directly, no `game-view.ts`, which is 1762
   match-specific lines). Authored buildings and settlers are sim entities only after their setup commands
-  and a step; the editor either rebuilds a world on an entity edit, draws entities from a snapshot it makes
-  from the documents, or shows them through the placement ghost (`world-renderer.ts:876`) while editing.
+  and a step. Section 8 measures the options; the placement ghost (`world-renderer.ts:876`) draws one
+  building, signpost, flag, gate or wall line (`render/gpu/placement/ghost.ts:32`), never a settler, an
+  animal or a vehicle.
 
 ## 4. Storage of own maps
 
@@ -270,6 +273,136 @@ All of this is reusable outside a match; it lives in app, so only code inside ap
 - Map format: `typeIds` are numeric IR landscape ids and placements are positional (`terrain/file.ts:16-19`,
   `layers.ts`), which the spec's rebuilt format replaces with names and stable ids.
 
+## 8. Entities without a running sim: measured
+
+Probe outside the repository's tracked files, in the shape of the `?map=` boot. Machine: Apple M2 Pro,
+32 GB, Node 26.5.0, Chromium 158 headless through Playwright 1.65.0, muted. Other work ran on the
+machine: every row names its load average; a row is the median of five to eight runs after one warm-up.
+The 650 x 650 map mirrors `wielka_kolonizacja_iii_1_0` as [lane-encoding.md](lane-encoding.md) describes
+(611,260 objects, passes `parseTerrainMap`); "tiled" also copies the authored units into each mirrored
+tile (3,116 placed instead of 1,845).
+
+### World build
+
+The editor world is the authored units and the palisades, no harvestables, no script (`missions` off),
+no computer seat, the observer as player. Everything else on the map (trees, stones, deposits,
+chests, fields, goods on the ground) stays a static quad of `MapObjectLayer`, and the static layer is
+not bound.
+
+Node, load 18 to 12, ms:
+
+| Map | Entities, match world / editor world | `buildMapWorldFromInputs` | Collision terrain | Editor world after the terrain |
+| --- | --- | --- | --- | --- |
+| `wielka_kolonizacja_iii_1_0` 450 x 550 | 43,990 / 2,356 | 1,221 | 228 | 595 |
+| `lowcypustyni2` 500 x 500, most cells | 4,271 / 503 | 717 | 187 | 460 |
+| `nowa_nadzieja` 250 x 250 | 37,494 / 2,694 | 543 | 62 | 245 |
+| 650 x 650 | 79,713 / 2,635 | 1,543 | 332 | 707 |
+| 650 x 650, tiled | 80,989 / 3,915 | 1,546 | 324 | 775 |
+
+Chromium main thread, load 11 to 9, ms: the match world 872 on `wielka_kolonizacja_iii_1_0` and 1,396 on
+650 x 650 tiled; the editor world 543 and 907.
+
+Where the time goes (Node, load 24, ms, `wielka_kolonizacja_iii_1_0` / 650 x 650 tiled):
+
+| Part | Depends on | ms |
+| --- | --- | --- |
+| `buildScriptLandscapeTerrain` (`app/content/map/script-landscape.ts:142`) | ground and landscape objects | 188 / 328 |
+| `buildTerrainGraph` in the constructor (`packages/sim/src/simulation.ts:274`) | the collision terrain and the content's landscape types | 253 / 460 |
+| `mapFingerprintInput` (`simulation.ts:275`) | terrain | 5 / 7 |
+| `FogState` (`simulation.ts:276`), the mapless constructor | nothing large | under 1 |
+| the placement tick | units, and per-world caches built from terrain and landscape objects | 136 / 216 |
+| the second tick, palisades, snapshot | units | 20 / 30 |
+
+The size of the map, not the number of units, decides the cost: `lowcypustyni2` with 489 units costs
+as much to construct as `wielka_kolonizacja_iii_1_0` with 1,845. A rebuild that repeats these steps on
+every unit edit stays over 300 ms on 650 x 650.
+
+### Rebuild with the terrain reused
+
+`SimOptions` (`simulation.ts:185`) takes `map` only, and the constructor always builds the graph from it.
+The probe emulated a seam: a mapless `Simulation` given the previous build's `TerrainGraph`,
+fingerprint input and a new `FogState`, then the rest of `newWorldSim`, the placement queue and the
+ticks as today. The snapshot and `hashState` equal a fresh build's after eight earlier builds on the same
+graph. Rebuild with an edited unit, in a Node worker thread, timed on the main thread from the edit
+message to the received snapshot (load 24, ms):
+
+| Map | Fresh build | Build with reuse | Snapshot transfer | Edit to snapshot |
+| --- | --- | --- | --- | --- |
+| `wielka_kolonizacja_iii_1_0` | 698 | 131 | 9 | 140 |
+| 650 x 650 tiled | 1,519 | 257 | 17 | 275 |
+
+What remains is the placement tick. A CPU profile of the reused rebuilds on 650 x 650 puts most of it
+into per-world caches that the first placement builds from the terrain and the map's landscape objects,
+not from the units: the walk-block mask (`packages/sim/src/systems/footprint/walk-block-mask.ts:211`,
+about 70 ms a rebuild), the landscape block counts (`packages/sim/src/systems/landscape/view.ts:469`,
+`countAuthored`, about 45 ms) and the route regions (`systems/footprint/route-regions.ts:388`, about 30 ms).
+They are keyed by world. Seeding them from a base kept with the graph is a second seam; its saving is an
+estimate from the profile, not a measurement. Palisades are commands (`app/content/map/palisades.ts:68`),
+so they can join the placement tick and drop the second one (20 to 30 ms).
+
+What the reused parts depend on, so what invalidates them:
+
+- The collision terrain: the ground, height, water and the landscape objects (`buildScriptLandscapeTerrain`
+  bakes object collision into it). A unit edit keeps it; a terrain or object edit rebuilds it.
+- The `TerrainGraph`: the collision terrain and the content's landscape types. It also mirrors the
+  world's roads (`syncRoads`, `extendRoads`, `nav/terrain/graph.ts:280`, `:305`) and their walking
+  resistance, so a graph handed to a new world must drop the previous world's road mirror. A road edit is
+  a terrain edit.
+- The per-world caches of the second seam: the same as the collision terrain.
+
+### Drawing a never-stepped world
+
+The editor world, built once and drawn by `WorldRenderer.update` without a step, draws correctly in
+Chromium on `wielka_kolonizacja_iii_1_0`, `boso_przez_swiat`, `mroczny_swiat` and 650 x 650: buildings
+with authored building bodies, settlers in seat colours, ghosts at half opacity (behaviour flag 16384),
+herds, livestock, ships, carts and catapults, trees and decor from the static layer. One difference from
+the match world: palisades drawn as static quads show as single stakes, not a joined wall, so the editor
+world spawns them (`spawnMapPalisades`). The first `update` over a view costs 10 to 300 ms while
+textures bind, later ones 1 to 9 ms. Drawing the same snapshot with one settler moved or deleted costs
+7 to 13 ms on the editor world and 13 to 46 ms on the match world, whose indexes rebuild from 14,000 to
+81,000 entities. The editor world's snapshot is 0.9 to 1.4 MB as JSON.
+
+### What the editor route can import
+
+Static runtime imports, followed with the bundler (dynamic imports and asset queries left out):
+
+| Module | Files | Match state it reaches |
+| --- | --- | --- |
+| `view/params.ts` | 1 | none |
+| `i18n/index.ts` | 78, all seven catalogues (about 41,000 lines, which the menu loads already) | none |
+| `diag/index.ts` | 101 | `diag/session.ts`, a slot that stays null (`:54`) until an entry calls `setDiagGameSession`; `session/worker/stall-watch.ts`, no module state |
+| `content/ir/load.ts`, `content/ir/rows.ts`, `presentation/pack.ts`, `view/picking.ts`, `view/weather-feed.ts`, `content/map/minimap-ground.ts`, `view/map-objects/static-layer.ts`, `content/audio/sound-driver.ts` | 1 to 14 each | none |
+| `content/map/loader.ts`, `content/map/terrain.ts`, `content/object-gfx/objects.ts`, `content/animal-gfx/`, `content/map/ground-waves.ts`, `content/sprite-sheet/`, `content/building-gfx/authored.ts`, `content/vertex-palette.ts`, `content/real-content.ts`, `game/world/`, `content/map/script-landscape.ts` | 103 to 201 | only the two `diag` files above |
+| `entries/map/world.ts`, `entries/map/world-inputs.ts` | 210, 218 | pure helpers: `game/match/ai-control-policy.ts`, `view/assistant/grants.ts`, `view/runtime/save-load/codec.ts`, `@open-northland/lockstep`; no module state |
+| `content/map-source/index.ts` (`mapFetch`) | 21 | `view/runtime/save-load/idb.ts`, 18 lines, no state |
+| `view/camera/index.ts`, `view/runtime/world-bootstrap.ts` | 102, 189 | the settings store and through it `hud/minimap/model.ts`, `hud/ui-scale.ts`, `hud/keybindings.ts`; `world-bootstrap.ts` also installs crash capture through `view/platform/navigation-guard.ts`. Settings, not a match |
+| `entries/map/boot.ts` | 929 (about 176,000 lines) | the whole match view: it re-exports `present.ts` (`boot.ts:62`), which imports `view/runtime/game-view.ts`, the match HUD, `session/`, `net/` and `@open-northland/net-client` |
+
+So the editor route imports the leaf loaders and builders and never `entries/map/boot.ts` or anything
+that re-exports `present.ts`; it assembles its own boot from the leaves, as `assembleMapWorld` does.
+
+### Content lists for the pickers
+
+All four come from served content through modules of the table above, with no match state.
+
+- Sound groups: `/ir.json` `sounds.staticGroups` (`ContentIr.sounds`, `app/content/ir/rows.ts`). 233
+  groups, 118 bound to `logicSoundType` ids, 119 distinct ids (1 to 119); one id names two groups and
+  the later one binds it (`packages/audio/src/data/bank/bank.ts:248`). Names are the bank's own English
+  handles ("Hammer Wood"); no translated name exists. The wav files play from `/sounds/<file>`.
+- Vertex colours: `/terrain-palettes/vertexcolors.json` through `loadVertexPalette`
+  (`app/content/vertex-palette.ts`), 256 `0xRRGGBB` entries that multiply the lit ground with 128 as the
+  neutral channel (`app/view/script/tints.ts:25`). Entry 0 and 116 of the entries 1 to 255 are the
+  neutral 0x808080; entries 1 to 255 hold 136 distinct values.
+- House records per tribe with levels: `/ir.json` `buildingBobs` (`BuildingBobRow`, `rows.ts:84`), 366
+  `[GfxHouse]` rows of tribe, type, level 0 to 4 and `editName`, for tribes 1, 2, 3, 4, 5 and 7; the
+  `editName` is the name a map's `sethouse` uses. Some tribe, type and level triples repeat (two
+  "viking farm" rows at level 0). Display names come from `catalog/building-i18n.ts` and the
+  original-names overlay (`app/content/gui/original-names.ts`).
+- Landscape sizes: the size a `SetLandscape` takes is capped at the lower of the graphic's
+  `maxValency` (`landscapeGfx`, `LandscapeGfxRow`) and its logic type's (`landscape`,
+  `LandscapeTypeRow`, `rows.ts:204`) ([MISSIONS.md](../../../formats/MISSIONS.md)); all 866 graphics carry
+  both. The cap is 1 for 650 graphics, 3 for 47, 4 for 21, 5 for 132 and 100 for 16.
+
 ## Proposed package layout
 
 - `packages/editor` (new), headless: the map document model with sub-maps, edit commands and undo, the
@@ -302,14 +435,14 @@ All of this is reusable outside a match; it lives in app, so only code inside ap
 - Pictures and voices never travel through a room, so a networked player sees a map without them.
 - Desktop voice files accept four languages only; a voice in any other language is refused by the shell.
 - A pack-drawn world (custom art) needs interface changes the fork must follow.
-- Entities drawn from a real world build cost a sim build per entity edit on large maps.
+- Entities drawn from a real world build cost a sim build per entity edit; section 8 measures it and the
+  reuse that brings it down.
 
 ## What to measure
 
 - Full `TerrainLayer.set` on the largest real maps and a synthetic 650 x 650: CPU ms, GPU upload, memory.
 - One block rebuild with the batcher, and a stamp's total at radius 1, 5 and 16 cells.
 - `loadMapObjects` and decor chunk rebuild for a region; whole-map object load.
-- `buildMapWorld` and `resolveAuthoredPlacements` on a 650 x 650 map, to decide how entities are drawn.
 - `JSON.stringify`, `mapDocumentsFingerprint`, gzip and the IndexedDB and desktop commit of a full pack.
 - Frame time of the editor view at full zoom-out on 650 x 650, with weather on.
 
@@ -322,5 +455,5 @@ All of this is reusable outside a match; it lives in app, so only code inside ap
 3. What is the largest map size the editor must support, given the 64 MiB local document limit?
 4. Should a networked game carry briefing pictures and voices, or is "words only" the rule for editor maps?
 5. Should the editor draw a custom-art pack's world, or always the original art?
-6. Are authored settlers and buildings drawn from a rebuilt sim, or from editor-made snapshots without
-   one, accepting small differences until the author saves?
+6. Answered by section 8 and PLAN.md M2-08: authored units are drawn from a rebuilt sim, one owner of
+   entity state, with a cursor ghost or marker until the rebuilt snapshot arrives.
