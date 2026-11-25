@@ -765,21 +765,57 @@ interface Asset {
   readonly id: AssetId;
   readonly type: 'image/png' | 'audio/ogg';        // audio/ogg holds Opus
   readonly bytes: number;
-  readonly width?: number; readonly height?: number;   // required for image/png, absent for audio/ogg; px 1..2048
+  readonly width?: number; readonly height?: number;   // required for image/png, absent for audio/ogg; px 1..1024
 }
 ```
 
-- A picture is a PNG of at most 2 MiB and 2048 px a side. A recording is Ogg Opus, converted on upload
-  in the editor and at import, mono, 48 kHz, at most 1 MiB. A map holds at most 512 assets and
-  16 MiB of asset bytes. These caps refuse the map. Equal bytes are one asset; the loader refuses a
-  listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted files.
+- A picture is a PNG of at most 2 MiB and 1024 px a side. The editor stores every uploaded picture as
+  PNG and scales it down to fit both caps (see "Picture conversion"). The importer keeps converted
+  pictures as they are: no corpus picture comes near either cap (the largest is 151 KiB and 593 px).
+- A recording is Ogg Opus, mono, 48 kHz, at most 1 MiB (5.7 minutes; the corpus's longest clip, 263 s,
+  is 777 KiB). It is converted on upload in the editor and at import with one encoder and one setting
+  (see "Recording conversion"), so the same source recording gets the same bytes and one asset id
+  whichever way it enters a map.
+- A map holds at most 512 assets and 16 MiB of asset bytes. These caps refuse the map. Equal bytes are
+  one asset; the loader refuses a listed file that is missing or whose SHA-256 does not start with its
+  id, and ignores unlisted files. Measured against the corpus in
+  [research/briefing-assets.md](research/briefing-assets.md): with recordings at 24 kbit/s every map
+  fits, the largest (`straznicypolnocy`, 104 MiB of WAV with its sub-maps) at 14.46 MiB.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
   nothing references warns and the editor drops it on save.
 - The room sends a joining player the five documents of the main map and its assets in one gzip
   envelope (version 4) within the 32 MiB relay limit. It never sends sub-map documents: sub-maps are
   single-player only, and the game refuses sub-mission transitions in a network world. When the whole
   envelope does not fit, it sends the documents without assets and the joiner plays without pictures
-  and recordings. The editor shows the map's compressed size against the limit.
+  and recordings. The editor shows the map's compressed size against the limit. An envelope with
+  16 MiB of assets and the largest corpus map's documents is 18.19 MiB of gzip; assets travel as
+  base64 strings in the JSON, which gzip reclaims.
+
+### Recording conversion
+
+- **Encoder.** libopus as WebAssembly from `@evan/opus` (MIT; libopus BSD 3-clause), the pipeline's
+  encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`) in Node and the same `simd.wasm` in the
+  browser, which gives byte-identical files.
+- **Setting.** Mono (channels mixed to one), resampled to 48 kHz, 20 ms packets, complexity 10, VBR
+  at 24 kbit/s, muxed as Ogg Opus (`packages/formats/src/audio/ogg-opus.ts`). The pipeline's 48 kbit/s
+  game-sound rate is not used for recordings.
+- **Always re-encoded.** An uploaded Ogg Opus file is decoded and encoded again like any other input,
+  so every recording of a map has this one setting.
+- **Inputs.** WAV in 8 or 16-bit PCM or IMA ADPCM is decoded by `decodeWav`
+  (`packages/formats/src/audio/wav.ts`); any other file by the browser (`decodeAudioData`), which in
+  Chromium reads float WAV, MP3, AAC in M4A, FLAC, Ogg Vorbis, Ogg Opus and WebM Opus. A file neither
+  decodes is refused with its reason; Chromium refuses AIFF and CAF.
+
+### Picture conversion
+
+- **Inputs.** Any picture the browser decodes (`createImageBitmap`): in Chromium PNG, JPEG, GIF (its
+  first frame), BMP, WebP and AVIF. TIFF, HEIC and TGA are refused with their reason.
+- **Downscale.** A picture whose longer side exceeds 1024 px is scaled to 1024 px, aspect kept, and
+  written as PNG. While the PNG exceeds 2 MiB the longer side steps down by a quarter and the picture
+  is written again; a photograph fits at 1024 px (about 1.5 MiB). The mission book draws a picture at
+  most 318 x 230 CSS px (`FIGURE`, `packages/app/src/hud/dom/mission-book/markup.ts`).
+- **Type.** PNG only. Storing photographs as WebP, about 13 times smaller at 1024 px, is an open
+  choice of the owner.
 
 ## World build
 
@@ -898,7 +934,7 @@ migration chain. Shipped and catalogue originals are converted again at each con
 | point and point-range tokens | places, one point per distinct `(hx, hy)`, one area per distinct `(hx, hy, range)`, and for `SetWeather` one square per distinct `(hx, hy, range)` |
 | `SetExternalFlag` flags and `OnExternal` slots; tribute slots | signals; tributes; one per slot used |
 | string tables per language | `texts`, inverted per text id; an empty record for each text id the script names and no table has |
-| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
+| `.hlt` pages | `converted` pages; pictures and `sfx/<lang>/NNNN.wav` clips become assets (clips to Opus at 24 kbit/s, "Recording conversion"); a `converted` page with no language for each page a `PlayCutscene` names and the folder lacks |
 | AI ticks, codes, 100000, 100001, player 20 | kept ticks; slugs and names; `'always'`, `'never'`, `'any'` |
 | `meta.provenance`, `mapTypes`, `musicType`, `mode`, `roomDefaults`, `campaign` | `origin`, `listing` |
 | none | `kind` from the lobby table (skirmish when present), `ending` inferred, `language` the first source language with texts |
@@ -942,8 +978,8 @@ migration chain. Shipped and catalogue originals are converted again at each con
   original reads them is unconfirmed.
 - **Lossy cases that change something**: the continent labelling (U3: 408 fish swarms on 18 maps
   that no fisher reaches today become fishable); the painted roads of 45 maps become roads of the
-  match (U6); recordings become Opus; joined sub-maps leave the menu and the campaigns index; sub-map
-  pairs become sub-map ids.
+  match (U6); recordings become Opus at 24 kbit/s; joined sub-maps leave the menu and the campaigns
+  index; sub-map pairs become sub-map ids.
 - **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
   shipped maps, the archive for a catalogue entry, the folder or archive of a local import). When every
   pair names exactly one map there and no other map's pair names the same target, each target joins
@@ -1045,12 +1081,19 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     takes the new suffixes and bumps its manifest with the app's record. Medium.
 15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
     envelope version 4 with the main map's assets and never a sub-map's documents, the inflate and
-    cache bounds raised for assets (`codec.ts`, `documents.ts:14`, `cache-store.ts`). The travel rule moves off
+    cache bounds raised for assets: the inflate bound of a received envelope from
+    `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB, `codec.ts`) to that plus the base64 of 16 MiB of assets
+    and their keys, about 85.4 MiB; `MAX_CACHED_MAP_BYTES` (`cache-store.ts`) from 64 to 128 MiB, since
+    one envelope with 16 MiB of assets is 24.3 MiB of stored base64 text. The travel rule moves off
     `meta.provenance` to the listing row and installed record, editor maps deliverable
     (`codec.ts:12-22`). Medium.
 16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset
     (`packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`, the mission
-    window). Medium.
+    window). Narration decodes Opus: `Narration.play` (`packages/audio/src/web/engine/narration.ts`)
+    takes WAV bytes and decodes them synchronously with `decodeWav`, and refuses Ogg Opus; the voice
+    loader decodes a recording through the context's `decodeAudioData` before it reaches `narrate`.
+    A browser without Ogg Opus (Safari before 18.4) plays no recording, since an asset has no lossless
+    copy. Medium.
 17. **Content build and catalogue keys**: the content build stamp (`scripts/content/build-content.mjs:38`)
     and the catalogue API's conversion store and content path (`packages/api/src/main.ts:26`,
     `http/files.ts`) must include `MAP_FORMAT_VERSION` beside the IR version. Small.
@@ -1115,17 +1158,25 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   document". Walking pace on them does not change, since `lmpr` already holds 1 there; fields are
   not sown on them, trees do not regrow beside them, routes and computer players take them into
   account, and they are drawn, which they are not today.
-- **U7 Opus.** An encoder for the browser and Node under a compatible licence, its bit rate, and per-map
-  totals after conversion (the largest map holds 96 MiB of WAV) against the 16 MiB cap. M0-S7.
-  Default: the pipeline's encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`), mono 48 kHz.
-- **U8 Caps and sizes.** Real briefing pictures and recordings against 2 MiB, 2048 px and 1 MiB; the
-  envelope with 16 MiB of assets against the raised bounds. M0-S7. Default: the caps in "Assets".
-  The lane-set part is closed by M0-S6 ([lane-encoding.md](research/lane-encoding.md), "Library writes
-  at size"): a synthetic 1000 x 1000 map with 1.66 million objects has a 24.55 MB terrain and a
-  26.07 MB pack, within the 64 MiB document cap. In Chromium on the reference machine it loads in
-  593 ms, 48 ms of it the encoded lanes and about 400 ms the ground lattice the computed lanes start
-  from; encoding it takes 69 ms on the main thread and leaves the page 7 ms when a worker encodes and
-  writes. No cap changes.
+- **U7 Opus. Closed by M0-S7.** The pipeline's libopus WebAssembly build serves Node and the browser
+  (the browser instantiates the package's `simd.wasm` itself, since the package's own entry reads it
+  with Node's `fs`) and gives byte-identical files; MIT and BSD 3-clause. Recordings are mono 48 kHz
+  at 24 kbit/s ("Recording conversion"). After conversion the largest map, `straznicypolnocy`
+  (104 MiB of WAV with its two sub-maps, 96 MiB without), holds 14.46 MiB of assets: 14.22 MiB at
+  24 kbit/s against 18.74 at 32 and 27.78 at 48, so 24 kbit/s is the rate at which every corpus map
+  fits 16 MiB. A 60 s recording encodes in about 0.8 s in a worker
+  ([research/briefing-assets.md](research/briefing-assets.md)).
+- **U8 Caps and sizes. Closed by M0-S6 and M0-S7.** The asset part (M0-S7): no corpus picture comes
+  near the caps (largest 151 KiB, 593 px) and no recording exceeds 1 MiB at 24 kbit/s (longest 263 s,
+  777 KiB); the side cap drops from 2048 to 1024 px, which a photograph needs to fit 2 MiB as PNG
+  (1.47 MiB at 1024 px, 2.23 at 1280, 5.23 at 2048). The envelope with 16 MiB of assets and the
+  largest map's documents is 18.19 MiB of gzip, inside the 32 MiB relay limit; receiving it needs the
+  raised inflate bound and room map cache of "Engine work" item 15. The lane-set part is closed by
+  M0-S6 ([lane-encoding.md](research/lane-encoding.md), "Library writes at size"): a synthetic
+  1000 x 1000 map with 1.66 million objects has a 24.55 MB terrain and a 26.07 MB pack, within the 64 MiB
+  document cap. In Chromium on the reference machine it loads in 593 ms, 48 ms of it the encoded lanes
+  and about 400 ms the ground lattice the computed lanes start from; encoding it takes 69 ms on the
+  main thread and leaves the page 7 ms when a worker encodes and writes. No document cap changes.
 - **U9 Round trip.** The import proof over the corpus ("Import of original maps", last point). M0-S4
   proved the rules and the computer tables: lifted and lowered, all 179 maps give the same resolved
   mission program (44,320 of 44,418 lines typed, 98 raw) and the same `[AIData]` rows; placements and
@@ -1166,7 +1217,9 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
 | Seat control stored as `type` plus lobby offers | one control enum | all 10 corpus combinations survive and the lobby reads them as today |
 | Numbers where no name source exists: music, sound, chest kinds, film, tint, behaviour, paper kind | invented names | no readable table names them; behaviour bits are partly unconfirmed |
 | Converted recordings become Opus at import; assets named by 16 hex of SHA-256 | keep WAV; the full hash | a converted map must fit the room limit too; matches today's picture names |
-| Picture side cap 2048 px, at most 512 assets, per-file caps refuse | byte caps only | bounds for the loader and the envelope |
+| Recordings at 24 kbit/s, one encoder at import and upload | 32 kbit/s with a 24 MiB map cap; the browser's WebCodecs encoder | every corpus map fits 16 MiB (the largest at 14.46 MiB, 18.98 at 32 kbit/s); the same bytes give one asset id ([research/briefing-assets.md](research/briefing-assets.md)) |
+| Picture side cap 1024 px with an automatic downscale, at most 512 assets, per-file caps refuse | 2048 px; byte caps only | a photograph fits 2 MiB as PNG only up to about 1200 px, and the mission book draws 318 x 230 CSS px; bounds for the loader and the envelope |
+| Pictures stored as PNG only | WebP for photographs (the owner's open choice) | one lossless type, as today's pictures |
 | No assets in a room when the envelope does not fit | send part of them | one rule; the editor keeps its own maps inside the limit |
 | `meta.language` | derive from the texts | missing translations need a reference language |
 | Intended mark is check id plus subject path | a hash of the message | survives rewording and moves |

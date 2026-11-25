@@ -232,8 +232,8 @@ UI.md specifies the layouts, controls, keys and states.
 - The author uploads the map picture, briefing pictures and briefing voice recordings, a recording
   per language the map has texts in. Pictures are stored as PNG; recordings are converted to Ogg Opus
   on upload. The minimap is generated.
-- File caps start at 2 MiB a picture, 1 MiB a recording and 16 MiB of files per map, to be confirmed
-  by PLAN.md M0-S7; FORMAT.md "Assets" holds the final numbers.
+- File caps are 2 MiB a picture, 1 MiB a recording and 16 MiB of files per map, confirmed by PLAN.md
+  M0-S7; FORMAT.md "Assets" holds the numbers.
 - The stage shows how much of the room transfer limit the map uses (see "Map format").
 - Title, description, author name and music are map settings; UI.md places them.
 

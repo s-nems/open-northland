@@ -276,11 +276,12 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Decision.** A room sends a joining player the map's pictures and recordings when the whole
   package fits the transfer limit; otherwise the documents alone. The editor shows the budget.
 - **Alternatives.** Words only in rooms; send part of the files.
-- **Why.** A scenario's briefing is part of the map. One rule is easy to explain; converting voices
-  to Opus keeps most maps inside the limit.
+- **Why.** A scenario's briefing is part of the map. One rule is easy to explain; with voices
+  converted to Opus at 24 kbit/s every corpus map fits, the largest at 14.46 MiB of files.
 - **Cost.** A joiner of a large map reads the briefing without pictures and voice.
 - **Evidence.** `research/engine-reuse.md` section 4 (32 MiB relay limit, documents only today);
-  FORMAT.md "Assets", U7 (the largest map holds 96 MiB of WAV).
+  FORMAT.md "Assets", U7; `research/briefing-assets.md` (the largest map holds 104 MiB of WAV with
+  its sub-maps; an envelope with 16 MiB of files is 18.19 MiB of gzip).
 
 ## Rules
 
