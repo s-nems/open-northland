@@ -1,5 +1,5 @@
 export { type Check, createProblemChecker, type Finding, type ProblemChecker } from './checker.js';
-export type { CheckId, ModelPart } from './ids.js';
+export type { CheckId } from './ids.js';
 export {
   buildProblemReport,
   countProblems,

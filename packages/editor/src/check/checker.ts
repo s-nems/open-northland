@@ -1,5 +1,5 @@
-import type { CatalogueText } from '../model/index.js';
-import { CHECKS, type CheckId, type ModelPart } from './ids.js';
+import type { CatalogueText, ModelPart } from '../model/index.js';
+import { CHECKS, type CheckId } from './ids.js';
 import type { ProblemSubject } from './subject.js';
 
 export interface Finding {
