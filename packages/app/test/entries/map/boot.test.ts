@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   haltOnFailedRestore: vi.fn(),
   haltOnMissingGraphics: vi.fn(),
   realContent: vi.fn(),
+  contentHalted: Symbol('content halted'),
   webgl: vi.fn(),
   hostWorld: vi.fn(),
 }));
@@ -38,7 +39,8 @@ vi.mock('../../../src/content/map/terrain.js', async (original) => ({
   loadRealTerrain: mocks.terrain,
 }));
 vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
-  loadLocalizedRealContent: mocks.realContent,
+  CONTENT_HALTED: mocks.contentHalted,
+  loadLocalizedRealContentOrHalt: mocks.realContent,
   createWorldRenderer: () => {
     throw new Error('the early exits never reach the renderer');
   },
@@ -48,7 +50,6 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
 }));
 vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
 
-import { StaleContentError } from '@open-northland/data';
 import { MissingTerrainError } from '../../../src/content/map/terrain.js';
 import { assembleMapWorld } from '../../../src/entries/map/boot.js';
 
@@ -162,11 +163,10 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     expect(mocks.haltOnFailedRestore).not.toHaveBeenCalled();
   });
 
-  it('halts on content another build generated before hosting the world', async () => {
+  it('stops before hosting the world when the content halted the boot', async () => {
     const hostWorld = vi.fn(async () => HOSTED);
-    mocks.realContent.mockRejectedValue(new StaleContentError('generated content reports IR 1'));
+    mocks.realContent.mockResolvedValue(mocks.contentHalted);
     expect(await assemble(plan(hostWorld, false))).toBeNull();
-    expect(mocks.haltOnMissingContent).toHaveBeenCalledTimes(1);
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
   });

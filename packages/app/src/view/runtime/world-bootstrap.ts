@@ -27,12 +27,30 @@ import { releaseDocument } from '../platform/navigation-guard.js';
 import { readStoredSettings } from '../settings/store.js';
 import type { GameViewDeps } from './game-view.js';
 
+/** Stands for a boot {@link loadLocalizedRealContentOrHalt} halted. */
+export const CONTENT_HALTED = Symbol('content halted');
+
 /**
- * The real content a playable entry boots on, `null` when `content/` is absent. With it, the session
- * language's original game-object names replace the authored catalog names before any surface reads
- * them; a bare checkout keeps the authored names.
+ * The real content a playable entry boots on, `null` when `content/` is absent, or {@link CONTENT_HALTED}
+ * once content another build generated halted the boot with the game's notice.
  */
-export async function loadLocalizedRealContent(params: URLSearchParams): Promise<RealContentMerge | null> {
+export async function loadLocalizedRealContentOrHalt(
+  params: URLSearchParams,
+): Promise<RealContentMerge | null | typeof CONTENT_HALTED> {
+  try {
+    return await loadLocalizedRealContent(params);
+  } catch (err) {
+    if (!(err instanceof StaleContentError)) throw err;
+    haltOnMissingContent(err);
+    return CONTENT_HALTED;
+  }
+}
+
+/**
+ * With real content, the session language's original game-object names replace the authored catalog
+ * names before any surface reads them; a bare checkout keeps the authored names.
+ */
+async function loadLocalizedRealContent(params: URLSearchParams): Promise<RealContentMerge | null> {
   const locale = localeParam(params);
   const [realContent, strings] = await Promise.all([
     loadRuntimeRealContent(),

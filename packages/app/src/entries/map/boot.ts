@@ -1,4 +1,4 @@
-import { isMultiplayerMapType, type MapScript, mapLobbySlots, StaleContentError } from '@open-northland/data';
+import { isMultiplayerMapType, type MapScript, mapLobbySlots } from '@open-northland/data';
 import { type GameSession, seatColourOf } from '@open-northland/lockstep';
 import {
   createWindowPixiApp,
@@ -27,7 +27,6 @@ import {
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { mapFetch } from '../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../content/object-gfx/objects.js';
-import type { RealContentMerge } from '../../content/real-content.js';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '../../content/transfer/index.js';
 import { contentFetch } from '../../content/url.js';
 import { type DiagEntry, diag, hashTraceFor, setDiagGameSession } from '../../diag/index.js';
@@ -47,11 +46,12 @@ import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { drawMapLandscape } from '../../view/map-objects/landscape.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
 import {
+  CONTENT_HALTED,
   createWorldRenderer,
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
-  loadLocalizedRealContent,
+  loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world-bootstrap.js';
 import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world-sheet.js';
 import { readStoredSettings, windowBacking } from '../../view/settings/store.js';
@@ -269,14 +269,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
     const irLoad = loadIr();
-    let realContent: RealContentMerge | null;
-    try {
-      realContent = await loadLocalizedRealContent(params);
-    } catch (err) {
-      if (!(err instanceof StaleContentError)) throw err;
-      haltOnMissingContent(err);
-      return null;
-    }
+    const realContent = await loadLocalizedRealContentOrHalt(params);
+    if (realContent === CONTENT_HALTED) return null;
     const ir = await irLoad;
     // Every civilization the map fields brings its own building and settler pages, so the sheet loads
     // exactly the seats' and the authored entities' tribes.
