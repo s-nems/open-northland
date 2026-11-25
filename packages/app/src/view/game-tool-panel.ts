@@ -54,8 +54,8 @@ import type { ClientPoint } from '../hud/tool-panel/wall-demolish.js';
 import { bcp47Tag, compareLabels, currentLocale, goodName, type Locale } from '../i18n/index.js';
 import type { PresentationPack } from '../presentation/pack.js';
 import type { SessionHost } from '../session/index.js';
-import { type CameraGestures, clientToScreen, screenScale } from './camera/index.js';
-import { nodeBounds, screenToWorld, worldToTile } from './picking.js';
+import { type CameraGestures, screenScale } from './camera/index.js';
+import { clientToTile, type Tile } from './picking.js';
 
 /**
  * Wraps the tool panel with the wiring the map viewer and the acceptance scenes share, chiefly the
@@ -301,15 +301,18 @@ export function palisadeToolsOf(host: Pick<SessionHost, 'landscapeTypes'>): Pali
 }
 
 export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameToolPanelHandle> {
-  const clientToTile = (clientX: number, clientY: number): { col: number; row: number } | null => {
-    const c = clientToScreen(deps.canvas, deps.app.renderer.resolution, clientX, clientY);
-    const w = screenToWorld(deps.camera(), c.x, c.y);
-    const t = worldToTile(w.x, w.y, deps.elevation);
-    // `worldToTile` yields half-cell nodes, so the bound is the node grid, not the cell grid.
-    const bounds = nodeBounds(deps.mapSize);
-    if (t.col < 0 || t.col >= bounds.width || t.row < 0 || t.row >= bounds.height) return null;
-    return { col: t.col, row: t.row };
-  };
+  const tileAt = (clientX: number, clientY: number): Tile | null =>
+    clientToTile(
+      {
+        canvas: deps.canvas,
+        resolution: deps.app.renderer.resolution,
+        camera: deps.camera(),
+        elevation: deps.elevation,
+        mapSize: deps.mapSize,
+      },
+      clientX,
+      clientY,
+    );
 
   const controller = await mountToolPanel({
     settlerName: deps.settlerName,
@@ -347,7 +350,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
     metSeats: deps.metSeats,
     fogView: deps.fogView,
     ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-    screenToTile: clientToTile,
+    screenToTile: tileAt,
     canPlaceAt: deps.canPlaceAt,
     canPlacePalisadeAt: deps.canPlacePalisadeAt,
     palisadeBuiltAt: deps.palisadeBuiltAt,
@@ -412,7 +415,7 @@ export async function mountGameToolPanel(deps: GameToolPanelDeps): Promise<GameT
   return {
     controller,
     claimPointer: () => controller.claimsPointer(),
-    clientToTile,
+    clientToTile: tileAt,
     dispose: () => controller.dispose(),
   };
 }

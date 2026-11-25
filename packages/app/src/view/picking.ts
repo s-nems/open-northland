@@ -9,6 +9,7 @@ import {
   screenToHalfCell,
   signRowAt,
 } from '@open-northland/render';
+import { clientToScreen } from './camera/screen-scale.js';
 
 /**
  * Pure picking math: the screen to world to half-cell-node inverse of the render projection, plus the
@@ -94,6 +95,28 @@ export function worldToTile(wx: number, wy: number, elevation?: ElevationField):
     guess = next;
   }
   return guess;
+}
+
+/** A map drawn on a canvas: what a client point is turned into the node drawn there through. */
+export interface MapViewport {
+  readonly canvas: HTMLCanvasElement;
+  /** The renderer's device px per screen px. */
+  readonly resolution: number;
+  readonly camera: Camera;
+  readonly elevation?: ElevationField | undefined;
+  /** In cells. */
+  readonly mapSize: { readonly width: number; readonly height: number };
+}
+
+/** The half-cell node drawn under a client point, lifted ground included; null off the map. */
+export function clientToTile(view: MapViewport, clientX: number, clientY: number): Tile | null {
+  const screen = clientToScreen(view.canvas, view.resolution, clientX, clientY);
+  const world = screenToWorld(view.camera, screen.x, screen.y);
+  const tile = worldToTile(world.x, world.y, view.elevation);
+  // `worldToTile` yields half-cell nodes, so the bound is the node grid, not the cell grid.
+  const bounds = nodeBounds(view.mapSize);
+  if (tile.col < 0 || tile.col >= bounds.width || tile.row < 0 || tile.row >= bounds.height) return null;
+  return tile;
 }
 
 /** Clamp a tile to `[0,width) x [0,height)`, so a click off the map still yields a legal cell. */

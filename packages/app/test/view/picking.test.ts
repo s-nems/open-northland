@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   clampTile,
+  clientToTile,
   pickDoorBadgeRow,
   pickGarrisonFlag,
   pickInRect,
@@ -114,6 +115,23 @@ describe('worldToTile - elevation-aware inverse', () => {
       expect(worldToTile(s.x, s.y, flat)).toEqual(worldToTile(s.x, s.y));
       expect(worldToTile(s.x, s.y, flat)).toEqual({ col, row });
     }
+  });
+});
+
+describe('clientToTile', () => {
+  it('reads the node drawn under a client point through the camera, and nothing off the map', () => {
+    const canvas = {
+      width: 800,
+      height: 600,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) as DOMRect,
+    } as unknown as HTMLCanvasElement;
+    const camera: Camera = { offsetX: 50, offsetY: 20, scale: 2 };
+    const view = { canvas, resolution: 1, camera, mapSize: { width: 8, height: 8 } };
+    const at = halfCellToScreen(10, 6);
+    expect(clientToTile(view, at.x * 2 + 50, at.y * 2 + 20)).toEqual({ col: 10, row: 6 });
+    expect(clientToTile(view, 0, 0)).toBeNull();
+    const pastTheRight = halfCellToScreen(16, 6);
+    expect(clientToTile(view, pastTheRight.x * 2 + 50, pastTheRight.y * 2 + 20)).toBeNull();
   });
 });
 
