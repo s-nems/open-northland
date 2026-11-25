@@ -137,7 +137,7 @@ describe('narration', () => {
     expect(engine.narrationAvailable).toBe(true);
   });
 
-  it('keeps only the clip last asked for decoded, a refused one included', async () => {
+  it('keeps only the clip last asked for decoded, a refused one included, and lets it go on a stop', async () => {
     const { engine, ctx } = await running();
     const recording = clip(2);
     await engine.playNarration(recording);
@@ -147,6 +147,9 @@ describe('narration', () => {
     await engine.playNarration(clip(1));
     await engine.playNarration(recording);
     expect(ctx.decodes).toBe(3);
+    engine.stopNarration();
+    await engine.playNarration(recording);
+    expect(ctx.decodes).toBe(4);
 
     const { engine: refused, ctx: refusing } = await running(new RefusingContext());
     expect(await refused.playNarration(recording)).toBe(false);

@@ -89,7 +89,7 @@ export class Narration {
 
   /** Start a decoded clip, cutting the line still speaking. */
   play(buffer: AudioBuffer, { fromS = 0, paused = false }: NarrationCue = {}): void {
-    this.stop();
+    this.cut();
     this.line = { buffer, offsetS: clampTo(fromS, buffer.duration), speaking: null, ended: false };
     if (!paused) this.resume();
   }
@@ -135,10 +135,18 @@ export class Narration {
     if (line !== null && speaking) this.speak(line);
   }
 
-  stop(): void {
+  /** Silence the line, keeping its clip decoded for the next line, which may speak it again. */
+  cut(): void {
     const line = this.line;
     this.line = null;
     if (line !== null) this.halt(line);
+  }
+
+  /** Silence the line and let go of the decoded clip and its stretched copy. */
+  stop(): void {
+    this.cut();
+    this.decoded = null;
+    this.stretched = null;
   }
 
   state(): NarrationState {

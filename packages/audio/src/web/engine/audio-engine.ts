@@ -493,7 +493,7 @@ export class WebAudioEngine {
    *  true once it speaks or another line or a stop takes its place. */
   playNarration(clip: Uint8Array, { fromS = 0, paused = false }: NarrationCue = {}): Promise<boolean> {
     this.dropPendingNarration();
-    this.narration?.stop();
+    this.narration?.cut();
     if (!this.narrationAvailable) return Promise.resolve(true);
     const spoken = new Promise<boolean>((settle) => {
       this.pendingNarration = { clip, fromS, paused, settle };
