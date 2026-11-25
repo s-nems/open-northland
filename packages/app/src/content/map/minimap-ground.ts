@@ -28,14 +28,14 @@ async function fetchPagePixels(
 }
 
 /**
- * Build the per-cell minimap colours for a decoded map, or null when the map carries no ground lanes or
- * texture set, in which case the minimap falls back to its typeId raster. One fetch per referenced page,
- * one mean per distinct pattern, one pass over the cells.
+ * The mean colour of each ground pattern a decoded map's `ground` lanes name, in their order, or null
+ * when the map carries no ground lanes or texture set. A pattern whose page is missing has none. One
+ * fetch per referenced page, one mean per distinct pattern.
  */
-export async function loadMinimapCellColours(
+export async function loadPatternColours(
   terrain: SceneTerrain,
   textures: Pick<TerrainTextureSet, 'groundFor'> | undefined,
-): Promise<Uint32Array | null> {
+): Promise<readonly (number | undefined)[] | null> {
   const ground = terrain.ground;
   const groundFor = textures?.groundFor;
   if (ground === undefined || groundFor === undefined) return null;
@@ -51,11 +51,23 @@ export async function loadMinimapCellColours(
       if (px !== null) pages.set(key, px);
     }),
   );
-  const colours = patterns.map((p) => {
+  return patterns.map((p) => {
     if (p === undefined) return undefined;
     const page = pages.get(p.pageKey);
     if (page === undefined) return undefined;
     return averagePatternColour(page.rgba, page.w, page.h, patternSrcRect(p.coordsA, p.coordsB));
   });
-  return cellColoursFromGround(ground, terrain.width * terrain.height, (i) => colours[i]);
+}
+
+/**
+ * Build the per-cell minimap colours for a decoded map, or null when the map carries no ground lanes or
+ * texture set, in which case the minimap falls back to its typeId raster.
+ */
+export async function loadMinimapCellColours(
+  terrain: SceneTerrain,
+  textures: Pick<TerrainTextureSet, 'groundFor'> | undefined,
+): Promise<Uint32Array | null> {
+  const colours = await loadPatternColours(terrain, textures);
+  if (colours === null || terrain.ground === undefined) return null;
+  return cellColoursFromGround(terrain.ground, terrain.width * terrain.height, (i) => colours[i]);
 }
