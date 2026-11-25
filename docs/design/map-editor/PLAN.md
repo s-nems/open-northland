@@ -305,7 +305,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-S3 | World and entities without a running sim | small | - | - | yes | done |
 | M0-S4 | Script round trip over the corpus | medium | - | - | yes | done |
 | M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | done |
-| M0-S6 | Library writes at size | small | - | - | yes | todo |
+| M0-S6 | Library writes at size | small | - | - | yes | done |
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | todo |
 | M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S1, S4 and S5 parts written, owner's confirmation open; S7 todo |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
@@ -323,6 +323,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | todo |
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
+| M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | todo |
@@ -334,7 +335,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
-| M2-07 | Save to the library | medium | M2-03, M1-08, S6 | - | no | todo |
+| M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | todo |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | todo |
