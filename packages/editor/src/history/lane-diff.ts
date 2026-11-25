@@ -28,6 +28,8 @@ export interface LaneRecorder {
   keep(lane: LaneArray, from: number, to: number): void;
   /** Throws a RangeError for a value that is not an integer the lane's width holds. */
   set(lane: LaneArray, index: number, value: number): void;
+  /** The value `lane` held at `index` before the edit's first write there. */
+  before(lane: LaneArray, index: number): number;
   /** The diff of the cells whose value differs from the remembered one, or null when none does. */
   finish(): LaneDiff | null;
 }
@@ -87,6 +89,13 @@ export function recordLanes(): LaneRecorder {
         throw new RangeError(`lane recorder: value ${value} outside 0..${max}`);
       keep(lane, index, index + 1);
       lane[index] = value;
+    },
+    before(lane, index) {
+      const tracker = trackers.get(lane);
+      const kept =
+        tracker !== undefined &&
+        ((tracker.touched[index >>> WORD_SHIFT] ?? 0) & (1 << (index & BIT_MASK))) !== 0;
+      return (kept ? tracker.before[index] : lane[index]) ?? 0;
     },
     finish() {
       if (finished) throw new Error('lane recorder: finished twice');

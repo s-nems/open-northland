@@ -24,6 +24,18 @@ describe('lane diff', () => {
     expect(Array.from(ground)).toEqual([300, 300, 300, 300, 300, 300]);
   });
 
+  it('reads the value a cell held before the edit, whether set, kept or left alone', () => {
+    const lane = Uint16Array.from([5, 6, 7, 8]);
+    const recorder = recordLanes();
+    recorder.set(lane, 0, 9);
+    recorder.set(lane, 0, 10);
+    recorder.keep(lane, 1, 3);
+    lane[1] = 11;
+    expect([0, 1, 2, 3].map((index) => recorder.before(lane, index))).toEqual([5, 6, 7, 8]);
+    // A lane the edit never wrote.
+    expect(recorder.before(Uint8Array.from([3]), 0)).toBe(3);
+  });
+
   it('refuses to apply or revert twice in a row', () => {
     const lane = new Uint8Array(1);
     const recorder = recordLanes();

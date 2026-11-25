@@ -38,6 +38,8 @@ export interface TerrainEdit {
   /** Keeps `[from, to)` of `lane`, which the caller then writes in place, as a recompute over a box
    *  does; `finish` checks those values as `set` checks its own. */
   keep(lane: TerrainLane, from: number, to: number): void;
+  /** The value `lane` held at `index` before the edit, whatever the edit wrote there since. */
+  before(lane: TerrainLane, index: number): number;
   /** The index of `name` in a dictionary, appended at its end when absent; an undo takes it off. */
   nameIndex(dictionary: TerrainDictionary, name: string): number;
   flush(): void;
@@ -164,6 +166,10 @@ export function createTerrainEdit(
         touch(lane, from, to);
         kept.push({ lane, from, to });
       }
+    },
+    before(lane, index) {
+      assertOpen();
+      return recorder.before(terrain.lanes[lane], index);
     },
     nameIndex(dictionary, name) {
       assertOpen();
