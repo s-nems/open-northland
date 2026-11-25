@@ -1,0 +1,166 @@
+import { z } from 'zod';
+import {
+  ComputerModuleId,
+  MAP_AI_COMBINED_CONDITIONS,
+  MAP_AI_CONDITION_SLOTS,
+} from '../schema/maps/script.js';
+import { setOf } from './canonical.js';
+import { AreaId, GroupId, Label, PointId, Seat, seatOr } from './ids.js';
+import { UnparsedLine } from './lines.js';
+import { ContentName, Count, Stance } from './values.js';
+
+/** `not` reads exactly one slot and `either` exactly two. */
+const NOT_SLOTS = 1;
+const EITHER_SLOTS = 2;
+
+/** A condition's identity within its seat; a signal raises the conditions at its slot. */
+export const ConditionSlot = z
+  .number()
+  .int()
+  .min(0)
+  .max(MAP_AI_CONDITION_SLOTS - 1);
+
+/** A condition slot, or the loader's fixed answers. Unfilled while null. */
+const AiRef = z.union([ConditionSlot, z.enum(['always', 'never'])]).nullable();
+const AiArea = AreaId.nullable();
+const AiPoint = PointId.nullable();
+const label = Label.optional();
+
+/** One `AI_SetCondition_*` line. */
+const AiCondition = z.discriminatedUnion('kind', [
+  z.strictObject({ slot: ConditionSlot, kind: z.literal('true'), label }),
+  z.strictObject({ slot: ConditionSlot, kind: z.literal('onTime'), label, ticks: Count }),
+  z
+    .strictObject({
+      slot: ConditionSlot,
+      kind: z.literal('onConditions'),
+      label,
+      sticky: z.boolean(),
+      mode: z.enum(['all', 'any', 'not', 'either', 'never']),
+      slots: z.array(AiRef).min(1).max(MAP_AI_COMBINED_CONDITIONS),
+    })
+    .refine(
+      (line) =>
+        (line.mode !== 'not' || line.slots.length === NOT_SLOTS) &&
+        (line.mode !== 'either' || line.slots.length === EITHER_SLOTS),
+      { message: '`not` combines one slot and `either` two', path: ['slots'] },
+    ),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onConditionChangeDelayed'),
+    label,
+    sticky: z.boolean(),
+    source: ConditionSlot,
+    onActivation: z.boolean(),
+    delayTicks: Count,
+  }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onDiplomacyChange'),
+    label,
+    sticky: z.boolean(),
+    from: Seat,
+    to: Seat,
+    stance: Stance,
+  }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onCreatureInRange'),
+    label,
+    sticky: z.boolean(),
+    area: AiArea,
+    player: seatOr('any'),
+    enemiesOnly: z.boolean(),
+    soldiersOnly: z.boolean(),
+  }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onHouseInRange'),
+    label,
+    sticky: z.boolean(),
+    area: AiArea,
+    player: seatOr('any'),
+    enemiesOnly: z.boolean(),
+    /** A house type, or `any`. */
+    houseType: ContentName,
+    finishedOnly: z.boolean(),
+  }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onPlayerSeen'),
+    label,
+    sticky: z.boolean(),
+    seer: Seat,
+    seen: Seat,
+  }),
+  z.strictObject({ slot: ConditionSlot, kind: z.literal('onPlayerDead'), label, player: Seat }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onNumberOfSoldiers'),
+    label,
+    sticky: z.boolean(),
+    count: Count,
+    player: seatOr('any'),
+  }),
+  /** Receives the signal at the condition's slot. */
+  z.strictObject({ slot: ConditionSlot, kind: z.literal('onExternal'), label, raised: z.boolean() }),
+  z.strictObject({
+    slot: ConditionSlot,
+    kind: z.literal('onTimer'),
+    label,
+    delayTicks: Count,
+    activeTicks: Count,
+    inactiveTicks: Count,
+  }),
+]);
+
+const task = { priority: Count, condition: AiRef };
+/** The soldiers a task takes: at least `min` or none, at most `max`. */
+const soldiers = { area: AiArea, min: Count, max: Count };
+
+/** One `AI_MainTask_*` line. */
+const AiTask = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('defend'), ...task, ...soldiers }),
+  z.strictObject({
+    kind: z.literal('attack'),
+    ...task,
+    ...soldiers,
+    /** Where a scattered band regroups. */
+    rally: AiPoint,
+    stance: z.enum(['none', 'attack', 'defend', 'ignore', 'flee']),
+  }),
+  z.strictObject({
+    kind: z.literal('createCreatures'),
+    ...task,
+    tribe: ContentName,
+    job: ContentName,
+    point: AiPoint,
+    group: GroupId.optional(),
+    count: Count,
+    once: z.boolean(),
+  }),
+  z.strictObject({ kind: z.literal('changeDiplomacy'), ...task, player: Seat, stance: Stance }),
+  z.strictObject({ kind: z.literal('selfDestroyPlayer'), condition: task.condition }),
+]);
+
+/** A seat's `[AIData]` program. */
+export const ComputerSeat = z.strictObject({
+  seat: Seat,
+  /** `AI_Disable`. */
+  allDisabled: z.boolean(),
+  /** `HAI_Disable`. */
+  computerDisabled: z.boolean(),
+  disabledModules: setOf(ComputerModuleId, (module) => ComputerModuleId.options.indexOf(module)),
+  unitLimit: Count.optional(),
+  /** Absent sets no cap. */
+  maxUnitLimit: Count.min(1).optional(),
+  /** Unfilled while null; absent leaves idle soldiers where they stand. */
+  defaultPosition: AiArea.optional(),
+  conditions: z.array(AiCondition),
+  tasks: z.array(AiTask),
+  /** AI lines no reader decodes, kept instead of dropped. */
+  unparsed: z.array(UnparsedLine),
+});
+export type ComputerSeat = z.infer<typeof ComputerSeat>;
+export type AiCondition = z.infer<typeof AiCondition>;
+export type AiTask = z.infer<typeof AiTask>;

@@ -3,21 +3,11 @@ import { BriefingDocument } from '../../src/map-format/briefing.js';
 import { writeMapDocument } from '../../src/map-format/canonical.js';
 import { MetaDocument } from '../../src/map-format/meta.js';
 import { StringsDocument } from '../../src/map-format/strings.js';
+import { reversed } from './reversed.js';
 
 const MAP = 'magiczny_las';
 const VOICE = '0123456789abcdef';
 const OTHER_VOICE = 'fedcba9876543210';
-
-/** The same value with the keys of every object in reverse order. */
-function reversed(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(reversed);
-  if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .reverse()
-      .map(([key, entry]) => [key, reversed(entry)]),
-  );
-}
 
 describe('canonical writer', () => {
   it('writes keys in declared order and records by number and language, whatever the key order', () => {

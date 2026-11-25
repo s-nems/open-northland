@@ -87,11 +87,17 @@ A writer emits every document in one form, so equal content gives equal bytes:
 
 - `JSON.stringify` without indentation or trailing newline, UTF-8 without a byte order mark.
 - Object keys in the order the type in this file declares them; an optional field that is absent is
-  left out, never written as `null` (a typed line's unfilled field is the one `null`, "Typed lines").
+  left out, never written as `null` (an unfilled field of a typed line or a computer seat is the one
+  `null`, "Typed lines" and "Computer seats"). An optional list or field holding its neutral value is
+  left out, never written empty or neutral: an empty optional list, a unit's `behaviour` of 0, a
+  `maxUnitLimit` of 0.
 - Record keys (`texts`, `MapText`, per-language maps, a converted page's clips) in ascending order:
   ids and clip numbers by their number, languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
   a list with no stated order keeps the order the author made.
+- A list that is a set parses sorted, so equal sets give equal bytes: seats, computer seats and lobby
+  offers by seat, hidden seats ascending, a seat's allowed controls and disabled modules in the order
+  their type declares, relations by `from` then `to`, relation locks by `kind`, `a`, `b`.
 - Every lane at its narrowest width, gap-coded sets as stated above, an all-zero `tints` lane left out.
   `shade`, `roughness`, `roads`, `objects.owners` and `picks` are always written, an empty set as an
   empty lane; `tints` is the one lane a terrain document may leave out.
@@ -396,6 +402,7 @@ type Place =
 // hx, hy: integers, inside the lattice or a warning; range, half: hexes 0..2147483647, the editor offers 0..2047
 type Group = {
   readonly id: GroupId;
+  readonly kind: 'people' | 'vehicles' | 'buildings' | 'animals';
   readonly number: number;            // the mission object id the game uses, 1..2147483647
   readonly label?: string;
 } & (
@@ -406,7 +413,12 @@ type Group = {
   | { readonly kind: 'buildings';
       readonly trades?: readonly { readonly give: string; readonly giveAmount: number; readonly take: string; readonly takeAmount: number }[] }  // amounts 1..2147483647
   | { readonly kind: 'animals' });
-type Unit = { readonly id: UnitId; readonly hx: number; readonly hy: number } & (
+type Unit = {
+  readonly id: UnitId;
+  readonly kind: 'building' | 'person' | 'animal' | 'vehicle' | 'signpost';
+  readonly hx: number;
+  readonly hy: number;
+} & (
   | { readonly kind: 'building'; readonly seat: Seat | 'wild'; readonly house: string; readonly level: number;   // level 0..255
       readonly group?: GroupId; readonly stock?: readonly Stock[] }
   | { readonly kind: 'person'; readonly seat: Seat | 'wild'; readonly tribe: string; readonly job: string;
@@ -482,8 +494,8 @@ interface Rule {
   readonly visible: boolean;          // "Pokaż w celach misji"
   readonly goalText?: TextId;         // `description`; absent lists nothing and lowers to the original's -1
   readonly require: 'all' | 'any' | 'half' | 'none';   // `successfullif` 0..3
-  readonly when: readonly Line[];     // conditions (`goal` lines), in order
-  readonly then: readonly Line[];     // actions (`result` lines), in order
+  readonly conditions: readonly Line[];  // „Warunki”: `goal` lines, in order
+  readonly actions: readonly Line[];     // „Skutki”: `result` lines, in order
   readonly repeat?: true;             // "Powtarzaj"
   readonly skip?: true;               // "Pomiń w grze"
   readonly unparsed?: readonly { readonly key: string; readonly values: readonly string[] }[];  // lines outside the goal and result grammar
@@ -499,7 +511,7 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
   self-activation elsewhere stays an ordinary line (90 rules).
 - **Interval and pause**: a repeating rule has one time condition. The "nie częściej niż co" pause is
   an ordinary `TimeGone` condition; its position marks it. In a repeating rule, a `TimeGone` that is
-  the last line of `when` and not its only line is the pause; otherwise the rule's first `TimeGone` is
+  the last line of `conditions` and not its only line is the pause; otherwise the rule's first `TimeGone` is
   its interval. The editor writes the pause as the last line and keeps it there when the author adds
   other conditions. No field marks it.
 - **Skip**: the world build lowers a skipped rule to an empty rule (inactive, invisible, no lines), so
@@ -516,8 +528,8 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
 
 ### Typed lines
 
-A typed line is `{ op, ...fields }`. `op` is the opcode's name from `MISSION_GOALS` (in `when`) or
-`MISSION_RESULTS` (in `then`) in `packages/data/src/missions/opcodes.ts`, spelled as the table spells
+A typed line is `{ op, ...fields }`. `op` is the opcode's name from `MISSION_GOALS` (in `conditions`) or
+`MISSION_RESULTS` (in `actions`) in `packages/data/src/missions/opcodes.ts`, spelled as the table spells
 it. Its fields follow the opcode's parameter kinds in `packages/data/src/missions/params.ts`, in
 order. Every field is present. A field the author has not filled yet holds `null`: the editor saves
 it, and the loader refuses the map at "References" with the reason "empty field" and the field's
@@ -607,14 +619,14 @@ interface ComputerSeat {
   readonly computerDisabled: boolean;       // `HAI_Disable`
   readonly disabledModules: readonly ComputerModuleId[];  // `HAI_Disable<Module>`
   readonly unitLimit?: number;              // `AI_UnitLimit`
-  readonly maxUnitLimit?: number;           // `AI_MaxUnitLimit`, 0 no cap
-  readonly defaultPosition?: AreaId;        // `AI_SoldiersDefaultPosition`
+  readonly maxUnitLimit?: number;           // `AI_MaxUnitLimit`; absent no cap
+  readonly defaultPosition?: AreaId | null; // `AI_SoldiersDefaultPosition`
   readonly conditions: readonly AiCondition[];
   readonly tasks: readonly AiTask[];
   readonly unparsed: readonly { readonly key: string; readonly values: readonly string[] }[];  // AI lines not decoded, kept instead of dropped
 }
 type AiRef = number | 'always' | 'never';   // a condition slot 0..99, or the loader's 100000 and 100001
-type AiCondition = { readonly slot: number; readonly label?: string } & (
+type AiCondition = { readonly slot: number; readonly kind: string; readonly label?: string } & (  // kind: one of those below
   | { readonly kind: 'true' } | { readonly kind: 'onTime'; readonly ticks: number }
   | { readonly kind: 'onConditions'; readonly sticky: boolean; readonly mode: 'all' | 'any' | 'not' | 'either' | 'never'; readonly slots: readonly AiRef[] }  // at most 10
   | { readonly kind: 'onConditionChangeDelayed'; readonly sticky: boolean; readonly source: number; readonly onActivation: boolean; readonly delayTicks: number }
@@ -642,9 +654,13 @@ type AiTask =
 - `attack.stance` lowers to `MILITARY_MODE_*` (`packages/sim/src/systems/readviews/stances.ts`):
   `none` 0, `attack` 1, `defend` 2, `ignore` 3, `flee` 4.
 - `houseType: 'any'` lowers to 0; a slug lowers to its house type id.
-- A task's `condition`, an `onConditions` slot or an `area` the author has not filled is `null`, refused
-  at "References" as an empty field, as for typed lines.
-- Numbers: `unitLimit` and `maxUnitLimit` 0..2147483647; `priority` 0..2147483647; `min`, `max` and
+- A task's `condition`, `area`, `rally` or `point`, an `onConditions` slot, a condition's `area` or a
+  seat's `defaultPosition` the author has not filled, or whose place was deleted, is `null`, refused at
+  "References" as an empty field, as for typed lines, so lowering never meets one. An absent
+  `defaultPosition` lowers to no `AI_SoldiersDefaultPosition` line, which leaves the seat's idle
+  soldiers where they stand; with no `unitLimit` the seat breeds towards the game's default of 80
+  civilian men.
+- Numbers: `unitLimit` 0..2147483647, `maxUnitLimit` 1..2147483647; `priority` 0..2147483647; `min`, `max` and
   `count` 0..2147483647; ticks 0..2147483647. The editor offers narrower ranges (RULES.md section 6).
 
 A condition's `slot` is its identity within the seat, unique 0..99, because the game addresses it by
@@ -908,8 +924,8 @@ The loader checks in this order and stops at the first stage that refuses:
 5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
-6. **References**: every reference resolves in its scope and to the right kind; no typed-line field
-   is `null` ("empty field").
+6. **References**: every reference resolves in its scope and to the right kind; no field of a typed
+   line or a computer seat is `null` ("empty field").
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
 8. **Fit**: units, fish and module points inside the lattice (`assertMapModulesFitMap`).

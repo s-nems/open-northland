@@ -20,12 +20,29 @@ export function numberedRecord<Key extends z.ZodType<string>, Value extends z.Zo
   return z.record(key, value).transform(inNumberOrder);
 }
 
+/** A list that is a set: read in any order, parsed sorted by `keys`, the first deciding first. */
+export function setOf<Item extends z.ZodType>(
+  item: Item,
+  ...keys: readonly ((member: z.output<Item>) => number)[]
+) {
+  return z.array(item).transform((members) =>
+    [...members].sort((a, b) => {
+      for (const key of keys) {
+        const order = key(a) - key(b);
+        if (order !== 0) return order;
+      }
+      return 0;
+    }),
+  );
+}
+
 /**
  * A map document in canonical form: `JSON.stringify` without indentation of the document as `schema`
  * parses it, stored as UTF-8 without a byte order mark. Parsing writes object keys in the order the
- * schema declares them, leaves absent fields out and orders records as {@link languageRecord} and
- * {@link numberedRecord} do, so equal documents give equal text whatever their key order. Lanes are
- * written as they stand, so a terrain document is canonical only as `encodeTerrain` returns it.
+ * schema declares them, leaves absent fields out, orders records as {@link languageRecord} and
+ * {@link numberedRecord} do and sets as {@link setOf} does, so equal documents give equal text whatever
+ * their key and set order. Lanes are written as they stand, so a terrain document is canonical only as
+ * `encodeTerrain` returns it.
  */
 export function writeMapDocument<Schema extends z.ZodType>(
   schema: Schema,
