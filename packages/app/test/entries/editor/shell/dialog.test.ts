@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type DialogActions, openEditorDialog } from '../../../../src/entries/editor/shell/dialog.js';
+
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+/** A dialog that asks, with one choice beside its primary button, and what its buttons ran. */
+function asking(startOn?: DialogActions['startOn']) {
+  const ran: string[] = [];
+  const closed = vi.fn();
+  const dialog = openEditorDialog({
+    title: 'Usunąć regułę?',
+    width: 400,
+    scale: 1,
+    closeLabel: 'Zamknij',
+    closed,
+    actions: {
+      cancel: 'Anuluj',
+      choices: [{ label: 'Zostaw linie', run: () => ran.push('keep') }],
+      primary: { label: 'Usuń', run: () => ran.push('remove') },
+      ...(startOn === undefined ? {} : { startOn }),
+    },
+  });
+  const field = dialog.body.appendChild(document.createElement('input'));
+  return { dialog, ran, closed, field };
+}
+
+const enter = (target: Element): void => {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+};
+const footLabels = (window: HTMLElement): (string | null)[] =>
+  [...window.querySelectorAll('.editor-dialog__foot button')].map((node) => node.textContent);
+
+describe('a dialog that asks', () => {
+  it('lays out its foot under what the owner fills, and presses the primary button once with Enter', () => {
+    const { dialog, ran, closed, field } = asking();
+    expect(footLabels(dialog.window)).toEqual(['Anuluj', 'Zostaw linie', 'Usuń']);
+    expect(dialog.body.nextElementSibling?.className).toBe('editor-dialog__foot');
+    expect(document.activeElement).toBe(dialog.window);
+    enter(field);
+    expect(ran).toEqual(['remove']);
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Enter on a button to the button, and lets its owner refuse the primary one', () => {
+    const { dialog, ran, closed, field } = asking();
+    enter(dialog.window.querySelector('.editor-dialog__foot button') as Element);
+    dialog.primary.disabled = true;
+    enter(field);
+    expect(ran).toEqual([]);
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('opens on the cancel button for a choice that takes something away, and Enter cancels', () => {
+    const { dialog, ran, closed } = asking('cancel');
+    expect(document.activeElement?.textContent).toBe('Anuluj');
+    enter(dialog.window);
+    expect(ran).toEqual([]);
+    expect(closed).toHaveBeenCalledOnce();
+  });
+});

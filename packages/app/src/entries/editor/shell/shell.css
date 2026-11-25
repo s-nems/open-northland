@@ -781,6 +781,9 @@
 .on-hud .editor-dialog__choice {
   margin: 0 0 8px;
 }
+.on-hud .editor-dialog__content {
+  display: contents;
+}
 .on-hud .editor-dialog__foot {
   display: flex;
   flex-wrap: wrap;

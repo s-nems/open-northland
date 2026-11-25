@@ -48,13 +48,21 @@ export interface EditorDialog {
   close(): void;
 }
 
+/** An open dialog whose foot its `actions` made. */
+export interface AskingDialog extends EditorDialog {
+  /** The primary button, for an owner that relabels or refuses it while the dialog is open. */
+  readonly primary: HTMLButtonElement;
+}
+
 /**
  * A modal dialog over the editor in a HUD plane of its own, at the editor's scale, centred. It keeps
  * the keyboard inside, Tab going round its controls, and opens with the focus on its window, so no key
  * presses a control in it by accident; Esc and the close medallion close it. With `actions` it owns its
  * foot and Enter.
  */
-export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
+export function openEditorDialog(spec: EditorDialogSpec & { readonly actions: DialogActions }): AskingDialog;
+export function openEditorDialog(spec: EditorDialogSpec): EditorDialog;
+export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingDialog {
   const dialog = document.createElement('dialog');
   dialog.className = 'editor-dialog';
   dialog.setAttribute('aria-label', spec.title);
@@ -99,41 +107,40 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
   });
+  const show = (body: HTMLElement, start: HTMLElement): EditorDialog => {
+    document.body.append(dialog);
+    window.open();
+    dialog.showModal();
+    start.focus();
+    return { element: dialog, window: window.element, body, close };
+  };
   const { actions } = spec;
-  let body = window.body;
-  let start: HTMLElement = window.element;
-  if (actions !== undefined) {
-    body = element('div', 'editor-dialog__content');
-    const foot = element('div', 'editor-dialog__foot');
-    const actionButton = ({ label, run }: DialogAction, primary: boolean): HTMLButtonElement => {
-      const action = button(primary ? 'on-button on-button--primary' : 'on-button');
-      write(action, label);
-      action.addEventListener('click', () => {
-        close();
-        run();
-      });
-      return action;
-    };
-    const cancel = button('on-button');
-    write(cancel, actions.cancel);
-    cancel.addEventListener('click', close);
-    const primary = actionButton(actions.primary, true);
-    foot.append(cancel, ...(actions.choices ?? []).map((choice) => actionButton(choice, false)), primary);
-    window.body.append(body, foot);
-    if (actions.startOn === 'cancel') start = cancel;
-    dialog.addEventListener('keydown', (event) => {
-      if (
-        event.key !== 'Enter' ||
-        (event.target instanceof Element && event.target.closest('button') !== null)
-      )
-        return;
-      event.preventDefault();
-      (actions.startOn === 'cancel' ? cancel : primary).click();
+  if (actions === undefined) return show(window.body, window.element);
+
+  const body = element('div', 'editor-dialog__content');
+  const foot = element('div', 'editor-dialog__foot');
+  const actionButton = ({ label, run }: DialogAction, primary: boolean): HTMLButtonElement => {
+    const action = button(primary ? 'on-button on-button--primary' : 'on-button');
+    write(action, label);
+    action.addEventListener('click', () => {
+      close();
+      run();
     });
-  }
-  document.body.append(dialog);
-  window.open();
-  dialog.showModal();
-  start.focus();
-  return { element: dialog, window: window.element, body, close };
+    return action;
+  };
+  const cancel = button('on-button');
+  write(cancel, actions.cancel);
+  cancel.addEventListener('click', close);
+  const primary = actionButton(actions.primary, true);
+  foot.append(cancel, ...(actions.choices ?? []).map((choice) => actionButton(choice, false)), primary);
+  window.body.append(body, foot);
+  const startsOnCancel = actions.startOn === 'cancel';
+  dialog.addEventListener('keydown', (event) => {
+    // An input method's Enter takes its candidate.
+    if (event.key !== 'Enter' || event.isComposing) return;
+    if (event.target instanceof Element && event.target.closest('button') !== null) return;
+    event.preventDefault();
+    (startsOnCancel ? cancel : primary).click();
+  });
+  return { ...show(body, startsOnCancel ? cancel : window.element), primary };
 }

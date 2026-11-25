@@ -83,8 +83,13 @@ export function openPicker(deps: PickerDeps): Picker {
     scale: deps.scale,
     closeLabel: deps.closeLabel,
     closed: deps.closed,
+    actions: {
+      cancel: picker.cancel,
+      primary: { label: picker[table === 'goals' ? 'conditions' : 'actions'], run: () => confirmChoice() },
+    },
   });
   dialog.window.classList.add('editor-picker');
+  const confirm = dialog.primary;
 
   // What is typed is looked for on every shelf, a shelf picked afterwards narrowing it.
   let typed = deps.query.trim() !== '';
@@ -115,14 +120,7 @@ export function openPicker(deps: PickerDeps): Picker {
       picker.keys,
     ].join(' '),
   );
-  const foot = element('div', 'editor-dialog__foot');
-  const cancel = button('on-button');
-  write(cancel, picker.cancel);
-  cancel.addEventListener('click', () => dialog.close());
-  const confirm = button('on-button on-button--primary');
-  confirm.addEventListener('click', () => confirmChoice());
-  foot.append(cancel, confirm);
-  dialog.body.append(field, columns, note, foot);
+  dialog.body.append(field, columns, note);
 
   // ---------- each entry's row, made once ----------
   const rows = new Map<string, HTMLButtonElement>();
@@ -362,8 +360,8 @@ export function openPicker(deps: PickerDeps): Picker {
     if (event.isComposing) return;
     const { target } = event;
     const inShelves = target instanceof Node && shelfList.contains(target);
-    const onEntries =
-      target === search || target === dialog.window || (target instanceof Node && entryList.contains(target));
+    const onRow = target instanceof Node && entryList.contains(target);
+    const onEntries = target === search || target === dialog.window || onRow;
     // Home and End move in the search field while it has the focus.
     const walks = ENTRY_KEYS.has(event.key) && !(target === search && FIELD_KEYS.has(event.key));
     if (walks && (inShelves || onEntries)) {
@@ -371,7 +369,9 @@ export function openPicker(deps: PickerDeps): Picker {
       event.stopPropagation();
       return;
     }
-    if (event.key === 'Enter' && onEntries) {
+    // The dialog's own Enter presses the primary button from the search and the window; a row is a
+    // button, which that Enter leaves alone.
+    if (event.key === 'Enter' && onRow) {
       event.preventDefault();
       confirmChoice();
       return;
