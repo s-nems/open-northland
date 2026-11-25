@@ -1,5 +1,6 @@
 import {
   MAP_PLAYER_COLORS,
+  MAP_SEAT_LINE_SECTIONS,
   MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
   type MapScript,
@@ -52,8 +53,6 @@ const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies' | 'hideInMenu'> = new Ma
   ['playerneverdies', 'neverDies'],
   ['playerhideinmenu', 'hideInMenu'],
 ]);
-/** The section the game reads the seat lines from. */
-const SEAT_LINE_SECTIONS: ReadonlySet<string> = new Set(['playermisc', 'playerdata']);
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const GOODS_GOAL_KEY = 'goalwonwhengoods';
 const INHABITANTS_GOAL_KEY = 'goalwonwheninhabitants';
@@ -219,7 +218,7 @@ function seatLine(
   lock: (kind: LockKind, key: string, a: number, b: number) => void,
   unparsed: RawSection[],
 ): void {
-  const numbers = SEAT_LINE_SECTIONS.has(line.section) ? integers(line.values) : undefined;
+  const numbers = MAP_SEAT_LINE_SECTIONS.has(line.section) ? integers(line.values) : undefined;
   if (numbers !== undefined && seatLineRead(context, line.key, numbers, seats, lock)) return;
   unparsed.push({ section: line.section, key: line.key, values: [...line.values] });
   context.tally.unparsed('undecodedLine');

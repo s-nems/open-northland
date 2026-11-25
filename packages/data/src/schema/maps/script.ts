@@ -100,6 +100,18 @@ export type MapScriptLine = z.infer<typeof MapScriptLine>;
 export const MapSectionLine = MapScriptLine.extend({ section: z.string() });
 export type MapSectionLine = z.infer<typeof MapSectionLine>;
 
+/** The sections whose `misc` lines the game reads a seat's name and flags from. Every other section's
+ *  lines are kept and read by nothing. */
+export const MAP_SEAT_LINE_SECTIONS: ReadonlySet<string> = new Set(['playermisc', 'playerdata']);
+
+/** The `misc` lines of `script` with key `key` that stand in a section the game reads seat lines from. */
+export function mapSeatLines(
+  script: { readonly misc: readonly MapSectionLine[] },
+  key: string,
+): MapSectionLine[] {
+  return script.misc.filter((line) => line.key === key && MAP_SEAT_LINE_SECTIONS.has(line.section));
+}
+
 /**
  * One `[multiplayer]` `playeroption <slot> <type…>` row: which `PLAYER_TYPE_*` values the lobby
  * offers for the slot (`none` = closed). This is the seat-eligibility table, so a slot authored `ai`

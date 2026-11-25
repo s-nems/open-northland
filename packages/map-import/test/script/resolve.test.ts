@@ -53,6 +53,16 @@ describe('resolveMapScript', () => {
     expect(script?.source?.file).toBe('x/player.inc+mission.inc+ai.inc');
   });
 
+  it('names a seat only from a section the game reads seat lines from', () => {
+    dir.write(
+      'player.inc',
+      '[playerdata]\nplayer 0 #PLAYER_TYPE_HUMAN #TRIBE_TYPE_HUMAN_VIKING #PLAYER_COLOR_ID_BLUE\n' +
+        '[misc_startpositions]\nnametribe 0 50\n[aidata]\nnametribe 0 50\n',
+    );
+    const script = resolveMapScript(dir.folder, undefined, { pol: { 50: 'Ragnar' } });
+    expect(script?.players).toEqual([{ player: 0, type: 'human', tribeId: 1, colorId: 0 }]);
+  });
+
   it('keeps the roster nameless without a string table and yields undefined with no sources', () => {
     dir.write(
       'player.inc',

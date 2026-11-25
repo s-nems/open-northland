@@ -1,4 +1,4 @@
-import type { MapScript, MapText } from '@open-northland/data';
+import { type MapScript, type MapText, mapSeatLines } from '@open-northland/data';
 import { extractMapScript, iniBytesToSections, type RuleSection } from '@open-northland/formats/ini';
 import { errorMessage } from '../errors.js';
 import type { MapFolder } from '../folder.js';
@@ -42,15 +42,14 @@ export function resolveMapScript(
 }
 
 /**
- * Decorates the roster with authored display names: the `nametribe <player> <stringId>` lines kept in
- * `misc`, resolved through each of the map's string tables. A slot without a resolvable name stays
+ * Decorates the roster with authored display names: the `nametribe <player> <stringId>` lines of the
+ * seat-line sections kept in `misc`, resolved through each of the map's string tables. A slot without a resolvable name stays
  * nameless.
  */
 function attachPlayerNames(script: MapScript, tables: MapStringTables): MapScript {
   if (script.players.length === 0) return script;
   const nameBySlot = new Map<number, MapText>();
-  for (const line of script.misc) {
-    if (line.key !== 'nametribe') continue;
+  for (const line of mapSeatLines(script, 'nametribe')) {
     const player = Number.parseInt(line.values[0] ?? '', 10);
     const stringId = Number.parseInt(line.values[1] ?? '', 10);
     const name = mapTextOf(tables, stringId);

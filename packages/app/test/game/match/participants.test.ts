@@ -44,6 +44,18 @@ describe('neverDiesSeats and matchParticipants', () => {
     ).toEqual([0, 3]);
   });
 
+  it('reads a seat line only in the sections the game reads seat lines from', () => {
+    const elsewhere = ['aidata', 'misc_startpositions', 'specialitems'].map((section) => ({
+      section,
+      key: 'playerneverdies',
+      values: ['3'],
+    }));
+    const s = script({
+      misc: [...elsewhere, { section: 'playerdata', key: 'playerneverdies', values: ['4'] }],
+    });
+    expect(neverDiesSeats(s)).toEqual([4]);
+  });
+
   it('a read-only observer controls no seat, so only the AI plays', () => {
     expect(matchParticipants({ controlled: [], machineSeats: [1, 2], neverDies: [] })).toEqual([1, 2]);
   });

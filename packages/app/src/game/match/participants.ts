@@ -1,4 +1,4 @@
-import type { MapMultiplayerGoal, MapScript } from '@open-northland/data';
+import { type MapMultiplayerGoal, type MapScript, mapSeatLines } from '@open-northland/data';
 import type { MatchGoal, MatchOutcome, MatchRulesView } from '@open-northland/sim';
 
 const NEVER_DIES_KEY = 'playerneverdies';
@@ -6,8 +6,7 @@ const NEVER_DIES_KEY = 'playerneverdies';
 /** The seats the script's `[playermisc] playerneverdies` rows exempt from dying. */
 export function neverDiesSeats(script: Pick<MapScript, 'misc'>): number[] {
   const seats: number[] = [];
-  for (const line of script.misc) {
-    if (line.key !== NEVER_DIES_KEY) continue;
+  for (const line of mapSeatLines(script, NEVER_DIES_KEY)) {
     const seat = Number.parseInt(line.values[0] ?? '', 10);
     if (Number.isInteger(seat) && seat >= 0 && !seats.includes(seat)) seats.push(seat);
   }
