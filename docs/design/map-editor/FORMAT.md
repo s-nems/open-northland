@@ -939,7 +939,12 @@ finding RULES.md lists.
 
 The converters (`packages/map-import` for local and catalogue imports, the asset pipeline for shipped
 maps) convert as today, then lift the result into this format directly; they never go through the
-migration chain. Shipped and catalogue originals are converted again at each content build.
+migration chain. Shipped and catalogue originals are converted again at each content build. The lift joins on
+rows of the game's content (a ground pattern's edit groups and logic type, the transition point
+types, later the script's slugs). Every converter gets them as one narrow conversion view: the
+pipeline from the IR it builds, the app's import worker from the loaded IR, the catalogue API from a
+small file the content build writes for it, keyed by the IR version. A map has one form everywhere;
+no reader finishes a conversion another one started.
 
 | Today, or original | Format |
 | --- | --- |

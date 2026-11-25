@@ -663,6 +663,10 @@ FORMAT.md "Engine work" item 3; settles U1 and U2.
 
 #### M1-04c Terrain consumers switched (medium)
 Goal: the game reads the v1 terrain document, with picture and play unchanged.
+- Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
+  catalogue API included. The content build writes a small conversion view (the IR rows the lift
+  joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
+  same view to its import worker. This package writes the view's file in the content build, passes it to the app's import worker and to the API's converter, and makes the view required in `convertMapFolder`; the API's deployment must carry the file, which is named in the commit and the report.
 - Scope: `packages/app/src/content/map/` loaders, collision and minimap,
   `packages/render/src/data/scene/terrain-scene.ts`, the world build's terrain inputs, the transition
   value convention in render (`packages/render/src/data/terrain/transitions.ts`,
@@ -700,6 +704,10 @@ identity inside meta, strict meta.
 #### M1-06a Script lift in the importer (medium)
 Goal: the converters write the v1 script document: rules with ids, places (squares included), groups of
 four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs, raw lines.
+- Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
+  catalogue API included. The content build writes a small conversion view (the IR rows the lift
+  joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
+  same view to its import worker. The script lift's slug joins add their rows to the same view, not to a second file.
 - Read: FORMAT.md "Script document", "Import of original maps".
 - Scope: `packages/map-import/src/script.ts`, the pipeline, script fixtures; the legacy unit rewrite
   moved from world build to import (FORMAT.md "Engine work" item 7). Not: sim source.
@@ -745,6 +753,10 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
 
 #### M1-08 Transfer and map stores on v1 (medium)
 Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
+- Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
+  catalogue API included. The content build writes a small conversion view (the IR rows the lift
+  joins on) and the API reads it from its data directory, keyed by the IR version; the app hands the
+  same view to its import worker. The API's conversion store keys on the view's IR version with `MAP_FORMAT_VERSION` (FORMAT.md "Engine work" item 17).
 - Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 3 to 4),
   `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
   `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
