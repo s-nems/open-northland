@@ -1,4 +1,4 @@
-import type { RuleVocabulary } from '@open-northland/editor/rules';
+import type { RuleStep, RuleVocabulary } from '@open-northland/editor/rules';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -9,6 +9,32 @@ const hexes = (before: string, after: string) =>
 export const rules = {
   name: 'Rules',
   summary: 'What happens during the match and how it ends.',
+  /** Undo steps, in words that complete „Undo: …”. */
+  steps: {
+    newRule: 'new rule',
+    deleteRules: 'deleting rules ({count})',
+    moveRule: 'moving a rule',
+    label: 'rule name',
+    active: 'switched on at start',
+    visible: 'show in mission objectives',
+    goalText: 'text in mission objectives',
+    require: 'conditions that must hold',
+    skip: 'leave out of the game',
+    repeat: 'once / repeat',
+    newCondition: 'new condition',
+    newAction: 'new action',
+    changeCondition: 'changing a condition',
+    changeAction: 'changing an action',
+    deleteCondition: 'deleting a condition',
+    deleteAction: 'deleting an action',
+    moveAction: 'order of actions',
+    newFolder: 'new folder',
+    folderLabel: 'folder name',
+    deletePlace: 'deleting a place',
+    deleteGroup: 'deleting a group',
+    deleteTribute: 'deleting a tribute',
+    deleteSignal: 'deleting a signal',
+  } satisfies Readonly<Record<RuleStep, string>>,
   vocabulary: {
     goals: {
       True: 'at once (no condition)',

@@ -1,0 +1,68 @@
+import { ScriptDocument, writeMapDocument } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../../src/history/index.js';
+import { saveDocuments } from '../../../src/io/index.js';
+import { type ModelChange, openMapModel } from '../../../src/model/index.js';
+import { deleteRules } from '../../../src/rules/script/delete.js';
+import { commitScriptEdit } from '../../../src/rules/script/edit.js';
+import { setRule } from '../../../src/rules/script/rules.js';
+import { openedFixture } from '../../fixtures/map.js';
+import { largeScript, rulesScript } from '../../fixtures/rules.js';
+
+const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
+
+/** The fixture map with `script` as its main script, open in a model, and the store holding it. */
+function openWith(script: ScriptDocument) {
+  const { map, stored } = openedFixture();
+  const model = openMapModel({ ...map, main: { ...map.main, script } });
+  const documents = { ...stored.documents, script: writeMapDocument(ScriptDocument, script) };
+  return { model, stored: { ...stored, documents } };
+}
+
+describe('committing a script edit', () => {
+  it('undoes an edit as one named step of the rules stage, leaving the documents as they were loaded', () => {
+    const { model, stored } = openWith(rulesScript());
+    const history = createHistory();
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const edit = deleteRules(model.main.script, ['r2'], 'clear');
+    commitScriptEdit(model, history, null, edit);
+
+    expect(model.main.script).toBe(edit.script);
+    expect(history.nextUndo).toEqual({ name: edit.step, stage: 'rules', subMap: null });
+    expect(heard).toEqual([{ kind: 'document', subMap: null, document: 'script', parts: ['rules'] }]);
+    history.undo();
+    expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
+    history.redo();
+    expect(model.main.script).toBe(edit.script);
+  });
+
+  it('records no step for an edit that changed nothing', () => {
+    const { model } = openWith(rulesScript());
+    const history = createHistory();
+    commitScriptEdit(
+      model,
+      history,
+      null,
+      setRule(model.main.script, 'r1', { setting: 'active', value: true }),
+    );
+    expect(history.nextUndo).toBeNull();
+    expect(model.generation).toBe(0);
+  });
+
+  it('holds in a step only what the edit changed, so edits of a large script fit a small budget', () => {
+    const { model } = openWith(largeScript());
+    const wholeScript = writeMapDocument(ScriptDocument, model.main.script).length;
+    // Room for a few rules' text, a fraction of the whole script's.
+    const history = createHistory({ maxSteps: 200, maxBytes: wholeScript / 10 });
+    for (const id of ['r1', 'r2', 'r3'] as const) {
+      commitScriptEdit(
+        model,
+        history,
+        null,
+        setRule(model.main.script, id, { setting: 'visible', value: true }),
+      );
+    }
+    expect([history.undo(), history.undo(), history.undo()].every((step) => step !== null)).toBe(true);
+  });
+});

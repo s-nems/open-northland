@@ -1,4 +1,5 @@
 export { type Asset, assetIdOf } from './assets.js';
+export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export { BriefingDocument, type Page, type PageBlock } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export { type AiCondition, type AiTask, type ComputerSeat, computerReferences } from './computer.js';
@@ -17,7 +18,7 @@ export * from './ids.js';
 export * from './lanes.js';
 export {
   GOAL_FIELDS,
-  type GoalLine,
+  GoalLine,
   holdsTime,
   LINE_TARGETS,
   type LineField,
@@ -25,7 +26,7 @@ export {
   NAMED_FORMS,
   type RawLine,
   RESULT_FIELDS,
-  type ResultLine,
+  ResultLine,
   SEAT_VALUES,
   storedIn,
   type TypedGoal,

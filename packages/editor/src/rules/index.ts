@@ -12,7 +12,39 @@ export {
   type RuleCategory,
   type Shortcut,
 } from './catalogue.js';
+export {
+  type DeletedLines,
+  deleteFromScript,
+  deleteRules,
+  type ScriptThing,
+} from './script/delete.js';
+export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.js';
+export {
+  addLine,
+  blankGoal,
+  blankResult,
+  deleteLine,
+  type ListedLine,
+  moveAction,
+  setLine,
+} from './script/lines.js';
 export type { Referent } from './script/references.js';
+export {
+  type PacedEdit,
+  type PauseChange,
+  type RepeatTimes,
+  repeatTimes,
+  setRepeat,
+} from './script/repeat.js';
+export {
+  addFolder,
+  addRule,
+  moveRule,
+  type RulePlace,
+  type RuleSetting,
+  setFolderLabel,
+  setRule,
+} from './script/rules.js';
 export {
   type IndexedRule,
   type RuleSituation,

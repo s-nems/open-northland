@@ -1,0 +1,156 @@
+import {
+  type AreaId,
+  type ComputerSeat,
+  computerReferences,
+  GOAL_FIELDS,
+  type GroupId,
+  type LineField,
+  type PointId,
+  RESULT_FIELDS,
+  type Rule,
+  type RuleId,
+  type ScriptDocument,
+  type SignalId,
+  type SquareId,
+  storedIn,
+  type TributeId,
+  type TypedGoal,
+  type TypedResult,
+} from '@open-northland/data/map-format';
+import type { ModelPart } from '../../model/index.js';
+import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
+import { type Referent, referentIn, replaceReferents } from './references.js';
+
+/** What becomes of the lines that name a deleted thing: they stay with that field empty, which the
+ *  game refuses until the author fills it, or they go. */
+export type DeletedLines = 'clear' | 'remove';
+
+/** A thing of the script that lines name and that can be deleted on its own. */
+export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId;
+
+/**
+ * The script without rules `ids`. The lines of other rules that name one of them are emptied or go,
+ * as `lines` says; no other rule's id or place in the order changes.
+ */
+export function deleteRules(script: ScriptDocument, ids: readonly RuleId[], lines: DeletedLines): ScriptEdit {
+  const gone: ReadonlySet<string> = new Set(ids);
+  const folders = rewritten(script.folders, (folder) => {
+    const rules = rewritten(folder.rules, (rule) => (gone.has(rule.id) ? null : rule));
+    return rules === folder.rules ? folder : { ...folder, rules };
+  });
+  const deleted = script.folders.flatMap((folder) => folder.rules).filter((rule) => gone.has(rule.id));
+  if (deleted.length !== gone.size) throw new Error(`rules: the script lacks a rule of ${ids.join(', ')}`);
+  const cleared = clearReferences({ ...script, folders }, gone, lines);
+  return { ...cleared, step: ruleStep('deleteRules', { count: gone.size }) };
+}
+
+/**
+ * The script without the place, group, tribute or signal `id`. Every field that names it is emptied:
+ * a line's or a computer seat's field holds null, which the game refuses until the author fills it, and
+ * a unit or a created creature leaves the group.
+ */
+export function deleteFromScript(script: ScriptDocument, id: ScriptThing): ScriptEdit {
+  const keep = <Row extends { readonly id: string }>(rows: Row[]) => {
+    const kept = rows.filter((row) => row.id !== id);
+    return kept.length === rows.length ? rows : kept;
+  };
+  const without: ScriptDocument = {
+    ...script,
+    places: keep(script.places),
+    groups: keep(script.groups),
+    tributes: keep(script.tributes),
+    signals: keep(script.signals),
+  };
+  const step = DELETED.find(([list]) => without[list] !== script[list])?.[1];
+  if (step === undefined) throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
+  const cleared = clearReferences(without, new Set([id]), 'clear');
+  return { ...cleared, step: ruleStep(step) };
+}
+
+const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals', RuleStep])[] = [
+  ['places', 'deletePlace'],
+  ['groups', 'deleteGroup'],
+  ['tributes', 'deleteTribute'],
+  ['signals', 'deleteSignal'],
+];
+
+/** The script with every field that names one of `gone` emptied, or its line gone, and the parts of
+ *  the model that changed with it. */
+function clearReferences(
+  script: ScriptDocument,
+  gone: ReadonlySet<string>,
+  lines: DeletedLines,
+): Pick<ScriptEdit, 'script' | 'parts'> {
+  const parts = new Set<ModelPart>(['rules']);
+  const folders = rewritten(script.folders, (folder) => {
+    const rules = rewritten(folder.rules, (rule) => withoutReferences(rule, gone, lines));
+    return rules === folder.rules ? folder : { ...folder, rules };
+  });
+  const units = rewritten(script.units, (unit) => {
+    if (!('group' in unit) || unit.group === undefined || !gone.has(unit.group)) return unit;
+    const { group: _, ...ungrouped } = unit;
+    return ungrouped;
+  });
+  if (units !== script.units) parts.add('units');
+  const computer = rewritten(script.computer, (seat) => withoutComputerReferences(seat, gone));
+  if (computer !== script.computer) parts.add('seats');
+  return { script: { ...script, folders, units, computer }, parts: [...parts] };
+}
+
+/** `rule` with the fields that name one of `gone` emptied, or their lines gone. */
+function withoutReferences(rule: Rule, gone: ReadonlySet<string>, lines: DeletedLines): Rule {
+  const empty = (referent: Referent) => (isGone(referent, gone) ? null : undefined);
+  const rewrite = <Line extends TypedGoal | TypedResult>(line: Line, fields: readonly LineField[]) => {
+    if (lines === 'clear') return replaceReferents(line, fields, empty);
+    const names = fields.some((field) => isGone(referentIn(field, storedIn(line, field.name)), gone));
+    return names ? null : line;
+  };
+  const conditions = rewritten(rule.conditions, (line) =>
+    line.op === 'raw' ? line : rewrite(line, GOAL_FIELDS[line.op]),
+  );
+  const actions = rewritten(rule.actions, (line) =>
+    line.op === 'raw' ? line : rewrite(line, RESULT_FIELDS[line.op]),
+  );
+  return conditions === rule.conditions && actions === rule.actions ? rule : { ...rule, conditions, actions };
+}
+
+const isGone = (referent: Referent | undefined, gone: ReadonlySet<string>): boolean =>
+  typeof referent === 'string' && gone.has(referent);
+
+/** A computer seat with each place it names among `gone` emptied and a group among them left out. */
+function withoutComputerReferences(seat: ComputerSeat, gone: ReadonlySet<string>): ComputerSeat {
+  let next: unknown = seat;
+  for (const reference of computerReferences(seat)) {
+    if (reference.names === 'condition' || reference.value === null || !gone.has(reference.value)) continue;
+    next = replacedAt(next, reference.path, reference.names === 'place' ? null : undefined);
+  }
+  // Only fields the format lets hold null or be left out changed.
+  return next as ComputerSeat;
+}
+
+/** `root` with the value at `path` replaced, or the key left out for undefined; each object on the way
+ *  is copied. */
+function replacedAt(root: unknown, path: readonly (string | number)[], value: unknown): unknown {
+  const [key, ...rest] = path;
+  if (key === undefined) return value;
+  if (Array.isArray(root)) return root.map((item, at) => (at === key ? replacedAt(item, rest, value) : item));
+  const record = root as Readonly<Record<string, unknown>>;
+  if (rest.length === 0 && value === undefined) {
+    const { [key]: _, ...kept } = record;
+    return kept;
+  }
+  return { ...record, [key]: replacedAt(record[key], rest, value) };
+}
+
+/** `list` with each item changed by `change`, or left out where it answers null; the same list when
+ *  no item changed. */
+function rewritten<Item>(list: Item[], change: (item: Item) => Item | null): Item[] {
+  let changed = false;
+  const next: Item[] = [];
+  for (const item of list) {
+    const after = change(item);
+    if (after !== item) changed = true;
+    if (after !== null) next.push(after);
+  }
+  return changed ? next : list;
+}
