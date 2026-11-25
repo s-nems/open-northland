@@ -9,16 +9,7 @@ import {
   siegeColumnBounds,
   siegeTableState,
 } from '@open-northland/editor/rules';
-import { GLYPH } from '../../../../../hud/dom/icons.js';
-import {
-  button,
-  element,
-  setAttribute,
-  setDisabled,
-  setHidden,
-  setTip,
-  write,
-} from '../../../../../hud/dom/parts/dom.js';
+import { element, setAttribute, write } from '../../../../../hud/dom/parts/dom.js';
 import { clockText } from './clock.js';
 import {
   type Control,
@@ -30,6 +21,7 @@ import {
 } from './fields.js';
 import { choicesOf, rangedLabel, typedTexts } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
+import { tableButton } from './tables.js';
 
 // The siege form's tables: rows of cells with a note under each, a delete button each and an add
 // button under them.
@@ -37,11 +29,7 @@ import type { SiegeFormContext, SiegeWords } from './siege-form.js';
 /** The words of one table: its add and delete buttons, and why its last row stays. */
 export type TableWords = SiegeWords['tables'][keyof SiegeWords['tables']];
 
-/**
- * A table's add or delete button. A refused one keeps its place with a dashed edge and says why in its
- * tooltip, and a press says it again in its note. A new row takes the focus; `added` and `deleted`
- * hear of a row the map took.
- */
+/** A siege table's add or delete button, as {@link tableButton} draws it. */
 export function rowButton(
   ctx: SiegeFormContext,
   options: {
@@ -52,44 +40,21 @@ export function rowButton(
     readonly note: Note;
     readonly added?: (row: number) => void;
     readonly deleted?: () => void;
-    /** The key of the row a new row takes, to hand it the focus. */
     readonly rowKey: (row: number) => string;
   },
 ): Control<Siege> {
-  const { table, key, words, row, note } = options;
-  const adds = row === null;
-  const control = adds ? button('on-button', GLYPH.plus) : button('editor-addon__remove', GLYPH.close);
-  control.setAttribute(KEY_ATTRIBUTE, key);
-  if (adds) control.append(words.add);
-  else control.setAttribute('aria-label', words.remove);
-  let reason = '';
-  control.addEventListener('click', () => {
-    if (reason !== '') {
-      note.say(reason);
-      return;
-    }
-    const count = siegeTableState(ctx.script(), table).count;
-    const edit = adds ? addSiegeRow(ctx.script(), table) : deleteSiegeRow(ctx.script(), table, row);
-    if (!ctx.commit(edit, note)) return;
-    if (adds) {
-      options.added?.(count);
-      ctx.focus(options.rowKey(count));
-    } else options.deleted?.();
-  });
-  return {
-    element: control,
-    show(_siege, enabled) {
-      // While the siege is off its tables take no rows and lose none.
-      setHidden(control, !enabled);
-      if (!enabled) return;
+  const { table, words, row } = options;
+  return tableButton(ctx, {
+    ...options,
+    refused() {
       const state = siegeTableState(ctx.script(), table);
-      const refused = adds ? state.addRefused : state.count <= state.min ? 'last' : null;
-      reason =
-        refused === null ? '' : refused === 'last' ? words.last : ctx.refusal(refused, { max: state.max });
-      setDisabled(control, refused !== null);
-      setTip(control, adds ? reason : reason === '' ? words.remove : `${words.remove}. ${reason}`);
+      const refused = row === null ? state.addRefused : state.count <= state.min ? 'last' : null;
+      if (refused === null) return '';
+      return refused === 'last' ? words.last : ctx.refusal(refused, { max: state.max });
     },
-  };
+    count: () => siegeTableState(ctx.script(), table).count,
+    edit: () => (row === null ? addSiegeRow(ctx.script(), table) : deleteSiegeRow(ctx.script(), table, row)),
+  });
 }
 
 /** A column of a table: its heading, the key of its cells and the control of its cell in a row. A
