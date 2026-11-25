@@ -102,6 +102,17 @@ export function goodsList<Value, Refusal extends string>(
   pickField.append(pick.root);
   root.append(tags, pickField);
   let held: readonly string[] | null = null;
+  const placeholder = { id: '', label: form.goods.add, disabled: true };
+  // The goods to pick fill the list when the author reaches for it, so a form of many grants holds one
+  // list of goods, not one per grant.
+  const fill = () => {
+    const goods = held ?? [];
+    const free = options.choices.filter((choice) => !goods.includes(choice.slug));
+    pick.setEntries([placeholder, ...free.map((choice) => ({ id: choice.slug, label: choice.name }))]);
+    pick.setActive('');
+  };
+  pick.button.addEventListener('pointerdown', fill);
+  pick.button.addEventListener('focus', fill);
   const tag = (slug: string, index: number, enabled: boolean, last: boolean): HTMLElement => {
     const item = element('span', 'editor-addon__tag');
     const name = element('span', '');
@@ -137,12 +148,11 @@ export function goodsList<Value, Refusal extends string>(
         const buttons = [...tags.querySelectorAll<HTMLButtonElement>('button')];
         (buttons[Math.min(at, buttons.length - 1)] ?? pick.button).focus({ preventScroll: true });
       }
-      const free = options.choices.filter((choice) => !goods.includes(choice.slug));
-      pick.setEntries([
-        { id: '', label: form.goods.add, disabled: true },
-        ...free.map((choice) => ({ id: choice.slug, label: choice.name })),
-      ]);
-      pick.setActive('');
+      if (pickField.contains(document.activeElement)) fill();
+      else {
+        pick.setEntries([placeholder]);
+        pick.setActive('');
+      }
       pick.setDisabled(!enabled);
       setHidden(pickField, !enabled);
     },

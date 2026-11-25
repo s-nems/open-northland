@@ -113,6 +113,7 @@ export const notes = () =>
 export const settle = () => new Promise((done) => setTimeout(done));
 /** Picks the choice of the dropdown `key` whose label starts with `label`. */
 export function pick(key: string, label: string): void {
+  control(key).focus();
   const option = [
     ...shownForm().querySelectorAll(`[data-key="${key}"] ~ [role="listbox"] [role="option"]`),
   ].find((node) => node.textContent?.startsWith(label));
