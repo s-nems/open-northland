@@ -326,7 +326,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
-| M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | todo |
+| M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | done |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
@@ -623,6 +623,11 @@ Goal: both converters write the v1 terrain document.
   brush stamp"). The inference reads the ground-kind rows of M1-11 and the priority list, so this
   package runs after M1-11 and lands the list and the inference in `packages/data/src/map-format/`;
   M3-01a uses the same two.
+- From M1-11: the rows are `GfxPatternPointType` in the IR lane `gfxPatternPointTypes` (`name`,
+  `patternGroup`); the source calls them point types. Join them to a transition's `pointType` and to
+  a pattern's edit groups ignoring case, on the names as well as the groups: the rows say `Road` and
+  `House` where the transitions say `road` and `house`. `water` has no transition record. Generated
+  content must be at the IR version M1-11 set before the real-content tests mean anything.
 - Verify: `npm run test:pipeline`; a synthetic `map.dat` with roads and owned walls lifts to the
   expected columns; `npm run test:content` with M1-02's comparison.
 

@@ -101,7 +101,7 @@ made on demand (`loadMapObjects` over a one-placement list, as the script templa
 water brushes need a new region rebuild in render. The editor also needs new code that derives what the
 map files store as final values: transition picks, baked shading, `typeIds`, `continents`, `roughness`.
 The IR carries the inputs (`GfxPattern.editGroups` and `logicType`,
-`packages/data/src/schema/landscape/terrain.ts:59`; `GfxPatternTransition.pointType`, `:87`), but no
+`packages/data/src/schema/landscape/terrain.ts:65`; `GfxPatternTransition.pointType`, `:93`), but no
 engine code computes these lanes from a painted ground. This is the largest unknown in the plan.
 
 Estimate, from structure only, for one brush stamp on a 650 x 650 map; M0-S2 measured it in
