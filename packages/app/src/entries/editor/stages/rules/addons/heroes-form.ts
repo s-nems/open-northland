@@ -223,6 +223,7 @@ function heroCard(ctx: HeroContext, words: HeroWords, row: number): HTMLElement 
   write(lookAbout, words.heroNote);
   const lookField = element('div', 'editor-addon__field');
   lookField.append(lookLine, lookAbout, lookNote.element);
+  lookNote.clearsOnLeaving(lookField);
   const nameNote = createNote();
   const name = ctx.control(
     textControl<Heroes>({

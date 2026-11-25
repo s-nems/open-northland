@@ -328,6 +328,7 @@ function partsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
     write(about, words.partNotes[part]);
     head.append(toggle.element, name);
     block.append(head, note.element, about);
+    note.clearsOnLeaving(block);
     if (siege[part] !== undefined) block.append(partFields(ctx, siege, part));
     root.append(block);
   }

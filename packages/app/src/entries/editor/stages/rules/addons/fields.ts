@@ -37,17 +37,31 @@ export const NOTE_CLASS = 'editor-addon__note';
 export interface Note {
   readonly element: HTMLElement;
   say(text: string): void;
+  /** Watch `container`: the note goes once the focus leaves it, unless the leaving said it. */
+  clearsOnLeaving(container: HTMLElement): void;
 }
 
 export function createNote(): Note {
   const line = element('p', NOTE_CLASS);
   line.setAttribute('role', 'status');
   line.hidden = true;
+  // A field that commits as the focus leaves it says its note in that same task; that note stays.
+  let fresh = false;
   return {
     element: line,
     say(text) {
       write(line, text);
       setHidden(line, false);
+      fresh = true;
+      setTimeout(() => {
+        fresh = false;
+      });
+    },
+    clearsOnLeaving(container) {
+      container.addEventListener('focusout', (event) => {
+        const next = event.relatedTarget;
+        if (!fresh && !(next instanceof Node && container.contains(next))) setHidden(line, true);
+      });
     },
   };
 }
@@ -70,6 +84,7 @@ export function field(
     line.append(after);
   }
   root.append(caption, line, note.element);
+  note.clearsOnLeaving(root);
   return { element: root, label: caption };
 }
 

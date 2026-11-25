@@ -40,6 +40,7 @@ export function tableButton<Value, Refusal extends string>(
   const adds = row === null;
   const control = adds ? button('on-button', GLYPH.plus) : button('editor-addon__remove', GLYPH.close);
   control.setAttribute(KEY_ATTRIBUTE, key);
+  note.clearsOnLeaving(control);
   if (adds) control.append(words.add);
   else control.setAttribute('aria-label', words.remove);
   let reason = '';
@@ -118,6 +119,7 @@ export function rowsTable<Value, Refusal extends string>(
     const remove = element('td', 'editor-addon__remove-cell');
     remove.append(ctx.control(options.button(row, note, rowKey)).element);
     line.append(remove);
+    note.clearsOnLeaving(line);
     const noteRow = element('tr', 'editor-addon__note-row');
     const noteCell = element('td', '');
     noteCell.colSpan = columns.length + 1;
@@ -128,6 +130,7 @@ export function rowsTable<Value, Refusal extends string>(
   grid.append(thead, tbody);
   const addNote = createNote();
   const add = ctx.control(options.button(null, addNote, rowKey));
+  addNote.clearsOnLeaving(add.element);
   root.append(caption);
   if (options.rows > 0) root.append(grid);
   root.append(add.element, addNote.element);

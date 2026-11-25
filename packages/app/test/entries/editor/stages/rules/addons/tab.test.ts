@@ -115,6 +115,19 @@ describe('the Dodatki tab', () => {
     expect(siegeOf(model)?.stronghold).toMatchObject({ x: 2, y: 3 });
   });
 
+  it('keeps a note through the leave that said it, and lets it go when the author leaves the field again', async () => {
+    const { words } = await open(siegeScript());
+    const field = input('guardBase');
+    field.focus();
+    type('guardBase', '9999');
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '2000' })]);
+    await settle();
+    field.focus();
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    expect(notes()).toEqual([]);
+  });
+
   it('puts back what the map holds on the first Esc and leaves the field for the form on the next', async () => {
     await open(siegeScript());
     const field = input('guardBase');
