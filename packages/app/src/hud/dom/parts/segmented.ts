@@ -14,7 +14,7 @@ export interface SegmentedOption {
   readonly label: string;
   /** False fades the option and ignores its press; the tooltip says why. Absent is true. */
   readonly enabled?: boolean;
-  /** The chip's text and the option's accessible name; absent shows none and names it by its label. */
+  /** The chip's text, which describes an option its words name and names one a symbol labels. */
   readonly tooltip?: string;
 }
 
@@ -28,6 +28,9 @@ export interface SegmentView {
   readonly ariaLabel: string | null;
 }
 
+/** A label with a letter names its option in words; one without, such as „∞”, is a symbol. */
+const WORDS = /\p{L}/u;
+
 export function segmentView(option: SegmentedOption, chosen: boolean): SegmentView {
   const tip = option.tooltip ?? '';
   return {
@@ -35,7 +38,7 @@ export function segmentView(option: SegmentedOption, chosen: boolean): SegmentVi
     pressed: chosen,
     disabled: option.enabled === false,
     tip,
-    ariaLabel: tip === '' ? null : tip,
+    ariaLabel: tip === '' || WORDS.test(option.label) ? null : tip,
   };
 }
 

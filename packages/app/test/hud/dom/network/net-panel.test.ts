@@ -101,7 +101,9 @@ it('requests a room-wide response mode and displays only the relay-confirmed cho
   const buttons = [...plane.querySelectorAll<HTMLButtonElement>('.on-net-link > .on-net-response button')];
   for (const [index, mode] of (['auto', 'responsive', 'balanced', 'smooth'] as const).entries()) {
     expect(buttons[index]?.getAttribute(TIP)).toContain(copy.hints[mode]);
-    expect(buttons[index]?.getAttribute('aria-label')).toContain(copy.options[mode]);
+    // Named by its words, the hint describing it.
+    expect(buttons[index]?.textContent).toBe(copy.options[mode]);
+    expect(buttons[index]?.getAttribute('aria-description')).toContain(copy.hints[mode]);
     expect(plane.textContent).not.toContain(copy.hints[mode]);
   }
   const fast = buttons[1];
