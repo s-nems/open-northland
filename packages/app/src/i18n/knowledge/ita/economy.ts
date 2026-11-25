@@ -428,12 +428,12 @@ export const ECONOMY: ArticleGroup = {
               ['Banco di pesci', '+1 pesce ogni {{fish.regrowSeconds}} s', '{{fish.swarmMax}} pesci'],
               [
                 'Albero',
-                "Un albero abbattuto, {{regrow.inTen}} volte su 10, fa nascere un alberello lì vicino dopo {{regrow.minMinutes}}-{{regrow.maxMinutes}} min, in un punto libero con almeno {{regrow.forestTrees}} alberi intorno. L'alberello cresce di uno stadio ogni {{tree.growMinutes}} min",
+                "Un albero abbattuto, {{regrow.inTen}} volte su 10, fa nascere un alberello lì vicino dopo {{regrow.minMinutes}}-{{regrow.maxMinutes}} min, in un punto libero con almeno {{regrow.forestTrees}} alberi intorno e nessuna strada entro {{regrow.roadHexes}} esagoni. L'alberello cresce di uno stadio ogni {{tree.growMinutes}} min",
                 '1 alberello per albero abbattuto, si può abbattere solo da adulto',
               ],
               [
                 'Fungo',
-                'Un fungo raccolto, {{regrow.inTen}} volte su 10, ricresce lì vicino dopo {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min, in un punto libero con almeno {{regrow.forestTrees}} alberi intorno',
+                'Un fungo raccolto, {{regrow.inTen}} volte su 10, ricresce lì vicino dopo {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min, in un punto libero con almeno {{regrow.forestTrees}} alberi intorno e nessuna strada entro {{regrow.roadHexes}} esagoni',
                 '1 fungo per ogni fungo raccolto, solo in un bosco',
               ],
               ['Roccia, giacimento', 'Non ricrescono mai', '-'],
@@ -796,6 +796,7 @@ export const ECONOMY: ArticleGroup = {
             'Un tratto costa 1 [[good:stone|pietra grezza]] e 1 colpo di un [[job:builder|costruttore]].',
             'Una pietra grezza lastrica anche fino a 6 tratti vicini, purché nessun costruttore li abbia già presi e non ci sia sopra pietra grezza.',
             'I coloni prendono la strada da soli quando li porta prima a destinazione.',
+            'Alcune mappe iniziano con strade già pronte. Funzionano come quelle che costruisci tu.',
           ],
         },
       ],

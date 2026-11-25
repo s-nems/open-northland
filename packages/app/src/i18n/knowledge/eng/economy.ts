@@ -418,12 +418,12 @@ export const ECONOMY: ArticleGroup = {
               ['Shoal', '+1 fish every {{fish.regrowSeconds}} s', '{{fish.swarmMax}} fish'],
               [
                 'Tree',
-                'A felled tree, {{regrow.inTen}} times in 10, seeds a sapling nearby after {{regrow.minMinutes}}-{{regrow.maxMinutes}} min, on a free spot with at least {{regrow.forestTrees}} trees around it. The sapling grows a stage every {{tree.growMinutes}} min',
+                'A felled tree, {{regrow.inTen}} times in 10, seeds a sapling nearby after {{regrow.minMinutes}}-{{regrow.maxMinutes}} min, on a free spot with at least {{regrow.forestTrees}} trees around it and no road within {{regrow.roadHexes}} hexes. The sapling grows a stage every {{tree.growMinutes}} min',
                 '1 sapling per felled tree, fellable only full-grown',
               ],
               [
                 'Mushroom',
-                'A picked mushroom, {{regrow.inTen}} times in 10, grows back nearby after {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min, on a free spot with at least {{regrow.forestTrees}} trees around it',
+                'A picked mushroom, {{regrow.inTen}} times in 10, grows back nearby after {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min, on a free spot with at least {{regrow.forestTrees}} trees around it and no road within {{regrow.roadHexes}} hexes',
                 '1 mushroom per picked one, only in a forest',
               ],
               ['Rock, deposit', 'Never grow back', '-'],
@@ -763,6 +763,7 @@ export const ECONOMY: ArticleGroup = {
             'A segment costs 1 [[good:stone|Quarrystone]] and 1 [[job:builder|Builder]] stroke.',
             'One Quarrystone also paves up to 6 neighbouring segments, as long as no Builder has taken them yet and no Quarrystone lies on them.',
             'Settlers take the road on their own when it gets them there faster.',
+            'Some maps start with roads already laid. They work like the roads you build.',
           ],
         },
       ],

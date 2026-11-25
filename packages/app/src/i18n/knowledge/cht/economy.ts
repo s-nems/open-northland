@@ -372,12 +372,12 @@ export const ECONOMY: ArticleGroup = {
               ['魚群', '每{{fish.regrowSeconds}}秒+1條魚', '{{fish.swarmMax}}條'],
               [
                 '樹',
-                '樹被砍倒後，有{{regrow.inTen}}/10的機率在{{regrow.minMinutes}}-{{regrow.maxMinutes}}分鐘後於附近空地長出樹苗，該處周圍須至少有{{regrow.forestTrees}}棵樹。樹苗每{{tree.growMinutes}}分鐘長大一階',
+                '樹被砍倒後，有{{regrow.inTen}}/10的機率在{{regrow.minMinutes}}-{{regrow.maxMinutes}}分鐘後於附近空地長出樹苗，該處周圍須至少有{{regrow.forestTrees}}棵樹，且{{regrow.roadHexes}}格內沒有道路。樹苗每{{tree.growMinutes}}分鐘長大一階',
                 '每棵砍倒的樹1棵樹苗，長成後才能砍伐',
               ],
               [
                 '蘑菇',
-                '蘑菇被採摘後，有{{regrow.inTen}}/10的機率在{{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}}分鐘後於附近空地重新長出，該處周圍須至少有{{regrow.forestTrees}}棵樹',
+                '蘑菇被採摘後，有{{regrow.inTen}}/10的機率在{{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}}分鐘後於附近空地重新長出，該處周圍須至少有{{regrow.forestTrees}}棵樹，且{{regrow.roadHexes}}格內沒有道路',
                 '每個採摘的蘑菇長出1個，僅在森林中',
               ],
               ['岩石、礦床', '不再生', '-'],
@@ -704,6 +704,7 @@ export const ECONOMY: ArticleGroup = {
             '每段花1份[[good:stone|毛石]]和[[job:builder|建築工人]]敲1下。',
             '一份毛石還能鋪最多6段相鄰路段，前提是還沒有建築工人接手那些路段，上面也沒有毛石。',
             '走道路更快時，居民會自己走道路。',
+            '有些地圖開局就已鋪好道路，它們和你修建的道路效果相同。',
           ],
         },
       ],

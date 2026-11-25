@@ -418,12 +418,12 @@ export const ECONOMY: ArticleGroup = {
               ['Fischschwarm', '+1 Fisch alle {{fish.regrowSeconds}} s', '{{fish.swarmMax}} Fische'],
               [
                 'Baum',
-                'Ein gefällter Baum sät in {{regrow.inTen}} von 10 Fällen nach {{regrow.minMinutes}}-{{regrow.maxMinutes}} Min. einen Setzling in der Nähe, auf einem freien Platz mit mindestens {{regrow.forestTrees}} Bäumen ringsum. Der Setzling wächst alle {{tree.growMinutes}} Min. eine Stufe',
+                'Ein gefällter Baum sät in {{regrow.inTen}} von 10 Fällen nach {{regrow.minMinutes}}-{{regrow.maxMinutes}} Min. einen Setzling in der Nähe, auf einem freien Platz mit mindestens {{regrow.forestTrees}} Bäumen ringsum und keiner Straße im Umkreis von {{regrow.roadHexes}} Hexfeldern. Der Setzling wächst alle {{tree.growMinutes}} Min. eine Stufe',
                 '1 Setzling je gefälltem Baum, fällbar erst ausgewachsen',
               ],
               [
                 'Pilz',
-                'Ein gesammelter Pilz wächst in {{regrow.inTen}} von 10 Fällen nach {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} Min. in der Nähe nach, auf einem freien Platz mit mindestens {{regrow.forestTrees}} Bäumen ringsum',
+                'Ein gesammelter Pilz wächst in {{regrow.inTen}} von 10 Fällen nach {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} Min. in der Nähe nach, auf einem freien Platz mit mindestens {{regrow.forestTrees}} Bäumen ringsum und keiner Straße im Umkreis von {{regrow.roadHexes}} Hexfeldern',
                 '1 Pilz je gesammeltem, nur im Wald',
               ],
               ['Fels, Lagerstätte', 'Wachsen nicht nach', '-'],
@@ -766,6 +766,7 @@ export const ECONOMY: ArticleGroup = {
             'Ein Straßenstück kostet 1 [[good:stone|Bruchstein]] und 1 Arbeitsschlag des [[job:builder|Bauarbeiters]].',
             'Ein Bruchstein pflastert auch bis zu 6 Nachbarstücke, sofern kein Bauarbeiter sie schon übernommen hat und kein Bruchstein darauf liegt.',
             'Siedler nehmen die Straße von selbst, wenn sie so schneller ankommen.',
+            'Manche Karten beginnen mit fertigen Straßen. Sie wirken wie die Straßen, die du baust.',
           ],
         },
       ],

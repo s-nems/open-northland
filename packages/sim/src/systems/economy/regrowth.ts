@@ -51,7 +51,7 @@ const SEARCH_STEPS = 11;
 /** The search stops at this many spots and picks one of them at random. */
 const MAX_SPOTS = 20;
 /** No road may run on a spot or this many rings around it. */
-const ROAD_FREE_RINGS = 2;
+export const REGROWTH_ROAD_FREE_RINGS = 2;
 /** Neither the spot nor its first ring may be walk- or build-blocked. */
 const BLOCK_FREE_RINGS = 1;
 /** A spot is in the forest with more than five trees, saplings counted, in these rings around it. A
@@ -260,7 +260,7 @@ class SpotTest {
       !this.holdsLandscape(hx, hy) &&
       // The block test first: in a forest it turns down most nodes, at a third of the road test's rings.
       this.ringsHold(hx, hy, 0, BLOCK_FREE_RINGS, this.unblocked) &&
-      this.ringsHold(hx, hy, 0, ROAD_FREE_RINGS, this.offRoad) &&
+      this.ringsHold(hx, hy, 0, REGROWTH_ROAD_FREE_RINGS, this.offRoad) &&
       this.inForest(hx, hy)
     );
   }

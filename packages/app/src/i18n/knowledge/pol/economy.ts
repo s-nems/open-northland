@@ -415,12 +415,12 @@ export const ECONOMY: ArticleGroup = {
               ['Ławica', '+1 ryba co {{fish.regrowSeconds}} s', '{{fish.swarmMax}} ryb'],
               [
                 'Drzewo',
-                'Ścięte drzewo w {{regrow.inTen}} na 10 przypadków po {{regrow.minMinutes}}-{{regrow.maxMinutes}} min zasiewa sadzonkę obok, jeśli znajdzie wolne miejsce z co najmniej {{regrow.forestTrees}} drzewami wokół. Sadzonka rośnie o stopień co {{tree.growMinutes}} min',
+                'Ścięte drzewo w {{regrow.inTen}} na 10 przypadków po {{regrow.minMinutes}}-{{regrow.maxMinutes}} min zasiewa sadzonkę obok, jeśli znajdzie wolne miejsce z co najmniej {{regrow.forestTrees}} drzewami wokół i bez drogi w promieniu {{regrow.roadHexes}} hexów. Sadzonka rośnie o stopień co {{tree.growMinutes}} min',
                 '1 sadzonka na ścięte drzewo, ścinać można dopiero dorosłe',
               ],
               [
                 'Grzyb',
-                'Zebrany grzyb w {{regrow.inTen}} na 10 przypadków po {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min odrasta obok, jeśli znajdzie wolne miejsce z co najmniej {{regrow.forestTrees}} drzewami wokół',
+                'Zebrany grzyb w {{regrow.inTen}} na 10 przypadków po {{regrow.mushroomMinMinutes}}-{{regrow.mushroomMaxMinutes}} min odrasta obok, jeśli znajdzie wolne miejsce z co najmniej {{regrow.forestTrees}} drzewami wokół i bez drogi w promieniu {{regrow.roadHexes}} hexów',
                 '1 grzyb na zebrany, tylko w lesie',
               ],
               ['Skała, złoże', 'Nie odrastają', '-'],
@@ -760,6 +760,7 @@ export const ECONOMY: ArticleGroup = {
             'Odcinek kosztuje 1 [[good:stone|Kamień]] i 1 uderzenie [[job:builder|Budowniczego]].',
             'Jeden Kamień brukuje też do 6 sąsiednich odcinków, o ile żaden Budowniczy ich jeszcze nie wziął i nie leży na nich Kamień.',
             'Osadnicy sami idą drogą, jeśli tak dojdą szybciej.',
+            'Niektóre mapy zaczynają się z gotowymi drogami. Działają tak jak drogi, które budujesz.',
           ],
         },
       ],

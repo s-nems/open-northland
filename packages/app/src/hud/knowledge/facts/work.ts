@@ -426,6 +426,7 @@ export const WORK_FACTS: Readonly<Record<string, Fact>> = {
     minutes(systems.REGROWTH_DELAY.mushroom.minTicks + systems.REGROWTH_DELAY.mushroom.spreadTicks),
   ),
   'regrow.forestTrees': whole(systems.REGROWTH_FOREST_TREES),
+  'regrow.roadHexes': whole(systems.REGROWTH_ROAD_FREE_RINGS),
   'regrow.inTen': whole((PERCENT - systems.REGROWTH_FAIL_PERCENT) / IN_TEN),
   'tree.growMinutes': whole(minutes(systems.TREE_GROWTH_PERIOD_TICKS)),
   'tool.uses': whole((base) => equipOf(base, 'tool_iron')?.uses),

@@ -150,6 +150,7 @@ export {
   REGROWTH_DELAY,
   REGROWTH_FAIL_PERCENT,
   REGROWTH_FOREST_TREES,
+  REGROWTH_ROAD_FREE_RINGS,
 } from './economy/regrowth.js';
 // The repair crew cap, so the app's right-click and site pick fall through where assignBuilder refuses.
 export { HITPOINTS_PER_REPAIR_STEP, REPAIR_CREW_LIMIT } from './economy/repair.js';
