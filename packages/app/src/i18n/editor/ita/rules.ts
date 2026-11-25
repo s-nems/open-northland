@@ -433,7 +433,7 @@ export const rules = {
       every: 'Ogni {time}: {actions}. {ending}',
       everyWhen: 'Ogni {time}, quando {conditions}: {actions}. {ending}',
       pause: '{conditions}, non più spesso di una volta ogni {time}',
-      never: 'Mai, perché le sue condizioni non possono essere soddisfatte: {actions}. {ending}',
+      never: 'Mai, perché le sue condizioni non possono essere soddisfatte: {actions}.',
       empty: 'Questa regola non fa ancora nulla.',
     },
     joiners: { and: ' e ', or: ' o ', list: '; ', next: '; poi ' },

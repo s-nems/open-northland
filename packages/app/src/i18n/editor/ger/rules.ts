@@ -429,7 +429,7 @@ export const rules = {
       every: 'Alle {time}: {actions}. {ending}',
       everyWhen: 'Alle {time}, wenn Folgendes gilt: {conditions}. Dann: {actions}. {ending}',
       pause: '{conditions}, höchstens alle {time} einmal',
-      never: 'Nie, denn die Bedingungen dieser Regel können nie erfüllt werden: {actions}. {ending}',
+      never: 'Nie, denn die Bedingungen dieser Regel können nie erfüllt werden: {actions}.',
       empty: 'Diese Regel bewirkt noch nichts.',
     },
     joiners: { and: ' und ', or: ' oder ', list: '; ', next: '; ' },

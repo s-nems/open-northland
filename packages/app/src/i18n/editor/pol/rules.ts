@@ -148,7 +148,7 @@ export const rules = {
       ),
       ChestNearPos: 'w obszarze {area} leży nieotwarta skrzynia',
       NumberOfGoodsInArea:
-        'w obszarze {area} jest co najmniej {amount} × {good} (liczy się ziemia oraz zapasy budynków gracza {player})',
+        'towaru {good} jest w obszarze {area} co najmniej {amount} (liczy się ziemia oraz zapasy budynków gracza {player})',
       NumberOfHousesInArea:
         'gracz {player} ma w obszarze {area} co najmniej {amount} × {houseType} (place budowy się nie liczą)',
       NumberOfGoodsInHousesInArea:
@@ -434,7 +434,7 @@ export const rules = {
       every: 'Co {time}: {actions}. {ending}',
       everyWhen: 'Co {time}, gdy {conditions}: {actions}. {ending}',
       pause: '{conditions}, nie częściej niż co {time}',
-      never: 'Nigdy, bo jej warunki nie mogą zostać spełnione: {actions}. {ending}',
+      never: 'Nigdy, bo jej warunki nie mogą zostać spełnione: {actions}.',
       empty: 'Ta reguła jeszcze nic nie robi.',
     },
     joiners: { and: ' i ', or: ' lub ', list: '; ', next: '; potem ' },

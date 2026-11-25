@@ -373,7 +373,7 @@ so. "Plac budowy" and "zdrowie" of a building are the game's words.
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
 | G30 | `PayTribute` | tribute | 702 | C | tribute {tribute} is paid | trybut {tribute} jest zapłacony |
-| G54 | `NumberOfGoodsInArea` | player, good, n, area | 113 | C | area {area} holds at least {n} × {good} (the ground and the stock of the buildings of player {player} count) | w obszarze {area} jest co najmniej {n} × {good} (liczy się ziemia oraz zapasy budynków gracza {player}) |
+| G54 | `NumberOfGoodsInArea` | player, good, n, area | 113 | C | area {area} holds at least {n} × {good} (the ground and the stock of the buildings of player {player} count) | towaru {good} jest w obszarze {area} co najmniej {n} (liczy się ziemia oraz zapasy budynków gracza {player}) |
 | G56 | `NumberOfGoodsInHousesInArea` | player, good, n, area | 8 | | the buildings of player {player} in area {area} hold at least {n} × {good} in stock in total | budynki gracza {player} w obszarze {area} mają razem w zapasach co najmniej {n} × {good} |
 | G6 | `GoodsGlobal` | player, good, n | 11 | | player {player} has at least {n} × {good} in stock | gracz {player} ma w zapasach co najmniej {n} × {good} |
 | G5 | `GoodsInHouses` | houses, good, n | 10 | | the buildings of group {houses} hold at least {n} × {good} in stock in total | budynki z grupy {houses} mają razem w zapasach co najmniej {n} × {good} |

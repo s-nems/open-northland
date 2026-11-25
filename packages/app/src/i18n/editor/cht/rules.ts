@@ -334,7 +334,7 @@ export const rules = {
       every: '每隔 {time}：{actions}。{ending}',
       everyWhen: '每隔 {time}，當{conditions}時：{actions}。{ending}',
       pause: '{conditions}（兩次之間至少間隔 {time}）',
-      never: '永遠不會觸發，因為其條件永遠無法滿足：{actions}。{ending}',
+      never: '永遠不會觸發，因為其條件永遠無法滿足：{actions}。',
       empty: '這條規則目前什麼也不做。',
     },
     joiners: { and: '，並且', or: '，或者', list: '；', next: '；然後' },

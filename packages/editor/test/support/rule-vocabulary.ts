@@ -63,7 +63,7 @@ export function testVocabulary(): RuleVocabulary {
       every: 'Every {time}: {actions}. {ending}',
       everyWhen: 'Every {time}, when {conditions}: {actions}. {ending}',
       pause: '{conditions}, at most every {time}',
-      never: 'Never: {actions}. {ending}',
+      never: 'Never: {actions}.',
       empty: 'Nothing yet.',
     },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },

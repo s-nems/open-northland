@@ -414,7 +414,7 @@ export const rules = {
       every: 'Every {time}: {actions}. {ending}',
       everyWhen: 'Every {time}, when {conditions}: {actions}. {ending}',
       pause: '{conditions}, not more often than every {time}',
-      never: 'Never, as its conditions can never be met: {actions}. {ending}',
+      never: 'Never, as its conditions can never be met: {actions}.',
       empty: 'This rule does nothing yet.',
     },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: '; then ' },

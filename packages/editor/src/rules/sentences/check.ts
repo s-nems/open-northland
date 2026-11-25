@@ -25,7 +25,7 @@ const EXPECTED: Expected = {
     every: TIMED_PARTS,
     everyWhen: [...TIMED_PARTS, 'conditions'],
     pause: ['conditions', 'time'],
-    never: ['actions', 'ending'],
+    never: ['actions'],
     empty: [],
   },
   endings: { once: [], repeat: [], repeatUnpaced: ['time'] },

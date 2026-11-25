@@ -158,7 +158,7 @@ export const rules = {
       ),
       ChestNearPos: 'в области {area} лежит неоткрытый сундук',
       NumberOfGoodsInArea:
-        'в области {area} не менее {amount} × {good} (считая землю, а также запасы зданий игрока {player})',
+        'товара {good} в области {area} не менее {amount} (считая землю, а также запасы зданий игрока {player})',
       NumberOfHousesInArea:
         'у игрока {player} в области {area} не менее {amount} × {houseType} (не считая строек)',
       NumberOfGoodsInHousesInArea:
@@ -446,7 +446,7 @@ export const rules = {
       every: 'Раз в {time}: {actions}. {ending}',
       everyWhen: 'Раз в {time}, если {conditions}: {actions}. {ending}',
       pause: '{conditions}, не чаще чем раз в {time}',
-      never: 'Никогда, так как условия этого правила невыполнимы: {actions}. {ending}',
+      never: 'Никогда, так как условия этого правила невыполнимы: {actions}.',
       empty: 'Это правило пока ничего не делает.',
     },
     joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },

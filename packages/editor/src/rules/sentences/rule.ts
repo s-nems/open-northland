@@ -95,7 +95,8 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   const holds = rule.conditions.some((line) => line.op === 'True');
   // `any` of no conditions, or `none` beside one that always holds, can never be met.
   if ((rule.require === 'any' && rule.conditions.length === 0) || (rule.require === 'none' && holds)) {
-    return compose(templates.never, { actions, ending });
+    // A rule that never fires has no ending to tell.
+    return compose(templates.never, { actions });
   }
   if (rule.require === 'any' && holds)
     return compose(openingWithout(rule, situation, context), { actions, ending });

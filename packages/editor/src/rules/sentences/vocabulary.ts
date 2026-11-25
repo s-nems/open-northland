@@ -58,7 +58,7 @@ export interface RuleVocabulary {
     readonly everyWhen: string;
     /** Follows the conditions of a rule with a pause. */
     readonly pause: string;
-    /** A rule that waits for any of no conditions, which never fires. */
+    /** A rule whose conditions can never be met, without an ending: `{actions}` only. */
     readonly never: string;
     readonly empty: string;
   };

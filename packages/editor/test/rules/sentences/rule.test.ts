@@ -86,12 +86,12 @@ describe('rule sentences', () => {
       'At start: MissionWon player=2 (red). Once.',
     );
     expect(read({ require: 'none', conditions: [{ op: 'True' }, dead] })).toBe(
-      'Never: MissionWon player=2 (red). Once.',
+      'Never: MissionWon player=2 (red).',
     );
   });
 
   it('says that a rule waiting for any of no conditions never fires', () => {
-    expect(read({ require: 'any' })).toBe('Never: MissionWon player=2 (red). Once.');
+    expect(read({ require: 'any' })).toBe('Never: MissionWon player=2 (red).');
   });
 
   it('lets a time pace the repeats only where every condition must hold', () => {
