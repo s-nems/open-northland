@@ -1,4 +1,5 @@
 import type { RuleStep, RuleVocabulary } from '@open-northland/editor/rules';
+import { addons } from './addons.js';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -709,4 +710,5 @@ export const rules = {
       },
     },
   } satisfies RuleVocabulary,
+  addons,
 } as const;

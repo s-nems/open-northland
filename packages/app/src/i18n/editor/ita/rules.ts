@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { addons } from './addons.js';
 
 /** `one` for the count 1, `many` for every other; Italian has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -730,4 +731,5 @@ export const rules = {
       },
     },
   },
+  addons,
 } as const satisfies EditorMessages['rules'];

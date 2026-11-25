@@ -20,6 +20,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
+import type { ContentChoices } from './addons/choices.js';
+import { createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
 import { type DeleteDialog, openDeleteDialog } from './delete-dialog.js';
@@ -52,6 +54,8 @@ export interface RulesStageDeps {
   readonly model: MapModel | null;
   readonly history: History;
   readonly content: ContentNames;
+  /** What the add-on forms offer from the content. */
+  readonly choices: ContentChoices;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
@@ -115,7 +119,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const root = element('div', 'editor-rules');
   const left = element('div', 'editor-rules__left');
   const right = element('div', 'editor-rules__right');
-  right.append(notBuiltCard(words.shell.notBuiltTitle, list.openedNotBuilt).card);
+  const opened = notBuiltCard(words.shell.notBuiltTitle, list.openedNotBuilt).card;
+  right.append(opened);
   root.append(left, right);
 
   const tabs = createRulesTabs(list, (next) => {
@@ -125,7 +130,15 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const rulesPanel = element('div', 'editor-rules__panel');
   const otherPanel = element('div', 'editor-rules__panel editor-rules__other');
   otherPanel.append(notBuiltCard(words.shell.notBuiltTitle, list.tabNotBuilt).card);
-  left.append(tabs.element, rulesPanel, otherPanel);
+  const addons = createAddonsTab({
+    words: words.rules.addons,
+    model,
+    history,
+    choices: deps.choices,
+    names: reading.names,
+  });
+  left.append(tabs.element, rulesPanel, otherPanel, addons.list);
+  right.append(addons.detail);
 
   const tools = createRuleToolbar(list);
   const bulk = createBulkBar({
@@ -295,7 +308,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       addons: null,
     });
     setHidden(rulesPanel, tab !== 'rules');
-    setHidden(otherPanel, tab === 'rules');
+    setHidden(otherPanel, tab === 'rules' || tab === 'addons');
+    setHidden(addons.list, tab !== 'addons');
+    setHidden(opened, tab === 'addons');
+    setHidden(addons.detail, tab !== 'addons');
   }
 
   // ---------- the author's actions ----------
@@ -470,6 +486,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     },
     dispose() {
       unlisten();
+      addons.dispose();
       dialog?.close();
       filterPopover.dispose();
       bulk.dispose();

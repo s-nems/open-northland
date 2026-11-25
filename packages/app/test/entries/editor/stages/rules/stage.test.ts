@@ -6,6 +6,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import type { ContentChoices } from '../../../../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../../../../src/entries/editor/stages/rules/content-names.js';
 import { createRulesStage, type RulesStage } from '../../../../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
@@ -17,6 +18,7 @@ const CONTENT: ContentNames = {
   stance: (stance) => stance,
   sound: () => undefined,
 };
+const CHOICES: ContentChoices = { tribes: [], fighters: [], buildings: [], ships: [], carts: [] };
 /** Design px the list's view is tall: every line of the fixture fits. */
 const VIEW_HEIGHT = 600;
 
@@ -43,6 +45,7 @@ async function open(script: ScriptDocument = rulesScript()): Promise<Opened> {
     model,
     history,
     content: CONTENT,
+    choices: CHOICES,
     frame: () => document.body,
     scale: () => 1,
   });
@@ -118,6 +121,7 @@ describe('the Rules stage', () => {
       model: null,
       history: createHistory(),
       content: CONTENT,
+      choices: CHOICES,
       frame: () => document.body,
       scale: () => 1,
     });

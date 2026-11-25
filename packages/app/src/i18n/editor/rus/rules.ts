@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { addons } from './addons.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -750,4 +751,5 @@ export const rules = {
       },
     },
   },
+  addons,
 } as const satisfies EditorMessages['rules'];

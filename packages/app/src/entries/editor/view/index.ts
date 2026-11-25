@@ -20,6 +20,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell } from '../shell/index.js';
+import { contentChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
 import { createMapCamera } from './camera.js';
 import { createHexNames } from './hex-names.js';
@@ -107,6 +108,7 @@ function mountMapView(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
   const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal);
+  const ruleContent = contentNames(hexNaming.content, hexNaming.uiString);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const shell = mountEditorShell({
@@ -123,7 +125,8 @@ function mountMapView(
     // The editor reads no documents of a map yet, only the world the served map builds, so no stage
     // edits a model and no check runs on one.
     model: null,
-    ruleContent: contentNames(hexNaming.content, hexNaming.uiString),
+    ruleContent,
+    ruleChoices: contentChoices(hexNaming.content, ruleContent),
     problems: null,
     world,
     hexes,

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { addons } from './addons.js';
 
 /** Chinese has no plural: every count reads the same text. */
 const anyCount = (text: string) => ({ one: text, few: text, many: text });
@@ -611,4 +612,5 @@ export const rules = {
       },
     },
   },
+  addons,
 } as const satisfies EditorMessages['rules'];
