@@ -25,6 +25,10 @@ export const texts = {
     dropText: 'removing an unused text',
     author: 'map author',
     music: 'map music',
+    newPage: 'new briefing page',
+    pageLabel: 'renaming a briefing page',
+    deletePage: 'removing a briefing page',
+    replacePage: 'replacing a briefing page',
   } satisfies Readonly<Record<TextStep, string>>,
   /** A language in running text: "10 texts missing in English". */
   inLanguage: {

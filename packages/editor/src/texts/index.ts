@@ -18,5 +18,6 @@ export {
   type TextPlace,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
+export { addPage, deletePage, type NewPage, renamePage, replaceConvertedPage } from './pages.js';
 export type { TextWords } from './records.js';
 export type { TextUse } from './uses.js';

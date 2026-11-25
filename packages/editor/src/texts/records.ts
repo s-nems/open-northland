@@ -8,6 +8,9 @@ export type TextWords = Readonly<Partial<Record<Language, string>>>;
 
 /** The parts of the map model a change of the map's texts touches. */
 export const TEXT_PARTS = ['texts'] as const;
+/** The parts a change of a briefing's pages touches: a page names assets, so it changes what an asset
+ *  check reads. */
+export const BRIEFING_PARTS = ['texts', 'assets'] as const;
 
 /** The id a new text of `strings` takes. */
 export function newTextId(strings: StringsDocument): TextId {

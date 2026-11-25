@@ -23,6 +23,10 @@ export const texts = {
     dropText: 'unbenutzten Text entfernt',
     author: 'Autor der Karte',
     music: 'Musik der Karte',
+    newPage: 'neue Einleitungsseite',
+    pageLabel: 'Einleitungsseite umbenannt',
+    deletePage: 'Einleitungsseite entfernt',
+    replacePage: 'Einleitungsseite ersetzt',
   },
   inLanguage: {
     pol: 'auf Polnisch',

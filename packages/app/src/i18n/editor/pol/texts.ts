@@ -20,6 +20,10 @@ export const texts = {
     dropText: 'usunięcie nieużywanego tekstu',
     author: 'autor mapy',
     music: 'muzyka mapy',
+    newPage: 'nowa strona odprawy',
+    pageLabel: 'zmiana nazwy strony odprawy',
+    deletePage: 'usunięcie strony odprawy',
+    replacePage: 'zastąpienie strony odprawy',
   },
   inLanguage: {
     pol: 'po polsku',

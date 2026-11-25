@@ -13,7 +13,14 @@ import {
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
 import type { CatalogueText, MapContent, MapModel, MapScopeModel } from '../model/index.js';
 import { type MapTextEntry, type MetaTextField, metaWords, type TextPlace } from './map-texts.js';
-import { recordsSwap, TEXT_PARTS, type TextWords, withWords, writeRecord } from './records.js';
+import {
+  BRIEFING_PARTS,
+  recordsSwap,
+  TEXT_PARTS,
+  type TextWords,
+  withWords,
+  writeRecord,
+} from './records.js';
 import { textUses } from './uses.js';
 
 /** The undo steps of the Texts stage, each a key under `texts.steps` of the editor catalogue. */
@@ -30,7 +37,11 @@ export type TextStep =
   | 'removeLanguage'
   | 'dropText'
   | 'author'
-  | 'music';
+  | 'music'
+  | 'newPage'
+  | 'pageLabel'
+  | 'deletePage'
+  | 'replacePage';
 
 export function textStep(step: TextStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `texts.steps.${step}`, params };
@@ -47,8 +58,6 @@ export interface TextEdit {
   readonly clipped: boolean;
 }
 
-/** A recording is an asset of the map, so a page that stops naming one changes what an asset check reads. */
-const BRIEFING_PARTS = ['texts', 'assets'] as const;
 /** The fields the format requires once present, which keep their last language. */
 const REQUIRED_FIELDS: ReadonlySet<TextPlace['kind']> = new Set(['title', 'subMapTitle', 'modeName']);
 /** The longest text each place holds in one language, the format's own bounds; a record of the
@@ -66,7 +75,7 @@ const HIGH_SURROGATE_FIRST = 0xd800;
 const HIGH_SURROGATE_LAST = 0xdbff;
 
 /** `text` cut to `max` UTF-16 units, the unit the schemas count, without leaving half a pair. */
-function clip(text: string, max: number | null): string {
+export function clip(text: string, max: number | null): string {
   if (max === null || text.length <= max) return text;
   const last = text.charCodeAt(max - 1);
   return text.slice(0, last >= HIGH_SURROGATE_FIRST && last <= HIGH_SURROGATE_LAST ? max - 1 : max);
@@ -96,7 +105,8 @@ function withMetaWords(meta: MetaDocument, field: MetaTextField, words: TextWord
   }
 }
 
-function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel {
+/** The main map (`subMap` null) or a sub-map of `map`; throws for a sub-map it lacks. */
+export function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`texts: the map has no sub-map ${subMap}`);
   return scope;

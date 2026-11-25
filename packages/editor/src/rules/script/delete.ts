@@ -6,6 +6,7 @@ import {
   GOAL_FIELDS,
   type GroupId,
   type LineField,
+  type PageId,
   type PointId,
   RESULT_FIELDS,
   type Rule,
@@ -108,8 +109,17 @@ const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals',
   ['signals', 'deleteSignal'],
 ];
 
+/**
+ * The script with every field that names briefing page `id` emptied, for a page that goes: the line
+ * stays with that field empty, which the game refuses until the author fills it. The same script when
+ * no field names the page.
+ */
+export function clearPage(script: ScriptDocument, id: PageId): Pick<ScriptEdit, 'script' | 'parts'> {
+  return clearReferences(script, new Set([id]), 'clear');
+}
+
 /** The script with every field that names one of `gone` emptied, or its line gone, and the parts of
- *  the model that changed with it. */
+ *  the model that changed with it; the same script when nothing names them. */
 function clearReferences(
   script: ScriptDocument,
   gone: ReadonlySet<string>,
@@ -128,7 +138,8 @@ function clearReferences(
   if (units !== script.units) parts.add('units');
   const computer = rewritten(script.computer, (seat) => withoutComputerReferences(seat, gone));
   if (computer !== script.computer) parts.add('seats');
-  return { script: { ...script, folders, units, computer }, parts: [...parts] };
+  const same = folders === script.folders && units === script.units && computer === script.computer;
+  return { script: same ? script : { ...script, folders, units, computer }, parts: [...parts] };
 }
 
 /** `rule` with the fields that name one of `gone` emptied, or their lines gone. */

@@ -23,6 +23,10 @@ export const texts = {
     dropText: 'rimozione di un testo inutilizzato',
     author: 'autore della mappa',
     music: 'musica della mappa',
+    newPage: 'nuova pagina del briefing',
+    pageLabel: 'nuovo nome di una pagina del briefing',
+    deletePage: 'rimozione di una pagina del briefing',
+    replacePage: 'sostituzione di una pagina del briefing',
   },
   inLanguage: {
     pol: 'in polacco',

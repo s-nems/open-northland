@@ -22,6 +22,10 @@ export const texts = {
     dropText: '刪除未使用的文本',
     author: '地圖作者',
     music: '地圖音樂',
+    newPage: '新簡報頁',
+    pageLabel: '重新命名簡報頁',
+    deletePage: '刪除簡報頁',
+    replacePage: '替換簡報頁',
   },
   inLanguage: {
     pol: '波蘭語',
