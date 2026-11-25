@@ -1231,14 +1231,14 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 13. **Pipeline**: shipped maps in the new form; per-map assets instead of `/gui/hypertext/`;
     joined sub-maps out of the campaigns index; Opus voices;
     `tools/asset-pipeline/src/stages/campaigns.ts`, `gui/hypertext-pictures.ts`, `listings.ts`. Medium.
-14. **Library store**: `.sub-*` and `.asset-*` suffixes (`packages/app/src/content/map-source/files.ts:13`);
-    an editor entry kind in the installed record, which bumps to version 4 and carries the format
-    version (`installed.ts:7`); install refuses a local map without a retained source today
+14. **Library store**: `.sub-*` suffixes (`.asset-*` landed with the format's documents in installed
+    record version 4); an editor entry kind in the installed record, which bumps it again and carries
+    the format version (`packages/app/src/content/map-source/installed.ts`); install refuses a local map without a retained source today
     (`store.ts:146`), which an editor map never has; installed maps go stale on every IR version bump
     (`sources.ts:61`), which must not hide editor maps; a write path for the editor that replaces one
     map's changed documents alone and never rewrites its assets (PLAN.md M1-08b). The desktop store
-    accepts voices only as `.wav` in four languages (`packages/desktop/src/maps/installed.ts:21`); it
-    takes the new suffixes and bumps its manifest with the app's record. Medium.
+    (manifest version 3) takes the format's documents and asset suffixes; it takes the `.sub-*`
+    suffixes and bumps its manifest with the app's record. Medium.
 15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
     a new envelope version with the main map's assets and never a sub-map's documents, the inflate and
     cache bounds raised for assets: the inflate bound of a received envelope from
