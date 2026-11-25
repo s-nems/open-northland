@@ -194,11 +194,18 @@ interface TerrainDocument {
   already carry (today's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
   A name the IR lacks warns, as today.
 - `materials` is required in every map; a writer that has none (the external generator) infers it from
-  the patterns, as the importer does.
+  the patterns, as the importer does: a vertex stores the highest-priority material among the six
+  triangles that touch it.
 - `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
   continent: the loader labels it with the computed continent at its node.
-- `materials.names` are `GfxPattern` edit group names. The game never reads the materials lane; an
-  unknown name only warns and the editor infers the material again from the patterns.
+- `materials.names` are `GfxPattern` edit group names. A pattern's material is its smallest edit
+  group: the one with the fewest patterns in the content, the first listed on a tie. The 927 patterns
+  fall into 30 materials this way, each pattern into one. A triangle takes the lowest-priority
+  material of its three corner vertices, so the lane, read through that rule, gives the ground the
+  editor bakes. Priority is that of the material's ground kind, with `plaster` and `lava` below every
+  kind and void (`misc`) lowest ([research/derived-lanes.md](research/derived-lanes.md) holds the
+  list and what it rests on). The game never reads the materials lane; an unknown name only warns and
+  the editor infers the material again from the patterns.
 - `picks`: the cells whose transition overlays the author chose with "Popraw pole". With "Chroń ręcznie
   poprawione pola" on, the default (UI.md "Teren"), a stroke leaves a picked cell's `transitions` and
   `shade` values alone, also when it paints next to it, and the cell stays in `picks`; the stroke still
@@ -206,15 +213,18 @@ interface TerrainDocument {
   touches the cell or one of its neighbours recomputes the cell and drops it from `picks`. A cell's
   neighbours are the six cells that share an edge or a corner node with it on the staggered grid. A
   `shade` exception behaves the same, imported ones included. The switch is an editor tool option and
-  is not stored; only `picks`, `transitions` and `shade` are. Imported cells are not in `picks`; if
-  M0-S1 finds seams next to imported ground, the fallback (PLAN.md risk 1) protects imported
-  transitions by a rule, not by listing them in `picks`.
+  is not stored; only `picks`, `transitions` and `shade` are. Imported cells are not in `picks` and need no
+  protection of their own: a stroke rewrites a triangle's pattern only where the triangle's material
+  changed, and a transition only where the transition rule's answer before the stroke and after it
+  differs. Imported values the rules do not reproduce stay until a stroke changes what they rest on.
+  M0-S1 found no seam between recomputed and imported ground.
 - "Popraw pole" writes one cell's `transitions` values: its 12 variants are the six corner masks
   (`pair` 0..5) of the two records the transition rule offers for the cell's ground kinds, applied to
   layer 1 of both triangles. Its "Cień zbocza" writes a `shade` exception. "Przywróć dobór
-  automatyczny" removes the cell from `picks` and its `shade` exception and recomputes both. Until
-  M0-S1 settles the transition rule, the variants are the six masks of the first two records of the
-  ground kind the cell's corners have most of, and the automatic rule takes the first of the two.
+  automatyczny" removes the cell from `picks` and its `shade` exception and recomputes both. The two
+  records are the first two of the ground kind; no original map uses a later one. Original maps hold
+  either of the two with no pattern by position, so the automatic rule picks by a fixed integer hash
+  of column, row, triangle and layer, an editor design value.
 
 ### Stored and computed lanes
 
@@ -226,6 +236,13 @@ interface TerrainDocument {
 | roughness (`lmpr`) | computed at load, then `roughness` exceptions overwrite | the floor of the mean `moveresistance` (`trianglepatterntypes`) over the land triangles touching the node; water nodes and road nodes take 1, void nodes 0 | exact on 105 maps, at least 99.66% of nodes on the rest |
 | road presence (`lmro`) | computed | set where `roads` lists the node | exact on 130 |
 | `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
+
+Ground and transitions are stored, and the editor bakes them from `materials` around a stroke: a
+triangle's pattern from its material and the cell's position, its transitions from the ground kinds of
+the triangles around its three corners, highest priority first, in at most two layers. These rules are
+editor behavior, not part of the format: a map's stored values are what the game draws, whatever rule
+wrote them. [research/derived-lanes.md](research/derived-lanes.md) states them and how far they
+reproduce the 179 maps (98.62% of the land triangles that carry or should carry an overlay).
 
 The game reads continents and roughness in the simulation, so their rules are integer-only and
 deterministic: no floats, no `Math.random`, no iteration order that depends on a hash map. Brightness
@@ -859,7 +876,7 @@ migration chain. Shipped and catalogue originals are converted again at each con
 | transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
 | `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
 | `opennorthland.json` objects edits | applied to the objects before lifting |
-| none | `materials` inferred per vertex from the touching patterns' edit groups |
+| none | `materials` inferred per vertex: the highest-priority material among the six touching triangles' patterns |
 | `entities.*` | `units` in kind order buildings, vehicles, humans, animals, signposts; `familyLinks`, `attach`, `boardVehicleAt` from nodes to unit ids |
 | mission object ids, `humanNames`, `humanPalettes`, `tradeAgreements` | groups per kind keeping their numbers, with names, palettes and trades |
 | `players[]`, `misc` `nametribe`, `nametribeshort`, `playerneverdies`, `playerhideinmenu` | `seats`; copied texts dropped; other `misc` lines to `unparsed` |
@@ -1047,10 +1064,17 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   `ChangeMissionIdOfPlayersVehiclesOnContinent`) answers differently; show the owner the list (SPEC).
   Confirm that the research's node typing is `groundLattice`'s and which neighbours join. M0-S5.
   Default: the six lattice neighbours of `groundLattice` join.
-- **U4 Materials.** Whether a pattern belongs to one material, and whether edit groups or the ground
-  kinds of `transitions.cif` (not in the IR yet) are the vocabulary. The lane is editor-only, so a
-  later answer is a rename step, not a refusal. M0-S1. Default: the vocabulary is the edit groups; a
-  vertex takes the first edit group of the pattern that covers most of its touching triangles.
+- **U4 Materials. Closed by M0-S1.** The vocabulary is the edit groups, and a pattern belongs to one
+  material, its smallest edit group: 30 materials split the 927 patterns. The first edit group does
+  not work as the name (`meadow 01` and `meadow dark 01` both list `meadow all` first), and the 19
+  ground kinds of `transitions.cif` are too coarse: none covers `plaster`, `lava` or void, and one
+  kind covers `snow 2x2` and `snow buildable 2x2`, which differ in logic type. The lane keeps its
+  shape. A vertex stores the highest-priority material among its six triangles and a triangle takes
+  the lowest-priority material of its three corners; over the 179 maps this gives back 99.68% of all
+  triangles and 99.17% of those at a vertex with mixed triangles, where the majority rule this
+  unknown used as its default gives back 94.28% and 85.12%. The priority list is read off the maps,
+  not out of a file ([research/derived-lanes.md](research/derived-lanes.md)); the ground-kind table
+  it needs enters the IR in PLAN.md M1-11.
 - **U5 Slugs. Closed by M0-S4.** The first record wins, as the joins resolve today. Only jobs share
   slugs: `vehicle_cart` (records 50, 51, 55) and `vehicle_ship` (52, 53), so records 51, 53 and 55
   cannot be named. Tribes and species, goods, vehicles, house types and landscape names are unique,

@@ -212,12 +212,18 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Decision.** Ground and transitions stay stored. The editor recomputes them only around a stroke,
   from the per-vertex material lane it infers on import, and hand-picked cells can be protected.
 - **Alternatives.** Compute transitions at load for every map; leave transitions to hand picking.
-- **Why.** The best rule found matches a median 98.62% of triangles over the 126 maps with overlays,
-  but 70.8% at the 10th percentile and 2.7% at worst, and patterns sit in several edit groups. No
-  verified rule exists to compute ground at load.
-- **Cost.** Painting next to imported ground may show seams on low-matching maps. Spike M0-S1 decides;
-  the fallback protects imported cells and rewrites only triangles whose corner materials changed.
-- **Evidence.** `research/derived-lanes.md`; PLAN.md "Risks and spikes" item 1.
+- **Why.** The rule gives back 98.62% of the land triangles that carry an overlay over the 179 maps
+  (median map 99.07%, 91.84% at the 10th percentile), and the vertex lane gives back 99.68% of
+  triangles. That is good enough to paint with and not good enough to replace what maps store: maps
+  hold overlays on void, doubled layers and a record choice no rule reproduces, and about half are
+  tiled at another phase than the pattern rule's. The rules are observations on the corpus, not the
+  original's algorithm.
+- **Cost.** A stroke rewrites only what it changed (a pattern where the triangle's material changed,
+  a transition where the rule's answer before and after differs), so the editor keeps the map before
+  the stroke long enough to compare. Spike M0-S1 found no seam between recomputed and imported
+  ground.
+- **Evidence.** `research/derived-lanes.md` "Ground materials and transitions"; PLAN.md "Risks and
+  spikes" item 1.
 
 ### Stable ids and typed rules lower to today's program
 

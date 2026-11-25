@@ -196,7 +196,10 @@ terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, �
 | „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50), „Pobierz z mapy” (arms a pick) | sets one height |
 | „Obszar pogody” (P) | „Deszcz” / „Śnieg” / „Piasek”; „Natężenie” 0 to 100 (50), stored times 100 (FORMAT.md `start.weather`); the list of the map's weather areas, each with its kind, density and „Usuń” | drags a rectangle of nodes; a click on an area selects it and its edges drag |
 
-**States.** Paste is sticky until Esc or the right button; move keeps the source until the drop; the
+**States.** „Podłoże” paints a ground material per vertex (FORMAT.md "Terrain document"). A covered
+vertex takes the ground, and so does each of its six neighbours whose ground ranks below it, so size 1
+paints the six triangles around one vertex whatever the ground. Paste is sticky until Esc or the
+right button; move keeps the source until the drop; the
 ghost carries the content and a label („Wklejasz bez zmian. Kliknij, żeby wkleić”). With „Chroń ręcznie
 poprawione pola” on, a stroke leaves every hand-picked cell as it is, also when it paints next to it;
 off, a stroke that touches a picked cell or a neighbour recomputes the cell and drops the pick

@@ -91,7 +91,7 @@ that word finds the thing.
 | Dodatki | Add-ons | editor term, SPEC "Naming" | modules of `opennorthland.json` | „Dodatki” tab of the Rules stage |
 | Plan komputera | Computer plan | editor term | `[AIData]` tasks and conditions | Players stage, advanced |
 | Miejsce startu | Start | editor term | headquarters plus `sethuman`, `sethouse` lines | Players stage |
-| Podłoże | Ground | editor term | ground pattern | palette search matches the pattern name |
+| Podłoże | Ground | editor term | ground material (a `GfxPattern` edit group); the pattern follows from it | palette search matches the material name |
 | Styk podłoży | Ground transition | editor term | transition piece | tool "Popraw pole" |
 | Cień zbocza | Slope shade | editor term | shading value | tool "Popraw pole" |
 | Wysokość | Height (elevation) | editor term | height | one word in tools, the layer and the value |
