@@ -1,8 +1,9 @@
 import { type ContentSet, type MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import { OBSERVER_SEAT } from '@open-northland/lockstep';
-import type { LandscapeEditView, MissionScript, WorldSnapshot } from '@open-northland/sim';
+import type { LandscapeEditView, MissionScript, NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapSession } from '../../../../game/match/session-url.js';
+import { num } from '../../../../game/snapshot/index.js';
 import { buildMapWorldFromInputs, type MapWorldPlacements } from '../../../map/world-inputs.js';
 
 /** What the editor's world is built from: plain structured-cloneable data, posted to its worker. */
@@ -24,6 +25,11 @@ export interface EditorWorld extends MapWorldPlacements {
   /** The script the world loaded and the map's tints, which light the scene as a match's start does. */
   readonly missions: MissionScript | undefined;
   readonly landscapeEdits: LandscapeEditView;
+  /** What every node allows and what takes it, which the hex layers and the hex line read. */
+  readonly hexes: NodeFactsAnswer;
+  /** The good each resource node the static layer draws yields, by entity id: the snapshot leaves them
+   *  out, and {@link hexes} names them. */
+  readonly resourceGoods: ReadonlyMap<number, number>;
 }
 
 /** Editor design value: the seed of every editor world, so a map's world builds the same each time. */
@@ -49,11 +55,22 @@ export function buildEditorWorld({ map, script, ir, content }: EditorWorldInputs
   });
   const { tick, entities } = sim.snapshot();
   const statics = new Set<number>(extras.harvestablePlacements.map(([entity]) => entity));
+  const hexes = sim.nodeFacts();
+  if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');
+  const resourceGoods = new Map<number, number>();
+  for (const entity of entities) {
+    const good = statics.has(entity.id)
+      ? num((entity.components.Resource as { goodType?: unknown })?.goodType)
+      : undefined;
+    if (good !== undefined) resourceGoods.set(entity.id, good);
+  }
   return {
     snapshot: { tick, entities: entities.filter((entity) => !statics.has(entity.id)), events: [] },
     ...extras,
     sandboxBuildings: content === null ? sim.content.buildings : null,
     missions: sim.missions,
     landscapeEdits: sim.landscapeEdits(),
+    hexes,
+    resourceGoods,
   };
 }

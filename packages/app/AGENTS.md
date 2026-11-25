@@ -50,7 +50,8 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   paced for the tab only while the browser's throttled timers fall behind the clock.
 - `entries/editor/view/world/worker.ts` builds the `?editor` world through the `?map=` world builder,
   as an observer's match starts, and posts one snapshot without the resource nodes the static layer
-  draws; the editor's view draws it and nothing steps it.
+  draws, with the simulation's facts of every node (`Simulation.nodeFacts`); the editor's view draws it
+  and nothing steps it.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by

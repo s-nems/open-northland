@@ -1,5 +1,5 @@
 import { MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
-import { entitiesWith } from '@open-northland/sim';
+import { entitiesWith, NODE_FACT, nodeSetIndexOf } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { JOB_SOLDIER_SWORD } from '../../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
@@ -38,6 +38,9 @@ const IR: ContentIr = {
   ],
 };
 
+/** Where AUTHORED_ENTITIES's builder stands. */
+const BUILDER = { hx: 3, hy: 5 };
+
 /** AUTHORED_ENTITIES's map with a post of seat 0 at placement 1 between two trees. */
 const MAP: TerrainMapFile = {
   ...authoredMapFile(AUTHORED_ENTITIES),
@@ -74,6 +77,15 @@ it('leaves the resource nodes to the static layer and draws the walls as entitie
   expect(entitiesWith(world.snapshot, 'Resource')).toHaveLength(0);
   expect(entitiesWith(world.snapshot, 'Palisade')).toHaveLength(1);
   expect(world.pooledPlacements).toEqual([1]);
+});
+
+it('names the resource nodes it leaves out by their good, and the builder by the hex he holds', () => {
+  const world = buildEditorWorld({ map: MAP, script: SEATS, ir: IR, content: null });
+  expect([...world.resourceGoods.values()]).toEqual([WOOD, WOOD]);
+  const [builder] = entitiesWith(world.snapshot, 'Settler');
+  const { hexes } = world;
+  expect((hexes.facts[BUILDER.hy * hexes.width + BUILDER.hx] ?? 0) & NODE_FACT.held).toBe(NODE_FACT.held);
+  expect(hexes.takerEntities[nodeSetIndexOf(hexes.taken, BUILDER.hx, BUILDER.hy)]).toBe(builder?.id);
 });
 
 it('starts two seats the map leaves unrelated at peace, so their soldiers stand', () => {
