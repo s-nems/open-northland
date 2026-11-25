@@ -22,7 +22,8 @@ moving a file renames its import for every consumer.
 
 - `src/` root: image and container decoders (`pcx`, `png`, `image`, `cur`, `cif`, `c2m`, palettes,
   `hypertext`, `ini` facade, byte and text helpers).
-- `src/audio/`: RIFF, WAV, DLS and SGT decoders, FLAC and Ogg encoders, resampling.
+- `src/audio/`: RIFF, WAV, DLS and SGT decoders, FLAC and Ogg encoders, the Opus encoder over the
+  libopus WebAssembly build its caller loads, resampling.
 - `src/atlas/`: bob atlas packing and baking.
 - `src/bmd/`: BMD bob container and frames.
 - `src/ini/`: rule-table extractors behind `ini.ts`; `bindings/`, `buildings-gfx/` and `types/` group
