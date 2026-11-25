@@ -468,8 +468,8 @@ Goal: the list SPEC asks for before continents stop being stored, and the size o
 (FORMAT.md U3 and U6).
 - Delivers: the maps whose fish matching or continent goals (`HumanIsOnContinent`,
   `BuildHouseOnContinent`) change when continents are labelled at load instead of read from the lane
-  (`packages/app/src/entries/map/world.ts:158`); the maps with `emmi` roads and the road kinds they use, for the list of the
-  „Droga” tool; what seeding them into the
+  (`packages/app/src/entries/map/world.ts:158`); the maps with `emmi` roads and what their values
+  mean, for the „Droga” tool; what seeding them into the
   sim's road network (`packages/sim/src/components/roads.ts`) changes in roughness, the sim map
   fingerprint and the goldens. The owner decides from the list.
 
@@ -622,9 +622,19 @@ FORMAT.md "Engine work" item 3; settles U1 and U2.
 - Scope: `packages/data/src/map-format/derive/`, integer-only; the importer writes exceptions where
   the stored lane differs; the exception count per map goes into FORMAT.md. The sim hygiene scan
   (`packages/sim/test/core/hygiene.test.ts`) adds `packages/data/src/map-format/` to its paths.
+- Continents: the rule of FORMAT.md "Stored and computed lanes" (node kinds of `groundLattice`, six
+  lattice neighbours, void and regions under 20 nodes 0, numbered by rows); the loader labels each
+  fish swarm from it at the swarm's node. Continents get no exceptions: against `lmco` the test
+  checks the partition (151 of 179 maps equal, at least 98.97% of nodes on the rest) and that the
+  fish outcome matches the 18-map list of [derived-lanes.md](research/derived-lanes.md). Roughness:
+  the table's wording is exact on only 31 maps when rebuilt, with the residue beside border
+  triangles; settle the rule before counting exceptions (U2).
+- Worth carrying over from M0-S5: a partition comparison that maps each computed label to the
+  stored label it shares most nodes with and counts the nodes that agree; a per-swarm count of the
+  shore water nodes within 20 that match its continent, under the stored and the computed labels.
 - Verify: per rule a synthetic test from a hand-built terrain (a slope, a lake under 20 nodes, a road
   node); in `npm run test:content` the computed lane plus exceptions equals the stored lane on every
-  map; `npm run test:engines`.
+  map, and for continents the partition and fish checks above; `npm run test:engines`.
 
 #### M1-04c Terrain consumers switched (medium)
 Goal: the game reads the v1 terrain document, with picture and play unchanged.
@@ -725,10 +735,20 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 Goal: the painted roads the format keeps (`roads`) seed the sim's road network at world build, so
 an original map plays with its roads and a road painted with „Droga” is a road of the match.
 - Scope: a setup path in `packages/sim/src/systems/roads/` and the world build call (FORMAT.md
-  "Engine work" item 20); the goldens and sim map fingerprints it moves, in one named commit; the
-  Knowledge articles on roads, every language.
-- Inputs: S5's roads count and what seeding changes.
-- Verify: standard gates, `npm run test:content` against the S5 list; preview of a map with roads.
+  "Engine work" item 20). Lay the `roads` nodes a walker can stand on, before the first tick; skip the
+  rest (3 water nodes on `wonder-campaign_03_08`, 4 others). The network carries no variant, and roads
+  stay out of the sim's map fingerprint: saves carry the network. The Knowledge articles on roads,
+  every language, where seeding contradicts them.
+- Inputs: S5 ([derived-lanes.md](research/derived-lanes.md) "Roads"): 45 maps, 8,688 nodes; pace
+  unchanged; fields, regrowth, routes and computer players change; no committed golden moves.
+- Rerun in `npm run test:content`: `maps/mountain-path`, `missions/wonder-authored-level`,
+  `missions/scripted-attack-ships`, `missions/dark-world-raid-landing`,
+  `missions/dark-world-prologue`, `scenes/map-scenes`, `missions/mission-acceptance`,
+  `session/paper-ban`. Trace why `mroczny_swiat_sub3` gains 10 people in 8 minutes with roads
+  against 2 on another seed.
+- Worth carrying over from M0-S5: a run of each road map with and without its roads beside a
+  control run on another seed, comparing entity counts per component after a fixed number of ticks.
+- Verify: standard gates, the tests above; preview of a map with roads (`asgard-campaign_01_07`).
 
 #### M1-11 Ground-kind table in the IR (small)
 Goal: the `transitions.cif` ground kinds as an IR lane, for material inference and the transition
@@ -1002,7 +1022,8 @@ Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all t
   [engine-reuse.md](research/engine-reuse.md) on the tint path.
 - Scope: as M3-03, plus `packages/editor/src/terrain/weather.ts` for the weather areas. Tints redraw
   through the path `SetVertexColor` uses (`applyTerrainVertexColors`); the weather field rebuilds
-  from the edited areas. Inputs: S3 on the vertex colour table, S5 on the road kinds. Produces the
+  from the edited areas. „Droga” lays the one road and writes for each new node the variant the
+  renderer's node hash draws (FORMAT.md `roads`). Inputs: S3 on the vertex colour table. Produces the
   four tool icons.
 - Verify: unit tests that „Tylko ląd” leaves a water cell's tint, that a road stroke skips water
   nodes and that a stroke of each tool is one undo step; the `bench:editor` stroke window for a tint
@@ -1437,7 +1458,12 @@ Ranked by how likely they are to sink the branch.
    fight tracks as numbers, `noFirstSeenMessage` as a pair (FORMAT.md, U5 and U11 closed).
 6. **Continents and roads change outcomes on original maps.** The original's continent lane is
    stale on several maps; roads were never imported. Spike M0-S5 gives the owner the list; if many
-   maps change, the lane stays baked (an option below). Result: pending.
+   maps change, the lane stays baked (an option below). Result: continents labelled at load, roads
+   seeded. No continent goal answers differently; on 18 maps 408 fish swarms, unreachable today
+   because the fish table stores a stale continent number, become fishable, a deliberate difference
+   from the original. 45 maps carry one road with two texture variants, 8,688 nodes; seeding keeps
+   walking pace, stops sowing and regrowth on and beside the roads, draws them, and moves no
+   committed golden. Numbers in [derived-lanes.md](research/derived-lanes.md).
 7. **Autosave stalls or fills the disk.** The desktop store writes a generation folder per commit.
    Spike M0-S6; main-thread cost over 16 ms or tens of MB written per autosave adds a desktop store
    package (replace one map's documents) before M2-07. Result: pending.
