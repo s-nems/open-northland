@@ -36,6 +36,8 @@ export {
   nodeCell,
   nodeLaneUV,
   nodeLift,
+  TRIANGLE_A_CORNERS,
+  TRIANGLE_B_CORNERS,
   triangleANodes,
   triangleBNodes,
 } from './tessellation.js';

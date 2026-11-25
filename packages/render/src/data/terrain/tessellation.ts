@@ -21,24 +21,31 @@ export function cellNode(col: number, row: number): NodeXY {
   return [2 * col + (row & 1), 2 * row];
 }
 
-/** The vertex order `coordsA`'s (TL, BR, BL) UV points map onto. */
-export function triangleANodes(col: number, row: number): readonly [NodeXY, NodeXY, NodeXY] {
+/** A triangle's three corners as `(hx, hy)` offsets from its cell's node. */
+type CornerOffsets = readonly [number, number, number, number, number, number];
+
+/** Triangle A's corners, in the order `coordsA`'s (TL, BR, BL) UV points map onto. */
+export const TRIANGLE_A_CORNERS: CornerOffsets = [0, 0, 1, 2, -1, 2];
+
+/** Triangle B's corners, in the order `coordsB`'s (TL, TR, BR) UV points map onto. */
+export const TRIANGLE_B_CORNERS: CornerOffsets = [0, 0, 2, 0, 1, 2];
+
+function cornerNodes(col: number, row: number, corners: CornerOffsets): readonly [NodeXY, NodeXY, NodeXY] {
   const [hx, hy] = cellNode(col, row);
+  const [x0, y0, x1, y1, x2, y2] = corners;
   return [
-    [hx, hy],
-    [hx + 1, hy + 2],
-    [hx - 1, hy + 2],
+    [hx + x0, hy + y0],
+    [hx + x1, hy + y1],
+    [hx + x2, hy + y2],
   ];
 }
 
-/** The vertex order `coordsB`'s (TL, TR, BR) UV points map onto. */
+export function triangleANodes(col: number, row: number): readonly [NodeXY, NodeXY, NodeXY] {
+  return cornerNodes(col, row, TRIANGLE_A_CORNERS);
+}
+
 export function triangleBNodes(col: number, row: number): readonly [NodeXY, NodeXY, NodeXY] {
-  const [hx, hy] = cellNode(col, row);
-  return [
-    [hx, hy],
-    [hx + 2, hy],
-    [hx + 1, hy + 2],
-  ];
+  return cornerNodes(col, row, TRIANGLE_B_CORNERS);
 }
 
 /**
