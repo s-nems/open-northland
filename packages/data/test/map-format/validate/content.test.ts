@@ -7,6 +7,7 @@ import {
   filesOf,
   meta,
   NAMES,
+  originalMeta,
   PACK,
   PERSON,
   refusalsOf,
@@ -189,7 +190,7 @@ describe('content name stage', () => {
     const planted = draft({ terrain: terrain({ objects }) });
     expect(refusalsOf(planted)).toEqual(['contentNames.missing @ terrain objects.types.1']);
     expect(warningsOf(planted)).toEqual([]);
-    const original = { ...planted, meta: meta({ origin: { kind: 'original' } }) };
+    const original = { ...planted, meta: originalMeta() };
     expect(refusalsOf(original)).toEqual([]);
     expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.types.1']);
   });

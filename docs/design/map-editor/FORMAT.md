@@ -739,8 +739,8 @@ interface MetaDocument {
   readonly identity: {
     readonly id: MapId;                             // equals header.map, a shape rule ("Validation" stage 4)
     readonly revision: number;                      // 1 on creation or import, +1 on every save
-    readonly created: { readonly release: Release; readonly at: Instant };
-    readonly saved: { readonly release: Release; readonly at: Instant };
+    readonly created?: { readonly release: Release; readonly at: Instant };   // absent exactly on a converted original
+    readonly saved?: { readonly release: Release; readonly at: Instant };     // likewise
   };
   readonly title: MapText;                          // at least one language, each 1..256 characters; the editor offers 40
   readonly description?: MapText;                  // at least one language, each 1..4096 characters; the editor offers 240
@@ -748,7 +748,7 @@ interface MetaDocument {
   readonly language: Language;                      // the language every text must carry
   readonly kind: 'skirmish' | 'scenario';
   readonly ending: { readonly choice: Ending; readonly folder?: FolderId };   // "Jak kończy się gra"
-  readonly checkedAgainst: { readonly pack: string };   // 64 lowercase hex: SHA-256 of the data pack the names were checked against (for a converted original, the pack it was converted from)
+  readonly checkedAgainst?: { readonly pack: string };   // 64 lowercase hex: SHA-256 of the data pack the names were checked against; absent exactly on a converted original
   readonly origin: { readonly kind: 'original' | 'editor' | 'generator'; readonly folder?: string; readonly copyOf?: MapId };  // folder: originals only, the source folder or archive path, and a folder on another kind refuses the map; copyOf: any copy
   readonly listing: {
     readonly types: readonly ('campaign' | 'singlePlayer' | 'demo' | 'multiplayer' | 'userSinglePlayer' | 'userMultiplayer')[];
@@ -771,6 +771,10 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 
 - The game shows `created`, `saved` and `origin` to people and never branches on them. Only the editor
   reads `kind`, `ending` and `intended`.
+- A converted original (`origin.kind: 'original'`) has no `created`, `saved` or `checkedAgainst`: a
+  converter knows neither the release nor the instant the map was made, and checks no content names
+  against a pack. Every editor or generator map has all three. The schema refuses a map that breaks
+  this either way, so no reader meets a placeholder stamp.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
   emptied translation is removed. The one exception is a record of the strings document, which may
   hold no language ("Strings document"). A `title`, `description`, sub-map title or mode text missing
@@ -780,7 +784,8 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
 - `language` of a new map is the editor's interface language; a converted map takes the first source
   language with texts. The first version offers no way to change it (UI.md "Teksty i pliki").
 - **Frozen fields**: `header`, `identity.id`, `identity.saved.release` and `title` keep their shape in
-  every version, so a game can list a map of a newer version as "made with release X". A reader of the
+  every version, so a game can list a map of a newer version as "made with release X"; a converted
+  original has no `saved` and lists as made with a newer release. A reader of the
   frozen fields takes `title` as any record of strings, so a newer language or a longer title still
   lists.
 - `kind` sets editor defaults only. What the game reads is elsewhere: a `lobby` table makes the map

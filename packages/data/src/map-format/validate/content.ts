@@ -93,7 +93,7 @@ export function contentNameRefusals(
   index: ContentNameIndex,
 ): Findings<MapRefusal> {
   const refusals = new Findings<MapRefusal>();
-  const { pack } = map.meta.checkedAgainst;
+  const checked = map.meta.checkedAgainst === undefined ? {} : { pack: map.meta.checkedAgainst.pack };
   const reported = new Set<string>();
   const once = (key: string): boolean => {
     if (reported.has(key)) return false;
@@ -106,16 +106,20 @@ export function contentNameRefusals(
     const at: FindingDocument = { document: 'script', subMap };
     const name = (path: FindingPath, kind: PlainKind, value: string | undefined) => {
       if (value === undefined || index[NAME_SETS[kind]].has(value) || !once(`${kind}\n${value}`)) return;
-      refusals.push(refusal('contentNames.missing', at, path, { kind, name: value, pack }));
+      refusals.push(refusal('contentNames.missing', at, path, { kind, name: value, ...checked }));
     };
     const house = (path: FindingPath, value: string, level: number) => {
       const levels = index.houses.get(value);
       if (levels === undefined) {
         if (once(`house\n${value}`)) {
-          refusals.push(refusal('contentNames.missing', at, path, { kind: 'house', name: value, pack }));
+          refusals.push(
+            refusal('contentNames.missing', at, path, { kind: 'house', name: value, ...checked }),
+          );
         }
       } else if (!levels.has(level) && once(`house\n${value}\n${level}`)) {
-        refusals.push(refusal('contentNames.missingHouseLevel', at, path, { name: value, level, pack }));
+        refusals.push(
+          refusal('contentNames.missingHouseLevel', at, path, { name: value, level, ...checked }),
+        );
       }
     };
 
@@ -125,7 +129,7 @@ export function contentNameRefusals(
         refusal('contentNames.missing', { document: 'terrain', subMap }, ['objects', 'types', objectType], {
           kind: 'landscape',
           name: value,
-          pack,
+          ...checked,
         }),
       );
     }

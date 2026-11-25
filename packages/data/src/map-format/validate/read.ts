@@ -153,7 +153,7 @@ export function versionRefusals(read: ReadMap): Findings<MapRefusal> {
   }
   if (format <= MAP_FORMAT_VERSION) return refusals;
   const frozen = FrozenMeta.safeParse(read.main.meta.value);
-  const release = frozen.success ? frozen.data.identity.saved.release : '';
+  const release = frozen.success ? (frozen.data.identity.saved?.release ?? '') : '';
   refusals.push(
     refusal('version.newer', { document: 'meta', subMap: null }, ['header', 'format'], { format, release }),
   );

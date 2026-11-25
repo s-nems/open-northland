@@ -64,6 +64,11 @@ const Listing = z.strictObject({
   roomDefaults: MapRoomDefaults.optional(),
 });
 
+/** The fields a converter cannot know, so a converted original has none of them and every other
+ *  map has each: the release and instant it was made and saved, and the pack its names were checked
+ *  against. */
+const MADE_FIELDS = [['identity', 'created'], ['identity', 'saved'], ['checkedAgainst']] as const;
+
 /** The map's identity, texts about it, its listing, sub-maps and assets. Strict: an unknown field
  *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. */
 export const MetaDocument = boundedLists(
@@ -74,8 +79,8 @@ export const MetaDocument = boundedLists(
         id: MapId,
         /** 1 on creation or import, one more on every save that changes a document. */
         revision: z.number().int().min(1),
-        created: Stamp,
-        saved: Stamp,
+        created: Stamp.optional(),
+        saved: Stamp.optional(),
       }),
       title: Title,
       description: Description.optional(),
@@ -90,7 +95,7 @@ export const MetaDocument = boundedLists(
         folder: FolderId.optional(),
       }),
       /** The SHA-256 of the data pack the map's content names were checked against. */
-      checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }),
+      checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }).optional(),
       origin: Origin,
       listing: Listing,
       /** The menu picture. */
@@ -108,6 +113,17 @@ export const MetaDocument = boundedLists(
     .refine((meta) => meta.identity.id === meta.header.map, {
       message: "is not the header's map",
       path: ['identity', 'id'],
+    })
+    .superRefine((meta, ctx) => {
+      const original = meta.origin.kind === 'original';
+      for (const path of MADE_FIELDS) {
+        const present =
+          path.length === 1 ? meta.checkedAgainst !== undefined : meta.identity[path[1]] !== undefined;
+        if (present === original) {
+          const message = original ? 'is not known for a converted original' : 'is required on a made map';
+          ctx.addIssue({ code: 'custom', message, path: [...path] });
+        }
+      }
     }),
 );
 export type MetaDocument = z.infer<typeof MetaDocument>;
@@ -118,7 +134,8 @@ export type MetaDocument = z.infer<typeof MetaDocument>;
 export const FrozenMeta = boundedLists(
   z.object({
     header: MetaHeader.extend({ format: Header.shape.format }),
-    identity: z.object({ id: MapId, saved: z.object({ release: Release }) }),
+    /** A converted original has no saved stamp, so it names no release. */
+    identity: z.object({ id: MapId, saved: z.object({ release: Release }).optional() }),
     title: cappedRecord(z.string(), z.string(), MAX_LIST_ENTRIES),
   }),
 );

@@ -194,13 +194,6 @@ export function resolveMapMeta(
   };
 }
 
-/** A converted original was made with no release of this game and is converted again at every
- *  content build rather than saved, so its stamps name no release and no instant of its own. */
-const CONVERTED_STAMP = { release: 'original', at: '1970-01-01T00:00:00Z' } as const;
-/** A converted original is never checked for content names, and no converter is told the digest of
- *  the data pack it converts against, so the pack is named by none. */
-const UNCHECKED_PACK = '0'.repeat(64);
-
 /** The menu list each `[misc_maptype]` code puts a map in. */
 const LISTING_TYPE_OF_CODE: Readonly<Record<number, ListingType>> = {
   [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN]: 'campaign',
@@ -236,13 +229,14 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
   const kind = script?.multiplayer === undefined ? 'scenario' : 'skirmish';
   return {
     header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
-    identity: { id: mapId, revision: 1, created: CONVERTED_STAMP, saved: CONVERTED_STAMP },
+    // A converter knows neither when nor with which release the original was made, nor checks its
+    // names against a pack, so the meta holds no stamps and no pack.
+    identity: { id: mapId, revision: 1 },
     title,
     ...(description === undefined ? {} : { description }),
     language,
     kind,
     ending: { choice: kind === 'skirmish' ? skirmishEnding(script?.multiplayerGoals ?? []) : 'ownRules' },
-    checkedAgainst: { pack: UNCHECKED_PACK },
     origin: { kind: 'original', folder: source.provenance.folder },
     listing: liftListing(meta, warn),
     ...(source.picture === undefined ? {} : { picture: source.picture }),

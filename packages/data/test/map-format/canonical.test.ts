@@ -44,17 +44,11 @@ describe('canonical writer', () => {
   it('writes the members of a union in the order their own option declares', () => {
     const meta = MetaDocument.parse({
       header: { document: 'meta', format: 1, map: MAP },
-      identity: {
-        id: MAP,
-        revision: 1,
-        created: { release: '0.9.0', at: '2026-11-01T10:00:00Z' },
-        saved: { release: '0.9.0', at: '2026-11-01T10:00:00Z' },
-      },
+      identity: { id: MAP, revision: 1 },
       title: { pol: 'Magiczny las' },
       language: 'pol',
       kind: 'scenario',
       ending: { choice: 'ownRules' },
-      checkedAgainst: { pack: 'ab'.repeat(32) },
       origin: { kind: 'original', folder: 'maps/magiczny_las', copyOf: 'kraina_lodu' },
       listing: { types: ['singlePlayer'] },
       subMaps: [],

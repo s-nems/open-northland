@@ -20,7 +20,7 @@ function meta() {
     kind: 'scenario',
     ending: { choice: 'ownRules' },
     checkedAgainst: { pack: 'ab'.repeat(32) },
-    origin: { kind: 'original', folder: 'maps/magiczny_las' },
+    origin: { kind: 'editor' },
     listing: { types: ['singlePlayer'] },
     subMaps: [],
     assets: [],
@@ -58,6 +58,7 @@ describe('meta document', () => {
       identity: { id: MAP, saved: { release: '2.0.0' } },
       title: newer.title,
     });
+    expect(FrozenMeta.parse({ ...newer, identity: { id: MAP } }).identity).toEqual({ id: MAP });
   });
 
   it("names the header's map as its identity", () => {
@@ -73,6 +74,26 @@ describe('meta document', () => {
     const edited = { ...meta(), origin: { kind: 'editor', folder: 'maps/magiczny_las' } };
     expect(MetaDocument.safeParse(edited).success).toBe(false);
     expect(MetaDocument.safeParse({ ...edited, origin: { kind: 'editor', copyOf: MAP } }).success).toBe(true);
+  });
+
+  it('holds the stamps and the checked pack on a made map, and none of them on a converted original', () => {
+    const made = meta();
+    const { checkedAgainst, ...unchecked } = made;
+    const unstamped = { id: MAP, revision: made.identity.revision };
+    const original = { ...unchecked, identity: unstamped, origin: { kind: 'original', folder: 'maps/x' } };
+    const refusedAt = (value: object) =>
+      MetaDocument.safeParse(value).error?.issues.map((issue) => issue.path.join('.')) ?? [];
+    expect(refusedAt(original)).toEqual([]);
+    expect(refusedAt({ ...original, identity: made.identity, checkedAgainst })).toEqual([
+      'identity.created',
+      'identity.saved',
+      'checkedAgainst',
+    ]);
+    expect(refusedAt({ ...original, origin: { kind: 'generator' } })).toEqual([
+      'identity.created',
+      'identity.saved',
+      'checkedAgainst',
+    ]);
   });
 
   it('caps each asset by its type, and the assets by count and by bytes together', () => {

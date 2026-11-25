@@ -7,6 +7,7 @@ import {
   filesOf,
   meta,
   NAMES,
+  originalMeta,
   PERSON,
   SEAT,
   script,
@@ -78,7 +79,7 @@ describe('map validation', () => {
 
   it('lets a converted original through the content name and playable stages, and no other', () => {
     const unplayable = { seats: [{ ...SEAT, tribe: 'martian', type: 'computer' }] };
-    const original = meta({ origin: { kind: 'original', folder: 'maps/dolina' } });
+    const original = originalMeta('maps/dolina');
     expect(validate(draft({ script: script(unplayable), meta: original })).ok).toBe(true);
     expect(validate(draft({ script: script(unplayable) }))).toMatchObject({
       ok: false,

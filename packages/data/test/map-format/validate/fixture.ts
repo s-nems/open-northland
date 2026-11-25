@@ -118,6 +118,13 @@ export function meta(fields: Fields = {}) {
   };
 }
 
+/** The meta document of a converted original from `folder`: no stamps and no checked pack. */
+export function originalMeta(folder?: string) {
+  const { checkedAgainst: _checked, ...made } = meta();
+  const origin = folder === undefined ? { kind: 'original' } : { kind: 'original', folder };
+  return { ...made, identity: { id: MAP, revision: 1 }, origin };
+}
+
 export const strings = (texts: Fields = {}, subMap?: string) => ({
   header: header('strings', subMap),
   texts,

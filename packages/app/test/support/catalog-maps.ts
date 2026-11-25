@@ -19,18 +19,15 @@ export const API = 'https://api.test';
 /** An asset id a listing row names its menu picture by. */
 export const MENU_PICTURE = '0123456789abcdef';
 
-const CONVERTED = { release: 'original', at: '1970-01-01T00:00:00Z' } as const;
-
 /** The meta document of a converted map titled by its id, with `fields` over it. */
 export function metaDocument(mapId: string, fields: Partial<MetaDocument> = {}): MetaDocument {
   return {
     header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
-    identity: { id: mapId, revision: 1, created: CONVERTED, saved: CONVERTED },
+    identity: { id: mapId, revision: 1 },
     title: { pol: mapId },
     language: 'pol',
     kind: 'scenario',
     ending: { choice: 'ownRules' },
-    checkedAgainst: { pack: '0'.repeat(64) },
     origin: { kind: 'original' },
     listing: { types: [] },
     subMaps: [],
