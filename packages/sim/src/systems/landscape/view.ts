@@ -501,13 +501,17 @@ function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
   return counts;
 }
 
-/** The sets read straight from the map and the edit state, the way a cold cache would build them. */
-function deriveBlockCells(world: World, terrain: TerrainGraph): { walk: Set<NodeId>; build: Set<NodeId> } {
+/** Visit every on-map node a standing landscape placement blocks, read straight from the map and the
+ *  edit state, the way a cold cache would build its counts: a resource-backed placement blocks through
+ *  its resource instead. A node two placements block is visited for each. */
+function eachLandscapeBlockCell(
+  world: World,
+  terrain: TerrainGraph,
+  visit: (node: NodeId, channel: 'walk' | 'build', typeId: number) => void,
+): void {
   const state = landscapeEditState(world);
   const removed = new Set(state.removed);
   const authored = authoredLandscapes(terrain);
-  const walk = new Set<NodeId>();
-  const build = new Set<NodeId>();
   const stamp = (
     id: number,
     typeId: number,
@@ -519,14 +523,14 @@ function deriveBlockCells(world: World, terrain: TerrainGraph): { walk: Set<Node
     if (resourceBacked || removed.has(id)) return;
     const type = authored.types.get(typeId);
     const blocks = type === undefined ? undefined : placementBlockCells(type, level);
-    for (const [cells, target] of [
-      [blocks?.walk ?? [], walk],
-      [blocks?.build ?? [], build],
+    for (const [cells, channel] of [
+      [blocks?.walk ?? [], 'walk'],
+      [blocks?.build ?? [], 'build'],
     ] as const) {
       for (const cell of cells) {
         const hx = x + footprintCellDx(y, cell);
         const hy = y + cell.dy;
-        if (terrain.inBounds(hx, hy)) target.add(terrain.nodeAt(hx, hy));
+        if (terrain.inBounds(hx, hy)) visit(terrain.nodeAt(hx, hy), channel, typeId);
       }
     }
   };
@@ -534,7 +538,13 @@ function deriveBlockCells(world: World, terrain: TerrainGraph): { walk: Set<Node
   for (let i = 0; i < p.length; i++)
     stamp(p.id(i), p.typeId(i), p.hx(i), p.hy(i), p.level(i), p.resourceBacked(i));
   for (const a of state.added) stamp(a.id, a.typeId, a.hx, a.hy, a.level, a.resourceBacked === true);
-  return { walk, build };
+}
+
+/** The sets {@link eachLandscapeBlockCell} visits. */
+function deriveBlockCells(world: World, terrain: TerrainGraph): { walk: Set<NodeId>; build: Set<NodeId> } {
+  const cells = { walk: new Set<NodeId>(), build: new Set<NodeId>() };
+  eachLandscapeBlockCell(world, terrain, (node, channel) => cells[channel].add(node));
+  return cells;
 }
 
 /** The {@link blockCounts} coherence verifier (`verifyCaches`): while the counts claim the live
