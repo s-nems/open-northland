@@ -924,8 +924,9 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   blocks play until filled) or „Usuń regułę i te linie”).
 - State row: „Włączona na starcie” (on), „Raz” / „Powtarzaj” (Raz), „Pomiń w grze” (off).
 - The sentence on parchment: „Po 10 min gry: A; potem B. Raz.” A rule that is on from the start and has
-  no condition reads „Na początku gry:”; a rule another rule switches on keeps the exact „Od razu po
-  włączeniu:” and „minęło 10 min, odkąd tę regułę włączono”. Actions are joined with „; potem”. An
+  no condition reads „Na początku gry:”; a rule switched on again, by another rule or by its own
+  action, keeps the exact „Od razu po włączeniu:” and „minęło 10 min, odkąd tę regułę włączono”. A
+  rule „Pomiń w grze” switches nothing on, since the game plays it empty. Actions are joined with „; potem”. An
   empty rule reads „Ta reguła jeszcze nic nie robi.”
 - Warnings are links. Empty required slots fold into one line „Uzupełnij: gracz, zawód, punkt”, each
   word focusing its slot; any other warning scrolls to its control, focuses it and outlines the row

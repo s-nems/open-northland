@@ -1,19 +1,33 @@
-import type { Rule, ScriptDocument } from '@open-northland/data/map-format';
+import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../../src/history/index.js';
+import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
+import { commitScriptEdit, type ScriptEdit } from '../../../src/rules/script/edit.js';
+import {
+  addLine,
+  deleteLine,
+  type ListedLine,
+  moveAction,
+  setLine,
+} from '../../../src/rules/script/lines.js';
 import type { Referent } from '../../../src/rules/script/references.js';
+import { setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
+import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
 import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
-import { largeScript, rulesScript } from '../../fixtures/rules.js';
+import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { canonicalScript } from '../../support/canonical-script.js';
 
 /** A scope whose script a test replaces, as the map model's scopes do. */
 function scope(script: ScriptDocument): { script: ScriptDocument } {
   return { script };
 }
 
-/** Everything `index` answers about the referents and rules `script` declares. */
-function answers(index: ScriptIndex, script: ScriptDocument) {
+/** Everything `index` answers about the referents and rules `script` declares, and the rules `gone`
+ *  names, which an edit may have deleted. */
+function answers(index: ScriptIndex, script: ScriptDocument, gone: readonly string[] = []) {
   const rules = script.folders.flatMap((folder) => folder.rules);
   const referents: Referent[] = [
-    ...rules.map((rule) => rule.id),
+    ...new Set([...rules.map((rule) => rule.id), ...gone]),
     ...script.places.map((place) => place.id),
     ...script.groups.map((group) => group.id),
     ...script.tributes.map((tribute) => tribute.id),
@@ -28,28 +42,160 @@ function answers(index: ScriptIndex, script: ScriptDocument) {
   };
 }
 
-function replaceRule(script: ScriptDocument, id: string, change: (rule: Rule) => Rule): ScriptDocument {
-  return {
-    ...script,
-    folders: script.folders.map((folder) =>
-      folder.rules.some((rule) => rule.id === id)
-        ? { ...folder, rules: folder.rules.map((rule) => (rule.id === id ? change(rule) : rule)) }
-        : folder,
-    ),
+/** The edits of a seeded walk, with how many steps each walk takes. */
+const SEED = 20_261_125;
+const SMALL_STEPS = 300;
+const LARGE_STEPS = 20;
+/** A linear congruential generator's constants (glibc's), its state kept to 31 bits. */
+const LCG_MULTIPLIER = 1_103_515_245;
+const LCG_INCREMENT = 12_345;
+const LCG_MODULUS = 2 ** 31;
+/** Its low bits repeat quickly, so a draw reads the high ones. */
+const LCG_DROPPED_BITS = 2 ** 16;
+
+/** A seeded stream of whole numbers below a bound. */
+function draws(seed: number): (bound: number) => number {
+  let state = seed;
+  return (bound) => {
+    state = (state * LCG_MULTIPLIER + LCG_INCREMENT) % LCG_MODULUS;
+    return Math.floor(state / LCG_DROPPED_BITS) % bound;
   };
+}
+
+/** One edit of `script` chosen by `draw`, as the stage would make it; undefined for an edit the
+ *  script has nothing to make it on. */
+function randomEdit(script: ScriptDocument, draw: (bound: number) => number): ScriptEdit | undefined {
+  const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
+  const rules = script.folders.flatMap((folder) => folder.rules);
+  const rule = pick(rules);
+  const folder = pick(script.folders);
+  if (rule === undefined || folder === undefined) return undefined;
+  const other = pick(rules)?.id ?? rule.id;
+  const lines: readonly ListedLine[] = [
+    { list: 'conditions', line: { op: 'TimeGone', seconds: 30 } },
+    { list: 'conditions', line: { op: 'RandomTimeGone', seconds: 90 } },
+    { list: 'conditions', line: { op: 'IsMissionDone', rule: other } },
+    { list: 'conditions', line: { op: 'FindPosByHumans', people: 'g1', area: 'a1' } },
+    { list: 'actions', line: { op: 'ActivateMission', rule: other } },
+    { list: 'actions', line: { op: 'SendHuman', people: 'g1', point: 'p1' } },
+  ];
+  const list = draw(2) === 0 ? 'conditions' : 'actions';
+  const things = [...script.places, ...script.groups, ...script.tributes, ...script.signals];
+  const switchOn = rule.actions.findIndex((line) => line.op === 'ActivateMission');
+  switch (draw(13)) {
+    case 0:
+      return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
+    case 1: {
+      const inFolder = folder.rules.includes(rule) ? 0 : 1;
+      return moveRule(script, rule.id, { folder: folder.id, at: draw(folder.rules.length + inFolder) });
+    }
+    case 2:
+      return setRule(
+        script,
+        rule.id,
+        pick([
+          { setting: 'skip', value: draw(2) === 0 },
+          { setting: 'active', value: draw(2) === 0 },
+          { setting: 'label', value: pick(['', 'Fala']) },
+        ] as const) ?? { setting: 'active', value: true },
+      );
+    case 3:
+      return setRepeat(script, rule.id, draw(2) === 0);
+    case 4:
+      return setRequire(script, rule.id, pick(['all', 'any', 'half', 'none'] as const) ?? 'all');
+    case 5: {
+      const line = pick(lines);
+      return line === undefined ? undefined : addLine(script, rule.id, line);
+    }
+    case 6:
+      return rule[list].length === 0 ? undefined : deleteLine(script, rule.id, list, draw(rule[list].length));
+    case 7:
+      return switchOn < 0
+        ? undefined
+        : setLine(script, rule.id, switchOn, {
+            list: 'actions',
+            line: { op: 'ActivateMission', rule: other },
+          });
+    case 8:
+      return rule.actions.length === 0
+        ? undefined
+        : moveAction(script, rule.id, draw(rule.actions.length), draw(rule.actions.length));
+    case 9:
+      return rules.length < 2
+        ? undefined
+        : deleteRules(script, [rule.id], draw(2) === 0 ? 'clear' : 'remove');
+    case 10: {
+      const thing = pick(things);
+      return thing === undefined ? undefined : deleteFromScript(script, thing.id);
+    }
+    case 11:
+      return addFolder(script, draw(script.folders.length + 1));
+    default:
+      return setFolderLabel(script, folder.id, pick(['', 'Fale']));
+  }
+}
+
+/**
+ * Walks `steps` seeded edits, undos and redos of `script` through the map model and its history, and
+ * after each step checks that the index kept up answers as one built anew, and that the script in place
+ * is canonical: after every step, or only after the last where reading a large script back would
+ * take seconds.
+ */
+function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'walk'): void {
+  const { model } = openWithScript(script);
+  const history = createHistory();
+  const index = scriptIndex(model.main);
+  const draw = draws(SEED);
+  const first = script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
+  for (let step = 0; step < steps; step++) {
+    const choice = draw(10);
+    if (choice === 0) history.undo();
+    else if (choice === 1) history.redo();
+    else {
+      const edit = randomEdit(model.main.script, draw);
+      if (edit !== undefined) commitScriptEdit(model, history, null, edit);
+    }
+    const now = model.main.script;
+    expect(answers(index, now, first)).toEqual(answers(scriptIndex(scope(now)), now, first));
+    if (canonicalEach === 'step' || step === steps - 1) expect(canonicalScript(now)).toStrictEqual(now);
+  }
 }
 
 describe('script index', () => {
   it('lists the lines, goal texts and computer fields that name a thing, in run order', () => {
     const index = scriptIndex(scope(rulesScript()));
     expect(index.usesOf('g1')).toEqual([
-      { where: 'line', rule: 'r2', list: 'conditions', index: 0, op: 'FindPosByHumans', field: 'people' },
-      { where: 'line', rule: 'r3', list: 'actions', index: 0, op: 'SendHuman', field: 'people' },
+      {
+        where: 'line',
+        rule: 'r2',
+        skipped: false,
+        list: 'conditions',
+        index: 0,
+        op: 'FindPosByHumans',
+        field: 'people',
+      },
+      {
+        where: 'line',
+        rule: 'r3',
+        skipped: false,
+        list: 'actions',
+        index: 0,
+        op: 'SendHuman',
+        field: 'people',
+      },
       { where: 'computer', seat: 1, path: ['tasks', 1, 'group'] },
     ]);
     expect(index.usesOf('t1')).toEqual([
-      { where: 'line', rule: 'r2', list: 'actions', index: 0, op: 'CreateTribute', field: 'text' },
-      { where: 'goalText', rule: 'r4' },
+      {
+        where: 'line',
+        rule: 'r2',
+        skipped: false,
+        list: 'actions',
+        index: 0,
+        op: 'CreateTribute',
+        field: 'text',
+      },
+      { where: 'goalText', rule: 'r4', skipped: false },
     ]);
     expect(index.usesOf('a2')).toEqual([
       { where: 'computer', seat: 1, path: ['defaultPosition'] },
@@ -68,7 +214,15 @@ describe('script index', () => {
     expect(index.usesOf('wholeMap')).toEqual([]);
     expect(index.usesOf('NumberOfHumansNearPos')).toEqual([]);
     expect(index.usesOf('sq1')).toEqual([
-      { where: 'line', rule: 'r5', list: 'actions', index: 0, op: 'SetWeather', field: 'square' },
+      {
+        where: 'line',
+        rule: 'r5',
+        skipped: false,
+        list: 'actions',
+        index: 0,
+        op: 'SetWeather',
+        field: 'square',
+      },
     ]);
   });
 
@@ -79,12 +233,38 @@ describe('script index', () => {
     expect(index.namedBy('r9')).toEqual([]);
   });
 
-  it('says a rule is switched on by others only through another rule switching it on', () => {
+  it('says a rule is switched on again by a switch-on line of a rule the game plays, its own included', () => {
     const index = scriptIndex(scope(rulesScript()));
-    expect(index.situation('r2').switchedOnByOthers).toBe(true);
-    // r5 switches itself on, and r2 is also switched off by r3: neither counts.
-    expect(index.situation('r5').switchedOnByOthers).toBe(false);
-    expect(index.situation('r1').switchedOnByOthers).toBe(false);
+    expect(index.situation('r2').switchedOnAgain).toBe(true);
+    expect(index.situation('r5').switchedOnAgain).toBe(true);
+    // r1 is switched on by nothing; r2 is also switched off by r3, which does not count.
+    expect(index.situation('r1').switchedOnAgain).toBe(false);
+  });
+
+  it('lists the lines of a skipped rule as skipped, which switch nothing on', () => {
+    const skipped = setRule(rulesScript(), 'r1', { setting: 'skip', value: true }).script;
+    const index = scriptIndex(scope(skipped));
+    expect(index.situation('r2').switchedOnAgain).toBe(false);
+    expect(index.usesOf('r2')).toEqual([
+      {
+        where: 'line',
+        rule: 'r1',
+        skipped: true,
+        list: 'actions',
+        index: 2,
+        op: 'ActivateMission',
+        field: 'rule',
+      },
+      {
+        where: 'line',
+        rule: 'r3',
+        skipped: false,
+        list: 'actions',
+        index: 1,
+        op: 'DeactivateMission',
+        field: 'rule',
+      },
+    ]);
   });
 
   it('numbers the rules in run order from 0 across folders', () => {
@@ -93,46 +273,11 @@ describe('script index', () => {
     expect(index.rule('r9')).toBeUndefined();
   });
 
-  it('answers after replaced, moved and removed rules as an index of the new script does', () => {
-    const shown = scope(rulesScript());
-    const index = scriptIndex(shown);
-    answers(index, shown.script);
-    shown.script = replaceRule(shown.script, 'r2', (rule) => ({
-      ...rule,
-      conditions: [{ op: 'FindPosByHumans', people: 'g1', area: 'a2' }],
-    }));
-    const [start, end] = shown.script.folders;
-    if (start === undefined || end === undefined) throw new Error('the fixture has two folders');
-    shown.script = {
-      ...shown.script,
-      folders: [
-        { ...start, rules: [...end.rules.slice(0, 1), ...start.rules] },
-        { ...end, rules: [] },
-      ],
-      computer: [],
-    };
-    expect(answers(index, shown.script)).toEqual(answers(scriptIndex(scope(shown.script)), shown.script));
-    expect(index.rule('r4')?.run).toBe(0);
-    expect(index.usesOf('a1')).toEqual([]);
-    expect(index.usesOf('r5')).toEqual([]);
+  it('answers through seeded edits, undos and redos as an index built anew', () => {
+    walk(rulesScript(), SMALL_STEPS, 'step');
   });
 
-  it('answers at the size of the largest content script after edits as one built anew', () => {
-    const shown = scope(largeScript());
-    const index = scriptIndex(shown);
-    answers(index, shown.script);
-    shown.script = replaceRule(shown.script, 'r100', (rule) => ({
-      ...rule,
-      actions: rule.actions.slice(1),
-    }));
-    shown.script = replaceRule(shown.script, 'r300', (rule) => ({ ...rule, conditions: [] }));
-    const [folder] = shown.script.folders;
-    if (folder === undefined) throw new Error('the large script has one folder');
-    const rules = folder.rules.filter((rule) => rule.id !== 'r7');
-    shown.script = {
-      ...shown.script,
-      folders: [{ ...folder, rules: [...rules.slice(1), ...rules.slice(0, 1)] }],
-    };
-    expect(answers(index, shown.script)).toEqual(answers(scriptIndex(scope(shown.script)), shown.script));
+  it('answers at the size of the largest content script through seeded edits as one built anew', () => {
+    walk(largeScript(), LARGE_STEPS, 'walk');
   });
 });

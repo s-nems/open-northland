@@ -10,26 +10,30 @@ import type { GoalOp, ResultOp } from '../catalogue.js';
 import { forEachTypedLine, type Referent, referentIn } from './references.js';
 
 /** Where a script names a referent: a field of a rule's line, a rule's goal text, or a place or group
- *  field of a computer seat's program. */
+ *  field of a computer seat's program. `skipped` marks a use in a rule „Pomiń w grze”, which the game
+ *  plays as an empty rule. */
 export type Use =
   | {
       readonly where: 'line';
       readonly rule: RuleId;
+      readonly skipped: boolean;
       readonly list: 'conditions' | 'actions';
       readonly index: number;
       readonly op: GoalOp | ResultOp;
       readonly field: string;
     }
-  | { readonly where: 'goalText'; readonly rule: RuleId }
+  | { readonly where: 'goalText'; readonly rule: RuleId; readonly skipped: boolean }
   | { readonly where: 'computer'; readonly seat: Seat; readonly path: readonly (string | number)[] };
 
 /** What the sentence of a rule needs to know about the rest of the script. */
 export interface RuleSituation {
-  /** An action of another rule switches this one on. */
-  readonly switchedOnByOthers: boolean;
+  /** An action of a rule the game plays, this one's own included, switches this one on: it can be
+   *  on again after it fires or after the start, and each switch restarts its clock. */
+  readonly switchedOnAgain: boolean;
 }
 
-/** A rule and its run index: its place in run order from 0, the index the game's program gives it. */
+/** A rule and its run index: its place in run order from 0, the index the game's program gives it.
+ *  The number shown to the author counts from 1: `run + 1`. */
 export interface IndexedRule {
   readonly rule: Rule;
   readonly run: number;
@@ -150,26 +154,36 @@ export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptI
     },
     situation(id) {
       catchUp();
-      for (const [holder, uses] of users.get(id) ?? []) {
-        if (holder !== id && uses.some((use) => use.where === 'line' && use.op === SWITCH_ON)) {
-          return { switchedOnByOthers: true };
+      for (const uses of users.get(id)?.values() ?? []) {
+        if (uses.some((use) => use.where === 'line' && use.op === SWITCH_ON && !use.skipped)) {
+          return { switchedOnAgain: true };
         }
       }
-      return { switchedOnByOthers: false };
+      return { switchedOnAgain: false };
     },
   };
 }
 
 function ruleUses(rule: Rule): Held {
   const held: [Referent, Use][] = [];
+  const skipped = rule.skip === true;
   forEachTypedLine(rule, ({ list, index, line, fields }) => {
     for (const field of fields) {
       const referent = referentIn(field, storedIn(line, field.name));
       if (referent === undefined) continue;
-      held.push([referent, { where: 'line', rule: rule.id, list, index, op: line.op, field: field.name }]);
+      const use = {
+        where: 'line',
+        rule: rule.id,
+        skipped,
+        list,
+        index,
+        op: line.op,
+        field: field.name,
+      } as const;
+      held.push([referent, use]);
     }
   });
-  if (rule.goalText !== undefined) held.push([rule.goalText, { where: 'goalText', rule: rule.id }]);
+  if (rule.goalText !== undefined) held.push([rule.goalText, { where: 'goalText', rule: rule.id, skipped }]);
   return held;
 }
 

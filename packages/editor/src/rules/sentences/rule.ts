@@ -18,7 +18,7 @@ function allMustHold(rule: Rule): boolean {
  */
 export function timeReadings(rule: Rule, situation: RuleSituation): readonly (TimeReading | undefined)[] {
   const { pause, interval } = repeatTimes(rule);
-  const fromStart = rule.repeat !== true && rule.active && !situation.switchedOnByOthers;
+  const fromStart = rule.repeat !== true && rule.active && !situation.switchedOnAgain;
   const plain = allMustHold(rule);
   return rule.conditions.map((line, index) => {
     if (line.op !== 'TimeGone') return undefined;
@@ -131,7 +131,7 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
  *  repeating one fires at every check, not only at the start. */
 function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceContext): string {
   const { atStart, onSwitch } = context.vocabulary.rule;
-  return rule.active && !situation.switchedOnByOthers && rule.repeat !== true ? atStart : onSwitch;
+  return rule.active && !situation.switchedOnAgain && rule.repeat !== true ? atStart : onSwitch;
 }
 
 /** Once, or repeating; a time paces the repeats only where every condition must hold. */

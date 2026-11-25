@@ -23,11 +23,11 @@ function rule(overrides: Partial<Rule>): Rule {
   };
 }
 
-const read = (shape: Partial<Rule>, switchedOnByOthers = false) =>
-  sentenceText(ruleSentence(rule(shape), { switchedOnByOthers }, context));
+const read = (shape: Partial<Rule>, switchedOnAgain = false) =>
+  sentenceText(ruleSentence(rule(shape), { switchedOnAgain }, context));
 
 describe('rule sentences', () => {
-  it('opens a rule without conditions at the start, or when another rule switches it on', () => {
+  it('opens a rule without conditions at the start, or when a rule switches it on again', () => {
     expect(read({})).toBe('At start: MissionWon player=2 (red). Once.');
     expect(read({}, true)).toBe('On switch: MissionWon player=2 (red). Once.');
     expect(read({ active: false })).toBe('On switch: MissionWon player=2 (red). Once.');
@@ -107,7 +107,7 @@ describe('rule sentences', () => {
   it('keeps each line of the rule addressable', () => {
     const sentence = ruleSentence(
       rule({ conditions: [dead, seen], actions: [win, stop] }),
-      { switchedOnByOthers: false },
+      { switchedOnAgain: false },
       context,
     );
     const lines = sentence.flatMap((part) => (part.kind === 'line' ? [`${part.list} ${part.index}`] : []));
@@ -117,7 +117,7 @@ describe('rule sentences', () => {
 
 describe('time readings', () => {
   it('marks the pause, the interval and the time from the start by position', () => {
-    const situation = { switchedOnByOthers: false };
+    const situation = { switchedOnAgain: false };
     expect(timeReadings(rule({ repeat: true, conditions: [dead, time(60)] }), situation)).toEqual([
       undefined,
       'pause',
@@ -139,7 +139,7 @@ describe('time readings', () => {
   });
 
   it('gives no pause or interval where not every condition must hold', () => {
-    const situation = { switchedOnByOthers: false };
+    const situation = { switchedOnAgain: false };
     expect(
       timeReadings(rule({ repeat: true, require: 'any', conditions: [dead, time(60)] }), situation),
     ).toEqual([undefined, undefined]);
