@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import type { AuthoredJoinRows, MapMission } from '@open-northland/data';
 import { components, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -39,14 +39,8 @@ const TRIBUTE_MAP = 'saga-campaign_04_01';
 const DRAGON_MAP = 'wonder-campaign_03_02';
 const AXE_HERO_MAP = 'upadek_krola';
 
-interface MapHuman {
-  readonly tribe: string;
-  readonly role: string;
-}
-
-function mapHumans(mapId: string): readonly MapHuman[] {
-  const map = JSON.parse(readFileSync(realMapPath(mapId), 'utf8')) as { entities: { humans: MapHuman[] } };
-  return map.entities.humans;
+function mapHumans(mapId: string): readonly { readonly tribe: string; readonly role: string }[] {
+  return realMapScript(mapId)?.entities?.humans ?? [];
 }
 
 function settlersOf(sim: Awaited<ReturnType<typeof realMapWorld>>['sim']) {

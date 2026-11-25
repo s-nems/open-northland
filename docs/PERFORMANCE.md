@@ -442,11 +442,12 @@ ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
 
 Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
 15). The map is mirrored out to `ON_BENCH_EDITOR_SIZE` cells (`WxH`, default `650x650`; `source` keeps
-it as it ships) as [lane-encoding.md](design/map-editor/research/lane-encoding.md) describes, with its
-authored units copied into every mirrored tile, and served to the page in place of the shipped
-document. Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the
-frame cap off, rests the pointer in the middle of the view, settles for five seconds and records the
-RAF intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall. The hex windows
+it as it ships) as [lane-encoding.md](design/map-editor/research/lane-encoding.md) describes, with the
+authored units of its script copied into every mirrored tile, and served to the page in place of the
+shipped terrain and script documents; a mirrored map needs the workspace built (`npx tsc --build`).
+Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the frame cap
+off, rests the pointer in the middle of the view, settles for five seconds and records the RAF
+intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall. The hex windows
 switch view bar layers on: `wideHexes` „Chodzenie i budowa” and „Właściciele” there, `takenHexes` those
 and „Zajęte hexy” at 35 %, from which the outlines and marks draw and draw the most hexes, and
 `closeHexes` all three at 100 %. `panWideHexes` and `panTakenHexes` hold the arrow keys, 1.5 s each way,

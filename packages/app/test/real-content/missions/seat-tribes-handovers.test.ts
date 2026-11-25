@@ -6,14 +6,13 @@ import {
   MapScript,
   type MapScriptLine,
   mapLobbySlots,
-  TerrainMapFile,
 } from '@open-northland/data';
 import { components, type Entity, type SimEvent, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 
 /**
  * Every map whose script hands things between seats, played with the person's seat on another
@@ -182,9 +181,7 @@ function handsPeopleToBoth(mapId: string, script: MapScript, a: number, b: numbe
   );
   if (both.size === 0) return false;
   const name = (rawIrUnderTest() as ContentIr).tribes?.find((tribe) => tribe.typeId === people)?.id;
-  const { entities } = TerrainMapFile.parse(
-    JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}.json`), 'utf8')),
-  );
+  const { entities } = readScript(mapId);
   const carries = (
     kind: string,
     things: readonly { player: number; tribe: string; missionId?: number | undefined }[],
@@ -221,7 +218,7 @@ describe.runIf(hasRealIr())('a seat played as another civilization through its h
       const authored = new Map(slots.map((slot) => [slot.player, slot.tribeId]));
       const tribes = retribed.map(([seat, chosen]) => `${seat}:${chosen}`);
       const computers = retribed.map(([seat]) => seat).filter((seat) => seat !== person);
-      const map = TerrainMapFile.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}.json`), 'utf8')));
+      const map = servedTerrain(mapId);
       const params = new URLSearchParams(
         `map=${mapId}&player=${person}&tribes=${tribes.join(',')}&seed=${SEED}` +
           (computers.length > 0 ? `&computer=${computers.join(',')}` : ''),

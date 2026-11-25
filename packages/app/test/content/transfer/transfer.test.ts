@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { bytesToBase64, mapDocumentsFingerprint } from '@open-northland/data';
-import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodeMapTransfer,
@@ -10,15 +10,16 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
+import { decodedTerrain, tinyTerrainDocument } from '../../support/world-maps.js';
 
-const MAP = { width: 1, height: 1, typeIds: [0] };
+const MAP = tinyTerrainDocument();
 const origin = { kind: 'user' } as const;
 const handle = () => verifyMapDocuments('island', MAP, { players: [] });
 const expected = () => ({ mapId: 'island', fingerprint: handle().fingerprint, provenance: origin });
 const wire = (value: unknown) => bytesToBase64(gzipSync(JSON.stringify(value)));
 /** The envelope a room sends for the island map, with `change` applied. */
 const envelope = (change: Record<string, unknown> = {}) => ({
-  version: 3,
+  version: 4,
   mapId: 'island',
   map: MAP,
   script: { players: [] },
@@ -66,22 +67,22 @@ describe('verified map documents and bounded transfer', () => {
   it('owns both source and returned values; forged handles cannot reach boot', () => {
     const map = structuredClone(MAP);
     const source = verifyMapDocuments('island', map, null);
-    map.typeIds[0] = 20;
+    map.elevation.data = 'AQ==';
     const first = readVerifiedMapDocuments(source);
     expect(() => {
-      first.map.typeIds[0] = 10;
+      first.map.elevation.data = 'Ag==';
     }).toThrow(TypeError);
-    expect(readVerifiedMapDocuments(source).map.typeIds).toEqual([0]);
+    expect(readVerifiedMapDocuments(source).map.elevation).toEqual(MAP.elevation);
     expect(readVerifiedMapDocuments(source).script).toBeNull();
     expect(() => readVerifiedMapDocuments({ ...source })).toThrow('Unverified');
   });
   it('travels as a gzip stream far smaller than the documents it carries', async () => {
-    const typeIds = Array.from({ length: 10_000 }, () => 0);
-    const source = verifyMapDocuments('island', { width: 100, height: 100, typeIds }, null);
+    const map = JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(100, 100))));
+    const source = verifyMapDocuments('island', map, null);
     const blob = await encodeMapTransfer(source, origin);
     const compressed = Uint8Array.from(atob(blob), (char) => char.charCodeAt(0));
     expect([compressed[0], compressed[1]]).toEqual([0x1f, 0x8b]);
-    expect(blob.length * 10).toBeLessThan(JSON.stringify(typeIds).length);
+    expect(blob.length * 10).toBeLessThan(JSON.stringify(map).length);
   });
   it('rejects an unknown origin, a wrong room, corruption, malformed scripts, and extra envelope keys', async () => {
     const blob = await encodeMapTransfer(handle(), origin);
@@ -93,11 +94,12 @@ describe('verified map documents and bounded transfer', () => {
     await expect(decodeMapTransfer(blob, { ...expected(), fingerprint: 'wrong' })).rejects.toThrow();
     for (const value of [
       null,
-      envelope({ version: 2 }),
+      envelope({ version: 3 }),
+      envelope({ map: { width: 1, height: 1, typeIds: [0] } }),
       envelope({ script: { players: 'bad' } }),
       envelope({ extra: true }),
       envelope({ strings: { pol: 'not a table' } }),
-      { version: 3, mapId: 'island', map: MAP, script: { players: [] } },
+      { version: 4, mapId: 'island', map: MAP, script: { players: [] } },
     ]) {
       await expect(decodeMapTransfer(wire(value), expected())).rejects.toThrow();
     }

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, TerrainMapFile } from '@open-northland/data';
+import { MapScript } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, serializeSaveGame, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from '../../../src/entries/map/world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 
 const MAP_ID = 'the_lake_of_the_mists';
 const SEATS = [1, 2];
@@ -20,11 +20,12 @@ describe.runIf(hasRealIr())('Lake of the Mists controller coexistence', () => {
     const ir = rawIrUnderTest() as ContentIr;
     const { merge } = await loadContentUnderTest();
     const root = resolve(contentDir(), 'maps');
-    const map = TerrainMapFile.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.json`), 'utf8')));
+    const map = servedTerrain(MAP_ID);
     const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
     const options: MapWorldOptions = {
       seed: 7,
       map,
+      ...(script.entities === undefined ? {} : { entities: script.entities }),
       ir,
       content: { content: merge.content },
       machineSeats: SEATS,

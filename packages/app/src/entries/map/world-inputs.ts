@@ -32,8 +32,10 @@ import { buildMapWorld, restoreMapWorld } from './world.js';
  * the main thread would have built it from.
  */
 export interface MapWorldInputs {
+  /** The map's terrain; null plays the demo strip. */
   readonly map: TerrainMapFile | null;
   readonly ir: ContentIr | null;
+  /** The map's script, which carries its authored units. */
   readonly script: MapScript | null;
   /** Real decoded content; null runs the sandbox catalog. */
   readonly content: ContentSet | null;
@@ -68,6 +70,7 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs): BuiltWorld<MapW
   const worldOptions = {
     script: missionWorld,
     map,
+    ...(script?.entities === undefined ? {} : { entities: script.entities }),
     ir,
     playerRoster: seated.script?.players ?? [],
     specialItems: script?.specialItems ?? [],

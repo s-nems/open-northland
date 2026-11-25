@@ -1,17 +1,18 @@
+import { MapBriefing, MapMeta, MapScript, MapStrings, type TerrainMapFile } from '@open-northland/data';
 import {
-  MapBriefing,
-  MapMeta,
-  MapScript,
-  MapStrings,
-  parseTerrainMap,
-  type TerrainMapFile,
-} from '@open-northland/data';
+  type DecodedTerrain,
+  decodeTerrain,
+  groundTable,
+  lowerTerrain,
+  TerrainDocument,
+} from '@open-northland/data/map-format';
 import { diag } from '../../diag/index.js';
+import type { ContentIr } from '../ir/rows.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 /**
- * The decoded-map fetch boundary: app-layer I/O for a `content/maps/<id>.json` grid, never allowed in the
- * pure sim. The maps are gitignored, so a checkout without `content/` degrades to the demo world.
+ * The map fetch boundary: app-layer I/O for a map's documents, never allowed in the pure sim. The maps
+ * are gitignored, so a checkout without `content/` degrades to the demo world.
  */
 
 /**
@@ -22,16 +23,30 @@ function safeMapId(id: string): string | null {
   return /^[a-z0-9_-]+$/i.test(id) ? id : null;
 }
 
+/** A served terrain document with its lanes decoded; throws on a document the format refuses. */
+export function decodeTerrainDocument(raw: unknown): DecodedTerrain {
+  return decodeTerrain(TerrainDocument.parse(raw));
+}
+
+/** The game's terrain of a decoded map: its computed lanes over the content's ground rows. */
+export function lowerMapTerrain(terrain: DecodedTerrain, ir: ContentIr): TerrainMapFile {
+  const grounds = groundTable({
+    patterns: ir.gfxPatterns ?? [],
+    triangleTypes: ir.trianglePatternTypes ?? [],
+  });
+  return lowerTerrain(terrain, grounds);
+}
+
 /**
- * Load a decoded map grid into the structural `TerrainMapFile` the renderer and sim consume, validated by
- * `parseTerrainMap` before it reaches either. Returns null (and logs) on a bad id, a 404, or a malformed
- * file, so the entry degrades to the synthetic strip. `fetchImpl` is injectable for testing without a
- * network.
+ * Load a map's terrain document (`/maps/<id>.json`) with its lanes decoded, which `lowerMapTerrain`
+ * turns into the terrain the renderer and sim read once the content is in. Returns null (and logs) on
+ * a bad id, a 404, or a malformed document, so the entry degrades to the synthetic strip. `fetchImpl`
+ * is injectable for testing without a network.
  */
 export async function loadTerrainMap(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
-): Promise<TerrainMapFile | null> {
+): Promise<DecodedTerrain | null> {
   const safe = safeMapId(id);
   if (safe === null) {
     diag.warn('content', `loadTerrainMap: ignoring unsafe map id "${id}"`);
@@ -46,7 +61,7 @@ export async function loadTerrainMap(
       );
       return null;
     }
-    return parseTerrainMap(await res.json());
+    return decodeTerrainDocument(await res.json());
   } catch (err) {
     diag.warn(
       'content',

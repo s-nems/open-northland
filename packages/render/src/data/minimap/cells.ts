@@ -129,7 +129,7 @@ export function buildMinimapCellField(scene: MinimapScene): Float32Array {
   const mottleScale = TILE_HALF_W / (MOTTLE_PERIOD_CELLS * 2 * TILE_HALF_W);
   const mottleScaleY = TILE_HALF_H / (MOTTLE_PERIOD_CELLS * 2 * TILE_HALF_W);
   for (let cell = 0; cell < cells; cell++) {
-    const colour = scene.colourOfCell(cell, scene.typeIds[cell] ?? 0);
+    const colour = scene.colourOfCell(cell, scene.typeIds?.[cell] ?? 0);
     const o = cell * FIELD_STRIDE;
     const forest = clamp01(forestLane?.[cell] ?? 0);
     const canopy = forest * CANOPY_COVER;

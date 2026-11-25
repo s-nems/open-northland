@@ -56,7 +56,11 @@ if (dm2 !== undefined) {
   }
 }
 
-const suite = run('node', ['scripts/test-modes/content.mjs'], { ON_CONTENT_DIR: outDir });
+// The pack goes along so the checks against the original's map files run too.
+const suite = run('node', ['scripts/test-modes/content.mjs'], {
+  ON_CONTENT_DIR: outDir,
+  ON_DATA_ROOT: dataRoot,
+});
 if (suite.status !== 0) {
   console.error(`real-content suite failed over the fresh output; kept at ${outDir}`);
   process.exit(suite.status ?? 1);

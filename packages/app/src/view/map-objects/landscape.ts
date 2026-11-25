@@ -1,4 +1,4 @@
-import type { TerrainMapFile } from '@open-northland/data';
+import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import type { ElevationField, GroundWave, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadAmbientCreatures } from '../../content/animal-gfx/index.js';
@@ -19,19 +19,21 @@ export interface DrawnLandscape {
 const NO_LANDSCAPE: DrawnLandscape = { staticObjects: undefined, groundWaves: new Map() };
 
 /**
- * Hand the renderer the map's landscape objects, ambient swarms and shore waves, after its terrain. A
- * partial `content/`, such as a missing atlas PNG, degrades to bare ground, and each of the three
- * degrades on its own: losing the swarms or the waves must not cost the map its objects.
+ * Hand the renderer the map's landscape objects, the ambient swarms of its authored `entities` and its
+ * shore waves, after its terrain. A partial `content/`, such as a missing atlas PNG, degrades to bare
+ * ground, and each of the three degrades on its own: losing the swarms or the waves must not cost the
+ * map its objects.
  */
 export async function drawMapLandscape(
   app: Application,
   renderer: WorldRenderer,
-  map: Pick<TerrainMapFile, 'objects' | 'entities'> | null,
+  map: Pick<TerrainMapFile, 'objects'> | null,
+  entities: TerrainEntities | undefined,
   ir: ContentIr | null,
   elevation: ElevationField,
   pack: PresentationPack | null,
 ): Promise<DrawnLandscape> {
-  if (map?.objects === undefined || ir === null) return NO_LANDSCAPE;
+  if (map === null || ir === null) return NO_LANDSCAPE;
   let staticObjects: LoadedMapObjects | undefined;
   let groundWaves: ReadonlyMap<number, GroundWave> = new Map();
   try {
@@ -49,8 +51,8 @@ export async function drawMapLandscape(
   }
   try {
     // The ambient swarms are original art, so a presentation pack's world goes without them.
-    if (pack === null && map.entities !== undefined) {
-      renderer.addMapObjects(await loadAmbientCreatures(map.entities.animals, ir, elevation));
+    if (pack === null && entities !== undefined) {
+      renderer.addMapObjects(await loadAmbientCreatures(entities.animals, ir, elevation));
     }
   } catch (err) {
     diag.warn('content', `ambient creatures unavailable: ${String(err)}`);

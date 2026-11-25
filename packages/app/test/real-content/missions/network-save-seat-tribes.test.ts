@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots, TerrainMapFile } from '@open-northland/data';
+import { MapScript, mapLobbySlots } from '@open-northland/data';
 import { exportSaveGame } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as irLoader from '../../../src/content/ir/load.js';
@@ -10,7 +10,7 @@ import { verifyMapDocuments } from '../../../src/content/transfer/documents.js';
 import { validateNetworkSave } from '../../../src/entries/main-menu/network/save.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 
 /** A multiplayer map whose missions name the authored Viking tribe, so a chosen nation rewrites them. */
 const MAP = 'bogata_kotlina';
@@ -27,7 +27,7 @@ describe.runIf(hasRealIr())('a single-player save offered to a network room', ()
     vi.spyOn(realContent, 'loadRuntimeRealContent').mockResolvedValue(merge);
     const read = (suffix: string): unknown =>
       JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${MAP}${suffix}`), 'utf8'));
-    const map = TerrainMapFile.parse(read('.json'));
+    const map = servedTerrain(MAP);
     const script = MapScript.parse(read('.script.json'));
     const seat = mapLobbySlots(script).find((slot) => slot.claimable && !slot.hidden);
     if (seat === undefined) throw new Error(`${MAP} has no claimable seat`);

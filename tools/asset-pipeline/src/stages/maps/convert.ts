@@ -73,8 +73,8 @@ export function summarizeConversion(map: ConvertedMap): MapDatConversion {
   return {
     id: map.id,
     fingerprint: map.index.fingerprint,
-    width: map.terrain.width,
-    height: map.terrain.height,
+    width: map.terrainDocument.width,
+    height: map.terrainDocument.height,
     output: `${MAPS_DIR}/${map.id}.json`,
     picture: map.picture !== undefined,
     minimap: map.minimap !== undefined,

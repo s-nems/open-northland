@@ -13,19 +13,29 @@ import {
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
-import { authoredMapFile } from '../../support/world-maps.js';
+import {
+  AUTHORED_MAP_SIDE,
+  authoredMapFile,
+  decodedTerrain,
+  scriptEntities,
+} from '../../support/world-maps.js';
 
 const inputs = {
   ir: AUTHORED_ROWS as ContentIr,
   content: {},
   params: new URLSearchParams('map=parent&lang=pl'),
 };
-const map = authoredMapFile(AUTHORED_ENTITIES);
-const source = MapScript.parse({ players: [], diplomacy: [], missions: [] });
+const source = MapScript.parse({
+  players: [],
+  diplomacy: [],
+  missions: [],
+  entities: scriptEntities(AUTHORED_ENTITIES),
+});
 function parentSave() {
   const { sim } = buildMapWorld({
     ...inputs,
-    map,
+    map: authoredMapFile(),
+    entities: scriptEntities(AUTHORED_ENTITIES),
     seed: 7,
     machineSeats: [],
     assistantSeats: [],
@@ -47,7 +57,9 @@ beforeEach(() => {
       campaign: { campaignId: 0, missionId: 91 },
     },
   ]);
-  vi.spyOn(mapLoader, 'loadTerrainMap').mockResolvedValue(map);
+  vi.spyOn(mapLoader, 'loadTerrainMap').mockResolvedValue(
+    decodedTerrain(AUTHORED_MAP_SIDE, AUTHORED_MAP_SIDE),
+  );
   vi.spyOn(mapLoader, 'loadMapScript').mockResolvedValue(source);
 });
 afterEach(() => vi.restoreAllMocks());

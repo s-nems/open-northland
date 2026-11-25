@@ -8,6 +8,7 @@ import { buildScriptLandscapeTerrain } from '../../../src/content/map/script-lan
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../src/game/rules.js';
 import { sandboxContent } from '../../../src/game/sandbox/content/index.js';
 import { GOOD_WOOD } from '../../../src/game/sandbox/ids/index.js';
+import { meadowMap } from '../../support/world-maps.js';
 
 /**
  * The map gathering cycle over the content `?map=` runs (`sandboxContent`, footprinted trees) and a
@@ -59,12 +60,7 @@ describe('map-style gathering cycle (sandbox content, footprinted trees, dense f
     for (let hy = 34; hy <= 42; hy += 2) {
       for (let hx = 44; hx <= 52; hx += 2) placements.push(hx, hy, 0);
     }
-    const mapFile: TerrainMapFile = {
-      width: 40,
-      height: 40,
-      typeIds: new Array(40 * 40).fill(0),
-      objects: { types: [treeName], placements },
-    };
+    const mapFile: TerrainMapFile = { ...meadowMap(40, 40), objects: { types: [treeName], placements } };
     // The collision view: the tree blocks its own node (walk) - enough to reproduce the wall.
     const ir: ContentIr = {
       landscapeGfx: [{ index: 900, editName: treeName, logicType: 4, walkBlockAreas: [[1, 0, 0, 1]] }],

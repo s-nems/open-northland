@@ -1,12 +1,5 @@
-import {
-  MapBriefing,
-  MapMeta,
-  MapScript,
-  MapStrings,
-  mapDocumentsFingerprint,
-  parseTerrainMap,
-} from '@open-northland/data';
-import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import { MapBriefing, MapMeta, MapScript, MapStrings, mapDocumentsFingerprint } from '@open-northland/data';
+import { decodeTerrain, MAX_MAP_DOCUMENT_BYTES, TerrainDocument } from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { type ContentFetch, contentFetch } from '../url.js';
 
@@ -28,9 +21,10 @@ interface Documents extends MapTextDocuments {
   readonly map: unknown;
   readonly script: unknown;
 }
-/** The boot inputs parsed from the documents, shared by every reader of one verified handle. */
+/** The boot inputs parsed from the documents, shared by every reader of one verified handle. The
+ *  terrain stays a document, which each reader decodes into lanes of its own. */
 interface ParsedDocuments {
-  readonly map: ReturnType<typeof parseTerrainMap>;
+  readonly map: TerrainDocument;
   readonly script: ReturnType<typeof MapScript.parse> | null;
   readonly strings: MapStrings | null;
   readonly briefing: MapBriefing | null;
@@ -77,8 +71,11 @@ export function verifyMapDocuments(
     throw new Error('Map documents exceed local size limit');
   }
   const raw: Documents = JSON.parse(text);
+  const terrain = TerrainDocument.parse(raw.map);
+  // A lane the format refuses fails the handle here rather than the boot that reads it.
+  decodeTerrain(terrain);
   const parsed = deepFreeze({
-    map: parseTerrainMap(raw.map),
+    map: terrain,
     script: raw.script === null ? null : MapScript.parse(raw.script),
     strings: raw.strings === null ? null : MapStrings.parse(raw.strings),
     briefing: raw.briefing === null ? null : MapBriefing.parse(raw.briefing),

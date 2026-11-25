@@ -1,4 +1,4 @@
-import { contentJoins, type TerrainMapFile } from '@open-northland/data';
+import { contentJoins, type TerrainEntities } from '@open-northland/data';
 import { type ElevationField, halfCellToScreen, type MapObjectSprite } from '@open-northland/render';
 import { AMBIENT_LOOK_BY_TRIBE } from '../../catalog/animal-roster.js';
 import { diag } from '../../diag/index.js';
@@ -8,7 +8,7 @@ import type { ContentIr } from '../ir/rows.js';
 import { pairedStateFrames } from '../object-gfx/objects.js';
 import { ADULT_ANIMAL_JOB } from './bindings.js';
 
-type AuthoredAnimals = NonNullable<TerrainMapFile['entities']>['animals'];
+type AuthoredAnimals = TerrainEntities['animals'];
 
 /** One ambient species' drawable loop, shared by every placement of it. */
 type AmbientLoop = Pick<MapObjectSprite, 'source' | 'frames' | 'shadow'>;

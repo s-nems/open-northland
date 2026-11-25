@@ -6,7 +6,6 @@ import {
   type LandscapeBlockArea,
   MapMeta,
   MapScript,
-  parseTerrainMap,
   type TerrainMapFile,
 } from '@open-northland/data';
 import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
@@ -15,20 +14,26 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
 import { mapChestSpawns } from '../../../src/content/map/resources.js';
 import { newWorldSim } from '../../../src/game/world/build.js';
-import { hasRealIr, loadContentUnderTest, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
+import {
+  hasRealIr,
+  loadContentUnderTest,
+  mapIds,
+  mapsDir,
+  rawIrUnderTest,
+  servedTerrain,
+} from '../helpers.js';
 
 /**
- * Cross-file invariants between the decoded maps (`<content>/maps/*.json`) and the IR - the seam
- * `parseTerrainMap`'s per-file schema cannot see: a map is only playable when every ground typeId
- * and placed-object name it carries resolves in the SAME pipeline run's ir.json, and every chest it
- * places authors a type the sim's contents table knows. Every map is also run through the real
- * loader's zod parse, so a truncated or lane-skewed emit fails here instead of at first open in the
- * browser. Skips without generated content (see `helpers.ts`).
+ * Cross-file invariants between the decoded maps (`<content>/maps/*.json`) and the IR - the seam a
+ * document's own schema cannot see: a map is only playable when every placed-object name it carries
+ * resolves in the SAME pipeline run's ir.json, and every chest it places authors a type the sim's
+ * contents table knows. Every map is also run through the real loader, so a truncated or lane-skewed
+ * emit fails here instead of at first open in the browser. Skips without generated content (see
+ * `helpers.ts`).
  */
 
-/** Zod over ~125 maps (~5.5M cells) takes seconds; whichever test parses first pays it once. Sized
- *  as a hang-guard with room for a CPU-contended full parallel run (observed timing out at 60s under
- *  multi-session machine load), not as a benchmark. */
+/** Loading every map takes seconds; whichever test loads first pays it once. Sized as a hang-guard
+ *  with room for a CPU-contended full parallel run, not as a benchmark. */
 const MAP_PARSE_TIMEOUT_MS = 180_000;
 
 const WOODEN_CHEST_LOGIC_TYPE = 85;
@@ -36,13 +41,6 @@ const MAGICAL_CHEST_LOGIC_TYPE = 86;
 const UNASSIGNED_MOD_CHEST_TYPE = 13;
 /** The chest type the original campaigns author on chests whose reward their script pays. */
 const SCRIPTED_CAMPAIGN_CHEST_TYPE = 100;
-/** Nodes of one continent a component may hold without counting as joined to it: a lane saved before
- *  the map's last edit leaves a few nodes labelled with a continent they no longer touch. */
-const STRAY_NODES = 5;
-/** Welds the corpus may show where a map's saved continent lane is stale as a whole: on
- *  `kraina_tysisca_jezior_1_1` the original's own edge lane joins two lakes the continent lane
- *  numbers apart. */
-const STALE_CONTINENT_WELDS = 1;
 /** Building every graph of the corpus takes tens of seconds; sized as a hang guard. */
 const CORPUS_GRAPH_TIMEOUT_MS = 600_000;
 
@@ -58,36 +56,28 @@ const BANK_SEARCH_ROWS = 16;
 
 let parsed: ReadonlyMap<string, TerrainMapFile> | null = null;
 
-/** Zod-parse every map once for the whole file (~7s for the full 125-map set). */
+/** Load every map once for the whole file. */
 function parsedMaps(): ReadonlyMap<string, TerrainMapFile> {
-  parsed ??= new Map(
+  parsed ??= new Map(mapIds().map((id) => [id, servedTerrain(id)]));
+  return parsed;
+}
+
+/** Every map's script sidecar, by map id. */
+function scripts(): ReadonlyMap<string, MapScript> {
+  return new Map(
     mapIds().map((id) => [
       id,
-      parseTerrainMap(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8'))),
+      MapScript.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.script.json`), 'utf8'))),
     ]),
   );
-  return parsed;
 }
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', () => {
   it(
-    'ships at least one decoded map and every one passes the loader schema',
+    'ships at least one decoded map and every one passes the loader',
     () => {
-      // parsedMaps() throws on the first schema-invalid file, naming it via the Map construction.
+      // parsedMaps() throws on the first refused document, naming it via the Map construction.
       expect(parsedMaps().size).toBeGreaterThan(0);
-    },
-    MAP_PARSE_TIMEOUT_MS,
-  );
-
-  it(
-    'every ground typeId on every map resolves in the same run’s IR landscape table',
-    async () => {
-      const { real } = await loadContentUnderTest();
-      const known = new Set(real.landscape.map((t) => t.typeId));
-      for (const [id, map] of parsedMaps()) {
-        const unknown = [...new Set(map.typeIds)].filter((t) => !known.has(t));
-        expect(unknown, `map ${id} references landscape typeIds absent from ir.json`).toEqual([]);
-      }
     },
     MAP_PARSE_TIMEOUT_MS,
   );
@@ -151,12 +141,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       const { real } = await loadContentUnderTest();
       const known = new Set(real.vehicles.flatMap((v) => [v.id, v.name ?? v.id]));
       let crews = 0;
-      for (const [id, map] of parsedMaps()) {
-        const placed = map.entities?.vehicles ?? [];
+      for (const [id, { entities }] of scripts()) {
+        const placed = entities?.vehicles ?? [];
         const unknown = placed.map((v) => v.type).filter((t) => !known.has(t));
         expect(unknown, `map ${id} places vehicle types absent from ir.json`).toEqual([]);
         const spots = new Set(placed.map((v) => `${v.hx},${v.hy}`));
-        for (const human of map.entities?.humans ?? []) {
+        for (const human of entities?.humans ?? []) {
           const crew = human.boardVehicleAt;
           if (crew === undefined) continue;
           crews++;
@@ -183,7 +173,6 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       let chests = 0;
       const unknown = new Set<number>();
       for (const map of parsedMaps().values()) {
-        if (map.objects === undefined) continue;
         for (const chest of mapChestSpawns(map.objects, ir)) {
           chests++;
           if (!systems.CHEST_CONTENTS.has(chest.contents)) unknown.add(chest.contents);
@@ -205,8 +194,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
   it(
     'carries a decoded fish table through terrain assembly into persistent sim entities',
     async () => {
-      const authored = [...parsedMaps().values()].find((map) => (map.fishSwarms?.length ?? 0) > 0);
-      if (authored?.fishSwarms === undefined) throw new Error('no decoded map carries a fish table');
+      const authored = [...parsedMaps().values()].find((map) => map.fishSwarms.length > 0);
+      if (authored === undefined) throw new Error('no decoded map carries a fish table');
       const { merge } = await loadContentUnderTest();
       const sim = newWorldSim(
         1,
@@ -227,13 +216,12 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
     MAP_PARSE_TIMEOUT_MS,
   );
 
-  // Every map's `lmco` lane numbers each node's continent, 0 for void and for pockets too small to
-  // number. A continent can run through the map frame or across an edge a rock triangle cuts, where no
-  // walker or ship of the original passes, so a component of ours may split a continent, never hold
-  // two. With the map's objects stripped, as the lane is computed, a regression in the ground classes
-  // or the edge rule welds them.
+  // A map's continents number each node's region of one ground kind, 0 for void and for pockets too
+  // small to number. A continent can run through the map frame or across an edge a rock triangle cuts,
+  // where no walker or ship passes, so a ground component may split a continent, never hold two. With
+  // the map's objects stripped, a regression in the ground classes or the edge rule welds them.
   it(
-    'never joins two of the original continents into one ground component',
+    'never joins two computed continents into one ground component',
     async () => {
       const { merge } = await loadContentUnderTest();
       const ir = rawIrUnderTest() as ContentIr;
@@ -241,7 +229,6 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
       let compared = 0;
       for (const [id, map] of parsedMaps()) {
         const continents = map.continents;
-        if (continents === undefined || map.ground === undefined) continue;
         compared++;
         const { objects: _objects, ...ground } = map;
         const graph = buildTerrainGraph(merge.content, buildCollisionTerrain(ground, ir));
@@ -260,12 +247,11 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
           held.set(continent, (held.get(continent) ?? 0) + 1);
         }
         for (const held of continentsOf.values()) {
-          const joined = [...held].filter(([, nodes]) => nodes > STRAY_NODES).map(([continent]) => continent);
-          if (joined.length > 1) welds.push(`${id}: continents ${joined.join(', ')}`);
+          if (held.size > 1) welds.push(`${id}: continents ${[...held.keys()].join(', ')}`);
         }
       }
       expect(compared).toBeGreaterThan(0);
-      expect(welds.length, welds.join('\n')).toBeLessThanOrEqual(STALE_CONTINENT_WELDS);
+      expect(welds).toEqual([]);
     },
     CORPUS_GRAPH_TIMEOUT_MS,
   );
@@ -280,8 +266,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
         const ir = rawIrUnderTest() as ContentIr;
         const map = parsedMaps().get(crossing.map);
         if (map === undefined) throw new Error(`no decoded ${crossing.map}`);
-        const objects = map.objects;
-        if (objects === undefined) throw new Error(`${crossing.map} carries no object lane`);
+        const { objects } = map;
         const typeIndex = objects.types.indexOf(crossing.object);
         expect(typeIndex, `${crossing.map} no longer places '${crossing.object}'`).toBeGreaterThanOrEqual(0);
         let placed = false;

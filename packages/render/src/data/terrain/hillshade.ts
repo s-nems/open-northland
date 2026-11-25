@@ -6,9 +6,9 @@ import { elevationLiftPerUnit } from './elevation.js';
 
 /**
  * Slope hillshading from the map's elevation lane - an Open Northland enhancement, not an original
- * mechanism. It stands in as the whole lane on a map without `embr`, and only accents an `embr` map at
- * {@link HILLSHADE_ENHANCE} so the bake stays the faithful signal. Light direction, slope exaggeration
- * and enhance strength are all named approximations, not measured values.
+ * mechanism. It only accents the map's brightness lane at {@link HILLSHADE_ENHANCE} so the bake stays
+ * the faithful signal. Light direction, slope exaggeration and enhance strength are all named
+ * approximations, not measured values.
  */
 
 /**
@@ -32,8 +32,7 @@ const SLOPE_EXAGGERATION = 8;
 const SLOPE_X = (elevationLiftPerUnit() / (2 * TILE_HALF_W)) * SLOPE_EXAGGERATION;
 const SLOPE_Y = (elevationLiftPerUnit() / (2 * TILE_HALF_H)) * SLOPE_EXAGGERATION;
 
-/** How strongly the hillshade accents a map that already carries the baked `embr` plane (0 = off,
- *  1 = full hillshade on top of the bake). */
+/** How strongly the hillshade accents the brightness lane (0 = off, 1 = full hillshade on top). */
 const HILLSHADE_ENHANCE = 0.35;
 
 /** Clamp of the relative hillshade multiplier (flat = 1), keeping extreme synthetic slopes readable. */
@@ -42,8 +41,8 @@ const HILLSHADE_MAX = 1.45;
 
 /**
  * Compose the per-cell shading lane the ground and the anchored sprites multiply by: row-major, u8-range,
- * neutral at {@link BRIGHTNESS_NEUTRAL}, or `undefined` when there is nothing to shade with at all. The
- * lane is always a new array, never the brightness lane it was composed from.
+ * neutral at {@link BRIGHTNESS_NEUTRAL}, or `undefined` for a grid without a brightness lane, which
+ * draws unshaded. The lane is always a new array, never the brightness lane it was composed from.
  */
 export function composeShadingLane(
   brightness: readonly number[] | undefined,
@@ -52,16 +51,11 @@ export function composeShadingLane(
   height: number,
 ): number[] | undefined {
   const cells = width * height;
-  if (elevation === undefined || elevation.length !== cells || cells === 0) return brightness?.slice();
+  if (brightness === undefined || brightness.length !== cells) return undefined;
+  if (elevation === undefined || elevation.length !== cells || cells === 0) return brightness.slice();
   const relative = hillshadeField(elevation, width, height);
-  if (relative === null) return brightness?.slice();
+  if (relative === null) return brightness.slice();
   const out = new Array<number>(cells);
-  if (brightness === undefined || brightness.length !== cells) {
-    for (let i = 0; i < cells; i++) {
-      out[i] = clampByte(BRIGHTNESS_NEUTRAL * (relative[i] ?? 1));
-    }
-    return out;
-  }
   for (let i = 0; i < cells; i++) out[i] = accented(brightness[i] ?? BRIGHTNESS_NEUTRAL, relative[i] ?? 1);
   return out;
 }

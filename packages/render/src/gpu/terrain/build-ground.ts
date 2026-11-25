@@ -1,3 +1,4 @@
+import { NO_OVERLAY, transitionRef } from '@open-northland/data/map-format';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   appendedNames,
@@ -5,8 +6,6 @@ import {
   type ElevationField,
   paintsWater,
   rectTriangleUVs,
-  TRANSITION_NONE,
-  transitionRef,
   triangleUVs,
 } from '../../data/terrain/index.js';
 import type { BlockWriter, GroundPage, TerrainLayerKind } from './block-writer.js';
@@ -21,8 +20,8 @@ import {
 import type { TerrainTextureSet } from './textures.js';
 
 /**
- * The textured terrain emitters. A decoded map's 1:1 `ground` lanes take the exact path; the per-typeId
- * path is an approximation kept for synthetic grids.
+ * The textured terrain emitters. A map's 1:1 `ground` lanes take the exact path; the per-typeId path
+ * is an approximation kept for synthetic grids.
  */
 
 /** A ground pattern's page and the page UVs of its two triangles' corners. */
@@ -93,7 +92,7 @@ export function texturedMesher(
     cells.begin(c0, r0, c1, r1);
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
-        const typeId = terrain.typeIds[row * terrain.width + col] ?? -1;
+        const typeId = terrain.typeIds?.[row * terrain.width + col] ?? -1;
         const cellTex = textures.cellFor(typeId);
         const source = cellTex !== undefined ? textures.pages.get(cellTex.pageKey) : undefined;
         if (cellTex === undefined || source === undefined) {
@@ -118,8 +117,8 @@ export function texturedMesher(
 }
 
 /**
- * The 1:1 per-triangle ground: each cell's two triangles draw the pattern the decoded map baked into its
- * `empa`/`empb` lanes, plus the `emt1..emt4` transition overlays as translucent RGBA triangles.
+ * The 1:1 per-triangle ground: each cell's two triangles draw the ground pattern the map's ground lanes
+ * name, plus its transition overlays as translucent RGBA triangles.
  */
 function groundMesher(
   terrain: SceneTerrain,
@@ -154,22 +153,15 @@ function groundMesher(
   ): void => {
     const ref = transitionRef(laneValue);
     if (ref === undefined) return;
-    const t = resolvedTransitions[ref.transition] ?? null;
+    const t = resolvedTransitions[ref.record] ?? null;
     if (t === null) return;
     const uvs = (which === 'a' ? t.uvsA : t.uvsB)[ref.pair];
     if (uvs === undefined) return;
     cells.textured(layer, t.page, col, row, which, uvs, t.paintsWater);
   };
-  const base = (
-    entry: ResolvedPattern | null,
-    cell: number,
-    col: number,
-    row: number,
-    which: 'a' | 'b',
-  ): void => {
+  const base = (entry: ResolvedPattern | null, col: number, row: number, which: 'a' | 'b'): void => {
     if (entry === null) {
-      const colour = textures.cellFor(terrain.typeIds[cell] ?? -1)?.fallbackColour ?? DEFAULT_TILE_COLOUR;
-      cells.flat(colour, shaded ? brightness.brightnessAt(col, row) : 1, col, row, which);
+      cells.flat(DEFAULT_TILE_COLOUR, shaded ? brightness.brightnessAt(col, row) : 1, col, row, which);
       return;
     }
     const uvs = which === 'a' ? entry.uvsA : entry.uvsB;
@@ -181,15 +173,15 @@ function groundMesher(
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
         const cell = row * terrain.width + col;
-        base(resolved[ground.a[cell] ?? -1] ?? null, cell, col, row, 'a');
-        base(resolved[ground.b[cell] ?? -1] ?? null, cell, col, row, 'b');
+        base(resolved[ground.a[cell] ?? -1] ?? null, col, row, 'a');
+        base(resolved[ground.b[cell] ?? -1] ?? null, col, row, 'b');
         if (transitions !== undefined) {
           // Each layer paints over the one below whatever the order here, which orders the triangles
           // and pages within a layer.
-          overlay(transitions.a1[cell] ?? TRANSITION_NONE, col, row, 'a', 'overlay1');
-          overlay(transitions.b1[cell] ?? TRANSITION_NONE, col, row, 'b', 'overlay1');
-          overlay(transitions.a2[cell] ?? TRANSITION_NONE, col, row, 'a', 'overlay2');
-          overlay(transitions.b2[cell] ?? TRANSITION_NONE, col, row, 'b', 'overlay2');
+          overlay(transitions.a1[cell] ?? NO_OVERLAY, col, row, 'a', 'overlay1');
+          overlay(transitions.b1[cell] ?? NO_OVERLAY, col, row, 'b', 'overlay1');
+          overlay(transitions.a2[cell] ?? NO_OVERLAY, col, row, 'a', 'overlay2');
+          overlay(transitions.b2[cell] ?? NO_OVERLAY, col, row, 'b', 'overlay2');
         }
       }
     }

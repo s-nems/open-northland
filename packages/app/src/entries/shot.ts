@@ -6,10 +6,7 @@ import {
   placeHud,
   WorldRenderer,
 } from '@open-northland/render';
-import { halfCellMapFromCells } from '@open-northland/sim';
-import { loadTerrainMap } from '../content/map/loader.js';
 import { loadRealTerrain } from '../content/map/terrain.js';
-import { mapFetch } from '../content/map-source/index.js';
 import { loadHumanSpriteSheet, syntheticSpriteSheet } from '../content/sprite-sheet/index.js';
 import { HUMAN_PLAYER } from '../game/rules.js';
 import { runDemoWorld, terrainSceneFor } from '../game/world/index.js';
@@ -41,17 +38,11 @@ export async function renderShot(canvas: HTMLCanvasElement): Promise<void> {
   const seed = intParam(params, 'seed', 7);
   const ticks = intParam(params, 'ticks', 20);
 
-  // `?map=<id>` runs and draws a decoded map. Absent or unloadable, both fall back to the synthetic
-  // grass strip, so the default `npm run shot` stays reproducible without the gitignored maps.
-  const mapId = params.get('map');
-  const loaded = mapId !== null ? await loadTerrainMap(mapId, await mapFetch(mapId)) : null;
-
-  // Owned rather than neutral, so the HUD panel below has a seat to aggregate.
-  const sim = runDemoWorld(seed, ticks, loaded !== null ? halfCellMapFromCells(loaded) : undefined, {
-    owner: HUMAN_PLAYER,
-  });
+  // The grass strip, so `npm run shot` stays reproducible without the gitignored maps. Owned rather
+  // than neutral, so the HUD panel below has a seat to aggregate.
+  const sim = runDemoWorld(seed, ticks, { owner: HUMAN_PLAYER });
   const snap = sim.snapshot();
-  const terrainGrid = terrainSceneFor(loaded ?? undefined);
+  const terrainGrid = terrainSceneFor();
 
   const app = await createPixiApp(canvas, CANVAS_W, CANVAS_H);
   // `?atlas=real` binds the decoded human-body atlas; `?atlas` or `?atlas=synthetic` exercises the

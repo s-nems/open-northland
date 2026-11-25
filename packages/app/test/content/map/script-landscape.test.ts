@@ -3,17 +3,18 @@ import {
   GROUND_LAND,
   GROUND_VOID,
   GROUND_WATER,
-  TerrainMapFile,
   TrianglePatternType,
 } from '@open-northland/data';
 import { LandscapePlacements } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_OPEN } from '../../../src/catalog/terrain.js';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
+import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
+import { lowerMapTerrain } from '../../../src/content/map/loader.js';
 import {
   buildScriptLandscapeTerrain,
   scriptLandscapeTypes,
 } from '../../../src/content/map/script-landscape.js';
+import { decodedTerrain, meadowMap } from '../../support/world-maps.js';
 
 const IR: ContentIr = {
   landscape: [
@@ -122,19 +123,18 @@ describe('script landscape content', () => {
   });
 
   it('keeps ground unblocked and preserves placement ids, levels and resource ownership', () => {
-    const map = TerrainMapFile.parse({
-      width: 2,
-      height: 2,
-      typeIds: [1, 1, 1, 1],
+    const ground = meadowMap(2, 2, IR);
+    const map = {
+      ...ground,
       objects: {
         types: ['missing', 'block', 'test stone', 'bush 01 fruits', 'chest wooden'],
         placements: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 2, 1, 4],
         levels: [1, 4, 2, 1, 52],
       },
-    });
+    };
     const before = JSON.stringify(map);
     const terrain = buildScriptLandscapeTerrain(map, IR);
-    expect(terrain.typeIds).toEqual(new Array(16).fill(TERRAIN_OPEN));
+    expect(terrain.typeIds).toEqual(buildCollisionTerrain(ground, IR).typeIds);
     const placements = terrain.landscapes?.placements ?? [];
     const listed =
       placements instanceof LandscapePlacements
@@ -150,16 +150,6 @@ describe('script landscape content', () => {
   });
 
   it('gives each node its ground kind, water only where every triangle touching it is water', () => {
-    const map = TerrainMapFile.parse({
-      width: 3,
-      height: 1,
-      typeIds: [1, 1, 1],
-      ground: {
-        patterns: ['dry', 'wet', 'unknown'],
-        a: [0, 0, 2],
-        b: [0, 1, 2],
-      },
-    });
     const ir: ContentIr = {
       ...IR,
       gfxPatterns: [
@@ -171,18 +161,28 @@ describe('script landscape content', () => {
         TrianglePatternType.parse({ type: 1, isWater: true }),
       ],
     };
+    const map = lowerMapTerrain(
+      decodedTerrain(3, 1, {
+        ground: {
+          patterns: ['dry', 'wet', 'unknown'],
+          a: Uint16Array.of(0, 0, 2),
+          b: Uint16Array.of(0, 1, 2),
+        },
+      }),
+      ir,
+    );
     // Only node (3,0) is touched by the half-wet cell's wet triangle alone. The unknown pattern counts
     // as walkable land; the dry one, which no one walks, as void.
     const V = GROUND_VOID;
     const W = GROUND_WATER;
     const L = GROUND_LAND;
     expect(buildScriptLandscapeTerrain(map, ir).groundKinds).toEqual([V, V, V, W, L, L, V, V, V, L, L, L]);
-    const sea = TerrainMapFile.parse({
-      width: 2,
-      height: 1,
-      typeIds: [1, 1],
-      ground: { patterns: ['dry', 'wet'], a: [0, 1], b: [1, 1] },
-    });
+    const sea = lowerMapTerrain(
+      decodedTerrain(2, 1, {
+        ground: { patterns: ['dry', 'wet'], a: Uint16Array.of(0, 1), b: Uint16Array.of(1, 1) },
+      }),
+      ir,
+    );
     // The dry triangle claims its apex (0,0) and its west edge's midpoint (0,1); the rest is sea.
     expect(buildScriptLandscapeTerrain(sea, ir).groundKinds).toEqual([V, W, W, W, V, W, W, W]);
   });

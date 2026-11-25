@@ -23,7 +23,7 @@ export function mapDeliveryAllowed(provenance: Pick<MapProvenance, 'kind'> | nul
 
 /** The envelope's JSON travels and is cached as its gzip, base64 encoded; the relay limit bounds the
  *  compressed bytes. */
-const MAP_ENVELOPE_VERSION = 3;
+const MAP_ENVELOPE_VERSION = 4;
 /** The envelope's keys: the two fingerprinted documents and the map's text documents. */
 const ENVELOPE_KEYS = ['version', 'mapId', 'map', 'script', 'strings', 'briefing', 'meta'];
 /** The envelope's own keys and map id beside documents already bounded by the local limit. */

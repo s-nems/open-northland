@@ -1,4 +1,4 @@
-import { MAP_PLAYER_SLOTS, parseTerrainMap } from '@open-northland/data';
+import { MAP_PLAYER_SLOTS } from '@open-northland/data';
 import {
   encodeMapDat,
   encodeMapSize,
@@ -54,7 +54,6 @@ describe('mapDatToTerrain', () => {
     const bytes = encodeMapDat([
       { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2, height: 1 }) },
       { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(8)) },
-      { tag: 'lmco', version: 1, payload: packMapLayer(new Uint8Array(8).fill(9)) },
       {
         tag: 'lafm',
         version: 2,
@@ -77,33 +76,6 @@ describe('mapDatToTerrain', () => {
       { tag: 'lafm', version: 2, payload: new Uint8Array(12) },
     ]);
     expect(() => mapDatToTerrain(bytes)).toThrow(/lafm v2 payload is 12 bytes/);
-  });
-
-  it('rejects missing or corrupt continent data for a populated fish table', () => {
-    const chunks = [
-      { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2, height: 1 }) },
-      { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(8)) },
-      {
-        tag: 'lafm',
-        version: 2,
-        payload: fishPayload([{ slot: 0, hx: 1, hy: 0, count: 2, continent: 9 }]),
-      },
-    ];
-    expect(() => mapDatToTerrain(encodeMapDat(chunks))).toThrow(/requires an lmco continent lane/);
-    expect(() =>
-      mapDatToTerrain(
-        encodeMapDat([...chunks, { tag: 'lmco', version: 1, payload: packMapLayer(new Uint8Array(7)) }]),
-      ),
-    ).toThrow(/lmco continent lane has 7 half-cells/);
-  });
-
-  it('carries the raw lmco continent ids at half-cell resolution', () => {
-    const bytes = encodeMapDat([
-      { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2, height: 1 }) },
-      { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(8)) },
-      { tag: 'lmco', version: 1, payload: packMapLayer(Uint8Array.from([1, 1, 7, 7, 1, 1, 7, 7])) },
-    ]);
-    expect(mapDatToTerrain(bytes).continents).toEqual([1, 1, 7, 7, 1, 1, 7, 7]);
   });
 
   it('carries the raw lmpr roughness per half-cell node, and drops a wrong-length lane with a warning', () => {
@@ -207,31 +179,6 @@ describe('mapDatToTerrain', () => {
     expect(mapDatToTerrain(bytes).transitions).toBeUndefined();
   });
 
-  it('emits a transitions layer the loader schema accepts, and the schema rejects corrupt lanes', () => {
-    // Close the emit→load loop: what mapDatToTerrain writes must pass parseTerrainMap's refines,
-    // and the refines must actually bite (wrong lane length; out-of-dictionary value) - the
-    // pipeline's own throws run pre-emission, so only the schema guards a hand-edited/stale file.
-    const good = {
-      width: 2,
-      height: 1,
-      typeIds: [1, 1],
-      transitions: {
-        types: ['meadow 1', 'meadow 2'],
-        a1: [0, 255],
-        b1: [7, 255],
-        a2: [255, 11],
-        b2: [255, 255],
-      },
-    };
-    expect(parseTerrainMap(good).transitions).toEqual(good.transitions);
-    expect(() => parseTerrainMap({ ...good, transitions: { ...good.transitions, a1: [0] } })).toThrow(
-      /transition lanes must be width\*height/,
-    );
-    expect(() => parseTerrainMap({ ...good, transitions: { ...good.transitions, b2: [12, 255] } })).toThrow(
-      /outside its types dictionary/,
-    );
-  });
-
   it('emits the objects layer from emla + the eald name dictionary as sparse half-cell triples', () => {
     // 1×1 grid = a 2×2 half-cell object lane. Two placements (ids 2 and 0), the rest empty (0xffff).
     // Types compact to the used names ascending by dictionary id; placements scan row-major.
@@ -286,7 +233,6 @@ describe('mapDatToTerrain', () => {
       placements: [0, 0, 0, 1, 0, 1, 0, 1, 2],
       owners: [null, 3, 12],
     });
-    expect(parseTerrainMap(terrain).objects?.owners).toEqual([null, 3, 12]);
   });
 
   it('omits owners with no lmlp lane and rejects malformed owner lanes', () => {
@@ -340,19 +286,6 @@ describe('mapDatToTerrain', () => {
     expect(terrain.elevation).toEqual([12, 234]);
   });
 
-  it('collapses the half-cell lmms lane to each cell centre node in the shore layer', () => {
-    // lmms is HALF-CELL resolution (2W×2H, unlike per-cell lmhe/embr). A 1×2 grid's lane is a 2×4
-    // node grid; each cell keeps its CENTRE node `(2x + (y&1), 2y)` - row 0 reads node index 0,
-    // row 1 reads index 2·1·2 + 0 + 1 = 5, pinning the odd-row parity of the half-cell lattice.
-    const bytes = encodeMapDat([
-      { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 1, height: 2 }) },
-      { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(8)) },
-      { tag: 'lmms', version: 1, payload: packMapLayer(Uint8Array.from([4, 0, 0, 0, 0, 3, 0, 0])) },
-    ]);
-    const terrain = mapDatToTerrain(bytes);
-    expect(terrain.shore).toEqual([4, 3]);
-  });
-
   it('emits the per-cell brightness lane from embr (baked shading, carried verbatim)', () => {
     // Like lmhe, embr is PER CELL - exactly width·height values. 127 = neutral, 0 = the border
     // fade-to-black, >127 = baked slope light; all carried through untouched (the response curve is
@@ -390,14 +323,14 @@ describe('mapDatToTerrain', () => {
   /**
    * Every optional layer degrades the same way: a corrupt or wrong-sized lane drops only that layer
    * and warns, and the nav grid always survives (the whole map used to be skipped for this). The
-   * per-case chunk lists stay verbatim - each pins its own byte-level evidence, notably the
-   * half-cell (`lmms`) vs per-cell (`lmhe`/`embr`) lane sizing.
+   * per-case chunk lists stay verbatim - each pins its own byte-level evidence, notably the per-cell
+   * (`lmhe`/`embr`) lane sizing.
    */
   const DEGRADE_CASES: readonly {
     readonly lane: string;
     readonly why: string;
     readonly chunks: Parameters<typeof encodeMapDat>[0];
-    readonly layer: 'transitions' | 'elevation' | 'shore' | 'brightness' | 'ground' | 'tints';
+    readonly layer: 'transitions' | 'elevation' | 'brightness' | 'ground' | 'tints';
     readonly warns: RegExp;
   }[] = [
     {
@@ -425,17 +358,6 @@ describe('mapDatToTerrain', () => {
       ],
       layer: 'elevation',
       warns: /elevation lane unreadable.*expected at most 1/,
-    },
-    {
-      lane: 'lmms',
-      why: 'carries the per-cell count (1) instead of the half-cell count (4)',
-      chunks: [
-        { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 1, height: 1 }) },
-        { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(4)) },
-        { tag: 'lmms', version: 1, payload: packMapLayer(Uint8Array.from([7])) },
-      ],
-      layer: 'shore',
-      warns: /shore lane unreadable.*expected 4/,
     },
     {
       lane: 'embr',

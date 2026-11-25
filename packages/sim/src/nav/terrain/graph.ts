@@ -91,8 +91,8 @@ export interface ComponentBox {
  */
 export class TerrainGraph extends TerrainEdges {
   private readonly components: Int32Array;
-  /** The original `lmco` continent id per node, the water key fishers and fish swarms are matched on;
-   *  the movers compare {@link componentOf} instead. */
+  /** The map's continent per node, the water key fishers and fish swarms are matched on; the movers
+   *  compare {@link componentOf} instead. */
   readonly waterContinents: ArrayLike<number> | undefined;
   /** Original cell-resolution elevation lane, row-major over {@link cellColumns}. */
   private readonly elevation: ArrayLike<number> | undefined;

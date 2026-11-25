@@ -3,12 +3,11 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   GROUND_LAND,
-  type GroundLattice,
   type LandscapeBlockArea,
   LOGIC_TYPE_NONE,
   type TerrainMapFile,
+  type TerrainObjects,
 } from '@open-northland/data';
-import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import {
   TERRAIN_BARREN,
@@ -20,21 +19,16 @@ import {
 import { forEachPlacement } from './placements.js';
 
 /**
- * The decoded-map → sim collision join: resolve a real map's grid into the semantic terrain classes of
+ * The map → sim collision join: resolve a map's grid into the semantic terrain classes of
  * `catalog/terrain.ts`. Ground comes from each cell's two triangle patterns, joined `gfxPatterns` by name
  * → `logicType` → the `trianglepatterntypes.cif` row whose real `humancanwalkon` / `housecanbebuildon`
  * flags class it. Objects come from each placement's `LogicWalkBlockArea` cells (body) and its
  * `LogicBuildBlockArea`-only cells (margin), at the full state's areas whatever the placement's level.
  *
- * The raw per-cell `typeIds` lane is not consulted: it is the object lane collapsed per cell (its dominant
- * value, 1 = "void", is plain ground), so the object join is the authoritative, area-accurate source.
- *
- * The ground also yields each node's kind (`groundLattice`): land where a touching triangle is walkable,
- * water where every touching triangle is an `isWater` row, void otherwise. Ships sail the water kind
+ * The map's ground lattice gives each node's kind: land where a touching triangle is walkable, water
+ * where every touching triangle is an `isWater` row, void otherwise. Ships sail the water kind
  * (`TerrainGraph.isWater`); land-only vertex tints and landscape ground rules read the land kind. It
- * yields the edges a walker or a ship may step along as well, the original's `lmtw` lane replayed.
- *
- * Missing lanes degrade, so a map with neither ground nor objects comes back all-open.
+ * gives the edges a walker or a ship may step along as well, the original's `lmtw` lane replayed.
  */
 
 /** A structural view of the IR lanes the join reads (`ContentIr` satisfies it), so the join is testable
@@ -46,7 +40,6 @@ export interface CollisionIrView {
   readonly trianglePatternTypes?:
     | readonly {
         readonly type: number;
-        readonly isWater?: boolean | undefined;
         readonly humanCanWalkOn?: boolean | undefined;
         readonly houseCanBeBuildOn?: boolean | undefined;
         readonly bioCanPlantOn?: boolean | undefined;
@@ -64,6 +57,9 @@ export interface CollisionIrView {
 
 /** A node's edge mask with no direction open. */
 const NO_EDGES = 0;
+
+/** The map the collision is built from; without objects it holds the ground classes alone. */
+export type CollisionMap = Omit<TerrainMapFile, 'objects'> & { readonly objects?: TerrainObjects };
 
 /** logicType → terrain class from the extracted `trianglepatterntypes.cif` flags. */
 function groundClassTable(ir: CollisionIrView): ReadonlyMap<number, number> {
@@ -113,8 +109,9 @@ function objectFootprints(
 
 /**
  * The two triangle classes joined into the cell's class: it walks unless both triangles refuse, and
- * builds or sows only on the worse of the two. Walking is then settled per node by {@link mapGroundLattice};
- * building and sowing stay at cell resolution, where the original's per-node rule is not verified.
+ * builds or sows only on the worse of the two. Walking is then settled per node by the map's ground
+ * lattice; building and sowing stay at cell resolution, where the original's per-node rule is not
+ * verified.
  */
 function joinTriangleClasses(a: number, b: number): number {
   if (a === TERRAIN_IMPASSABLE && b === TERRAIN_IMPASSABLE) return TERRAIN_IMPASSABLE;
@@ -125,27 +122,16 @@ function joinTriangleClasses(a: number, b: number): number {
 }
 
 /**
- * The map's ground lattice by the original's rule (`groundLattice`), each triangle's kind read
- * through the map format's ground table, so ground the content does not resolve counts as land, as
- * the ground classes treat it. Undefined without a ground lane.
+ * Resolve a map's collision grid at half-cell resolution (the sim's `2W×2H` navigation lattice). Ground
+ * walks and floods per node and is stepped along the edges of the map's ground lattice; its build and
+ * sow classes are per-cell (the cell's two triangles) and stamp their 2×2 node block. Object block
+ * areas are stamped at their native half-cell anchors and offsets.
  */
-function mapGroundLattice(map: TerrainMapFile, ir: CollisionIrView): GroundLattice | undefined {
-  if (map.ground === undefined) return undefined;
-  const table = groundTable({ patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] });
-  return groundLatticeOf(map.width, map.height, map.ground, table);
-}
-
-/**
- * Resolve a decoded map's collision grid at half-cell resolution (the sim's `2W×2H` navigation lattice).
- * Ground walks and floods per node and is stepped along the original's edges ({@link mapGroundLattice});
- * its build and sow classes are per-cell in the source (`empa`/`empb` triangles) and stamp their 2×2
- * node block. Object block areas are stamped at their native half-cell anchors and offsets.
- */
-export function buildCollisionTerrain(map: TerrainMapFile, ir: CollisionIrView): TerrainMap {
-  const { width, height } = map;
+export function buildCollisionTerrain(map: CollisionMap, ir: CollisionIrView): TerrainMap {
+  const { width, height, lattice } = map;
 
   const cellClasses = new Array<number>(width * height).fill(TERRAIN_OPEN);
-  if (map.ground !== undefined && ir.gfxPatterns !== undefined) {
+  if (ir.gfxPatterns !== undefined) {
     const classTable = groundClassTable(ir);
     const logicTypeByName = new Map<string, number>();
     for (const p of ir.gfxPatterns) {
@@ -153,7 +139,7 @@ export function buildCollisionTerrain(map: TerrainMapFile, ir: CollisionIrView):
     }
     const classOf = (dictIndex: number | undefined): number => {
       if (dictIndex === undefined) return TERRAIN_OPEN;
-      const name = map.ground?.patterns[dictIndex];
+      const name = map.ground.patterns[dictIndex];
       if (name === undefined) return TERRAIN_OPEN;
       const logicType = logicTypeByName.get(name);
       if (logicType === undefined) return TERRAIN_OPEN;
@@ -167,13 +153,10 @@ export function buildCollisionTerrain(map: TerrainMapFile, ir: CollisionIrView):
   const nodeW = upsampled.width;
   const nodeH = upsampled.height;
   const typeIds = upsampled.typeIds.slice(); // a mutable copy the ground and object stamps write into
-  const lattice = mapGroundLattice(map, ir);
-  if (lattice !== undefined) {
-    for (let i = 0; i < typeIds.length; i++) {
-      // Land no edge leaves, the map frame's, is as closed to a walker as rock.
-      if (lattice.kinds[i] !== GROUND_LAND || lattice.edges[i] === NO_EDGES) typeIds[i] = TERRAIN_IMPASSABLE;
-      else if (typeIds[i] === TERRAIN_IMPASSABLE) typeIds[i] = TERRAIN_MARGIN; // walks, builds nothing
-    }
+  for (let i = 0; i < typeIds.length; i++) {
+    // Land no edge leaves, the map frame's, is as closed to a walker as rock.
+    if (lattice.kinds[i] !== GROUND_LAND || lattice.edges[i] === NO_EDGES) typeIds[i] = TERRAIN_IMPASSABLE;
+    else if (typeIds[i] === TERRAIN_IMPASSABLE) typeIds[i] = TERRAIN_MARGIN; // walks, builds nothing
   }
 
   if (map.objects !== undefined && ir.landscapeGfx !== undefined) {
@@ -204,12 +187,12 @@ export function buildCollisionTerrain(map: TerrainMapFile, ir: CollisionIrView):
     width: nodeW,
     height: nodeH,
     typeIds,
-    ...(map.elevation !== undefined ? { elevation: map.elevation } : {}),
+    elevation: map.elevation,
     ...(map.tints !== undefined ? { tints: map.tints } : {}),
-    ...(lattice === undefined ? {} : { groundKinds: Array.from(lattice.kinds) }),
-    ...(lattice === undefined ? {} : { groundEdges: lattice.edges }),
-    ...(map.continents !== undefined ? { waterContinents: map.continents } : {}),
-    ...(map.roughness !== undefined ? { roughness: map.roughness } : {}),
-    ...(map.fishSwarms !== undefined ? { fishSwarms: map.fishSwarms } : {}),
+    groundKinds: Array.from(lattice.kinds),
+    groundEdges: lattice.edges,
+    waterContinents: map.continents,
+    roughness: map.roughness,
+    fishSwarms: map.fishSwarms,
   };
 }

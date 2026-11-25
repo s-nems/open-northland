@@ -1,11 +1,9 @@
-import type { TerrainMap } from '@open-northland/sim';
 import { components } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { GRASS } from '../../../src/catalog/buildings.js';
-import { TERRAIN_IMPASSABLE } from '../../../src/catalog/terrain.js';
-import { runAuthoredMap, runBareMap, runDemoWorld, terrainSceneFor } from '../../../src/game/world/index.js';
+import { runAuthoredMap, runBareMap, terrainSceneFor } from '../../../src/game/world/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMap, mixedGrid } from '../../support/world-maps.js';
+import { authoredMap, meadowMap, mixedGrid } from '../../support/world-maps.js';
 
 /**
  * The three worlds a playable entry can land on - the demo strip, a bare imported map, and a map's
@@ -13,64 +11,23 @@ import { authoredMap, mixedGrid } from '../../support/world-maps.js';
  */
 
 describe('terrainSceneFor', () => {
-  it('projects an injected map, else the synthetic grass strip', () => {
+  it('projects a loaded map, else the synthetic grass strip', () => {
     // Default (no map) = the reproducible 6×1 grass strip the shot PNG + golden depend on.
     const fallback = terrainSceneFor();
     expect(fallback.width).toBe(6);
     expect(fallback.height).toBe(1);
     expect(fallback.typeIds).toEqual(new Array(6).fill(GRASS));
 
-    // An injected (loaded) map drives the terrain instead.
-    const loaded = terrainSceneFor({ width: 2, height: 1, typeIds: [4, 9] });
-    expect(loaded).toEqual({ width: 2, height: 1, typeIds: [4, 9] });
-  });
-});
-
-describe('runDemoWorld on a loaded map', () => {
-  it('builds + steps the sim over the real grid without a content gap', () => {
-    // The plain strip uses only the grass class; this grid uses {5,16,22}. If the global sandbox content did
-    // not fold those in, buildTerrainGraph would throw "landscape typeId N absent from content".
-    const sim = runDemoWorld(7, 30, mixedGrid(4, 8));
-    expect(sim.terrain?.width).toBe(4);
-    expect(sim.terrain?.height).toBe(8);
-    expect(sim.terrain?.nodeCount).toBe(32);
-  });
-
-  it('places the demo entities on the first walkable cells of the grid, not the strip', () => {
-    const { Position, Building, Settler, Resource, DeliveryFlag } = components;
-    // ticks=1 so the placeBuilding/spawnSettler commands (applied on tick 1) have run - the two wood
-    // nodes are created directly, but the command entities only exist after the first step.
-    const sim = runDemoWorld(7, 1, mixedGrid(4, 8));
-
-    // Seven positioned entities: HQ + sawmill (Building), woodcutter + carrier (Settler), two wood nodes
-    // (Resource), and the woodcutter's WORK FLAG (a Position + DeliveryFlag, auto-planted at its feet on
-    // spawn - a gatherer is never free). The grid leaves enough open ground beyond the building bodies for
-    // the flag's free-field placement; at least one entity must sit below the synthetic strip's row-0 line.
-    const positioned = [...sim.world.query(Position)].map((e) => sim.world.get(e, Position));
-    expect(positioned).toHaveLength(7);
-    const onRealRows = positioned.some((p) => p.y > 0);
-    expect(onRealRows).toBe(true);
-    // Each kind is present, including the gatherer's auto-planted flag.
-    expect([...sim.world.query(Building)]).toHaveLength(2);
-    expect([...sim.world.query(Settler)]).toHaveLength(2);
-    expect([...sim.world.query(Resource)]).toHaveLength(2);
-    expect([...sim.world.query(DeliveryFlag)]).toHaveLength(1);
-  });
-
-  it('falls back to the synthetic strip when a loaded map has too few walkable cells', () => {
-    // TERRAIN_IMPASSABLE is the demo's non-walkable water class; an all-impassable grid has 0 walkable
-    // cells, so placement can't fit - runDemoWorld must degrade to the 6×1 strip rather than throw.
-    const allWater: TerrainMap = {
-      resolution: 'half-cell',
-      width: 3,
-      height: 3,
-      typeIds: new Array(9).fill(TERRAIN_IMPASSABLE),
-    };
-    expect(() => runDemoWorld(7, 1, allWater)).not.toThrow();
-    const fallback = runDemoWorld(7, 1, allWater).hashState();
-    const strip = runDemoWorld(7, 1).hashState();
-    // Falling back means the sim is byte-identical to the no-map slice (same content, terrain, cells).
-    expect(fallback).toBe(strip);
+    // A loaded map draws its own ground, shade and heights.
+    const map = meadowMap(2, 1);
+    expect(terrainSceneFor(map)).toEqual({
+      width: 2,
+      height: 1,
+      ground: map.ground,
+      transitions: map.transitions,
+      elevation: map.elevation,
+      brightness: map.brightness,
+    });
   });
 });
 

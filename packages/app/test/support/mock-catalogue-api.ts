@@ -27,6 +27,7 @@ import {
   type ReleaseFeed,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;
 const SIDECARS = ['.json', '.meta.json', '.script.json', '.strings.json', '.briefing.json', '.png'];
@@ -307,8 +308,8 @@ const SPECS: readonly EntrySpec[] = [
   },
 ];
 
-/** The one-cell terrain a map without content serves; `typeIds` differs per conversion revision. */
-const tinyTerrain = (revision: number) => ({ width: 1, height: 1, typeIds: [revision] });
+/** The one-cell terrain a map without content serves; its height differs per conversion revision. */
+const tinyTerrain = (revision: number) => tinyTerrainDocument(revision);
 
 const iso = (day: string): string => `${day}T12:00:00.000Z`;
 

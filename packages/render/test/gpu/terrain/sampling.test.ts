@@ -1,4 +1,5 @@
-import { TRANSITION_NONE, TRANSITION_PAIRS } from '@open-northland/data';
+import { TRANSITION_PAIRS } from '@open-northland/data';
+import { documentTransition, NO_OVERLAY } from '@open-northland/data/map-format';
 import { BufferImageSource, Mesh, UniformGroup } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
@@ -184,20 +185,19 @@ describe('terrain footprint sampling', () => {
     };
     // One deep-water cell: a sand overlay on triangle A, a water overlay on triangle B (pair 0 of
     // transition types 0 and 1).
-    const SAND_PAIR_0 = 0;
-    const WATER_PAIR_0 = TRANSITION_PAIRS;
+    const SAND_PAIR_0 = documentTransition(0);
+    const WATER_PAIR_0 = documentTransition(TRANSITION_PAIRS);
     const terrain = {
       width: 1,
       height: 1,
-      typeIds: [0],
       brightness: [127],
       ground: { patterns: ['block water 01'], a: [0], b: [0] },
       transitions: {
         types: ['sand 1', 'water bright 1'],
         a1: [SAND_PAIR_0],
         b1: [WATER_PAIR_0],
-        a2: [TRANSITION_NONE],
-        b2: [TRANSITION_NONE],
+        a2: [NO_OVERLAY],
+        b2: [NO_OVERLAY],
       },
     };
     const layer = new TerrainLayer();

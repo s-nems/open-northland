@@ -14,7 +14,7 @@ import { seatFlows } from '../../../src/game/match/seat-flows.js';
 import { seatedMissions, seatTribeRemap, sessionMapScript } from '../../../src/game/match/seat-tribes.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMapFile } from '../../support/world-maps.js';
+import { authoredMapFile, scriptEntities } from '../../support/world-maps.js';
 
 /** A seat the lobby moved to another civilization takes its settlers, houses, roster row and script
  *  lines of its authored people along, and so does what the script hands it; another people,
@@ -349,9 +349,9 @@ describe('a session with a changed seat', () => {
   it("builds the seat's authored settlers and houses as the chosen civilization, and restores them", () => {
     const { Building, Owner, Settler } = components;
     const inputs = {
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
       ir: rows as ContentIr,
-      script: roster,
+      script: { ...roster, entities: scriptEntities(AUTHORED_ENTITIES) },
       content: null,
       session: session([seat(0, SARACEN), seat(2)]),
       missions: null,
@@ -372,9 +372,14 @@ describe('a session with a changed seat', () => {
   });
 
   it('loads the art of the tribes the seated world fields', () => {
-    const map = authoredMapFile(AUTHORED_ENTITIES).entities;
+    const entities = scriptEntities(AUTHORED_ENTITIES);
     const seated = sessionMapScript(session([seat(0, SARACEN)]), roster, rows);
     // No viking settler or house is left, but the base tribe is always pinned.
-    expect(worldTribes(seated.script, map, rows, seated.remap)).toEqual([VIKING, FRANK, SARACEN, WERESNAKE]);
+    expect(worldTribes(seated.script, entities, rows, seated.remap)).toEqual([
+      VIKING,
+      FRANK,
+      SARACEN,
+      WERESNAKE,
+    ]);
   });
 });

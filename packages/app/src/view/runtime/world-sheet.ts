@@ -1,4 +1,4 @@
-import type { TerrainMapFile } from '@open-northland/data';
+import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import type { SpriteSheet } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { authoredBuildingSheet } from '../../content/building-gfx/authored.js';
@@ -29,18 +29,20 @@ export function loadWorldSpriteSheet(
 }
 
 /**
- * `sheet` with the map's placed buildings in the bodies the map gave them, joined by anchor to the
- * world's buildings in `snapshot`. A presentation pack draws its own buildings, so its sheet stays.
+ * `sheet` with the buildings of the map's authored `entities` in the bodies the map gave them, joined by
+ * anchor to the world's buildings in `snapshot`. A presentation pack draws its own buildings, so its
+ * sheet stays.
  */
 export function withAuthoredBuildingBodies(
   sheet: SpriteSheet,
   pack: PresentationPack | null,
   map: TerrainMapFile | null,
+  entities: TerrainEntities | undefined,
   ir: ContentIr | null,
   snapshot: WorldSnapshot,
 ): SpriteSheet {
-  if (pack !== null || map?.entities === undefined || ir === null) return sheet;
-  const { placements } = resolveAuthoredPlacements(map.entities, ir, nodeBounds(map));
+  if (pack !== null || map === null || entities === undefined || ir === null) return sheet;
+  const { placements } = resolveAuthoredPlacements(entities, ir, nodeBounds(map));
   const authored = authoredBuildingSheet(sheet, placements, snapshot, ir);
   if (authored.skipped > 0) {
     diag.warn('content', 'authored building bodies unavailable - falling back', { count: authored.skipped });

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { mapLobbySlots } from '@open-northland/data';
 import { type GameSession, humanSeatsOf, machineSeatsOf, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
@@ -19,7 +19,7 @@ import { buildRelayedMapWorld, type MapWorkerBoot } from '../../../src/entries/m
 import { assemblePacedRoom, PacedStage } from '../../support/net-worker/paced-stage.js';
 import { WorkerHeadlessClient } from '../../support/net-worker/worker-headless-client.js';
 import { bundleTestWorker } from '../../support/session-worker/start-worker.js';
-import { hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realMapPath, realMapScript, realMapWorld, restoreRealMapWorld } from '../real-map-world.js';
 
 /**
@@ -117,7 +117,7 @@ function orderAt(client: Pick<HeadlessClient, 'session' | 'submit'>, tick: numbe
  *  runtime loaded and the session. */
 async function relayedMapBoot(mapId: string): Promise<(session: GameSession) => MapWorkerBoot> {
   const { merge } = await loadContentUnderTest();
-  const map = JSON.parse(readFileSync(realMapPath(mapId), 'utf8'));
+  const map = servedTerrain(mapId);
   const ir = rawIrUnderTest() as ContentIr;
   const script = realMapScript(mapId);
   return (session) => ({

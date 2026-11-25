@@ -41,7 +41,8 @@
   failing: a new long list states its length there and in FORMAT.md. `validate/` is the loader's
   check of a map's files, a file per stage or stage group, with the reason and warning ids in
   `findings.ts`; it never throws, and it reads content only through the names view of
-  `content-names.ts`.
+  `content-names.ts`. `lower.ts` lowers a terrain document to the game's in-memory terrain
+  (`TerrainMapFile` in `src/schema/maps/terrain/`).
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 

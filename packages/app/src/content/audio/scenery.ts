@@ -1,7 +1,6 @@
 import type { SceneryObject } from '@open-northland/audio';
-import type { TerrainObjects } from '@open-northland/data';
+import { PLACEMENT_STRIDE, type TerrainObjects } from '@open-northland/data';
 import type { ContentIr } from '../ir/rows.js';
-import { PLACEMENT_STRIDE } from '../map/placements.js';
 
 /**
  * The decoded map's placed objects the sim holds no entity for (rocks, sirens, an ice wall), by their

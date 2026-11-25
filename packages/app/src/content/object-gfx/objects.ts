@@ -31,7 +31,7 @@ import { standingVegetationTypeIds, stillVegetationSway } from './sway.js';
  * `content/`, so a checkout without them renders no objects.
  */
 
-/** The `objects` layer of a decoded `content/maps/<id>.json` (see `TerrainObjects` in @open-northland/data). */
+/** The `objects` of a map's terrain (`TerrainObjects` in @open-northland/data). */
 export interface MapObjectsData {
   readonly types: readonly string[];
   readonly placements: readonly number[];

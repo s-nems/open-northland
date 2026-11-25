@@ -1,4 +1,4 @@
-import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import {
   type DecodedTerrain,
   decodeTerrain,
@@ -20,11 +20,12 @@ import {
   NO_OVERLAY,
   TerrainDocument,
 } from '@open-northland/data/map-format';
+import type { MapDatTerrainFile } from './index.js';
 import { PLACEMENT_FIELDS } from './objects.js';
 
-/** The lanes of a decoded terrain file the lift reads. */
+/** The lanes of a decoded `map.dat` the lift reads. */
 type LiftedLanes = Pick<
-  TerrainMapFile,
+  MapDatTerrainFile,
   | 'width'
   | 'height'
   | 'ground'

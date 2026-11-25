@@ -4,6 +4,7 @@ import { components, FOG_MODE, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
+import { meadowMap } from '../../support/world-maps.js';
 
 const SESSION: GameSession = {
   world: { kind: 'map', mapId: 'synthetic' },
@@ -84,8 +85,8 @@ describe('session world options', () => {
     const PEACE_MINUTES = 30;
     const build = (peace: typeof PEACE_MINUTES | null) =>
       buildMapWorld({
-        map: { width: 2, height: 2, typeIds: [0, 0, 0, 0] },
-        ir: null,
+        map: meadowMap(2, 2),
+        ir: {},
         seed: SESSION.seed,
         content: {},
         machineSeats: [],
@@ -107,8 +108,8 @@ describe('session world options', () => {
 
   it('joins the map allies into one fog mask under the rule', () => {
     const { sim } = buildMapWorld({
-      map: { width: 2, height: 2, typeIds: [0, 0, 0, 0] },
-      ir: null,
+      map: meadowMap(2, 2),
+      ir: {},
       seed: SESSION.seed,
       content: {},
       machineSeats: [],

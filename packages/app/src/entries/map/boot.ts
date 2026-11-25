@@ -1,4 +1,10 @@
-import { isMultiplayerMapType, type MapScript, mapLobbySlots } from '@open-northland/data';
+import {
+  isMultiplayerMapType,
+  type MapScript,
+  mapLobbySlots,
+  type TerrainMapFile,
+} from '@open-northland/data';
+import { decodeTerrain } from '@open-northland/data/map-format';
 import { type GameSession, seatColourOf } from '@open-northland/lockstep';
 import {
   createWindowPixiApp,
@@ -23,6 +29,7 @@ import {
   loadMapScript,
   loadMapStrings,
   loadTerrainMap,
+  lowerMapTerrain,
 } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { mapFetch } from '../../content/map-source/index.js';
@@ -115,7 +122,7 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly sessionFor: (roster: readonly SessionRosterSlot[]) => GameSession;
 }
 
-type LoadedMap = Awaited<ReturnType<typeof loadTerrainMap>>;
+type LoadedMap = TerrainMapFile | null;
 
 /** Everything the presentation half needs from the assembly half. */
 export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
@@ -249,7 +256,12 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
     const files = mapId !== null ? await mapFetch(mapId) : contentFetch;
-    const loaded = verified?.map ?? (mapId !== null ? await loadTerrainMap(mapId, files) : null);
+    const decoded =
+      verified !== undefined
+        ? decodeTerrain(verified.map)
+        : mapId !== null
+          ? await loadTerrainMap(mapId, files)
+          : null;
     // A roster-less map keeps the defaults: seat 0, and colour = slot id.
     const [script, meta, briefing, strings] = await Promise.all([
       verified !== undefined ? verified.script : mapId !== null ? loadMapScript(mapId, files) : null,
@@ -260,11 +272,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     if (plan.multiplayer) assertMultiplayerMap(script);
     const session = plan.sessionFor(script === null ? [] : mapLobbySlots(script));
     const playerColourOf = seatColourOf(session);
-    diag.info('boot', 'game start', { entry: 'map', decodedMap: loaded !== null, session });
-    const terrainGrid = terrainSceneFor(loaded ?? undefined);
-    // Flat when the map carries no `lmhe` lane. The renderer builds its own field for the ground mesh;
-    // this instance lifts the map objects at load and drives elevation-aware picking.
-    const elevation = makeElevationField(loaded?.elevation, loaded?.width ?? 0, loaded?.height ?? 0);
+    diag.info('boot', 'game start', { entry: 'map', decodedMap: decoded !== null, session });
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
@@ -272,12 +280,19 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const realContent = await loadLocalizedRealContentOrHalt(params);
     if (realContent === CONTENT_HALTED) return null;
     const ir = await irLoad;
+    // Without content a map cannot be lowered; the boot then halts on the missing terrain set.
+    const loaded = decoded === null || ir === null ? null : lowerMapTerrain(decoded, ir);
+    const terrainGrid = terrainSceneFor(loaded ?? undefined);
+    // Flat without a map. The renderer builds its own field for the ground mesh; this instance lifts
+    // the map objects at load and drives elevation-aware picking.
+    const elevation = makeElevationField(loaded?.elevation, loaded?.width ?? 0, loaded?.height ?? 0);
+    const entities = script?.entities;
     // Every civilization the map fields brings its own building and settler pages, so the sheet loads
     // exactly the seats' and the authored entities' tribes.
     const seating = sessionSeating(session, script, ir ?? {});
     const fielded = worldTribes(
       script === null ? null : { players: seating.players, missions: script.missions, ai: script.ai },
-      loaded?.entities,
+      entities,
       ir ?? {},
       seating.remap,
     );
@@ -325,11 +340,19 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const hosted = await (early?.world() ?? hostMapWorld(plan, documents));
     if (hosted === null) return null;
     const { host } = hosted;
-    sheet = withAuthoredBuildingBodies(sheet, pack, loaded, ir, host.snapshot());
+    sheet = withAuthoredBuildingBodies(sheet, pack, loaded, entities, ir, host.snapshot());
     const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');
-    const { staticObjects, groundWaves } = await drawMapLandscape(app, renderer, loaded, ir, elevation, pack);
+    const { staticObjects, groundWaves } = await drawMapLandscape(
+      app,
+      renderer,
+      loaded,
+      entities,
+      ir,
+      elevation,
+      pack,
+    );
     renderer.setWeatherSeed(hosted.seed);
     // Known terrain on a multiplayer map shows its start buildings; a restored or joined world is past
     // its start, where they could be ones raised since.

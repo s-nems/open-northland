@@ -127,7 +127,7 @@ export async function presentMapWorld(
   // The placements the sim holds an entity for or pools, drawn and heard as no scenery: a fresh build's
   // own spawn record, or on a restore the ordinals a fresh build would have spawned.
   const simHeld =
-    loaded?.objects === undefined || ir === null
+    loaded === null || ir === null
       ? null
       : stagedSave === null
         ? [
@@ -147,7 +147,7 @@ export async function presentMapWorld(
       : null;
   if (restoredMemory !== null) renderer.restoreFogMemory(restoredMemory);
   const staticLayer =
-    staticObjects !== undefined && loaded?.objects !== undefined && simHeld !== null
+    staticObjects !== undefined && loaded !== null && simHeld !== null
       ? bindStaticLayer(
           renderer,
           { placements: loaded.objects.placements, byPlacement: staticObjects.byPlacement },
@@ -319,7 +319,7 @@ export async function presentMapWorld(
     },
     ...(staticLayer !== null ? { onFogSight: () => staticLayer.onSight() } : {}),
     ...(staticLayer !== null ? { staticHarvestableSprite: staticLayer.harvestableSpriteOf } : {}),
-    ...(loaded?.objects !== undefined && ir !== null && simHeld !== null
+    ...(loaded !== null && ir !== null && simHeld !== null
       ? { soundScenery: soundScenery(loaded.objects, ir, simHeld) }
       : {}),
     mapText: mapStringLookup(world.strings, currentLocale()),

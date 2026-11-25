@@ -91,8 +91,8 @@ describe('decoded CIF source corrections', () => {
     expect(map?.script?.missions[0]?.goals).toEqual([
       { key: 'goal', values: ['GoodsGlobal', '0', 'crockery', '1'] },
     ]);
-    const terrain = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8'));
-    expect(terrain.entities.humans).toHaveLength(1);
+    const script = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.script.json'), 'utf8'));
+    expect(script.entities.humans).toHaveLength(1);
     expect(Uint8Array.from(await corrections.read(join(data, FILE)))).toEqual(bytes);
     expect(() => corrections.assertApplied()).not.toThrow();
   });

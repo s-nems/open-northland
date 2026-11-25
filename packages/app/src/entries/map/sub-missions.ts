@@ -2,7 +2,7 @@ import { type MapScript, mapLobbySlots } from '@open-northland/data';
 import { localPlayerOf } from '@open-northland/lockstep';
 import { exportSaveGame, type SaveGame, type SimEvent } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { loadMapScript, loadTerrainMap } from '../../content/map/loader.js';
+import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
 import { loadMapSources, type MapSource, mapFetch } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
@@ -42,11 +42,17 @@ export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<
   if (target === null) throw new Error('Saved mission has no map identity');
   if (target.startsWith(SCENE_TOKEN_PREFIX)) return;
   const files = await mapFetch(target);
-  const [map, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
-  if (map === null || source === null || inputs.ir === null)
+  const [terrain, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
+  if (terrain === null || source === null || inputs.ir === null)
     throw new Error('Saved map content is unavailable');
   restoreMapWorld(
-    { map, ir: inputs.ir, content: inputs.content, script: savedScriptWorld(source, inputs.ir, save) },
+    {
+      map: lowerMapTerrain(terrain, inputs.ir),
+      ...(source.entities === undefined ? {} : { entities: source.entities }),
+      ir: inputs.ir,
+      content: inputs.content,
+      script: savedScriptWorld(source, inputs.ir, save),
+    },
     save,
   );
 }
@@ -95,9 +101,9 @@ async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGa
   if (parent === undefined || target === null || target === undefined)
     throw new Error('No parent mission to return to');
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, source } = await subMissionMap(target);
+  const { map, entities, source } = await subMissionMap(target, ir);
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
-  restoreMapWorld({ map, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
+  restoreMapWorld({ map, ...entities, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
   return parent;
 }
 
@@ -113,7 +119,7 @@ export async function freshSubMission(
 ): Promise<SaveGame> {
   const { ir, content } = inputs;
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, source } = await subMissionMap(target);
+  const { map, entities, source } = await subMissionMap(target, ir);
   const params = new URLSearchParams(inputs.params);
   for (const key of ['scene', 'center', 'intro']) params.delete(key);
   params.set('map', target);
@@ -121,6 +127,7 @@ export async function freshSubMission(
   const seated = sessionMapScript(session, source, ir);
   const world = buildMapWorld({
     map,
+    ...entities,
     playerRoster: seated.script?.players ?? [],
     specialItems: source.specialItems,
     script: seated.world,
@@ -135,9 +142,11 @@ export async function freshSubMission(
   return exportSaveGame(world.sim, { mapId: target, entry: `?${params}`, parent });
 }
 
-async function subMissionMap(target: string) {
+async function subMissionMap(target: string, ir: NonNullable<Inputs['ir']>) {
   const files = await mapFetch(target);
-  const [map, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
-  if (map === null || source === null) throw new Error(`Sub-mission ${target}: map or script is unavailable`);
-  return { map, source };
+  const [terrain, source] = await Promise.all([loadTerrainMap(target, files), loadMapScript(target, files)]);
+  if (terrain === null || source === null)
+    throw new Error(`Sub-mission ${target}: map or script is unavailable`);
+  const map = lowerMapTerrain(terrain, ir);
+  return { map, entities: source.entities === undefined ? {} : { entities: source.entities }, source };
 }

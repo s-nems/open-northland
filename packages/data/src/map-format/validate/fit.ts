@@ -3,8 +3,8 @@ import { type FindingDocument, Findings, type MapRefusal, refusal } from './find
 import type { ValidatedScope } from './scope.js';
 
 /**
- * Stage 8: every unit, fish swarm and module point lies on the map's lattice, and the modules name
- * only seats the script lists, as the world build asks of them.
+ * Stage 8: every unit and module point lies on the map's lattice, and the modules name only seats the
+ * script lists, as the world build asks of them. The fish swarms are checked with the lanes, at shape.
  */
 export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefusal> {
   const refusals = new Findings<MapRefusal>();
@@ -13,8 +13,6 @@ export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefu
     const offMap = (at: FindingDocument, path: (string | number)[], hx: number, hy: number) => {
       if (!mapHoldsNode(terrain, hx, hy)) refusals.push(refusal('fit.offMap', at, path, { hx, hy }));
     };
-    const ground: FindingDocument = { document: 'terrain', subMap };
-    for (const [index, swarm] of terrain.fish.entries()) offMap(ground, ['fish', index], swarm.hx, swarm.hy);
     const at: FindingDocument = { document: 'script', subMap };
     for (const [index, unit] of script.units.entries()) offMap(at, ['units', index], unit.hx, unit.hy);
     for (const { path, x, y } of mapModulePoints(script.modules)) offMap(at, ['modules', ...path], x, y);

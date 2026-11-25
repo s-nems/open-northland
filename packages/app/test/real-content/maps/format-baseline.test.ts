@@ -1,11 +1,18 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, jsonFingerprint, MapsIndex, mapLobbySlots } from '@open-northland/data';
+import {
+  type AuthoredJoinRows,
+  jsonFingerprint,
+  MapsIndex,
+  mapLobbySlots,
+  TRANSITION_NONE,
+} from '@open-northland/data';
+import { NO_OVERLAY } from '@open-northland/data/map-format';
 import { mapFingerprint, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
+import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../../src/content/map/loader.js';
 import { buildScriptLandscapeTerrain } from '../../../src/content/map/script-landscape.js';
 import type { ContentFetch } from '../../../src/content/url.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -32,6 +39,10 @@ const STAMP_FILE = 'baseline.stamp.json';
 const BASELINE_SEED = 7;
 /** The label every continent takes in the fingerprint the labels are kept out of. */
 const UNLABELLED_CONTINENT = 0;
+/** Seams the format drops: the per-cell `typeIds` lane, which no reader of the format has. */
+const DROPPED_SEAMS: ReadonlySet<string> = new Set(['scene.typeIds']);
+/** How far a terrain document's transition value sits above the stored `emt` value. */
+const OVERLAY_OFFSET = 1;
 /** Every map's load, joins and world build; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 3_600_000;
 
@@ -157,12 +168,13 @@ function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => voi
 
 /** Every seam of one map, keyed by a name a failure reports. */
 async function seamHashes(mapId: string): Promise<Seams> {
-  const [map, script] = await Promise.all([
+  const [document, script] = await Promise.all([
     loadTerrainMap(mapId, diskFetch),
     loadMapScript(mapId, diskFetch),
   ]);
-  if (map === null) throw new Error(`${mapId}: the terrain loader refused the map`);
+  if (document === null) throw new Error(`${mapId}: the terrain loader refused the map`);
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
+  const map = lowerMapTerrain(document, ir);
   const { merge } = await loadContentUnderTest();
   const seams: Seams = {};
   const put = (seam: string, value: unknown): void => {
@@ -192,8 +204,8 @@ async function seamHashes(mapId: string): Promise<Seams> {
   } = sessionMapScript(session, script, ir).world;
   for (const [key, value] of Object.entries(setup)) put(`script.${key}`, value);
 
-  if (map.entities !== undefined) {
-    const { placements, familyLinks } = resolveAuthoredPlacements(map.entities, ir, sim.terrain, setup);
+  if (script?.entities !== undefined) {
+    const { placements, familyLinks } = resolveAuthoredPlacements(script.entities, ir, sim.terrain, setup);
     for (const kind of new Set(placements.map((placement) => placement.kind)))
       put(
         `placements.${kind}`,
@@ -202,7 +214,9 @@ async function seamHashes(mapId: string): Promise<Seams> {
     put('placements.familyLinks', familyLinks);
   }
 
-  for (const [lane, value] of Object.entries(terrainSceneFor(map))) put(`scene.${lane}`, value);
+  const { transitions, ...scene } = terrainSceneFor(map);
+  for (const [lane, value] of Object.entries(scene)) put(`scene.${lane}`, value);
+  if (transitions !== undefined) put('scene.transitions', storedTransitions(transitions));
 
   // The terrain the world build hands the sim, held to the built world's own fingerprint, so the
   // continent labels can be keyed apart from the rest of it.
@@ -225,8 +239,19 @@ async function seamHashes(mapId: string): Promise<Seams> {
   return seams;
 }
 
+/** The overlays as the served terrain stored them before the format: a document value `v` above
+ *  {@link NO_OVERLAY} stored as `v - 1`, no overlay as `TRANSITION_NONE`, the records as `types`. */
+function storedTransitions(transitions: NonNullable<ReturnType<typeof terrainSceneFor>['transitions']>) {
+  const stored = (lane: readonly number[]) =>
+    lane.map((value) => (value === NO_OVERLAY ? TRANSITION_NONE : value - OVERLAY_OFFSET));
+  const { types, a1, b1, a2, b2 } = transitions;
+  return { types, a1: stored(a1), b1: stored(b1), a2: stored(a2), b2: stored(b2) };
+}
+
 function seamDifferences(mapId: string, baseline: Seams, current: Seams): string[] {
-  const seams = [...new Set([...Object.keys(baseline), ...Object.keys(current)])].sort();
+  const seams = [...new Set([...Object.keys(baseline), ...Object.keys(current)])]
+    .filter((seam) => !DROPPED_SEAMS.has(seam))
+    .sort();
   return seams.flatMap((seam) => {
     const before = baseline[seam];
     const now = current[seam];

@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { BOB_ATLASES_PATH, BobAtlasSet, bobAtlasManifest, type ContentSet } from '@open-northland/data';
+import {
+  BOB_ATLASES_PATH,
+  BobAtlasSet,
+  bobAtlasManifest,
+  type ContentSet,
+  type TerrainMapFile,
+} from '@open-northland/data';
 import { type MapConversionView, mapConversionView } from '@open-northland/data/map-format';
 import {
   type AtlasManifest,
@@ -20,6 +26,7 @@ import {
   sequencesFor,
 } from '../../src/content/ir/joins.js';
 import type { ContentIr } from '../../src/content/ir/rows.js';
+import { decodeTerrainDocument, lowerMapTerrain } from '../../src/content/map/loader.js';
 import { loadRealContent, mergeRealContent, type RealContentMerge } from '../../src/content/real-content.js';
 import { isAnimalBody } from '../../src/content/settler-gfx/index.js';
 import { resolveAnimalJobLooks, resolveLooks } from '../../src/content/sprite-sheet/character-looks.js';
@@ -90,6 +97,12 @@ export function mapIds(): string[] {
     .filter((file) => file.endsWith('.json') && !file.slice(0, -'.json'.length).includes('.'))
     .map((file) => file.slice(0, -'.json'.length))
     .sort();
+}
+
+/** Map `mapId`'s served terrain as the game holds it once loaded over the IR under test. */
+export function servedTerrain(mapId: string): TerrainMapFile {
+  const document = JSON.parse(readFileSync(resolve(mapsDir(), `${mapId}.json`), 'utf8'));
+  return lowerMapTerrain(decodeTerrainDocument(document), rawIrUnderTest() as ContentIr);
 }
 
 /** The conversion view of the raw IR under test, the rows a converter lifts an original map with. */

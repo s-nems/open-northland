@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { encodeIndexSet, encodeLane, LaneError } from '../../src/map-format/lanes.js';
 import { TerrainDocument } from '../../src/map-format/terrain.js';
-import { type DecodedTerrain, decodeTerrain, encodeTerrain } from '../../src/map-format/terrain-lanes.js';
+import {
+  type DecodedTerrain,
+  decodeTerrain,
+  documentTransition,
+  encodeTerrain,
+  NO_OVERLAY,
+  transitionRef,
+} from '../../src/map-format/terrain-lanes.js';
 
 /** A 2 x 2 map: 4 cells, 16 nodes. */
 function terrain(): DecodedTerrain {
@@ -35,6 +42,38 @@ function terrain(): DecodedTerrain {
     },
     fish: [{ hx: 1, hy: 2, count: 30 }],
     picks: { transitions: new Uint32Array([2]) },
+  };
+}
+
+/** A 1 x 1 map, 4 nodes, with nothing on it. */
+function oneCell(): DecodedTerrain {
+  const empty = new Uint32Array(0);
+  return {
+    header: { document: 'terrain', format: 1, map: 'wyspa' },
+    width: 1,
+    height: 1,
+    materials: { names: ['meadow green'], cells: new Uint16Array(1) },
+    ground: { patterns: ['meadow 01'], a: new Uint16Array(1), b: new Uint16Array(1) },
+    transitions: {
+      records: [],
+      a1: new Uint16Array(1),
+      b1: new Uint16Array(1),
+      a2: new Uint16Array(1),
+      b2: new Uint16Array(1),
+    },
+    elevation: new Uint8Array(1),
+    shade: { cells: empty, values: new Uint8Array(0) },
+    roughness: { nodes: empty, values: new Uint8Array(0) },
+    roads: { nodes: empty },
+    objects: {
+      types: [],
+      nodes: empty,
+      type: new Uint16Array(0),
+      level: new Uint8Array(0),
+      owners: { nodes: empty, seats: new Uint8Array(0) },
+    },
+    fish: [],
+    picks: { transitions: empty },
   };
 }
 
@@ -117,5 +156,28 @@ describe('terrain lanes', () => {
     expect(refusal({ ...stored, objects: { ...stored.objects, owners } })).toBe(
       'objects.owners.nodes[1]: node 10 holds no object',
     );
+  });
+
+  it('puts every fish swarm on a node of the lattice', () => {
+    const stored = encodeTerrain(oneCell());
+    expect(refusal({ ...stored, fish: [{ hx: 5000, hy: 5000, count: 1 }] })).toBe(
+      'fish[0]: (5000, 5000) lies outside the 2 x 2 lattice',
+    );
+    expect(
+      refusal({
+        ...stored,
+        fish: [
+          { hx: 1, hy: 1, count: 1 },
+          { hx: -1, hy: 0, count: 1 },
+        ],
+      }),
+    ).toBe('fish[1]: (-1, 0) lies outside the 2 x 2 lattice');
+  });
+
+  it('reads a transition value back as the record and pair it was stored as, 0 as no overlay', () => {
+    expect(transitionRef(NO_OVERLAY)).toBeUndefined();
+    expect(transitionRef(documentTransition(255))).toBeUndefined();
+    expect(transitionRef(documentTransition(0))).toEqual({ record: 0, pair: 0 });
+    expect(transitionRef(documentTransition(23))).toEqual({ record: 3, pair: 5 });
   });
 });

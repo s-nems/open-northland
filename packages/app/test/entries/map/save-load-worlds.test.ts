@@ -13,7 +13,7 @@ import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.j
 import { collisionScene } from '../../../src/scenes/army/collision.js';
 import { createSceneSim, restoreSceneSim } from '../../../src/scenes/index.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMapFile } from '../../support/world-maps.js';
+import { authoredMapFile, scriptEntities } from '../../support/world-maps.js';
 
 /**
  * The app-layer restore paths must resolve the exact content and terrain their fresh builders do:
@@ -46,7 +46,8 @@ describe('restoreMapWorld', () => {
   it('preserves saved scripted fog and participant policy despite current boot defaults', () => {
     const options = {
       ...BASE_OPTIONS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       script: { missions: { missions: [] }, participants: [0, 2] },
       missions: true,
@@ -68,7 +69,12 @@ describe('restoreMapWorld', () => {
   });
 
   it('round-trips an authored world through the authored content resolution', () => {
-    const options = { ...BASE_OPTIONS, map: authoredMapFile(AUTHORED_ENTITIES), ir: AUTHORED_IR };
+    const options = {
+      ...BASE_OPTIONS,
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
+      ir: AUTHORED_IR,
+    };
     const { sim } = buildMapWorld(options);
     sim.run(30);
     const { save, bytes } = exported(sim, 'm1');

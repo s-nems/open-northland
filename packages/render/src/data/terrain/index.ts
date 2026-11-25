@@ -41,7 +41,6 @@ export {
   triangleANodes,
   triangleBNodes,
 } from './tessellation.js';
-export { TRANSITION_NONE, transitionRef } from './transitions.js';
 export {
   type CellTexture,
   patternSrcRect,

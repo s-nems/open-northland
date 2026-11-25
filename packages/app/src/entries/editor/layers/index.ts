@@ -43,8 +43,8 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
 };
 
 /**
- * Each ground triangle's flat colour: its pattern's mean colour where the map's ground lanes and pages
- * give one, else the placeholder colour of its cell's typeId, as the ground draws without textures.
+ * Each ground triangle's flat colour: its pattern's mean colour where the pages give one, grey where
+ * they do not; a synthetic grid without ground lanes takes its cells' typeId placeholder colours.
  */
 export function flatColoursOf(
   terrain: SceneTerrain,
@@ -60,17 +60,20 @@ export function flatColoursOf(
     return palette.length - 1;
   };
   const { ground, width } = terrain;
-  if (ground !== undefined && patternColours !== null) {
-    const ofPattern = ground.patterns.map((_name, pattern) => slot(patternColours[pattern] ?? UNREAD_GROUND));
+  if (ground !== undefined) {
+    const ofPattern = ground.patterns.map((_name, pattern) =>
+      slot(patternColours?.[pattern] ?? UNREAD_GROUND),
+    );
     return {
       palette,
       colourOf: (col, row, half) =>
         ofPattern[(half === 'a' ? ground.a : ground.b)[row * width + col] ?? -1] ?? 0,
     };
   }
+  const typeIds = terrain.typeIds ?? [];
   const ofType = new Map<number, number>();
-  for (const typeId of new Set(terrain.typeIds)) ofType.set(typeId, slot(flatTileColour(typeId)));
-  return { palette, colourOf: (col, row) => ofType.get(terrain.typeIds[row * width + col] ?? -1) ?? 0 };
+  for (const typeId of new Set(typeIds)) ofType.set(typeId, slot(flatTileColour(typeId)));
+  return { palette, colourOf: (col, row) => ofType.get(typeIds[row * width + col] ?? -1) ?? 0 };
 }
 
 export interface ViewLayersDeps {

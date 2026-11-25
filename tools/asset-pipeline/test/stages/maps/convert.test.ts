@@ -46,9 +46,8 @@ describe('convertMapDatTree', () => {
     expect(done.map((d) => d.id)).toEqual(['forteca', 'tutorial_002']); // sorted by rel path
     expect(done.find((d) => d.id === 'tutorial_002')).toMatchObject({ width: 2, height: 1 });
 
-    // The emitted JSON keeps the raw `lmlt` values as the IR typeIds beside the ground lanes.
     const grid = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.json'), 'utf8'));
-    expect(grid).toMatchObject({ width: 2, height: 1, typeIds: [3, 6] });
+    expect(grid).toMatchObject({ header: { document: 'terrain', map: 'tutorial_002' }, width: 2, height: 1 });
     // The id joins onto the same-folder map.cif's MapInfo id.
     expect(done.map((d) => d.id)).toContain(mapIdFromPath(join('maps/community', 'tutorial_002', 'map.dat')));
   });
@@ -110,15 +109,15 @@ describe('convertMapDatTree', () => {
       ].join('\r\n'),
     );
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const grid = JSON.parse(await readFile(join(out, 'maps', 'forteca.json'), 'utf8'));
-    expect(grid.entities.humans).toEqual([
+    const script = JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8'));
+    expect(script.entities.humans).toEqual([
       { tribe: 'viking', role: 'hero_sword_BJARNI', player: 0, hx: 12, hy: 34, missionId: 5 },
     ]);
 
     // The included file is the usual home and wins when both carry the section.
     await writeFile(join(dir, 'staticobjects.inc'), '[StaticObjects]\nsethuman 1 "frank" "woman" 1 2 0 0\n');
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const included = JSON.parse(await readFile(join(out, 'maps', 'forteca.json'), 'utf8'));
+    const included = JSON.parse(await readFile(join(out, 'maps', 'forteca.script.json'), 'utf8'));
     expect(included.entities.humans).toEqual([{ tribe: 'frank', role: 'woman', player: 1, hx: 1, hy: 2 }]);
   });
 
@@ -128,6 +127,8 @@ describe('convertMapDatTree', () => {
       join(game, 'maps/community', 'forteca', 'staticobjects.inc'),
       '[StaticObjects]\nsethuman 0 "viking" "woman" 1 2 0 0\nAdoptHuman 1 2\nMARRY 1 2 3 4\n',
     );
+    // The units ride in the script, so the map ships one.
+    await writeFile(join(game, 'maps/community', 'forteca', 'mission.inc'), '[MissionData]\ngoal "True"\n');
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/forteca.*AdoptHuman/));
     warn.mockRestore();

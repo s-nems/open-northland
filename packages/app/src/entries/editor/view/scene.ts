@@ -1,5 +1,10 @@
 import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
-import { type MaterialTable, mapConversionView, materialTable } from '@open-northland/data/map-format';
+import {
+  type DecodedTerrain,
+  type MaterialTable,
+  mapConversionView,
+  materialTable,
+} from '@open-northland/data/map-format';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
@@ -13,7 +18,7 @@ import type { Application } from 'pixi.js';
 import { loadGuiStrings, uiStringLookup } from '../../../content/gui/gfx.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
-import { loadMapScript, loadTerrainMap } from '../../../content/map/loader.js';
+import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
@@ -44,9 +49,10 @@ import type { HexNamesDeps } from './hex-names.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { buildEditorWorldOffThread } from './world/index.js';
 
-/** The documents the view draws: the terrain, and the script for the map's seats and weather areas. */
+/** The documents the view draws: the terrain, and the script for the map's seats, units and weather
+ *  areas. */
 export interface MapDocuments {
-  readonly map: TerrainMapFile;
+  readonly terrain: DecodedTerrain;
   readonly script: MapScript | null;
 }
 
@@ -77,8 +83,8 @@ export interface MapScene {
  *  when the map is not there or does not parse. */
 export async function loadMapDocuments(mapId: string): Promise<MapDocuments | null> {
   const files = await mapFetch(mapId);
-  const [map, script] = await Promise.all([loadTerrainMap(mapId, files), loadMapScript(mapId, files)]);
-  return map === null ? null : { map, script };
+  const [terrain, script] = await Promise.all([loadTerrainMap(mapId, files), loadMapScript(mapId, files)]);
+  return terrain === null ? null : { terrain, script };
 }
 
 /**
@@ -90,7 +96,7 @@ export async function loadMapDocuments(mapId: string): Promise<MapDocuments | nu
 export async function buildMapScene(
   app: Application,
   params: URLSearchParams,
-  { map, script }: MapDocuments,
+  { terrain: decoded, script }: MapDocuments,
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
@@ -102,11 +108,13 @@ export async function buildMapScene(
     return null;
   }
   const content = realContent?.content ?? null;
+  const map = lowerMapTerrain(decoded, ir);
+  const entities = script?.entities;
   const build = buildEditorWorldOffThread({ map, script, ir, content });
   try {
     await boot.begin('sprites');
     const goods = content?.goods ?? sandboxGoods();
-    const tribes = worldTribes(script === null ? null : { players: script.players }, map.entities, ir);
+    const tribes = worldTribes(script === null ? null : { players: script.players }, entities, ir);
     const sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes);
     await boot.begin('terrain');
     let terrain: TerrainTextureSet;
@@ -122,7 +130,7 @@ export async function buildMapScene(
     const renderer = await createWorldRenderer(
       app,
       params,
-      withAuthoredBuildingBodies(sheet, pack, map, ir, world.snapshot),
+      withAuthoredBuildingBodies(sheet, pack, map, entities, ir, world.snapshot),
       (player) => playerColour(script, player),
     );
     const terrainGrid = terrainMapToScene(map);
@@ -148,8 +156,8 @@ export async function buildMapScene(
       tick: world.snapshot.tick,
     });
     await boot.begin('objects');
-    const { staticObjects } = await drawMapLandscape(app, renderer, map, ir, elevation, pack);
-    if (staticObjects !== undefined && map.objects !== undefined) {
+    const { staticObjects } = await drawMapLandscape(app, renderer, map, entities, ir, elevation, pack);
+    if (staticObjects !== undefined) {
       const buildings = world.sandboxBuildings ?? content?.buildings ?? [];
       bindWorldToStaticLayer(renderer, map.objects.placements, staticObjects, world, buildings, map);
     }
@@ -169,7 +177,7 @@ export async function buildMapScene(
         uiString: uiStringLookup(strings),
         script,
         ground:
-          map.ground === undefined || materials === null
+          materials === null
             ? null
             : { patterns: { ...map.ground, width: map.width, height: map.height }, materials },
       },

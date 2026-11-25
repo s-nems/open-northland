@@ -1,4 +1,3 @@
-import type { TerrainMapFile } from '@open-northland/data';
 import { LockstepDriver, LoopbackTransport, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, type MissionScript, type SimEvent, SUCCESSFUL_IF } from '@open-northland/sim';
 import { expect, it } from 'vitest';
@@ -6,6 +5,7 @@ import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.js';
 import { BRIEFING_PAGE, presentationScene } from '../../../src/scenes/missions/presentation.js';
 import { createSceneWorld, enableSceneScript } from '../../../src/scenes/runtime.js';
+import { meadowMap } from '../../support/world-maps.js';
 
 /**
  * A scripted world opens on its briefing: each entry's boot hands over a world whose first live tick
@@ -16,11 +16,7 @@ import { createSceneWorld, enableSceneScript } from '../../../src/scenes/runtime
 const MAP_SIDE = 12;
 const PAGE = 500;
 
-const map: TerrainMapFile = {
-  width: MAP_SIDE,
-  height: MAP_SIDE,
-  typeIds: new Array<number>(MAP_SIDE * MAP_SIDE).fill(0),
-};
+const map = meadowMap(MAP_SIDE, MAP_SIDE);
 const missions: MissionScript = {
   missions: [
     {

@@ -398,12 +398,11 @@ export class WorldRenderer {
   }
 
   /**
-   * After an edit's last {@link updateTerrainRegion}, at a stroke's end: the ground's backdrop colour,
-   * and the grounded buildings' tone from the ground colours last given to {@link setGroundColours},
-   * which the caller has rewritten in place where the edit changed them, or hands over anew instead.
+   * After an edit's last {@link updateTerrainRegion}, at a stroke's end: the grounded buildings' tone
+   * from the ground colours last given to {@link setGroundColours}, which the caller has rewritten in
+   * place where the edit changed them, or hands over anew instead.
    */
   finishTerrainEdit(): void {
-    this.terrain.finishEdit();
     const ground = this.groundCells;
     if (ground !== null) this.setGroundColours(ground.cells, ground.width, ground.height);
   }

@@ -199,7 +199,7 @@ and reloads on success; the journal is intentionally not persisted.
 npm run shot -- --seed 7 --ticks 20 --out shot.png
 ```
 
-Options: `--map <id>`, `--atlas [real]`, `--terrain`, `--zoom <n>`, `--no-hud`.
+Options: `--atlas [real]`, `--terrain`, `--zoom <n>`, `--no-hud`. The shot draws the grass strip.
 Screenshots need visual review.
 
 Menu backdrops are 16:9 JPEGs, 2560×1440 or at least 1920×1080, in

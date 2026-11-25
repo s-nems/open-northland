@@ -6,8 +6,6 @@ import {
   nodeLift,
   patternSrcRect,
   rectTriangleUVs,
-  TRANSITION_NONE,
-  transitionRef,
   triangleANodes,
   triangleBNodes,
   triangleUVs,
@@ -163,19 +161,6 @@ describe("nodeLaneUV - brightness-lane texel centres at each node's own cell", (
   it('clamps an outside-the-grid node to the boundary cell (edge-clamp semantics)', () => {
     const [, se] = triangleANodes(4, 4); // references cell (4, 5) on a 5×5 grid → clamps to row 4
     expect(nodeLaneUV(...se, 5, 5, 8)).toEqual([(4 + 0.5) / 8, (4 + 0.5) / 5]);
-  });
-});
-
-describe('transitionRef - the emt lane value decode', () => {
-  it('treats 255 as "no overlay"', () => {
-    expect(transitionRef(TRANSITION_NONE)).toBeUndefined();
-  });
-
-  it('splits v into transition ⌊v/6⌋ and pair v%6', () => {
-    expect(transitionRef(0)).toEqual({ transition: 0, pair: 0 });
-    expect(transitionRef(5)).toEqual({ transition: 0, pair: 5 });
-    expect(transitionRef(7)).toEqual({ transition: 1, pair: 1 });
-    expect(transitionRef(23)).toEqual({ transition: 3, pair: 5 });
   });
 });
 

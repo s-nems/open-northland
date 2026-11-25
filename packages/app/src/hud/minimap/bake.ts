@@ -86,7 +86,7 @@ export function minimapBakeScene(
   const { colourOfCell: resolve, ...lanes } = minimapScene(terrain, colourOfCell);
   const colours = new Uint32Array(lanes.width * lanes.height);
   for (let cell = 0; cell < colours.length; cell++) {
-    colours[cell] = resolve(cell, lanes.typeIds[cell] ?? 0);
+    colours[cell] = resolve(cell, lanes.typeIds?.[cell] ?? 0);
   }
   return { ...lanes, colours };
 }

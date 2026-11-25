@@ -34,7 +34,8 @@ export function terrainWorldBounds(mapW: number, mapH: number): WorldBounds {
 export interface TerrainCells {
   readonly width: number;
   readonly height: number;
-  readonly typeIds: readonly number[];
+  /** A synthetic grid's typeIds, which colour a cell no ground pattern colours. */
+  readonly typeIds?: readonly number[] | undefined;
 }
 
 /** The menu map-preview raster cap (px). */

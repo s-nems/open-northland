@@ -78,7 +78,7 @@ export async function convertArchive(
       folder: map.id,
       fingerprint: renamed.index.fingerprint,
       languages: mapStringLanguages(renamed.strings),
-      cells: { width: renamed.terrain.width, height: renamed.terrain.height },
+      cells: { width: renamed.terrainDocument.width, height: renamed.terrainDocument.height },
       index: renamed.index,
     });
     for (const [name, file] of own) files.set(name, utf8(file));

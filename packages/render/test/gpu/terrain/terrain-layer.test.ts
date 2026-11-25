@@ -1,4 +1,5 @@
-import { TRANSITION_NONE, TRANSITION_PAIRS } from '@open-northland/data';
+import { TRANSITION_PAIRS } from '@open-northland/data';
+import { documentTransition, NO_OVERLAY } from '@open-northland/data/map-format';
 import { BufferImageSource, type Container, Mesh, type TextureSource } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
@@ -88,7 +89,6 @@ const textures: TerrainTextureSet = {
 const scramble = (i: number): number => (Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) >>> 13) & 0xffff;
 
 interface Lanes {
-  readonly typeIds: number[];
   readonly ground: { readonly patterns: string[]; readonly a: number[]; readonly b: number[] };
   readonly transitions: {
     readonly types: string[];
@@ -111,7 +111,6 @@ interface MapLanes {
 function lanesOf({ lake, lost }: MapLanes): Lanes {
   const cells = WIDTH * HEIGHT;
   const lanes: Lanes = {
-    typeIds: [],
     ground: { patterns: [...PATTERNS], a: [], b: [] },
     transitions: { types: [...TRANSITIONS], a1: [], b1: [], a2: [], b2: [] },
     elevation: [],
@@ -129,13 +128,12 @@ function lanesOf({ lake, lost }: MapLanes): Lanes {
       : lost && col >= 2 * TERRAIN_CHUNK_TILES
         ? LOST
         : s % 2;
-    lanes.typeIds.push(s % 5);
     lanes.ground.a.push(pattern);
     lanes.ground.b.push(s % 7 === 0 && !inLake ? MEADOW_DARK : pattern);
     const overlay = (salt: number): number =>
       (s >> salt) % 5 === 0
-        ? ((s >> (salt + 3)) % 2) * TRANSITION_PAIRS + ((s >> salt) % TRANSITION_PAIRS)
-        : TRANSITION_NONE;
+        ? documentTransition(((s >> (salt + 3)) % 2) * TRANSITION_PAIRS + ((s >> salt) % TRANSITION_PAIRS))
+        : NO_OVERLAY;
     lanes.transitions.a1.push(overlay(1));
     lanes.transitions.b1.push(overlay(2));
     lanes.transitions.a2.push(overlay(3));
@@ -260,10 +258,10 @@ function paint(lanes: Lanes, box: CellBox, pattern: number): void {
   for (const cell of cellsOf(box)) {
     lanes.ground.a[cell] = pattern;
     lanes.ground.b[cell] = pattern;
-    lanes.transitions.a1[cell] = TRANSITION_NONE;
-    lanes.transitions.b1[cell] = TRANSITION_NONE;
-    lanes.transitions.a2[cell] = TRANSITION_NONE;
-    lanes.transitions.b2[cell] = TRANSITION_NONE;
+    lanes.transitions.a1[cell] = NO_OVERLAY;
+    lanes.transitions.b1[cell] = NO_OVERLAY;
+    lanes.transitions.a2[cell] = NO_OVERLAY;
+    lanes.transitions.b2[cell] = NO_OVERLAY;
   }
 }
 
@@ -350,16 +348,6 @@ describe('TerrainLayer.updateRegion', () => {
     const full = fullSet(lanes);
     full.updateRoads({ added: road, removed: [] });
     expect(roadGeometry(region)).toEqual(roadGeometry(full));
-  });
-
-  it("takes the backdrop colour from the edited map's ground types when an edit ends", () => {
-    const { region, lanes } = edited({ lake: false, lost: false }, 'ground', (lanes) => {
-      lanes.typeIds.fill(3);
-      return { minCol: 0, maxCol: WIDTH - 1, minRow: 0, maxRow: HEIGHT - 1 };
-    });
-    region.finishEdit();
-    expect(region.groundColour()).toBe(fullSet(lanes).groundColour());
-    expect(region.groundColour()).not.toBe(fullSet(lanesOf({ lake: false, lost: false })).groundColour());
   });
 
   it('keeps the tints applied and the cull state on a re-meshed block', () => {

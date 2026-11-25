@@ -6,7 +6,7 @@ import {
   type MapHumanName,
   type MapHumanPalette,
   NO_PEOPLE_TRIBE,
-  type TerrainMapFile,
+  type TerrainEntities,
 } from '@open-northland/data';
 import { components, type TerrainMap } from '@open-northland/sim';
 import { JOB_IDLE } from '../../catalog/jobs.js';
@@ -19,15 +19,12 @@ function anchorKey(hx: number, hy: number): string {
   return `${hx},${hy}`;
 }
 
-/** The authored lanes this join reads; a decoded map's `entities` satisfies it. */
-export type AuthoredEntities = Pick<
-  NonNullable<TerrainMapFile['entities']>,
-  'buildings' | 'humans' | 'animals'
-> &
-  Partial<Pick<NonNullable<TerrainMapFile['entities']>, 'guides' | 'vehicles' | 'familyLinks'>>;
+/** The authored lanes this join reads; a map script's `entities` satisfies it. */
+export type AuthoredEntities = Pick<TerrainEntities, 'buildings' | 'humans' | 'animals'> &
+  Partial<Pick<TerrainEntities, 'guides' | 'vehicles' | 'familyLinks'>>;
 
 /** A `marry` or `childOfWoman` line, its two half-cells verbatim. */
-export type AuthoredFamilyLink = NonNullable<TerrainMapFile['entities']>['familyLinks'][number];
+export type AuthoredFamilyLink = TerrainEntities['familyLinks'][number];
 
 /** One resolved authored placement, ready to enqueue. */
 export type AuthoredPlacement =

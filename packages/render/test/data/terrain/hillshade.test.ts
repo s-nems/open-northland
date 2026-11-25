@@ -25,36 +25,19 @@ describe('composeShadingLane', () => {
     expect(composeShadingLane(undefined, flat, 2, 2)).toBeUndefined();
   });
 
-  it('replaces an absent brightness lane with neutral-centred hillshade', () => {
-    const lane = composeShadingLane(undefined, RAMP_3X3, 3, 3);
-    expect(lane).toBeDefined();
-    // The ramp faces the NW light, so it shades brighter than neutral; every row is identical
-    // (the gradient is purely +x).
-    const centre = lane?.[4] ?? 0;
-    expect(centre).toBeGreaterThan(BRIGHTNESS_NEUTRAL);
-    expect(centre).toBeLessThanOrEqual(255);
-    expect(lane?.[1]).toBe(centre);
-    expect(lane?.[7]).toBe(centre);
-  });
-
-  it('darkens slopes facing away from the light on a fallback map', () => {
+  it('accents the brightness lane: brighter on a slope facing the light, darker facing away', () => {
+    const embr = new Array<number>(9).fill(BRIGHTNESS_NEUTRAL);
+    const lit = composeShadingLane(embr, RAMP_3X3, 3, 3);
+    // Every row is identical: the gradient is purely +x.
+    expect(lit?.[4]).toBeGreaterThan(BRIGHTNESS_NEUTRAL);
+    expect(lit?.[1]).toBe(lit?.[4]);
     // Mirror ramp (rises right → left): its surface faces east, away from the NW light.
     const mirrored = [16, 8, 0, 16, 8, 0, 16, 8, 0];
-    const lane = composeShadingLane(undefined, mirrored, 3, 3);
-    const centre = lane?.[4] ?? 0;
-    expect(centre).toBeLessThan(BRIGHTNESS_NEUTRAL);
-    expect(centre).toBeGreaterThan(0);
+    expect(composeShadingLane(embr, mirrored, 3, 3)?.[4]).toBeLessThan(BRIGHTNESS_NEUTRAL);
   });
 
-  it('only accents an existing brightness lane (bounded fraction of the full hillshade)', () => {
-    const embr = new Array<number>(9).fill(BRIGHTNESS_NEUTRAL);
-    const mirrored = [16, 8, 0, 16, 8, 0, 16, 8, 0]; // shadowed slope - deltas below neutral
-    const accented = composeShadingLane(embr, mirrored, 3, 3);
-    const full = composeShadingLane(undefined, mirrored, 3, 3);
-    const accentDelta = BRIGHTNESS_NEUTRAL - (accented?.[4] ?? 0);
-    const fullDelta = BRIGHTNESS_NEUTRAL - (full?.[4] ?? 0);
-    expect(accentDelta).toBeGreaterThan(0);
-    expect(accentDelta).toBeLessThan(fullDelta);
+  it('leaves a grid without a brightness lane unshaded, whatever its relief', () => {
+    expect(composeShadingLane(undefined, RAMP_3X3, 3, 3)).toBeUndefined();
   });
 
   it('clamps the composed lane into the byte range', () => {

@@ -7,7 +7,6 @@ import {
   MapStrings,
   MISSION_BEHAVIOUR,
   mapLobbySlots,
-  TerrainMapFile,
 } from '@open-northland/data';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -23,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 import { realMapPath, realMapScript, realMapSessionWorld } from '../real-map-world.js';
 
 /** Ragnarök, the fortress map played as a siege: a map of its own whose script carries the modules. */
@@ -39,10 +38,6 @@ function script(): MapScript {
   const found = realMapScript(MAP_ID);
   if (found === null) throw new Error(`no decoded script for ${MAP_ID}`);
   return found;
-}
-
-function realMap(): TerrainMapFile {
-  return TerrainMapFile.parse(JSON.parse(readFileSync(realMapPath(MAP_ID), 'utf8')));
 }
 
 function realMapStrings(): MapStrings {
@@ -184,9 +179,8 @@ describe.runIf(shipped())('every player seat of a Ragnarök world', () => {
     for (const seat of PLAYER_SEATS) expect(startOf(sim, seat), `seat ${seat}`).toEqual(seat0);
 
     // The gatherers' authored picks, which the counters above do not show.
-    const map = realMap();
     const picks = (seat: number) =>
-      (map.entities?.humans ?? [])
+      (script().entities?.humans ?? [])
         .filter((h) => h.player === seat)
         .map((h) => `${h.role} ${h.producedGood ?? ''}`)
         .sort();
@@ -290,7 +284,8 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     const shippedScript = script();
     return buildMapWorld({
       seed: 7,
-      map: realMap(),
+      map: servedTerrain(MAP_ID),
+      ...(shippedScript.entities === undefined ? {} : { entities: shippedScript.entities }),
       ir,
       content: { content: merge.content },
       machineSeats: [...COMPUTER_SEATS, ...FORTRESS_SIDE],

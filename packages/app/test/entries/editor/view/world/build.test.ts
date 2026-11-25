@@ -7,7 +7,7 @@ import { buildEditorWorld } from '../../../../../src/entries/editor/view/world/b
 import { buildMapWorldFromInputs } from '../../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../../src/game/match/session-url.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../../support/authored-entities.js';
-import { authoredMapFile } from '../../../../support/world-maps.js';
+import { authoredMapFile, scriptEntities } from '../../../../support/world-maps.js';
 
 const WALL_TYPE = 82;
 const WOOD = 5;
@@ -41,18 +41,20 @@ const IR: ContentIr = {
 /** Where AUTHORED_ENTITIES's builder stands. */
 const BUILDER = { hx: 3, hy: 5 };
 
-/** AUTHORED_ENTITIES's map with a post of seat 0 at placement 1 between two trees. */
+/** The authored map with a post of seat 0 at placement 1 between two trees. */
 const MAP: TerrainMapFile = {
-  ...authoredMapFile(AUTHORED_ENTITIES),
+  ...authoredMapFile(),
   objects: { types: ['tree', 'wall_01'], placements: [6, 8, 0, 8, 8, 1, 10, 8, 0], owners: [null, 0, null] },
 };
 
-/** A person's seat and a computer's, whose control the match's session sets up in its second tick. */
+/** A person's seat and a computer's, whose control the match's session sets up in its second tick,
+ *  with AUTHORED_ENTITIES's units. */
 const SEATS = MapScript.parse({
   players: [
     { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     { player: 1, type: 'ai', tribeId: 1, colorId: 1 },
   ],
+  entities: scriptEntities(AUTHORED_ENTITIES),
 });
 
 it("draws every entity as a match's start has it, its id included", () => {
@@ -96,12 +98,13 @@ it('starts two seats the map leaves unrelated at peace, so their soldiers stand'
     hx,
     hy: 6,
   });
-  const map = authoredMapFile({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] });
+  const map = authoredMapFile();
   const script = MapScript.parse({
     players: [
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
       { player: 1, type: 'human', tribeId: 1, colorId: 1 },
     ],
+    entities: scriptEntities({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] }),
   });
   const rows = { ...IR, jobs: [{ typeId: JOB_SOLDIER_SWORD, id: 'soldier_sword', name: 'soldier_sword' }] };
   const { snapshot } = buildEditorWorld({ map, script, ir: rows, content: null });

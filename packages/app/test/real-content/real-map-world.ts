@@ -10,7 +10,7 @@ import { matchParticipants, neverDiesSeats } from '../../src/game/match/particip
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
 import { mapScriptWorld } from '../../src/game/world/index.js';
-import { contentDir, loadContentUnderTest, rawIrUnderTest } from './helpers.js';
+import { contentDir, loadContentUnderTest, rawIrUnderTest, servedTerrain } from './helpers.js';
 
 /**
  * The one headless build of a REAL decoded map - the `?map=<id>&computer=<seats>&fog=<mode>` world through the
@@ -74,7 +74,7 @@ export async function realMapWorld(options: RealMapWorldOptions): Promise<RealMa
   const mapPath = realMapPath(options.mapId);
   // Named explicitly: a mistyped map id otherwise surfaces as a bare ENOENT from inside vitest.
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
-  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  const map = servedTerrain(options.mapId);
   const script = options.script ?? realMapScript(options.mapId);
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
   const humanSeats = options.humanSeats ?? [];
@@ -82,6 +82,7 @@ export async function realMapWorld(options: RealMapWorldOptions): Promise<RealMa
   const world = buildMapWorld({
     seed: options.seed ?? MAP_SEED,
     map,
+    ...(script?.entities === undefined ? {} : { entities: script.entities }),
     ir,
     // Only `content` matters here: the real-content override replaces the sandbox build whole, so a
     // footprint overlay would be ignored (see resolveWorldContent).
@@ -125,7 +126,7 @@ export async function realMapWorldOfSession(
   const { merge } = await loadContentUnderTest();
   const mapPath = realMapPath(mapId);
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
-  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  const map = servedTerrain(mapId);
   const { sim } = buildMapWorldFromInputs({
     map,
     ir: rawIrUnderTest() as ContentIr,
@@ -155,15 +156,17 @@ export async function restoreRealMapWorld(mapId: string, save: SaveGame): Promis
   const { merge } = await loadContentUnderTest();
   const mapPath = realMapPath(mapId);
   if (!existsSync(mapPath)) throw new Error(`no decoded map at ${mapPath}`);
-  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  const map = servedTerrain(mapId);
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
+  const script = realMapScript(mapId);
   return restoreMapWorld(
     {
       map,
+      ...(script?.entities === undefined ? {} : { entities: script.entities }),
       ir,
       content: { content: merge.content },
-      script: mapScriptWorld(realMapScript(mapId), ir),
-      playerRoster: realMapScript(mapId)?.players ?? [],
+      script: mapScriptWorld(script, ir),
+      playerRoster: script?.players ?? [],
     },
     save,
   ).sim;
@@ -177,7 +180,7 @@ export async function realMapWorldInputs(search: string): Promise<MapWorldInputs
   const script = realMapScript(mapId);
   const { merge } = await loadContentUnderTest();
   return {
-    map: JSON.parse(readFileSync(realMapPath(mapId), 'utf8')),
+    map: servedTerrain(mapId),
     ir: rawIrUnderTest() as ContentIr,
     script,
     content: merge.content,

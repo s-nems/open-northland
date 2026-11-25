@@ -971,8 +971,8 @@ The loader checks in this order and stops at the first stage that refuses:
    accepts only the current `format`; from then on, an older one runs the migration chain
    ("Migration") and the rest checks the migrated form.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
-   and value bounds; id prefixes; no repeated name in a name dictionary; `identity.id` equal to
-   `header.map`.
+   and value bounds; fish swarms inside the lattice; id prefixes; no repeated name in a name
+   dictionary; `identity.id` equal to `header.map`.
 5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
@@ -980,7 +980,7 @@ The loader checks in this order and stops at the first stage that refuses:
    line or a computer seat is `null` ("empty field").
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
-8. **Fit**: units, fish and module points inside the lattice, and every seat a module names among
+8. **Fit**: units and module points inside the lattice, and every seat a module names among
    `seats`, as the world build asks of modules (`assertMapModulesFitMap`).
 9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
    file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
@@ -1128,9 +1128,11 @@ form everywhere; no reader finishes a conversion another one started.
   and none starts a sub-mission of its own.
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
   world inputs as today's: the same resolved mission program except sub-map pairs and whole-map
-  `ExploreArea` coordinates, the same authored placements, and the same sim `mapFingerprint` except
-  on the 88 maps whose computed continent ids differ from `lmco` (U3). Roads are not part of that
-  fingerprint.
+  `ExploreArea` coordinates, the same authored placements, and the same sim `mapFingerprint` with its
+  continent labels left out. Measured on the 179 content maps with M1-02's comparison: the labels
+  differ on 89 maps, the 88 whose computed continent ids differ from `lmco` and `niezwykla_wyprawa`,
+  where only a fish swarm's stored number differs from the lane at its node; the built world's state
+  differs on the 54 maps where a swarm's label changes (U3). Roads are not part of that fingerprint.
 
 ## Migration
 

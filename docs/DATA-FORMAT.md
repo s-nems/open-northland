@@ -14,10 +14,13 @@ content/
                           start relations, listing header
   bobs-index.json         the viewable atlases, for the icon gallery
   campaigns-index.json    the campaigns the data pack carries; empty when it carries none
+  map-conversion-view/
+    <irVersion>.json      the content rows a map import lifts a map with; the catalogue API reads it
+                          at the same path under its data directory
   maps/
-    <id>.json             decoded terrain
+    <id>.json             the map's terrain document
     <id>.meta.json        menu metadata and the map's provenance
-    <id>.script.json      optional player and mission data
+    <id>.script.json      optional player, mission and authored-unit data
     <id>.strings.json     optional per-language string table
     <id>.png              optional authored picture (the map's minimap.pcx)
     <id>.map.png          optional minimap rasterized from the terrain
@@ -187,11 +190,15 @@ helpers. Test both shapes when a source table uses both.
 
 ## Maps, graphics, and audio
 
-Map terrain is stored separately from `ir.json` because each map is loaded on demand. Map JSON is
-validated with `parseTerrainMap`; optional sidecars provide menu, lobby, and mission information.
-A script sidecar may carry `permissions` rows from `[allowedthings]`, scoped by player, tribe and
-job/house/good type. The tribe catalog's optional `permissions` lists supply the initial allow tables;
-a synthetic catalog without them is unrestricted. Runtime overrides are saved with the world.
+Map terrain is stored separately from `ir.json` because each map is loaded on demand. A map's
+`/maps/<id>.json` is its v1 terrain document (`TerrainDocument` in `@open-northland/data/map-format`,
+[FORMAT.md](design/map-editor/FORMAT.md) "Terrain document"), decoded with `decodeTerrain` and
+lowered with `lowerTerrain`, which computes its continents, shade and roughness over the content's
+ground rows. Optional sidecars provide menu, lobby, and mission information. A script sidecar carries
+the authored units (`entities`) and may carry `permissions` rows from `[allowedthings]`, scoped by
+player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
+initial allow tables; a synthetic catalog without them is unrestricted. Runtime overrides are saved
+with the world.
 
 Graphics decoders turn palette-indexed source frames into atlases and manifests. IR tables such as
 `bobSequences`, `gfxAtomics`, `jobGraphics`, and `buildingBobs` connect logical state to those files.

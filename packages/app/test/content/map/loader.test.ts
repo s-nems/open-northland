@@ -1,4 +1,4 @@
-import { buildScene, terrainMapToScene } from '@open-northland/render';
+import { encodeTerrain } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   loadMapBriefing,
@@ -6,14 +6,11 @@ import {
   loadMapStrings,
   loadTerrainMap,
 } from '../../../src/content/map/loader.js';
-import { EMPTY_SNAPSHOT } from '../../support/snapshot.js';
+import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
- * Unit tests for the app's map-loading seam - the testable core of "the shot/dev entry draws an
- * actual `content/maps/<id>.json`". The browser `fetch` + GPU pixels can't run headless, but the
- * load-bearing logic (validate the fetched JSON through `@open-northland/data`'s `parseTerrainMap`, then
- * project it through `terrainMapToScene`, with graceful fallback on a bad id / 404 / malformed file)
- * is pure once `fetch` is injected - so it's pinned here, not left to the un-self-verifiable shot PNG.
+ * Unit tests for the app's map-loading seam: the fetched terrain document is decoded through the map
+ * format, with graceful fallback on a bad id, a 404 or a malformed document, once `fetch` is injected.
  */
 
 /** A minimal `Response`-shaped stub for the injected fetch (only the fields `loadTerrainMap` reads). */
@@ -30,22 +27,14 @@ describe('loadTerrainMap', () => {
     vi.restoreAllMocks();
   });
 
-  it('fetches /maps/<id>.json and validates it into a TerrainMap', async () => {
-    const grid = { width: 2, height: 3, typeIds: [5, 1, 2, 5, 16, 1] };
-    const fetchImpl = vi.fn(async () => jsonResponse(grid));
+  it('fetches /maps/<id>.json and decodes its lanes', async () => {
+    const terrain = decodedTerrain(2, 3, { elevation: Uint8Array.of(0, 1, 2, 3, 4, 5) });
+    const fetchImpl = vi.fn(async () => jsonResponse(JSON.parse(JSON.stringify(encodeTerrain(terrain)))));
 
     const map = await loadTerrainMap('oasis_o_plenty', fetchImpl as unknown as typeof fetch);
 
     expect(fetchImpl).toHaveBeenCalledWith('/maps/oasis_o_plenty.json');
-    expect(map).toEqual(grid);
-    if (map === null) throw new Error('expected a loaded map');
-
-    // The loaded grid must flow straight through the same render seam the demo world uses, carrying its
-    // varied typeIds onto one tile per cell - i.e. the real map actually drives the drawn terrain.
-    const scene = buildScene(EMPTY_SNAPSHOT, terrainMapToScene(map));
-    const tiles = scene.filter((d) => d.kind === 'tile');
-    expect(tiles).toHaveLength(6);
-    expect(tiles.map((t) => t.typeId)).toEqual([5, 1, 2, 5, 16, 1]);
+    expect(map).toEqual(terrain);
   });
 
   it('rejects an unsafe map id without fetching (no path traversal)', async () => {
@@ -62,13 +51,15 @@ describe('loadTerrainMap', () => {
     expect(await loadTerrainMap('nope', fetchImpl as unknown as typeof fetch)).toBeNull();
   });
 
-  it('falls back to null on a malformed grid (length != width*height)', async () => {
-    // typeIds shorter than width*height - parseTerrainMap's zod refinement must reject it, and the
-    // loader swallows the throw into a null fallback so the entry degrades to the synthetic strip.
-    const bad = { width: 3, height: 3, typeIds: [1, 2] };
-    const fetchImpl = vi.fn(async () => jsonResponse(bad));
-
-    expect(await loadTerrainMap('truncated', fetchImpl as unknown as typeof fetch)).toBeNull();
+  it('falls back to null on a document the format refuses', async () => {
+    // A lane longer than its grid, and a document of the old served shape: the loader swallows the
+    // refusal into a null fallback so the entry degrades to the synthetic strip.
+    const lanes = encodeTerrain(decodedTerrain(3, 3));
+    const long = { ...lanes, width: 2 };
+    for (const bad of [long, { width: 3, height: 3, typeIds: new Array(9).fill(1) }]) {
+      const fetchImpl = vi.fn(async () => jsonResponse(bad));
+      expect(await loadTerrainMap('truncated', fetchImpl as unknown as typeof fetch)).toBeNull();
+    }
   });
 });
 

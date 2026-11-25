@@ -9,7 +9,6 @@ describe('flatColoursOf', () => {
     const terrain = {
       width: 2,
       height: 1,
-      typeIds: [0, 0],
       ground: { patterns: ['meadow', 'sand', 'lost'], a: [0, 2], b: [1, 0] },
     };
     const colours = flatColoursOf(terrain, [0x6f9a48, 0xd6c184, undefined]);
@@ -23,7 +22,16 @@ describe('flatColoursOf', () => {
     ]);
   });
 
-  it("takes each cell's typeId placeholder colour on a map without ground lanes", () => {
+  it('colours every pattern grey when no page was read', () => {
+    const terrain = { width: 1, height: 1, ground: { patterns: ['meadow', 'sand'], a: [0], b: [1] } };
+    const colours = flatColoursOf(terrain, null);
+    expect([
+      colours.palette[colours.colourOf(0, 0, 'a')],
+      colours.palette[colours.colourOf(0, 0, 'b')],
+    ]).toEqual([MID_GREY, MID_GREY]);
+  });
+
+  it("takes each cell's typeId placeholder colour on a grid without ground lanes", () => {
     const colours = flatColoursOf({ width: 2, height: 1, typeIds: [3, 5] }, null);
     expect(colours.palette[colours.colourOf(1, 0, 'b')]).toBe(flatTileColour(5));
   });

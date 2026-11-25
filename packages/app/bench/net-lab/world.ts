@@ -3,7 +3,6 @@
  * documents each client builds its world from, shared by the relayed lab and the save builder so both
  * play the world the relayed entry builds.
  */
-import { readFileSync } from 'node:fs';
 import { mapLobbySlots } from '@open-northland/data';
 import { type GameSession, OBSERVER_SEAT, type SessionSeat } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
@@ -18,8 +17,8 @@ import {
 } from '../../src/entries/main-menu/lobby/roster-state.js';
 import { restoreSavedSeats, savedRoster } from '../../src/entries/main-menu/network/saved-roster.js';
 import type { MapWorkerBoot } from '../../src/entries/map/world-inputs.js';
-import { loadContentUnderTest, rawIrUnderTest } from '../../test/real-content/helpers.js';
-import { realMapPath, realMapScript } from '../../test/real-content/real-map-world.js';
+import { loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../../test/real-content/helpers.js';
+import { realMapScript } from '../../test/real-content/real-map-world.js';
 import type { ComputerDifficulty } from './config.js';
 import type { LabSeats } from './report.js';
 
@@ -184,15 +183,14 @@ export function observerSession(
   };
 }
 
-/** What each client builds its world from: the documents the relayed entry loads, the map parsed per
+/** What each client builds its world from: the documents the relayed entry loads, the map loaded per
  *  client so no two worlds share an object. */
 export async function worldBoot(mapId: string): Promise<(session: GameSession) => MapWorkerBoot> {
   const { merge } = await loadContentUnderTest();
-  const mapText = readFileSync(realMapPath(mapId), 'utf8');
   const ir = rawIrUnderTest() as ContentIr;
   const script = realMapScript(mapId);
   return (session) => ({
-    map: JSON.parse(mapText),
+    map: servedTerrain(mapId),
     ir,
     script,
     content: merge.content,

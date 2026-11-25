@@ -32,6 +32,7 @@ export {
   type TypedGoal,
   type TypedResult,
 } from './lines.js';
+export { lowerTerrain } from './lower.js';
 export * from './materials.js';
 export { FrozenMeta, MetaDocument } from './meta.js';
 export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Unit } from './script.js';

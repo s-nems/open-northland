@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import {
   GROUND_LAND,
   GROUND_WATER,
@@ -8,24 +8,35 @@ import {
   HEX_EDGE_COUNT,
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
-  type TerrainMapFile,
+  type MapFishSwarm,
+  MapMeta,
 } from '@open-northland/data';
 import {
-  derivedLanes,
-  type GroundTable,
-  groundLatticeOf,
-  groundTable,
-} from '@open-northland/data/map-format';
+  decodeFishSwarms,
+  decodeMapDat,
+  decodeMapSize,
+  findChunk,
+  unpackMapLayer,
+} from '@open-northland/formats/mapdat/index';
+import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { hexDistanceBetween, systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
+import { hasRealIr, mapIds, mapsDir, servedTerrain } from '../helpers.js';
 
 /**
- * The continents the loader computes against the `lmco` lane and the fish table each content map
- * stores. Only the partition matters: no reader needs the original's numbers.
+ * The continents the loader computes against the `lmco` lane and the fish table of each map's
+ * original `map.dat` in the data pack. Only the partition matters: no reader needs the original's
+ * numbers. `npm run test:pipeline` names the pack in `ON_DATA_ROOT`; without it this file skips.
  */
 
-/** Computing every map's lattice and continents; a hang guard sized for a contended machine. */
+const dataRoot = process.env.ON_DATA_ROOT;
+/** The data pack's trees, as docs/DATA-PACK.md lays them out. */
+const BASE_DIR = 'base';
+const CAMPAIGNS_DIR = 'campaigns';
+const CAMPAIGN_FILE = 'campaign.json';
+const CAMPAIGN_MAPS_DIR = 'maps';
+
+/** Lowering every map and reading its source; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
 /** The fewest maps whose continents split the nodes as `lmco` does, and the least share of nodes
  *  the rest agree on. */
@@ -57,6 +68,48 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   lowcypustyni2: 1,
   magiczny_las: 0,
 };
+
+interface CampaignFiles {
+  readonly maps: readonly { readonly id: string; readonly shared: Readonly<Record<string, string>> }[];
+}
+
+/** The pack's `map.dat` that the map recorded as converted from `folder` came from. */
+function sourceMapDat(root: string, folder: string): string {
+  const [namespace, campaign = '', map = ''] = folder.split('/');
+  if (namespace === CAMPAIGNS_DIR) {
+    const dir = join(root, CAMPAIGNS_DIR, campaign);
+    const files = JSON.parse(readFileSync(join(dir, CAMPAIGN_FILE), 'utf8')) as CampaignFiles;
+    const shared = files.maps.find(({ id }) => id === map)?.shared[MAP_DAT_FILE];
+    if (shared === undefined) throw new Error(`${folder}: ${CAMPAIGN_FILE} lists no ${MAP_DAT_FILE}`);
+    return join(dir, CAMPAIGN_MAPS_DIR, map, shared);
+  }
+  const dir = join(root, BASE_DIR, folder);
+  const file = readdirSync(dir).find((name) => name.toLowerCase() === MAP_DAT_FILE);
+  if (file === undefined) throw new Error(`${folder}: no ${MAP_DAT_FILE}`);
+  return join(dir, file);
+}
+
+/** The original's continent per node and its fish table. */
+interface StoredContinents {
+  readonly continents: Uint8Array;
+  readonly fish: readonly MapFishSwarm[];
+}
+
+function storedContinents(root: string, id: string): StoredContinents {
+  const meta = MapMeta.parse(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.meta.json`), 'utf8')));
+  const folder = meta.provenance?.folder;
+  if (folder === undefined) throw new Error(`${id}: its meta records no source folder`);
+  const map = decodeMapDat(readFileSync(sourceMapDat(root, folder)));
+  const size = decodeMapSize(map);
+  const lane = findChunk(map, 'lmco');
+  if (lane === undefined) throw new Error(`${id}: ${folder} stores no continents`);
+  const fish = findChunk(map, 'lafm');
+  return {
+    continents: unpackMapLayer(lane, size.width * HALF_CELLS_PER_CELL * size.height * HALF_CELLS_PER_CELL)
+      .cells,
+    fish: fish === undefined ? [] : decodeFishSwarms(fish),
+  };
+}
 
 /**
  * The nodes on which two labellings agree once each label of `computed` is paired with the label of
@@ -110,15 +163,20 @@ interface FishOutcome {
   readonly changed: boolean;
 }
 
-function fishOutcome(map: TerrainMapFile, lattice: GroundLattice, continents: Uint32Array): FishOutcome {
-  const nodeWidth = map.width * HALF_CELLS_PER_CELL;
-  const nodeHeight = map.height * HALF_CELLS_PER_CELL;
-  const stored = map.continents ?? [];
+function fishOutcome(
+  stored: StoredContinents,
+  width: number,
+  height: number,
+  lattice: GroundLattice,
+  continents: readonly number[],
+): FishOutcome {
+  const nodeWidth = width * HALF_CELLS_PER_CELL;
+  const nodeHeight = height * HALF_CELLS_PER_CELL;
   const reach = systems.FISH_SHORE_SEARCH_RADIUS;
   let fishable = 0;
   let lost = 0;
   let changed = false;
-  for (const swarm of map.fishSwarms ?? []) {
+  for (const swarm of stored.fish) {
     const computed = continents[swarm.hy * nodeWidth + swarm.hx];
     let before = 0;
     let after = 0;
@@ -127,7 +185,7 @@ function fishOutcome(map: TerrainMapFile, lattice: GroundLattice, continents: Ui
         const node = y * nodeWidth + x;
         if (hexDistanceBetween(x, y, swarm.hx, swarm.hy) >= reach) continue;
         if (!isShoreWater(lattice, node, nodeWidth, nodeHeight)) continue;
-        const matchedBefore = stored[node] === swarm.continent;
+        const matchedBefore = stored.continents[node] === swarm.continent;
         const matchedAfter = continents[node] === computed;
         if (matchedBefore) before++;
         if (matchedAfter) after++;
@@ -148,42 +206,38 @@ interface MapContinents {
   readonly fish: FishOutcome;
 }
 
-function mapContinents(id: string, grounds: GroundTable): MapContinents {
-  const map = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')) as TerrainMapFile;
-  if (map.ground === undefined || map.continents === undefined)
-    throw new Error(`${id} serves no ground or continent lane`);
-  const lattice = groundLatticeOf(map.width, map.height, map.ground, grounds);
-  const none = { cells: [], nodes: [], values: [] };
-  const { continents } = derivedLanes(
-    { ...map, ground: map.ground, elevation: map.elevation ?? [], roads: none, shade: none, roughness: none },
-    grounds,
-    lattice.kinds,
-  );
+function mapContinents(root: string, id: string): MapContinents {
+  const stored = storedContinents(root, id);
+  const { width, height, lattice, continents } = servedTerrain(id);
   return {
     id,
     nodes: continents.length,
-    agreeing: agreeingNodes(continents, map.continents),
-    fish: fishOutcome(map, lattice, continents),
+    agreeing: agreeingNodes(continents, stored.continents),
+    fish: fishOutcome(stored, width, height, lattice, continents),
   };
 }
 
-describe.runIf(hasRealIr() && existsSync(mapsDir()))('continents of the content maps', () => {
-  let maps: readonly MapContinents[] = [];
-  beforeAll(() => {
-    const grounds = groundTable(conversionViewUnderTest());
-    maps = mapIds().map((id) => mapContinents(id, grounds));
-  }, CORPUS_TIMEOUT_MS);
+describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined && existsSync(dataRoot))(
+  "continents of the content maps against the original's",
+  () => {
+    let maps: readonly MapContinents[] = [];
+    beforeAll(() => {
+      maps = mapIds().map((id) => mapContinents(dataRoot ?? '', id));
+    }, CORPUS_TIMEOUT_MS);
 
-  it('split the nodes as the stored continents do on nearly every map', () => {
-    const differing = maps.filter(({ nodes, agreeing }) => agreeing < nodes);
-    expect(maps.length - differing.length).toBeGreaterThanOrEqual(SAME_PARTITION_MAPS);
-    for (const { id, nodes, agreeing } of differing)
-      expect(agreeing / nodes, id).toBeGreaterThanOrEqual(PARTITION_FLOOR);
-  });
+    it('split the nodes as the stored continents do on nearly every map', () => {
+      const differing = maps.filter(({ nodes, agreeing }) => agreeing < nodes);
+      expect(maps.length - differing.length).toBeGreaterThanOrEqual(SAME_PARTITION_MAPS);
+      for (const { id, nodes, agreeing } of differing)
+        expect(agreeing / nodes, id).toBeGreaterThanOrEqual(PARTITION_FLOOR);
+    });
 
-  it('make the swarms of a stale fish table fishable and leave every other swarm as it is', () => {
-    const changed = maps.filter(({ fish }) => fish.changed);
-    expect(Object.fromEntries(changed.map(({ id, fish }) => [id, fish.fishable]))).toEqual(FISHABLE_AT_LOAD);
-    expect(maps.filter(({ fish }) => fish.lost > 0).map(({ id }) => id)).toEqual([]);
-  });
-});
+    it('make the swarms of a stale fish table fishable and leave every other swarm as it is', () => {
+      const changed = maps.filter(({ fish }) => fish.changed);
+      expect(Object.fromEntries(changed.map(({ id, fish }) => [id, fish.fishable]))).toEqual(
+        FISHABLE_AT_LOAD,
+      );
+      expect(maps.filter(({ fish }) => fish.lost > 0).map(({ id }) => id)).toEqual([]);
+    });
+  },
+);

@@ -95,7 +95,7 @@ describe('content route', () => {
     });
     expect(response.headers.etag).toMatch(/^"[0-9a-f]{64}"$/);
     expect(response.headers['content-encoding']).toBeUndefined();
-    expect(JSON.parse(response.body.toString('utf8'))).toHaveProperty('typeIds');
+    expect(JSON.parse(response.body.toString('utf8'))).toMatchObject({ header: { document: 'terrain' } });
   });
 
   it('answers 304 to a matching If-None-Match', async () => {

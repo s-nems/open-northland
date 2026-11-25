@@ -27,8 +27,6 @@ export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
 const DEFAULT_SIZE = { width: 650, height: 650 };
 /** The half-cell lattice is twice the map in each axis. */
 const NODES_PER_CELL = 2;
-/** A placements lane is a flat run of `[hx, hy, typeIndex]` triples. */
-const PLACEMENT_STRIDE = 3;
 
 /** `ON_BENCH_EDITOR_SIZE`: `WxH` cells to mirror the map out to, the default 650x650, or `source` for
  *  the map as it ships. */
@@ -46,15 +44,50 @@ function reflect(x, size) {
   return m < size ? m : 2 * size - 1 - m;
 }
 
-/** A row-major lane `sourceWidth` wide, mirrored out to `width x height`. */
-function mirroredLane(lane, sourceWidth, sourceHeight, width, height) {
-  if (lane === undefined) return undefined;
-  const out = new Array(width * height);
+/** The source index each index of a `width x height` grid mirrored from a `sourceWidth x sourceHeight`
+ *  one reads. */
+function mirroredIndexes(sourceWidth, sourceHeight, width, height) {
+  const out = new Uint32Array(width * height);
   for (let y = 0; y < height; y++) {
     const row = reflect(y, sourceHeight) * sourceWidth;
-    for (let x = 0; x < width; x++) out[y * width + x] = lane[row + reflect(x, sourceWidth)];
+    for (let x = 0; x < width; x++) out[y * width + x] = row + reflect(x, sourceWidth);
   }
   return out;
+}
+
+/** A row-major lane read through `from`, in the lane's own typed array. */
+function mirroredLane(lane, from) {
+  const out = new lane.constructor(from.length);
+  for (let i = 0; i < from.length; i++) out[i] = lane[from[i]];
+  return out;
+}
+
+/** An ascending index set and its value columns read through `from`: every target index whose source
+ *  index the set holds, each with that index's values. */
+function mirroredSet(indexes, columns, from) {
+  const at = new Map(Array.from(indexes, (index, i) => [index, i]));
+  const kept = [];
+  const values = columns.map(() => []);
+  for (let target = 0; target < from.length; target++) {
+    const i = at.get(from[target]);
+    if (i === undefined) continue;
+    kept.push(target);
+    for (const [c, column] of columns.entries()) values[c].push(column[i]);
+  }
+  return {
+    indexes: Uint32Array.from(kept),
+    columns: columns.map((column, c) => column.constructor.from(values[c])),
+  };
+}
+
+/** The node lattice of a `sourceWidth x sourceHeight`-cell map mirrored to `width x height` cells. */
+function lattice(sourceWidth, sourceHeight, width, height) {
+  return {
+    sourceWidth: NODES_PER_CELL * sourceWidth,
+    sourceHeight: NODES_PER_CELL * sourceHeight,
+    width: NODES_PER_CELL * width,
+    height: NODES_PER_CELL * height,
+  };
 }
 
 /** The `[tile x, tile y]` copies that tile a `width x height` lattice with a `sourceWidth x sourceHeight` one. */
@@ -73,8 +106,62 @@ function nodeInTile(hx, hy, [tx, ty], nodes) {
   return x < nodes.width && y < nodes.height ? { hx: x, hy: y } : null;
 }
 
-/** The authored units copied into every tile, each link following its own copy. */
-function tiledEntities(entities, nodes) {
+/**
+ * A decoded terrain document (`decodeTerrain`) mirrored out to `width x height` cells: cell `(x, y)` reads
+ * source cell `(reflect(x, W), reflect(y, H))`, so the seams join equal values and the lanes keep a real
+ * map's runs. The node sets, the landscape objects and the fish mirror at node resolution.
+ */
+export function mirrorTerrain(source, width, height) {
+  const cellsFrom = mirroredIndexes(source.width, source.height, width, height);
+  const nodes = lattice(source.width, source.height, width, height);
+  const nodesFrom = mirroredIndexes(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height);
+  const cells = (lane) => mirroredLane(lane, cellsFrom);
+  const { ground, transitions, objects } = source;
+  const shade = mirroredSet(source.shade.cells, [source.shade.values], cellsFrom);
+  const roughness = mirroredSet(source.roughness.nodes, [source.roughness.values], nodesFrom);
+  const placed = mirroredSet(objects.nodes, [objects.type, objects.level], nodesFrom);
+  const owned = mirroredSet(objects.owners.nodes, [objects.owners.seats], nodesFrom);
+  return {
+    header: source.header,
+    width,
+    height,
+    materials: { names: source.materials.names, cells: cells(source.materials.cells) },
+    ground: { patterns: ground.patterns, a: cells(ground.a), b: cells(ground.b) },
+    transitions: {
+      records: transitions.records,
+      a1: cells(transitions.a1),
+      b1: cells(transitions.b1),
+      a2: cells(transitions.a2),
+      b2: cells(transitions.b2),
+    },
+    elevation: cells(source.elevation),
+    ...(source.tints === undefined ? {} : { tints: cells(source.tints) }),
+    shade: { cells: shade.indexes, values: shade.columns[0] },
+    roughness: { nodes: roughness.indexes, values: roughness.columns[0] },
+    roads: { nodes: mirroredSet(source.roads.nodes, [], nodesFrom).indexes },
+    objects: {
+      types: objects.types,
+      nodes: placed.indexes,
+      type: placed.columns[0],
+      level: placed.columns[1],
+      owners: { nodes: owned.indexes, seats: owned.columns[0] },
+    },
+    fish: tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height).flatMap((tile) =>
+      source.fish.flatMap((swarm) => {
+        const at = nodeInTile(swarm.hx, swarm.hy, tile, nodes);
+        return at === null ? [] : [{ ...swarm, ...at }];
+      }),
+    ),
+    picks: { transitions: mirroredSet(source.picks.transitions, [], cellsFrom).indexes },
+  };
+}
+
+/**
+ * A map script's authored units copied into every tile of its `source`-sized map mirrored out to
+ * `width x height` cells, each link following its own copy.
+ */
+export function mirrorEntities(entities, source, width, height) {
+  const nodes = lattice(source.width, source.height, width, height);
   const out = { buildings: [], humans: [], animals: [], vehicles: [], guides: [], familyLinks: [] };
   for (const tile of tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)) {
     const moved = (point) => nodeInTile(point.hx, point.hy, tile, nodes);
@@ -106,75 +193,6 @@ function tiledEntities(entities, nodes) {
       const a = moved(link[first]);
       const b = moved(link[second]);
       if (a !== null && b !== null) out.familyLinks.push({ kind: link.kind, [first]: a, [second]: b });
-    }
-  }
-  return out;
-}
-
-/**
- * A decoded map mirrored out to `width x height` cells: cell `(x, y)` reads source cell
- * `(reflect(x, W), reflect(y, H))`, so the seams join equal values and the lanes keep a real map's runs.
- * The node lanes, the landscape objects and the fish mirror at node resolution; every authored unit is
- * copied into each mirrored tile, so the units grow with the area as the objects do.
- */
-export function mirrorMap(source, width, height) {
-  const sw = source.width;
-  const sh = source.height;
-  const nodes = {
-    sourceWidth: NODES_PER_CELL * sw,
-    sourceHeight: NODES_PER_CELL * sh,
-    width: NODES_PER_CELL * width,
-    height: NODES_PER_CELL * height,
-  };
-  const cells = (lane) => mirroredLane(lane, sw, sh, width, height);
-  const nodeLane = (lane) =>
-    mirroredLane(lane, nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height);
-  const out = { width, height, typeIds: cells(source.typeIds) };
-  if (source.ground !== undefined) {
-    out.ground = { patterns: source.ground.patterns, a: cells(source.ground.a), b: cells(source.ground.b) };
-  }
-  if (source.transitions !== undefined) {
-    const { types, a1, b1, a2, b2 } = source.transitions;
-    out.transitions = { types, a1: cells(a1), b1: cells(b1), a2: cells(a2), b2: cells(b2) };
-  }
-  for (const key of ['elevation', 'brightness', 'shore', 'tints']) {
-    if (source[key] !== undefined) out[key] = cells(source[key]);
-  }
-  for (const key of ['continents', 'roughness']) {
-    if (source[key] !== undefined) out[key] = nodeLane(source[key]);
-  }
-  if (source.objects !== undefined) out.objects = mirroredObjects(source.objects, nodes);
-  if (source.fishSwarms !== undefined) {
-    out.fishSwarms = tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height).flatMap((tile) =>
-      source.fishSwarms.flatMap((swarm) => {
-        const at = nodeInTile(swarm.hx, swarm.hy, tile, nodes);
-        return at === null ? [] : [{ ...swarm, ...at }];
-      }),
-    );
-  }
-  if (source.entities !== undefined) out.entities = tiledEntities(source.entities, nodes);
-  return out;
-}
-
-/** The placements in row-major node order, each target node taking its mirrored source node's object. */
-function mirroredObjects(objects, nodes) {
-  const placements = objects.placements;
-  const byNode = new Int32Array(nodes.sourceWidth * nodes.sourceHeight).fill(-1);
-  for (let i = 0; i < placements.length / PLACEMENT_STRIDE; i++) {
-    const at = PLACEMENT_STRIDE * i;
-    byNode[placements[at + 1] * nodes.sourceWidth + placements[at]] = i;
-  }
-  const out = { types: objects.types, placements: [] };
-  if (objects.levels !== undefined) out.levels = [];
-  if (objects.owners !== undefined) out.owners = [];
-  for (let hy = 0; hy < nodes.height; hy++) {
-    const row = reflect(hy, nodes.sourceHeight) * nodes.sourceWidth;
-    for (let hx = 0; hx < nodes.width; hx++) {
-      const i = byNode[row + reflect(hx, nodes.sourceWidth)];
-      if (i < 0) continue;
-      out.placements.push(hx, hy, placements[PLACEMENT_STRIDE * i + 2]);
-      out.levels?.push(objects.levels[i]);
-      out.owners?.push(objects.owners[i]);
     }
   }
   return out;

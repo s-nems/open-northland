@@ -1,4 +1,5 @@
 import { mapLobbySlots } from '@open-northland/data';
+import { decodeTerrain } from '@open-northland/data/map-format';
 import {
   PEACE_MINUTES,
   type PeaceMinutes,
@@ -9,6 +10,7 @@ import type { prepareInitialSave } from '@open-northland/net-client';
 import { components, type SaveGame, type Simulation, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { buildingFootprints } from '../../../content/ir/joins.js';
 import { loadIr } from '../../../content/ir/load.js';
+import { lowerMapTerrain } from '../../../content/map/loader.js';
 import { loadRuntimeRealContent } from '../../../content/real-content.js';
 import {
   isMapId,
@@ -56,7 +58,8 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
   const seated = sessionMapScript({ seats: savedSessionSeats(save, slots) }, script, ir);
   const { sim } = restoreMapWorld(
     {
-      map,
+      map: lowerMapTerrain(decodeTerrain(map), ir),
+      ...(script?.entities === undefined ? {} : { entities: script.entities }),
       ir,
       playerRoster: seated.script?.players ?? [],
       script: seated.world,

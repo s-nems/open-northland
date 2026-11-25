@@ -51,6 +51,13 @@ export function documentTransition(stored: number): number {
   return stored === TRANSITION_NONE ? NO_OVERLAY : stored + OVERLAY_OFFSET;
 }
 
+/** The record and pair variant a document transition value draws; none for {@link NO_OVERLAY}. */
+export function transitionRef(value: number): { readonly record: number; readonly pair: number } | undefined {
+  if (value === NO_OVERLAY) return undefined;
+  const stored = value - OVERLAY_OFFSET;
+  return { record: Math.floor(stored / TRANSITION_PAIRS), pair: stored % TRANSITION_PAIRS };
+}
+
 const ELEVATION_MAX = 255;
 const OBJECT_LEVEL_MAX = 255;
 
@@ -187,9 +194,26 @@ export function decodeTerrain(document: TerrainDocument): DecodedTerrain {
       ),
       owners: owners(objects.owners, objectNodes, nodeCount),
     },
-    fish: document.fish,
+    fish: onLattice(document.fish, width * HALF_CELLS_PER_CELL, height * HALF_CELLS_PER_CELL),
     picks: { transitions: decodeIndexSet(document.picks.transitions, cellCount, 'picks.transitions') },
   };
+}
+
+/** The fish swarms, each on a node of the `nodeWidth` x `nodeHeight` lattice. */
+function onLattice(
+  fish: TerrainDocument['fish'],
+  nodeWidth: number,
+  nodeHeight: number,
+): TerrainDocument['fish'] {
+  for (const [index, { hx, hy }] of fish.entries()) {
+    if (hx < 0 || hy < 0 || hx >= nodeWidth || hy >= nodeHeight)
+      throw new LaneError(
+        'fish',
+        `(${hx}, ${hy}) lies outside the ${nodeWidth} x ${nodeHeight} lattice`,
+        `[${index}]`,
+      );
+  }
+  return fish;
 }
 
 /** The stored form of a decoded terrain: every lane at its narrowest width, sets gap-coded, and a

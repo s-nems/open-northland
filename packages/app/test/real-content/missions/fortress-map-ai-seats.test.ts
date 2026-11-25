@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, MISSION_BEHAVIOUR, mapLobbySlots, TerrainMapFile } from '@open-northland/data';
+import { MapScript, MISSION_BEHAVIOUR, mapLobbySlots } from '@open-northland/data';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import {
   components,
@@ -16,7 +16,7 @@ import { buildMapWorld, type MapWorldOptions } from '../../../src/entries/map/wo
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 
 const MAP_ID = 'specjalna_forteca';
 /** The besieged fortress and its six raiding seats, all `HAI_Disable`d by the map. */
@@ -60,11 +60,12 @@ async function fortressWorld(
   const ir = rawIrUnderTest() as ContentIr;
   const { merge } = await loadContentUnderTest();
   const root = resolve(contentDir(), 'maps');
-  const map = TerrainMapFile.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.json`), 'utf8')));
+  const map = servedTerrain(MAP_ID);
   const script = MapScript.parse(JSON.parse(readFileSync(resolve(root, `${MAP_ID}.script.json`), 'utf8')));
   const options: MapWorldOptions = {
     seed: 7,
     map,
+    ...(script.entities === undefined ? {} : { entities: script.entities }),
     ir,
     content: { content: merge.content },
     machineSeats: [...ALLY_SEATS, ...FORTRESS_SEATS],

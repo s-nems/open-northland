@@ -1,27 +1,54 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { intervalQuantiles, mirrorMap, parseMapSize, WINDOWS } from '../../bench/browser/editor-plan.mjs';
+import {
+  intervalQuantiles,
+  mirrorEntities,
+  mirrorTerrain,
+  parseMapSize,
+  WINDOWS,
+} from '../../bench/browser/editor-plan.mjs';
 
-/** A 2 x 1 cell map: its node lattice is 4 x 2, with one object, one fish swarm and linked units. */
+/** A 2 x 1 cell map's decoded terrain: its node lattice is 4 x 2, with one owned object, one fish
+ *  swarm, one shade exception and one road node. */
 const SOURCE = {
+  header: { document: 'terrain', format: 1, map: 'wyspa' },
   width: 2,
   height: 1,
-  typeIds: [1, 2],
-  elevation: [10, 20],
-  continents: [0, 1, 2, 3, 4, 5, 6, 7],
-  objects: { types: ['tree'], placements: [1, 0, 0], levels: [5], owners: [3] },
-  fishSwarms: [{ hx: 3, hy: 1, kind: 'fish' }],
-  entities: {
-    buildings: [{ name: 'house', level: 0, player: 0, hx: 0, hy: 0 }],
-    humans: [
-      { tribe: 'viking', role: 'woman', player: 0, hx: 1, hy: 1, attach: [{ hx: 0, hy: 0, slot: 0 }] },
-      { tribe: 'viking', role: 'man', player: 0, hx: 2, hy: 1 },
-    ],
-    animals: [],
-    vehicles: [],
-    guides: [],
-    familyLinks: [{ kind: 'marry', woman: { hx: 1, hy: 1 }, man: { hx: 2, hy: 1 } }],
+  materials: { names: ['meadow green'], cells: Uint16Array.of(0, 0) },
+  ground: { patterns: ['meadow 01', 'snow 01'], a: Uint16Array.of(0, 1), b: Uint16Array.of(1, 0) },
+  transitions: {
+    records: [],
+    a1: new Uint16Array(2),
+    b1: new Uint16Array(2),
+    a2: new Uint16Array(2),
+    b2: new Uint16Array(2),
   },
+  elevation: Uint8Array.of(10, 20),
+  shade: { cells: Uint32Array.of(1), values: Uint8Array.of(90) },
+  roughness: { nodes: new Uint32Array(0), values: new Uint8Array(0) },
+  roads: { nodes: Uint32Array.of(6) },
+  objects: {
+    types: ['tree'],
+    nodes: Uint32Array.of(1),
+    type: Uint16Array.of(0),
+    level: Uint8Array.of(5),
+    owners: { nodes: Uint32Array.of(1), seats: Uint8Array.of(3) },
+  },
+  fish: [{ hx: 3, hy: 1, count: 4 }],
+  picks: { transitions: new Uint32Array(0) },
+};
+
+/** The units of the map's script, linked to each other. */
+const ENTITIES = {
+  buildings: [{ name: 'house', level: 0, player: 0, hx: 0, hy: 0 }],
+  humans: [
+    { tribe: 'viking', role: 'woman', player: 0, hx: 1, hy: 1, attach: [{ hx: 0, hy: 0, slot: 0 }] },
+    { tribe: 'viking', role: 'man', player: 0, hx: 2, hy: 1 },
+  ],
+  animals: [],
+  vehicles: [],
+  guides: [],
+  familyLinks: [{ kind: 'marry', woman: { hx: 1, hy: 1 }, man: { hx: 2, hy: 1 } }],
 };
 
 test('the windows name their targets, and the size defaults to the plan’s large map', () => {
@@ -32,18 +59,22 @@ test('the windows name their targets, and the size defaults to the plan’s larg
   assert.throws(() => parseMapSize('650'), /WxH or source/);
 });
 
-test('a mirrored map reflects its cell and node lanes and its objects at each seam', () => {
-  const map = mirrorMap(SOURCE, 5, 2);
-  assert.deepEqual(map.typeIds, [1, 2, 2, 1, 1, 1, 2, 2, 1, 1]);
-  assert.deepEqual(map.elevation, [10, 20, 20, 10, 10, 10, 20, 20, 10, 10]);
-  assert.equal(map.continents.length, 10 * 4);
-  assert.deepEqual(map.continents.slice(0, 10), [0, 1, 2, 3, 3, 2, 1, 0, 0, 1]);
+test('a mirrored map reflects its cell lanes, node sets and objects at each seam', () => {
+  const map = mirrorTerrain(SOURCE, 5, 2);
+  assert.deepEqual([...map.elevation], [10, 20, 20, 10, 10, 10, 20, 20, 10, 10]);
+  assert.deepEqual([...map.ground.a], [0, 1, 1, 0, 0, 0, 1, 1, 0, 0]);
+  assert.ok(map.elevation instanceof Uint8Array);
+  // Cell 1 reflects onto columns 1 and 2 of both 5-cell rows.
+  assert.deepEqual([...map.shade.cells], [1, 2, 6, 7]);
+  assert.deepEqual([...map.shade.values], [90, 90, 90, 90]);
   // Node (1, 0) reflects onto columns 1, 6 and 9 of the 10-node rows 0 and 3.
-  assert.deepEqual(map.objects.placements, [1, 0, 0, 6, 0, 0, 9, 0, 0, 1, 3, 0, 6, 3, 0, 9, 3, 0]);
-  assert.deepEqual(map.objects.levels, [5, 5, 5, 5, 5, 5]);
-  assert.deepEqual(map.objects.owners, [3, 3, 3, 3, 3, 3]);
+  assert.deepEqual([...map.objects.nodes], [1, 6, 9, 31, 36, 39]);
+  assert.deepEqual([...map.objects.level], [5, 5, 5, 5, 5, 5]);
+  assert.deepEqual([...map.objects.owners.seats], [3, 3, 3, 3, 3, 3]);
+  // Node (2, 1) of the road reflects onto columns 2 and 5 of node rows 1 and 2.
+  assert.deepEqual([...map.roads.nodes], [12, 15, 22, 25]);
   assert.deepEqual(
-    map.fishSwarms.map(({ hx, hy }) => [hx, hy]),
+    map.fish.map(({ hx, hy }) => [hx, hy]),
     [
       [3, 1],
       [4, 1],
@@ -54,7 +85,7 @@ test('a mirrored map reflects its cell and node lanes and its objects at each se
 });
 
 test('every mirrored tile copies the units, each link following its own copy', () => {
-  const { entities } = mirrorMap(SOURCE, 5, 2);
+  const entities = mirrorEntities(ENTITIES, SOURCE, 5, 2);
   assert.deepEqual(
     entities.buildings.map(({ hx, hy }) => [hx, hy]),
     [

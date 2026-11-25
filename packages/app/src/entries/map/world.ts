@@ -3,13 +3,13 @@ import type {
   MapDiplomacy,
   MapScript,
   MapSpecialItem,
+  TerrainEntities,
   TerrainMapFile,
 } from '@open-northland/data';
 import {
   components,
   type Entity,
   FOG_MODE,
-  halfCellMapFromCells,
   restoreSimulation,
   type SaveGame,
   type Simulation,
@@ -62,10 +62,12 @@ export interface MapWorldOptions extends SimSessionRules {
   readonly missions?: boolean | null;
   readonly diplomacy?: readonly MapDiplomacy[];
   readonly seed: number;
-  /** The decoded `content/maps/<id>.json` grid, or null when no map id resolved. */
+  /** The map's terrain, or null when no map id resolved. */
   readonly map: TerrainMapFile | null;
-  /** The served content IR. Null degrades to the raw cell grid, which the `?map=` entry never reaches:
-   *  it halts on the missing terrain set first. */
+  /** The map's authored units (`MapScript.entities`), when it carries them. */
+  readonly entities?: TerrainEntities;
+  /** The served content IR. Null plays the demo strip, which the `?map=` entry never reaches: it halts
+   *  on the missing terrain set first. */
   readonly ir: ContentIr | null;
   readonly content: WorldContentOptions;
   readonly machineSeats: readonly number[];
@@ -147,36 +149,31 @@ function enableScript(sim: Simulation, options: MapWorldOptions): void {
   if (enabled !== null) sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled });
 }
 
-/** With content, the base grid bakes only ground classes and the map objects keep their own collision,
- *  so a felled tree or a razed wall frees its ground. */
+/** The base grid bakes only ground classes and the map objects keep their own collision, so a felled
+ *  tree or a razed wall frees its ground. */
 function collisionTerrain(map: TerrainMapFile | null, ir: ContentIr | null): TerrainMap | null {
-  if (map === null) return null;
-  if (ir !== null) return buildScriptLandscapeTerrain(map, ir);
-  return halfCellMapFromCells({
-    ...map,
-    ...(map.continents !== undefined ? { waterContinents: map.continents } : {}),
-    ...(map.roughness !== undefined ? { roughness: map.roughness } : {}),
-  });
+  if (map === null || ir === null) return null;
+  return buildScriptLandscapeTerrain(map, ir);
 }
 
 function runWorld(
   options: MapWorldOptions,
   terrain: TerrainMap | null,
 ): { sim: Simulation; kind: MapWorldKind } {
-  const { map, ir, seed, content } = options;
+  const { ir, seed, content } = options;
   if (terrain === null) {
     const demo = { ...content, ...(options.demoOwner !== undefined ? { owner: options.demoOwner } : {}) };
-    return { sim: runDemoWorld(seed, PLACEMENT_DRAIN_TICKS, undefined, demo), kind: 'demo' };
+    return { sim: runDemoWorld(seed, PLACEMENT_DRAIN_TICKS, demo), kind: 'demo' };
   }
   const rows = options.diplomacy ?? options.script?.diplomacy ?? [];
   const roster = (options.playerRoster ?? []).map((row) => row.player);
   const script = { ...options.script, diplomacy: withNeutralRosterPairs(roster, rows) };
-  if (map?.entities !== undefined && ir !== null) {
+  if (options.entities !== undefined && ir !== null) {
     const authored = runAuthoredMap(
       seed,
       PLACEMENT_DRAIN_TICKS,
       terrain,
-      map.entities,
+      options.entities,
       ir,
       content,
       script,
@@ -270,7 +267,7 @@ function immortalSeats(options: MapWorldOptions): number[] {
  *  and harvestables are already in the saved state. */
 export type RestoreWorldOptions = Pick<
   MapWorldOptions,
-  'map' | 'ir' | 'content' | 'demoOwner' | 'playerRoster' | 'script'
+  'map' | 'entities' | 'ir' | 'content' | 'demoOwner' | 'playerRoster' | 'script'
 >;
 
 export interface RestoredMapWorld {
@@ -290,7 +287,7 @@ export function restoreMapWorld(options: RestoreWorldOptions, save: SaveGame): R
       ...options.content,
       ...(options.demoOwner !== undefined ? { owner: options.demoOwner } : {}),
     };
-    const base = demoWorldBase(undefined, demo);
+    const base = demoWorldBase(demo);
     return { sim: restoreSimulation(save, { content: base.content, map: base.terrain }), kind: 'demo' };
   }
   const authored = authoredWorldContent(terrain, options);
@@ -307,9 +304,9 @@ export function restoreMapWorld(options: RestoreWorldOptions, save: SaveGame): R
 
 /** The authored path's content, or null exactly when `runWorld` would fall through to the bare map. */
 function authoredWorldContent(terrain: TerrainMap, options: RestoreWorldOptions): ContentSet | null {
-  const { map, ir } = options;
-  if (map?.entities === undefined || ir === null) return null;
-  const { placements } = resolveAuthoredPlacements(map.entities, ir, terrain);
+  const { entities, ir } = options;
+  if (entities === undefined || ir === null) return null;
+  const { placements } = resolveAuthoredPlacements(entities, ir, terrain);
   if (placements.length === 0) return null;
   return resolveWorldContent(terrain, options.content, authoredCatalogExtras(placements, ir));
 }
@@ -321,7 +318,7 @@ function spawnHarvestables(
   options: MapWorldOptions,
 ): Pick<MapWorld, 'harvestablePlacements' | 'pooledPlacements'> {
   const { map, ir } = options;
-  if (map?.objects === undefined || ir === null) return { harvestablePlacements: [], pooledPlacements: [] };
+  if (map === null || ir === null) return { harvestablePlacements: [], pooledPlacements: [] };
   const depositYield = depositYieldOf(options);
   const resources = spawnMapResources(sim, map.objects, ir, depositYield);
   const fields = spawnMapFields(sim, map.objects, ir);

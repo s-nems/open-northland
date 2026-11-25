@@ -23,7 +23,6 @@ function flag(name) {
 
 const seed = arg('seed', '7');
 const ticks = arg('ticks', '20');
-const mapId = arg('map', '');
 // `--atlas` alone = the synthetic atlas; `--atlas real` = the real decoded human atlas. Guard against
 // `--atlas` immediately followed by another flag (e.g. `--atlas --out x`) reading the flag as a value.
 const atlasRaw = flag('atlas') ? arg('atlas', 'synthetic') : '';
@@ -45,12 +44,11 @@ async function main() {
   const { port } = server.config.server;
   const address = server.httpServer?.address();
   const resolvedPort = typeof address === 'object' && address ? address.port : port;
-  const mapParam = mapId ? `&map=${encodeURIComponent(mapId)}` : '';
   const atlasParam = atlasMode ? `&atlas=${encodeURIComponent(atlasMode)}` : '';
   const zoomParam = zoom ? `&zoom=${encodeURIComponent(zoom)}` : '';
   const terrainParam = terrain ? '&terrain' : '';
   const hudParam = noHud ? '&hud=0' : '';
-  const url = `http://127.0.0.1:${resolvedPort}/?shot&seed=${seed}&ticks=${ticks}${mapParam}${atlasParam}${zoomParam}${terrainParam}${hudParam}`;
+  const url = `http://127.0.0.1:${resolvedPort}/?shot&seed=${seed}&ticks=${ticks}${atlasParam}${zoomParam}${terrainParam}${hudParam}`;
 
   const browser = await chromium.launch();
   let failed = false;
@@ -85,9 +83,7 @@ async function main() {
       for (const e of errors) console.error(`  - ${e}`);
       failed = true;
     }
-    console.log(
-      `shot: wrote ${outPath} (seed=${seed}, ticks=${ticks}${mapId ? `, map=${mapId}` : ''}) from ${url}`,
-    );
+    console.log(`shot: wrote ${outPath} (seed=${seed}, ticks=${ticks}) from ${url}`);
     console.log('shot: NOT auto-passed - a human/agent must eyeball the PNG for gross correctness.');
   } finally {
     await browser.close();

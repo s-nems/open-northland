@@ -5,10 +5,8 @@ import { collectSpriteScene } from './build/sprite-scene.js';
 import { UNDER_EVERY_PASS } from './depth.js';
 import type { DrawItem } from './draw-item.js';
 
-/**
- * A decoded map's 1:1 per-triangle ground lanes (the `ground` layer of `content/maps/<id>.json`):
- * pattern `EditName`s plus each cell's two triangle picks as indices into them.
- */
+/** A map's 1:1 per-triangle ground: pattern `EditName`s plus each cell's two triangle picks as
+ *  indices into them. */
 export interface SceneGround {
   readonly patterns: readonly string[];
   /** Row-major per-cell index into {@link patterns} for triangle A (△ from the cell's centre node
@@ -20,11 +18,9 @@ export interface SceneGround {
 }
 
 /**
- * A decoded map's per-triangle transition overlays (the `transitions` layer of
- * `content/maps/<id>.json`): the map's `eatd` name dictionary verbatim plus the four `emt1..emt4`
- * per-cell u8 lanes - `a1`/`b1` are layer 1 (topmost) for triangles A/B, `a2`/`b2` layer 2. A lane
- * value `v < 255` selects transition `⌊v/6⌋` from {@link types} and pair variant `v % 6`
- * (`../terrain/transitions.js` `transitionRef`).
+ * A map's per-triangle transition overlays: the map's transition records plus four per-cell lanes -
+ * `a1`/`b1` are layer 1 (topmost) for triangles A/B, `a2`/`b2` layer 2 - whose values pick a record
+ * and pair variant as `transitionRef` (`@open-northland/data/map-format`) reads them, 0 none.
  */
 export interface SceneTransitions {
   readonly types: readonly string[];
@@ -34,25 +30,26 @@ export interface SceneTransitions {
   readonly b2: readonly number[];
 }
 
-/** The terrain grid the snapshot is positioned over (dimensions + row-major landscape typeIds). */
+/** The terrain grid the snapshot is positioned over: a map's ground, or a synthetic grid's typeIds. */
 export interface SceneTerrain {
   readonly width: number;
   readonly height: number;
-  /** Row-major landscape typeId per cell, length `width*height`. */
-  readonly typeIds: readonly number[];
-  /** The 1:1 per-triangle ground patterns, when the map carries them (a decoded original map). */
+  /** A synthetic grid's row-major landscape typeId per cell, length `width*height`, drawn through the
+   *  approximated per-typeId patterns; a map draws its {@link ground} instead. */
+  readonly typeIds?: readonly number[];
+  /** A map's 1:1 per-triangle ground patterns. */
   readonly ground?: SceneGround;
-  /** The per-triangle transition overlays (`emt1..emt4` + `eatd`), when the map carries them. */
+  /** A map's per-triangle transition overlays. */
   readonly transitions?: SceneTransitions;
   /**
-   * The decoded map's per-cell `lmhe` terrain height (row-major, length `width*height`, 0..~250), when
-   * present. It lifts the ground mesh and every projected item; absent → flat.
+   * A map's per-cell terrain height (row-major, length `width*height`, 0..255). It lifts the ground
+   * mesh and every projected item; absent → flat.
    */
   readonly elevation?: readonly number[];
   /**
-   * The decoded map's per-cell `embr` baked shading (row-major, length `width*height`, u8 with 127 =
-   * neutral), when present. The ground mesh consumes it per fragment as luminance × value/127 - slope
-   * light and shadow plus the fade-to-black map border; absent → unshaded.
+   * A map's per-cell slope shade (row-major, length `width*height`, u8 with 127 = neutral). The ground
+   * mesh consumes it per fragment as luminance × value/127 - slope light and shadow plus the
+   * fade-to-black map border; absent → unshaded.
    */
   readonly brightness?: readonly number[];
 }
@@ -63,15 +60,12 @@ export interface SceneTerrain {
  */
 const TILE_DEPTH_BASE = UNDER_EVERY_PASS;
 
-/**
- * Re-view a loaded cell-resolution terrain map as the render shape, asserting nothing the loader's
- * schema already enforced (`typeIds.length === width*height`). The optional lanes accept an explicit
- * `undefined`, since zod's `.optional()` infers `T | undefined`.
- */
+/** Re-view a loaded map or a synthetic cell grid as the render shape, keeping only the lanes it draws.
+ *  The optional lanes accept an explicit `undefined`. */
 export function terrainMapToScene(map: {
   readonly width: number;
   readonly height: number;
-  readonly typeIds: readonly number[];
+  readonly typeIds?: readonly number[] | undefined;
   readonly ground?: SceneGround | undefined;
   readonly transitions?: SceneTransitions | undefined;
   readonly elevation?: readonly number[] | undefined;
@@ -80,7 +74,7 @@ export function terrainMapToScene(map: {
   return {
     width: map.width,
     height: map.height,
-    typeIds: map.typeIds,
+    ...(map.typeIds !== undefined ? { typeIds: map.typeIds } : {}),
     ...(map.ground !== undefined ? { ground: map.ground } : {}),
     ...(map.transitions !== undefined ? { transitions: map.transitions } : {}),
     ...(map.elevation !== undefined ? { elevation: map.elevation } : {}),
@@ -102,8 +96,9 @@ export function buildScene(
   elevation?: ElevationField,
 ): DrawItem[] {
   const tiles: DrawItem[] = [];
-  for (let cell = 0; cell < terrain.typeIds.length; cell++) {
-    const typeId = terrain.typeIds[cell];
+  const typeIds = terrain.typeIds ?? [];
+  for (let cell = 0; cell < typeIds.length; cell++) {
+    const typeId = typeIds[cell];
     if (typeId === undefined) continue; // unreachable (cell < length) - satisfies noUncheckedIndexedAccess
     const col = cell % terrain.width;
     const row = Math.floor(cell / terrain.width);

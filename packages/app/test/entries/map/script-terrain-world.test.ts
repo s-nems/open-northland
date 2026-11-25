@@ -4,13 +4,12 @@ import { exportSaveGame, type MissionScript, SUCCESSFUL_IF, systems } from '@ope
 import { expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld, restoreMapWorld } from '../../../src/entries/map/world.js';
+import { meadowMap } from '../../support/world-maps.js';
 
 it('fresh and restored map worlds share editable landscape input and saved terrain changes', () => {
   const map: TerrainMapFile = {
-    width: 12,
-    height: 12,
-    typeIds: new Array<number>(144).fill(0),
-    objects: { types: ['block'], placements: [12, 12, 0] },
+    ...meadowMap(12, 12),
+    objects: { types: ['block'], placements: [12, 12, 0], levels: [1], owners: [null] },
   };
   const ir: ContentIr = {
     landscapeGfx: [
@@ -70,10 +69,8 @@ it('fresh and restored map worlds share editable landscape input and saved terra
 
 it('razes an authored wall a script removes from the landscape', () => {
   const map: TerrainMapFile = {
-    width: 12,
-    height: 12,
-    typeIds: new Array<number>(144).fill(0),
-    objects: { types: ['wall_01'], placements: [12, 12, 0], levels: [100] },
+    ...meadowMap(12, 12),
+    objects: { types: ['wall_01'], placements: [12, 12, 0], levels: [100], owners: [null] },
   };
   const wallLogicType = 82;
   const ir: ContentIr = {

@@ -1,3 +1,4 @@
+import { TerrainDocument, writeMapDocument } from '@open-northland/data/map-format';
 import type { ConvertedMap } from './convert.js';
 
 /** The file name suffixes of one map's documents under `maps/`, each after the map id. */
@@ -22,10 +23,11 @@ function jsonFile(value: unknown): string {
   return `${JSON.stringify(value)}\n`;
 }
 
-/** The files one map owns under `maps/`, by file name, exactly as the content tree serves them. */
+/** The files one map owns under `maps/`, by file name, exactly as the content tree serves them: the
+ *  terrain in the map format's canonical form. */
 export function mapFiles(map: ConvertedMap): Map<string, string | Uint8Array> {
   const files = new Map<string, string | Uint8Array>();
-  files.set(`${map.id}${MAP_FILE_SUFFIXES.terrain}`, jsonFile(map.terrain));
+  files.set(`${map.id}${MAP_FILE_SUFFIXES.terrain}`, writeMapDocument(TerrainDocument, map.terrainDocument));
   if (map.strings !== undefined) files.set(`${map.id}${MAP_FILE_SUFFIXES.strings}`, jsonFile(map.strings));
   files.set(`${map.id}${MAP_FILE_SUFFIXES.meta}`, jsonFile(map.meta));
   if (map.script !== undefined) files.set(`${map.id}${MAP_FILE_SUFFIXES.script}`, jsonFile(map.script));

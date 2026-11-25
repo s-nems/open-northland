@@ -1,3 +1,4 @@
+import { encodeTerrain } from '@open-northland/data/map-format';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayClient } from '@open-northland/net-client';
 import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
@@ -10,13 +11,12 @@ import {
   verifyMapDocuments,
 } from '../../../../src/content/transfer/index.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
+import { decodedTerrain } from '../../../support/world-maps.js';
 
 const IDENTITY = { fingerprint: 'c'.repeat(64), tick: 0 };
-const MAP = verifyMapDocuments(
-  'forest',
-  { width: 8, height: 8, typeIds: new Array<number>(64).fill(0) },
-  null,
-);
+/** An 8 x 8 meadow map's terrain document, as served. */
+const FOREST = JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(8, 8))));
+const MAP = verifyMapDocuments('forest', FOREST, null);
 const REPORT: LobbyCompatibility = {
   content: 'a'.repeat(64),
   map: MAP.fingerprint,
@@ -139,17 +139,13 @@ describe('room assets coordinator', () => {
   it('exposes transferred hidden slots without a local map listing and repaints the room', () => {
     const h = harness();
     h.assets.observe(room());
-    const received = verifyMapDocuments(
-      'forest',
-      { width: 8, height: 8, typeIds: new Array<number>(64).fill(0) },
-      {
-        players: [
-          { player: 0, type: 'human', tribeId: 1, colorId: 0 },
-          { player: 6, type: 'none', tribeId: 1, colorId: 6 },
-        ],
-        multiplayer: { hiddenSlots: [6] },
-      },
-    );
+    const received = verifyMapDocuments('forest', FOREST, {
+      players: [
+        { player: 0, type: 'human', tribeId: 1, colorId: 0 },
+        { player: 6, type: 'none', tribeId: 1, colorId: 6 },
+      ],
+      multiplayer: { hiddenSlots: [6] },
+    });
     h.deliver(received);
     expect(h.assets.mapSlots()?.map((slot) => [slot.player, slot.hidden])).toEqual([
       [0, false],

@@ -1,4 +1,9 @@
-import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION, mapDocumentsFingerprint } from '@open-northland/data';
+import {
+  MAP_ADDITIONS_FILE,
+  MAP_ADDITIONS_VERSION,
+  mapDocumentsFingerprint,
+  mapLobbySlots,
+} from '@open-northland/data';
 import { decodeTerrain } from '@open-northland/data/map-format';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
 import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
@@ -101,7 +106,7 @@ describe('convertMapTree', () => {
       provenance: { kind: 'catalog', folder: 'Kampania/Glowna' },
     });
     expect(sub?.meta.campaign).toEqual({ campaignId: 0, missionId: 7 });
-    expect(sub?.terrain.typeIds).toEqual([2, 5]);
+    expect([sub?.terrainDocument.width, sub?.terrainDocument.height]).toEqual([2, 1]);
     expect(sub?.script?.players.map((p) => p.player)).toEqual([0, 1]);
     expect(sub?.script?.source?.file).toBe('Kampania/Glowna_SUB1/player.inc+mission.inc+misc.inc');
     expect(sub?.index).toMatchObject({
@@ -515,6 +520,24 @@ it('keeps untrusted briefing limits while explicitly trusted folder and pack con
   expect((await convertMapTree(tree, trusted)).maps).toHaveLength(3);
 });
 
+it('serves the authored units in the script, an otherwise empty one when no script decodes', async () => {
+  const units = '[StaticObjects]\nsethuman 0 "viking" "civilist" 0 0 1 0\n';
+  const scripted = await convertMapFolder(
+    treeOf({ ...plaintextMap('Wyspa'), 'staticobjects.inc': units }),
+    '',
+    { terrainTables: TERRAIN_TABLES, provenance: 'user' },
+  );
+  expect(scripted.script?.entities?.humans).toHaveLength(1);
+  const unscripted = await convertMapFolder(treeOf({ 'map.dat': mapDat(), 'staticobjects.inc': units }), '', {
+    terrainTables: TERRAIN_TABLES,
+    provenance: 'user',
+  });
+  const { script } = unscripted;
+  if (script === undefined) throw new Error('the units came without a script');
+  expect(script.entities?.humans).toHaveLength(1);
+  expect(mapLobbySlots(script)).toEqual([]);
+});
+
 it('corrects map CIF by source folder path even when the published campaign id is remapped', async () => {
   const cif = buildStringCif([
     { level: 1, text: 'MissionData' },
@@ -540,7 +563,7 @@ it('corrects map CIF by source folder path even when the published campaign id i
   expect(hook).toHaveBeenCalledOnce();
   expect(converted.id).toBe('published-stage');
   expect(converted.script?.missions[0]?.goals[0]?.values).toEqual(['GoodsGlobal', '0', 'crockery', '1']);
-  expect(converted.terrain.entities?.humans).toHaveLength(1);
+  expect(converted.script?.entities?.humans).toHaveLength(1);
 });
 
 it('propagates a CIF correction refusal instead of silently dropping optional map layers', async () => {
@@ -595,7 +618,14 @@ it('corrects the decoded landscape objects by the map.dat tree path before the t
     correctObjects: hook,
   });
   expect(hook).toHaveBeenCalledOnce();
-  expect(converted.terrain.objects).toEqual(objects);
+  // The node of (1, 1) on the 4-node-wide lattice of the 2 x 1 map.
+  const lifted = decodeTerrain(converted.terrainDocument).objects;
+  expect([lifted.types, lifted.nodes, lifted.level, lifted.owners.seats]).toEqual([
+    ['wall_02'],
+    Uint32Array.of(5),
+    Uint8Array.of(100),
+    Uint8Array.of(5),
+  ]);
   await expect(
     convertMapFolder(tree, 'campaign/stage', {
       terrainTables: TERRAIN_TABLES,

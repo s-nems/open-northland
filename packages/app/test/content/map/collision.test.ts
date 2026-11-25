@@ -1,4 +1,11 @@
-import { type ContentSet, IR_VERSION, parseContentSet, parseTerrainMap } from '@open-northland/data';
+import {
+  type ContentSet,
+  IR_VERSION,
+  parseContentSet,
+  type TerrainMapFile,
+  type TerrainObjects,
+} from '@open-northland/data';
+import { groundTable, lowerTerrain } from '@open-northland/data/map-format';
 import { buildTerrainGraph } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,6 +18,7 @@ import {
 } from '../../../src/catalog/terrain.js';
 import type { CollisionIrView } from '../../../src/content/map/collision.js';
 import { buildCollisionTerrain } from '../../../src/content/map/collision.js';
+import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
  * The decoded-map → sim collision join (content/map/collision.ts): synthetic fixtures shaped like the
@@ -26,6 +34,21 @@ const PAD_ROWS = 2;
 /** The node offset of a fixture's own node `(0, 0)` in its padded grid. */
 const PAD_DX = 2 * PAD_COLUMNS;
 const PAD_DY = 2 * PAD_ROWS;
+
+/** The map the loader gives for `lanes` over `ir`'s ground rows, carrying `objects`. */
+function loweredMap(
+  lanes: ReturnType<typeof padded>,
+  patterns: readonly string[],
+  objects: TerrainObjects,
+  ir: Pick<CollisionIrView, 'gfxPatterns' | 'trianglePatternTypes'>,
+): TerrainMapFile {
+  const ground = { patterns, a: Uint16Array.from(lanes.a), b: Uint16Array.from(lanes.b) };
+  const grounds = groundTable({
+    patterns: ir.gfxPatterns ?? [],
+    triangleTypes: ir.trianglePatternTypes ?? [],
+  });
+  return { ...lowerTerrain(decodedTerrain(lanes.width, lanes.height, { ground }), grounds), objects };
+}
 
 /** A fixture's two triangle lanes inside `PAD_*` cells of the `fill` pattern on every side. */
 function padded(width: number, height: number, a: readonly number[], b: readonly number[], fill: number) {
@@ -61,24 +84,18 @@ function fixtureMap() {
   b[2 * W + 4] = mountain;
   a[0 * W + 4] = snow;
   a[3 * W + 1] = sand; // walk+build but no biocanplanton - the whole cell must reject the plough
-  const lanes = padded(W, H, a, b, meadow);
-  return parseTerrainMap({
-    width: lanes.width,
-    height: lanes.height,
-    typeIds: new Array(lanes.width * lanes.height).fill(1), // the raw lane (ignored by the join - 1 = "void" ground)
-    ground: {
-      patterns: ['meadow 01', 'water 01', 'mountain 01', 'snow 01', 'sand 01'],
-      a: lanes.a,
-      b: lanes.b,
-    },
-    objects: {
+  return loweredMap(
+    padded(W, H, a, b, meadow),
+    ['meadow 01', 'water 01', 'mountain 01', 'snow 01', 'sand 01'],
+    {
       types: ['tree deciduous 01'],
       // Two trees on the 2W×2H grid: one anchored on an EVEN half-cell row (4, 6) - stamped
       // verbatim - and one on an ODD row (8, 3), whose odd-dy rows take the parity shift.
       placements: [4 + PAD_DX, 6 + PAD_DY, 0, 8 + PAD_DX, 3 + PAD_DY, 0],
       levels: [3, 3],
     },
-  });
+    IR,
+  );
 }
 
 const IR = {
@@ -143,18 +160,12 @@ function bridgeMap() {
   }
   a[1 * W + 2] = water; // the crossing cell: water on triangle A, land on B
   // Padded with water, so the banks join only over the bridge.
-  const lanes = padded(W, H, a, b, water);
-  return parseTerrainMap({
-    width: lanes.width,
-    height: lanes.height,
-    typeIds: new Array(lanes.width * lanes.height).fill(1),
-    ground: { patterns: ['meadow 01', 'water 01'], a: lanes.a, b: lanes.b },
-    objects: {
-      types: ['bridge stone'],
-      placements: [BRIDGE_HX + PAD_DX, CORRIDOR_NODE_Y + PAD_DY, 0],
-      levels: [1],
-    },
-  });
+  return loweredMap(
+    padded(W, H, a, b, water),
+    ['meadow 01', 'water 01'],
+    { types: ['bridge stone'], placements: [BRIDGE_HX + PAD_DX, CORRIDOR_NODE_Y + PAD_DY, 0], levels: [1] },
+    IR,
+  );
 }
 
 const BRIDGE_IR = {
@@ -273,18 +284,10 @@ describe('buildCollisionTerrain', () => {
     expect(componentAt(g.width - 2 * PAD_DX - 1, CORRIDOR_NODE_Y)).toBe(westBank);
   });
 
-  it('preserves the decoded cell elevation lane for simulation height rules', () => {
+  it('preserves the cell elevation lane for simulation height rules', () => {
     const elevation = [0, 3, 8, 11];
-    const raised = parseTerrainMap({ width: 2, height: 2, typeIds: [1, 1, 1, 1], elevation });
+    const grounds = groundTable({ patterns: IR.gfxPatterns, triangleTypes: IR.trianglePatternTypes });
+    const raised = lowerTerrain(decodedTerrain(2, 2, { elevation: Uint8Array.from(elevation) }), grounds);
     expect(buildCollisionTerrain(raised, IR).elevation).toEqual(elevation);
-  });
-
-  it('degrades to all-open when the map carries no ground/object lanes', () => {
-    const bare = parseTerrainMap({ width: 2, height: 2, typeIds: [1, 1, 1, 1] });
-    const g = buildCollisionTerrain(bare, IR);
-    // A 2×2-cell map yields a 4×4 all-open node grid.
-    expect(g.width).toBe(4);
-    expect(g.height).toBe(4);
-    expect(g.typeIds).toEqual(new Array(16).fill(TERRAIN_OPEN));
   });
 });

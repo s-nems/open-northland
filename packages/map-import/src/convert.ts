@@ -2,7 +2,7 @@ import {
   type MapBriefing,
   type MapMeta,
   type MapProvenance,
-  type MapScript,
+  MapScript,
   MapStrings,
   type MapsIndexEntry,
   mapDocumentsFingerprint,
@@ -19,6 +19,7 @@ import {
   cifLinesToSections,
   extractStaticObjects,
   iniBytesToSections,
+  type MapStaticObjects,
   type RuleSection,
 } from '@open-northland/formats/ini';
 import { DecodeLimitError } from '@open-northland/formats/limit';
@@ -126,14 +127,12 @@ export interface ConvertedMap {
   /** The spelled folder path inside the tree. */
   readonly folder: string;
   /** `maps/<id>.json`. */
-  readonly terrain: MapDatTerrainFile;
-  /** The terrain as a v1 document. */
   readonly terrainDocument: TerrainDocument;
   /** `maps/<id>.meta.json`. */
   readonly meta: MapMeta;
   /** `maps/<id>.strings.json`, when the folder ships a string table. */
   readonly strings?: MapStrings;
-  /** `maps/<id>.script.json`, when the map ships a decodable script. */
+  /** `maps/<id>.script.json`, when the map ships a decodable script; it carries the authored units. */
   readonly script?: MapScript;
   /** `maps/<id>.briefing.json`, when a mission result opens a page the folder ships. */
   readonly briefing?: MapBriefing;
@@ -195,9 +194,9 @@ function readEntities(
   cifLimits: CifDecodeLimits,
   correctCifLines: ConvertOptions['correctCifLines'],
   cifFile: string,
-): { cifSections?: readonly RuleSection[]; entities?: MapDatTerrainFile['entities'] } {
+): { cifSections?: readonly RuleSection[]; entities?: MapStaticObjects } {
   let cifSections: readonly RuleSection[] | undefined;
-  let entities: MapDatTerrainFile['entities'];
+  let entities: MapStaticObjects | undefined;
   const cif = folder.read([MAP_CIF_FILE]);
   if (cif !== undefined) {
     let lines: readonly CifLine[] | undefined;
@@ -236,7 +235,7 @@ function readEntities(
 }
 
 /** The fingerprint of the documents as `mapFiles` writes them: through JSON, which drops `undefined`. */
-function servedFingerprint(terrain: MapDatTerrainFile, script: MapScript | undefined): string {
+function servedFingerprint(terrain: TerrainDocument, script: MapScript | undefined): string {
   return mapDocumentsFingerprint(JSON.parse(JSON.stringify({ map: terrain, script: script ?? null })));
 }
 
@@ -330,7 +329,6 @@ export async function convertMapFolder(
   if (options.correctStrings !== undefined) stringTables = options.correctStrings(id, stringTables);
   stringTables = overlayStringTables(stringTables, overlays.applied);
   const { cifSections, entities } = authored;
-  if (entities !== undefined) terrain = { ...terrain, entities };
   const unknownStaticVerbs = [...unknownVerbs].sort();
   if (unknownStaticVerbs.length > 0) {
     folder.warn(`unknown [StaticObjects] verb(s) skipped: ${unknownStaticVerbs.join(', ')}`);
@@ -358,6 +356,9 @@ export async function convertMapFolder(
     folder.warn(`script undecodable: ${errorMessage(err)}`);
   }
   if (additions !== undefined) script = scriptWithModules(folder, additions, script, terrain, stringTables);
+  // Units without a decodable script ride in an otherwise empty one, which lists no seat.
+  if (entities !== undefined)
+    script = script === undefined ? MapScript.parse({ entities }) : { ...script, entities };
 
   report('briefing');
   const availableCharacters = Math.min(
@@ -411,7 +412,6 @@ export async function convertMapFolder(
   return {
     id,
     folder: folder.path,
-    terrain,
     terrainDocument,
     meta,
     ...(strings === undefined ? {} : { strings }),
@@ -423,7 +423,7 @@ export async function convertMapFolder(
     voices,
     index: mapsIndexEntry({
       id,
-      fingerprint: servedFingerprint(terrain, script),
+      fingerprint: servedFingerprint(terrainDocument, script),
       meta,
       ...(script === undefined ? {} : { script }),
       picture: picture !== undefined,
@@ -467,7 +467,7 @@ export async function convertMapTree(tree: MapTree, options: ConvertOptions): Pr
         },
         { index, total: folders.length },
       );
-      remainingCells -= map.terrain.width * map.terrain.height;
+      remainingCells -= map.terrainDocument.width * map.terrainDocument.height;
       maps.push(map);
     } catch (err) {
       if (!(err instanceof MapImportError) || err.kind === 'too-large') throw err;

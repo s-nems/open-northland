@@ -35,7 +35,7 @@ export * from './schema/report/report.js';
 export * from './technology.js';
 
 import { validateCrossReferences } from './cross-references/validate.js';
-import { ContentSet, IR_VERSION, TerrainMapFile } from './schema/index.js';
+import { ContentSet, IR_VERSION } from './schema/index.js';
 
 /** Parse and validate one assembled content set; throws a zod error with a readable path. */
 export function parseContentSet(raw: unknown): ContentSet {
@@ -73,13 +73,4 @@ function generatedVersion(raw: object): number | undefined {
   const manifest = 'manifest' in raw ? raw.manifest : undefined;
   if (typeof manifest !== 'object' || manifest === null || !('version' in manifest)) return undefined;
   return typeof manifest.version === 'number' ? manifest.version : undefined;
-}
-
-/**
- * Parse and validate one decoded terrain grid file (`content/maps/<id>.json`). The loader boundary:
- * the `typeIds.length === width * height` invariant is checked here, outside the pure sim, so a
- * malformed file fails at load rather than as an out-of-bounds read in `buildTerrainGraph`.
- */
-export function parseTerrainMap(raw: unknown): TerrainMapFile {
-  return TerrainMapFile.parse(raw);
 }

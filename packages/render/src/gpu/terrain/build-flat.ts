@@ -20,7 +20,7 @@ export function flatMesher(
     cells.begin(c0, r0, c1, r1);
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
-        const colour = flatTileColour(terrain.typeIds[row * terrain.width + col] ?? 0);
+        const colour = flatTileColour(terrain.typeIds?.[row * terrain.width + col] ?? 0);
         const shade = brightness.shaded ? brightness.brightnessAt(col, row) : 1;
         cells.flat(colour, shade, col, row, 'a');
         cells.flat(colour, shade, col, row, 'b');

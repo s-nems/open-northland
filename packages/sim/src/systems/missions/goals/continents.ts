@@ -6,8 +6,8 @@ import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
 import { carriedPoint, entityPoint, missionHumans } from '../targets.js';
 
-/** Authored `lmco` labels need not agree with navigation connectivity. Generated maps without that
- * lane use static movement components as an approximation. Out-of-map points never match. */
+/** A map's continent labels need not agree with navigation connectivity. A grid without them uses
+ * static movement components as an approximation. Out-of-map points never match. */
 function continentAt(terrain: TerrainGraph, point: HalfCellNode | undefined): number | undefined {
   if (point === undefined || !terrain.inBounds(point.hx, point.hy)) return undefined;
   const node = terrain.nodeAt(point.hx, point.hy);

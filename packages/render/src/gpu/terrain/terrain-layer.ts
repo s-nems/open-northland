@@ -45,7 +45,7 @@ const UNSHADED = makeBrightnessField(undefined, 0, 0);
 
 /**
  * What a region edit changed in a box of cells: `height` the elevation lane and with it the brightness
- * lane; `ground` the ground patterns, transitions or typeIds, and the height and brightness lanes as well.
+ * lane; `ground` the ground patterns or transitions, and the height and brightness lanes as well.
  */
 export type TerrainEdit = 'height' | 'ground';
 
@@ -117,7 +117,7 @@ export class TerrainLayer {
     elevation: EditableElevationField = FLAT_ELEVATION,
   ): void {
     this.destroy();
-    this.ground = dominantGroundColour(terrain.typeIds);
+    this.ground = dominantGroundColour(terrain.typeIds ?? []);
     const shading = ShadingLane.of(terrain, textures !== undefined);
     const brightness = shading?.field ?? UNSHADED;
     const water =
@@ -191,11 +191,6 @@ export class TerrainLayer {
     this.culled = null;
   }
 
-  /** After the last region update of an edit: the backdrop colour from the edited ground types. */
-  finishEdit(): void {
-    if (this.map !== null) this.ground = dominantGroundColour(this.map.terrain.typeIds);
-  }
-
   /** Take the road nodes (half-cell row-major ids) laid and lifted; the next {@link cull} re-meshes the
    *  changed blocks it shows. */
   updateRoads(changes: RoadChanges): void {
@@ -223,8 +218,8 @@ export class TerrainLayer {
     this.vertexColors.apply(colors);
   }
 
-  /** The flat tint of the map's most-common ground typeId (grass until a map is {@link set}) - the
-   *  opaque backdrop the details-panel portrait inset clears to. */
+  /** The flat tint of a synthetic grid's most-common typeId, grass for a map's ground and until a grid
+   *  is {@link set} - the opaque backdrop the details-panel portrait inset clears to. */
   groundColour(): number {
     return this.ground;
   }

@@ -1,10 +1,4 @@
-import {
-  MapScript,
-  mapLobbySlots,
-  type TerrainMapFile,
-  WERESNAKE_TRIBE,
-  WEREWOLF_TRIBE,
-} from '@open-northland/data';
+import { MapScript, mapLobbySlots, WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
 import { applyInitialSaveSeats, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { components, exportSaveGame, serializeSaveGame, type World } from '@open-northland/sim';
 import { expect, it } from 'vitest';
@@ -13,8 +7,9 @@ import { buildRelayedMapWorld } from '../../../src/entries/map/world-inputs.js';
 import { mapSession, sessionSearch } from '../../../src/game/match/session-url.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
+import { meadowMap } from '../../support/world-maps.js';
 
-const map: TerrainMapFile = { width: 8, height: 8, typeIds: new Array<number>(64).fill(0) };
+const map = meadowMap(8, 8);
 
 /** Whether the seat's map AI controller is on. */
 function mapAiRuns(world: World, player: number): boolean {

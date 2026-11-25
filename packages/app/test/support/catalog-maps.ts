@@ -4,9 +4,10 @@ import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
 import { isMapFileSuffix } from '../../src/content/map-source/files.js';
 import type { InstallableMap, InstalledMapStorage } from '../../src/content/map-source/index.js';
+import { tinyTerrainDocument } from './world-maps.js';
 
-/** A one-cell map the loaders and `verifyMapDocuments` accept. */
-export const TINY_MAP = { width: 1, height: 1, typeIds: [0] };
+/** A one-cell map's terrain document as served, which the loaders and `verifyMapDocuments` accept. */
+export const TINY_MAP = tinyTerrainDocument();
 export const TINY_FINGERPRINT = mapDocumentsFingerprint({ map: TINY_MAP, script: null });
 export const API = 'https://api.test';
 

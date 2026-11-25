@@ -54,13 +54,13 @@ describe('liftTerrain', () => {
     ]);
   });
 
-  it("drops the swarms' continents and lifts a map without heights, shade, roughness, overlays or objects bare", () => {
+  it('lifts a map without heights, shade, roughness, overlays or objects bare', () => {
     const { lifted, warnings } = lift({
       width: 1,
       height: 1,
       typeIds: [1],
       ground: { patterns: ['meadow 01', 'lost 01'], a: [0], b: [1] },
-      fishSwarms: [{ hx: 1, hy: 0, count: 30, continent: 4 }],
+      fishSwarms: [{ hx: 1, hy: 0, count: 30 }],
     });
     expect(warnings).toEqual([
       'ground patterns the content lacks or gives no edit group, lifted as void: lost 01',

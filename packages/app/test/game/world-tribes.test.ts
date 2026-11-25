@@ -1,4 +1,4 @@
-import { type AuthoredJoinRows, MapScript, type TerrainMapFile } from '@open-northland/data';
+import { type AuthoredJoinRows, MapScript, type TerrainEntities } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { worldTribes } from '../../src/game/world-tribes.js';
 
@@ -38,7 +38,7 @@ const seats = (...tribeIds: number[]) => ({
   })),
 });
 
-function entities(over: Partial<NonNullable<TerrainMapFile['entities']>>): TerrainMapFile['entities'] {
+function entities(over: Partial<TerrainEntities>): TerrainEntities {
   return { buildings: [], humans: [], animals: [], vehicles: [], guides: [], familyLinks: [], ...over };
 }
 

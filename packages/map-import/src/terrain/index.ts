@@ -1,4 +1,3 @@
-import type { MapStaticObjects } from '@open-northland/formats/ini';
 import {
   decodeFishSwarms,
   decodeMapDat,
@@ -10,17 +9,16 @@ import {
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
 import { errorMessage } from '../errors.js';
-import { continentsFromMapDat } from './continents.js';
 import { type GroundLayer, groundFromMapDat } from './ground.js';
 import type { DecodedMap } from './lane.js';
 import { type ObjectsLayer, objectsFromMapDat } from './objects.js';
 import { brightnessFromMapDat, elevationFromMapDat, tintsFromMapDat } from './per-cell.js';
 import { roadsFromMapDat } from './roads.js';
 import { roughnessFromMapDat } from './roughness.js';
-import { shoreFromMapDat } from './shore.js';
 import { type TransitionsLayer, transitionsFromMapDat } from './transitions.js';
 
-/** The emitted `maps/<id>.json` shape: the sim grid + the optional 1:1 render layers. */
+/** What a conversion reads of a `map.dat`: the `lmlt` grid and the lanes the terrain lift and the
+ *  minimap take. */
 export interface MapDatTerrainFile extends MapDatTerrainMap {
   /** Per-triangle ground patterns (`empa`/`empb` lanes, `eapd` names). */
   readonly ground?: GroundLayer;
@@ -32,18 +30,12 @@ export interface MapDatTerrainFile extends MapDatTerrainMap {
   readonly elevation?: number[];
   /** Per-cell baked brightness (`embr` lane); omitted when the map lacks it. */
   readonly brightness?: number[];
-  /** Per-cell `lmms` band, the lane collapsed to the cell-centre node. */
-  readonly shore?: number[];
   /** The author's vertex colour palette index per cell (`emvc` lane); omitted when no cell is tinted. */
   readonly tints?: number[];
-  /** Raw `lmco` continent id per half-cell node. */
-  readonly continents?: number[];
   /** `lmpr` walking roughness per half-cell node, 0..5 across the owned corpus (every owned map). */
   readonly roughness?: number[];
   /** Populated authored fish-swarm slots (`lafm`). */
   readonly fishSwarms?: Array<{ hx: number; hy: number; count: number }>;
-  /** Authored entity placements (the sibling `map.cif`'s `StaticObjects` verbs). */
-  readonly entities?: MapStaticObjects;
 }
 
 function layer<K extends keyof MapDatTerrainFile, T extends NonNullable<MapDatTerrainFile[K]>>(
@@ -63,8 +55,8 @@ function layer<K extends keyof MapDatTerrainFile, T extends NonNullable<MapDatTe
 }
 
 /**
- * One `map.dat`'s bytes to the emitted `maps/<id>.json` value: the mandatory sim grid (`lsiz` dims and
- * the `lmlt` half-cell lane collapsed per cell) plus the optional render lanes. Throws a
+ * One `map.dat`'s bytes to the lanes a conversion reads: the mandatory grid (`lsiz` dims and the
+ * `lmlt` half-cell lane collapsed per cell) plus the optional lanes. Throws a
  * `mapdat:`-prefixed error for a non-container or a missing/corrupt `lsiz`/`lmlt`; a corrupt render
  * lane only goes to `warn` and omits its layer, so a map whose grid decodes never disappears over its
  * enrichments. A grid over `maxCells` throws a `DecodeLimitError` before any lane is unpacked.
@@ -87,11 +79,6 @@ export function mapDatToTerrain(
   const decoded: DecodedMap = { map, size };
   const fish = findChunk(map, 'lafm');
   const fishSwarms = fish === undefined ? undefined : decodeFishSwarms(fish);
-  const strictContinents = fishSwarms !== undefined && fishSwarms.length > 0;
-  const continents = continentsFromMapDat(decoded);
-  if (strictContinents && continents === undefined) {
-    throw new Error('mapdat: populated lafm fish table requires an lmco continent lane');
-  }
   return {
     ...terrain,
     ...layer('ground', 'ground lanes', () => groundFromMapDat(decoded), warn),
@@ -99,9 +86,7 @@ export function mapDatToTerrain(
     ...layer('objects', 'object lanes', () => objectsFromMapDat(decoded), warn),
     ...layer('elevation', 'elevation lane', () => elevationFromMapDat(decoded), warn),
     ...layer('brightness', 'brightness lane', () => brightnessFromMapDat(decoded), warn),
-    ...layer('shore', 'shore lane', () => shoreFromMapDat(decoded), warn),
     ...layer('tints', 'vertex colour lane', () => tintsFromMapDat(decoded), warn),
-    ...(continents === undefined ? {} : { continents }),
     ...layer('roughness', 'roughness lane', () => roughnessFromMapDat(decoded), warn),
     ...(fishSwarms === undefined ? {} : { fishSwarms }),
   };

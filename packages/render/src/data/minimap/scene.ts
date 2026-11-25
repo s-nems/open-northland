@@ -36,7 +36,7 @@ export function minimapScene(
   return {
     width: terrain.width,
     height: terrain.height,
-    typeIds: terrain.typeIds,
+    ...(terrain.typeIds !== undefined ? { typeIds: terrain.typeIds } : {}),
     colourOfCell,
     ...(terrain.elevation !== undefined ? { elevation: terrain.elevation } : {}),
     ...(terrain.brightness !== undefined ? { brightness: terrain.brightness } : {}),

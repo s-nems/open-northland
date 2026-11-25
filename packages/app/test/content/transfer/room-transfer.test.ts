@@ -7,8 +7,9 @@ import {
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import { tinyTerrainDocument } from '../../support/world-maps.js';
 
-const MAP = { width: 1, height: 1, typeIds: [0] };
+const MAP = tinyTerrainDocument();
 const handle = verifyMapDocuments('island', MAP, null);
 function room(): RoomView {
   return {

@@ -156,14 +156,6 @@ export function sandboxLandscape(map?: TerrainTypeIds): Array<{
   ];
 }
 
-export function sandboxWalkableTypeIds(map?: TerrainTypeIds): ReadonlySet<number> {
-  return new Set(
-    sandboxLandscape(map)
-      .filter((t) => t.walkable)
-      .map((t) => t.typeId),
-  );
-}
-
 export function sandboxLandscapeGfx() {
   return [
     { index: MEAT_PILE_GFX_INDEX, editName: 'meat pile 01', logicType: MEAT_LANDSCAPE_TYPE },

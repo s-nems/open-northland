@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { decodeTerrain, lowerTerrain, TerrainDocument } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
@@ -86,9 +87,11 @@ describe('map.dat object corrections', () => {
     await writeFile(join(dir, 'gap.json'), JSON.stringify(correction));
     return loadSourceCorrections(dir, data);
   };
+  /** The served objects as placement triples, the form the corrections name them in. */
   const convert = async (corrections: Awaited<ReturnType<typeof load>>) => {
     await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
-    return JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8')).objects;
+    const served = JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8'));
+    return lowerTerrain(decodeTerrain(TerrainDocument.parse(served)), TERRAIN_TABLES.grounds).objects;
   };
   beforeEach(async () => {
     temp = await makeTempDir('mapdat-corrections');

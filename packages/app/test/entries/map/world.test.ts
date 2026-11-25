@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { authoredMapFile } from '../../support/world-maps.js';
+import { authoredMapFile, meadowMap, scriptEntities } from '../../support/world-maps.js';
 
 /**
  * Which world the `?map=` entry lands on for a given decode, and the session rules it carries in.
@@ -40,7 +40,8 @@ describe('buildMapWorld', () => {
     (fog) => {
       const { sim } = buildMapWorld({
         ...NO_SESSION_FLAGS,
-        map: authoredMapFile(AUTHORED_ENTITIES),
+        map: authoredMapFile(),
+        entities: scriptEntities(AUTHORED_ENTITIES),
         ir: AUTHORED_IR,
         script: { missions: { missions: [] }, participants: [0, 2] },
         missions: null,
@@ -54,7 +55,8 @@ describe('buildMapWorld', () => {
   it('keeps disabled scripts from changing fog and the elimination match defaults', () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       script: { missions: { missions: [] }, participants: [0, 2] },
       missions: false,
@@ -67,7 +69,8 @@ describe('buildMapWorld', () => {
   it('lets an explicit empty participant fixture override the scripted roster', () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       script: { missions: { missions: [] }, participants: [0, 2] },
       missions: true,
@@ -80,7 +83,8 @@ describe('buildMapWorld', () => {
     for (const missions of [true, false]) {
       const { sim } = buildMapWorld({
         ...NO_SESSION_FLAGS,
-        map: authoredMapFile(AUTHORED_ENTITIES),
+        map: authoredMapFile(),
+        entities: scriptEntities(AUTHORED_ENTITIES),
         ir: AUTHORED_IR,
         script: {
           missions: { missions: [] },
@@ -100,7 +104,8 @@ describe('buildMapWorld', () => {
     for (const missions of [true, false]) {
       const { sim } = buildMapWorld({
         ...NO_SESSION_FLAGS,
-        map: authoredMapFile(AUTHORED_ENTITIES),
+        map: authoredMapFile(),
+        entities: scriptEntities(AUTHORED_ENTITIES),
         ir: AUTHORED_IR,
         script: {
           missions: { missions: [] },
@@ -143,7 +148,8 @@ describe('buildMapWorld', () => {
     const { Building, Settler } = components;
     const { sim, kind } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
     });
     expect(kind).toBe('authored');
@@ -159,7 +165,8 @@ describe('buildMapWorld', () => {
     };
     const world = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(unresolvable),
+      map: authoredMapFile(),
+      entities: scriptEntities(unresolvable),
       ir: AUTHORED_IR,
     });
     expect(world.kind).toBe('bare');
@@ -169,10 +176,10 @@ describe('buildMapWorld', () => {
   it.each(['authored', 'bare'] as const)(
     'initializes fog before the %s map can pause for briefing',
     (kind) => {
-      const map = authoredMapFile(kind === 'authored' ? AUTHORED_ENTITIES : undefined);
       const { sim } = buildMapWorld({
         ...NO_SESSION_FLAGS,
-        map: { ...map, width: 32, height: 32, typeIds: new Array(32 * 32).fill(map.typeIds[0]) },
+        map: meadowMap(32, 32),
+        ...(kind === 'authored' ? { entities: scriptEntities(AUTHORED_ENTITIES) } : {}),
         ir: AUTHORED_IR,
         fog: FOG_MODE.CLASSIC,
       });
@@ -186,7 +193,8 @@ describe('buildMapWorld', () => {
   it('carries the session rules into the built world', () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       machineSeats: [2],
       assistantSeats: [0, 2],
@@ -204,7 +212,8 @@ describe('buildMapWorld', () => {
   it("leaves the world's own rules alone when no flag is set", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
     });
     expect(sim.fogMode()).toBe(FOG_MODE.OFF);
@@ -215,7 +224,8 @@ describe('buildMapWorld', () => {
   it("seeds the sim's diplomacy table from the script rows before the placement tick", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       script: {
         diplomacy: [
@@ -233,7 +243,8 @@ describe('buildMapWorld', () => {
     const seat = (player: number) => ({ player, type: 'ai' as const, tribeId: 1, colorId: player });
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       playerRoster: [seat(0), seat(1), seat(2)],
       // The session's table: an authored row, then a lobby row.
@@ -254,7 +265,8 @@ describe('buildMapWorld', () => {
   it("locks the pairs a map's relation rows make unchangeable or hide, before the first tick", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       script: {
         relationFlags: [
@@ -272,7 +284,8 @@ describe('buildMapWorld', () => {
   it('keeps every pair hostile when the map ships neither a roster nor diplomacy rows', () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
     });
     expect(sim.diplomacyStance(0, 1)).toBe('enemy');
@@ -281,7 +294,8 @@ describe('buildMapWorld', () => {
   it("hands each player the script's starting papers, in authored order, before the placement tick", () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       specialItems: STARTING_PAPERS,
     });
@@ -296,7 +310,8 @@ describe('buildMapWorld', () => {
   it('bans papers after handing out the starting ones, so a seat keeps only its headquarters paper', () => {
     const { sim } = buildMapWorld({
       ...NO_SESSION_FLAGS,
-      map: authoredMapFile(AUTHORED_ENTITIES),
+      map: authoredMapFile(),
+      entities: scriptEntities(AUTHORED_ENTITIES),
       ir: AUTHORED_IR,
       specialItems: STARTING_PAPERS,
       papers: false,
@@ -309,7 +324,8 @@ describe('buildMapWorld', () => {
 it('omits a closed authored seat’s entities, AI, match participation and script spawns', () => {
   const { sim } = buildMapWorld({
     ...NO_SESSION_FLAGS,
-    map: authoredMapFile(AUTHORED_ENTITIES),
+    map: authoredMapFile(),
+    entities: scriptEntities(AUTHORED_ENTITIES),
     ir: AUTHORED_IR,
     playerRoster: [{ player: 0, type: 'none', tribeId: 1, colorId: 0 }],
     machineSeats: [0],

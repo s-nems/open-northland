@@ -1,23 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { draft, PERSON, refusalsOf, SEAT, script, terrain, warningsOf } from './fixture.js';
+import { draft, PERSON, refusalsOf, SEAT, script, warningsOf } from './fixture.js';
 
 /** The fixture map is 2 x 2 cells, so its lattice ends at node 3. */
 const EDGE = 3;
 const PAST = 4;
 
 describe('fit stage', () => {
-  it('keeps every unit and fish swarm on the lattice of its own terrain', () => {
+  it('keeps every unit on the lattice of its own terrain', () => {
     const units = [
       { ...PERSON, hx: EDGE, hy: EDGE },
       { ...PERSON, id: 'u2', hx: PAST },
       { ...PERSON, id: 'u3', hy: -1 },
     ];
-    const fish = [
-      { hx: EDGE, hy: 0, count: 5 },
-      { hx: 0, hy: PAST, count: 5 },
-    ];
-    expect(refusalsOf(draft({ script: script({ units }), terrain: terrain({ fish }) }))).toEqual([
-      'fit.offMap @ terrain fish.1',
+    expect(refusalsOf(draft({ script: script({ units }) }))).toEqual([
       'fit.offMap @ script units.1',
       'fit.offMap @ script units.2',
     ]);

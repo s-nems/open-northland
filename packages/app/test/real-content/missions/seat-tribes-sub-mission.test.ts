@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots, TerrainMapFile } from '@open-northland/data';
+import { MapScript, mapLobbySlots } from '@open-northland/data';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import * as mapLoader from '../../../src/content/map/loader.js';
+import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import * as mapIndex from '../../../src/content/map/maps-index.js';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -12,7 +13,7 @@ import { sessionSeating } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
 import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
 
 /** The main map's script opens this sub-mission (`StartSubMission 0 59504`) and it ends back home. */
 const PARENT = 'wilczy_lad';
@@ -28,12 +29,10 @@ const XENA = 101;
 const SIEGFRIED = 102;
 const OPENING_TICKS = 5;
 
-function readMap(mapId: string): { map: TerrainMapFile; script: MapScript } {
-  const root = resolve(contentDir(), 'maps');
-  return {
-    map: TerrainMapFile.parse(JSON.parse(readFileSync(resolve(root, `${mapId}.json`), 'utf8'))),
-    script: MapScript.parse(JSON.parse(readFileSync(resolve(root, `${mapId}.script.json`), 'utf8'))),
-  };
+function readScript(mapId: string): MapScript {
+  return MapScript.parse(
+    JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${mapId}.script.json`), 'utf8')),
+  );
 }
 
 function heroTribes(sim: Simulation): ReadonlyMap<number, number> {
@@ -60,8 +59,10 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
     vi.spyOn(mapIndex, 'loadMapList').mockResolvedValue([
       { id: CHILD, fingerprint: TINY_FINGERPRINT, picture: true, minimap: true, campaign: CHILD_CAMPAIGN },
     ]);
-    vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id) => readMap(id).map);
-    vi.spyOn(mapLoader, 'loadMapScript').mockImplementation(async (id) => readMap(id).script);
+    vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id) =>
+      decodeTerrainDocument(JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${id}.json`), 'utf8'))),
+    );
+    vi.spyOn(mapLoader, 'loadMapScript').mockImplementation(async (id) => readScript(id));
   });
 
   it('carries the chosen civilization into the sub-mission and back, heroes keeping their own', async () => {
@@ -70,9 +71,9 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
     const entry = `map=${PARENT}&player=${HUMAN_SEAT}&tribes=${HUMAN_SEAT}:${FRANK}`;
     const params = new URLSearchParams(entry);
     const build = (mapId: string, search: URLSearchParams, save: SaveGame | null) => {
-      const { map, script } = readMap(mapId);
+      const script = readScript(mapId);
       return buildMapWorldFromInputs({
-        map,
+        map: servedTerrain(mapId),
         ir,
         script,
         content: merge.content,
@@ -106,10 +107,10 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
         [SIEGFRIED, FRANK],
       ]),
     );
-    const { map: childMap, script: childScript } = readMap(CHILD);
+    const childScript = readScript(CHILD);
     const seating = sessionSeating(mapSession(childSearch, mapLobbySlots(childScript)), childScript, ir);
     expect(seating.players.find((row) => row.player === HUMAN_SEAT)?.tribeId).toBe(FRANK);
-    expect(worldTribes(seating, childMap.entities, ir, seating.remap)).toEqual(
+    expect(worldTribes(seating, childScript.entities, ir, seating.remap)).toEqual(
       expect.arrayContaining([VIKING, FRANK, BYZANTINE]),
     );
 

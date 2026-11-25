@@ -108,20 +108,15 @@ describe.runIf(existsSync(resolve(contentDir(), 'maps')))('mission opcodes over 
   it(
     'addresses authored placements: a result names an object id a sethouse carries',
     () => {
-      // The grids are megabytes of lane data, so this reads the one lane it needs - the file schema
-      // is the map-invariants suite's job - and stops once enough maps have shown the join.
+      // Stops once enough maps have shown the join.
       let mapsMatched = 0;
       for (const file of sidecars('.script.json')) {
-        const grid = resolve(mapsDir(), file.replace('.script.json', '.json'));
-        if (!existsSync(grid)) continue;
-        const raw = JSON.parse(readFileSync(grid, 'utf8')) as {
-          entities?: { buildings?: readonly { missionId?: number }[] };
-        };
+        const script = scriptOf(file);
         const authored = new Set(
-          (raw.entities?.buildings ?? []).flatMap((b) => (b.missionId === undefined ? [] : [b.missionId])),
+          (script.entities?.buildings ?? []).flatMap((b) => (b.missionId === undefined ? [] : [b.missionId])),
         );
         if (authored.size === 0) continue;
-        const names = scriptOf(file).missions.some((mission) =>
+        const names = script.missions.some((mission) =>
           mission.results.some((line) => {
             const result = decodeMissionResult(line);
             return (

@@ -14,7 +14,15 @@ import {
   verifyDevServer,
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
-import { intervalQuantiles, mirrorMap, PAN_KEYS, PAN_LEG_MS, parseMapSize, WINDOWS } from './editor-plan.mjs';
+import {
+  intervalQuantiles,
+  mirrorEntities,
+  mirrorTerrain,
+  PAN_KEYS,
+  PAN_LEG_MS,
+  parseMapSize,
+  WINDOWS,
+} from './editor-plan.mjs';
 
 const [mapId, origin, output = 'bench-out/editor', secondsText = '15'] = process.argv.slice(2);
 if (!mapId || !origin || process.argv.length > 6)
@@ -175,12 +183,31 @@ try {
     if (m.type() === 'error') metadata.errors.push(m.text());
   });
   if (size !== null) {
-    const source = JSON.parse(await readFile(resolve(repoRoot, `content/maps/${mapId}.json`), 'utf8'));
-    const body = JSON.stringify(mirrorMap(source, size.width, size.height));
-    await page.route(
-      (address) => address.pathname.endsWith(`/maps/${mapId}.json`),
-      (route) => route.fulfill({ body, contentType: 'application/json' }),
-    );
+    let mapFormat;
+    try {
+      mapFormat = await import('../../../packages/data/dist/map-format/index.js');
+    } catch (err) {
+      throw new Error(`a mirrored map needs the workspace built (npx tsc --build): ${String(err)}`);
+    }
+    const read = async (suffix) =>
+      JSON.parse(await readFile(resolve(repoRoot, `content/maps/${mapId}${suffix}`), 'utf8'));
+    const source = mapFormat.decodeTerrain(mapFormat.TerrainDocument.parse(await read('.json')));
+    const mirrored = mapFormat.encodeTerrain(mirrorTerrain(source, size.width, size.height));
+    const script = await read('.script.json');
+    const served = {
+      '.json': JSON.stringify(mirrored),
+      '.script.json': JSON.stringify(
+        script.entities === undefined
+          ? script
+          : { ...script, entities: mirrorEntities(script.entities, source, size.width, size.height) },
+      ),
+    };
+    for (const [suffix, body] of Object.entries(served)) {
+      await page.route(
+        (address) => address.pathname.endsWith(`/maps/${mapId}${suffix}`),
+        (route) => route.fulfill({ body, contentType: 'application/json' }),
+      );
+    }
   }
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');

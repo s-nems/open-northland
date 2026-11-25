@@ -1,39 +1,27 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import {
   BriefingDocument,
   type DecodedTerrain,
-  type DerivedLanes,
-  decodeTerrain,
-  derivedLanes,
-  documentTransition,
-  groundLatticeOf,
-  groundTable,
   MAP_FORMAT_VERSION,
   type MaterialTable,
   MetaDocument,
   materialTable,
   ScriptDocument,
   StringsDocument,
-  TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { saveDocuments } from '@open-northland/editor/io';
 import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
 import { type GroundRules, groundRules, triangleRankA, triangleRankB } from '@open-northland/editor/terrain';
-import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
 import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
 
-/**
- * Every decoded map of the content lifted into the v1 terrain document over the same run's IR. The
- * served file carries no road, so roads lift empty here and every road node's `lmpr` 1 is a
- * roughness exception; a synthetic `map.dat` covers roads. The map invariants prove the served files
- * parse, so this file reads them as they are.
- */
+/** The v1 terrain documents the content serves, read as the loader reads them. */
 
-/** Lifting, decoding and comparing every map; a hang guard sized for a contended machine. */
+/** Decoding every map; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
 /** The share of triangles whose material the vertex lane gives back: a floor under the 99.68% the
  *  content gives, so a rule change that loses ground fails here. */
@@ -43,61 +31,8 @@ const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
  *  the 179 maps hold it on every such triangle and 49 on under 5%, which keeps the share this low. */
 const PATTERN_TILE_FLOOR = 0.54;
 /** The share of nodes whose stored roughness the rule gives, before the exceptions: a floor under the
- *  content's 99.97% (8,807 nodes, 7,270 of them on roads). */
-const ROUGHNESS_RULE_FLOOR = 0.9995;
-/** A per-object owner that no seat takes, for an unowned object. */
-const NO_OWNER = -1;
-
-/** The first index where `lane` and `expected` differ, -1 when they hold the same values; a plain
- *  loop, since a deep comparison of every map's lanes costs seconds. */
-function firstDifference(lane: ArrayLike<number>, expected: ArrayLike<number> = []): number {
-  const length = Math.max(lane.length, expected.length);
-  for (let i = 0; i < length; i++) if (lane[i] !== expected[i]) return i;
-  return -1;
-}
-
-/**
- * Per lane of the served file, the first index where the lifted document holds something else;
- * shade and roughness as the loader computes them, with the exceptions written over the rules.
- */
-function differences(
-  map: TerrainMapFile,
-  terrain: DecodedTerrain,
-  derived: DerivedLanes,
-): Record<string, number> {
-  const { ground, transitions, objects } = terrain;
-  const nodesPerRow = map.width * HALF_CELLS_PER_CELL;
-  const placements = [...objects.nodes].flatMap((node, i) => [
-    node % nodesPerRow,
-    Math.floor(node / nodesPerRow),
-    objects.type[i] ?? 0,
-  ]);
-  const seatAt = new Map([...objects.owners.nodes].map((node, i) => [node, objects.owners.seats[i]]));
-  const owners = [...objects.nodes].map((node) => seatAt.get(node) ?? NO_OWNER);
-  const stored = (lane: readonly number[] | undefined) => (lane ?? []).map(documentTransition);
-  return {
-    'ground.a': firstDifference(ground.a, map.ground?.a),
-    'ground.b': firstDifference(ground.b, map.ground?.b),
-    'transitions.a1': firstDifference(transitions.a1, stored(map.transitions?.a1)),
-    'transitions.b1': firstDifference(transitions.b1, stored(map.transitions?.b1)),
-    'transitions.a2': firstDifference(transitions.a2, stored(map.transitions?.a2)),
-    'transitions.b2': firstDifference(transitions.b2, stored(map.transitions?.b2)),
-    elevation: firstDifference(terrain.elevation, map.elevation),
-    tints: firstDifference(terrain.tints ?? [], map.tints),
-    'objects.placements': firstDifference(placements, map.objects?.placements),
-    'objects.level': firstDifference(objects.level, map.objects?.levels),
-    'objects.owners': firstDifference(
-      owners,
-      map.objects?.owners?.map((owner) => owner ?? NO_OWNER),
-    ),
-    brightness: firstDifference(derived.shade, map.brightness),
-    roughness: firstDifference(derived.roughness, map.roughness),
-    fish: firstDifference(
-      terrain.fish.flatMap(({ hx, hy, count }) => [hx, hy, count]),
-      map.fishSwarms?.flatMap(({ hx, hy, count }) => [hx, hy, count]),
-    ),
-  };
-}
+ *  content's 99.995% (1,537 exceptions). */
+const ROUGHNESS_RULE_FLOOR = 0.99994;
 
 /** What the editor's ground rules give back of the ground one map stores. */
 interface GroundTrip {
@@ -136,18 +71,15 @@ function groundTrip(terrain: DecodedTerrain, table: MaterialTable, rules: Ground
   return trip;
 }
 
-/** What lifting one map showed. */
-interface LiftedMap extends GroundTrip {
+/** What one served document holds. */
+interface ServedMap extends GroundTrip {
   readonly id: string;
-  /** The warnings, and the dictionaries and lanes in which the document differs from the served file. */
-  readonly mismatches: readonly string[];
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
   /** The documents a save writes after the map opened in the editor with nothing edited. */
   readonly savedDocuments: readonly string[];
 }
-
 const MAIN_DOCUMENTS: readonly DocumentRef[] = [
   { subMap: null, document: 'meta' },
   ...(['terrain', 'script', 'strings', 'briefing'] as const).map((document) => ({ subMap: null, document })),
@@ -195,12 +127,12 @@ function companionDocuments(id: string) {
   };
 }
 
-/** The documents a save writes after `terrain`, stored as `document`, opened in the editor beside the
- *  companion documents with nothing edited, every document a candidate. */
-function savedAfterOpening(id: string, document: TerrainDocument, terrain: DecodedTerrain): string[] {
+/** The documents a save writes after `terrain`, stored as the served `text`, opened in the editor beside
+ *  the companion documents with nothing edited, every document a candidate. */
+function savedAfterOpening(id: string, text: string, terrain: DecodedTerrain): string[] {
   const { meta, ...scope } = companionDocuments(id);
   const stored = {
-    terrain: writeMapDocument(TerrainDocument, document),
+    terrain: text,
     script: writeMapDocument(ScriptDocument, scope.script),
     strings: writeMapDocument(StringsDocument, scope.strings),
     briefing: writeMapDocument(BriefingDocument, scope.briefing),
@@ -211,77 +143,55 @@ function savedAfterOpening(id: string, document: TerrainDocument, terrain: Decod
   return save.writes.map((write) => write.document);
 }
 
-function liftMap(id: string, tables: TerrainTables, rules: GroundRules): LiftedMap {
-  const map = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')) as TerrainMapFile;
-  const warnings: string[] = [];
-  const document = liftTerrain({ id, terrain: map, roads: new Uint32Array(0) }, tables, (message) =>
-    warnings.push(message),
-  );
-  const terrain = decodeTerrain(TerrainDocument.parse(document));
-  const { kinds } = groundLatticeOf(terrain.width, terrain.height, terrain.ground, tables.grounds);
-  const derived = derivedLanes(terrain, tables.grounds, kinds);
-  const dictionaries = [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types];
-  const served = [map.ground?.patterns, map.transitions?.types, map.objects?.types];
+function servedMap(id: string, materials: MaterialTable, rules: GroundRules): ServedMap {
+  const text = readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8');
+  const terrain = decodeTerrainDocument(JSON.parse(text));
   return {
     id,
-    mismatches: [
-      ...warnings,
-      ...(JSON.stringify(dictionaries) === JSON.stringify(served) ? [] : ['dictionaries']),
-      ...Object.entries(differences(map, terrain, derived))
-        .filter(([, at]) => at !== -1)
-        .map(([lane, at]) => `${lane} at ${at}`),
-    ],
-    ...groundTrip(terrain, tables.materials, rules),
+    ...groundTrip(terrain, materials, rules),
     shadeExceptions: terrain.shade.cells.length,
-    nodes: derived.roughness.length,
+    nodes: terrain.width * terrain.height * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL,
     roughnessExceptions: terrain.roughness.nodes.length,
     // Last: the model takes the decoded lanes as its own, though it writes none of them here.
-    savedDocuments: savedAfterOpening(id, document, terrain),
+    savedDocuments: savedAfterOpening(id, text, terrain),
   };
 }
 
-const sum = (
-  maps: readonly LiftedMap[],
-  field: keyof Omit<LiftedMap, 'id' | 'mismatches' | 'savedDocuments'>,
-): number => maps.reduce((total, map) => total + map[field], 0);
+const sum = (maps: readonly ServedMap[], field: keyof Omit<ServedMap, 'id' | 'savedDocuments'>): number =>
+  maps.reduce((total, map) => total + map[field], 0);
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
-  let lifted: readonly LiftedMap[] = [];
+  let maps: readonly ServedMap[] = [];
   beforeAll(() => {
     const view = conversionViewUnderTest();
-    const tables = { materials: materialTable(view), grounds: groundTable(view) };
+    const materials = materialTable(view);
     const rules = groundRules(view);
-    lifted = mapIds().map((id) => liftMap(id, tables, rules));
+    maps = mapIds().map((id) => servedMap(id, materials, rules));
   }, CORPUS_TIMEOUT_MS);
 
-  it('lift every map to a document that decodes to the served lanes', () => {
-    const differing = lifted.filter(({ mismatches }) => mismatches.length > 0);
-    expect(differing.map(({ id, mismatches }) => `${id}: ${mismatches.join('; ')}`)).toEqual([]);
-  });
-
   it('keep the ground material of nearly every triangle', () => {
-    expect(sum(lifted, 'keptTriangles') / sum(lifted, 'triangles')).toBeGreaterThanOrEqual(
+    expect(sum(maps, 'keptTriangles') / sum(maps, 'triangles')).toBeGreaterThanOrEqual(
       MATERIAL_ROUND_TRIP_FLOOR,
     );
   });
 
   it('hold the pattern the editor tiles a material with on over half the tiled triangles', () => {
-    expect(sum(lifted, 'keptPatterns') / sum(lifted, 'tiledTriangles')).toBeGreaterThanOrEqual(
+    expect(sum(maps, 'keptPatterns') / sum(maps, 'tiledTriangles')).toBeGreaterThanOrEqual(
       PATTERN_TILE_FLOOR,
     );
   });
 
   it('store no shade exception, the rule giving every cell its stored brightness', () => {
-    expect(sum(lifted, 'shadeExceptions')).toBe(0);
+    expect(sum(maps, 'shadeExceptions')).toBe(0);
   });
 
   it('open in the editor and save with nothing written and the revision kept', () => {
-    const written = lifted.filter(({ savedDocuments }) => savedDocuments.length > 0);
+    const written = maps.filter(({ savedDocuments }) => savedDocuments.length > 0);
     expect(written.map(({ id, savedDocuments }) => `${id}: ${savedDocuments.join(', ')}`)).toEqual([]);
   });
 
   it('store the roughness of nearly every node by the rule, not as an exception', () => {
-    expect(1 - sum(lifted, 'roughnessExceptions') / sum(lifted, 'nodes')).toBeGreaterThanOrEqual(
+    expect(1 - sum(maps, 'roughnessExceptions') / sum(maps, 'nodes')).toBeGreaterThanOrEqual(
       ROUGHNESS_RULE_FLOOR,
     );
   });

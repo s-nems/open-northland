@@ -1,4 +1,9 @@
-import { type FootprintCell, fullStateBlockAreaCells, type TerrainMapFile } from '@open-northland/data';
+import {
+  type FootprintCell,
+  fullStateBlockAreaCells,
+  PLACEMENT_STRIDE,
+  type TerrainMapFile,
+} from '@open-northland/data';
 import {
   LandscapePlacements,
   type LandscapeRemovalGroup,
@@ -17,7 +22,7 @@ import {
   scaledWallRules,
   wallStrengthScales,
 } from './palisade-rows.js';
-import { forEachPlacement, PLACEMENT_STRIDE } from './placements.js';
+import { forEachPlacement } from './placements.js';
 import {
   berryBushRecordByName,
   chestKindByLogicType,
@@ -149,23 +154,19 @@ export function buildScriptLandscapeTerrain(map: TerrainMapFile, ir: ContentIr):
       g.editName === undefined ? [] : [[g.editName, g.index] as const],
     ),
   );
-  const placements = new LandscapePlacements(
-    objects === undefined ? 0 : Math.floor(objects.placements.length / PLACEMENT_STRIDE),
-  );
-  if (objects !== undefined) {
-    forEachPlacement(objects.placements, (hx, hy, dictionaryId, id) => {
-      const name = objects.types[dictionaryId];
-      const typeId = name === undefined ? undefined : idByName.get(name);
-      if (typeId === undefined) return;
-      const type = typeById.get(typeId);
-      const resourceBacked =
-        type?.resource !== undefined ||
-        type?.bush !== undefined ||
-        type?.chest !== undefined ||
-        type?.good !== undefined ||
-        type?.wall !== undefined;
-      placements.push(id, typeId, hx, hy, objects.levels?.[id] ?? 1, resourceBacked);
-    });
-  }
+  const placements = new LandscapePlacements(Math.floor(objects.placements.length / PLACEMENT_STRIDE));
+  forEachPlacement(objects.placements, (hx, hy, dictionaryId, id) => {
+    const name = objects.types[dictionaryId];
+    const typeId = name === undefined ? undefined : idByName.get(name);
+    if (typeId === undefined) return;
+    const type = typeById.get(typeId);
+    const resourceBacked =
+      type?.resource !== undefined ||
+      type?.bush !== undefined ||
+      type?.chest !== undefined ||
+      type?.good !== undefined ||
+      type?.wall !== undefined;
+    placements.push(id, typeId, hx, hy, objects.levels?.[id] ?? 1, resourceBacked);
+  });
   return { ...terrain, landscapes: { types, placements } };
 }

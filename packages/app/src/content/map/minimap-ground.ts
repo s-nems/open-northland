@@ -9,9 +9,7 @@ import { fetchImageData } from '../net.js';
 
 /**
  * The minimap's ground-colour binding for a decoded map: one `0xRRGGBB` per cell, averaged from the real
- * terrain texture pages the map's baked `ground` lanes point at. A real map's water and land look lives
- * in those per-triangle `GfxPattern` picks, not its landscape typeIds (~97% of a real map shares one), so
- * the typeId palette cannot depict it.
+ * terrain texture pages the map's `ground` lanes point at.
  *
  * Observed: the original generates its in-game minimap dynamically, and the shipped per-map `minimap.pcx`
  * is a map-selection card, sometimes a painted scene, so it cannot serve in-game. This module owns only
@@ -19,7 +17,7 @@ import { fetchImageData } from '../net.js';
  */
 
 /** Fetch a served ground page PNG and read its pixels back (browser-only - canvas 2D readback).
- *  A missing page returns null so those patterns degrade to the typeId palette. */
+ *  A missing page returns null, which leaves its patterns without a colour. */
 async function fetchPagePixels(
   pageKey: string,
 ): Promise<{ rgba: Uint8ClampedArray; w: number; h: number } | null> {
@@ -71,7 +69,8 @@ export function cellColoursOf(
 
 /**
  * Build the per-cell minimap colours for a decoded map, or null when the map carries no ground lanes or
- * texture set, in which case the minimap falls back to its typeId raster.
+ * texture set. A cell without a colour takes the typeId palette, one placeholder colour on a map, which
+ * carries no typeIds.
  */
 export async function loadMinimapCellColours(
   terrain: SceneTerrain,
