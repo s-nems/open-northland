@@ -38,6 +38,9 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   `commitEndingEdit` records both as one step, as `commitScriptAndTextsEdit` does for an edit that
   names texts it writes. A record of the map's texts is written by `writeRecord` and a new one takes
   `newTextId` (`texts/records.ts`), for the rules and the Texts stage alike.
+- The bytes of the map's assets sit in the model's `assetFiles` by the id their hash gives, those
+  the map opened with and every one added since, for the session: an edit of the map's files changes
+  only the meta and briefing documents, so its undo and redo find the bytes in place.
 - The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
@@ -80,5 +83,6 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules and of the map's mode in the meta document) |
 | `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a converted page replaced by the editor's layout), and the write of one record (`records.ts`) the rules share |
+| `assets/` | the map's pictures and recordings: what uses each, adding, replacing and removing one with its uses, and the caps of the format's "Assets" |
 | `check/` | the problem model and its table of check ids |
 | `io/` | load and save of the map folder in canonical form, export |

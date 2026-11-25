@@ -24,6 +24,10 @@
       "source": "./src/texts/index.ts",
       "default": "./dist/texts/index.js"
     },
+    "./assets": {
+      "source": "./src/assets/index.ts",
+      "default": "./dist/assets/index.js"
+    },
     "./check": {
       "source": "./src/check/index.ts",
       "default": "./dist/check/index.js"

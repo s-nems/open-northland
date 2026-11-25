@@ -1,4 +1,12 @@
-export { ASSET_MAX_BYTES, Asset, assetIdOf, MapAssets } from './assets.js';
+export {
+  ASSET_MAX_BYTES,
+  Asset,
+  assetIdOf,
+  MAX_MAP_ASSET_BYTES,
+  MAX_MAP_ASSETS,
+  MAX_PICTURE_SIDE,
+  MapAssets,
+} from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 export {
   BriefingDocument,
@@ -91,6 +99,7 @@ export type {
   WarningId,
   WarningParams,
 } from './validate/findings.js';
+export { type AssetReference, assetReferences } from './validate/references.js';
 export {
   type MapValidation,
   mapStageRefusals,

@@ -5,8 +5,6 @@ import {
   MAX_TITLE_CHARS,
   MetaDocument,
   StringsDocument,
-  type SubMapId,
-  validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
@@ -25,8 +23,7 @@ import {
   setText,
   type TextEdit,
 } from '../../src/texts/index.js';
-import { SUB_MAP } from '../fixtures/map.js';
-import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
+import { revalidated, textsFixture } from '../fixtures/texts.js';
 
 const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 
@@ -44,36 +41,6 @@ function entryOf(map: MapContent, kind: string, text?: string): MapTextEntry {
     );
   if (found === undefined) throw new Error(`no entry ${kind} ${text}`);
   return found;
-}
-
-/** The model's documents written out and read back as the validator reads a store's files. */
-function revalidated(model: MapModel, stored: ReturnType<typeof textsFixture>['stored']) {
-  const scope = (subMap: SubMapId | null) => (subMap === null ? model.main : model.subMaps.get(subMap));
-  const sub = scope(SUB_MAP);
-  if (sub === undefined) throw new Error('the fixture has a sub-map');
-  return validateMap(
-    {
-      copy: 'whole',
-      assets: null,
-      documents: {
-        ...stored.documents,
-        meta: writeMapDocument(MetaDocument, model.meta),
-        strings: writeMapDocument(StringsDocument, model.main.strings),
-        briefing: writeMapDocument(BriefingDocument, model.main.briefing),
-      },
-      subMaps: new Map([
-        [
-          SUB_MAP,
-          {
-            ...stored.subMaps.get(SUB_MAP),
-            strings: writeMapDocument(StringsDocument, sub.strings),
-            briefing: writeMapDocument(BriefingDocument, sub.briefing),
-          },
-        ],
-      ]),
-    },
-    TEXTS_CONTENT,
-  );
 }
 
 const nextOf = (edit: TextEdit, document: string) => {

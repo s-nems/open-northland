@@ -6,10 +6,12 @@ import { ASSET_ID_HEX_DIGITS, AssetId } from './ids.js';
 const MIB = 1024 * 1024;
 const MAX_PICTURE_BYTES = 2 * MIB;
 /** The longest side of a picture, in px. */
-const MAX_PICTURE_SIDE = 1024;
+export const MAX_PICTURE_SIDE = 1024;
 const MAX_RECORDING_BYTES = MIB + MIB / 2;
-const MAX_MAP_ASSETS = 512;
-const MAX_MAP_ASSET_BYTES = 24 * MIB;
+/** The most assets one map lists. */
+export const MAX_MAP_ASSETS = 512;
+/** The most bytes the assets of one map hold together. */
+export const MAX_MAP_ASSET_BYTES = 24 * MIB;
 
 const side = z.number().int().min(1).max(MAX_PICTURE_SIDE);
 

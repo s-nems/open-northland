@@ -1,4 +1,5 @@
 export type { NodeBox } from '@open-northland/data';
+export type { AssetFiles } from './asset-files.js';
 export { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 export type { ModelChange } from './changes.js';
 export { nextId } from './ids.js';

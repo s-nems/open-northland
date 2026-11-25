@@ -139,9 +139,16 @@ export interface AssetReference {
   readonly type: Asset['type'];
 }
 
+/** The documents that name assets: the meta document, and each scope's briefing. */
+type AssetNamers = { readonly meta: Pick<MapDocuments['meta'], 'picture'> };
+type BriefingScope = {
+  readonly subMap: ValidatedScope['subMap'];
+  readonly documents: Pick<ValidatedScope['documents'], 'briefing'>;
+};
+
 /** Every asset the map names: its menu picture, and the pictures and recordings of its pages. A
  *  converted page names a picture by its file, `<assetId>.png`. */
-export function assetReferences(map: MapDocuments, scopes: readonly ValidatedScope[]): AssetReference[] {
+export function assetReferences(map: AssetNamers, scopes: readonly BriefingScope[]): AssetReference[] {
   const references: AssetReference[] = [];
   if (map.meta.picture !== undefined) {
     references.push({

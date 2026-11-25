@@ -5,10 +5,12 @@ import {
   MetaDocument,
   ScriptDocument,
   StringsDocument,
+  type SubMapId,
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import type { StoredMap } from '../../src/io/index.js';
+import type { MapModel } from '../../src/model/index.js';
 import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from './map.js';
 
 const header = (document: string) => ({ document, format: 1, map: MAP_ID });
@@ -181,4 +183,34 @@ export function textsFixture(): { readonly map: MapDocuments; readonly stored: S
   const validation = validateMap(stored, TEXTS_CONTENT);
   if (!validation.ok) throw new Error(`texts fixture refused: ${JSON.stringify(validation.refusals)}`);
   return { map: validation.map, stored };
+}
+
+/** The model's documents written out and read back as the validator reads a store's files. */
+export function revalidated(model: MapModel, stored: StoredMap) {
+  const scope = (subMap: SubMapId | null) => (subMap === null ? model.main : model.subMaps.get(subMap));
+  const sub = scope(SUB_MAP);
+  if (sub === undefined) throw new Error('the fixture has a sub-map');
+  return validateMap(
+    {
+      copy: 'whole',
+      assets: null,
+      documents: {
+        ...stored.documents,
+        meta: writeMapDocument(MetaDocument, model.meta),
+        strings: writeMapDocument(StringsDocument, model.main.strings),
+        briefing: writeMapDocument(BriefingDocument, model.main.briefing),
+      },
+      subMaps: new Map([
+        [
+          SUB_MAP,
+          {
+            ...stored.subMaps.get(SUB_MAP),
+            strings: writeMapDocument(StringsDocument, sub.strings),
+            briefing: writeMapDocument(BriefingDocument, sub.briefing),
+          },
+        ],
+      ]),
+    },
+    TEXTS_CONTENT,
+  );
 }

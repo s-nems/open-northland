@@ -1,8 +1,10 @@
 import {
+  type AssetId,
   type BriefingDocument,
   type Header,
   headerMismatch,
   MAP_DOCUMENTS,
+  type MapAssetFile,
   type MapDocuments,
   type MapScope,
   type MetaDocument,
@@ -11,6 +13,7 @@ import {
   type SubMapDocumentKind,
   type SubMapId,
 } from '@open-northland/data/map-format';
+import { type AssetFiles, createAssetFiles } from './asset-files.js';
 import type { ModelChange, TerrainChange } from './changes.js';
 import type { ModelPart } from './parts.js';
 import {
@@ -76,6 +79,7 @@ export function scopeOf(map: MapContent, subMap: SubMapId | null): MapScopeModel
  * change always completes. A document keeps its header.
  */
 export interface MapModel extends MapContent {
+  readonly assetFiles: AssetFiles;
   readonly generation: number;
   /** The documents changed after `generation`, the meta document first, then each scope's in the
    *  format's order. */
@@ -106,9 +110,12 @@ interface ScopeState {
   readonly view: MapScopeModel;
 }
 
-/** The model of a map whose documents passed the format's shape stage. It takes their terrain lanes as
- *  its own. */
-export function openMapModel(map: MapDocuments): MapModel {
+/** The model of a map whose documents passed the format's shape stage, with the bytes of its assets.
+ *  It takes their terrain lanes as its own. */
+export function openMapModel(
+  map: MapDocuments,
+  assetFiles: ReadonlyMap<AssetId, MapAssetFile> = new Map(),
+): MapModel {
   let meta = map.meta;
   const main = scopeState(null, map.main);
   const subMaps = new Map([...map.subMaps].map(([id, scope]) => [id, scopeState(id, scope)]));
@@ -148,6 +155,7 @@ export function openMapModel(map: MapDocuments): MapModel {
     },
     main: main.view,
     subMaps: new Map([...subMaps].map(([id, state]) => [id, state.view])),
+    assetFiles: createAssetFiles(assetFiles),
     get generation() {
       return generation;
     },
