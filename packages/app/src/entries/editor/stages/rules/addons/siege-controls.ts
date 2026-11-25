@@ -1,10 +1,10 @@
 import {
   type NoticeAt,
-  type Siege,
   type SiegeName,
   type SiegeNumber,
   type SiegePlace,
   type SiegeRole,
+  seatOf,
   setSiegeName,
   setSiegeNotice,
   setSiegeNumber,
@@ -108,19 +108,11 @@ export function seatControl(
   role: SiegeRole,
   status: HTMLElement,
 ) {
-  const seat = (siege: Siege): number | undefined => {
-    if (role.role === 'stronghold') return siege.stronghold.seat;
-    const target = siege.attacks.targets[role.target];
-    return role.role === 'target' ? target?.seat : target?.raider;
-  };
   return ctx.control(
     selectControl({
       key,
       label,
-      read: (siege) => {
-        const number = seat(siege);
-        return number === undefined ? undefined : String(number);
-      },
+      read: (siege) => String(seatOf(siege, role)),
       choices: (siege) => {
         const roles = siegeRoles(siege);
         return ctx.script().seats.map(({ seat: number }) => {

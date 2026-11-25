@@ -190,7 +190,7 @@ function towerRows(siege: Siege): Rows<NonNullable<Siege['towerGarrison']>['slot
 }
 
 /** The seats of the script that play no part in the siege, ascending. */
-export function freeSeats(script: ScriptDocument, siege: Siege): Seat[] {
+function freeSeats(script: ScriptDocument, siege: Siege): Seat[] {
   const roles = siegeRoles(siege);
   return script.seats.map((entry) => entry.seat).filter((seat) => !roles.has(seat));
 }

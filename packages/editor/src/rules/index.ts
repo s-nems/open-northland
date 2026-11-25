@@ -14,18 +14,13 @@ export {
 } from './catalogue.js';
 export {
   blankSiege,
-  middleNode,
-  SIEGE_SEATS,
   type Siege,
   type SiegeEdit,
-  type SiegeField,
-  type SiegeMark,
   type SiegePart,
   type SiegePoint,
   type SiegeRefusal,
   type SiegeRole,
   type SiegeStep,
-  type SiegeTarget,
   seatOf,
   setSiegeSeat,
   siegeRoles,
@@ -38,7 +33,6 @@ export {
   type SiegeName,
   type SiegeNumber,
   type SiegePlace,
-  type SiegeUnit,
   setSiegeName,
   setSiegeNumber,
   setSiegePart,
@@ -51,22 +45,18 @@ export {
 } from './modules/siege-fields.js';
 export {
   type NoticeAt,
-  type SiegeNotice,
   setSiegeNotice,
   siegeNotice,
 } from './modules/siege-notices.js';
 export {
   addSiegeRow,
   deleteSiegeRow,
-  freeSeats,
-  landMenMax,
   type SiegeCell,
   type SiegeNumberColumn,
   type SiegeTable,
   setSiegeCell,
   siegeColumnBounds,
   siegeTableState,
-  type TableState,
 } from './modules/siege-rows.js';
 export {
   type BulkSetting,

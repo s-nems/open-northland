@@ -148,10 +148,10 @@ const MINUTE = 60;
 
 /** The seats a siege takes at least: its stronghold, a targeted seat and that seat's raider, three
  *  seats apart as the module's seat rules ask. */
-export const SIEGE_SEATS = 3;
+const SIEGE_SEATS = 3;
 
 /** The node in the middle of a map of `cells`. */
-export function middleNode(cells: MapCells): SiegePoint {
+function middleNode(cells: MapCells): SiegePoint {
   return { x: (cells.width * HALF_CELLS_PER_CELL) / 2, y: (cells.height * HALF_CELLS_PER_CELL) / 2 };
 }
 
@@ -247,7 +247,7 @@ function withSeat(siege: Siege, role: SiegeRole, seat: Seat): Siege {
 
 /** Whether the siege's seats keep the module's rules: no seat targeted twice, no raider attacking twice,
  *  and no raider that is the stronghold or a target. */
-export function seatsHoldRules(siege: Siege): boolean {
+function seatsHoldRules(siege: Siege): boolean {
   const targets = siege.attacks.targets.map((target) => target.seat);
   const raiders = siege.attacks.targets.map((target) => target.raider);
   if (new Set(targets).size !== targets.length || new Set(raiders).size !== raiders.length) return false;
