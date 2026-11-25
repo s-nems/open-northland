@@ -1022,8 +1022,7 @@ Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all t
   [engine-reuse.md](research/engine-reuse.md) on the tint path.
 - Scope: as M3-03, plus `packages/editor/src/terrain/weather.ts` for the weather areas. Tints redraw
   through the path `SetVertexColor` uses (`applyTerrainVertexColors`); the weather field rebuilds
-  from the edited areas. „Droga” lays the one road and writes for each new node the variant the
-  renderer's node hash draws (FORMAT.md `roads`). Inputs: S3 on the vertex colour table. Produces the
+  from the edited areas. „Droga” lays the one road as a set of nodes (FORMAT.md `roads`). Inputs: S3 on the vertex colour table. Produces the
   four tool icons.
 - Verify: unit tests that „Tylko ląd” leaves a water cell's tint, that a road stroke skips water
   nodes and that a stroke of each tool is one undo step; the `bench:editor` stroke window for a tint

@@ -155,8 +155,8 @@ interface TerrainDocument {
   readonly shade?: { readonly cells: Lane; readonly values: Lane };
   /** Nodes whose walking roughness differs from the roughness rule (imported deviations). */
   readonly roughness?: { readonly nodes: Lane; readonly values: Lane };
-  /** Painted roads: the nodes they cover and the texture variant of each. */
-  readonly roads?: { readonly nodes: Lane; readonly kinds: Lane };
+  /** Painted roads: the nodes they cover. */
+  readonly roads?: { readonly nodes: Lane };
   /** Landscape objects: trees, stones, deposits, crops, decor, shore waves, walls and gates. */
   readonly objects: {
     readonly types: readonly string[];        // `[GfxLandscape]` EditNames, unique
@@ -178,7 +178,8 @@ interface TerrainDocument {
 | `transitions.*` | cell | 0 none; else `v - 1 = record * 6 + pair`, `record < records.length`, pair 0..5 | u8 up to 42 records, then u16 | the original's u8 caps a map at 42 records |
 | `elevation` | cell | 0..255; the editor writes at most 250, the highest value original maps hold | u8 | |
 | `tints` | cell | < `VERTEX_PALETTE_ENTRIES` | u8 | |
-| `shade`, `roughness`, `roads` (`cells` or `nodes` / `values` or `kinds`) | exception or road node | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`), road variant 1..2 | u32 or narrower / u8 | |
+| `shade`, `roughness` (`cells` or `nodes` / `values`) | exception | gap-coded set / shade 0..255, roughness 0..15 (`ROUGHNESS_MAX`) | u32 or narrower / u8 | |
+| `roads` (`nodes`) | road node | gap-coded set | u32 or narrower | no values |
 | `objects.nodes` | object | gap-coded node set | the first index or the largest gap decides | |
 | `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
 | `objects.level` | object | 0..255 | u8 | |
@@ -198,12 +199,12 @@ interface TerrainDocument {
   triangles that touch it.
 - `fish`: at most 500 entries, `count` 1..30, the node inside the lattice. A swarm references no
   continent: the loader labels it with the computed continent at its node.
-- `roads`: there is one road. `kinds` holds each node's texture variant, 1 for the transition
-  `overlay road 1` and 2 for `overlay road 2`; an imported node keeps the variant its map stored. The
-  editor writes, for a node it paints, the variant the renderer draws there. The simulation's road
-  network carries nodes only, and the renderer draws every road node with the variant a fixed hash of
-  the node picks, as for a road built in a match, so an imported node's stored variant is kept but not
-  drawn. The editor paints roads on land only. A stored node no walker can stand on stays in the
+- `roads`: there is one road, so the lane is the set of its nodes and nothing else. The road has
+  two texture variants (the transitions `overlay road 1` and `overlay road 2`); neither the document
+  nor the simulation's road network carries one, and the renderer draws every road node with the
+  variant a fixed hash of the node picks, as for a road built in a match. An imported map's roads
+  therefore keep their place and may show the other variant on a node. The editor paints roads on
+  land only. A stored node no walker can stand on stays in the
   document and the world build does not seed it; the corpus has 7: 3 on water on
   `wonder-campaign_03_08`, 4 with roughness 0 that no walker stands on.
 - `materials.names` are `GfxPattern` edit group names. A pattern's material is its smallest edit
@@ -805,7 +806,7 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
    label each fish swarm with the continent at its node. Lay the `roads` nodes a walker can stand
    on into the sim's road network before the first tick ("Engine work" item 20); any other node stays
-   in the document and is not laid. The network takes no variant.
+   in the document and is not laid.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
    rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
    by their order on the page.
@@ -881,7 +882,7 @@ migration chain. Shipped and catalogue originals are converted again at each con
 | map id from the folder | `identity.id` = the same slug; `origin.kind: 'original'`, `origin.folder` |
 | `typeIds`, `shore`; `continents`, fish `continent` | dropped; continents computed at load |
 | `brightness`, `roughness` | the rule's values plus exceptions where the stored lane differs |
-| `emmi` (dropped today) | `roads`: the nodes where it is not 0; value 4 is variant 1, value 8 variant 2, the only values original maps hold; any other value imports as variant 1 with a warning |
+| `emmi` (dropped today) | `roads`: the nodes where it is not 0. Original maps hold only the values 4 and 8, the road's two texture variants, which are not kept; any other non-zero value imports as a road node with a warning |
 | transition value `v`, 255 none | `v + 1`; 255 becomes 0 |
 | `objects.placements` triples, `levels`, `owners` | `objects.nodes`, `type`, `level`, `owners` (non-null only) |
 | `opennorthland.json` objects edits | applied to the objects before lifting |
@@ -1172,6 +1173,6 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
 | Four group kinds, buildings and animals sharing numbers | one `objects` kind | the rule pickers need the kind; the game's number space stays one |
 | A `square` place for weather | an area read as a square | one place draws one shape, and import keeps weather squares apart from areas |
 | Continents labelled at load, fish swarms included | keep the `lmco` lane and the fish table's numbers | one rule for game and editor; the only effect on originals is 408 swarms on 18 maps becoming fishable, a deliberate difference from the original |
-| Painted roads kept and seeded; the road network carries no variant, the renderer draws the node hash's, the document keeps an imported node's stored variant | roads as appearance only; a variant in the sim's road network | a painted road is a road of the match; the sim stays as it is; the stored value survives a round trip |
+| Painted roads kept and seeded as a set of nodes; no texture variant in the document or the road network, the renderer draws the node hash's | roads as appearance only; a stored variant nobody reads; a variant in the sim's road network | a painted road is a road of the match; the sim stays as it is; the format carries nothing unread. Cost: an imported road may show the other of its two textures on a node |
 | Road nodes no walker stands on are not seeded | seed every stored node | the corpus holds 7 such nodes, 3 of them on water; a road there can never be walked |
 | Room defaults: ore yield only | add fog and profession development, as the mockup shows | the engine has those as room settings (`fog`, `progression` in `SessionRules`, `packages/app/src/game/match/session-rules.ts`) but no map default; each can arrive later in one step |
