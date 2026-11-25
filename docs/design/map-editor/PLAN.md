@@ -134,8 +134,7 @@ script, which M2-04b adds beside `bench:browser`. Targets, as editor design valu
 - Port `5173` belongs to the primary checkout. A package previews from its own worktree; the integrator
   previews from the integration worktree. Pick a free port in `5174-5199` with `npm run dev:ports`,
   run `npm run dev -- --port <port>` from that worktree's root, then
-  `npm run dev:verify -- 'http://127.0.0.1:<port>/?map=magiczny_las'`. `dev:verify` reads only `map`
-  until M2-02 teaches it `editor`; from then on verify `?editor=magiczny_las` directly. Open the URL,
+  `npm run dev:verify -- 'http://127.0.0.1:<port>/?editor=magiczny_las'`. Open the URL,
   read the console, exercise the change, and report the clickable URL, the branch and what a human
   still has to judge.
 - The root rule "after integration verify the primary app on :5173" applies only at the final merge of
@@ -329,7 +328,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | todo |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
-| M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | todo |
+| M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
 | M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | todo |
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
