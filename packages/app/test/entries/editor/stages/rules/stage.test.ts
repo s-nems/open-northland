@@ -95,6 +95,13 @@ describe('the Rules stage', () => {
     expect(numbers()).toHaveLength(5);
   });
 
+  it('opens the rule another stage names with the keyboard on the line it names', async () => {
+    const { stage } = await open();
+    stage.select('r4', { list: 'actions', index: 0 });
+    expect(row(4).getAttribute('aria-current')).toBe('true');
+    expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:0:line');
+  });
+
   it('takes Esc in the search field as clearing it, and the list follows', async () => {
     await open();
     search('bjarni');
