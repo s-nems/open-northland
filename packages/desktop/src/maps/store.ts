@@ -95,9 +95,10 @@ async function manifest(root: string): Promise<Manifest> {
     throw error;
   }
   const data = object(JSON.parse(text));
-  // Version 1 held only reproducible catalogue conversions, never a player's retained originals.
-  if (data.version === 1) return { maps: [], sources: [] };
-  if (data.version !== MANIFEST_VERSION || !Array.isArray(data.maps) || !Array.isArray(data.sources))
+  // Another version names files this build does not read: its maps and retained sources install
+  // again, and the next commit cleans their files away.
+  if (data.version !== MANIFEST_VERSION) return { maps: [], sources: [] };
+  if (!Array.isArray(data.maps) || !Array.isArray(data.sources))
     throw new Error('Invalid installed-map manifest');
   const maps = data.maps.map((raw: unknown) => {
     const map = object(raw);

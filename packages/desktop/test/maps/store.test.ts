@@ -123,18 +123,20 @@ it('commits source and map generations atomically, guards stale rebuilds, and su
   }
 });
 
-it('discards obsolete catalogue-only manifests but refuses damaged current source storage', async () => {
+it('reads a manifest of another version as empty and installs again, but refuses a damaged current one', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
-    await writeFile(
-      join(root, 'installed.json'),
-      JSON.stringify({ version: 1, maps: [{ invalid: 'old schema must not be interpreted' }] }),
-    );
-    const store = createDesktopMapStore(root);
-    expect(await store.list()).toEqual([]);
-    const map = pack('catalogue-reinstall', 'terrain');
-    await store.commit([], [map]);
-    expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
+    for (const version of [1, 2]) {
+      await writeFile(
+        join(root, 'installed.json'),
+        JSON.stringify({ version, maps: [{ invalid: 'old schema must not be interpreted' }], sources: [] }),
+      );
+      const store = createDesktopMapStore(root);
+      expect(await store.list()).toEqual([]);
+      const map = pack('catalogue-reinstall', 'terrain');
+      await store.commit([], [map]);
+      expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
+    }
     await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 3, maps: [] }));
     await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
   } finally {
