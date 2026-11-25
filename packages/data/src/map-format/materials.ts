@@ -52,6 +52,12 @@ export interface MaterialTable {
   kindOf(editName: string): number | undefined;
 }
 
+/** The index into {@link GROUND_KINDS} of the kind named `name`, whatever its letter case; undefined
+ *  for a name the list leaves out. */
+export function groundKindNamed(name: string): number | undefined {
+  return KIND_RANK.get(name.toLowerCase());
+}
+
 /**
  * The materials of `view`'s patterns and their priority. A pattern's material is its smallest edit
  * group: the one the fewest patterns list, the first listed on a tie. A material ranks as the
@@ -79,7 +85,7 @@ export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointT
       const size = foldedGroupSize.get(group) ?? 0;
       if (folded.has(group) && (kind === undefined || size < kind.size)) kind = { name, size };
     }
-    return KIND_RANK.get(kind?.name.toLowerCase() ?? '') ?? UNLISTED_RANK;
+    return groundKindNamed(kind?.name ?? '') ?? UNLISTED_RANK;
   };
   const kindRankOf = new Map<string, number>();
   const kindByPattern = new Map<string, number>();
