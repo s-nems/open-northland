@@ -325,7 +325,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
-| M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
+| M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | done |
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | done |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
