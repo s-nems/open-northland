@@ -1,5 +1,6 @@
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
 import type { SceneGround } from '../scene/terrain-scene.js';
+import { type CellBox, growBox } from '../terrain/cell-box.js';
 
 /**
  * The minimap's world bounds and preview size, and the ground-lane → cell-colour join its raster samples.
@@ -98,6 +99,26 @@ export function cellColoursFromGround(
   const out = new Uint32Array(cellCount);
   for (let cell = 0; cell < cellCount; cell++) out[cell] = cellColour(ground, cell, colourOfPattern);
   return out;
+}
+
+/**
+ * Rewrite `box`'s cells of `cells`, the {@link cellColoursFromGround} of a map `width` cells wide, after
+ * its ground lanes changed there; a box reaching past the map is clipped to it.
+ */
+export function writeCellColoursInBox(
+  ground: SceneGround,
+  width: number,
+  box: CellBox,
+  colourOfPattern: (index: number) => number | undefined,
+  cells: Uint32Array,
+): void {
+  const clipped = growBox(box, 0, width, cells.length / width);
+  for (let row = clipped.minRow; row <= clipped.maxRow; row++) {
+    for (let col = clipped.minCol; col <= clipped.maxCol; col++) {
+      const cell = row * width + col;
+      cells[cell] = cellColour(ground, cell, colourOfPattern);
+    }
+  }
 }
 
 function cellColour(

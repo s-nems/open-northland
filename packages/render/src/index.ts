@@ -53,6 +53,7 @@ export {
   type TerrainCells,
   terrainWorldBounds,
   type WorldBounds,
+  writeCellColoursInBox,
 } from './data/minimap/map-preview.js';
 export {
   MINIMAP_DEPOSIT_KINDS,

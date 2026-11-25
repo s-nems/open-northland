@@ -4,6 +4,7 @@ import {
   cellColoursFromGround,
   MINIMAP_CELL_UNRESOLVED,
   terrainWorldBounds,
+  writeCellColoursInBox,
 } from '../../../src/data/minimap/map-preview.js';
 import { TILE_HALF_H, TILE_HALF_W, tileToScreen } from '../../../src/data/projection/index.js';
 
@@ -46,5 +47,36 @@ describe('minimap ground-lane colours', () => {
     const ground = { patterns: ['water', 'missing'], a: [0], b: [1] };
     const cells = cellColoursFromGround(ground, 1, (index) => (index === 0 ? 0x123456 : undefined));
     expect(cells[0]).toBe(0x123456);
+  });
+
+  it('rewrites an edited box as a whole join of the edited lanes would, clipped to the map', () => {
+    const width = 5;
+    const height = 3;
+    const ground = {
+      patterns: ['grass', 'water'],
+      a: new Array<number>(width * height).fill(0),
+      b: new Array<number>(width * height).fill(0),
+    };
+    const colours = [0x008000, 0x000080, 0x808000];
+    const colour = (index: number): number | undefined => colours[index];
+    const cells = cellColoursFromGround(ground, width * height, colour);
+    // Water in the last column of the middle row and a newly named ground in the first cell of the
+    // last row; the box covers the first edit and reaches past the right edge, not the second.
+    ground.patterns.push('sand');
+    ground.a[2 * width - 1] = 1;
+    ground.b[2 * width - 1] = 1;
+    ground.a[2 * width] = 2;
+    writeCellColoursInBox(
+      ground,
+      width,
+      { minCol: width - 2, maxCol: width + 1, minRow: 1, maxRow: 1 },
+      colour,
+      cells,
+    );
+    const expected = new Array<number>(width * height).fill(0x008000);
+    expected[2 * width - 1] = 0x000080;
+    expect([...cells]).toEqual(expected);
+    writeCellColoursInBox(ground, width, { minCol: 0, maxCol: 0, minRow: 2, maxRow: 2 }, colour, cells);
+    expect([...cells]).toEqual([...cellColoursFromGround(ground, width * height, colour)]);
   });
 });
