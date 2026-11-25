@@ -2,13 +2,8 @@ import { STAGES, type StageId } from '@open-northland/editor/model';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
-import { keyboardFocusWithin } from './keys.js';
+import { keyboardFocusWithin, rowWalk } from './keys.js';
 import { paintMark, type StageMark } from './marks.js';
-
-/** The tab an arrow steps to, and the keys to the first and the last tab. */
-const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
-const FIRST_KEY = 'Home';
-const LAST_KEY = 'End';
 
 export interface StageTabs {
   readonly element: HTMLElement;
@@ -40,15 +35,7 @@ export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) 
   row.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
     const current = tabs.findIndex(({ tab }) => tab.getAttribute('aria-selected') === 'true');
-    const step = STEP_KEYS[event.key];
-    const index =
-      event.key === FIRST_KEY
-        ? 0
-        : event.key === LAST_KEY
-          ? tabs.length - 1
-          : step === undefined
-            ? null
-            : (current + step + tabs.length) % tabs.length;
+    const index = rowWalk(event.key, current, tabs.length);
     const next = index === null ? undefined : tabs[index];
     if (next === undefined) return;
     event.preventDefault();

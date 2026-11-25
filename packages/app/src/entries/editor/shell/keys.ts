@@ -95,3 +95,17 @@ export function keyboardFocusWithin(root: HTMLElement): (event: KeyboardEvent) =
   });
   return (event) => byKeyboard && event.target instanceof Node && root.contains(event.target);
 }
+
+/** The keys that walk a tab row: an arrow steps to the neighbour, round the ends; Home and End go to
+ *  the first and the last (UI.md "Keyboard"). */
+const ROW_STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
+const FIRST_KEY = 'Home';
+const LAST_KEY = 'End';
+
+/** Where `key` walks a row of `count` tabs from tab `at`; null for a key that does not walk it. */
+export function rowWalk(key: string, at: number, count: number): number | null {
+  if (key === FIRST_KEY) return 0;
+  if (key === LAST_KEY) return count - 1;
+  const step = ROW_STEPS[key];
+  return step === undefined ? null : (at + step + count) % count;
+}

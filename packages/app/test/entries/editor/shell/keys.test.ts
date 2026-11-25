@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   handleShellKey,
+  rowWalk,
   type ShellKeyActions,
   shellKeyOf,
 } from '../../../../src/entries/editor/shell/keys.js';
@@ -110,5 +111,15 @@ describe('handleShellKey', () => {
     press({ key: 'Escape', code: 'Escape' });
     press({ key: 'F8', code: 'F8' });
     expect(done).toEqual(['help', 'close', 'next']);
+  });
+});
+
+describe('rowWalk', () => {
+  it('steps round the ends of a tab row with the arrows and goes to its ends with Home and End', () => {
+    expect(rowWalk('ArrowRight', 4, 5)).toBe(0);
+    expect(rowWalk('ArrowLeft', 0, 5)).toBe(4);
+    expect(rowWalk('End', 1, 5)).toBe(4);
+    expect(rowWalk('Home', 3, 5)).toBe(0);
+    expect(rowWalk('ArrowDown', 3, 5)).toBeNull();
   });
 });
