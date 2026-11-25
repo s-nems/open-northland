@@ -833,6 +833,32 @@ Goal: the world build lowers v1 to today's program.
   continent labels on 89 maps and on the built world on 54 (the 18 maps whose fishing changes, U3,
   and renumbered swarm labels on the rest): record it again over the integration branch
   (`ON_FORMAT_BASELINE=write`) before comparing.
+- From M1-06a: every converter holds the lifted document as `ConvertedMap.scriptDocument`
+  (`liftScript` in `packages/map-import/src/script/lift.ts`); no file holds it yet, and
+  `ConvertedMap.script`, the legacy sidecar with `MapScript.entities`, is still what `mapFiles` writes
+  at `.script.json` and what the game reads. This package writes `scriptDocument` there with
+  `writeMapDocument(ScriptDocument, …)`, drops `MapScript.entities` and bumps `IR_VERSION`. The
+  corpus tests lift the served sidecar again (`liftedScript` in
+  `packages/app/test/real-content/maps/served-documents.ts`); read the served document there once it
+  exists. Still in the world build, to remove with the switch (FORMAT.md "Engine work" item 7): the
+  `joins.unit` calls in `mission-script.ts` (`spawnedUnit`, `createdUnits`) and
+  `authored-placements.ts`; the lift already stores the played tribe and trade (643 corpus rows), so
+  on a lowered document they change nothing. What lowering must give back, beside the table of
+  M1-03b: a rule's `unparsed` to `other`, except `debuginfo`, `description` and `successfullif`,
+  which are the header values the rule could not hold; a seat's `name` and `shortName` to
+  `nametribe` and `nametribeshort` lines of `misc`, `neverDies` and `hideInMenu` to
+  `playerneverdies` and `playerhideinmenu`, a `noFirstSeenMessage` lock to `noseenfirstmessage`, all
+  in section `playermisc`; a script `unparsed` row to a `misc` line of its section, or, where its
+  section and key are a typed row's (`playerdata` `player` and `diplomacy`, `specialitems` `add`,
+  `allowedthings` `allow*` and `forbid*`, `misc_tradeagreement`, `misc_multiplayer_goals`,
+  `misc_weather`, `playermisc` `relation*`), back into that row: its values are the row's numbers as
+  decimal tokens in the source's order. A computer seat's `unparsed` lines go to `misc` in section
+  `aidata`. The lift's number for `'keep'` is `KEEP_GROUP_NUMBER` in
+  `packages/map-import/src/script/lines.ts`: use the constant this package moves to
+  `packages/data/src/missions/` there too. Per map the lift reports what it kept raw, kept unparsed,
+  dropped and changed (`ScriptLiftReport`); `script-document.test.ts` holds the corpus totals and
+  compares the lifted units with `resolveAuthoredPlacements` of the same served script, so the
+  placements half of this package's comparison starts from equal.
 
 #### M1-07a Listing, rules fingerprint, content stamp (medium)
 Goal: everything derived from the documents follows v1, and generated content is rebuilt when the
@@ -850,6 +876,12 @@ format changes.
   fingerprint keeps that. The API reads the view through `viewConverter`
   (`packages/api/src/conversion/view.ts`, called from `main.ts`): without the file of its IR version
   every conversion fails naming the path, and the rest of the API serves.
+- From M1-06a: the conversion view also holds the rows a script's names join through, under `joins`
+  (`ConversionJoinRows`, `packages/data/src/map-format/conversion-view.ts`): 166,004 bytes for the
+  current pack, 14,576 gzipped. Its shape changed with `IR_VERSION` 100, so the API's deployment must
+  carry `map-conversion-view/100.json`; an API with the file of another shape converts nothing and
+  serves the rest. The listing row still reads the legacy script (`mapsIndexEntry`, `mapLobbySlots`):
+  the lifted `seats`, `lobby` and `relations` hold the same facts by seat, `computer` for `ai`.
 
 #### M1-07b Sub-maps joined and resolved (medium)
 Goal: sub-maps join their parent at import and play through the sub-map pair.
@@ -861,6 +893,10 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   "Engine work" items 9 and 13 (campaigns index).
 - Verify: `npm run test:content`; `npm run test:slow`; a campaign with a sub-mission played into and back
   in a preview.
+- From M1-06a: a lifted `StartSubMission` holds the `{ campaign, mission }` form on every map
+  (`liftScript` knows one folder); this package rewrites the `map` field to the sub-map id where the
+  pair joins, and `renamedMap` (`packages/map-import/src/convert.ts`) already moves the script
+  document's header with the others.
 
 #### M1-08 Transfer and map stores on v1 (medium)
 Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
@@ -980,6 +1016,12 @@ sections, which the extractor skips, and names do not give it away (`concrete` i
 Goal: the map-folder reference says that `opennorthland.json` objects edits are applied at import and
 that modules live in the script document.
 - Verify: `npm run check:docs`.
+- From M1-06a: what the reference can now say of a folder's script files: which lines become typed
+  rows, which stay raw or `unparsed` and why (FORMAT.md "Import of original maps", "Lossy cases" and
+  "Rows the typed form cannot hold"; the reasons are `RawLineReason`, `UnparsedReason` and
+  `DropReason` in `packages/map-import/src/script/report.ts`), and that `[misc_startpositions]` is
+  kept and read by nothing. The served script sidecar's `misc` lines carry their `section` since
+  `IR_VERSION` 100.
 
 ## M2 Editor opens any map read-only
 
@@ -1764,6 +1806,13 @@ section (papers, map bans).
   finding the record's entry by its `place` in `mapTexts(model).entries()`; the required language's
   step is „nazwa gracza”. A new player's name takes `newTextId` (`texts/records.ts`). Player rows
   in „Teksty reguł” lead nowhere yet: `rowLeads` (`stages/texts/row-words.ts`) gets the seat case.
+- From M1-06a: a converted building, person or animal of player 20 is `seat: 'wild'` on its unit,
+  and so is one of a player that is neither a seat nor 20 (none in the corpus); M1-06b's lowering
+  decides what reaches the entity. The corpus's seat rows lift
+  with `name` and `shortName` text ids, `neverDies` (349 lines) and `hideInMenu` (16 `[playermisc]`
+  lines, which the game does not read); 8 computer programs belong to seats the roster lacks, and
+  stay in `computer` without a seat row. A `[multiplayer]` `playerfixcolors` lifts to
+  `lobby.fixedColours` (3 maps true, 42 false).
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -1803,6 +1852,12 @@ stores (FORMAT.md "Computer seats"), times in mm:ss.
 - Read: RULES.md section 6.
 - Verify: round trip of every corpus AI table in `npm run test:content`; a unit test that picking a
   signal moves the condition to its slot and rewrites the task references; preview.
+- From M1-06a: the corpus lifts to 702 computer seats with 1,228 conditions and 2,352 tasks
+  (`liftComputer`, `packages/map-import/src/script/computer.ts`). 12 second condition lines for a
+  slot are dropped on 2 maps and one `not` keeps its first slot; no reference or combinator lifts as
+  `never`. An `onExternal` condition registers the signal `sg<slot>` of its slot as a
+  `SetExternalFlag` line does: 53 signals over the corpus. A seat's undecoded `[AIData]` lines are its
+  `unparsed` (none in the corpus has a seat).
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
@@ -1980,6 +2035,13 @@ match-end setting. Produces the recipe pictures.
   form's values and say so in a toast. A recipe that writes a shortcut's lines uses `addShortcut`.
 - From M6-03b: while no rule is open the right column shows the card `opened.nothingOpen`
   (`stages/rules/opened/column.ts`, `show(null)`); „Gotowe reguły” take its place there.
+- From M1-06a: over the lifted corpus `readEnding` reads `current` on every map: `ownRules` on the
+  134 scenarios and on the 11 skirmishes whose goal table holds `goalwonbymission`, `eliminate` on
+  the other 34 skirmishes. No corpus goal table holds a goods or inhabitants row, so no map reads
+  `edited` and none offers a setting to prefill. `actionRows` pairs 225 `SetDiplomacy` rows written
+  both ways, 6 house unlocks and 6 job unlocks; `repeatTimes` reads an interval on 116 of the 527
+  repeating rules, a pause on 4, and no time on 407, which fire at every check while their
+  conditions hold.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -2162,6 +2224,14 @@ check with its stable id.
   Texts stage with „Tylko brakujące” on, as the chip does (`pick` in `stages/texts/stage.ts`), and
   puts the focus on the first missing cell, which needs an entry point on `TextsStage`. A record
   nothing names is what `dropText` removes; a test proves the map then still passes the validator.
+- From M1-06a: the lifted corpus passes stages 5, 6 and 8 on all 179 maps
+  (`terrain-document.test.ts`), so every warning or refusal a check shows on a converted original
+  comes from stages 7 and 10 or from the warnings. What a check can count on a converted map: its 98
+  raw lines on 17 maps (34 unknown opcodes, 34 players that are no seat, 28 stances written as a
+  macro, 2 rules past the script), each a row „linia, której gra nie rozumie”; the 407 repeating
+  rules without a time; rows in `unparsed` (140 undecoded lines, 124 of them `startposition`; 8
+  permissions for retired trades; 1 relation toward player 20). The one corpus number that holds a
+  placed house and animals a rule spawns is a `buildings` group that an animals slot reads.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -2270,6 +2340,13 @@ UI.md "First screen, library, dialogs").
   reasons, each saying what the map lacks and what to pick. The dialog names a copy that is a draft:
   stored as an editor map, a converted original meets validation stages 7 and 10, which it never
   met as an original, so say in the report how many corpus maps become drafts this way.
+- From M1-06a: with `origin.kind: 'editor'` every lifted corpus map passes stage 7: the lift writes
+  only names the pack has, and a line naming another stays raw. 20 of the 179 fail stage 10
+  (`playable.personSeatWithoutUnit`), the maps a copy would open as a draft. The import's warnings
+  come from `liftWarnings` (`packages/map-import/src/script/report.ts`), at most three per map:
+  „script lines kept as raw lines”, „script rows kept unparsed”, „script rows left out”, each with
+  its reasons and counts; the dialog's table of reasons can read `ScriptLiftReport` once the
+  converter returns it beside the warnings.
 
 ## M10 Polish and merge preparation
 
