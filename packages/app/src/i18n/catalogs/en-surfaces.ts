@@ -18,6 +18,7 @@ export const enSurfaces = {
       load: 'Load game',
       multiplayer: 'Multiplayer',
       catalogue: 'Map catalogue',
+      editor: 'Map editor',
       knowledge: 'Knowledge',
       settings: 'Settings',
       credits: 'About',

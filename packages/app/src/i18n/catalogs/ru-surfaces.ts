@@ -17,6 +17,7 @@ export const ruSurfaces = {
       load: 'Загрузить игру',
       multiplayer: 'Сетевая игра',
       catalogue: 'Каталог карт',
+      editor: 'Редактор карт',
       knowledge: 'Знания',
       settings: 'Настройки',
       credits: 'Информация',

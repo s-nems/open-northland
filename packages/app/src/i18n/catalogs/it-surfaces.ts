@@ -17,6 +17,7 @@ export const itSurfaces = {
       load: 'Carica partita',
       multiplayer: 'Multiplayer',
       catalogue: 'Catalogo mappe',
+      editor: 'Editor di mappe',
       knowledge: 'Sapere',
       settings: 'Impostazioni',
       credits: 'Informazioni',

@@ -17,6 +17,7 @@ export const deSurfaces = {
       load: 'Spiel laden',
       multiplayer: 'Mehrspieler',
       catalogue: 'Kartenkatalog',
+      editor: 'Karteneditor',
       knowledge: 'Wissen',
       settings: 'Einstellungen',
       credits: 'Über das Projekt',

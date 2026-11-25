@@ -18,6 +18,7 @@ export const chsSurfaces = {
       load: '载入游戏',
       multiplayer: '多人游戏',
       catalogue: '地图库',
+      editor: '地图编辑器',
       knowledge: '知识',
       settings: '设置',
       credits: '关于',

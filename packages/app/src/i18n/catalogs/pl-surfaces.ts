@@ -18,6 +18,7 @@ export const plSurfaces = {
       load: 'Wczytaj grę',
       multiplayer: 'Multiplayer',
       catalogue: 'Katalog map',
+      editor: 'Edytor map',
       knowledge: 'Wiedza',
       settings: 'Ustawienia',
       credits: 'Informacje',

@@ -18,6 +18,7 @@ export const chtSurfaces = {
       load: '載入遊戲',
       multiplayer: '多人遊戲',
       catalogue: '地圖庫',
+      editor: '地圖編輯器',
       knowledge: '知識',
       settings: '設定',
       credits: '關於',
