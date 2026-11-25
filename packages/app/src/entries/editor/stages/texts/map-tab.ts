@@ -3,7 +3,7 @@ import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import { MAX_AUTHOR_CHARS, type MetaDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import { metaWords, type TextWords } from '@open-northland/editor/texts';
-import { element, setAttribute, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import {
   type DropdownChoice,
   type DropdownHandle,
@@ -13,6 +13,7 @@ import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
+import { createFieldPair, showValue, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
 
 /** The longest map name and description the editor offers, editor design values (UI.md "Tab „Mapa”");
@@ -20,8 +21,6 @@ import type { RowContext } from './row-words.js';
 export const OFFERED_NAME_CHARS = 40;
 export const OFFERED_DESCRIPTION_CHARS = 240;
 const DESCRIPTION_ROWS = 5;
-/** A field shows how many characters it holds from this share of its limit on, an editor design value. */
-const COUNTER_FROM_SHARE = 0.8;
 /** The music select's choice of no piece. */
 const NO_MUSIC = 'none';
 
@@ -72,16 +71,6 @@ export interface MapTab {
   focus(field: MapTabText, language: Language): void;
 }
 
-/** One text with its translation beside it: the required language's field and the second one's. */
-interface FieldPair {
-  readonly root: HTMLElement;
-  readonly fields: readonly [HTMLInputElement | HTMLTextAreaElement, HTMLInputElement | HTMLTextAreaElement];
-  readonly tags: readonly [HTMLElement, HTMLElement];
-  readonly second: HTMLElement;
-  readonly stale: HTMLElement;
-  readonly hidden: HTMLElement;
-}
-
 /**
  * The tab „Mapa” (UI.md "Tab „Mapa”"): the map's kind, its name and description with their
  * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
@@ -111,90 +100,32 @@ export function createMapTab(
   };
 
   const kind = element('p', 'editor-texts__kindline');
-  let language: { required: Language; beside: Language | null } = { required: 'pol', beside: null };
-  /** The view last shown, whose stored texts a field takes back after its commit and on Esc. */
+  /** The view last shown, whose author a field takes back after its commit and on Esc. */
   let shownView: MapTabView | null = null;
-  const storedText = (field: MapTabText, at: 0 | 1): string => {
-    const target = at === 0 ? language.required : language.beside;
-    const text = field === 'title' ? shownView?.name : shownView?.description;
-    return target === null ? '' : (text?.[target] ?? '');
-  };
 
-  /** A field with its counter near the limit, Esc putting the stored text back, and after its commit
-   *  the stored text, trimmed or cut, in place of what was typed. */
-  const field = <Control extends HTMLInputElement | HTMLTextAreaElement>(
-    control: Control,
-    max: number,
-    stored: () => string,
-    commit: (value: string) => void,
-  ): { readonly control: Control; readonly counter: HTMLElement } => {
-    const counter = element('span', 'editor-texts__counter');
-    const count = (): void => {
-      const near = control.value.length >= max * COUNTER_FROM_SHARE;
-      setHidden(counter, !near);
-      if (near) write(counter, formatMessage(map.counter, { count: control.value.length, max }));
-    };
-    control.maxLength = max;
-    control.spellcheck = false;
-    control.addEventListener('input', count);
-    control.addEventListener('change', () => {
-      commit(control.value);
-      control.value = stored();
-      count();
+  const pair = (which: MapTabText, caption: string, kindName: string, rows: number | null, max: number) =>
+    createFieldPair({
+      words,
+      names,
+      caption,
+      kind: kindName,
+      rows,
+      max,
+      commit: (language, value) => events.text(which, language, value),
     });
-    control.addEventListener('keydown', (event) => {
-      if (!(event instanceof KeyboardEvent) || event.key !== 'Escape') return;
-      control.value = stored();
-      count();
-      control.select();
-    });
-    setHidden(counter, true);
-    return { control, counter };
-  };
-
-  const pair = (which: MapTabText, label: string, multiline: boolean, max: number): FieldPair => {
-    const make = (at: 0 | 1) => {
-      const control: HTMLInputElement | HTMLTextAreaElement = multiline
-        ? element('textarea', 'editor-texts__field')
-        : quietTextField(element('input', 'editor-texts__field'));
-      if (control instanceof HTMLTextAreaElement) control.rows = DESCRIPTION_ROWS;
-      return field(
-        control,
-        max,
-        () => storedText(which, at),
-        (value) => {
-          const target = at === 0 ? language.required : language.beside;
-          if (target !== null) events.text(which, target, value);
-        },
-      );
-    };
-    const root = element('div', 'editor-texts__pair');
-    const caption = element('span', 'editor-texts__caption');
-    write(caption, label);
-    const made = [make(0), make(1)] as const;
-    const fields = [made[0].control, made[1].control] as const;
-    const tags = [element('span', 'editor-texts__tag'), element('span', 'editor-texts__tag')] as const;
-    const first = element('label', 'editor-texts__pairfield');
-    first.append(tags[0], fields[0], made[0].counter);
-    const second = element('label', 'editor-texts__pairfield');
-    const stale = element('span', 'editor-texts__stale');
-    second.append(tags[1], fields[1], made[1].counter, stale);
-    const hidden = element('p', 'editor-note editor-texts__hiddennote');
-    write(hidden, words.table.hiddenCharactersTip);
-    root.append(caption, first, second, hidden);
-    return { root, fields, tags, second, stale, hidden };
-  };
-  const name = pair('title', map.name, false, OFFERED_NAME_CHARS);
+  const name = pair('title', map.name, words.kinds.mapName, null, OFFERED_NAME_CHARS);
   const description = pair(
     'description',
     formatMessage(map.description, { count: OFFERED_DESCRIPTION_CHARS }),
-    true,
+    words.kinds.mapDescription,
+    DESCRIPTION_ROWS,
     OFFERED_DESCRIPTION_CHARS,
   );
   description.fields[0].placeholder = map.descriptionPlaceholder;
 
-  const { control: author, counter: authorCounter } = field(
+  const { control: author, counter: authorCounter } = textField(
     quietTextField(element('input', 'editor-texts__field')),
+    words,
     MAX_AUTHOR_CHARS,
     () => shownView?.author ?? '',
     (value) => events.author(value),
@@ -279,55 +210,21 @@ export function createMapTab(
   name.fields[0].addEventListener('input', followTyping);
   description.fields[0].addEventListener('input', followTyping);
 
-  const setField = (control: HTMLInputElement | HTMLTextAreaElement, value: string): void => {
-    if (document.activeElement !== control && control.value !== value) control.value = value;
-  };
-  const showPair = (
-    shown: FieldPair,
-    words: TextWords,
-    label: string,
-    stale: MapTabView['stale'][MapTabText],
-    hidden: boolean,
-  ): void => {
-    const { required, beside } = language;
-    setHidden(shown.hidden, !hidden);
-    write(shown.tags[0], names[required]);
-    setField(shown.fields[0], words[required] ?? '');
-    setAttribute(
-      shown.fields[0],
-      'aria-label',
-      formatMessage(map.fieldLabel, { field: label, language: names[required] }),
-    );
-    setHidden(shown.second, beside === null);
-    if (beside === null) return;
-    write(shown.tags[1], names[beside]);
-    setField(shown.fields[1], words[beside] ?? '');
-    shown.fields[1].placeholder = map.untranslated;
-    setAttribute(
-      shown.fields[1],
-      'aria-label',
-      formatMessage(map.fieldLabel, { field: label, language: names[beside] }),
-    );
-    setHidden(shown.stale, stale === null);
-    write(shown.stale, stale?.text ?? '');
-    setTip(shown.stale, stale?.tip ?? '');
-  };
-
   return {
     element: root,
     show(view) {
       shownView = view;
-      language = { required: view.required, beside: view.beside };
       write(kind, map.kinds[view.kind]);
-      showPair(name, view.name, words.kinds.mapName, view.stale.title, view.hidden.title);
-      showPair(
-        description,
-        view.description,
-        words.kinds.mapDescription,
-        view.stale.description,
-        view.hidden.description,
-      );
-      setField(author, view.author);
+      const { required, beside } = view;
+      name.show({ required, beside, words: view.name, stale: view.stale.title, hidden: view.hidden.title });
+      description.show({
+        required,
+        beside,
+        words: view.description,
+        stale: view.stale.description,
+        hidden: view.hidden.description,
+      });
+      showValue(author, view.author);
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
       // A skirmish needs nothing more than name, description and picture: the rest folds away.
       const skirmish = view.kind === 'skirmish';
@@ -340,9 +237,7 @@ export function createMapTab(
       showCard(view.card.name, view.card.description);
     },
     focus(field, target) {
-      const shown = field === 'title' ? name : description;
-      const control = target === language.required ? shown.fields[0] : shown.fields[1];
-      control.focus();
+      (field === 'title' ? name : description).focus(target);
     },
   };
 }
