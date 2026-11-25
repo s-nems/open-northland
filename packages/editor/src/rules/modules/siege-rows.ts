@@ -1,7 +1,7 @@
 import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
-import { removedAt } from '../script/rules.js';
-import { assertNode, assertWithin, type Bounds, type ModuleNode, sameRow } from './module.js';
+import { assertNode, assertWithin, type Bounds, type ModuleNode } from './module.js';
+import { changedRow, type Rows, retimed, rowAt, withoutRow } from './rows.js';
 import {
   refusedSiegeEdit,
   type Siege,
@@ -98,11 +98,7 @@ export function siegeColumnBounds(siege: Siege, column: SiegeNumberColumn): Boun
 }
 
 /** How a table's rows are read, written and counted, and the steps that add or take a row. */
-interface Rows<Row> {
-  readonly rows: readonly Row[];
-  put(rows: readonly Row[]): Siege;
-  readonly min: number;
-  readonly max: number;
+interface SiegeRows<Row> extends Rows<Row, Siege> {
   readonly add: SiegeStep;
   readonly delete: SiegeStep;
 }
@@ -117,7 +113,7 @@ function withTargets(siege: Siege, targets: readonly SiegeTarget[]): Siege {
   return { ...siege, attacks: { ...siege.attacks, targets: [...targets] } };
 }
 
-function jobRows(siege: Siege): Rows<Siege['jobMix'][number]> {
+function jobRows(siege: Siege): SiegeRows<Siege['jobMix'][number]> {
   return {
     rows: siege.jobMix,
     put: (jobMix) => ({ ...siege, jobMix: [...jobMix] }),
@@ -128,7 +124,7 @@ function jobRows(siege: Siege): Rows<Siege['jobMix'][number]> {
   };
 }
 
-function launchRows(siege: Siege): Rows<Siege['attacks']['launches'][number]> {
+function launchRows(siege: Siege): SiegeRows<Siege['attacks']['launches'][number]> {
   return {
     rows: siege.attacks.launches,
     put: (launches) => ({ ...siege, attacks: { ...siege.attacks, launches: [...launches] } }),
@@ -139,7 +135,7 @@ function launchRows(siege: Siege): Rows<Siege['attacks']['launches'][number]> {
   };
 }
 
-function waveRows(siege: Siege): Rows<Siege['attacks']['repeat']['waves'][number]> {
+function waveRows(siege: Siege): SiegeRows<Siege['attacks']['repeat']['waves'][number]> {
   const { repeat } = siege.attacks;
   return {
     rows: repeat.waves,
@@ -151,7 +147,7 @@ function waveRows(siege: Siege): Rows<Siege['attacks']['repeat']['waves'][number
   };
 }
 
-function targetRows(siege: Siege): Rows<SiegeTarget> {
+function targetRows(siege: Siege): SiegeRows<SiegeTarget> {
   return {
     rows: siege.attacks.targets,
     put: (targets) => withTargets(siege, targets),
@@ -162,7 +158,7 @@ function targetRows(siege: Siege): Rows<SiegeTarget> {
   };
 }
 
-function landingRows(siege: Siege, target: number): Rows<SiegeTarget['landings'][number]> {
+function landingRows(siege: Siege, target: number): SiegeRows<SiegeTarget['landings'][number]> {
   const owner = targetAt(siege, target);
   return {
     rows: owner.landings,
@@ -180,7 +176,7 @@ function landingRows(siege: Siege, target: number): Rows<SiegeTarget['landings']
   };
 }
 
-function towerRows(siege: Siege): Rows<NonNullable<Siege['towerGarrison']>['slots'][number]> {
+function towerRows(siege: Siege): SiegeRows<NonNullable<Siege['towerGarrison']>['slots'][number]> {
   const garrison = siege.towerGarrison;
   if (garrison === undefined) throw new Error("rules: the siege's tower garrison is off");
   return {
@@ -221,7 +217,7 @@ export function siegeTableState(script: ScriptDocument, table: SiegeTable): Tabl
   return { count: rows.length, min, max, addRefused: addRefusal(script, siege, table) };
 }
 
-function rowsOf(siege: Siege, table: SiegeTable): Rows<unknown> {
+function rowsOf(siege: Siege, table: SiegeTable): SiegeRows<unknown> {
   switch (table.table) {
     case 'jobMix':
       return jobRows(siege);
@@ -314,10 +310,10 @@ function lastOf<Row>(rows: readonly Row[]): Row {
 export function deleteSiegeRow(script: ScriptDocument, table: SiegeTable, row: number): SiegeEdit {
   const siege = siegeOf(script);
   const rows = rowsOf(siege, table);
-  if (row < 0 || row >= rows.rows.length) throw new RangeError(`rules: no row ${row} in ${table.table}`);
   const params = rowParams(table, row);
-  if (rows.rows.length <= rows.min) return refusedSiegeEdit(script, rows.delete, 'last', params);
-  return siegeEdit(script, rows.put(removedAt(rows.rows, row)), rows.delete, params);
+  const without = withoutRow(rows, row, table.table);
+  if (without === null) return refusedSiegeEdit(script, rows.delete, 'last', params);
+  return siegeEdit(script, without, rows.delete, params);
 }
 
 /** Cell `cell` set. A launch's new time puts the launches back in order of time, and a time another
@@ -325,14 +321,8 @@ export function deleteSiegeRow(script: ScriptDocument, table: SiegeTable, row: n
 export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit {
   const siege = siegeOf(script);
   const params = rowParams(cell, cell.row);
-  // A value the row holds already leaves the siege as it is, so no step is recorded.
-  const replace = <Row extends object>(rows: Rows<Row>, change: (row: Row) => Row): Siege => {
-    const old = rows.rows[cell.row];
-    if (old === undefined) throw new RangeError(`rules: no row ${cell.row} in ${cell.table}`);
-    const next = change(old);
-    if (sameRow(old, next)) return siege;
-    return rows.put(rows.rows.map((row, at) => (at === cell.row ? next : row)));
-  };
+  const replace = <Row extends object>(rows: Rows<Row, Siege>, change: (row: Row) => Row): Siege =>
+    changedRow(siege, rows, cell.row, change, cell.table);
   const within = (value: number, column: SiegeNumberColumn): number => {
     assertWithin(value, siegeColumnBounds(siege, column));
     return value;
@@ -410,10 +400,8 @@ type LaunchColumn = 'atSeconds' | 'landMen' | 'ships';
 
 const LAUNCH_STEPS = { atSeconds: 'launchTime', landMen: 'launchMen', ships: 'launchShips' } as const;
 
-const launchWith = (launch: Launch, column: LaunchColumn, value: number): Launch => {
+const launchWith = (launch: Launch, column: Exclude<LaunchColumn, 'atSeconds'>, value: number): Launch => {
   switch (column) {
-    case 'atSeconds':
-      return { ...launch, atSeconds: value };
     case 'landMen':
       return { ...launch, landMen: value };
     case 'ships':
@@ -429,14 +417,15 @@ function setLaunch(
   value: number,
 ): SiegeEdit {
   const launches = siege.attacks.launches;
-  const old = launches[row];
-  if (old === undefined) throw new RangeError(`rules: no launch ${row}`);
+  const old = rowAt(launches, row, 'launches');
   const step = LAUNCH_STEPS[column];
   const params = { n: row + 1 };
   if (old[column] === value) return siegeEdit(script, siege, step, params);
-  if (column === 'atSeconds' && launches.some((launch, at) => at !== row && launch.atSeconds === value))
-    return refusedSiegeEdit(script, step, 'sameTime', params);
-  const changed = launches.map((launch, at) => (at === row ? launchWith(launch, column, value) : launch));
-  const ordered = column === 'atSeconds' ? changed.sort((a, b) => a.atSeconds - b.atSeconds) : changed;
+  if (column !== 'atSeconds') {
+    const changed = launches.map((launch, at) => (at === row ? launchWith(launch, column, value) : launch));
+    return siegeEdit(script, launchRows(siege).put(changed), step, params);
+  }
+  const ordered = retimed(launches, row, value);
+  if (ordered === null) return refusedSiegeEdit(script, step, 'sameTime', params);
   return siegeEdit(script, launchRows(siege).put(ordered), step, params);
 }
