@@ -13,12 +13,12 @@ export {
   runsInGame,
   type Shortcut,
 } from './catalogue.js';
+export type { Bounds, ModuleNode } from './modules/module.js';
 export {
   blankSiege,
   type Siege,
   type SiegeEdit,
   type SiegePart,
-  type SiegePoint,
   type SiegeRefusal,
   type SiegeRole,
   type SiegeStep,
@@ -29,7 +29,6 @@ export {
   switchSiege,
 } from './modules/siege.js';
 export {
-  type Bounds,
   blankSiegePart,
   type SiegeName,
   type SiegeNumber,

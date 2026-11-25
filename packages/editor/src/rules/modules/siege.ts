@@ -1,21 +1,22 @@
-import { HALF_CELLS_PER_CELL, type MapCells, siegeAttack } from '@open-northland/data';
+import { type MapCells, siegeAttack } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import type { CatalogueText } from '../../model/index.js';
-import type { ScriptEdit } from '../script/edit.js';
-import { ruleEdit } from '../script/rules.js';
+import {
+  type ModuleEdit,
+  type ModuleOf,
+  middleNode,
+  moduleEdit,
+  moduleOf,
+  moduleStep,
+  refusedModuleEdit,
+  switchModule,
+} from './module.js';
 
-// The siege of a map's modules (the „Oblężenie” form of the Dodatki tab, RULES.md section 7). Every
-// field means what the module schema states (`@open-northland/data` `map-modules/schema.ts`); the
-// game's map escalation plays it. Each edit keeps the module valid for the format.
+// The siege of a map's modules (the „Oblężenie” form of the Dodatki tab); the game's map escalation
+// plays it. Each edit keeps the module valid for the format.
 
-export type Siege = NonNullable<ScriptDocument['modules']['siege']>;
+export type Siege = ModuleOf<'siege'>;
 export type SiegeTarget = Siege['attacks']['targets'][number];
-
-/** A node of the half-cell lattice, as the siege names its points. */
-export interface SiegePoint {
-  readonly x: number;
-  readonly y: number;
-}
 
 /** Why an edit of the siege left the script as it was: the table is at its longest (`full`) or keeps
  *  its last row (`last`); a new target finds no two seats without a part (`noSeats`), or would make an
@@ -25,7 +26,7 @@ export interface SiegePoint {
 export type SiegeRefusal = 'full' | 'last' | 'noSeats' | 'menCap' | 'lateLaunch' | 'sameTime' | 'roles';
 
 /** An edit of the siege, or why the script stayed as it was. */
-export type SiegeEdit = ScriptEdit & { readonly refused: SiegeRefusal | null };
+export type SiegeEdit = ModuleEdit<SiegeRefusal>;
 
 /** The undo steps of the siege form, each a key under `rules.addons.siege.steps` of the editor
  *  catalogue. */
@@ -97,16 +98,6 @@ export type SiegeField =
 /** An optional part of the siege, each switched on and off as a whole. */
 export type SiegePart = 'landings' | 'catapults' | 'builders' | 'porters' | 'towerGarrison';
 
-function siegeStep(step: SiegeStep, params: CatalogueText['params'] = {}): CatalogueText {
-  return { key: `rules.addons.siege.steps.${step}`, params };
-}
-
-/** The script with `siege` as its siege module, or without one for null. */
-function withSiege(script: ScriptDocument, siege: Siege | null): ScriptDocument {
-  const { siege: _, ...others } = script.modules;
-  return { ...script, modules: siege === null ? others : { ...others, siege } };
-}
-
 /** An edit of the siege to `siege`, named `step`, or `script` itself when nothing changed. */
 export function siegeEdit(
   script: ScriptDocument,
@@ -114,8 +105,7 @@ export function siegeEdit(
   step: SiegeStep,
   params: CatalogueText['params'] = {},
 ): SiegeEdit {
-  const next = siege === script.modules.siege ? script : withSiege(script, siege);
-  return { ...ruleEdit(script, next, siegeStep(step, params)), refused: null };
+  return moduleEdit(script, 'siege', siege, moduleStep('siege', step, params));
 }
 
 /** The script left as it was, and why. */
@@ -125,23 +115,17 @@ export function refusedSiegeEdit(
   refused: SiegeRefusal,
   params: CatalogueText['params'] = {},
 ): SiegeEdit {
-  return { ...ruleEdit(script, script, siegeStep(step, params)), refused };
+  return refusedModuleEdit(script, moduleStep('siege', step, params), refused);
 }
 
 /** The siege of `script`; throws for a script without one, which no siege edit is made on. */
 export function siegeOf(script: ScriptDocument): Siege {
-  const siege = script.modules.siege;
-  if (siege === undefined) throw new Error('rules: the script has no siege');
-  return siege;
+  return moduleOf(script, 'siege');
 }
 
-/** Switches the siege on with `siege`, which a form kept or `blankSiege` made, or off for null. The map
- *  stores a module only while it is on (FORMAT.md "Modules"). */
+/** Switches the siege on with `siege`, which a form kept or `blankSiege` made, or off for null. */
 export function switchSiege(script: ScriptDocument, siege: Siege | null): SiegeEdit {
-  const step = siegeStep(siege === null ? 'off' : 'on');
-  const on = script.modules.siege !== undefined;
-  const next = on === (siege !== null) ? script : withSiege(script, siege);
-  return { ...ruleEdit(script, next, step), refused: null };
+  return switchModule(script, 'siege', siege);
 }
 
 const MINUTE = 60;
@@ -149,11 +133,6 @@ const MINUTE = 60;
 /** The seats a siege takes at least: its stronghold, a targeted seat and that seat's raider, three
  *  seats apart as the module's seat rules ask. */
 const SIEGE_SEATS = 3;
-
-/** The node in the middle of a map of `cells`. */
-function middleNode(cells: MapCells): SiegePoint {
-  return { x: (cells.width * HALF_CELLS_PER_CELL) / 2, y: (cells.height * HALF_CELLS_PER_CELL) / 2 };
-}
 
 /** The keep a new siege names: a barracks, the keep of the content's siege map. Editor design value. */
 const NEW_KEEP = 'barracks';

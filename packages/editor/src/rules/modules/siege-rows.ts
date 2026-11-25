@@ -1,11 +1,11 @@
 import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { removedAt } from '../script/rules.js';
+import { assertNode, assertWithin, type Bounds, type ModuleNode, sameRow } from './module.js';
 import {
   refusedSiegeEdit,
   type Siege,
   type SiegeEdit,
-  type SiegePoint,
   type SiegeRefusal,
   type SiegeStep,
   type SiegeTarget,
@@ -13,7 +13,6 @@ import {
   siegeOf,
   siegeRoles,
 } from './siege.js';
-import { assertPoint, assertWithin, type Bounds } from './siege-fields.js';
 
 /** A table of the siege form: the trades of the men, the launches, the repeated waves, the targets,
  *  one target's sea landings, the trades of the tower garrison. */
@@ -44,13 +43,13 @@ export type SiegeCell =
       readonly column: 'landMen' | 'ships';
       readonly value: number;
     }
-  | { readonly table: 'targets'; readonly row: number; readonly column: 'march'; readonly value: SiegePoint }
+  | { readonly table: 'targets'; readonly row: number; readonly column: 'march'; readonly value: ModuleNode }
   | {
       readonly table: 'landings';
       readonly target: number;
       readonly row: number;
       readonly column: 'sea' | 'shore';
-      readonly value: SiegePoint;
+      readonly value: ModuleNode;
     };
 
 /** A number column of the tables: a trade's weight, a tower post's count, a launch's time, an attack's
@@ -60,6 +59,7 @@ export type SiegeNumberColumn = 'weight' | 'count' | 'atSeconds' | 'landMen' | '
 const {
   spawnMen,
   launchMen,
+  mapPoint,
   crew,
   minTowerPosts,
   seconds,
@@ -384,7 +384,7 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
       return siegeEdit(script, replace(waveRows(siege), change), men ? 'waveMen' : 'waveShips', params);
     }
     case 'targets': {
-      assertPoint(cell.value);
+      assertNode(cell.value, mapPoint);
       const { x, y } = cell.value;
       return siegeEdit(
         script,
@@ -394,7 +394,7 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
       );
     }
     case 'landings': {
-      assertPoint(cell.value);
+      assertNode(cell.value, mapPoint);
       const { x, y } = cell.value;
       const sea = cell.column === 'sea';
       const change = (row: SiegeTarget['landings'][number]) =>
@@ -407,14 +407,6 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
 
 type Launch = Siege['attacks']['launches'][number];
 type LaunchColumn = 'atSeconds' | 'landMen' | 'ships';
-
-/** Whether two rows hold the same values, field by field. */
-function sameRow(a: object, b: object): boolean {
-  const entries = Object.entries(a);
-  return (
-    entries.length === Object.keys(b).length && entries.every(([key, value]) => Reflect.get(b, key) === value)
-  );
-}
 
 const LAUNCH_STEPS = { atSeconds: 'launchTime', landMen: 'launchMen', ships: 'launchShips' } as const;
 

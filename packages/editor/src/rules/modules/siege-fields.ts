@@ -1,14 +1,7 @@
 import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
-import {
-  type Siege,
-  type SiegeEdit,
-  type SiegeField,
-  type SiegePart,
-  type SiegePoint,
-  siegeEdit,
-  siegeOf,
-} from './siege.js';
+import { assertNode, assertSlug, assertWithin, type Bounds, type ModuleNode } from './module.js';
+import { type Siege, type SiegeEdit, type SiegeField, type SiegePart, siegeEdit, siegeOf } from './siege.js';
 
 /** What a number of the siege counts. */
 export type SiegeUnit = 'men' | 'seconds' | 'percent' | 'hexes';
@@ -17,12 +10,6 @@ export type SiegeName = 'keepBuilding' | 'tribe' | 'shipType' | 'cartType';
 /** A point of the siege. */
 export type SiegePlace = 'keepPoint' | 'porterPoint';
 export type SiegeNumber = Exclude<SiegeField, SiegeName | SiegePlace>;
-
-/** The least and the most a number may hold. */
-export interface Bounds {
-  readonly min: number;
-  readonly max: number;
-}
 
 /** Where a value of the siege lies: read undefined while its part is off. */
 interface Lens<Value> {
@@ -234,7 +221,7 @@ const NAMES: Readonly<Record<SiegeName, Lens<string>>> = {
   },
 };
 
-const PLACES: Readonly<Record<SiegePlace, Lens<SiegePoint>>> = {
+const PLACES: Readonly<Record<SiegePlace, Lens<ModuleNode>>> = {
   keepPoint: {
     read: (siege) => ({ x: siege.stronghold.x, y: siege.stronghold.y }),
     write: (siege, { x, y }) => stronghold(siege, { x, y }),
@@ -269,20 +256,8 @@ export function siegeName(siege: Siege, field: SiegeName): string | undefined {
   return NAMES[field].read(siege);
 }
 
-export function siegePlace(siege: Siege, field: SiegePlace): SiegePoint | undefined {
+export function siegePlace(siege: Siege, field: SiegePlace): ModuleNode | undefined {
   return PLACES[field].read(siege);
-}
-
-/** Throws for a value outside `bounds`, which the form never offers. */
-export function assertWithin(value: number, { min, max }: Bounds): void {
-  if (!Number.isInteger(value) || value < min || value > max)
-    throw new RangeError(`rules: ${value} lies outside ${min}..${max}`);
-}
-
-/** A point the module schema takes; the form keeps it on the map. */
-export function assertPoint({ x, y }: SiegePoint): void {
-  assertWithin(x, { min: 0, max: mapPoint });
-  assertWithin(y, { min: 0, max: mapPoint });
 }
 
 export function setSiegeNumber(script: ScriptDocument, field: SiegeNumber, value: number): SiegeEdit {
@@ -296,13 +271,13 @@ export function setSiegeNumber(script: ScriptDocument, field: SiegeNumber, value
 }
 
 export function setSiegeName(script: ScriptDocument, field: SiegeName, slug: string): SiegeEdit {
-  if (slug === '' || slug.length > longestSlug) throw new RangeError(`rules: no content name ${slug}`);
+  assertSlug(slug, longestSlug);
   const siege = siegeOf(script);
   return siegeEdit(script, slug === siegeName(siege, field) ? siege : NAMES[field].write(siege, slug), field);
 }
 
-export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: SiegePoint): SiegeEdit {
-  assertPoint(point);
+export function setSiegePlace(script: ScriptDocument, field: SiegePlace, point: ModuleNode): SiegeEdit {
+  assertNode(point, mapPoint);
   const siege = siegeOf(script);
   const old = siegePlace(siege, field);
   const same = old !== undefined && old.x === point.x && old.y === point.y;

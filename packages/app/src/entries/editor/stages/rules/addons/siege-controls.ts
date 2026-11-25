@@ -1,12 +1,12 @@
 import { MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import {
   type Bounds,
+  type ModuleNode,
   type NoticeAt,
   type Siege,
   type SiegeName,
   type SiegeNumber,
   type SiegePlace,
-  type SiegePoint,
   type SiegeRole,
   seatOf,
   setSiegeName,
@@ -137,8 +137,8 @@ export function pointField(
   ctx: SiegeFormContext,
   key: string,
   label: string,
-  read: (siege: Siege) => SiegePoint | undefined,
-  write: (point: SiegePoint, note: Note) => void,
+  read: (siege: Siege) => ModuleNode | undefined,
+  write: (point: ModuleNode, note: Note) => void,
 ): HTMLElement {
   const { words } = ctx;
   const note = createNote();

@@ -1,4 +1,4 @@
-import type { Bounds, Siege, SiegePoint } from '@open-northland/editor/rules';
+import type { Bounds, ModuleNode, Siege } from '@open-northland/editor/rules';
 import {
   element,
   setAttribute,
@@ -181,13 +181,13 @@ export function numberControl(options: NumberOptions): Control & { readonly inpu
 export interface PointOptions {
   readonly key: string;
   readonly label: string;
-  readonly read: (siege: Siege) => SiegePoint | undefined;
+  readonly read: (siege: Siege) => ModuleNode | undefined;
   /** The largest node of the map on each axis. */
-  readonly last: SiegePoint;
+  readonly last: ModuleNode;
   readonly tip: string;
   readonly note: Note;
   readonly texts: TypedTexts;
-  readonly write: (point: SiegePoint) => void;
+  readonly write: (point: ModuleNode) => void;
   /** Whether the form filled the point in and the author has not set it yet, and the mark that says
    *  so. */
   readonly unset: () => boolean;
@@ -201,9 +201,9 @@ export function pointControl(options: PointOptions): Control {
   const mark = element('span', 'editor-addon__unset');
   write(mark, options.unsetMark.text);
   setTip(mark, options.unsetMark.tip);
-  let held: SiegePoint | undefined;
+  let held: ModuleNode | undefined;
   const lastOf = (name: 'x' | 'y'): Bounds => ({ min: 0, max: options.last[name] });
-  const put = (point: SiegePoint) => {
+  const put = (point: ModuleNode) => {
     options.write(point);
     options.settled();
   };

@@ -1,8 +1,8 @@
 import {
+  type ModuleNode,
   type Siege,
   type SiegeNumber,
   type SiegePart,
-  type SiegePoint,
   setSiegeCell,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
@@ -234,7 +234,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
       const row = siege.attacks.targets[at];
       return row === undefined ? undefined : { x: row.x, y: row.y };
     },
-    (value: SiegePoint, note: Note) =>
+    (value: ModuleNode, note: Note) =>
       ctx.commit(setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }), note),
   );
   const landingTable = table(ctx, {
