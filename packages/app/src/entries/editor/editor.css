@@ -33,30 +33,3 @@
   font: 700 12px var(--font-caps);
   letter-spacing: 0.08em;
 }
-/* The map view's corners: the way back to the menu, and the cursor's position. */
-.on-hud .editor-view__top,
-.on-hud .editor-view__status {
-  position: absolute;
-  left: 0;
-  pointer-events: auto;
-}
-.on-hud .editor-view__top {
-  top: 0;
-  border-radius: 0 0 5px 0;
-}
-.on-hud .editor-view__status {
-  bottom: 0;
-  display: grid;
-  min-height: var(--editor-min-target);
-  padding: 6px 12px;
-  border-radius: 0 5px 0 0;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-/* The reading and the unseen copies of the widest ones share one cell, so the widest sets the width. */
-.on-hud .editor-view__status > * {
-  grid-area: 1 / 1;
-}
-.on-hud .editor-view__sizer {
-  visibility: hidden;
-}

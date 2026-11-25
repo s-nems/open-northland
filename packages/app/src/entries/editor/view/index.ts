@@ -1,27 +1,27 @@
+import { createHistory } from '@open-northland/editor/history';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
-import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
+import { loadPatternColours } from '../../../content/map/minimap-ground.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage, messages } from '../../../i18n/index.js';
+import { formatMessage } from '../../../i18n/index.js';
+import { presentationPack } from '../../../presentation/pack.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { menuSearch } from '../../../view/params.js';
-import { clientToTile, nodeBounds } from '../../../view/picking.js';
+import { clientToTile } from '../../../view/picking.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
-import { createTooltip } from '../../../view/tooltip.js';
 import { showEditorNotice } from '../notice.js';
+import { type CursorPosition, mountEditorShell } from '../shell/index.js';
 import { createMapCamera } from './camera.js';
 import { startMapViewLoop } from './loop.js';
-import { type CursorPosition, mountPositionReadout } from './position.js';
 import { buildMapScene, loadMapDocuments, type MapScene } from './scene.js';
 
 interface ClientPoint {
@@ -78,7 +78,11 @@ export async function openMapView(
     if (scene === null) return;
     await boot.begin('shaders');
     await linkWorldPrograms(app.renderer, shaders, scene.canShowNight, () => boot.begin('nightShaders'));
-    mountMapView(canvas, app, params, scene, words);
+    // The ground's colours for the shell's minimap, read from the original pages as the match's
+    // minimap reads them.
+    const patternColours =
+      presentationPack(params) === null ? await loadPatternColours(scene.terrainGrid, scene.textures) : null;
+    mountMapView(canvas, app, params, scene, words, mapId, patternColours);
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
@@ -86,27 +90,34 @@ export async function openMapView(
   await boot.finish();
 }
 
-/** The camera, the cursor's position and the way back to the menu over the drawn map, until the
- *  author leaves. */
+/** The camera and the editor's shell over the drawn map, until the author leaves. */
 function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
   { renderer, terrainGrid, elevation, world, tints }: MapScene,
   words: EditorMessages,
+  mapId: string,
+  patternColours: readonly (number | undefined)[] | null,
 ): void {
   const lifetime = new AbortController();
   const root = mountHudDomRoot(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
-  root.element.classList.add('editor');
-  const chip = createTooltip();
-  const tips = attachTipLayer(root.element, chip);
   const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
-
-  const position = mountPositionReadout(root.element, words.shell, nodeBounds(terrainGrid));
+  const shell = mountEditorShell({
+    root,
+    canvas,
+    words,
+    mapId,
+    terrain: terrainGrid,
+    patternColours,
+    camera,
+    history: createHistory(),
+    onLeave: () => leave(menuSearch()),
+  });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -145,11 +156,12 @@ function mountMapView(
     world,
     signal: lifetime.signal,
     afterFrame: () => {
+      shell.afterFrame();
       const view = camera.camera();
       if (pointer === readAt && view === readView) return;
       readAt = pointer;
       readView = view;
-      position.show(cursorPosition(pointer));
+      shell.showPosition(cursorPosition(pointer));
     },
   });
 
@@ -163,16 +175,9 @@ function mountMapView(
         loop.stop();
         tints.dispose();
         lifetime.abort();
-        tips.dispose();
-        chip.destroy();
+        shell.dispose();
         root.dispose();
       },
     }),
   });
-  const bar = element('div', 'on-bar editor-view__top');
-  const back = button('on-button on-button--rounded');
-  write(back, messages().hud.returnToMenu);
-  back.addEventListener('click', () => leave(menuSearch()), { signal: lifetime.signal });
-  bar.append(back);
-  root.element.append(bar);
 }

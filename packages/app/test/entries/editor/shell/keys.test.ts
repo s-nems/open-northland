@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { shellKeyOf } from '../../../../src/entries/editor/shell/keys.js';
+
+/** The answer for a keydown dispatched at `target`, so the event carries it as a browser's does. */
+function keyAt(target: EventTarget, init: KeyboardEventInit): ReturnType<typeof shellKeyOf> | undefined {
+  let answer: ReturnType<typeof shellKeyOf> | undefined;
+  target.addEventListener('keydown', (event) => (answer = shellKeyOf(event as KeyboardEvent)), {
+    once: true,
+  });
+  target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+  return answer;
+}
+
+describe('shellKeyOf', () => {
+  it('undoes and redoes with Ctrl or Cmd, and takes M bare, on any layout', () => {
+    const page = document.body;
+    expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
+    expect(keyAt(page, { metaKey: true, key: 'z', code: 'KeyZ' })).toBe('undo');
+    expect(keyAt(page, { ctrlKey: true, shiftKey: true, key: 'Z', code: 'KeyZ' })).toBe('redo');
+    expect(keyAt(page, { ctrlKey: true, key: 'y', code: 'KeyY' })).toBe('redo');
+    expect(keyAt(page, { key: 'm', code: 'KeyM' })).toBe('mapPane');
+    expect(keyAt(page, { key: 'ь', code: 'KeyM' })).toBe('mapPane');
+    expect(keyAt(page, { shiftKey: true, key: 'M', code: 'KeyM' })).toBeNull();
+    expect(keyAt(page, { ctrlKey: true, key: 'm', code: 'KeyM' })).toBeNull();
+    expect(keyAt(page, { key: 'b', code: 'KeyB' })).toBeNull();
+  });
+
+  it('leaves undo and the letters to a text field, while F1 and Esc reach the shell from it', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    expect(keyAt(field, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBeNull();
+    expect(keyAt(field, { key: 'm', code: 'KeyM' })).toBeNull();
+    expect(keyAt(field, { key: 'F1', code: 'F1' })).toBe('help');
+    expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
+  });
+});

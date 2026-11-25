@@ -16,6 +16,7 @@
     "@open-northland/art-contracts": "*",
     "@open-northland/audio": "*",
     "@open-northland/data": "*",
+    "@open-northland/editor": "*",
     "@open-northland/formats": "*",
     "@open-northland/lockstep": "*",
     "@open-northland/net-client": "*",

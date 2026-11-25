@@ -18,6 +18,7 @@
     { "path": "../render" },
     { "path": "../audio" },
     { "path": "../art-contracts" },
-    { "path": "../map-import" }
+    { "path": "../map-import" },
+    { "path": "../editor" }
   ]
 }

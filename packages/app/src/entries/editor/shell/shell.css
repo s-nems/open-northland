@@ -1,0 +1,525 @@
+/* The editor's frame: the game's HUD parts (foundation.css) laid out in the editor's two layouts.
+   Sizes are design px of the HUD plane; widths and heights here are editor design values. */
+
+/* "side": a tool panel beside the map. "wide": the panel is the workspace and the map a pane on the
+   right that the splitter resizes and that can close. */
+.on-hud .editor-frame {
+  --editor-top-height: 52px;
+  --editor-status-height: 40px;
+  --editor-panel-width: 420px;
+  --editor-pane-width: 420px;
+  --editor-splitter-width: 10px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template:
+    "top top top" var(--editor-top-height)
+    "panel split view" minmax(0, 1fr)
+    "status status status" var(--editor-status-height) / var(--editor-panel-width) 0 minmax(0, 1fr);
+  font-size: 14px;
+}
+.on-hud .editor-frame[data-layout="wide"] {
+  grid-template-columns: minmax(0, 1fr) var(--editor-splitter-width) var(--editor-pane-width);
+}
+.on-hud .editor-frame[data-layout="wide"][data-pane="closed"] {
+  grid-template-columns: minmax(0, 1fr) 0 0;
+}
+.on-hud .editor-frame > :not(.editor-view) {
+  pointer-events: auto;
+}
+
+/* ---------- the parts every stage shares ---------- */
+.on-hud.editor .on-button {
+  min-height: var(--editor-min-target);
+  padding: 4px 10px;
+  border-radius: 3px;
+}
+.on-hud.editor .on-button[aria-pressed="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 1px 3px #0006;
+}
+/* A refused control keeps a readable label; the dashed edge, not faintness, says "not now". Its focus
+   ring stays. */
+.on-hud.editor .on-button[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: #fff4;
+  background: #0003;
+  color: #b3ab99;
+  text-shadow: none;
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
+.on-hud.editor .on-button[aria-disabled="true"]:not(:focus-visible) {
+  box-shadow: none;
+}
+.on-hud.editor .on-glyph {
+  width: 18px;
+  height: 18px;
+}
+/* The game's unselected tab label measures 4.2:1 on the lightest part of its wood; the editor uses the
+   brighter label colour. */
+.on-hud.editor .on-tab:not([aria-selected="true"]) {
+  color: #fff6de;
+}
+.on-hud .editor-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* The state of a stage or of the whole map. Shape and content differ, not only colour: an empty ring,
+   a tick, a count in a square (warnings), a count in a round seal (blocks play). */
+.on-hud .editor-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  border: 2px solid #c1baa8;
+  border-radius: 50%;
+  font: 700 12px / 1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .on-tab[aria-selected="true"] .editor-mark[data-state="empty"] {
+  border-color: var(--ink-muted);
+}
+.on-hud .editor-mark[data-state="started"] {
+  border-color: #1d2a16;
+  background: #cfe0b8;
+  color: #1d2a16;
+}
+.on-hud .editor-mark[data-state="started"] .on-glyph {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+  stroke-width: 3;
+}
+.on-hud .editor-mark[data-state="warnings"] {
+  padding: 0 4px;
+  border-color: #2b2317;
+  border-radius: 3px;
+  background: #f2c14e;
+  color: #2b2317;
+}
+.on-hud .editor-mark[data-state="blocking"] {
+  padding: 0 4px;
+  border-color: #fff6de;
+  background: #9c2a1c;
+  color: #fff;
+}
+
+/* The parts that hide set a display of their own, which the hidden attribute must win over. */
+.on-hud :is(.editor-stage, .editor-trail, .editor-popover, .editor-minimap-open)[hidden] {
+  display: none;
+}
+
+/* ---------- top bar ---------- */
+.on-hud .editor-top {
+  grid-area: top;
+  gap: 10px;
+  padding: 6px 12px;
+  z-index: 3;
+}
+.on-hud .editor-top__library {
+  flex-shrink: 0;
+  padding: 4px 10px;
+}
+.on-hud .editor-stages {
+  align-self: flex-end;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: -6px;
+  padding: 0 2px;
+}
+.on-hud .editor-stages .on-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 9px 12px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.on-hud .editor-top__map {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+.on-hud .editor-mapname {
+  overflow: hidden;
+  padding: 4px 6px;
+  color: var(--text-hi);
+  font: 700 16px var(--font-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-top__play {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.on-hud .editor-top__help {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------- panel ---------- */
+.on-hud .editor-panel {
+  grid-area: panel;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+  z-index: 2;
+}
+.on-hud .editor-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.on-hud .editor-stage__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 18px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-stage__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.on-hud .editor-stage__heading .on-window__subtitle {
+  margin: 0;
+  font-size: 13px;
+}
+.on-hud .editor-stage__pane {
+  flex-shrink: 0;
+}
+.on-hud .editor-stage__body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+/* What a stage whose tools are still being built says in their place: the hint card's parchment. */
+.on-hud .editor-stage__note {
+  max-width: 560px;
+  padding: 10px 14px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  box-shadow: 0 6px 16px #0006;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.on-hud .editor-stage__note p {
+  margin: 0;
+}
+.on-hud .editor-stage__note .editor-stage__note-title {
+  margin-bottom: 4px;
+  color: var(--ink-muted);
+  font: 700 12.5px var(--font-caps);
+  letter-spacing: 0.1em;
+}
+.on-hud .editor-splitter {
+  grid-area: split;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, var(--wood-lo), var(--wood-hi) 45%, var(--wood-lo));
+  cursor: col-resize;
+  touch-action: none;
+}
+.on-hud .editor-splitter::after {
+  content: "";
+  width: 2px;
+  height: 44px;
+  background: var(--bronze-hi);
+}
+.on-hud .editor-frame:not([data-layout="wide"][data-pane="open"]) .editor-splitter {
+  display: none;
+}
+
+/* ---------- map view: transparent over the canvas; only what floats on it takes the pointer ---------- */
+.on-hud .editor-view {
+  grid-area: view;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.on-hud .editor-frame[data-layout="wide"][data-pane="closed"] .editor-view {
+  visibility: hidden;
+}
+.on-hud .editor-view > * {
+  pointer-events: auto;
+}
+/* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */
+.on-hud .editor-minimap-wrap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  pointer-events: none;
+}
+.on-hud .editor-minimap {
+  position: relative;
+}
+.on-hud .editor-minimap .on-medallion {
+  position: absolute;
+  top: -8px;
+  z-index: 1;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  pointer-events: auto;
+}
+.on-hud .editor-minimap .on-medallion .on-glyph {
+  width: 16px;
+  height: 16px;
+}
+.on-hud .editor-minimap__size {
+  left: -8px;
+}
+.on-hud .editor-minimap__hide {
+  right: -8px;
+}
+.on-hud .editor-minimap__map {
+  cursor: pointer;
+}
+.on-hud .editor-minimap__view {
+  pointer-events: none;
+}
+.on-hud .editor-minimap-open {
+  pointer-events: auto;
+}
+
+/* ---------- status bar ---------- */
+.on-hud .editor-status {
+  grid-area: status;
+  gap: 8px;
+  padding: 4px 12px;
+  font-size: 13px;
+  z-index: 3;
+}
+.on-hud .editor-status .on-button.editor-status__step {
+  flex-shrink: 0;
+  min-width: var(--editor-min-target);
+  padding: 2px 7px;
+}
+.on-hud .editor-status__link {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 7px;
+  min-height: var(--editor-min-target);
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  white-space: nowrap;
+}
+.on-hud .editor-status__link:hover {
+  border-color: var(--bronze-lo);
+  background: #0004;
+}
+.on-hud .editor-status__item {
+  flex-shrink: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* The reading and the unseen copies of the widest ones share one cell, so the widest sets the width. */
+.on-hud .editor-position {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-position > * {
+  grid-area: 1 / 1;
+}
+.on-hud .editor-position__sizer {
+  visibility: hidden;
+}
+/* One compact line: what each button and held key does right now; the last hints go first when the
+   bar is narrow. */
+.on-hud .editor-mouse {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+}
+.on-hud .editor-mouse__hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .editor-mouse__key {
+  display: inline-grid;
+  min-height: 22px;
+  color: #e8dcbd;
+  font-size: 11.5px;
+}
+.on-hud .editor-mouse__joint {
+  color: var(--muted);
+}
+.on-hud .editor-mouse-glyph.on-glyph {
+  width: 16px;
+  height: 16px;
+  color: #e8dcbd;
+  stroke-width: 1.6;
+}
+.on-hud .editor-mouse-glyph__lit {
+  fill: var(--bronze-hi);
+  stroke: none;
+}
+.on-hud .editor-zoom {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.on-hud .editor-zoom .on-medallion {
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+}
+.on-hud .editor-zoom .on-medallion .on-glyph {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.on-hud .editor-zoom__value {
+  min-width: 48px;
+  color: var(--text-hi);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---------- trail: the one fixed place for "where I came from" ---------- */
+.on-hud .editor-trail {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  min-height: var(--editor-min-target);
+  padding: 0 0 0 10px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  white-space: nowrap;
+}
+.on-hud .editor-trail__text {
+  margin-right: 6px;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-trail__back {
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 0;
+  border-left: 1px solid #fff3;
+  background: none;
+  color: var(--bronze-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-trail__back:hover {
+  color: #fff6de;
+}
+.on-hud .editor-trail__close {
+  display: grid;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #fff3;
+  background: none;
+  color: var(--text);
+}
+.on-hud .editor-trail .editor-trail__close .on-glyph {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---------- toasts and popovers ---------- */
+.on-hud .editor-toasts {
+  position: absolute;
+  bottom: calc(var(--editor-status-height) + 10px);
+  left: 50%;
+  z-index: 400;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.on-hud .editor-toast {
+  max-width: 620px;
+  padding: 8px 14px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  box-shadow: 0 6px 16px #0009;
+}
+.on-hud .editor-popover {
+  position: absolute;
+  z-index: 60;
+  max-height: calc(100% - 20px);
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+.on-hud .editor-popover .on-section:first-child {
+  margin-top: 0;
+}
+.on-hud .editor-library {
+  display: grid;
+  gap: 12px;
+  width: 340px;
+}
+.on-hud .editor-help {
+  width: 640px;
+}
+.on-hud .editor-help .editor-note {
+  margin-top: 10px;
+}
+.on-hud .editor-help .editor-leave {
+  margin-top: 12px;
+}
+.on-hud .editor-keys {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.on-hud .editor-keys th {
+  width: 38%;
+  padding: 3px 12px 3px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.on-hud .editor-keys td {
+  padding: 3px 0;
+  vertical-align: top;
+}
+.on-hud .editor-keys .on-key {
+  display: inline-block;
+  color: #e8dcbd;
+  font-size: 12px;
+}
+/* Last, over every glyph's own colour above: a refused button's glyph takes its faded label's. */
+.on-hud.editor .on-button[aria-disabled="true"] .on-glyph {
+  color: inherit;
+}

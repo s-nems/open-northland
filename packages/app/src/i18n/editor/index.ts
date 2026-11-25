@@ -1,4 +1,5 @@
-import type { Locale } from '../index.js';
+import type { CatalogueText } from '@open-northland/editor/model';
+import { formatMessage, type Locale } from '../index.js';
 import type { EditorMessages } from './eng/index.js';
 
 export type { EditorMessages } from './eng/index.js';
@@ -17,4 +18,15 @@ const EDITOR_CATALOGUES: Readonly<Record<Locale, () => Promise<EditorMessages>>>
 
 export function loadEditorMessages(locale: Locale): Promise<EditorMessages> {
   return EDITOR_CATALOGUES[locale]();
+}
+
+/** The text a catalogue key names in `words`, its parameters filled in; the key itself when `words`
+ *  holds no text there, so a wrong key shows instead of failing. */
+export function editorText(words: EditorMessages, text: CatalogueText): string {
+  let node: unknown = words;
+  for (const part of text.key.split('.')) {
+    if (typeof node !== 'object' || node === null || !Object.hasOwn(node, part)) return text.key;
+    node = Reflect.get(node, part);
+  }
+  return typeof node === 'string' ? formatMessage(node, text.params) : text.key;
 }

@@ -57,6 +57,8 @@ export interface MapScene {
   readonly tints: ScriptTints;
   /** Whether the scene light can fall to a night, whose programs then link behind the loading card. */
   readonly canShowNight: () => Promise<boolean>;
+  /** The ground's pages, which the view's own pictures of the ground read their colours from. */
+  readonly textures: TerrainTextureSet;
 }
 
 /** The map's documents as a match loads them, an installed catalogue map's from its own store; null
@@ -145,6 +147,7 @@ export async function buildMapScene(
       elevation,
       world: world.snapshot,
       tints,
+      textures: terrain,
       // The world never runs its script, so only the tint it starts with can bring a night.
       canShowNight: () => worldCanShowNight({ ...light, missions: undefined }, lightOptions),
     };
