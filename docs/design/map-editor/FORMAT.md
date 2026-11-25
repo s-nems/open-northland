@@ -127,19 +127,22 @@ references its own strings and briefing and the map's assets. A dangling referen
 saves such a map, which the game then lists as a draft with that reason. The exceptions are the meta
 fields `ending.folder`, `intended[].subject` and `listing.mode.of`, which only warn.
 
-Seat values beyond the seat range have named forms, all script player 20, each accepted only where
-the game reads 20 that way ([MISSIONS.md](../../formats/MISSIONS.md)):
+Seat values beyond the seat range have named forms, all script player 20
+([MISSIONS.md](../../formats/MISSIONS.md)):
 
-- `'wild'`, the owner of wild animals: a `wild` animal unit, and the `player` field of `SetAnimal`,
-  `NumberOfAnimals`, `NumberOfAnimalsInArea` and both player fields of `ChangeAnimalPlayerIdInArea`;
-- `'every'`, every existing player: the `player` field of `InfoClear`, `InfoShowString` and the
-  `InfoCount*` results;
-- `'any'`, any player: the `player` field of the computer-player conditions that take one.
+- `'wild'`: every `player` and `otherPlayer` field of a typed line takes it, except the `player` field
+  of the `Info*` results, which takes `'every'` in its place. The game reads it as the owner of wild
+  animals in the `player` field of `SetAnimal`, `NumberOfAnimals` and `NumberOfAnimalsInArea` and both
+  player fields of `ChangeAnimalPlayerIdInArea`; in any other field it reads no seat and the check list
+  warns. An animal unit owned by `'wild'` is a wild animal; a building or person unit takes it for a
+  converted placement owned by player 20.
+- `'every'`, every existing player: only the `player` field of `InfoClear`, `InfoShowString` and the
+  `InfoCount*` results.
+- `'any'`, any player: only the `player` field of the three computer-player conditions that take one
+  (`onCreatureInRange`, `onHouseInRange`, `onNumberOfSoldiers`).
 
-A 20 in any other player field is imported as `'wild'` and the check list warns that the game reads
-it as no seat. A seat field holds 0..15 or a named form it accepts; a seat that `seats` does not list
-warns (a converted script may address a seat its roster lacks), and the editor offers only listed
-seats.
+A seat field holds 0..15 or a named form it accepts; a seat that `seats` does not list warns (a
+converted script may address a seat its roster lacks), and the editor offers only listed seats.
 
 ## Terrain document
 
@@ -560,7 +563,7 @@ Some opcodes use a generic kind for something else. Their stored fields are rena
 | `SetGuiMarker` | `objectId` | `marker`: 0..9, a screen marker slot, not a group |
 | `SetPlayerBehaviourFlag`, `SetHumanBehaviourFlag`; `SetVertexColor`, `SetVertexColorOnLand`; `SetRandomChestOnRandomPos`, `SetRandomChestOnPosition`; `Mission quit and play video`; `SetHouseExtensionLevel` | `amount` | `behaviour` (32-bit mask); `tint` (palette index); `chestKinds` (category mask); `film` (film number); `level` |
 | `MoveUnitsInArea` | `index`, `extra` | `destination`: point id |
-| `ChangeMissionIdOfVehicles` | `index` | `toVehicles`: `vehicles` group id |
+| `ChangeMissionIdOfVehicles` | `index` | `toVehicles`: a `vehicles` group id, or `'untagged'` (lowered 0), which takes the vehicles out of their group |
 | `SetHouseBehaviourFlag` | `index` | `bit`: 0..31 |
 | `InfoClear`, `InfoShowString`, `InfoCount*` | `index`, `extra` | `line`: 0..4; `second`: the formatter's second argument after the live count, printed where the text has a second `%d` ([MISSIONS.md](../../formats/MISSIONS.md) "On-screen info lines") |
 | `SetMapAreaMarker`, `SetMapAreaMarkerMagic`; `SetHouseOverlayState` | `index`; `extra` | `step`; `slot` (overlay slot) |
@@ -569,6 +572,9 @@ Some opcodes use a generic kind for something else. Their stored fields are rena
 | `ExploreArea` | `area` | area id or `'wholeMap'` (lowered `0 0 0`; any zero in point or range reveals the whole map) |
 | `BuildHumans` | `people` | additionally `'keep'`: count without stamping (lowered 12345) |
 | `AllowMap`, `CloseMap` | `map` | the `{ campaign, mission }` form only |
+
+`tint`, `chestKinds`, `film`, `step`, `slot`, `density`, `level`, `second` and `sound` hold a 32-bit
+signed integer, as the game reads them; the editor narrows each (RULES.md section 4).
 
 Three lines as the original writes them, as stored, and lowered:
 

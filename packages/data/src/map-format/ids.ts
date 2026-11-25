@@ -57,3 +57,9 @@ export type AssetId = z.infer<typeof AssetId>;
 export const SEAT_MAX = MAP_PLAYER_SLOTS - 1;
 export const Seat = z.number().int().min(0).max(SEAT_MAX);
 export type Seat = z.infer<typeof Seat>;
+
+/** A seat, or a named form of script player 20 where the game reads 20 that way: `wild` the owner of
+ *  wild animals, `every` every existing player, `any` any player. */
+export function seatOr<const Form extends 'wild' | 'every' | 'any'>(form: Form) {
+  return z.union([Seat, z.literal(form)]);
+}

@@ -191,12 +191,12 @@ export const UNKNOWN_OPCODE_INDEX = 0;
 
 type OpcodeRows = readonly OpcodeRow[];
 
-type NameOf<R extends OpcodeRows> = R[number][0];
-type RowOf<R extends OpcodeRows, N extends NameOf<R>> = Extract<
+export type NameOf<R extends OpcodeRows> = R[number][0];
+export type RowOf<R extends OpcodeRows, N extends NameOf<R>> = Extract<
   R[number],
   readonly [N, ...MissionParamKind[]]
 >;
-type ParamsOf<R extends OpcodeRow> = R extends readonly [string, ...infer P extends MissionParamKind[]]
+export type ParamsOf<R extends OpcodeRow> = R extends readonly [string, ...infer P extends MissionParamKind[]]
   ? P
   : never;
 

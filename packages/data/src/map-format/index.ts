@@ -11,6 +11,17 @@ export {
 } from './header.js';
 export * from './ids.js';
 export * from './lanes.js';
+export {
+  GOAL_FIELDS,
+  type GoalLine,
+  type LineField,
+  type LineValue,
+  type RawLine,
+  RESULT_FIELDS,
+  type ResultLine,
+  type TypedGoal,
+  type TypedResult,
+} from './lines.js';
 export * from './materials.js';
 export { FrozenMeta, MetaDocument } from './meta.js';
 export { StringsDocument } from './strings.js';

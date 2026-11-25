@@ -1,7 +1,22 @@
 import { z } from 'zod';
+import { MapDiplomacy } from '../schema/maps/script.js';
 
-/** The game reads a script number as a 32-bit signed integer. */
+/** The game reads a script number as a 32-bit integer: signed, or unsigned for a mask. */
 const INT32_MIN = -(2 ** 31);
 const INT32_MAX = 2 ** 31 - 1;
+const UINT32_MAX = 2 ** 32 - 1;
 
 export const Int32 = z.number().int().min(INT32_MIN).max(INT32_MAX);
+/** A count, range, time or amount from 0. */
+export const Count = z.number().int().min(0).max(INT32_MAX);
+/** An amount of at least one. */
+export const Amount = z.number().int().min(1).max(INT32_MAX);
+/** A 32-bit mask of flags. */
+export const Mask = z.number().int().min(0).max(UINT32_MAX);
+
+/** How one seat stands towards another. */
+export const Stance = MapDiplomacy.shape.state;
+
+/** A content record by name: an IR slug, a `[GfxHouse]` EditName or a `[GfxLandscape]` EditName.
+ *  Whether the running data pack holds it is checked apart from the document's shape. */
+export const ContentName = z.string().min(1);
