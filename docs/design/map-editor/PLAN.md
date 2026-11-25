@@ -338,7 +338,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
 | M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
-| M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | todo |
+| M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | done |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | done |
 | M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 | - | no | todo |
 | M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
