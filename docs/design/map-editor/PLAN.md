@@ -1099,14 +1099,28 @@ the New Game list at once.
   commit for both sides.
 - From M0-S6: encoding and the write run in a worker, never on the main thread. The worker keeps the
   lanes it last saved and receives only the lanes changed since (1 MB of `elevation` posts in 0.1 ms,
-  the whole 1000 x 1000 model in 7 ms). The documents to write come from dirty flags per document that
-  the history sets, never from comparing bytes. On web the worker writes IndexedDB through M1-08b's
-  operation; on desktop it posts the commit over a `MessagePort` to the shell's main process, which
-  needs a preload channel that hands the page's port to the shell and the matching line in
+  the whole 1000 x 1000 model in 7 ms). The documents a save considers come from the model's change
+  count (`MapModel.edited`), and among them the canonical text decides: a document equal to the stored
+  one is not written, so an edit undone before the save writes nothing and keeps the revision. On web
+  the worker writes IndexedDB through M1-08b's operation; on desktop it posts the commit over a
+  `MessagePort` to the shell's main process, which needs a preload channel that hands the page's port
+  to the shell and the matching line in
   `packages/desktop/AGENTS.md` ("Its preload exposes only..."), a deliverable of this package's first
   commit.
 - Verify: `npm run test:desktop`; a unit test that a saved editor map stays listed after an IR version
   change; preview: save, open New Game, the map is listed and plays.
+- From M2-03: `saveDocuments(map, edited, stored, stamp)` (`packages/editor/src/io/save-documents.ts`)
+  is that rule. It writes each candidate whose canonical text differs from the stored one, then the
+  meta document at the next revision with the stamp, and returns the store's texts after the writes;
+  the identity comes from the stored meta text alone, never from the model. Take
+  `savedAt = model.generation` when a save starts and `model.edited(savedAt)` as the candidates, each
+  terrain with the lanes and dictionaries it changed; once the write succeeded `savedAt` becomes that
+  count, so edits made meanwhile stay listed. The worker keeps the store's texts (its `MapFiles` at
+  open) and a `MapContent` of its own lanes, and receives the changed lanes and changed dictionaries.
+  `decodedTerrainOf` shares the lanes it reads: clone, never transfer. A terrain's format view and its
+  canonical write take 51 and 65 ms on 650 x 650, 129 and 109 ms on 1000 x 1000 (Node 26, M2 Pro,
+  loaded machine); a save without a changed terrain builds none. Adding or removing a sub-map (M9-04)
+  also adds or deletes its files, which the save step does not cover.
 
 #### M2-08 Model-to-renderer bridge (medium)
 Goal: an edit to the model reaches the screen without a full reload.
@@ -1179,6 +1193,20 @@ Goal: an edit to the model reaches the screen without a full reload.
   edit moves the map's mean height, which every cell's light reads, so at a stroke's end the bridge
   hands the surface a new scene and the worker rebakes the whole picture (the cell field alone 158 ms
   on 650 x 650, 341 ms on 1000 x 1000).
+- From M2-03: the bridge listens with `model.listen`. A `cells` change carries its lane and a
+  `CellBox` for `updateTerrainRegion`: `elevation` and `shade` (an exception changes the brightness)
+  take `'height'`, `groundA/B` and `transitions*` take `'ground'`, `tints` the vertex colours;
+  `materials` and `picks` draw nothing. A `nodes` change carries a `NodeBox` in half-cell nodes:
+  `objectType`, `objectLevel` and `objectOwner` add, remove or move sprites, `roads` the road layer,
+  `roughness` only the world. A `names` change says a dictionary grew or shrank at its end: an index
+  names the same thing only while its name stays, so map model indexes to the scene's by name and let
+  the scene's dictionaries only grow. A `document` change of the script asks for a rebuild. Lane
+  changes arrive at each `flush` of a stroke and again, as the edit's whole boxes, on every undo and
+  redo. A stroke's end is no model event: `finishTerrainEdit` and the minimap rebake run after
+  `history.end()`, `undo()` and `redo()`. The model holds no brightness: compute it with `derive/` over
+  the elevation box grown two rows up, then take the `shade` lane where it is not
+  `NO_SHADE_EXCEPTION`. The world worker gets a terrain as `decodedTerrainOf(scope.terrain)` cloned
+  (51 / 129 ms a scope on 650 / 1000), or the lanes cloned and converted in the worker.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1233,6 +1261,15 @@ Goal: recompute materials and ground variants inside a box, from the material an
   the roughness inside it. `shadeLane`, `roughnessLane` and `continentLabels` are exported from their
   modules, not yet from the map-format index. Exceptions follow FORMAT.md "Canonical form": store
   only values that differ from the rule, through `laneExceptions`.
+- From M2-03: write through `model.editTerrain(subMap)`. `set(lane, index, value)` checks the value
+  against the dictionaries; a box recompute calls `keep(lane, from, to)` and writes in place, and
+  `finish` checks the kept values (about 0.05 ms for a radius-16 box of seven lanes, 9,583 values),
+  undoing the whole edit with a RangeError on a value `set` would refuse. A pattern or record the map
+  lacks comes from `nameIndex`, which appends it and leaves with the edit's undo. The exceptions are
+  the lanes `shade` (u16) and `roughness` (u8), holding the value or `NO_SHADE_EXCEPTION` /
+  `NO_ROUGHNESS_EXCEPTION`: write the sentinel where the rule gives the value. `picks` holds `IN_SET`
+  on a picked cell, transition values are the document's (0, or record * 6 + pair + 1), and a node
+  row holds 2W nodes.
 
 #### M3-01b Transitions in a box and hand picks (medium)
 Goal: transitions recomputed inside a box, with picks protected or dropped as FORMAT.md states.
@@ -1253,6 +1290,7 @@ Goal: transitions recomputed inside a box, with picks protected or dropped as FO
   box recompute equals full recompute, both as the difference before and after the stroke; in
   `npm run test:content` the rule gives back at least 98.5% of the corpus's land triangles with an
   overlay (S1: 98.62%).
+- From M2-03: the same edit, `keep` and `nameIndex` as in M3-01a.
 
 #### M3-02a Region rebuild of the ground in render (medium)
 Goal: redraw only what a box of cells changed: terrain blocks, shading rows, water field, weather mask,
@@ -1408,6 +1446,16 @@ history.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
+- From M2-03: a stroke is ONE terrain edit and one history group, never an edit a stamp: the lane
+  recorder allocates a lane-length buffer per lane an edit touches, which a stroke pays once.
+  `history.begin(name)` on pointer down, `const edit = model.editTerrain(subMap)`, per stamp the
+  writes and `edit.flush()`; in the stroke's `finally`,
+  `try { const change = edit.finish({ name, stage: 'terrain' }); if (change) history.record(change); } finally { history.end(); }`,
+  since `finish` throws after undoing an edit whose kept values a lane refuses. Measured on 650 x 650
+  and 1000 x 1000 (Node 26, M2 Pro, load 12 to 24): a radius-5 stamp inside a stroke 0.10 ms, the
+  stroke's finish 0.13 and 0.28 ms, its undo and redo 0.01 ms; a radius-5 stamp as an edit of its own
+  0.22 + 0.20 and 0.39 + 0.42 ms, radius 16 0.71 + 0.16 and 0.78 + 0.28 ms (stamp + finish); an undo
+  step keeps 3,190 B at radius 5, 18,158 B at radius 16 and 15,486 B for 30 stamps of radius 5.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
@@ -1437,6 +1485,8 @@ map of a size up to 1000 x 1000 and one ground.
 - Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog.
 - Verify: unit tests that growing keeps every node's content at its shifted node and that a crop lists
   exactly the objects, units and rule places outside the new size; preview.
+- From M2-03: a scope's terrain is fixed in `model/map-model.ts`; this package makes it replaceable,
+  and its change tells the listeners every lane over the whole map and every dictionary.
 
 #### M3-07 Tint, road and weather tools (medium)
 Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
@@ -1480,6 +1530,12 @@ levels, one object per node; walls and gates with owners.
 - From the design gaps: the object level has a field per kind (UI.md section 4 "Options"): „Wzrost”
   for a growing object, „Zawartość skrzyni” for a chest (1 to 96, the editor's names), „Ile sztuk”
   for a pile of goods. The eraser's filter has one chip per category, eight with „Efekty” and „Inne”.
+- From M2-03: the object lanes are `objectType` (`NO_OBJECT` where none stands), `objectLevel` and
+  `objectOwner` (`NO_OWNER`), dense over the nodes. Removing an object clears its level and owner, and
+  a level or owner where no object stands is refused. One placement as an edit of its own costs
+  0.56 ms on 650 x 650 and 1.43 ms (up to 4.8) on 1000 x 1000, most of it the recorder's lane-length
+  buffers (about 24.5 MiB for the object lanes at 1000 x 1000); anything that places or removes many
+  objects at once is one edit.
 
 #### M4-02 Scatter brushes (medium)
 Goal: one stroke places a natural group, from presets kept as data
@@ -1490,6 +1546,9 @@ fifteen scatter preset pictures.
   object on water; preview; owner review of the look.
 - From the design gaps: „Rozsiej” places grown plants; the switch „Różny wiek” draws each plant's
   growth state by the stroke's seed (UI.md section 4 "Options").
+- From M2-03: one scatter stroke is ONE terrain edit, never an edit an object: an edit allocates a
+  lane-length buffer for each object lane it touches (about 24.5 MiB at 1000 x 1000, 1.4 ms and up to
+  4.8 ms for one placed object), which a stroke pays once.
 
 #### M4-03 Animals, fish, object eraser, find (medium)
 Goal: animals as units, fish swarms, the eraser that leaves ground alone, find on map, the walking
@@ -1498,6 +1557,9 @@ and building view layer.
   preview.
 - From the design gaps: the 501st shoal is refused at the cursor with „na mapie jest już 500 ławic”
   (UI.md section 4 "Refusal").
+- From M2-03: an eraser stroke and a herd are one edit each, as in M4-02. The terrain's `fish` is
+  held as the document's list with no edit of its own yet: this package adds it to the terrain edit,
+  with its undo and a change told to the listeners.
 
 ## M5 Players and starts
 
@@ -1585,6 +1647,9 @@ used-by index, delete that sets referring fields to `null`.
 - Scope: `packages/editor/src/rules/`.
 - Verify: unit tests per operation; in `npm run test:content` every corpus script loads, recognises its
   repeating rules and saves to byte-equal documents.
+- From M2-03: a document changes through `model.setDocument(subMap, kind, next, parts)` or
+  `model.setMeta(next, parts)`, which keeps its header and tells the listeners; the caller builds the
+  undo `Change` from the values before and after.
 
 #### M6-01b Rule operations (medium)
 Goal: duplicate with rewiring, bulk edits, the shortcuts that write several lines and their
@@ -1745,6 +1810,10 @@ check with its stable id.
 - From the design gaps: rows for a closed seat that owns units or is named by rules, for a trade
   offer at a building of a seat no computer runs, and one row per kind of import finding (UI.md
   section 8).
+- From M2-03: a check runs on the `MapModel` and reads its documents and lanes directly; wire the
+  checker with `model.listen((change) => checker.markChanged(change.parts))`. The validator's stages
+  take `MapDocuments`, whose terrain is `decodedTerrainOf`, a full pass (51 / 129 ms a scope on
+  650 / 1000): run them off the main thread, and only after the terrain changed.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -1790,6 +1859,8 @@ including failure.
   popover with the cause, the last save and the unsaved count, retries on the autosave's cadence
   only, and the dialog „Mapa nie jest zapisana” before „Wróć do menu”, another map, or a closed tab
   or window.
+- From M2-03: "nothing when no document is dirty" is `model.edited(savedAt)` being empty; the save
+  step is M2-07's note.
 
 #### M9-02 First screen and New map (medium)
 Goal: blank map (size, ground, skirmish or scenario setting the defaults) or a game map opened as a
@@ -1882,6 +1953,13 @@ where it misses its target.
   buffers, GPU memory and the typed arrays behind them, to Pixi's GC, which frees what was unused for
   60 s; destroying the buffers with the geometry would free them at once.
 - Verify: the numbers in the report, each with scenario, tool and machine.
+- From M2-03: the lane recorder (`history/lane-diff.ts`) allocates a zeroed lane-length buffer and
+  a bit set for every lane an edit touches: about 24.5 MiB for one placed object at 1000 x 1000
+  (1.43 ms median, up to 4.8 ms; 0.56 ms on 650 x 650), paid once a stroke. A sparse tracker (old
+  values by index) for edits that touch few cells would remove it; measure the placing and stroke
+  windows before choosing. `decodedTerrainOf` (51 / 129 ms a scope) reads node lanes value by value;
+  reading the u8 and u16 lanes as 32-bit words and skipping empty words took roads from 22 to 3 ms and
+  roughness from 20 to 3 to 8 ms in a probe at 1000 x 1000.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
