@@ -3,11 +3,13 @@ import {
   type GlslProgramSource,
   nightMaskSources,
   type RendererLink,
+  type ShaderWarmup,
   type WarmedProgram,
 } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
 import { diag } from '../../diag/log.js';
 import { readStoredSettings } from '../settings/store.js';
+import { linkGameRenderer } from './shader-warmup.js';
 
 /** Where the fingerprint of the night programs last drawn ahead to the end is kept. */
 const DRAWN_KEY = 'open-northland.night-programs-drawn';
@@ -106,4 +108,20 @@ function storeFingerprint(fingerprint: string): void {
   } catch {
     // Unstored, the next boot draws them again.
   }
+}
+
+/**
+ * Every program a world draws with linked in its renderer before the first frame, behind the loading
+ * card: the stored settings' programs, then the night's when `canShowNight` answers that the world can
+ * fall to one. `announceNight` runs before night draws that are due.
+ */
+export async function linkWorldPrograms(
+  renderer: Renderer,
+  warmup: ShaderWarmup,
+  canShowNight: () => Promise<boolean>,
+  announceNight: () => Promise<void>,
+): Promise<void> {
+  const warmed = await warmup.done;
+  const linked = await linkGameRenderer(renderer);
+  if (await canShowNight()) await drawNightShaders(renderer, { warmed, linked }, announceNight);
 }

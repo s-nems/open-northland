@@ -34,8 +34,7 @@ import { currentLocale, messages } from '../../i18n/index.js';
 import { ambientWeatherFor } from '../../view/ambient-weather.js';
 import { cameraCenteredOnTile, createCameraController } from '../../view/camera/index.js';
 import { mapCenterParam, mapZoomParam } from '../../view/camera/map-params.js';
-import { drawNightShaders } from '../../view/graphics/night-shaders.js';
-import { linkGameRenderer } from '../../view/graphics/shader-warmup.js';
+import { linkWorldPrograms } from '../../view/graphics/night-shaders.js';
 import { bindStaticLayer } from '../../view/map-objects/static-layer.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { formatSearch, tintParam } from '../../view/params.js';
@@ -219,19 +218,19 @@ export async function presentMapWorld(
   // Every program links before the first frame, so a cold Direct3D compile shows as this step, not as
   // a frozen interface.
   await boot.begin('shaders');
-  const warmed = await world.shaders.done;
-  const linked = await linkGameRenderer(app.renderer);
   // The night's programs build their variant writing the lit mask at their first draw, a compile of
   // seconds on Direct3D that would freeze the first night instead of showing as this step.
-  if (
-    await worldCanShowNight(host, {
-      pinnedIndex: tintParam(params),
-      dayNight: session.rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,
-      dayNightShown: readStoredSettings().dayNight,
-    })
-  ) {
-    await drawNightShaders(app.renderer, { warmed, linked }, () => boot.begin('nightShaders'));
-  }
+  await linkWorldPrograms(
+    app.renderer,
+    world.shaders,
+    () =>
+      worldCanShowNight(host, {
+        pinnedIndex: tintParam(params),
+        dayNight: session.rules.dayNight ?? DEFAULT_DAY_NIGHT_MODE,
+        dayNightShown: readStoredSettings().dayNight,
+      }),
+    () => boot.begin('nightShaders'),
+  );
   await boot.begin('hud');
   let markShown: () => void = () => undefined;
   const shown = new Promise<true>((resolve) => {
