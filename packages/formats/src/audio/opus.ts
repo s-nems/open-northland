@@ -9,6 +9,10 @@ export type OggOpusEncoder = (
   bitrate: number,
 ) => Uint8Array;
 
+/** The module specifier of the libopus WebAssembly build every encoder of the game loads. A Vite
+ *  `?url` import has to spell it out instead. */
+export const OGG_OPUS_WASM = '@evan/opus/wasm/simd.wasm';
+
 /** Opus codes 48 kHz audio; other rates are resampled up to it. */
 const OPUS_RATE = 48000;
 /** 20 ms packets, libopus's recommended frame size for stored audio. */
@@ -99,6 +103,15 @@ export async function loadOggOpusEncoder(wasm: BufferSource): Promise<OggOpusEnc
     } finally {
       lib.free(encoder);
     }
+  };
+}
+
+/** An encoder from the build `wasm` reads, instantiated on the first call and shared after. */
+export function lazyOggOpusEncoder(wasm: () => Promise<BufferSource>): () => Promise<OggOpusEncoder> {
+  let encoder: Promise<OggOpusEncoder> | undefined;
+  return () => {
+    encoder ??= wasm().then(loadOggOpusEncoder);
+    return encoder;
   };
 }
 

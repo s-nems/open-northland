@@ -1,4 +1,4 @@
-import { loadOggOpusEncoder, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
+import { lazyOggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { MapImportError } from '@open-northland/map-import';
 import { prepareLocalImport } from './convert.js';
 import type { LocalImportRequest, LocalImportResponse } from './protocol.js';
@@ -18,8 +18,7 @@ export interface ImportWasm {
 
 /** One import per worker. Terminating the worker cancels synchronous decoders as well as reads. */
 export function serveLocalImport(port: ImportWorkerPort, wasm: ImportWasm): void {
-  let encoder: Promise<OggOpusEncoder> | undefined;
-  const opus = (): Promise<OggOpusEncoder> => (encoder ??= wasm.opus().then(loadOggOpusEncoder));
+  const opus = lazyOggOpusEncoder(wasm.opus);
   let running = false;
   port.addEventListener('message', (event) => {
     if (running) return;

@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { IncludeResolver, PictureResolver } from '@open-northland/formats/hypertext';
 import { collectPagePictures, type EncodedPicture } from '@open-northland/map-import';
-import { writeFileWithParents } from '../files.js';
-import { HYPERTEXT_PICTURES_DIR } from './gui/paths.js';
+import { writeFileWithParents } from '../../files.js';
+import { HYPERTEXT_PICTURES_DIR } from './paths.js';
 
 /** Locates one picture by its lower-cased file name, in whatever folder layout the caller reads. */
 export type PictureLookup = (name: string) => Promise<string | undefined>;

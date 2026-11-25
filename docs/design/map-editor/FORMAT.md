@@ -1214,7 +1214,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     Opus conversion; `packages/map-import/src/`. Large.
 13. **Pipeline**: shipped maps in the new form; per-map assets instead of `/gui/hypertext/`;
     joined sub-maps out of the campaigns index; Opus voices;
-    `tools/asset-pipeline/src/stages/campaigns.ts`, `hypertext-pictures.ts`, `listings.ts`. Medium.
+    `tools/asset-pipeline/src/stages/campaigns.ts`, `gui/hypertext-pictures.ts`, `listings.ts`. Medium.
 14. **Library store**: `.sub-*` and `.asset-*` suffixes (`packages/app/src/content/map-source/files.ts:13`);
     an editor entry kind in the installed record, which bumps to version 4 and carries the format
     version (`installed.ts:7`); install refuses a local map without a retained source today

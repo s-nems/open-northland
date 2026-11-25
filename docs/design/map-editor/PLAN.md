@@ -741,7 +741,7 @@ identity inside meta, strict meta.
 - Read: FORMAT.md "Meta document", "Strings document", "Briefing document", "Assets".
 - Scope: `packages/map-import/src/` `text.ts`, `briefing.ts`, `voices.ts`, `pictures.ts`, `meta.ts`;
   the pipeline's map stage, per-map assets instead of `/gui/hypertext/`
-  (`tools/asset-pipeline/src/stages/hypertext-pictures.ts`), voices converted to Opus at import; page
+  (`tools/asset-pipeline/src/stages/gui/hypertext-pictures.ts`), voices converted to Opus at import; page
   labels; app loaders and the mission window's text and page lookup;
   `packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`. FORMAT.md "Engine
   work" items 13 (assets and voices) and 16 (converted pages). Not: the transfer codec (M1-08), the

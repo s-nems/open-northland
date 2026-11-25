@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+// Vite resolves only a literal specifier here: the formats package's `OGG_OPUS_WASM`.
 import opusWasmUrl from '@evan/opus/wasm/simd.wasm?url';
 import unrarWasmUrl from 'node-unrar-js/esm/js/unrar.wasm?url';
 import { type ImportWorkerPort, serveLocalImport } from './serve.js';

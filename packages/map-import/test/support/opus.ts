@@ -1,13 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { loadOggOpusEncoder, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
-
-let encoder: Promise<OggOpusEncoder> | undefined;
+import { lazyOggOpusEncoder, OGG_OPUS_WASM } from '@open-northland/formats/audio/opus';
 
 /** The Ogg Opus encoder as a Node caller supplies it: the installed package's WebAssembly build. */
-export function testOpus(): Promise<OggOpusEncoder> {
-  encoder ??= loadOggOpusEncoder(
-    readFileSync(createRequire(import.meta.url).resolve('@evan/opus/wasm/simd.wasm')),
-  );
-  return encoder;
-}
+export const testOpus = lazyOggOpusEncoder(() =>
+  readFile(createRequire(import.meta.url).resolve(OGG_OPUS_WASM)),
+);

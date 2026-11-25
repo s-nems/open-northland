@@ -15,5 +15,8 @@
   },
   "dependencies": {
     "@open-northland/data": "*"
+  },
+  "devDependencies": {
+    "@evan/opus": "1.0.3"
   }
 }

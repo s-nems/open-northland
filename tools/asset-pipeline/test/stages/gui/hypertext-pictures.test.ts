@@ -5,16 +5,16 @@ import type { IncludeResolver } from '@open-northland/formats/hypertext';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { describe, expect, it } from 'vitest';
-import { rampPalette } from '../../../../packages/formats/test/fixtures/palette.js';
-import { writeFileWithParents } from '../../src/files.js';
-import { HYPERTEXT_PICTURES_DIR } from '../../src/stages/gui/paths.js';
-import { resolvePagePictures } from '../../src/stages/hypertext-pictures.js';
-import { makeTempDir } from '../support/game-tree.js';
+import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { writeFileWithParents } from '../../../src/files.js';
+import { resolvePagePictures } from '../../../src/stages/gui/hypertext-pictures.js';
+import { HYPERTEXT_PICTURES_DIR } from '../../../src/stages/gui/paths.js';
+import { makeTempDir } from '../../support/game-tree.js';
 
 /**
- * The page-picture store (`stages/hypertext-pictures.ts`): the names a page reaches through its
- * includes are emitted once each, under the digest of the source picture, with palette index 0 drawn
- * as nothing; a name that resolves to no file leaves the page without it.
+ * The history book's picture store: the names a page reaches through its includes are emitted once
+ * each, under the digest of the converted PNG, with palette index 0 drawn as nothing; a name that
+ * resolves to no file leaves the page without it.
  */
 
 const noIncludes: IncludeResolver = () => undefined;

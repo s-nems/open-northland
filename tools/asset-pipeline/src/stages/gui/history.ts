@@ -18,7 +18,7 @@ import { HYPERTEXT_GRAPHICS_DIR } from '@open-northland/map-import';
 import { errorMessage } from '../../errors.js';
 import { findPathCaseInsensitive, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
-import { resolvePagePictures } from '../hypertext-pictures.js';
+import { resolvePagePictures } from './hypertext-pictures.js';
 import { GUI_CONTENT_DIR, GUI_LANGS, HYPERTEXT_PICTURES_DIR } from './paths.js';
 
 /** The mod ships the mission window's history book here, opened on `index.hlt`. */
