@@ -17,7 +17,7 @@ in this repository.
 | 6 | [GLOSSARY.md](GLOSSARY.md) | every interface word in Polish and English and where it comes from | words |
 | 7 | [DECISIONS.md](DECISIONS.md) | why each contested choice was made, with its evidence | nothing; it explains |
 | 8 | [mockup/](mockup/README.md) | a clickable illustration of UI.md | nothing; UI.md wins where they differ |
-| 9 | `research/` | measurements, engine facts with file references, UX findings | nothing; evidence only |
+| 9 | `research/` | measurements (lane encoding and library writes in [lane-encoding.md](research/lane-encoding.md), pictures and voices in [briefing-assets.md](research/briefing-assets.md)), engine facts with file references, UX findings | nothing; evidence only |
 
 Read SPEC.md and PLAN.md "How to work on this branch" in full, then your package in PLAN.md and the
 sections of the other documents its "Read" line names. PLAN.md points at
