@@ -892,8 +892,9 @@ The loader checks in this order and stops at the first stage that refuses:
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
    `saved.release`); an older one runs the migration chain, then the rest checks the migrated form.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
-   and value bounds; no repeated name in a name dictionary; `identity.id` equal to `header.map`.
-5. **Identity**: id prefixes, uniqueness in each scope, page labels unique in their briefing document,
+   and value bounds; id prefixes; no repeated name in a name dictionary; `identity.id` equal to
+   `header.map`.
+5. **Identity**: uniqueness in each scope, page labels unique in their briefing document,
    asset ids unique in `meta.assets`, group numbers unique per kind, signal and tribute slots unique,
    seats unique.
 6. **References**: every reference resolves in its scope and to the right kind; no typed-line field

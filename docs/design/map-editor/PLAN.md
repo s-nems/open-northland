@@ -311,7 +311,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | done |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
-| M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | todo |
+| M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | done |
 | M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
 | M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
 | M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M1-11, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | todo |
@@ -331,7 +331,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
 | M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
-| M2-04a | Read-only world view | medium | M2-02, S3 | - | no | todo |
+| M2-04a | Read-only world view | medium | M2-02, S3 | - | no | done |
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
@@ -592,6 +592,10 @@ Goal: header, ids, terrain, strings, briefing, meta and assets as strict schemas
 
 #### M1-03b Script schema and the typed-line table (medium)
 Goal: the script document, with typed lines generated from the opcode table.
+- From M1-03a: ids, `documentHeader`, `mapText(maxChars)` and the canonical writer are in
+  `packages/data/src/map-format/`; the 1..256 label rule is `MAX_LABEL_CHARS`, private in
+  `briefing.ts`: share it. Record keys sort through the writer's transforms, so the script's records
+  follow the same pattern.
 - Read: FORMAT.md "Script document" (all subsections).
 - Scope: `packages/data/src/map-format/script.ts` and `lines.ts`, generated from
   `packages/data/src/missions/opcodes.ts` and `params.ts` with the override table. `lines.ts` declares
@@ -607,6 +611,12 @@ Goal: the script document, with typed lines generated from the opcode table.
 #### M1-03c Validation stages and reasons (medium)
 Goal: `validate.ts` with the ten stages of FORMAT.md "Validation", their refusal reasons and the
 warnings; the content-name check over a narrow IR view. FORMAT.md "Engine work" items 1, 2 and 5.
+- From M1-03a: the schemas are `@open-northland/data/map-format`. `headerMismatch(header, expected)`
+  gives stage 2 its reason and does not compare `format` across documents; `FrozenMeta` reads what
+  stage 3 names. The strict schemas refuse a wrong id prefix, a repeated dictionary name and an
+  `identity.id` unlike `header.map` at stage 4. Stage 5 owns id, page label and asset id uniqueness.
+  The asset caps in `assets.ts` are private: stage 8 exports what it needs. No function computes an
+  asset id yet (16 hex of SHA-256); stage 9 and M1-05 share one.
 - Verify: one test per stage that a document failing it is refused with its reason and that the later
   stages do not run; one test that a converted original skips stages 7 and 10.
 
@@ -872,7 +882,8 @@ opened, with its words in every language.
 Goal: a map with its sub-maps held as typed v1 documents, loaded and saved in canonical form.
 - From M8-01: `packages/editor/src/model/` already owns the stage list and the catalogue text shape.
   The sub-map and subject id types that `check/subject.ts` declares move to the map format's id types
-  in this package, and `check/` imports them.
+  in this package, and `check/` imports them: `SubMapId` and the other ids are exported by
+  `@open-northland/data/map-format`, and `decodeTerrain` / `encodeTerrain` give the typed arrays.
 - Read: FORMAT.md "Canonical form", "Files of a map".
 - Scope: `packages/editor/src/model/`, `packages/editor/src/io/`. Lanes as typed arrays in memory. A
   save with byte-equal documents writes nothing; `revision` and `saved` change only when a document
@@ -902,6 +913,12 @@ Goal: any map draws in the editor exactly as in a match, weather included, with 
 #### M2-04b Entities in the view and `bench:editor` (medium)
 Goal: authored buildings, settlers, animals and vehicles drawn from the editor world, as S3 decided;
 the editor's browser benchmark.
+- From M2-04a: `buildMapScene` gives `MapScene` (`renderer`, `terrainGrid`, `elevation`, `objects`);
+  the sprite sheet joins where the renderer is made. `startMapViewLoop` draws the empty `NO_WORLD`
+  snapshot and its clock already gives the tick: swap in the worker's snapshot. The view reads only
+  the IR's graphics view, with no content version check; the world build brings
+  `loadLocalizedRealContent`'s check. The view does not handle a lost WebGL context, which a match
+  does by relinking its programs: cover it here.
 - Read: [engine-reuse.md](research/engine-reuse.md) sections 3 and 8.
 - Scope: `packages/app/src/entries/editor/view/`: the editor world, built in a worker from the map's
   documents through the leaf builders the map entry uses (`buildScriptLandscapeTerrain`,
@@ -921,6 +938,19 @@ Goal: the frame of the approved mockup around the live view.
 - From M2-02's review: the focus ring and the 32 px minimum target live in the editor's sheet for
   every control under the editor root; the shell follows the window's size while open; the way back
   to the game's menu and the scale steps follow the owner's answers (GLOSSARY.md questions 2 and 3).
+- From M2-04a: the view is `packages/app/src/entries/editor/view/`. `createMapCamera` returns the
+  game's `CameraController` (`zoomStep` for the zoom buttons, `camera().scale` for the percent,
+  `jumpTo` for the minimap); `setPointerGuard(root.claims)` already narrows edge scrolling over any
+  control on the HUD plane to the last 4 px, so the shell's bars and panes sit on that plane. The pan
+  bounds must count from the uncovered part of the view (UI.md "Map view"). Picking a landscape
+  object under the cursor has no code yet: it arrives with its first caller, here or in M4-01, ranked
+  by the layer's depth key (`depthKey(x, y) + drawPassDepth(...)` in
+  `packages/render/src/gpu/map-objects/tall-blocks.ts`), so ground-pass objects lie under sorted ones
+  and `x` breaks ties. The back button in the view's corner leaves when the shell lands. Left from
+  the review: give the Space grab cursor a slot of its own beside `'pick'`
+  (`view/cursors/element.ts`), and snap a zoom within an epsilon of 100 % onto it before a key step.
+  To check by hand: a trackpad pinch (a Ctrl wheel event) zooms at a natural rate, and Space after a
+  mouse click on a button grabs the map instead of pressing the button.
 - Read: UI.md sections 1 and 2.
 - Scope: `packages/app/src/entries/editor/shell/`: stage tabs with their states, side panel and
   workspace layouts with the splitter, status bar (problem summary from M8-01, size, cursor in hexes,
