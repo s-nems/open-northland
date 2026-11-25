@@ -39,6 +39,8 @@ function laneMargin(lane: DecorLane): number {
 }
 
 const FLOATS_PER_QUAD = 8;
+/** Bytes of a quad's corners, its positions or its UVs. */
+const CORNERS_QUAD_BYTES = FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
 /** The LUT row of a quad of a coloured page. */
 const NO_LUT_ROW = -1;
 /** The brightness of a quad shaded only to be recoloured, which draws its texel as a plain mesh. */
@@ -312,6 +314,15 @@ function writeClip(clips: Float32Array, quad: number, clip: readonly number[]): 
     clips.set(clip, (quad * VERTICES_PER_QUAD + vertex) * CLIP_FLOATS);
 }
 
+/** Write a quad's feet over its four vertices: where `obj` stands, lifted as it draws. */
+function writeAnchor(anchors: Float32Array, quad: number, obj: MapObjectSprite): void {
+  for (let vertex = 0; vertex < VERTICES_PER_QUAD; vertex++) {
+    const a = (quad * VERTICES_PER_QUAD + vertex) * ANCHOR_FLOATS;
+    anchors[a] = obj.x;
+    anchors[a + 1] = obj.y - (obj.lift ?? 0);
+  }
+}
+
 /** Write one lane batch's quads at `base` of the run: its own views for the quads, the run's buffers for
  *  the per-quad constants. */
 function writeBatch(
@@ -337,13 +348,7 @@ function writeBatch(
     const obj = objects[q];
     if (obj === undefined) continue;
     // Whatever the pose of tick 0: an animated quad places every frame of its clip by its feet.
-    if (buffers.anchors !== null) {
-      for (let vertex = 0; vertex < VERTICES_PER_QUAD; vertex++) {
-        const a = (quad * VERTICES_PER_QUAD + vertex) * ANCHOR_FLOATS;
-        buffers.anchors[a] = obj.x;
-        buffers.anchors[a + 1] = obj.y - (obj.lift ?? 0);
-      }
-    }
+    if (buffers.anchors !== null) writeAnchor(buffers.anchors, quad, obj);
     // Before the pose check: a quad without a tick-0 frame keeps its row for the frames a rewrite gives it.
     buffers.lutRows?.fill(bodyRow(obj, recolour), quad * VERTICES_PER_QUAD, (quad + 1) * VERTICES_PER_QUAD);
     const frame = laneFrameAt(obj, lane, 0);
@@ -461,9 +466,8 @@ function writeAnimatedQuad(
 
 /** Upload quads `[first, end)` of a mesh's per-quad attributes, not the still batches beside them. */
 function uploadQuads(geometry: MeshGeometry, first: number, end: number, frameBounds: boolean): void {
-  const quadBytes = FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
   for (const name of ['aPosition', 'aUV']) {
-    updateByteRange(geometry.getBuffer(name), first * quadBytes, (end - first) * quadBytes);
+    updateByteRange(geometry.getBuffer(name), first * CORNERS_QUAD_BYTES, (end - first) * CORNERS_QUAD_BYTES);
   }
   if (!frameBounds) return;
   const frameBytes = FRAME_FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
@@ -501,9 +505,8 @@ const STILL_CLIP: readonly number[] = [NO_CLIP, NO_CLIP, NO_CLIP, NO_CLIP];
 /** Collapse a quad for good: zeroed in place, and dropped from its batch's rewrite loop. */
 export function retireDecorQuad(quad: DecorQuadRef): void {
   quad.positions.fill(0, quad.quadIndex * FLOATS_PER_QUAD, (quad.quadIndex + 1) * FLOATS_PER_QUAD);
-  const quadBytes = FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT;
   const meshQuad = quad.firstQuad + quad.quadIndex;
-  updateByteRange(quad.geometry.getBuffer('aPosition'), meshQuad * quadBytes, quadBytes);
+  updateByteRange(quad.geometry.getBuffer('aPosition'), meshQuad * CORNERS_QUAD_BYTES, CORNERS_QUAD_BYTES);
   if (quad.animated !== null) quad.animated.objects[quad.quadIndex] = null;
   if (quad.clipped !== null) quad.clipped.objects[quad.quadIndex] = null;
   // A quad drawn as written draws its zeroed corners: nothing.

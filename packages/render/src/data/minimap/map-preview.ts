@@ -96,19 +96,22 @@ export function cellColoursFromGround(
   colourOfPattern: (index: number) => number | undefined,
 ): Uint32Array {
   const out = new Uint32Array(cellCount);
-  for (let cell = 0; cell < cellCount; cell++) {
-    const a = colourOfPattern(ground.a[cell] ?? -1);
-    const b = colourOfPattern(ground.b[cell] ?? -1);
-    if (a !== undefined && b !== undefined) {
-      const r = ((((a >> 16) & 0xff) + ((b >> 16) & 0xff)) / 2) | 0;
-      const g = ((((a >> 8) & 0xff) + ((b >> 8) & 0xff)) / 2) | 0;
-      const bl = (((a & 0xff) + (b & 0xff)) / 2) | 0;
-      out[cell] = (r << 16) | (g << 8) | bl;
-    } else {
-      out[cell] = a ?? b ?? MINIMAP_CELL_UNRESOLVED;
-    }
-  }
+  for (let cell = 0; cell < cellCount; cell++) out[cell] = cellColour(ground, cell, colourOfPattern);
   return out;
+}
+
+function cellColour(
+  ground: SceneGround,
+  cell: number,
+  colourOfPattern: (index: number) => number | undefined,
+): number {
+  const a = colourOfPattern(ground.a[cell] ?? -1);
+  const b = colourOfPattern(ground.b[cell] ?? -1);
+  if (a === undefined || b === undefined) return a ?? b ?? MINIMAP_CELL_UNRESOLVED;
+  const r = ((((a >> 16) & 0xff) + ((b >> 16) & 0xff)) / 2) | 0;
+  const g = ((((a >> 8) & 0xff) + ((b >> 8) & 0xff)) / 2) | 0;
+  const bl = (((a & 0xff) + (b & 0xff)) / 2) | 0;
+  return (r << 16) | (g << 8) | bl;
 }
 
 /**

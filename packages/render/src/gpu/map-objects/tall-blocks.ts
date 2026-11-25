@@ -102,6 +102,23 @@ function fitBox(block: TallBlock): void {
   block.maxY = maxY;
 }
 
+/** A member of `obj` whose sprites mint on its first visible update. */
+function unminted(obj: MapObjectSprite): PooledObject {
+  return {
+    obj,
+    sprite: null,
+    shadowSprite: null,
+    overlaySprites: [],
+    attached: false,
+    baseTint: 0xffffff,
+    ghostTint: 0xffffff,
+    lastWatched: true,
+    depth: 0,
+    boundTick: 0,
+    occluder: undefined,
+  };
+}
+
 /** Show an overlay at the body's `(x, y)`, or hide it without one. */
 function placeOverlay(overlay: Sprite, texture: Texture | null, x: number, y: number): void {
   overlay.visible = texture !== null;
@@ -196,21 +213,7 @@ export class TallObjectLayer {
         tall = { key, ...EMPTY_BOX, objects: [], attachedCount: 0 };
         this.blocks.set(key, tall);
       }
-      tall.objects.push(
-        ...block.map((obj) => ({
-          obj,
-          sprite: null,
-          shadowSprite: null,
-          overlaySprites: [],
-          attached: false,
-          baseTint: 0xffffff,
-          ghostTint: 0xffffff,
-          lastWatched: true,
-          depth: 0,
-          boundTick: 0,
-          occluder: undefined,
-        })),
-      );
+      tall.objects.push(...block.map(unminted));
       for (const obj of block) this.blockByObject.set(obj, tall);
       fitBox(tall);
     }
@@ -226,18 +229,21 @@ export class TallObjectLayer {
     if (block === undefined) return false;
     this.blockByObject.delete(obj);
     const i = block.objects.findIndex((po) => po.obj === obj);
-    if (i >= 0) {
-      const po = block.objects[i];
-      if (po === undefined) return true;
-      if (this.detach(po)) block.attachedCount--;
-      po.sprite?.destroy();
-      po.shadowSprite?.destroy();
-      for (const overlay of po.overlaySprites) overlay.destroy();
-      block.objects.splice(i, 1);
-      if (block.objects.length === 0) this.blocks.delete(block.key);
-      else fitBox(block);
-    }
+    const po = block.objects[i];
+    if (po === undefined) return true;
+    this.release(block, po);
+    block.objects.splice(i, 1);
+    if (block.objects.length === 0) this.blocks.delete(block.key);
+    else fitBox(block);
     return true;
+  }
+
+  /** Detach a member and destroy its sprites. */
+  private release(block: TallBlock, po: PooledObject): void {
+    if (this.detach(po)) block.attachedCount--;
+    po.sprite?.destroy();
+    po.shadowSprite?.destroy();
+    for (const overlay of po.overlaySprites) overlay.destroy();
   }
 
   /** Leaves the sprite pooled for re-attach; does not destroy it. */
