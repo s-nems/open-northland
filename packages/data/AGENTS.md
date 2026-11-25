@@ -15,6 +15,8 @@
   Node I/O code.
 - Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
   `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration").
+  `mapModuleSchemas` in `src/map-modules/schema.ts` builds the modules of both, so a change to a module
+  schema bumps `IR_VERSION` and follows `MAP_FORMAT_VERSION`.
 
 ## Layout
 
