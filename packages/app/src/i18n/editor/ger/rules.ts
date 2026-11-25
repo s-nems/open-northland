@@ -45,6 +45,7 @@ export const rules = {
     shiftTimes: 'Zeiten verschieben ({count})',
     bothWays: 'in beide Richtungen',
     unlock: 'freischalten',
+    ending: 'wie das Spiel endet',
   },
   vocabulary: {
     goals: {

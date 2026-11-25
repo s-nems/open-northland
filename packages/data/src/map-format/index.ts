@@ -54,4 +54,5 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
+export { Amount } from './values.js';
 export * from './version.js';

@@ -44,6 +44,7 @@ export const rules = {
     shiftTimes: 'shifting times ({count})',
     bothWays: 'both ways',
     unlock: 'unlock',
+    ending: 'how the match ends',
   } satisfies Readonly<Record<RuleStep, string>>,
   vocabulary: {
     goals: {

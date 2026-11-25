@@ -36,7 +36,8 @@ export type RuleStep =
   | 'replacePlace'
   | 'shiftTimes'
   | 'bothWays'
-  | 'unlock';
+  | 'unlock'
+  | 'ending';
 
 /** A script made from `base` by one edit, the name of its undo step and the parts of the map model it
  *  touched. `script` is `base` itself when the edit changed nothing. */
@@ -53,9 +54,9 @@ export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): 
 
 /** Bytes of heap a script's objects hold per character of their JSON text: 1.6 measured over the
  *  rules of a script of the largest content script's size, 2.0 over the small test script (V8). */
-const HEAP_BYTES_PER_TEXT_CHAR = 2;
+export const HEAP_BYTES_PER_TEXT_CHAR = 2;
 
-const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
+export const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
 
 /**
  * Puts the script of `edit` in place of the script of `subMap` and records the undo step. Refuses an
@@ -91,7 +92,7 @@ export function commitScriptEdit(
  * side the model does not hold, the larger side taken. They are the rules and list entries the two
  * do not share, and every other part that differs, estimated from their text.
  */
-function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
+export function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
   const sides = { before: 0, after: 0 };
   const add = ([a, b]: readonly [number, number]) => {
     sides.before += a;

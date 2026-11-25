@@ -45,6 +45,7 @@ export const rules = {
     shiftTimes: 'spostamento dei tempi ({count})',
     bothWays: 'in entrambi i sensi',
     unlock: 'sblocca',
+    ending: 'come finisce la partita',
   },
   vocabulary: {
     goals: {

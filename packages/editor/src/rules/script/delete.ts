@@ -2,6 +2,7 @@ import {
   type AreaId,
   type ComputerSeat,
   computerReferences,
+  type FolderId,
   GOAL_FIELDS,
   type GroupId,
   type LineField,
@@ -20,7 +21,7 @@ import {
 import type { ModelPart } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { type Referent, referentIn, replaceReferents } from './references.js';
-import { rewritten } from './rules.js';
+import { folderAt, removedAt, rewritten } from './rules.js';
 
 /** What becomes of the lines that name a deleted thing: they stay with that field empty, which the
  *  game refuses until the author fills it, or they go. */
@@ -59,6 +60,22 @@ export function deleteRules(
     .filter((rule) => rule.conditions.length === 0 && (before.get(rule.id)?.conditions.length ?? 0) > 0)
     .map((rule) => rule.id);
   return { base: script, ...cleared, step: ruleStep('deleteRules', { count: gone.size }), withoutConditions };
+}
+
+/**
+ * The script without folder `id` and its rules, the lines of other rules that name them emptied. The
+ * only folder of a script stays, empty and unnamed, since a script holds at least one.
+ */
+export function deleteFolder(script: ScriptDocument, id: FolderId): ScriptDocument {
+  const at = folderAt(script, id);
+  const rules = script.folders[at]?.rules ?? [];
+  const { script: without } = deleteRules(
+    script,
+    rules.map((rule) => rule.id),
+    'clear',
+  );
+  const folders = without.folders.length > 1 ? removedAt(without.folders, at) : [{ id, rules: [] }];
+  return { ...without, folders };
 }
 
 /**

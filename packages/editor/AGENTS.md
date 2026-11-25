@@ -31,7 +31,8 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   same thing only while its name stays in the dictionary, so a holder of indexes maps them by name.
 - An edit of a document replaces only the objects it changes and keeps the others, so the rules'
   index (`scriptIndex`) reads again only the rules whose object is new. A rule edit is a function of
-  the script, committed with its undo step by `commitScriptEdit`.
+  the script, committed with its undo step by `commitScriptEdit`; an edit of how the match ends also
+  changes the meta document, and `commitEndingEdit` records both as one step.
 - The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.

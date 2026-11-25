@@ -31,6 +31,16 @@ export {
 export { duplicateFolder, duplicateRule } from './script/duplicate.js';
 export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.js';
 export {
+  commitEndingEdit,
+  type EditedEnding,
+  type Ending,
+  type EndingEdit,
+  type EndingReading,
+  type EndingSetting,
+  readEnding,
+  setEnding,
+} from './script/ending.js';
+export {
   type AddedLine,
   addLine,
   addShortcut,

@@ -192,7 +192,7 @@ function withField<Key extends keyof Rule>(rule: Rule, key: Key, value: Rule[Key
 
 /** A name as a rule or folder stores it: an empty one is no name, a longer one than a label holds is
  *  refused. */
-function storedLabel(label: string | undefined): string | undefined {
+export function storedLabel(label: string | undefined): string | undefined {
   if (label === undefined || label === '') return undefined;
   if (!Label.safeParse(label).success) throw new RangeError('rules: the name is longer than a name may be');
   return label;

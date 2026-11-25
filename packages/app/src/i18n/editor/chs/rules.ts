@@ -42,6 +42,7 @@ export const rules = {
     shiftTimes: '平移时间（{count}）',
     bothWays: '双向',
     unlock: '解锁',
+    ending: '游戏如何结束',
   },
   vocabulary: {
     goals: {
