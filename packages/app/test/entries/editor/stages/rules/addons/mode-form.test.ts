@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
-  click,
+  control,
   input,
   MAPS,
   notes,
@@ -16,27 +16,27 @@ import {
 } from '../../../../../support/addons-tab.js';
 
 const MODE = 5;
-const unset = () => shownForm().querySelector('.editor-addon__select[data-unset="true"]') !== null;
 
 useAddonsPage();
 
 describe('the mode form', () => {
-  it('switches on as a mode of the first map listed, marked to set, named as this map, in one undo step', async () => {
+  it('waits for the author to pick the map, writing nothing, and the pick switches the mode on in one undo step', async () => {
     const opened = await openAddons(rulesScript(), MODE);
-    click(switchOf());
-    expect(opened.model.meta.listing.mode).toEqual({ of: 'fjord', name: { pol: 'Dolina' } });
-    expect(opened.history.nextUndo?.name.key).toBe('rules.addons.mode.steps.on');
-    expect(unset()).toBe(true);
-    const row = document.querySelectorAll('.editor-addons__row')[MODE];
-    expect(row?.querySelector('.editor-addons__state')?.textContent).toBe('włączone · tryb mapy „Fiord”');
+    expect(switchOf().getAttribute('aria-disabled') ?? String(switchOf().disabled)).toBe('true');
+    expect(control<HTMLButtonElement>('mode.of').textContent).toBe(opened.words.mode.pick);
+    expect(opened.model.meta.listing.mode).toBeUndefined();
     pick('mode.of', 'Forteca');
-    expect(opened.model.meta.listing.mode?.of).toBe('forteca');
-    expect(unset()).toBe(false);
+    expect(opened.model.meta.listing.mode).toEqual({ of: 'forteca', name: { pol: 'Dolina' } });
+    expect(opened.history.nextUndo?.name.key).toBe('rules.addons.mode.steps.on');
+    const row = document.querySelectorAll('.editor-addons__row')[MODE];
+    expect(row?.querySelector('.editor-addons__state')?.textContent).toBe('włączone · tryb mapy „Forteca”');
+    pick('mode.of', 'Fiord');
+    expect(opened.model.meta.listing.mode?.of).toBe('fjord');
   });
 
   it("refuses to empty the name's last language beside it, and shows the name again", async () => {
     const opened = await openAddons(rulesScript(), MODE);
-    click(switchOf());
+    pick('mode.of', 'Fiord');
     type('mode.name', ' ');
     expect(notes()).toEqual([opened.words.mode.refusals.nameNeeded]);
     expect(input('mode.name').value).toBe('Dolina');

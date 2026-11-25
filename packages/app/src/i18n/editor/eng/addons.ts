@@ -421,6 +421,8 @@ export const addons = {
     steps: { on: 'start without an army: switched on', off: 'start without an army: switched off' },
   },
   mode: {
+    pick: 'pick a map',
+    waits: 'Pick the map this is a mode of first; picking it switches the add-on on.',
     needsMaps: 'The game has no other map this one could be a mode of.',
     sections: { mode: 'Mode' },
     sectionNotes: {
@@ -430,10 +432,6 @@ export const addons = {
       of: 'Map it is a mode of',
       name: 'Name of the mode ({language})',
       detail: 'One line about the mode ({language})',
-    },
-    unset: {
-      text: 'to set',
-      tip: 'The editor picked a map here for now: pick the one this is a mode of.',
     },
     refusals: { nameNeeded: 'A mode needs a name: type it in another language before you empty this one.' },
     steps: {

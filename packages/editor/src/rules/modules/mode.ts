@@ -57,28 +57,30 @@ function modeOf(meta: MetaDocument): Mode {
   return mode;
 }
 
-/**
- * A mode to switch on: of the map this one was copied from, or else of the first of `maps`, the ids
- * of the format's maps other than this one, named as this map is titled. Null when there is no map to
- * be a mode of.
- */
-export function blankMode(meta: MetaDocument, maps: readonly string[]): Mode | null {
-  const of = meta.origin.copyOf ?? maps[0];
-  return of === undefined ? null : { of, name: { ...meta.title } };
+/** A mode to switch on, of map `of` (empty while the author has not picked one), named as this map is
+ *  titled; by default of the map this one was copied from. */
+export function blankMode(meta: MetaDocument, of: string = meta.origin.copyOf ?? ''): Mode {
+  return { of, name: { ...meta.title } };
 }
 
 /** Switches the mode on with `mode`, which a form kept or {@link blankMode} made, or off for null; a
  *  mode that is on already stays as it is. */
 export function switchMode(script: ScriptDocument, meta: MetaDocument, mode: Mode | null): ModeEdit {
+  if (mode !== null) assertModeOf(meta, mode.of);
   const on = meta.listing.mode !== undefined;
   const next = on === (mode !== null) ? meta : withMode(meta, mode);
   return modeEdit(script, meta, next, mode === null ? 'off' : 'on');
 }
 
-/** The map is a mode of map `of`. */
-export function setModeOf(script: ScriptDocument, meta: MetaDocument, of: string): ModeEdit {
+/** Throws for a map this one cannot be a mode of, which the form never offers: no map id, or itself. */
+function assertModeOf(meta: MetaDocument, of: string): void {
   if (!MapId.safeParse(of).success || of === meta.identity.id)
     throw new RangeError(`rules: no map ${of} to be a mode of`);
+}
+
+/** The map is a mode of map `of`. */
+export function setModeOf(script: ScriptDocument, meta: MetaDocument, of: string): ModeEdit {
+  assertModeOf(meta, of);
   const mode = modeOf(meta);
   return modeEdit(script, meta, mode.of === of ? meta : withMode(meta, { ...mode, of }), 'of');
 }

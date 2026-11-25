@@ -1,7 +1,7 @@
 import type { ContentSet, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
-import { localizedMapText } from '../../../../../game/map/strings.js';
 import { compareLabels } from '../../../../../i18n/index.js';
+import { listedIn, mapCategory, mapItem } from '../../../../main-menu/map-select/model.js';
 import type { ContentNames } from '../content-names.js';
 
 /** A content name a form offers: its slug and its name in the shown language. */
@@ -72,13 +72,29 @@ export interface MapChoice {
   readonly title: string;
 }
 
-/** The maps of `entries` by title in `language`, a map without one by its id. */
+/** The order the mode form offers the menus' maps in: the multiplayer maps, the free single-player
+ *  maps, then the tutorial. */
+const MAP_ORDER: Readonly<Record<ReturnType<typeof mapCategory>, number>> = {
+  multiplayer: 0,
+  free: 1,
+  tutorial: 2,
+  scenes: 3,
+};
+
+/**
+ * The maps of `entries` a map may be a mode of, titled in `language` (by id without a title): every
+ * map a menu lists that is no mode itself, since a menu shows a mode only with such a map. The
+ * multiplayer maps come first, then the free single-player maps and the tutorial, each by title.
+ */
 export function mapChoices(
   entries: readonly MapsIndexEntry[],
   language: MapTextLanguage,
 ): readonly MapChoice[] {
   const compare = compareLabels();
   return entries
-    .map((entry) => ({ id: entry.id, title: localizedMapText(entry.name, language) ?? entry.id }))
-    .sort((a, b) => compare(a.title, b.title) || a.id.localeCompare(b.id));
+    .map((entry) => mapItem(entry, language))
+    .filter((item) => item.mode === undefined && (listedIn(item, 'single') || listedIn(item, 'multiplayer')))
+    .map((item) => ({ id: item.id, title: item.title, order: MAP_ORDER[mapCategory(item)] }))
+    .sort((a, b) => a.order - b.order || compare(a.title, b.title) || a.id.localeCompare(b.id))
+    .map(({ id, title }) => ({ id, title }));
 }

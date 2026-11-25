@@ -417,6 +417,8 @@ export const addons = {
     steps: { on: 'start bez wojska: włączenie', off: 'start bez wojska: wyłączenie' },
   },
   mode: {
+    pick: 'wybierz mapę',
+    waits: 'Najpierw wybierz mapę, której to tryb; wybór włączy dodatek.',
     needsMaps: 'Gra nie ma innej mapy, której ta mogłaby być trybem.',
     sections: { mode: 'Tryb' },
     sectionNotes: {
@@ -426,10 +428,6 @@ export const addons = {
       of: 'Mapa, której to tryb',
       name: 'Nazwa trybu ({language})',
       detail: 'Jedno zdanie o trybie ({language})',
-    },
-    unset: {
-      text: 'do ustawienia',
-      tip: 'Edytor wybrał tu mapę na razie: wybierz tę, której to tryb.',
     },
     refusals: { nameNeeded: 'Tryb potrzebuje nazwy: wpisz ją w innym języku, zanim usuniesz tę.' },
     steps: {

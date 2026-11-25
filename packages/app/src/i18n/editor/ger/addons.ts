@@ -427,6 +427,8 @@ export const addons = {
     steps: { on: 'Start ohne Heer: eingeschaltet', off: 'Start ohne Heer: ausgeschaltet' },
   },
   mode: {
+    pick: 'Karte wählen',
+    waits: 'Wähle zuerst die Karte, deren Modus dies ist; die Wahl schaltet den Zusatz ein.',
     needsMaps: 'Das Spiel hat keine andere Karte, deren Modus diese sein könnte.',
     sections: { mode: 'Modus' },
     sectionNotes: {
@@ -436,10 +438,6 @@ export const addons = {
       of: 'Karte, deren Modus es ist',
       name: 'Name des Modus ({language})',
       detail: 'Ein Satz über den Modus ({language})',
-    },
-    unset: {
-      text: 'festzulegen',
-      tip: 'Der Editor hat hier vorerst eine Karte gewählt: wähle die, deren Modus dies ist.',
     },
     refusals: {
       nameNeeded:

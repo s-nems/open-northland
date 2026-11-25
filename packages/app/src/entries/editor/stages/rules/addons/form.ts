@@ -104,6 +104,8 @@ export interface AddonFormSpec<Value, Refusal extends string> {
   blank(): Value | null;
   /** What else draws the form anew when it changes: the texts, the players. */
   watched(): readonly unknown[];
+  /** Why switching `value` on waits for the author, null when it may be switched on now. */
+  waits?(value: Value): string | null;
   switchOn(value: Value): FormEdit<Refusal>;
   switchOff(): FormEdit<Refusal>;
   /** The keys of the values of a new add-on that the editor filled in for the author to set. */
@@ -365,8 +367,9 @@ export function createAddonForm<Value, Refusal extends string>(
     const on = value !== undefined;
     const shown = value ?? kept ?? spec.blank();
     write(state, on ? form.on : form.off);
-    toggle.update(on, shown !== null);
-    setTip(toggle.element, shown === null ? (spec.needs?.text ?? '') : '');
+    const waits = on || shown === null ? null : (spec.waits?.(shown) ?? null);
+    toggle.update(on, shown !== null && waits === null);
+    setTip(toggle.element, shown === null ? (spec.needs?.text ?? '') : (waits ?? ''));
     setAttribute(root, 'data-off', String(!on));
     setHidden(offBar, on || shown === null);
     setHidden(needs, shown !== null);

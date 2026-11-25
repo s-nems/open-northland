@@ -374,6 +374,8 @@ export const addons = {
     steps: { on: '無軍隊開局：開啟', off: '無軍隊開局：關閉' },
   },
   mode: {
+    pick: '選擇地圖',
+    waits: '請先選擇這張地圖所屬模式的那張地圖；選擇後即開啟此附加功能。',
     needsMaps: '遊戲中沒有其他地圖可以讓這張地圖成為它的模式。',
     sections: { mode: '模式' },
     sectionNotes: { mode: '選單會把這張地圖顯示在它所屬模式的地圖旁邊，使用模式名稱並附一句介紹。' },
@@ -382,7 +384,6 @@ export const addons = {
       name: '模式名稱（{language}）',
       detail: '一句模式介紹（{language}）',
     },
-    unset: { text: '待設定', tip: '編輯器暫時在這裡選了一張地圖：請選擇這張地圖所屬模式的那張地圖。' },
     refusals: { nameNeeded: '模式需要名稱：請先用另一種語言輸入名稱，再清空這一個。' },
     steps: {
       on: '本地圖的模式：開啟',

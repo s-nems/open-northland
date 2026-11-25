@@ -292,7 +292,7 @@ function randomModuleEdit(
       return switchModule(script, 'demobilizedStart', demobilizedStart === undefined ? {} : null);
     default: {
       const mode = meta.listing.mode;
-      if (mode === undefined) return switchMode(script, meta, blankMode(meta, MODE_MAPS));
+      if (mode === undefined) return switchMode(script, meta, blankMode(meta, pick(MODE_MAPS) ?? 'fjord'));
       switch (draw(4)) {
         case 0:
           return switchMode(script, meta, null);

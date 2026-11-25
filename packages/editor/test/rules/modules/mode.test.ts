@@ -10,17 +10,18 @@ const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const meta = () => openedFixture().map.meta;
 
 describe('mode of this map', () => {
-  it('names the map it was copied from, or the first map listed, with this map’s title', () => {
-    expect(blankMode(meta(), ['fjord', 'forteca'])).toEqual({ of: 'fjord', name: { pol: 'Dolina' } });
+  it('names the map it was copied from, or none until the author picks one, with this map’s title', () => {
+    expect(blankMode(meta())).toEqual({ of: '', name: { pol: 'Dolina' } });
+    expect(blankMode(meta(), 'fjord').of).toBe('fjord');
     const copy = { ...meta(), origin: { kind: 'editor' as const, copyOf: 'forteca' } };
-    expect(blankMode(copy, ['fjord'])?.of).toBe('forteca');
-    expect(blankMode(meta(), [])).toBeNull();
+    expect(blankMode(copy).of).toBe('forteca');
+    expect(() => switchMode(rulesScript(), meta(), blankMode(meta()))).toThrow(RangeError);
   });
 
   it('switches on and off in the meta document as one undo step, the script as it was', () => {
     const { model, stored } = openWithScript(rulesScript());
     const history = createHistory();
-    const mode = blankMode(model.meta, ['fjord']);
+    const mode = blankMode(model.meta, 'fjord');
     const on = switchMode(model.main.script, model.meta, mode);
     expect(on.script).toBe(on.base);
     expect(on.meta.listing.mode).toEqual(mode);

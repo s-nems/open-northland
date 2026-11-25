@@ -430,6 +430,8 @@ export const addons = {
     steps: { on: 'inizio senza esercito: attivazione', off: 'inizio senza esercito: disattivazione' },
   },
   mode: {
+    pick: 'scegli una mappa',
+    waits: "Scegli prima la mappa di cui questa è una modalità; la scelta attiva l'aggiunta.",
     needsMaps: "Il gioco non ha un'altra mappa di cui questa possa essere una modalità.",
     sections: { mode: 'Modalità' },
     sectionNotes: {
@@ -439,10 +441,6 @@ export const addons = {
       of: 'Mappa di cui è la modalità',
       name: 'Nome della modalità ({language})',
       detail: 'Una frase sulla modalità ({language})',
-    },
-    unset: {
-      text: 'da impostare',
-      tip: "L'editor ha scelto qui una mappa per ora: scegli quella di cui questa è una modalità.",
     },
     refusals: {
       nameNeeded: "Una modalità richiede un nome: scrivilo in un'altra lingua prima di svuotare questo.",

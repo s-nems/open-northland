@@ -205,18 +205,12 @@ export interface UnsetMark {
   readonly tip: string;
 }
 
-/** The tag a field carries while the form filled its value in and the author has not set it yet. */
-function unsetTag(mark: UnsetMark): HTMLElement {
-  const tag = element('span', 'editor-addon__unset');
-  write(tag, mark.text);
-  setTip(tag, mark.tip);
-  return tag;
-}
-
 /** A node of the map, x and y in hexes; either field takes a pasted „x, y”. */
 export function pointControl<Value>(options: PointOptions<Value>): Control<Value> {
   const root = element('span', 'editor-addon__point');
-  const mark = unsetTag(options.unsetMark);
+  const mark = element('span', 'editor-addon__unset');
+  write(mark, options.unsetMark.text);
+  setTip(mark, options.unsetMark.tip);
   let held: ModuleNode | undefined;
   const lastOf = (name: 'x' | 'y'): Bounds => ({ min: 0, max: options.last[name] });
   const put = (point: ModuleNode) => {
@@ -273,9 +267,6 @@ export interface SelectOptions<Value> {
   readonly read: (value: Value) => string | undefined;
   readonly choices: (value: Value) => readonly DropdownChoice<string>[];
   readonly write: (id: string) => void;
-  /** Whether the form picked the value and the author has not picked one yet, and the tag that says
-   *  so. */
-  readonly unset?: { readonly now: () => boolean; readonly mark: UnsetMark };
 }
 
 /** One of a list, as the game's dropdowns pick; a value the list lacks shows as it is stored. */
@@ -290,9 +281,6 @@ export function selectControl<Value>(options: SelectOptions<Value>): Control<Val
   });
   dropdown.button.setAttribute(KEY_ATTRIBUTE, options.key);
   root.append(dropdown.root);
-  const { unset } = options;
-  const mark = unset === undefined ? null : unsetTag(unset.mark);
-  if (mark !== null) root.append(mark);
   return {
     element: root,
     show(value, enabled) {
@@ -302,10 +290,6 @@ export function selectControl<Value>(options: SelectOptions<Value>): Control<Val
       dropdown.setEntries(listed || id === '' ? choices : [...choices, { id, label: id }]);
       dropdown.setActive(id);
       dropdown.setDisabled(!enabled);
-      if (mark === null || unset === undefined) return;
-      const waiting = unset.now();
-      setAttribute(root, 'data-unset', String(waiting));
-      setHidden(mark, !waiting);
     },
   };
 }

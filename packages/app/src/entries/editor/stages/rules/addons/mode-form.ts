@@ -10,17 +10,15 @@ import {
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { MapChoice } from './choices.js';
-import { createNote, field, selectControl, textControl } from './fields.js';
+import { type Control, createNote, field, selectControl, textControl } from './fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from './form.js';
 import { grid, section } from './parts.js';
-
-/** The key of the map the mode is of, which the form marks while it picked one for the author. */
-const OF_KEY = 'mode.of';
 
 /**
  * The „Tryb tej mapy” form (RULES.md section 7, FORMAT.md `listing.mode`): the map this one is a mode
  * of, picked by title from the maps the game lists, and the mode's name and one line about it in the
- * map's language. It edits the meta document; the menu lists a mode with the map it is of.
+ * map's language. It edits the meta document; the menu lists a mode with the map it is of. A map that
+ * is no copy waits for the author to pick the map: picking it switches the mode on.
  */
 export function createModeForm(deps: AddonFormDeps & { readonly maps: readonly MapChoice[] }): AddonForm {
   const words = deps.words.mode;
@@ -29,20 +27,18 @@ export function createModeForm(deps: AddonFormDeps & { readonly maps: readonly M
   const others = deps.maps.filter(
     (map) => map.id !== model.meta.identity.id && MapId.safeParse(map.id).success,
   );
+  const copied = model.meta.origin.copyOf !== undefined;
   return createAddonForm<Mode, ModeRefusal>(deps, {
     key: 'mode',
     name: deps.words.kinds.mode.name,
     note: deps.words.kinds.mode.note,
     read: () => model.meta.listing.mode,
-    blank: () =>
-      blankMode(
-        model.meta,
-        others.map((map) => map.id),
-      ),
+    blank: () => (copied || others.length > 0 ? blankMode(model.meta) : null),
     watched: () => [],
+    waits: (mode) => (mode.of === '' ? words.waits : null),
     switchOn: (mode) => switchMode(model.main.script, model.meta, mode),
     switchOff: () => switchMode(model.main.script, model.meta, null),
-    filled: (mode) => (mode.of === model.meta.origin.copyOf ? [] : [OF_KEY]),
+    filled: () => [],
     refusal: (refused) => words.refusals[refused],
     sections: (ctx) => [
       {
@@ -63,18 +59,28 @@ function modeSection(
   const words = deps.words.mode;
   const root = section(words.sections.mode, words.sectionNotes.mode);
   const ofNote = createNote();
-  const of = ctx.control(
-    selectControl<Mode>({
-      key: OF_KEY,
-      label: words.fields.of,
-      read: (mode) => mode.of,
-      choices: () => maps.map((map) => ({ id: map.id, label: map.title, detail: map.id })),
-      write: (id) => {
-        if (ctx.commit(setModeOf(ctx.script(), ctx.meta(), id), ofNote)) ctx.settle(OF_KEY);
-      },
-      unset: { now: () => ctx.unset(OF_KEY), mark: words.unset },
-    }),
-  );
+  const placeholder = { id: '', label: words.pick, disabled: true };
+  const choices = maps.map((map) => ({ id: map.id, label: map.title, detail: map.id }));
+  const select = selectControl<Mode>({
+    key: 'mode.of',
+    label: words.fields.of,
+    read: (mode) => mode.of,
+    choices: (mode) => (mode.of === '' ? [placeholder, ...choices] : choices),
+    write: (id) => {
+      const meta = ctx.meta();
+      // While the mode is off, picking its map switches it on.
+      const edit =
+        meta.listing.mode === undefined
+          ? switchMode(ctx.script(), meta, blankMode(meta, id))
+          : setModeOf(ctx.script(), meta, id);
+      ctx.commit(edit, ofNote);
+    },
+  });
+  // A mode waiting for its map takes the pick while it is off.
+  const of = ctx.control<Control<Mode>>({
+    element: select.element,
+    show: (mode, enabled) => select.show(mode, enabled || mode.of === ''),
+  });
   const line = (which: 'name' | 'detail', longest: number) => {
     const note = createNote();
     const label = formatMessage(words.fields[which], { language: ctx.languageTag });
