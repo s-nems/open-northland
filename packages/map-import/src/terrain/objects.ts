@@ -8,6 +8,9 @@ const EMLA_EMPTY = 0xffff;
 const LMLP_NEUTRAL = 0xff;
 const LMLP_MAX_PLAYER = MAP_PLAYER_SLOTS - 1;
 
+/** A placement is three numbers: its half-cell node `hx`, `hy` and its index into the type list. */
+export const PLACEMENT_FIELDS = 3;
+
 export interface ObjectsLayer {
   readonly types: string[];
   readonly placements: number[];

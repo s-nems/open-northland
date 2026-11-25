@@ -1,8 +1,6 @@
 import { type MapObject, type MapObjectEdit, mapHoldsNode } from '@open-northland/data';
 import type { MapDatTerrainFile } from './index.js';
-
-/** A placement is three numbers: its half-cell node and its index into the type list. */
-const PLACEMENT_FIELDS = 3;
+import { PLACEMENT_FIELDS } from './objects.js';
 
 /**
  * The terrain's objects with `edits` applied, still in row-major half-cell order; the terrain is not
