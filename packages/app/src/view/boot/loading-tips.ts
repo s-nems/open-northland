@@ -145,27 +145,34 @@ function cryptoRandom(): number {
   return (crypto.getRandomValues(new Uint32Array(1))[0] as number) / 2 ** 32;
 }
 
-/** The tip panel for the boot card, or null when no tip is available. */
-export function loadingTipPanel(bindings: KeyBindings): HTMLElement | null {
-  const tip = nextLoadingTip(bindings);
-  if (tip === null) return null;
+/** The boot card's tip panel around a tip's text. */
+export function tipPanel(...text: readonly (Node | string)[]): HTMLElement {
   const heading = document.createElement('div');
   heading.className = 'boot-tip__heading';
   heading.textContent = messages().loadingTips.heading;
   const body = document.createElement('p');
   body.className = 'boot-tip__text';
+  body.append(...text);
+  const panel = document.createElement('aside');
+  panel.className = 'boot-tip';
+  panel.append(heading, body);
+  return panel;
+}
+
+/** The tip panel for the boot card, or null when no tip is available. */
+export function loadingTipPanel(bindings: KeyBindings): HTMLElement | null {
+  const tip = nextLoadingTip(bindings);
+  if (tip === null) return null;
+  const text: (Node | string)[] = [];
   for (const segment of tipSegments(tip, bindings)) {
     if ('keycap' in segment) {
       const kbd = document.createElement('kbd');
       kbd.className = 'boot-tip__key';
       kbd.textContent = segment.keycap;
-      body.append(kbd);
+      text.push(kbd);
     } else {
-      body.append(segment.text);
+      text.push(segment.text);
     }
   }
-  const panel = document.createElement('aside');
-  panel.className = 'boot-tip';
-  panel.append(heading, body);
-  return panel;
+  return tipPanel(...text);
 }

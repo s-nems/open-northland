@@ -77,10 +77,11 @@ function node(className: string, ...children: readonly HTMLElement[]): HTMLDivEl
 
 /** Mount the card for an entry's own ordered step list; `onProgress` hears each step's start fraction.
  *  A card mounted over one already up keeps its still, so a boot handed between two step lists does
- *  not flash another picture. */
+ *  not flash another picture. The game's next tip shows unless the entry brings its own. */
 export function mountBootProgress(
   phases: readonly BootPhase[],
   onProgress?: (fraction: number) => void,
+  tip: HTMLElement | null = loadingTipPanel(readStoredSettings().keyBindings),
 ): BootProgress {
   const still = overlay?.style.getPropertyValue('--boot-still') || bootStillImage(pickBootStill());
   dismissBootProgress();
@@ -91,7 +92,6 @@ export function mountBootProgress(
   root.style.setProperty('--boot-still', still);
   root.setAttribute('role', 'status');
   label.setAttribute('aria-live', 'polite');
-  const tip = loadingTipPanel(readStoredSettings().keyBindings);
   if (tip !== null) root.append(tip);
   document.body.append(root);
   overlay = root;
