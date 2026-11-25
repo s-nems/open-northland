@@ -50,6 +50,7 @@ export const slots = {
     area: '點擊區域中心並拖動以設定範圍，用於：{sentence}',
     square: '點擊方形區域中心並拖動以設定半邊長，用於：{sentence}',
     members: '點擊要加入群組 {group} 的單位。按 Esc 結束。',
+    formPoint: '在地圖上指定：{point}',
   },
   mice: {
     point: '指定一個點',

@@ -4,8 +4,8 @@ import { localizedMapText } from '../../../../../game/map/strings.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { ContentChoice } from './choices.js';
 import { clockText } from '../../../shell/clock.js';
+import type { ContentChoice } from './choices.js';
 import {
   type Control,
   createNote,
@@ -87,6 +87,7 @@ export function pointField<Value, Refusal extends string>(
       unsetMark: form.unset,
       settled: () => ctx.settle(key),
       unit: form.units.hexes,
+      pick: ctx.pick(label),
     }),
   );
   return field(label, control.element, null, note).element;

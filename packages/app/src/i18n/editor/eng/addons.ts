@@ -58,6 +58,7 @@ export const addons = {
     bounds: 'From {min} to {max}',
     timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
     pointTip: 'A node of the map in hexes: x from 0 to {x}, y from 0 to {y}',
+    pickPoint: 'Pick on the map',
     seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',

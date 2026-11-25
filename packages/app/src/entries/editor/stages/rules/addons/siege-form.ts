@@ -6,12 +6,19 @@ import {
   type SiegePart,
   type SiegeRefusal,
   setSiegePart,
+  siegePlace,
   switchSiege,
 } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Note } from './fields.js';
-import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from './form.js';
+import {
+  type AddonForm,
+  type AddonFormDeps,
+  createAddonForm,
+  type FormContext,
+  type FormPoint,
+} from './form.js';
 import { afterLandingDeleted, afterTargetDeleted, KEEP_POINT, marchKey, PORTER_POINT } from './point-keys.js';
 import { siegeSections } from './siege-sections.js';
 import { createSiegeTimeline } from './timeline.js';
@@ -80,6 +87,7 @@ export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: ()
       text: words.needsSeats,
       action: { label: deps.words.form.toPlayers, run: deps.openPlayers },
     },
+    points: (siege) => siegePoints(words, siege),
     writesTexts: true,
     top: createSiegeTimeline(words),
     remember(siege) {
@@ -89,4 +97,26 @@ export function createSiegeForm(deps: AddonFormDeps & { readonly openPlayers: ()
       }
     },
   });
+}
+
+/** The points of a siege, each named as its field is. */
+function siegePoints(words: SiegeWords, siege: Siege): readonly FormPoint[] {
+  const placed: FormPoint[] = [];
+  for (const place of [KEEP_POINT, PORTER_POINT] as const) {
+    const point = siegePlace(siege, place);
+    if (point !== undefined) placed.push({ label: words.fields[place], point });
+  }
+  siege.attacks.targets.forEach((target, at) => {
+    const n = at + 1;
+    placed.push({ label: `${words.columns.march} ${n}`, point: { x: target.x, y: target.y } });
+    target.landings.forEach((landing, row) => {
+      const where = `${n}.${row + 1}`;
+      placed.push({
+        label: `${words.columns.sea} ${where}`,
+        point: { x: landing.spawnX, y: landing.spawnY },
+      });
+      placed.push({ label: `${words.columns.shore} ${where}`, point: { x: landing.x, y: landing.y } });
+    });
+  });
+  return placed;
 }

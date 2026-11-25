@@ -1,5 +1,5 @@
 import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/data/map-format';
-import { holds, type NewPlace, type PlaceKind } from '@open-northland/editor/rules';
+import { holds, type ModuleNode, type NewPlace, type PlaceKind } from '@open-northland/editor/rules';
 import { hexDistanceBetween } from '@open-northland/sim';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
@@ -189,5 +189,23 @@ export function pickMembers(
       marks.lightGroup(null);
       ended();
     },
+  });
+}
+
+/** „Wskaż na mapie” of a form's point: the map arms for the point `label` names, and the node clicked
+ *  is written at once. */
+export function pickFormPoint(
+  map: RulesMap,
+  words: MapPickDeps['words'],
+  label: string,
+  write: (point: ModuleNode) => void,
+): void {
+  map.arm({
+    purpose: formatMessage(words.banners.formPoint, { point: label }),
+    mouse: words.mice.point,
+    drag: null,
+    picked: (at) => write({ x: at.col, y: at.row }),
+    stays: false,
+    cancelled: () => {},
   });
 }

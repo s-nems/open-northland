@@ -8,6 +8,7 @@ import {
   commitScriptEdit,
   type MetaScriptEdit,
   type ModuleEdit,
+  type ModuleNode,
   type ModuleNotice,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
@@ -17,7 +18,15 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices } from './choices.js';
-import { type Control, createNote, HOME_ATTRIBUTE, KEY_ATTRIBUTE, NOTE_CLASS, type Note } from './fields.js';
+import {
+  type Control,
+  createNote,
+  HOME_ATTRIBUTE,
+  KEY_ATTRIBUTE,
+  NOTE_CLASS,
+  type Note,
+  type PointPick,
+} from './fields.js';
 
 /** The words every add-on form shares. */
 export type FormWords = EditorMessages['rules']['addons']['form'];
@@ -31,6 +40,20 @@ export interface AddonFormDeps {
   readonly names: MapNames;
   /** A passing note at the bottom of the window. */
   readonly toast: (text: string) => void;
+  readonly map: FormMap;
+}
+
+/** A point of a form and its name, as the map draws it while the form shows. */
+export interface FormPoint {
+  readonly label: string;
+  readonly point: ModuleNode;
+}
+
+/** The map a form picks its points on. */
+export interface FormMap {
+  /** Arm the map for the point `label` names; `write` takes the node clicked, and `back` gives the
+   *  keyboard back once the pick ended. */
+  pick(label: string, write: (point: ModuleNode) => void, back: () => void): void;
 }
 
 /** An edit a form commits: of a module, of a module and the map's texts, or of the meta document. */
@@ -65,6 +88,8 @@ export interface FormContext<Value, Refusal extends string> {
   say(note: Note, text: string): void;
   /** Registers a control the form shows the value through. */
   control<Shown extends Control<Value>>(control: Shown): Shown;
+  /** „Wskaż na mapie” of the point `label` names. */
+  pick(label: string): PointPick;
   /** Whether the form filled value `key` in and the author has not set it yet; marking and settling
    *  it, and moving the marks when a row goes (`shift` maps the marked keys to the ones that stay). */
   unset(key: string): boolean;
@@ -115,6 +140,8 @@ export interface AddonFormSpec<Value, Refusal extends string> {
   filled(value: Value): readonly string[];
   refusal(refused: Refusal, params: RefusalParams): string;
   sections(ctx: FormContext<Value, Refusal>): readonly FormSection<Value>[];
+  /** The points of `value` the map draws while the form shows. */
+  points?(value: Value): readonly FormPoint[];
   /** What the form says while the map cannot take the add-on, and the stage that fixes it; none for an
    *  add-on every map takes. */
   readonly needs?: { readonly text: string; readonly action?: { readonly label: string; run(): void } };
@@ -131,6 +158,8 @@ export interface AddonForm {
   readonly element: HTMLElement;
   /** Keep up with the map; draw again only while `visible`. */
   show(visible: boolean): void;
+  /** The add-on's points while it is on, none while it is off. */
+  points(): readonly FormPoint[];
 }
 
 /** How long a moved row shows where it went, in ms: as long as a warning's outline (UI.md "Opened
@@ -230,6 +259,7 @@ export function createAddonForm<Value, Refusal extends string>(
       collecting.push(control);
       return control;
     },
+    pick: (label) => ({ label: form.pickPoint, run: (put, back) => deps.map.pick(label, put, back) }),
     unset: (key) => unset.has(key),
     markUnset(keys) {
       for (const key of keys) unset.add(key);
@@ -409,7 +439,12 @@ export function createAddonForm<Value, Refusal extends string>(
     for (const section of drawnSections) for (const control of section.controls) control.show(shown, on);
   }
 
-  return { element: root, show };
+  function points(): readonly FormPoint[] {
+    const value = spec.read();
+    return value === undefined ? [] : (spec.points?.(value) ?? []);
+  }
+
+  return { element: root, show, points };
 }
 
 /** The name of a map's language in the interface's own language: „polski”, „Polish”, „Polnisch”. */

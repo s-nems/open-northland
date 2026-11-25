@@ -55,6 +55,7 @@ export const slots = {
     area: 'Die Mitte des Gebiets klicken und ziehen, um die Reichweite zu setzen, für: {sentence}',
     square: 'Die Mitte des Quadrats klicken und ziehen, um die halbe Seite zu setzen, für: {sentence}',
     members: 'Klicke, wer zur Gruppe {group} kommt. Esc beendet es.',
+    formPoint: 'Auf der Karte zeigen: {point}',
   },
   mice: {
     point: 'zeigt einen Punkt',

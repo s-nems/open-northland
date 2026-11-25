@@ -53,6 +53,7 @@ export const slots = {
     area: 'Click the middle of the area and drag to set its range, for: {sentence}',
     square: 'Click the middle of the square and drag to set its half side, for: {sentence}',
     members: 'Click who joins the group {group}. Esc ends it.',
+    formPoint: 'Pick on the map: {point}',
   },
   mice: {
     point: 'picks a point',

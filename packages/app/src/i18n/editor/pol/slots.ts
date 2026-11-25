@@ -55,6 +55,7 @@ export const slots = {
     area: 'Kliknij środek obszaru i przeciągnij, żeby ustawić zasięg, dla: {sentence}',
     square: 'Kliknij środek kwadratu i przeciągnij, żeby ustawić pół boku, dla: {sentence}',
     members: 'Klikaj na mapie, kogo dodać do grupy {group}. Esc kończy.',
+    formPoint: 'Wskaż na mapie: {point}',
   },
   mice: {
     point: 'wskazuje punkt',

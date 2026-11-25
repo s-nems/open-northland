@@ -20,6 +20,7 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import type { PlaceMark } from '../../marks/layer.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -44,6 +45,7 @@ import {
 } from './query.js';
 import { ruleReading } from './reading.js';
 import { placeWhere } from './slots/entries.js';
+import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { type UseCandidate, useCandidates } from './uses.js';
@@ -153,6 +155,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   // ---------- the left column: tabs, tools, count line, list ----------
   const root = element('div', 'editor-rules');
   const left = element('div', 'editor-rules__left');
+  /** The points of the add-on form that shows, which the map draws while the Dodatki tab is open. */
+  let addonPoints: readonly PlaceMark[] = [];
   const marks = createRuleMarks({
     map: deps.map,
     index,
@@ -209,6 +213,20 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     names: reading.names,
     toast: deps.toast,
     openPlayers: () => deps.openStage('players'),
+    map: {
+      pick: (label, write) => pickFormPoint(deps.map, words.rules.slots, label, write),
+      show(points) {
+        addonPoints = points.map(({ label, point }) => ({
+          kind: 'point',
+          hx: point.x,
+          hy: point.y,
+          size: 0,
+          label,
+          lit: false,
+        }));
+        if (tab === 'addons') marks.showForm(addonPoints);
+      },
+    },
   });
   left.append(tabs.element, rulesPanel, otherPanel, addons.list);
   right.append(addons.detail);
@@ -389,6 +407,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     );
   }
   function drawTabs(): void {
+    marks.showForm(tab === 'addons' ? addonPoints : null);
     const current = script();
     tabs.update(tab, {
       rules: rules().length,

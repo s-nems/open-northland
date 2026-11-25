@@ -50,6 +50,7 @@ export const slots = {
     area: '点击区域中心并拖动以设置范围，用于：{sentence}',
     square: '点击方形区域中心并拖动以设置半边长，用于：{sentence}',
     members: '点击要加入群组 {group} 的单位。按 Esc 结束。',
+    formPoint: '在地图上指定：{point}',
   },
   mice: {
     point: '指定一个点',

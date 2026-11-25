@@ -58,6 +58,7 @@ export const addons = {
     bounds: 'Da {min} a {max}',
     timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
     pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
+    pickPoint: 'Indica sulla mappa',
     seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',

@@ -53,6 +53,7 @@ export const addons = {
     bounds: 'От {min} до {max}',
     timeTip: 'Время игры как мм:сс, ч:мм:сс или в секундах, от {min} до {max}',
     pointTip: 'Узел карты в гексах: x от 0 до {x}, y от 0 до {y}',
+    pickPoint: 'Указать на карте',
     seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',

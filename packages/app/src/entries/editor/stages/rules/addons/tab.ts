@@ -8,7 +8,7 @@ import type { MapNames } from '../names.js';
 import type { ContentChoices, MapChoice } from './choices.js';
 import { createDemobilizedForm } from './demobilized-form.js';
 import { createDropsForm } from './drops-form.js';
-import type { AddonForm } from './form.js';
+import type { AddonForm, FormMap, FormPoint } from './form.js';
 import { createGearForm } from './gear-form.js';
 import { createHeroesForm } from './heroes-form.js';
 import { createModeForm } from './mode-form.js';
@@ -30,6 +30,8 @@ export interface AddonsTabDeps {
   readonly names: MapNames;
   readonly toast: (text: string) => void;
   readonly openPlayers: () => void;
+  /** The map the forms pick their points on and draw them on while one shows. */
+  readonly map: FormMap & { show(points: readonly FormPoint[]): void };
 }
 
 /** The Dodatki tab: the list of add-ons in the left column, the chosen one's form in the right. */
@@ -152,6 +154,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
       form.show(addon === chosen);
     }
     subMaps.show();
+    deps.map.show(formOf(chosen).points());
   }
 
   const unlisten = model.listen((change) => {

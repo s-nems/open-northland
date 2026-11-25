@@ -54,6 +54,7 @@ export const addons = {
     bounds: 'Von {min} bis {max}',
     timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
     pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',
+    pickPoint: 'Auf der Karte zeigen',
     seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',

@@ -1,5 +1,7 @@
 import type { Bounds, ModuleNode } from '@open-northland/editor/rules';
+import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
+  button,
   element,
   setAttribute,
   setHidden,
@@ -214,6 +216,14 @@ export interface PointOptions<Value> {
   readonly settled: () => void;
   /** The unit after the two fields, before the tag of a point to set. */
   readonly unit?: string;
+  readonly pick: PointPick;
+}
+
+/** „Wskaż na mapie” of a point: its label, and the pick that writes the node clicked and gives the
+ *  keyboard `back` once it ended. */
+export interface PointPick {
+  readonly label: string;
+  readonly run: (write: (point: ModuleNode) => void, back: () => void) => void;
 }
 
 /** The tag of a value the form filled in that the author has not set yet, and its tooltip. */
@@ -222,7 +232,8 @@ export interface UnsetMark {
   readonly tip: string;
 }
 
-/** A node of the map, x and y in hexes; either field takes a pasted „x, y”. */
+/** A node of the map, x and y in hexes; either field takes a pasted „x, y”, and „Wskaż na mapie” the
+ *  node clicked. */
 export function pointControl<Value>(options: PointOptions<Value>): Control<Value> {
   const root = element('span', 'editor-addon__point');
   const mark = element('span', 'editor-addon__unset');
@@ -266,7 +277,13 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
     write(unit, options.unit);
     root.append(unit);
   }
-  root.append(mark);
+  const pick = button('on-button editor-addon__pick', GLYPH.crosshair);
+  pick.setAttribute('aria-label', options.pick.label);
+  setTip(pick, options.pick.label);
+  pick.addEventListener('click', () => {
+    if (!pick.disabled) options.pick.run(put, () => pick.focus({ preventScroll: true }));
+  });
+  root.append(pick, mark);
   const tip = formatMessage(options.tip, { x: options.last.x, y: options.last.y });
   return {
     element: root,
@@ -276,6 +293,7 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
       y.show(value, enabled);
       setTip(x.input, tip);
       setTip(y.input, tip);
+      pick.disabled = !enabled;
       const unset = options.unset();
       setAttribute(root, 'data-unset', String(unset));
       setHidden(mark, !unset);

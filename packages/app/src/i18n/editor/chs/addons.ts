@@ -51,6 +51,7 @@ export const addons = {
     bounds: '从 {min} 到 {max}',
     timeTip: '对局时间，格式为 mm:ss、h:mm:ss 或秒数，从 {min} 到 {max}',
     pointTip: '地图上的一个节点，以格计：x 从 0 到 {x}，y 从 0 到 {y}',
+    pickPoint: '在地图上指定',
     seatLabel: '{seat} {name}',
     notice: {
       named: '{name}（{language}）',

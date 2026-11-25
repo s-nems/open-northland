@@ -73,6 +73,11 @@ export function createHeroesForm(deps: AddonFormDeps & { readonly openPlayers: (
       },
     ],
     needs: { text: words.needsSeats, action: { label: deps.words.form.toPlayers, run: deps.openPlayers } },
+    points: (heroes) =>
+      heroes.placed.map((hero, row) => ({
+        label: formatMessage(words.heading, { n: row + 1 }),
+        point: { x: hero.x, y: hero.y },
+      })),
     writesTexts: true,
   });
 }

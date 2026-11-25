@@ -3,6 +3,7 @@
 import type { Group, Unit } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { siegeScript } from '../../../../../../../editor/test/fixtures/siege.js';
 import { memberAt } from '../../../../../../src/entries/editor/stages/rules/slots/map-picks.js';
 import {
   buttonNamed,
@@ -122,6 +123,30 @@ describe('the map of the opened rule', () => {
     expect(map.marks()?.places.at(-1)).toMatchObject({ kind: 'area', hx: 2, hy: 2, size: 5, lit: true });
     type(document.querySelector<HTMLInputElement>('.editor-slot-menu input') ?? undefined, '8');
     expect(map.marks()?.places.at(-1)).toMatchObject({ size: 8, label: '8 hexów' });
+  });
+});
+
+describe('the map of the Dodatki tab', () => {
+  it('draws the siege points while the tab shows, and writes the point picked for a field', async () => {
+    const { model, map } = await openRulesStage(siegeScript());
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.editor-tabs .on-tab')];
+    click(tabs.at(-1) as HTMLButtonElement);
+    const labels = () => map.marks()?.places.map((place) => `${place.label} ${place.hx},${place.hy}`);
+    expect(labels()).toEqual([
+      'Punkt twierdzy 4,2',
+      'Chorągiewka tragarzy 4,2',
+      'Dokąd maszeruje 1 1,1',
+      'Na morzu 1.1 0,0',
+      'Na brzegu 1.1 1,0',
+      'Dokąd maszeruje 2 5,3',
+    ]);
+    click(buttonNamed('Wskaż na mapie'));
+    expect(map.armed()?.purpose).toBe('Wskaż na mapie: Punkt twierdzy');
+    map.click(9, 7);
+    expect(model.main.script.modules.siege?.stronghold).toMatchObject({ x: 9, y: 7 });
+    expect(labels()?.[0]).toBe('Punkt twierdzy 9,7');
+    click(tabs[0] as HTMLButtonElement);
+    expect(map.marks()?.places).toEqual([]);
   });
 });
 

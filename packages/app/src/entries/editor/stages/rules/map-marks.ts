@@ -53,6 +53,8 @@ export interface RuleMarks {
   preview(mark: PlaceMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
+  /** Show the points of the form that shows in place of the rule's, or with null the rule's again. */
+  showForm(points: readonly PlaceMark[] | null): void;
 }
 
 /**
@@ -64,6 +66,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let rule: RuleId | null = null;
   let previewed: PlaceMark | null = null;
   let lit: string | null = null;
+  let form: readonly PlaceMark[] | null = null;
 
   const membersOf = (groups: ReadonlyMap<string, string>): MemberMark[] => {
     const members: MemberMark[] = [];
@@ -87,6 +90,11 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   };
 
   const draw = (): void => {
+    if (form !== null) {
+      const shown = previewed === null ? form : [...form, previewed];
+      deps.map.show(shown.length === 0 ? NO_MARKS : { places: shown, members: [] });
+      return;
+    }
     const places: PlaceMark[] = [];
     const groups = new Map<string, string>();
     for (const thing of rule === null || deps.index.rule(rule) === undefined
@@ -125,6 +133,10 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     },
     lightGroup(id) {
       lit = id;
+      draw();
+    },
+    showForm(points) {
+      form = points;
       draw();
     },
   };

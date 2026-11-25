@@ -201,6 +201,7 @@ function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore
         unset: () => ctx.unset(landingKey(target, row, side)),
         unsetMark: ctx.form.unset,
         settled: () => ctx.settle(landingKey(target, row, side)),
+        pick: ctx.pick(`${ctx.words.columns[side]} ${target + 1}.${row + 1}`),
       }),
     );
 }
