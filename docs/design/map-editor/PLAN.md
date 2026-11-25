@@ -351,6 +351,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M10-03 | Editor help pages | small | M9-03 | - | no | todo |
 | M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
 | M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
+| M10-07 | End-to-end journeys | medium | M9-03, M9-04, M8-05, M3-07, M4-03, M5-02c, M6-05, M7-02 | - | no | todo |
 | M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
 Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
@@ -1179,6 +1180,30 @@ Goal: every contract change in "Definition of done" written; documents moved or 
 decides.
 - Verify: `npm run check:docs`.
 
+#### M10-07 End-to-end journeys (medium)
+Goal: automated proof that a map of the original game survives the whole path an author takes:
+converted, opened, edited, saved, opened again and played. Package tests cover each step alone; this
+package covers the chain.
+- Scope: three tiers, each in the existing test mode that fits it, none a new runner.
+  1. Corpus, headless, in `npm run test:content`: every converted map is opened as a copy through the
+     editor model, takes one scripted edit per stage (a ground and height stamp, a tint, a placed and a
+     removed object, a moved start, a changed rule, a changed text), is saved, and is opened again. The
+     reopened documents hold exactly those edits and differ from the unedited copy nowhere else.
+  2. Play, headless, in `npm run test:content`: for a named handful of those edited maps (the
+     smallest, the largest, the scenario with the most rules, one skirmish, one with sub-maps) the
+     world builds, the simulation runs a fixed number of ticks without an error, and two builds from
+     the same saved documents reach the same state hash.
+  3. Browser, in `npm run test:gate`, and once on desktop in `npm run test:desktop`: menu, editor,
+     „Kopia mapy z gry” of one small map, a brush stroke, save, reload the page, open the map from
+     „Moje mapy”, „Zagraj”, the match runs, the way back returns to the same stage; then zip export
+     and import of that map give equal documents.
+- The original `map.dat` enters through the pipeline's converter, never through the editor, so tier 1
+  starts from the converted corpus; the converter's own byte-level tests stay in `npm run test:pipeline`.
+- The tick count, the handful of maps and the scripted edits are named constants in one support
+  file, labelled as test design values.
+- Verify: the three tiers pass; the report gives each tier's run time and the tiers' cost added to
+  `test:content` and `test:gate`. A map that fails is reported by name, never skipped.
+
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
 report to the owner. No merge without the owner's go.
@@ -1194,7 +1219,8 @@ report to the owner. No merge without the owner's go.
   program changed.
 - Real content: M1-02's comparison passes on all converted maps or differs exactly by the list the
   owner accepted in M0-S5; every shipped map opens in the editor and saves byte-equal documents without
-  edits, with an unchanged revision; catalogue conversion through `packages/api` writes v1.
+  edits, with an unchanged revision; M10-07's journeys pass on the corpus, in the browser and on
+  desktop; catalogue conversion through `packages/api` writes v1.
 - Format: `MAP_FORMAT_VERSION` is 1 and unreleased; the v1 fixture with its test is committed;
   `map-format/migrate/` has no step; a reader refuses another version, naming the release; the
   content build stamp and the API's conversion key include the version.
