@@ -878,8 +878,8 @@ interface Asset {
   clip, 263 s, is 1,026 KiB). It is converted on upload in the editor and at import with one encoder
   and one setting (see "Recording conversion"), so within one JavaScript engine family the same
   source recording gets the same bytes and one asset id whichever way it enters a map. At import a clip longer than the cap holds at
-  32 kbit/s (393 s) is left out with a warning before it is decoded, and so is one that does not
-  convert; the rest of the map converts.
+  32 kbit/s (393 s), with more than two channels or faster than 48 kHz is left out with a warning
+  before it is decoded, and so is one that does not convert; the rest of the map converts.
 - A map holds at most 512 assets and 24 MiB of asset bytes. These caps refuse an editor map at
   save. A converted map that passes them leaves recordings out, the largest first and equal sizes by
   asset id, each with a warning, until it fits; it is refused only when its pictures alone do not

@@ -18,6 +18,13 @@ const BITS_PER_BYTE = 8;
 /** The longest clip a recording holds at that bitrate within the format's cap, about 393 s. A longer
  *  one is left out before it is decoded, since decoding and encoding it cost minutes of work. */
 const MAX_RECORDING_SECONDS = (ASSET_MAX_BYTES['audio/ogg'] * BITS_PER_BYTE) / RECORDING_BITRATE;
+/** A clip is mono or stereo, as every corpus clip is mono. */
+const MAX_CLIP_CHANNELS = 2;
+/** The highest rate a clip is read at, the recording's own; every corpus clip is at 44.1 kHz. */
+const MAX_CLIP_SAMPLE_RATE = 48_000;
+/** The most samples a clip decodes to across its channels, which bounds the decode's memory: the
+ *  longest recording in stereo at the highest rate, about 37.7 million, 151 MB as 32-bit floats. */
+const MAX_CLIP_SAMPLES = Math.floor(MAX_RECORDING_SECONDS * MAX_CLIP_SAMPLE_RATE * MAX_CLIP_CHANNELS);
 
 /**
  * The clips the pages speak that the folder ships under `sfx/<lang>/`, each converted once to an Ogg
@@ -70,8 +77,14 @@ function spokenClips(pages: RenderedPages): Map<string, BriefingVoice> {
 /** The clip's samples, or why it gives no recording. */
 function decodedClip(bytes: Uint8Array): ReturnType<typeof decodeWav> | string {
   try {
-    const { frames, sampleRate } = inspectWav(bytes);
+    const { frames, sampleRate, channelCount } = inspectWav(bytes);
     if (frames === 0) return 'holds no sound';
+    if (channelCount > MAX_CLIP_CHANNELS)
+      return `has ${channelCount} channels, more than a recording takes (${MAX_CLIP_CHANNELS})`;
+    if (sampleRate > MAX_CLIP_SAMPLE_RATE)
+      return `runs at ${sampleRate} Hz, faster than a recording takes (${MAX_CLIP_SAMPLE_RATE} Hz)`;
+    if (frames * channelCount > MAX_CLIP_SAMPLES)
+      return `holds ${frames * channelCount} samples, more than a recording takes (${MAX_CLIP_SAMPLES})`;
     const seconds = frames / sampleRate;
     if (seconds > MAX_RECORDING_SECONDS)
       return `runs ${Math.round(seconds)} s, longer than a recording holds (${Math.floor(MAX_RECORDING_SECONDS)} s)`;
