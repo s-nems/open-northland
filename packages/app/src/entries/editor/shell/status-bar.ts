@@ -36,7 +36,7 @@ export interface StatusBarActions {
 
 /**
  * The status bar (UI.md "Status bar"): undo and redo, the problem summary that opens Check, the trail,
- * the mouse line, the map's size, the cursor's position and the zoom.
+ * the mouse line, the map's size, the cursor's position with the hex line and the zoom.
  */
 export interface StatusBar {
   readonly element: HTMLElement;
@@ -44,6 +44,8 @@ export interface StatusBar {
   setHistory(undo: string | null, redo: string | null): void;
   setSummary(summary: ProblemSummary): void;
   showPosition(position: CursorPosition): void;
+  /** The hex line after the position; empty while the cursor is on no hex. */
+  showHexLine(line: string): void;
   setZoom(scale: number): void;
   /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
    *  blank. */
@@ -83,6 +85,7 @@ export function createStatusBar(
   const nodes = nodeBounds(size);
   setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
   const position = createPositionReadout(words, nodes);
+  const hexLine = element('span', 'editor-status__item editor-hexline');
 
   const zoom = element('div', 'editor-zoom');
   const zoomOut = button('on-medallion', GLYPH.minus);
@@ -100,7 +103,7 @@ export function createStatusBar(
   zoom.append(zoomOut, percent, zoomIn);
   const percentFormat = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
 
-  bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, zoom);
+  bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, hexLine, zoom);
   // A narrow bar drops whole parts, never a cut word (UI.md "Status bar"): the constant mouse hints from
   // the right, then the map's size, last the left button's hint.
   const [leftHint, ...constantHints] = mouse.hints;
@@ -148,6 +151,9 @@ export function createStatusBar(
     showPosition(at) {
       position.show(mapShown ? at : null);
     },
+    showHexLine(line) {
+      write(hexLine, mapShown ? line : '');
+    },
     setZoom(next) {
       scale = next;
       showZoom();
@@ -155,7 +161,10 @@ export function createStatusBar(
     setMapShown(shown) {
       mapShown = shown;
       mouse.element.classList.toggle('editor-mouse--off', !shown);
-      if (!shown) position.show(null);
+      if (!shown) {
+        position.show(null);
+        write(hexLine, '');
+      }
       showZoom();
     },
     dispose: () => observer.disconnect(),

@@ -15,9 +15,12 @@ import type { CameraController } from '../../../view/camera/index.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
+import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
+import type { HexNames } from '../view/hex-names.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
+import { hexLineText } from './hex-line.js';
 import { handleShellKey, type ShellKeyActions } from './keys.js';
 import type { PaneState } from './layout.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
@@ -53,9 +56,10 @@ export interface EditorShellDeps {
   readonly history: History;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
-  /** The editor world and its facts of every node, which the hex layers read. */
+  /** The editor world and its facts of every node, which the hex layers and the hex line read. */
   readonly world: WorldSnapshot;
   readonly hexes: NodeFactsAnswer;
+  readonly hexNames: HexNames;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
   readonly onLeave: () => void;
@@ -249,6 +253,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
+      const hex = node === null ? null : hexAt(deps.hexes, node.col, node.row);
+      status.showHexLine(node === null || hex === null ? '' : hexLineText(hex, node, deps.hexNames, shell));
     },
     mapShown: () => mapShown,
     afterFrame() {

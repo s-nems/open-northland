@@ -21,6 +21,7 @@ import { readStoredSettings, windowBacking } from '../../../view/settings/store.
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell } from '../shell/index.js';
 import { createMapCamera } from './camera.js';
+import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
 import { buildMapScene, loadMapDocuments, type MapScene } from './scene.js';
 
@@ -95,7 +96,7 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  { renderer, terrainGrid, elevation, world, tints, hexes, ownerColour }: MapScene,
+  { renderer, terrainGrid, elevation, world, tints, hexes, hexNaming, ownerColour }: MapScene,
   words: EditorMessages,
   mapId: string,
   patternColours: readonly (number | undefined)[] | null,
@@ -122,6 +123,7 @@ function mountMapView(
     problems: null,
     world,
     hexes,
+    hexNames: createHexNames({ ...hexNaming, words }),
     ownerColour,
     onLeave: () => leave(menuSearch()),
   });

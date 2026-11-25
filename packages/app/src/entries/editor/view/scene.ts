@@ -1,4 +1,5 @@
 import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
+import { type MaterialTable, mapConversionView, materialTable } from '@open-northland/data/map-format';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
@@ -9,14 +10,17 @@ import {
 } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
+import { loadGuiStrings, uiStringLookup } from '../../../content/gui/gfx.js';
 import { loadIr } from '../../../content/ir/load.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
 import { loadMapScript, loadTerrainMap } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
 import { playerColour } from '../../../game/map/roster.js';
-import { sandboxGoods } from '../../../game/sandbox/index.js';
+import { sandboxContent, sandboxGoods } from '../../../game/sandbox/index.js';
 import { worldTribes } from '../../../game/world-tribes.js';
+import { localeParam } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
 import type { SessionHost } from '../../../session/index.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
@@ -36,6 +40,7 @@ import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../../view/
 import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../../view/script/tints.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createWeatherFeed } from '../../../view/weather-feed.js';
+import type { HexNamesDeps } from './hex-names.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { buildEditorWorldOffThread } from './world/index.js';
 
@@ -62,6 +67,8 @@ export interface MapScene {
   readonly textures: TerrainTextureSet;
   /** The editor world's facts of every node. */
   readonly hexes: NodeFactsAnswer;
+  /** What the hex line names things and the ground by, but its words. */
+  readonly hexNaming: Omit<HexNamesDeps, 'words'>;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
 }
@@ -111,7 +118,7 @@ export async function buildMapScene(
       return null;
     }
     await boot.begin('world');
-    const world = await build.world;
+    const [world, strings] = await Promise.all([build.world, loadGuiStrings(localeParam(params))]);
     const renderer = await createWorldRenderer(
       app,
       params,
@@ -146,6 +153,7 @@ export async function buildMapScene(
       const buildings = world.sandboxBuildings ?? content?.buildings ?? [];
       bindWorldToStaticLayer(renderer, map.objects.placements, staticObjects, world, buildings, map);
     }
+    const materials = groundMaterials(ir);
     return {
       renderer,
       terrainGrid,
@@ -154,6 +162,17 @@ export async function buildMapScene(
       tints,
       textures: terrain,
       hexes: world.hexes,
+      hexNaming: {
+        world: world.snapshot,
+        resourceGoods: world.resourceGoods,
+        content: content ?? sandboxContent(),
+        uiString: uiStringLookup(strings),
+        script,
+        ground:
+          map.ground === undefined || materials === null
+            ? null
+            : { patterns: { ...map.ground, width: map.width, height: map.height }, materials },
+      },
       ownerColour: (player) => teamSwatch(playerColour(script, player)),
       // The world never runs its script, so only the tint it starts with can bring a night.
       canShowNight: () => worldCanShowNight({ ...light, missions: undefined }, lightOptions),
@@ -162,6 +181,17 @@ export async function buildMapScene(
     // The worker has ended already once it posted the world.
     build.dispose();
   }
+}
+
+/** The content's ground materials, or null for an IR without the pattern rows. */
+function groundMaterials({
+  gfxPatterns,
+  gfxPatternPointTypes,
+  trianglePatternTypes,
+}: ContentIr): MaterialTable | null {
+  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
+    return null;
+  return materialTable(mapConversionView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
 /** The world's light as a match's host answers it at the start: the map's tints and the script's

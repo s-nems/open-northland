@@ -493,6 +493,15 @@
 .on-hud .editor-position__sizer {
   visibility: hidden;
 }
+/* The hex line runs on from the position; the mouse line's hints leave before it shortens. */
+.on-hud .editor-hexline {
+  flex-shrink: 1;
+  min-width: 0;
+  margin-left: -4px;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
 /* One compact line: what each button and held key does right now; the last hints go first when the
    bar is narrow. */
 .on-hud .editor-mouse {

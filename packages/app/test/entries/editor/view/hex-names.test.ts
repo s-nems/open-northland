@@ -1,0 +1,84 @@
+import { type MapConversionView, materialTable } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { createHexNames } from '../../../../src/entries/editor/view/hex-names.js';
+import { sandboxContent } from '../../../../src/game/sandbox/index.js';
+import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+
+const LAND = 2;
+const VOID = 0;
+/** A seat the map's roster leaves out, which keeps the colour of its own slot. */
+const OFF_ROSTER = 3;
+const HOUSE = 1;
+const SIGNPOST = 2;
+const TREE = 3;
+const ROCK = 690;
+
+/** Meadow, the old `water all` set no tool paints, and void. */
+const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
+  patterns: [
+    { editName: 'meadow 01', editGroups: ['meadow green'], logicType: LAND },
+    { editName: 'water 01', editGroups: ['water all'], logicType: LAND },
+    { editName: 'border', editGroups: ['misc'], logicType: VOID },
+  ],
+  pointTypes: [],
+};
+
+async function editorNames() {
+  const words = await loadEditorMessages('pol');
+  const content = sandboxContent();
+  const house = content.buildings[0];
+  const wood = content.goods.find((good) => good.id === 'wood');
+  if (house === undefined || wood === undefined) throw new Error('the sandbox has a house and wood');
+  const world = {
+    tick: 0,
+    events: [],
+    entities: [
+      { id: HOUSE, components: { Building: { buildingType: house.typeId }, Owner: { player: 1 } } },
+      { id: SIGNPOST, components: { Signpost: { links: [] }, Owner: { player: 0 } } },
+    ],
+  };
+  // One meadow cell, then one of the old water set.
+  const ground = { width: 2, height: 1, patterns: ['meadow 01', 'water 01'], a: [0, 1], b: [0, 1] };
+  return {
+    words,
+    names: createHexNames({
+      world,
+      resourceGoods: new Map([[TREE, wood.typeId]]),
+      content,
+      uiString: (_table, _id, fallback) => fallback,
+      script: { players: [{ player: 0, type: 'human', tribeId: 1, colorId: 2 }] },
+      ground: { patterns: ground, materials: materialTable(VIEW) },
+      words,
+    }),
+  };
+}
+
+describe('the hex names', () => {
+  it('names a building with its owner, a resource the static layer draws by its good, and a landscape', async () => {
+    const { names, words } = await editorNames();
+    expect(names.thing({ kind: 'entity', id: HOUSE })).toMatchObject({ owner: 1, building: true });
+    expect(names.thing({ kind: 'entity', id: SIGNPOST })).toEqual({
+      name: 'Drogowskaz',
+      owner: 0,
+      building: false,
+    });
+    expect(names.thing({ kind: 'entity', id: TREE })).toEqual({
+      name: 'Drewno',
+      owner: null,
+      building: false,
+    });
+    expect(names.thing({ kind: 'landscape', typeId: ROCK })?.name).toBe(words.shell.hexLine.landscape);
+  });
+
+  it("names a seat's lobby colour in running text, the colour of its slot off the roster", async () => {
+    const { names } = await editorNames();
+    expect(names.ownerColour(0)).toBe('żółty');
+    expect(names.ownerColour(OFF_ROSTER)).toBe('cyjan');
+  });
+
+  it("names the ground by the editor's word, and a material no tool paints by its own name", async () => {
+    const { names } = await editorNames();
+    expect(names.ground(0, 0)).toBe('Łąka');
+    expect(names.ground(3, 1)).toBe('water all');
+  });
+});
