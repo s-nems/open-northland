@@ -38,6 +38,20 @@ instead of picking a side.
   `main`, and writes the status table. It never merges into `main` and never pushes; `feat/map-editor`
   reaches `main` once, by fast-forward, on the owner's explicit go (M10-06).
 
+- Two **reviewers** judge each package before it is integrated, independently of the agent that wrote
+  it and of each other. Neither edits code; each returns findings with evidence, and the package
+  agent fixes the verified ones on its branch.
+  - The **code reviewer** reads the package's exact diff against "Code quality" below: correctness,
+    ownership, reuse of existing code, needless complexity, tests that prove rules. It reviews every
+    package that lands code.
+  - The **experience reviewer** uses the package's running preview as an author would, at 1366 x 768
+    and at a wide window, mouse and keyboard, and compares it with UI.md and GLOSSARY.md: does the
+    feature do what SPEC.md asks, does it look and read right, are the empty, busy, refused and error
+    states there, is anything slow, confusing or missing. It reviews every player-visible package,
+    and after each milestone it walks the integrated editor across stages. It also proposes
+    improvements. A proposal that fits UI.md is fixed in the package; one that changes UI.md, SPEC.md
+    or a signed-off stage goes to the owner as a proposal with a screenshot, and waits.
+
 ### Branch, worktrees, commits
 
 - All editor work lives on `feat/map-editor`, checked out in the integration worktree.
@@ -183,9 +197,9 @@ a shortcut.
   uses, no abstraction for a future package.
 - **Tests on rules.** Each rule a package adds is proved at the lowest useful layer
   ("Writing tests on this branch").
-- **Review before integration.** The integrator has every package that lands code reviewed
-  independently, on its exact diff, for correctness, ownership, reuse and needless complexity. Verified
-  findings are fixed on the package branch before it is fast-forwarded; nothing is deferred to M10.
+- **Review before integration.** The code reviewer of "Roles" reviews every package that lands code.
+  Verified findings are fixed on the package branch before it is fast-forwarded; nothing is deferred
+  to M10.
 
 ### Pictures
 
