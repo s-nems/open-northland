@@ -881,7 +881,7 @@ interface Asset {
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
   nothing references warns and the editor drops it on save.
 - The room sends a joining player the five documents of the main map and its assets in one gzip
-  envelope (version 4) within the 32 MiB relay limit. It never sends sub-map documents: sub-maps are
+  envelope within the 32 MiB relay limit. It never sends sub-map documents: sub-maps are
   single-player only, and the game refuses sub-mission transitions in a network world. When the whole
   envelope does not fit, it sends the documents without assets and the joiner plays without pictures
   and recordings. The editor shows the map's compressed size against the limit. An envelope with
@@ -890,6 +890,9 @@ interface Asset {
   assets' raw size. With 24 MiB of assets that is about 26.4 MiB (computed), inside the limit with
   5.6 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to about
   29.9 MiB (computed).
+- Until the envelope carries assets ("Engine work" item 15), it sends the documents alone. A joining
+  player whose own copy of the map is neither shipped nor installed sees the pages without their
+  pictures and without voice rows: the book draws neither, never a broken image.
 
 ### Recording conversion
 
@@ -1224,7 +1227,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     accepts voices only as `.wav` in four languages (`packages/desktop/src/maps/installed.ts:21`); it
     takes the new suffixes and bumps its manifest with the app's record. Medium.
 15. **Room transfer**: it sends only the five documents today (`packages/app/src/content/transfer/codec.ts:28`);
-    envelope version 4 with the main map's assets and never a sub-map's documents, the inflate and
+    a new envelope version with the main map's assets and never a sub-map's documents, the inflate and
     cache bounds raised for assets: the inflate bound of a received envelope from
     `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB, `codec.ts`) to that plus the base64 of 24 MiB of assets
     (32 MiB) and their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES`

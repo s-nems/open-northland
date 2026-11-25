@@ -35,11 +35,28 @@ it('resolves installed catalogue pictures to owned blob URLs and releases them w
   expect(revoke).toHaveBeenCalledExactlyOnceWith(url);
 });
 
-it('shows a shipped map`s pictures from its served assets', async () => {
-  vi.spyOn(mapSources, 'findMapSource').mockResolvedValue(null);
+/** A map the content tree ships: its listing row, served from the page origin. */
+async function shippedSource(): Promise<mapSources.MapSource> {
+  const entry = catalogEntry('cn-shipped');
+  const index = entry.conversion?.verdict === 'ok' ? entry.conversion.maps[0]?.index : undefined;
+  if (index === undefined) throw new Error('fixture');
+  return { entry: index, stale: false, fetch: async () => new Response(null, { status: 404 }) };
+}
+
+it('shows a shipped map`s page pictures from its served assets and any other picture as the history book`s', async () => {
   const briefing = briefingDocument('wyspa', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
   ]);
-  const pictures = await mapBriefingPictures('wyspa', briefing);
+  const pictures = await mapBriefingPictures('wyspa', briefing, shippedSource);
   expect(pictures.url(picture(OTHER).file)).toBe(`/maps/wyspa.asset-${OTHER}.png`);
+  expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
+});
+
+it('shows no page picture for a copy without a store, as a room guest holds, and still the history book`s', async () => {
+  const briefing = briefingDocument('wyspa', [
+    { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
+  ]);
+  const pictures = await mapBriefingPictures('wyspa', briefing, async () => null);
+  expect(pictures.url(picture(OTHER).file)).toBeNull();
+  expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
 });

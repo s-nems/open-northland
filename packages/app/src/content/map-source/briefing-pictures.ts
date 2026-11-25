@@ -2,34 +2,45 @@ import { type BriefingDocument, convertedPictureAsset } from '@open-northland/da
 import { hypertextPictureUrl } from '../gui/gfx.js';
 import { contentUrl } from '../url.js';
 import { assetFileSuffix, mapFilePath } from './files.js';
-import { findMapSource } from './sources.js';
+import { findMapSource, type MapSource } from './sources.js';
 
-/** The asset a converted page's picture file names. */
-const pictureAsset = (file: string) => ({ id: convertedPictureAsset(file), type: 'image/png' }) as const;
+/** The map's stored file a converted page's picture file names. */
+const pictureSuffix = (file: string) =>
+  assetFileSuffix({ id: convertedPictureAsset(file), type: 'image/png' });
 
 /**
- * Where the mission book shows `mapId`'s page pictures from: an installed map's own store through
- * blob URLs, which live as long as the world's presentation, and every other map's served assets.
+ * Where the mission book shows `mapId`'s pictures from. A converted page's picture is one of the
+ * map's assets: an installed map's from its own store through blob URLs, which live as long as the
+ * world's presentation, a shipped map's as served content. A copy with neither, such as the one a
+ * room sends a joining player, shows no page picture. Every other picture, the history book's, is
+ * served under `/gui/hypertext/`.
  */
-export async function mapBriefingPictures(mapId: string | null, briefing: BriefingDocument | null) {
+export async function mapBriefingPictures(
+  mapId: string | null,
+  briefing: BriefingDocument | null,
+  find: (mapId: string) => Promise<MapSource | null> = findMapSource,
+) {
   const urls = new Map<string, string>();
   const dispose = (): void => {
     for (const url of urls.values()) URL.revokeObjectURL(url);
     urls.clear();
   };
-  // A world without a map shows no page of its own.
-  const served = (file: string): string =>
-    mapId === null
-      ? hypertextPictureUrl(file)
-      : contentUrl(mapFilePath(mapId, assetFileSuffix(pictureAsset(file))));
-  const result = { url: (file: string) => urls.get(file) ?? served(file), dispose };
-  if (mapId === null || briefing === null) return result;
-  const source = await findMapSource(mapId);
-  if (source === null || (source.local === undefined && source.catalog === undefined) || source.stale)
-    return result;
+  const pages = briefing === null ? new Set<string>() : pictureFiles(briefing);
+  const source = mapId === null || pages.size === 0 ? null : await find(mapId);
+  const shipped =
+    source !== null && !source.stale && source.local === undefined && source.catalog === undefined;
+  const page = (file: string): string | null => {
+    if (mapId !== null && shipped) return contentUrl(mapFilePath(mapId, pictureSuffix(file)));
+    return urls.get(file) ?? null;
+  };
+  const result = {
+    url: (file: string): string | null => (pages.has(file) ? page(file) : hypertextPictureUrl(file)),
+    dispose,
+  };
+  if (mapId === null || source === null || source.stale || shipped) return result;
   try {
-    for (const file of pictureFiles(briefing)) {
-      const response = await source.fetch(mapFilePath(mapId, assetFileSuffix(pictureAsset(file))));
+    for (const file of pages) {
+      const response = await source.fetch(mapFilePath(mapId, pictureSuffix(file)));
       if (response.ok) urls.set(file, URL.createObjectURL(await response.blob()));
     }
   } catch {

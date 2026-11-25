@@ -354,7 +354,7 @@ export interface GameViewDeps {
   readonly networkSave?: Pick<SaveLoadSessionOptions, 'sessionMetadata'>;
   /** Where the mission book's pages and goals come from; omitted, the book shows nothing. */
   readonly missionBriefSource?: MissionBriefSource;
-  readonly missionPictureUrl?: (file: string) => string;
+  readonly missionPictureUrl?: (file: string) => string | null;
   /** The map's spoken briefing lines; omitted, the book speaks none. */
   readonly missionVoices?: BriefingVoiceLoader;
   /** Open the mission book as the session starts, the original's mission briefing; the entry decides

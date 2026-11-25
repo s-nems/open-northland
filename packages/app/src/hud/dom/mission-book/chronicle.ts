@@ -18,7 +18,7 @@ export interface ChronicleInput {
   readonly chapters: readonly ChronicleChapter[];
   readonly pick: number;
   readonly history: HypertextBook | null;
-  readonly pictureUrl: (file: string) => string;
+  readonly pictureUrl: (file: string) => string | null;
   readonly locale: string;
 }
 
@@ -58,10 +58,11 @@ export function chronicleSpread(input: ChronicleInput): string {
     .join('');
   const picked = chapters[pick];
   const art = picked?.page.segments.find((s) => s.kind === 'picture');
+  const artUrl = art?.kind === 'picture' ? input.pictureUrl(art.picture.file) : null;
   const thumb =
-    art?.kind === 'picture'
-      ? `<span class="on-book__preview-art"><img src="${escapeHtml(input.pictureUrl(art.picture.file))}" alt=""></span>`
-      : '';
+    artUrl === null
+      ? ''
+      : `<span class="on-book__preview-art"><img src="${escapeHtml(artUrl)}" alt=""></span>`;
   const { history } = input;
   const tablesTitle = history === null ? null : pageSegments(history.pages[history.start] ?? []).title;
   const tables =

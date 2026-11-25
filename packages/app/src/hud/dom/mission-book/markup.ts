@@ -41,7 +41,8 @@ export interface ViewSlot {
 }
 
 export interface FlowContext {
-  readonly pictureUrl: (file: string) => string;
+  /** Null where this copy of the map holds no such picture: the book draws none. */
+  readonly pictureUrl: (file: string) => string | null;
   /** The box a `<usericon>` draws, or null when it draws nothing. */
   readonly iconBox: (icon: HypertextUserIcon) => UserIconBox | null;
   readonly showOnMap: string;
@@ -49,7 +50,8 @@ export interface FlowContext {
   readonly views: ViewSlot[];
 }
 
-function figure(picture: HypertextPicture, url: string): string {
+function figure(picture: HypertextPicture, url: string | null): string {
+  if (url === null) return '';
   const scale = Math.min(FIGURE.w / picture.width, FIGURE.h / picture.height, MAX_UPSCALE);
   const w = Math.round(picture.width * scale);
   const h = Math.round(picture.height * scale);
@@ -114,13 +116,11 @@ function paragraph(s: Extract<BookSegment, { kind: 'para' }>, first: boolean): s
 }
 
 function speech(s: Extract<BookSegment, { kind: 'speech' }>, ctx: FlowContext): string {
-  const face =
-    s.portrait === null
-      ? ''
-      : `<img class="on-book__face" src="${escapeHtml(ctx.pictureUrl(s.portrait.file))}" alt="">`;
+  const url = s.portrait === null ? null : ctx.pictureUrl(s.portrait.file);
+  const face = url === null ? '' : `<img class="on-book__face" src="${escapeHtml(url)}" alt="">`;
   const who = s.speaker === null ? '' : `<b class="on-book__who">${escapeHtml(s.speaker)}</b>`;
   const classes = ['on-book__speech'];
-  if (s.portrait !== null) classes.push('on-book__speech--face');
+  if (url !== null) classes.push('on-book__speech--face');
   if (s.text.length <= SHORT_SPEECH) classes.push('on-book__speech--keep');
   return `<div class="${classes.join(' ')}${spaceClass(s)}">${face}<p>${who}${escapeHtml(s.text)}</p></div>`;
 }

@@ -179,7 +179,7 @@ export interface GameToolPanelDeps {
   /** How the mission book reads the map's texts in another language. */
   readonly missionTranslation?: MissionBookTranslation;
   /** A briefing picture's URL; absent, only the shipped pictures resolve, never an installed map's. */
-  readonly missionPictureUrl?: (file: string) => string;
+  readonly missionPictureUrl?: (file: string) => string | null;
   /** The open mission book holds the game. */
   readonly onMissionHold?: (held: boolean) => void;
   /** Whether a held pause stops the clock; false on a shared clock. */

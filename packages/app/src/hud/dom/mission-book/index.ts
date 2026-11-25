@@ -48,7 +48,7 @@ export interface MissionBookDeps {
   readonly answersVersion: () => number;
   /** How the map's texts read in another language; absent, the book has no language menu. */
   readonly translation?: MissionBookTranslation;
-  readonly pictureUrl: (file: string) => string;
+  readonly pictureUrl: (file: string) => string | null;
   /** Whether a held pause stops the clock; a shared clock is nobody's to hold. */
   readonly pauseStopsClock: boolean;
   /** The open book holds the game, as the original stops game time behind its large windows. */

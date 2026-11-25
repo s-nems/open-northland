@@ -29,4 +29,21 @@ describe('briefing pages', () => {
     expect(accepts({ ...converted, voices: { pol: {} } })).toBe(false);
     expect(accepts({ id: 'pg1', label: 'Wstęp', layout: [{ kind: 'voice', assets: {} }] })).toBe(false);
   });
+
+  it('names a converted page`s picture by the asset that holds it', () => {
+    const accepts = (file: string) =>
+      BriefingDocument.safeParse({
+        header,
+        pages: [
+          {
+            id: 'pg2',
+            label: 'Strona 2',
+            converted: { pol: [{ kind: 'picture', file, width: 3, height: 2 }] },
+          },
+        ],
+      }).success;
+    expect(accepts('0123456789abcdef.png')).toBe(true);
+    expect(accepts('abc.png')).toBe(false);
+    expect(accepts('mythology_01.png')).toBe(false);
+  });
 });

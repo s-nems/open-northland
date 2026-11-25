@@ -86,7 +86,7 @@ export interface BookWindowDeps {
   readonly missionName: string;
   readonly history: HypertextBook | null;
   readonly missionHuman: MissionHumanLookup;
-  readonly pictureUrl: (file: string) => string;
+  readonly pictureUrl: (file: string) => string | null;
   readonly onShowOnMap: (target: MapViewTarget) => void;
   /** What the spread a layout settled on acts on: a briefing chapter's on-screen callback, or null
    *  for a spread without one or another tab. */

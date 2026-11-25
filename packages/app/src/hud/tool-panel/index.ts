@@ -278,7 +278,7 @@ export interface ToolPanelOptions {
   /** The mission book's pages and goals; absent, the book stays empty. */
   readonly mission?: MissionReader;
   readonly missionBriefingHistory?: () => readonly number[];
-  readonly missionPictureUrl?: (file: string) => string;
+  readonly missionPictureUrl?: (file: string) => string | null;
   /** The briefing as of now, which the mission book opens on from the beam. */
   readonly askMissionBriefing?: () => Promise<MissionBriefingAnswer>;
   /** The human a briefing picture of a mission id shows; absent, those pictures draw nothing. */

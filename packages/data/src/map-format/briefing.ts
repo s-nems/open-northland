@@ -1,9 +1,16 @@
 import { z } from 'zod';
-import { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
+import {
+  HypertextAlign,
+  HypertextBlank,
+  HypertextCallback,
+  HypertextIconRow,
+  HypertextParagraph,
+  HypertextPicture,
+} from '../schema/gui/hypertext.js';
 import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { AssetId, Label, PageId, TextId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, AssetId, Label, PageId, TextId } from './ids.js';
 
 const MAX_BLANK_LINES = 20;
 /** A converted page names its picture by file, the asset's id with this extension. */
@@ -14,10 +21,24 @@ export function convertedPictureFile(id: AssetId): string {
   return `${id}${PICTURE_FILE_EXTENSION}`;
 }
 
-/** The asset a converted page's picture file names; a picture block's file always ends in `.png`. */
-export function convertedPictureAsset(file: string): string {
+/** The asset a converted page's picture file names; the schema admits only `<assetId>.png`. */
+export function convertedPictureAsset(file: string): AssetId {
   return file.slice(0, -PICTURE_FILE_EXTENSION.length);
 }
+
+/** A converted page's picture, named by the asset that holds it. */
+const ConvertedPicture = HypertextPicture.extend({
+  file: z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}\\${PICTURE_FILE_EXTENSION}$`)),
+});
+
+/** A block of a converted page: a hypertext block whose picture is one of the map's assets. */
+const ConvertedBlock = z.discriminatedUnion('kind', [
+  HypertextParagraph,
+  HypertextBlank,
+  ConvertedPicture,
+  HypertextIconRow,
+  HypertextCallback,
+]);
 
 /** The clip number of a converted page's voice callback `[2000, clip, 0]`, in decimal. */
 const ClipNumber = z.string().regex(/^(0|[1-9][0-9]*)$/);
@@ -45,7 +66,7 @@ const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
  *  lacks. */
 const ConvertedPage = z.strictObject({
   ...pageName,
-  converted: languageRecord(z.array(HypertextBlock)),
+  converted: languageRecord(z.array(ConvertedBlock)),
   /** Per language, the recording each voice callback's clip number plays; every language listed
    *  holds a clip. */
   voices: languageRecord(

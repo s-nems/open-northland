@@ -82,6 +82,21 @@ describe('pageSegments', () => {
     );
   });
 
+  it('draws nothing for a picture the map`s copy does not hold', () => {
+    const page = pageSegments([
+      { kind: 'text', style: 'body', text: 'Opowieść.' },
+      { kind: 'picture', file: '0123456789abcdef.png', width: 300, height: 200 },
+    ]);
+    const markup = flowMarkup(page, {
+      pictureUrl: () => null,
+      iconBox: () => null,
+      showOnMap: '',
+      views: [],
+    });
+    expect(markup).not.toContain('<img');
+    expect(markup).not.toContain('<figure');
+  });
+
   it("keeps the author's empty lines, ink and justified lines", () => {
     const text = (t: string, more: Partial<HypertextParagraph> = {}): HypertextBlock => ({
       kind: 'text',
