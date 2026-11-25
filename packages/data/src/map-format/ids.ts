@@ -64,6 +64,9 @@ export type Seat = z.infer<typeof Seat>;
 export const NAMED_SEAT_PLAYER = 20;
 /** The mission object id `'untagged'` stands for in a group field. */
 export const UNTAGGED_GROUP_NUMBER = 0;
+/** The mission object id `'keep'` stands for in a `BuildHumans` goal: the one id the goal leaves its
+ *  matches' ids alone for (reading). */
+export const KEEP_GROUP_NUMBER = 12345;
 
 /** A seat, or a named form of script player 20 where the game reads 20 that way: `wild` the owner of
  *  wild animals, `every` every existing player, `any` any player. */

@@ -10,6 +10,7 @@ import {
 import {
   GOAL_FIELDS,
   GoalLine,
+  KEEP_GROUP_NUMBER,
   type LineField,
   type LineValue,
   NAMED_SEAT_PLAYER,
@@ -25,8 +26,6 @@ import type { ScriptRegistry } from './registry.js';
 import { type ChangeKind, type LiftTally, Unstorable } from './report.js';
 import { isSeat } from './values.js';
 
-/** The number a `BuildHumans` goal writes to count people without putting them into a group. */
-const KEEP_GROUP_NUMBER = 12345;
 /** The spawn results, whose settler takes the tribe and trade an authored placement of it does. */
 const SPAWN_OPCODES: ReadonlySet<string> = new Set(['SetHuman', 'SetHumanX']);
 /** The field of a line that picks the building on a `house` field's chain. */

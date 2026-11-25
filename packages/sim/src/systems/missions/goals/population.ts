@@ -1,3 +1,4 @@
+import { KEEP_GROUP_NUMBER } from '@open-northland/data/map-format';
 import {
   Building,
   JobAssignment,
@@ -17,9 +18,6 @@ import type { MissionGoalOp } from '../script.js';
 import { missionHumans } from '../targets.js';
 import { countReaches } from './count.js';
 
-/** The one object id `BuildHumans` leaves its matches' ids alone for (reading). */
-const UNTAGGED_MATCH_ID = 12345;
-
 /** Holds once the player fields `amount` humans of the job, and stamps the goal's object id on every
  *  one it counted, so a later line can address exactly the group that satisfied it. */
 export function buildHumansHolds(
@@ -28,7 +26,7 @@ export function buildHumansHolds(
 ): boolean {
   const { world } = pass;
   const matches = playerHumans(world, op.player, (e) => world.get(e, Settler).jobType === op.job);
-  if (op.humanId !== UNTAGGED_MATCH_ID) tagMatches(world, matches, op.humanId);
+  if (op.humanId !== KEEP_GROUP_NUMBER) tagMatches(world, matches, op.humanId);
   return countReaches(matches.length, op.amount);
 }
 
