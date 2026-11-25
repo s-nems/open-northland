@@ -120,6 +120,73 @@ export interface GroundPatterns extends GroundLanes {
   readonly height: number;
 }
 
+/** Node rows per cell row, and the classes of node the same triangles touch alike: a node's row modulo
+ *  four and its column's parity fix which corners and edge midpoints of a cell's triangles it can be. */
+const NODE_ROWS_PER_CELL = 2;
+const ROW_CLASSES = 4;
+const COLUMN_CLASSES = 2;
+
+/** A triangle touching a node: which of its cell's two, and the node's offset from the cell's centre
+ *  node, an entry of `TRIANGLE_A_NODES` or `TRIANGLE_B_NODES`. */
+interface TouchingTriangle {
+  readonly lane: 'a' | 'b';
+  readonly dx: number;
+  readonly dy: number;
+}
+
+function nodeClass(hx: number, hy: number): number {
+  const row = ((hy % ROW_CLASSES) + ROW_CLASSES) % ROW_CLASSES;
+  return row * COLUMN_CLASSES + (((hx % COLUMN_CLASSES) + COLUMN_CLASSES) % COLUMN_CLASSES);
+}
+
+/** The triangles touching a node of each {@link nodeClass}, read off the triangles' node lists. */
+const TOUCHING: readonly (readonly TouchingTriangle[])[] = Array.from(
+  { length: ROW_CLASSES * COLUMN_CLASSES },
+  (_, at) => {
+    // A node of the class, far enough from the origin that no offset below turns it negative.
+    const hy = ROW_CLASSES + Math.floor(at / COLUMN_CLASSES);
+    const hx = COLUMN_CLASSES * ROW_CLASSES + (at % COLUMN_CLASSES);
+    const touching: TouchingTriangle[] = [];
+    for (const [lane, nodes] of [
+      ['a', TRIANGLE_A_NODES],
+      ['b', TRIANGLE_B_NODES],
+    ] as const) {
+      for (const [dx, dy] of nodes) {
+        if ((hy - dy) % NODE_ROWS_PER_CELL !== 0) continue;
+        const row = (hy - dy) / NODE_ROWS_PER_CELL;
+        if ((hx - dx - (row & 1)) % 2 === 0) touching.push({ lane, dx, dy });
+      }
+    }
+    return touching;
+  },
+);
+
+/** The highest-priority material among the triangles touching node `(hx, hy)`, `ofPattern` giving each
+ *  pattern's; a triangle past the map counts as void, the lowest. */
+function bestMaterialAt(
+  ground: GroundPatterns,
+  ofPattern: readonly number[],
+  voidMaterial: number,
+  hx: number,
+  hy: number,
+): number {
+  let best = voidMaterial;
+  for (const { lane, dx, dy } of TOUCHING[nodeClass(hx, hy)] ?? []) {
+    const row = (hy - dy) / NODE_ROWS_PER_CELL;
+    const column = (hx - dx - (row & 1)) / 2;
+    if (column < 0 || column >= ground.width || row < 0 || row >= ground.height) continue;
+    const pattern = ground[lane][row * ground.width + column] ?? -1;
+    best = Math.min(best, ofPattern[pattern] ?? voidMaterial);
+  }
+  return best;
+}
+
+/** Each of `ground`'s patterns' material, void for a pattern the content lacks. */
+function patternMaterials(ground: GroundPatterns, table: MaterialTable): number[] {
+  const voidMaterial = table.names.length - 1;
+  return ground.patterns.map((name) => table.materialOf(name) ?? voidMaterial);
+}
+
 /**
  * The material lane of `ground`: each cell's vertex takes the highest-priority material among the
  * up to six triangles that touch it, a pattern the content lacks counting as void. Its names are the
@@ -130,32 +197,12 @@ export interface GroundPatterns extends GroundLanes {
 export function inferMaterials(ground: GroundPatterns, table: MaterialTable): DecodedTerrain['materials'] {
   const { width, height } = ground;
   const voidMaterial = table.names.length - 1;
-  const ofPattern = ground.patterns.map((name) => table.materialOf(name) ?? voidMaterial);
-  const triangle = (lane: ArrayLike<number>, column: number, row: number): number =>
-    column < 0 || column >= width
-      ? voidMaterial
-      : (ofPattern[lane[row * width + column] ?? 0] ?? voidMaterial);
+  const ofPattern = patternMaterials(ground, table);
   const best = new Uint16Array(width * height);
   const used = new Uint8Array(table.names.length);
   for (let row = 0; row < height; row++) {
-    // In the row above, the cell `west` of this column has the vertex at the south-east corner of
-    // both triangles, and the cell east of that one at the south-west corner of its triangle A.
-    const west = -((row - 1) & 1);
     for (let column = 0; column < width; column++) {
-      let material = Math.min(
-        triangle(ground.a, column, row),
-        triangle(ground.b, column, row),
-        triangle(ground.b, column - 1, row),
-      );
-      if (row > 0) {
-        const above = row - 1;
-        material = Math.min(
-          material,
-          triangle(ground.a, column + west, above),
-          triangle(ground.b, column + west, above),
-          triangle(ground.a, column + west + 1, above),
-        );
-      }
+      const material = bestMaterialAt(ground, ofPattern, voidMaterial, 2 * column + (row & 1), 2 * row);
       best[row * width + column] = material;
       used[material] = 1;
     }
@@ -170,40 +217,10 @@ export function inferMaterials(ground: GroundPatterns, table: MaterialTable): De
   return { names, cells: best.map((material) => remap[material] ?? 0) };
 }
 
-/** Rows of the half-cell lattice per cell, and the reach of a triangle's nodes from its cell's centre
- *  node: two rows down and a node to either side, one more to the right. */
-const NODE_ROWS_PER_CELL = 2;
-const TRIANGLE_REACH_LEFT = 1;
-const TRIANGLE_REACH_RIGHT = 2;
-
 /**
  * The material node `(hx, hy)` of the half-cell lattice shows: the highest-priority material among the
- * triangles touching it, which for a cell's vertex is the one {@link inferMaterials} gives it. An index
- * into `table.names`; a triangle past the map or of a pattern the content lacks counts as void.
+ * triangles touching it, as {@link inferMaterials} gives a cell's vertex. An index into `table.names`.
  */
 export function nodeMaterial(ground: GroundPatterns, table: MaterialTable, hx: number, hy: number): number {
-  const voidMaterial = table.names.length - 1;
-  const { width, height } = ground;
-  let best = voidMaterial;
-  const lastRow = Math.floor(hy / NODE_ROWS_PER_CELL);
-  for (let row = lastRow - 1; row <= lastRow; row++) {
-    const dy = hy - NODE_ROWS_PER_CELL * row;
-    const centre = row & 1;
-    const firstColumn = Math.floor((hx - centre - TRIANGLE_REACH_RIGHT) / 2);
-    const lastColumn = Math.ceil((hx - centre + TRIANGLE_REACH_LEFT) / 2);
-    for (let column = firstColumn; column <= lastColumn; column++) {
-      const dx = hx - (2 * column + centre);
-      const inside = column >= 0 && column < width && row >= 0 && row < height;
-      for (const [nodes, lane] of [
-        [TRIANGLE_A_NODES, ground.a],
-        [TRIANGLE_B_NODES, ground.b],
-      ] as const) {
-        if (!nodes.some(([x, y]) => x === dx && y === dy)) continue;
-        const pattern = inside ? ground.patterns[lane[row * width + column] ?? -1] : undefined;
-        const material = pattern === undefined ? voidMaterial : (table.materialOf(pattern) ?? voidMaterial);
-        best = Math.min(best, material);
-      }
-    }
-  }
-  return best;
+  return bestMaterialAt(ground, patternMaterials(ground, table), table.names.length - 1, hx, hy);
 }
