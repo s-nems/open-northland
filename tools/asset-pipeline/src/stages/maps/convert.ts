@@ -12,7 +12,6 @@ import {
   type MapOverlayOutcome,
   type MapTree,
   mapAdditionsGame,
-  mapFileNames,
   mapFiles,
   NO_IMPORT_LIMITS,
   type TerrainTables,
@@ -125,6 +124,8 @@ export async function convertMapDatTree(
   const folders = findMapFolders(tree);
   const stringCorrections = roots.mapStringCorrections;
   const done: MapDatConversion[] = [];
+  /** The files each map id wrote this run, so a same-id twin converted later replaces them whole. */
+  const written = new Map<string, readonly string[]>();
   for (const [index, key] of folders.entries()) {
     // The provenance reads the folder path case-folded, so the lower-cased key classifies it alike.
     const overlays = mapOverlaySource(roots, takesSourceLanguageOverlays(key, mapAdditionsGame(tree, key)));
@@ -160,9 +161,11 @@ export async function convertMapDatTree(
       console.warn(`[pipeline] skipped map.dat ${err.message}`);
       continue;
     }
-    // A same-id twin converted earlier this run may have emitted files this one lacks.
-    for (const name of mapFileNames(map.id)) await rm(join(outDir, MAPS_DIR, name), { force: true });
-    for (const [name, data] of mapFiles(map)) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
+    // A same-id twin converted earlier this run may have emitted files this one lacks, assets included.
+    for (const name of written.get(map.id) ?? []) await rm(join(outDir, MAPS_DIR, name), { force: true });
+    const files = mapFiles(map);
+    for (const [name, data] of files) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
+    written.set(map.id, [...files.keys()]);
     done.push(summarizeConversion(map));
   }
   return done;

@@ -364,18 +364,23 @@ describe('convertMapDatTree', () => {
     expect(await texts()).toEqual({});
   });
 
-  it('clears a same-id twin sidecar within one run so last-write-wins covers sidecars too', async () => {
-    // `tutorial-002` slugs to the same id and sorts first (`-` < `_`); it carries strings, the
-    // winning `tutorial_002` does not, so the winner must clear the twin's strings.
+  it('replaces a same-id twin`s files whole within one run, its assets included', async () => {
+    // `tutorial-002` slugs to the same id and sorts first (`-` < `_`); it carries a menu picture,
+    // the winning `tutorial_002` does not, so the winner must clear the twin's picture asset.
     const twin = join(game, 'maps/community', 'tutorial-002');
-    await mkdir(join(twin, 'text', 'pol'), { recursive: true });
+    await mkdir(join(twin, 'minimap'), { recursive: true });
     await writeFile(join(twin, 'map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
-    await writeFile(join(twin, 'text', 'pol', 'strings.ini'), rawBytes('[text]\nstringn 0 "Nazwa"\n'));
+    await writeFile(
+      join(twin, 'minimap', 'minimap.pcx'),
+      encodePcx({ width: 2, height: 1, pixels: Uint8Array.from([1, 2]), palette: rampPalette() }),
+    );
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(done.map((d) => d.id)).toEqual(['forteca', 'tutorial_002', 'tutorial_002']);
     expect((await metaOf('tutorial_002')).origin).toEqual({
       kind: 'original',
       folder: 'maps/community/tutorial_002',
     });
+    const files = await readdir(join(out, 'maps'));
+    expect(files.filter((name) => name.startsWith('tutorial_002.asset-'))).toEqual([]);
   });
 });
