@@ -526,11 +526,16 @@ lane with errors that name the cell; and the contract changes every later format
 - Scope: `packages/data/src/map-format/lanes.ts` (encode at the narrowest width, decode any width,
   gap-coded node and cell sets) and its test. The codec takes the lane's shape (`{ kind: 'cell', width,
   height }` or `{ kind: 'column', length }`) so a value error names `x, y` for cell lanes and the index
-  otherwise; errors carry the lane's path. Base64 goes through `atob`/`btoa` with a chunked string
-  build, available in Node 22 and every browser; no `Buffer`. Not: schemas of whole documents.
+  otherwise; errors carry the lane's path. Base64 goes through the byte helpers the repository
+  already has, moved into `packages/data` so the codec and the room transfer share them: the native
+  typed-array methods where the runtime has them, `atob`/`btoa` with a chunked string build
+  otherwise; no `Buffer`. A lane decodes into the in-memory width its caller names for the lane's
+  kind, not the width the file used, so an edit never meets an array too narrow for a valid value.
+  Not: schemas of whole documents.
 - Contracts, in the first commit: `packages/data/AGENTS.md` lists `src/map-format/` in Layout and
-  its rule reads "Any schema change under `src/schema/` bumps `IR_VERSION`; `src/map-format/` follows
-  `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration")"; the root `AGENTS.md`
+  its rule reads "Any schema change outside `src/map-format/` bumps `IR_VERSION`, a new lane included;
+  `src/map-format/` follows `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration")"
+  (the schemas in `src/map-modules/` also land in the IR); the root `AGENTS.md`
   "Persisted state" section takes the wording of FORMAT.md "Migration".
 - Verify: unit tests in `packages/data/test/map-format/lanes.test.ts`: each width round-trips; a
   truncated string and a wrong byte count are refused with both counts; a lane written wider than
@@ -571,6 +576,8 @@ Goal: freeze what today's code produces per map, so the switch can prove it chan
 #### M1-03a Document schemas and canonical writer (medium)
 Goal: header, ids, terrain, strings, briefing, meta and assets as strict schemas with
 `MAP_FORMAT_VERSION = 1`, and the canonical writer.
+- From M1-01: this package owns the table of in-memory widths per lane kind that `decodeLane` is
+  given, and its schema reads the width tags from the codec's exported list.
 - Read: FORMAT.md "Common types", "Terrain document", "Meta document", "Strings document", "Briefing
   document", "Assets".
 - Scope: `packages/data/src/map-format/` (`version.ts`, `header.ts`, `ids.ts`, `terrain.ts`,
