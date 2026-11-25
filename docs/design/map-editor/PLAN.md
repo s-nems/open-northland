@@ -333,7 +333,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | todo |
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
-| M2-06 | Undo history | medium | M2-01 | - | yes | todo |
+| M2-06 | Undo history | medium | M2-01 | - | yes | done |
 | M2-07 | Save to the library | medium | M2-03, M1-08, S6 | - | no | todo |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | todo |
