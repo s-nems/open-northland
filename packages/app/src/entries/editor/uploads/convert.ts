@@ -1,0 +1,121 @@
+import { inspectWav } from '@open-northland/formats/audio/wav';
+import { pictureHeader } from '@open-northland/formats/picture-header';
+import { MAX_RECORDING_SAMPLE_RATE, recordingRefusal } from '@open-northland/map-import/recording';
+import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } from './protocol.js';
+
+/** The largest file an upload reads, checked before it is read: a 6.5-minute recording as 24-bit
+ *  stereo WAV at 96 kHz is 226 MB. An editor design value. */
+export const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
+
+export type UploadOutcome =
+  | { readonly kind: 'converted'; readonly upload: ConvertedUpload }
+  | { readonly kind: 'refused'; readonly refusal: UploadRefusal };
+
+/** Converts uploaded files as the map stores them, off the main thread. */
+export interface UploadConverter {
+  convert(file: File): Promise<UploadOutcome>;
+  dispose(): void;
+}
+
+type Job = Omit<Extract<UploadRequest, { kind: 'picture' | 'wav' }>, 'id'> | SamplesJob;
+type SamplesJob = Omit<Extract<UploadRequest, { kind: 'samples' }>, 'id'>;
+
+/**
+ * The page's side of the conversion (UI.md „Pliki”). A picture and a WAV `decodeWav` reads move to
+ * the worker as bytes; any other recording is decoded here by the browser (`decodeAudioData`, which a
+ * worker lacks) at the recording's rate, its length and shape checked before its samples are copied
+ * to the worker. The worker, and with it the encoder, starts on the first upload and serves the
+ * session; one that fails answers its open uploads as failed and the next upload starts another.
+ */
+export function createUploadConverter(): UploadConverter {
+  let worker: Worker | null = null;
+  let next = 0;
+  const pending = new Map<number, (outcome: UploadOutcome) => void>();
+
+  const stop = (): void => {
+    worker?.terminate();
+    worker = null;
+    for (const settle of pending.values()) settle({ kind: 'refused', refusal: { kind: 'failed' } });
+    pending.clear();
+  };
+  const started = (): Worker => {
+    if (worker !== null) return worker;
+    const spawned = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    spawned.onmessage = (event: MessageEvent<UploadResponse>) => {
+      const message = event.data;
+      const settle = pending.get(message.id);
+      pending.delete(message.id);
+      settle?.(
+        message.kind === 'converted'
+          ? { kind: 'converted', upload: message.upload }
+          : { kind: 'refused', refusal: message.refusal },
+      );
+    };
+    spawned.onerror = stop;
+    spawned.onmessageerror = stop;
+    worker = spawned;
+    return spawned;
+  };
+  const run = (job: Job, transfer: Transferable[]): Promise<UploadOutcome> =>
+    new Promise((resolve) => {
+      const id = next++;
+      pending.set(id, resolve);
+      try {
+        started().postMessage({ id, ...job } satisfies UploadRequest, transfer);
+      } catch {
+        pending.delete(id);
+        resolve({ kind: 'refused', refusal: { kind: 'failed' } });
+      }
+    });
+
+  return {
+    async convert(file) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        return { kind: 'refused', refusal: { kind: 'tooBig', bytes: file.size, max: MAX_UPLOAD_BYTES } };
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (pictureHeader(bytes) !== null) return run({ kind: 'picture', bytes }, [bytes.buffer]);
+      if (readsAsWav(bytes)) return run({ kind: 'wav', bytes }, [bytes.buffer]);
+      const decoded = await decodedHere(bytes, file.type);
+      return 'refusal' in decoded ? { kind: 'refused', refusal: decoded.refusal } : run(decoded, []);
+    },
+    dispose: stop,
+  };
+}
+
+/** Whether `decodeWav` reads the file, judged from its header alone. */
+function readsAsWav(bytes: Uint8Array): boolean {
+  try {
+    inspectWav(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A recording the browser decodes, as its channels, or why it gives none. A file the browser does
+ *  not read is a picture the decoders do not know when its type says it is an image. */
+async function decodedHere(
+  bytes: Uint8Array<ArrayBuffer>,
+  type: string,
+): Promise<SamplesJob | { readonly refusal: UploadRefusal }> {
+  let audio: AudioBuffer;
+  try {
+    const context = new OfflineAudioContext({
+      numberOfChannels: 1,
+      length: 1,
+      sampleRate: MAX_RECORDING_SAMPLE_RATE,
+    });
+    audio = await context.decodeAudioData(bytes.buffer);
+  } catch {
+    return { refusal: { kind: 'unreadable', picture: type.startsWith('image/') } };
+  }
+  const refusal = recordingRefusal({
+    frames: audio.length,
+    sampleRate: audio.sampleRate,
+    channelCount: audio.numberOfChannels,
+  });
+  if (refusal !== null) return { refusal: { kind: 'recording', refusal } };
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, at) => audio.getChannelData(at));
+  return { kind: 'samples', channels, sampleRate: audio.sampleRate };
+}
