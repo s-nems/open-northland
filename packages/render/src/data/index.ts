@@ -7,6 +7,7 @@
  * the projection internals the main barrel withholds, and render-only `isVisible`.
  */
 
+export { fogWashIndices, fogWashLattice, fogWashPositions } from './fog/wash-mesh.js';
 export { type FrameIndexReader, RENDER_FRAME_INDEX_READERS } from './frame-indexes.js';
 export { empireInventoryContains, empireInventoryOf, networkInventoryOf } from './hud/inventory.js';
 export { stockCounts } from './hud/model.js';
