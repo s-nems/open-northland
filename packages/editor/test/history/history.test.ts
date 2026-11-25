@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { type Change, createHistory, type StageId, type SubMapId } from '../../src/history/history.js';
+
+const UNLIMITED = { maxSteps: Number.MAX_SAFE_INTEGER, maxBytes: Number.MAX_SAFE_INTEGER };
+
+/** A map of one array of cells; `write` changes a cell now and returns that change for the history. */
+function fakeMap(size: number) {
+  const cells: number[] = new Array<number>(size).fill(0);
+  const write = (
+    index: number,
+    value: number,
+    where: { stage?: StageId; subMap?: SubMapId | null; bytes?: number } = {},
+  ): Change => {
+    const before = cells[index] ?? 0;
+    cells[index] = value;
+    return {
+      stage: where.stage ?? 'terrain',
+      subMap: where.subMap ?? null,
+      name: { key: 'paint', params: { cell: index } },
+      bytes: where.bytes ?? 1,
+      apply: () => {
+        cells[index] = value;
+      },
+      revert: () => {
+        cells[index] = before;
+      },
+    };
+  };
+  return { cells, write };
+}
+
+describe('undo history', () => {
+  it('undoes a stroke between begin and end as one step under its name', () => {
+    const map = fakeMap(4);
+    const history = createHistory(UNLIMITED);
+    history.record(map.write(0, 9));
+    history.begin({ key: 'groundStroke', params: { ground: 'Trawa' } });
+    history.record(map.write(1, 5));
+    history.record(map.write(2, 5));
+    history.record(map.write(1, 7));
+    history.end();
+    expect(map.cells).toEqual([9, 7, 5, 0]);
+
+    expect(history.undo()?.name).toEqual({ key: 'groundStroke', params: { ground: 'Trawa' } });
+    expect(map.cells).toEqual([9, 0, 0, 0]);
+    expect(history.nextUndo?.name.key).toBe('paint');
+    expect(history.redo()?.name.key).toBe('groundStroke');
+    expect(map.cells).toEqual([9, 7, 5, 0]);
+  });
+
+  it('keeps no step for a group that changed nothing', () => {
+    const map = fakeMap(1);
+    const history = createHistory(UNLIMITED);
+    history.record(map.write(0, 1));
+    history.begin({ key: 'cancelledDialog', params: {} });
+    history.end();
+    expect(history.nextUndo?.name.key).toBe('paint');
+  });
+
+  it('drops the redo steps when a change follows an undo', () => {
+    const map = fakeMap(3);
+    const history = createHistory(UNLIMITED);
+    history.record(map.write(0, 1));
+    history.record(map.write(1, 1));
+    history.undo();
+    expect(history.nextRedo).not.toBeNull();
+    history.record(map.write(2, 1));
+
+    expect(history.nextRedo).toBeNull();
+    expect(history.redo()).toBeNull();
+    history.undo();
+    history.undo();
+    expect(map.cells).toEqual([0, 0, 0]);
+    expect(history.undo()).toBeNull();
+  });
+
+  it('reports the stage and sub-map of a step from its first change', () => {
+    const map = fakeMap(2);
+    const history = createHistory(UNLIMITED);
+    history.begin({ key: 'newCondition', params: {} });
+    history.record(map.write(0, 1, { stage: 'rules', subMap: 's2' }));
+    history.record(map.write(1, 1, { stage: 'texts', subMap: null }));
+    history.end();
+    history.record(map.write(1, 2, { stage: 'players', subMap: null }));
+
+    expect(history.undo()).toMatchObject({ stage: 'players', subMap: null });
+    expect(history.undo()).toMatchObject({ stage: 'rules', subMap: 's2' });
+    expect(history.nextRedo).toMatchObject({ stage: 'rules', subMap: 's2' });
+  });
+
+  it('lets the oldest step leave past the byte budget, keeping the newest even alone over it', () => {
+    const map = fakeMap(4);
+    const history = createHistory({ maxSteps: UNLIMITED.maxSteps, maxBytes: 10 });
+    history.record(map.write(0, 1, { bytes: 4 }));
+    history.record(map.write(1, 1, { bytes: 4 }));
+    history.record(map.write(2, 1, { bytes: 4 }));
+    history.undo();
+    history.undo();
+    expect(history.undo()).toBeNull();
+    expect(map.cells).toEqual([1, 0, 0, 0]);
+
+    history.record(map.write(3, 1, { bytes: 11 }));
+    expect(history.undo()).not.toBeNull();
+    expect(map.cells[3]).toBe(0);
+  });
+
+  it('lets the oldest step leave past the step limit', () => {
+    const map = fakeMap(3);
+    const history = createHistory({ maxSteps: 2, maxBytes: UNLIMITED.maxBytes });
+    history.record(map.write(0, 1));
+    history.record(map.write(1, 1));
+    history.record(map.write(2, 1));
+    history.undo();
+    history.undo();
+    expect(history.undo()).toBeNull();
+    expect(map.cells).toEqual([1, 0, 0]);
+  });
+});
