@@ -212,11 +212,10 @@ sign-off packages). Every other word in this file is decided by SPEC.md "Naming"
    rule has this label (UI.md "How the match ends"). The game's skirmish text says "rywali" ("Pokonaj
    wszystkich rywali w rozgrywce"), so "Pokonanie rywali" would follow the game's word. The owner
    decides at the Rules stage sign-off (M0-D2).
-2. **The way back to the game's menu.** UI.md names no control that leaves the editor for the game's
-   main menu, and gives Esc the meaning "cancel what is in progress". The mockup's first screen has
-   „Wróć do menu gry”; the game's own word is „Wróć do menu” (`hud.returnToMenu`). The owner decides
-   where the control sits in the shell and on the first screen, its wording, and that Esc never
-   leaves the editor (M0-D2).
+2. **The way back to the game's menu.** Decided: the control is „Wróć do menu”, the game's own word
+   (`hud.returnToMenu`), and Esc never leaves the editor. In the shell it sits on „Moje mapy” and in
+   the F1 help, not on the top bar of an open map; the mockup's „Wróć do menu gry” takes this word at
+   M0-D2.
 3. **Interface scale.** UI.md gives 1.0 under 1800 px, 1.15 from 1800 and 1.4 from 2400, "as the
    game's HUD"; the HUD's scale function gave 1.0 at 1920 x 1080 and 1.167 at 2560 x 1440 in a
    headless probe. The owner decides whether the editor follows the HUD's function or UI.md's steps

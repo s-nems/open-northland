@@ -22,8 +22,9 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | --- | --- |
 | Left button | uses the stage's tool: paints, places, selects, picks |
 | Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
-| Middle button drag, Space + drag | pans the view |
-| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 % |
+| Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say |
+| Cursor at a screen edge | pans the view as in the game, by the player's edge scrolling setting |
+| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, by a step in proportion to the scroll; a step that crosses 100 % stops at it |
 | Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind |
 | Click on the minimap, drag on it | moves the view there |
 
@@ -38,15 +39,15 @@ constant hints. When the bar is narrow whole hints leave from the right; a word 
 | Key | Does |
 | --- | --- |
 | Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y | undo, redo (Cmd on a Mac). Inside a text field they belong to the field |
-| Arrows | pan the view, except inside a tab row, a toolbar, a table or the splitter, where they move there |
-| Ctrl + plus, Ctrl + minus | zoom |
+| Arrows | pan the view whatever keys the player bound in the game, except inside a tab row, a toolbar, a table or the splitter, where they move there |
+| Ctrl + plus, Ctrl + minus, Ctrl + 0 | zoom in, zoom out, zoom to 100 % |
 | `[` and `]` | smaller and larger brush (Terrain, Objects) |
 | V | flat view „Rodzaje podłoża” |
 | M | show or hide the map pane of a wide stage |
 | F1 | the help popover: mouse, keys, „Pokaż wskazówki etapów”, „Otwórz Wiedzę” |
 | F5 | „Zagraj” |
 | F8, Shift + F8 | next and previous problem |
-| Esc | closes the top popover or dialog, else cancels the tool's action, else leaves the text field |
+| Esc | closes the top popover or dialog, else cancels the tool's action, else leaves the text field. Never leaves the editor |
 | Enter | confirms a dialog (not inside a multi-line field or on a button) |
 | Tab | moves the focus; a dialog keeps it inside |
 
@@ -145,7 +146,10 @@ zoom buttons and the percentage.
 startów”, „Rodzaje podłoża” (V). The two tints exclude each other; active layers print a legend under
 the bar. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
 button. One hint card per side stage, top left: it leaves when the author does what it says or presses
-„Rozumiem”, and comes back only through help.
+„Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
+from the part of the view no bar or pane covers, so every corner of the map can be brought out from
+under them. A map opens at its centre at the game's opening zoom; a reopened map returns to the
+session's last position and zoom.
 
 **Map pane of a wide stage.** Toggle with the header button „Pokaż mapę” / „Schowaj mapę” or M; drag
 the splitter, arrows resize it by 40 px, double click or Enter hides the pane. In Reguły the pane
