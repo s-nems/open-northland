@@ -39,13 +39,28 @@ export function loadMaps(dir) {
 export function originalPosition(maps, file, line, column) {
   const entry = maps.files.get(file);
   if (entry === undefined) return null;
-  entry.map ??= new SourceMap(JSON.parse(readFileSync(entry.path, 'utf8')));
   // The segment the location falls in, on its own line; `findOrigin` would add the offset into the
   // segment, which in minified code points past the token.
-  const segment = entry.map.findEntry(line - 1, column - 1);
+  const segment = parsedMap(entry).findEntry(line - 1, column - 1);
   if (segment.originalSource === undefined || segment.generatedLine !== line - 1) return null;
-  const source = posix.normalize(posix.join(BUILD_OUTPUT_DIR, entry.at, segment.originalSource));
+  const source = repositoryPath(entry, segment.originalSource);
   return { source, line: segment.originalLine + 1, column: segment.originalColumn + 1 };
+}
+
+/** The repository paths of the modules bundled into a generated file, or null when no map covers it. */
+export function bundledSources(maps, file) {
+  const entry = maps.files.get(file);
+  if (entry === undefined) return null;
+  return parsedMap(entry).payload.sources.map((source) => repositoryPath(entry, source));
+}
+
+function parsedMap(entry) {
+  entry.map ??= new SourceMap(JSON.parse(readFileSync(entry.path, 'utf8')));
+  return entry.map;
+}
+
+function repositoryPath(entry, source) {
+  return posix.normalize(posix.join(BUILD_OUTPUT_DIR, entry.at, source));
 }
 
 /** `text` with each frame location a map covers replaced by its source position. */

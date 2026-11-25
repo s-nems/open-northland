@@ -61,6 +61,10 @@ npm run test:scripts
 npm run test:vitest
 ```
 
+`scripts/test/menu-first-download.test.mjs` reads the production build, so it runs only after
+`npm run build`: without a build, or with one of older sources, it skips and says why. CI runs it in
+the job that builds.
+
 Run `npm run check:assets` and `npm run check:docs` before committing repository changes.
 
 ## Test layers

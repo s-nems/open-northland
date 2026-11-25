@@ -38,6 +38,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      # The test job has no build, so its run of this test skips.
+      - run: node --test scripts/test/menu-first-download.test.mjs
       - run: npm run check:translations
 
   test:
