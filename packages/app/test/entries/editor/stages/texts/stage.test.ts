@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
+import type { MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { createTextsStage, type TextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
@@ -26,9 +27,10 @@ interface Opened {
 }
 
 /** The Texts stage over the texts fixture, whose English misses 8 texts, on „Teksty reguł”. */
-async function open(): Promise<Opened> {
+async function open(kind: MetaDocument['kind'] = 'scenario'): Promise<Opened> {
   const words = await loadEditorMessages('pol');
-  const model = openMapModel(textsFixture().map);
+  const { map } = textsFixture();
+  const model = openMapModel({ ...map, meta: { ...map.meta, kind } });
   const history = createHistory();
   const opened: string[] = [];
   const stage = createTextsStage({
@@ -263,5 +265,90 @@ describe('the Texts stage', () => {
     click(buttonNamed('Italiano'));
     commit(cell('Gracz 1', 'ita'), 'Franchi');
     expect(model.main.strings.texts.t4?.ita).toBe('Franchi');
+  });
+
+  it('undoes a removed language with its texts, then its translation, then the language itself', async () => {
+    const { model, history } = await open();
+    const chips = () =>
+      [...document.querySelectorAll('.editor-texts__lang-main b')].map((name) => name.textContent);
+    click(buttonNamed('Dodaj język'));
+    click(buttonNamed('Deutsch'));
+    commit(cell('Gracz 1', 'ger'), 'Franken');
+    click(document.querySelectorAll('.editor-texts__lang-remove')[1] as Element);
+    click(buttonNamed('Usuń język'));
+    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English'], undefined]);
+    history.undo();
+    await settled();
+    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English', 'Deutsch'], 'Franken']);
+    history.undo();
+    await settled();
+    expect([chips(), model.main.strings.texts.t4?.ger]).toEqual([['English', 'Deutsch'], undefined]);
+    history.undo();
+    expect(chips()).toEqual(['English']);
+  });
+});
+
+describe('the „Mapa” tab', () => {
+  /** The tab's field whose label starts with `label`. */
+  const field = (label: string) => {
+    const found = [
+      ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        '.editor-texts__map :is(input, textarea)',
+      ),
+    ].find(
+      (control) =>
+        control.getAttribute('aria-label')?.startsWith(label) === true ||
+        control.placeholder.startsWith(label),
+    );
+    if (found === undefined) throw new Error(`no field ${label}`);
+    return found;
+  };
+  const change = (control: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+    control.value = value;
+    control.dispatchEvent(new Event('change'));
+  };
+
+  it('writes the name, keeps a name the map must have, and takes the stored text back', async () => {
+    const { model, history } = await open();
+    click(tabNamed('Mapa'));
+    const name = field('Nazwa mapy, Polski');
+    change(name, '  Fiord Zachodni ');
+    expect([model.meta.title.pol, name.value]).toEqual(['Fiord Zachodni', 'Fiord Zachodni']);
+    expect(history.nextUndo?.name.key).toBe('texts.steps.mapName');
+    change(field('Nazwa mapy, English'), '');
+    change(name, '');
+    expect([model.meta.title, name.value]).toEqual([{ pol: 'Fiord Zachodni' }, 'Fiord Zachodni']);
+    expect(document.querySelector('.editor-texts__card h4')?.textContent).toBe('Fiord Zachodni');
+  });
+
+  it('writes the author and the music piece, each one undo step', async () => {
+    const { model, history } = await open();
+    // jsdom lacks the popover API the dropdown opens with.
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+    proto.showPopover = () => {};
+    proto.hidePopover = () => {};
+    onTestFinished(() => {
+      delete proto.showPopover;
+      delete proto.hidePopover;
+    });
+    click(tabNamed('Mapa'));
+    change(field('na przykład'), ' Sigrid ');
+    expect([model.meta.author, history.nextUndo?.name.key]).toEqual([
+      { name: 'Sigrid' },
+      'texts.steps.author',
+    ]);
+    click(document.querySelector('.editor-texts__music button') as Element);
+    click(
+      [...document.querySelectorAll('[role="option"]')].find((option) =>
+        option.textContent?.startsWith('10:'),
+      ) as Element,
+    );
+    expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([10, 'texts.steps.music']);
+  });
+
+  it('folds author and music away on a skirmish', async () => {
+    await open('skirmish');
+    click(tabNamed('Mapa'));
+    expect(field('na przykład').closest('details')).not.toBeNull();
   });
 });

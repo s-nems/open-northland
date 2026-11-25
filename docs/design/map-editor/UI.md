@@ -1080,7 +1080,9 @@ the first source language with texts for a converted one; the mockup shows Polis
 
 A table of every text a rule shows: the mission objective text („Cel misji”) and every text slot of a
 condition or action („Wiersz informacji”, „Opis trybutu”, „Imię postaci”), plus the players' names
-(„Nazwa gracza”). Every text, the required language included, is a record of the strings document
+(„Nazwa gracza”), the names of people groups („Imię postaci”) and the texts of the add-ons (a notice's
+title and second line, a hero's name, „Dodatki: …” in „Gdzie”): the game shows them all, so none of
+them may look unused. Every text, the required language included, is a record of the strings document
 (FORMAT.md "Strings document"); a rule or a player holds its id. The rule editor, the player row and
 this table edit the same record.
 

@@ -20,6 +20,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
+import { createTabRow } from '../../shell/tab-row.js';
 import type { ContentChoices } from './addons/choices.js';
 import { createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
@@ -39,7 +40,7 @@ import {
   type RuleFilter,
 } from './query.js';
 import { ruleReading } from './reading.js';
-import { createRulesTabs, type RulesTab } from './tabs.js';
+import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
@@ -169,7 +170,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   right.append(opened.element);
   root.append(left, right);
 
-  const tabs = createRulesTabs(list, (next) => {
+  const tabs = createTabRow(RULES_TABS, list.tabs, list.tabsLabel, (next) => {
     tab = next;
     drawTabs();
   });
