@@ -3,21 +3,26 @@ import { resolve } from 'node:path';
 import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
 import {
   type DecodedTerrain,
+  type DerivedLanes,
   decodeTerrain,
+  derivedLanes,
   documentTransition,
+  groundLatticeOf,
+  groundTable,
   type MaterialTable,
   mapConversionView,
   materialTable,
   TerrainDocument,
 } from '@open-northland/data/map-format';
-import { liftTerrain } from '@open-northland/map-import';
-import { describe, expect, it } from 'vitest';
+import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /**
  * Every decoded map of the content lifted into the v1 terrain document over the same run's IR. The
- * served file carries no road, so roads lift empty here; a synthetic `map.dat` covers them. The map
- * invariants prove the served files parse, so this file reads them as they are.
+ * served file carries no road, so roads lift empty here and every road node's `lmpr` 1 is a
+ * roughness exception; a synthetic `map.dat` covers roads. The map invariants prove the served files
+ * parse, so this file reads them as they are.
  */
 
 /** Lifting, decoding and comparing every map; a hang guard sized for a contended machine. */
@@ -25,6 +30,10 @@ const CORPUS_TIMEOUT_MS = 600_000;
 /** The share of triangles whose material the vertex lane gives back: a floor under the 99.68% the
  *  content gives, so a rule change that loses ground fails here. */
 const MATERIAL_ROUND_TRIP_FLOOR = 0.996;
+/** The shares of cells and nodes whose stored shade and roughness the rules give, before the
+ *  exceptions: floors under the content's 100% and 99.97% (8,807 nodes, 7,270 of them on roads). */
+const SHADE_RULE_FLOOR = 0.9999;
+const ROUGHNESS_RULE_FLOOR = 0.9995;
 /** A per-object owner that no seat takes, for an unowned object. */
 const NO_OWNER = -1;
 
@@ -48,8 +57,15 @@ function firstDifference(lane: ArrayLike<number>, expected: ArrayLike<number> = 
   return -1;
 }
 
-/** Per lane of the served file, the first index where the lifted document holds something else. */
-function differences(map: TerrainMapFile, terrain: DecodedTerrain): Record<string, number> {
+/**
+ * Per lane of the served file, the first index where the lifted document holds something else;
+ * shade and roughness as the loader computes them, with the exceptions written over the rules.
+ */
+function differences(
+  map: TerrainMapFile,
+  terrain: DecodedTerrain,
+  derived: DerivedLanes,
+): Record<string, number> {
   const { ground, transitions, objects } = terrain;
   const nodesPerRow = map.width * HALF_CELLS_PER_CELL;
   const placements = [...objects.nodes].flatMap((node, i) => [
@@ -75,6 +91,8 @@ function differences(map: TerrainMapFile, terrain: DecodedTerrain): Record<strin
       owners,
       map.objects?.owners?.map((owner) => owner ?? NO_OWNER),
     ),
+    brightness: firstDifference(derived.shade, map.brightness),
+    roughness: firstDifference(derived.roughness, map.roughness),
     fish: firstDifference(
       terrain.fish.flatMap(({ hx, hy, count }) => [hx, hy, count]),
       map.fishSwarms?.flatMap(({ hx, hy, count }) => [hx, hy, count]),
@@ -120,33 +138,77 @@ function materialRoundTrip(
   return { triangles, kept };
 }
 
-describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
-  it(
-    'lift every map to a document that decodes to the served lanes and keeps its ground materials',
-    () => {
-      const table = materialTable(mapConversionView(rawIrUnderTest() as ConversionRows));
-      let triangles = 0;
-      let kept = 0;
-      for (const id of mapIds()) {
-        const map = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')) as TerrainMapFile;
-        const warnings: string[] = [];
-        const document = liftTerrain({ id, terrain: map, roads: new Uint32Array(0) }, table, (message) =>
-          warnings.push(message),
-        );
-        const terrain = decodeTerrain(TerrainDocument.parse(document));
-        expect(warnings, id).toEqual([]);
-        expect(
-          [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types],
-          `${id} dictionaries`,
-        ).toEqual([map.ground?.patterns, map.transitions?.types, map.objects?.types]);
-        const differing = Object.entries(differences(map, terrain)).filter(([, at]) => at !== -1);
-        expect(differing, `${id} lanes that differ, at their first index`).toEqual([]);
-        const trip = materialRoundTrip(terrain, table);
-        triangles += trip.triangles;
-        kept += trip.kept;
-      }
-      expect(kept / triangles).toBeGreaterThanOrEqual(MATERIAL_ROUND_TRIP_FLOOR);
-    },
-    CORPUS_TIMEOUT_MS,
+/** What lifting one map showed. */
+interface LiftedMap {
+  readonly id: string;
+  /** The warnings, and the dictionaries and lanes in which the document differs from the served file. */
+  readonly mismatches: readonly string[];
+  readonly triangles: number;
+  readonly keptTriangles: number;
+  readonly cells: number;
+  readonly shadeExceptions: number;
+  readonly nodes: number;
+  readonly roughnessExceptions: number;
+}
+
+function liftMap(id: string, tables: TerrainTables): LiftedMap {
+  const map = JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')) as TerrainMapFile;
+  const warnings: string[] = [];
+  const document = liftTerrain({ id, terrain: map, roads: new Uint32Array(0) }, tables, (message) =>
+    warnings.push(message),
   );
+  const terrain = decodeTerrain(TerrainDocument.parse(document));
+  const { kinds } = groundLatticeOf(terrain.width, terrain.height, terrain.ground, tables.grounds);
+  const derived = derivedLanes(terrain, tables.grounds, kinds);
+  const dictionaries = [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types];
+  const served = [map.ground?.patterns, map.transitions?.types, map.objects?.types];
+  const trip = materialRoundTrip(terrain, tables.materials);
+  return {
+    id,
+    mismatches: [
+      ...warnings,
+      ...(JSON.stringify(dictionaries) === JSON.stringify(served) ? [] : ['dictionaries']),
+      ...Object.entries(differences(map, terrain, derived))
+        .filter(([, at]) => at !== -1)
+        .map(([lane, at]) => `${lane} at ${at}`),
+    ],
+    triangles: trip.triangles,
+    keptTriangles: trip.kept,
+    cells: derived.shade.length,
+    shadeExceptions: terrain.shade.cells.length,
+    nodes: derived.roughness.length,
+    roughnessExceptions: terrain.roughness.nodes.length,
+  };
+}
+
+const sum = (maps: readonly LiftedMap[], field: keyof Omit<LiftedMap, 'id' | 'mismatches'>): number =>
+  maps.reduce((total, map) => total + map[field], 0);
+
+describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
+  let lifted: readonly LiftedMap[] = [];
+  beforeAll(() => {
+    const view = mapConversionView(rawIrUnderTest() as ConversionRows);
+    const tables = { materials: materialTable(view), grounds: groundTable(view) };
+    lifted = mapIds().map((id) => liftMap(id, tables));
+  }, CORPUS_TIMEOUT_MS);
+
+  it('lift every map to a document that decodes to the served lanes', () => {
+    const differing = lifted.filter(({ mismatches }) => mismatches.length > 0);
+    expect(differing.map(({ id, mismatches }) => `${id}: ${mismatches.join('; ')}`)).toEqual([]);
+  });
+
+  it('keep the ground material of nearly every triangle', () => {
+    expect(sum(lifted, 'keptTriangles') / sum(lifted, 'triangles')).toBeGreaterThanOrEqual(
+      MATERIAL_ROUND_TRIP_FLOOR,
+    );
+  });
+
+  it('store the shade and roughness of nearly every cell and node by the rules, not as exceptions', () => {
+    expect(1 - sum(lifted, 'shadeExceptions') / sum(lifted, 'cells')).toBeGreaterThanOrEqual(
+      SHADE_RULE_FLOOR,
+    );
+    expect(1 - sum(lifted, 'roughnessExceptions') / sum(lifted, 'nodes')).toBeGreaterThanOrEqual(
+      ROUGHNESS_RULE_FLOOR,
+    );
+  });
 });

@@ -2,10 +2,15 @@ import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '@open-northland/data';
 import {
   type DecodedTerrain,
   decodeTerrain,
+  derivedLanes,
   documentTransition,
   encodeTerrain,
+  type GroundTable,
+  groundLatticeOf,
   inferMaterials,
   LaneError,
+  type LaneExceptions,
+  laneExceptions,
   MAP_FORMAT_VERSION,
   type MapId,
   type MaterialTable,
@@ -17,8 +22,23 @@ import { PLACEMENT_FIELDS } from './objects.js';
 /** The lanes of a decoded terrain file the lift reads. */
 type LiftedLanes = Pick<
   TerrainMapFile,
-  'width' | 'height' | 'ground' | 'transitions' | 'objects' | 'elevation' | 'tints' | 'fishSwarms'
+  | 'width'
+  | 'height'
+  | 'ground'
+  | 'transitions'
+  | 'objects'
+  | 'elevation'
+  | 'brightness'
+  | 'roughness'
+  | 'tints'
+  | 'fishSwarms'
 >;
+
+/** The content tables the lift reads, each built once from the conversion view. */
+export interface TerrainTables {
+  readonly materials: MaterialTable;
+  readonly grounds: GroundTable;
+}
 
 /** One original map's decoded terrain, its objects already corrected and edited. */
 export interface TerrainSource {
@@ -29,14 +49,16 @@ export interface TerrainSource {
 }
 
 /**
- * The v1 terrain document of an original map, its materials inferred over `materials`. Fish swarms
- * drop their continent and `shade` and `roughness` hold no exception: the loader computes those
- * lanes. A map without elevation lifts flat; a ground pattern of no material goes to `warn`. Throws
- * (`mapdat:` prefix) on a map without ground, objects without levels, or lanes the document refuses.
+ * The v1 terrain document of an original map, its materials inferred over `tables.materials`. Fish
+ * swarms drop their continent, which the loader computes. `shade` and `roughness` hold the cells and
+ * nodes whose stored `embr` and `lmpr` values differ from the rules', over `tables.grounds`; a map
+ * without either lane holds none. A map without elevation lifts flat; a ground pattern of no material
+ * goes to `warn`. Throws (`mapdat:` prefix) on a map without ground, objects without levels, or
+ * lanes the document refuses.
  */
 export function liftTerrain(
   { id, terrain, roads }: TerrainSource,
-  materials: MaterialTable,
+  { materials, grounds }: TerrainTables,
   warn: (message: string) => void,
 ): TerrainDocument {
   const { width, height, ground, transitions } = terrain;
@@ -72,10 +94,22 @@ export function liftTerrain(
     fish: (terrain.fishSwarms ?? []).map(({ hx, hy, count }) => ({ hx, hy, count })),
     picks: { transitions: new Uint32Array(0) },
   };
-  const document = encodeTerrain(lifted);
+  const computed = derivedLanes(lifted, grounds, groundLatticeOf(width, height, ground, grounds).kinds);
+  const shade = exceptionsOf(computed.shade, terrain.brightness);
+  const roughness = exceptionsOf(computed.roughness, terrain.roughness);
+  const document = encodeTerrain({
+    ...lifted,
+    shade: { cells: shade.indexes, values: shade.values },
+    roughness: { nodes: roughness.indexes, values: roughness.values },
+  });
   const refusal = documentRefusal(document);
   if (refusal !== null) throw new Error(`mapdat: the map makes no valid terrain document: ${refusal}`);
   return document;
+}
+
+/** Where a stored lane differs from its rule; none when the map does not store the lane. */
+function exceptionsOf(computed: Uint8Array, stored: readonly number[] | undefined): LaneExceptions {
+  return laneExceptions(computed, stored ?? computed);
 }
 
 /** Why the loader would refuse `document`, naming the field, or null when it reads it. */

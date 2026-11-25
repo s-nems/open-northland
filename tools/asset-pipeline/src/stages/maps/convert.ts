@@ -1,7 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MAP_ADDITIONS_FILE, type MapMeta, type MapScript } from '@open-northland/data';
-import type { MaterialTable } from '@open-northland/data/map-format';
 import {
   type ConvertedMap,
   convertMapFolder,
@@ -15,6 +14,7 @@ import {
   mapFileNames,
   mapFiles,
   NO_IMPORT_LIMITS,
+  type TerrainTables,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
@@ -116,7 +116,7 @@ export async function convertMapDatTree(
   roots: SourceRoots,
   outDir: string,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
-  materials?: MaterialTable,
+  terrainTables?: TerrainTables,
 ): Promise<MapDatConversion[]> {
   const tree = await readBaseMapTree(roots);
   // This stage is the only writer under <outDir>/maps, so a wholesale reset is safe.
@@ -143,7 +143,7 @@ export async function convertMapDatTree(
                 shippedFile: roots.corrections.shipped,
               }),
           ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
-          ...(materials === undefined ? {} : { materials }),
+          ...(terrainTables === undefined ? {} : { terrainTables }),
           ...(stringCorrections === undefined
             ? {}
             : { correctStrings: (id, tables) => correctMapStrings(stringCorrections, id, tables) }),

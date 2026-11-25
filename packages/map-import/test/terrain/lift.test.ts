@@ -2,13 +2,13 @@ import { decodeTerrain, TerrainDocument } from '@open-northland/data/map-format'
 import { describe, expect, it } from 'vitest';
 import { mapDatRoads, mapDatToTerrain } from '../../src/terrain/index.js';
 import { liftTerrain } from '../../src/terrain/lift.js';
-import { liftableMapDat, MATERIALS } from '../support/maps.js';
+import { liftableMapDat, TERRAIN_TABLES } from '../support/maps.js';
 
 const MAP_ID = 'synthetic';
 
 function lift(terrain: ReturnType<typeof mapDatToTerrain>, roads: Uint32Array = new Uint32Array(0)) {
   const warnings: string[] = [];
-  const document = liftTerrain({ id: MAP_ID, terrain, roads }, MATERIALS, (m) => warnings.push(m));
+  const document = liftTerrain({ id: MAP_ID, terrain, roads }, TERRAIN_TABLES, (m) => warnings.push(m));
   return { lifted: decodeTerrain(TerrainDocument.parse(document)), warnings };
 }
 
@@ -46,11 +46,15 @@ describe('liftTerrain', () => {
       b2: new Uint16Array(4),
     });
     expect(lifted.elevation).toEqual(Uint8Array.from([0, 10, 20, 250]));
-    expect(lifted.shade.cells).toHaveLength(0);
-    expect(lifted.roughness.nodes).toHaveLength(0);
+    // Every cell of a 2 x 2 map lies at its edge and its 16 nodes make no continent, so the rules give
+    // shade and roughness 0 throughout: the stored values beside them are the exceptions.
+    expect([lifted.shade, lifted.roughness]).toEqual([
+      { cells: Uint32Array.from([3]), values: Uint8Array.from([127]) },
+      { nodes: Uint32Array.from([5]), values: Uint8Array.from([2]) },
+    ]);
   });
 
-  it("drops the swarms' continents and lifts a map without heights, overlays or objects bare", () => {
+  it("drops the swarms' continents and lifts a map without heights, shade, roughness, overlays or objects bare", () => {
     const { lifted, warnings } = lift({
       width: 1,
       height: 1,
@@ -67,6 +71,7 @@ describe('liftTerrain', () => {
     expect(lifted.transitions.a1).toEqual(new Uint16Array(1));
     expect(lifted.objects.nodes).toHaveLength(0);
     expect(lifted.tints).toBeUndefined();
+    expect([lifted.shade.cells, lifted.roughness.nodes]).toEqual([new Uint32Array(0), new Uint32Array(0)]);
   });
 
   it('refuses a map without ground and objects without levels', () => {

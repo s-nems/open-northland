@@ -15,7 +15,7 @@ import { DEFAULT_IMPORT_LIMITS, NO_IMPORT_LIMITS } from '../src/limits.js';
 import type { MapDatTerrainFile } from '../src/terrain/index.js';
 import { treeFromFolder } from '../src/tree.js';
 import { latin1, treeOf } from './support/folder.js';
-import { liftableMapDat, MATERIALS, mapDat, plaintextMap, under } from './support/maps.js';
+import { liftableMapDat, mapDat, plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
 
 async function failure(promise: Promise<unknown>): Promise<{ kind: MapImportFailure; message: string }> {
   try {
@@ -243,7 +243,7 @@ describe('convertMapTree', () => {
     const lifted = await convertMapFolder(treeOf(files), '', {
       provenance: 'mod',
       id: 'felled',
-      materials: MATERIALS,
+      terrainTables: TERRAIN_TABLES,
     });
     expect(plain.terrainDocument).toBeUndefined();
     expect(mapFiles(lifted)).toEqual(mapFiles(plain));
@@ -257,7 +257,10 @@ describe('convertMapTree', () => {
 
   it('renames a converted map together with its index row and its terrain document', async () => {
     const files = { 'map.dat': liftableMapDat() };
-    const map = await convertMapFolder(treeOf(files), '', { provenance: 'mod', materials: MATERIALS });
+    const map = await convertMapFolder(treeOf(files), '', {
+      provenance: 'mod',
+      terrainTables: TERRAIN_TABLES,
+    });
     const renamed = renamedMap(map, 'user-abc-1');
     expect([renamed.id, renamed.index.id, renamed.terrainDocument?.header.map]).toEqual([
       'user-abc-1',
@@ -269,7 +272,7 @@ describe('convertMapTree', () => {
 
   it('fails a map the terrain lift cannot take, or whose document the loader would refuse', async () => {
     const convert = (dat: Uint8Array) =>
-      convertMapFolder(treeOf({ 'map.dat': dat }), '', { provenance: 'mod', materials: MATERIALS });
+      convertMapFolder(treeOf({ 'map.dat': dat }), '', { provenance: 'mod', terrainTables: TERRAIN_TABLES });
     await expect(convert(mapDat())).rejects.toMatchObject({
       kind: 'decode-failed',
       message: expect.stringMatching(/no ground lanes/),

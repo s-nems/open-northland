@@ -7,7 +7,7 @@ import {
   type MapsIndexEntry,
   mapDocumentsFingerprint,
 } from '@open-northland/data';
-import type { MaterialTable, TerrainDocument } from '@open-northland/data/map-format';
+import type { TerrainDocument } from '@open-northland/data/map-format';
 import {
   type CifDecodeBudget,
   type CifDecodeLimits,
@@ -41,7 +41,7 @@ import {
 } from './overlays.js';
 import { resolveMapScript } from './script.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
-import { liftTerrain } from './terrain/lift.js';
+import { liftTerrain, type TerrainTables } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
 import { resolveBriefingVoices } from './voices.js';
 
@@ -100,10 +100,9 @@ export interface ConvertOptions {
     bytes: Uint8Array,
     terrain: MapDatTerrainFile,
   ) => MapDatTerrainFile['objects'];
-  /** The ground materials the terrain lift infers by, built once from the conversion view.
-   *  Optional only while the game reads the served terrain file; without it the map gets no
-   *  `terrainDocument`. */
-  readonly materials?: MaterialTable;
+  /** The content tables the terrain lift reads, built once from the conversion view. Optional only
+   *  while the game reads the served terrain file; without them the map gets no `terrainDocument`. */
+  readonly terrainTables?: TerrainTables;
   readonly onProgress?: (progress: ConvertProgress) => void;
   /** Recoverable problems: an unreadable optional file or layer, which the map then goes without. */
   readonly onWarning?: (message: string) => void;
@@ -129,7 +128,7 @@ export interface ConvertedMap {
   readonly folder: string;
   /** `maps/<id>.json`. */
   readonly terrain: MapDatTerrainFile;
-  /** The terrain as a v1 document, lifted when the options carry the ground materials. */
+  /** The terrain as a v1 document, lifted when the options carry the terrain tables. */
   readonly terrainDocument?: TerrainDocument;
   /** `maps/<id>.meta.json`. */
   readonly meta: MapMeta;
@@ -289,10 +288,14 @@ export async function convertMapFolder(
   const additions = readMapAdditions(folder);
   if (additions !== undefined) terrain = terrainWithObjectEdits(folder, additions, terrain);
   let terrainDocument: TerrainDocument | undefined;
-  if (options.materials !== undefined) {
+  if (options.terrainTables !== undefined) {
     const warn = (message: string): void => folder.warn(message);
     try {
-      terrainDocument = liftTerrain({ id, terrain, roads: mapDatRoads(dat, warn) }, options.materials, warn);
+      terrainDocument = liftTerrain(
+        { id, terrain, roads: mapDatRoads(dat, warn) },
+        options.terrainTables,
+        warn,
+      );
     } catch (err) {
       throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
     }
