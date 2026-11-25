@@ -8,16 +8,26 @@ describe('document header', () => {
     const header = { document: 'strings', format: 1, map: MAP, subMap: 's2' } as const;
     const place = { document: 'strings', map: MAP, subMap: 's2' } as const;
     expect(headerMismatch(header, place)).toBeNull();
-    expect(headerMismatch(header, { ...place, map: 'kraina_lodu' })).toBe(
-      'expected map kraina_lodu, found map magiczny_las',
-    );
-    expect(headerMismatch(header, { ...place, subMap: null })).toBe('expected the main map, found s2');
-    expect(headerMismatch({ document: 'strings', format: 1, map: MAP }, place)).toBe(
-      'expected s2, found the main map',
-    );
-    expect(headerMismatch(header, { ...place, document: 'briefing' })).toBe(
-      'expected the briefing document, found a strings document',
-    );
+    expect(headerMismatch(header, { ...place, map: 'kraina_lodu' })).toEqual({
+      field: 'map',
+      expected: 'kraina_lodu',
+      found: MAP,
+    });
+    expect(headerMismatch(header, { ...place, subMap: null })).toEqual({
+      field: 'subMap',
+      expected: null,
+      found: 's2',
+    });
+    expect(headerMismatch({ document: 'strings', format: 1, map: MAP }, place)).toEqual({
+      field: 'subMap',
+      expected: 's2',
+      found: null,
+    });
+    expect(headerMismatch(header, { ...place, document: 'briefing' })).toEqual({
+      field: 'document',
+      expected: 'briefing',
+      found: 'strings',
+    });
   });
 
   it('refuses a document written in another format version', () => {

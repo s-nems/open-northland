@@ -29,15 +29,21 @@ export interface DocumentPlace {
   readonly subMap: SubMapId | null;
 }
 
-/** Why `header` is not the header `expected` names, or null when it is. */
-export function headerMismatch(header: Header, expected: DocumentPlace): string | null {
+/** The first field in which a header differs from the place it was read at; null stands for the main map. */
+export interface HeaderMismatch {
+  readonly field: 'document' | 'map' | 'subMap';
+  readonly expected: string | null;
+  readonly found: string | null;
+}
+
+/** How `header` differs from the header `expected` names, or null when it does not. Formats are not
+ *  compared: the version check owns them. */
+export function headerMismatch(header: Header, expected: DocumentPlace): HeaderMismatch | null {
   if (header.document !== expected.document) {
-    return `expected the ${expected.document} document, found a ${header.document} document`;
+    return { field: 'document', expected: expected.document, found: header.document };
   }
-  if (header.map !== expected.map) return `expected map ${expected.map}, found map ${header.map}`;
+  if (header.map !== expected.map) return { field: 'map', expected: expected.map, found: header.map };
   const subMap = header.subMap ?? null;
-  if (subMap !== expected.subMap) {
-    return `expected ${expected.subMap ?? 'the main map'}, found ${subMap ?? 'the main map'}`;
-  }
+  if (subMap !== expected.subMap) return { field: 'subMap', expected: expected.subMap, found: subMap };
   return null;
 }
