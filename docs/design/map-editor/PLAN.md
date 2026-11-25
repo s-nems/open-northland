@@ -300,21 +300,21 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 
 | Id | Title | Size | Depends on | Conflicts with | Day 1 | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| M0-S1 | Ground materials and transition rule | medium | - | - | yes | todo |
+| M0-S1 | Ground materials and transition rule | medium | - | - | yes | done |
 | M0-S2 | Terrain region redraw cost | medium | - | - | yes | todo |
 | M0-S3 | World and entities without a running sim | small | - | - | yes | todo |
 | M0-S4 | Script round trip over the corpus | medium | - | - | yes | done |
 | M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | todo |
 | M0-S6 | Library writes at size | small | - | - | yes | todo |
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | todo |
-| M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S4 part written, owner's confirmation open; S1, S5, S7 todo |
+| M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S1 and S4 parts written, owner's confirmation open; S5, S7 todo |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | todo |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | todo |
 | M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | todo |
 | M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
 | M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
-| M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | todo |
+| M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M1-11, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | todo |
 | M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | todo |
 | M1-04c | Terrain consumers switched | medium | M1-04b | M1-05 (loader) | no | todo |
 | M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | todo |
@@ -325,7 +325,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
-| M1-11 | Ground-kind table in the IR (only if S1 asks) | small | S1 | `IR_VERSION` | no | todo |
+| M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | todo |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | todo |
@@ -338,7 +338,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | todo |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | todo |
-| M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 (if it exists) | - | no | todo |
+| M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 | - | no | todo |
 | M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
 | M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | todo |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | todo |
