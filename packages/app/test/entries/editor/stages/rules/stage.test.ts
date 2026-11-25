@@ -46,6 +46,8 @@ async function open(script: ScriptDocument = rulesScript()): Promise<Opened> {
     history,
     content: CONTENT,
     choices: CHOICES,
+    toast: () => {},
+    openStage: () => {},
     frame: () => document.body,
     scale: () => 1,
   });
@@ -122,6 +124,8 @@ describe('the Rules stage', () => {
       history: createHistory(),
       content: CONTENT,
       choices: CHOICES,
+      toast: () => {},
+      openStage: () => {},
       frame: () => document.body,
       scale: () => 1,
     });

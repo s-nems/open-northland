@@ -10,7 +10,7 @@ export const addons = {
   oreNote: 'I «Giacimenti» della mappa si impostano nella fase Giocatori, in «Impostazioni della stanza».',
   notBuiltTitle: 'In costruzione',
   notBuilt:
-    'Il modulo di questa aggiunta è ancora in costruzione. Ciò che la mappa ne contiene resta invariato.',
+    "Il modulo dell'aggiunta «{name}» è ancora in costruzione. Ciò che la mappa ne contiene resta invariato.",
   kinds: {
     siege: {
       name: 'Assedio',
@@ -38,22 +38,43 @@ export const addons = {
     on: 'Attivo',
     off: 'Disattivato',
     switchLabel: "Attiva l'assedio",
-    offNote:
-      "Finché l'aggiunta è disattivata, il gioco non riceve le sue impostazioni; l'editor le ricorda finché non ne esci.",
+    offBar: "Disattivato. Qui sotto c'è ciò che scriverà l'attivazione.",
+    offNote: "Finché l'aggiunta è disattivata, il gioco non riceve le sue impostazioni.",
+    offToast: "Assedio disattivato. L'editor ricorda le sue impostazioni finché non lo chiudi.",
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
+    toPlayers: 'Vai alla fase Giocatori',
     timelineLabel: 'Attacchi nella prima ora: {times}',
     timelineNone: 'Nella prima ora non ci sono attacchi.',
     timelineNote:
-      'La prima ora di gioco. Un segno pieno è un attacco della tabella, uno vuoto una ripetizione.',
+      "La prima ora di gioco. Un segno pieno è un attacco della tabella, uno vuoto una ripetizione; l'altezza mostra gli uomini a piedi.",
     timelineMark: '{time}: a piedi {men}, navi {ships}',
     sections: {
       stronghold: 'Fortezza',
       attacks: 'Attacchi',
-      targets: 'Bersagli',
+      targets: "Bersagli dell'attacco",
       guard: 'Guardia della fortezza',
       parts: 'Parti aggiuntive',
     },
+    sectionNotes: {
+      stronghold:
+        "Finché l'edificio della fortezza sta nel raggio intorno al punto, lì compaiono gli uomini di ogni attacco e della guardia.",
+      attacks:
+        "A questi orari gli assalitori escono dalla fortezza contro ogni bersaglio; dopo l'ultimo attacco della tabella ne arriva un altro a ogni intervallo.",
+      targets:
+        'Ogni bersaglio ha il suo assalitore: i suoi uomini marciano verso il punto del bersaglio, e le sue navi partono dai punti di sbarco del bersaglio.',
+      guard:
+        'I soldati che restano nella fortezza e la difendono; la guardia cresce col tempo e coi bersagli.',
+      parts: 'Ogni parte si attiva da sola; una parte disattivata non fa nulla in partita.',
+    },
+    coordinatesHint:
+      'Le coordinate si leggono nel campo «Posizione» della barra in basso, dopo «Mostra la mappa».',
+    unset: {
+      text: 'da impostare',
+      tip: "L'editor ha messo qui un valore provvisorio: imposta il punto dove deve stare.",
+    },
+    landingsOff:
+      'Gli sbarchi sono disattivati nelle parti aggiuntive: le navi non salpano e i punti di sbarco aspettano.',
     fields: {
       strongholdSeat: 'Giocatore della fortezza',
       keepBuilding: 'Edificio della fortezza',
@@ -66,12 +87,12 @@ export const addons = {
       waves: 'Dimensioni delle ondate successive, in ordine',
       endDeadPct: 'Un attacco finisce quando sono caduti',
       endAfter: 'oppure dopo',
-      attackNotice: 'Avviso di attacco',
+      attackNotice: 'Avviso di attacco abituale',
       landings: 'Sbarchi contro il giocatore {seat} ({name})',
       guardBase: "Guardia all'inizio",
-      guardStep: 'Crescita per giocatore attaccato',
+      guardStep: 'Crescita per bersaglio',
       guardStepTime: 'Crescita ogni',
-      guardMax: 'Crescita per giocatore al massimo',
+      guardMax: 'Crescita per bersaglio al massimo',
       refillEvery: 'Rinforzo ogni',
       refillBase: 'Uomini per rinforzo',
       refillStep: 'Crescita del rinforzo',
@@ -85,9 +106,14 @@ export const addons = {
       builders: 'Quanti costruttori',
       porterCount: 'Quanti portatori',
       cartType: 'Carro',
-      porterPoint: 'Punto della bandierina',
+      porterPoint: 'Bandierina dei portatori',
       porterRadius: 'Portata della bandierina',
       towers: 'Guarnigione di ogni torre',
+    },
+    ranges: {
+      to: '{label} (fino a {max})',
+      from: '{label} (da {min})',
+      between: '{label} (da {min} a {max})',
     },
     parts: {
       landings: 'Sbarchi dalle navi',
@@ -100,13 +126,14 @@ export const addons = {
       landings: 'Un attacco con navi le manda dai punti di sbarco di ogni bersaglio.',
       catapults: 'Le catapulte della fortezza tornano dove stavano, una a ogni rinforzo della guardia.',
       builders: 'La fortezza mantiene tanti costruttori; quelli mancanti compaiono presso la fortezza.',
-      porters: 'I portatori portano le merci intorno alla bandierina nel magazzino più vicino alla fortezza.',
+      porters:
+        'I portatori portano le merci intorno alla loro bandierina nel magazzino più vicino alla fortezza.',
       towerGarrison: 'Ogni torre della fortezza riceve una guarnigione, e un caduto viene sostituito.',
     },
     columns: {
       job: 'Mestiere',
       weight: 'Peso',
-      atSeconds: 'Dopo',
+      atSeconds: 'Inizio',
       landMen: 'A piedi',
       ships: 'Navi',
       seat: 'Bersaglio',
@@ -116,20 +143,45 @@ export const addons = {
       shore: 'A riva',
       count: 'Quanti',
     },
-    add: {
-      jobMix: 'Aggiungi un mestiere',
-      launches: 'Aggiungi un attacco',
-      waves: "Aggiungi un'ondata",
-      targets: 'Aggiungi un bersaglio',
-      landings: 'Aggiungi uno sbarco',
-      towers: 'Aggiungi un mestiere',
+    tables: {
+      jobMix: {
+        add: 'Aggiungi un mestiere',
+        remove: 'Elimina il mestiere',
+        last: 'La truppa ha bisogno di almeno un mestiere.',
+      },
+      launches: {
+        add: 'Aggiungi un attacco',
+        remove: "Elimina l'attacco",
+        last: "L'assedio ha bisogno di almeno un attacco.",
+      },
+      waves: {
+        add: "Aggiungi un'ondata",
+        remove: "Elimina l'ondata",
+        last: "Le ripetizioni hanno bisogno di almeno un'ondata.",
+      },
+      targets: {
+        add: 'Aggiungi un bersaglio',
+        remove: 'Elimina il bersaglio',
+        last: "L'assedio ha bisogno di almeno un bersaglio.",
+      },
+      landings: {
+        add: 'Aggiungi uno sbarco',
+        remove: 'Elimina lo sbarco',
+        last: 'Un bersaglio può non avere sbarchi.',
+      },
+      towers: {
+        add: 'Aggiungi un mestiere',
+        remove: 'Elimina il mestiere',
+        last: 'Le torri hanno bisogno di almeno un mestiere.',
+      },
     },
-    deleteRow: 'Elimina la riga',
     units: { men: 'uomini', percent: '%', hexes: 'esagoni' },
     bounds: 'Da {min} a {max}',
-    timeTip: 'Tempo di gioco come mm:ss o in secondi, da {min} a {max}',
+    timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
     pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
     roles: { stronghold: 'fortezza', target: 'bersaglio {n}', raider: 'assalitore {n}' },
+    swapWith: 'si scambia con: {role}',
+    swapped: 'Scambiati: {first} ora è {firstRole}, {second} è {secondRole}.',
     seatLabel: '{seat} {name}',
     targetHeading: 'Bersaglio {n}',
     notice: {
@@ -137,24 +189,31 @@ export const addons = {
       title: 'Avviso ({language})',
       detail: 'Seconda riga ({language})',
       detailWaits: 'Scrivi prima la prima riga.',
+      emptied: 'Un avviso vuoto sparisce quando lasci il campo, con la seconda riga e le traduzioni.',
     },
     textsNote:
-      'I testi segnati ({language}) si scrivono in: {name}. Le traduzioni si aggiungono nella fase Testi e file.',
+      'I testi segnati ({language}) si scrivono nella lingua della mappa: {name}. Le traduzioni si aggiungono nella fase Testi e file.',
+    input: {
+      clamped: 'Ridotto a {value}.',
+      number: 'Scrivi un numero intero, per esempio 40.',
+      time: 'Scrivi un tempo come mm:ss, h:mm:ss o in secondi, per esempio 30:00.',
+      point: 'Scrivi un numero intero, o «x, y» per entrambi.',
+    },
     refusals: {
-      full: 'Questa tabella contiene al massimo {max} righe.',
-      last: 'Questa tabella deve tenere almeno una riga.',
+      full: 'Qui non ci sta altro: al massimo {max}.',
+      last: "Questo resta: all'assedio serve.",
       noSeats:
         "Ogni bersaglio richiede due giocatori senza ruolo nell'assedio: il bersaglio e il suo assalitore. Aggiungili nella fase Giocatori.",
       menCap:
         'Un altro bersaglio farebbe mandare a un attacco più di {max} uomini a piedi. Riduci prima gli uomini a piedi.',
       lateLaunch: "L'ultimo attacco è già il più tardi che il calendario consente.",
-      sameTime: 'Un altro attacco ha già questo orario.',
+      sameTime: "L'attacco {n} inizia già alle {time}.",
       roles:
         'Questo scambio di giocatori non è possibile: un assalitore attaccherebbe la propria fortezza o un bersaglio.',
     },
     steps: {
-      on: 'attivazione: Assedio',
-      off: 'disattivazione: Assedio',
+      on: 'assedio: attivazione',
+      off: 'assedio: disattivazione',
       keepBuilding: 'assedio: edificio della fortezza',
       keepPoint: 'assedio: punto della fortezza',
       keepRange: 'assedio: raggio della fortezza',
@@ -178,7 +237,7 @@ export const addons = {
       builders: 'assedio: costruttori',
       porterCount: 'assedio: portatori',
       cartType: 'assedio: carro dei portatori',
-      porterPoint: 'assedio: punto della bandierina dei portatori',
+      porterPoint: 'assedio: bandierina dei portatori',
       porterRadius: 'assedio: portata della bandierina dei portatori',
       strongholdSeat: 'assedio: giocatore della fortezza',
       targetSeat: 'assedio: giocatore del bersaglio {n}',
@@ -199,7 +258,7 @@ export const addons = {
       weight: 'assedio: peso del mestiere {n}',
       addLaunch: 'assedio: nuovo attacco {n}',
       deleteLaunch: "assedio: eliminazione dell'attacco {n}",
-      launchTime: "assedio: orario dell'attacco {n}",
+      launchTime: "assedio: inizio dell'attacco {n}",
       launchMen: "assedio: uomini a piedi dell'attacco {n}",
       launchShips: "assedio: navi dell'attacco {n}",
       addWave: 'assedio: nuova ondata {n}',
@@ -217,7 +276,7 @@ export const addons = {
       deleteTower: 'assedio: eliminazione del mestiere {n} della guarnigione delle torri',
       towerJob: 'assedio: mestiere {n} della guarnigione delle torri',
       towerCount: 'assedio: numero del mestiere {n} della guarnigione delle torri',
-      attackNotice: "assedio: avviso d'attacco",
+      attackNotice: "assedio: avviso d'attacco abituale",
       launchNotice: "assedio: avviso dell'attacco {n}",
       landingNotice: 'assedio: avviso alla partenza delle navi',
     },

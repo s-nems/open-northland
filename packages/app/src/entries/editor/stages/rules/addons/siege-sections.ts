@@ -1,8 +1,15 @@
-import { type Siege, type SiegeNumber, type SiegePart, setSiegeCell } from '@open-northland/editor/rules';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
+import {
+  type Siege,
+  type SiegeNumber,
+  type SiegePart,
+  type SiegePoint,
+  setSiegeCell,
+} from '@open-northland/editor/rules';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { field, KEY_ATTRIBUTE, pointControl } from './fields.js';
+import { createNote, KEY_ATTRIBUTE, type Note, pointControl } from './fields.js';
+import { landingKey, landingsKey, marchKey } from './point-keys.js';
 import {
   grid,
   nameField,
@@ -10,88 +17,110 @@ import {
   noticeLine,
   numberField,
   placeField,
-  seatControl,
+  pointField,
+  seatField,
+  section,
+  typedTexts,
 } from './siege-controls.js';
 import type { SiegeFormContext } from './siege-form.js';
-import { type Column, jobCell, numberCell, rowButton, table } from './siege-tables.js';
+import {
+  type Column,
+  idleWithoutLandings,
+  jobColumn,
+  numberColumn,
+  rowButton,
+  table,
+} from './siege-tables.js';
 
-/** The five groups of the form, top to bottom (RULES.md section 7). */
-export function siegeSections(ctx: SiegeFormContext, siege: Siege): HTMLElement[] {
+/** A group of the form: what makes it draw anew rather than show new values, and how it is drawn. */
+export interface SiegeSection {
+  shape(siege: Siege, on: boolean): string;
+  build(siege: Siege): HTMLElement;
+}
+
+/** The five groups of the form, top to bottom (RULES.md section 7). Each draws anew when it may change
+ *  or not, or when its rows or parts change; the attacks also when the targets do, which bound the
+ *  men of an attack. */
+export function siegeSections(ctx: SiegeFormContext): readonly SiegeSection[] {
+  const key = (...values: readonly unknown[]) => JSON.stringify(values);
   return [
-    strongholdSection(ctx, siege),
-    attacksSection(ctx, siege),
-    targetsSection(ctx, siege),
-    guardSection(ctx),
-    partsSection(ctx, siege),
+    { shape: (siege, on) => key(on, siege.jobMix.length), build: (siege) => strongholdSection(ctx, siege) },
+    {
+      shape: (siege, on) =>
+        key(
+          on,
+          siege.attacks.launches.length,
+          siege.attacks.repeat.waves.length,
+          siege.attacks.targets.length,
+        ),
+      build: (siege) => attacksSection(ctx, siege),
+    },
+    {
+      shape: (siege, on) =>
+        key(
+          on,
+          siege.attacks.targets.map((target) => target.landings.length),
+        ),
+      build: (siege) => targetsSection(ctx, siege),
+    },
+    { shape: (_siege, on) => key(on), build: () => guardSection(ctx) },
+    {
+      shape: (siege, on) =>
+        key(
+          on,
+          PART_ORDER.map((part) => siege[part] !== undefined),
+          siege.towerGarrison?.slots.length ?? 0,
+        ),
+      build: (siege) => partsSection(ctx, siege),
+    },
   ];
 }
 
-/** A titled group with its own line for what the map refused. */
-function section(title: string): { readonly root: HTMLElement; readonly status: HTMLElement } {
-  const root = element('section', 'editor-addon__section');
-  const heading = element('h4', 'on-section');
-  write(heading, title);
-  const status = element('p', 'editor-addon__status');
-  status.setAttribute('role', 'status');
-  status.hidden = true;
-  root.append(heading, status);
-  return { root, status };
+/** The line that says the ships wait while the landings are off. */
+function landingsOffLine(ctx: SiegeFormContext): HTMLElement {
+  const line = element('p', 'editor-addon__idle-note');
+  write(line, ctx.words.landingsOff);
+  ctx.control({ element: line, show: (siege) => setHidden(line, siege.landings !== undefined) });
+  return line;
 }
 
 function strongholdSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const { words, choices } = ctx;
-  const { root, status } = section(words.sections.stronghold);
-  const seat = seatControl(
-    ctx,
-    'strongholdSeat',
-    words.fields.strongholdSeat,
-    { role: 'stronghold' },
-    status,
-  );
-  const { columns } = words;
-  const mix = table(ctx, {
-    key: 'jobMix',
-    table: { table: 'jobMix' },
-    caption: words.fields.jobMix,
-    rows: siege.jobMix.length,
-    add: words.add.jobMix,
-    status,
-    columns: [
-      {
-        label: columns.job,
-        cell: (row) =>
-          jobCell(
-            ctx,
-            `jobMix.${row}.job`,
-            (siege) => siege.jobMix[row]?.job,
-            (value) => ({ table: 'jobMix', row, column: 'job', value }),
-            status,
-          ),
-      },
-      {
-        label: columns.weight,
-        cell: (row) =>
-          numberCell(
-            ctx,
-            `jobMix.${row}.weight`,
-            columns.weight,
-            'weight',
-            (siege) => siege.jobMix[row]?.weight,
-            (value) => ({ table: 'jobMix', row, column: 'weight', value }),
-            status,
-          ),
-      },
-    ],
-  });
+  const root = section(words.sections.stronghold, words.sectionNotes.stronghold);
+  const keepPoint = placeField(ctx, 'keepPoint');
+  const hint = element('p', 'editor-note editor-addon__hint');
+  write(hint, words.coordinatesHint);
+  keepPoint.append(hint);
   root.append(
     grid(
-      field(words.fields.strongholdSeat, seat.element),
-      nameField(ctx, 'keepBuilding', choices.buildings, status),
-      placeField(ctx, 'keepPoint', status),
-      numberField(ctx, 'keepRange', status),
-      nameField(ctx, 'tribe', choices.tribes, status),
+      seatField(ctx, 'strongholdSeat', words.fields.strongholdSeat, { role: 'stronghold' }),
+      nameField(ctx, 'keepBuilding', choices.buildings),
+      keepPoint,
+      numberField(ctx, 'keepRange'),
+      nameField(ctx, 'tribe', choices.tribes),
     ),
-    mix,
+    table(ctx, {
+      key: 'jobMix',
+      table: { table: 'jobMix' },
+      words: words.tables.jobMix,
+      caption: () => words.fields.jobMix,
+      rows: siege.jobMix.length,
+      columns: [
+        jobColumn(
+          ctx,
+          (shown, row) => shown.jobMix[row]?.job,
+          (row, value) => ({ table: 'jobMix', row, column: 'job', value }),
+        ),
+        numberColumn(
+          ctx,
+          siege,
+          words.columns.weight,
+          'weight',
+          (shown, row) => shown.jobMix[row]?.weight,
+          (row, value) => ({ table: 'jobMix', row, column: 'weight', value }),
+        ),
+      ],
+    }),
   );
   return root;
 }
@@ -99,176 +128,195 @@ function strongholdSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
 function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const { words } = ctx;
   const { columns } = words;
-  const { root, status } = section(words.sections.attacks);
-  const launches = siege.attacks.launches;
-  const launchCell = (column: 'atSeconds' | 'landMen' | 'ships'): Column => ({
-    label: columns[column],
-    cell: (row) =>
-      numberCell(
-        ctx,
-        `launches.${row}.${column}`,
-        columns[column],
-        column,
-        (shown) => shown.attacks.launches[row]?.[column],
-        (value) => ({ table: 'launches', row, column, value }),
-        status,
-      ),
-  });
-  const noticeColumn = (which: 'title' | 'detail'): Column => ({
+  const root = section(words.sections.attacks, words.sectionNotes.attacks);
+  const launch = (column: 'atSeconds' | 'landMen' | 'ships'): Column =>
+    numberColumn(
+      ctx,
+      siege,
+      columns[column],
+      column,
+      (shown, row) => shown.attacks.launches[row]?.[column],
+      (row, value) => ({ table: 'launches', row, column, value }),
+      {
+        ships: column === 'ships',
+        // A retimed attack takes its place in order of time, and the focus goes with it.
+        moved: (row, value) => {
+          if (column !== 'atSeconds') return;
+          const to = ctx
+            .script()
+            .modules.siege?.attacks.launches.findIndex((each) => each.atSeconds === value);
+          if (to !== undefined && to >= 0) ctx.follow(row, to);
+        },
+      },
+    );
+  const notice = (which: 'title' | 'detail'): Column => ({
     label: formatMessage(words.notice[which], { language: ctx.languageTag }),
-    cell: (row) => noticeLine(ctx, `launches.${row}.notice`, { at: 'launch', row }, which, status),
+    key: which,
+    cell: (key, row, note) => noticeLine(ctx, key, { at: 'launch', row }, which, note),
   });
-  const waveCell = (column: 'landMen' | 'ships'): Column => ({
-    label: columns[column],
-    cell: (row) =>
-      numberCell(
-        ctx,
-        `waves.${row}.${column}`,
-        columns[column],
-        column,
-        (shown) => shown.attacks.repeat.waves[row]?.[column],
-        (value) => ({ table: 'waves', row, column, value }),
-        status,
-      ),
-  });
+  const wave = (column: 'landMen' | 'ships'): Column =>
+    numberColumn(
+      ctx,
+      siege,
+      columns[column],
+      column,
+      (shown, row) => shown.attacks.repeat.waves[row]?.[column],
+      (row, value) => ({ table: 'waves', row, column, value }),
+      { ships: column === 'ships' },
+    );
   root.append(
+    landingsOffLine(ctx),
     table(ctx, {
       key: 'launches',
       table: { table: 'launches' },
-      caption: words.fields.launches,
-      rows: launches.length,
-      add: words.add.launches,
-      status,
-      columns: [
-        launchCell('atSeconds'),
-        launchCell('landMen'),
-        launchCell('ships'),
-        noticeColumn('title'),
-        noticeColumn('detail'),
-      ],
+      words: words.tables.launches,
+      caption: () => words.fields.launches,
+      rows: siege.attacks.launches.length,
+      columns: [launch('atSeconds'), launch('landMen'), launch('ships'), notice('title'), notice('detail')],
     }),
-    grid(numberField(ctx, 'repeatEvery', status)),
+    grid(numberField(ctx, 'repeatEvery')),
     table(ctx, {
       key: 'waves',
       table: { table: 'waves' },
-      caption: words.fields.waves,
+      words: words.tables.waves,
+      caption: () => words.fields.waves,
       rows: siege.attacks.repeat.waves.length,
-      add: words.add.waves,
-      status,
-      columns: [waveCell('landMen'), waveCell('ships')],
+      columns: [wave('landMen'), wave('ships')],
     }),
     grid(
-      numberField(ctx, 'endDeadPct', status),
-      numberField(ctx, 'endAfter', status),
-      ...noticeFields(ctx, 'attackNotice', { at: 'attacks' }, words.fields.attackNotice, status),
+      numberField(ctx, 'endDeadPct'),
+      numberField(ctx, 'endAfter'),
+      ...noticeFields(ctx, 'attackNotice', { at: 'attacks' }, words.fields.attackNotice),
     ),
   );
   return root;
 }
 
-function targetsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
-  const { words } = ctx;
-  const { columns } = words;
-  const { root, status } = section(words.sections.targets);
-  const cards = siege.attacks.targets.map((target, at) => {
-    const card = element('div', 'editor-addon__target');
-    const head = element('div', 'editor-addon__target-head');
-    const name = element('h5', 'editor-addon__caption');
-    write(name, formatMessage(words.targetHeading, { n: at + 1 }));
-    const remove = ctx.control(
-      rowButton(ctx, { table: 'targets' }, `targets.${at}.delete`, words.deleteRow, at, status),
-    );
-    head.append(name, remove.element);
-    const seat = seatControl(ctx, `targets.${at}.seat`, columns.seat, { role: 'target', target: at }, status);
-    const raider = seatControl(
-      ctx,
-      `targets.${at}.raider`,
-      columns.raider,
-      { role: 'raider', target: at },
-      status,
-    );
-    const march = ctx.control(
+/** A point cell of a target's landing: where the ship appears at sea, or where it lands its men. */
+function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore'): Column['cell'] {
+  return (key, row, note) =>
+    ctx.control(
       pointControl({
-        key: `targets.${at}.march`,
-        label: columns.march,
-        read: (shown) => {
-          const row = shown.attacks.targets[at];
-          return row === undefined ? undefined : { x: row.x, y: row.y };
+        key,
+        label: `${ctx.words.columns[side]} ${row + 1}`,
+        read: (siege) => {
+          const point = siege.attacks.targets[target]?.landings[row];
+          if (point === undefined) return undefined;
+          return side === 'sea' ? { x: point.spawnX, y: point.spawnY } : { x: point.x, y: point.y };
         },
         last: ctx.last,
-        tip: words.pointTip,
+        tip: ctx.words.pointTip,
+        note,
+        texts: typedTexts(ctx, 'point'),
         write: (value) =>
           ctx.commit(
-            setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }),
-            status,
+            setSiegeCell(ctx.script(), { table: 'landings', target, row, column: side, value }),
+            note,
           ),
+        unset: () => ctx.unset(landingKey(target, row, side)),
+        unsetMark: ctx.words.unset,
+        settled: () => ctx.settle(landingKey(target, row, side)),
       }),
     );
-    const landing = (column: 'sea' | 'shore'): Column => ({
-      label: columns[column],
-      cell: (row) =>
-        ctx.control(
-          pointControl({
-            key: `landings-${at}.${row}.${column}`,
-            label: `${columns[column]} ${row + 1}`,
-            read: (shown) => {
-              const point = shown.attacks.targets[at]?.landings[row];
-              if (point === undefined) return undefined;
-              return column === 'sea' ? { x: point.spawnX, y: point.spawnY } : { x: point.x, y: point.y };
-            },
-            last: ctx.last,
-            tip: words.pointTip,
-            write: (value) =>
-              ctx.commit(
-                setSiegeCell(ctx.script(), { table: 'landings', target: at, row, column, value }),
-                status,
-              ),
-          }),
-        ),
-    });
-    card.append(
-      head,
-      grid(
-        field(columns.seat, seat.element),
-        field(columns.raider, raider.element),
-        field(columns.march, march.element, words.units.hexes),
-      ),
-      table(ctx, {
-        key: `landings-${at}`,
-        table: { table: 'landings', target: at },
-        caption: formatMessage(words.fields.landings, {
-          seat: target.seat,
-          name: ctx.names.seatName(target.seat) ?? '',
-        }),
-        rows: target.landings.length,
-        add: words.add.landings,
-        status,
-        columns: [landing('sea'), landing('shore')],
-      }),
-    );
-    return card;
-  });
-  const add = ctx.control(
-    rowButton(ctx, { table: 'targets' }, 'targets.add', words.add.targets, null, status),
+}
+
+function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLElement {
+  const { words } = ctx;
+  const { columns } = words;
+  const card = element('div', 'editor-addon__target');
+  const name = element('h5', 'editor-addon__caption');
+  write(name, formatMessage(words.targetHeading, { n: at + 1 }));
+  const march = pointField(
+    ctx,
+    marchKey(at),
+    columns.march,
+    (siege) => {
+      const row = siege.attacks.targets[at];
+      return row === undefined ? undefined : { x: row.x, y: row.y };
+    },
+    (value: SiegePoint, note: Note) =>
+      ctx.commit(setSiegeCell(ctx.script(), { table: 'targets', row: at, column: 'march', value }), note),
   );
-  root.append(...cards, add.element);
+  const landingTable = table(ctx, {
+    key: landingsKey(at),
+    table: { table: 'landings', target: at },
+    words: words.tables.landings,
+    caption: (siege) => {
+      const seat = siege.attacks.targets[at]?.seat ?? 0;
+      return formatMessage(words.fields.landings, { seat, name: ctx.names.seatName(seat) ?? '' });
+    },
+    rows: landings,
+    columns: [
+      { label: columns.sea, key: 'sea', cell: landingCell(ctx, at, 'sea') },
+      { label: columns.shore, key: 'shore', cell: landingCell(ctx, at, 'shore') },
+    ],
+    added: (row) => ctx.markUnset([landingKey(at, row, 'sea'), landingKey(at, row, 'shore')]),
+    deleted: (row) => ctx.landingDeleted(at, row),
+  });
+  idleWithoutLandings(ctx, landingTable);
+  // The delete button comes last in the order of the keyboard; the card's corner shows it.
+  const removeNote = createNote();
+  const remove = ctx.control(
+    rowButton(ctx, {
+      table: { table: 'targets' },
+      key: `targets.${at}.delete`,
+      words: words.tables.targets,
+      row: at,
+      note: removeNote,
+      rowKey: (row) => `targets.${row}`,
+      deleted: () => ctx.targetDeleted(at),
+    }),
+  );
+  card.setAttribute('data-row', `targets.${at}`);
+  card.append(
+    name,
+    grid(
+      seatField(ctx, `targets.${at}.seat`, columns.seat, { role: 'target', target: at }),
+      seatField(ctx, `targets.${at}.raider`, columns.raider, { role: 'raider', target: at }),
+      march,
+    ),
+    landingTable,
+    remove.element,
+    removeNote.element,
+  );
+  return card;
+}
+
+function targetsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
+  const { words } = ctx;
+  const root = section(words.sections.targets, words.sectionNotes.targets);
+  const cards = siege.attacks.targets.map((target, at) => targetCard(ctx, at, target.landings.length));
+  const addNote = createNote();
+  const add = ctx.control(
+    rowButton(ctx, {
+      table: { table: 'targets' },
+      key: 'targets.add',
+      words: words.tables.targets,
+      row: null,
+      note: addNote,
+      rowKey: (row) => `targets.${row}`,
+      added: (row) => ctx.markUnset([marchKey(row)]),
+    }),
+  );
+  root.append(landingsOffLine(ctx), ...cards, add.element, addNote.element);
   return root;
 }
 
+const GUARD_FIELDS: readonly SiegeNumber[] = [
+  'guardBase',
+  'guardStep',
+  'guardStepTime',
+  'guardMax',
+  'refillEvery',
+  'refillBase',
+  'refillStep',
+  'refillStepTime',
+  'refillMax',
+];
+
 function guardSection(ctx: SiegeFormContext): HTMLElement {
-  const { root, status } = section(ctx.words.sections.guard);
-  const fields: readonly SiegeNumber[] = [
-    'guardBase',
-    'guardStep',
-    'guardStepTime',
-    'guardMax',
-    'refillEvery',
-    'refillBase',
-    'refillStep',
-    'refillStepTime',
-    'refillMax',
-  ];
-  root.append(grid(...fields.map((name) => numberField(ctx, name, status))));
+  const root = section(ctx.words.sections.guard, ctx.words.sectionNotes.guard);
+  root.append(grid(...GUARD_FIELDS.map((name) => numberField(ctx, name))));
   return root;
 }
 
@@ -276,84 +324,73 @@ const PART_ORDER: readonly SiegePart[] = ['landings', 'catapults', 'builders', '
 
 function partsSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const { words } = ctx;
-  const { root, status } = section(words.sections.parts);
+  const root = section(words.sections.parts, words.sectionNotes.parts);
   for (const part of PART_ORDER) {
     const block = element('div', 'editor-addon__part');
-    const head = element('div', 'editor-addon__part-head');
+    const head = element('label', 'editor-addon__part-head');
     const name = element('span', 'editor-addon__part-name');
     write(name, words.parts[part]);
+    const note = createNote();
     const toggle = createSwitch(words.parts[part], words.partNotes[part], (on) =>
-      on ? ctx.partOn(part) : ctx.partOff(part),
+      on ? ctx.partOn(part, note) : ctx.partOff(part, note),
     );
     toggle.element.setAttribute(KEY_ATTRIBUTE, `part.${part}`);
     ctx.control({
       element: toggle.element,
       show: (shown, enabled) => toggle.update(shown[part] !== undefined, enabled),
     });
-    const note = element('p', 'editor-note');
-    write(note, words.partNotes[part]);
+    const about = element('p', 'editor-note');
+    write(about, words.partNotes[part]);
     head.append(toggle.element, name);
-    block.append(head, note);
-    if (siege[part] !== undefined) block.append(partFields(ctx, siege, part, status));
+    block.append(head, note.element, about);
+    if (siege[part] !== undefined) block.append(partFields(ctx, siege, part));
     root.append(block);
   }
   return root;
 }
 
-function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart, status: HTMLElement): HTMLElement {
+function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLElement {
   const { words, choices } = ctx;
   switch (part) {
     case 'landings':
       return grid(
-        nameField(ctx, 'shipType', choices.ships, status),
-        numberField(ctx, 'menPerShip', status),
-        numberField(ctx, 'revealRange', status),
-        ...noticeFields(ctx, 'landingNotice', { at: 'landings' }, words.fields.landingNotice, status),
+        nameField(ctx, 'shipType', choices.ships),
+        numberField(ctx, 'menPerShip'),
+        numberField(ctx, 'revealRange'),
+        ...noticeFields(ctx, 'landingNotice', { at: 'landings' }, words.fields.landingNotice),
       );
     case 'catapults':
-      return grid(numberField(ctx, 'catapultTime', status));
+      return grid(numberField(ctx, 'catapultTime'));
     case 'builders':
-      return grid(numberField(ctx, 'builders', status));
+      return grid(numberField(ctx, 'builders'));
     case 'porters':
       return grid(
-        numberField(ctx, 'porterCount', status),
-        nameField(ctx, 'cartType', choices.carts, status),
-        placeField(ctx, 'porterPoint', status),
-        numberField(ctx, 'porterRadius', status),
+        numberField(ctx, 'porterCount'),
+        nameField(ctx, 'cartType', choices.carts),
+        placeField(ctx, 'porterPoint'),
+        numberField(ctx, 'porterRadius'),
       );
     case 'towerGarrison':
       return table(ctx, {
         key: 'towers',
         table: { table: 'towers' },
-        caption: words.fields.towers,
+        words: words.tables.towers,
+        caption: () => words.fields.towers,
         rows: siege.towerGarrison?.slots.length ?? 0,
-        add: words.add.towers,
-        status,
         columns: [
-          {
-            label: words.columns.job,
-            cell: (row) =>
-              jobCell(
-                ctx,
-                `towers.${row}.job`,
-                (shown) => shown.towerGarrison?.slots[row]?.job,
-                (value) => ({ table: 'towers', row, column: 'job', value }),
-                status,
-              ),
-          },
-          {
-            label: words.columns.count,
-            cell: (row) =>
-              numberCell(
-                ctx,
-                `towers.${row}.count`,
-                words.columns.count,
-                'count',
-                (shown) => shown.towerGarrison?.slots[row]?.count,
-                (value) => ({ table: 'towers', row, column: 'count', value }),
-                status,
-              ),
-          },
+          jobColumn(
+            ctx,
+            (shown, row) => shown.towerGarrison?.slots[row]?.job,
+            (row, value) => ({ table: 'towers', row, column: 'job', value }),
+          ),
+          numberColumn(
+            ctx,
+            siege,
+            words.columns.count,
+            'count',
+            (shown, row) => shown.towerGarrison?.slots[row]?.count,
+            (row, value) => ({ table: 'towers', row, column: 'count', value }),
+          ),
         ],
       });
   }

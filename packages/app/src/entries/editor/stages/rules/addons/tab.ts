@@ -20,6 +20,8 @@ export interface AddonsTabDeps {
   readonly history: History;
   readonly choices: ContentChoices;
   readonly names: MapNames;
+  readonly toast: (text: string) => void;
+  readonly openPlayers: () => void;
 }
 
 /** The Dodatki tab: the list of add-ons in the left column, the chosen one's form in the right. */
@@ -49,23 +51,24 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
 
   const detail = element('div', 'editor-addons__detail');
   const siege = createSiegeForm(deps);
-  const elsewhere = notBuiltCard(words.notBuiltTitle, words.notBuilt).card;
-  detail.append(siege.element, elsewhere);
+  const elsewhere = notBuiltCard(words.notBuiltTitle, words.notBuilt);
+  detail.append(siege.element, elsewhere.card);
 
   let chosen: Addon = 'siege';
   const entries = ADDONS.map((addon) => {
     const control = button('editor-addons__row');
+    const mark = element('i', 'editor-addons__mark');
     const name = element('b', '');
     write(name, words.kinds[addon].name);
     const note = element('small', '');
     write(note, words.kinds[addon].note);
     const state = element('span', 'editor-addons__state');
-    control.append(name, note, state);
+    control.append(mark, name, note, state);
     control.addEventListener('click', () => choose(addon));
     const item = element('li', '');
     item.append(control);
     rows.append(item);
-    return { addon, control, state };
+    return { addon, control, mark, state };
   });
   const keyboardFocused = keyboardFocusWithin(rows);
   rows.addEventListener('keydown', (event) => {
@@ -81,22 +84,28 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     chosen = addon;
     draw();
   }
+  function isOn(addon: Addon): boolean {
+    return addon === 'mode'
+      ? model.meta.listing.mode !== undefined
+      : model.main.script.modules[addon] !== undefined;
+  }
   function stateOf(addon: Addon): string {
-    const { modules } = model.main.script;
-    if (addon === 'siege' && modules.siege !== undefined)
-      return formatMessage(words.siegeState, { count: modules.siege.attacks.launches.length });
-    const on = addon === 'mode' ? model.meta.listing.mode !== undefined : modules[addon] !== undefined;
-    return on ? words.stateOn : words.stateOff;
+    const { siege } = model.main.script.modules;
+    if (addon === 'siege' && siege !== undefined)
+      return formatMessage(words.siegeState, { count: siege.attacks.launches.length });
+    return isOn(addon) ? words.stateOn : words.stateOff;
   }
   function draw(): void {
-    for (const { addon, control, state } of entries) {
+    for (const { addon, control, mark, state } of entries) {
       const current = addon === chosen;
       setAttribute(control, 'aria-current', String(current));
       setAttribute(control, 'tabindex', current ? '0' : '-1');
+      setAttribute(mark, 'data-on', String(isOn(addon)));
       write(state, stateOf(addon));
     }
     setHidden(siege.element, chosen !== 'siege');
-    setHidden(elsewhere, chosen === 'siege');
+    setHidden(elsewhere.card, chosen === 'siege');
+    write(elsewhere.note, formatMessage(words.notBuilt, { name: words.kinds[chosen].name }));
     siege.show();
   }
 

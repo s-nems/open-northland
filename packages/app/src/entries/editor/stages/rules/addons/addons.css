@@ -32,23 +32,93 @@
   border-color: var(--bronze-hi);
   background: #efd28f26;
 }
+.on-hud .editor-addons__row {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+/* A square ring, filled while the add-on is on: state is not colour alone (UI.md "Focus, contrast and
+   size"). */
+.on-hud .editor-addons__mark {
+  grid-row: span 2;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--text-hi);
+  border-radius: 2px;
+}
+.on-hud .editor-addons__mark[data-on="true"] {
+  border-color: #cfe0b8;
+  background: #cfe0b8;
+}
 .on-hud .editor-addons__row small {
-  grid-area: 2 / 1;
+  grid-area: 2 / 2;
   color: var(--muted);
   font-size: 12.5px;
 }
 .on-hud .editor-addons__state {
-  grid-area: 1 / 2 / span 2;
+  grid-area: 1 / 3 / span 2;
   color: var(--muted);
   font-size: 12.5px;
   white-space: nowrap;
 }
-.on-hud :is(.editor-addons, .editor-addons__detail, .editor-addon__status, .editor-addon__remove)[hidden],
+.on-hud
+  :is(
+    .editor-addons,
+    .editor-addons__detail,
+    .editor-addon__note,
+    .editor-addon__remove,
+    .editor-addon__offbar,
+    .editor-addon__needs,
+    .editor-addon__unset,
+    .editor-addon__idle-note
+  )[hidden],
 .on-hud .editor-addon .on-button[hidden] {
   display: none;
 }
 
 /* ---------- the form ---------- */
+/* Room under the last row for a toast, which shows over the bottom of the column. */
+.on-hud .editor-addons__detail {
+  padding-bottom: 64px;
+}
+.on-hud .editor-addon:focus {
+  outline: none;
+}
+/* The switch and the first hour stay in view while the form scrolls under them. */
+.on-hud .editor-addon__top {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px -18px 0;
+  padding: 14px 18px 4px;
+  background: var(--deep);
+  box-shadow: 0 6px 8px -6px #0009;
+}
+.on-hud .editor-addon__offbar {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-addon__needs {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.on-hud .editor-addon__lead {
+  margin: 0 0 8px;
+}
+.on-hud .editor-addon__hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+.on-hud .editor-addon__idle-note {
+  margin: 0 0 6px;
+  color: var(--warning);
+  font-size: 13px;
+}
 .on-hud .editor-addon__head {
   display: flex;
   align-items: center;
@@ -68,8 +138,8 @@
   min-height: var(--editor-min-target);
   color: var(--text-hi);
 }
-.on-hud .editor-addon__status {
-  margin: 4px 0;
+.on-hud .editor-addon__note {
+  margin: 4px 0 0;
   padding: 4px 8px;
   border-left: 3px solid var(--warning);
   background: #0003;
@@ -93,6 +163,7 @@
 }
 .on-hud .editor-addon__line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -115,15 +186,38 @@
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
-/* While the add-on is off its values show unchangeable, framed by a dashed edge (UI.md "Focus, contrast
-   and size"). */
+/* While the add-on is off its values show flat and unchangeable; a dashed edge is kept for a field that
+   waits for another (UI.md "Focus, contrast and size"). */
 .on-hud .editor-addon__input:disabled,
 .on-hud .editor-addon__select:has(.on-res-select-btn:disabled) {
+  border-color: transparent;
+  background: #0003;
+  box-shadow: none;
+}
+.on-hud .editor-addon__input[data-waits="true"] {
   border-style: dashed;
   border-color: var(--bronze-lo);
 }
-.on-hud .editor-addon__input:disabled {
+/* A point the editor filled in, which the author has not set yet: a gold dashed box and its tag. */
+.on-hud .editor-addon__point[data-unset="true"] .editor-addon__input {
+  border: 1px dashed var(--active);
+}
+.on-hud .editor-addon__unset {
+  padding: 1px 6px;
+  border: 1px dashed var(--active);
+  border-radius: 3px;
+  color: var(--active);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* What waits while the landings are off: the ships columns and the landing tables. */
+.on-hud [data-idle="true"] :is(.editor-addon__input, .editor-addon__caption),
+.on-hud th[data-idle="true"] {
   color: var(--muted);
+}
+.on-hud .editor-addon__rows[data-idle="true"] {
+  border-left: 2px dotted var(--muted);
+  padding-left: 8px;
 }
 .on-hud .editor-addon__number {
   width: 72px;
@@ -137,6 +231,7 @@
 }
 .on-hud .editor-addon__point {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
 }
@@ -208,16 +303,36 @@
   border-style: dashed;
   opacity: 0.7;
 }
+.on-hud .editor-addon__note-row:has(.editor-addon__note[hidden]) {
+  display: none;
+}
+.on-hud .editor-addon__table tr[data-row] {
+  transition: background 0.3s;
+}
+.on-hud .editor-addon__row--moved {
+  background: #efd28f33;
+}
+.on-hud .editor-addon__target {
+  position: relative;
+}
+/* Last in the keyboard's order, in the card's corner on screen. */
+.on-hud .editor-addon__target > .editor-addon__remove {
+  position: absolute;
+  top: 4px;
+  right: 0;
+}
+/* A switch's pointer target reaches 32 x 32 px around its pill (UI.md "Focus, contrast and size"). */
+.on-hud .editor-addon .on-switch::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--switch-h) - var(--editor-min-target)) / 2)
+    calc((var(--switch-w) - var(--editor-min-target)) / 2);
+}
 .on-hud .editor-addon__target,
 .on-hud .editor-addon__part {
   margin: 8px 0;
   padding: 6px 10px 8px;
   border-left: 2px solid var(--wood-lo);
-}
-.on-hud .editor-addon__target-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .on-hud .editor-addon__part-name {
   font-weight: 700;
@@ -229,7 +344,7 @@
 }
 .on-hud .editor-addon__strip {
   position: relative;
-  height: 28px;
+  height: 44px;
   border-bottom: 2px solid var(--bronze);
 }
 .on-hud .editor-addon__mark {
@@ -237,13 +352,36 @@
   bottom: 0;
   left: var(--at);
   width: 10px;
-  height: 22px;
+  height: calc(var(--height) * 0.55);
   margin-left: -5px;
   border: 2px solid #ffe9a8;
   background: #ffe9a8;
 }
 .on-hud .editor-addon__mark[data-repeat="true"] {
   background: none;
+}
+.on-hud .editor-addon__mark-label {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--text-hi);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.on-hud .editor-addon__mark-ships .on-glyph {
+  width: 11px;
+  height: 11px;
+}
+.on-hud .editor-addon__mark-ships {
+  display: flex;
+  align-items: center;
+  margin-left: 3px;
+  color: #bfe0f0;
 }
 .on-hud .editor-addon__ticks {
   position: relative;

@@ -119,6 +119,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     content: deps.ruleContent,
     choices: deps.ruleChoices,
     frame: () => frame.element,
+    toast: (text) => toasts.show(text),
+    openStage: (next) => openStage(next),
     scale: () => root.currentScale(),
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));

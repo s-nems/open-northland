@@ -1,7 +1,7 @@
 import type { FolderId, Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addFolder,
   addRule,
@@ -58,6 +58,10 @@ export interface RulesStageDeps {
   readonly choices: ContentChoices;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
+  /** A passing note at the bottom of the window. */
+  readonly toast: (text: string) => void;
+  /** Open another stage of the editor. */
+  readonly openStage: (stage: StageId) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
 }
@@ -136,6 +140,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     history,
     choices: deps.choices,
     names: reading.names,
+    toast: deps.toast,
+    openPlayers: () => deps.openStage('players'),
   });
   left.append(tabs.element, rulesPanel, otherPanel, addons.list);
   right.append(addons.detail);
@@ -458,9 +464,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     render();
     revealSelected();
   });
-  // Esc ends the bulk selection once no popover of the stage takes it; the shell keeps the editor.
+  // Esc on the Reguły tab ends the bulk selection once no popover of the stage takes it; the shell keeps
+  // the editor.
   root.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.target === input || picked.size === 0) return;
+    if (event.key !== 'Escape' || tab !== 'rules' || event.target === input || picked.size === 0) return;
     if (filterPopover.open || bulk.openPopover() !== undefined) return;
     picked.clear();
     render();
