@@ -12,6 +12,7 @@
     { "path": "packages/net-client" },
     { "path": "packages/net-server" },
     { "path": "packages/render" },
+    { "path": "packages/editor" },
     { "path": "packages/audio" },
     { "path": "packages/app" },
     { "path": "packages/app/tsconfig.bench.json" },

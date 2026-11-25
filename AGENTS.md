@@ -193,6 +193,7 @@ Load the relevant file when working in that area:
 - `packages/net-server/AGENTS.md`
 - `packages/render/AGENTS.md`
 - `packages/audio/AGENTS.md`
+- `packages/editor/AGENTS.md`
 - `packages/app/AGENTS.md`
 - `packages/data/AGENTS.md`
 - `packages/desktop/AGENTS.md`

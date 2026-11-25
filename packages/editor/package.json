@@ -1,0 +1,49 @@
+{
+  "name": "@open-northland/editor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./model": {
+      "source": "./src/model/index.ts",
+      "default": "./dist/model/index.js"
+    },
+    "./history": {
+      "source": "./src/history/index.ts",
+      "default": "./dist/history/index.js"
+    },
+    "./terrain": {
+      "source": "./src/terrain/index.ts",
+      "default": "./dist/terrain/index.js"
+    },
+    "./rules": {
+      "source": "./src/rules/index.ts",
+      "default": "./dist/rules/index.js"
+    },
+    "./check": {
+      "source": "./src/check/index.ts",
+      "default": "./dist/check/index.js"
+    },
+    "./players": {
+      "source": "./src/players/index.ts",
+      "default": "./dist/players/index.js"
+    },
+    "./objects": {
+      "source": "./src/objects/index.ts",
+      "default": "./dist/objects/index.js"
+    },
+    "./io": {
+      "source": "./src/io/index.ts",
+      "default": "./dist/io/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --build"
+  },
+  "dependencies": {
+    "@open-northland/data": "*",
+    "@open-northland/map-import": "*",
+    "@open-northland/render": "*",
+    "@open-northland/sim": "*"
+  }
+}
