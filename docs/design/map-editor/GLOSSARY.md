@@ -40,6 +40,9 @@ that word finds the thing.
 | Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby; the lobby shows a seat no person may take as „AI mapy” whether it has a plan or not (FORMAT.md "Seats and the lobby") |
 | Drużyna | Team | game catalogue `surfaces`, lobby `team` ("Drużyna {n}") | alliance | search matches "sojusz" |
 | Ustawienia pokoju | Room settings | game catalogue `network-room` `settings` | none | Players stage section |
+| Edytor map | Map editor | editor term, beside the game's "Katalog map" (`surfaces` `mainMenu.items.catalogue`) | none | main-menu item and the editor's title |
+| Pusta mapa | Blank map | editor term | none | first-screen card |
+| Kopia mapy z gry | Copy of a game map | editor term | none | first-screen card |
 | Minimapa | Minimap | game catalogue `game` `minimap.label` | minimap | same word |
 | Hex | Hex | game catalogue `knowledge` `unit.steps` ("1 hex, 2 hexy, 5 hexów") | script coordinates (nodes of the half-cell lattice) and ranges (steps between nodes) | a number typed from an old script needs no conversion |
 | Odkryj (obszar); odkryty teren | Reveal (an area); revealed ground | Knowledge "Mgła i widzenie" ("raz odkryty pozostaje widoczny"), game catalogue `surfaces` `alliedVisionDetail` ("odkryty teren") | `ExploreArea` | search matches "odsłoń", "mgła", "reveal" |
@@ -201,3 +204,12 @@ sign-off packages). Every other word in this file is decided by SPEC.md "Naming"
    rule has this label (UI.md "How the match ends"). The game's skirmish text says "rywali" ("Pokonaj
    wszystkich rywali w rozgrywce"), so "Pokonanie rywali" would follow the game's word. The owner
    decides at the Rules stage sign-off (M0-D2).
+2. **The way back to the game's menu.** UI.md names no control that leaves the editor for the game's
+   main menu, and gives Esc the meaning "cancel what is in progress". The mockup's first screen has
+   „Wróć do menu gry”; the game's own word is „Wróć do menu” (`hud.returnToMenu`). The owner decides
+   where the control sits in the shell and on the first screen, its wording, and that Esc never
+   leaves the editor (M0-D2).
+3. **Interface scale.** UI.md gives 1.0 under 1800 px, 1.15 from 1800 and 1.4 from 2400, "as the
+   game's HUD"; the HUD's scale function gave 1.0 at 1920 x 1080 and 1.167 at 2560 x 1440 in a
+   headless probe. The owner decides whether the editor follows the HUD's function or UI.md's steps
+   (M0-D2).

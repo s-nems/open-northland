@@ -823,6 +823,9 @@ benchmark.
 
 #### M2-05 Shell (medium)
 Goal: the frame of the approved mockup around the live view.
+- From M2-02's review: the focus ring and the 32 px minimum target live in the editor's sheet for
+  every control under the editor root; the shell follows the window's size while open; the way back
+  to the game's menu and the scale steps follow the owner's answers (GLOSSARY.md questions 2 and 3).
 - Read: UI.md sections 1 and 2.
 - Scope: `packages/app/src/entries/editor/shell/`: stage tabs with their states, side panel and
   workspace layouts with the splitter, status bar (problem summary from M8-01, size, cursor in hexes,
@@ -854,6 +857,9 @@ stage (and sub-map), strokes coalesced, lane edits stored as diffs.
 #### M2-07 Save to the library (medium)
 Goal: the editor saves a map into the store the game lists from, on web and desktop, and it is in
 the New Game list at once.
+- From M2-02: the editor route holds the document (the browser's leave question, the leave guard)
+  only while the map has unsaved changes; this package adds the editor to the guard with that
+  condition, and gives the update flow an editor place of its own with its own wording.
 - Scope: `packages/editor/src/io/save.ts` (documents, minimap via `packages/map-import/src/minimap.ts`,
   row via `mapsIndexEntry`); `packages/app/src/content/map-source/` an editor source kind kept without an
   original archive (`store.ts` refuses a local map without its source today) and valid for a map
