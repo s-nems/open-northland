@@ -1,5 +1,5 @@
+import type { ANIMAL_FLAG, MISSION_CHEST_KINDS } from '@open-northland/data';
 import type {
-  ChestKind,
   GOAL_ROWS,
   GoalOp,
   RESULT_ROWS,
@@ -33,7 +33,7 @@ type TemplateOf<Row> = Row extends {
 export interface RuleVocabulary {
   readonly goals: { readonly [Op in GoalOp]: TemplateOf<(typeof GOAL_ROWS)[Op]> };
   readonly results: { readonly [Op in ResultOp]: TemplateOf<(typeof RESULT_ROWS)[Op]> };
-  /** Read from the fields of the shortcut's second line. */
+  /** Read from the fields of the shortcut's first line. */
   readonly shortcuts: { readonly [S in Shortcut]: string };
   /** `TimeGone` by its role in a rule; its own template reads the time since the rule was switched on. */
   readonly time: {
@@ -58,6 +58,8 @@ export interface RuleVocabulary {
     readonly everyWhen: string;
     /** Follows the conditions of a rule with a pause. */
     readonly pause: string;
+    /** A rule that waits for any of no conditions, which never fires. */
+    readonly never: string;
     readonly empty: string;
   };
   readonly joiners: {
@@ -71,7 +73,7 @@ export interface RuleVocabulary {
   readonly endings: {
     readonly once: string;
     readonly repeat: string;
-    /** A repeating rule with no time condition, which fires at every check while its conditions hold. */
+    /** A repeating rule no time paces, which fires at every check, `{time}` apart, while it holds. */
     readonly repeatUnpaced: string;
   };
   readonly values: {
@@ -81,12 +83,19 @@ export interface RuleVocabulary {
     readonly every: string;
     /** A name the author gave. */
     readonly quoted: string;
+    /** Everything never given a group, of every player: `{number}`, the group number it stands for. */
     readonly untagged: string;
     /** A place without a name, by its node and range. */
     readonly point: string;
     readonly area: string;
     readonly square: string;
     readonly hexes: CountForms;
+    /** A time of the game: whole minutes, seconds under a minute, or both. */
+    readonly minutes: string;
+    readonly seconds: string;
+    readonly minutesSeconds: string;
+    /** A negative size, which the game lays as the largest. */
+    readonly largest: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;
     readonly campaignMap: string;
@@ -98,8 +107,10 @@ export interface RuleVocabulary {
     /** An empty mask of traits or chest kinds. */
     readonly none: string;
   };
+  /** A human's behaviour, by bit and by preset. */
   readonly traits: { readonly [T in Trait | TraitPreset]: string };
-  readonly chests: { readonly [K in ChestKind]: string };
+  readonly animalTraits: { readonly [K in keyof typeof ANIMAL_FLAG]: string };
+  readonly chests: { readonly [K in keyof typeof MISSION_CHEST_KINDS]: string };
   readonly categories: { readonly [C in RuleCategory]: string };
   readonly search: {
     /** Words for the kind of entry, which alone match nothing. */

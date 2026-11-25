@@ -1,5 +1,12 @@
-import { type Group, type LineField, NAMED_SEAT_PLAYER, type Place } from '@open-northland/data/map-format';
-import { CHEST_KINDS, TRAIT_BITS, TRAIT_PRESETS } from '../catalogue.js';
+import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
+import {
+  type Group,
+  type LineField,
+  NAMED_SEAT_PLAYER,
+  type Place,
+  UNTAGGED_GROUP_NUMBER,
+} from '@open-northland/data/map-format';
+import { TRAIT_PRESETS } from '../catalogue.js';
 import { fill } from './template.js';
 import type { CountForms, RuleVocabulary } from './vocabulary.js';
 
@@ -53,19 +60,24 @@ export interface SentenceContext {
 interface SlotStyle {
   /** A level the game counts from one. */
   readonly fromOne: boolean;
-  /** A mask none of whose bits is named. */
-  readonly plainMask: boolean;
+  /** A mask of an animal's own bits. */
+  readonly animalMask: boolean;
+  /** A size the game reads unsigned. */
+  readonly size: boolean;
 }
 
 const SECONDS_PER_MINUTE = 60;
-const CLOCK_DIGITS = 2;
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
 
-/** Seconds of game time as `m:ss`; minutes run past 59. */
-export function clock(seconds: number): string {
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-  return `${minutes}:${String(seconds % SECONDS_PER_MINUTE).padStart(CLOCK_DIGITS, '0')}`;
+/** Seconds of game time in minutes and seconds, in the vocabulary's units; minutes run past 59. */
+export function duration(total: number, context: SentenceContext): string {
+  const { values } = context.vocabulary;
+  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
+  const seconds = total % SECONDS_PER_MINUTE;
+  if (minutes === 0) return fill(values.seconds, { seconds });
+  if (seconds === 0) return fill(values.minutes, { minutes });
+  return fill(values.minutesSeconds, { minutes, seconds });
 }
 
 /** `{count}` of `forms` filled with `count` in the form its number takes. */
@@ -111,7 +123,7 @@ function placeText(id: string, context: SentenceContext): string {
 }
 
 function groupText(id: string, context: SentenceContext): string {
-  if (id === 'untagged') return quoted(context.vocabulary.values.untagged, context);
+  if (id === 'untagged') return fill(context.vocabulary.values.untagged, { number: UNTAGGED_GROUP_NUMBER });
   const group = context.names.group(id);
   return numberedText(group, id, context);
 }
@@ -122,23 +134,30 @@ function ruleText(id: string, context: SentenceContext): string {
   return fill(context.vocabulary.values.rule, { number: rule.number });
 }
 
-const isSet = (mask: number, bit: number) => ((mask >>> bit) & 1) === 1;
-
-/** A preset's name, else the named traits and the leftover bits as one number. */
-function traitsText(mask: number, context: SentenceContext): string {
-  const { traits, values } = context.vocabulary;
-  const preset = TRAIT_PRESETS.find((candidate) => candidate.mask === mask);
-  if (preset !== undefined) return traits[preset.name];
-  const parts: string[] = TRAIT_BITS.filter(([bit]) => isSet(mask, bit)).map(([, trait]) => traits[trait]);
-  const rest = TRAIT_BITS.reduce((left, [bit]) => (left & ~(1 << bit)) >>> 0, mask >>> 0);
+/** The words of the named bits set in `mask`, then the bits left over as one number. */
+function maskText(
+  mask: number,
+  bits: Readonly<Record<string, number>>,
+  words: Readonly<Record<string, string>>,
+  context: SentenceContext,
+): string {
+  const { values } = context.vocabulary;
+  const parts: string[] = [];
+  let rest = mask >>> 0;
+  for (const [name, bit] of Object.entries(bits)) {
+    if ((rest & bit) === 0) continue;
+    parts.push(words[name] ?? name);
+    rest = (rest & ~bit) >>> 0;
+  }
   if (rest !== 0) parts.push(fill(values.otherTraits, { mask: rest }));
   return parts.length === 0 ? values.none : parts.join(values.list);
 }
 
-function chestText(mask: number, context: SentenceContext): string {
-  const { chests, values } = context.vocabulary;
-  const kinds = CHEST_KINDS.filter((_, bit) => isSet(mask, bit));
-  return kinds.length === 0 ? values.none : kinds.map((kind) => chests[kind]).join(values.list);
+/** A human's behaviour: a preset's name, else its traits. */
+function traitsText(mask: number, context: SentenceContext): string {
+  const preset = TRAIT_PRESETS.find((candidate) => candidate.mask === mask);
+  const { traits } = context.vocabulary;
+  return preset === undefined ? maskText(mask, MISSION_BEHAVIOUR, traits, context) : traits[preset.name];
 }
 
 function mapText(value: unknown, context: SentenceContext): string {
@@ -155,7 +174,8 @@ function mapText(value: unknown, context: SentenceContext): string {
 }
 
 function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
-  if (name === 'chestKinds') return chestText(value, context);
+  if (name === 'chestKinds') return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
+  if (style.size && value < 0) return context.vocabulary.values.largest;
   if (name === 'sound') {
     const sound = context.names.sound(value);
     return sound === undefined ? String(value) : quoted(sound, context);
@@ -175,9 +195,11 @@ export function slotText(
   if (typeof value === 'number') {
     switch (kind) {
       case 'seconds':
-        return clock(value);
+        return duration(value, context);
       case 'mask':
-        return style.plainMask ? String(value) : traitsText(value, context);
+        return style.animalMask
+          ? maskText(value, ANIMAL_FLAG, context.vocabulary.animalTraits, context)
+          : traitsText(value, context);
       case 'infoLine':
         return String(value + FIRST_INFO_LINE);
       case 'integer':

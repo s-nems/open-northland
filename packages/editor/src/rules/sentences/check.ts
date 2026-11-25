@@ -25,19 +25,24 @@ const EXPECTED: Expected = {
     every: TIMED_PARTS,
     everyWhen: [...TIMED_PARTS, 'conditions'],
     pause: ['conditions', 'time'],
+    never: ['actions', 'ending'],
     empty: [],
   },
-  endings: { once: [], repeat: [], repeatUnpaced: ['seconds'] },
+  endings: { once: [], repeat: [], repeatUnpaced: ['time'] },
   values: {
     seat: ['number', 'name'],
     wild: [],
     every: [],
     quoted: ['text'],
-    untagged: [],
+    untagged: ['number'],
     point: ['x', 'y'],
     area: ['x', 'y', 'range'],
     square: ['x', 'y', 'half'],
     hexes: ['count'],
+    minutes: ['minutes'],
+    seconds: ['seconds'],
+    minutesSeconds: ['minutes', 'seconds'],
+    largest: [],
     rule: ['number'],
     campaignMap: ['campaign', 'mission'],
     noText: [],
@@ -46,6 +51,13 @@ const EXPECTED: Expected = {
     none: [],
   },
 };
+
+/** The fields a template may show: a flag is read by the template's reading, never printed, and a
+ *  building's level is part of the building's name. */
+export function shownFields(fields: readonly LineField[]): readonly LineField[] {
+  const absorbed = fields.some((field) => field.value === 'house') ? 'level' : undefined;
+  return fields.filter((field) => field.value !== 'flag' && field.name !== absorbed);
+}
 
 /** Each form of an entry by its reading and plural form: `on`, `on/few`, `few`. */
 function formsOf(entry: TemplateEntry): readonly (readonly [string, string])[] {
@@ -58,8 +70,21 @@ function formsOf(entry: TemplateEntry): readonly (readonly [string, string])[] {
   );
 }
 
+const PLURALS = ['one', 'few', 'many'];
+
+/** The form labels a row's template comes in: its readings, each in every plural form if counted. */
+function formsAskedFor(row: RowView): string {
+  const readings = row.readings?.names ?? [''];
+  const labels = readings.flatMap((reading) =>
+    row.counted === undefined
+      ? [reading]
+      : PLURALS.map((plural) => (reading === '' ? plural : `${reading}/${plural}`)),
+  );
+  return labels.sort().join();
+}
+
 /** What a form shows: its slots, and its optional parts in brackets. */
-function shown(template: string): string {
+function showing(template: string): string {
   const names = parseTemplate(template).map((token) =>
     token.kind === 'optional' ? `[${token.name}]` : token.kind === 'slot' ? token.name : '',
   );
@@ -78,9 +103,9 @@ function lineProblems(
   const problems: string[] = [];
   const own = new Map(formsOf(entry));
   const theirs = new Map(formsOf(reference));
-  if ([...own.keys()].join() !== [...theirs.keys()].join())
-    return [`${where}: other forms than the reference`];
-  const absorbed = fields.some((field) => field.value === 'house') ? ['level'] : [];
+  const keys = (forms: ReadonlyMap<string, string>) => [...forms.keys()].sort().join();
+  if (keys(own) !== formsAskedFor(row)) return [`${where}: other forms than its row asks for`];
+  const shown = shownFields(fields);
   const used = new Set<string>();
   for (const [form, template] of own) {
     const at = form === '' ? where : `${where} (${form})`;
@@ -92,23 +117,20 @@ function lineProblems(
         used.add(token.name);
         if (field === undefined && row.figures?.[token.name] === undefined)
           problems.push(`${at}: names ${token.name}`);
-        if (field?.value === 'flag' || absorbed.includes(token.name))
-          problems.push(`${at}: shows ${token.name}`);
+        if (field !== undefined && !shown.includes(field)) problems.push(`${at}: shows ${token.name}`);
         if ((token.kind === 'optional') !== isOptional)
           problems.push(`${at}: ${token.name} is ${isOptional ? '' : 'not '}optional`);
       }
       const reference = theirs.get(form);
-      if (reference !== undefined && shown(template) !== shown(reference)) {
-        problems.push(`${at}: shows ${shown(template)} where the reference shows ${shown(reference)}`);
+      if (reference !== undefined && showing(template) !== showing(reference)) {
+        problems.push(`${at}: shows ${showing(template)} where the reference shows ${showing(reference)}`);
       }
     } catch (error) {
       problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  for (const field of fields) {
-    if (field.value !== 'flag' && !absorbed.includes(field.name) && !used.has(field.name)) {
-      problems.push(`${where}: never shows ${field.name}`);
-    }
+  for (const field of shown) {
+    if (!used.has(field.name)) problems.push(`${where}: never shows ${field.name}`);
   }
   return problems;
 }
@@ -126,6 +148,9 @@ function frameProblems(vocabulary: RuleVocabulary): readonly string[] {
         try {
           const found = [...new Set(placeholders(template))].sort().join(' ');
           if (found !== [...names].sort().join(' ')) problems.push(`${at}: names ${found || 'nothing'}`);
+          if (parseTemplate(template).some((token) => token.kind === 'optional')) {
+            problems.push(`${at}: has an optional part`);
+          }
         } catch (error) {
           problems.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
         }

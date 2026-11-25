@@ -14,8 +14,8 @@ const polish: RuleVocabulary = {
   categories: { ...words.categories, places: 'Miejsca i ruch' },
   search: {
     kindWords: 'warunek skutek',
-    goals: { TimeGone: 'minut odliczanie' },
-    results: { SetHumanX: 'wojownik żołnierz' },
+    goals: { TimeGone: 'minut odliczanie', PlayerDied: 'ёлка' },
+    results: { SetHumanX: 'wojownik żołnierz', MoveHuman: '传送士兵' },
   },
 };
 const search = catalogueSearch([testContext(polish), testContext()]);
@@ -35,16 +35,17 @@ describe('catalogue search', () => {
     expect(found('goals', 'miejsca ruch')).toContain('FindPosByHumans');
   });
 
-  it('puts the entry named exactly by the query first', () => {
-    expect(found('results', 'SetHuman')[0]).toBe('SetHumanX');
-    expect(found('results', 'sethumanx')[0]).toBe('SetHumanX');
-    expect(found('results', 'ActivateMission')[0]).toBe('ActivateMission');
+  it('puts the entry named exactly by the query before the entries whose names contain it', () => {
+    expect(found('results', 'SetMapAreaMarker')).toEqual(['SetMapAreaMarker', 'SetMapAreaMarkerMagic']);
+    expect(found('goals', 'findhumans').slice(0, 2)).toEqual(['FindHumans', 'FindHumansByHumans']);
   });
 
   it('ignores digits, case and diacritics, and finds nothing by the kind words alone', () => {
     expect(found('goals', 'co 10 MINUT')).toEqual(['TimeGone']);
     expect(found('results', 'ZOLNIERZ')).toEqual(['SetHumanX']);
     expect(found('results', 'plemie')).toContain('SetHumanX');
+    expect(found('goals', 'ЕЛКА')).toEqual(['PlayerDied']);
+    expect(found('results', '传送')).toEqual(['MoveHuman']);
     expect(found('goals', 'warunek')).toEqual([]);
     expect(found('goals', '600')).toEqual([]);
   });

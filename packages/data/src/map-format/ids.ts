@@ -62,6 +62,8 @@ export type Seat = z.infer<typeof Seat>;
 
 /** The script player every named seat form stands for. */
 export const NAMED_SEAT_PLAYER = 20;
+/** The mission object id `'untagged'` stands for in a group field. */
+export const UNTAGGED_GROUP_NUMBER = 0;
 
 /** A seat, or a named form of script player 20 where the game reads 20 that way: `wild` the owner of
  *  wild animals, `every` every existing player, `any` any player. */

@@ -1,10 +1,26 @@
 import type { EditorMessages } from '../eng/index.js';
 
-const hexes = (before: string, after: string) => ({
-  one: `${before} {range} гекса ${after}`,
-  few: `${before} {range} гексов ${after}`,
-  many: `${before} {range} гексов ${after}`,
-});
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+const hexes = (before: string, after: string) =>
+  forms(
+    `${before} {range} гекса ${after}`,
+    `${before} {range} гексов ${after}`,
+    `${before} {range} гексов ${after}`,
+  );
+
+/** «не менее 1 дикого животного, 2 диких животных вида …»: после «не менее» глагол стоит в единственном числе. */
+const wildAnimals = (where: string) =>
+  forms(
+    `${where} живёт не менее {amount} дикого животного вида {tribe}`,
+    `${where} живёт не менее {amount} диких животных вида {tribe}`,
+    `${where} живёт не менее {amount} диких животных вида {tribe}`,
+  );
+
+const counts = (before: string, words: readonly [string, string, string], after: string) =>
+  forms(`${before} ${words[0]} ${after}`, `${before} ${words[1]} ${after}`, `${before} ${words[2]} ${after}`);
+
+const SECOND = '[, неизменное второе число в тексте: {second}]';
 
 export const rules = {
   name: 'Правила',
@@ -12,13 +28,20 @@ export const rules = {
   vocabulary: {
     goals: {
       True: 'сразу (без условия)',
-      BuildVehicles:
-        'у игрока {player} не менее {amount} × {vehicleType}[, и все они попадают в группу {vehicles}]',
-      BuildHumans: 'у игрока {player} не менее {amount} × {job}[, и все они попадают в группу {people}]',
+      BuildVehicles: counts(
+        'у игрока {player} не менее',
+        ['{amount} машины', '{amount} машин', '{amount} машин'],
+        'типа {vehicleType}[, а учтённые машины попадают в группу {vehicles}]',
+      ),
+      BuildHumans: counts(
+        'у игрока {player} не менее',
+        ['{amount} человека', '{amount} человек', '{amount} человек'],
+        'с профессией {job}[, а учтённые люди попадают в группу {people}]',
+      ),
       BuildHouses:
-        'у игрока {player} не менее {amount} × {houseType}, не считая строек[, и все они попадают в группу {buildings}]',
+        'у игрока {player} не менее {amount} × {houseType} (не считая строек)[, а учтённые здания попадают в группу {buildings}]',
       GoodsInVehicles: 'машины из группы {vehicles} везут в сумме не менее {amount} × {good}',
-      GoodsInHouses: 'в зданиях из группы {buildings} в сумме не менее {amount} × {good}',
+      GoodsInHouses: 'здания из группы {buildings} хранят в сумме не менее {amount} × {good}',
       GoodsGlobal: 'у игрока {player} в запасах не менее {amount} × {good}',
       FindPos: 'игрок {player} уже разведал точку {point}',
       FindHumans: 'кто-нибудь из группы {people} стоит на местности, разведанной игроком {player}',
@@ -50,96 +73,112 @@ export const rules = {
       VehiclesDied: 'не осталось ни одной машины из группы {vehicles}',
       HousesDied: 'не осталось ни одного здания из группы {buildings}',
       PlayerDied: 'игрок {player} выбыл из игры',
-      FindPosByPlayersMapMoveable: 'у игрока {player} есть человек или машина в области {area}',
+      FindPosByPlayersMapMoveable: 'у игрока {player} есть кто-то в области {area} (человек либо машина)',
       BuildHouseOnContinent:
-        'у игрока {player} на том же участке суши, что и точка {point}, есть: {houseType}, не считая строек',
-      DiplomacyState: 'у игрока {player} {stance} настрой к игроку {otherPlayer}',
-      HumansWithHome: {
-        one: 'у игрока {player} не менее {amount} взрослого, живущего в доме',
-        few: 'у игрока {player} не менее {amount} взрослых, живущих в доме',
-        many: 'у игрока {player} не менее {amount} взрослых, живущих в доме',
-      },
-      NumberOfSoldiers: {
-        one: 'у игрока {player} не менее {amount} солдата',
-        few: 'у игрока {player} не менее {amount} солдат',
-        many: 'у игрока {player} не менее {amount} солдат',
-      },
-      DetectGuide: 'у игрока {player} есть знак в области {area}',
+        'у игрока {player} есть здание {houseType} на одном участке суши с точкой {point} (не считая строек)',
+      DiplomacyState: 'у игрока {player} к игроку {otherPlayer} настрой {stance}',
+      HumansWithHome: forms(
+        'у игрока {player} не менее {amount} взрослого, живущего в доме',
+        'у игрока {player} не менее {amount} взрослых, живущих в доме',
+        'у игрока {player} не менее {amount} взрослых, живущих в доме',
+      ),
+      NumberOfSoldiers: forms(
+        'у игрока {player} не менее {amount} солдата',
+        'у игрока {player} не менее {amount} солдат',
+        'у игрока {player} не менее {amount} солдат',
+      ),
+      DetectGuide: 'у игрока {player} есть указатель в области {area}',
       TimeGone: 'прошло {seconds} с тех пор, как это правило включили',
       CheckMission: 'условия правила {rule} выполняются прямо сейчас',
       PayTribute: 'дань {tribute} уплачена',
-      Population: {
-        one: 'у игрока {player} не менее {amount} жителя',
-        few: 'у игрока {player} не менее {amount} жителей',
-        many: 'у игрока {player} не менее {amount} жителей',
-      },
+      Population: forms(
+        'у игрока {player} не менее {amount} жителя',
+        'у игрока {player} не менее {amount} жителей',
+        'у игрока {player} не менее {amount} жителей',
+      ),
       PlayerSeen: 'игрок {player} уже встретил игрока {otherPlayer}',
       IsHumanInVehicle: 'все из группы {people} находятся на борту машины из группы {vehicles}',
       FindHumansByPlayersMM: hexes(
-        'человек или машина игрока {player} находится не дальше',
+        'человек либо машина игрока {player} находится не дальше',
         'от кого-нибудь из группы {people}',
       ),
-      SoldiersDied: {
-        one: 'у игрока {player} уже погибло не менее {amount} солдата',
-        few: 'у игрока {player} уже погибло не менее {amount} солдат',
-        many: 'у игрока {player} уже погибло не менее {amount} солдат',
-      },
+      SoldiersDied: forms(
+        'у игрока {player} уже погибло не менее {amount} солдата',
+        'у игрока {player} уже погибло не менее {amount} солдат',
+        'у игрока {player} уже погибло не менее {amount} солдат',
+      ),
       AnimalsDied: 'в группе животных {animals} никого не осталось в живых',
       PlayerAttackedByPlayer: 'игрок {player} уже ранил кого-то из людей игрока {otherPlayer}',
-      JobEnabled: 'у игрока {player} открыта профессия: {job}[, племя: {tribe}]',
-      GoodProduceable: 'игрок {player} может производить: {good}[, племя: {tribe}]',
-      NumberOfHumansDied: {
-        one: 'у игрока {player} уже погибло не менее {amount} человека',
-        few: 'у игрока {player} уже погибло не менее {amount} человек',
-        many: 'у игрока {player} уже погибло не менее {amount} человек',
-      },
+      JobEnabled: 'у игрока {player} открыта профессия {job}[ (племя: {tribe})]',
+      GoodProduceable: 'игрок {player} может производить товар {good}[ (племя: {tribe})]',
+      NumberOfHumansDied: forms(
+        'у игрока {player} уже погибло не менее {amount} человека',
+        'у игрока {player} уже погибло не менее {amount} человек',
+        'у игрока {player} уже погибло не менее {amount} человек',
+      ),
       FindAnimals: 'животное из группы {animals} стоит на местности, разведанной игроком {player}',
-      NumberOfGoodsTraded: {
-        one: 'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единицы товара',
-        few: 'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единиц товара',
-        many: 'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единиц товара',
-      },
-      HumanAttachedToWorkHouse: 'у игрока {player} не менее {amount} × {job} с рабочим местом',
-      CheckNumberOfWildAnimals: 'на карте в дикой природе живёт не менее {amount} × {tribe}',
-      RandomTimeGone: 'прошло случайное время от {half} до {seconds} с тех пор, как это правило включили',
-      IfMissionIsActive: 'правило {rule} включено и ждёт своих условий',
+      NumberOfGoodsTraded: forms(
+        'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единицы товара',
+        'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единиц товара',
+        'купцы игрока {player} уже получили от игрока {otherPlayer} не менее {amount} единиц товара',
+      ),
+      HumanAttachedToWorkHouse: forms(
+        'у игрока {player} не менее {amount} человека с профессией {job}, у которого есть рабочее место',
+        'у игрока {player} не менее {amount} человек с профессией {job}, у которых есть рабочее место',
+        'у игрока {player} не менее {amount} человек с профессией {job}, у которых есть рабочее место',
+      ),
+      CheckNumberOfWildAnimals: wildAnimals('на карте'),
+      RandomTimeGone:
+        'прошло случайное время (от {half} до чуть менее {seconds}) с тех пор, как это правило включили',
+      IfMissionIsActive: 'правило {rule} включено (ждёт своих условий)',
       NumberOfAnimals: {
-        seat: 'у игрока {player} не менее {amount} × {tribe}',
-        wild: 'на карте в дикой природе живёт не менее {amount} × {tribe}',
+        seat: counts(
+          'у игрока {player} не менее',
+          ['{amount} животного', '{amount} животных', '{amount} животных'],
+          'вида {tribe}',
+        ),
+        wild: wildAnimals('на карте'),
       },
-      NumberOfHumansKilled: {
-        one: 'игрок {player} уже убил не менее {amount} человека',
-        few: 'игрок {player} уже убил не менее {amount} человек',
-        many: 'игрок {player} уже убил не менее {amount} человек',
-      },
-      HumanIsOnContinent:
-        'кто-нибудь из группы {people} находится на том же участке суши, что и точка {point}',
+      NumberOfHumansKilled: forms(
+        'игрок {player} уже убил не менее {amount} человека',
+        'игрок {player} уже убил не менее {amount} человек',
+        'игрок {player} уже убил не менее {amount} человек',
+      ),
+      HumanIsOnContinent: 'кто-нибудь из группы {people} находится на одном участке суши с точкой {point}',
       IsMissionDone: 'правило {rule} уже сработало',
-      NumberOfSoldiersNearPos: {
-        one: 'у игрока {player} в области {area} не менее {amount} солдата, не считая героев',
-        few: 'у игрока {player} в области {area} не менее {amount} солдат, не считая героев',
-        many: 'у игрока {player} в области {area} не менее {amount} солдат, не считая героев',
-      },
-      NumberOfCivilainsNearPos: {
-        one: 'у игрока {player} в области {area} не менее {amount} гражданского, не считая героев',
-        few: 'у игрока {player} в области {area} не менее {amount} гражданских, не считая героев',
-        many: 'у игрока {player} в области {area} не менее {amount} гражданских, не считая героев',
-      },
+      NumberOfSoldiersNearPos: forms(
+        'у игрока {player} в области {area} не менее {amount} солдата (не считая героев)',
+        'у игрока {player} в области {area} не менее {amount} солдат (не считая героев)',
+        'у игрока {player} в области {area} не менее {amount} солдат (не считая героев)',
+      ),
+      NumberOfCivilainsNearPos: forms(
+        'у игрока {player} в области {area} не менее {amount} гражданского (не считая героев)',
+        'у игрока {player} в области {area} не менее {amount} гражданских (не считая героев)',
+        'у игрока {player} в области {area} не менее {amount} гражданских (не считая героев)',
+      ),
       ChestNearPos: 'в области {area} лежит неоткрытый сундук',
       NumberOfGoodsInArea:
-        'в области {area} не менее {amount} × {good}, на земле и в запасах зданий игрока {player}',
+        'в области {area} не менее {amount} × {good} (считая землю, а также запасы зданий игрока {player})',
       NumberOfHousesInArea:
-        'у игрока {player} в области {area} не менее {amount} × {houseType}, не считая строек',
+        'у игрока {player} в области {area} не менее {amount} × {houseType} (не считая строек)',
       NumberOfGoodsInHousesInArea:
-        'в запасах зданий игрока {player} в области {area} не менее {amount} × {good}',
-      NumberOfVehiclesInArea: 'у игрока {player} в области {area} не менее {amount} × {vehicleType}',
+        'здания игрока {player} в области {area} хранят в сумме не менее {amount} × {good}',
+      NumberOfVehiclesInArea: counts(
+        'у игрока {player} в области {area} не менее',
+        ['{amount} машины', '{amount} машин', '{amount} машин'],
+        'типа {vehicleType}',
+      ),
       NumberOfAnimalsInArea: {
-        seat: 'у игрока {player} в области {area} не менее {amount} × {tribe}',
-        wild: 'в области {area} в дикой природе живёт не менее {amount} × {tribe}',
+        seat: counts(
+          'у игрока {player} в области {area} не менее',
+          ['{amount} животного', '{amount} животных', '{amount} животных'],
+          'вида {tribe}',
+        ),
+        wild: wildAnimals('в области {area}'),
       },
-      CheckHumanJob: 'у кого-нибудь из группы {people} профессия: {job}',
+      CheckHumanJob: 'у кого-нибудь из группы {people} профессия {job}',
       NumberOfGoodsInVehiclesInArea:
-        'машины игрока {player} в области {area} (тип: {vehicleType}) везут в сумме не менее {amount} × {good}',
+        'машины типа {vehicleType} игрока {player} в области {area} везут в сумме не менее {amount} × {good}',
       IsAnyLandscapeOnPoint: 'в точке {point} стоит какой-то объект',
       IsLandscapePlayer10ConstructionSignOnPoint:
         'в точке {point} стоит знак стройки игрока 10 (игра это не проверяет)',
@@ -159,14 +198,14 @@ export const rules = {
       SetLandscape: {
         place: 'поставь объект {landscape} в точке {point}[, размер {level}]',
         force: 'поставь объект {landscape} в точке {point}[, размер {level}], даже на занятом месте',
-        clear: 'убери объект в точке {point} (размер 0)',
+        clear: 'убери объект из точки {point} (размер 0)',
       },
-      RemoveHumans: 'группа {people} исчезает с карты (в потери не засчитывается)',
+      RemoveHumans: 'люди из группы {people} исчезают с карты (не считаются убитыми)',
       RemoveVehicles: 'машины из группы {vehicles} исчезают с карты',
       RemoveHouses: 'здания из группы {buildings} исчезают с карты',
-      RemoveLandscape: 'убери объект в точке {point}',
+      RemoveLandscape: 'убери объект из точки {point}',
       PlayCutscene: {
-        on: 'покажи брифинг {page} и пусть книга миссии открывается на нём',
+        on: 'покажи брифинг {page} (книга миссии будет открываться на нём)',
         off: 'покажи брифинг {page}',
       },
       ActivateMission: 'включи правило {rule}',
@@ -193,12 +232,12 @@ export const rules = {
       ChangePlayerPlayerId: 'игрок {otherPlayer} забирает себе всё, что есть у игрока {player}',
       SendHuman: 'отправь группу {people} в точку {point}',
       SendVehicle: 'отправь машины из группы {vehicles} в точку {point}',
-      DockVehicle: 'причаль корабли из группы {vehicles} к берегу в точке {point}',
+      DockVehicle: 'корабли из группы {vehicles} причаливают к берегу в точке {point}',
       PlaySound: 'воспроизведи звук {sound} в точке {point}',
       CreateTribute: 'потребуй с игрока {player} дань {tribute} для игрока {otherPlayer}, описание: {text}',
       AddTributeGoods: 'добавь в дань {tribute}: {amount} × {good}',
-      AllowJob: 'сними для игрока {player} запрет карты на профессию: {job}[, племя: {tribe}]',
-      AllowHouse: 'сними для игрока {player} запрет карты: {houseType}[, племя: {tribe}]',
+      AllowJob: 'сними для игрока {player} запрет карты, профессия: {job}[, племя: {tribe}]',
+      AllowHouse: 'сними для игрока {player} запрет карты, здание: {houseType}[, племя: {tribe}]',
       AddGoodsToHouses: 'положи в здания из группы {buildings}: {amount} × {good}',
       StartSubMission: {
         subMap: 'перейди на дополнительную карту {map}',
@@ -209,15 +248,15 @@ export const rules = {
         'игрок {player} забирает себе машины из группы {vehicles}, а экипажи остаются у прежнего владельца',
       ChangeHousesPlayerId: 'игрок {player} забирает себе здания из группы {buildings}',
       SetImportHumanFlag: {
-        on: 'покажи метку над людьми из группы {people}',
-        off: 'скрой метку над людьми из группы {people}',
+        on: 'покажи метку над головами людей из группы {people}',
+        off: 'скрой метку над головами людей из группы {people}',
       },
       EnableJob: 'игрок {player} получает открытие профессии: {job}[, племя: {tribe}]',
-      EnableHouse: 'игрок {player} получает открытие: {houseType}[, племя: {tribe}]',
+      EnableHouse: 'игрок {player} получает открытие здания: {houseType}[, племя: {tribe}]',
       DisableAll: 'выключи все правила',
       AddGoodsToVehicle: 'загрузи в машины из группы {vehicles}: {amount} × {good}',
       AddGoodsToAnyStock: 'положи на склады игрока {player}: {amount} × {good}',
-      AllowGood: 'сними для игрока {player} запрет карты на изделие: {good}[, племя: {tribe}]',
+      AllowGood: 'сними для игрока {player} запрет карты, изделие: {good}[, племя: {tribe}]',
       EnableGood: 'игрок {player} получает открытие изделия: {good}[, племя: {tribe}]',
       ChangePlayerIdInArea:
         'игрок {otherPlayer} забирает себе всё, что есть у игрока {player} в области {area}',
@@ -230,20 +269,20 @@ export const rules = {
         on: 'открой ворота игрока {player} в точке {point}',
         off: 'закрой ворота игрока {player} в точке {point}',
       },
-      'Mission quit and play video': 'покажи видеоролик {film}',
+      'Mission quit and play video': 'заверши карту и покажи видеоролик {film}',
       SetPlayerBehaviourFlag: {
-        on: 'включи нынешним людям игрока {player} поведение: {behaviour}',
-        off: 'выключи нынешним людям игрока {player} поведение: {behaviour}',
+        on: 'люди игрока {player}, которые сейчас есть на карте, получают поведение: {behaviour}',
+        off: 'люди игрока {player}, которые сейчас есть на карте, теряют поведение: {behaviour}',
       },
       SetHumanBehaviourFlag: {
-        on: 'включи группе {people} поведение: {behaviour}',
-        off: 'выключи группе {people} поведение: {behaviour}',
+        on: 'группа {people} получает поведение: {behaviour}',
+        off: 'группа {people} теряет поведение: {behaviour}',
       },
-      SetRandomChestOnRandomPos: 'положи сундук в случайное место карты, содержимое: {chestKinds}',
+      SetRandomChestOnRandomPos: 'положи сундук в случайное место карты, содержимое, одно из: {chestKinds}',
       RemoveHumansNearPos: 'убери всех людей из области {area}',
       StopHumanByPlayerId: 'останови всех идущих людей игрока {player}',
       SetAnimal:
-        'в точке {point} появляется: {tribe}[, владелец: игрок {player}][, группа: {animals}][, возраст: {job}][, поведение: {behaviour}]',
+        'в точке {point} появляется животное: {tribe}[, владелец: игрок {player}][, группа: {animals}][, возраст: {job}][, поведение: {behaviour}]',
       RemoveAnimals: 'группа животных {animals} исчезает с карты',
       ChangeHumanObjectIdInArea: 'люди игрока {player} в области {area} попадают в группу {people}',
       HealHumansInArea: 'вылечи всех в области {area}',
@@ -251,11 +290,11 @@ export const rules = {
       SetGuiMarker: 'поставь метку {marker} в точке {point}',
       SetHumanName: 'первый человек из группы {people} получает имя {text}',
       SetWeather: {
-        rain: 'погода в области {square}: дождь, интенсивность {density}',
-        snow: 'погода в области {square}: снег, интенсивность {density}',
-        clear: 'погода в области {square}: без осадков',
+        rain: 'задай погоду в квадрате {square}: дождь, интенсивность {density}',
+        snow: 'задай погоду в квадрате {square}: снег, интенсивность {density}',
+        clear: 'задай погоду в квадрате {square}: без осадков',
       },
-      StartEarthQuake: 'землетрясение в течение {seconds}',
+      StartEarthQuake: 'вызови землетрясение на {seconds}',
       SelectHuman: {
         on: 'следи камерой за первым человеком из группы {people}, не выбирая его',
         off: 'выбери первого человека из группы {people} и следи за ним камерой',
@@ -270,10 +309,10 @@ export const rules = {
       },
       ChangeMissionIdOfHumanInRange: 'люди игрока {player} в области {area} попадают в группу {people}',
       ChangeMissionIdOfPlayer: 'все люди игрока {player} попадают в группу {people}',
-      SetVertexColor: 'окрась землю в области {area} оттенком {tint}',
+      SetVertexColor: 'окрась землю в области {area}, оттенок: {tint}',
       RemoveLandscapesInArea: 'убери все объекты из области {area}',
       MoveUnitsInArea:
-        'мгновенно перенеси (без ходьбы) не более {mostPeople} человек и {mostVehicles} машин игрока {player} из области {area} в точку {destination}',
+        'мгновенно перенеси (без ходьбы) людей и машины игрока {player} из области {area} в точку {destination}, не более: людей {mostPeople}, машин {mostVehicles}',
       SetHouseExtensionLevel:
         'перестрой здания из группы {buildings} на уровень {level} (работники, жители и запасы пропадают)',
       InfoClear: {
@@ -285,54 +324,49 @@ export const rules = {
         every: 'каждый игрок видит в информационной строке {line}: {text}',
       },
       InfoCountGoodsInArea: {
-        seat: 'игрок {player} видит в информационной строке {line}: {text} и текущее число в области {area}: {good}[, второе число: {second}]',
-        every:
-          'каждый игрок видит в информационной строке {line}: {text} и текущее число в области {area}: {good}[, второе число: {second}]',
+        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим количеством товара {good} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text} с текущим количеством товара {good} в области {area}${SECOND}`,
       },
       InfoCountHousesInArea: {
-        seat: 'игрок {player} видит в информационной строке {line}: {text} и текущее число в области {area}: {houseType}[, второе число: {second}]',
-        every:
-          'каждый игрок видит в информационной строке {line}: {text} и текущее число в области {area}: {houseType}[, второе число: {second}]',
+        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом зданий типа {houseType} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом зданий типа {houseType} в области {area}${SECOND}`,
       },
       InfoCountHumenInArea: {
-        seat: 'игрок {player} видит в информационной строке {line}: {text} и текущее число людей в области {area}[, второе число: {second}]',
-        every:
-          'каждый игрок видит в информационной строке {line}: {text} и текущее число людей в области {area}[, второе число: {second}]',
+        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом людей в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом людей в области {area}${SECOND}`,
       },
       InfoCountSoldiersInArea: {
-        seat: 'игрок {player} видит в информационной строке {line}: {text} и текущее число солдат в области {area}[, второе число: {second}]',
-        every:
-          'каждый игрок видит в информационной строке {line}: {text} и текущее число солдат в области {area}[, второе число: {second}]',
+        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом солдат в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом солдат в области {area}${SECOND}`,
       },
       InfoCountAnimalsInArea: {
-        seat: 'игрок {player} видит в информационной строке {line}: {text} и текущее число в области {area}: {tribe}[, второе число: {second}]',
-        every:
-          'каждый игрок видит в информационной строке {line}: {text} и текущее число в области {area}: {tribe}[, второе число: {second}]',
+        seat: `игрок {player} видит в информационной строке {line}: {text} с текущим числом животных вида {tribe} в области {area}${SECOND}`,
+        every: `каждый игрок видит в информационной строке {line}: {text} с текущим числом животных вида {tribe} в области {area}${SECOND}`,
       },
       RemoveFXSmokeLandscapeInArea: 'убери дым из области {area}',
       ChangeAnimalPlayerIdInArea: {
         seats:
-          'игрок {otherPlayer} забирает себе не более {amount} × {tribe} игрока {player} из области {area}',
+          'игрок {otherPlayer} забирает себе животных игрока {player} из области {area}: не более {amount} × {tribe}',
         fromWild:
-          'игрок {otherPlayer} приручает не более {amount} × {tribe} из диких животных в области {area}',
-        toWild: 'в области {area} дичает не более {amount} × {tribe} игрока {player}',
+          'игрок {otherPlayer} приручает диких животных в области {area}: не более {amount} × {tribe}',
+        toWild: 'животные игрока {player} в области {area} дичают: не более {amount} × {tribe}',
       },
-      RemoveHPsOfHousesInArea: {
-        one: 'отними {amount} очко здоровья у зданий игрока {player} в области {area}',
-        few: 'отними {amount} очка здоровья у зданий игрока {player} в области {area}',
-        many: 'отними {amount} очков здоровья у зданий игрока {player} в области {area}',
-      },
+      RemoveHPsOfHousesInArea: forms(
+        'отними {amount} очко здоровья у зданий игрока {player} в области {area}',
+        'отними {amount} очка здоровья у зданий игрока {player} в области {area}',
+        'отними {amount} очков здоровья у зданий игрока {player} в области {area}',
+      ),
       RemoveBlockerLandscapeInArea: 'убери невидимые преграды из области {area}',
       RemoveFX1LandscapeInArea: 'убери туман и водопады из области {area}',
       RemoveFX2LandscapeInArea: 'убери огонь и дым из области {area}',
       SetCameraPosition: 'наведи камеру на точку {point}',
       SetHumanX:
         'игрок {player} получает: {amount} × {job} в точке {point}[, племя: {tribe}][, группа: {people}][, поведение: {behaviour}]',
-      RemoveHPsOfHousesInAreaX: {
-        one: 'отними {amount} очко здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
-        few: 'отними {amount} очка здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
-        many: 'отними {amount} очков здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
-      },
+      RemoveHPsOfHousesInAreaX: forms(
+        'отними {amount} очко здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+        'отними {amount} очка здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+        'отними {amount} очков здоровья у зданий игрока {player} в области {area}, кроме зданий из группы {buildings}',
+      ),
       SetHouseOverlayState: {
         on: 'покажи наложение {slot} на зданиях из группы {buildings}',
         off: 'скрой наложение {slot} на зданиях из группы {buildings}',
@@ -343,31 +377,43 @@ export const rules = {
         on: 'запрети строить в области {area}',
         off: 'разреши строить в области {area}',
       },
-      MoveHuman: 'мгновенно перенеси (без ходьбы) не более {most} человек из группы {people} в точку {point}',
+      MoveHuman: forms(
+        'мгновенно перенеси (без ходьбы) не более {most} человека из группы {people} в точку {point}',
+        'мгновенно перенеси (без ходьбы) не более {most} человек из группы {people} в точку {point}',
+        'мгновенно перенеси (без ходьбы) не более {most} человек из группы {people} в точку {point}',
+      ),
       SetHouseBehaviourFlag: {
         shielded: 'здания из группы {buildings} нельзя разрушить',
         exposed: 'здания из группы {buildings} можно разрушить',
-        otherOn: 'здания из группы {buildings} получают неизвестное свойство {bit}',
-        otherOff: 'здания из группы {buildings} теряют неизвестное свойство {bit}',
+        otherOn: 'здания из группы {buildings} получают неизвестное свойство №{bit}',
+        otherOff: 'здания из группы {buildings} теряют неизвестное свойство №{bit}',
       },
       ChangeMissionIdOfVehiclesInRange:
         'машины игрока {player} в области {area} попадают в группу {vehicles}',
       RemoveVehiclesWithMissionId: {
-        on: 'убери не более {most} машин из группы {vehicles} вместе с экипажами',
-        off: 'убери не более {most} машин из группы {vehicles}',
+        on: forms(
+          'убери не более {most} машины из группы {vehicles} вместе с экипажем',
+          'убери не более {most} машин из группы {vehicles} вместе с экипажами',
+          'убери не более {most} машин из группы {vehicles} вместе с экипажами',
+        ),
+        off: forms(
+          'убери не более {most} машины из группы {vehicles}',
+          'убери не более {most} машин из группы {vehicles}',
+          'убери не более {most} машин из группы {vehicles}',
+        ),
       },
       SetImportLandscapeMarker: {
-        on: 'поставь сюжетный маркер в точке {point}',
-        off: 'убери сюжетные маркеры в точке {point}',
+        on: 'поставь сюжетный знак в точке {point}',
+        off: 'убери сюжетные знаки из точки {point}',
       },
-      SetVertexColorOnLand: 'окрась сушу в области {area} оттенком {tint}, не трогая воду',
+      SetVertexColorOnLand: 'окрась только сушу (без воды) в области {area}, оттенок: {tint}',
       ChangeMissionIdOfPlayersVehiclesOnContinent:
-        'машины игрока {player} на том же участке суши, что и точка {point}, попадают в группу {vehicles}',
+        'машины игрока {player} на одном участке суши с точкой {point} попадают в группу {vehicles}',
       ChangeMissionIdOfVehicles: {
         group: 'машины из группы {vehicles} переходят в группу {toVehicles}',
         leave: 'машины из группы {vehicles} выходят из своей группы',
       },
-      SetRandomChestOnPosition: 'положи сундук рядом с точкой {point}, содержимое: {chestKinds}',
+      SetRandomChestOnPosition: 'положи сундук рядом с точкой {point}, содержимое, одно из: {chestKinds}',
       SetMapAreaMarker: {
         on: 'окружи область {area} кольцом меток[, каждая {step}-я метка]',
         off: 'убери кольцо меток вокруг области {area}[, каждая {step}-я метка]',
@@ -379,14 +425,14 @@ export const rules = {
     },
     shortcuts: {
       bothWays: 'задай настрой игрока {player} к игроку {otherPlayer}: {stance}, в обе стороны',
-      unlockHouse: 'разблокируй для игрока {player}: {houseType}[, племя: {tribe}]',
+      unlockHouse: 'разблокируй для игрока {player} здание: {houseType}[, племя: {tribe}]',
       unlockJob: 'разблокируй для игрока {player} профессию: {job}[, племя: {tribe}]',
       unlockGood: 'разблокируй для игрока {player} изделие: {good}[, племя: {tribe}]',
     },
     time: {
       afterStart: 'с начала игры прошло {seconds}',
-      every: 'каждые {seconds}',
-      pause: 'и не чаще, чем раз в {seconds}',
+      every: 'раз в {seconds}',
+      pause: 'не чаще чем раз в {seconds}',
     },
     rule: {
       all: 'Если {conditions}: {actions}. {ending}',
@@ -397,69 +443,80 @@ export const rules = {
       onSwitch: 'Сразу после включения: {actions}. {ending}',
       afterTime: 'Через {time} после начала игры: {actions}. {ending}',
       afterTimeWhen: 'Через {time} после начала игры, если {conditions}: {actions}. {ending}',
-      every: 'Каждые {time}: {actions}. {ending}',
-      everyWhen: 'Каждые {time}, если {conditions}: {actions}. {ending}',
-      pause: '{conditions}, но не чаще, чем раз в {time}',
+      every: 'Раз в {time}: {actions}. {ending}',
+      everyWhen: 'Раз в {time}, если {conditions}: {actions}. {ending}',
+      pause: '{conditions}, не чаще чем раз в {time}',
+      never: 'Никогда, так как условия этого правила невыполнимы: {actions}. {ending}',
       empty: 'Это правило пока ничего не делает.',
     },
-    joiners: { and: ' и ', or: ' или ', list: '; ', next: ', затем ' },
+    joiners: { and: ' и ', or: ' или ', list: '; ', next: '; затем ' },
     endings: {
       once: 'Один раз.',
       repeat: 'Повторяй.',
-      repeatUnpaced: 'Повторяй (проверка каждые {seconds} с, пока условия выполняются).',
+      repeatUnpaced: 'Повторяй раз в {time}, пока условия выполняются.',
     },
     values: {
       seat: '{number} ({name})',
       wild: 'дикие',
       every: 'все игроки',
       quoted: '«{text}»',
-      untagged: 'все без группы (все игроки)',
+      untagged: '{number} (все без группы, у всех игроков)',
       point: '{x}, {y}',
       area: '{x}, {y} (радиус {range})',
-      square: '{x}, {y} (половина стороны: {half})',
-      hexes: { one: '{count} гекс', few: '{count} гекса', many: '{count} гексов' },
+      square: '{x}, {y} (половина стороны {half})',
+      hexes: forms('{count} гекс', '{count} гекса', '{count} гексов'),
+      minutes: '{minutes} мин',
+      seconds: '{seconds} с',
+      minutesSeconds: '{minutes} мин {seconds} с',
+      largest: 'наибольший',
       rule: '№{number}',
       campaignMap: '{mission} из кампании {campaign}',
       noText: '(без текста)',
       list: ', ',
-      otherTraits: 'неизвестные свойства ({mask})',
+      otherTraits: 'неизвестное ({mask})',
       none: 'нет',
     },
     traits: {
-      noNeeds: 'без потребностей',
-      idle: 'не работает',
-      passive: 'пассивный',
-      invulnerable: 'бессмертный',
-      quiet: 'без сообщений',
-      noOrders: 'не принимает приказов',
-      fixedJob: 'постоянная профессия',
-      marked: 'с меткой',
-      roams: 'ходит везде',
-      slow: 'медленный',
-      noExperience: 'не получает опыта',
-      lastingShoes: 'обувь не изнашивается',
-      aggressive: 'агрессивный',
-      ghost: 'призрак',
-      contained: 'удар не задевает соседей',
-      defensiveMonster: 'монстр начинает в обороне',
-      fast: 'быстрый',
-      ageless: 'не стареет',
-      heroGlow: 'сияние героя',
-      guard: 'страж на месте',
+      NEEDS_FROZEN: 'без потребностей',
+      DOES_NOT_WORK: 'не работает и стоит там, где его оставили',
+      PASSIVE: 'сам не нападает и никогда не убегает',
+      INVULNERABLE: 'бессмертный',
+      NO_MESSAGES: 'без сообщений о нём',
+      NOT_CONTROLLABLE: 'не слушается приказов игрока',
+      JOB_LOCKED: 'не может сменить профессию',
+      IMPORTED: 'с меткой над головой',
+      UNLIMITED_WALK_RANGE: 'ходит за пределами зоны указателей',
+      WALKS_SLOWLY: 'ходит вдвое медленнее',
+      NO_JOB_EXPERIENCE: 'не получает опыта',
+      SHOES_DO_NOT_WEAR: 'обувь не изнашивается',
+      HIDDEN_FROM_ANIMALS: 'животные на него не нападают',
+      GHOST: 'призрак (полупрозрачный, не оставляет тела)',
+      BLOW_RAISES_NO_ALARM: 'удар по нему не поднимает тревоги у его товарищей',
+      SPAWNS_DEFENDING: 'оборотень или змея-оборотень начинает в режиме обороны',
+      WALKS_FAST: 'ходит быстрее',
+      AGELESS: 'не взрослеет',
+      GLOWS: 'сияние героя',
+      guard: 'охраняет своё место',
       storyCharacter: 'сюжетный персонаж',
     },
+    animalTraits: {
+      FIXED_WORK_CENTER: 'его участок не смещается',
+      NEVER_BREEDS: 'не размножается',
+      NARROW_STAY_RANGE: 'держится рядом со своим местом',
+      TAKES_NO_DAMAGE: 'удары не отнимают у него здоровья',
+    },
     chests: {
-      soldiers: 'солдаты',
-      tower: 'башня',
-      catapult: 'катапульта',
-      goods: 'товары',
-      buildings: 'здания и бумаги',
-      empty: 'пустой',
-      potions: 'зелья',
-      amulets: 'амулеты',
-      wolves: 'волки',
-      armour: 'доспехи',
-      lions: 'львы',
+      SOLDIERS: 'солдаты',
+      TOWER: 'башня',
+      CATAPULT: 'катапульта',
+      GOODS: 'товары',
+      BUILDINGS_AND_PAPERS: 'здания и бумаги',
+      EMPTY: 'пустой',
+      POTIONS: 'зелья',
+      AMULETS: 'амулеты',
+      WOLVES: 'волки',
+      ARMOUR: 'доспехи',
+      LIONS: 'львы',
     },
     categories: {
       flow: 'Время и ход правил',

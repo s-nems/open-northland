@@ -50,7 +50,7 @@ describe('line sentences', () => {
     const changed = resultSentence({ ...spawn, tribe: 'frank', people: 'g1', behaviour: 512 }, context);
     expect(optionalParts(changed).every(([, shown]) => shown)).toBe(true);
     expect(sentenceText(changed)).toBe(
-      'SetHumanX player=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behaviour=slow amount=8',
+      'SetHumanX player=2 (red) tribe=tribe:frank job=job:smith point="Beach" people="Wave" behaviour=walks_slowly amount=8',
     );
   });
 
@@ -63,6 +63,16 @@ describe('line sentences', () => {
   it('hides a tribe beside a seat that is not filled yet', () => {
     const blank = { ...spawn, player: null, tribe: null };
     expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);
+  });
+
+  it('reads a weather density and a landscape size as the game reads them', () => {
+    const weather = { op: 'SetWeather', square: 'sq1', snow: true } as const;
+    expect(result({ ...weather, density: -5 })).toContain('(clear)');
+    expect(result({ ...weather, density: 50 })).toContain('(snow)');
+    const landscape = { op: 'SetLandscape', point: 'p1', landscape: 'stone', force: false } as const;
+    expect(result({ ...landscape, level: -1 })).toBe(
+      'SetLandscape point="Beach" landscape=landscape:stone level=largest (place)',
+    );
   });
 
   it('reads a line in the reading its row picks', () => {
@@ -83,18 +93,34 @@ describe('line sentences', () => {
       'FindPosByHumans people=60 area=120, 88 (range 3 hexes (few))',
     );
     expect(result({ op: 'ActivateMission', rule: 'r2' })).toBe('ActivateMission rule=#7');
-    expect(goal({ op: 'HumansDied', people: 'untagged' })).toBe('HumansDied people="no group"');
+    expect(goal({ op: 'HumansDied', people: 'untagged' })).toBe('HumansDied people=0 (no group)');
     expect(result({ op: 'ActivateMission', rule: 'r9' })).toBe('ActivateMission rule=r9');
   });
 
   it('writes times, info lines, traits and chest kinds as the reader counts them', () => {
-    expect(result({ op: 'StartEarthQuake', seconds: 605 })).toBe('StartEarthQuake seconds=10:05');
+    const quake = (seconds: number) => result({ op: 'StartEarthQuake', seconds });
+    expect([605, 600, 45].map(quake)).toEqual([
+      'StartEarthQuake seconds=10 min 5 s',
+      'StartEarthQuake seconds=10 min',
+      'StartEarthQuake seconds=45 s',
+    ]);
     const flag = { op: 'SetHumanBehaviourFlag', people: 'g1', flag: true } as const;
     expect(result({ ...flag, behaviour: 272507 })).toContain('behaviour=guard');
-    expect(result({ ...flag, behaviour: 512 | 8192 })).toContain('behaviour=slow');
-    expect(result({ ...flag, behaviour: 2 ** 9 + 2 ** 10 + 2 ** 31 })).toContain(
-      'behaviour=slow, other (2147484672)',
+    expect(result({ ...flag, behaviour: 512 | 8192 })).toContain(
+      'behaviour=walks_slowly, hidden_from_animals',
     );
+    expect(result({ ...flag, behaviour: 2 ** 9 + 2 ** 10 + 2 ** 31 })).toContain(
+      'behaviour=walks_slowly, other (2147484672)',
+    );
+    const animal = {
+      op: 'SetAnimal',
+      player: 'wild',
+      tribe: 'wolves',
+      job: 'adult_animal',
+      point: 'p1',
+      animals: 'untagged',
+    } as const;
+    expect(result({ ...animal, behaviour: 2 | 8 })).toContain('behaviour=never_breeds, takes_no_damage');
     expect(result({ op: 'SetRandomChestOnRandomPos', chestKinds: 1 + 8 + 64 })).toBe(
       'SetRandomChestOnRandomPos chestKinds=soldiers, goods, potions',
     );
@@ -112,9 +138,9 @@ describe('line sentences', () => {
   });
 
   it('fills the numbers a template names beside the fields', () => {
-    expect(goal({ op: 'RandomTimeGone', seconds: 61 })).toBe('RandomTimeGone seconds=1:01 half=0:30');
+    expect(goal({ op: 'RandomTimeGone', seconds: 61 })).toBe('RandomTimeGone seconds=1 min 1 s half=30 s');
     expect(result({ op: 'MoveHuman', people: 'g1', point: 'p1' })).toBe(
-      `MoveHuman people="Wave" point="Beach" most=${MISSION_TELEPORT_HUMANS}`,
+      `MoveHuman people="Wave" point="Beach" most=${MISSION_TELEPORT_HUMANS} (many)`,
     );
   });
 

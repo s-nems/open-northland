@@ -35,27 +35,27 @@ describe('rule sentences', () => {
   });
 
   it('counts a time from the start only in a rule on at start that nothing switches on again', () => {
-    expect(read({ conditions: [time(600)] })).toBe('After 10:00: MissionWon player=2 (red). Once.');
+    expect(read({ conditions: [time(600)] })).toBe('After 10 min: MissionWon player=2 (red). Once.');
     expect(read({ conditions: [time(600), dead] })).toBe(
-      'After 10:00, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Once.',
+      'After 10 min, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Once.',
     );
     expect(read({ conditions: [time(600)] }, true)).toBe(
-      'When TimeGone seconds=10:00: MissionWon player=2 (red). Once.',
+      'When TimeGone seconds=10 min: MissionWon player=2 (red). Once.',
     );
   });
 
   it('opens a repeating rule on its interval, or ends its conditions with the pause', () => {
     expect(read({ repeat: true, conditions: [time(300)] })).toBe(
-      'Every 5:00: MissionWon player=2 (red). Repeat.',
+      'Every 5 min: MissionWon player=2 (red). Repeat.',
     );
     expect(read({ repeat: true, conditions: [time(300), dead] })).toBe(
-      'Every 5:00, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Repeat.',
+      'Every 5 min, when PlayerDied player=3 (yellow): MissionWon player=2 (red). Repeat.',
     );
     expect(read({ repeat: true, conditions: [dead, time(60)] })).toBe(
-      'When PlayerDied player=3 (yellow), at most every 1:00: MissionWon player=2 (red). Repeat.',
+      'When PlayerDied player=3 (yellow), at most every 1 min: MissionWon player=2 (red). Repeat.',
     );
     expect(read({ repeat: true, conditions: [{ op: 'True' }, time(60)] })).toBe(
-      'Every 1:00: MissionWon player=2 (red). Repeat.',
+      'Every 1 min: MissionWon player=2 (red). Repeat.',
     );
   });
 
@@ -78,11 +78,26 @@ describe('rule sentences', () => {
     expect(read({ require: 'none', conditions })).toMatch(/^When none of: PlayerDied/);
   });
 
-  it('leaves out a condition that always holds where every condition must hold', () => {
+  it('leaves out a condition that always holds, which makes any of them hold and none of them fail', () => {
     expect(read({ conditions: [{ op: 'True' }, dead] })).toBe(
       'When PlayerDied player=3 (yellow): MissionWon player=2 (red). Once.',
     );
-    expect(read({ require: 'any', conditions: [{ op: 'True' }, dead] })).toContain('True or PlayerDied');
+    expect(read({ require: 'any', conditions: [{ op: 'True' }, dead] })).toBe(
+      'At start: MissionWon player=2 (red). Once.',
+    );
+    expect(read({ require: 'none', conditions: [{ op: 'True' }, dead] })).toBe(
+      'Never: MissionWon player=2 (red). Once.',
+    );
+  });
+
+  it('says that a rule waiting for any of no conditions never fires', () => {
+    expect(read({ require: 'any' })).toBe('Never: MissionWon player=2 (red). Once.');
+  });
+
+  it('lets a time pace the repeats only where every condition must hold', () => {
+    expect(read({ repeat: true, require: 'any', conditions: [time(300), dead] })).toMatch(
+      /Repeat every 3 s\.$/,
+    );
   });
 
   it('reads a rule without actions as doing nothing yet', () => {

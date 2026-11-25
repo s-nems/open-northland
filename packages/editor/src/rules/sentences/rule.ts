@@ -2,7 +2,7 @@ import type { GoalLine, Rule } from '@open-northland/data/map-format';
 import { goalSentence, resultSentence, type TimeReading } from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate } from './template.js';
-import { clock, type SentenceContext } from './values.js';
+import { duration, type SentenceContext } from './values.js';
 
 /** What the sentence of a rule needs to know about the rest of the script. */
 export interface RuleSituation {
@@ -61,16 +61,10 @@ function conditionParts(listed: readonly Listed[], joiner: string, context: Sent
 }
 
 /** The seconds slot of a lifted `TimeGone`, kept as that condition's line. */
-function timePart({ line, index }: Listed): Sentence {
+function timePart({ line, index }: Listed, context: SentenceContext): Sentence {
   const seconds = line.op === 'TimeGone' ? line.seconds : null;
-  return [
-    {
-      kind: 'line',
-      list: 'conditions',
-      index,
-      parts: [{ kind: 'slot', field: 'seconds', text: seconds === null ? null : clock(seconds) }],
-    },
-  ];
+  const text = seconds === null ? null : duration(seconds, context);
+  return [{ kind: 'line', list: 'conditions', index, parts: [{ kind: 'slot', field: 'seconds', text }] }];
 }
 
 /** `template` with its `{name}` placeholders replaced by sentences. */
@@ -91,6 +85,20 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   const { vocabulary } = context;
   const templates = vocabulary.rule;
   if (rule.actions.length === 0) return [{ kind: 'text', text: templates.empty }];
+  const ending = endingOf(rule, context);
+  const actions = joined(
+    rule.actions.map((line, index) => [
+      { kind: 'line', list: 'actions', index, parts: resultSentence(line, context) },
+    ]),
+    vocabulary.joiners.next,
+  );
+  const holds = rule.conditions.some((line) => line.op === 'True');
+  // `any` of no conditions, or `none` beside one that always holds, can never be met.
+  if ((rule.require === 'any' && rule.conditions.length === 0) || (rule.require === 'none' && holds)) {
+    return compose(templates.never, { actions, ending });
+  }
+  if (rule.require === 'any' && holds)
+    return compose(openingWithout(rule, situation, context), { actions, ending });
   const readings = timeReadings(rule, situation);
   const plain = allMustHold(rule);
   // A condition that always holds changes nothing when every condition must hold.
@@ -108,15 +116,8 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
     lead = { ...pause, reading: 'every' };
     pause = undefined;
   }
-  const actions = joined(
-    rule.actions.map((line, index) => [
-      { kind: 'line', list: 'actions', index, parts: resultSentence(line, context) },
-    ]),
-    vocabulary.joiners.next,
-  );
-  const ending = endingOf(rule, context);
   if (lead !== undefined) {
-    const time = timePart(lead);
+    const time = timePart(lead, context);
     const every = lead.reading === 'every';
     if (listed.length === 0)
       return compose(every ? templates.every : templates.afterTime, { time, actions, ending });
@@ -128,22 +129,28 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
       ending,
     });
   }
-  if (listed.length === 0) {
-    // A repeating rule without conditions fires at every check, not only at the start.
-    const atStart = rule.active && !situation.switchedOnByOthers && rule.repeat !== true;
-    return compose(atStart ? templates.atStart : templates.onSwitch, { actions, ending });
-  }
+  if (listed.length === 0) return compose(openingWithout(rule, situation, context), { actions, ending });
   const { joiners } = vocabulary;
   const require = plain ? 'all' : rule.require;
   const joiner = require === 'all' ? joiners.and : require === 'any' ? joiners.or : joiners.list;
   let conditions = conditionParts(listed, joiner, context);
-  if (pause !== undefined) conditions = compose(templates.pause, { conditions, time: timePart(pause) });
+  if (pause !== undefined)
+    conditions = compose(templates.pause, { conditions, time: timePart(pause, context) });
   return compose(templates[require], { conditions, actions, ending });
 }
 
+/** The opening of a rule nothing holds back: at the start, or as soon as something switches it on. A
+ *  repeating one fires at every check, not only at the start. */
+function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceContext): string {
+  const { atStart, onSwitch } = context.vocabulary.rule;
+  return rule.active && !situation.switchedOnByOthers && rule.repeat !== true ? atStart : onSwitch;
+}
+
+/** Once, or repeating; a time paces the repeats only where every condition must hold. */
 function endingOf(rule: Rule, context: SentenceContext): Sentence {
   const { endings } = context.vocabulary;
   if (rule.repeat !== true) return [{ kind: 'text', text: endings.once }];
-  if (hasTime(rule)) return [{ kind: 'text', text: endings.repeat }];
-  return [{ kind: 'text', text: fill(endings.repeatUnpaced, { seconds: context.checkSeconds }) }];
+  if (allMustHold(rule) && hasTime(rule)) return [{ kind: 'text', text: endings.repeat }];
+  const time = duration(context.checkSeconds, context);
+  return [{ kind: 'text', text: fill(endings.repeatUnpaced, { time }) }];
 }

@@ -3,10 +3,7 @@ import {
   COMMON_GOALS,
   COMMON_RESULTS,
   catalogueEntries,
-  GOAL_ROWS,
-  RESULT_ROWS,
-  type RuleCategory,
-  SHORTCUT_ROWS,
+  entryFacts,
 } from './catalogue.js';
 import { entrySentence } from './sentences/line.js';
 import { type Sentence, sentenceText } from './sentences/sentence.js';
@@ -38,46 +35,6 @@ function folded(text: string): string {
     .trim();
 }
 
-interface EntryFacts {
-  readonly names: readonly string[];
-  readonly category: RuleCategory;
-  /** Script words, the same in every language. */
-  readonly aliases: readonly string[];
-  /** The opcodes whose everyday words in each language the entry also matches. */
-  readonly table: Table;
-  readonly ops: readonly string[];
-}
-
-type RowFacts = { readonly category: RuleCategory; readonly aliases?: readonly string[] };
-
-function factsOf(entry: CatalogueEntry): EntryFacts {
-  switch (entry.table) {
-    case 'goals':
-    case 'results': {
-      const row: RowFacts = entry.table === 'goals' ? GOAL_ROWS[entry.op] : RESULT_ROWS[entry.op];
-      return {
-        names: [entry.op],
-        category: row.category,
-        aliases: row.aliases ?? [],
-        table: entry.table,
-        ops: [entry.op],
-      };
-    }
-    case 'shortcuts': {
-      const { first, second } = SHORTCUT_ROWS[entry.op];
-      const rows: readonly RowFacts[] = [RESULT_ROWS[first], RESULT_ROWS[second]];
-      const ops = [...new Set([first, second])];
-      return {
-        names: ops,
-        category: RESULT_ROWS[first].category,
-        aliases: rows.flatMap((row) => row.aliases ?? []),
-        table: 'results',
-        ops,
-      };
-    }
-  }
-}
-
 /** The sentence with its optional parts shown, so their words find the entry too. */
 function everyPart(sentence: Sentence): Sentence {
   return sentence.map((part) => (part.kind === 'optional' ? { ...part, shown: true } : part));
@@ -95,18 +52,19 @@ function entriesOf(table: Table): readonly CatalogueEntry[] {
 /**
  * The picker's search over `contexts`, the author's language first (RULES.md section 2: the author's
  * language and English). An entry matches by its sentence, its category, its original names and the
- * script and everyday words its row and each language give it.
+ * script and everyday words its row and each language give it. It renders every entry in every
+ * language, so the caller builds it once per set of languages and keeps it.
  */
 export function catalogueSearch(contexts: readonly SentenceContext[]): CatalogueSearch {
   const index = (table: Table) =>
     entriesOf(table).map((entry) => {
-      const facts = factsOf(entry);
+      const facts = entryFacts(entry);
       const words = contexts.flatMap((context) => {
         const aliases: Readonly<Record<string, string | undefined>> = context.vocabulary.search[facts.table];
         return [
           sentenceText(everyPart(entrySentence(entry, context)), ' '),
           context.vocabulary.categories[facts.category],
-          ...facts.ops.map((op) => aliases[op] ?? ''),
+          ...facts.names.map((op) => aliases[op] ?? ''),
         ];
       });
       return {

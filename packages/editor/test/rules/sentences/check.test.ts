@@ -61,6 +61,30 @@ describe('vocabulary problems', () => {
     ).toEqual(['rule.all: names actions conditions']);
   });
 
+  it('names an optional part in the words around the lines, where nothing can hide it', () => {
+    expect(
+      problemsWith((words) => ({
+        ...words,
+        endings: { ...words.endings, repeatUnpaced: 'Repeat[ every {time}].' },
+      })),
+    ).toEqual(['endings.repeatUnpaced: has an optional part']);
+  });
+
+  it('names a template whose forms are not the readings and plural forms its row asks for', () => {
+    // A catalogue built outside the type system can give a counted line one text.
+    const single = '{player} {amount}' as unknown as RuleVocabulary['goals']['Population'];
+    expect(problemsWith((words) => ({ ...words, goals: { ...words.goals, Population: single } }))).toEqual([
+      'goals.Population: other forms than its row asks for',
+    ]);
+  });
+
+  it('accepts the readings of an entry in any order', () => {
+    const { on, off } = reference.results.SetVisible as { readonly on: string; readonly off: string };
+    expect(
+      problemsWith((words) => ({ ...words, results: { ...words.results, SetVisible: { off, on } } })),
+    ).toEqual([]);
+  });
+
   it('names a missing entry of a catalogue that does not type-check', () => {
     const { PlayerDied: _dropped, ...goals } = reference.goals;
     expect(problemsWith((words) => ({ ...words, goals: goals as RuleVocabulary['goals'] }))).toEqual([

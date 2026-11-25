@@ -21,7 +21,7 @@ import {
 } from '../catalogue.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { parseTemplate, type Token } from './template.js';
-import { clock, type SentenceContext, slotText } from './values.js';
+import { duration, type SentenceContext, slotText } from './values.js';
 import type { CountForms } from './vocabulary.js';
 
 type TypedLine = TypedGoal | TypedResult;
@@ -33,7 +33,8 @@ export interface RowView {
   readonly readings?: { readonly names: readonly string[]; pick(line: TypedLine): string };
   readonly figures?: Readonly<Record<string, (line: TypedLine) => Figure>>;
   readonly fromOne?: readonly string[];
-  readonly plainMasks?: readonly string[];
+  readonly animalMasks?: readonly string[];
+  readonly sizes?: readonly string[];
 }
 
 /** A template as one language's vocabulary writes it: one text, its plural forms, or its readings. */
@@ -61,7 +62,8 @@ function templateFor(entry: TemplateEntry, { row, line, context }: Rendering): s
   const form = row.readings === undefined ? entry : readingOf(entry, row.readings.pick(line), line.op);
   if (typeof form === 'string') return form;
   if (row.counted === undefined || !isCountForms(form)) throw new Error(`${line.op} reads one form`);
-  const count = fieldOf(line, row.counted);
+  const figure = row.figures?.[row.counted]?.(line);
+  const count = figure?.kind === 'count' ? figure.count : fieldOf(line, row.counted);
   return typeof count === 'number' ? context.plural(count, form) : form.many;
 }
 
@@ -96,7 +98,8 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
     const level = fieldOf(line, 'level');
     const style = {
       fromOne: row.fromOne?.includes(name) === true,
-      plainMask: row.plainMasks?.includes(name) === true,
+      animalMask: row.animalMasks?.includes(name) === true,
+      size: row.sizes?.includes(name) === true,
     };
     // A schema-checked field holds a value of its kind.
     const filled = value as string | number | object;
@@ -106,7 +109,8 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   const figure = row.figures?.[name]?.(line);
   if (figure === undefined) throw new Error(`${line.op} has no field ${name}`);
   if (figure.kind === 'count') return { kind: 'text', text: String(figure.count) };
-  return { kind: 'slot', field: figure.field, text: figure.seconds === null ? null : clock(figure.seconds) };
+  const text = figure.seconds === null ? null : duration(figure.seconds, context);
+  return { kind: 'slot', field: figure.field, text };
 }
 
 function partOf(token: Token, rendering: Rendering): SentencePart {

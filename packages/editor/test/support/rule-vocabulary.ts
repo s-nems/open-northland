@@ -1,13 +1,7 @@
+import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
 import { GOAL_FIELDS, type LineField, RESULT_FIELDS } from '@open-northland/data/map-format';
-import {
-  CHEST_KINDS,
-  type GoalOp,
-  type ResultOp,
-  RULE_CATEGORIES,
-  SHORTCUT_ROWS,
-  TRAIT_BITS,
-  TRAIT_PRESETS,
-} from '../../src/rules/catalogue.js';
+import { type GoalOp, type ResultOp, RULE_CATEGORIES, SHORTCUT_ROWS } from '../../src/rules/catalogue.js';
+import { shownFields } from '../../src/rules/sentences/check.js';
 import { goalRow, type RowView, resultRow } from '../../src/rules/sentences/line.js';
 import type { SentenceContext, SentenceNames } from '../../src/rules/sentences/values.js';
 import type { CountForms, RuleVocabulary } from '../../src/rules/sentences/vocabulary.js';
@@ -17,10 +11,9 @@ type Entry = string | CountForms | Readonly<Record<string, string | CountForms>>
 /** `Op field={field} [ field={field}]`, each reading and plural form marked, so a test reads which
  *  template and which parts a line took. */
 function templateOf(op: string, fields: readonly LineField[], row: RowView): Entry {
-  const absorbed = fields.some((field) => field.value === 'house') ? 'level' : undefined;
-  const parts = fields
-    .filter((field) => field.value !== 'flag' && field.name !== absorbed)
-    .map(({ name }) => (row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`));
+  const parts = shownFields(fields).map(({ name }) =>
+    row.optional?.[name] === undefined ? ` ${name}={${name}}` : `[ ${name}={${name}}]`,
+  );
   const figures = Object.keys(row.figures ?? {}).map((name) => ` ${name}={${name}}`);
   const base = `${op}${parts.join('')}${figures.join('')}`;
   const forms = (text: string): string | CountForms =>
@@ -45,6 +38,8 @@ const shortcuts = Object.fromEntries(
   ]),
 );
 
+const named = (keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, key.toLowerCase()]));
+
 /** Words for every template of the catalogue, in a test's own shape. */
 export function testVocabulary(): RuleVocabulary {
   const words = {
@@ -68,20 +63,25 @@ export function testVocabulary(): RuleVocabulary {
       every: 'Every {time}: {actions}. {ending}',
       everyWhen: 'Every {time}, when {conditions}: {actions}. {ending}',
       pause: '{conditions}, at most every {time}',
+      never: 'Never: {actions}. {ending}',
       empty: 'Nothing yet.',
     },
     joiners: { and: ' and ', or: ' or ', list: '; ', next: ', then ' },
-    endings: { once: 'Once.', repeat: 'Repeat.', repeatUnpaced: 'Repeat every {seconds} s.' },
+    endings: { once: 'Once.', repeat: 'Repeat.', repeatUnpaced: 'Repeat every {time}.' },
     values: {
       seat: '{number} ({name})',
       wild: 'wild',
       every: 'every player',
       quoted: '"{text}"',
-      untagged: 'no group',
+      untagged: '{number} (no group)',
       point: '{x}, {y}',
       area: '{x}, {y} (range {range})',
       square: '{x}, {y} (half {half})',
       hexes: { one: '{count} hex', few: '{count} hexes (few)', many: '{count} hexes' },
+      minutes: '{minutes} min',
+      seconds: '{seconds} s',
+      minutesSeconds: '{minutes} min {seconds} s',
+      largest: 'largest',
       rule: '#{number}',
       campaignMap: '{mission} of {campaign}',
       noText: '(no text)',
@@ -89,13 +89,9 @@ export function testVocabulary(): RuleVocabulary {
       otherTraits: 'other ({mask})',
       none: 'none',
     },
-    traits: Object.fromEntries(
-      [...TRAIT_BITS.map(([, trait]) => trait), ...TRAIT_PRESETS.map(({ name }) => name)].map((name) => [
-        name,
-        name,
-      ]),
-    ),
-    chests: Object.fromEntries(CHEST_KINDS.map((kind) => [kind, kind])),
+    traits: named([...Object.keys(MISSION_BEHAVIOUR), 'guard', 'storyCharacter']),
+    animalTraits: named(Object.keys(ANIMAL_FLAG)),
+    chests: named(Object.keys(MISSION_CHEST_KINDS)),
     categories: Object.fromEntries(RULE_CATEGORIES.map((category) => [category, `category ${category}`])),
     search: { kindWords: 'condition action', goals: { TimeGone: 'minutes' }, results: { MoveHuman: 'beam' } },
   };
