@@ -5,7 +5,6 @@ import { siegeOf } from '../../../src/rules/modules/siege.js';
 import {
   addSiegeRow,
   deleteSiegeRow,
-  landMenMax,
   setSiegeCell,
   siegeColumnBounds,
   siegeTableState,
@@ -49,12 +48,22 @@ describe('siege tables', () => {
   });
 
   it('shares the men an attack sends on foot over its targets, and refuses a target past that share', () => {
-    expect(landMenMax(2)).toBe(MAP_SIEGE_BOUNDS.spawnMen);
-    expect(landMenMax(3)).toBe(333);
     const script = roomyScript();
-    expect(siegeColumnBounds(siegeOf(script), 'landMen').max).toBe(500);
+    expect(siegeColumnBounds(siegeOf(script), 'landMen').max).toBe(MAP_SIEGE_BOUNDS.spawnMen);
+    const three = addSiegeRow(script, { table: 'targets' }).script;
+    expect(siegeColumnBounds(siegeOf(three), 'landMen').max).toBe(333);
     const crowded = setSiegeCell(script, { table: 'waves', row: 0, column: 'landMen', value: 400 }).script;
     expect(siegeTableState(crowded, { table: 'targets' }).addRefused).toBe('menCap');
+  });
+
+  it('records nothing for a cell that holds the value already', () => {
+    const script = siegeScript();
+    expect(setSiegeCell(script, { table: 'waves', row: 0, column: 'landMen', value: 30 }).script).toBe(
+      script,
+    );
+    expect(
+      setSiegeCell(script, { table: 'targets', row: 0, column: 'march', value: { x: 1, y: 1 } }).script,
+    ).toBe(script);
   });
 
   it('keeps the last row of a table that needs one; a target may lose every landing', () => {

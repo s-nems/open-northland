@@ -61,10 +61,14 @@ const {
   spawnMen,
   launchMen,
   crew,
+  minTowerPosts,
   seconds,
   launches: mostLaunches,
   list,
+  minEntries,
+  seats: mostTargets,
   jobWeight,
+  minJobWeight,
   ships,
 } = MAP_SIEGE_BOUNDS;
 
@@ -73,7 +77,7 @@ const NEW_LAUNCH_GAP_SECONDS = 600;
 
 /** The most men an attack may send on foot against each of `targets` seats: the spawn's own cap, and
  *  the cap of one attack shared over the targets. */
-export function landMenMax(targets: number): number {
+function landMenMax(targets: number): number {
   return Math.min(spawnMen, Math.floor(launchMen / Math.max(1, targets)));
 }
 
@@ -87,9 +91,9 @@ export function siegeColumnBounds(siege: Siege, column: SiegeNumberColumn): Boun
     case 'atSeconds':
       return { min: 0, max: seconds };
     case 'weight':
-      return { min: 1, max: jobWeight };
+      return { min: minJobWeight, max: jobWeight };
     case 'count':
-      return { min: 1, max: crew };
+      return { min: minTowerPosts, max: crew };
   }
 }
 
@@ -117,7 +121,7 @@ function jobRows(siege: Siege): Rows<Siege['jobMix'][number]> {
   return {
     rows: siege.jobMix,
     put: (jobMix) => ({ ...siege, jobMix: [...jobMix] }),
-    min: 1,
+    min: minEntries,
     max: list,
     add: 'addJob',
     delete: 'deleteJob',
@@ -128,7 +132,7 @@ function launchRows(siege: Siege): Rows<Siege['attacks']['launches'][number]> {
   return {
     rows: siege.attacks.launches,
     put: (launches) => ({ ...siege, attacks: { ...siege.attacks, launches: [...launches] } }),
-    min: 1,
+    min: minEntries,
     max: mostLaunches,
     add: 'addLaunch',
     delete: 'deleteLaunch',
@@ -140,7 +144,7 @@ function waveRows(siege: Siege): Rows<Siege['attacks']['repeat']['waves'][number
   return {
     rows: repeat.waves,
     put: (waves) => ({ ...siege, attacks: { ...siege.attacks, repeat: { ...repeat, waves: [...waves] } } }),
-    min: 1,
+    min: minEntries,
     max: list,
     add: 'addWave',
     delete: 'deleteWave',
@@ -151,8 +155,8 @@ function targetRows(siege: Siege): Rows<SiegeTarget> {
   return {
     rows: siege.attacks.targets,
     put: (targets) => withTargets(siege, targets),
-    min: 1,
-    max: Number.POSITIVE_INFINITY,
+    min: minEntries,
+    max: mostTargets,
     add: 'addTarget',
     delete: 'deleteTarget',
   };
@@ -182,7 +186,7 @@ function towerRows(siege: Siege): Rows<NonNullable<Siege['towerGarrison']>['slot
   return {
     rows: garrison.slots,
     put: (slots) => ({ ...siege, towerGarrison: { slots: [...slots] } }),
-    min: 1,
+    min: minEntries,
     max: list,
     add: 'addTower',
     delete: 'deleteTower',
@@ -321,9 +325,13 @@ export function deleteSiegeRow(script: ScriptDocument, table: SiegeTable, row: n
 export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit {
   const siege = siegeOf(script);
   const params = rowParams(cell, cell.row);
-  const replace = <Row>(rows: Rows<Row>, change: (row: Row) => Row): Siege => {
-    if (rows.rows[cell.row] === undefined) throw new RangeError(`rules: no row ${cell.row} in ${cell.table}`);
-    return rows.put(rows.rows.map((row, at) => (at === cell.row ? change(row) : row)));
+  // A value the row holds already leaves the siege as it is, so no step is recorded.
+  const replace = <Row extends object>(rows: Rows<Row>, change: (row: Row) => Row): Siege => {
+    const old = rows.rows[cell.row];
+    if (old === undefined) throw new RangeError(`rules: no row ${cell.row} in ${cell.table}`);
+    const next = change(old);
+    if (sameRow(old, next)) return siege;
+    return rows.put(rows.rows.map((row, at) => (at === cell.row ? next : row)));
   };
   const within = (value: number, column: SiegeNumberColumn): number => {
     assertWithin(value, siegeColumnBounds(siege, column));
@@ -399,6 +407,14 @@ export function setSiegeCell(script: ScriptDocument, cell: SiegeCell): SiegeEdit
 
 type Launch = Siege['attacks']['launches'][number];
 type LaunchColumn = 'atSeconds' | 'landMen' | 'ships';
+
+/** Whether two rows hold the same values, field by field. */
+function sameRow(a: object, b: object): boolean {
+  const entries = Object.entries(a);
+  return (
+    entries.length === Object.keys(b).length && entries.every(([key, value]) => Reflect.get(b, key) === value)
+  );
+}
 
 const LAUNCH_STEPS = { atSeconds: 'launchTime', landMen: 'launchMen', ships: 'launchShips' } as const;
 

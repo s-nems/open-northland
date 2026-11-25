@@ -34,11 +34,20 @@ interface NumberLens extends Lens<number>, Bounds {
   readonly unit: SiegeUnit;
 }
 
-const { spawnMen, guardMen, crew, mapPoint, seconds, pulseSeconds, repeatSeconds, revealNodes } =
-  MAP_SIEGE_BOUNDS;
-/** The shortest step or wait the schema takes: a second. */
-const SHORTEST = 1;
-const PERCENT = 100;
+const {
+  spawnMen,
+  guardMen,
+  crew,
+  mapPoint,
+  seconds,
+  interval,
+  pulseSeconds,
+  repeatSeconds,
+  percent,
+  minEndPct,
+  revealNodes,
+  slug: longestSlug,
+} = MAP_SIEGE_BOUNDS;
 
 /** Part `part` of `siege`; throws while it is off, where the form offers none of its fields. */
 function partOf<P extends SiegePart>(siege: Siege, part: P): NonNullable<Siege[P]> {
@@ -87,14 +96,14 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
   },
   endDeadPct: {
     unit: 'percent',
-    min: 1,
-    max: PERCENT,
+    min: minEndPct,
+    max: percent,
     read: (siege) => siege.attacks.endDeadPct,
     write: (siege, endDeadPct) => attacks(siege, { endDeadPct }),
   },
   endAfter: {
     unit: 'seconds',
-    min: SHORTEST,
+    min: interval,
     max: seconds,
     read: (siege) => siege.attacks.endAfterSeconds,
     write: (siege, endAfterSeconds) => attacks(siege, { endAfterSeconds }),
@@ -115,7 +124,7 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
   },
   guardStepTime: {
     unit: 'seconds',
-    min: SHORTEST,
+    min: interval,
     max: seconds,
     read: (siege) => siege.guard.stepSeconds,
     write: (siege, stepSeconds) => guard(siege, { stepSeconds }),
@@ -150,7 +159,7 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
   },
   refillStepTime: {
     unit: 'seconds',
-    min: SHORTEST,
+    min: interval,
     max: seconds,
     read: (siege) => siege.guard.refill.stepSeconds,
     write: (siege, stepSeconds) => refill(siege, { stepSeconds }),
@@ -178,7 +187,7 @@ const NUMBERS: Readonly<Record<SiegeNumber, NumberLens>> = {
   },
   catapultTime: {
     unit: 'seconds',
-    min: SHORTEST,
+    min: interval,
     max: seconds,
     read: (siege) => siege.catapults?.respawnSeconds,
     write: (siege, respawnSeconds) => ({
@@ -276,9 +285,6 @@ export function assertPoint({ x, y }: SiegePoint): void {
   assertWithin(y, { min: 0, max: mapPoint });
 }
 
-/** The slug length the module schema takes. */
-const LONGEST_SLUG = 64;
-
 export function setSiegeNumber(script: ScriptDocument, field: SiegeNumber, value: number): SiegeEdit {
   const siege = siegeOf(script);
   assertWithin(value, siegeBounds(siege, field));
@@ -290,7 +296,7 @@ export function setSiegeNumber(script: ScriptDocument, field: SiegeNumber, value
 }
 
 export function setSiegeName(script: ScriptDocument, field: SiegeName, slug: string): SiegeEdit {
-  if (slug === '' || slug.length > LONGEST_SLUG) throw new RangeError(`rules: no content name ${slug}`);
+  if (slug === '' || slug.length > longestSlug) throw new RangeError(`rules: no content name ${slug}`);
   const siege = siegeOf(script);
   return siegeEdit(script, slug === siegeName(siege, field) ? siege : NAMES[field].write(siege, slug), field);
 }

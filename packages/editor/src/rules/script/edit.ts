@@ -3,7 +3,6 @@ import type {
   ScriptDocument,
   StringsDocument,
   SubMapId,
-  TextId,
 } from '@open-northland/data/map-format';
 import type { History } from '../../history/index.js';
 import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
@@ -209,11 +208,12 @@ function changedChars(base: MetaDocument, next: MetaDocument): number {
 
 /** The text characters of the records `next` changes in `base`, the larger side of each taken. */
 function changedTextChars(base: StringsDocument, next: StringsDocument): number {
-  const ids = new Set([...Object.keys(base.texts), ...Object.keys(next.texts)]) as Set<TextId>;
+  const before = new Map(Object.entries(base.texts));
+  const after = new Map(Object.entries(next.texts));
   let chars = 0;
-  for (const id of ids) {
-    const [before, after] = [base.texts[id], next.texts[id]];
-    if (before !== after) chars += Math.max(textChars(before), textChars(after));
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    const [old, now] = [before.get(id), after.get(id)];
+    if (old !== now) chars += Math.max(textChars(old), textChars(now));
   }
   return chars;
 }

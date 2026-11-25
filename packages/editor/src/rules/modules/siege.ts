@@ -97,12 +97,12 @@ export type SiegeField =
 /** An optional part of the siege, each switched on and off as a whole. */
 export type SiegePart = 'landings' | 'catapults' | 'builders' | 'porters' | 'towerGarrison';
 
-export function siegeStep(step: SiegeStep, params: CatalogueText['params'] = {}): CatalogueText {
+function siegeStep(step: SiegeStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `rules.addons.siege.steps.${step}`, params };
 }
 
 /** The script with `siege` as its siege module, or without one for null. */
-export function withSiege(script: ScriptDocument, siege: Siege | null): ScriptDocument {
+function withSiege(script: ScriptDocument, siege: Siege | null): ScriptDocument {
   const { siege: _, ...others } = script.modules;
   return { ...script, modules: siege === null ? others : { ...others, siege } };
 }

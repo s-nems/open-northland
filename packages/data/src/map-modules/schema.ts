@@ -28,11 +28,24 @@ const MAX_REVEAL_NODES = 50;
 const MAX_LAUNCHES = 200;
 const MAX_GEAR_STEPS = 50;
 const MAX_LIST = 50;
-/** The largest weight of one trade in a spawn mix. */
+/** The largest weight of one trade in a spawn mix, and the least. */
 const MAX_JOB_WEIGHT = 100;
+const MIN_JOB_WEIGHT = 1;
+/** The least a tower post is manned with. */
+const MIN_TOWER_POSTS = 1;
+/** A share of men in percent, at most all of them. */
+const FULL_PCT = 100;
+/** The least share of an attack's men whose death ends it, in percent. */
+const MIN_END_PCT = 1;
+/** The shortest time between two beats of a schedule, in seconds. */
+const MIN_INTERVAL = 1;
+/** The longest content slug. */
+const MAX_SLUG = 64;
+/** A list a siege cannot run without holds one entry at least. */
+const MIN_ENTRIES = 1;
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
-const interval = z.number().int().min(1).max(MAX_SECONDS);
+const interval = z.number().int().min(MIN_INTERVAL).max(MAX_SECONDS);
 const pulse = z.number().int().min(MIN_PULSE_SECONDS).max(MAX_SECONDS);
 const seat = z
   .number()
@@ -43,16 +56,19 @@ const seat = z
 const mapPoint = z.number().int().min(0).max(MAX_MAP_POINT);
 const men = z.number().int().min(0).max(MAX_SPAWN_MEN);
 const crew = z.number().int().min(0).max(MAX_CREW);
-const pct = z.number().int().min(0).max(100);
+const pct = z.number().int().min(0).max(FULL_PCT);
 /** A content slug: a job, tribe, building, good or vehicle by its name in the game's data. */
-const slug = z.string().min(1).max(64);
+const slug = z.string().min(1).max(MAX_SLUG);
 /** An id in the map's own string table. */
 const stringId = z.number().int().nonnegative();
 /** The contract revision of one module; a game reads exactly the revision it was built for. */
 const revision = <N extends number>(n: N) => z.literal(n);
 
 /** One trade of a spawn mix and its share; the mix splits a spawn by weight, larger remainders first. */
-export const MapJobShare = z.strictObject({ job: slug, weight: z.number().int().min(1).max(MAX_JOB_WEIGHT) });
+export const MapJobShare = z.strictObject({
+  job: slug,
+  weight: z.number().int().min(MIN_JOB_WEIGHT).max(MAX_JOB_WEIGHT),
+});
 export type MapJobShare = z.infer<typeof MapJobShare>;
 
 /** The most ships one attack sends against a seat, each from its own landing points. */
@@ -63,15 +79,23 @@ export const MAP_SIEGE_BOUNDS = {
   spawnMen: MAX_SPAWN_MEN,
   guardMen: MAX_GUARD_MEN,
   crew: MAX_CREW,
+  minTowerPosts: MIN_TOWER_POSTS,
   mapPoint: MAX_MAP_POINT,
   seconds: MAX_SECONDS,
+  interval: MIN_INTERVAL,
   pulseSeconds: MIN_PULSE_SECONDS,
   repeatSeconds: MIN_REPEAT_SECONDS,
+  percent: FULL_PCT,
+  minEndPct: MIN_END_PCT,
   launchMen: MAX_LAUNCH_MEN,
   revealNodes: MAX_REVEAL_NODES,
   launches: MAX_LAUNCHES,
   list: MAX_LIST,
+  minEntries: MIN_ENTRIES,
+  seats: MAX_SEATS,
   jobWeight: MAX_JOB_WEIGHT,
+  minJobWeight: MIN_JOB_WEIGHT,
+  slug: MAX_SLUG,
   ships: MAP_SIEGE_MAX_SHIPS,
 } as const;
 
@@ -115,7 +139,7 @@ const MapSiegeRefill = z.strictObject({
 });
 
 /** One trade a tower is manned with and how many of it, at most the tower's own posts for it. */
-const MapSiegeTowerSlot = z.strictObject({ job: slug, count: crew.min(1) });
+const MapSiegeTowerSlot = z.strictObject({ job: slug, count: crew.min(MIN_TOWER_POSTS) });
 
 const ascending = (values: readonly number[]) => values.every((v, i) => i === 0 || (values[i - 1] ?? v) < v);
 
@@ -181,23 +205,23 @@ export function mapModuleSchemas<
     }),
     /** The tribe the spawned men belong to. */
     tribe: slug,
-    jobMix: z.array(MapJobShare).min(1).max(MAX_LIST),
+    jobMix: z.array(MapJobShare).min(MIN_ENTRIES).max(MAX_LIST),
     attacks: z.strictObject({
       /** The scheduled launches, ascending; a launch's `notice` replaces the attack notice for it. */
       launches: z
         .array(MapSiegeWaveSize.extend({ atSeconds: seconds, notice: notice.optional() }))
-        .min(1)
+        .min(MIN_ENTRIES)
         .max(MAX_LAUNCHES),
       /** After the last launch, one more every `everySeconds`, cycling through `waves`. */
       repeat: z.strictObject({
         everySeconds: z.number().int().min(MIN_REPEAT_SECONDS).max(MAX_SECONDS),
-        waves: z.array(MapSiegeWaveSize).min(1).max(MAX_LIST),
+        waves: z.array(MapSiegeWaveSize).min(MIN_ENTRIES).max(MAX_LIST),
       }),
       /** An attack ends once this share of the men it sent (land and sea) is dead, or `endAfterSeconds`
        *  after its launch, whichever comes first. Survivors fight on, outside the attack. */
-      endDeadPct: pct.min(1),
+      endDeadPct: pct.min(MIN_END_PCT),
       endAfterSeconds: interval,
-      targets: z.array(MapSiegeTarget).min(1).max(MAX_SEATS),
+      targets: z.array(MapSiegeTarget).min(MIN_ENTRIES).max(MAX_SEATS),
       /** The notice shown when an attack sets out; absent, none. */
       notice: notice.optional(),
     }),
@@ -246,7 +270,9 @@ export function mapModuleSchemas<
      *  keep and posted on each guard refill beat while the stronghold holds, so a lost man is replaced
      *  and a tower raised again is manned again. The seat's map-AI posting keeps them on the wall, gear
      *  steps leave their weapons, and they stand outside the guard's count. */
-    towerGarrison: z.strictObject({ slots: z.array(MapSiegeTowerSlot).min(1).max(MAX_LIST) }).optional(),
+    towerGarrison: z
+      .strictObject({ slots: z.array(MapSiegeTowerSlot).min(MIN_ENTRIES).max(MAX_LIST) })
+      .optional(),
   };
   const siege = z.strictObject({ ...carried, ...siegeFields }).superRefine((value, ctx) => {
     const siege = own<typeof siegeFields>(value);
