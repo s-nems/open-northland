@@ -220,10 +220,11 @@ export class MapObjectLayer {
 
   /**
    * Draw each record of `moves` in the place of the record it is keyed by, after a terrain edit moved
-   * the ground under it: the same object placed again, with a new lift and shade. Its quads are
-   * rewritten where they lie and a tall one takes its old place in its block, so the layer holds what
-   * a load of the new records builds. A pair differing in anything else, or keyed by a clip that gave
-   * way to its resting still, is removed and added; a key the layer does not hold is skipped.
+   * the ground under it: the same object placed again, with a new lift and shade. A pair that batches
+   * the same ({@link batchesAlike}) is redrawn where it lies, its quads rewritten or a tall one put in
+   * its old place in its block, so the layer holds what a load of the new records builds. Any other
+   * pair, or one keyed by a clip that gave way to its resting still, is removed and added; a key the
+   * layer does not hold is skipped.
    */
   move(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
     const added: MapObjectSprite[] = [];
@@ -231,7 +232,7 @@ export class MapObjectLayer {
     for (const [from, to] of moves) {
       const drawn = this.objects.has(from);
       if (!drawn && !this.restOf.has(from)) continue;
-      if (!drawn || !placedAgain(from, to)) {
+      if (!drawn || !batchesAlike(from, to)) {
         this.remove(from);
         added.push(to);
         continue;
@@ -472,9 +473,9 @@ export class MapObjectLayer {
   }
 }
 
-/** Whether `to` is `from` placed again, changed at most in its lift and in its shade's value: it then
- *  draws through `from`'s quads, batches and block. */
-function placedAgain(from: MapObjectSprite, to: MapObjectSprite): boolean {
+/** Whether `to` batches the same as `from`: the same feet, art, scale, phase, clip start and see-through
+ *  view, and a shade only where `from` had one, so it can take `from`'s quads, batch slots and block. */
+function batchesAlike(from: MapObjectSprite, to: MapObjectSprite): boolean {
   return (
     to.x === from.x &&
     to.y === from.y &&
