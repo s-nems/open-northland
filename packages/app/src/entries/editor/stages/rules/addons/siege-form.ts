@@ -1,19 +1,18 @@
-import { HALF_CELLS_PER_CELL, MAP_SIEGE_BOUNDS } from '@open-northland/data';
+import { HALF_CELLS_PER_CELL, type Language, MAP_SIEGE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   blankSiege,
   blankSiegePart,
+  commitScriptAndTextsEdit,
   commitScriptEdit,
-  commitTextEdit,
   type Siege,
   type SiegeEdit,
   type SiegePart,
   type SiegeRefusal,
   setSiegePart,
   switchSiege,
-  type TextLanguage,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
@@ -53,7 +52,7 @@ export interface SiegeFormContext {
   readonly script: () => ScriptDocument;
   readonly strings: () => StringsDocument;
   /** The language the map's texts are written in, and its short tag on a text field: „PL”. */
-  readonly language: TextLanguage;
+  readonly language: Language;
   readonly languageTag: string;
   /** The largest node of the map on each axis. */
   readonly last: { readonly x: number; readonly y: number };
@@ -242,7 +241,7 @@ export function createSiegeForm(deps: SiegeFormDeps): { readonly element: HTMLEl
     committing = true;
     try {
       if ('baseStrings' in edit) {
-        commitTextEdit(model, history, null, edit);
+        commitScriptAndTextsEdit(model, history, null, edit);
         return true;
       }
       if (edit.refused === null) {
@@ -338,6 +337,6 @@ export function createSiegeForm(deps: SiegeFormDeps): { readonly element: HTMLEl
 }
 
 /** The name of a map's language in the interface's own language: „polski”, „Polish”, „Polnisch”. */
-function languageName(language: TextLanguage): string {
+function languageName(language: Language): string {
   return new Intl.DisplayNames([bcp47Tag()], { type: 'language' }).of(bcp47Tag(language)) ?? language;
 }

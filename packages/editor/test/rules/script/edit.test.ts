@@ -5,7 +5,7 @@ import { saveDocuments } from '../../../src/io/index.js';
 import type { ModelChange } from '../../../src/model/index.js';
 import { setSiegeNotice } from '../../../src/rules/modules/siege-notices.js';
 import { deleteRules } from '../../../src/rules/script/delete.js';
-import { commitScriptEdit, commitTextEdit } from '../../../src/rules/script/edit.js';
+import { commitScriptAndTextsEdit, commitScriptEdit } from '../../../src/rules/script/edit.js';
 import { ruleOf, setRule } from '../../../src/rules/script/rules.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { siegeScript } from '../../fixtures/siege.js';
@@ -50,8 +50,8 @@ describe('committing a script edit', () => {
     const notice = (text: string) =>
       setSiegeNotice(model.main.script, model.main.strings, { at: 'attacks' }, 'title', 'pol', text);
     const stale = notice('Atak');
-    commitTextEdit(model, history, null, notice('Fala'));
-    expect(() => commitTextEdit(model, history, null, stale)).toThrow('another strings document');
+    commitScriptAndTextsEdit(model, history, null, notice('Fala'));
+    expect(() => commitScriptAndTextsEdit(model, history, null, stale)).toThrow('another strings document');
     expect(model.main.strings.texts.t1).toEqual({ pol: 'Fala' });
   });
 

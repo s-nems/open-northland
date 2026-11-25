@@ -16,10 +16,10 @@ import {
   type TypedResult,
 } from '@open-northland/data/map-format';
 import type { ModelPart } from '../../model/index.js';
+import { nextId } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
 import { type MetaScriptEdit, ruleStep } from './edit.js';
 import { endingRows, endsMatch, rowsSetting, withGoals, withRows } from './goal-rows.js';
-import { nextId } from './ids.js';
 import { sameLine } from './references.js';
 import { inserted, ruleIds, storedLabel } from './rules.js';
 

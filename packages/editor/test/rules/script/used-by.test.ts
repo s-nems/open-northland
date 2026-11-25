@@ -24,8 +24,8 @@ import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.
 import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
 import {
   commitEndingEdit,
+  commitScriptAndTextsEdit,
   commitScriptEdit,
-  commitTextEdit,
   type ScriptEdit,
   type TextScriptEdit,
 } from '../../../src/rules/script/edit.js';
@@ -357,7 +357,8 @@ function walk(
     else {
       const edit = choose(model.meta, model.main.script, model.main.strings, draw);
       if (edit !== undefined && 'baseMeta' in edit) commitEndingEdit(model, history, edit);
-      else if (edit !== undefined && 'baseStrings' in edit) commitTextEdit(model, history, null, edit);
+      else if (edit !== undefined && 'baseStrings' in edit)
+        commitScriptAndTextsEdit(model, history, null, edit);
       else if (edit !== undefined) commitScriptEdit(model, history, null, edit);
     }
     const now = model.main.script;

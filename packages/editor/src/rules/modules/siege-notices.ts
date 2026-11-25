@@ -1,6 +1,8 @@
-import type { ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import type { Language } from '@open-northland/data';
+import type { ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
+import type { RecordChange } from '../../history/index.js';
+import { newTextId, writeRecord } from '../../texts/records.js';
 import type { TextScriptEdit } from '../script/edit.js';
-import { newTextId, type TextLanguage, writeText } from '../script/texts.js';
 import { type Siege, type SiegeStep, siegeEdit, siegeOf } from './siege.js';
 
 /** A centre-screen notice of the siege: a title and an optional second line, each a text of the map. */
@@ -69,31 +71,30 @@ export function setSiegeNotice(
   strings: StringsDocument,
   where: NoticeAt,
   line: 'title' | 'detail',
-  language: TextLanguage,
+  language: Language,
   typed: string,
 ): TextScriptEdit {
   const siege = siegeOf(script);
   const notice = siegeNotice(siege, where);
   const text = typed.trim();
   const params = where.at === 'launch' ? { n: where.row + 1 } : {};
-  const edit = (next: SiegeNotice | undefined, texts: StringsDocument): TextScriptEdit => {
+  const edit = (
+    next: SiegeNotice | undefined,
+    records: ReadonlyMap<TextId, RecordChange> = new Map(),
+  ): TextScriptEdit => {
     const changed = next === notice ? siege : withNotice(siege, where, next);
-    return {
-      ...siegeEdit(script, changed, NOTICE_STEPS[where.at], params),
-      baseStrings: strings,
-      strings: texts,
-    };
+    return { ...siegeEdit(script, changed, NOTICE_STEPS[where.at], params), baseStrings: strings, records };
   };
   if (line === 'title') {
-    if (text === '') return edit(undefined, strings);
-    if (notice !== undefined) return edit(notice, writeText(strings, notice.title, language, text));
+    if (text === '') return edit(undefined);
+    if (notice !== undefined) return edit(notice, writeRecord(strings, notice.title, language, text));
     const title = newTextId(strings);
-    return edit({ title }, writeText(strings, title, language, text));
+    return edit({ title }, writeRecord(strings, title, language, text));
   }
   if (notice === undefined) throw new Error('rules: a second line needs a notice with a title');
   const { detail: _, ...titled } = notice;
-  if (text === '') return edit(notice.detail === undefined ? notice : titled, strings);
-  if (notice.detail !== undefined) return edit(notice, writeText(strings, notice.detail, language, text));
+  if (text === '') return edit(notice.detail === undefined ? notice : titled);
+  if (notice.detail !== undefined) return edit(notice, writeRecord(strings, notice.detail, language, text));
   const detail = newTextId(strings);
-  return edit({ ...titled, detail }, writeText(strings, detail, language, text));
+  return edit({ ...titled, detail }, writeRecord(strings, detail, language, text));
 }

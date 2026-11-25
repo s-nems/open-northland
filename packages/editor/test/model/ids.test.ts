@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextId } from '../../../src/rules/script/ids.js';
+import { nextId } from '../../src/model/ids.js';
 
 describe('new ids', () => {
   it('numbers a new thing after the largest taken number, from 1 when none is taken', () => {

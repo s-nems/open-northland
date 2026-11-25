@@ -10,8 +10,8 @@ import {
   type TextId,
 } from '@open-northland/data/map-format';
 import type { CatalogueText } from '../../model/index.js';
+import { nextId } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { nextId } from './ids.js';
 
 /** A place among the rules: a folder and the position in it. */
 export interface RulePlace {

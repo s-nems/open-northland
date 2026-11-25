@@ -16,7 +16,7 @@ export {
   mapTexts,
   metaWords,
   type TextPlace,
-  type TextWords,
 } from './map-texts.js';
 export { isMissing } from './missing.js';
+export type { TextWords } from './records.js';
 export type { TextUse } from './uses.js';

@@ -8,8 +8,8 @@ import {
   type RuleId,
   type ScriptDocument,
 } from '@open-northland/data/map-format';
+import { nextId } from '../../model/index.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
-import { nextId } from './ids.js';
 import { type Referent, replaceReferents } from './references.js';
 import { folderAt, inserted, locate, ruleEdit, ruleIds, withFolder } from './rules.js';
 

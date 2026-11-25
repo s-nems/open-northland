@@ -1762,8 +1762,8 @@ section (papers, map bans).
 - From M7-01: a player's name is a record of the strings document (`seats[].name`). The player row
   edits it as „Teksty reguł” does, with `setText` and `commitTextEdit` (`@open-northland/editor/texts`),
   finding the record's entry by its `place` in `mapTexts(model).entries()`; the required language's
-  step is „nazwa gracza”. A new player's name takes the next free `t<n>`. Player rows in „Teksty
-  reguł” lead nowhere yet: `rowLeads` (`stages/texts/row-words.ts`) gets the seat case.
+  step is „nazwa gracza”. A new player's name takes `newTextId` (`texts/records.ts`). Player rows
+  in „Teksty reguł” lead nowhere yet: `rowLeads` (`stages/texts/row-words.ts`) gets the seat case.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -1909,9 +1909,9 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   `addShortcut` with its shortcut's blank first line; a blank pair reads as the shortcut. „Powiel” is
   `duplicateRule(script, id)`: the copy follows the rule, takes the next free id, keeps its name,
   settings and goal text, and its lines that name the rule itself name the copy.
-- From M6-06a: a text the editor writes into the map's texts goes through `writeText` and
-  `newTextId` (`rules/script/texts.ts`), committed with the script as one step by `commitTextEdit`;
-  the goal text and a text slot can use them.
+- From M6-06a: a text the editor writes into the map's texts goes through `writeRecord` and
+  `newTextId` (`texts/records.ts`), committed with the script as one step by
+  `commitScriptAndTextsEdit`; the goal text and a text slot can use them.
 - From M6-03b: „Notatka” (UI.md "Opened rule") waits for a field of the format. Proposal for the
   owner: an optional `note` on `Rule`, a text of at most 2,000 characters, stored and kept on export,
   never lowered into the game's program; the opened rule then shows it as a multi-line field under
@@ -1920,12 +1920,10 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   and its script name. The 38 entries on „Najczęstsze” (16 conditions, 22 effects; `COMMON_GOALS`,
   `COMMON_RESULTS`) would each take one or two sentences on what the game does with it, in every
   language, shown in the picker's description; it fits M10-03 or a small package of its own.
-- From M7-01: a rule's goal text and the text slots of its lines are records of the strings document;
-  the opened rule writes them with `setText` and `commitTextEdit` (`@open-northland/editor/texts`),
-  finding the entry by its `place` in `mapTexts(model).entries()`. `commitTextEdit` records a step of
-  the Texts stage: give it the stage when a text written in Reguły should undo there. „Gdzie” in
-  „Teksty reguł” calls `RulesStage.showRule(rule)` and leaves the trail „Teksty reguł · Wróć do:
-  Teksty i pliki”; putting the focus on the slot itself is this package's part.
+- From M7-01: a rule's goal text and the text slots of its lines are records of the strings document,
+  written as the note from M6-06a above says, so the step is one of Reguły. „Gdzie” in „Teksty reguł”
+  calls `RulesStage.select(rule)` and leaves the trail „Teksty reguł · Wróć do: Teksty i pliki”;
+  putting the focus on the slot itself is this package's part.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1935,7 +1933,7 @@ map as typed. Produces the point, area, square and group marks.
 - Read: RULES.md section 4.
 - Verify: unit tests of the hexes a range covers and of a square's nodes; preview.
 - From M6-01a: a new place, group, tribute or signal takes its id from `nextId(prefix, ids)`
-  (`rules/script/ids.ts`, export it when the app needs it); a tribute's slot 0..39 and a signal's
+  (`model/ids.ts`, exported by `@open-northland/editor/model`); a tribute's slot 0..39 and a signal's
   lowest free slot are not assigned anywhere yet. „14 reguł” counts the rules of `usesOf(place)`;
   computer-plan uses come as `where: 'computer'`. Deleting a place, group, tribute or signal is
   `deleteFromScript`, which empties lines and computer fields and takes units and created creatures
@@ -1997,13 +1995,12 @@ Goal: the five other add-on forms and the „Mapy podrzędne” list.
   `rules.addons.<module>.steps`; a form keeps what an add-on held for the session when it is switched
   off. The controls of `addons/fields.ts` show a `Siege`: give them the module's value as a type
   parameter when the second form reads another module. A hero's name and a gear step's notice are
-  texts of the map: `writeText` and `newTextId` (`rules/script/texts.ts`) with `commitTextEdit`, as
-  `setSiegeNotice` writes. „Tryb tej mapy” lives in the meta document: a meta edit commits as
-  `commitEndingEdit` does. The module bounds come from `MAP_SIEGE_BOUNDS` in
-  `map-modules/schema.ts`; add the other modules' beside it.
+  texts of the map: `writeRecord` and `newTextId` (`texts/records.ts`) with
+  `commitScriptAndTextsEdit`, as `setSiegeNotice` writes. „Tryb tej mapy” lives in the meta
+  document: a meta edit commits as `commitEndingEdit` does. The module bounds come from
+  `MAP_SIEGE_BOUNDS` in `map-modules/schema.ts`; add the other modules' beside it.
 - From M7-01: the texts an add-on names (`moduleTexts`, exported by the map format) are rows
-  „Dodatki: …” of „Teksty reguł” that lead nowhere yet (`rowLeads`); a form writes its texts with
-  `setText` and `commitTextEdit` as the table does.
+  „Dodatki: …” of „Teksty reguł” that lead nowhere yet (`rowLeads`).
 
 #### M6-07 Tribute and signal forms (small)
 Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES.md section 4.
@@ -2039,9 +2036,10 @@ mission book; converted pages kept as they are; page labels unique.
 - From M7-01: the texts model is `packages/editor/src/texts/`. A page's title and body are records of
   its scope's strings, named as `{ kind: 'page' }` uses, so they already count among the missing
   texts and show under „Tylko brakujące”; `setText` writes them with the step „tekst odprawy” in the
-  required language. A new page's texts take the next free `t<n>`. `removeLanguage` already takes a
-  page's recording in the language (a voice block left without one goes) and a converted page's
-  blocks and clips in it, keeping a converted page's last language; its dialog counts both. The tab
+  required language. A new page's texts take `newTextId` and `writeRecord` (`texts/records.ts`).
+  `removeLanguage` already takes a page's recording in the language (a voice block left without one
+  goes) and a converted page's blocks and clips in it, keeping a converted page's last language; its
+  dialog counts both. The tab
   is `panels.pages` in `stages/texts/stage.ts`, a not-built card under a count of every scope's
   pages; page rows of „Tylko brakujące” lead nowhere yet (`rowLeads`).
 

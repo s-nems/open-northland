@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
+import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import {
   type BriefingDocument,
   MAX_AUTHOR_CHARS,
@@ -12,13 +12,8 @@ import {
 } from '@open-northland/data/map-format';
 import { commitDocumentEdit, type DocumentSwap, type History, type RecordChange } from '../history/index.js';
 import type { CatalogueText, MapContent, MapModel, MapScopeModel } from '../model/index.js';
-import {
-  type MapTextEntry,
-  type MetaTextField,
-  metaWords,
-  type TextPlace,
-  type TextWords,
-} from './map-texts.js';
+import { type MapTextEntry, type MetaTextField, metaWords, type TextPlace } from './map-texts.js';
+import { recordsSwap, TEXT_PARTS, type TextWords, withWords, writeRecord } from './records.js';
 import { textUses } from './uses.js';
 
 /** The undo steps of the Texts stage, each a key under `texts.steps` of the editor catalogue. */
@@ -52,7 +47,6 @@ export interface TextEdit {
   readonly clipped: boolean;
 }
 
-const TEXT_PARTS = ['texts'] as const;
 /** A recording is an asset of the map, so a page that stops naming one changes what an asset check reads. */
 const BRIEFING_PARTS = ['texts', 'assets'] as const;
 /** The fields the format requires once present, which keep their last language. */
@@ -76,30 +70,6 @@ function clip(text: string, max: number | null): string {
   if (max === null || text.length <= max) return text;
   const last = text.charCodeAt(max - 1);
   return text.slice(0, last >= HIGH_SURROGATE_FIRST && last <= HIGH_SURROGATE_LAST ? max - 1 : max);
-}
-
-/** A swap of the records of the scope's strings that `changes` names; empty for no change. */
-function recordSwap(scope: MapScopeModel, changes: ReadonlyMap<TextId, RecordChange>): DocumentSwap {
-  return {
-    document: 'textRecords',
-    subMap: scope.subMap,
-    base: scope.strings,
-    records: changes,
-    parts: TEXT_PARTS,
-  };
-}
-
-/** `words` with `value` in `language`, trimmed, the languages in registry order; an empty value
- *  removes the language. `words` itself when that changes nothing. */
-function withWords(words: TextWords, language: Language, value: string): TextWords {
-  const text = value.trim();
-  if ((words[language] ?? '') === text) return words;
-  const next: Partial<Record<Language, string>> = {};
-  for (const each of LANGUAGES) {
-    const kept = each === language ? text : words[each];
-    if (kept !== undefined && kept !== '') next[each] = kept;
-  }
-  return next;
 }
 
 const isEmpty = (words: TextWords): boolean => Object.keys(words).length === 0;
@@ -165,13 +135,9 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
   const fitted = clip(trimmed, PLACE_CHARS[place.kind]);
   const clipped = fitted !== trimmed;
   if (place.kind === 'record') {
-    const scope = scopeOf(map, place.subMap);
-    const before = scope.strings.texts[place.text];
-    const words = before ?? {};
-    const next = withWords(words, language, fitted);
-    const changes = new Map<TextId, RecordChange>();
-    if (next !== words) changes.set(place.text, { before, after: next });
-    return { step, subMap: place.subMap, swaps: [recordSwap(scope, changes)], clipped };
+    const { strings } = scopeOf(map, place.subMap);
+    const records = writeRecord(strings, place.text, language, fitted);
+    return { step, subMap: place.subMap, swaps: [recordsSwap(place.subMap, strings, records)], clipped };
   }
   const base = map.meta;
   const words = place.kind === 'subMapTitle' ? subMapTitle(base, place.subMap) : metaWords(base, place.kind);
@@ -242,15 +208,14 @@ export function removeLanguage(map: MapContent, language: Language, name: string
   if (subMaps.some((subMap, at) => subMap !== meta.subMaps[at])) meta = { ...meta, subMaps };
   const swaps: DocumentSwap[] = [{ document: 'meta', base, next: meta, parts: TEXT_PARTS }];
 
-  for (const scope of [map.main, ...map.subMaps.values()]) {
-    const { subMap, strings, briefing } = scope;
+  for (const { subMap, strings, briefing } of [map.main, ...map.subMaps.values()]) {
     const changes = new Map<TextId, RecordChange>();
     for (const [id, words] of Object.entries(strings.texts)) {
       const next = without(words, false);
       // The document's keys are its text ids.
       if (next !== words) changes.set(id as TextId, { before: words, after: next });
     }
-    swaps.push(recordSwap(scope, changes));
+    swaps.push(recordsSwap(subMap, strings, changes));
 
     let pagesChanged = false;
     const nextPages = briefing.pages.map((page) => {
@@ -309,7 +274,8 @@ export function dropText(map: MapContent, subMap: SubMapId | null, text: TextId)
   const before = scope.strings.texts[text];
   const changes = new Map<TextId, RecordChange>();
   if (before !== undefined) changes.set(text, { before, after: undefined });
-  return { step: textStep('dropText'), subMap, swaps: [recordSwap(scope, changes)], clipped: false };
+  const swaps = [recordsSwap(subMap, scope.strings, changes)];
+  return { step: textStep('dropText'), subMap, swaps, clipped: false };
 }
 
 /** The map with the author's display name `name`, trimmed and cut to the format's length; an empty

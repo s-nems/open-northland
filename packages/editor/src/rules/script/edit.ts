@@ -3,9 +3,16 @@ import type {
   ScriptDocument,
   StringsDocument,
   SubMapId,
+  TextId,
 } from '@open-northland/data/map-format';
-import { commitDocumentEdit, type DocumentSwap, type History } from '../../history/index.js';
+import {
+  commitDocumentEdit,
+  type DocumentSwap,
+  type History,
+  type RecordChange,
+} from '../../history/index.js';
 import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
+import { recordsSwap } from '../../texts/records.js';
 
 /** The undo steps of the rules, each a key under `rules.steps` of the editor catalogue. */
 export type RuleStep =
@@ -66,10 +73,10 @@ export type MetaScriptEdit = ScriptEdit & {
   readonly meta: MetaDocument;
 };
 
-/** A script edit that writes texts too: the scope's strings document from `baseStrings` to `strings`. */
+/** A script edit that writes texts too: `records` of the scope's strings document `baseStrings`. */
 export type TextScriptEdit = ScriptEdit & {
   readonly baseStrings: StringsDocument;
-  readonly strings: StringsDocument;
+  readonly records: ReadonlyMap<TextId, RecordChange>;
 };
 
 export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): CatalogueText {
@@ -113,9 +120,9 @@ export function commitEndingEdit(model: MapModel, history: History, edit: MetaSc
   });
 }
 
-/** As {@link commitScriptEdit}, with the strings document of `edit` put in place and undone in the same
- *  step; refuses an edit made from another strings document than the one in place. */
-export function commitTextEdit(
+/** As {@link commitScriptEdit}, with the records of `edit` written and undone in the same step; refuses
+ *  an edit made from another strings document than the one in place. */
+export function commitScriptAndTextsEdit(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
@@ -125,14 +132,9 @@ export function commitTextEdit(
     stage: 'rules',
     subMap,
     step: edit.step,
-    swaps: [
-      scriptSwap(subMap, edit),
-      { document: 'strings', subMap, base: edit.baseStrings, next: edit.strings, parts: TEXT_PARTS },
-    ],
+    swaps: [scriptSwap(subMap, edit), recordsSwap(subMap, edit.baseStrings, edit.records)],
   });
 }
 
 /** The parts of the model a change of the meta document's ending touches. */
 const META_PARTS = ['rules'] as const;
-/** The parts of the model a change of the texts touches. */
-const TEXT_PARTS = ['texts'] as const;

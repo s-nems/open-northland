@@ -78,8 +78,8 @@ export {
 export { duplicateFolder, duplicateRule } from './script/duplicate.js';
 export {
   commitEndingEdit,
+  commitScriptAndTextsEdit,
   commitScriptEdit,
-  commitTextEdit,
   type RuleStep,
   type ScriptEdit,
   type TextScriptEdit,
@@ -128,7 +128,6 @@ export {
   setRule,
 } from './script/rules.js';
 export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';
-export type { TextLanguage } from './script/texts.js';
 export {
   type IndexedRule,
   type RuleSituation,

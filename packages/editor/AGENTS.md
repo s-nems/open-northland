@@ -35,8 +35,9 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   `commitDocumentEdit` (`history/`) puts them in place as one undo step, refusing an edit made from
   another document than the one in place. A rule edit is a function of the script, committed by
   `commitScriptEdit`; an edit of how the match ends also changes the meta document, and
-  `commitEndingEdit` records both as one step, as `commitTextEdit` does for an edit that writes the
-  map's texts.
+  `commitEndingEdit` records both as one step, as `commitScriptAndTextsEdit` does for an edit that
+  names texts it writes. A record of the map's texts is written by `writeRecord` and a new one takes
+  `newTextId` (`texts/records.ts`), for the rules and the Texts stage alike.
 - The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
@@ -72,12 +73,12 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 
 | Folder | Holds |
 | --- | --- |
-| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices; region copy, resize |
+| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices, the ids of new things; region copy, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
 | `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas |
 | `objects/` | landscape objects, scatter presets, animals and fish |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules) |
-| `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language |
+| `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, and the write of one record (`records.ts`) the rules share |
 | `check/` | the problem model and its table of check ids |
 | `io/` | load and save of the map folder in canonical form, export |

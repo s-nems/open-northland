@@ -14,10 +14,8 @@ import {
   stringsPatchOf,
 } from '../model/index.js';
 import { isMissing } from './missing.js';
+import type { TextWords } from './records.js';
 import { showsText, type TextUse, textUses } from './uses.js';
-
-/** A text in each language it is written in. */
-export type TextWords = Readonly<Partial<Record<Language, string>>>;
 
 /** A text of the meta document that a map holds at most once. */
 export type MetaTextField = 'title' | 'description' | 'modeName' | 'modeDetail';
