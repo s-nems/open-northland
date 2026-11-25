@@ -135,6 +135,7 @@ export const shell = {
     flat: { keys: 'V', does: 'la vista piatta «Tipi di suolo»' },
     pane: { keys: 'M', does: 'mostra o nascondi la mappa nella disposizione larga (Regole, Testi e file)' },
     help: { keys: 'F1', does: 'questo aiuto' },
+    problems: { keys: 'F8, Maiusc + F8', does: 'problema successivo e precedente della lista di Verifica' },
     escape: { keys: 'Esc', does: "chiude la finestra aperta. Non esce mai dall'editor" },
   },
 } as const satisfies EditorMessages['shell'];

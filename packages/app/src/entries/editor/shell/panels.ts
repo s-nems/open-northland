@@ -13,22 +13,41 @@ export interface StagePanels {
   focusPaneButton(stage: StageId): void;
 }
 
-/** A wide stage's map button and the card that names it while the map is hidden. */
-interface WideParts {
+/** A wide stage's map button. */
+interface PaneButton {
   readonly toggle: HTMLButtonElement;
   readonly label: HTMLElement;
-  readonly note: HTMLElement;
+}
+
+/** The body of a stage whose tools are not built yet, and the line of it that names the map. */
+function notBuiltBody(words: EditorMessages['shell']): { body: HTMLElement; note: HTMLElement } {
+  const body = element('div', 'editor-stage__body');
+  const card = element('div', 'editor-stage__note');
+  const title = element('p', 'editor-stage__note-title');
+  write(title, words.notBuiltTitle);
+  const note = element('p', '');
+  write(note, words.notBuilt);
+  card.append(title, note);
+  body.append(card);
+  return { body, note };
 }
 
 /**
- * The panel of every stage: its name and what it holds, then its content. A stage whose tools are not
- * built yet says so in its body, and says what the author can do meanwhile. A wide stage's header
- * carries the button that shows or hides its map pane.
+ * The panel of every stage: its name and what it holds, then its content, which `built` gives for the
+ * stages that have one. A stage whose tools are not built yet says so in its body, and says what the
+ * author can do meanwhile. A wide stage's header carries the button that shows or hides its map pane.
  */
-export function createStagePanels(words: EditorMessages, onPaneButton: () => void): StagePanels {
+export function createStagePanels(
+  words: EditorMessages,
+  onPaneButton: () => void,
+  built: Partial<Readonly<Record<StageId, HTMLElement>>>,
+): StagePanels {
   const panel = element('aside', 'on-panel editor-panel');
-  const wide = new Map<StageId, WideParts>();
+  const paneButtons = new Map<StageId, PaneButton>();
+  /** The not-built cards of the wide stages, which say how to show a hidden map. */
+  const paneNotes: HTMLElement[] = [];
   const sections = STAGES.map((stage) => {
+    const wide = STAGE_LAYOUT[stage] === 'wide';
     const section = element('section', 'editor-stage');
     section.setAttribute('aria-label', words[stage].name);
     const head = element('header', 'editor-stage__head');
@@ -39,21 +58,19 @@ export function createStagePanels(words: EditorMessages, onPaneButton: () => voi
     write(summary, words[stage].summary);
     heading.append(title, summary);
     head.append(heading);
-    const body = element('div', 'editor-stage__body');
-    const card = element('div', 'editor-stage__note');
-    const cardTitle = element('p', 'editor-stage__note-title');
-    write(cardTitle, words.shell.notBuiltTitle);
-    const note = element('p', '');
-    write(note, words.shell.notBuilt);
-    card.append(cardTitle, note);
-    body.append(card);
-    if (STAGE_LAYOUT[stage] === 'wide') {
+    let body = built[stage];
+    if (body === undefined) {
+      const notBuilt = notBuiltBody(words.shell);
+      body = notBuilt.body;
+      if (wide) paneNotes.push(notBuilt.note);
+    }
+    if (wide) {
       const toggle = button('on-button editor-stage__pane', GLYPH.map);
       const label = element('span', '');
       toggle.append(label);
       toggle.addEventListener('click', onPaneButton);
       head.append(toggle);
-      wide.set(stage, { toggle, label, note });
+      paneButtons.set(stage, { toggle, label });
     }
     section.append(head, body);
     panel.append(section);
@@ -65,13 +82,15 @@ export function createStagePanels(words: EditorMessages, onPaneButton: () => voi
       for (const { stage: own, section } of sections) setHidden(section, own !== stage);
     },
     setPane(state) {
-      for (const { label, note } of wide.values()) {
+      for (const { label } of paneButtons.values()) {
         write(label, state === 'open' ? words.shell.hideMap : words.shell.showMap);
+      }
+      for (const note of paneNotes) {
         write(note, state === 'closed' ? words.shell.notBuiltPaneClosed : words.shell.notBuilt);
       }
     },
     focusPaneButton(stage) {
-      wide.get(stage)?.toggle.focus();
+      paneButtons.get(stage)?.toggle.focus();
     },
   };
 }

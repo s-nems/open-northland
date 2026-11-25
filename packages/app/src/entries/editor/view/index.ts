@@ -118,6 +118,8 @@ function mountMapView(
     patternColours,
     camera,
     history: createHistory(),
+    // No check runs: the editor holds no model of the map for one to read.
+    problems: null,
     onLeave: () => leave(menuSearch()),
   });
   // The pointer in client px, null once it left the window; a new object per move.

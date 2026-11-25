@@ -134,6 +134,7 @@ export const shell = {
     flat: { keys: 'V', does: 'płaski widok „Rodzaje podłoża”' },
     pane: { keys: 'M', does: 'pokaż lub schowaj mapę w szerokim układzie (Reguły, Teksty i pliki)' },
     help: { keys: 'F1', does: 'ta pomoc' },
+    problems: { keys: 'F8, Shift + F8', does: 'następny i poprzedni problem z listy Sprawdzenia' },
     escape: { keys: 'Esc', does: 'zamyka otwarte okienko. Nigdy nie wychodzi z edytora' },
   },
 } as const satisfies EditorMessages['shell'];

@@ -128,6 +128,7 @@ export const shell = {
     flat: { keys: 'V', does: '平面视图“地面种类”' },
     pane: { keys: 'M', does: '在宽布局中显示或隐藏地图（规则、文本和文件）' },
     help: { keys: 'F1', does: '本帮助' },
+    problems: { keys: 'F8、Shift + F8', does: '检查列表中的下一个和上一个问题' },
     escape: { keys: 'Esc', does: '关闭打开的窗口。绝不会退出编辑器' },
   },
 } as const satisfies EditorMessages['shell'];

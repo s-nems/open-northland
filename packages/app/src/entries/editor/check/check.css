@@ -1,0 +1,112 @@
+/* The Check stage: a stepper over the problem list, one section per kind of row. Sizes are design px of
+   the HUD plane; colours come from the HUD palette (theme.css). */
+.on-hud .editor-check {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.on-hud .editor-check__stepper {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 18px;
+  border-bottom: 1px solid #fff2;
+}
+.on-hud .editor-check__stepper[hidden],
+.on-hud .editor-check__fold[hidden] {
+  display: none;
+}
+.on-hud .editor-check__position {
+  min-width: 0;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.on-hud .editor-check__body > .on-section:first-child {
+  margin-top: 0;
+}
+.on-hud .editor-check__count {
+  color: var(--text-hi);
+}
+.on-hud .editor-check__list {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+/* The left edge repeats the row's mark; the mark's shape, not this colour, tells the kinds apart. */
+.on-hud .editor-check__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--wood-lo);
+  border-left-width: 4px;
+  background: #0003;
+  cursor: pointer;
+}
+.on-hud .editor-check__row[data-section="blocks"] {
+  border-left-color: #e0705c;
+}
+.on-hud .editor-check__row[data-section="warning"] {
+  border-left-color: #f2c14e;
+}
+.on-hud .editor-check__row[aria-current="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+}
+.on-hud .editor-check__text {
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-check__text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+/* A warning marked as intended stays readable, only quieter. */
+.on-hud .editor-check__row[data-section="intended"] .editor-check__text {
+  color: var(--muted);
+}
+.on-hud .editor-check__actions,
+.on-hud .editor-check__fold {
+  grid-column: 2;
+}
+.on-hud .editor-check__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .editor-check__fold {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-check__link {
+  min-height: var(--editor-min-target);
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-check__link:hover {
+  color: #fff6de;
+}
+.on-hud .editor-check__clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ok);
+}

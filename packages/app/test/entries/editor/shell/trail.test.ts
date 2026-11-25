@@ -32,6 +32,22 @@ describe('the trail', () => {
     expect(shown()).toBeNull();
   });
 
+  it('offers its steps before a way back named after where it leads', async () => {
+    const { trail, opened, shown } = await trailWithStages();
+    const stepped: number[] = [];
+    trail.show('Check 2 of 5', 'check', {
+      steps: [{ label: 'Next', tip: 'Next problem (F8)', run: () => stepped.push(1) }],
+      back: 'Back to the list',
+    });
+    expect(shown()).toBe('Check 2 of 5NextBack to the list');
+    const [next, back] = trail.element.querySelectorAll('button');
+    next?.click();
+    back?.click();
+    expect([stepped, opened, shown()]).toEqual([[1], ['check'], null]);
+    trail.show('Stage Objects opened', 'rules');
+    expect(shown()).toBe('Stage Objects openedBack to: Rules');
+  });
+
   it('leaves when the author returns to its origin stage by any other way, and stays on another stage', async () => {
     const { trail, shown } = await trailWithStages();
     trail.show('Stage Objects opened', 'rules');

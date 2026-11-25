@@ -1,7 +1,15 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
 
 /** What a key asks of the shell (UI.md "Keyboard"). */
-export type ShellKey = 'undo' | 'redo' | 'flatView' | 'mapPane' | 'help' | 'escape';
+export type ShellKey =
+  | 'undo'
+  | 'redo'
+  | 'flatView'
+  | 'mapPane'
+  | 'help'
+  | 'escape'
+  | 'nextProblem'
+  | 'previousProblem';
 
 /** The shell's letters; a stage's tool letters never reuse them. */
 const FLAT_VIEW_LETTER = 'v';
@@ -23,11 +31,15 @@ function letterOf(event: KeyboardEvent): string | null {
 /**
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage. Cmd stands for Ctrl on a Mac. Inside a text field undo, redo and the letters are the field's;
- * F1 and Esc reach the shell from anywhere. Holding a toggle's key switches it once.
+ * F1, F8 and Esc reach the shell from anywhere. Holding a toggle's key switches it once; a held F8
+ * walks on.
  */
 export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
   if (event.key === 'F1') return event.repeat ? null : 'help';
   if (event.key === 'Escape') return 'escape';
+  if (event.key === 'F8' && !(event.ctrlKey || event.metaKey || event.altKey)) {
+    return event.shiftKey ? 'previousProblem' : 'nextProblem';
+  }
   if (event.altKey || isFieldKey(event)) return null;
   const letter = letterOf(event);
   if (event.ctrlKey || event.metaKey) {

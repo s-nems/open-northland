@@ -13,12 +13,13 @@ import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../.
 import type { CameraController } from '../../../view/camera/index.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
+import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { shellKeyOf } from './keys.js';
 import type { PaneState } from './layout.js';
-import { type Problems, problemSummary, type StageMark, stageMark } from './marks.js';
+import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import { createStagePanels } from './panels.js';
 import { createPopover, type Popover } from './popover.js';
@@ -49,6 +50,8 @@ export interface EditorShellDeps {
   readonly patternColours: readonly (number | undefined)[] | null;
   readonly camera: CameraController;
   readonly history: History;
+  /** The map's problems, which the Check stage lists; null while no check runs on the map. */
+  readonly problems: MapProblems | null;
   readonly onLeave: () => void;
 }
 
@@ -72,16 +75,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const tips = attachTipLayer(plane, chip);
   const stageName = (stage: StageId): string => words[stage].name;
 
-  /** The check's rows; null until a check runs on the map. */
-  const problems: Problems = null;
   let stage: StageId = OPENING_STAGE;
-  const markOf = (id: StageId): StageMark => stageMark(id, problems, STARTED.has(id));
   let mapShown = true;
 
   const tabs = createStageTabs(words, (next) => openStage(next));
   const top = createTopBar(shell, tabs.element);
-  const panels = createStagePanels(words, () => frame.togglePane());
   const trail = createTrail(shell, stageName, (next) => openStage(next));
+  const check = createCheckStage({
+    words,
+    problems: deps.problems,
+    mapWidth: deps.terrain.width,
+    elevation: deps.elevation,
+    camera,
+    trail,
+    toast: (text) => toasts.show(text),
+    stage: () => stage,
+    openStage: (next) => openStage(next),
+    showProblems: () => showProblems(),
+  });
+  const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
+  const panels = createStagePanels(words, () => frame.togglePane(), { check: check.element });
   const status = createStatusBar(
     shell,
     { width: deps.terrain.width, height: deps.terrain.height },
@@ -93,9 +106,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       zoom: (direction) => camera.zoomStep(direction),
     },
   );
-  /** The summary and the tabs' marks from the check's rows, the one place that reads them. */
+  /** The map's rows read again, then the list, the summary and the tabs' marks from them alike. */
   const showProblems = (): void => {
-    status.setSummary(problemSummary(problems, shell.problems, bcp47Tag()));
+    check.refresh();
+    status.setSummary(problemSummary(check.rows(), shell.problems, bcp47Tag()));
     tabs.update(stage, markOf);
   };
 
@@ -164,6 +178,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     panels.show(next);
     showProblems();
     trail.stageOpened(next);
+    check.stageOpened(next);
   }
 
   /** Undo or redo one step; a step of another stage opens that stage and leaves the way back. */
@@ -203,6 +218,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (key === 'help') return toggle(help);
       if (open !== undefined) return;
       if (key === 'undo' || key === 'redo') travel(key);
+      else if (key === 'nextProblem' || key === 'previousProblem') check.step(key === 'nextProblem' ? 1 : -1);
       else if (key === 'flatView') {
         if (mapShown) viewBar.toggle('flat');
       } else frame.togglePane();
@@ -248,6 +264,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
         status.setHistory(stepName(shownUndo), stepName(shownRedo));
+        // Every change of the map is a step, so the rows are read again after one.
+        showProblems();
       }
     },
     dispose() {

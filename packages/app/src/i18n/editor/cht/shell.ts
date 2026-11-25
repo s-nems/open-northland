@@ -128,6 +128,7 @@ export const shell = {
     flat: { keys: 'V', does: '平面視圖「地面種類」' },
     pane: { keys: 'M', does: '在寬版面中顯示或隱藏地圖（規則、文字與檔案）' },
     help: { keys: 'F1', does: '本說明' },
+    problems: { keys: 'F8、Shift + F8', does: '檢查清單中的下一個和上一個問題' },
     escape: { keys: 'Esc', does: '關閉開啟的視窗。絕不會離開編輯器' },
   },
 } as const satisfies EditorMessages['shell'];

@@ -133,6 +133,7 @@ export const shell = {
     flat: { keys: 'V', does: 'the flat view "Ground kinds"' },
     pane: { keys: 'M', does: 'show or hide the map in the wide layout (Rules, Texts and files)' },
     help: { keys: 'F1', does: 'this help' },
+    problems: { keys: 'F8, Shift + F8', does: 'next and previous problem in the Check list' },
     escape: { keys: 'Esc', does: 'closes the open window. It never leaves the editor' },
   },
 } as const;

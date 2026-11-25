@@ -143,6 +143,7 @@ export const shell = {
     flat: { keys: 'V', does: 'die flache Ansicht „Untergrundarten“' },
     pane: { keys: 'M', does: 'Karte im breiten Aufbau zeigen oder ausblenden (Regeln, Texte und Dateien)' },
     help: { keys: 'F1', does: 'diese Hilfe' },
+    problems: { keys: 'F8, Umschalt + F8', does: 'nächstes und vorheriges Problem der Prüfliste' },
     escape: { keys: 'Esc', does: 'schließt das offene Fenster. Verlässt nie den Editor' },
   },
 } as const satisfies EditorMessages['shell'];

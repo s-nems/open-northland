@@ -517,7 +517,11 @@
   color: var(--text-hi);
   font-weight: 700;
 }
-.on-hud .editor-trail__back {
+/* The steps the entry offers and its way back sit in one row of links. */
+.on-hud .editor-trail__steps {
+  display: contents;
+}
+.on-hud .editor-trail__way {
   min-height: 30px;
   padding: 2px 8px;
   border: 0;
@@ -527,7 +531,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.on-hud .editor-trail__back:hover {
+.on-hud .editor-trail__way:hover {
   color: #fff6de;
 }
 .on-hud .editor-trail__close {

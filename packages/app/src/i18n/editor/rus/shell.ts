@@ -134,6 +134,7 @@ export const shell = {
     flat: { keys: 'V', does: 'плоский вид «Виды почвы»' },
     pane: { keys: 'M', does: 'показать или скрыть карту в широкой раскладке (Правила, Тексты и файлы)' },
     help: { keys: 'F1', does: 'эта справка' },
+    problems: { keys: 'F8, Shift + F8', does: 'следующая и предыдущая проблема из списка проверки' },
     escape: { keys: 'Esc', does: 'закрывает открытое окно. Никогда не выходит из редактора' },
   },
 } as const satisfies EditorMessages['shell'];

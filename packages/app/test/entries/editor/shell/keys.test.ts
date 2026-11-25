@@ -37,6 +37,15 @@ describe('shellKeyOf', () => {
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
   });
 
+  it('walks the problems with F8 and Shift + F8 from anywhere, a held key stepping on', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    expect(keyAt(document.body, { key: 'F8', code: 'F8' })).toBe('nextProblem');
+    expect(keyAt(field, { shiftKey: true, key: 'F8', code: 'F8' })).toBe('previousProblem');
+    expect(keyAt(document.body, { key: 'F8', code: 'F8', repeat: true })).toBe('nextProblem');
+    expect(keyAt(document.body, { ctrlKey: true, key: 'F8', code: 'F8' })).toBeNull();
+    expect(keyAt(document.body, { altKey: true, key: 'F8', code: 'F8' })).toBeNull();
+  });
+
   it('switches a toggle once while its key is held, while undo steps on', () => {
     const page = document.body;
     expect(keyAt(page, { key: 'v', code: 'KeyV', repeat: true })).toBeNull();
