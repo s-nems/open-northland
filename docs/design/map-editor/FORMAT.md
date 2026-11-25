@@ -1158,7 +1158,9 @@ form everywhere; no reader finishes a conversion another one started.
   and warned of. None in the corpus.
 - **Refusals the original does not make**: a script the game plays is refused at import, and its
   map skipped, only where the format has no place for something the game reads. More than 65,536
-  rules, units, places, groups or permissions; more than 4,096 conditions or actions in a rule,
+  rules, units, places, groups or permissions; more than 4,096 conditions or actions in a rule, or
+  exactly 4,096 conditions in a rule that never holds, which leaves no room for its time condition;
+  more than 4,096
   tasks of a computer seat, palettes or trades of a group, starting papers, weather rectangles,
   stock entries, attachments or experience entries of a unit, or rows the game reads in one
   `unparsed` list; a placed unit with a number outside its stored field (group number, behaviour

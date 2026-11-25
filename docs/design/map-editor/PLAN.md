@@ -849,7 +849,9 @@ Goal: the world build lowers v1 to today's program.
   which are header values the rule could not hold and are not lowered: a rule that never held is
   stored with `require: 'all'` and a last `TimeGone` of `NEVER_SECONDS`
   (`packages/map-import/src/script/rules.ts`), which lowers as any condition and keeps a probe of
-  the rule false; a seat's `name` and `shortName` to
+  the rule false. With that rule the computer player's map reading sees a delay that never ends in
+  practice instead of a rule that never holds, nothing reads `surviveUntil`, and the editor will
+  show a wait of 68 years, a display matter for the rules packages. A seat's `name` and `shortName` to
   `nametribe` and `nametribeshort` lines of `misc`, `neverDies` and `hideInMenu` to
   `playerneverdies` and `playerhideinmenu`, a `noFirstSeenMessage` lock to `noseenfirstmessage`, all
   in section `playermisc`; a script `unparsed` row to a `misc` line of its section, or, where its
