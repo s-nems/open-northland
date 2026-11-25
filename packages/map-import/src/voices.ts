@@ -4,27 +4,18 @@ import {
   callbackVoice,
   MAP_TEXT_LANGUAGES,
 } from '@open-northland/data';
-import { ASSET_MAX_BYTES } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
-import { mixToMono } from '@open-northland/formats/audio/pcm';
 import { decodeWav, inspectWav, WavDecodeError } from '@open-northland/formats/audio/wav';
 import type { RenderedPages } from './briefing.js';
 import type { MapFolder } from './folder.js';
 import { VOICE_DIR, voiceClipFile } from './layout.js';
-
-/** The map format's recording setting: mono, 48 kHz, 32 kbit/s, for every recording a map holds. */
-const RECORDING_BITRATE = 32_000;
-const BITS_PER_BYTE = 8;
-/** The longest clip a recording holds at that bitrate within the format's cap, about 393 s. A longer
- *  one is left out before it is decoded, since decoding and encoding it cost minutes of work. */
-const MAX_RECORDING_SECONDS = (ASSET_MAX_BYTES['audio/ogg'] * BITS_PER_BYTE) / RECORDING_BITRATE;
-/** A clip is mono or stereo, as every corpus clip is mono. */
-const MAX_CLIP_CHANNELS = 2;
-/** The highest rate a clip is read at, the recording's own; every corpus clip is at 44.1 kHz. */
-const MAX_CLIP_SAMPLE_RATE = 48_000;
-/** The most samples a clip decodes to across its channels, which bounds the decode's memory: the
- *  longest recording in stereo at the highest rate, about 37.7 million, 151 MB as 32-bit floats. */
-const MAX_CLIP_SAMPLES = Math.floor(MAX_RECORDING_SECONDS * MAX_CLIP_SAMPLE_RATE * MAX_CLIP_CHANNELS);
+import {
+  encodeRecording,
+  MAX_RECORDING_CHANNELS,
+  MAX_RECORDING_SAMPLE_RATE,
+  type RecordingRefusal,
+  recordingRefusal,
+} from './recording.js';
 
 /**
  * The clips the pages speak that the folder ships under `sfx/<lang>/`, each converted once to an Ogg
@@ -49,10 +40,7 @@ export async function convertBriefingVoices(
     }
     const encode = await opus();
     try {
-      recordings.set(
-        briefingVoiceKey(voice),
-        encode([mixToMono(clip.channels)], clip.sampleRate, RECORDING_BITRATE),
-      );
+      recordings.set(briefingVoiceKey(voice), encodeRecording(clip, encode));
     } catch (error) {
       folder.warn(`${VOICE_DIR}/${voice.lang}/${file} does not convert (${String(error)})`);
     }
@@ -77,20 +65,26 @@ function spokenClips(pages: RenderedPages): Map<string, BriefingVoice> {
 /** The clip's samples, or why it gives no recording. */
 function decodedClip(bytes: Uint8Array): ReturnType<typeof decodeWav> | string {
   try {
-    const { frames, sampleRate, channelCount } = inspectWav(bytes);
-    if (frames === 0) return 'holds no sound';
-    if (channelCount > MAX_CLIP_CHANNELS)
-      return `has ${channelCount} channels, more than a recording takes (${MAX_CLIP_CHANNELS})`;
-    if (sampleRate > MAX_CLIP_SAMPLE_RATE)
-      return `runs at ${sampleRate} Hz, faster than a recording takes (${MAX_CLIP_SAMPLE_RATE} Hz)`;
-    if (frames * channelCount > MAX_CLIP_SAMPLES)
-      return `holds ${frames * channelCount} samples, more than a recording takes (${MAX_CLIP_SAMPLES})`;
-    const seconds = frames / sampleRate;
-    if (seconds > MAX_RECORDING_SECONDS)
-      return `runs ${Math.round(seconds)} s, longer than a recording holds (${Math.floor(MAX_RECORDING_SECONDS)} s)`;
-    return decodeWav(bytes);
+    const refused = recordingRefusal(inspectWav(bytes));
+    return refused === null ? decodeWav(bytes) : refusalWords(refused);
   } catch (error) {
     if (!(error instanceof WavDecodeError)) throw error;
     return error.failure === 'notWav' ? 'is not a wav' : `is not a playable wav (${error.message})`;
+  }
+}
+
+/** How the import's warning says why a clip gives no recording. */
+function refusalWords(refusal: RecordingRefusal): string {
+  switch (refusal.kind) {
+    case 'silent':
+      return 'holds no sound';
+    case 'channels':
+      return `has ${refusal.channels} channels, more than a recording takes (${MAX_RECORDING_CHANNELS})`;
+    case 'rate':
+      return `runs at ${refusal.sampleRate} Hz, faster than a recording takes (${MAX_RECORDING_SAMPLE_RATE} Hz)`;
+    case 'samples':
+      return `holds ${refusal.samples} samples, more than a recording takes (${refusal.max})`;
+    case 'long':
+      return `runs ${Math.round(refusal.seconds)} s, longer than a recording holds (${Math.floor(refusal.max)} s)`;
   }
 }

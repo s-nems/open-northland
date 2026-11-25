@@ -1,6 +1,6 @@
-import { ASSET_MAX_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RenderedPages } from '../src/briefing.js';
+import { MAX_RECORDING_SECONDS } from '../src/recording.js';
 import { convertBriefingVoices } from '../src/voices.js';
 import { testFolder } from './support/folder.js';
 import { testOpus } from './support/opus.js';
@@ -10,8 +10,6 @@ const MONO = 1;
 const PCM_8_BIT = 8;
 const FMT_BYTES = 16;
 const SILENCE_8_BIT = 128;
-const RECORDING_BITRATE = 32_000;
-const BITS_PER_BYTE = 8;
 /** A rate whose ratio to 48 kHz needs more resampling phases than the resampler builds. */
 const ODD_RATE = 22051;
 const PLAIN_RATE = 22050;
@@ -72,18 +70,19 @@ describe('convertBriefingVoices', () => {
   it('leaves out a clip whose samples across its channels pass the decode budget', async () => {
     const STEREO = 2;
     const HIGHEST_RATE = 48_000;
-    const longest = (ASSET_MAX_BYTES['audio/ogg'] * BITS_PER_BYTE) / RECORDING_BITRATE;
     const dir = testFolder();
-    dir.write('sfx/pol/0001.wav', silentWav(HIGHEST_RATE, Math.ceil(longest * HIGHEST_RATE) + 1, STEREO));
+    dir.write(
+      'sfx/pol/0001.wav',
+      silentWav(HIGHEST_RATE, Math.ceil(MAX_RECORDING_SECONDS * HIGHEST_RATE) + 1, STEREO),
+    );
     const recordings = await convertBriefingVoices(dir.folder, speaking(1), testOpus);
     expect(recordings.size).toBe(0);
     expect(dir.warnings).toEqual([expect.stringContaining('samples, more than a recording takes')]);
   });
 
   it('leaves out a clip longer than a recording holds before decoding it', async () => {
-    const longest = (ASSET_MAX_BYTES['audio/ogg'] * BITS_PER_BYTE) / RECORDING_BITRATE;
     const dir = testFolder();
-    dir.write('sfx/pol/0001.wav', silentWav(LOW_RATE, Math.ceil((longest + 1) * LOW_RATE)));
+    dir.write('sfx/pol/0001.wav', silentWav(LOW_RATE, Math.ceil((MAX_RECORDING_SECONDS + 1) * LOW_RATE)));
     const recordings = await convertBriefingVoices(dir.folder, speaking(1), testOpus);
     expect(recordings.size).toBe(0);
     expect(dir.warnings).toEqual([expect.stringContaining('sfx/pol/0001.wav runs 394 s')]);

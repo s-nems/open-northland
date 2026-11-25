@@ -13,6 +13,10 @@
     "./input": {
       "source": "./src/input.ts",
       "default": "./dist/input.js"
+    },
+    "./recording": {
+      "source": "./src/recording.ts",
+      "default": "./dist/recording.js"
     }
   },
   "scripts": {
