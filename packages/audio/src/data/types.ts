@@ -196,9 +196,10 @@ export interface WielderSounds {
 export interface AudioTerrain {
   readonly width: number;
   readonly height: number;
-  readonly typeIds: readonly number[];
-  /** A decoded map's per-triangle ground patterns; the beds join by them instead of `typeIds`. */
-  readonly ground?: SceneGround;
+  /** A synthetic grid's landscape typeId per cell. */
+  readonly typeIds?: readonly number[] | undefined;
+  /** A map's per-triangle ground patterns; the beds and thuds join by them instead of `typeIds`. */
+  readonly ground?: SceneGround | undefined;
 }
 
 /** The object ambience's per-frame input: the rolls due and the map's scenery. The sim's standing

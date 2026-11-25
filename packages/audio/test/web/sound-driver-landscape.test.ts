@@ -25,6 +25,7 @@ const index: SoundIndex = {
   ambientByGroundPattern: new Map(),
   ambientByTerrainType: new Map(),
   groundLogicTypeByTerrainType: new Map(),
+  groundLogicTypeByPattern: new Map(),
   humanVoices: new Map(),
   heroJobs: new Set(),
   heroFigures: new Map(),

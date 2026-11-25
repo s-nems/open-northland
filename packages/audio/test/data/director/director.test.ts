@@ -119,7 +119,12 @@ const bank: SoundBank = {
   attackAlerts: [],
   animalCalls: [{ tribe: 8, minCount: 1, probability: 10, group: 'Bear Sounds' }],
 };
-const gfxPatterns = [{ id: 5, editGroups: ['meadow green'] }] as unknown as GfxPattern[];
+const gfxPatterns = [
+  { id: 5, editGroups: ['meadow green'] },
+  // Logic types 1 water and 2 land, for a map's own ground.
+  { id: 6, editName: 'water 01', editGroups: [], logicType: 1 },
+  { id: 7, editName: 'meadow 01', editGroups: [], logicType: 2 },
+] as unknown as GfxPattern[];
 const terrainPatterns = [
   { typeId: 1, patternId: 5, logicType: 2 }, // land
   { typeId: 3, patternId: 8, logicType: 1 }, // water
@@ -515,6 +520,26 @@ describe('directAudio combat SFX', () => {
       at,
     };
     expect(direct([mute], { terrain }).oneShots).toHaveLength(0);
+  });
+
+  it("thuds a missed shot on a map by the logic type of its landing cell's ground pattern", () => {
+    // Meadow with a water row at row 5, the same nodes as the grid above.
+    const a = Array.from({ length: 100 }, (_, cell) => (Math.floor(cell / 10) === 5 ? 0 : 1));
+    const terrain = { width: 10, height: 10, ground: { patterns: ['water 01', 'meadow 01'], a, b: a } };
+    const shot = (where: { hx: number; hy: number }): SimEvent => ({
+      kind: 'projectileMissed',
+      projectile: entity(9),
+      shooter: entity(3),
+      munitionType: 1,
+      missSounds: { '1': 78, '2': 79 },
+      at: where,
+    });
+    expect(direct([shot(at)], { terrain }).oneShots.map((s) => s.files)).toEqual([
+      ['static/arrowwater01.wav'],
+    ]);
+    expect(direct([shot({ hx: 11, hy: 8 })], { terrain }).oneShots.map((s) => s.files)).toEqual([
+      ['static/arrowdirt01.wav'],
+    ]);
   });
 
   it("rings a script's briefing and earthquake as centred full-gain cues", () => {

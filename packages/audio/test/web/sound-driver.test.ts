@@ -50,6 +50,7 @@ const index: SoundIndex = {
   ambientByGroundPattern: new Map(),
   ambientByTerrainType: new Map([[1, ['Meadow Green']]]),
   groundLogicTypeByTerrainType: new Map(),
+  groundLogicTypeByPattern: new Map(),
   humanVoices: new Map([[1, new Map<VoiceClass, HumanVoices>([['male', VIKING_MAN]])]]),
   heroJobs: new Set(),
   heroFigures: new Map(),

@@ -172,7 +172,7 @@ function sampleCoverage(
         if (a !== undefined && a < slotBeds.length) tally(slotBeds[a], left);
         if (b !== undefined && b < slotBeds.length) tally(slotBeds[b], left);
       } else {
-        const typeId = terrain.typeIds[cell];
+        const typeId = terrain.typeIds?.[cell];
         if (typeId !== undefined) tally(index.ambientByTerrainType.get(typeId), left);
       }
     }

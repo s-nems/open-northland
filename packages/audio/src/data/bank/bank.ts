@@ -34,9 +34,11 @@ export interface SoundIndex {
    *  ground (a synthetic map). Coarse: most land typeIds share one meadow pattern. */
   readonly ambientByTerrainType: ReadonlyMap<number, readonly string[]>;
   /** Landscape `typeId` → its representative pattern's `trianglepatterntypes` logic type, the column a
-   *  weapon's `soundtype_NoHit` thud table is keyed by. Coarse like the typeId bed join: `terrainPatterns`
-   *  classes each typeId as water, land or mountain, so the finer ground columns never come up. */
+   *  weapon's `soundtype_NoHit` thud table is keyed by, for a synthetic grid. Coarse like the typeId bed
+   *  join: `terrainPatterns` classes each typeId as water, land or mountain. */
   readonly groundLogicTypeByTerrainType: ReadonlyMap<number, number>;
+  /** Ground pattern `EditName` → its logic type, the same column for a map's own ground. */
+  readonly groundLogicTypeByPattern: ReadonlyMap<string, number>;
   /** Settler tribe → voice class → the groups that tribe's settlers of that class speak with; a
    *  voiceless tribe in {@link BORROWED_TRIBE_VOICES} shares its lender's rows. */
   readonly humanVoices: ReadonlyMap<number, ReadonlyMap<VoiceClass, HumanVoices>>;
@@ -272,7 +274,9 @@ export function buildSoundIndex(
   // EditName for a decoded map's ground.
   const bedsByPatternId = new Map<number, readonly string[]>();
   const ambientByGroundPattern = new Map<string, readonly string[]>();
+  const groundLogicTypeByPattern = new Map<string, number>();
   for (const p of gfxPatterns) {
+    if (p.editName !== undefined) groundLogicTypeByPattern.set(p.editName, p.logicType);
     const beds = new Set<string>();
     for (const g of p.editGroups)
       for (const bed of bedsByPatternGroup.get(g.toLowerCase()) ?? []) beds.add(bed);
@@ -332,6 +336,7 @@ export function buildSoundIndex(
     ambientByGroundPattern,
     ambientByTerrainType,
     groundLogicTypeByTerrainType,
+    groundLogicTypeByPattern,
     humanVoices,
     heroJobs,
     heroFigures,

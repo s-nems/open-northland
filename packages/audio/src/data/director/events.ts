@@ -243,11 +243,10 @@ function wielderFiles(
 
 /**
  * The `logicSoundType` a landing shot thuds with: the weapon's `soundtype_NoHit` entry for the logic type
- * of the ground under the landing node's cell, read off the landscape grid the ambient layer samples.
- * Undefined without a grid, off it, or where the table lists none (a scene's synthetic ground has no logic
- * type). Approximation: the grid's logic type is the cell's representative pattern family (water, land,
- * mountain), where the original reads the landing point's own ground byte, so a beach or snow column of
- * the table is never reached here.
+ * of the ground under the landing node's cell: on a map the pattern of the cell's top triangle, on a
+ * synthetic grid the cell's representative pattern family (water, land, mountain). Undefined without a
+ * grid, off it, or where the table lists none. Approximation: the original reads the landing point's own
+ * ground byte, which may lie in the cell's bottom triangle.
  */
 function missSoundType(
   missSounds: Readonly<Record<string, number>>,
@@ -258,9 +257,19 @@ function missSoundType(
   if (terrain === undefined) return undefined;
   const { cx, cy } = cellOfNode(at.hx, at.hy);
   if (cy < 0 || cy >= terrain.height || cx < 0 || cx >= terrain.width) return undefined;
-  const typeId = terrain.typeIds[cy * terrain.width + cx];
-  const logicType = typeId === undefined ? undefined : index.groundLogicTypeByTerrainType.get(typeId);
+  const cell = cy * terrain.width + cx;
+  const logicType = groundLogicType(terrain, cell, index);
   return logicType === undefined ? undefined : missSounds[String(logicType)];
+}
+
+function groundLogicType(terrain: AudioTerrain, cell: number, index: SoundIndex): number | undefined {
+  const { ground } = terrain;
+  if (ground !== undefined) {
+    const pattern = ground.patterns[ground.a[cell] ?? -1];
+    return pattern === undefined ? undefined : index.groundLogicTypeByPattern.get(pattern);
+  }
+  const typeId = terrain.typeIds?.[cell];
+  return typeId === undefined ? undefined : index.groundLogicTypeByTerrainType.get(typeId);
 }
 
 /**
