@@ -1,4 +1,5 @@
-import type { GoalLine, Rule } from '@open-northland/data/map-format';
+import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
+import { repeatTimes } from '../script/repeat.js';
 import { goalSentence, resultSentence, type TimeReading } from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate } from './template.js';
@@ -16,30 +17,21 @@ function allMustHold(rule: Rule): boolean {
 }
 
 /**
- * The role of each `TimeGone` condition, by index (FORMAT.md "Interval and pause"). In a repeating
- * rule a last `TimeGone` that is not its only condition is the pause, else its first `TimeGone` is the
- * interval; a rule on at start that nothing switches on again counts its time from the start. Pause
- * and interval hold only where every condition must hold.
+ * The role of each `TimeGone` condition, by index: the pause and the interval of a repeating rule
+ * ({@link repeatTimes}) hold only where every condition must hold; a rule on at start that nothing
+ * switches on again counts its time from the start.
  */
 export function timeReadings(rule: Rule, situation: RuleSituation): readonly (TimeReading | undefined)[] {
-  const { conditions } = rule;
-  const repeats = rule.repeat === true;
-  const last = conditions.length - 1;
-  const pauseAt = repeats && last > 0 && conditions[last]?.op === 'TimeGone' ? last : undefined;
-  const intervalAt = repeats && pauseAt === undefined ? conditions.findIndex(isTime) : undefined;
-  const fromStart = !repeats && rule.active && !situation.switchedOnByOthers;
+  const { pause, interval } = repeatTimes(rule);
+  const fromStart = rule.repeat !== true && rule.active && !situation.switchedOnByOthers;
   const plain = allMustHold(rule);
-  return conditions.map((line, index) => {
+  return rule.conditions.map((line, index) => {
     if (line.op !== 'TimeGone') return undefined;
-    if (index === pauseAt) return plain ? 'pause' : undefined;
-    if (index === intervalAt) return plain ? 'every' : undefined;
+    if (index === pause) return plain ? 'pause' : undefined;
+    if (index === interval) return plain ? 'every' : undefined;
     return fromStart ? 'afterStart' : undefined;
   });
 }
-
-const isTime = (line: GoalLine) => line.op === 'TimeGone';
-const hasTime = (rule: Rule) =>
-  rule.conditions.some((line) => line.op === 'TimeGone' || line.op === 'RandomTimeGone');
 
 interface Listed {
   readonly line: GoalLine;
@@ -151,7 +143,7 @@ function openingWithout(rule: Rule, situation: RuleSituation, context: SentenceC
 function endingOf(rule: Rule, context: SentenceContext): Sentence {
   const { endings } = context.vocabulary;
   if (rule.repeat !== true) return [{ kind: 'text', text: endings.once }];
-  if (allMustHold(rule) && hasTime(rule)) return [{ kind: 'text', text: endings.repeat }];
+  if (allMustHold(rule) && holdsTime(rule.conditions)) return [{ kind: 'text', text: endings.repeat }];
   const time = duration(context.checkSeconds, context);
   return [{ kind: 'text', text: fill(endings.repeatUnpaced, { time }) }];
 }

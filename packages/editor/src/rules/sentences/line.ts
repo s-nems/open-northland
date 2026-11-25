@@ -4,6 +4,7 @@ import {
   type LineField,
   RESULT_FIELDS,
   type ResultLine,
+  storedIn,
   type TypedGoal,
   type TypedResult,
 } from '@open-northland/data/map-format';
@@ -19,6 +20,7 @@ import {
   SHORTCUT_ROWS,
   type Shortcut,
 } from '../catalogue.js';
+import { blankGoal, blankResult } from '../script/lines.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { parseTemplate, type Token } from './template.js';
 import { duration, type SentenceContext, slotText } from './values.js';
@@ -47,11 +49,6 @@ export type TimeReading = 'afterStart' | 'every' | 'pause';
 export const goalRow = (op: GoalOp) => GOAL_ROWS[op] as RowView;
 export const resultRow = (op: ResultOp) => RESULT_ROWS[op] as RowView;
 
-function fieldOf(line: TypedLine, name: string): unknown {
-  // A typed line is a plain record of its fields.
-  return (line as unknown as Readonly<Record<string, unknown>>)[name];
-}
-
 export function isCountForms(entry: TemplateEntry | undefined): entry is CountForms {
   return typeof entry === 'object' && typeof entry.one === 'string' && typeof entry.many === 'string';
 }
@@ -63,7 +60,7 @@ function templateFor(entry: TemplateEntry, { row, line, context }: Rendering): s
   if (typeof form === 'string') return form;
   if (row.counted === undefined || !isCountForms(form)) throw new Error(`${line.op} reads one form`);
   const figure = row.figures?.[row.counted]?.(line);
-  const count = figure?.kind === 'count' ? figure.count : fieldOf(line, row.counted);
+  const count = figure?.kind === 'count' ? figure.count : storedIn(line, row.counted);
   return typeof count === 'number' ? context.plural(count, form) : form.many;
 }
 
@@ -83,7 +80,7 @@ interface Rendering {
 
 function hides(neutral: Neutral | undefined, value: unknown, { line, context }: Rendering): boolean {
   if (neutral !== SEAT_TRIBE) return value === neutral;
-  const seat = fieldOf(line, 'player');
+  const seat = storedIn(line, 'player');
   // A line without its seat yet has no tribe to tell apart from the seat's.
   if (value === null) return seat === null;
   return typeof seat === 'number' && context.names.seatTribe(seat) === value;
@@ -93,9 +90,9 @@ function slotPart(name: string, rendering: Rendering): SentencePart {
   const { line, fields, row, context } = rendering;
   const field = fields.find((candidate) => candidate.name === name);
   if (field !== undefined) {
-    const value = fieldOf(line, name);
+    const value = storedIn(line, name);
     if (value === null || value === undefined) return { kind: 'slot', field: name, text: null };
-    const level = fieldOf(line, 'level');
+    const level = storedIn(line, 'level');
     const style = {
       fromOne: row.fromOne?.includes(name) === true,
       animalMask: row.animalMasks?.includes(name) === true,
@@ -121,7 +118,7 @@ function partOf(token: Token, rendering: Rendering): SentencePart {
       return slotPart(token.name, rendering);
     case 'optional': {
       const neutral = rendering.row.optional?.[token.name];
-      const shown = !hides(neutral, fieldOf(rendering.line, token.name), rendering);
+      const shown = !hides(neutral, storedIn(rendering.line, token.name), rendering);
       const parts = token.tokens.map((inner) => partOf(inner, rendering));
       return { kind: 'optional', field: token.name, shown, parts };
     }
@@ -167,34 +164,16 @@ export function shortcutSentence(shortcut: Shortcut, line: TypedResult, context:
   return render(context.vocabulary.shortcuts[shortcut], resultRendering(line, context));
 }
 
-/** A new line of `op`: required fields unfilled, optional ones at rest (a seat's tribe waits for the
- *  seat). */
-function blankLine<Line extends TypedLine>(op: Line['op'], fields: readonly LineField[], row: RowView): Line {
-  const values = fields.map(({ name }) => {
-    const neutral = row.optional?.[name];
-    return [name, neutral === undefined || neutral === SEAT_TRIBE ? null : neutral] as const;
-  });
-  // Every field of the opcode is present, so the record is that opcode's line.
-  return { op, ...Object.fromEntries(values) } as unknown as Line;
-}
-
 /** A picker entry as the sentence of a new line, its gaps unfilled. */
 export function entrySentence(entry: CatalogueEntry, context: SentenceContext): Sentence {
   switch (entry.table) {
     case 'goals':
-      return goalSentence(blankLine<TypedGoal>(entry.op, GOAL_FIELDS[entry.op], goalRow(entry.op)), context);
+      return goalSentence(blankGoal(entry.op), context);
     case 'results':
-      return resultSentence(
-        blankLine<TypedResult>(entry.op, RESULT_FIELDS[entry.op], resultRow(entry.op)),
-        context,
-      );
+      return resultSentence(blankResult(entry.op), context);
     case 'shortcuts': {
       const { first } = SHORTCUT_ROWS[entry.op];
-      return shortcutSentence(
-        entry.op,
-        blankLine<TypedResult>(first, RESULT_FIELDS[first], resultRow(first)),
-        context,
-      );
+      return shortcutSentence(entry.op, blankResult(first), context);
     }
   }
 }

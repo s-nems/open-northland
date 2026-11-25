@@ -18,11 +18,13 @@ export * from './lanes.js';
 export {
   GOAL_FIELDS,
   type GoalLine,
+  holdsTime,
   type LineField,
   type LineValue,
   type RawLine,
   RESULT_FIELDS,
   type ResultLine,
+  storedIn,
   type TypedGoal,
   type TypedResult,
 } from './lines.js';
