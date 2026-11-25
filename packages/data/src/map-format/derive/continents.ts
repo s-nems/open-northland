@@ -7,7 +7,7 @@ export const NO_CONTINENT = 0;
  * The fewest nodes a continent holds. Observation on the content maps: with it the labels split the
  * nodes as `lmco` does on 151 of 179 maps and agree on at least 98.97% of nodes on the rest.
  */
-const MIN_CONTINENT_NODES = 20;
+export const MIN_CONTINENT_NODES = 20;
 
 /**
  * The continent of each node of a `nodeWidth x nodeHeight` lattice whose node kinds are `kinds`

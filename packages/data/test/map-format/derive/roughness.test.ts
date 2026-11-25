@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { continentLabels } from '../../../src/map-format/derive/continents.js';
 import { groundLatticeOf, groundTable } from '../../../src/map-format/derive/ground.js';
-import { roughnessLane } from '../../../src/map-format/derive/roughness.js';
+import { roughnessInBox, roughnessLane } from '../../../src/map-format/derive/roughness.js';
 import { HALF_CELLS_PER_CELL } from '../../../src/schema/maps/terrain/file.js';
 import { GROUND_VIEW, groundMap, PATTERN } from '../../support/ground.js';
 
@@ -48,5 +48,60 @@ describe('walking roughness', () => {
         [6, 0], // the border
       ].map(([hx, hy]) => lane[node(hx ?? 0, hy ?? 0)]),
     ).toEqual([2, 2, 3, 4, 2, 1, 0, 1, 0]);
+  });
+
+  it('gives the nodes of a box the values of the whole lane, from the cells around the box alone', () => {
+    // Scattered cells of every pattern leave regions of a few nodes beside ones of hundreds, so both
+    // sides of the smallest continent occur, far from the map's edge and on it.
+    const width = 44;
+    const height = 38;
+    const nodeWidth = width * HALF_CELLS_PER_CELL;
+    const map = groundMap(width, height, PATTERN.water);
+    const shares: readonly (readonly [pattern: number, percent: number])[] = [
+      [PATTERN.meadow, 38],
+      [PATTERN.border, 10],
+      [PATTERN.mountain, 8],
+      [PATTERN.moor, 4],
+    ];
+    let seed = 7;
+    const percent = (): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor(seed / 65_536) % 100;
+    };
+    const roads: number[] = [];
+    for (let row = 0; row < height; row++) {
+      for (let column = 0; column < width; column++) {
+        let roll = percent();
+        for (const [pattern, share] of shares) {
+          if (roll < share) map.paint(pattern, [[column, row]]);
+          roll = roll < share ? 100 : roll - share;
+        }
+        if (percent() < 5) roads.push(row * HALF_CELLS_PER_CELL * nodeWidth + column * HALF_CELLS_PER_CELL);
+      }
+    }
+    const { kinds } = groundLatticeOf(width, height, map.ground, TABLE);
+    const nodeHeight = height * HALF_CELLS_PER_CELL;
+    const continents = continentLabels(kinds, nodeWidth, nodeHeight);
+    const terrain = { ...map, roads: { nodes: roads } };
+    const lane = roughnessLane(terrain, TABLE, kinds, continents);
+    // Boxes of 9 x 7 nodes over the whole map, so a box lies on every edge and far from each.
+    const boxWidth = 9;
+    const boxHeight = 7;
+    const differing: number[] = [];
+    for (let minHy = 0; minHy < nodeHeight; minHy += boxHeight) {
+      for (let minHx = 0; minHx < nodeWidth; minHx += boxWidth) {
+        const maxHx = Math.min(nodeWidth, minHx + boxWidth) - 1;
+        const maxHy = Math.min(nodeHeight, minHy + boxHeight) - 1;
+        const values = roughnessInBox(terrain, TABLE, { minHx, maxHx, minHy, maxHy });
+        for (const [at, value] of values.entries()) {
+          const node =
+            (minHy + Math.floor(at / (maxHx - minHx + 1))) * nodeWidth + minHx + (at % (maxHx - minHx + 1));
+          if (lane[node] !== value) differing.push(node);
+        }
+      }
+    }
+    expect(differing).toEqual([]);
+    // The map holds what the comparison is for: nodes of every value, on a continent and off one.
+    expect([...new Set(lane)].sort()).toEqual([0, 1, 2, 3, 4]);
   });
 });
