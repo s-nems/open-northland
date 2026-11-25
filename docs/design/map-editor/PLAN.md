@@ -1930,6 +1930,13 @@ map as typed. Produces the point, area, square and group marks.
   lattice; „Wskaż na mapie” for them, and drawing them on the map while the form is open, come with
   the map picks. The `mm:ss` field that also takes seconds is `addons/clock.ts`; move it to the shell
   when the time picker reuses it.
+- From M6-03b: a slot is a `.editor-slot` button of the opened rule (`stages/rules/opened/line-view.ts`)
+  keyed `data-focus` `<list>:<index>:slot:<field>` (`lineKey`), an optional part left out a chip keyed
+  `<list>:<index>:chip:<field>`; both carry `aria-disabled` and the tip `opened.slotNotBuilt` until
+  this package opens their popovers. „Uzupełnij” and the picker's „Zmień interwał” land on them. A
+  tribe beside a seat is stored null while the seat is unfilled (`blankFields`): when the author picks
+  the seat, write the seat's tribe, or the part shows as an empty slot named „plemię”. „Używa:” names
+  the places and groups as text; make them links once „Miejsca” and „Grupy” exist.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -1953,6 +1960,8 @@ match-end setting. Produces the recipe pictures.
   `usesOf` of its rules before the commit. On opening Reguły, when not `waiting` and
   `written` is `none` or `outdated` for a choice that writes a rule, write it with `setting` or the
   form's values and say so in a toast. A recipe that writes a shortcut's lines uses `addShortcut`.
+- From M6-03b: while no rule is open the right column shows the card `opened.nothingOpen`
+  (`stages/rules/opened/column.ts`, `show(null)`); „Gotowe reguły” take its place there.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -1995,6 +2004,9 @@ the rules and the player rows.
 - From M6-06a: the siege's notices are texts of the map (`setSiegeNotice`); „Teksty reguł” lists them
   too, with a kind of text of their own in „Gdzie”, and an emptied notice leaves its text to
   „Nieużywane”.
+- From M6-03b: „Cele misji” of the opened rule shows the objective's text read-only
+  (`stages/rules/opened/about.ts`, tip `opened.goalTextLater`); the inline edit with its language tag
+  (UI.md „PL”) writes `goalText` and the strings document in one step.
 
 #### M7-02 Briefing pages (medium)
 Goal: pages made in the editor with one layout and translated texts, previewed through the game's
@@ -2104,6 +2116,12 @@ check with its stable id.
   landings part is off, a trade of the mix or the garrison that does not fight (the game spawns only
   fighters), a target or raider seat that is closed, and a keep building the stronghold seat's
   tribe cannot raise.
+- From M6-03b: the opened rule states three findings of its own, each a link to its control: empty
+  required slots („Uzupełnij”), off at start with nothing to switch it on, and repeating unpaced
+  (`stages/rules/opened/editor.ts`). A Check row about a rule counts in the list but is not listed in
+  the opened rule, since a finding's subject names the rule and not its line; to land a row on a line,
+  give the subject a line address and find the control by `lineKey`. A fix opens the rule through the
+  Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
