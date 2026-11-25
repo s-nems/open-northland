@@ -70,7 +70,7 @@ interface Lane {
   value that does not fit widens the lane. A reader accepts any width on any lane, decodes, then
   checks every value against the lane's bound; a value over the bound refuses the map.
 - A lane's length is fixed by its kind: a cell lane holds `W * H` values; every other column of a
-  list (objects, owners, exceptions, roads) holds as many values as the list's first column. The
+  list (objects, owners, exceptions) holds as many values as the list's first column. The
   decoded byte count must equal `length * width`; anything else refuses the map with the lane's path
   and both counts.
 - **Gap-coded node or cell set**: a lane listing indexes in strictly ascending order stores the first
@@ -78,7 +78,7 @@ interface Lane {
   index appears at most once; the running sum must stay below the grid's size.
 - Dictionaries and short lists stay plain JSON. A name dictionary (`materials.names`,
   `ground.patterns`, `transitions.records`, `objects.types`) holds each name once; a repeated name
-  refuses the map.
+  refuses the map at the shape stage ("Validation" stage 4).
 
 ### Canonical form
 
@@ -92,6 +92,8 @@ A writer emits every document in one form, so equal content gives equal bytes:
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
   a list with no stated order keeps the order the author made.
 - Every lane at its narrowest width, gap-coded sets as stated above, an all-zero `tints` lane left out.
+  `shade`, `roughness`, `roads`, `objects.owners` and `picks` are always written, an empty set as an
+  empty lane; `tints` is the one lane a terrain document may leave out.
 - Integers as JSON integers; the format has no fractional numbers.
 
 A save whose documents are byte-equal to the stored ones writes nothing. `identity.revision` and
@@ -154,22 +156,22 @@ interface TerrainDocument {
   readonly elevation: Lane;                   // cell lane, 0..255
   readonly tints?: Lane;                      // cell lane, `vertexcolors` palette index, 0 untinted; written only when a cell is tinted
   /** Cells whose slope shade differs from the shading rule: imported deviations and hand picks. */
-  readonly shade?: { readonly cells: Lane; readonly values: Lane };
+  readonly shade: { readonly cells: Lane; readonly values: Lane };
   /** Nodes whose walking roughness differs from the roughness rule (imported deviations). */
-  readonly roughness?: { readonly nodes: Lane; readonly values: Lane };
+  readonly roughness: { readonly nodes: Lane; readonly values: Lane };
   /** Painted roads: the nodes they cover. */
-  readonly roads?: { readonly nodes: Lane };
+  readonly roads: { readonly nodes: Lane };
   /** Landscape objects: trees, stones, deposits, crops, decor, shore waves, walls and gates. */
   readonly objects: {
     readonly types: readonly string[];        // `[GfxLandscape]` EditNames, unique
     readonly nodes: Lane;                     // gap-coded node set, one object per node
     readonly type: Lane;                      // per object, index into `types`
     readonly level: Lane;                     // per object, 0..255, meaning by object kind (below)
-    readonly owners?: { readonly nodes: Lane; readonly seats: Lane };  // owned objects only
+    readonly owners: { readonly nodes: Lane; readonly seats: Lane };   // owned objects only
   };
   readonly fish: readonly { readonly hx: number; readonly hy: number; readonly count: number }[];
   /** Editor-only. Cells whose transition overlays the author picked by hand. */
-  readonly picks?: { readonly transitions: Lane };
+  readonly picks: { readonly transitions: Lane };
 }
 ```
 
@@ -186,6 +188,9 @@ interface TerrainDocument {
 | `objects.type` | object | < `objects.types.length` | u8, u16 past 256 types | 866 landscape graphics exist |
 | `objects.level` | object | 0..255 | u8 | |
 | `objects.owners.nodes` / `.seats`; `picks.transitions` | owned object; picked cell | gap-coded subset of `objects.nodes` / seat; gap-coded cell set | u32 or narrower / u8 | only walls and gates carry owners |
+
+- A dictionary holds at most 65,536 names and `transitions.records` at most 10,922 records, the most
+  a u16 lane indexes; a reader keeps these index lanes at u16 whatever width the file used.
 
 - `objects.level` is a growth level counting up from the lowest state for growing objects, the
   contents type (1..96) for a chest, the unit count (1..5 observed) for a goods pile, and 100 for a
@@ -872,7 +877,7 @@ The loader checks in this order and stops at the first stage that refuses:
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
    `saved.release`); an older one runs the migration chain, then the rest checks the migrated form.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
-   and value bounds.
+   and value bounds; no repeated name in a name dictionary.
 5. **Identity**: id prefixes, uniqueness in each scope, group numbers unique per kind, signal and
    tribute slots unique, seats unique.
 6. **References**: every reference resolves in its scope and to the right kind; no typed-line field

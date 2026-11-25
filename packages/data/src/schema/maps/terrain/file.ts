@@ -75,8 +75,8 @@ type TerrainMapValue = z.infer<typeof TerrainMapFields>;
 
 /** A placements lane is a flat run of `[hx, hy, typeIndex]` triples. */
 const PLACEMENT_STRIDE = 3;
-/** Half-cell lattice factor: the objects lane is at `2W x 2H` half-cell resolution. */
-const HALF_CELLS_PER_CELL = 2;
+/** The half-cell lattice is `2W x 2H` over a `W x H` cell map. */
+export const HALF_CELLS_PER_CELL = 2;
 
 const cellCount = (m: TerrainMapValue): number => m.width * m.height;
 

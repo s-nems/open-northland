@@ -1,7 +1,5 @@
+import { HALF_CELLS_PER_CELL } from '../schema/maps/terrain/file.js';
 import type { MapModules } from './schema.js';
-
-/** The half-cell lattice is `2W x 2H` over a `W x H` cell map. */
-const HALF_CELLS_PER_CELL = 2;
 
 /** A map's size in cells. */
 export interface MapCells {
