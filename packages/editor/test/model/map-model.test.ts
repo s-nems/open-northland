@@ -13,7 +13,7 @@ import { openedFixture, SUB_MAP } from '../fixtures/map.js';
 const STROKE = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
 
 function openFixtureModel() {
-  return openMapModel(openedFixture());
+  return openMapModel(openedFixture().map);
 }
 
 function subMapOf(model: MapModel): MapScopeModel {

@@ -13,6 +13,7 @@ import {
   validateMap,
   writeMapDocument,
 } from '@open-northland/data/map-format';
+import type { StoredMap } from '../../src/io/index.js';
 
 export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 export const SUB_MAP: SubMapId = 's1';
@@ -172,9 +173,14 @@ export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
   };
 }
 
-/** The fixture's documents as the validator opens them. */
-export function openedFixture(): MapDocuments {
-  const validation = validateMap(storedFiles(), NAMES);
+/** The fixture as the validator opens it, with the store's texts and identity a save compares with. */
+export function openedFixture(): { readonly map: MapDocuments; readonly stored: StoredMap } {
+  const files = storedFiles();
+  const validation = validateMap(files, NAMES);
   if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
-  return validation.map;
+  const { map } = validation;
+  return {
+    map,
+    stored: { documents: files.documents, subMaps: files.subMaps, identity: map.meta.identity },
+  };
 }
