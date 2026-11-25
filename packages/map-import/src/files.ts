@@ -1,6 +1,7 @@
 import {
   assetSuffix,
   BriefingDocument,
+  MAP_DOCUMENT_SUFFIXES,
   MetaDocument,
   StringsDocument,
   TerrainDocument,
@@ -8,15 +9,9 @@ import {
 } from '@open-northland/data/map-format';
 import type { ConvertedMap } from './convert.js';
 
-/** The file name suffixes of one map's documents under `maps/`, each after the map id. */
-export const MAP_FILE_SUFFIXES = {
-  terrain: '.json',
-  meta: '.meta.json',
-  strings: '.strings.json',
-  script: '.script.json',
-  briefing: '.briefing.json',
-  minimap: '.map.png',
-} as const;
+/** The file name suffixes of one map's fixed files under `maps/`, each after the map id: its
+ *  documents and the pipeline's minimap. */
+export const MAP_FILE_SUFFIXES = { ...MAP_DOCUMENT_SUFFIXES, minimap: '.map.png' } as const;
 
 /** Every fixed file name a map with this id can own under `maps/`; its assets' names vary. */
 export function mapFileNames(id: string): string[] {

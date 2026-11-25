@@ -1,21 +1,20 @@
-import { type Asset, assetOfSuffix, assetSuffix } from '@open-northland/data/map-format';
+import {
+  type Asset,
+  assetOfSuffix,
+  assetSuffix,
+  MAP_DOCUMENT_SUFFIXES,
+  type MapDocumentSuffix,
+} from '@open-northland/data/map-format';
 import type { ContentFetch } from '../url.js';
 
-/** The documents a converted map ships under `/maps/<id><suffix>`: terrain, script, strings,
- *  briefing and meta. The pipeline's `.map.png` minimap is not among them, since a catalogue map has
- *  none. */
-export const MAP_DOCUMENT_SUFFIXES = [
-  '.json',
-  '.meta.json',
-  '.script.json',
-  '.strings.json',
-  '.briefing.json',
-] as const;
-export type MapFileSuffix = (typeof MAP_DOCUMENT_SUFFIXES)[number] | `.asset-${string}`;
+/** The documents a converted map ships under `/maps/<id><suffix>`. The pipeline's `.map.png`
+ *  minimap is not among them, since a catalogue map has none. */
+export const DOCUMENT_SUFFIXES: readonly MapDocumentSuffix[] = Object.values(MAP_DOCUMENT_SUFFIXES);
+export type MapFileSuffix = MapDocumentSuffix | `.asset-${string}`;
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
   return (
     typeof value === 'string' &&
-    (MAP_DOCUMENT_SUFFIXES.some((suffix) => suffix === value) || assetOfSuffix(value) !== null)
+    (DOCUMENT_SUFFIXES.some((suffix) => suffix === value) || assetOfSuffix(value) !== null)
   );
 }
 

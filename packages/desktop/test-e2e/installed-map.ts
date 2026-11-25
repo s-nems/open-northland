@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAP_DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
+import { DOCUMENT_SUFFIXES } from '../../app/src/content/map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION } from '../../app/src/content/map-source/installed.js';
 import { StringsDocument, textLanguages } from '../../data/src/map-format/strings.js';
 import { IR_VERSION } from '../../data/src/schema/content/ir-version.js';
@@ -17,7 +17,7 @@ export async function installedMapFixture(content: string) {
   const original = entries.find((entry) => entry.id === originalId);
   if (original === undefined) throw new Error('Missing installed-map test input');
   const files: [string, number][] = [];
-  for (const suffix of MAP_DOCUMENT_SUFFIXES) {
+  for (const suffix of DOCUMENT_SUFFIXES) {
     try {
       files.push([suffix, (await stat(join(content, 'maps', `${originalId}${suffix}`))).size]);
     } catch (error) {

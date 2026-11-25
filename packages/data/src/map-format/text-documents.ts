@@ -1,0 +1,28 @@
+import { BriefingDocument } from './briefing.js';
+import { type DocumentSchema, type PlacedDocument, placedDocument } from './header.js';
+import { MetaDocument } from './meta.js';
+import { StringsDocument } from './strings.js';
+
+/** The documents of a map the game reads in the format's own shape, by kind. */
+export interface TextDocuments {
+  readonly meta: MetaDocument;
+  readonly strings: StringsDocument;
+  readonly briefing: BriefingDocument;
+}
+export type TextDocumentKind = keyof TextDocuments;
+
+const TEXT_DOCUMENT_SCHEMAS: { readonly [K in TextDocumentKind]: DocumentSchema<TextDocuments[K]> } = {
+  meta: MetaDocument,
+  strings: StringsDocument,
+  briefing: BriefingDocument,
+};
+export const TEXT_DOCUMENT_KINDS = Object.keys(TEXT_DOCUMENT_SCHEMAS) as readonly TextDocumentKind[];
+
+/** `raw` read as map `map`'s own `kind` document: parsed by its schema and placed by its header. */
+export function placedTextDocument<K extends TextDocumentKind>(
+  kind: K,
+  raw: unknown,
+  map: string,
+): PlacedDocument<TextDocuments[K]> {
+  return placedDocument(TEXT_DOCUMENT_SCHEMAS[kind], raw, { document: kind, map, subMap: null });
+}

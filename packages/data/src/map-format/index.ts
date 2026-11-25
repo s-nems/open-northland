@@ -15,13 +15,11 @@ export * from './derive/index.js';
 export * from './files.js';
 export {
   type DocumentPlace,
-  type DocumentSchema,
   Header,
   headerMismatch,
   MAP_DOCUMENTS,
   type MapDocumentKind,
   type PlacedDocument,
-  placedDocument,
 } from './header.js';
 export * from './ids.js';
 export * from './lanes.js';
@@ -55,6 +53,12 @@ export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Un
 export { StringsDocument, textLanguages } from './strings.js';
 export { TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
+export {
+  placedTextDocument,
+  TEXT_DOCUMENT_KINDS,
+  type TextDocumentKind,
+  type TextDocuments,
+} from './text-documents.js';
 export { assetRefusals } from './validate/assets.js';
 export type {
   FindingPath,

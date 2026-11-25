@@ -59,6 +59,16 @@ export interface MapDocuments {
   readonly subMaps: ReadonlyMap<SubMapId, MapScope>;
 }
 
+/** The suffix each document of a map is stored and served under, after the map id. */
+export const MAP_DOCUMENT_SUFFIXES = {
+  terrain: '.json',
+  script: '.script.json',
+  meta: '.meta.json',
+  strings: '.strings.json',
+  briefing: '.briefing.json',
+} as const satisfies Record<MapDocumentKind, string>;
+export type MapDocumentSuffix = (typeof MAP_DOCUMENT_SUFFIXES)[MapDocumentKind];
+
 /** The extension each asset type is stored under. */
 const ASSET_EXTENSIONS = { 'image/png': '.png', 'audio/ogg': '.ogg' } as const satisfies Record<
   Asset['type'],

@@ -14,6 +14,7 @@
     "test:e2e": "node scripts/bundle.mjs && vitest run --config vitest.e2e.ts"
   },
   "devDependencies": {
+    "@open-northland/data": "*",
     "@open-northland/map-import": "*",
     "@open-northland/ownership": "*",
     "@types/node": "^26.6.6",

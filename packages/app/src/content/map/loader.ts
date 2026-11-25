@@ -1,20 +1,20 @@
 import { MapScript, type TerrainMapFile } from '@open-northland/data';
 import {
-  BriefingDocument,
+  type BriefingDocument,
   type DecodedTerrain,
-  type DocumentSchema,
   decodeTerrain,
   groundTable,
-  type Header,
   lowerTerrain,
-  type MapDocumentKind,
+  MAP_DOCUMENT_SUFFIXES,
   type MaterialTable,
-  MetaDocument,
+  type MetaDocument,
   mapConversionView,
   materialTable,
-  placedDocument,
-  StringsDocument,
+  placedTextDocument,
+  type StringsDocument,
   TerrainDocument,
+  type TextDocumentKind,
+  type TextDocuments,
 } from '@open-northland/data/map-format';
 import { diag } from '../../diag/index.js';
 import type { ContentIr } from '../ir/rows.js';
@@ -74,12 +74,10 @@ export async function loadTerrainMap(
     return null;
   }
   try {
-    const res = await fetchImpl(`/maps/${safe}.json`);
+    const path = `/maps/${safe}${MAP_DOCUMENT_SUFFIXES.terrain}`;
+    const res = await fetchImpl(path);
     if (!res.ok) {
-      diag.warn(
-        'content',
-        `loadTerrainMap: /maps/${safe}.json -> HTTP ${res.status} (falling back to the strip)`,
-      );
+      diag.warn('content', `loadTerrainMap: ${path} -> HTTP ${res.status} (falling back to the strip)`);
       return null;
     }
     return decodeTerrainDocument(await res.json());
@@ -92,31 +90,23 @@ export async function loadTerrainMap(
   }
 }
 
-/** The suffix each document of a map besides its terrain and script is served under. */
-const TEXT_DOCUMENT_SUFFIXES = {
-  meta: '.meta.json',
-  strings: '.strings.json',
-  briefing: '.briefing.json',
-} as const satisfies Partial<Record<MapDocumentKind, string>>;
-
 /**
- * One of a map's documents as `schema` parses it, or null when it is absent, malformed, or placed by
- * its header in another map; all but absence warn. The map then plays without it: no music, no
+ * One of a map's documents as its schema parses it, or null when it is absent, malformed, or placed
+ * by its header in another map; all but absence warn. The map then plays without it: no music, no
  * names or pages.
  */
-async function loadTextDocument<Doc extends { readonly header: Header }>(
+async function loadTextDocument<K extends TextDocumentKind>(
   id: string,
-  document: keyof typeof TEXT_DOCUMENT_SUFFIXES,
-  schema: DocumentSchema<Doc>,
+  kind: K,
   fetchImpl: ContentFetch,
-): Promise<Doc | null> {
+): Promise<TextDocuments[K] | null> {
   const safe = safeMapId(id);
   if (safe === null) return null;
-  const path = `/maps/${safe}${TEXT_DOCUMENT_SUFFIXES[document]}`;
+  const path = `/maps/${safe}${MAP_DOCUMENT_SUFFIXES[kind]}`;
   try {
     const res = await fetchImpl(path);
     if (!res.ok) return null;
-    const read = placedDocument(schema, await res.json(), { document, map: safe, subMap: null });
+    const read = placedTextDocument(kind, await res.json(), safe);
     if (read.ok) return read.document;
     diag.warn('content', `malformed ${path} (${read.problem})`);
   } catch (err) {
@@ -130,7 +120,7 @@ export function loadMapMeta(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<MetaDocument | null> {
-  return loadTextDocument(id, 'meta', MetaDocument, fetchImpl);
+  return loadTextDocument(id, 'meta', fetchImpl);
 }
 
 /** A map's briefing document: the mission-window pages its script opens. */
@@ -138,7 +128,7 @@ export function loadMapBriefing(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<BriefingDocument | null> {
-  return loadTextDocument(id, 'briefing', BriefingDocument, fetchImpl);
+  return loadTextDocument(id, 'briefing', fetchImpl);
 }
 
 /** A map's strings document: the texts its script and meta name by id. */
@@ -146,7 +136,7 @@ export function loadMapStrings(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
 ): Promise<StringsDocument | null> {
-  return loadTextDocument(id, 'strings', StringsDocument, fetchImpl);
+  return loadTextDocument(id, 'strings', fetchImpl);
 }
 
 /**
@@ -161,11 +151,14 @@ export async function loadMapScript(
   const safe = safeMapId(id);
   if (safe === null) return null;
   try {
-    const res = await fetchImpl(`/maps/${safe}.script.json`);
+    const res = await fetchImpl(`/maps/${safe}${MAP_DOCUMENT_SUFFIXES.script}`);
     if (!res.ok) return null;
     return MapScript.parse(await res.json());
   } catch (err) {
-    diag.warn('content', `loadMapScript: malformed /maps/${safe}.script.json (${String(err)})`);
+    diag.warn(
+      'content',
+      `loadMapScript: malformed /maps/${safe}${MAP_DOCUMENT_SUFFIXES.script} (${String(err)})`,
+    );
     return null;
   }
 }

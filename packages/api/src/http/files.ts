@@ -2,8 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { CATALOG_MAP_ID } from '@open-northland/data';
-import { assetOfSuffix } from '@open-northland/data/map-format';
-import { MAP_FILE_SUFFIXES } from '@open-northland/map-import';
+import { assetOfSuffix, MAP_DOCUMENT_SUFFIXES } from '@open-northland/data/map-format';
 import { jsonBody } from '../catalog/snapshot.js';
 import { acceptsGzip } from './encoding.js';
 import { holds, send, sendError, V1_HEADERS } from './response.js';
@@ -13,12 +12,11 @@ const JSON_TYPE = 'application/json; charset=utf-8';
 const OK = 200;
 const NOT_FOUND = 404;
 const NOT_MODIFIED = 304;
-/** The sidecars the content route serves, longest first so `.meta.json` wins over `.json`. The
+/** The documents the content route serves, longest first so `.meta.json` wins over `.json`. The
  *  minimap is left out: the client renders previews itself. */
-const CONTENT_SUFFIXES: readonly string[] = Object.entries(MAP_FILE_SUFFIXES)
-  .filter(([kind]) => kind !== 'minimap')
-  .map(([, suffix]) => suffix)
-  .sort((a, b) => b.length - a.length);
+const CONTENT_SUFFIXES: readonly string[] = Object.values(MAP_DOCUMENT_SUFFIXES).sort(
+  (a, b) => b.length - a.length,
+);
 /** Where an asset's suffix starts in a file name; a map id holds no dot. */
 const SUFFIX_START = '.';
 /** Stable map URLs can name a new conversion; caches must validate before reusing their bytes. */

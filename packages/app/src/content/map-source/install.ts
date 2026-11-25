@@ -4,15 +4,12 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   assetRefusals,
-  BriefingDocument,
-  type DocumentSchema,
-  type Header,
+  MAP_DOCUMENT_SUFFIXES,
   MAX_MAP_DOCUMENT_BYTES,
   type MapAssetFile,
-  type MapDocumentKind,
-  MetaDocument,
-  placedDocument,
-  StringsDocument,
+  placedTextDocument,
+  TEXT_DOCUMENT_KINDS,
+  type TextDocumentKind,
 } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import {
@@ -27,7 +24,7 @@ import {
   convertedMaps,
   fetchCatalogEntry,
 } from './api.js';
-import { assetFileSuffix, MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from './files.js';
+import { assetFileSuffix, DOCUMENT_SUFFIXES, type MapFileSuffix } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
 import { boundedMapPicture } from './picture.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
@@ -35,24 +32,13 @@ import { type InstalledMapStore, installedMapStore } from './store.js';
 /** Bounds one in-memory installation, including all maps and their pictures. */
 const MAX_CATALOG_INSTALL_BYTES = 512 * 1024 * 1024;
 
-const TERRAIN: MapFileSuffix = '.json';
-const SCRIPT: MapFileSuffix = '.script.json';
-const META: MapFileSuffix = '.meta.json';
 const HTTP_NOT_FOUND = 404;
-
-/** A document a map's own schema checks before it is stored. */
-interface CheckedDocument {
-  readonly document: MapDocumentKind;
-  readonly schema: DocumentSchema<{ readonly header: Header }>;
-}
 
 /** The documents checked by their schemas, by suffix; the terrain and script are checked by their
  *  fingerprint. */
-const CHECKED_DOCUMENTS: ReadonlyMap<MapFileSuffix, CheckedDocument> = new Map([
-  ['.meta.json', { document: 'meta', schema: MetaDocument }],
-  ['.strings.json', { document: 'strings', schema: StringsDocument }],
-  ['.briefing.json', { document: 'briefing', schema: BriefingDocument }],
-]);
+const CHECKED_DOCUMENTS: ReadonlyMap<MapFileSuffix, TextDocumentKind> = new Map(
+  TEXT_DOCUMENT_KINDS.map((kind) => [MAP_DOCUMENT_SUFFIXES[kind], kind]),
+);
 
 export type CatalogInstallFailure = 'notConverted' | 'otherVersion' | 'download' | 'verify';
 
@@ -118,13 +104,14 @@ function json(bytes: Uint8Array, url: string): unknown {
   }
 }
 
-/** Checks one document the way the loaders will read it, so a stored map never fails at boot. */
-function checkDocument(mapId: string, suffix: MapFileSuffix, bytes: Uint8Array, url: string): void {
-  const checked = CHECKED_DOCUMENTS.get(suffix);
-  if (checked === undefined) return;
-  const place = { document: checked.document, map: mapId, subMap: null };
-  if (!placedDocument(checked.schema, json(bytes, url), place).ok)
-    throw new CatalogInstallError('verify', `${url} does not match this build`);
+/** Checks one document the way the loaders will read it, so a stored map never fails at boot; the
+ *  meta document comes back, for the assets it lists. */
+function checkDocument(mapId: string, suffix: MapFileSuffix, bytes: Uint8Array, url: string) {
+  const kind = CHECKED_DOCUMENTS.get(suffix);
+  if (kind === undefined) return null;
+  const read = placedTextDocument(kind, json(bytes, url), mapId);
+  if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
+  return read.document;
 }
 
 /** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
@@ -165,7 +152,7 @@ export async function installCatalogEntry(
   if (entry.conversion.irVersion !== irVersion)
     throw new CatalogInstallError('otherVersion', `${entry.id} was converted for another game version`);
   const maps = convertedMaps(entry);
-  let total = maps.length * MAP_DOCUMENT_SUFFIXES.length;
+  let total = maps.length * DOCUMENT_SUFFIXES.length;
   let done = 0;
   let downloadedBytes = 0;
   options.onProgress?.({ done, total });
@@ -186,7 +173,7 @@ export async function installCatalogEntry(
       } catch (error) {
         throw new CatalogInstallError('download', `${url}: ${String(error)}`);
       }
-      if (response.status === HTTP_NOT_FOUND && suffix === SCRIPT) {
+      if (response.status === HTTP_NOT_FOUND && suffix === MAP_DOCUMENT_SUFFIXES.script) {
         await response.body?.cancel();
       } else {
         if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
@@ -194,9 +181,9 @@ export async function installCatalogEntry(
         downloadedBytes += bytes.byteLength;
         if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
           throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
-        checkDocument(map.mapId, suffix, bytes, url);
-        if (suffix === META) {
-          assets = MetaDocument.parse(json(bytes, url)).assets;
+        const document = checkDocument(map.mapId, suffix, bytes, url);
+        if (document !== null && 'assets' in document) {
+          assets = document.assets;
           total += assets.length;
         }
         files.set(suffix, bytes);
@@ -207,7 +194,7 @@ export async function installCatalogEntry(
       }
     };
     try {
-      await Promise.all(MAP_DOCUMENT_SUFFIXES.map((suffix) => fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES)));
+      await Promise.all(DOCUMENT_SUFFIXES.map((suffix) => fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES)));
       // The meta document supplies the allowlist; never fetch authored URLs or paths.
       for (const asset of assets) {
         signal.throwIfAborted();
@@ -224,9 +211,9 @@ export async function installCatalogEntry(
       if (bytes !== undefined) assetFiles.set(asset.id, { type: asset.type, bytes });
     }
     checkAssets(map.mapId, assets, assetFiles);
-    const terrain = files.get(TERRAIN);
+    const terrain = files.get(MAP_DOCUMENT_SUFFIXES.terrain);
     if (terrain === undefined) throw new CatalogInstallError('download', `${map.mapId} has no terrain`);
-    const script = files.get(SCRIPT);
+    const script = files.get(MAP_DOCUMENT_SUFFIXES.script);
     await options.beforeVerify?.();
     let fingerprint: string;
     try {
