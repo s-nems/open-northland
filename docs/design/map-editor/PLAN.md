@@ -375,7 +375,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-02 | Briefing pages | medium | M7-01 | - | no | todo |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | todo |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
-| M8-01 | Problem model | medium | M2-01 | - | yes | todo |
+| M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | todo |
 | M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
@@ -757,6 +757,9 @@ opened, with its words in every language.
 
 #### M2-03 Editor map model (medium)
 Goal: a map with its sub-maps held as typed v1 documents, loaded and saved in canonical form.
+- From M8-01: `packages/editor/src/model/` already owns the stage list and the catalogue text shape.
+  The sub-map and subject id types that `check/subject.ts` declares move to the map format's id types
+  in this package, and `check/` imports them.
 - Read: FORMAT.md "Canonical form", "Files of a map".
 - Scope: `packages/editor/src/model/`, `packages/editor/src/io/`. Lanes as typed arrays in memory. A
   save with byte-equal documents writes nothing; `revision` and `saved` change only when a document
@@ -1159,6 +1162,8 @@ Goal: the rule traps of RULES.md section 3, no way to win, seats that own no uni
 seat without a headquarters (warning), unreachable
 starts, fish on land, unused groups and places, missing translations, asset sizes, raw lines; each
 check with its stable id.
+- From M8-01: one check may report several ids, so the format validator (M1-03c) is wrapped once.
+  The refusal stage list in `check/ids.ts` is then imported from the validator instead of declared.
 - Verify: one test per check on a hand-built map; the 526-rule map's list in a preview.
 
 #### M8-05 Zip export and import (medium)
