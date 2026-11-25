@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ProblemFinding } from '../../src/check/checker.js';
+import type { Finding } from '../../src/check/checker.js';
 import type { CheckId } from '../../src/check/ids.js';
 import { buildProblemReport, countProblems, intendedMarksToSave } from '../../src/check/report.js';
 import type { ProblemSubject } from '../../src/check/subject.js';
@@ -11,7 +11,7 @@ function finding(
   subject: ProblemSubject = MAP,
   params: Record<string, string | number> = {},
 ) {
-  return { check, subject, message: { key: `check.${check}`, params } } satisfies ProblemFinding;
+  return { check, subject, message: { key: `check.${check}`, params } } satisfies Finding;
 }
 
 function cell(cell: number, subMap: ProblemSubject['subMap'] = null): ProblemSubject {
@@ -36,18 +36,50 @@ describe('problem report', () => {
     ]);
   });
 
+  it('blocks play by a replacing step only while it hides a Playable refusal', () => {
+    const rows = buildProblemReport([finding('players.addPlayers')], []);
+    expect(rows.map((row) => [row.check, row.section, row.blocksPlay])).toEqual([
+      ['players.addPlayers', 'todo', false],
+    ]);
+  });
+
   it('blocks play by a person seat without a unit once seats exist, never by a missing description', () => {
     const seat = { subMap: null, thing: { kind: 'seat', seat: 2 } } satisfies ProblemSubject;
-    const withSeat = buildProblemReport(
+    const rows = buildProblemReport(
       [finding('players.personSeatWithoutUnit', seat), finding('texts.writeDescription')],
       [],
     );
-    expect(
-      withSeat.filter((row) => row.blocksPlay).map((row) => [row.check, row.section, row.stage]),
-    ).toEqual([['players.personSeatWithoutUnit', 'blocks', 'players']]);
-    expect(buildProblemReport([finding('texts.writeDescription')], []).some((row) => row.blocksPlay)).toBe(
-      false,
+    expect(rows.map((row) => [row.check, row.section, row.stage, row.blocksPlay])).toEqual([
+      ['players.personSeatWithoutUnit', 'blocks', 'players', true],
+      ['texts.writeDescription', 'todo', 'texts', false],
+    ]);
+  });
+
+  it('orders rows by section, then by the check table, whatever order the findings came in', () => {
+    const rows = buildProblemReport(
+      [
+        finding('terrain.unknownMaterial', cell(1)),
+        finding('players.personSeatWithoutUnit'),
+        finding('players.noPersonSeat'),
+      ],
+      [],
     );
+    expect(rows.map((row) => row.check)).toEqual([
+      'players.noPersonSeat',
+      'players.personSeatWithoutUnit',
+      'terrain.unknownMaterial',
+    ]);
+  });
+
+  it('keeps a marked refusal or step out of the intended section', () => {
+    const rows = buildProblemReport(
+      [finding('players.noPersonSeat'), finding('texts.writeDescription')],
+      [
+        { check: 'players.noPersonSeat', subject: '/map' },
+        { check: 'texts.writeDescription', subject: '/map' },
+      ],
+    );
+    expect(rows.map((row) => row.section)).toEqual(['blocks', 'todo']);
   });
 
   it('moves a marked warning out of the count into the intended section', () => {

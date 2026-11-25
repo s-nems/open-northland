@@ -1,17 +1,19 @@
-/** A sub-map id; `null` is the main map. */
 export type SubMapId = `s${number}`;
 
-/** A rule, place, group, unit, text or page id of FORMAT.md "Identifiers". */
-export type SubjectId = `${'r' | 'p' | 'a' | 'sq' | 'g' | 'u' | 't' | 'pg'}${number}`;
+/** A rule, folder, place, group, unit, tribute, signal, text or page id of FORMAT.md "Identifiers". */
+export type SubjectId = `${'r' | 'f' | 'p' | 'a' | 'sq' | 'g' | 'u' | 'tr' | 'sg' | 't' | 'pg'}${number}`;
 
 /** What a problem is about: the place it jumps to and, with its check id, the key of an intended mark. */
 export interface ProblemSubject {
+  /** `null` is the main map. */
   readonly subMap: SubMapId | null;
   readonly thing:
     | { readonly kind: 'map' }
     | { readonly kind: 'seat'; readonly seat: number }
     | { readonly kind: 'cell'; readonly cell: number }
-    | { readonly kind: 'id'; readonly id: SubjectId };
+    | { readonly kind: 'id'; readonly id: SubjectId }
+    /** 16 lowercase hex digits; assets are map-wide, so the key ignores `subMap`. */
+    | { readonly kind: 'asset'; readonly asset: string };
 }
 
 /** The `intended[].subject` form of FORMAT.md "Meta document": `<scope>/<id>`, scope empty for the main map. */
@@ -27,5 +29,7 @@ export function subjectKey(subject: ProblemSubject): string {
       return `${scope}/cell${thing.cell}`;
     case 'id':
       return `${scope}/${thing.id}`;
+    case 'asset':
+      return `/${thing.asset}`;
   }
 }

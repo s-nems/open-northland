@@ -1,12 +1,6 @@
-import type { ProblemFinding, ProblemMessage } from './checker.js';
-import {
-  CHECKS,
-  type CheckDefinition,
-  type CheckId,
-  type StageId,
-  stageOfCheck,
-  type ValidationStage,
-} from './ids.js';
+import type { CatalogueText, StageId } from '../model/index.js';
+import type { Finding } from './checker.js';
+import { CHECKS, type CheckDefinition, type CheckId, stageOfCheck } from './ids.js';
 import { type ProblemSubject, subjectKey } from './subject.js';
 
 /** A warning the author marked „Tak ma być”, as `meta.intended` stores it. */
@@ -24,7 +18,7 @@ export interface ProblemRow {
   readonly section: ProblemSection;
   readonly check: CheckId;
   readonly stage: StageId;
-  readonly message: ProblemMessage;
+  readonly message: CatalogueText;
   readonly subjects: readonly ProblemSubject[];
   /** A refusal, or a step standing in for one: it stops „Zagraj”. */
   readonly blocksPlay: boolean;
@@ -36,22 +30,20 @@ export interface ProblemCounts {
   readonly todo: number;
 }
 
+const TABLE_ORDER: ReadonlyMap<string, number> = new Map(Object.keys(CHECKS).map((id, index) => [id, index]));
+
 /**
- * The rows of the check list from fresh findings. A firing step that stands in for a validation stage
- * hides that stage's refusals; a warning with a matching mark moves to `intended`.
+ * The rows of the check list from fresh findings, in section order and then `CHECKS` order. A firing
+ * step that replaces Playable hides the Playable refusals; a warning with a matching mark moves to
+ * `intended`.
  */
 export function buildProblemReport(
-  findings: readonly ProblemFinding[],
+  findings: readonly Finding[],
   intended: readonly IntendedMark[],
 ): readonly ProblemRow[] {
   const marks = new Set(intended.map(markKey));
-  const replaced = new Set<ValidationStage>();
-  for (const { check } of findings) {
-    const definition: CheckDefinition = CHECKS[check];
-    if (definition.severity === 'todo' && definition.standsInFor !== undefined) {
-      replaced.add(definition.standsInFor);
-    }
-  }
+  const replacing = findings.some(({ check }) => replacesPlayable(CHECKS[check]));
+  const hidesRefusal = replacing && findings.some(({ check }) => isPlayableRefusal(CHECKS[check]));
 
   type FoldedRow = ProblemRow & { subjects: ProblemSubject[] };
   const sections: Record<ProblemSection, Map<string, FoldedRow>> = {
@@ -60,10 +52,10 @@ export function buildProblemReport(
     todo: new Map(),
     intended: new Map(),
   };
-  for (const finding of findings) {
+  for (const finding of [...findings].sort((a, b) => tableIndex(a.check) - tableIndex(b.check))) {
     const definition: CheckDefinition = CHECKS[finding.check];
-    if (definition.severity === 'blocks' && replaced.has(definition.refusal)) continue;
-    const section = sectionOf(definition, marks.has(markKey(markOf(finding))));
+    if (replacing && isPlayableRefusal(definition)) continue;
+    const section = sectionOf(definition, marks.has(markKey(intendedMark(finding.check, finding.subject))));
     const rows = sections[section];
     const fold = `${finding.check}\n${finding.message.key}\n${paramsKey(finding.message)}`;
     const row = rows.get(fold);
@@ -77,9 +69,7 @@ export function buildProblemReport(
       stage: stageOfCheck(finding.check),
       message: finding.message,
       subjects: [finding.subject],
-      blocksPlay:
-        definition.severity === 'blocks' ||
-        (definition.severity === 'todo' && definition.standsInFor !== undefined),
+      blocksPlay: definition.severity === 'blocks' || (replacesPlayable(definition) && hidesRefusal),
     });
   }
   return SECTIONS.flatMap((section) => [...sections[section].values()]);
@@ -99,13 +89,19 @@ export function countProblems(rows: readonly ProblemRow[], stage?: StageId): Pro
   return { blocks, warnings, todo };
 }
 
+export function intendedMark(check: CheckId, subject: ProblemSubject): IntendedMark {
+  return { check, subject: subjectKey(subject) };
+}
+
 /** The marks a save keeps: those whose warning still fires, each once. */
 export function intendedMarksToSave(
-  findings: readonly ProblemFinding[],
+  findings: readonly Finding[],
   intended: readonly IntendedMark[],
 ): readonly IntendedMark[] {
   const firing = new Set(
-    findings.filter((finding) => CHECKS[finding.check].severity === 'warning').map((f) => markKey(markOf(f))),
+    findings
+      .filter((finding) => CHECKS[finding.check].severity === 'warning')
+      .map((finding) => markKey(intendedMark(finding.check, finding.subject))),
   );
   const kept = new Map<string, IntendedMark>();
   for (const mark of intended) {
@@ -115,19 +111,29 @@ export function intendedMarksToSave(
   return [...kept.values()];
 }
 
+function replacesPlayable(definition: CheckDefinition): boolean {
+  return definition.severity === 'todo' && definition.replacesPlayable === true;
+}
+
+function isPlayableRefusal(definition: CheckDefinition): boolean {
+  return definition.severity === 'blocks' && definition.refusal === 'playable';
+}
+
 function sectionOf(definition: CheckDefinition, marked: boolean): ProblemSection {
   if (definition.severity === 'warning') return marked ? 'intended' : 'warning';
   return definition.severity;
 }
 
-function markOf(finding: ProblemFinding): IntendedMark {
-  return { check: finding.check, subject: subjectKey(finding.subject) };
+function tableIndex(check: CheckId): number {
+  const index = TABLE_ORDER.get(check);
+  if (index === undefined) throw new Error(`check id ${check} is not in the table`);
+  return index;
 }
 
 function markKey(mark: IntendedMark): string {
   return `${mark.check}\n${mark.subject}`;
 }
 
-function paramsKey(message: ProblemMessage): string {
+function paramsKey(message: CatalogueText): string {
   return JSON.stringify(Object.entries(message.params).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }

@@ -1,16 +1,10 @@
-export {
-  type Check,
-  createProblemChecker,
-  type Finding,
-  type ProblemChecker,
-  type ProblemFinding,
-  type ProblemMessage,
-} from './checker.js';
-export type { CheckId, ModelPart, StageId } from './ids.js';
+export { type Check, createProblemChecker, type Finding, type ProblemChecker } from './checker.js';
+export type { CheckId, ModelPart } from './ids.js';
 export {
   buildProblemReport,
   countProblems,
   type IntendedMark,
+  intendedMark,
   intendedMarksToSave,
   type ProblemCounts,
   type ProblemRow,
