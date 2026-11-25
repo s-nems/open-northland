@@ -12,15 +12,12 @@ import {
 } from '@open-northland/render';
 import { type FogView, type SimEvent, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import type { createSoundDriver } from '../../content/audio/sound-driver.js';
-import { alreadyReported, reportError, reportErrorOf } from '../../diag/capture/report-error.js';
 import {
-  diag,
   type FrameSample,
   type FrameStats,
   framePhaseEmitter,
   recordTickDiagnostics,
 } from '../../diag/index.js';
-import { reportProblem } from '../../diag/report/problem.js';
 import { HUMAN_PLAYER } from '../../game/rules.js';
 import { peaceHoldsUntilTickOf } from '../../game/snapshot/index.js';
 import { pickableSeat, type ViewerSeat } from '../../game/viewer-seat.js';
@@ -67,6 +64,7 @@ import type { UnitControls } from '../unit-controls/index.js';
 import { lostGoalPulse } from '../unit-controls/lost-goals.js';
 import type { WorldHover } from '../world-hover.js';
 import { presentCombatEffects, type TickEffects } from './combat-effects.js';
+import { frameFailed } from './frame-failure.js';
 import type { GameViewDeps } from './game-view.js';
 import type { PerfReadout } from './perf-readout.js';
 import { type RafLoop, startRafLoop } from './raf-loop.js';
@@ -189,26 +187,6 @@ type FrameStage =
   | 'overlays'
   | 'audio'
   | 'stats';
-
-/** A frame threw, and the loop stopped for good: a frame that threw midway leaves the HUD and the
- *  renderer half updated, and a failed driver throws again on every advance, so a loop going on would
- *  draw a broken world or report the same error sixty times a second. A worker's error that failed
- *  the driver was reported as that worker's. */
-function frameFailed(error: unknown, stage: FrameStage): void {
-  if (!alreadyReported(error)) {
-    reportError('main', error, { facts: { frameStage: stage }, fatal: true });
-    return;
-  }
-  // Reported already, perhaps as a worker's error the game outlived: the stop itself must still show.
-  diag.error('crash', `the frame loop stopped in ${stage}`);
-  reportProblem({
-    trigger: 'error',
-    error: reportErrorOf('main', error),
-    facts: { frameStage: stage },
-    fatal: true,
-    reported: true,
-  });
-}
 
 /** The entity ids of the settlers and animals in a culled draw list - both draw as the `settler` kind. */
 function drawnCreatureIds(items: readonly DrawItem[]): number[] {
