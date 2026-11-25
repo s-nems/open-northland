@@ -5,6 +5,7 @@ import { saveDocuments } from '../../../src/io/index.js';
 import {
   addGearGood,
   addGearRow,
+  addWeaponUpgrade,
   blankGearSchedule,
   deleteGearRow,
   type GearSchedule,
@@ -137,5 +138,21 @@ describe('gear schedule', () => {
     const again = setGearNotice(model.main.script, model.main.strings, 0, 'title', 'pol', 'Znowu', kept);
     expect(gearOf(again).steps[0]?.notice).toEqual({ title: 't1', detail: 't2' });
     expect(again.records.get('t1')?.after).toEqual({ pol: 'Znowu' });
+  });
+
+  it('refuses a weapon upgrade that gives the weapon it takes or takes one another upgrade takes', () => {
+    const script = modulesScript();
+    const cell = { table: 'upgrades', step: 0, row: 0, column: 'to' } as const;
+    expect(setGearCell(script, { ...cell, value: 'spear_wooden' }).refused).toBe('sameWeapon');
+    expect(addWeaponUpgrade(script, 0, { from: 'spear_wooden', to: 'sword_long' }).refused).toBe(
+      'weaponTwice',
+    );
+    const bows = addWeaponUpgrade(script, 0, { from: 'bow_short', to: 'sword_long' });
+    expect(gearOf(bows).steps[0]?.weaponUpgrades).toEqual([
+      { from: 'spear_wooden', to: 'spear_iron' },
+      { from: 'bow_short', to: 'sword_long' },
+    ]);
+    const from = { table: 'upgrades', step: 0, row: 1, column: 'from', value: 'spear_wooden' } as const;
+    expect(setGearCell(bows.script, from).refused).toBe('weaponTwice');
   });
 });

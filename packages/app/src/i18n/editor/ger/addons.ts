@@ -324,12 +324,15 @@ export const addons = {
     lastSeat:
       'Die Lieferungen brauchen mindestens einen Spieler. Soll sie niemand bekommen, schalte den Zusatz aus.',
     lastGood: 'Eine Zuteilung braucht mindestens eine Ware.',
+    allUpgraded: 'Jede Waffe hat in dieser Lieferung schon einen Tausch.',
     refusals: {
       full: 'Mehr passt hier nicht: höchstens {max}.',
       last: 'Das bleibt: die Lieferungen brauchen es.',
       givesNothing: 'Eine Lieferung muss etwas geben: behalte eine Zuteilung oder einen Waffentausch.',
       lateStep: 'Die letzte Lieferung liegt schon so spät, wie ein Plan reicht.',
       sameTime: 'Lieferung {n} kommt schon um {time}.',
+      sameWeapon: 'Die Waffe würde zu sich selbst: wähle eine andere.',
+      weaponTwice: 'Diese Waffe hat in dieser Lieferung schon einen Tausch.',
     },
     steps: {
       on: 'Ausrüstung: eingeschaltet',

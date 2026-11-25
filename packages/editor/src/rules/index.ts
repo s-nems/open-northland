@@ -22,6 +22,7 @@ export {
 export {
   addGearGood,
   addGearRow,
+  addWeaponUpgrade,
   blankGearSchedule,
   deleteGearRow,
   type GearRefusal,

@@ -312,12 +312,15 @@ export const addons = {
     },
     lastSeat: 'The deliveries need one player at least. To give them to nobody, switch the add-on off.',
     lastGood: 'A grant needs one good at least.',
+    allUpgraded: 'Every weapon already has an upgrade in this delivery.',
     refusals: {
       full: 'No more fit here: {max} at most.',
       last: 'This one stays: the deliveries need it.',
       givesNothing: 'A delivery has to give something: keep a grant or a weapon upgrade.',
       lateStep: 'The last delivery is already as late as a schedule goes.',
       sameTime: 'Delivery {n} already comes at {time}.',
+      sameWeapon: 'The weapon would become itself: pick another.',
+      weaponTwice: 'This weapon already has an upgrade in this delivery.',
     },
     steps: {
       on: 'gear deliveries: switched on',

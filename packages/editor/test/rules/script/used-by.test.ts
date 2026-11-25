@@ -11,6 +11,7 @@ import {
 import {
   addGearGood,
   addGearRow,
+  addWeaponUpgrade,
   blankGearSchedule,
   deleteGearRow,
   type GearTable,
@@ -218,10 +219,14 @@ const ENTRIES: readonly CatalogueEntry[] = [
   { table: 'shortcuts', op: 'unlockHouse' },
 ];
 
-const GEAR_TABLES: readonly Exclude<GearTable, { table: 'goods' }>[] = [
+const GEAR_TABLES: readonly Extract<GearTable, { table: 'steps' | 'grants' }>[] = [
   { table: 'steps' },
   { table: 'grants', step: 0 },
-  { table: 'upgrades', step: 0 },
+];
+/** The weapon upgrades a walk adds, one that takes the fixture's own weapon. */
+const UPGRADES = [
+  { from: 'bow_short', to: 'bow_long' },
+  { from: 'spear_wooden', to: 'sword_long' },
 ];
 /** The maps a walk's mode may be a mode of. */
 const MODE_MAPS = ['fjord', 'forteca'];
@@ -247,15 +252,11 @@ function randomModuleEdit(
         case 1:
           return setGearSeat(script, seat, draw(2) === 0);
         case 2:
-          return addGearRow(script, table);
+          return draw(2) === 0
+            ? addGearRow(script, table)
+            : addWeaponUpgrade(script, 0, pick(UPGRADES) ?? { from: 'bow_short', to: 'bow_long' });
         case 3: {
-          const step = gearSchedule.steps[0];
-          const rows =
-            table.table === 'steps'
-              ? gearSchedule.steps
-              : table.table === 'grants'
-                ? step?.grants
-                : step?.weaponUpgrades;
+          const rows = table.table === 'steps' ? gearSchedule.steps : gearSchedule.steps[0]?.grants;
           return rows === undefined || rows.length === 0 ? undefined : deleteGearRow(script, table, 0);
         }
         case 4:

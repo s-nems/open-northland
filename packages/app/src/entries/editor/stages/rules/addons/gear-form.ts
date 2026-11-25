@@ -2,6 +2,7 @@ import { MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
 import {
   addGearGood,
   addGearRow,
+  addWeaponUpgrade,
   blankGearSchedule,
   deleteGearRow,
   type GearRefusal,
@@ -20,7 +21,14 @@ import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type Control, createNote, field, type Note, selectControl } from './fields.js';
-import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext, shapeOf } from './form.js';
+import {
+  type AddonForm,
+  type AddonFormDeps,
+  createAddonForm,
+  type FormContext,
+  type FormEdit,
+  shapeOf,
+} from './form.js';
 import { goodsList, seatToggles } from './lists.js';
 import { choicesOf, grid, noticeFields, rangedLabel, section } from './parts.js';
 import { numberCell, numberColumn, rowsTable, tableButton } from './tables.js';
@@ -97,6 +105,17 @@ function reasonOf(ctx: GearContext, words: GearWords, table: GearTable, refused:
   return ctx.refusal(refused, { max: gearTableState(ctx.script(), table).max });
 }
 
+/** The upgrade a new row of step `step` offers: the first weapon of the list no upgrade of the step
+ *  takes yet, to the weapon after it; null when every weapon has one. */
+function newUpgrade(ctx: GearContext, step: number): { readonly from: string; readonly to: string } | null {
+  const { weapons } = ctx.choices;
+  const taken = ctx.script().modules.gearSchedule?.steps[step]?.weaponUpgrades.map((each) => each.from) ?? [];
+  const at = weapons.findIndex((weapon) => !taken.includes(weapon.slug));
+  const from = weapons[at];
+  const to = weapons[(at + 1) % weapons.length];
+  return from === undefined || to === undefined || to === from ? null : { from: from.slug, to: to.slug };
+}
+
 /** The add button of a list (`row` null) or the delete button of its row `row`. */
 function button(
   ctx: GearContext,
@@ -111,6 +130,17 @@ function button(
 ): Control<GearSchedule> {
   const { table, key, row, note } = options;
   const rowKey = (at: number) => `${key}.${at}`;
+  const add = (): FormEdit<GearRefusal> => {
+    if (table.table !== 'upgrades') return addGearRow(ctx.script(), table);
+    const upgrade = newUpgrade(ctx, table.step);
+    if (upgrade === null) throw new Error('editor: no weapon left to upgrade');
+    return addWeaponUpgrade(ctx.script(), table.step, upgrade);
+  };
+  const addReason = (): string => {
+    const refused = reasonOf(ctx, words, table, gearTableState(ctx.script(), table).addRefused);
+    if (refused !== '' || table.table !== 'upgrades') return refused;
+    return newUpgrade(ctx, table.step) === null ? words.allUpgraded : '';
+  };
   return tableButton(ctx, {
     key: row === null ? `${key}.add` : `${rowKey(row)}.delete`,
     words: words.tables[table.table],
@@ -118,16 +148,9 @@ function button(
     note,
     rowKey,
     refused: () =>
-      reasonOf(
-        ctx,
-        words,
-        table,
-        row === null
-          ? gearTableState(ctx.script(), table).addRefused
-          : gearDeleteRefusal(ctx.script(), table, row),
-      ),
+      row === null ? addReason() : reasonOf(ctx, words, table, gearDeleteRefusal(ctx.script(), table, row)),
     count: () => gearTableState(ctx.script(), table).count,
-    edit: () => (row === null ? addGearRow(ctx.script(), table) : deleteGearRow(ctx.script(), table, row)),
+    edit: () => (row === null ? add() : deleteGearRow(ctx.script(), table, row)),
   });
 }
 

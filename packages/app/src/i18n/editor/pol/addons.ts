@@ -309,12 +309,15 @@ export const addons = {
     },
     lastSeat: 'Dostawy potrzebują co najmniej jednego gracza. Żeby nikt ich nie dostawał, wyłącz dodatek.',
     lastGood: 'Przydział potrzebuje co najmniej jednego towaru.',
+    allUpgraded: 'Każda broń ma już ulepszenie w tej dostawie.',
     refusals: {
       full: 'Więcej się nie zmieści: najwyżej {max}.',
       last: 'To zostaje: dostawy tego potrzebują.',
       givesNothing: 'Dostawa musi coś dawać: zostaw przydział albo ulepszenie broni.',
       lateStep: 'Ostatnia dostawa jest już najpóźniej, jak pozwala harmonogram.',
       sameTime: 'Dostawa {n} ma już porę {time}.',
+      sameWeapon: 'Broń zamieniałaby się w samą siebie: wybierz inną.',
+      weaponTwice: 'Ta broń ma już ulepszenie w tej dostawie.',
     },
     steps: {
       on: 'dostawy uzbrojenia: włączenie',

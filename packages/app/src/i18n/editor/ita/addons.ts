@@ -326,12 +326,15 @@ export const addons = {
     },
     lastSeat: "Le forniture richiedono almeno un giocatore. Perché nessuno le riceva, disattiva l'aggiunta.",
     lastGood: "Un'assegnazione richiede almeno una merce.",
+    allUpgraded: 'Ogni arma ha già un cambio in questa fornitura.',
     refusals: {
       full: 'Qui non ci sta altro: al massimo {max}.',
       last: 'Questo resta: le forniture ne hanno bisogno.',
       givesNothing: "Una fornitura deve dare qualcosa: tieni un'assegnazione o un cambio di arma.",
       lateStep: "L'ultima fornitura è già il più tardi possibile per un programma.",
       sameTime: 'La fornitura {n} arriva già alle {time}.',
+      sameWeapon: "L'arma diventerebbe sé stessa: scegline un'altra.",
+      weaponTwice: 'Questa arma ha già un cambio in questa fornitura.',
     },
     steps: {
       on: 'forniture di armi: attivazione',

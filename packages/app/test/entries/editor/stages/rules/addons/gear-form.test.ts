@@ -114,6 +114,15 @@ describe('the gear schedule form', () => {
     expect(document.activeElement?.getAttribute('data-key')).toBe('steps.0.grants.2.goods.add');
   });
 
+  it('offers the first weapon not yet upgraded, and says beside it why an upgrade that changes nothing is refused', async () => {
+    const opened = await openAddons(modulesScript(), GEAR);
+    click(control('steps.0.upgrades.add'));
+    expect(gearOf(opened)?.steps[0]?.weaponUpgrades[1]).toEqual({ from: 'spear_iron', to: 'sword_long' });
+    pick('steps.0.upgrades.1.from', 'spear_wooden');
+    expect(gearOf(opened)?.steps[0]?.weaponUpgrades[1]?.from).toBe('spear_iron');
+    expect(notes()).toEqual([opened.words.gearSchedule.refusals.weaponTwice]);
+  });
+
   it('shows an empty list of weapon upgrades not at all while the schedule is off', async () => {
     await openAddons(modulesScript(), GEAR);
     click(switchOf());

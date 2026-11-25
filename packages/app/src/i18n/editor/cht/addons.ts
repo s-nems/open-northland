@@ -276,12 +276,15 @@ export const addons = {
     },
     lastSeat: '補給至少需要一名玩家。若不想讓任何人獲得補給，請關閉此附加功能。',
     lastGood: '配給至少需要一件物品。',
+    allUpgraded: '每件武器在本次補給中都已有更換。',
     refusals: {
       full: '放不下更多了：最多 {max} 個。',
       last: '這一項必須保留：補給需要它。',
       givesNothing: '補給必須給出東西：請保留一項配給或一項武器更換。',
       lateStep: '最後一次補給已經是計劃允許的最晚時間。',
       sameTime: '補給 {n} 已經在 {time} 到來。',
+      sameWeapon: '武器會換成它自己：請選擇另一件。',
+      weaponTwice: '這件武器在本次補給中已有更換。',
     },
     steps: {
       on: '定時裝備補給：開啟',

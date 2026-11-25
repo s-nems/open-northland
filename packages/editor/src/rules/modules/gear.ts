@@ -29,8 +29,17 @@ type WeaponUpgrade = GearStep['weaponUpgrades'][number];
 
 /** Why an edit of the schedule left the script as it was: a list is at its longest (`full`) or keeps its
  *  last entry (`last`); a step would give nothing (`givesNothing`); a new step would fall past the
- *  longest time (`lateStep`); a step would share its time with another (`sameTime`). */
-export type GearRefusal = 'full' | 'last' | 'givesNothing' | 'lateStep' | 'sameTime';
+ *  longest time (`lateStep`); a step would share its time with another (`sameTime`); a weapon upgrade
+ *  would give the weapon it takes (`sameWeapon`) or take a weapon another upgrade of its step takes
+ *  (`weaponTwice`), which the game would never reach. */
+export type GearRefusal =
+  | 'full'
+  | 'last'
+  | 'givesNothing'
+  | 'lateStep'
+  | 'sameTime'
+  | 'sameWeapon'
+  | 'weaponTwice';
 
 export type GearEdit = ModuleEdit<GearRefusal>;
 
@@ -58,7 +67,8 @@ export type GearStepName =
 /** A list of the schedule: its steps, a step's grants or weapon upgrades, a grant's goods. */
 export type GearTable =
   | { readonly table: 'steps' }
-  | { readonly table: 'grants' | 'upgrades'; readonly step: number }
+  | { readonly table: 'grants'; readonly step: number }
+  | { readonly table: 'upgrades'; readonly step: number }
   | { readonly table: 'goods'; readonly step: number; readonly grant: number };
 
 /** One value of a list's row and its new value. */
@@ -98,9 +108,6 @@ const MINUTE = 60;
  *  siege map's first step in short. Editor design values. */
 const NEW_STEP_SECONDS = 60 * MINUTE;
 const NEW_GRANT: GearGrant = { goods: ['armor_leather'], chancePct: percent, extraChancePct: 0 };
-/** A new upgrade turns wooden spears into iron ones, as the content's siege map's first step does.
- *  Editor design value. */
-const NEW_UPGRADE: WeaponUpgrade = { from: 'spear_wooden', to: 'spear_iron' };
 /** The time a new step takes after the last one: 15:00, the content's siege map's steps' beat. Editor
  *  design value. */
 const NEW_STEP_GAP_SECONDS = 15 * MINUTE;
@@ -274,37 +281,58 @@ function addRefusal(gear: GearSchedule, table: GearTable): GearRefusal | null {
 
 /**
  * A new row at the end of a list, which repeats the last: a step 15:00 after the last with its grants
- * and upgrades but no notice, a grant or an upgrade as the step's last one or a new one. A good is added
- * by {@link addGearGood}.
+ * and upgrades but no notice, or a grant as the step's last one or a new one. A weapon upgrade is added
+ * by {@link addWeaponUpgrade}, a good by {@link addGearGood}.
  */
-export function addGearRow(script: ScriptDocument, table: Exclude<GearTable, { table: 'goods' }>): GearEdit {
+export function addGearRow(
+  script: ScriptDocument,
+  table: { readonly table: 'steps' } | { readonly table: 'grants'; readonly step: number },
+): GearEdit {
   const gear = moduleOf(script, 'gearSchedule');
   const rows = rowsOf(gear, table);
   const params = rowParams(table, rows.rows.length);
   const why = addRefusal(gear, table);
   if (why !== null) return refused(script, rows.add, why, params);
-  switch (table.table) {
-    case 'steps': {
-      const last = rowAt(gear.steps, gear.steps.length - 1, 'steps');
-      const atSeconds = Math.min(seconds, last.atSeconds + NEW_STEP_GAP_SECONDS);
-      return gearEdit(
-        script,
-        stepRows(gear).put([...gear.steps, { ...cloneStep(last), atSeconds }]),
-        rows.add,
-        params,
-      );
-    }
-    case 'grants': {
-      const grants = grantRows(gear, table.step);
-      const last = grants.rows.at(-1) ?? NEW_GRANT;
-      return gearEdit(script, grants.put([...grants.rows, cloneGrant(last)]), rows.add, params);
-    }
-    case 'upgrades': {
-      const upgrades = upgradeRows(gear, table.step);
-      const last = upgrades.rows.at(-1) ?? NEW_UPGRADE;
-      return gearEdit(script, upgrades.put([...upgrades.rows, { ...last }]), rows.add, params);
-    }
+  if (table.table === 'grants') {
+    const grants = grantRows(gear, table.step);
+    const last = grants.rows.at(-1) ?? NEW_GRANT;
+    return gearEdit(script, grants.put([...grants.rows, cloneGrant(last)]), rows.add, params);
   }
+  const last = rowAt(gear.steps, gear.steps.length - 1, 'steps');
+  const atSeconds = Math.min(seconds, last.atSeconds + NEW_STEP_GAP_SECONDS);
+  return gearEdit(
+    script,
+    stepRows(gear).put([...gear.steps, { ...cloneStep(last), atSeconds }]),
+    rows.add,
+    params,
+  );
+}
+
+/** Why `upgrade`, as row `row` of step `step`'s upgrades or a new one for null, does nothing: it gives
+ *  the weapon it takes, or takes one another upgrade of the step takes. */
+function upgradeRefusal(
+  gear: GearSchedule,
+  step: number,
+  row: number | null,
+  upgrade: WeaponUpgrade,
+): GearRefusal | null {
+  if (upgrade.from === upgrade.to) return 'sameWeapon';
+  const others = rowAt(gear.steps, step, 'steps').weaponUpgrades.filter((_, at) => at !== row);
+  return others.some((other) => other.from === upgrade.from) ? 'weaponTwice' : null;
+}
+
+/** `upgrade` joins step `step`'s weapon upgrades; refused as {@link upgradeRefusal} says, or when the
+ *  list is at its longest. */
+export function addWeaponUpgrade(script: ScriptDocument, step: number, upgrade: WeaponUpgrade): GearEdit {
+  assertSlug(upgrade.from, slug);
+  assertSlug(upgrade.to, slug);
+  const gear = moduleOf(script, 'gearSchedule');
+  const table = { table: 'upgrades', step } as const;
+  const upgrades = upgradeRows(gear, step);
+  const params = rowParams(table, upgrades.rows.length);
+  const why = addRefusal(gear, table) ?? upgradeRefusal(gear, step, null, upgrade);
+  if (why !== null) return refused(script, 'addUpgrade', why, params);
+  return gearEdit(script, upgrades.put([...upgrades.rows, { ...upgrade }]), 'addUpgrade', params);
 }
 
 /** Good `good` joins grant `grant` of step `step`; a good it lists already leaves it as it is. */
@@ -385,10 +413,14 @@ export function setGearCell(script: ScriptDocument, cell: GearCell): GearEdit {
     case 'upgrades': {
       assertSlug(cell.value, slug);
       const { column, value } = cell;
-      const change = (upgrade: WeaponUpgrade): WeaponUpgrade =>
-        column === 'from' ? { ...upgrade, from: value } : { ...upgrade, to: value };
-      const next = changedRow(gear, upgradeRows(gear, cell.step), cell.row, change, 'upgrades');
-      return gearEdit(script, next, step, rowParams(cell, cell.row));
+      const params = rowParams(cell, cell.row);
+      const old = rowAt(rowAt(gear.steps, cell.step, 'steps').weaponUpgrades, cell.row, 'upgrades');
+      const upgrade = column === 'from' ? { ...old, from: value } : { ...old, to: value };
+      if (upgrade[column] === old[column]) return gearEdit(script, gear, step, params);
+      const why = upgradeRefusal(gear, cell.step, cell.row, upgrade);
+      if (why !== null) return refused(script, step, why, params);
+      const next = changedRow(gear, upgradeRows(gear, cell.step), cell.row, () => upgrade, 'upgrades');
+      return gearEdit(script, next, step, params);
     }
   }
 }
