@@ -33,7 +33,7 @@ export const ROUTES = {
   editor: {
     query: (mapId) => `editor=${mapId}&sound=off&fullscreen=off`,
     frames: 'animationFrames',
-    viewSelector: '.editor-view__top',
+    viewSelector: '.editor-frame',
   },
 };
 const STOP_NOTICES = '.boot-notice, .editor-notice__note';
