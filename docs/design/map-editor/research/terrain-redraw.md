@@ -276,7 +276,7 @@ In place (`packages/render/src/gpu/`, `packages/render/src/data/terrain/` and `d
   new record takes the old one's place in the chunk's `quads`, in the build's order, in the animated
   and clipped batch slots, the light index and a playing clip. A tall object takes its old place in its
   block and mints anew. Chunk and bin bounds hold the pre-lift feet, and the cull pad grows with the
-  height field, so nothing is refitted. A pair that differs in more is removed and added.
+  height field, so nothing is refitted. A pair that batches otherwise is removed and added.
 - `writeCellColoursInBox` rewrites a box of the per-cell ground colours that the minimap and
   `GroundTone` read.
 

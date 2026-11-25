@@ -1146,16 +1146,16 @@ Goal: an edit to the model reaches the screen without a full reload.
   again, its other fields the same, `lift` from the renderer's field (`liftAtNode`, left out at 0) and
   `brightness` from `renderer.brightnessField()` over its walk footprint as `loadMapObjects` reads it,
   and a clip's `once.rest` placed again the same way. The layer then holds what a load of the new
-  records builds; a pair differing in more is removed and added, correct but slower. `loadMapObjects`
+  records builds; a pair that batches otherwise is removed and added, correct but slower. `loadMapObjects`
   places a record in a closure (`placeAt`, `content/object-gfx/objects.ts`), so the bridge moves that
   out to place one again, and keeps the new records in its placement map. Before `finishTerrainEdit`
   it rewrites the box of the cell colours it gave `setGroundColours` with
   `writeCellColoursInBox(ground, width, box, colourOfPattern, cells)`; `loadMinimapCellColours` keeps
   its per-pattern colours to itself, and a name the ground dictionary gains needs its page read. The
-  minimap picture bakes its scene once (`createMinimapSurface`), and a height edit moves the map's mean
-  height, which every cell's light reads: the picture follows an edit only by a new scene and a whole
-  rebake at the stroke's end. Shore waves (`setGroundWaves`) bake their lift at load and have no move
-  seam.
+  minimap picture is this package's too: it bakes its scene once (`createMinimapSurface`), and a height
+  edit moves the map's mean height, which every cell's light reads, so at a stroke's end the bridge
+  hands the surface a new scene and the worker rebakes the whole picture (the cell field alone 158 ms
+  on 650 x 650, 341 ms on 1000 x 1000).
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1360,7 +1360,8 @@ history.
   runs in the stroke's `finally`. The renderer's share is in M3-02a's Result line.
 - From M3-02b: the five height tools and „Woda” also move the objects standing on the changed cells,
   through the bridge's `moveMapObjects` call (M2-08) in the same frame as `updateTerrainRegion`; its cost
-  is in M3-02b's Result line. „Woda” on a shore leaves the shore waves at their old lift (M2-08).
+  is in M3-02b's Result line. The shore waves (`setGroundWaves`) bake their lift at load and
+  `GroundWaveLayer` has no move seam: this package gives them a way to follow a „Woda” edit.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
