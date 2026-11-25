@@ -96,7 +96,7 @@ function strays(lane: ArrayLike<number>, rule: ArrayLike<number>, before: ArrayL
 }
 
 describe('exception upkeep', () => {
-  it('drops the exceptions a ground stroke turned into the rule’s value, and no other', () => {
+  it('drops the exceptions a ground stroke turned into the rule’s value, and no shade exception else', () => {
     const MEADOW_COST = 2;
     const BORDER_SHADE = 0;
     let cleared = 0;
@@ -125,14 +125,39 @@ describe('exception upkeep', () => {
         before.roughness,
         NO_ROUGHNESS_EXCEPTION,
       );
-      expect({ shade, roughness }, `seed ${seed}`).toEqual({
+      expect({ shade, redundant: roughness.redundant }, `seed ${seed}`).toEqual({
         shade: { redundant: [], dropped: [] },
-        roughness: { redundant: [], dropped: [] },
+        redundant: [],
       });
       cleared += before.roughness.filter((value, node) => value !== terrain.lanes.roughness[node]).length;
     }
     // The strokes did reach exceptions.
     expect(cleared).toBeGreaterThan(100);
+  });
+
+  it('drops a roughness exception on the nodes of a repainted triangle and no further, and undo brings it back', () => {
+    // An imported 0 on every node of a mountain map. A stamp of meadow rewrites the six triangles
+    // at the vertex (12, 12), whose nodes lie within two of its node (24, 24).
+    const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'mountain all', 'mountain 01'));
+    const edit = model.editTerrain(null);
+    for (const node of terrain.lanes.roughness.keys()) edit.set('roughness', node, 0);
+    edit.finish(STEP);
+    const stroke = model.editTerrain(null);
+    const upkeep = exceptionUpkeep(terrain, stroke, RULES.grounds);
+    groundStroke(terrain, stroke, RULES, upkeep, { material: 'meadow green', spread: true }).paint([
+      12 * WIDTH + 12,
+    ]);
+    upkeep.settle();
+    const step = stroke.finish(STEP);
+    const nodeWidth = WIDTH * 2;
+    const freed = [...terrain.lanes.roughness].flatMap((value, node) =>
+      value === NO_ROUGHNESS_EXCEPTION ? [[node % nodeWidth, Math.floor(node / nodeWidth)]] : [],
+    );
+    // The hexagon of 19 nodes around the vertex: 3, 4, 5, 4 and 3 nodes on the rows 22 to 26.
+    expect(freed).toHaveLength(19);
+    expect(freed.every(([hx = 0, hy = 0]) => Math.abs(hx - 24) <= 2 && Math.abs(hy - 24) <= 2)).toBe(true);
+    step?.revert();
+    expect([...terrain.lanes.roughness].every((value) => value === 0)).toBe(true);
   });
 
   it('drops the shade exceptions of every cell that reads a levelled height, two rows up and two columns east', () => {

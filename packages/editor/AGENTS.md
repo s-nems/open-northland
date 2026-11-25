@@ -41,7 +41,8 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - A ground stroke paints one material, and one `ExceptionUpkeep` serves the whole terrain edit: every
   tool that changes ground patterns or heights tells it the box, and `settle` runs once before the
   edit's `finish`. That keeps `shade` and `roughness` canonical: an exception holds its value through
-  the edit and leaves the lane where its rule came to give that value.
+  the edit and leaves the lane where its rule came to give that value. A roughness exception also
+  leaves where the edit rewrote a triangle touching its node (FORMAT.md "Terrain document").
 - A stroke rewrites a triangle's pattern only where the triangle's material, the lowest-priority one
   of its corners, changed between the map before the stroke and after it. Imported ground the rules
   do not give back stays until a stroke changes what it rests on.

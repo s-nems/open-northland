@@ -1,4 +1,5 @@
 import { type CellBox, growBox } from '@open-northland/render/data';
+import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty } from '../model/bounds.js';
 import type { EditorTerrain, TerrainEdit } from '../model/index.js';
 import type { ExceptionUpkeep } from './exception-upkeep.js';
 import type { GroundRules } from './ground-rules.js';
@@ -38,28 +39,6 @@ const SPREAD_TO = 2;
 /** In place of a triangle's rank: the paint left its material as it was. */
 const UNCHANGED = 0xffff;
 
-/** A box that grows by the cells put into it. */
-interface Bounds {
-  minCol: number;
-  maxCol: number;
-  minRow: number;
-  maxRow: number;
-}
-
-const emptyBounds = (): Bounds => ({
-  minCol: Infinity,
-  maxCol: -Infinity,
-  minRow: Infinity,
-  maxRow: -Infinity,
-});
-
-function include(bounds: Bounds, column: number, row: number): void {
-  if (column < bounds.minCol) bounds.minCol = column;
-  if (column > bounds.maxCol) bounds.maxCol = column;
-  if (row < bounds.minRow) bounds.minRow = row;
-  if (row > bounds.maxRow) bounds.maxRow = row;
-}
-
 /**
  * A stroke that paints `paint` on `terrain` through `edit`, baking by `rules` and telling `upkeep`
  * the ground it changed. Throws a RangeError for a material the content lacks.
@@ -88,11 +67,17 @@ export function groundStroke(
   let ranksA = new Uint16Array(0);
   let ranksB = new Uint16Array(0);
 
+  const includeCell = (bounds: Bounds, cell: number): void => {
+    const column = cell % width;
+    const row = (cell - column) / width;
+    include(bounds, column, column, row, row);
+  };
+
   /**
    * Marks, in the box `around`, the vertices of `cells` and, when the stroke spreads, their
    * lower-ranked neighbours, and returns the box of the marked vertices that hold another material.
    */
-  const mark = (cells: ArrayLike<number>, around: CellBox): Bounds => {
+  const mark = (cells: ArrayLike<number>, around: CellBox): CellBox | null => {
     const columns = around.maxCol - around.minCol + 1;
     const at = (cell: number): number => {
       const column = cell % width;
@@ -101,12 +86,10 @@ export function groundStroke(
     const changing = emptyBounds();
     const take = (cell: number, as: number): void => {
       marks[at(cell)] = as;
-      if (materials[cell] === own) return;
-      const column = cell % width;
-      include(changing, column, (cell - column) / width);
+      if (materials[cell] !== own) includeCell(changing, cell);
     };
     for (let i = 0; i < cells.length; i++) take(cells[i] ?? 0, PAINTED);
-    if (!paint.spread) return changing;
+    if (!paint.spread) return isEmpty(changing) ? null : cellBoxOf(changing);
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i] ?? 0;
       const column = cell % width;
@@ -117,7 +100,7 @@ export function groundStroke(
         if ((ranks[materials[beside] ?? 0] ?? 0) > rank) take(beside, SPREAD_TO);
       }
     }
-    return changing;
+    return isEmpty(changing) ? null : cellBoxOf(changing);
   };
 
   /** Writes the stroke's material on the marked vertices of `around` inside `changing`. */
@@ -143,9 +126,9 @@ export function groundStroke(
 
   /**
    * Gives the triangles of `box` whose rank is no longer the one `ranksA` and `ranksB` hold their
-   * new material's pattern, and returns the box of the cells it wrote.
+   * new material's pattern, and tells the upkeep each of them and the box of their cells.
    */
-  const bake = (box: CellBox): Bounds => {
+  const bake = (box: CellBox): void => {
     const columns = box.maxCol - box.minCol + 1;
     const baked = emptyBounds();
     for (let row = box.minRow; row <= box.maxRow; row++) {
@@ -159,22 +142,26 @@ export function groundStroke(
         const changedB = b !== ranksB[kept + column];
         ranksA[kept + column] = changedA ? a : UNCHANGED;
         ranksB[kept + column] = changedB ? b : UNCHANGED;
-        if (changedA || changedB) include(changed, column, row);
+        if (changedA || changedB) include(changed, column, column, row, row);
       }
-      if (changed.minCol > changed.maxCol) continue;
-      edit.keep('groundA', first + changed.minCol, first + changed.maxCol + 1);
-      edit.keep('groundB', first + changed.minCol, first + changed.maxCol + 1);
-      for (let column = changed.minCol; column <= changed.maxCol; column++) {
+      if (isEmpty(changed)) continue;
+      edit.keep('groundA', first + changed.minX, first + changed.maxX + 1);
+      edit.keep('groundB', first + changed.minX, first + changed.maxX + 1);
+      for (let column = changed.minX; column <= changed.maxX; column++) {
         const a = ranksA[kept + column] ?? UNCHANGED;
         const b = ranksB[kept + column] ?? UNCHANGED;
-        if (a !== UNCHANGED) groundA[first + column] = patternOf(a, column, row);
-        if (b !== UNCHANGED)
+        if (a !== UNCHANGED) {
+          groundA[first + column] = patternOf(a, column, row);
+          upkeep.patternChanged(column, row, 'a');
+        }
+        if (b !== UNCHANGED) {
           groundB[first + column] = a === b ? (groundA[first + column] ?? 0) : patternOf(b, column, row);
+          upkeep.patternChanged(column, row, 'b');
+        }
       }
-      include(baked, changed.minCol, row);
-      include(baked, changed.maxCol, row);
+      include(baked, changed.minX, changed.maxX, row, row);
     }
-    return baked;
+    if (!isEmpty(baked)) upkeep.groundChanged(cellBoxOf(baked));
   };
 
   return {
@@ -185,16 +172,15 @@ export function groundStroke(
         const cell = cells[i] ?? -1;
         if (!Number.isInteger(cell) || cell < 0 || cell >= materials.length)
           throw new RangeError(`ground stroke: no cell ${cell} on a map of ${materials.length}`);
-        const column = cell % width;
-        include(painted, column, (cell - column) / width);
+        includeCell(painted, cell);
       }
       knowRanks();
-      const around = paint.spread ? growBox(painted, 1, width, height) : painted;
+      const around = growBox(cellBoxOf(painted), paint.spread ? 1 : 0, width, height);
       const size = (around.maxCol - around.minCol + 1) * (around.maxRow - around.minRow + 1);
       if (marks.length < size) marks = new Uint8Array(size);
       else marks.fill(0, 0, size);
       const changing = mark(cells, around);
-      if (changing.minCol > changing.maxCol) return;
+      if (changing === null) return;
       // A changed vertex is a corner of triangles of its own cell and of the cells beside it.
       const box = growBox(changing, 1, width, height);
       const columns = box.maxCol - box.minCol + 1;
@@ -211,8 +197,7 @@ export function groundStroke(
         }
       }
       writeMaterials(around, changing);
-      const baked = bake(box);
-      if (baked.minCol <= baked.maxCol) upkeep.groundChanged(baked);
+      bake(box);
     },
   };
 }

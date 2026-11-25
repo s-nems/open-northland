@@ -16,12 +16,14 @@ const LEAST_TILING_BLOCKS = 2;
 
 /**
  * The blocks a side the tiling of a material repeats over where that is not the number of its blocks
- * a side, at least {@link LEAST_TILING_BLOCKS}. Observation on the content maps: with these periods
- * the tiling gives back 65% of the `plaster 1x1` triangles, 62% of `mud 2x2` and 49% of
- * `desertStone 3x3`, against 2% to 3% with the general period. The two other `desertStone` sets occur
- * on no map that tiles by a rule and take the period of `desertStone 3x3`, an editor design value.
+ * a side, at least {@link LEAST_TILING_BLOCKS}; the keys are material names of the content.
+ * Observation on the content maps: with these periods the tiling gives back 65% of the `plaster 1x1`
+ * triangles, 62% of `mud 2x2` and 49% of `desertStone 3x3`, against 2% to 3% with the general period.
+ * Approximation: `desertStone oracle` and `desertStone underworld` take the period of
+ * `desertStone 3x3`, whose block set they repeat under other textures; they occur on no map that
+ * tiles by a rule, so nothing shows their own.
  */
-const TILING_BLOCKS: Readonly<Record<string, number>> = {
+export const TILING_BLOCKS: Readonly<Record<string, number>> = {
   'plaster 1x1': 1,
   'mud 2x2': 4,
   'desertStone 3x3': 4,

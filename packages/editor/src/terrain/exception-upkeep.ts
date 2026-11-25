@@ -1,27 +1,36 @@
-import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  type NodeBox,
+  TRIANGLE_A_NODES,
+  TRIANGLE_B_NODES,
+  TRIANGLE_NODE_SPAN,
+} from '@open-northland/data';
 import {
   type GroundTable,
   MIN_CONTINENT_NODES,
   roughnessInBox,
   shadeRule,
 } from '@open-northland/data/map-format';
-import type { CellBox } from '@open-northland/render/data';
+import { type CellBox, growBox } from '@open-northland/render/data';
+import { type Bounds, emptyBounds, include, nodeBoxOf } from '../model/bounds.js';
 import {
   type EditorTerrain,
   IN_SET,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
-  type NodeBox,
   type TerrainEdit,
 } from '../model/index.js';
 
 /**
  * Keeps the `shade` and `roughness` lanes of one terrain edit in canonical form (FORMAT.md
- * "Canonical form"): an exception holds its value through the edit, and where the edit made its rule
- * give that very value, it leaves the lane.
+ * "Canonical form"). A roughness exception on a node of a triangle whose pattern the edit changed
+ * leaves the lane: it rested on that ground. Every other exception holds its value through the edit
+ * and leaves the lane only where the edit made its rule give that very value.
  */
 export interface ExceptionUpkeep {
-  /** The ground patterns of cells inside `box` changed. */
+  /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed. */
+  patternChanged(column: number, row: number, triangle: 'a' | 'b'): void;
+  /** The ground patterns of cells inside `box` changed, each already told to `patternChanged`. */
   groundChanged(box: CellBox): void;
   /** The heights of cells inside `box` changed. */
   elevationChanged(box: CellBox): void;
@@ -36,61 +45,42 @@ const SHADE_COLUMNS_WEST = 2;
 /** The inclusive box of cells whose shade a change of the ground patterns inside `box` can move: a
  *  cell's shade reads the six triangles at its vertex, of its own row and the row above. */
 export function shadeReachOfGround(box: CellBox, width: number, height: number): CellBox {
-  return clip(
-    { ...box, minCol: box.minCol - 1, maxCol: box.maxCol + 1, maxRow: box.maxRow + 1 },
-    width,
-    height,
-  );
+  const reach = { ...box, minCol: box.minCol - 1, maxCol: box.maxCol + 1, maxRow: box.maxRow + 1 };
+  return growBox(reach, 0, width, height);
 }
 
 /** The inclusive box of cells whose shade a change of the heights inside `box` can move: a cell's
  *  shade reads heights up to two rows below it and two columns west. */
 export function shadeReachOfElevation(box: CellBox, width: number, height: number): CellBox {
-  return clip(
-    { ...box, minRow: box.minRow - SHADE_ROWS_BELOW, maxCol: box.maxCol + SHADE_COLUMNS_WEST },
-    width,
-    height,
-  );
+  const reach = { ...box, minRow: box.minRow - SHADE_ROWS_BELOW, maxCol: box.maxCol + SHADE_COLUMNS_WEST };
+  return growBox(reach, 0, width, height);
 }
-
-/**
- * The nodes a triangle of a cell touches reach this far around the cell's centre node: one node west
- * and two east of it, two rows down.
- */
-const TRIANGLE_NODES_WEST = 1;
-const TRIANGLE_NODES_EAST = 2;
-const TRIANGLE_NODE_ROWS = 2;
 
 /** The side of the squares of nodes the roughness rule is computed in at a time, an editor design
  *  value: one pass of the rule serves the exceptions that lie together. */
-const SETTLE_SQUARE_NODES = 32;
+const SETTLE_SQUARE_NODES = 256;
 
 /** `nodes` by the square of {@link SETTLE_SQUARE_NODES} they lie in, each group with its own box. */
 function squares(
   nodes: Iterable<number>,
   nodeWidth: number,
 ): Iterable<{ readonly box: NodeBox; readonly nodes: readonly number[] }> {
-  const groups = new Map<number, { box: NodeBox; nodes: number[] }>();
+  const groups = new Map<number, { readonly bounds: Bounds; readonly nodes: number[] }>();
   const squaresPerRow = Math.ceil(nodeWidth / SETTLE_SQUARE_NODES);
   for (const node of nodes) {
     const hx = node % nodeWidth;
     const hy = (node - hx) / nodeWidth;
     const square =
       Math.floor(hy / SETTLE_SQUARE_NODES) * squaresPerRow + Math.floor(hx / SETTLE_SQUARE_NODES);
-    const group = groups.get(square);
+    let group = groups.get(square);
     if (group === undefined) {
-      groups.set(square, { box: { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy }, nodes: [node] });
-      continue;
+      group = { bounds: emptyBounds(), nodes: [] };
+      groups.set(square, group);
     }
     group.nodes.push(node);
-    group.box = {
-      minHx: Math.min(group.box.minHx, hx),
-      maxHx: Math.max(group.box.maxHx, hx),
-      minHy: Math.min(group.box.minHy, hy),
-      maxHy: Math.max(group.box.maxHy, hy),
-    };
+    include(group.bounds, hx, hx, hy, hy);
   }
-  return groups.values();
+  return [...groups.values()].map((group) => ({ box: nodeBoxOf(group.bounds), nodes: group.nodes }));
 }
 
 /**
@@ -122,15 +112,15 @@ export function exceptionUpkeep(
    * smallest continent of those, which a region growing or shrinking past that size takes along.
    */
   const noteRoughness = ({ minCol, maxCol, minRow, maxRow }: CellBox): void => {
-    const minHx = Math.max(0, minCol * HALF_CELLS_PER_CELL - TRIANGLE_NODES_WEST - MIN_CONTINENT_NODES);
+    const minHx = Math.max(0, minCol * HALF_CELLS_PER_CELL - TRIANGLE_NODE_SPAN.west - MIN_CONTINENT_NODES);
     const maxHx = Math.min(
       nodeWidth - 1,
-      maxCol * HALF_CELLS_PER_CELL + 1 + TRIANGLE_NODES_EAST + MIN_CONTINENT_NODES,
+      maxCol * HALF_CELLS_PER_CELL + 1 + TRIANGLE_NODE_SPAN.east + MIN_CONTINENT_NODES,
     );
     const minHy = Math.max(0, minRow * HALF_CELLS_PER_CELL - MIN_CONTINENT_NODES);
     const maxHy = Math.min(
       nodeHeight - 1,
-      maxRow * HALF_CELLS_PER_CELL + TRIANGLE_NODE_ROWS + MIN_CONTINENT_NODES,
+      maxRow * HALF_CELLS_PER_CELL + TRIANGLE_NODE_SPAN.south + MIN_CONTINENT_NODES,
     );
     for (let hy = minHy; hy <= maxHy; hy++) {
       for (let node = hy * nodeWidth + minHx; node <= hy * nodeWidth + maxHx; node++) {
@@ -139,6 +129,18 @@ export function exceptionUpkeep(
     }
   };
   return {
+    patternChanged(column, row, triangle) {
+      const hx = column * HALF_CELLS_PER_CELL + (row & 1);
+      const hy = row * HALF_CELLS_PER_CELL;
+      for (const [dx, dy] of triangle === 'a' ? TRIANGLE_A_NODES : TRIANGLE_B_NODES) {
+        const x = hx + dx;
+        const y = hy + dy;
+        if (x < 0 || x >= nodeWidth || y >= nodeHeight) continue;
+        const node = y * nodeWidth + x;
+        if (lanes.roughness[node] !== NO_ROUGHNESS_EXCEPTION)
+          edit.set('roughness', node, NO_ROUGHNESS_EXCEPTION);
+      }
+    },
     groundChanged(box) {
       noteShade(shadeReachOfGround(box, width, height));
       noteRoughness(box);
@@ -154,7 +156,8 @@ export function exceptionUpkeep(
         if (lanes.shade[cell] === shadeAt(column, (cell - column) / width))
           edit.set('shade', cell, NO_SHADE_EXCEPTION);
       }
-      for (const { box, nodes } of squares(roughNodes, nodeWidth)) {
+      const held = [...roughNodes].filter((node) => lanes.roughness[node] !== NO_ROUGHNESS_EXCEPTION);
+      for (const { box, nodes } of squares(held, nodeWidth)) {
         const roads = { nodes: nodes.filter((node) => lanes.roads[node] === IN_SET) };
         const rule = roughnessInBox({ width, height, ground, roads }, grounds, box);
         const columns = box.maxHx - box.minHx + 1;
@@ -167,14 +170,5 @@ export function exceptionUpkeep(
       shadeCells.clear();
       roughNodes.clear();
     },
-  };
-}
-
-function clip(box: CellBox, width: number, height: number): CellBox {
-  return {
-    minCol: Math.max(0, box.minCol),
-    maxCol: Math.min(width - 1, box.maxCol),
-    minRow: Math.max(0, box.minRow),
-    maxRow: Math.min(height - 1, box.maxRow),
   };
 }

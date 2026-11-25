@@ -61,8 +61,10 @@ export function groundRules(view: MapConversionView): GroundRules {
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
     patternAt: (rank, column, row) => {
       const tile = tiles[rank];
-      if (tile === undefined) throw new RangeError(`ground rules: no material of rank ${rank}`);
-      return tile.names[(row % tile.rows) * tile.columns + (column % tile.columns)] ?? '';
+      const name = tile?.names[(row % tile.rows) * tile.columns + (column % tile.columns)];
+      if (name === undefined)
+        throw new RangeError(`ground rules: no pattern of rank ${rank} at cell ${column}, ${row}`);
+      return name;
     },
   };
 }
