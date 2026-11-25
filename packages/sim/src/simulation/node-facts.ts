@@ -1,0 +1,159 @@
+/**
+ * What every node of the map allows and what takes it, as plain data for a view that draws a world it
+ * never steps. Each fact is read from the rule the simulation itself decides by: walking from the
+ * walk-block overlay settlers route under, building from the placement count grid the `placeBuilding`
+ * command gates on.
+ */
+import type { ContentSet } from '@open-northland/data';
+import {
+  Building,
+  Palisade,
+  Position,
+  ResourceFootprint,
+  Settler,
+  Signpost,
+  Vehicle,
+} from '../components/index.js';
+import type { Entity, World } from '../ecs/world.js';
+import { nodeOfPosition } from '../nav/halfcell.js';
+import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
+import { forEachVehicleFootprintNode } from '../systems/footprint/index.js';
+import { placementBlockerGrid } from '../systems/footprint/placement/blocker-grid.js';
+import {
+  BUILDING_ZONE,
+  buildingBlockerCells,
+  OBSTACLE,
+  palisadeBodyCells,
+  resourceBlockerCells,
+} from '../systems/footprint/placement/blockers.js';
+import { buildingBodyMayCover } from '../systems/footprint/placement/building.js';
+import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
+import { eachLandscapeBlockCell } from '../systems/landscape/view.js';
+import { syncRoadLane } from '../systems/roads/index.js';
+import { NODE_SET_STRIDE, type NodeSetAnswer } from './probe-answers.js';
+
+/** The bits of {@link NodeFactsAnswer.facts}. */
+export const NODE_FACT = {
+  /** A settler may stand on the node: walkable ground no object's walk body blocks. */
+  walk: 1,
+  /** Some building's walls may stand on the node, as one node of its footprint. */
+  build: 2,
+  /** Open water, where ships sail. */
+  water: 4,
+  road: 8,
+  /** An object's walk body blocks the node. */
+  blocked: 16,
+  /** An object takes the node without blocking walking: ground a building keeps free, the node a unit
+   *  stands on, a vehicle's disc, a signpost. */
+  held: 32,
+} as const;
+
+/** A taker entry that names nothing: of an entity where a landscape placement takes the node, of a
+ *  placement where an entity does. */
+export const NO_TAKER = -1;
+
+export interface NodeFactsAnswer {
+  /** The half-cell lattice. */
+  readonly width: number;
+  readonly height: number;
+  /** {@link NODE_FACT} bits per node, row-major. */
+  readonly facts: Uint8Array;
+  /** The nodes an object blocks or holds, packed ascending as a {@link NodeSetAnswer}. */
+  readonly taken: NodeSetAnswer;
+  /** The entity that takes each node of {@link taken}, in its order, else {@link NO_TAKER}. */
+  readonly takerEntities: Int32Array;
+  /** The type of the landscape placement that takes each node of {@link taken}, else {@link NO_TAKER}:
+   *  a node a walk block nothing else names may have neither. */
+  readonly takerLandscapes: Int32Array;
+}
+
+/** How strongly a thing claims a node: a walk body over a thing fixed on the ground (the ground a
+ *  building keeps, a signpost), both over a mover standing there. */
+const BODY = 3;
+const FIXED = 2;
+const MOVER = 1;
+const UNCLAIMED = 0;
+
+/** The facts of every node: one pass over the map and one over each kind of thing that takes ground,
+ *  for a world built once and never stepped. A node two things claim names the stronger claim, the
+ *  first claimant on a tie. */
+export function nodeFactsAnswer(world: World, content: ContentSet, terrain: TerrainGraph): NodeFactsAnswer {
+  const { width, height, nodeCount } = terrain;
+  const claim = new Uint8Array(nodeCount);
+  const entities = new Int32Array(nodeCount);
+  const landscapes = new Int32Array(nodeCount);
+  /** `entity` and `landscape` as the answer names a taker. */
+  const take = (hx: number, hy: number, strength: number, entity: number, landscape: number) => {
+    if (!terrain.inBounds(hx, hy)) return;
+    const node = terrain.nodeAt(hx, hy);
+    if ((claim[node] ?? UNCLAIMED) >= strength) return;
+    claim[node] = strength;
+    entities[node] = entity;
+    landscapes[node] = landscape;
+  };
+  const byEntity = (e: Entity, strength: number) => (hx: number, hy: number) =>
+    take(hx, hy, strength, e, NO_TAKER);
+
+  eachLandscapeBlockCell(world, terrain, (node, channel, typeId) => {
+    if (channel === 'walk') take(terrain.xOf(node), terrain.yOf(node), BODY, NO_TAKER, typeId);
+  });
+  for (const e of world.canonicalQuery(ResourceFootprint, Position)) {
+    resourceBlockerCells(world, e, (hx, hy, channel) => {
+      if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
+    });
+  }
+  for (const e of world.canonicalQuery(Building, Position)) {
+    buildingBlockerCells(world, content, e, (hx, hy, channel) => {
+      if (channel === OBSTACLE) take(hx, hy, BODY, e, NO_TAKER);
+      else if (channel === BUILDING_ZONE) take(hx, hy, FIXED, e, NO_TAKER);
+    });
+  }
+  for (const e of world.canonicalQuery(Palisade, Position)) palisadeBodyCells(world, e, byEntity(e, BODY));
+  for (const e of world.canonicalQuery(Signpost, Position)) standOn(world, e, byEntity(e, FIXED));
+  for (const e of world.canonicalQuery(Vehicle, Position))
+    forEachVehicleFootprintNode(world, content, terrain, e, byEntity(e, MOVER));
+  for (const e of world.canonicalQuery(Settler, Position)) standOn(world, e, byEntity(e, MOVER));
+
+  syncRoadLane(world, terrain);
+  const blocked = walkBlockMask(world, { content }, terrain).levelled();
+  const grid = placementBlockerGrid(world, content, terrain);
+  const facts = new Uint8Array(nodeCount);
+  let takenCount = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const node = (y * width + x) as NodeId;
+      const walkBlocked = blocked.has(node);
+      let bits = 0;
+      if (terrain.isWalkable(node) && !walkBlocked) bits |= NODE_FACT.walk;
+      if (buildingBodyMayCover(grid, x, y)) bits |= NODE_FACT.build;
+      if (terrain.isWater(node)) bits |= NODE_FACT.water;
+      if (terrain.isRoad(node)) bits |= NODE_FACT.road;
+      if (walkBlocked) bits |= NODE_FACT.blocked;
+      else if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) bits |= NODE_FACT.held;
+      facts[node] = bits;
+      if ((bits & (NODE_FACT.blocked | NODE_FACT.held)) !== 0) takenCount++;
+    }
+  }
+
+  const taken = new Uint32Array(takenCount);
+  const takerEntities = new Int32Array(takenCount).fill(NO_TAKER);
+  const takerLandscapes = new Int32Array(takenCount).fill(NO_TAKER);
+  let at = 0;
+  for (let node = 0; node < nodeCount; node++) {
+    if (((facts[node] ?? 0) & (NODE_FACT.blocked | NODE_FACT.held)) === 0) continue;
+    taken[at] = Math.floor(node / width) * NODE_SET_STRIDE + (node % width);
+    if ((claim[node] ?? UNCLAIMED) !== UNCLAIMED) {
+      takerEntities[at] = entities[node] ?? NO_TAKER;
+      takerLandscapes[at] = landscapes[node] ?? NO_TAKER;
+    }
+    at++;
+  }
+  return { width, height, facts, taken, takerEntities, takerLandscapes };
+}
+
+/** Hand the node `e` stands on to `visit`. */
+function standOn(world: World, e: Entity, visit: (hx: number, hy: number) => void): void {
+  const p = world.get(e, Position);
+  const { hx, hy } = nodeOfPosition(p.x, p.y);
+  visit(hx, hy);
+}

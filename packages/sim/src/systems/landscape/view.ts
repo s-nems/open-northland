@@ -504,7 +504,7 @@ function freshCounts(world: World, terrain: TerrainGraph): BlockCounts {
 /** Visit every on-map node a standing landscape placement blocks, read straight from the map and the
  *  edit state, the way a cold cache would build its counts: a resource-backed placement blocks through
  *  its resource instead. A node two placements block is visited for each. */
-function eachLandscapeBlockCell(
+export function eachLandscapeBlockCell(
   world: World,
   terrain: TerrainGraph,
   visit: (node: NodeId, channel: 'walk' | 'build', typeId: number) => void,

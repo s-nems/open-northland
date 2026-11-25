@@ -64,6 +64,7 @@ import { SnapshotDeltaStream, type SnapshotDeltaStreamOptions } from './inspect/
 import type { HalfCellNode, NodeArea } from './nav/halfcell.js';
 import { buildTerrainGraph, type TerrainGraph, type TerrainMap } from './nav/terrain/index.js';
 import { hashSimState } from './simulation/hash.js';
+import { type NodeFactsAnswer, nodeFactsAnswer } from './simulation/node-facts.js';
 import {
   type MooringAnswer,
   mooringAnswerFor,
@@ -618,6 +619,12 @@ export class Simulation {
    */
   signpostBlockerVersion(): string {
     return signpostBlockerVersionOf(this.world);
+  }
+
+  /** What every node allows and what takes it, as plain data; null for a mapless sim. One pass over the
+   *  map, for a world built once and never stepped. */
+  nodeFacts(): NodeFactsAnswer | null {
+    return this.terrain === undefined ? null : nodeFactsAnswer(this.world, this.content, this.terrain);
   }
 
   /** The footprint body cells of every under-construction building; the same array while no site changes. */

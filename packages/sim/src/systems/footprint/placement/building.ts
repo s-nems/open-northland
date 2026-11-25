@@ -85,6 +85,13 @@ function bodyCellOpen(grid: PlacementGrid, slot: number): boolean {
   return (grid.exclusion[slot] ?? 0) === 0 && (grid.palisadeBody[slot] ?? 0) === 0;
 }
 
+/** Whether some building's walls may stand on on-map node `(x, y)`: the node passes both the reserved
+ *  zone's and the family body's test of {@link canPlaceAnchor}. Whether a given building fits still
+ *  takes every node of its footprint. */
+export function buildingBodyMayCover(grid: PlacementGrid, x: number, y: number): boolean {
+  return reservedCellOpen(grid, x, y) && bodyCellOpen(grid, y * grid.terrain.width + x);
+}
+
 function bodyTouchesGrass(
   terrain: TerrainGraph,
   body: readonly FootprintCell[],
