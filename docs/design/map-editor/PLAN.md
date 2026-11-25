@@ -2260,7 +2260,13 @@ where it misses its target.
   its roads. Median of 7 in Node on an Apple M2 Pro at a load of about 8: 26 ms on
   asgard-campaign_01_07 (220 x 432, 1,909 road nodes), 13 ms on wybrzeze_czarow (250 x 250, 945) and
   on boso_przez_swiat (250 x 250, 618). Every editor world rebuild (M2-08) pays it again on a map
-  with roads; measure it at 1000 x 1000 with the unit edit row of `bench:editor`.
+  with roads; measure it at 1000 x 1000 with the unit edit row of `bench:editor`. The worst case to
+  measure is a 1000 x 1000 map with a road on every node: about 4 million ids copied by the lowering,
+  cloned to the session worker, held in the road shards and written into every save.
+  A known cosmetic limit: the static layer keeps the scenery on every node of the map's own road set,
+  so where an upgrade lifted a painted road, the building later fell and the player laid a road there,
+  a restore without the layer's memory draws that scenery again on the player's road. The snapshot
+  cannot tell that road from the map's own.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
