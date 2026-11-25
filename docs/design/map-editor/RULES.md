@@ -113,7 +113,7 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{attitude}` | friendly, neutral, hostile | the diplomacy window's adjective | 25 |
 | `{text}` | a line of the map's string table, in the language shown beside the field | quoted text | 27 |
 | `{page}` | a briefing page | its name (the page's `label`) in quotes | 34 |
-| `{sound}` | a sound effect: the stored number is the script's sound id, which the sound bank binds by `logicSoundType` | its name, or the number while the name list is not reachable (M0-S3) | 26 |
+| `{sound}` | a sound effect: the stored number is the script's sound id, which the sound bank binds by `logicSoundType` | the bound group's name, or the number for an id no group binds | 26 |
 | `{traits}` | the human behaviour mask (MISSIONS.md "Human behaviour flags") | preset name or a list of traits | 29 or 7 |
 | `{signal}` | an external AI flag, 0 to 99 | its name in quotes | 24 |
 | `{line}` | an info line („wiersz informacji”), 0 to 4 | 1 to 5, top to bottom | 36 |
@@ -584,8 +584,8 @@ the check list's blocking heading, and the draft carries it as its reason.
 | --- | --- | --- |
 | player, player2 | dropdown of the Players stage roster: script number, colour, name; plus "dzikie" or "wszyscy gracze" where valid | no |
 | tribe, species, job, vehicle type, house type, good | dropdown from content in the game's names, filtered by tribe where the opcode pairs them; icons from the game's art | no |
-| building and level | dropdown of the tribe's house records, each named with its level as the game names it | no |
-| landscape | searchable list of landscape graphics with a thumbnail and the allowed size range; without the size range (M0-S3), size 0..255 | no |
+| building and level | dropdown of the tribe's house records (the IR's `buildingBobs` rows: tribe, type, level 0 to 4, `editName`), each named with its level as the game names it | no |
+| landscape | searchable list of landscape graphics with a thumbnail and the allowed size range: 0 to the lower of the graphic's `maxValency` and its logic type's, which every graphic carries (1 for most, at most 100) | no |
 | n, level | number field from 0 (counts in a condition from 1, RULES.md section 3 "Amount 0") to 2147483647; a level from the content's levels for that kind; a film 0..2147483647; overlay and marker 0..9 | no |
 | time | mm:ss field that also accepts seconds ("600") | no |
 | point | named points, „Wskaż na mapie” (click, then name it), or typed x, y in script nodes (labelled hexy) drawn on the map as typed | yes |
@@ -599,13 +599,13 @@ the check list's blocking heading, and the draft carries it as its reason.
 | attitude | three buttons: przyjazny, neutralny, wrogi | no |
 | text | inline text field with the language it writes shown beside it; a missing translation counts in the Texts stage | no |
 | page | list of briefing pages by name with a preview; „nowa strona” opens the Texts stage | no |
-| sound | list of sound groups by name (the sound bank's `logicSoundType` binding) with a play button; a number field 0..2147483647 until M0-S3 confirms the list is reachable | no |
+| sound | list of the 118 sound groups bound to a `logicSoundType` id (ids 1 to 119), each by the bank's own name with a play button; a number field 0..2147483647 beside it for an id no group binds | no |
 | traits | checklist of behaviour bits, presets from the corpus masks: 272507 (strażnik w miejscu), 8315 (postać fabularna), 512 (powolny), 8192 (agresywny), 16384 (duch), 32 (bez rozkazów). `SetAnimal` offers the mask as one number field, since no animal bit is named | no |
 | chest kinds | checklist of the 11 categories of the slot table, in that order | no |
 | signal | a named signal shared with the seat's computer table, or „nowy sygnał”, which takes the lowest free slot 0..99 | no |
 | line | buttons 1 to 5, top to bottom | no |
 | map | sub-maps of the map (SPEC "Sub-maps"); they play in single-player only. `AllowMap` and `CloseMap` take two number fields, campaign and mission | no |
-| tint | swatch palette from the vertex colour table; a number field 0..255 until M0-S3 confirms the table is reachable | no |
+| tint | swatch palette from the vertex colour table, entries 1 to 255, each drawn as its multiplier over a ground sample (UI.md „Barwa”) | no |
 | marker, overlay | number 0 to 9 with a preview | no |
 | on/off | a word pair in the sentence ("otwórz"/"zamknij", "deszcz"/"śnieg", "z załogą"/"bez") | no |
 
@@ -864,10 +864,6 @@ sentence templates live in the editor catalogue in all seven languages (PLAN.md 
 
 ## Unknowns to verify
 
-- Which content lists the editor can read for each picker: the sound group names by
-  `logicSoundType`, the vertex colour table, the house records per tribe with levels, the landscape
-  sizes. Each exists in generated content; their reach from the editor route is measured by PLAN.md
-  M0-S3. Default: the number fields of section 4.
 - A countdown on screen: the info lines count goods, buildings, people, soldiers and animals, never
   time. A time limit shows no timer unless the engine adds one.
 - The behaviour bits marked as readings in MISSIONS.md, before the trait presets carry plain names.
