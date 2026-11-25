@@ -386,7 +386,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
 | M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
-| M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08 | M8-05 („Wczytaj z pliku”) | no | todo |
+| M9-05 | Original-format maps from disk | medium | M9-02, M8-05, M1-08, M7-03 | M8-05 („Wczytaj z pliku”) | no | todo |
 | M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
 | M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
 | M10-03 | Editor help pages | small | M9-03 | - | no | todo |
@@ -1432,6 +1432,10 @@ UI.md "First screen, library, dialogs").
   (raw script lines, names without a slug, dropped lines, missing texts or pictures) into rows of the
   problem model (M8-01) and into the „Mapa wczytana” list. „Wczytaj z pliku” tells an editor zip
   (M8-05) from an original archive by its content, not its name.
+- From M0-S7: the importer leaves a converted map's pictures as they are, since it also runs where
+  no image decoder exists, and a picture over the side limit refuses the whole map at load. This
+  entrance runs in the browser, so it downscales such a picture with the upload path's conversion
+  (M7-03) and names it in the „Mapa wczytana” list; a map is never refused for a picture's size.
 - A lone `map.dat` without its folder: report what the importer makes of it. If it converts to a
   usable terrain-only map, accept it and say in the list what was missing; otherwise refuse it with
   the reason and name the folder as the thing to pick.
