@@ -79,8 +79,8 @@ export interface FormContext<Value, Refusal extends string> {
    *  `table`: the focus follows it there, to the field it was on or, when the drawing took the focus,
    *  to `field`, and the row shows where it went. */
   follow(table: string, from: number, to: number, field: string): void;
-  /** Hand the keyboard to the control of `key` in the form as it is drawn now, or to the first control
-   *  of the row `key` names. */
+  /** Hand the keyboard to the control of `key` in the form as it is drawn now, or to the first field
+   *  of the row `key` names, past the delete buttons of its goods. */
   focus(key: string): void;
 }
 
@@ -267,7 +267,9 @@ export function createAddonForm<Value, Refusal extends string>(
     focus(key) {
       const control =
         root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`) ??
-        root.querySelector(`[data-row="${key}"]`)?.querySelector<HTMLElement>('input, button');
+        root
+          .querySelector(`[data-row="${key}"]`)
+          ?.querySelector<HTMLElement>('input, button:not(.editor-addon__remove)');
       control?.focus();
     },
   };

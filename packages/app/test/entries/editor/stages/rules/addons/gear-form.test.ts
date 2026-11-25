@@ -106,9 +106,23 @@ describe('the gear schedule form', () => {
     expect(input('steps.0.notice.detail').disabled).toBe(false);
   });
 
-  it('hands a new delivery its first field', async () => {
+  it('hands a new delivery or grant its first field, past the delete buttons of its goods', async () => {
     await openAddons(modulesScript(), GEAR);
     click(control('steps.add'));
     expect(document.activeElement?.getAttribute('data-key')).toBe('steps.2.atSeconds');
+    click(control('steps.0.grants.add'));
+    expect(document.activeElement?.getAttribute('data-key')).toBe('steps.0.grants.2.goods.add');
+  });
+
+  it('shows an empty list of weapon upgrades not at all while the schedule is off', async () => {
+    await openAddons(modulesScript(), GEAR);
+    click(switchOf());
+    const captions = [
+      ...shownForm().querySelectorAll<HTMLElement>('[data-row="steps.1"] .editor-addon__caption'),
+    ];
+    expect(captions.filter((caption) => !caption.hidden).map((caption) => caption.textContent)).toEqual([
+      'Dostawa 2',
+      'Przydziały',
+    ]);
   });
 });

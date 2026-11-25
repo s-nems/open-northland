@@ -92,7 +92,14 @@ export function rowsTable<Value, Refusal extends string>(
   const { key, columns } = options;
   const root = element('div', 'editor-addon__rows');
   const caption = element('h5', 'editor-addon__caption');
-  ctx.control<Control<Value>>({ element: caption, show: (value) => write(caption, options.caption(value)) });
+  // An add-on that is off takes no rows, so an empty table shows nothing of itself then.
+  ctx.control<Control<Value>>({
+    element: caption,
+    show(value, enabled) {
+      write(caption, options.caption(value));
+      setHidden(caption, !enabled && options.rows === 0);
+    },
+  });
   const grid = element('table', 'editor-addon__table');
   const head = element('tr', '');
   for (const column of columns) {
