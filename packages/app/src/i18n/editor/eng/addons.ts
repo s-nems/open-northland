@@ -365,6 +365,7 @@ export const addons = {
     },
     units: { hitpoints: 'points', scalePct: '%' },
     heroNote: "The glow in the player's colour, and needs that never fall.",
+    personHitpoints: 'An ordinary person has {hitpoints} points of health.',
     emptied: 'An empty name goes when you leave the field; the hero stays unnamed.',
     tables: {
       placed: {

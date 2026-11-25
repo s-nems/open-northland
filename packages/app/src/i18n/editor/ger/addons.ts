@@ -377,6 +377,7 @@ export const addons = {
     },
     units: { hitpoints: 'Punkte', scalePct: '%' },
     heroNote: 'Das Leuchten in der Farbe des Spielers und Bedürfnisse, die nie sinken.',
+    personHitpoints: 'Ein gewöhnlicher Mensch hat {hitpoints} Punkte Gesundheit.',
     emptied: 'Ein leerer Name verschwindet, wenn du das Feld verlässt; der Held bleibt ohne Namen.',
     tables: { placed: { add: 'Held hinzufügen', remove: 'Held löschen' } },
     refusals: {

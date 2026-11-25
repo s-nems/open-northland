@@ -44,6 +44,9 @@ describe('the heroes form', () => {
     type('heroes.0.name', 'Ragnar');
     expect(opened.model.main.strings.texts.t1?.pol).toBe('Ragnar');
     expect(shownForm().querySelector('[data-row="heroes.0"] h5')?.textContent).toBe('Bohater 1: Ragnar');
+    expect(shownForm().querySelector('[data-row="heroes.0"] .editor-addon__hint')?.textContent).toBe(
+      'Zwykła osoba ma 5000 pkt zdrowia.',
+    );
   });
 
   it('hands a new hero his first field with his point marked to set', async () => {

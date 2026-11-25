@@ -362,6 +362,7 @@ export const addons = {
     },
     units: { hitpoints: 'pkt', scalePct: '%' },
     heroNote: 'Poświata w barwie gracza i potrzeby, które nie spadają.',
+    personHitpoints: 'Zwykła osoba ma {hitpoints} pkt zdrowia.',
     emptied: 'Puste imię zniknie po wyjściu z pola; bohater zostanie bez imienia.',
     tables: {
       placed: {

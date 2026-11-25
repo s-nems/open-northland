@@ -379,6 +379,7 @@ export const addons = {
     },
     units: { hitpoints: 'punti', scalePct: '%' },
     heroNote: 'Il bagliore nel colore del giocatore e bisogni che non calano mai.',
+    personHitpoints: 'Una persona comune ha {hitpoints} punti di salute.',
     emptied: "Un nome vuoto sparisce quando lasci il campo; l'eroe resta senza nome.",
     tables: { placed: { add: 'Aggiungi un eroe', remove: "Elimina l'eroe" } },
     refusals: {

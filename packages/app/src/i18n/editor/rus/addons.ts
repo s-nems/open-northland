@@ -371,6 +371,7 @@ export const addons = {
     },
     units: { hitpoints: 'ед.', scalePct: '%' },
     heroNote: 'Свечение цвета игрока и потребности, которые не падают.',
+    personHitpoints: 'У обычного человека {hitpoints} ед. здоровья.',
     emptied: 'Пустое имя исчезнет, когда вы покинете поле; герой останется без имени.',
     tables: { placed: { add: 'Добавить героя', remove: 'Удалить героя' } },
     refusals: {

@@ -328,6 +328,7 @@ export const addons = {
     },
     units: { hitpoints: '點', scalePct: '%' },
     heroNote: '玩家顏色的光芒，以及永不下降的需求。',
+    personHitpoints: '普通人有 {hitpoints} 點生命。',
     emptied: '離開欄位後空名字會被移除；英雄將沒有名字。',
     tables: { placed: { add: '新增英雄', remove: '刪除英雄' } },
     refusals: {

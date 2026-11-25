@@ -16,6 +16,7 @@ import {
   setHeroName,
   switchHeroes,
 } from '@open-northland/editor/rules';
+import { systems } from '@open-northland/sim';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -143,12 +144,19 @@ function numberField(ctx: HeroContext, words: HeroWords, row: number, column: He
       write: (value) => ctx.commit(setHeroCell(ctx.script(), { row, column, value }), note),
     }),
   );
-  return field(
+  const shown = field(
     rangedLabel(ctx.form, label, heroBounds(column), false),
     control.element,
     words.units[column],
     note,
   ).element;
+  if (column === 'hitpoints') {
+    // The game's own health of a person, which a hero's is measured against.
+    const hint = element('p', 'editor-note editor-addon__hint');
+    write(hint, formatMessage(words.personHitpoints, { hitpoints: systems.HUMAN_HITPOINTS }));
+    shown.append(hint);
+  }
+  return shown;
 }
 
 /** The heading of a hero's card: his number, and his name once he has one. */
