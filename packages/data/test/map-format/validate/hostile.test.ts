@@ -16,11 +16,15 @@ import {
   scriptWithRules,
   strings,
   subMap,
+  terrain,
 } from './fixture.js';
 
 const validate = (map: Draft) => validateMap(filesOf(map), NAMES);
+const SUB_MAPS = ['s1', 's2', 's3', 's4'];
 const listing = (count: number) =>
   meta({ subMaps: Array.from({ length: count }, (_, at) => ({ id: `s${at + 1}`, title: { pol: 'x' } })) });
+
+const LISTING = listing(SUB_MAPS.length);
 
 describe('hostile input', () => {
   it('refuses a listing of more sub-maps than a map may join once, before reading any', () => {
@@ -77,22 +81,83 @@ describe('hostile input', () => {
     expect(result.ok ? [] : result.refusals).toHaveLength(MAX_REFUSED_ENTRIES + 1);
   });
 
-  it('refuses a document that is no object, or is nested past what the parser reads, without throwing', () => {
+  it('refuses a document that is no object or is cut short, without throwing', () => {
     for (const text of ['null', '7', '"terrain"', '[]', '', '['.repeat(200_000)]) {
       const result = validate(draft({ terrain: text }));
       expect(result, text.slice(0, 12)).toMatchObject({ ok: false, stage: 'parse' });
     }
   });
 
+  it('refuses a value nested deeply inside a list, without throwing', () => {
+    for (const depth of [1000, 200_000]) {
+      const units = `${'['.repeat(depth)}${']'.repeat(depth)}`;
+      const text = JSON.stringify(script({ units: 'UNITS' })).replace('"UNITS"', units);
+      const result = validate(draft({ script: text }));
+      expect(result.ok, `depth ${depth}`).toBe(false);
+    }
+  });
+
   it('lists the first findings of a stage and counts the rest', () => {
     const extra = 5;
-    const units = new Array(MAX_LISTED_FINDINGS + extra + 1).fill(PERSON);
+    const count = MAX_LISTED_FINDINGS + extra;
+    const units = Array.from({ length: count }, (_, at) => ({ ...PERSON, id: `u${at}`, hx: 99 }));
     const raw = { op: 'raw', tokens: ['SetLandspace'] };
-    const rules = [rule('r1', [], new Array(MAX_LISTED_FINDINGS + extra).fill(raw))];
+    const rules = [rule('r1', [], new Array(count).fill(raw))];
     const result = validate(draft({ script: scriptWithRules(rules, { units }) }));
-    expect(result).toMatchObject({ ok: false, stage: 'identity', omitted: extra, omittedWarnings: extra });
+    expect(result).toMatchObject({ ok: false, stage: 'fit', omitted: extra, omittedWarnings: extra });
     expect(result.ok ? 0 : result.refusals.length).toBe(MAX_LISTED_FINDINGS);
     expect(result.warnings).toHaveLength(MAX_LISTED_FINDINGS);
+  });
+
+  it('names a few repeats of a dictionary name and of a unit id, however many there are', () => {
+    const found = (repeats: number) => {
+      const names = new Array(repeats).fill('meadow 01');
+      const ground = terrain();
+      const repeated = (id?: string) =>
+        terrain(
+          { ground: { ...ground.ground, patterns: names }, objects: { ...ground.objects, types: names } },
+          id,
+        );
+      const subMaps = Object.fromEntries(SUB_MAPS.map((id) => [id, subMap(id, { terrain: repeated(id) })]));
+      const result = validate(draft({ meta: LISTING, terrain: repeated(), subMaps }));
+      return result.ok ? 0 : result.refusals.length + result.omitted;
+    };
+    // Two dictionaries in each of the main map and four sub-maps.
+    const dictionaries = 2 * (SUB_MAPS.length + 1);
+    expect(found(50)).toBe(dictionaries * MAX_REFUSED_ENTRIES);
+    expect(found(5000)).toBe(dictionaries * MAX_REFUSED_ENTRIES);
+
+    const units = new Array(5000).fill(PERSON);
+    const subMaps = Object.fromEntries(
+      SUB_MAPS.map((id) => [id, subMap(id, { script: script({ units }, id) })]),
+    );
+    const result = validate(draft({ meta: LISTING, script: script({ units }), subMaps }));
+    expect(result).toMatchObject({ ok: false, stage: 'identity', omitted: 0 });
+    expect(result.ok ? 0 : result.refusals.length).toBe((SUB_MAPS.length + 1) * MAX_REFUSED_ENTRIES);
+  });
+
+  it('parses no further document once the refusals have filled their list', () => {
+    const rules = new Array(MAX_REFUSED_ENTRIES).fill({ conditions: new Array(MAX_REFUSED_ENTRIES).fill(1) });
+    const wrong = (id?: string) => script({ folders: new Array(MAX_REFUSED_ENTRIES).fill({ rules }) }, id);
+    const refusals = (subMaps: readonly string[]) => {
+      const documents = Object.fromEntries(subMaps.map((id) => [id, subMap(id, { script: wrong(id) })]));
+      const result = validate(draft({ meta: listing(subMaps.length), script: wrong(), subMaps: documents }));
+      return result.ok ? 0 : result.refusals.length + result.omitted;
+    };
+    const one = refusals([]);
+    expect(one).toBeGreaterThan(MAX_LISTED_FINDINGS / 2);
+    // The second document fills the list; the forty after it are not parsed.
+    expect(refusals(Array.from({ length: 41 }, (_, at) => `s${at + 1}`))).toBe(2 * one);
+  });
+
+  it('cuts a text a finding carries to a length that does not grow with the document', () => {
+    const op = 'x'.repeat(100_000);
+    const rules = [rule('r1', [], [{ op: 'raw', tokens: [op] }])];
+    const result = validate(draft({ script: scriptWithRules(rules) }));
+    const [warned] = result.warnings;
+    expect(warned?.warning === 'script.rawLine' ? warned.params.op.length : 0).toBe(303);
+    const longName = script({ seats: [{ seat: 0, type: 'human', tribe: 'v'.repeat(257), colour: 'blue' }] });
+    expect(refusalsOf(draft({ script: longName }))).toEqual(['shape.invalid @ script seats.0.tribe']);
   });
 
   it('names a malformed entry of the sub-map listing instead of calling its sub-maps unlisted', () => {

@@ -1,6 +1,6 @@
 import { assetIdOf, assetTypeOf } from '../assets.js';
 import type { MapAssetFile, MapDocuments } from '../files.js';
-import { type FindingDocument, type MapRefusal, refusal } from './findings.js';
+import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 
 const META: FindingDocument = { document: 'meta', subMap: null };
 
@@ -9,8 +9,11 @@ const META: FindingDocument = { document: 'meta', subMap: null };
  * bytes give the asset's id. A file's type is the one its name gives it, and its bytes must open as
  * a file of that type does. Unlisted files are ignored.
  */
-export function assetRefusals(map: MapDocuments, files: ReadonlyMap<string, MapAssetFile>): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+export function assetRefusals(
+  map: MapDocuments,
+  files: ReadonlyMap<string, MapAssetFile>,
+): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   for (const [index, listed] of map.meta.assets.entries()) {
     const path = ['assets', index];
     const asset = listed.id;

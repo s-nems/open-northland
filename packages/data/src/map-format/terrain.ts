@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { boundedLists } from './bounded.js';
+import { boundedLists, MAX_REFUSED_ENTRIES } from './bounded.js';
 import { documentHeader } from './header.js';
 import { LANE_ENCODINGS, type Lane } from './lanes.js';
 import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS } from './terrain-lanes.js';
+import { MAX_NAME_CHARS } from './values.js';
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;
@@ -14,16 +15,20 @@ const StoredLane = z.strictObject({
   encoding: z.enum(LANE_ENCODINGS),
   data: z.string(),
 }) satisfies z.ZodType<Lane>;
-/** A name dictionary that a lane indexes: each name once. */
+/** A name dictionary that a lane indexes: each name once. It names as many repeats as a list may
+ *  have wrong entries and looks no further. */
 const names = (max: number) =>
   z
-    .array(z.string())
+    .array(z.string().max(MAX_NAME_CHARS))
     .max(max)
     .superRefine((list, context) => {
       const seen = new Set<string>();
+      let repeats = 0;
       for (const [index, name] of list.entries()) {
-        if (seen.has(name))
+        if (seen.has(name)) {
           context.addIssue({ code: 'custom', message: `repeats the name "${name}"`, path: [index] });
+          if (++repeats === MAX_REFUSED_ENTRIES) return;
+        }
         seen.add(name);
       }
     });

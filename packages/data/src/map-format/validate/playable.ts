@@ -2,7 +2,7 @@ import { mapSlotEligibility } from '../../map-lobby.js';
 import type { MapPlayerSlot } from '../../schema/maps/script.js';
 import type { MapScope } from '../files.js';
 import type { ScriptDocument } from '../script.js';
-import { type FindingDocument, type MapRefusal, refusal } from './findings.js';
+import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 
 type SeatControl = ScriptDocument['seats'][number]['type'];
 /** A seat's control as the lobby's rule names it. */
@@ -13,11 +13,11 @@ const LOBBY_CONTROL: Readonly<Record<SeatControl, MapPlayerSlot['type']>> = {
 };
 
 /** Stage 10: the main map lists a seat a person may take, and every such seat owns a unit. */
-export function playableRefusals(main: MapScope): MapRefusal[] {
+export function playableRefusals(main: MapScope): Findings<MapRefusal> {
   const { script } = main;
   const at: FindingDocument = { document: 'script', subMap: null };
   const owners = new Set(script.units.map((unit) => unit.seat));
-  const refusals: MapRefusal[] = [];
+  const refusals = new Findings<MapRefusal>();
   let personSeats = 0;
   for (const [index, row] of script.seats.entries()) {
     const offer = script.lobby?.offers.find((candidate) => candidate.seat === row.seat);

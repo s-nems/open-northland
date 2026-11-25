@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_REFUSED_ENTRIES } from '../../../src/map-format/bounded.js';
 import { computerSeat } from '../computer-seat.js';
 import { briefing, draft, meta, PERSON, picture, refusalsOf, rule, SEAT, script, subMap } from './fixture.js';
 
@@ -61,6 +62,11 @@ describe('identity stage', () => {
       'identity.repeatedId @ script folders.1.id',
       'identity.repeatedId @ script folders.1.rules.0.id',
     ]);
+  });
+
+  it('names as many repeats of a rule id as a list may have wrong entries, and looks no further', () => {
+    const rules = new Array(3 * MAX_REFUSED_ENTRIES).fill(rule('r1', [], []));
+    expect(refused({ folders: [{ id: 'f1', rules }] })).toHaveLength(MAX_REFUSED_ENTRIES);
   });
 
   it('numbers groups once per kind, buildings and animals sharing their numbers', () => {

@@ -3,7 +3,7 @@ import type { ComputerSeat } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import type { LineValue } from '../lines.js';
 import type { Group, ScriptDocument, Unit } from '../script.js';
-import { type FindingDocument, type FindingPath, type MapRefusal, refusal } from './findings.js';
+import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine, storedIn } from './lines.js';
 import type { ValidatedScope } from './scope.js';
 
@@ -51,8 +51,11 @@ function slotTakesGroup(expected: Group['kind'], kind: Group['kind']): boolean {
  * field of a typed line or a computer seat is null. A script names its own strings and briefing and
  * the map's assets and sub-maps.
  */
-export function referenceRefusals(map: MapDocuments, scopes: readonly ValidatedScope[]): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+export function referenceRefusals(
+  map: MapDocuments,
+  scopes: readonly ValidatedScope[],
+): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   const assets = new Map(map.meta.assets.map((asset) => [asset.id, asset.type]));
   const subMaps = new Set<string>(map.meta.subMaps.map((subMap) => subMap.id));
   for (const { at, path, id, type } of assetReferences(map, scopes)) {

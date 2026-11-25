@@ -22,7 +22,9 @@ export function listRefusalOf(issue: z.core.$ZodIssue): ListRefusal | null {
 
 const RECORD_CAPS = new WeakMap<z.ZodType, number>();
 
-/** A record of at most `max` entries, once its document schema goes through {@link boundedLists}. */
+/** A record of at most `max` entries, once its document schema goes through {@link boundedLists}. A
+ *  check chained onto the record itself makes a copy without the length, which {@link boundedLists}
+ *  refuses: put checks after a transform, or on the object that holds the record. */
 export function cappedRecord<Key extends z.core.$ZodRecordKey, Value extends z.ZodType>(
   key: Key,
   value: Value,
@@ -34,16 +36,24 @@ export function cappedRecord<Key extends z.core.$ZodRecordKey, Value extends z.Z
 }
 
 /**
- * `schema` with every list and record in it bounded, so a hostile document costs a bounded amount of
- * work and yields a bounded number of issues. A list refuses more entries than its own `.max()`, a
- * record more than its {@link cappedRecord} cap or its key enum holds, and either more than
- * {@link MAX_LIST_ENTRIES} where it states neither, before any entry is read. Entries are then checked
- * one at a time, and no further once {@link MAX_REFUSED_ENTRIES} of them have failed. A document that
- * passes parses exactly as `schema` parses it. Throws on a schema kind it cannot bound.
+ * `schema` with every list and record in it bounded, so that one hostile document costs a bounded
+ * amount of work. A list refuses more entries than its own `.max()` or `.length()` states, a record
+ * more than its {@link cappedRecord} length, and a list that states none more than
+ * {@link MAX_LIST_ENTRIES}, before any entry is read. Entries are then checked one at a time, and no
+ * further once {@link MAX_REFUSED_ENTRIES} of them have failed. That bound holds per list and
+ * compounds per level of nesting: a document can raise that many issues to the power of its depth,
+ * about 16,000 for the deepest schema here, and whoever parses many documents caps the total. A
+ * record keyed by an enum holds at most its enum's keys; any other key reaches the record's own
+ * check unread. A document that passes parses exactly as `schema` parses it, and one that fails
+ * raises the plain schema's issues in its words, as custom issues. Throws on a schema whose size it
+ * cannot bound: a kind it does not know, a record without a stated length, a record keyed by
+ * anything but text.
  */
-export function boundedLists<Schema extends z.ZodType>(schema: Schema): Schema {
-  // The rewrite keeps every node's kind and output, so the result parses to the same type.
-  return bounded(schema, new Map()) as Schema;
+export function boundedLists<Schema extends z.ZodType>(
+  schema: Schema,
+): z.ZodType<z.output<Schema>, z.input<Schema>> {
+  // The rewrite keeps what every node reads and what it gives, while a list node becomes a pipe.
+  return bounded(schema, new Map()) as z.ZodType<z.output<Schema>, z.input<Schema>>;
 }
 
 type Seen = Map<z.core.$ZodType, z.ZodType>;
@@ -107,14 +117,29 @@ function rewritten(schema: z.ZodType, seen: Seen): z.ZodType {
   if (type === 'record') {
     const key = asClassic(def.keyType as z.core.$ZodType);
     const value = part(def.valueType);
-    const max = RECORD_CAPS.get(schema) ?? enumSize(key) ?? MAX_LIST_ENTRIES;
+    const keyKind = key.def.type;
+    if (!RECORD_KEYS.has(keyKind)) throw new Error(`a map document record cannot be keyed by a ${keyKind}`);
+    const enumKeys = enumValues(key);
+    const max = RECORD_CAPS.get(schema) ?? enumKeys?.size;
+    if (max === undefined) {
+      throw new Error('a map document record states no length: build it with cappedRecord, its checks after');
+    }
     const entries = (record: Readonly<Record<string, unknown>>, context: Context) => {
-      const keys = Object.keys(record);
+      // A key outside the enum goes on unread, for the record's own check to name.
+      const unread = enumKeys === undefined ? [] : Object.keys(record).filter((name) => !enumKeys.has(name));
+      const keys =
+        enumKeys === undefined
+          ? Object.keys(record)
+          : Object.keys(record).filter((name) => enumKeys.has(name));
       const values = checkedEntries(keys.length, max, context, (at) => {
         const name = keys[at] ?? '';
         return [name, key.safeParse(name).success ? checked(value.safeParse(record[name])) : INVALID_KEY];
       });
-      return values === z.NEVER ? z.NEVER : Object.fromEntries(keys.map((name, at) => [name, values[at]]));
+      if (values === z.NEVER) return z.NEVER;
+      return Object.fromEntries([
+        ...keys.map((name, at) => [name, values[at]]),
+        ...unread.map((name) => [name, record[name]]),
+      ]);
     };
     return z
       .unknown()
@@ -216,19 +241,27 @@ function isContainer(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }
 
-/** The length a list's own `.max()` states. */
+/** The length a list's own `.max()` or `.length()` states. */
 function statedMax(def: Def): number | undefined {
   for (const check of def.checks ?? []) {
-    const stated = check._zod.def as { readonly check?: string; readonly maximum?: unknown };
+    const stated = check._zod.def as {
+      readonly check?: string;
+      readonly maximum?: unknown;
+      readonly length?: unknown;
+    };
     if (stated.check === 'max_length' && typeof stated.maximum === 'number') return stated.maximum;
+    if (stated.check === 'length_equals' && typeof stated.length === 'number') return stated.length;
   }
   return undefined;
 }
 
-/** How many keys a record keyed by an enum can hold. */
-function enumSize(key: z.ZodType): number | undefined {
+/** The kinds of schema whose values are a record's keys as JSON holds them. */
+const RECORD_KEYS: ReadonlySet<string> = new Set(['string', 'enum', 'template_literal']);
+
+/** The keys a record keyed by an enum can hold. */
+function enumValues(key: z.ZodType): ReadonlySet<string> | undefined {
   const def = key.def as Def;
-  return def.type === 'enum' ? Object.keys(def.entries as object).length : undefined;
+  return def.type === 'enum' ? new Set(Object.values(def.entries as object).map(String)) : undefined;
 }
 
 function asClassic(schema: z.core.$ZodType): z.ZodType {

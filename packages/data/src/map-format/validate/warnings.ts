@@ -8,6 +8,7 @@ import type { ContentNameIndex } from './content.js';
 import {
   type FindingDocument,
   type FindingPath,
+  Findings,
   type MapWarning,
   type WarningId,
   warning,
@@ -29,14 +30,15 @@ const CELL_SUBJECT = /^cell(0|[1-9][0-9]*)$/;
 
 /**
  * What the map loads with and its author may want to look at. Warnings never stop a load, and they
- * are found whether or not a later stage refuses the map.
+ * are found whether or not a later stage refuses the map. A room copy does not hold its sub-maps.
  */
 export function mapWarnings(
   map: MapDocuments,
   scopes: readonly ValidatedScope[],
   index: ContentNameIndex,
-): MapWarning[] {
-  const warnings: MapWarning[] = [];
+  holdsSubMaps: boolean,
+): Findings<MapWarning> {
+  const warnings = new Findings<MapWarning>();
   const { meta } = map;
   const { language } = meta;
   const original = meta.origin.kind === 'original';
@@ -64,8 +66,11 @@ export function mapWarnings(
   }
   const assets = new Set(meta.assets.map((asset) => asset.id));
   const scopeByName = new Map(scopes.map((scope) => [scope.subMap ?? '', scope]));
+  // A room copy holds no sub-map, so it cannot tell whether a mark on a listed one is stale.
+  const unheld = new Set<string>(holdsSubMaps ? [] : meta.subMaps.map((subMap) => subMap.id));
   for (const [at, mark] of meta.intended.entries()) {
-    if (!subjectExists(mark.subject, scopeByName, assets)) {
+    const scopeName = mark.subject.slice(0, Math.max(0, mark.subject.indexOf('/')));
+    if (!unheld.has(scopeName) && !subjectExists(mark.subject, scopeByName, assets)) {
       warnings.push(warning('meta.staleIntendedMark', META, ['intended', at], mark));
     }
   }
@@ -112,7 +117,7 @@ function scriptWarnings(
   ids: ScopeIds,
   at: FindingDocument,
   size: { readonly width: number; readonly height: number },
-  warnings: MapWarning[],
+  warnings: Findings<MapWarning>,
 ): void {
   const unlisted = new Set<number>();
   /** Warns once per seat the roster lacks, at the first place that names it. */

@@ -168,7 +168,7 @@ export function refusal<Reason extends RefusalReason>(
   params: RefusalParams[Reason],
 ): MapRefusal {
   // A reason with the parameters of that same reason is one member of the union.
-  return { reason, params, document: at.document, subMap: at.subMap, path } as MapRefusal;
+  return { reason, params: cut(params), document: at.document, subMap: at.subMap, path } as MapRefusal;
 }
 
 export function warning<Id extends WarningId>(
@@ -178,24 +178,44 @@ export function warning<Id extends WarningId>(
   params: WarningParams[Id],
 ): MapWarning {
   // An id with the parameters of that same id is one member of the union.
-  return { warning: id, params, document: at.document, subMap: at.subMap, path } as MapWarning;
+  return { warning: id, params: cut(params), document: at.document, subMap: at.subMap, path } as MapWarning;
 }
 
 /** The most refusals of one stage, and the most warnings, a result lists; the rest are counted. */
 export const MAX_LISTED_FINDINGS = 1000;
-/** The most characters of a parser's or schema's own words a refusal carries. */
-const MAX_DETAIL_CHARS = 300;
+/** The most characters of one parameter a finding carries, whatever the document held there. */
+const MAX_PARAM_CHARS = 300;
 
-/** The first findings of `all` a result lists, and how many it leaves out. */
-export function listed<Finding>(all: readonly Finding[]): {
-  readonly listed: readonly Finding[];
-  readonly omitted: number;
-} {
-  if (all.length <= MAX_LISTED_FINDINGS) return { listed: all, omitted: 0 };
-  return { listed: all.slice(0, MAX_LISTED_FINDINGS), omitted: all.length - MAX_LISTED_FINDINGS };
+/** The findings of one stage, or a map's warnings: the first of them kept, the rest only counted, so
+ *  a result's size does not grow with its input. */
+export class Findings<Finding> {
+  readonly listed: Finding[] = [];
+  /** How many findings were raised past the listed ones. */
+  omitted = 0;
+
+  push(finding: Finding): void {
+    if (this.full) this.omitted++;
+    else this.listed.push(finding);
+  }
+
+  /** Whether the list holds all it lists, so that further checking only counts. */
+  get full(): boolean {
+    return this.listed.length >= MAX_LISTED_FINDINGS;
+  }
+
+  get empty(): boolean {
+    return this.listed.length === 0;
+  }
 }
 
-/** A parser's or schema's words, cut to a length a result can carry. */
-export function detailOf(words: string): string {
-  return words.length <= MAX_DETAIL_CHARS ? words : `${words.slice(0, MAX_DETAIL_CHARS)}...`;
+/** `params` with every text cut to a length a result can carry. */
+function cut<Params extends Readonly<Record<string, string | number>>>(params: Params): Params {
+  const entries = Object.entries(params).map(([name, value]) => [
+    name,
+    typeof value === 'string' && value.length > MAX_PARAM_CHARS
+      ? `${value.slice(0, MAX_PARAM_CHARS)}...`
+      : value,
+  ]);
+  // Cutting a text keeps every parameter's name and type.
+  return Object.fromEntries(entries) as Params;
 }

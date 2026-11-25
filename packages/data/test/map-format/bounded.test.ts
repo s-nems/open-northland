@@ -55,6 +55,7 @@ describe('bounded lists', () => {
       withoutNames,
       { ...valid, texts: { x1: 'one' } },
       { ...valid, title: { pol: '' } },
+      { ...valid, title: { pol: 'Dolina', xx: 'Valo' } },
       { ...valid, sorted: [1, 'two'] },
     ];
     for (const input of wrong) {
@@ -73,13 +74,18 @@ describe('bounded lists', () => {
     ]);
   });
 
-  it('caps a record by its stated length, and a record keyed by an enum by the size of the enum', () => {
+  it('caps a record by its stated length, and a list by its exact length', () => {
     expect(issues({ ...valid, texts: { t1: 'a', t2: 'b', t3: 'c' } })).toEqual([
       'texts: {"list":"tooLong","length":3,"max":2}',
     ]);
-    expect(issues({ ...valid, title: { pol: 'a', eng: 'b', ger: 'c' } })).toEqual([
-      'title: {"list":"tooLong","length":3,"max":2}',
-    ]);
+    const pair = boundedLists(z.strictObject({ ends: z.array(z.number()).length(2) }));
+    expect(issues({ ends: [1, 2, 3] }, pair)).toEqual(['ends: {"list":"tooLong","length":3,"max":2}']);
+  });
+
+  it('refuses the key __proto__ in a record of texts, which the plain schema drops', () => {
+    const texts: unknown = JSON.parse('{ "t1": "one", "__proto__": "two" }');
+    expect(issues({ ...valid, texts })).toEqual(['texts.__proto__: Invalid key in record']);
+    expect(issues({ ...valid, texts }, plain)).toEqual([]);
   });
 
   it('stops checking a list once enough of its entries have failed', () => {
@@ -93,5 +99,9 @@ describe('bounded lists', () => {
 
   it('refuses to bound a schema whose size it cannot bound', () => {
     expect(() => boundedLists(z.set(z.string()))).toThrow(/set/);
+    expect(() => boundedLists(z.record(z.string(), z.string()))).toThrow(/states no length/);
+    const checkedRecord = cappedRecord(z.string(), z.string(), 2).refine(() => true);
+    expect(() => boundedLists(checkedRecord)).toThrow(/states no length/);
+    expect(() => boundedLists(cappedRecord(z.number(), z.string(), 2))).toThrow(/keyed by a number/);
   });
 });

@@ -1,13 +1,13 @@
 import { mapHoldsNode, mapModulePoints, mapModuleSeats } from '../../map-modules/fit.js';
-import { type FindingDocument, type MapRefusal, refusal } from './findings.js';
+import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 import type { ValidatedScope } from './scope.js';
 
 /**
  * Stage 8: every unit, fish swarm and module point lies on the map's lattice, and the modules name
  * only seats the script lists, as the world build asks of them.
  */
-export function fitRefusals(scopes: readonly ValidatedScope[]): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+export function fitRefusals(scopes: readonly ValidatedScope[]): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   for (const { subMap, documents, ids } of scopes) {
     const { terrain, script } = documents;
     const offMap = (at: FindingDocument, path: (string | number)[], hx: number, hy: number) => {

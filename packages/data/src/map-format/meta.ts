@@ -3,14 +3,16 @@ import { LANGUAGES } from '../languages.js';
 import { MapRoomDefaults } from '../map-modules/additions.js';
 import { MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
-import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
+import { boundedLists, cappedRecord, MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { documentHeader, Header } from './header.js';
 import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
+import { MAX_NAME_CHARS } from './values.js';
 
 const MAX_TITLE_CHARS = 256;
 const MAX_DESCRIPTION_CHARS = 4096;
 const MAX_AUTHOR_CHARS = 64;
+const IntendedText = z.string().max(MAX_NAME_CHARS);
 /** The most sub-maps one map joins; the content maps hold at most a handful. */
 export const MAX_SUB_MAPS = 256;
 
@@ -88,7 +90,7 @@ export const MetaDocument = boundedLists(
       assets: MapAssets,
       /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
       intended: z
-        .array(z.strictObject({ check: z.string(), subject: z.string() }))
+        .array(z.strictObject({ check: IntendedText, subject: IntendedText }))
         .max(MAX_LONG_LIST_ENTRIES),
     })
     .refine((meta) => meta.identity.id === meta.header.map, {
@@ -105,7 +107,7 @@ export const FrozenMeta = boundedLists(
   z.object({
     header: MetaHeader.extend({ format: Header.shape.format }),
     identity: z.object({ id: MapId, saved: z.object({ release: Release }) }),
-    title: z.record(z.string(), z.string()),
+    title: cappedRecord(z.string(), z.string(), MAX_LIST_ENTRIES),
   }),
 );
 export type FrozenMeta = z.infer<typeof FrozenMeta>;

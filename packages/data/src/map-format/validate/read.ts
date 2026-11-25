@@ -12,8 +12,8 @@ import { SubMapId } from '../ids.js';
 import { FrozenMeta, MAX_SUB_MAPS } from '../meta.js';
 import { MAP_FORMAT_VERSION } from '../version.js';
 import {
-  detailOf,
   type FindingDocument,
+  Findings,
   type MapRefusal,
   type RefusalParams,
   type RefusalReason,
@@ -44,8 +44,8 @@ export interface ReadMap {
 }
 
 /** Stage 1: every asset file within the cap of its type, and the documents together within theirs. */
-export function sizeRefusals(files: MapFiles): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+export function sizeRefusals(files: MapFiles): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   for (const [asset, file] of files.assets ?? []) {
     const max = ASSET_MAX_BYTES[file.type];
     if (file.bytes.length > max) {
@@ -69,8 +69,8 @@ export function sizeRefusals(files: MapFiles): MapRefusal[] {
  * room copy holds no sub-map, so its listing is not compared; neither is a listing in a newer format,
  * which the version stage refuses, nor one that does not parse, which the shape stage names.
  */
-export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+export function readDocuments(files: MapFiles): ReadMap | Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   const read = (
     text: string | undefined,
     document: MapDocumentKind,
@@ -83,12 +83,12 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
     try {
       value = JSON.parse(text);
     } catch (err) {
-      const detail = detailOf(err instanceof Error ? err.message : '');
+      const detail = err instanceof Error ? err.message : '';
       return refuse(refusals, 'parse.invalidJson', at, { detail });
     }
     const header = Header.safeParse(isRecord(value) ? value.header : undefined);
     if (!header.success) {
-      const detail = detailOf(z.prettifyError(header.error));
+      const detail = z.prettifyError(header.error);
       return refuse(refusals, 'parse.unreadableHeader', at, { detail });
     }
     const mismatch = headerMismatch(header.data, { document, subMap, map: map ?? header.data.map });
@@ -124,8 +124,10 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
   const listing = files.copy === 'room' || meta === null ? null : listedSubMaps(meta);
   const tooMany = [listing?.length ?? 0, supplied.size].find((length) => length > MAX_SUB_MAPS);
   if (tooMany !== undefined) {
+    const once = new Findings<MapRefusal>();
     const at = { document: 'meta', subMap: null } as const;
-    return [refusal('parse.tooManySubMaps', at, ['subMaps'], { length: tooMany, max: MAX_SUB_MAPS })];
+    once.push(refusal('parse.tooManySubMaps', at, ['subMaps'], { length: tooMany, max: MAX_SUB_MAPS }));
+    return once;
   }
   const listed = listing?.ids ?? null;
   const subMaps = new Map<SubMapId, ReadScope>();
@@ -139,21 +141,23 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
       if (!listed.has(subMap)) refuse(refusals, 'parse.unlistedSubMap', { document: null, subMap }, {});
     }
   }
-  return refusals.length > 0 || main === null ? refusals : { main, subMaps };
+  return !refusals.empty || main === null ? refusals : { main, subMaps };
 }
 
 /** Stage 3: no document written in a newer format than this game reads. */
-export function versionRefusals(read: ReadMap): MapRefusal[] {
+export function versionRefusals(read: ReadMap): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   let format = 0;
   for (const scope of [read.main, ...read.subMaps.values()]) {
     for (const document of Object.values(scope)) format = Math.max(format, document.header.format);
   }
-  if (format <= MAP_FORMAT_VERSION) return [];
+  if (format <= MAP_FORMAT_VERSION) return refusals;
   const frozen = FrozenMeta.safeParse(read.main.meta.value);
   const release = frozen.success ? frozen.data.identity.saved.release : '';
-  return [
+  refusals.push(
     refusal('version.newer', { document: 'meta', subMap: null }, ['header', 'format'], { format, release }),
-  ];
+  );
+  return refusals;
 }
 
 const WHOLE_MAP: FindingDocument = { document: null, subMap: null };
@@ -167,7 +171,7 @@ const MISMATCH_REASONS = {
 
 /** Records a refusal about a whole document and gives the caller its "no document" answer. */
 function refuse<Reason extends RefusalReason>(
-  refusals: MapRefusal[],
+  refusals: Findings<MapRefusal>,
   reason: Reason,
   at: FindingDocument,
   params: RefusalParams[Reason],

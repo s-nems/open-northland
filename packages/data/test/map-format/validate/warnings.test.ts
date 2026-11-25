@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import type { MapFiles } from '../../../src/map-format/files.js';
+import { validateMap } from '../../../src/map-format/validate/validate.js';
 import { computerSeat } from '../computer-seat.js';
 import {
   briefing,
   draft,
+  filesOf,
   meta,
+  NAMES,
   PERSON,
   picture,
   rule,
@@ -140,6 +144,19 @@ describe('map warnings', () => {
     expect(warningsOf(marked)).toEqual(
       [7, 8, 9, 10, 11, 12, 13].map((at) => `meta.staleIntendedMark @ meta intended.${at}`),
     );
+  });
+
+  it('leaves a mark on a sub-map alone in a room copy, which does not hold the sub-map', () => {
+    const intended = [
+      { check: 'rules.repeatWithoutPause', subject: 's1/r9' },
+      { check: 'rules.repeatWithoutPause', subject: '/r9' },
+    ];
+    const listed = meta({ intended, subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
+    const whole = filesOf(draft({ meta: listed, subMaps: { s1: subMap('s1') } }));
+    const stale = (files: MapFiles) =>
+      validateMap(files, NAMES).warnings.map((warned) => warned.path.join('.'));
+    expect(stale(whole)).toEqual(['intended.0', 'intended.1']);
+    expect(stale({ copy: 'room', documents: whole.documents, assets: null })).toEqual(['intended.1']);
   });
 
   it('warns of a material, pattern or transition name the pack lacks', () => {

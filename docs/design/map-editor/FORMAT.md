@@ -88,17 +88,25 @@ interface Lane {
   | List | Longest | Most on a content map |
   | --- | --- | --- |
   | `places`, `groups`, `units`, `families`, `start.permissions`, a folder's `rules`, `texts`, `intended` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
-  | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | a handful |
+  | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | 4 |
   | a name dictionary; `transitions.records` | 65,536; 10,922 | 927 patterns |
   | `meta.assets`; `fish`; `goals`; a goal's goods; an `onConditions` line's slots | 512; 500; 19; 8; 10 | |
-  | a record keyed by language | the 7 languages | |
+  | a record keyed by language | the 7 languages; another key refuses it | |
   | a module's lists | the module schema's own, 4,096 where it states none | |
-  | every other list or record: a rule's `conditions` and `actions`, a raw line's `tokens`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock, attachments and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 61 actions in a rule |
+  | every other list or record: a rule's `conditions` and `actions`, a raw line's `tokens`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock, attachments and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 240 relations, 94 unparsed `misc` lines, 61 actions in a rule, 60 papers, 40 tasks of a computer seat |
 
   A reader also stops checking a list once 8 of its entries have failed (`MAX_REFUSED_ENTRIES`) and
-  says how many it checked, so a list of wrong entries inside lists of wrong entries stays cheap too.
-  Both rules live in `boundedLists` (`packages/data/src/map-format/bounded.ts`), which every document
-  schema passes through; a list's own `.max()` in its schema is its length.
+  says how many it checked. That bound holds per list and compounds per level of nesting, so one
+  document raises at most 8 to the power of its depth, about 16,000 issues for the deepest script;
+  the validator keeps the first 1,000 findings of a stage and parses no further document once they
+  are full ("Validation"). A check that a list holds each id, name or slot once names 8 repeats and
+  looks no further. Both rules live in `boundedLists` (`packages/data/src/map-format/bounded.ts`),
+  which every document schema passes through; a list's own `.max()` in its schema is its length.
+- **Text lengths.** A content name, a name of a terrain dictionary, and the check id and subject of
+  an intended mark hold at most 256 characters (`MAX_NAME_CHARS`; the content's longest name has
+  38). Ids are bounded by their form and labels by 256. Other texts (a raw line's tokens, a
+  translation) are bounded by the document cap, and a finding cuts any text it carries to 300
+  characters.
 
 ### Canonical form
 
@@ -996,7 +1004,9 @@ result carries them parsed, also for a map a later stage refuses, which is what 
 a draft. The game and a room stop at the first stage that refuses; the editor shows every row that
 blocks play, so for a parsed map the validator also gives the refusals of every stage from 5 on
 (`mapStageRefusals`). A result lists at most 1,000 refusals of a stage and 1,000 warnings and
-counts the rest, and the validator never throws, whatever its input. A missing content name is
+counts the rest; the count is a least count, since a stage stops looking where more looking would
+only count. The validator never throws, whatever its input. A room copy is not warned about an
+intended mark on a sub-map, which it does not hold. A missing content name is
 refused once, at the first place that holds it. The warnings
 about an owner or a level an object's kind does not take need the content's landscape rows and
 belong to the editor's check list, not to this validator; so does a dangling `mode.of`, which only

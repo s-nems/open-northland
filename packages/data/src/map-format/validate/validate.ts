@@ -2,7 +2,7 @@ import type { MapContentNames } from '../content-names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { assetRefusals } from './assets.js';
 import { contentNameIndex, contentNameRefusals } from './content.js';
-import { listed, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
+import { Findings, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
 import { fitRefusals } from './fit.js';
 import { identityRefusals } from './identity.js';
 import { playableRefusals } from './playable.js';
@@ -12,7 +12,8 @@ import { scopesOf } from './scope.js';
 import { parseShapes } from './shape.js';
 import { mapWarnings } from './warnings.js';
 
-/** What one stage refuses a map for: its first reasons, and how many more it found. */
+/** What one stage refuses a map for: its first reasons, and at least how many more it has. The
+ *  count is a least count: a stage stops looking where looking further would only count. */
 export interface StageRefusals {
   readonly stage: ValidationStage;
   readonly refusals: readonly MapRefusal[];
@@ -46,20 +47,25 @@ const NO_WARNINGS: Warnings = { warnings: [], omittedWarnings: 0 };
  * names of the running data pack. Never throws on any input, and lists a bounded number of findings.
  */
 export function validateMap(files: MapFiles, content: MapContentNames): MapValidation {
-  const unreadable = (stage: ValidationStage, refusals: readonly MapRefusal[]): MapValidation => {
-    const first = listed(refusals);
-    return { ok: false, stage, refusals: first.listed, omitted: first.omitted, map: null, ...NO_WARNINGS };
-  };
+  const unreadable = (stage: ValidationStage, refusals: Findings<MapRefusal>): MapValidation => ({
+    ok: false,
+    stage,
+    refusals: refusals.listed,
+    omitted: refusals.omitted,
+    map: null,
+    ...NO_WARNINGS,
+  });
   const oversize = sizeRefusals(files);
-  if (oversize.length > 0) return unreadable('size', oversize);
+  if (!oversize.empty) return unreadable('size', oversize);
   const read = readDocuments(files);
-  if (Array.isArray(read)) return unreadable('parse', read);
+  if (read instanceof Findings) return unreadable('parse', read);
   const newer = versionRefusals(read);
-  if (newer.length > 0) return unreadable('version', newer);
+  if (!newer.empty) return unreadable('version', newer);
   const map = parseShapes(read);
-  if (Array.isArray(map)) return unreadable('shape', map);
+  if (map instanceof Findings) return unreadable('shape', map);
 
-  const all = listed(mapWarnings(map, scopesOf(map), contentNameIndex(content)));
+  const held = files.copy === 'whole';
+  const all = mapWarnings(map, scopesOf(map), contentNameIndex(content), held);
   const warnings: Warnings = { warnings: all.listed, omittedWarnings: all.omitted };
   const [refused] = refusingStages(map, files.assets, content);
   return refused === undefined ? { ok: true, map, ...warnings } : { ok: false, map, ...refused, ...warnings };
@@ -87,17 +93,17 @@ function* refusingStages(
   const scopes = scopesOf(map);
   const index = contentNameIndex(content);
   const original = map.meta.origin.kind === 'original';
-  const stages: readonly (readonly [ValidationStage, () => MapRefusal[]])[] = [
+  const stages: readonly (readonly [ValidationStage, () => Findings<MapRefusal>])[] = [
     ['identity', () => identityRefusals(map, scopes)],
     ['references', () => referenceRefusals(map, scopes)],
     ['contentNames', () => contentNameRefusals(map, scopes, index)],
     ['fit', () => fitRefusals(scopes)],
-    ['assets', () => (assets === null ? [] : assetRefusals(map, assets))],
+    ['assets', () => (assets === null ? new Findings() : assetRefusals(map, assets))],
     ['playable', () => playableRefusals(map.main)],
   ];
   for (const [stage, check] of stages) {
     if (original && SKIPPED_FOR_ORIGINALS.has(stage)) continue;
-    const first = listed(check());
-    if (first.listed.length > 0) yield { stage, refusals: first.listed, omitted: first.omitted };
+    const refusals = check();
+    if (!refusals.empty) yield { stage, refusals: refusals.listed, omitted: refusals.omitted };
   }
 }

@@ -7,6 +7,7 @@ import {
   type ContentNameKind,
   type FindingDocument,
   type FindingPath,
+  Findings,
   type MapRefusal,
   refusal,
 } from './findings.js';
@@ -90,8 +91,8 @@ export function contentNameRefusals(
   map: MapDocuments,
   scopes: readonly ValidatedScope[],
   index: ContentNameIndex,
-): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
+): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
   const { pack } = map.meta.checkedAgainst;
   const reported = new Set<string>();
   const once = (key: string): boolean => {

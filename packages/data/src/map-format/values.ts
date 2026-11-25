@@ -14,9 +14,13 @@ export const Amount = z.number().int().min(1).max(INT32_MAX);
 /** A 32-bit mask of flags. */
 export const Mask = z.number().int().min(0).max(UINT32_MAX);
 
+/** The most characters of a content name, of a terrain dictionary's name, and of the check id and the
+ *  subject of an intended mark; the content's longest name has 38. */
+export const MAX_NAME_CHARS = 256;
+
 /** How one seat stands towards another. */
 export const Stance = MapDiplomacy.shape.state;
 
 /** A content record by name: an IR slug, a `[GfxHouse]` EditName or a `[GfxLandscape]` EditName.
  *  Whether the running data pack holds it is checked apart from the document's shape. */
-export const ContentName = z.string().min(1);
+export const ContentName = z.string().min(1).max(MAX_NAME_CHARS);

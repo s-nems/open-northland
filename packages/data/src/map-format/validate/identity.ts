@@ -1,7 +1,9 @@
+import { MAX_REFUSED_ENTRIES } from '../bounded.js';
 import type { MapDocuments } from '../files.js';
 import {
   type FindingDocument,
   type FindingPath,
+  Findings,
   type MapRefusal,
   type RefusalParams,
   type RefusalReason,
@@ -13,9 +15,10 @@ type Key = string | number;
 type Repeat<Reason extends RefusalReason, Item> = (item: Item) => RefusalParams[Reason];
 
 /** Stage 5: nothing that must be unique in its scope appears twice. */
-export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedScope[]): MapRefusal[] {
-  const refusals: MapRefusal[] = [];
-  /** Refuses each item of `list` whose key an earlier item already has. */
+export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedScope[]): Findings<MapRefusal> {
+  const refusals = new Findings<MapRefusal>();
+  /** Refuses each item of `list` whose key an earlier item already has, and looks no further once
+   *  the list has as many repeats as a list may have wrong entries. */
   const unique = <Item, Reason extends RefusalReason>(
     at: FindingDocument,
     list: FindingPath,
@@ -26,9 +29,13 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
     params: Repeat<Reason, Item>,
   ): void => {
     const seen = new Set<Key>();
+    let repeats = 0;
     for (const [index, item] of items.entries()) {
       const own = key(item);
-      if (seen.has(own)) refusals.push(refusal(reason, at, [...list, index, ...field], params(item)));
+      if (seen.has(own)) {
+        refusals.push(refusal(reason, at, [...list, index, ...field], params(item)));
+        if (++repeats === MAX_REFUSED_ENTRIES) return;
+      }
       seen.add(own);
     }
   };
@@ -173,17 +180,21 @@ export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedSc
       }
     }
     id(at, ['folders'], script.folders);
-    // Rule ids are unique across the folders, so one pass sees them all.
+    // Rule ids are unique across the folders, so the folders' rules are looked at as one list.
+    const rules = script.folders.flatMap((folder, folderAt) =>
+      folder.rules.map((rule, ruleAt) => ({
+        id: rule.id,
+        path: ['folders', folderAt, 'rules', ruleAt, 'id'],
+      })),
+    );
     const seenRules = new Set<string>();
-    for (const [folderAt, folder] of script.folders.entries()) {
-      for (const [ruleAt, rule] of folder.rules.entries()) {
-        if (seenRules.has(rule.id)) {
-          refusals.push(
-            refusal('identity.repeatedId', at, ['folders', folderAt, 'rules', ruleAt, 'id'], { id: rule.id }),
-          );
-        }
-        seenRules.add(rule.id);
+    let repeatedRules = 0;
+    for (const rule of rules) {
+      if (seenRules.has(rule.id)) {
+        refusals.push(refusal('identity.repeatedId', at, rule.path, { id: rule.id }));
+        if (++repeatedRules === MAX_REFUSED_ENTRIES) break;
       }
+      seenRules.add(rule.id);
     }
     for (const [index, computer] of script.computer.entries()) {
       value(at, ['computer', index, 'disabledModules'], computer.disabledModules);
