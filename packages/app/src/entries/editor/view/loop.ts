@@ -2,6 +2,7 @@ import type { WorldRenderer } from '@open-northland/render';
 import { TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { type CameraController, cameraForViewportResize } from '../../../view/camera/index.js';
+import { holdWorldOnContextLoss } from '../../../view/graphics/context-restore.js';
 import { frameFailed } from '../../../view/runtime/frame-failure.js';
 import { type RafLoop, startRafLoop } from '../../../view/runtime/raf-loop.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
@@ -17,6 +18,8 @@ export interface MapViewLoopDeps {
   readonly camera: CameraController;
   /** The world drawn every frame, never stepped. */
   readonly world: WorldSnapshot;
+  /** Ends the loop's listeners on the canvas; the loop itself ends with `stop`. */
+  readonly signal: AbortSignal;
   /** After each drawn frame. */
   readonly afterFrame: () => void;
 }
@@ -24,16 +27,26 @@ export interface MapViewLoopDeps {
 /**
  * Draw the map every animation frame. Real time runs as match ticks at normal speed, so the people, the
  * decor, the water and the weather move as in a match while no simulation steps; a window resize keeps
- * the world point at the centre of the view. A frame that throws stops the loop and is reported as a
- * match's is.
+ * the world point at the centre of the view. After the canvas gets its WebGL context back the world
+ * waits, as a match's does, until its programs are linked again. A frame that throws stops the loop and
+ * is reported as a match's is.
  */
-export function startMapViewLoop({ app, renderer, camera, world, afterFrame }: MapViewLoopDeps): RafLoop {
+export function startMapViewLoop({
+  app,
+  renderer,
+  camera,
+  world,
+  signal,
+  afterFrame,
+}: MapViewLoopDeps): RafLoop {
   let width = app.screen.width;
   let height = app.screen.height;
   // The first frame starts the clock, as a match starts at its first tick.
   let startMs: number | null = null;
   let lastMs = 0;
+  let tick = 0;
   let stage: FrameStage = 'viewport';
+  const worldHeld = holdWorldOnContextLoss(app.canvas, app, () => tick, signal);
   return startRafLoop(
     (nowMs) => {
       stage = 'viewport';
@@ -52,14 +65,15 @@ export function startMapViewLoop({ app, renderer, camera, world, afterFrame }: M
       lastMs = nowMs;
       stage = 'render';
       const ticks = ((nowMs - startMs) / MS_PER_SECOND) * TICKS_PER_SECOND;
-      const tick = Math.floor(ticks);
-      renderer.update({
-        snapshot: world,
-        camera: camera.camera(),
-        tick,
-        alpha: ticks - tick,
-        selectionTime: nowMs / MS_PER_SECOND,
-      });
+      tick = Math.floor(ticks);
+      if (!worldHeld())
+        renderer.update({
+          snapshot: world,
+          camera: camera.camera(),
+          tick,
+          alpha: ticks - tick,
+          selectionTime: nowMs / MS_PER_SECOND,
+        });
       stage = 'overlays';
       afterFrame();
     },

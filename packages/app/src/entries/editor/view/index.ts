@@ -143,6 +143,7 @@ function mountMapView(
     renderer,
     camera,
     world,
+    signal: lifetime.signal,
     afterFrame: () => {
       const view = camera.camera();
       if (pointer === readAt && view === readView) return;
