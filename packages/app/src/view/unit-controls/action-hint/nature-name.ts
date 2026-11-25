@@ -67,17 +67,26 @@ export function natureName(ctx: NatureNameContext, target: HintTarget, hit: Poin
       const entity = entityById(ctx.snapshot, target.ref);
       const kind = entity === undefined ? undefined : chestKindOf(entity);
       if (entity === undefined || kind === undefined) return null;
-      const name = ctx.uiString('misc', CHEST_NAME_STRING_ID[kind], messages().hud.chest[kind]);
+      const name = chestName(ctx.uiString, kind);
       const held = ctx.chestContents?.(entity) ?? null;
       return held === null ? name : `${name} · ${held}`;
     }
     case 'resource': {
       const resource = hit.resource;
-      if (resource === null) return null;
-      const slug = contentLookups(ctx.content).goods.get(resource.goodType)?.id;
-      const row = slug === undefined ? undefined : RESOURCE_NAME_STRING_ID.get(slug);
-      const fallback = goodLabel(ctx.content, resource.goodType);
-      return row === undefined ? fallback : ctx.uiString('misc', row, fallback);
+      return resource === null ? null : resourceName(ctx.content, ctx.uiString, resource.goodType);
     }
   }
+}
+
+/** The game's own name of a chest of `kind`. */
+export function chestName(uiString: UiString, kind: ChestKind): string {
+  return uiString('misc', CHEST_NAME_STRING_ID[kind], messages().hud.chest[kind]);
+}
+
+/** The game's own name of a landscape resource that yields `goodType`, else the good's name. */
+export function resourceName(content: ContentSet, uiString: UiString, goodType: number): string {
+  const slug = contentLookups(content).goods.get(goodType)?.id;
+  const row = slug === undefined ? undefined : RESOURCE_NAME_STRING_ID.get(slug);
+  const fallback = goodLabel(content, goodType);
+  return row === undefined ? fallback : uiString('misc', row, fallback);
 }
