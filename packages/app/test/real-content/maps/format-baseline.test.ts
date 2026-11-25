@@ -1,44 +1,56 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { jsonFingerprint, MapsIndex, mapLobbySlots } from '@open-northland/data';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { mapFingerprint, type Simulation } from '@open-northland/sim';
+import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { loadMapScript, loadTerrainMap } from '../../../src/content/map/loader.js';
+import { buildScriptLandscapeTerrain } from '../../../src/content/map/script-landscape.js';
 import type { ContentFetch } from '../../../src/content/url.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
+import { sessionMapScript } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import {
   type AuthoredJoinRows,
-  mapScriptWorld,
   resolveAuthoredPlacements,
   terrainSceneFor,
 } from '../../../src/game/world/index.js';
 import { checkoutRoot } from '../../support/checkout-root.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
+import { contentDir, hasRealIr, irPath, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**
- * The format baseline: per map of the index, the SHA-256 of each input the world build takes (the
- * lobby rows, the resolved script with its mission program, the authored placements, the terrain
- * scene lanes) and of the built world's map fingerprint and state. `ON_FORMAT_BASELINE=write` writes
- * them to the ignored `bench-out/format-baseline/`; without it each map is compared against that dump,
- * and the suite skips while there is none. Only hashes leave the content directory.
+ * The format baseline: per map of the index, the SHA-256 of what the world build takes and builds,
+ * keyed finely enough that a difference the format switch is allowed names its own key. With
+ * `ON_FORMAT_BASELINE=write` it records them in the ignored `bench-out/format-baseline/`, with the
+ * data they were made over; `compare` checks the current code against that record. Without the
+ * variable the file skips. Only hashes leave the content directory.
  */
 
+const MODE = process.env.ON_FORMAT_BASELINE;
 const BASELINE_DIR = resolve(checkoutRoot(), 'bench-out', 'format-baseline');
-const WRITING = process.env.ON_FORMAT_BASELINE === 'write';
+/** Dotted, so no map id (a dotless slug) can name it. */
+const STAMP_FILE = 'baseline.stamp.json';
 
 /** Any fixed seed: the world state is compared like with like, and the browser draws its own. */
 const BASELINE_SEED = 7;
-/** The sim's half-cell lattice is `2W x 2H` over the map's cells. */
-const HALF_CELLS_PER_CELL = 2;
-/** One map's load, script joins and world build; a hang guard sized for a contended machine. */
-const MAP_TIMEOUT_MS = 120_000;
+/** The label every continent takes in the fingerprint the labels are kept out of. */
+const UNLABELLED_CONTINENT = 0;
+/** Every map's load, joins and world build; a hang guard sized for a contended machine. */
+const CORPUS_TIMEOUT_MS = 3_600_000;
 
-interface BaselineDump {
-  /** The data pack the content was converted from; a dump over another pack proves nothing. */
-  readonly archiveSha256: string | null;
-  readonly seams: Readonly<Record<string, string>>;
+/** What a baseline was made over. The data pack must match for a comparison to mean anything; the IR
+ *  version and translations may move with a converter change and are kept for the message. */
+interface BaselineStamp {
+  readonly archiveSha256: string;
+  /** `build-stamp.json` for a built `content/`; a fresh pipeline output has none, so the pinned pack. */
+  readonly archiveFrom: 'content stamp' | 'pinned pack';
+  readonly irVersion: number | null;
+  readonly translations: string | null;
+  readonly commit: string;
 }
+
+type Seams = Record<string, string>;
 
 /** A `fetch` over the content directory, so the maps load through the game's own loaders. */
 const diskFetch: ContentFetch = (path) => {
@@ -48,23 +60,107 @@ const diskFetch: ContentFetch = (path) => {
   );
 };
 
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function field(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null && key in value
+    ? (value as Record<string, unknown>)[key]
+    : undefined;
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function currentStamp(): BaselineStamp {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkoutRoot(), encoding: 'utf8' }).trim();
+  const irVersion = field(field(readJson(irPath()), 'manifest'), 'version');
+  const buildStamp = resolve(contentDir(), 'build-stamp.json');
+  const built = existsSync(buildStamp) ? readJson(buildStamp) : null;
+  const builtArchive = stringOrNull(field(built, 'archiveSha256'));
+  const pinned = stringOrNull(
+    field(readJson(resolve(checkoutRoot(), 'scripts', 'data-release.json')), 'sha256'),
+  );
+  const archiveSha256 = builtArchive ?? pinned;
+  if (archiveSha256 === null) throw new Error('neither a content stamp nor the pack pin names a data pack');
+  return {
+    archiveSha256,
+    archiveFrom: builtArchive === null ? 'pinned pack' : 'content stamp',
+    irVersion: typeof irVersion === 'number' ? irVersion : null,
+    translations: stringOrNull(field(built, 'translations')),
+    commit,
+  };
+}
+
+function describeStamp(stamp: BaselineStamp): string {
+  return `pack ${stamp.archiveSha256} (${stamp.archiveFrom}), IR ${stamp.irVersion}, translations ${stamp.translations}, commit ${stamp.commit}`;
+}
+
+function readStamp(): BaselineStamp {
+  const path = resolve(BASELINE_DIR, STAMP_FILE);
+  if (!existsSync(path)) throw new Error(`no format baseline at ${BASELINE_DIR}; write it first`);
+  const stamp = readJson(path);
+  const archiveSha256 = field(stamp, 'archiveSha256');
+  const archiveFrom = field(stamp, 'archiveFrom');
+  const irVersion = field(stamp, 'irVersion');
+  const commit = field(stamp, 'commit');
+  if (
+    typeof archiveSha256 !== 'string' ||
+    (archiveFrom !== 'content stamp' && archiveFrom !== 'pinned pack') ||
+    typeof commit !== 'string'
+  )
+    throw new Error(`${path} is no format baseline stamp; write the baseline again`);
+  return {
+    archiveSha256,
+    archiveFrom,
+    irVersion: typeof irVersion === 'number' ? irVersion : null,
+    translations: stringOrNull(field(stamp, 'translations')),
+    commit,
+  };
+}
+
 function indexedMapIds(): string[] {
-  const index = MapsIndex.parse(JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')));
+  const index = MapsIndex.parse(readJson(resolve(contentDir(), 'maps-index.json')));
   return index.map((entry) => entry.id).sort();
 }
 
-function contentArchive(): string | null {
-  const stamp = resolve(contentDir(), 'build-stamp.json');
-  if (!existsSync(stamp)) return null;
-  const parsed: unknown = JSON.parse(readFileSync(stamp, 'utf8'));
-  const archive =
-    typeof parsed === 'object' && parsed !== null && 'archiveSha256' in parsed && parsed.archiveSha256;
-  return typeof archive === 'string' ? archive : null;
+function dumpedMapIds(): string[] {
+  return readdirSync(BASELINE_DIR)
+    .filter((file) => /^[^.]+\.json$/.test(file))
+    .map((file) => file.slice(0, -'.json'.length))
+    .sort();
 }
 
-/** Every seam of one map, keyed by a name a failure reports: a mission by its index, a placement list
- *  by its kind, a scene lane and a script field by their names. */
-async function seamHashes(mapId: string): Promise<Record<string, string>> {
+function dumpPath(mapId: string): string {
+  return resolve(BASELINE_DIR, `${mapId}.json`);
+}
+
+function readSeams(mapId: string): Seams {
+  const seams = readJson(dumpPath(mapId));
+  if (
+    typeof seams !== 'object' ||
+    seams === null ||
+    !Object.values(seams).every((hash) => typeof hash === 'string')
+  )
+    throw new Error(`${dumpPath(mapId)} holds no seam hashes; write the baseline again`);
+  return seams as Seams;
+}
+
+/** The program, AI rows and modules the built simulation runs, a rule's goal and result lines apart. */
+function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => void): void {
+  for (const [index, { goals, results, ...rule }] of (sim.missions?.missions ?? []).entries()) {
+    put(`missions[${index}]`, rule);
+    for (const [line, goal] of goals.entries()) put(`missions[${index}].goals[${line}]`, goal);
+    for (const [line, result] of results.entries()) put(`missions[${index}].results[${line}]`, result);
+  }
+  for (const [index, seat] of (sim.mapAiScript ?? []).entries()) put(`ai[${index}]`, seat);
+  put('modules', sim.mapModules ?? null);
+}
+
+/** Every seam of one map, keyed by a name a failure reports. */
+async function seamHashes(mapId: string): Promise<Seams> {
   const [map, script] = await Promise.all([
     loadTerrainMap(mapId, diskFetch),
     loadMapScript(mapId, diskFetch),
@@ -72,21 +168,36 @@ async function seamHashes(mapId: string): Promise<Record<string, string>> {
   if (map === null) throw new Error(`${mapId}: the terrain loader refused the map`);
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
   const { merge } = await loadContentUnderTest();
-  const seams: Record<string, string> = {};
+  const seams: Seams = {};
   const put = (seam: string, value: unknown): void => {
     seams[seam] = jsonFingerprint(value);
   };
 
   const lobby = script === null ? [] : mapLobbySlots(script);
   put('lobby', lobby);
-  // `missions` is `resolveMissionScript`'s program, which the world runs.
-  const { missions, ...setup } = mapScriptWorld(script, ir);
-  for (const [index, mission] of (missions?.missions ?? []).entries()) put(`missions[${index}]`, mission);
-  for (const [field, value] of Object.entries(setup)) put(`script.${field}`, value);
+  const session = mapSession(new URLSearchParams({ map: mapId, seed: String(BASELINE_SEED) }), lobby);
+  const { sim } = buildMapWorldFromInputs({
+    map,
+    ir,
+    script,
+    content: merge.content,
+    session,
+    missions: null,
+    save: null,
+  });
+  if (sim.terrain === undefined) throw new Error(`${mapId}: the world was built without its map`);
+  scriptSeams(sim, put);
+  // The rest of the script the world build was handed: diplomacy, relation rows, permissions, names.
+  const {
+    missions: _missions,
+    ai: _ai,
+    modules: _modules,
+    ...setup
+  } = sessionMapScript(session, script, ir).world;
+  for (const [key, value] of Object.entries(setup)) put(`script.${key}`, value);
 
   if (map.entities !== undefined) {
-    const nodes = { width: map.width * HALF_CELLS_PER_CELL, height: map.height * HALF_CELLS_PER_CELL };
-    const { placements, familyLinks } = resolveAuthoredPlacements(map.entities, ir, nodes, setup);
+    const { placements, familyLinks } = resolveAuthoredPlacements(map.entities, ir, sim.terrain, setup);
     for (const kind of new Set(placements.map((placement) => placement.kind)))
       put(
         `placements.${kind}`,
@@ -97,95 +208,70 @@ async function seamHashes(mapId: string): Promise<Record<string, string>> {
 
   for (const [lane, value] of Object.entries(terrainSceneFor(map))) put(`scene.${lane}`, value);
 
-  const params = new URLSearchParams({ map: mapId, seed: String(BASELINE_SEED) });
-  const { sim } = buildMapWorldFromInputs({
-    map,
-    ir,
-    script,
-    content: merge.content,
-    session: mapSession(params, lobby),
-    missions: null,
-    save: null,
+  // The terrain the world build hands the sim, held to the built world's own fingerprint, so the
+  // continent labels can be keyed apart from the rest of it.
+  const terrain = buildScriptLandscapeTerrain(map, ir);
+  if (mapFingerprint(terrain) !== sim.mapFingerprint)
+    throw new Error(`${mapId}: the rebuilt terrain no longer gives the built world's map fingerprint`);
+  put(
+    'mapFingerprint',
+    mapFingerprint({
+      ...terrain,
+      waterContinents: undefined,
+      fishSwarms: terrain.fishSwarms?.map((swarm) => ({ ...swarm, continent: UNLABELLED_CONTINENT })),
+    }),
+  );
+  put('continentLabels', {
+    water: terrain.waterContinents,
+    fish: terrain.fishSwarms?.map((swarm) => swarm.continent),
   });
-  put('mapFingerprint', sim.mapFingerprint ?? null);
   put('worldState', sim.hashState());
   return seams;
 }
 
-function seamDifferences(
-  baseline: Readonly<Record<string, string>>,
-  current: Record<string, string>,
-): string[] {
+function seamDifferences(mapId: string, baseline: Seams, current: Seams): string[] {
   const seams = [...new Set([...Object.keys(baseline), ...Object.keys(current)])].sort();
   return seams.flatMap((seam) => {
     const before = baseline[seam];
     const now = current[seam];
     if (before === now) return [];
-    if (before === undefined) return [`${seam}: new`];
-    return [now === undefined ? `${seam}: gone` : `${seam}: changed`];
+    if (before === undefined) return [`${mapId} ${seam}: new`];
+    return [`${mapId} ${seam}: ${now === undefined ? 'gone' : 'changed'}`];
   });
 }
 
-function dumpPath(mapId: string): string {
-  return resolve(BASELINE_DIR, `${mapId}.json`);
+async function writeBaseline(mapIds: readonly string[]): Promise<void> {
+  mkdirSync(BASELINE_DIR, { recursive: true });
+  for (const mapId of mapIds)
+    writeFileSync(dumpPath(mapId), `${JSON.stringify(await seamHashes(mapId), null, 2)}\n`);
+  const indexed = new Set(mapIds);
+  for (const stale of dumpedMapIds().filter((mapId) => !indexed.has(mapId))) rmSync(dumpPath(stale));
+  writeFileSync(resolve(BASELINE_DIR, STAMP_FILE), `${JSON.stringify(currentStamp(), null, 2)}\n`);
 }
 
-function isBaselineDump(value: unknown): value is BaselineDump {
-  if (typeof value !== 'object' || value === null || !('seams' in value) || !('archiveSha256' in value))
-    return false;
-  const { seams, archiveSha256 } = value;
-  return (
-    (archiveSha256 === null || typeof archiveSha256 === 'string') &&
-    typeof seams === 'object' &&
-    seams !== null &&
-    Object.values(seams).every((hash) => typeof hash === 'string')
-  );
+async function compareBaseline(mapIds: readonly string[]): Promise<void> {
+  const baseline = readStamp();
+  const current = currentStamp();
+  expect(
+    current.archiveSha256,
+    `the baseline was made over ${describeStamp(baseline)}; the content under test is ${describeStamp(current)}`,
+  ).toBe(baseline.archiveSha256);
+  expect(dumpedMapIds(), 'maps of the baseline against the index').toEqual(mapIds);
+  const differences: string[] = [];
+  for (const mapId of mapIds)
+    differences.push(...seamDifferences(mapId, readSeams(mapId), await seamHashes(mapId)));
+  expect(differences, `differences from the baseline made over ${describeStamp(baseline)}`).toEqual([]);
 }
 
-function readDump(mapId: string): BaselineDump | null {
-  const path = dumpPath(mapId);
-  if (!existsSync(path)) return null;
-  const dump: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  if (!isBaselineDump(dump)) throw new Error(`${path} is no format baseline; write the baseline again`);
-  return dump;
-}
-
-const mapIds = hasRealIr() ? indexedMapIds() : [];
-
-describe.runIf(hasRealIr() && (WRITING || existsSync(BASELINE_DIR)))('format baseline', () => {
-  beforeAll(() => {
-    if (!WRITING) return;
-    rmSync(BASELINE_DIR, { recursive: true, force: true });
-    mkdirSync(BASELINE_DIR, { recursive: true });
+describe.runIf(MODE !== undefined && MODE !== '')('format baseline', () => {
+  const title =
+    MODE === 'write' ? 'records what every map builds' : 'every map builds what the baseline recorded';
+  it(title, { timeout: CORPUS_TIMEOUT_MS }, async () => {
+    if (MODE !== 'write' && MODE !== 'compare')
+      throw new Error(`ON_FORMAT_BASELINE is "${MODE}"; it takes write or compare`);
+    if (!hasRealIr()) throw new Error(`no generated content at ${contentDir()}`);
+    const mapIds = indexedMapIds();
+    if (MODE === 'write') await writeBaseline(mapIds);
+    else await compareBaseline(mapIds);
   });
-
-  it.skipIf(WRITING)('holds a baseline for every map of the index and none other', () => {
-    const dumped = readdirSync(BASELINE_DIR)
-      .filter((file) => file.endsWith('.json'))
-      .map((file) => file.slice(0, -'.json'.length))
-      .sort();
-    expect(dumped, 'maps of the baseline against the index').toEqual(mapIds);
-  });
-
-  for (const mapId of mapIds) {
-    it(
-      WRITING ? `records ${mapId}` : `${mapId} builds the same world inputs as the baseline`,
-      async () => {
-        const seams = await seamHashes(mapId);
-        const archiveSha256 = contentArchive();
-        if (WRITING) {
-          const dump: BaselineDump = { archiveSha256, seams };
-          writeFileSync(dumpPath(mapId), `${JSON.stringify(dump, null, 2)}\n`);
-          return;
-        }
-        const baseline = readDump(mapId);
-        if (baseline === null)
-          throw new Error(`${mapId} has no baseline; it joined the index after the dump`);
-        if (archiveSha256 !== null && baseline.archiveSha256 !== null)
-          expect(archiveSha256, 'the baseline was taken over another data pack').toBe(baseline.archiveSha256);
-        expect(seamDifferences(baseline.seams, seams), `${mapId} differs from the baseline`).toEqual([]);
-      },
-      MAP_TIMEOUT_MS,
-    );
-  }
 });
