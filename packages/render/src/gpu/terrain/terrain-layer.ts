@@ -11,13 +11,7 @@ import {
   NO_WATER,
   type WaterField,
 } from '../../data/terrain/index.js';
-import { type SectorSpan, sectorSpanOf, WEATHER_SECTOR_NODES } from '../../data/weather/field.js';
 import { destroyMeshChildren } from '../mesh-teardown.js';
-import {
-  type GroundCoverUniforms,
-  makeGroundCoverTexture,
-  makeGroundCoverUniforms,
-} from '../weather/ground-cover-shading.js';
 import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
 import { rebindCoverTexture } from './chunk-batcher.js';
@@ -32,7 +26,8 @@ import {
 } from './geometry.js';
 import { padLaneRows } from './lane-texture.js';
 import { RoadLayer } from './road-layer.js';
-import { makeWaveUniforms, type WaveUniforms } from './shading.js';
+import { makeWaveUniforms, type TerrainCoverBinding, type WaveUniforms } from './shading.js';
+import { TerrainCover } from './terrain-cover.js';
 import type { TerrainTextureSet } from './textures.js';
 import { TerrainVertexColors } from './vertex-colors.js';
 import { WAVE_LOOP_SECONDS } from './water-shading.js';
@@ -47,9 +42,6 @@ const FLAT_ELEVATION: ElevationField = makeElevationField(undefined, 0, 0);
 
 /** WebGL's default UNPACK_ALIGNMENT, in R8 texels (1 byte each). */
 const ROW_ALIGN = 4;
-/** Cover texels are RGBA bytes: wet, snow and dust, then rain falling, which shades nothing alone. */
-const COVER_TEXEL_BYTES = 4;
-const COVER_SHADING_CHANNELS = 3;
 
 export class TerrainLayer {
   /** Its own Pixi render group: a block shown or hidden by {@link cull}, on a pan or for each portrait
@@ -76,19 +68,9 @@ export class TerrainLayer {
   private roads: RoadLayer | null = null;
   /** Every road node given, kept so a rebuilt map redraws it. */
   private readonly roadNodes = new Set<number>();
-  /** The map's weather-cover grid and switch, bound into every shaded mesh; off until
-   *  {@link setWeatherCover} hands it a grid. */
-  private coverUniforms: GroundCoverUniforms = makeGroundCoverUniforms();
-  private coverTex: BufferImageSource = makeGroundCoverTexture(1, 1);
-  /** True while a cover grid is set; the switch is on only while one of its covered sectors can reach
-   *  the culled view, since bare cover draws the ground exactly as no cover does. */
-  private coverSet = false;
-  /** Per sector, 1 where the cover shades the ground (wet, snow or dust above zero). */
-  private coverShading = new Uint8Array(0);
-  private coverSectorsX = 0;
-  private coverSectorsY = 0;
+  /** The map's weather cover, off until {@link setWeatherCover} hands it a grid. */
+  private readonly cover = new TerrainCover((binding) => this.rebindCover(binding));
   private culled: Viewport | null = null;
-  private readonly coverSpan: SectorSpan = { x0: 0, x1: 0, y0: 0, y1: 0 };
 
   setEnhancedSampling(enabled: boolean): void {
     this.enhancedSampling = enabled;
@@ -144,8 +126,7 @@ export class TerrainLayer {
     this.waveGroup = makeWaveUniforms();
     this.waveGroup.uniforms.uEnhancedSampling = this.enhancedSampling ? 1 : 0;
     this.waveGroup.uniforms.uEnhancedWater = this.enhancedWater ? 1 : 0;
-    this.coverUniforms = makeGroundCoverUniforms();
-    this.coverTex = makeGroundCoverTexture(1, 1);
+    this.cover.start();
     this.terrainHeight = terrain.height;
     this.nodeWidth = 2 * terrain.width;
     const lane: LaneShading = {
@@ -153,7 +134,7 @@ export class TerrainLayer {
       laneTexWidth: this.laneTexWidth,
       water,
       waveUniforms: this.waveGroup,
-      cover: { texture: this.coverTex, uniforms: this.coverUniforms },
+      cover: this.cover.binding(),
     };
     const mesher =
       textures !== undefined
@@ -189,92 +170,22 @@ export class TerrainLayer {
   }
 
   /**
-   * The weather cover over the shaded ground: `texels` is a `sectorsX` by `sectorsY` RGBA grid of
-   * weather sectors (r wet, g snow, b dust, a rain falling), the map's half-cell nodes split like the weather field.
-   * `null` switches the cover off, which draws the ground exactly as without it. The unshaded
-   * placeholder ground takes no cover.
+   * The weather cover over the shaded ground (`TerrainCover.setGrid`); `null` switches it off, which
+   * draws the ground exactly as without it. The unshaded placeholder ground takes no cover.
    */
   setWeatherCover(texels: Uint8Array | null, sectorsX: number, sectorsY: number): void {
-    const uniforms = this.coverUniforms.uniforms;
-    if (
-      texels === null ||
-      this.laneTexWidth === 0 ||
-      texels.length !== sectorsX * sectorsY * COVER_TEXEL_BYTES
-    ) {
-      this.coverSet = false;
-      this.switchCover();
-      return;
-    }
-    if (this.coverTex.width !== sectorsX || this.coverTex.height !== sectorsY)
-      this.rebindCover(sectorsX, sectorsY);
-    const data = this.coverTex.resource as Uint8Array;
-    data.set(texels);
-    this.coverTex.update();
-    // Brightness-lane UV to cover UV: the lane texel centres on its cell, the cell on node
-    // (2c + 1/2 on average over the row stagger, 2r), and a cover texel on its sector's centre node.
-    const spanX = sectorsX * WEATHER_SECTOR_NODES;
-    const spanY = sectorsY * WEATHER_SECTOR_NODES;
-    uniforms.uCoverMap.set([
-      (2 * this.laneTexWidth) / spanX,
-      (2 * this.terrainHeight) / spanY,
-      -0.5 / spanX,
-      -1 / spanY,
-    ]);
-    this.coverUniforms.update();
-    this.markShadingSectors(texels, sectorsX, sectorsY);
-    this.coverSet = true;
-    this.switchCover();
+    this.cover.setGrid(texels, sectorsX, sectorsY, this.laneTexWidth, this.terrainHeight, this.culled);
   }
 
-  private markShadingSectors(texels: Uint8Array, sectorsX: number, sectorsY: number): void {
-    const count = sectorsX * sectorsY;
-    if (this.coverShading.length !== count) this.coverShading = new Uint8Array(count);
-    for (let i = 0; i < count; i++) {
-      let shading = 0;
-      for (let c = 0; c < COVER_SHADING_CHANNELS; c++) shading |= texels[i * COVER_TEXEL_BYTES + c] ?? 0;
-      this.coverShading[i] = shading > 0 ? 1 : 0;
-    }
-    this.coverSectorsX = sectorsX;
-    this.coverSectorsY = sectorsY;
-  }
-
-  /** Whether a shading sector's bilinear reach touches the culled view; before any cull, any sector. */
-  private coverReachesView(): boolean {
-    const vp = this.culled;
-    if (vp === null) return this.coverShading.includes(1);
-    const { x0, x1, y0, y1 } = sectorSpanOf(vp, this.coverSectorsX, this.coverSectorsY, this.coverSpan);
-    for (let sy = y0; sy <= y1; sy++) {
-      for (let sx = x0; sx <= x1; sx++)
-        if (this.coverShading[sy * this.coverSectorsX + sx] === 1) return true;
-    }
-    return false;
-  }
-
-  private switchCover(): void {
-    const uniforms = this.coverUniforms.uniforms;
-    const on = this.coverSet && this.coverReachesView() ? 1 : 0;
-    if (uniforms.uCover === on) return;
-    uniforms.uCover = on;
-    this.coverUniforms.update();
-  }
-
-  /** The puddles' rain rings run on this clock; a dry frame after a dry frame, or a paused frame,
-   *  writes nothing. */
+  /** The puddles' rain rings run on this clock. */
   setWeatherCoverClock(gameSeconds: number, rainFalling: number): void {
-    const clock = this.coverUniforms.uniforms.uCoverClock;
-    if (rainFalling === 0 && clock[1] === 0) return;
-    if (clock[0] === Math.fround(gameSeconds) && clock[1] === Math.fround(rainFalling)) return;
-    clock[0] = gameSeconds;
-    clock[1] = rainFalling;
-    this.coverUniforms.update();
+    this.cover.setClock(gameSeconds, rainFalling);
   }
 
-  private rebindCover(sectorsX: number, sectorsY: number): void {
-    const previous = this.coverTex;
-    this.coverTex = makeGroundCoverTexture(sectorsX, sectorsY);
-    for (const chunk of this.chunks) rebindCoverTexture(chunk.container, this.coverTex);
-    this.roads?.rebindCover({ texture: this.coverTex, uniforms: this.coverUniforms });
-    previous.destroy();
+  /** Point the shaded ground and roads at a resized cover texture. */
+  private rebindCover(binding: TerrainCoverBinding): void {
+    for (const chunk of this.chunks) rebindCoverTexture(chunk.container, binding.texture);
+    this.roads?.rebindCover(binding);
   }
 
   /** RGB multipliers per half-cell node id, 3 per node; only the nodes that changed are rewritten. */
@@ -313,7 +224,7 @@ export class TerrainLayer {
     }
     this.roads?.meshVisible();
     this.culled = vp;
-    this.switchCover();
+    this.cover.switchFor(vp);
   }
 
   /**
@@ -344,8 +255,7 @@ export class TerrainLayer {
     this.waveGroup = undefined;
     this.hasWater = false;
     this.water = NO_WATER;
-    this.coverTex.destroy();
-    this.coverSet = false;
+    this.cover.destroy();
     this.terrainHeight = 0;
     this.nodeWidth = 0;
   }
