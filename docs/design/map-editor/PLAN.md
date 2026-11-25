@@ -330,7 +330,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
-| M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
+| M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | done |
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | done |
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | done |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | done |
