@@ -32,7 +32,8 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - An edit of a document replaces only the objects it changes and keeps the others, so the rules'
   index (`scriptIndex`) reads again only the rules whose object is new. A rule edit is a function of
   the script, committed with its undo step by `commitScriptEdit`; an edit of how the match ends also
-  changes the meta document, and `commitEndingEdit` records both as one step.
+  changes the meta document, and `commitEndingEdit` records both as one step, as `commitTextEdit`
+  does for an edit that writes the map's texts.
 - The terrain's format view (`decodedTerrainOf`) costs a pass over every set lane and shares the
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
@@ -73,6 +74,6 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas |
 | `objects/` | landscape objects, scatter presets, animals and fish |
 | `players/` | seats, relations, starts and kits |
-| `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`) and the condition and action catalogue |
+| `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules) |
 | `check/` | the problem model and its table of check ids |
 | `io/` | load and save of the map folder in canonical form, export |

@@ -17,7 +17,9 @@ export {
   mapHoldsNode,
   mapModulesStringIds,
 } from './fit.js';
+export { type SiegeAttack, type SiegeSchedule, siegeAttack } from './schedule.js';
 export {
+  MAP_SIEGE_BOUNDS,
   MapDeathDrops,
   MapDemobilizedStart,
   MapGearSchedule,
@@ -31,4 +33,3 @@ export {
   type MapSiegeTarget,
   MapSiegeWaveSize,
 } from './schema.js';
-export { type SiegeAttack, type SiegeSchedule, siegeAttack } from './schedule.js';

@@ -1,11 +1,33 @@
-import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
+import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
+import {
+  blankSiegePart,
+  type SiegeNumber,
+  setSiegeNumber,
+  setSiegePart,
+  siegeBounds,
+} from '../../../src/rules/modules/siege-fields.js';
+import { type NoticeAt, setSiegeNotice, siegeNotice } from '../../../src/rules/modules/siege-notices.js';
+import {
+  addSiegeRow,
+  deleteSiegeRow,
+  type SiegeTable,
+  setSiegeCell,
+  siegeTableState,
+} from '../../../src/rules/modules/siege-rows.js';
 import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
-import { commitEndingEdit, commitScriptEdit, type ScriptEdit } from '../../../src/rules/script/edit.js';
+import {
+  commitEndingEdit,
+  commitScriptEdit,
+  commitTextEdit,
+  type ScriptEdit,
+  type TextScriptEdit,
+} from '../../../src/rules/script/edit.js';
 import { type EndingEdit, type EndingSetting, setEnding } from '../../../src/rules/script/ending.js';
 import {
   addLine,
@@ -22,6 +44,7 @@ import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { SIEGE_CELLS, siegeScript } from '../../fixtures/siege.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 /** A scope whose script a test replaces, as the map model's scopes do. */
@@ -79,13 +102,91 @@ const ENDINGS: readonly EndingSetting[] = [
   { choice: 'timeLimit', seconds: 3600, outcome: 'lost' },
 ];
 
+/** The siege's numbers, tables, parts and notices the walk edits. */
+const SIEGE_NUMBERS: readonly SiegeNumber[] = [
+  'guardBase',
+  'refillBase',
+  'refillMax',
+  'endAfter',
+  'keepRange',
+];
+const SIEGE_TABLES: readonly SiegeTable[] = [
+  { table: 'jobMix' },
+  { table: 'launches' },
+  { table: 'waves' },
+  { table: 'targets' },
+  { table: 'landings', target: 0 },
+];
+const SIEGE_PARTS: readonly SiegePart[] = ['landings', 'porters', 'towerGarrison'];
+const SIEGE_NOTICES: readonly NoticeAt[] = [{ at: 'attacks' }, { at: 'launch', row: 0 }];
+
+/** One edit of the siege chosen by `draw`; undefined while the script has none to edit. */
+function randomSiegeEdit(
+  script: ScriptDocument,
+  strings: StringsDocument,
+  draw: (bound: number) => number,
+): ScriptEdit | TextScriptEdit | undefined {
+  const siege = script.modules.siege;
+  const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
+  if (siege === undefined) {
+    const blank = blankSiege(script, SIEGE_CELLS);
+    return blank === null ? undefined : switchSiege(script, blank);
+  }
+  const table = pick(SIEGE_TABLES) ?? { table: 'jobMix' };
+  switch (draw(7)) {
+    case 0:
+      return switchSiege(script, null);
+    case 1: {
+      const field = pick(SIEGE_NUMBERS) ?? 'guardBase';
+      const { min, max } = siegeBounds(siege, field);
+      return setSiegeNumber(script, field, min + draw(Math.min(max - min, 100) + 1));
+    }
+    case 2:
+      return addSiegeRow(script, table);
+    case 3:
+      return siegeTableState(script, table).count === 0 ? undefined : deleteSiegeRow(script, table, 0);
+    case 4: {
+      const seat = pick(script.seats)?.seat ?? 0;
+      return setSiegeSeat(
+        script,
+        draw(2) === 0 ? { role: 'stronghold' } : { role: 'raider', target: 0 },
+        seat,
+      );
+    }
+    case 5: {
+      const part = pick(SIEGE_PARTS) ?? 'landings';
+      return setSiegePart(script, part, siege[part] === undefined ? blankSiegePart(siege, part) : null);
+    }
+    default: {
+      const where = pick(SIEGE_NOTICES) ?? { at: 'attacks' };
+      const titled = siegeNotice(siege, where) !== undefined;
+      if (draw(2) === 0)
+        return setSiegeCell(script, {
+          table: 'launches',
+          row: 0,
+          column: 'atSeconds',
+          value: 60 * draw(120),
+        });
+      return setSiegeNotice(
+        script,
+        strings,
+        where,
+        titled && draw(2) === 0 ? 'detail' : 'title',
+        'pol',
+        pick(['', 'Atak', 'Fala']) ?? '',
+      );
+    }
+  }
+}
+
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
 function randomEdit(
   meta: MetaDocument,
   script: ScriptDocument,
+  strings: StringsDocument,
   draw: (bound: number) => number,
-): ScriptEdit | EndingEdit | undefined {
+): ScriptEdit | EndingEdit | TextScriptEdit | undefined {
   const pick = <Item>(items: readonly Item[]): Item | undefined => items[draw(items.length)];
   const rules = script.folders.flatMap((folder) => folder.rules);
   const rule = pick(rules);
@@ -107,7 +208,7 @@ function randomEdit(
   const rows = actionRows(rule.actions);
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
-  switch (draw(23)) {
+  switch (draw(24)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -195,6 +296,8 @@ function randomEdit(
       return row?.shortcut === null || row === undefined
         ? undefined
         : setShortcut(script, rule.id, row.index, draw(2) === 0);
+    case 22:
+      return randomSiegeEdit(script, strings, draw);
     default: {
       const ending = pick(ENDINGS);
       return ending === undefined
@@ -213,7 +316,18 @@ const LARGE_FOLDER = 100;
  * is canonical: after every step, or only after the last where reading a large script back would
  * take seconds. Undoing every step then gives the documents as they were loaded.
  */
-function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'walk'): void {
+type EditChoice = typeof randomEdit;
+
+/** Mostly siege edits, every fourth one of the rules, so a walk works the siege's tables and texts. */
+const siegeFirst: EditChoice = (meta, script, strings, draw) =>
+  draw(4) === 0 ? randomEdit(meta, script, strings, draw) : randomSiegeEdit(script, strings, draw);
+
+function walk(
+  script: ScriptDocument,
+  steps: number,
+  canonicalEach: 'step' | 'walk',
+  choose: EditChoice = randomEdit,
+): void {
   const { model, stored } = openWithScript(script);
   const history = createHistory({ maxSteps: steps, maxBytes: Number.POSITIVE_INFINITY });
   const index = scriptIndex(model.main);
@@ -224,8 +338,9 @@ function walk(script: ScriptDocument, steps: number, canonicalEach: 'step' | 'wa
     if (choice === 0) history.undo();
     else if (choice === 1) history.redo();
     else {
-      const edit = randomEdit(model.meta, model.main.script, draw);
+      const edit = choose(model.meta, model.main.script, model.main.strings, draw);
       if (edit !== undefined && 'baseMeta' in edit) commitEndingEdit(model, history, edit);
+      else if (edit !== undefined && 'baseStrings' in edit) commitTextEdit(model, history, null, edit);
       else if (edit !== undefined) commitScriptEdit(model, history, null, edit);
     }
     const now = model.main.script;
@@ -354,5 +469,9 @@ describe('script index', () => {
 
   it('answers at the size of the largest content script through seeded edits as one built anew', () => {
     walk(largeScript(), LARGE_STEPS, 'walk');
+  });
+
+  it('answers through seeded edits of the siege and its texts as an index built anew', () => {
+    walk(siegeScript(), SMALL_STEPS, 'step', siegeFirst);
   });
 });

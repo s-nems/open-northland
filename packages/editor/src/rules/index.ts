@@ -13,6 +13,62 @@ export {
   type Shortcut,
 } from './catalogue.js';
 export {
+  blankSiege,
+  middleNode,
+  SIEGE_SEATS,
+  type Siege,
+  type SiegeEdit,
+  type SiegeField,
+  type SiegeMark,
+  type SiegePart,
+  type SiegePoint,
+  type SiegeRefusal,
+  type SiegeRole,
+  type SiegeStep,
+  type SiegeTarget,
+  seatOf,
+  setSiegeSeat,
+  siegeRoles,
+  siegeTimeline,
+  switchSiege,
+} from './modules/siege.js';
+export {
+  type Bounds,
+  blankSiegePart,
+  type SiegeName,
+  type SiegeNumber,
+  type SiegePlace,
+  type SiegeUnit,
+  setSiegeName,
+  setSiegeNumber,
+  setSiegePart,
+  setSiegePlace,
+  siegeBounds,
+  siegeName,
+  siegeNumber,
+  siegePlace,
+  siegeUnit,
+} from './modules/siege-fields.js';
+export {
+  type NoticeAt,
+  type SiegeNotice,
+  setSiegeNotice,
+  siegeNotice,
+} from './modules/siege-notices.js';
+export {
+  addSiegeRow,
+  deleteSiegeRow,
+  freeSeats,
+  landMenMax,
+  type SiegeCell,
+  type SiegeNumberColumn,
+  type SiegeTable,
+  setSiegeCell,
+  siegeColumnBounds,
+  siegeTableState,
+  type TableState,
+} from './modules/siege-rows.js';
+export {
   type BulkSetting,
   moveRules,
   type Replaced,
@@ -32,8 +88,10 @@ export { duplicateFolder, duplicateRule } from './script/duplicate.js';
 export {
   commitEndingEdit,
   commitScriptEdit,
+  commitTextEdit,
   type RuleStep,
   type ScriptEdit,
+  type TextScriptEdit,
 } from './script/edit.js';
 export {
   type EditedEnding,
@@ -76,6 +134,7 @@ export {
   setRule,
 } from './script/rules.js';
 export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';
+export type { TextLanguage } from './script/texts.js';
 export {
   type IndexedRule,
   type RuleSituation,

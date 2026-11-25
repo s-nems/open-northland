@@ -1,4 +1,10 @@
-import type { MetaDocument, ScriptDocument, SubMapId } from '@open-northland/data/map-format';
+import type {
+  MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+  SubMapId,
+  TextId,
+} from '@open-northland/data/map-format';
 import type { History } from '../../history/index.js';
 import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
 
@@ -56,6 +62,12 @@ export type MetaScriptEdit = ScriptEdit & {
   readonly meta: MetaDocument;
 };
 
+/** A script edit that writes texts too: the scope's strings document from `baseStrings` to `strings`. */
+export type TextScriptEdit = ScriptEdit & {
+  readonly baseStrings: StringsDocument;
+  readonly strings: StringsDocument;
+};
+
 export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `rules.steps.${step}`, params };
 }
@@ -77,47 +89,85 @@ export function commitScriptEdit(
   subMap: SubMapId | null,
   edit: ScriptEdit,
 ): void {
-  commitEdit(model, history, subMap, edit, null);
+  commitEdit(model, history, subMap, edit, {});
 }
 
 /** As {@link commitScriptEdit} for the main map, with the meta document of `edit` put in place and
  *  undone in the same step; refuses an edit made from another meta document than the one in place. */
 export function commitEndingEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
-  commitEdit(model, history, null, edit, { base: edit.baseMeta, next: edit.meta });
+  commitEdit(model, history, null, edit, { meta: { base: edit.baseMeta, next: edit.meta } });
+}
+
+/** As {@link commitScriptEdit}, with the strings document of `edit` put in place and undone in the same
+ *  step; refuses an edit made from another strings document than the one in place. */
+export function commitTextEdit(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  edit: TextScriptEdit,
+): void {
+  commitEdit(model, history, subMap, edit, { strings: { base: edit.baseStrings, next: edit.strings } });
 }
 
 /** The parts of the model a change of the meta document's ending touches. */
 const META_PARTS = ['rules'] as const;
+/** The parts of the model a change of the texts touches. */
+const TEXT_PARTS = ['texts'] as const;
+
+/** A document an edit changes beside the script, before and after it. */
+interface Swap<Document> {
+  readonly base: Document;
+  readonly next: Document;
+}
+
+/** The documents an edit changes beside the script. */
+interface Beside {
+  readonly meta?: Swap<MetaDocument>;
+  readonly strings?: Swap<StringsDocument>;
+}
+
+const unchanged = (swap: Swap<unknown> | undefined): boolean => swap === undefined || swap.next === swap.base;
 
 function commitEdit(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
   edit: ScriptEdit,
-  meta: { readonly base: MetaDocument; readonly next: MetaDocument } | null,
+  beside: Beside,
 ): void {
   const scope = subMap === null ? model.main : model.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`rules: the map has no sub-map ${subMap}`);
   const { base, script: after, step, parts } = edit;
+  const { meta, strings } = beside;
   if (base !== scope.script)
     throw new Error('rules: the edit was made from another script than the one in place');
-  if (meta !== null && meta.base !== model.meta) {
+  if (meta !== undefined && meta.base !== model.meta) {
     throw new Error('rules: the edit was made from another meta document than the one in place');
   }
-  if (after === base && (meta === null || meta.next === meta.base)) return;
-  const put = (script: ScriptDocument, metaDocument: MetaDocument | undefined) => {
+  if (strings !== undefined && strings.base !== scope.strings) {
+    throw new Error('rules: the edit was made from another strings document than the one in place');
+  }
+  if (after === base && unchanged(meta) && unchanged(strings)) return;
+  const put = (side: 'base' | 'next') => {
+    const metaDocument = meta?.[side];
     if (metaDocument !== undefined && metaDocument !== model.meta) model.setMeta(metaDocument, META_PARTS);
+    const texts = strings?.[side];
+    if (texts !== undefined && texts !== scope.strings)
+      model.setDocument(subMap, 'strings', texts, TEXT_PARTS);
+    const script = side === 'base' ? base : after;
     if (script !== scope.script) model.setDocument(subMap, 'script', script, parts);
   };
-  put(after, meta?.next);
-  const metaChars = meta === null ? 0 : changedChars(meta.base, meta.next);
+  put('next');
+  const besideChars =
+    (meta === undefined ? 0 : changedChars(meta.base, meta.next)) +
+    (strings === undefined ? 0 : changedTextChars(strings.base, strings.next));
   history.record({
     stage: 'rules',
     subMap,
     name: step,
-    bytes: heldBytes(base, after) + metaChars * HEAP_BYTES_PER_TEXT_CHAR,
-    apply: () => put(after, meta?.next),
-    revert: () => put(base, meta?.base),
+    bytes: heldBytes(base, after) + besideChars * HEAP_BYTES_PER_TEXT_CHAR,
+    apply: () => put('next'),
+    revert: () => put('base'),
   });
 }
 
@@ -153,6 +203,17 @@ function changedChars(base: MetaDocument, next: MetaDocument): number {
   let chars = 0;
   for (const key of keys) {
     if (base[key] !== next[key]) chars += Math.max(textChars(base[key]), textChars(next[key]));
+  }
+  return chars;
+}
+
+/** The text characters of the records `next` changes in `base`, the larger side of each taken. */
+function changedTextChars(base: StringsDocument, next: StringsDocument): number {
+  const ids = new Set([...Object.keys(base.texts), ...Object.keys(next.texts)]) as Set<TextId>;
+  let chars = 0;
+  for (const id of ids) {
+    const [before, after] = [base.texts[id], next.texts[id]];
+    if (before !== after) chars += Math.max(textChars(before), textChars(after));
   }
   return chars;
 }

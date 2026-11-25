@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
 import type { ModelChange } from '../../../src/model/index.js';
+import { setSiegeNotice } from '../../../src/rules/modules/siege-notices.js';
 import { deleteRules } from '../../../src/rules/script/delete.js';
-import { commitScriptEdit } from '../../../src/rules/script/edit.js';
+import { commitScriptEdit, commitTextEdit } from '../../../src/rules/script/edit.js';
 import { ruleOf, setRule } from '../../../src/rules/script/rules.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { siegeScript } from '../../fixtures/siege.js';
 
 const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 
@@ -40,6 +42,17 @@ describe('committing a script edit', () => {
     );
     expect(() => commitScriptEdit(model, history, null, stale)).toThrow('another script');
     expect(ruleOf(model.main.script, 'r2').label).toBe('Fala');
+  });
+
+  it('refuses a text edit made from older texts, which would undo the texts written in between', () => {
+    const { model } = openWithScript(siegeScript());
+    const history = createHistory();
+    const notice = (text: string) =>
+      setSiegeNotice(model.main.script, model.main.strings, { at: 'attacks' }, 'title', 'pol', text);
+    const stale = notice('Atak');
+    commitTextEdit(model, history, null, notice('Fala'));
+    expect(() => commitTextEdit(model, history, null, stale)).toThrow('another strings document');
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Fala' });
   });
 
   it('records no step for an edit that changed nothing', () => {

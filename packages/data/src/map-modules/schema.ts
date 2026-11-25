@@ -28,6 +28,8 @@ const MAX_REVEAL_NODES = 50;
 const MAX_LAUNCHES = 200;
 const MAX_GEAR_STEPS = 50;
 const MAX_LIST = 50;
+/** The largest weight of one trade in a spawn mix. */
+const MAX_JOB_WEIGHT = 100;
 
 const seconds = z.number().int().min(0).max(MAX_SECONDS);
 const interval = z.number().int().min(1).max(MAX_SECONDS);
@@ -50,11 +52,28 @@ const stringId = z.number().int().nonnegative();
 const revision = <N extends number>(n: N) => z.literal(n);
 
 /** One trade of a spawn mix and its share; the mix splits a spawn by weight, larger remainders first. */
-export const MapJobShare = z.strictObject({ job: slug, weight: z.number().int().min(1).max(100) });
+export const MapJobShare = z.strictObject({ job: slug, weight: z.number().int().min(1).max(MAX_JOB_WEIGHT) });
 export type MapJobShare = z.infer<typeof MapJobShare>;
 
 /** The most ships one attack sends against a seat, each from its own landing points. */
 export const MAP_SIEGE_MAX_SHIPS = 5;
+
+/** The bounds of the siege's fields as the schemas here hold them, for a form that offers them. */
+export const MAP_SIEGE_BOUNDS = {
+  spawnMen: MAX_SPAWN_MEN,
+  guardMen: MAX_GUARD_MEN,
+  crew: MAX_CREW,
+  mapPoint: MAX_MAP_POINT,
+  seconds: MAX_SECONDS,
+  pulseSeconds: MIN_PULSE_SECONDS,
+  repeatSeconds: MIN_REPEAT_SECONDS,
+  launchMen: MAX_LAUNCH_MEN,
+  revealNodes: MAX_REVEAL_NODES,
+  launches: MAX_LAUNCHES,
+  list: MAX_LIST,
+  jobWeight: MAX_JOB_WEIGHT,
+  ships: MAP_SIEGE_MAX_SHIPS,
+} as const;
 
 /** What one attack sends against each targeted seat: men on foot from the stronghold, and ships, each
  *  sailing from the next of the seat's landing points. */
