@@ -1629,6 +1629,12 @@ history.
   stroke's finish 0.13 and 0.28 ms, its undo and redo 0.01 ms; a radius-5 stamp as an edit of its own
   0.22 + 0.20 and 0.39 + 0.42 ms, radius 16 0.71 + 0.16 and 0.78 + 0.28 ms (stamp + finish); an undo
   step keeps 3,190 B at radius 5, 18,158 B at radius 16 and 15,486 B for 30 stamps of radius 5.
+- From M6-04: the shell arms the map for a click (`shell/armed.ts` `MapPick`: banner with „Anuluj”, a
+  drag's size in hexes or nodes, right button and Esc cancel, `frame.setArmed` opens a wide stage's
+  pane at half the frame) and passes the left button's hint to the status bar; a stage reaches it
+  through a narrow interface of its own, as the Rules stage's `RulesMap` (`stages/rules/map-marks.ts`)
+  does. The marks over the sprites are `marks/layer.ts` (`PlaceMark`, `MemberMark`, drawn per change
+  and per view range, screen-sized badges).
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
@@ -1842,6 +1848,9 @@ kit; kits always place a headquarters.
   building ghost and the kit's other units as node markers.
 - Verify: unit tests that a placed kit's units sit at their offsets or the nearest free node, that a
   start closer than the gap is refused, and that „Przestaw” moves a people-only start's units together; the saved map's starts play in `?map=`.
+- From M6-04: „Postaw start” arms the map through `shell/armed.ts` (`MapPick` with `drag: null`,
+  `stays` for arming the next player); a start's mark can join `marks/layer.ts` as a `PlaceMark` of
+  kind `point` or a mark of its own beside it.
 
 #### M5-02b Units, families, deleting a seat (medium)
 Goal: buildings with level and stock, settlers, vehicles, signposts and families as units, links by
@@ -1880,6 +1889,12 @@ stores (FORMAT.md "Computer seats"), times in mm:ss.
   `never`. An `onExternal` condition registers the signal `sg<slot>` of its slot as a
   `SetExternalFlag` line does: 53 signals over the corpus. A seat's undecoded `[AIData]` lines are its
   `unparsed` (none in the corpus has a seat).
+- From M6-04: the slot popovers are `stages/rules/slots/`: `choiceList` (search from 9 entries, the
+  arrows), `typedValue` (number or mm:ss, bounds said, a value past one taken only on the second
+  confirm), `slotChoices` for the lists of a field kind, `pickPlace` (`slots/map-picks.ts`) for a new
+  place picked on the map and named, as one step with the field. `slotPick` reads a rule line's
+  field; a computer task's field needs its own small table into the same picks. New signals take
+  `addSignal` (lowest free slot 0..99 among the signals).
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
@@ -2066,6 +2081,11 @@ match-end setting. Produces the recipe pictures.
   both ways, 6 house unlocks and 6 job unlocks; `repeatTimes` reads an interval on 116 of the 527
   repeating rules, a pause on 4, and no time on 407, which fire at every check while their
   conditions hold.
+- From M6-04: a recipe's place field is the slot's pick: `pickPlace(deps, kind, purpose, proposed,
+  made, ended)` from `stages/rules/slots/map-picks.ts` arms the map, the dialog names the place with
+  its position typed again and drawn as typed, and `made` gets the new place to write with
+  `addPlace`; a preview mark goes through `RuleMarks.preview`. New groups take `addGroup` (the lowest
+  number the kind's space lacks).
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -2087,11 +2107,22 @@ Goal: the five other add-on forms and the „Mapy podrzędne” list.
   `MAP_SIEGE_BOUNDS` in `map-modules/schema.ts`; add the other modules' beside it.
 - From M7-01: the texts an add-on names (`moduleTexts`, exported by the map format) are rows
   „Dodatki: …” of „Teksty reguł” that lead nowhere yet (`rowLeads`).
+- From M6-04: `pointControl` (`addons/fields.ts`) takes `pick`, a crosshair button that arms the map
+  for the point (`SiegeFormContext.pick(label)`, `FormMap` in `siege-form.ts`); the tab draws the
+  shown form's points while Dodatki is open (`createSiegeForm(…).points()`, `AddonsTabDeps.map.show`).
+  A form with points of its own lists them the same way. `ContentChoices` (`addons/choices.ts`) now
+  also holds the species, jobs, ages, vehicles, goods, house records, landscapes and sounds the slots
+  offer; it serves the whole Reguły stage, so moving it beside `stage.ts` would fit once both
+  packages landed.
 
 #### M6-07 Tribute and signal forms (small)
 Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES.md section 4.
 - Verify: a unit test that „Dodaj regułę otwierającą” writes one rule with `CreateTribute` and one
   `AddTributeGoods` per good; preview.
+- From M6-04: a tribute or signal slot's „Nowy trybut” / „Nowy sygnał” names it in a dialog and makes
+  it with `addTribute` (lowest free slot of 40, `refused: 'noFreeSlot'`) or `addSignal` (lowest slot
+  0..99 no signal takes), set in the slot in the same step (`slots/makers.ts`). RULES.md has „nowy
+  trybut” also open its form, which this package leaves to the form's package.
 
 ## M7 Texts and files
 
@@ -2343,6 +2374,8 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M6-06b: the „Mapy podrzędne” list under the add-ons is `stages/rules/addons/sub-maps.ts`, read
   only: each sub-map's title in the editor's language and its size. „Dodaj mapę podrzędną” and a row's
   „Edytuj” (switch to it) belong here: the map model's sub-maps are fixed when the map opens.
+- From M6-04: the map slot lists `meta.subMaps` by title, then two number fields for a separate map's
+  campaign and number (`slots/typed.ts` `pairPart`); it says sub-maps play in single-player only.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
