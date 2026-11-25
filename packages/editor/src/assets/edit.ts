@@ -22,7 +22,7 @@ function assetStep(step: AssetStep): CatalogueText {
 }
 
 /** Why a file does not enter the map: one file over its type's cap, a map at the count cap, a map
- *  whose files would hold more than the byte cap, or a file that replaces one of the other type. */
+ *  whose files would hold more than the byte cap, or a file of the other type than its place takes. */
 export type AssetRefusal =
   | {
       readonly kind: 'fileTooLarge';
@@ -56,9 +56,12 @@ export function assetBudget(meta: MetaDocument): {
 /**
  * The map with `asset` among its files, and with it as the menu picture when `place` says so, in one
  * step. Equal bytes are one asset: a file the map lists already is not listed again. Refused past
- * the caps of the format's "Assets".
+ * the caps of the format's "Assets", and for a recording as the menu picture.
  */
 export function addAsset(map: MapContent, asset: Asset, place: AssetPlace): AssetEditResult {
+  if (place === 'mapPicture' && asset.type !== 'image/png') {
+    return { refused: { kind: 'otherType', expected: 'image/png' } };
+  }
   const max = ASSET_MAX_BYTES[asset.type];
   if (asset.bytes > max)
     return { refused: { kind: 'fileTooLarge', type: asset.type, bytes: asset.bytes, max } };

@@ -27,6 +27,11 @@ export const texts = {
     pageLabel: 'Einleitungsseite umbenannt',
     deletePage: 'Einleitungsseite entfernt',
     replacePage: 'Einleitungsseite ersetzt',
+    newFile: 'neue Datei',
+    removeFile: 'Entfernen einer Datei',
+    removeUnused: 'Entfernen ungenutzter Dateien',
+    replaceFile: 'Ersetzen einer Datei',
+    mapPicture: 'Kartenbild',
   },
   inLanguage: {
     pol: 'auf Polnisch',
@@ -139,7 +144,6 @@ export const texts = {
       confirm: 'Seite löschen',
     },
   },
-  filesNotBuilt: 'Das Hochladen von Bildern und Aufnahmen ist noch im Bau.',
   map: {
     kind: 'Kartenart',
     kinds: { skirmish: 'Gefecht', scenario: 'Szenario' },
@@ -152,8 +156,7 @@ export const texts = {
     untranslated: 'keine Übersetzung',
     fieldLabel: '{field}, {language}',
     picture: 'Kartenbild',
-    pictureNotBuilt:
-      'Das Kartenbild fügst du hinzu, sobald der Reiter Dateien fertig ist. Die Minikarte macht der Editor selbst aus dem Gelände.',
+    pictureNote: 'Die Minikarte macht der Editor selbst aus dem Gelände.',
     authorMusic: 'Autor und Musik',
     author: 'Autor (der Name, den die Spieler sehen)',
     authorPlaceholder: 'zum Beispiel dein Spitzname',
@@ -172,6 +175,98 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicListenLater: 'Das Anhören der Stücke kommt später.',
     clipped: 'Der Text war länger, als die Karte hier fasst, und wurde gekürzt.',
+  },
+  files: {
+    budget: 'Dateien: {used} von {max} MiB',
+    budgetLabel: 'Platz, den die Dateien der Karte belegen',
+    budgetTip:
+      'So viel dürfen die Dateien einer Karte zusammen belegen. Darüber lädt das Spiel die Karte nicht.',
+    count: 'Dateien: {count} von {max}',
+    room: 'Was ein Raum einem Spieler ohne die Karte schickt, zeigt der Editor, sobald Räume Dateien schicken.',
+    drop: 'Dateien hierher ziehen oder',
+    add: 'Datei hinzufügen',
+    caps: {
+      picture:
+        'Ein Bild: höchstens {size} MiB und {side} px je Seite, gespeichert als PNG; ein größeres wird verkleinert.',
+      recording:
+        'Eine Sprachaufnahme: höchstens {size} MiB nach der Umwandlung in Ogg Opus (etwa {minutes} Minuten).',
+      minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
+    },
+    supported:
+      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP, AVIF; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+    dismiss: 'Verstanden',
+    empty: {
+      title: 'Diese Karte hat noch keine Dateien',
+      skirmish: 'Einem Gefecht genügt ein Kartenbild, und selbst das ist nicht nötig.',
+      scenario:
+        'Hierher kommen das Kartenbild, die Bilder der Einsatzbesprechungen und die Sprachaufnahmen. Das Kartenbild fügst du auch direkt im Reiter Karte hinzu.',
+    },
+    columns: { name: 'Datei', kind: 'Art', size: 'Größe', uses: 'Verwendet in' },
+    kinds: { picture: 'Bild', recording: 'Aufnahme' },
+    unnamed: { picture: 'Bild {id}', recording: 'Aufnahme {id}' },
+    before: 'vor der Umwandlung {size}',
+    converting: 'Wandle die Aufnahme um…',
+    unused: 'ungenutzt',
+    unusedNote: 'und zählt zum Limit',
+    unusedLine: counted(
+      '{count} Datei wird nirgends verwendet.',
+      '{count} Dateien werden nirgends verwendet.',
+    ),
+    removeUnused: 'Ungenutzte entfernen',
+    preview: 'Vorschau',
+    previewClose: 'Vorschau schließen',
+    play: 'Abspielen',
+    stop: 'Anhalten',
+    replace: 'Ersetzen',
+    replaceTip: 'Wähle eine Datei, die diese überall ersetzt, wo sie verwendet wird',
+    remove: 'Entfernen',
+    uses: {
+      mapPicture: 'Kartenbild',
+      page: 'Besprechung „{label}“',
+      pageVoice: 'Besprechung „{label}“ ({language})',
+    },
+    usesJoiner: ', ',
+    removeDialog: {
+      title: 'Die Datei „{name}“ entfernen?',
+      body: 'Verwendet in: {uses}. Diese Stellen bleiben leer.',
+      undo: 'Rückgängig (Strg + Z) holt die Datei zurück.',
+      cancel: 'Abbrechen',
+      confirm: 'Datei entfernen',
+    },
+    size: { mib: '{size} MiB', kib: '{size} KiB' },
+    duration: '{minutes} min {seconds} s',
+    toasts: {
+      recording: 'Die Aufnahme „{name}“ wurde von {before} auf {after} verkleinert (Ogg Opus).',
+      recordingSaved: 'Die Aufnahme „{name}“ wurde als Ogg Opus gespeichert: {after}.',
+      picture: 'Das Bild „{name}“ wurde als PNG gespeichert: {size}.',
+      pictureScaled:
+        'Das Bild „{name}“ wurde auf {width} × {height} px verkleinert und als PNG gespeichert: {size}.',
+      known: 'Die Karte hat diese Datei schon: „{name}“.',
+    },
+    refusals: {
+      unreadablePicture: 'Ich kann die Datei „{name}“ nicht lesen. Speichere sie als PNG oder JPG.',
+      unreadableRecording: 'Ich kann die Datei „{name}“ nicht lesen. Speichere sie als WAV, MP3 oder FLAC.',
+      tooBig: 'Die Datei „{name}“ hat {size}; der Editor liest Dateien bis {max}.',
+      pixels:
+        'Das Bild „{name}“ hat {width} × {height} px, zu viel zum Lesen. Verkleinere es auf höchstens {max} Megapixel.',
+      silent: 'Die Aufnahme „{name}“ enthält keinen Ton.',
+      channels: 'Die Aufnahme „{name}“ hat {count} Kanäle; der Editor nimmt Mono oder Stereo.',
+      rate: 'Die Aufnahme „{name}“ hat {rate} kHz; der Editor nimmt höchstens {max} kHz.',
+      long: 'Die Aufnahme „{name}“ dauert {length}; eine Aufnahme fasst höchstens etwa {minutes} Minuten. Kürze oder teile sie.',
+      recordingTooLarge:
+        'Nach der Umwandlung hat die Aufnahme „{name}“ {size}, das Limit ist {max} (etwa {minutes} Minuten). Kürze oder teile sie.',
+      pictureTooLarge: 'Das Bild „{name}“ hat {size}, das Limit ist {max}.',
+      budget: 'Die Datei passt nicht in das Limit der Karte: {used} belegt, diese hat {size}, Limit {max}.',
+      full: 'Die Karte hat schon {max} Dateien. Entferne ungenutzte, um eine neue hinzuzufügen.',
+      notPicture: 'Hierher passt nur ein Bild.',
+      notRecording: 'Eine Aufnahme ersetzt nur eine Aufnahme.',
+      failed: 'Die Datei „{name}“ ließ sich nicht umwandeln. Versuche es noch einmal.',
+    },
+    slot: {
+      none: 'kein Bild',
+      unavailable: 'keine Vorschau',
+      entry: '{name} · {size}',
+    },
   },
   table: {
     search: 'In Texten und Regelnamen suchen',

@@ -72,6 +72,10 @@ describe('adding a file', () => {
     history.undo();
     expect(model.meta.picture).toBeUndefined();
     expect(ids(model.meta)).not.toContain(picture.id);
+    const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
+    expect(addAsset(model, recording, 'mapPicture')).toEqual({
+      refused: { kind: 'otherType', expected: 'image/png' },
+    });
   });
 
   it('refuses a file over its type’s cap, the file past the count cap and bytes past the map’s cap', () => {

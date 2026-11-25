@@ -24,6 +24,7 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
+import { createUploadConverter } from '../uploads/convert.js';
 import type { HexNames } from '../view/hex-names.js';
 import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
@@ -178,6 +179,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       trail.show(from.trail, 'texts', { steps: [], back: { label, run: back } });
     },
     toast: (text, action) => toasts.show(text, action),
+    uploads: createUploadConverter(),
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {

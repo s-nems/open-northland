@@ -1,3 +1,4 @@
+import type { AssetStep } from '@open-northland/editor/assets';
 import type { TextStep } from '@open-northland/editor/texts';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
@@ -29,7 +30,12 @@ export const texts = {
     pageLabel: 'renaming a briefing page',
     deletePage: 'removing a briefing page',
     replacePage: 'replacing a briefing page',
-  } satisfies Readonly<Record<TextStep, string>>,
+    newFile: 'new file',
+    removeFile: 'removing a file',
+    removeUnused: 'removing unused files',
+    replaceFile: 'replacing a file',
+    mapPicture: 'map picture',
+  } satisfies Readonly<Record<TextStep | AssetStep, string>>,
   /** A language in running text: "10 texts missing in English". */
   inLanguage: {
     pol: 'in Polish',
@@ -144,7 +150,6 @@ export const texts = {
       confirm: 'Delete page',
     },
   },
-  filesNotBuilt: 'Uploading pictures and recordings is still being built.',
   /** The tab „Mapa” (UI.md). */
   map: {
     kind: 'Map kind',
@@ -158,8 +163,7 @@ export const texts = {
     untranslated: 'no translation',
     fieldLabel: '{field}, {language}',
     picture: 'Map picture',
-    pictureNotBuilt:
-      'You will add the map picture once the Files tab is built. The editor makes the minimap from the terrain itself.',
+    pictureNote: 'The editor makes the minimap from the terrain itself.',
     authorMusic: 'Author and music',
     author: 'Author (the name players will see)',
     authorPlaceholder: 'for example your nickname',
@@ -178,6 +182,97 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicListenLater: 'Listening to the pieces comes later.',
     clipped: 'The text was longer than the map holds there and was cut.',
+  },
+  /** The tab „Pliki” and the file slot of the other tabs (UI.md). */
+  files: {
+    budget: 'Files: {used} of {max} MiB',
+    budgetLabel: "Space the map's files take",
+    budgetTip: 'What the files of one map may hold together. Past it the game does not load the map.',
+    count: 'Files: {count} of {max}',
+    room: 'What a room sends a player who lacks the map, the editor will show once rooms send files.',
+    drop: 'Drop files here or',
+    add: 'Add file',
+    caps: {
+      picture:
+        'A picture: at most {size} MiB and {side} px a side, stored as PNG; a larger one is scaled down.',
+      recording:
+        'A voice recording: at most {size} MiB after conversion to Ogg Opus (about {minutes} minutes).',
+      minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
+    },
+    supported:
+      'Supported files: picture PNG, JPG, GIF, BMP, WEBP, AVIF; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+    dismiss: 'Got it',
+    empty: {
+      title: 'This map has no files yet',
+      skirmish: 'A skirmish needs a map picture at most, and not even that.',
+      scenario:
+        'The map picture, briefing pictures and voice recordings come here. You can add the map picture from the Map tab too.',
+    },
+    columns: { name: 'File', kind: 'Kind', size: 'Size', uses: 'Used in' },
+    kinds: { picture: 'picture', recording: 'recording' },
+    /** A file the map stores without a name, by the start of its id. */
+    unnamed: { picture: 'picture {id}', recording: 'recording {id}' },
+    before: 'before conversion {size}',
+    converting: 'Converting the recording…',
+    unused: 'unused',
+    unusedNote: 'and counts towards the limit',
+    unusedLine: counted('{count} file is not used anywhere.', '{count} files are not used anywhere.'),
+    removeUnused: 'Remove unused',
+    preview: 'Preview',
+    previewClose: 'Close the preview',
+    play: 'Play',
+    stop: 'Stop',
+    replace: 'Replace',
+    replaceTip: 'Pick a file that takes the place of this one everywhere it is used',
+    remove: 'Remove',
+    uses: {
+      mapPicture: 'map picture',
+      page: 'briefing "{label}"',
+      pageVoice: 'briefing "{label}" ({language})',
+    },
+    usesJoiner: ', ',
+    removeDialog: {
+      title: 'Remove the file "{name}"?',
+      body: 'Used in: {uses}. These places will be left empty.',
+      undo: 'Undo (Ctrl + Z) brings the file back.',
+      cancel: 'Cancel',
+      confirm: 'Remove file',
+    },
+    size: { mib: '{size} MiB', kib: '{size} KiB' },
+    duration: '{minutes} min {seconds} s',
+    toasts: {
+      recording: 'The recording "{name}" shrank from {before} to {after} (Ogg Opus).',
+      recordingSaved: 'The recording "{name}" was saved as Ogg Opus: {after}.',
+      picture: 'The picture "{name}" was saved as PNG: {size}.',
+      pictureScaled:
+        'The picture "{name}" was scaled down to {width} × {height} px and saved as PNG: {size}.',
+      known: 'The map already has this file: "{name}".',
+    },
+    refusals: {
+      unreadablePicture: 'I cannot read the file "{name}". Save it as PNG or JPG.',
+      unreadableRecording: 'I cannot read the file "{name}". Save it as WAV, MP3 or FLAC.',
+      tooBig: 'The file "{name}" is {size}; the editor reads files up to {max}.',
+      pixels:
+        'The picture "{name}" is {width} × {height} px, too large to read. Make it at most {max} megapixels.',
+      silent: 'The recording "{name}" holds no sound.',
+      channels: 'The recording "{name}" has {count} channels; the editor takes mono or stereo.',
+      rate: 'The recording "{name}" runs at {rate} kHz; the editor takes at most {max} kHz.',
+      long: 'The recording "{name}" lasts {length}; a recording holds about {minutes} minutes at most. Shorten it or split it.',
+      recordingTooLarge:
+        'After conversion the recording "{name}" is {size}; the limit is {max} (about {minutes} minutes). Shorten it or split it.',
+      pictureTooLarge: 'The picture "{name}" is {size}; the limit is {max}.',
+      budget:
+        "The file does not fit in the map's limit: {used} taken, this one is {size}, the limit is {max}.",
+      full: 'The map already has {max} files. Remove unused ones to add a new one.',
+      notPicture: 'Only a picture goes here.',
+      notRecording: 'A recording is replaced only by a recording.',
+      failed: 'The file "{name}" could not be converted. Try again.',
+    },
+    slot: {
+      none: 'no picture',
+      unavailable: 'no preview',
+      entry: '{name} · {size}',
+    },
   },
   /** The tab „Teksty reguł” (UI.md). */
   table: {

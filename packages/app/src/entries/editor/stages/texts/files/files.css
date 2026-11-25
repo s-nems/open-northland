@@ -1,0 +1,211 @@
+/* The tab „Pliki”, the file slot of the other tabs and the picture preview. Sizes are design px of
+   the HUD plane and editor design values. */
+.on-hud
+  :is(
+    .editor-files__error,
+    .editor-files__empty,
+    .editor-files__table,
+    .editor-files__unusedline,
+    .editor-files__thumb img,
+    .editor-files__thumb span,
+    .editor-texts__cardpicture
+  )[hidden] {
+  display: none;
+}
+.on-hud .editor-files__box {
+  display: grid;
+  gap: 10px;
+  max-width: 1100px;
+  padding: 10px 18px 18px;
+}
+
+/* ---------- the budget ---------- */
+.on-hud .editor-files__budget p {
+  margin: 0 0 5px;
+}
+.on-hud .editor-files__budgetline {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.on-hud .editor-files__bar {
+  height: 14px;
+  margin-bottom: 5px;
+  border: 1px solid #0d0a07;
+  border-radius: 3px;
+  background: linear-gradient(#0b0d0b, #1d211c);
+  overflow: hidden;
+}
+.on-hud .editor-files__bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#cfe0b8, #8fae6a);
+}
+.on-hud .editor-files__budget[data-state="near"] .editor-files__bar i {
+  background: repeating-linear-gradient(135deg, #f2c14e 0 8px, #c9962f 8px 16px);
+}
+.on-hud .editor-files__budget[data-state="full"] .editor-files__bar i {
+  background: repeating-linear-gradient(135deg, #d9574a 0 8px, #9c2a1c 8px 16px);
+}
+
+/* ---------- the drop area and the refusal ---------- */
+.on-hud .editor-files__drop {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 2px dashed #fff7;
+  border-radius: 4px;
+  background: #0003;
+}
+.on-hud .editor-files__drop[data-over="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f22;
+}
+.on-hud .editor-files__droplead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-hi);
+}
+.on-hud .editor-files__caps {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.on-hud .editor-files__supported {
+  margin: 0;
+}
+.on-hud .editor-files__error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #ff9d8c;
+  border-radius: 3px;
+  background: #5a1d1499;
+  color: var(--text-hi);
+}
+.on-hud .editor-files__error > span:nth-child(2) {
+  flex: 1;
+}
+.on-hud .editor-files__errorglyph {
+  display: grid;
+  flex-shrink: 0;
+  color: #ffb3a5;
+}
+
+/* ---------- the table ---------- */
+.on-hud .editor-files__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.on-hud .editor-files__table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid #fff3;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+.on-hud .editor-files__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #fff1;
+  vertical-align: middle;
+}
+.on-hud .editor-files__row[data-unused="true"] td:first-child {
+  box-shadow: inset 4px 0 var(--bronze-hi);
+}
+.on-hud .editor-files__row--pending {
+  color: var(--text);
+  font-style: italic;
+}
+.on-hud .editor-files__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-files__name .on-glyph {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+.on-hud .editor-files__size {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-files__table small {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+}
+.on-hud .editor-files__tag {
+  padding: 1px 6px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  color: var(--bronze-hi);
+  font-size: 12.5px;
+}
+.on-hud .editor-files__actions {
+  width: 1%;
+  white-space: nowrap;
+}
+.on-hud .editor-files__actions .on-button + .on-button {
+  margin-left: 4px;
+}
+.on-hud .editor-files__remove:hover {
+  color: #ffc2b3;
+}
+.on-hud .editor-files__unusedline {
+  margin: 0;
+}
+
+/* ---------- the slot and the pictures ---------- */
+.on-hud .editor-files__slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  margin-bottom: 6px;
+}
+.on-hud .editor-files__slotselect {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-files__slotselect .on-res-select {
+  width: 100%;
+}
+.on-hud .editor-files__thumb {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 64px;
+  height: 46px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0004;
+  color: var(--text);
+  font-size: 11px;
+  text-align: center;
+  overflow: hidden;
+}
+.on-hud .editor-files__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.on-hud .editor-files__preview {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto 8px;
+  object-fit: contain;
+}
+.on-hud .editor-texts__cardpicture {
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+}

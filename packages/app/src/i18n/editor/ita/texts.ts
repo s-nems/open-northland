@@ -27,6 +27,11 @@ export const texts = {
     pageLabel: 'nuovo nome di una pagina del briefing',
     deletePage: 'rimozione di una pagina del briefing',
     replacePage: 'sostituzione di una pagina del briefing',
+    newFile: 'nuovo file',
+    removeFile: 'rimozione di un file',
+    removeUnused: 'rimozione dei file inutilizzati',
+    replaceFile: 'sostituzione di un file',
+    mapPicture: 'immagine della mappa',
   },
   inLanguage: {
     pol: 'in polacco',
@@ -138,7 +143,6 @@ export const texts = {
       confirm: 'Elimina la pagina',
     },
   },
-  filesNotBuilt: 'Il caricamento di immagini e registrazioni è ancora in costruzione.',
   map: {
     kind: 'Tipo di mappa',
     kinds: { skirmish: 'Schermaglia', scenario: 'Scenario' },
@@ -151,8 +155,7 @@ export const texts = {
     untranslated: 'nessuna traduzione',
     fieldLabel: '{field}, {language}',
     picture: 'Immagine della mappa',
-    pictureNotBuilt:
-      "Aggiungerai l'immagine della mappa quando sarà pronta la scheda File. La minimappa la crea l'editor dal terreno.",
+    pictureNote: "La minimappa la crea l'editor dal terreno.",
     authorMusic: 'Autore e musica',
     author: 'Autore (il nome che vedranno i giocatori)',
     authorPlaceholder: 'per esempio il tuo soprannome',
@@ -171,6 +174,98 @@ export const texts = {
     musicNamed: '{number}: {name}',
     musicListenLater: "L'ascolto dei brani arriverà più avanti.",
     clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
+  },
+  files: {
+    budget: 'File: {used} di {max} MiB',
+    budgetLabel: 'Spazio occupato dai file della mappa',
+    budgetTip:
+      'Quanto possono occupare insieme i file di una mappa. Oltre il limite il gioco non carica la mappa.',
+    count: 'File: {count} di {max}',
+    room: "Quanto una stanza invia a un giocatore che non ha la mappa, l'editor lo mostrerà quando le stanze invieranno file.",
+    drop: 'Trascina qui i file oppure',
+    add: 'Aggiungi file',
+    caps: {
+      picture:
+        "Un'immagine: al massimo {size} MiB e {side} px per lato, salvata come PNG; una più grande viene rimpicciolita.",
+      recording:
+        'Una registrazione vocale: al massimo {size} MiB dopo la conversione in Ogg Opus (circa {minutes} minuti).',
+      minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
+    },
+    supported:
+      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP, AVIF; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+    dismiss: 'Ho capito',
+    empty: {
+      title: 'Questa mappa non ha ancora file',
+      skirmish: "A una schermaglia basta l'immagine della mappa, e nemmeno quella è necessaria.",
+      scenario:
+        "Qui arrivano l'immagine della mappa, le immagini dei briefing e le registrazioni vocali. L'immagine della mappa si aggiunge anche dalla scheda Mappa.",
+    },
+    columns: { name: 'File', kind: 'Tipo', size: 'Dimensione', uses: 'Usato in' },
+    kinds: { picture: 'immagine', recording: 'registrazione' },
+    unnamed: { picture: 'immagine {id}', recording: 'registrazione {id}' },
+    before: 'prima della conversione {size}',
+    converting: 'Converto la registrazione…',
+    unused: 'inutilizzato',
+    unusedNote: 'e conta nel limite',
+    unusedLine: counted(
+      '{count} file non è usato da nessuna parte.',
+      '{count} file non sono usati da nessuna parte.',
+    ),
+    removeUnused: 'Rimuovi inutilizzati',
+    preview: 'Anteprima',
+    previewClose: "Chiudi l'anteprima",
+    play: 'Riproduci',
+    stop: 'Ferma',
+    replace: 'Sostituisci',
+    replaceTip: 'Scegli un file che prenda il posto di questo ovunque sia usato',
+    remove: 'Rimuovi',
+    uses: {
+      mapPicture: 'immagine della mappa',
+      page: 'briefing «{label}»',
+      pageVoice: 'briefing «{label}» ({language})',
+    },
+    usesJoiner: ', ',
+    removeDialog: {
+      title: 'Rimuovere il file «{name}»?',
+      body: 'Usato in: {uses}. Questi punti resteranno vuoti.',
+      undo: 'Annulla (Ctrl + Z) riporta il file.',
+      cancel: 'Annulla',
+      confirm: 'Rimuovi file',
+    },
+    size: { mib: '{size} MiB', kib: '{size} KiB' },
+    duration: '{minutes} min {seconds} s',
+    toasts: {
+      recording: 'La registrazione «{name}» è passata da {before} a {after} (Ogg Opus).',
+      recordingSaved: 'La registrazione «{name}» è stata salvata come Ogg Opus: {after}.',
+      picture: "L'immagine «{name}» è stata salvata come PNG: {size}.",
+      pictureScaled:
+        "L'immagine «{name}» è stata rimpicciolita a {width} × {height} px e salvata come PNG: {size}.",
+      known: 'La mappa ha già questo file: «{name}».',
+    },
+    refusals: {
+      unreadablePicture: 'Non riesco a leggere il file «{name}». Salvalo come PNG o JPG.',
+      unreadableRecording: 'Non riesco a leggere il file «{name}». Salvalo come WAV, MP3 o FLAC.',
+      tooBig: "Il file «{name}» è di {size}; l'editor legge file fino a {max}.",
+      pixels:
+        "L'immagine «{name}» è di {width} × {height} px, troppo grande da leggere. Riducila al massimo a {max} megapixel.",
+      silent: 'La registrazione «{name}» non contiene suono.',
+      channels: "La registrazione «{name}» ha {count} canali; l'editor accetta mono o stereo.",
+      rate: "La registrazione «{name}» è a {rate} kHz; l'editor accetta al massimo {max} kHz.",
+      long: 'La registrazione «{name}» dura {length}; una registrazione contiene al massimo circa {minutes} minuti. Accorciala o dividila.',
+      recordingTooLarge:
+        'Dopo la conversione la registrazione «{name}» è di {size}; il limite è {max} (circa {minutes} minuti). Accorciala o dividila.',
+      pictureTooLarge: "L'immagine «{name}» è di {size}; il limite è {max}.",
+      budget: 'Il file non sta nel limite della mappa: {used} occupati, questo è di {size}, limite {max}.',
+      full: 'La mappa ha già {max} file. Rimuovi quelli inutilizzati per aggiungerne uno nuovo.',
+      notPicture: "Qui va solo un'immagine.",
+      notRecording: 'Una registrazione si sostituisce solo con una registrazione.',
+      failed: 'Non è stato possibile convertire il file «{name}». Riprova.',
+    },
+    slot: {
+      none: 'nessuna immagine',
+      unavailable: 'nessuna anteprima',
+      entry: '{name} · {size}',
+    },
   },
   table: {
     search: 'Cerca nei testi e nei nomi delle regole',

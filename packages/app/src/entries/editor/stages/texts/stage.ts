@@ -32,6 +32,8 @@ import { notBuiltCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
+import type { UploadConverter } from '../../uploads/convert.js';
+import { createFilesPanel } from './files/panel.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import { createPagesTab, type RuleLineAt } from './pages/tab.js';
@@ -67,6 +69,8 @@ export interface TextsStageDeps {
   readonly openRule: (rule: RuleId, from: RuleOpening) => void;
   /** Show a passing note, with at most one action. */
   readonly toast: (text: string, action?: ToastAction) => void;
+  /** Converts the files the author uploads; the stage stops it when it goes. */
+  readonly uploads: UploadConverter;
 }
 
 /** Where a rule opens and the trail that leads back. */
@@ -104,7 +108,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       openPopover: () => undefined,
       returned: () => {},
       travelled: () => {},
-      dispose: () => {},
+      dispose: () => deps.uploads.dispose(),
     };
   }
   return createTextsWorkspace(deps, model);
@@ -226,29 +230,52 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     map: element('div', 'editor-texts__panel'),
     ruleTexts: element('div', 'editor-texts__panel editor-texts__ruletexts'),
     pages: element('div', 'editor-texts__panel'),
-    files: element('div', 'editor-texts__panel editor-texts__other'),
+    files: element('div', 'editor-texts__panel'),
   };
-  panels.files.append(notBuiltCard(words.shell.notBuiltTitle, own.filesNotBuilt).card);
   root.append(bar.element, tabs.element, ...Object.values(panels));
 
-  // ---------- „Mapa” ----------
-  const mapTab = createMapTab(own, names, {
-    text(field, language, value) {
-      const entry = texts.entryOf({ kind: field });
-      if (entry !== undefined) commitText(entry, language, value);
-      showMap();
+  // ---------- „Pliki” and the menu picture ----------
+  const files = createFilesPanel({
+    words: own,
+    names,
+    localeTag: tag,
+    model,
+    history,
+    uploads: deps.uploads,
+    scale: deps.scale,
+    toast: (text) => deps.toast(text),
+    open(next) {
+      if (tab === next) return;
+      tab = next;
+      render();
     },
-    author(value) {
-      const edit = setAuthor(model, value);
-      commit(edit, null);
-      if (edit.clipped) deps.toast(own.map.clipped);
-      showMap();
-    },
-    music(piece) {
-      commit(setMusic(model, piece), null);
-      showMap();
-    },
+    shown: () => tab === 'files',
   });
+  panels.files.append(files.tab);
+
+  // ---------- „Mapa” ----------
+  const mapTab = createMapTab(
+    own,
+    names,
+    {
+      text(field, language, value) {
+        const entry = texts.entryOf({ kind: field });
+        if (entry !== undefined) commitText(entry, language, value);
+        showMap();
+      },
+      author(value) {
+        const edit = setAuthor(model, value);
+        commit(edit, null);
+        if (edit.clipped) deps.toast(own.map.clipped);
+        showMap();
+      },
+      music(piece) {
+        commit(setMusic(model, piece), null);
+        showMap();
+      },
+    },
+    files.slot,
+  );
   panels.map.append(mapTab.element);
 
   // ---------- „Odprawy” ----------
@@ -478,10 +505,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       files: model.meta.assets.length,
     });
     for (const id of TEXTS_TABS) setHidden(panels[id], id !== tab);
+    files.show();
   }
 
   function showMap(): void {
-    mapTab.show(mapTabView(model, rowContext()));
+    mapTab.show(mapTabView(model, rowContext(), files.showSlot()));
   }
 
   /** The count line, the language bar and the tabs: what a commit changes besides its own cells. */
@@ -570,7 +598,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   return {
     element: root,
     openPopover() {
-      return dialog ?? pages.dialog() ?? bar.openPopover();
+      return dialog ?? pages.dialog() ?? files.dialog ?? bar.openPopover();
     },
     returned() {
       if (left !== null) tableView.focus(left);
@@ -590,6 +618,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       bar.dispose();
       tableView.dispose();
       pages.dispose();
+      files.dispose();
     },
   };
 }

@@ -8,6 +8,7 @@ import {
   type RuleOpening,
   type TextsStage,
 } from '../../src/entries/editor/stages/texts/stage.js';
+import type { UploadConverter } from '../../src/entries/editor/uploads/convert.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 
 /** Design px the table's view is tall: every row of the fixture fits. */
@@ -47,8 +48,18 @@ export interface OpenedTexts {
   readonly toasts: readonly string[];
 }
 
-/** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page. */
-export async function openTextsStage(documents: MapDocuments = textsFixture().map): Promise<OpenedTexts> {
+/** A converter for tests no upload reaches. */
+export const NO_UPLOADS: UploadConverter = {
+  convert: () => Promise.reject(new Error('no upload in this test')),
+  dispose: () => {},
+};
+
+/** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,
+ *  converting uploads with `uploads`. */
+export async function openTextsStage(
+  documents: MapDocuments = textsFixture().map,
+  uploads: UploadConverter = NO_UPLOADS,
+): Promise<OpenedTexts> {
   const words = await loadEditorMessages('pol');
   const model = openMapModel(documents);
   const history = createHistory();
@@ -62,6 +73,7 @@ export async function openTextsStage(documents: MapDocuments = textsFixture().ma
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
     toast: (text) => toasts.push(text),
+    uploads,
   });
   document.body.append(stage.element);
   return { words, model, history, stage, opened, toasts };

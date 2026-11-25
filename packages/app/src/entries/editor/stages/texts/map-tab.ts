@@ -54,8 +54,14 @@ export interface MapTabView {
   readonly hidden: Readonly<Record<MapTabText, boolean>>;
   readonly author: string;
   readonly music: number | null;
-  /** „Tak zobaczy ją gracz”: the name, the line under it, and the description or null. */
-  readonly card: { readonly name: string; readonly line: string; readonly description: string | null };
+  /** „Tak zobaczy ją gracz”: the map's picture, the name, the line under it, and the description or
+   *  null; the picture is the URL of the menu picture, null without one. */
+  readonly card: {
+    readonly picture: string | null;
+    readonly name: string;
+    readonly line: string;
+    readonly description: string | null;
+  };
 }
 
 export interface MapTabEvents {
@@ -81,6 +87,7 @@ export function createMapTab(
   words: EditorMessages['texts'],
   names: Readonly<Record<Language, string>>,
   events: MapTabEvents,
+  pictureSlot: HTMLElement,
 ): MapTab {
   const map = words.map;
   const root = element('div', 'editor-texts__scrollbox editor-texts__map');
@@ -182,17 +189,20 @@ export function createMapTab(
     name.root,
     description.root,
     heading(map.picture),
-    note(map.pictureNotBuilt),
+    pictureSlot,
+    note(map.pictureNote),
     enough,
     fold,
     moreHeading,
   );
 
   const card = element('div', 'editor-texts__card');
+  const cardPicture = element('img', 'editor-texts__cardpicture');
+  cardPicture.alt = '';
   const cardName = element('h4', 'editor-maptext');
   const cardLine = element('p', 'editor-texts__cardline editor-maptext');
   const cardText = element('p', 'editor-texts__cardtext editor-maptext');
-  card.append(cardName, cardLine, cardText);
+  card.append(cardPicture, cardName, cardLine, cardText);
   aside.append(heading(map.card), card, note(map.cardNote));
   const showCard = (title: string, text: string | null): void => {
     write(cardName, shownMapText(title));
@@ -234,6 +244,9 @@ export function createMapTab(
       if (skirmish && more.parentElement !== fold) fold.append(more);
       else if (!skirmish && more.parentElement !== form) moreHeading.after(more);
       write(cardLine, shownMapText(view.card.line));
+      const { picture } = view.card;
+      setHidden(cardPicture, picture === null);
+      if (picture !== null && cardPicture.getAttribute('src') !== picture) cardPicture.src = picture;
       showCard(view.card.name, view.card.description);
     },
     focus(field, target) {
@@ -243,8 +256,8 @@ export function createMapTab(
 }
 
 /** The tab's view of the map as it stands: its texts, the session's second language with the marks
- *  „do sprawdzenia” of its translations, and the card. */
-export function mapTabView(model: MapModel, context: RowContext): MapTabView {
+ *  „do sprawdzenia” of its translations, and the card with the menu picture at `picture`. */
+export function mapTabView(model: MapModel, context: RowContext, picture: string | null): MapTabView {
   const { words, names, required, beside, stale, localeTag } = context;
   const { map, table } = words;
   const meta = model.meta;
@@ -277,6 +290,7 @@ export function mapTabView(model: MapModel, context: RowContext): MapTabView {
     author: meta.author?.name ?? '',
     music: meta.listing.music ?? null,
     card: {
+      picture,
       name: title[required] ?? Object.values(title)[0] ?? '',
       line,
       description: description[required] ?? null,

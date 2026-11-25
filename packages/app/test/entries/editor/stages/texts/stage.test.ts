@@ -11,6 +11,7 @@ import {
   buttonNamed,
   click,
   key,
+  NO_UPLOADS,
   openTextsStage,
   settled,
   stubTextsLayout,
@@ -65,6 +66,7 @@ describe('the Texts stage', () => {
       scale: () => 1,
       openRule: () => {},
       toast: () => {},
+      uploads: NO_UPLOADS,
     });
     expect(stage.element.textContent).toContain(words.texts.unavailable);
   });
