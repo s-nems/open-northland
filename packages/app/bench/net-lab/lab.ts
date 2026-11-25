@@ -5,8 +5,9 @@
  * relay run on virtual time, so for one seed everything but the wall-clock measurements repeats.
  */
 import { readFileSync } from 'node:fs';
+import { bytesToBase64 } from '@open-northland/data';
 import type { GameSession } from '@open-northland/lockstep';
-import { bytesToBase64, decodeSnapshot, prepareInitialSave } from '@open-northland/net-client';
+import { decodeSnapshot, prepareInitialSave } from '@open-northland/net-client';
 import { type RoomSettings, TICK_MS } from '@open-northland/net-protocol';
 import { type SaveGame, type Simulation, serializeSaveGame } from '@open-northland/sim';
 import { TEST_COMPATIBILITY } from '../../../net-server/test/support/compatibility.js';

@@ -25,8 +25,6 @@ export type { DigestTrail, TickDigest } from './sync/digest-trail.js';
 export { DISPUTE_WINDOW_TICKS, type DisputeRecord } from './sync/dispute-capture.js';
 export { type PreparedInitialSave, prepareInitialSave, verifyInitialSave } from './world/initial-save.js';
 export {
-  base64ToBytes,
-  bytesToBase64,
   decodeSnapshot,
   encodeSnapshot,
   gzipText,

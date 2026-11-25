@@ -8,10 +8,10 @@ requests. The root [`AGENTS.md`](../../AGENTS.md) applies in full; the wire cont
 
 ## Boundary
 
-- Depends on `net-protocol`, `lockstep`, `sim` and the pure `@noble/hashes` SHA-256 implementation
-  (save verification must also work on HTTP LAN origins), and on the Web platform only through
-  `WebSocket`, the compression streams, `Response`, the text codecs, base64, timers, `performance`
-  and `crypto`, never the document. A dedicated worker has all of them, and the app runs the client,
+- Depends on `net-protocol`, `lockstep`, `sim`, `data` for its base64 byte pair, and the pure
+  `@noble/hashes` SHA-256 implementation (save verification must also work on HTTP LAN origins), and
+  on the Web platform only through `WebSocket`, the compression streams, `Response`, the text codecs,
+  base64, timers, `performance` and `crypto`, never the document. A dedicated worker has all of them, and the app runs the client,
   its link and its world in one. The DOM lib is on for their types; the headless client under
   `packages/net-server/test/support/`, which runs this package under Node, is what holds the
   boundary.

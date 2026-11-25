@@ -1,22 +1,12 @@
+import { base64ToBytes, bytesToBase64 } from '@open-northland/data';
 import { parseSaveGame, type SaveGame, serializeSaveGame } from '@open-northland/sim';
 
-/** Bytes per `btoa` call where the platform has no `toBase64`: a multiple of three, so each chunk
- *  encodes on its own without padding, and well under the argument limit of `String.fromCharCode`. */
-const BASE64_CHUNK_BYTES = 32_766;
 /** A decoded-map snapshot is about 20 MB of JSON; a peer's gzip may inflate to three times that and
  *  no further, since every member decodes what any member sends. */
 const MAX_DECODED_SNAPSHOT_BYTES = 64 * 1024 * 1024;
 /** The gzip trailer's last four bytes carry the uncompressed size modulo 2^32 (RFC 1952 ISIZE). */
 const GZIP_TRAILER_BYTES = 8;
 const ISIZE_OFFSET_FROM_END = 4;
-
-/** The platform's own base64 pair, where it has one (Chrome 140, Node 26); it is a hundred times faster. */
-interface NativeBase64 {
-  toBase64?: () => string;
-}
-interface NativeFromBase64 {
-  fromBase64?: (text: string) => Uint8Array<ArrayBuffer>;
-}
 
 export async function encodeSnapshot(save: SaveGame): Promise<string> {
   // Serialized before the first await, so ticks that run during the compression cannot reach in.
@@ -88,23 +78,4 @@ async function gunzipText(
   } finally {
     reader.releaseLock();
   }
-}
-
-export function bytesToBase64(bytes: Uint8Array): string {
-  const native = (bytes as NativeBase64).toBase64;
-  if (typeof native === 'function') return native.call(bytes);
-  const parts: string[] = [];
-  for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK_BYTES) {
-    parts.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + BASE64_CHUNK_BYTES))));
-  }
-  return parts.join('');
-}
-
-export function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
-  const native = (Uint8Array as NativeFromBase64).fromBase64;
-  if (typeof native === 'function') return native(text);
-  const binary = atob(text);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
 }

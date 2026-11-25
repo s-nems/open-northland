@@ -5,8 +5,9 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { base64ToBytes } from '@open-northland/data';
 import { createSavedSessionMetadata } from '@open-northland/lockstep';
-import { base64ToBytes, encodeSnapshot } from '@open-northland/net-client';
+import { encodeSnapshot } from '@open-northland/net-client';
 import { components, exportSaveGame, SnapshotMirror, serializeSaveGame } from '@open-northland/sim';
 import { buildRelayedMapWorld } from '../../src/entries/map/world-inputs.js';
 import { calibrationMs, loadPerCpu } from '../environment.js';

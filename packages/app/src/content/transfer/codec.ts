@@ -1,5 +1,5 @@
-import type { MapProvenance } from '@open-northland/data';
-import { base64ToBytes, bytesToBase64, gzipText, inflateText } from '@open-northland/net-client';
+import { base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
+import { gzipText, inflateText } from '@open-northland/net-client';
 import {
   MAX_MAP_DOCUMENT_BYTES,
   MAX_MAP_TRANSFER_BYTES,

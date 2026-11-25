@@ -1,6 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { mapDocumentsFingerprint } from '@open-northland/data';
-import { bytesToBase64 } from '@open-northland/net-client';
+import { bytesToBase64, mapDocumentsFingerprint } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   decodeMapTransfer,

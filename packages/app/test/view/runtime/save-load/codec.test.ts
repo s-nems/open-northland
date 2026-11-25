@@ -1,4 +1,5 @@
-import { bytesToBase64, decodeSnapshot, encodeSnapshot } from '@open-northland/net-client';
+import { bytesToBase64 } from '@open-northland/data';
+import { decodeSnapshot, encodeSnapshot } from '@open-northland/net-client';
 import { exportSaveGame, Simulation, serializeSaveGame } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';

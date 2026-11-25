@@ -29,7 +29,8 @@
   that modules fit a map and its content. Imported modules sit in `MapScript.modules`, under `IR_VERSION`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`.
-- `src/` root: lookups and pure helpers over parsed content.
+- `src/` root: lookups and pure helpers over parsed content, and the base64 byte pair that map lanes
+  and the network codecs share.
 
 Tests mirror `src/`; `test/schema/` holds the schema tests flat.
 

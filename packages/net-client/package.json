@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
+    "@open-northland/data": "*",
     "@open-northland/lockstep": "*",
     "@open-northland/net-protocol": "*",
     "@open-northland/sim": "*"
