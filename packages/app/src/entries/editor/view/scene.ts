@@ -2,7 +2,6 @@ import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
-  makeElevationField,
   type SceneTerrain,
   type TerrainTextureSet,
   terrainMapToScene,
@@ -49,7 +48,8 @@ export interface MapDocuments {
 export interface MapScene {
   readonly renderer: WorldRenderer;
   readonly terrainGrid: SceneTerrain;
-  /** The height field the objects were lifted with and the cursor's node is read through. */
+  /** The renderer's height field, which lifted the objects and reads the cursor's node, and which a
+   *  terrain edit raises. */
   readonly elevation: ElevationField;
   /** The authored units, as the editor's world placed them. */
   readonly world: WorldSnapshot;
@@ -112,8 +112,8 @@ export async function buildMapScene(
       (player) => playerColour(script, player),
     );
     const terrainGrid = terrainMapToScene(map);
-    const elevation = makeElevationField(map.elevation, map.width, map.height);
     renderer.setTerrain(terrainGrid, terrain);
+    const elevation = renderer.elevationField();
     const settings = readStoredSettings();
     renderer.setDetailMode(detailModeOf(settings.distantDetail));
     renderer.setWeatherEnabled(settings.weather);
