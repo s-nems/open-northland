@@ -2355,9 +2355,10 @@ UI.md "First screen, library, dialogs").
 - From M1-06a: with `origin.kind: 'editor'` every lifted corpus map passes stage 7: the lift writes
   only names the pack has, and a line naming another stays raw. 20 of the 179 fail stage 10
   (`playable.personSeatWithoutUnit`), the maps a copy would open as a draft. The import's warnings
-  come from `liftWarnings` (`packages/map-import/src/script/report.ts`), at most three per map:
-  „script lines kept as raw lines”, „script rows kept unparsed”, „script rows left out”, each with
-  its reasons and counts; the dialog's table of reasons can read `ScriptLiftReport` once the
+  come from `liftWarnings` (`packages/map-import/src/script/report.ts`), at most four per map:
+  „script lines kept as raw lines”, „script rows kept unparsed”, „script rows left out”, „script
+  rows changed”, each with its reasons and counts; a script no document holds skips the map with
+  the reason (`ScriptRefused`); the dialog's table of reasons can read `ScriptLiftReport` once the
   converter returns it beside the warnings.
 
 ## M10 Polish and merge preparation
