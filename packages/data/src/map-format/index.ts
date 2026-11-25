@@ -49,6 +49,7 @@ export {
   MAX_TITLE_CHARS,
   MetaDocument,
 } from './meta.js';
+export { type ModuleText, moduleTexts } from './module-texts.js';
 export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Unit } from './script.js';
 export { StringsDocument, textLanguages } from './strings.js';
 export { TerrainDocument } from './terrain.js';

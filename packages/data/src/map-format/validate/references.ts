@@ -3,6 +3,7 @@ import { convertedPictureAsset } from '../briefing.js';
 import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../lines.js';
+import { moduleTexts } from '../module-texts.js';
 import type { Group, ScriptDocument, Unit } from '../script.js';
 import { type FindingDocument, type FindingPath, Findings, type MapRefusal, refusal } from './findings.js';
 import { forEachRuleLine } from './lines.js';
@@ -214,34 +215,4 @@ function unitReferences(
     if (family.kind === 'marry') unit([...path, 'man'], family.man, 'person');
     else unit([...path, 'child'], family.child, 'person');
   }
-}
-
-/** Every text the modules name: their notices' lines and their heroes' names. */
-function moduleTexts(
-  modules: ScriptDocument['modules'],
-): { readonly path: FindingPath; readonly id: string }[] {
-  const { siege, gearSchedule, heroes } = modules;
-  const notice = (
-    path: FindingPath,
-    value: { readonly title: string; readonly detail?: string | undefined } | undefined,
-  ) =>
-    value === undefined
-      ? []
-      : [
-          { path: [...path, 'title'], id: value.title },
-          ...(value.detail === undefined ? [] : [{ path: [...path, 'detail'], id: value.detail }]),
-        ];
-  return [
-    ...notice(['siege', 'attacks', 'notice'], siege?.attacks.notice),
-    ...(siege?.attacks.launches ?? []).flatMap((launch, at) =>
-      notice(['siege', 'attacks', 'launches', at, 'notice'], launch.notice),
-    ),
-    ...notice(['siege', 'landings', 'notice'], siege?.landings?.notice),
-    ...(gearSchedule?.steps ?? []).flatMap((step, at) =>
-      notice(['gearSchedule', 'steps', at, 'notice'], step.notice),
-    ),
-    ...(heroes?.placed ?? []).flatMap((hero, at) =>
-      hero.name === undefined ? [] : [{ path: ['heroes', 'placed', at, 'name'], id: hero.name }],
-    ),
-  ];
 }
