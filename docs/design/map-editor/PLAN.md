@@ -309,7 +309,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | done |
 | M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | every part written; owner's confirmation of the choices open |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
-| M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | todo |
+| M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | done |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
 | M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | todo |
 | M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
