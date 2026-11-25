@@ -608,6 +608,11 @@ Goal: both converters write the v1 terrain document.
   then `packages/map-import/src/terrain/`, `tools/asset-pipeline/src/stages/maps/`,
   `packages/formats/src/mapdat/` (read `emmi`), materials inferred per vertex by S1's rule, `roads`
   stored, landscape as columns with `level` and `owners`, `shore` and fish `continent` dropped.
+- From M0-S1: a pattern's material is its smallest edit group, and a vertex takes the
+  highest-priority material among its six triangles (derived-lanes.md "The material lane and the
+  brush stamp"). The inference reads the ground-kind rows of M1-11 and the priority list, so this
+  package runs after M1-11 and lands the list and the inference in `packages/data/src/map-format/`;
+  M3-01a uses the same two.
 - Verify: `npm run test:pipeline`; a synthetic `map.dat` with roads and owned walls lifts to the
   expected columns; `npm run test:content` with M1-02's comparison.
 
@@ -726,10 +731,23 @@ an original map plays with its roads and a road painted with „Droga” is a ro
 - Verify: standard gates, `npm run test:content` against the S5 list; preview of a map with roads.
 
 #### M1-11 Ground-kind table in the IR (small, only if S1 asks)
-Goal: the `transitions.cif` ground kinds and their priority order as an IR lane, for the transition
-rule.
-- Scope: the pipeline stage that reads `transitions.cif`, the IR schema with an `IR_VERSION` bump.
-- Verify: `npm run test:pipeline`; a schema test for the new lane.
+Goal: the `transitions.cif` ground kinds as an IR lane, for material inference and the transition
+rule. S1 asks: the link from a kind to its pattern group exists only in that file's `[pointtype]`
+sections, which the extractor skips, and names do not give it away (`concrete` is the group
+`desertStone all`, `meadow` is `meadow green`).
+- Scope: the extractor of `transitions.cif` (`packages/formats/src/ini/terrain.ts`) and the IR schema
+  with an `IR_VERSION` bump: one row per `[pointtype]`, its `name` and `patterngroup`, in file order
+  (19 rows). A reader joins `patterngroup` to `GfxPattern.editGroups` ignoring letter case: the file
+  spells `DesertBrown all`, the patterns `desertBrown all`.
+- Not: a priority order. The file holds none and its section order is not one. The priority list is
+  a table keyed by kind name and labelled as an observation on the corpus (derived-lanes.md
+  "Priority"). The importer infers materials with it and `packages/map-import` cannot import
+  `packages/editor`, so the list and the inference sit in `packages/data/src/map-format/`, beside
+  `derive/`; the rules only the editor runs (stamp, pattern by position, transitions) sit in
+  `packages/editor/src/terrain/`.
+- Verify: `npm run test:pipeline`; a schema test for the new lane; in `npm run test:content` every
+  `GfxPatternTransition.pointType` names a row and every row's group is an edit group of some
+  pattern.
 
 #### M1-12 `docs/formats/MAP-FOLDER.md` for v1 (small)
 Goal: the map-folder reference says that `opennorthland.json` objects edits are applied at import and
@@ -870,17 +888,45 @@ Goal: the menu's first download never carries the editor or its catalogue.
 
 #### M3-01a Materials and ground variants (medium)
 Goal: recompute materials and ground variants inside a box, from the material and height lanes.
-- Read: FORMAT.md "Terrain document"; derived-lanes.md; S1's result.
+- Read: FORMAT.md "Terrain document"; derived-lanes.md "Ground materials and transitions".
 - Scope: `packages/editor/src/terrain/`. Brightness and roughness come from M1-04b's `derive/`, called
   over the box; continents are the game's at load. Not: render.
+- Rules, from M0-S1: the vertex stamp (the vertex takes the material, each of its six neighbours that
+  ranks below it takes it too); a triangle with a changed corner takes the lowest-priority material
+  of its three corners; a triangle whose material changed takes the pattern its material and cell
+  position give, both triangles of a cell the same one. A triangle whose material did not change
+  keeps its pattern, so imported tiling, single patterns and the 0.32% of triangles the lane does not
+  give back stay as they are.
+- From M0-S1's probe, to write again as project code: the split of the content's patterns into
+  materials by smallest edit group; the block name reader (block column and row, column and row
+  inside the block) and the period table per material; the material priority with its ties; the
+  stamp; the per-map comparison that produced the rates.
 - Verify: per rule a synthetic test; a test that recomputing over an edited box equals a full
-  recompute of the edited map; in `npm run test:content` the corpus rates reach S1's numbers.
+  recompute of the edited map, both as the difference between the map before and after the stroke;
+  in `npm run test:content` the lane gives back at least 99.6% of all triangles over the corpus (S1:
+  99.68%) and the pattern rule matches at least 49% of block-pattern triangles (S1: 49.45%; it cannot
+  go higher, about half of the maps are tiled at another phase, and the test only guards against a
+  broken table).
 
 #### M3-01b Transitions in a box and hand picks (medium)
 Goal: transitions recomputed inside a box, with picks protected or dropped as FORMAT.md states.
+- Read: derived-lanes.md "Transition rule", "Which of a kind's records".
+- Rules, from M0-S1: the rule reads the ground kinds of the triangles around each corner, not the
+  vertex lane (one material per vertex gives back 94.09% where the triangles give 98.62%). A stroke
+  rewrites a triangle's transitions only where the rule's answer, kind and mask per layer, differs
+  between the map before the stroke and after it; the box to compare is the stroke's cells and two
+  more on every side. A rewritten layer takes one of the kind's first two records by the fixed hash
+  of column, row, triangle and layer.
+- From M0-S1's probe, to write again as project code: the kind of a pattern from the M1-11 rows; the
+  six triangles of a vertex and the corner order of both triangles; the pair table between masks and
+  pair indices; the rule with its frame, void and full-cover cases; the per-map comparison with void
+  triangles and doubled layers counted apart.
 - Verify: unit tests on a hand-built map: with protection on, a stroke next to a picked cell leaves its
   `transitions` and `shade` values and keeps it in `picks`; with it off, the cell is recomputed and
-  leaves `picks`; box recompute equals full recompute.
+  leaves `picks`; a stroke leaves a doubled layer and an overlay on void outside its reach untouched;
+  box recompute equals full recompute, both as the difference before and after the stroke; in
+  `npm run test:content` the rule gives back at least 98.5% of the corpus's land triangles with an
+  overlay (S1: 98.62%).
 
 #### M3-02a Region rebuild of the ground in render (medium)
 Goal: redraw only what a box of cells changed: terrain blocks, shading rows, water field, weather mask,
@@ -1349,7 +1395,16 @@ Ranked by how likely they are to sink the branch.
    matches a median 98.6% of triangles but 70.8% at the 10th percentile, and patterns sit in several
    edit groups. Spike M0-S1. If seams show on low-matching maps, imported transitions are protected by
    a rule and a stroke rewrites only triangles whose corner materials changed (M3-01b grows); if the
-   ground-kind table must enter the IR, M1-11 runs before M3-01a. Result: pending.
+   ground-kind table must enter the IR, M1-11 runs before M3-01a. Result: no seam, the fallback is
+   not needed as a rescue, M1-11 runs. A 20-cell box recomputed on five maps, the three
+   lowest-matching among them, shows no seam against the imported ground, and blobs painted onto
+   three of them look like the ground around them. The transition rule gives back 98.62% of the land
+   triangles with an overlay (median map 99.07%, 10th percentile 91.84%); the low tail of the earlier
+   figure is overlays stored on void triangles, which do not show. The material lane stays per
+   vertex with another rule than the default (highest of six, lowest of three: 99.68% of triangles
+   against 94.28%). A stroke still rewrites only what it changed, because a full recompute drops
+   doubled layers, redraws the record choice and moves the tile phase on about half of the maps.
+   The rules and rates are in [derived-lanes.md](research/derived-lanes.md).
 2. **A brush stroke redraws the whole map.** `TerrainLayer.set` destroys and rebuilds every block
    (`terrain-layer.ts:110`); a height stamp also recreates sprites and decor chunks. Spike M0-S2,
    target a radius-5 stamp under 8 ms of main-thread time. 8 to 30 ms: one rebuild per frame for
