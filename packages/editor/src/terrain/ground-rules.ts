@@ -1,0 +1,68 @@
+import { GROUND_WATER } from '@open-northland/data';
+import {
+  type GroundTable,
+  groundTable,
+  type MapConversionView,
+  materialTable,
+} from '@open-northland/data/map-format';
+import { type PatternTile, patternTile } from './pattern-tile.js';
+
+/** The tool that paints a material: „Podłoże” the land materials and void, „Woda” the waters. */
+export type GroundTool = 'ground' | 'water';
+
+export interface GroundMaterial {
+  /** The `GfxPattern` edit group that names the material. */
+  readonly name: string;
+  /** Null for a material no tool paints: one without a full set of block patterns, other than void. */
+  readonly tool: GroundTool | null;
+}
+
+/** The ground rules the editor bakes by, read off a content set once. */
+export interface GroundRules {
+  /** Every material of the content, highest priority first and void last, so a material's rank is
+   *  its index and a larger rank is a lower priority. */
+  readonly materials: readonly GroundMaterial[];
+  /** The ground of every pattern, which the computed lanes read. */
+  readonly grounds: GroundTable;
+  /** The rank of the material `name`; a name the content lacks ranks as void. */
+  rankOf(name: string): number;
+  /** The pattern a triangle of the material of `rank` takes in the cell `(column, row)`; both
+   *  triangles of a cell take the same one. */
+  patternAt(rank: number, column: number, row: number): string;
+}
+
+/**
+ * The ground rules of `view`'s content: its materials by priority (`materialTable`), each with the
+ * tile of patterns its triangles take by position.
+ */
+export function groundRules(view: MapConversionView): GroundRules {
+  const table = materialTable(view);
+  const grounds = groundTable(view);
+  const voidRank = table.names.length - 1;
+  const patterns: string[][] = table.names.map(() => []);
+  for (const { editName } of view.patterns) {
+    if (editName === undefined) continue;
+    const rank = table.materialOf(editName);
+    if (rank !== undefined) patterns[rank]?.push(editName);
+  }
+  const tiles: readonly PatternTile[] = table.names.map((name, rank) =>
+    patternTile(name, patterns[rank] ?? []),
+  );
+  const toolOf = (rank: number): GroundTool | null => {
+    if (rank === voidRank) return 'ground';
+    const tile = tiles[rank];
+    if (tile === undefined || tile.names.length === 1) return null;
+    return grounds.groundOf(tile.names[0] ?? '').kind === GROUND_WATER ? 'water' : 'ground';
+  };
+  const rankOfName = new Map(table.names.map((name, rank) => [name, rank]));
+  return {
+    materials: table.names.map((name, rank) => ({ name, tool: toolOf(rank) })),
+    grounds,
+    rankOf: (name) => rankOfName.get(name) ?? voidRank,
+    patternAt: (rank, column, row) => {
+      const tile = tiles[rank];
+      if (tile === undefined) throw new RangeError(`ground rules: no material of rank ${rank}`);
+      return tile.names[(row % tile.rows) * tile.columns + (column % tile.columns)] ?? '';
+    },
+  };
+}

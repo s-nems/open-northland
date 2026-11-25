@@ -1,0 +1,125 @@
+import type { DecodedTerrain, MapConversionView } from '@open-northland/data/map-format';
+import { type EditorTerrain, type MapModel, openMapModel } from '../../src/model/index.js';
+import { openedFixture } from '../fixtures/map.js';
+
+/** The patterns of a block set named like the content's: `blocks x blocks` blocks of 3 x 4 cells. */
+export function blockNames(family: string, blocks: number, suffix = ''): string[] {
+  const names: string[] = [];
+  const two = (n: number) => String(n).padStart(2, '0');
+  for (let blockRow = 0; blockRow < blocks; blockRow++) {
+    for (let blockColumn = 0; blockColumn < blocks; blockColumn++) {
+      for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 3; column++) {
+          const numbered = column + ([0, 1, 1, 2][row] ?? 0);
+          names.push(`block ${family} ${blockColumn}${blockRow} ${two(numbered)} ${two(row)}${suffix}`);
+        }
+      }
+    }
+  }
+  return names;
+}
+
+const patterns = (names: readonly string[], editGroups: readonly string[], logicType: number) =>
+  names.map((editName) => ({ editName, editGroups, logicType }));
+
+/**
+ * A content set of six materials, by priority: `meadow green` (2 x 2 blocks and the single
+ * `meadow 01`), `mountain all` (one pattern, so no tool paints it), `water shallow` (one block),
+ * `plaster 1x1` and `mud 2x2` of no ground kind, and void (`misc`). Meadow walks at a cost of 2,
+ * mountain 4, plaster and mud 3, water 1.
+ */
+export const GROUND_VIEW: MapConversionView = {
+  patterns: [
+    ...patterns(['border'], ['misc'], 0),
+    ...patterns(['meadow 01'], ['meadow green', 'meadow all'], 2),
+    ...patterns(blockNames('meadow', 2), ['meadow green', 'meadow all'], 2),
+    ...patterns(['mountain 01'], ['mountain all'], 3),
+    ...patterns(blockNames('water shallow', 1), ['water shallow', 'water all'], 1),
+    ...patterns(blockNames('plaster', 1), ['plaster 1x1', 'plaster all'], 10),
+    ...patterns(blockNames('mud', 2), ['mud 2x2', 'mud all'], 10),
+  ],
+  pointTypes: [
+    { name: 'meadow', patternGroup: 'meadow all' },
+    { name: 'mountain', patternGroup: 'mountain all' },
+    { name: 'water', patternGroup: 'water all' },
+  ],
+  triangleTypes: [
+    { type: 1, isWater: true, humanCanWalkOn: false, moveResistance: 1 },
+    { type: 2, isWater: false, humanCanWalkOn: true, moveResistance: 2 },
+    { type: 3, isWater: false, humanCanWalkOn: true, moveResistance: 4 },
+    { type: 10, isWater: false, humanCanWalkOn: true, moveResistance: 3 },
+  ],
+};
+
+/** A terrain to open: its size, dictionaries and the lanes a test sets; the rest is flat and bare. */
+export interface GroundFixture {
+  readonly width: number;
+  readonly height: number;
+  readonly materials: readonly string[];
+  readonly patterns: readonly string[];
+  /** Per cell, an index into `materials`. */
+  readonly cells: ArrayLike<number>;
+  /** Per cell, an index into `patterns` for each triangle. */
+  readonly a: ArrayLike<number>;
+  readonly b: ArrayLike<number>;
+  readonly elevation?: ArrayLike<number>;
+}
+
+/** The fixture map with `ground` as its main terrain, open in a model. */
+export function openGround(ground: GroundFixture): {
+  readonly model: MapModel;
+  readonly terrain: EditorTerrain;
+} {
+  const { map } = openedFixture();
+  const cells = ground.width * ground.height;
+  const none = new Uint32Array(0);
+  const terrain: DecodedTerrain = {
+    header: map.main.terrain.header,
+    width: ground.width,
+    height: ground.height,
+    materials: { names: ground.materials, cells: Uint16Array.from(ground.cells) },
+    ground: { patterns: ground.patterns, a: Uint16Array.from(ground.a), b: Uint16Array.from(ground.b) },
+    transitions: {
+      records: [],
+      a1: new Uint16Array(cells),
+      b1: new Uint16Array(cells),
+      a2: new Uint16Array(cells),
+      b2: new Uint16Array(cells),
+    },
+    elevation: Uint8Array.from(ground.elevation ?? new Uint8Array(cells)),
+    shade: { cells: none, values: new Uint8Array(0) },
+    roughness: { nodes: none, values: new Uint8Array(0) },
+    roads: { nodes: none },
+    objects: {
+      types: [],
+      nodes: none,
+      type: new Uint16Array(0),
+      level: new Uint8Array(0),
+      owners: { nodes: none, seats: new Uint8Array(0) },
+    },
+    fish: [],
+    picks: { transitions: none },
+  };
+  const model = openMapModel({ ...map, main: { ...map.main, terrain } });
+  return { model, terrain: model.main.terrain };
+}
+
+/** A map of `width x height` cells, every vertex of `material` and every triangle of `pattern`. */
+export function uniformGround(
+  width: number,
+  height: number,
+  material: string,
+  pattern: string,
+): GroundFixture {
+  const cells = new Uint16Array(width * height);
+  return { width, height, materials: [material], patterns: [pattern], cells, a: cells, b: cells };
+}
+
+/** Whole numbers below a bound, the same sequence for the same seed. */
+export function randomBelow(seed: number): (bound: number) => number {
+  let state = seed;
+  return (bound) => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return Math.floor(state / 65_536) % bound;
+  };
+}
