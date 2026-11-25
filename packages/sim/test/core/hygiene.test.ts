@@ -1,14 +1,15 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Sim and lockstep production code, and the map format whose computed lanes the sim reads, must not
-// depend on ambient nondeterminism.
+// Sim and lockstep production code, and the map format and ground lattice whose computed lanes the
+// sim reads, must not depend on ambient nondeterminism.
 const DETERMINISTIC_SRC = [
   fileURLToPath(new URL('../../src', import.meta.url)),
   fileURLToPath(new URL('../../../lockstep/src', import.meta.url)),
   fileURLToPath(new URL('../../../data/src/map-format', import.meta.url)),
+  fileURLToPath(new URL('../../../data/src/ground-lattice.ts', import.meta.url)),
 ];
 
 const FORBIDDEN: Array<{ pattern: RegExp; why: string; allowFile?: RegExp }> = [
@@ -36,10 +37,12 @@ const FORBIDDEN: Array<{ pattern: RegExp; why: string; allowFile?: RegExp }> = [
   },
 ];
 
-function tsFiles(dir: string): string[] {
+/** `path` when it is a file, else every `.ts` file under it. */
+function tsFiles(path: string): string[] {
+  if (statSync(path).isFile()) return [path];
   const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, entry.name);
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    const p = join(path, entry.name);
     if (entry.isDirectory()) out.push(...tsFiles(p));
     else if (entry.name.endsWith('.ts')) out.push(p);
   }
