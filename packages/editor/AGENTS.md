@@ -78,5 +78,6 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `objects/` | landscape objects, scatter presets, animals and fish |
 | `players/` | seats, relations, starts and kits |
 | `rules/` | the rule model (`script/`: edits of the script's rules with their undo steps, and the index of what names what), its sentence renderer (`sentences/`), the condition and action catalogue, and the forms of the Dodatki tab (`modules/`: edits of the script's modules) |
+| `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language |
 | `check/` | the problem model and its table of check ids |
 | `io/` | load and save of the map folder in canonical form, export |

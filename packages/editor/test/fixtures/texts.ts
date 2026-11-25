@@ -1,0 +1,184 @@
+import {
+  BriefingDocument,
+  type MapContentNames,
+  type MapDocuments,
+  MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+  validateMap,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
+import type { StoredMap } from '../../src/io/index.js';
+import { CONTENT_NAMES, MAP_ID, SUB_MAP, storedFiles } from './map.js';
+
+const header = (document: string) => ({ document, format: 1, map: MAP_ID });
+const PICTURE = '0123456789abcdef';
+const VOICE_PL = '1111111111111111';
+const VOICE_EN = '2222222222222222';
+const SAVED = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
+
+/** The content names the texts fixture's modules need beside the map fixture's. */
+export const TEXTS_CONTENT: MapContentNames = { ...CONTENT_NAMES, goods: ['wood'] };
+
+/**
+ * A scenario whose main map names a text in every place a script and a briefing can: seat 0's name
+ * `t2` and short name `t3`, seat 1's name `t4`; rule `r1` lists `t1` among the goals, shows the info
+ * line `t6`, asks the tribute described by `t7` and names group `g1` with `t5`, which is also the
+ * group's name; rule `r2`, skipped, lists `t8`; a gear step's notice says `t9`; the editor page `pg1`
+ * shows the title `t10` and body `t11` with a Polish and an English recording; the converted page
+ * `pg2` holds Polish and English blocks and an English clip. Nothing names `t12` or the empty `t13`.
+ * The meta document holds a title, a description, the sub-map's title and the mode's name and
+ * detail. English misses: the description, the sub-map title, the mode's detail, `t4`, `t6`, `t7`,
+ * `t8` (skipped) and `t11`.
+ */
+function scriptDocument(): ScriptDocument {
+  return ScriptDocument.parse({
+    header: header('script'),
+    seats: [
+      { seat: 0, type: 'human', tribe: 'viking', colour: 'blue', name: 't2', shortName: 't3' },
+      { seat: 1, type: 'computer', tribe: 'viking', colour: 'red', name: 't4' },
+    ],
+    relations: [],
+    relationLocks: [],
+    places: [],
+    groups: [{ id: 'g1', kind: 'people', number: 200, name: 't5' }],
+    signals: [],
+    tributes: [{ id: 'tr1', slot: 0 }],
+    units: [
+      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier', group: 'g1' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
+    ],
+    families: [],
+    start: { papers: [], permissions: [], weather: [] },
+    folders: [
+      {
+        id: 'f1',
+        label: 'Start',
+        rules: [
+          {
+            id: 'r1',
+            label: 'Powitanie',
+            active: true,
+            visible: true,
+            goalText: 't1',
+            require: 'all',
+            conditions: [{ op: 'True' }],
+            actions: [
+              { op: 'InfoShowString', player: 'every', line: 1, text: 't6' },
+              { op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: 't7' },
+              { op: 'SetHumanName', people: 'g1', text: 't5' },
+            ],
+          },
+          {
+            id: 'r2',
+            label: 'Stary cel',
+            active: false,
+            visible: true,
+            goalText: 't8',
+            require: 'all',
+            conditions: [],
+            actions: [],
+            skip: true,
+          },
+        ],
+      },
+    ],
+    computer: [],
+    modules: {
+      gearSchedule: {
+        seats: [0],
+        steps: [{ atSeconds: 60, notice: { title: 't9' }, grants: [{ goods: ['wood'] }] }],
+      },
+    },
+    unparsed: [],
+  });
+}
+
+function stringsDocument(): StringsDocument {
+  return StringsDocument.parse({
+    header: header('strings'),
+    texts: {
+      t1: { pol: 'Zbuduj osadę', eng: 'Build a settlement' },
+      t2: { pol: 'Eryk', eng: 'Eric' },
+      t3: { pol: 'E' },
+      t4: { pol: 'Frankowie' },
+      t5: { pol: 'Bjarni', eng: 'Bjarni' },
+      t6: { pol: 'Nadchodzi zima' },
+      t7: { pol: 'Okup' },
+      t8: { pol: 'Stary cel' },
+      t9: { pol: 'Nowa broń', eng: 'New arms' },
+      t10: { pol: 'Wstęp', eng: 'Introduction' },
+      t11: { pol: 'Eryk przybił do brzegu.' },
+      t12: { pol: 'Usunięty cel', eng: 'Removed goal' },
+      t13: {},
+    },
+  });
+}
+
+function briefingDocument(): BriefingDocument {
+  const text = (words: string) => ({ kind: 'text', style: 'body', text: words });
+  return BriefingDocument.parse({
+    header: header('briefing'),
+    pages: [
+      {
+        id: 'pg1',
+        label: 'Wstęp',
+        layout: [
+          { kind: 'title', text: 't10' },
+          { kind: 'picture', asset: PICTURE },
+          { kind: 'body', text: 't11' },
+          { kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_EN } },
+        ],
+      },
+      {
+        id: 'pg2',
+        label: 'Stara strona',
+        converted: { pol: [text('Stara strona')], eng: [text('Old page')] },
+        voices: { eng: { 1: VOICE_EN } },
+      },
+    ],
+  });
+}
+
+function metaDocument(): MetaDocument {
+  return MetaDocument.parse({
+    header: header('meta'),
+    identity: { id: MAP_ID, revision: 4, created: SAVED, saved: SAVED },
+    title: { pol: 'Fiord', eng: 'Fjord' },
+    description: { pol: 'Osada nad fiordem.' },
+    language: 'pol',
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    checkedAgainst: { pack: 'c0ffee'.padEnd(64, '0') },
+    origin: { kind: 'editor' },
+    listing: {
+      types: ['userSinglePlayer'],
+      mode: { of: 'dolina', name: { pol: 'Szybka gra', eng: 'Quick game' }, detail: { pol: 'Bez mgły.' } },
+    },
+    subMaps: [{ id: SUB_MAP, title: { pol: 'Jaskinia' } }],
+    assets: [
+      { id: PICTURE, type: 'image/png', bytes: 100, width: 64, height: 64 },
+      { id: VOICE_PL, type: 'audio/ogg', bytes: 100 },
+      { id: VOICE_EN, type: 'audio/ogg', bytes: 100 },
+    ],
+    intended: [],
+  });
+}
+
+/** The texts fixture as the validator opens it, with the store's texts a save compares with. */
+export function textsFixture(): { readonly map: MapDocuments; readonly stored: StoredMap } {
+  const base = storedFiles();
+  const stored = {
+    ...base,
+    documents: {
+      ...base.documents,
+      meta: writeMapDocument(MetaDocument, metaDocument()),
+      script: writeMapDocument(ScriptDocument, scriptDocument()),
+      strings: writeMapDocument(StringsDocument, stringsDocument()),
+      briefing: writeMapDocument(BriefingDocument, briefingDocument()),
+    },
+  };
+  const validation = validateMap(stored, TEXTS_CONTENT);
+  if (!validation.ok) throw new Error(`texts fixture refused: ${JSON.stringify(validation.refusals)}`);
+  return { map: validation.map, stored };
+}

@@ -20,6 +20,10 @@
       "source": "./src/rules/index.ts",
       "default": "./dist/rules/index.js"
     },
+    "./texts": {
+      "source": "./src/texts/index.ts",
+      "default": "./dist/texts/index.js"
+    },
     "./check": {
       "source": "./src/check/index.ts",
       "default": "./dist/check/index.js"
