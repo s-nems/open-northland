@@ -1,4 +1,9 @@
-import { TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '../../ground-lattice.js';
+import {
+  type NodeBox,
+  TRIANGLE_A_NODES,
+  TRIANGLE_B_NODES,
+  TRIANGLE_NODE_SPAN,
+} from '../../ground-lattice.js';
 import { HALF_CELLS_PER_CELL } from '../../schema/maps/terrain/file.js';
 import { ROAD_RESISTANCE } from '../../schema/maps/terrain/layers.js';
 import { continentLabels, MIN_CONTINENT_NODES, NO_CONTINENT } from './continents.js';
@@ -8,7 +13,11 @@ import { type GroundLanes, type GroundTable, groundLatticeOf, patternGrounds } f
 const UNREACHED_ROUGHNESS = 0;
 
 /** A triangle touches the nodes up to this far from its cell's centre node. */
-const TRIANGLE_REACH_NODES = 2;
+const TRIANGLE_REACH_NODES = Math.max(
+  TRIANGLE_NODE_SPAN.west,
+  TRIANGLE_NODE_SPAN.east,
+  TRIANGLE_NODE_SPAN.south,
+);
 /**
  * The cells on each side of a node's cell that decide its roughness: whether a continent holds the
  * node shows within {@link MIN_CONTINENT_NODES} nodes of it, the kinds of those nodes and of the ones
@@ -82,21 +91,13 @@ export function roughnessLane(
   return out;
 }
 
-/** An inclusive box of half-cell nodes. */
-export interface RoughnessBox {
-  readonly minHx: number;
-  readonly maxHx: number;
-  readonly minHy: number;
-  readonly maxHy: number;
-}
-
 /**
  * The roughness {@link roughnessLane} gives the nodes of `box`, row-major over the box, without the
  * lanes of the whole map: the rule run over the cells within {@link ROUGHNESS_REACH_CELLS} of the
  * box's cells, which hold everything that decides its nodes. `terrain.roads` need hold only the road
  * nodes inside the box.
  */
-export function roughnessInBox(terrain: RoughnessSource, table: GroundTable, box: RoughnessBox): Uint8Array {
+export function roughnessInBox(terrain: RoughnessSource, table: GroundTable, box: NodeBox): Uint8Array {
   const { ground } = terrain;
   const firstColumn = Math.max(0, Math.floor(box.minHx / HALF_CELLS_PER_CELL) - ROUGHNESS_REACH_CELLS);
   // An even first row keeps every row's half-cell shift.

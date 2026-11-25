@@ -25,12 +25,13 @@ export interface ShadeSource {
 }
 
 /**
- * The shading rule of `terrain` as it stands at the call: the slope shade of the cell at a column and
- * row, a weighted difference of the heights below the cell, scaled around {@link BRIGHTNESS_NEUTRAL}
- * and compressed beyond two knees. A cell is {@link BORDER_SHADE} when one of the six triangles at its
- * vertex is of logic type 0 or lies off the map, or a height it reads does; original maps keep a void
- * frame between their land and the map's edge. It reads the lanes live and the pattern dictionary as
- * it stood at the call, so a dictionary that gained a name needs a new rule.
+ * The shading rule of `terrain`: the slope shade of the cell at a column and row, a weighted
+ * difference of the heights below the cell, scaled around {@link BRIGHTNESS_NEUTRAL} and compressed
+ * beyond two knees. A cell is {@link BORDER_SHADE} when one of the six triangles at its vertex is of
+ * logic type 0 or lies off the map, or a height it reads does; original maps keep a void frame
+ * between their land and the map's edge. Every answer reads the lanes as they then stand, but through
+ * the pattern dictionary as it stood when the rule was made: a dictionary that gained a name needs a
+ * new rule.
  */
 export function shadeRule(terrain: ShadeSource, table: GroundTable): (column: number, row: number) => number {
   const { width, height, elevation, ground } = terrain;

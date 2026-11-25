@@ -1,4 +1,5 @@
-export type { ModelChange, NodeBox } from './changes.js';
+export type { NodeBox } from '@open-northland/data';
+export type { ModelChange } from './changes.js';
 export {
   type DocumentRef,
   type EditedDocument,

@@ -46,6 +46,27 @@ export const TRIANGLE_B_NODES: readonly (readonly [dx: number, dy: number])[] = 
   [0, 1],
   [1, 1],
 ];
+/**
+ * How far the nodes of a cell's two triangles lie from the cell's centre node: columns west and east
+ * of it and rows below it.
+ */
+export const TRIANGLE_NODE_SPAN = (() => {
+  const nodes = [...TRIANGLE_A_NODES, ...TRIANGLE_B_NODES];
+  return {
+    west: -Math.min(...nodes.map(([dx]) => dx)),
+    east: Math.max(...nodes.map(([dx]) => dx)),
+    south: Math.max(...nodes.map(([, dy]) => dy)),
+  };
+})();
+
+/** An inclusive box of half-cell nodes. */
+export interface NodeBox {
+  readonly minHx: number;
+  readonly maxHx: number;
+  readonly minHy: number;
+  readonly maxHy: number;
+}
+
 /** The nine lattice edges joining a triangle's six nodes: its three sides halved and the three inside. */
 const TRIANGLE_A_EDGES: readonly TriangleEdge[] = [
   [0, 0, HEX_EDGE.SOUTH_EAST],

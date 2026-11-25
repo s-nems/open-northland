@@ -34,8 +34,9 @@
   `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the
   conversion view, the few IR rows a converter lifts an original map with, and the ground material
   rules it lifts by. `derive/` computes the lanes a map does not store (continents, slope shade,
-  roughness), whole or at one cell or box of nodes through the same rule; the simulation reads two of them, so `src/map-format/` stays integer-only and deterministic,
-  and the sim hygiene scan covers it. Every document schema passes through `boundedLists`
+  roughness), whole or at one cell or box of nodes through the same rule; the simulation reads two
+  of them, so `src/map-format/` stays integer-only and deterministic, and the sim hygiene scan
+  covers it. Every document schema passes through `boundedLists`
   (`bounded.ts`), which caps each list at its own `.max()` and stops checking one whose entries keep
   failing: a new long list states its length there and in FORMAT.md. `validate/` is the loader's
   check of a map's files, a file per stage or stage group, with the reason and warning ids in

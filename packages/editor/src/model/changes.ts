@@ -1,15 +1,8 @@
+import type { NodeBox } from '@open-northland/data';
 import type { MapDocumentKind, SubMapId } from '@open-northland/data/map-format';
 import type { CellBox } from '@open-northland/render/data';
 import type { ModelPart } from './parts.js';
 import type { CellLane, NodeLane, TerrainDictionary } from './terrain.js';
-
-/** An inclusive box of half-cell nodes: what an edit of a node lane changed. */
-export interface NodeBox {
-  readonly minHx: number;
-  readonly maxHx: number;
-  readonly minHy: number;
-  readonly maxHy: number;
-}
 
 /**
  * What one change to the map model touched, told to its listeners as it happens: a terrain lane

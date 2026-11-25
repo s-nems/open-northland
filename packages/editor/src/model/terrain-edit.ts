@@ -1,6 +1,7 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS, type SubMapId } from '@open-northland/data/map-format';
 import { type Change, recordLanes } from '../history/index.js';
+import { type Bounds, cellBoxOf, emptyBounds, include, nodeBoxOf } from './bounds.js';
 import type { TerrainChange } from './changes.js';
 import type { CatalogueText } from './message.js';
 import type { StageId } from './stages.js';
@@ -77,14 +78,6 @@ interface KeptRange {
   readonly to: number;
 }
 
-/** A box that grows by every write: columns or `hx` in x, rows or `hy` in y. */
-interface Bounds {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-}
-
 export function createTerrainEdit(
   terrain: TerrainState,
   subMap: SubMapId | null,
@@ -117,16 +110,9 @@ export function createTerrainEdit(
   };
   const changeOf = (lane: TerrainLane, bounds: Bounds): TerrainChange => {
     const parts = [TERRAIN_LANES[lane].part];
-    const { minX, maxX, minY, maxY } = bounds;
     return isCellLane(lane)
-      ? {
-          kind: 'cells',
-          subMap,
-          lane,
-          box: { minCol: minX, maxCol: maxX, minRow: minY, maxRow: maxY },
-          parts,
-        }
-      : { kind: 'nodes', subMap, lane, box: { minHx: minX, maxHx: maxX, minHy: minY, maxHy: maxY }, parts };
+      ? { kind: 'cells', subMap, lane, box: cellBoxOf(bounds), parts }
+      : { kind: 'nodes', subMap, lane, box: nodeBoxOf(bounds), parts };
   };
   const flush = (): void => {
     for (const [lane, bounds] of sinceFlush) host.changed(changeOf(lane, bounds));
@@ -255,6 +241,7 @@ function isCellLane(lane: TerrainLane): lane is CellLane {
   return TERRAIN_LANES[lane].grid === 'cells';
 }
 
+/** Grows the box `boxes` holds for `lane` over a span, a new box where it holds none. */
 function grow(
   boxes: Map<TerrainLane, Bounds>,
   lane: TerrainLane,
@@ -263,13 +250,10 @@ function grow(
   minY: number,
   maxY: number,
 ): void {
-  const bounds = boxes.get(lane);
+  let bounds = boxes.get(lane);
   if (bounds === undefined) {
-    boxes.set(lane, { minX, maxX, minY, maxY });
-    return;
+    bounds = emptyBounds();
+    boxes.set(lane, bounds);
   }
-  bounds.minX = Math.min(bounds.minX, minX);
-  bounds.maxX = Math.max(bounds.maxX, maxX);
-  bounds.minY = Math.min(bounds.minY, minY);
-  bounds.maxY = Math.max(bounds.maxY, maxY);
+  include(bounds, minX, maxX, minY, maxY);
 }
