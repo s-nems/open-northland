@@ -4,19 +4,13 @@
  */
 import type { MapWeatherRectangle } from '@open-northland/data';
 import type { RuleProp } from './grammar.js';
-import { ownEntry } from './props.js';
+import { ownEntry, safeInt } from './props.js';
 
 const RECTANGLE_KINDS: Readonly<Record<string, MapWeatherRectangle['weather']>> = {
   setrainrectangle: 'rain',
   setsnowrectangle: 'snow',
   setsandrectangle: 'sand',
 };
-
-function int(token: string | undefined): number | undefined {
-  if (token === undefined) return undefined;
-  const n = Number.parseInt(token, 10);
-  return Number.isNaN(n) ? undefined : n;
-}
 
 /**
  * One row's rectangle, or undefined for an unknown key or a row short of five numbers, which the
@@ -26,7 +20,7 @@ function int(token: string | undefined): number | undefined {
 export function weatherRectangle(p: RuleProp): MapWeatherRectangle | undefined {
   const weather = ownEntry(RECTANGLE_KINDS, p.key);
   if (weather === undefined) return undefined;
-  const [x1, y1, x2, y2, density] = p.values.map(int);
+  const [x1, y1, x2, y2, density] = p.values.map(safeInt);
   if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined || density === undefined)
     return undefined;
   return {

@@ -1,4 +1,5 @@
 import { BARE_QUOTE, type RuleSection } from './grammar.js';
+import { safeInt } from './props.js';
 
 /** The decoded `StaticObjects` placements of one map - the on-disk `entities` layer's shape. */
 export interface MapStaticObjects {
@@ -140,8 +141,8 @@ export function extractStaticObjects(
   const sec = sections.find((s) => s.name === 'StaticObjects');
   if (sec === undefined) return undefined;
   const int = (v: string | undefined): number | undefined => {
-    const n = Number.parseInt(v ?? '', 10);
-    return Number.isNaN(n) || n < 0 ? undefined : n;
+    const n = safeInt(v);
+    return n === undefined || n < 0 ? undefined : n;
   };
   const optionalColumn = (v: string | undefined): number | undefined => {
     const n = int(v);

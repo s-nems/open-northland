@@ -653,6 +653,33 @@ it('reads a key that names an inherited member as an unknown line, not as a row'
   ]);
 });
 
+it('keeps a line with an integer no number holds exactly unread instead of losing the script', () => {
+  const huge = '99999999999999999999';
+  const script = extractMapScript(
+    parseIniSections(
+      `[playerdata]\nplayer 0 1 1 0\ndiplomacy ${huge} 0 1\n[misc_humannames]\nsetname ${huge} 1\n` +
+        `[AIData]\nAI_MainTask_Defend 0 1 0 4 4 ${huge} 0 0\n[misc_multiplayer_goals]\ngoalwonwheninhabitants ${huge} 0\n` +
+        `[misc_weather]\nsetrainrectangle 0 0 4 4 ${huge}\n[MissionData]\ndescription ${huge}\nsuccessfullif ${huge}\n`,
+    ),
+    SRC,
+  );
+  expect(script?.players).toHaveLength(1);
+  expect(script?.misc.map((line) => `${line.section} ${line.key}`)).toEqual([
+    'playerdata diplomacy',
+    'misc_humannames setname',
+    'aidata AI_MainTask_Defend',
+    'misc_multiplayer_goals goalwonwheninhabitants',
+    'misc_weather setrainrectangle',
+  ]);
+  expect([script?.ai, script?.multiplayerGoals, script?.weather, script?.humanNames]).toEqual([
+    [],
+    [],
+    [],
+    [],
+  ]);
+  expect(script?.missions).toMatchObject([{ descriptionStringId: 0 }]);
+});
+
 it.each(['#PLAYER_TYPE_NONE', '0'])('preserves a closed authored player (%s)', (type) => {
   const script = extractMapScript(parseIniSections(`[playerdata]\nplayer 2 ${type} 1 4\n`), SRC);
   expect(script?.players).toEqual([{ player: 2, type: 'none', tribeId: 1, colorId: 4 }]);

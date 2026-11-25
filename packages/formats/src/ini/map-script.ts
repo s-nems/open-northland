@@ -24,7 +24,7 @@ import { BARE_QUOTE, type RuleProp, type RuleSection } from './grammar.js';
 import { HOUSE_TYPE_CODES } from './house-type-codes.js';
 import { makeSource, normalizePaletteName, type SourceRef } from './ir-fields.js';
 import { weatherRectangle } from './map-weather.js';
-import { codeOf, ownEntry } from './props.js';
+import { codeOf, holdsUnsafeInt, ownEntry, safeInt } from './props.js';
 
 /**
  * The `#define` codes the plaintext macros resolve through, from the owned copy's
@@ -94,11 +94,7 @@ const DIPLOMACY_NAMES: Readonly<Record<number, 'friend' | 'neutral' | 'enemy'>> 
 
 const code = (token: string | undefined): number | undefined => codeOf(token, MACRO_CODES);
 
-function int(token: string | undefined): number | undefined {
-  if (token === undefined) return undefined;
-  const n = Number.parseInt(token, 10);
-  return Number.isNaN(n) ? undefined : n;
-}
+const int = safeInt;
 
 function asLine(p: RuleProp): MapScriptLine {
   return { key: p.key, values: [...p.values] };
@@ -223,7 +219,7 @@ function multiplayerGoalsSection(
 ): void {
   for (const p of sec.props) {
     const key = p.key.toLowerCase();
-    if (out.length === MAP_MULTIPLAYER_GOALS_MAX) skipped(p);
+    if (out.length === MAP_MULTIPLAYER_GOALS_MAX || holdsUnsafeInt(p.values)) skipped(p);
     else if (key === 'goalwonwhengoods') {
       const goods: { good: number; amount: number }[] = [];
       for (let i = 0; i < p.values.length && goods.length < MAP_GOAL_GOODS_MAX; i += 2) {
@@ -431,7 +427,7 @@ function aiSection(sec: RuleSection, out: MapAiSeat[], skipped: (p: RuleProp) =>
   for (const p of sec.props) {
     const key = p.key.toLowerCase();
     const player = int(p.values[0]);
-    if (player === undefined || player < 0) {
+    if (player === undefined || player < 0 || holdsUnsafeInt(p.values)) {
       skipped(p);
       continue;
     }

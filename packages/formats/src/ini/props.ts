@@ -89,6 +89,19 @@ export function getInt(sec: RuleSection, key: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
+/** `token` as the integer it spells, or undefined when it spells none or one a number cannot hold
+ *  exactly, which no row stores. */
+export function safeInt(token: string | undefined): number | undefined {
+  const n = Number.parseInt(token ?? '', 10);
+  return Number.isSafeInteger(n) ? n : undefined;
+}
+
+/** Whether one of `tokens` spells an integer a number cannot hold exactly. A reader that takes a
+ *  missing number as 0 would read such a line as another line, so it leaves the line unread. */
+export function holdsUnsafeInt(tokens: readonly string[]): boolean {
+  return tokens.some((token) => /^-?\d+$/.test(token) && safeInt(token) === undefined);
+}
+
 /** `table`'s own entry for `key`: a key a script wrote names no inherited member (`constructor`). */
 export function ownEntry<Value>(table: Readonly<Record<string, Value>>, key: string): Value | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
@@ -101,7 +114,7 @@ export function codeOf(
   macros: Readonly<Record<string, number>>,
 ): number | undefined {
   if (token === undefined) return undefined;
-  if (/^-?\d+$/.test(token)) return Number.parseInt(token, 10);
+  if (/^-?\d+$/.test(token)) return safeInt(token);
   if (token.startsWith('#')) return ownEntry(macros, token.slice(1).toUpperCase());
   return undefined;
 }
