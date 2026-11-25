@@ -1,5 +1,4 @@
-import { findChunk, HALF_CELLS_PER_CELL, unpackMapLayer } from '@open-northland/formats/mapdat/index';
-import { type DecodedMap, laneToArray } from './lane.js';
+import { type DecodedMap, halfCellLane, laneToArray } from './lane.js';
 
 /**
  * The `lmpr` walking-roughness lane, one byte per node on the `2W x 2H` half-cell grid: the value the
@@ -9,15 +8,7 @@ import { type DecodedMap, laneToArray } from './lane.js';
  * lane (a synthetic fixture; the sim then walks every node at its land default); throws on a length
  * mismatch.
  */
-export function roughnessFromMapDat({ map, size }: DecodedMap): number[] | undefined {
-  const chunk = findChunk(map, 'lmpr');
-  if (chunk === undefined) return undefined;
-  const expected = size.width * size.height * HALF_CELLS_PER_CELL;
-  const lane = unpackMapLayer(chunk, expected).cells;
-  if (lane.length !== expected) {
-    throw new Error(
-      `mapdat: lmpr roughness lane has ${lane.length} half-cells, expected ${expected} (${size.width}×${size.height} × 4)`,
-    );
-  }
-  return laneToArray(lane);
+export function roughnessFromMapDat(decoded: DecodedMap): number[] | undefined {
+  const lane = halfCellLane(decoded, 'lmpr', 'roughness');
+  return lane === undefined ? undefined : laneToArray(lane);
 }

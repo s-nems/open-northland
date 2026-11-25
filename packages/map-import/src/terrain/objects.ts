@@ -1,11 +1,6 @@
 import { MAP_PLAYER_SLOTS } from '@open-northland/data';
-import {
-  decodeStringListChunk,
-  findChunk,
-  unpackMapLayer,
-  unpackX6elLayer,
-} from '@open-northland/formats/mapdat/index';
-import { compactDictionary, type DecodedMap } from './lane.js';
+import { decodeStringListChunk, findChunk, unpackX6elLayer } from '@open-northland/formats/mapdat/index';
+import { compactDictionary, type DecodedMap, halfCellLane } from './lane.js';
 
 /** The `emla` lane's "no object here" sentinel (u16 max). */
 const EMLA_EMPTY = 0xffff;
@@ -28,7 +23,8 @@ export interface ObjectsLayer {
  * preserving its 255 neutral sentinel as `null`. Returns undefined when either object chunk is missing;
  * throws on a dictionary index, lane length or owner byte outside its verified range.
  */
-export function objectsFromMapDat({ map, size }: DecodedMap): ObjectsLayer | undefined {
+export function objectsFromMapDat(decoded: DecodedMap): ObjectsLayer | undefined {
+  const { map, size } = decoded;
   const emla = findChunk(map, 'emla');
   const eald = findChunk(map, 'eald');
   if (emla === undefined || eald === undefined) return undefined;
@@ -39,16 +35,8 @@ export function objectsFromMapDat({ map, size }: DecodedMap): ObjectsLayer | und
   if (lane.length !== hw * hh) {
     throw new Error(`mapdat: emla lane has ${lane.length} half-cells, expected ${hw * hh}`);
   }
-  const lmlv = findChunk(map, 'lmlv');
-  const stateLane = lmlv !== undefined ? unpackMapLayer(lmlv, lane.length).cells : undefined;
-  if (stateLane !== undefined && stateLane.length !== lane.length) {
-    throw new Error(`mapdat: lmlv lane has ${stateLane.length} half-cells, expected ${lane.length}`);
-  }
-  const lmlp = findChunk(map, 'lmlp');
-  const ownerLane = lmlp !== undefined ? unpackMapLayer(lmlp, lane.length).cells : undefined;
-  if (ownerLane !== undefined && ownerLane.length !== lane.length) {
-    throw new Error(`mapdat: lmlp lane has ${ownerLane.length} half-cells, expected ${lane.length}`);
-  }
+  const stateLane = halfCellLane(decoded, 'lmlv', 'level');
+  const ownerLane = halfCellLane(decoded, 'lmlp', 'owner');
   const { names: types, indexOf } = compactDictionary([lane], names, {
     lane: 'emla',
     noun: 'object',

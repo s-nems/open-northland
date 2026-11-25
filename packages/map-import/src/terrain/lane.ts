@@ -1,9 +1,32 @@
-import type { MapDat, MapDatSize } from '@open-northland/formats/mapdat/index';
+import {
+  findChunk,
+  HALF_CELLS_PER_CELL,
+  type MapDat,
+  type MapDatSize,
+  unpackMapLayer,
+} from '@open-northland/formats/mapdat/index';
 
 /** One decoded `map.dat`: the chunk container + its `lsiz` grid dims, threaded to every lane decoder. */
 export interface DecodedMap {
   readonly map: MapDat;
   readonly size: MapDatSize;
+}
+
+/**
+ * The `tag` byte lane, one value per node of the `2W x 2H` half-cell lattice row-major, or undefined
+ * when the map lacks it. Throws (`mapdat:` prefix, the lane named `tag what`) on a length mismatch.
+ */
+export function halfCellLane({ map, size }: DecodedMap, tag: string, what: string): Uint8Array | undefined {
+  const chunk = findChunk(map, tag);
+  if (chunk === undefined) return undefined;
+  const expected = size.width * size.height * HALF_CELLS_PER_CELL;
+  const lane = unpackMapLayer(chunk, expected).cells;
+  if (lane.length !== expected) {
+    throw new Error(
+      `mapdat: ${tag} ${what} lane has ${lane.length} half-cells, expected ${expected} (${size.width}×${size.height} × ${HALF_CELLS_PER_CELL})`,
+    );
+  }
+  return lane;
 }
 
 /** Every value a u16 lane element can take, the size of the dictionary lookup tables. */

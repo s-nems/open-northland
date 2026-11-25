@@ -292,7 +292,7 @@ describe('mapDatToTerrain', () => {
       warn,
     );
     expect(badLength.objects).toBeUndefined();
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/lmlp lane has 3 half-cells, expected 4/));
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/lmlp owner lane has 3 half-cells, expected 4/));
 
     warn.mockClear();
     const invalidOwner = mapDatToTerrain(
