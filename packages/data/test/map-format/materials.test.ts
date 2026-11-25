@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { MapConversionView } from '../../src/map-format/conversion-view.js';
+import { inferMaterials, materialTable } from '../../src/map-format/materials.js';
+
+const LAND = 2;
+const VOID = 0;
+
+const VIEW: MapConversionView = {
+  patterns: [
+    { editName: 'border', editGroups: ['misc'], logicType: VOID },
+    // `green all` is the larger group, so the meadow patterns take the group listed second.
+    { editName: 'meadow 01', editGroups: ['green all', 'meadow green'], logicType: LAND },
+    { editName: 'meadow 02', editGroups: ['green all', 'meadow green'], logicType: LAND },
+    { editName: 'dark 01', editGroups: ['green all', 'meadow dark'], logicType: LAND },
+    // Two groups of one pattern each: the first listed is the material.
+    { editName: 'snow 01', editGroups: ['snow 2x2', 'snow all'], logicType: LAND },
+    // Two kinds match; `water bright` has the smaller group and wins.
+    { editName: 'shallow 01', editGroups: ['water shallow', 'water all', 'water bright'], logicType: LAND },
+    { editName: 'water 01', editGroups: ['water all'], logicType: LAND },
+    // Of no listed kind both: they keep their content order, not their names'.
+    { editName: 'overlay road', editGroups: ['road all'], logicType: LAND },
+    { editName: 'plaster 01', editGroups: ['plaster 1x1'], logicType: LAND },
+    // Without an edit group: void at logic type 0, else no material.
+    { editName: 'border 02', editGroups: [], logicType: VOID },
+    { editName: 'loose 01', editGroups: [], logicType: LAND },
+  ],
+  pointTypes: [
+    { name: 'Meadow', patternGroup: 'Meadow Green' },
+    { name: 'meadow dark', patternGroup: 'meadow dark' },
+    { name: 'water', patternGroup: 'water all' },
+    { name: 'water bright', patternGroup: 'water bright' },
+    { name: 'snow', patternGroup: 'snow all' },
+    { name: 'Road', patternGroup: 'road all' },
+  ],
+};
+
+describe('ground materials', () => {
+  it('ranks each pattern smallest edit group by its ground kind, the unranked below and void last', () => {
+    const table = materialTable(VIEW);
+    expect(table.names).toEqual([
+      'snow 2x2',
+      'meadow green',
+      'meadow dark',
+      'water shallow',
+      'water all',
+      'road all',
+      'plaster 1x1',
+      'misc',
+    ]);
+    expect(table.materialOf('meadow 02')).toBe(table.names.indexOf('meadow green'));
+    expect(table.materialOf('border 02')).toBe(table.names.indexOf('misc'));
+    expect(table.materialOf('loose 01')).toBeUndefined();
+    expect(table.materialOf('meadow 99')).toBeUndefined();
+  });
+
+  it('refuses a content set without a void pattern', () => {
+    expect(() => materialTable({ ...VIEW, patterns: VIEW.patterns.slice(1) })).toThrow(/logic type 0/);
+  });
+
+  it('gives each vertex the highest material among the triangles that touch it', () => {
+    // 4 x 4 cells of meadow: snow on triangle A of (1, 1), an odd row, and on triangle B of (2, 2), an
+    // even one; cell (0, 0) names a pattern the content lacks.
+    const patterns = ['meadow 01', 'snow 01', 'lost 01'];
+    const a = new Uint16Array(16);
+    const b = new Uint16Array(16);
+    a[0] = 2;
+    b[0] = 2;
+    a[5] = 1;
+    b[10] = 1;
+    const { names, cells } = inferMaterials({ width: 4, height: 4, patterns, a, b }, materialTable(VIEW));
+    expect(names).toEqual(['snow 2x2', 'meadow green', 'misc']);
+    // biome-ignore format: one row of cells per line
+    expect([...cells]).toEqual([
+      2, 1, 1, 1,
+      1, 0, 1, 1,
+      1, 0, 0, 0,
+      1, 1, 0, 1,
+    ]);
+  });
+});

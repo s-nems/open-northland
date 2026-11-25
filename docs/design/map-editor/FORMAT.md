@@ -224,7 +224,9 @@ interface TerrainDocument {
   material of its three corner vertices, so the lane, read through that rule, gives the ground the
   editor bakes. Priority is that of the material's ground kind, with `plaster` and `lava` below every
   kind and void (`misc`) lowest ([research/derived-lanes.md](research/derived-lanes.md) holds the
-  list and what it rests on). The editor's „Podłoże” palette offers 22 of the 30: the 21 land
+  list and what it rests on). A material of a kind the list leaves out (`road all`, `house all`)
+  ranks with `plaster` and `lava`, and materials of one rank keep the order their first patterns have
+  in the content. The editor's „Podłoże” palette offers 22 of the 30: the 21 land
   materials and void (`misc`); „Woda” writes `water shallow` and `water 2x2`. The six others
   (`mountain all`, `sand`, `water all`, `water bright`, `road all`, `house all`) are valid in a
   document and kept on import and on save, and no editor tool writes them (UI.md "Teren"). The game never reads the materials lane; an unknown name only warns and
