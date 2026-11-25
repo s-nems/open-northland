@@ -2,8 +2,10 @@
 
 A map is a folder. Open Northland reads the original game's layout unchanged, so every map made for
 the original still loads, and adds one file of its own, `opennorthland.json`, for rules the original
-script cannot express. The schemas are the authority: `packages/data/src/map-modules/` for the file
-and its modules, `packages/map-import/src/layout.ts` for the folder.
+script cannot express. The import converts a folder into the documents of the map format
+([FORMAT.md](../design/map-editor/FORMAT.md)). The schemas are the authority:
+`packages/data/src/map-modules/` for the file and its modules, `packages/map-import/src/layout.ts` for
+the folder, `packages/data/src/map-format/` for the documents.
 
 ## The folder
 
@@ -11,19 +13,124 @@ and its modules, `packages/map-import/src/layout.ts` for the folder.
 | --- | --- |
 | `map.dat` | terrain, landscape objects and height ([MAPDAT.md](MAPDAT.md)) |
 | `map.cif` | the packed script: players, missions, placed objects, AI rows ([CIF.md](CIF.md)) |
-| `map.ini`, `mission.inc`, `staticobjects.inc`, `ai.inc`, `player.inc`, `misc.inc` | the same script as the editor's text files, read when the folder has no `map.cif` ([MISSIONS.md](MISSIONS.md)) |
+| `map.ini`, `mission.inc`, `staticobjects.inc`, `ai.inc`, `player.inc`, `misc.inc` | the same script as the editor's text files, read when `map.cif` is missing or carries no script ([MISSIONS.md](MISSIONS.md)) |
 | `text/<lang>/strings.ini` or `strings.cif` | the map's string table per language |
-| `text/<lang>/briefings/` | `briefings.txt` blocks and the `NNNN.hlt` pages a `PlayCutscene` opens |
+| `text/<lang>/briefings/` | `briefings.txt` blocks, the `NNNN.hlt` pages a `PlayCutscene` opens and, under `graphics/`, the pictures they show |
 | `sfx/<lang>/NNNN.wav` | a briefing page's spoken line |
 | `minimap/minimap.pcx` | the menu picture |
 | `opennorthland.json` | what this engine adds (below) |
 
 The text form and the packed form convert to the same documents, so a map kept as text is edited with
-a text editor: a mission's time, a seat's `playeroption`, a placed settler. Text files are read as
-CP1250, `text/rus` as CP1251 and `text/ita` as CP1252. A file the importer does not know is ignored.
+a text editor: a mission's time, a seat's `playeroption`, a placed settler. Script files are read as
+CP1250. A `strings.ini`, `briefings.txt` or page is read as UTF-8 when the whole file is valid UTF-8,
+otherwise, like a `strings.cif`, as CP1251 under `text/rus`, CP1252 under `text/ita` and CP1250
+elsewhere. A file the
+importer does not know is ignored.
 
-The map's id comes from its folder name (lower-cased, runs of other characters as `_`), or from the
-import that installs it. Nothing inside the folder names the map's identity.
+The map's id comes from its folder name (accents folded, lower-cased, runs of other characters as
+`_`), or from the import that installs it. Nothing inside the folder names the map's identity.
+
+## What the import makes of it
+
+| Source | Document |
+| --- | --- |
+| `map.dat`, with the `objects` edits of `opennorthland.json` applied | terrain |
+| the script, its `[StaticObjects]` placements and the `modules` of `opennorthland.json` | script |
+| `[misc_mapname]`, `[misc_music]`, `[misc_maptype]`, the folder's path, `mode` and `roomDefaults` | meta |
+| the string tables | strings: one record per text id, with every language that has it |
+| the pages a `PlayCutscene` names | briefing |
+| `minimap.pcx`, page pictures, spoken lines | assets: pictures as PNG, spoken lines as Ogg Opus |
+
+The strings document holds a record for every text the script names, empty when no table has it, so
+every reference resolves. A map whose `map.dat` does not decode, whose `opennorthland.json` does not
+fit it, or whose script makes no valid document is refused and skipped; the other maps of the same
+archive still convert. Any other unreadable file is left out with a warning.
+
+## The script
+
+The import lifts the folder's script into the format's script document
+([FORMAT.md "Script document"](../design/map-editor/FORMAT.md#script-document)). Content names, numeric
+ones included, become the content's slugs, and a settler the content plays as another tribe and trade
+is stored as that one. Each line ends in one of four places.
+
+**A typed row.** Seats, the lobby table, relations and their locks, starting papers, permissions,
+weather, the names, palettes and trades of numbered groups, the placed units, the rules and the
+computer programs. The `[MissionData]` sections become the rules `r0`, `r1` and so on of one folder
+`f1`, and each `goal` or `result` line a typed line of its opcode. Some rows change form without a
+change in play:
+
+- a line with fewer or more tokens than its opcode reads takes 0 for each missing token and loses the
+  surplus, as the mission decoder reads it;
+- an `ExploreArea` with a zero in its point or range is stored as revealing the whole map;
+- a rule whose last action switches the same rule on again is stored with `repeat`;
+- a unit of a player that is neither a seat nor 20 is stored as `wild`, since the game gives it no
+  owner either;
+- a computer condition's combinator or slot reference that the game never holds is stored as `never`,
+  and a `not` or `either` condition keeps only the slots the game reads.
+
+One change can affect play: a rule whose `successfullif` is none of 0..3 never holds in the game. It is
+stored as a rule that needs every condition and one more, `TimeGone` of 2147483647 seconds, about 68
+years of play, with the original line in the rule's `unparsed`. This is an approximation, and the
+import warns of it.
+
+**A raw line.** A `goal` or `result` line the typed form cannot hold keeps its tokens as written, as
+`{ "op": "raw", "tokens": [...] }`. It names no place, group, signal or tribute. The reasons are
+`RawLineReason` in `packages/map-import/src/script/report.ts`:
+
+| Reason | The line |
+| --- | --- |
+| `unknownOpcode` | has an opcode in neither opcode table |
+| `nameUnresolved` | names content that joins to no record |
+| `playerNotASeat` | has a player token that is neither a seat 0..15 nor 20 |
+| `ruleOutOfScript` | names a rule past the script's last |
+| `stanceUnreadable` | has a stance that is neither a state name nor a code 1..3; a `#DIPLOMACY_STATE_*` macro is not expanded |
+| `valueOutOfRange` | has a value outside its stored field's range |
+| `groupOfOtherKind` | names an animals group's number in a slot that reads buildings |
+
+**An `unparsed` row.** A row the typed form cannot hold, and a line of a script section that makes no
+row, is kept with its key and values in an `unparsed` list: the script's own list, a rule's, the
+lobby table's or a computer seat's. The script's list also names each row's section. A decoded row
+keeps its section's lower-cased name, the key the original reads and its numbers as decimal tokens in
+the source's order; a line never decoded keeps its tokens as written. A computer row keeps the line
+the original reads, times in the authored minutes and seconds. The reasons are `UnparsedReason`:
+
+| Reason | The row |
+| --- | --- |
+| `undecodedLine` | is a line no reader decodes |
+| `seatPastSeats` | names a seat past 15; the computer program of such a seat is kept whole in the script's list under `aidata` |
+| `nameWithoutRecord` | names a tribe, job, house type or good no slug of the content stands for |
+| `valueOutOfRange` | has a number outside its stored field's range |
+| `pairOfOneSeat` | is a relation or lock of a seat with itself |
+| `groupOfOtherKind` | is a trade on an animals group's number |
+| `labelTooLong` | is a rule's `debuginfo` longer than a label's 256 characters |
+| `ruleHeaderOutOfRange` | is a rule's `description` that is no text id |
+
+The `startposition` lines of `[misc_startpositions]` are kept in the script's `unparsed` under that
+section, and nothing reads them. A seat's start comes from its placed units
+([FORMAT.md "Places, groups, units"](../design/map-editor/FORMAT.md#places-groups-units)).
+
+**Left out.** A row the game gives no effect is dropped. The reasons are `DropReason`:
+
+| Reason | The row |
+| --- | --- |
+| `nameOfUnlistedSeat` | names a seat the roster lacks |
+| `repeatedRow` | is written again; the one the game keeps is stored |
+| `repeatedConditionSlot` | is a second computer condition for one slot; the game keeps the first |
+| `unitNameUnresolved` | places a unit whose name joins to no record |
+| `unitOffMap` | places a unit outside the map |
+| `buildingOnTakenNode` | places a building on a node an earlier building stands on |
+| `unitOfNoSeat` | places a vehicle or signpost of a player that is no seat |
+| `unitDetailUnresolved` | stocks or gathers a good with no record; the unit is kept without it |
+| `linkToNothing` | attaches or seats a person in nothing placed, or links a family member who is not placed |
+| `unreadLinePastCap` | is a line nothing reads past the 4,096 entries of an `unparsed` list |
+| `unreadTokensCut` | is the tokens past the 4,096 a kept line holds |
+
+For each map the import warns once per kind of loss, naming each reason with its count, for example
+`script lines kept as raw lines: unknownOpcode 2`. `undecodedLine`, `pairOfOneSeat` and `repeatedRow`
+lose nothing the author wrote and are not warned of; of the changes of form only a rule that never
+holds is. A script the document cannot hold at all, such as more than 65,536 rules, is refused
+([FORMAT.md "Import of original maps"](../design/map-editor/FORMAT.md#import-of-original-maps) lists
+those limits and the counts over the shipped maps).
 
 ## `opennorthland.json`
 
@@ -43,11 +150,11 @@ name. A reader accepts exactly its own `version`.
 | Key | Meaning |
 | --- | --- |
 | `version` | `1` |
-| `mode` | this map is another map played by other rules: `of` is that map's folder name, `name` and `detail` are ids in this map's own string table (the mode's name and one line about it). Without `of`, the map is the base of its modes and `name` and `detail` describe its own rules among them |
+| `mode` | this map is another map played by other rules: `of` is that map's folder name, `name` and `detail` are ids in this map's own string table (the mode's name and one line about it). Without `of`, the map is the base of its modes and `name` and `detail` describe its own rules among them. The import stores both texts, in each language the tables carry, and the base map's id when `of` names one, in the meta document |
 | `game` | the original game the map ships with, `asgard`, `northland` or `wonder`; the map card names it as the map's source and the map list shows the game's logo, for a map of the data pack only |
 | `author` | who made the map, as its author signs it (at most 64 characters); the map card credits it |
 | `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, 2, 3 or 5 |
-| `objects` | edits to the landscape objects `map.dat` places, applied in order as the map is read: each names a half-cell node `hx`/`hy`, what it holds now (`from`) and what it gets (`to`), each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. A node holding anything but `from`, a node off the map or a `to` type the map does not already place refuses the map. For what a script cannot place, such as an owned wall post |
+| `objects` | edits to the landscape objects `map.dat` places, applied in order at import, before the terrain is converted: each names a half-cell node `hx`/`hy`, what it holds now (`from`) and what it gets (`to`), each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. The terrain document holds the edited objects and no list of edits. A node holding anything but `from`, a node off the map, a `to` type the map does not already place, or a `map.dat` without landscape objects or their levels and owners refuses the map. For what a script cannot place, such as an owned wall post |
 | `modules` | rules the simulation runs over the map's script (below) |
 
 Every key but `version` is optional. Every string id the file names must exist in the map's string
@@ -83,6 +190,11 @@ words when its event happens.
 The bounds cap what one beat may ask of the simulation (men per spawn, men per attack, the shortest
 pulse), since a map can come from anywhere. They do not cap how many men a long match gathers.
 
+The import stores the modules in the script document's `modules` with the same fields and bounds and
+three differences: no module carries a `version`, since the format's version covers them; a notice's
+`title` and `detail` are text ids (`t<n>` for string `n`); and a hero's `nameStringId` becomes `name`,
+a text id. A module whose only field is `version`, such as `demobilizedStart`, is stored as `{}`.
+
 ## Identity and delivery
 
 - The modules are part of the map's script document, so the map's fingerprint covers them: two
@@ -90,8 +202,8 @@ pulse), since a map can come from anywhere. They do not cap how many men a long 
 - A save records the fingerprint of the modules it was made under and loads only under the same ones.
 - A map a player lacks reaches them from the room with its documents: terrain, script, string table,
   briefing pages and meta. The fingerprint covers terrain and script; a player who already holds the
-  map under the same fingerprint reads the words of their own copy. A locally imported map is also kept by the relay for members who join
-  later; a map of the base game is never sent.
+  map under the same fingerprint reads the words of their own copy. A locally imported map is also
+  kept by the relay for members who join later; a map of the base game is never sent.
 
 ## Changing a rule
 
