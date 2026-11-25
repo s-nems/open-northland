@@ -486,6 +486,12 @@ export class WorldRenderer {
     this.textureCache.setGroundColours(this.enhancements.groundedBuildings ? this.groundTone : null);
   }
 
+  /** The opaque backdrop a portrait inset shows past the map's edge, as `0xRRGGBB`: the colour of the
+   *  map's most common ground pattern. Call after {@link setTerrain}, which resets it. */
+  setBackdropColour(colour: number): void {
+    this.terrain.setGroundColour(colour);
+  }
+
   /** Call once per map. */
   setMapObjects(objects: readonly MapObjectSprite[]): void {
     this.mapObjects.set(objects);

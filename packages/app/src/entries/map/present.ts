@@ -12,7 +12,8 @@ import { terrainWorldBounds } from '@open-northland/render';
 import type { SaveGame } from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
 import { soundScenery } from '../../content/audio/scenery.js';
-import { loadMinimapCellColours } from '../../content/map/minimap-ground.js';
+import { groundMaterials } from '../../content/map/loader.js';
+import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
 import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
 import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';
 import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
@@ -211,8 +212,13 @@ export async function presentMapWorld(
   // Averaged from the real texture pages the map's ground lanes point at: the shipped `minimap.pcx` is
   // map-selection card art, not an overview raster. Null without lanes or textures.
   await boot.begin('minimap');
-  const minimapCells = pack !== null ? null : await loadMinimapCellColours(terrainGrid, world.terrain);
+  const groundColours =
+    pack !== null
+      ? NO_GROUND_COLOURS
+      : await loadMapGroundColours(terrainGrid, world.terrain, ir === null ? null : groundMaterials(ir));
+  const minimapCells = groundColours.cells;
   renderer.setGroundColours(minimapCells, terrainGrid.width, terrainGrid.height);
+  if (groundColours.backdrop !== undefined) renderer.setBackdropColour(groundColours.backdrop);
   renderer.setFootfallGround(mapFootfallGround(terrainGrid, ir?.gfxPatterns ?? []));
 
   // Every program links before the first frame, so a cold Direct3D compile shows as this step, not as

@@ -218,10 +218,16 @@ export class TerrainLayer {
     this.vertexColors.apply(colors);
   }
 
-  /** The flat tint of a synthetic grid's most-common typeId, grass for a map's ground and until a grid
-   *  is {@link set} - the opaque backdrop the details-panel portrait inset clears to. */
+  /** The opaque backdrop the details-panel portrait inset clears to: the colour {@link setGroundColour}
+   *  gave since the last {@link set}, else the flat tint of a synthetic grid's most-common typeId, else
+   *  grass. */
   groundColour(): number {
     return this.ground;
+  }
+
+  /** Called once a map's ground colours are read, after {@link set}. */
+  setGroundColour(colour: number): void {
+    this.ground = colour;
   }
 
   /** Neutral until a shaded map is set. */

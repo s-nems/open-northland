@@ -1,10 +1,5 @@
 import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
-import {
-  type DecodedTerrain,
-  type MaterialTable,
-  mapConversionView,
-  materialTable,
-} from '@open-northland/data/map-format';
+import type { DecodedTerrain } from '@open-northland/data/map-format';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
@@ -17,8 +12,12 @@ import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, uiStringLookup } from '../../../content/gui/gfx.js';
 import { loadIr } from '../../../content/ir/load.js';
-import type { ContentIr } from '../../../content/ir/rows.js';
-import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../../content/map/loader.js';
+import {
+  groundMaterials,
+  loadMapScript,
+  loadTerrainMap,
+  lowerMapTerrain,
+} from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
 import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
@@ -189,17 +188,6 @@ export async function buildMapScene(
     // The worker has ended already once it posted the world.
     build.dispose();
   }
-}
-
-/** The content's ground materials, or null for an IR without the pattern rows. */
-function groundMaterials({
-  gfxPatterns,
-  gfxPatternPointTypes,
-  trianglePatternTypes,
-}: ContentIr): MaterialTable | null {
-  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
-    return null;
-  return materialTable(mapConversionView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
 /** The world's light as a match's host answers it at the start: the map's tints and the script's

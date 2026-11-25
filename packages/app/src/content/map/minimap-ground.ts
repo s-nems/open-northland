@@ -1,7 +1,10 @@
+import type { MaterialTable } from '@open-northland/data/map-format';
 import {
   averagePatternColour,
   cellColoursFromGround,
+  dominantGroupColour,
   patternSrcRect,
+  type SceneGround,
   type SceneTerrain,
   type TerrainTextureSet,
 } from '@open-northland/render';
@@ -67,14 +70,48 @@ export function cellColoursOf(
   return cellColoursFromGround(terrain.ground, terrain.width * terrain.height, (i) => patternColours[i]);
 }
 
+/** A map's ground colours read from its pattern pages. */
+export interface MapGroundColours {
+  /** Per cell, as {@link cellColoursOf} gives them; null without ground lanes or pattern colours. */
+  readonly cells: Uint32Array | null;
+  /** The backdrop past the map's edge: the mean colour of the ground material most of the map's
+   *  triangles hold, the void of the map's frame left out; undefined without one. */
+  readonly backdrop: number | undefined;
+}
+
+export const NO_GROUND_COLOURS: MapGroundColours = { cells: null, backdrop: undefined };
+
 /**
- * Build the per-cell minimap colours for a decoded map, or null when the map carries no ground lanes or
- * texture set. A cell without a colour takes the typeId palette, one placeholder colour on a map, which
- * carries no typeIds.
+ * Read a decoded map's ground colours once at load. A cell without a colour takes the typeId palette,
+ * one placeholder colour on a map, which carries no typeIds.
  */
-export async function loadMinimapCellColours(
+export async function loadMapGroundColours(
   terrain: SceneTerrain,
   textures: Pick<TerrainTextureSet, 'groundFor'> | undefined,
-): Promise<Uint32Array | null> {
-  return cellColoursOf(terrain, await loadPatternColours(terrain, textures));
+  materials: MaterialTable | null,
+): Promise<MapGroundColours> {
+  const patternColours = await loadPatternColours(terrain, textures);
+  const ground = terrain.ground;
+  if (patternColours === null || ground === undefined) return NO_GROUND_COLOURS;
+  return {
+    cells: cellColoursOf(terrain, patternColours),
+    backdrop: materials === null ? undefined : backdropColour(ground, patternColours, materials),
+  };
+}
+
+function backdropColour(
+  ground: SceneGround,
+  patternColours: readonly (number | undefined)[],
+  materials: MaterialTable,
+): number | undefined {
+  const voidMaterial = materials.names.length - 1;
+  const materialOf = ground.patterns.map((name) => materials.materialOf(name));
+  return dominantGroupColour(
+    ground,
+    (pattern) => patternColours[pattern],
+    (pattern) => {
+      const material = materialOf[pattern];
+      return material === voidMaterial ? undefined : material;
+    },
+  );
 }

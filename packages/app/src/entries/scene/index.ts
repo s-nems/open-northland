@@ -9,7 +9,8 @@ import {
 import { adminCommand, type Simulation } from '@open-northland/sim';
 import { buildingFootprints } from '../../content/ir/joins.js';
 import { loadIr } from '../../content/ir/load.js';
-import { loadMinimapCellColours } from '../../content/map/minimap-ground.js';
+import { groundMaterials } from '../../content/map/loader.js';
+import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minimap-ground.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
@@ -174,8 +175,12 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
   renderer.setTerrain(terrainGrid, terrain);
   // A presentation pack's own ground has no per-cell colours for a building's foot to take on.
-  const groundColours = pack !== null ? null : await loadMinimapCellColours(terrainGrid, terrain);
-  renderer.setGroundColours(groundColours, terrainGrid.width, terrainGrid.height);
+  const groundColours =
+    pack !== null
+      ? NO_GROUND_COLOURS
+      : await loadMapGroundColours(terrainGrid, terrain, ir === null ? null : groundMaterials(ir));
+  renderer.setGroundColours(groundColours.cells, terrainGrid.width, terrainGrid.height);
+  if (groundColours.backdrop !== undefined) renderer.setBackdropColour(groundColours.backdrop);
 
   const driver = new LockstepDriver({
     sim,

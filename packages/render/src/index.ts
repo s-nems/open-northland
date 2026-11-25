@@ -48,6 +48,7 @@ export {
   averagePatternColour,
   cellColourResolver,
   cellColoursFromGround,
+  dominantGroupColour,
   MINIMAP_CELL_UNRESOLVED,
   mapPreviewSize,
   type TerrainCells,

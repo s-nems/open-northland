@@ -88,6 +88,44 @@ export function averagePatternColour(
   return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n);
 }
 
+const RED_SHIFT = 16;
+const GREEN_SHIFT = 8;
+const CHANNEL = 0xff;
+
+/**
+ * The colour of the group of patterns the most triangles of `ground` hold: the mean of its patterns'
+ * colours, each weighted by its triangles. A pattern without a colour or a group counts for none;
+ * undefined when no triangle counts.
+ */
+export function dominantGroupColour(
+  ground: SceneGround,
+  colourOfPattern: (index: number) => number | undefined,
+  groupOfPattern: (index: number) => number | undefined,
+): number | undefined {
+  const triangles = new Uint32Array(ground.patterns.length);
+  for (const lane of [ground.a, ground.b]) {
+    for (const pattern of lane)
+      if (pattern >= 0 && pattern < triangles.length) triangles[pattern] = (triangles[pattern] ?? 0) + 1;
+  }
+  const groups = new Map<number, { count: number; r: number; g: number; b: number }>();
+  for (const [pattern, count] of triangles.entries()) {
+    const colour = colourOfPattern(pattern);
+    const group = groupOfPattern(pattern);
+    if (count === 0 || colour === undefined || group === undefined) continue;
+    const sum = groups.get(group) ?? { count: 0, r: 0, g: 0, b: 0 };
+    sum.count += count;
+    sum.r += ((colour >> RED_SHIFT) & CHANNEL) * count;
+    sum.g += ((colour >> GREEN_SHIFT) & CHANNEL) * count;
+    sum.b += (colour & CHANNEL) * count;
+    groups.set(group, sum);
+  }
+  let best: { count: number; r: number; g: number; b: number } | undefined;
+  for (const sum of groups.values()) if (best === undefined || sum.count > best.count) best = sum;
+  if (best === undefined) return undefined;
+  const mean = (channel: number): number => Math.round(channel / (best?.count ?? 1));
+  return (mean(best.r) << RED_SHIFT) | (mean(best.g) << GREEN_SHIFT) | mean(best.b);
+}
+
 /**
  * Join the ground lanes onto per-pattern colours: each cell mixes its triangle-A and triangle-B
  * pattern colours (mean when both resolve), {@link MINIMAP_CELL_UNRESOLVED} when neither does.

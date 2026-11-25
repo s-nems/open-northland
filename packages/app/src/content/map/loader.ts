@@ -4,6 +4,9 @@ import {
   decodeTerrain,
   groundTable,
   lowerTerrain,
+  type MaterialTable,
+  mapConversionView,
+  materialTable,
   TerrainDocument,
 } from '@open-northland/data/map-format';
 import { diag } from '../../diag/index.js';
@@ -35,6 +38,17 @@ export function lowerMapTerrain(terrain: DecodedTerrain, ir: ContentIr): Terrain
     triangleTypes: ir.trianglePatternTypes ?? [],
   });
   return lowerTerrain(terrain, grounds);
+}
+
+/** The content's ground materials, or null for an IR without the pattern rows. */
+export function groundMaterials({
+  gfxPatterns,
+  gfxPatternPointTypes,
+  trianglePatternTypes,
+}: ContentIr): MaterialTable | null {
+  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
+    return null;
+  return materialTable(mapConversionView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
 /**
