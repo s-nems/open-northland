@@ -58,12 +58,32 @@ function atlasPanel(
   );
   const side = available >= MIN_PANEL_SIDE * artScale ? available : 0;
   if (side === 0) return { x: 0, y: screenH, w: 0, h: 0 };
+  const { w, h } = framedPanelSize(bounds, side, artScale);
+  return { x: 0, y: screenH - h, w, h };
+}
+
+/**
+ * The corner frame's panel for a side of `side` screen px: the whole map fitted inside the frame's
+ * rails, no lower than the frame's slices allow, so a wide map keeps a frame at most 1.5 times as wide
+ * as it is high.
+ */
+export function framedPanelSize(
+  bounds: WorldBounds,
+  side: number,
+  artScale: number,
+): { readonly w: number; readonly h: number } {
   const border = 2 * BORDER * artScale;
   const fit = (side - border) / Math.max(bounds.width, bounds.height);
   const minimum = Math.max(MIN_PANEL_SIDE * artScale, side / MAX_FRAME_ASPECT);
-  const w = Math.min(side, Math.max(minimum, bounds.width * fit + border));
-  const h = Math.min(side, Math.max(minimum, bounds.height * fit + border));
-  return { x: 0, y: screenH - h, w, h };
+  return {
+    w: Math.min(side, Math.max(minimum, bounds.width * fit + border)),
+    h: Math.min(side, Math.max(minimum, bounds.height * fit + border)),
+  };
+}
+
+/** The corner frame round `panel`: its hole inside the rails and the whole map centred in it. */
+export function cornerFrameLayout(panel: Rect, bounds: WorldBounds, artScale: number): MinimapLayout {
+  return framedLayout(panel, bounds, artScale, BORDER);
 }
 
 /**
@@ -103,7 +123,7 @@ export function minimapLayout(
   screenW: number = Number.POSITIVE_INFINITY,
 ): MinimapLayout {
   const artScale = Math.max(MIN_UI_SCALE, uiscale);
-  return framedLayout(atlasPanel(bounds, screenH, screenW, artScale, size), bounds, artScale, BORDER);
+  return cornerFrameLayout(atlasPanel(bounds, screenH, screenW, artScale, size), bounds, artScale);
 }
 
 /**
