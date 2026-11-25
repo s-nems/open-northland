@@ -60,8 +60,6 @@ export interface TextTable {
   show(rows: readonly TextRow[]): void;
   /** Paint row `key` again from its view, a field that holds the focus excepted. */
   refresh(key: string): void;
-  /** Put the keyboard on the first editable cell of the column of `language`, scrolled into view. */
-  focusFirst(language: Language): void;
   dispose(): void;
 }
 
@@ -343,10 +341,6 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     refresh(key) {
       const parts = drawn.get(key);
       if (parts !== undefined) paint(parts);
-    },
-    focusFirst(language) {
-      scroller.scrollTop = 0;
-      for (let index = 0; index < rows.length; index++) if (focusCell(index, language)) return;
     },
     dispose() {
       resize.disconnect();
