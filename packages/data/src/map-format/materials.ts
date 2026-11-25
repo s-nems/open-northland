@@ -56,7 +56,7 @@ export interface MaterialTable {
  * materials of the same rank in content order. A pattern of logic type 0 without an edit group is
  * void too; any other pattern without one has no material. Throws when no void pattern has a group.
  */
-export function materialTable(view: MapConversionView): MaterialTable {
+export function materialTable(view: Pick<MapConversionView, 'patterns' | 'pointTypes'>): MaterialTable {
   const groupSize = new Map<string, number>();
   const foldedGroupSize = new Map<string, number>();
   for (const { editGroups } of view.patterns) {

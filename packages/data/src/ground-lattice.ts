@@ -53,7 +53,7 @@ type TriangleEdge = readonly [dx: number, dy: number, edge: number];
 
 /** The six nodes each triangle touches, relative to its cell's centre node: three corners and three
  *  edge midpoints (`packages/render/src/data/terrain/tessellation.ts` owns the mesh). */
-const TRIANGLE_A_NODES: readonly (readonly [number, number])[] = [
+export const TRIANGLE_A_NODES: readonly (readonly [dx: number, dy: number])[] = [
   [0, 0],
   [1, 2],
   [-1, 2],
@@ -61,7 +61,7 @@ const TRIANGLE_A_NODES: readonly (readonly [number, number])[] = [
   [-1, 1],
   [0, 2],
 ];
-const TRIANGLE_B_NODES: readonly (readonly [number, number])[] = [
+export const TRIANGLE_B_NODES: readonly (readonly [dx: number, dy: number])[] = [
   [0, 0],
   [2, 0],
   [1, 2],
@@ -164,7 +164,7 @@ export function groundLattice(
     hx: number,
     hy: number,
     kind: GroundKind,
-    nodes: readonly (readonly [number, number])[],
+    nodes: readonly (readonly [dx: number, dy: number])[],
     edges: readonly TriangleEdge[],
   ): void => {
     for (const [dx, dy] of nodes) {

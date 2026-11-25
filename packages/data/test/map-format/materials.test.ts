@@ -5,7 +5,7 @@ import { inferMaterials, materialTable } from '../../src/map-format/materials.js
 const LAND = 2;
 const VOID = 0;
 
-const VIEW: MapConversionView = {
+const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
   patterns: [
     { editName: 'border', editGroups: ['misc'], logicType: VOID },
     // `green all` is the larger group, so the meadow patterns take the group listed second.

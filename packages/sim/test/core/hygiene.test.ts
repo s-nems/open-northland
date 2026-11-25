@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Sim and lockstep production code must not depend on ambient nondeterminism.
+// Sim and lockstep production code, and the map format whose computed lanes the sim reads, must not
+// depend on ambient nondeterminism.
 const DETERMINISTIC_SRC = [
   fileURLToPath(new URL('../../src', import.meta.url)),
   fileURLToPath(new URL('../../../lockstep/src', import.meta.url)),
+  fileURLToPath(new URL('../../../data/src/map-format', import.meta.url)),
 ];
 
 const FORBIDDEN: Array<{ pattern: RegExp; why: string; allowFile?: RegExp }> = [

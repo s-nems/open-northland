@@ -3,6 +3,7 @@ export { BriefingDocument, type Page, type PageBlock } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export type { AiCondition, AiTask, ComputerSeat } from './computer.js';
 export * from './conversion-view.js';
+export * from './derive/index.js';
 export {
   type DocumentPlace,
   Header,

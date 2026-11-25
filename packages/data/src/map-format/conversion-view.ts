@@ -11,6 +11,15 @@ export interface ConversionPointType {
   readonly patternGroup: string;
 }
 
+/** A triangle's logic type as the computed lanes read it: `TrianglePatternType` narrowed to the walk,
+ *  water and walking-cost fields. */
+export interface ConversionTriangleType {
+  readonly type: number;
+  readonly isWater: boolean;
+  readonly humanCanWalkOn: boolean;
+  readonly moveResistance: number;
+}
+
 /** The content rows a converter lifts an original map with, plain JSON and small enough to hand to a
  *  converter that has no IR. */
 export interface MapConversionView {
@@ -18,6 +27,8 @@ export interface MapConversionView {
   readonly patterns: readonly ConversionPattern[];
   /** Every `GfxPatternPointType`, in IR order. */
   readonly pointTypes: readonly ConversionPointType[];
+  /** Every `TrianglePatternType`, in IR order. */
+  readonly triangleTypes: readonly ConversionTriangleType[];
 }
 
 /** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
@@ -26,6 +37,7 @@ export function mapConversionView(ir: {
     readonly editName?: string | undefined;
   })[];
   readonly gfxPatternPointTypes: readonly ConversionPointType[];
+  readonly trianglePatternTypes: readonly ConversionTriangleType[];
 }): MapConversionView {
   return {
     patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType }) => ({
@@ -34,5 +46,11 @@ export function mapConversionView(ir: {
       logicType,
     })),
     pointTypes: ir.gfxPatternPointTypes.map(({ name, patternGroup }) => ({ name, patternGroup })),
+    triangleTypes: ir.trianglePatternTypes.map(({ type, isWater, humanCanWalkOn, moveResistance }) => ({
+      type,
+      isWater,
+      humanCanWalkOn,
+      moveResistance,
+    })),
   };
 }

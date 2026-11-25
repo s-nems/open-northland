@@ -33,7 +33,9 @@
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
   `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the
   conversion view, the few IR rows a converter lifts an original map with, and the ground material
-  rules it lifts by.
+  rules it lifts by. `derive/` computes the lanes a map does not store (continents, slope shade,
+  roughness); the simulation reads two of them, so `src/map-format/` stays integer-only and deterministic,
+  and the sim hygiene scan covers it.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 
