@@ -1,11 +1,16 @@
-import { Container, type Mesh, Texture, TextureSource } from 'pixi.js';
+import { ATLAS_PALETTE_BYTES } from '@open-northland/formats/atlas/paletted-sheet';
+import { type Buffer, Container, type Mesh, Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
+import {
+  RecolouredPageSource,
+  registerRecolouredFrames,
+} from '../../../src/gpu/textures/recoloured-pages.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
-import { decorChunksOf, decorPositions, FRAME_0, FRAME_1, tallSprites, WIDE } from './support.js';
+import { decorChunksOf, FRAME_0, FRAME_1, tallSprites, WIDE } from './support.js';
 
 /**
  * A terrain edit moves the objects standing on it where they lie: the layer must then hold exactly
@@ -19,6 +24,17 @@ const LOOP = [FRAME_0, FRAME_1, FRAME_2];
 const PAGE_A = Texture.WHITE.source;
 const PAGE_B = new TextureSource({ width: 64, height: 32 });
 const SHADOW_PAGE = new TextureSource({ width: 32, height: 32 });
+/** A recoloured stem's page and frame, which draw through the shaded mesh without a shade of their own. */
+const STEM_PAGE_SIDE = 16;
+/** An indexed page's texel: its palette index and its coverage. */
+const INDEXED_TEXEL_BYTES = 2;
+const STEM_PAGE = new RecolouredPageSource(
+  new Uint8Array(STEM_PAGE_SIDE * STEM_PAGE_SIDE * INDEXED_TEXEL_BYTES),
+  STEM_PAGE_SIDE,
+  STEM_PAGE_SIDE,
+);
+const STEM_FRAME: AtlasFrame = { ...FRAME_0 };
+registerRecolouredFrames([STEM_FRAME], new Uint8Array(ATLAS_PALETTE_BYTES));
 /** Past the first decor chunk along x. */
 const SECOND_CHUNK_X = 3000;
 /** The tick a one-shot clip starts on, after the ticks the test first draws. */
@@ -45,6 +61,7 @@ const placed: readonly MapObjectSprite[] = [
   decor(160, { seeThrough: true, brightness: 1, lift: 2 }),
   decor(200, { source: PAGE_B, frames: LOOP, brightness: 1, lift: 3, once: { from: CLIP_START, rest } }),
   decor(240, { light: 'fire', lift: 8 }),
+  decor(260, { source: STEM_PAGE, frames: [STEM_FRAME], lift: 4 }),
   decor(280, { decor: false, brightness: 0.8, lift: 5, shadow: { source: SHADOW_PAGE, frames: [FRAME_1] } }),
   decor(320, { decor: false, frames: LOOP, lift: 7 }),
   decor(SECOND_CHUNK_X, { source: PAGE_B, brightness: 1.2, lift: 1 }),
@@ -131,6 +148,19 @@ function layerState(layer: MapObjectLayer, spriteLayer: Container, records: read
   };
 }
 
+/** Each decor attribute buffer with a copy of its data and its upload count. */
+function buffersOf(layer: MapObjectLayer): Map<Buffer, { name: string; data: number[]; updates: number }> {
+  const buffers = new Map<Buffer, { name: string; data: number[]; updates: number }>();
+  for (const lane of [layer.decorContainer, layer.decorShadowContainer])
+    for (const chunk of lane.children)
+      for (const mesh of chunk.children)
+        for (const [name, attribute] of Object.entries((mesh as Mesh).geometry.attributes)) {
+          const { buffer } = attribute;
+          buffers.set(buffer, { name, data: [...(buffer.data as Float32Array)], updates: buffer._updateID });
+        }
+  return buffers;
+}
+
 function loaded(records: readonly MapObjectSprite[]) {
   const spriteLayer = new Container();
   const layer = new MapObjectLayer(spriteLayer, new TextureCache());
@@ -144,7 +174,15 @@ describe('MapObjectLayer.move', () => {
     const edited = [...placed.map((obj) => moves.get(obj) ?? obj), unmoved];
     const moved = loaded([...placed, unmoved]);
     moved.layer.update(WIDE, 2);
+    const before = buffersOf(moved.layer);
     moved.layer.move(moves);
+    // Every attribute the move rewrote is queued for upload.
+    const unqueued = [...before].filter(
+      ([buffer, held]) =>
+        buffer._updateID === held.updates &&
+        [...(buffer.data as Float32Array)].some((v, i) => v !== held.data[i]),
+    );
+    expect(unqueued.map(([, held]) => held.name)).toEqual([]);
     const fresh = loaded(edited);
     const records = [...edited, ...edited.flatMap((obj) => obj.once?.rest ?? [])];
     for (const tick of [2, 3, AFTER_CLIP]) {
@@ -158,14 +196,39 @@ describe('MapObjectLayer.move', () => {
 
   it('draws a record that batches otherwise than its old one as a load would, here newly shaded', () => {
     const from = decor(0);
-    const to = { ...from, brightness: 0.5, lift: 5 };
-    const { layer } = loaded([from]);
-    layer.move(new Map([[from, to]]));
-    const mesh = layer.decorContainer.children[0]?.children[0] as Mesh | undefined;
-    expect([...((mesh?.geometry.attributes.aBrightness?.buffer.data as Float32Array) ?? [])]).toEqual([
-      0.5, 0.5, 0.5, 0.5,
-    ]);
-    expect(decorPositions(layer)[1]).toBe(from.y - 5);
+    const to = { ...from, brightness: SHADE_SCALE, lift: RAISE_PX };
+    const moved = loaded([from]);
+    moved.layer.move(new Map([[from, to]]));
+    const fresh = loaded([to]);
+    expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
+      layerState(fresh.layer, fresh.spriteLayer, [to]),
+    );
+  });
+
+  it('moves a clip that already gave way to its resting still as a load of the moved clip would', () => {
+    const still = decor(0, { source: PAGE_B, brightness: 1, lift: 3 });
+    const clip = decor(0, {
+      source: PAGE_B,
+      frames: LOOP,
+      brightness: 1,
+      lift: 3,
+      once: { from: 0, rest: still },
+    });
+    const neighbour = decor(40, { lift: 2 });
+    const to = { ...clip, lift: 9, once: { from: 0, rest: { ...still, lift: 9 } } };
+    const ended = LOOP.length + 1;
+    const moved = loaded([clip, neighbour]);
+    moved.layer.update(WIDE, ended);
+    moved.layer.move(new Map([[clip, to]]));
+    const fresh = loaded([to, neighbour]);
+    const records = [to, neighbour, to.once.rest];
+    for (const tick of [ended, ended + 1]) {
+      moved.layer.update(WIDE, tick);
+      fresh.layer.update(WIDE, tick);
+      expect(layerState(moved.layer, moved.spriteLayer, records)).toEqual(
+        layerState(fresh.layer, fresh.spriteLayer, records),
+      );
+    }
   });
 
   it('leaves an object the layer gave up gone', () => {
@@ -173,8 +236,7 @@ describe('MapObjectLayer.move', () => {
     const kept = decor(100);
     const { layer } = loaded([from, kept]);
     layer.remove(from);
-    layer.move(new Map([[from, { ...from, lift: 5 }]]));
-    expect([...decorPositions(layer).slice(0, 8)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    layer.move(new Map([[from, { ...from, lift: RAISE_PX }]]));
     expect([...decorChunksOf(layer).values()].flatMap((chunk) => [...chunk.quads.keys()])).toEqual([kept]);
   });
 });
