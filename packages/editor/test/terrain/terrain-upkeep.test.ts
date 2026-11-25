@@ -1,9 +1,15 @@
 import { GROUND_LAND, HALF_CELLS_PER_CELL, TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '@open-northland/data';
-import { derivedLanes, groundLatticeOf, MIN_CONTINENT_NODES } from '@open-northland/data/map-format';
+import {
+  derivedLanes,
+  groundLatticeOf,
+  MIN_CONTINENT_NODES,
+  overlayValue,
+} from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   decodedTerrainOf,
   type EditorTerrain,
+  IN_SET,
   type MapModel,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
@@ -11,16 +17,18 @@ import {
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { groundStroke } from '../../src/terrain/ground-stroke.js';
 import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
-import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import {
+  bakedGround,
+  drawnLayer,
+  GROUND_TRANSITIONS,
   GROUND_VIEW,
-  type GroundFixture,
   openGround,
   randomBelow,
   uniformGround,
 } from '../support/ground.js';
 
-const RULES = groundRules(GROUND_VIEW);
+const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
+const PROTECTED = { protectHandPicked: true };
 const STEP = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
 const NAMES = RULES.materials.map(({ name }) => name);
 const WIDTH = 30;
@@ -42,36 +50,15 @@ function ruleLanes(terrain: EditorTerrain) {
  */
 function scatteredMap(seed: number): { readonly model: MapModel; readonly terrain: EditorTerrain } {
   const below = randomBelow(seed);
-  const patterns: string[] = [];
-  const patternOf = (rank: number, column: number, row: number): number => {
-    const name = RULES.patternAt(rank, column, row);
-    const known = patterns.indexOf(name);
-    return known === -1 ? patterns.push(name) - 1 : known;
-  };
   const water = NAMES.indexOf('water shallow');
   const cells = Array.from({ length: WIDTH * HEIGHT }, () => {
     const roll = below(20);
     return roll < 5 ? NAMES.indexOf('meadow green') : roll < 7 ? below(NAMES.length) : water;
   });
-  const identity = NAMES.map((_, rank) => rank);
-  const bake = (triangle: typeof triangleRankA) =>
-    cells.map((_, cell) => {
-      const column = cell % WIDTH;
-      const row = Math.floor(cell / WIDTH);
-      return patternOf(triangle(cells, identity, WIDTH, HEIGHT, column, row), column, row);
-    });
-  const fixture: GroundFixture = {
-    width: WIDTH,
-    height: HEIGHT,
-    materials: NAMES,
-    patterns,
-    cells,
-    a: bake(triangleRankA),
-    b: bake(triangleRankB),
+  return openGround({
+    ...bakedGround(RULES, WIDTH, HEIGHT, cells),
     elevation: cells.map(() => below(40)),
-  };
-  // `patterns` is complete only once both lanes are baked.
-  return openGround({ ...fixture, patterns: [...patterns] });
+  });
 }
 
 /** Gives every cell and node whose rule answers otherwise the exception `shade` or `roughness`. */
@@ -113,7 +100,7 @@ describe('terrain upkeep', () => {
         b: [...terrain.lanes.groundB],
       };
       const edit = model.editTerrain(null);
-      const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
+      const upkeep = terrainUpkeep(terrain, edit, RULES, PROTECTED);
       for (const material of ['meadow green', 'misc']) {
         const stroke = groundStroke(terrain, edit, RULES, upkeep, { material, spread: true });
         for (let stamp = 0; stamp < 3; stamp++) {
@@ -172,7 +159,7 @@ describe('terrain upkeep', () => {
     for (const node of terrain.lanes.roughness.keys()) edit.set('roughness', node, 0);
     edit.finish(STEP);
     const stroke = model.editTerrain(null);
-    const upkeep = terrainUpkeep(terrain, stroke, RULES.grounds);
+    const upkeep = terrainUpkeep(terrain, stroke, RULES, PROTECTED);
     groundStroke(terrain, stroke, RULES, upkeep, { material: 'meadow green', spread: true }).paint([
       12 * WIDTH + 12,
     ]);
@@ -216,7 +203,7 @@ describe('terrain upkeep', () => {
     const at = (column: number, row: number) => row * WIDTH + column;
     expect(cells()).toEqual(expect.arrayContaining([at(8, 4), at(10, 6)]));
     const edit = model.editTerrain(null);
-    const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
+    const upkeep = terrainUpkeep(terrain, edit, RULES, PROTECTED);
     for (const cell of terrain.lanes.elevation.keys()) if (onHill(cell)) edit.set('elevation', cell, LEVEL);
     upkeep.elevationChanged(hill);
     upkeep.settle();
@@ -240,7 +227,7 @@ describe('terrain upkeep', () => {
       exceptions: readonly number[],
     ) => {
       const edit = model.editTerrain(null);
-      const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
+      const upkeep = terrainUpkeep(terrain, edit, RULES, PROTECTED);
       for (const node of exceptions) edit.set('roughness', node, MEADOW_COST);
       groundStroke(terrain, edit, RULES, upkeep, { material: 'meadow green', spread: true }).paint([vertex]);
       upkeep.settle();
@@ -273,5 +260,60 @@ describe('terrain upkeep', () => {
         [],
       );
     }
+  });
+  it('keeps hand-corrected cells beside a stroke while they are protected, and frees those under the brush and beside it once they are not', () => {
+    const SIDE = 13;
+    const HAND_SHADE = 77;
+    const at = (column: number, row: number) => row * SIDE + column;
+    // The brush covers the vertex (5, 4). (4, 4) lies beside it, (3, 4) two cells from it.
+    const brushed = at(5, 4);
+    const beside = at(4, 4);
+    const apart = at(3, 4);
+    const layers = ['transitionsA1', 'transitionsB1', 'transitionsA2', 'transitionsB2'] as const;
+    /** A mountain map after a stamp of `material`, the two cells picked by hand before it or not. */
+    const stamped = (picked: boolean, protectHandPicked: boolean, material = 'meadow green') => {
+      const { model, terrain } = openGround(uniformGround(SIDE, SIDE, 'mountain all', 'mountain 01'));
+      const hand = model.editTerrain(null);
+      const pick = overlayValue(hand.nameIndex('transitions', 'coast 1'), 2);
+      if (picked) {
+        for (const cell of [beside, apart]) {
+          hand.set('picks', cell, IN_SET);
+          hand.set('transitionsA1', cell, pick);
+          hand.set('shade', cell, HAND_SHADE);
+        }
+        hand.set('shade', brushed, HAND_SHADE);
+      }
+      hand.finish(STEP);
+      const edit = model.editTerrain(null);
+      const upkeep = terrainUpkeep(terrain, edit, RULES, { protectHandPicked });
+      groundStroke(terrain, edit, RULES, upkeep, { material, spread: true }).paint([brushed]);
+      upkeep.settle();
+      edit.finish(STEP);
+      const { lanes } = terrain;
+      const cell = (index: number) => ({
+        picked: lanes.picks[index] === IN_SET,
+        shade: lanes.shade[index],
+        layers: layers.map((lane) => drawnLayer(terrain, lanes[lane][index] ?? 0)),
+      });
+      return { brushed: cell(brushed), beside: cell(beside), apart: cell(apart) };
+    };
+    const hand = { picked: true, shade: HAND_SHADE, layers: ['coast 1 2', null, null, null] };
+    const ruled = stamped(false, true);
+    // The stamp does lay overlays on the cell beside it.
+    expect(ruled.beside.layers).not.toEqual([null, null, null, null]);
+
+    const kept = stamped(true, true);
+    expect([kept.beside, kept.apart]).toEqual([hand, hand]);
+    expect(kept.brushed.shade).toBe(HAND_SHADE);
+
+    const freed = stamped(true, false);
+    expect(freed.beside).toEqual({ ...ruled.beside, shade: NO_SHADE_EXCEPTION });
+    expect(freed.brushed).toEqual({ ...ruled.brushed, shade: NO_SHADE_EXCEPTION });
+    expect(freed.apart).toEqual(hand);
+
+    // A brush that changes no ground frees them as well, and the rule lays nothing on bare mountain.
+    const brushedOver = stamped(true, false, 'mountain all');
+    const bare = { picked: false, shade: NO_SHADE_EXCEPTION, layers: [null, null, null, null] };
+    expect([brushedOver.brushed, brushedOver.beside, brushedOver.apart]).toEqual([bare, bare, hand]);
   });
 });

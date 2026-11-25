@@ -20,7 +20,14 @@ import { type DocumentRef, openMapModel } from '@open-northland/editor/model';
 import { type GroundRules, groundRules, triangleRankA, triangleRankB } from '@open-northland/editor/terrain';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
-import { contentDir, conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
+import {
+  contentDir,
+  conversionViewUnderTest,
+  hasRealIr,
+  mapIds,
+  mapsDir,
+  transitionRecordsUnderTest,
+} from '../helpers.js';
 
 /** The v1 terrain documents the content serves, read as the loader reads them. */
 
@@ -168,7 +175,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
   beforeAll(() => {
     const view = conversionViewUnderTest();
     const materials = materialTable(view);
-    const rules = groundRules(view);
+    const rules = groundRules(view, transitionRecordsUnderTest());
     maps = mapIds().map((id) => servedMap(id, materials, rules));
   }, CORPUS_TIMEOUT_MS);
 

@@ -6,5 +6,7 @@ export {
   shadeReachOfGround,
   type TerrainUpkeep,
   terrainUpkeep,
+  type UpkeepOptions,
 } from './terrain-upkeep.js';
+export type { TransitionRecord, TransitionRules } from './transition-rule.js';
 export { triangleRankA, triangleRankB } from './triangles.js';

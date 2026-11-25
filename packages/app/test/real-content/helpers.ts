@@ -8,6 +8,7 @@ import {
   type TerrainMapFile,
 } from '@open-northland/data';
 import { type MapConversionView, mapConversionView } from '@open-northland/data/map-format';
+import type { TransitionRecord } from '@open-northland/editor/terrain';
 import {
   type AtlasManifest,
   indexAtlasFrames,
@@ -108,6 +109,12 @@ export function servedTerrain(mapId: string): TerrainMapFile {
 /** The conversion view of the raw IR under test, the rows a converter lifts an original map with. */
 export function conversionViewUnderTest(): MapConversionView {
   return mapConversionView(rawIrUnderTest() as Parameters<typeof mapConversionView>[0]);
+}
+
+/** The transition records of the raw IR under test, in content order. */
+export function transitionRecordsUnderTest(): readonly TransitionRecord[] {
+  return (rawIrUnderTest() as { readonly gfxPatternTransitions: readonly TransitionRecord[] })
+    .gfxPatternTransitions;
 }
 
 /** The raw IR plus its sim-ready merge, loaded once per test run. */

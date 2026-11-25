@@ -1,10 +1,10 @@
 import { groundRules, TILING_BLOCKS } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
-import { conversionViewUnderTest, hasRealIr } from '../helpers.js';
+import { conversionViewUnderTest, hasRealIr, transitionRecordsUnderTest } from '../helpers.js';
 
 describe.runIf(hasRealIr())('ground rules of the content', () => {
   it('give „Podłoże” 21 land materials and void, „Woda” two waters, and no tool the six others', () => {
-    const { materials } = groundRules(conversionViewUnderTest());
+    const { materials } = groundRules(conversionViewUnderTest(), transitionRecordsUnderTest());
     const paintedBy = (tool: string | null) =>
       materials.filter((material) => material.tool === tool).map(({ name }) => name);
     expect(paintedBy('ground')).toHaveLength(22);
@@ -22,7 +22,9 @@ describe.runIf(hasRealIr())('ground rules of the content', () => {
   });
 
   it('name a material of the content in every row of the tiling table', () => {
-    const names = groundRules(conversionViewUnderTest()).materials.map(({ name }) => name);
+    const names = groundRules(conversionViewUnderTest(), transitionRecordsUnderTest()).materials.map(
+      ({ name }) => name,
+    );
     expect(Object.keys(TILING_BLOCKS).filter((name) => !names.includes(name))).toEqual([]);
   });
 });

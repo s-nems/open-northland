@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { groundRules } from '../../src/terrain/ground-rules.js';
-import { GROUND_VIEW } from '../support/ground.js';
+import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
 
 describe('ground rules', () => {
-  const rules = groundRules(GROUND_VIEW);
+  const rules = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 
   it('list the materials by priority and name the tool that paints each', () => {
     expect(rules.materials).toEqual([

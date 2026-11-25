@@ -24,6 +24,7 @@ export {
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
   type NodeLane,
+  OUT_OF_SET,
   type TerrainDictionary,
   type TerrainLane,
   type TerrainLanes,

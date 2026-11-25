@@ -5,12 +5,7 @@ import {
   TRIANGLE_B_NODES,
   TRIANGLE_NODE_SPAN,
 } from '@open-northland/data';
-import {
-  type GroundTable,
-  MIN_CONTINENT_NODES,
-  roughnessInBox,
-  shadeRule,
-} from '@open-northland/data/map-format';
+import { MIN_CONTINENT_NODES, roughnessInBox, shadeRule } from '@open-northland/data/map-format';
 import { type CellBox, growBox } from '@open-northland/render/data';
 import {
   type Bounds,
@@ -21,16 +16,34 @@ import {
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
   nodeBoxOf,
+  OUT_OF_SET,
   type TerrainEdit,
 } from '../model/index.js';
+import type { GroundRules } from './ground-rules.js';
+import { transitionBake } from './transition-bake.js';
+import { OVERLAY_REACH } from './transition-rule.js';
+import { VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
+
+/** How one terrain edit treats the cells an author corrected by hand. */
+export interface UpkeepOptions {
+  /**
+   * „Chroń ręcznie poprawione pola”: on, a cell in `picks` keeps its transitions and a `shade`
+   * exception its value under the brush. Off, a cell the brush covers and each of its six neighbours
+   * leaves `picks`, takes the transition rule's overlays and drops its `shade` exception.
+   */
+  readonly protectHandPicked: boolean;
+}
 
 /**
- * Keeps the `shade` and `roughness` lanes of one terrain edit in canonical form (FORMAT.md
- * "Canonical form"). A roughness exception on a node of a triangle whose pattern the edit changed
- * leaves the lane: it rested on that ground. Every other exception holds its value through the edit
- * and leaves the lane only where the edit made its rule give that very value.
+ * Keeps what follows from the ground and the heights of one terrain edit (FORMAT.md "Terrain
+ * document", "Canonical form"). Transition overlays follow the ground around them. A roughness
+ * exception on a node of a triangle whose pattern the edit changed leaves the lane: it rested on that
+ * ground. Every other exception holds its value through the edit and leaves the lane only where the
+ * edit made its rule give that very value.
  */
 export interface TerrainUpkeep {
+  /** The brush covered the vertices of the cells `cells`, whatever it changed there. */
+  covered(cells: ArrayLike<number>): void;
   /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed. */
   patternChanged(column: number, row: number, triangle: 'a' | 'b'): void;
   /** The ground patterns of cells inside `box` changed, each already told to `patternChanged`. */
@@ -91,16 +104,28 @@ function squares(
 }
 
 /**
- * The upkeep of the exceptions of `terrain` through `edit`, their rules read over `grounds`. It notes
- * the exceptions each change can reach as the change is told, and compares them with their rules in
- * `settle`, so a stroke pays for the exceptions near it once.
+ * The upkeep of `terrain` through `edit` by `rules`. It rewrites the transitions as each change of
+ * the ground is told. It notes the exceptions each change can reach, and compares them with their
+ * rules in `settle`, so a stroke pays for the exceptions near it once.
  */
 export function terrainUpkeep(
   terrain: EditorTerrain,
   edit: TerrainEdit,
-  grounds: GroundTable,
+  rules: GroundRules,
+  { protectHandPicked }: UpkeepOptions,
 ): TerrainUpkeep {
   const { width, height, lanes } = terrain;
+  const { grounds } = rules;
+  const overlays = transitionBake(terrain, edit, rules.transitions);
+  /** Takes a cell the brush reached out of the hand-corrected ones. */
+  const free = (cell: number): void => {
+    if (lanes.shade[cell] !== NO_SHADE_EXCEPTION) edit.set('shade', cell, NO_SHADE_EXCEPTION);
+    if (lanes.picks[cell] !== IN_SET) return;
+    edit.set('picks', cell, OUT_OF_SET);
+    const column = cell % width;
+    const row = (cell - column) / width;
+    overlays.rewrite({ minCol: column, maxCol: column, minRow: row, maxRow: row });
+  };
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const nodeHeight = height * HALF_CELLS_PER_CELL;
   /** The cells and nodes that held an exception where a change could reach its rule. */
@@ -136,6 +161,19 @@ export function terrainUpkeep(
     }
   };
   return {
+    covered(cells) {
+      if (protectHandPicked) return;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i] ?? 0;
+        const column = cell % width;
+        const row = (cell - column) / width;
+        free(cell);
+        for (const step of VERTEX_NEIGHBOURS) {
+          const beside = vertexNeighbour(width, height, column, row, step);
+          if (beside !== -1) free(beside);
+        }
+      }
+    },
     patternChanged(column, row, triangle) {
       const hx = column * HALF_CELLS_PER_CELL + (row & 1);
       const hy = row * HALF_CELLS_PER_CELL;
@@ -149,6 +187,7 @@ export function terrainUpkeep(
       }
     },
     groundChanged(box) {
+      overlays.rewrite(growBox(box, OVERLAY_REACH, width, height));
       noteShade(shadeReachOfGround(box, width, height));
       noteRoughness(box);
     },

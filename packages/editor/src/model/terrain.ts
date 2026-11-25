@@ -7,8 +7,9 @@ export const NO_SHADE_EXCEPTION = 0xffff;
 export const NO_ROUGHNESS_EXCEPTION = 0xff;
 export const NO_OBJECT = 0xffff_ffff;
 export const NO_OWNER = 0xff;
-/** A road node or a hand-picked cell; 0 is outside the set. */
+/** A road node or a hand-picked cell, and one outside the set. */
 export const IN_SET = 1;
+export const OUT_OF_SET = 0;
 
 /**
  * The lanes of a terrain, each dense over the `width x height` cells or the `2W x 2H` nodes
@@ -237,7 +238,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
       nodes: roughNodes,
       values: valuesAt(lanes.roughness, roughNodes, new Uint8Array(roughNodes.length)),
     },
-    roads: { nodes: gather(lanes.roads, 0) },
+    roads: { nodes: gather(lanes.roads, OUT_OF_SET) },
     objects: {
       types: names.objects,
       nodes: objectNodes,
@@ -249,7 +250,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
       },
     },
     fish: terrain.fish,
-    picks: { transitions: gather(lanes.picks, 0) },
+    picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
   };
 }
 

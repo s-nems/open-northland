@@ -6,6 +6,7 @@ import { type GroundPaint, groundStroke } from '../../src/terrain/ground-stroke.
 import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import {
+  GROUND_TRANSITIONS,
   GROUND_VIEW,
   type GroundFixture,
   openGround,
@@ -13,13 +14,14 @@ import {
   uniformGround,
 } from '../support/ground.js';
 
-const RULES = groundRules(GROUND_VIEW);
+const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
+const PROTECTED = { protectHandPicked: true };
 const STEP = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
 
 /** Paints each list of `stamps` as one stamp of one stroke and returns the stroke's undo step. */
 function stroke(model: MapModel, terrain: EditorTerrain, paint: GroundPaint, stamps: readonly number[][]) {
   const edit = model.editTerrain(null);
-  const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
+  const upkeep = terrainUpkeep(terrain, edit, RULES, PROTECTED);
   let step: Change | null = null;
   try {
     const painting = groundStroke(terrain, edit, RULES, upkeep, paint);

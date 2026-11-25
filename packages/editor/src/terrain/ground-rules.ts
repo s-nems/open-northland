@@ -6,6 +6,7 @@ import {
   materialTable,
 } from '@open-northland/data/map-format';
 import { type PatternTile, patternTile } from './pattern-tile.js';
+import { type TransitionRecord, type TransitionRules, transitionRules } from './transition-rule.js';
 
 /** The tool that paints a material: „Podłoże” the land materials and void, „Woda” the waters. */
 export type GroundTool = 'ground' | 'water';
@@ -24,6 +25,8 @@ export interface GroundRules {
   readonly materials: readonly GroundMaterial[];
   /** The ground of every pattern, which the computed lanes read. */
   readonly grounds: GroundTable;
+  /** The rule the transition overlays follow. */
+  readonly transitions: TransitionRules;
   /** The rank of the material `name`; a name the content lacks ranks as void. */
   rankOf(name: string): number;
   /** The pattern a triangle of the material of `rank` takes in the cell `(column, row)`; both
@@ -33,9 +36,10 @@ export interface GroundRules {
 
 /**
  * The ground rules of `view`'s content: its materials by priority (`materialTable`), each with the
- * tile of patterns its triangles take by position.
+ * tile of patterns its triangles take by position, and the transition rule over `records`, every
+ * transition record of the content in its order.
  */
-export function groundRules(view: MapConversionView): GroundRules {
+export function groundRules(view: MapConversionView, records: readonly TransitionRecord[]): GroundRules {
   const table = materialTable(view);
   const grounds = groundTable(view);
   const voidRank = table.names.length - 1;
@@ -58,6 +62,7 @@ export function groundRules(view: MapConversionView): GroundRules {
   return {
     materials: table.names.map((name, rank) => ({ name, tool: toolOf(rank) })),
     grounds,
+    transitions: transitionRules(table, grounds, records),
     rankOf: (name) => rankOfName.get(name) ?? voidRank,
     patternAt: (rank, column, row) => {
       const tile = tiles[rank];

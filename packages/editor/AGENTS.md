@@ -40,10 +40,18 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 ## Terrain
 
 - A ground stroke paints one material, and one `TerrainUpkeep` serves the whole terrain edit: every
-  tool that changes ground patterns or heights tells it the box, and `settle` runs once before the
-  edit's `finish`. That keeps `shade` and `roughness` canonical: an exception holds its value through
+  tool tells it the cells its brush covered and the box of ground patterns or heights it changed,
+  and `settle` runs once before the edit's `finish`. It rewrites the transition overlays as the
+  ground changes and keeps `shade` and `roughness` canonical: an exception holds its value through
   the edit and leaves the lane where its rule came to give that value. A roughness exception also
   leaves where the edit rewrote a triangle touching its node (FORMAT.md "Terrain document").
+- A transition layer is rewritten only where the transition rule answers otherwise, kind and
+  corners, than on the map before the edit, and takes back the value it held before the edit where
+  a later stamp brings the answer back. Imported overlays the rule does not give, doubled layers and
+  overlays on void among them, stay until an edit changes the ground they rest on.
+- A cell in `picks` keeps its transitions under every stroke. With „Chroń ręcznie poprawione pola”
+  off, a cell whose vertex the brush covers, whatever the brush changed there, and each of its six
+  neighbours leave `picks`, take the rule's overlays and drop their `shade` exception.
 - A stroke rewrites a triangle's pattern only where the triangle's material, the lowest-priority one
   of its corners, changed between the map before the stroke and after it. Imported ground the rules
   do not give back stays until a stroke changes what it rests on.

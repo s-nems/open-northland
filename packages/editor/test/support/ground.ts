@@ -1,5 +1,13 @@
-import type { DecodedTerrain, MapConversionView } from '@open-northland/data/map-format';
+import { TRANSITION_PAIRS } from '@open-northland/data';
+import {
+  type DecodedTerrain,
+  type MapConversionView,
+  NO_OVERLAY,
+  overlayValue,
+} from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapModel, openMapModel } from '../../src/model/index.js';
+import type { GroundRules } from '../../src/terrain/ground-rules.js';
+import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import { openedFixture } from '../fixtures/map.js';
 
 /** The patterns of a block set named like the content's: `blocks x blocks` blocks of 3 x 4 cells. */
@@ -50,6 +58,17 @@ export const GROUND_VIEW: MapConversionView = {
     { type: 10, isWater: false, humanCanWalkOn: true, moveResistance: 3 },
   ],
 };
+
+/**
+ * The transition records of the content set: three of meadow, of which the rule writes the first
+ * two, one of mountain and none of water.
+ */
+export const GROUND_TRANSITIONS = [
+  { editName: 'meadow 1', pointType: 'meadow' },
+  { editName: 'meadow 2', pointType: 'meadow' },
+  { editName: 'mountain 1', pointType: 'Mountain' },
+  { editName: 'coast 1', pointType: 'meadow' },
+];
 
 /** A terrain to open: its size, dictionaries and the lanes a test sets; the rest is flat and bare. */
 export interface GroundFixture {
@@ -113,6 +132,41 @@ export function uniformGround(
 ): GroundFixture {
   const cells = new Uint16Array(width * height);
   return { width, height, materials: [material], patterns: [pattern], cells, a: cells, b: cells };
+}
+
+/**
+ * A map whose vertices hold the materials `cells`, ranks of `rules`, and whose ground is baked from
+ * them: each triangle the pattern its lowest corner's material has at its cell.
+ */
+export function bakedGround(
+  rules: GroundRules,
+  width: number,
+  height: number,
+  cells: readonly number[],
+): GroundFixture {
+  const patterns: string[] = [];
+  const patternOf = (rank: number, column: number, row: number): number => {
+    const name = rules.patternAt(rank, column, row);
+    const known = patterns.indexOf(name);
+    return known === -1 ? patterns.push(name) - 1 : known;
+  };
+  const identity = rules.materials.map((_, rank) => rank);
+  const bake = (triangle: typeof triangleRankA) =>
+    cells.map((_, cell) => {
+      const column = cell % width;
+      const row = Math.floor(cell / width);
+      return patternOf(triangle(cells, identity, width, height, column, row), column, row);
+    });
+  const a = bake(triangleRankA);
+  const b = bake(triangleRankB);
+  return { width, height, materials: rules.materials.map(({ name }) => name), patterns, cells, a, b };
+}
+
+/** A transition layer's value as `record pair`, or null where it draws nothing. */
+export function drawnLayer({ names }: EditorTerrain, value: number): string | null {
+  if (value === NO_OVERLAY) return null;
+  const drawing = value - overlayValue(0, 0);
+  return `${names.transitions[Math.floor(drawing / TRANSITION_PAIRS)]} ${drawing % TRANSITION_PAIRS}`;
 }
 
 /** Whole numbers below a bound, the same sequence for the same seed. */

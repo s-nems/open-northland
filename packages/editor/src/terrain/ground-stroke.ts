@@ -181,6 +181,7 @@ export function groundStroke(
           throw new RangeError(`ground stroke: no cell ${cell} on a map of ${materials.length}`);
         includeCell(painted, cell);
       }
+      upkeep.covered(cells);
       knowRanks();
       const around = growBox(cellBoxOf(painted), paint.spread ? 1 : 0, width, height);
       const size = (around.maxCol - around.minCol + 1) * (around.maxRow - around.minRow + 1);
