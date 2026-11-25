@@ -17,6 +17,7 @@ untrustworthy and rerun. Profiled timings include overhead: never use them as co
 | What costs GPU time? | `npm run bench:gpu` |
 | What does each graphics setting cost on the GPU? | `npm run bench:gpu-settings` |
 | What does the HUD cost the main thread and the compositor? | `npm run bench:hud` |
+| How smoothly does the map editor's view draw a large map? | `npm run bench:editor` |
 | How much JavaScript does each entry load? | Size table from `npm run build` |
 
 ## Simulation benchmarks
@@ -431,6 +432,25 @@ included; the report's header names the device scale and, over CDP, the endpoint
 | `ON_BENCH_HUD_INVALIDATIONS=1` | The trace also names what restyles, relayouts and repaints (node, cause, script frame), with a census of running CSS animations |
 | `ON_BENCH_HUD_PROFILE=1` | A CPU profile after each window, self time by source area and function |
 | `ON_BENCH_HUD_AB_CSS` | A stylesheet traced interleaved without (A) and with (B) it, four rounds ABBA, each side's frame pacing, app frame cost and phases averaged: a pure style change measured in one session |
+
+## Editor benchmark
+
+```bash
+npm run bench:editor -- wielka_kolonizacja_iii_1_0 http://127.0.0.1:5174 bench-out/editor 15
+ON_BENCH_EDITOR_SIZE=source npm run bench:editor -- mroczny_swiat <origin>
+```
+
+Arguments: map id, origin, output directory (default `bench-out/editor`), seconds per window (default
+15). The map is mirrored out to `ON_BENCH_EDITOR_SIZE` cells (`WxH`, default `650x650`; `source` keeps
+it as it ships) as [lane-encoding.md](design/map-editor/research/lane-encoding.md) describes, with its
+authored units copied into every mirrored tile, and served to the page in place of the shipped
+document. Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the
+frame cap off, rests the pointer in the middle of the view, settles for five seconds and records the
+RAF intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall. `report.md` gives
+each window's RAF quantiles beside the map editor plan's target for its 95th percentile, the page
+thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long the map took to open.
+The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and
+the [browser and window](#browser-and-window) variables apply.
 
 ## Render comparisons
 
