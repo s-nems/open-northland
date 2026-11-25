@@ -23,6 +23,7 @@ import {
   type BrightnessField,
   type CellBox,
   type EditableElevationField,
+  type ElevationField,
   growBox,
   makeElevationField,
   WaterClock,
@@ -464,6 +465,13 @@ export class WorldRenderer {
     return this.terrain.brightnessField();
   }
 
+  /** The height field over the elevation lane last given to {@link setTerrain}, which the ground, culling
+   *  and the objects' lift share: it reads the lane as it is now and its highest lift grows with
+   *  {@link updateTerrainRegion}. Each {@link setTerrain} makes a new one. */
+  elevationField(): ElevationField {
+    return this.elevation;
+  }
+
   /** The map's per-cell ground colours (`0xRRGGBB`, or the minimap's unresolved sentinel), which the
    *  feet of buildings and walls take on; null sets nothing into the ground. Call after {@link setTerrain}. */
   setGroundColours(cells: Uint32Array | null, width: number, height: number): void {
@@ -496,6 +504,13 @@ export class WorldRenderer {
 
   addMapObjects(objects: readonly MapObjectSprite[]): void {
     this.mapObjects.add(objects);
+  }
+
+  /** Draw each landscape object of `moves` in the place of the one it is keyed by, after
+   *  {@link updateTerrainRegion} moved the ground under it: the same object placed again with its new
+   *  lift and shade, redrawn where it lies (`MapObjectLayer.move`). */
+  moveMapObjects(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void {
+    this.mapObjects.move(moves);
   }
 
   /** Feed this frame's sim events (accumulated across every fixed-timestep sub-step) to the marks that
