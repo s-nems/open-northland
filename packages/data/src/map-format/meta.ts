@@ -12,7 +12,7 @@ import { MAX_NAME_CHARS } from './values.js';
 /** The longest title and description the format holds, in characters. */
 export const MAX_TITLE_CHARS = 256;
 export const MAX_DESCRIPTION_CHARS = 4096;
-const MAX_AUTHOR_CHARS = 64;
+export const MAX_AUTHOR_CHARS = 64;
 const IntendedText = z.string().max(MAX_NAME_CHARS);
 /** The most sub-maps one map joins; the content maps hold at most a handful. */
 export const MAX_SUB_MAPS = 256;

@@ -45,6 +45,7 @@ export {
   FrozenMeta,
   type ListingType,
   listedForMultiplayer,
+  MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
   MetaDocument,

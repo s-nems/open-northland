@@ -1,3 +1,4 @@
+import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
@@ -20,12 +21,14 @@ import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { ContentChoices } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
+import { createTextsStage } from '../stages/texts/stage.js';
 import type { HexNames } from '../view/hex-names.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { hexLineText } from './hex-line.js';
 import { handleShellKey, type ShellKeyActions } from './keys.js';
 import type { PaneState } from './layout.js';
+import { shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import { createStagePanels } from './panels.js';
@@ -126,9 +129,22 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openStage: (next) => openStage(next),
     scale: () => root.currentScale(),
   });
+  const texts = createTextsStage({
+    words,
+    model: deps.model,
+    history,
+    frame: () => frame.element,
+    scale: () => root.currentScale(),
+    openRule(rule) {
+      openStage('rules');
+      rules.select(rule);
+      trail.show(words.texts.table.trail, 'texts');
+    },
+  });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
     rules: { body: rules.element, ...(rules.head === null ? {} : { head: rules.head }) },
+    texts: { body: texts.element },
     check: { body: check.element },
   });
   const status = createStatusBar(
@@ -251,7 +267,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
 
   const keys: ShellKeyActions = {
-    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover(),
+    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover() ?? texts.openPopover(),
     help: () => toggle(help),
     travel,
     walk: (direction) => check.step(direction),
@@ -268,11 +284,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   window.addEventListener('resize', rescale, { signal: lifetime.signal });
 
-  void findMapSource(deps.mapId).then((source) => {
-    const name = localizedMapText(source?.entry.name, mapTextLanguage(currentLocale()));
-    top.setMapName(name ?? deps.mapId);
-  });
-  top.setMapName(deps.mapId);
+  // The open map's name is „Nazwa mapy” of Teksty i pliki, in the map's required language.
+  const { model } = deps;
+  const showMapName = (meta: MetaDocument): void =>
+    top.setMapName(shownMapText(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId));
+  const unlistenName =
+    model === null
+      ? () => {}
+      : model.listen((change) => {
+          if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
+        });
+  if (model === null) {
+    void findMapSource(deps.mapId).then((source) => {
+      const name = localizedMapText(source?.entry.name, mapTextLanguage(currentLocale()));
+      top.setMapName(name ?? deps.mapId);
+    });
+    top.setMapName(deps.mapId);
+  } else showMapName(model.meta);
   openStage(OPENING_STAGE);
 
   let shownCamera: Camera | null = null;
@@ -312,10 +340,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     dispose() {
       lifetime.abort();
+      unlistenName();
       camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
       check.dispose();
       rules.dispose();
+      texts.dispose();
       minimap.dispose();
       viewBar.dispose();
       layers.dispose();
