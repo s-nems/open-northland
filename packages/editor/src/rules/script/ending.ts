@@ -15,10 +15,9 @@ import {
   type TypedGoal,
   type TypedResult,
 } from '@open-northland/data/map-format';
-import type { History } from '../../history/index.js';
-import type { MapModel, ModelPart } from '../../model/index.js';
+import type { ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
-import { HEAP_BYTES_PER_TEXT_CHAR, heldBytes, ruleStep, type ScriptEdit, textChars } from './edit.js';
+import { type MetaScriptEdit, ruleStep } from './edit.js';
 import { endingRows, endsMatch, rowsSetting, withGoals, withRows } from './goal-rows.js';
 import { nextId } from './ids.js';
 import { sameLine } from './references.js';
@@ -52,9 +51,7 @@ export interface EndingReading {
 }
 
 /** A change of the ending: the main map's script and the meta document. */
-export type EndingEdit = ScriptEdit & {
-  readonly baseMeta: MetaDocument;
-  readonly meta: MetaDocument;
+export type EndingEdit = MetaScriptEdit & {
   /** The folder whose rules the edit took out with the last choice, for the toast with „Cofnij”. */
   readonly removed: FolderId | null;
   /** The choice waits for players, so the edit wrote no rule for it. */
@@ -333,34 +330,4 @@ function named<Item extends { readonly label?: string | undefined }>(
   const { label: _, ...unnamed } = item;
   // Only the optional name changed.
   return (label === undefined ? unnamed : { ...unnamed, label }) as Item;
-}
-
-/** The parts of the model a change of the meta document's ending touches. */
-const META_PARTS = ['rules'] as const;
-
-/**
- * Puts the script and the meta document of `edit` in place and records them as one undo step of the
- * rules stage. Refuses an edit made from another script or meta document than the ones in place. An
- * edit that changed nothing records none.
- */
-export function commitEndingEdit(model: MapModel, history: History, edit: EndingEdit): void {
-  const { base, script, baseMeta, meta, step, parts } = edit;
-  if (base !== model.main.script || baseMeta !== model.meta) {
-    throw new Error('rules: the ending was set on another map than the one in place');
-  }
-  if (script === base && meta === baseMeta) return;
-  const put = (nextScript: ScriptDocument, nextMeta: MetaDocument) => {
-    if (nextMeta !== model.meta) model.setMeta(nextMeta, META_PARTS);
-    if (nextScript !== model.main.script) model.setDocument(null, 'script', nextScript, parts);
-  };
-  put(script, meta);
-  const metaChars = Math.max(textChars(baseMeta.ending), textChars(meta.ending));
-  history.record({
-    stage: 'rules',
-    subMap: null,
-    name: step,
-    bytes: heldBytes(base, script) + metaChars * HEAP_BYTES_PER_TEXT_CHAR,
-    apply: () => put(script, meta),
-    revert: () => put(base, baseMeta),
-  });
 }

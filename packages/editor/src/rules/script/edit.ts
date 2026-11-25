@@ -1,4 +1,4 @@
-import type { ScriptDocument, SubMapId } from '@open-northland/data/map-format';
+import type { MetaDocument, ScriptDocument, SubMapId } from '@open-northland/data/map-format';
 import type { History } from '../../history/index.js';
 import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
 
@@ -48,15 +48,21 @@ export interface ScriptEdit {
   readonly parts: readonly ModelPart[];
 }
 
+/** A script edit of the main map that changes the meta document too, from `baseMeta` to `meta`. */
+export type MetaScriptEdit = ScriptEdit & {
+  readonly baseMeta: MetaDocument;
+  readonly meta: MetaDocument;
+};
+
 export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `rules.steps.${step}`, params };
 }
 
 /** Bytes of heap a script's objects hold per character of their JSON text: 1.6 measured over the
  *  rules of a script of the largest content script's size, 2.0 over the small test script (V8). */
-export const HEAP_BYTES_PER_TEXT_CHAR = 2;
+const HEAP_BYTES_PER_TEXT_CHAR = 2;
 
-export const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
+const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
 
 /**
  * Puts the script of `edit` in place of the script of `subMap` and records the undo step. Refuses an
@@ -69,21 +75,47 @@ export function commitScriptEdit(
   subMap: SubMapId | null,
   edit: ScriptEdit,
 ): void {
+  commitEdit(model, history, subMap, edit, null);
+}
+
+/** As {@link commitScriptEdit} for the main map, with the meta document of `edit` put in place and
+ *  undone in the same step; refuses an edit made from another meta document than the one in place. */
+export function commitEndingEdit(model: MapModel, history: History, edit: MetaScriptEdit): void {
+  commitEdit(model, history, null, edit, { base: edit.baseMeta, next: edit.meta });
+}
+
+/** The parts of the model a change of the meta document's ending touches. */
+const META_PARTS = ['rules'] as const;
+
+function commitEdit(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  edit: ScriptEdit,
+  meta: { readonly base: MetaDocument; readonly next: MetaDocument } | null,
+): void {
   const scope = subMap === null ? model.main : model.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`rules: the map has no sub-map ${subMap}`);
   const { base, script: after, step, parts } = edit;
   if (base !== scope.script)
     throw new Error('rules: the edit was made from another script than the one in place');
-  if (after === base) return;
-  const put = (script: ScriptDocument) => model.setDocument(subMap, 'script', script, parts);
-  put(after);
+  if (meta !== null && meta.base !== model.meta) {
+    throw new Error('rules: the edit was made from another meta document than the one in place');
+  }
+  if (after === base && (meta === null || meta.next === meta.base)) return;
+  const put = (script: ScriptDocument, metaDocument: MetaDocument | undefined) => {
+    if (metaDocument !== undefined && metaDocument !== model.meta) model.setMeta(metaDocument, META_PARTS);
+    if (script !== scope.script) model.setDocument(subMap, 'script', script, parts);
+  };
+  put(after, meta?.next);
+  const metaChars = meta === null ? 0 : changedChars(meta.base, meta.next);
   history.record({
     stage: 'rules',
     subMap,
     name: step,
-    bytes: heldBytes(base, after),
-    apply: () => put(after),
-    revert: () => put(base),
+    bytes: heldBytes(base, after) + metaChars * HEAP_BYTES_PER_TEXT_CHAR,
+    apply: () => put(after, meta?.next),
+    revert: () => put(base, meta?.base),
   });
 }
 
@@ -92,7 +124,7 @@ export function commitScriptEdit(
  * side the model does not hold, the larger side taken. They are the rules and list entries the two
  * do not share, and every other part that differs, estimated from their text.
  */
-export function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
+function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
   const sides = { before: 0, after: 0 };
   const add = ([a, b]: readonly [number, number]) => {
     sides.before += a;
@@ -111,6 +143,16 @@ export function heldBytes(before: ScriptDocument, after: ScriptDocument): number
     else add([textChars(old), textChars(next)]);
   }
   return Math.max(sides.before, sides.after) * HEAP_BYTES_PER_TEXT_CHAR;
+}
+
+/** The text characters of the fields `next` changes in `base`, the larger side of each taken. */
+function changedChars(base: MetaDocument, next: MetaDocument): number {
+  const keys = new Set([...Object.keys(base), ...Object.keys(next)]) as Set<keyof MetaDocument>;
+  let chars = 0;
+  for (const key of keys) {
+    if (base[key] !== next[key]) chars += Math.max(textChars(base[key]), textChars(next[key]));
+  }
+  return chars;
 }
 
 /** The text characters `measure` gives the items of `a` that `b` does not hold, and of `b` that `a`

@@ -5,13 +5,8 @@ import { saveDocuments } from '../../../src/io/index.js';
 import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
 import { duplicateFolder, duplicateRule } from '../../../src/rules/script/duplicate.js';
-import { commitScriptEdit, type ScriptEdit } from '../../../src/rules/script/edit.js';
-import {
-  commitEndingEdit,
-  type EndingEdit,
-  type EndingSetting,
-  setEnding,
-} from '../../../src/rules/script/ending.js';
+import { commitEndingEdit, commitScriptEdit, type ScriptEdit } from '../../../src/rules/script/edit.js';
+import { type EndingEdit, type EndingSetting, setEnding } from '../../../src/rules/script/ending.js';
 import {
   addLine,
   addShortcut,

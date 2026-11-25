@@ -29,9 +29,13 @@ export {
   type ScriptThing,
 } from './script/delete.js';
 export { duplicateFolder, duplicateRule } from './script/duplicate.js';
-export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.js';
 export {
   commitEndingEdit,
+  commitScriptEdit,
+  type RuleStep,
+  type ScriptEdit,
+} from './script/edit.js';
+export {
   type EditedEnding,
   type Ending,
   type EndingEdit,

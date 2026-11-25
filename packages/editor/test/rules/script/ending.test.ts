@@ -2,12 +2,8 @@ import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-form
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
-import {
-  commitEndingEdit,
-  type EndingSetting,
-  readEnding,
-  setEnding,
-} from '../../../src/rules/script/ending.js';
+import { commitEndingEdit } from '../../../src/rules/script/edit.js';
+import { type EndingSetting, readEnding, setEnding } from '../../../src/rules/script/ending.js';
 import { addLine, setLine } from '../../../src/rules/script/lines.js';
 import { ruleOf } from '../../../src/rules/script/rules.js';
 import { openedFixture } from '../../fixtures/map.js';
@@ -232,6 +228,10 @@ describe('how the match ends', () => {
     expect(saveDocuments(model, model.edited(0), stored, SAVED).writes).toEqual([]);
     history.redo();
     expect(model.meta).toBe(edit.meta);
-    expect(() => commitEndingEdit(model, history, edit)).toThrow('another map');
+    expect(() => commitEndingEdit(model, history, edit)).toThrow('another script');
+    const later = setEnding(model.meta, model.main.script, timeLimit(600), LABEL);
+    expect(() => commitEndingEdit(model, history, { ...later, baseMeta: edit.baseMeta })).toThrow(
+      'another meta document',
+    );
   });
 });
