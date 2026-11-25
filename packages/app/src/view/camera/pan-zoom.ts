@@ -9,6 +9,15 @@ import type { Camera, WorldBounds } from '@open-northland/render';
  */
 export const MIN_ZOOM = 0.35;
 export const MAX_ZOOM = 8;
+
+/** The scales a camera's wheel, jumps and zoom steps stay within. */
+export interface ZoomRange {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** The game's world view: {@link MIN_ZOOM} to {@link MAX_ZOOM}. */
+export const GAME_ZOOM_RANGE: ZoomRange = { min: MIN_ZOOM, max: MAX_ZOOM };
 /**
  * The zoom-out floor the admin tools can unlock: a 250x250 map (68 x 38 px cells) fits whole on a
  * 1920x1080 screen. It lifts the frame-cost cap above, so it stays a debug option.
@@ -92,33 +101,33 @@ export function stepZoomToward(
   cursorY: number,
   dtMs: number,
   ratePerS: number,
-  minZoom: number = MIN_ZOOM,
+  range: ZoomRange = GAME_ZOOM_RANGE,
 ): Camera {
   const scale = cam.scale ?? 1;
   if (scale === target) return cam;
   const gap = Math.log(target / scale);
   const step = (ratePerS * dtMs) / 1000;
   const next = Math.abs(gap) <= step ? target : scale * Math.exp(Math.sign(gap) * step);
-  return zoomCameraAt(cam, next / scale, cursorX, cursorY, minZoom);
+  return zoomCameraAt(cam, next / scale, cursorX, cursorY, range);
 }
 
 /** Device px per art px of the one integer zoom level below 1: each device px takes every other texel. */
 const HALF_PIXEL_LEVEL = 0.5;
 
 /**
- * The integer zoom levels within `[minZoom, MAX_ZOOM]`, ascending: the scales at which one art
+ * The integer zoom levels within `range`, ascending: the scales at which one art
  * pixel covers ½ or a whole number of device px. `resolution` is device px per screen px, so a 2× display
  * reaches 1.5 (three device px) and a 1.25× display has no level at scale 1. Never empty, since
  * consecutive levels differ by at most a factor of 2 and the bounds span more.
  */
-export function integerZoomLevels(resolution: number, minZoom: number = MIN_ZOOM): number[] {
+export function integerZoomLevels(resolution: number, range: ZoomRange = GAME_ZOOM_RANGE): number[] {
   const levels: number[] = [];
   const add = (devicePerArt: number): void => {
     const scale = devicePerArt / resolution;
-    if (scale >= minZoom && scale <= MAX_ZOOM) levels.push(scale);
+    if (scale >= range.min && scale <= range.max) levels.push(scale);
   };
   add(HALF_PIXEL_LEVEL);
-  for (let device = 1; device / resolution <= MAX_ZOOM; device++) add(device);
+  for (let device = 1; device / resolution <= range.max; device++) add(device);
   return levels;
 }
 
@@ -202,17 +211,17 @@ export function clampCameraToBounds(
 /**
  * Zoom by `factor`, keeping the world point under `(cursorX, cursorY)` pinned to that screen point. With
  * `screen = world*scale + offset` the world under the cursor is `(cursor - offset)/scale`, and the offset
- * is re-solved after rescaling. The new scale is clamped to `[minZoom, MAX_ZOOM]`.
+ * is re-solved after rescaling. The new scale is clamped to `range`.
  */
 export function zoomCameraAt(
   cam: Camera,
   factor: number,
   cursorX: number,
   cursorY: number,
-  minZoom: number = MIN_ZOOM,
+  range: ZoomRange = GAME_ZOOM_RANGE,
 ): Camera {
   const scale = cam.scale ?? 1;
-  const next = Math.min(MAX_ZOOM, Math.max(minZoom, scale * factor));
+  const next = Math.min(range.max, Math.max(range.min, scale * factor));
   if (next === scale) return cam;
   const worldX = (cursorX - cam.offsetX) / scale;
   const worldY = (cursorY - cam.offsetY) / scale;

@@ -1,6 +1,7 @@
 import type { Camera, WorldBounds } from '@open-northland/render';
 import { isFieldKey } from '../../hud/hotkeys.js';
 import { bindingFromKeyboardEvent, type KeyBindings } from '../../hud/keybindings.js';
+import { setCanvasCursor } from '../cursors/element.js';
 import { cursorConfined } from '../platform/cursor-confine.js';
 import { createDragCapture } from './drag-capture.js';
 import {
@@ -10,14 +11,14 @@ import {
   DEFAULT_CAMERA_TUNING,
   edgeExitPoint,
   edgePanVelocity,
+  GAME_ZOOM_RANGE,
   HUD_EDGE_SCROLL_REACH,
   integerZoomLevels,
-  MAX_ZOOM,
-  MIN_ZOOM,
   nearestZoomLevel,
   panCamera,
   stepZoomLevel,
   stepZoomToward,
+  type ZoomRange,
   zoomCameraAt,
 } from './pan-zoom.js';
 import { clientToScreen, screenScale } from './screen-scale.js';
@@ -34,6 +35,15 @@ const WHEEL_ZOOM_STEP = 1.1;
 const LEVEL_STEP_COOLDOWN_MS = 150;
 /** Max wall-clock ms one held-key pan step integrates - a backgrounded tab resumes smoothly, not with a lurch. */
 const MAX_PAN_STEP_MS = 100;
+const LEFT_BUTTON = 0;
+const MIDDLE_BUTTON = 1;
+const SPACE_CODE = 'Space';
+/** A mouse wheel notch's delta in px, as Chromium reports one (`deltaMode` 0). */
+const WHEEL_NOTCH_PX = 100;
+/** The lines a notch scrolls where the wheel reports lines (`deltaMode` 1), as Firefox does. */
+const WHEEL_NOTCH_LINES = 3;
+const DELTA_MODE_LINE = 1;
+const DELTA_MODE_PAGE = 2;
 
 type PanAction = 'panLeft' | 'panRight' | 'panUp' | 'panDown';
 const PAN_ACTIONS: readonly PanAction[] = ['panLeft', 'panRight', 'panUp', 'panDown'];
@@ -74,15 +84,17 @@ export interface CameraController {
   setBindings(bindings: KeyBindings): void;
   /** Apply held-arrow-key panning for a wall-clock delta in ms; call once per frame. */
   update(dtMs: number): void;
-  /** Replace the frame outright; an in-flight middle-drag keeps panning from the new frame. */
+  /** One wheel notch in (+1) or out (-1) about the view's centre, for zoom keys and buttons. */
+  zoomStep(direction: 1 | -1): void;
+  /** Replace the frame outright; an in-flight drag keeps panning from the new frame. */
   jumpTo(next: Camera): void;
-  /** Lower the zoom-out floor to {@link DEBUG_MIN_ZOOM}; relocking snaps a wider view back to
-   *  {@link MIN_ZOOM} about the screen centre. */
+  /** Lower the zoom-out floor to {@link DEBUG_MIN_ZOOM}; relocking snaps a wider view back to the
+   *  range's floor about the screen centre. */
   setZoomOutUnlocked(unlocked: boolean): void;
   /** Suspend camera gestures and discard held, dragged, edge-pan, and glide state. */
   setSuspended(suspended: boolean): void;
   /**
-   * Claim a client point for the HUD so wheel zoom and middle dragging yield to its controls and
+   * Claim a client point for the HUD so wheel zoom, dragging and a held Space yield to its controls and
    * edge scrolling narrows to {@link HUD_EDGE_SCROLL_REACH}. `null` clears the guard.
    */
   setPointerGuard(guard: ((clientX: number, clientY: number) => boolean) | null): void;
@@ -101,6 +113,18 @@ export interface CameraInputSettings {
   readonly integerScaling: boolean;
 }
 
+/** What a view asks of its camera beyond the game's world view. */
+export interface CameraViewOptions {
+  /** The game's {@link GAME_ZOOM_RANGE} when absent. */
+  readonly zoom?: ZoomRange;
+  /** The left button drags the view while Space is held over it, and the cursor shows the grab. The
+   *  game leaves Space to its own binding. */
+  readonly spaceDrag?: boolean;
+  /** The wheel zooms by the size of its delta, so a touchpad's stream of small deltas zooms as far as
+   *  the notches they add up to. Off, every wheel event is a whole notch. */
+  readonly wheelByDelta?: boolean;
+}
+
 /** CSS px a display-covering window may fall short of the screen by, for page-zoom rounding. */
 const DISPLAY_FIT_SLACK = 1;
 
@@ -113,11 +137,17 @@ function windowCoversDisplay(): boolean {
   );
 }
 
-/** Whether a wheel notch zooms in, or null without a direction. Held Shift turns a mouse wheel into
- *  horizontal scroll on macOS (`deltaY` 0, the notch in `deltaX`), so that delta stands in for it. */
-function wheelZoomsIn(e: WheelEvent): boolean | null {
-  const delta = e.deltaY !== 0 ? e.deltaY : e.deltaX;
-  return delta === 0 ? null : delta < 0;
+/** The wheel's delta, positive zooming in. Held Shift turns a mouse wheel into horizontal scroll on
+ *  macOS (`deltaY` 0, the notch in `deltaX`), so that delta stands in for it. */
+function wheelZoomDelta(e: WheelEvent): number {
+  return -(e.deltaY !== 0 ? e.deltaY : e.deltaX);
+}
+
+/** The notches a wheel event adds up to, positive zooming in; a page counts as one notch. */
+function wheelNotches(e: WheelEvent): number {
+  const delta = wheelZoomDelta(e);
+  if (e.deltaMode === DELTA_MODE_PAGE) return Math.sign(delta);
+  return delta / (e.deltaMode === DELTA_MODE_LINE ? WHEEL_NOTCH_LINES : WHEEL_NOTCH_PX);
 }
 
 /** `resolution` reads the owning renderer's live device px per screen px, needed to map mouse deltas on
@@ -128,7 +158,9 @@ export function createCameraController(
   resolution: () => number,
   bindings: KeyBindings,
   inputSettings: CameraInputSettings,
+  options: CameraViewOptions = {},
 ): CameraController {
+  const zoomRange = options.zoom ?? GAME_ZOOM_RANGE;
   let cam: Camera = initial;
   let activeBindings = bindings;
   let activeInputSettings = inputSettings;
@@ -153,23 +185,27 @@ export function createCameraController(
     return !Object.values(activeBindings).some((bound) => bound === binding);
   };
   let dragging = false;
+  // The button whose release ends the drag scroll it started.
+  let dragButton = MIDDLE_BUTTON;
+  let spaceHeld = false;
   let pointerGuard: ((clientX: number, clientY: number) => boolean) | null = null;
   let edgeHold: (() => boolean) | null = null;
   // The clamped scale the wheel glide eases toward, anchored at the last wheel cursor in screen px, so
   // a burst of notches magnifies smoothly about one point.
   let targetScale = initial.scale ?? 1;
-  let minZoom = MIN_ZOOM;
+  // The range in force: the view's, or a floor the admin tools lowered.
+  let range: ZoomRange = zoomRange;
   let zoomAnchorX = 0;
   let zoomAnchorY = 0;
   let lastLevelStepMs = Number.NEGATIVE_INFINITY;
   // Rebuilt only when the resolution or the zoom-out floor moves, since `onLevel` runs every frame.
-  let levelsKey = { resolution: 0, minZoom: 0 };
+  let levelsKey = { resolution: 0, range };
   let levels: readonly number[] = [];
   const zoomLevels = (): readonly number[] => {
     const res = resolution();
-    if (levelsKey.resolution !== res || levelsKey.minZoom !== minZoom) {
-      levelsKey = { resolution: res, minZoom };
-      levels = integerZoomLevels(res, minZoom);
+    if (levelsKey.resolution !== res || levelsKey.range !== range) {
+      levelsKey = { resolution: res, range };
+      levels = integerZoomLevels(res, range);
     }
     return levels;
   };
@@ -180,27 +216,33 @@ export function createCameraController(
     const level = nearestZoomLevel(zoomLevels(), scale);
     if (level === scale) return next;
     const res = resolution();
-    return zoomCameraAt(next, level / scale, canvas.width / res / 2, canvas.height / res / 2, minZoom);
+    return zoomCameraAt(next, level / scale, canvas.width / res / 2, canvas.height / res / 2, range);
   };
   // The edge-scroll probe: the last `mousemove` sample in client px, whatever element it hit, so HUD
   // chrome along a screen edge still scrolls. Pinned to the edge a cursor left a display-covering window
   // through, and null after a blur, after leaving a smaller window or before any move.
   let pointerSample: { readonly x: number; readonly y: number } | null = null;
   let suspended = false;
-  const endMiddleDrag = (): void => {
+  const endDrag = (): void => {
     dragging = false;
     dragCapture.end();
   };
-  const dragCapture = createDragCapture(canvas, endMiddleDrag);
+  const dragCapture = createDragCapture(canvas, endDrag);
 
-  const pressDrag = (e: MouseEvent): void => {
-    if (suspended || e.button !== 1) return;
+  const beginDrag = (e: MouseEvent): void => {
+    if (suspended) return;
     dragging = true;
+    dragButton = e.button;
     dragCapture.begin(e.clientX, e.clientY);
-    e.preventDefault(); // suppress the middle-click autoscroll widget
+    // Suppresses the middle-click autoscroll widget, and tells a left-button tool the press is taken.
+    e.preventDefault();
+  };
+  const pressDrag = (e: MouseEvent): void => {
+    if (e.button === MIDDLE_BUTTON) beginDrag(e);
   };
   const onMouseDown = (e: MouseEvent): void => {
-    if (e.button === 1 && !pointerGuard?.(e.clientX, e.clientY)) pressDrag(e);
+    if (pointerGuard?.(e.clientX, e.clientY) === true) return;
+    if (e.button === MIDDLE_BUTTON || (e.button === LEFT_BUTTON && spaceHeld)) beginDrag(e);
   };
   // The page cannot hold the cursor inside the window. One that leaves a window covering its display
   // went to another display, so it keeps scrolling as if pressed against the edge it crossed until it
@@ -237,33 +279,39 @@ export function createCameraController(
     );
   };
   const onMouseUp = (e: MouseEvent): void => {
-    if (e.button === 1) endMiddleDrag();
+    if (dragging && e.button === dragButton) endDrag();
   };
   // A null `relatedTarget` marks leaving the window; moves between page elements carry one.
   const onMouseOut = (e: MouseEvent): void => {
     if (e.relatedTarget !== null || pointerSample === null) return;
     pinToExitEdge(e.clientX, e.clientY);
   };
-  const wheelZoom = (e: WheelEvent): void => {
-    if (suspended) return;
-    e.preventDefault(); // don't scroll the page
-    const zoomIn = wheelZoomsIn(e);
-    if (zoomIn === null) return;
-    const { x, y } = clientToScreen(canvas, resolution(), e.clientX, e.clientY);
+  /** `notches` about screen point `(x, y)`, positive zooming in: a level jump under integer scaling, else
+   *  a glide retarget. */
+  const zoomNotches = (notches: number, x: number, y: number): void => {
     if (activeInputSettings.integerScaling) {
-      if (e.timeStamp - lastLevelStepMs < LEVEL_STEP_COOLDOWN_MS) return;
-      lastLevelStepMs = e.timeStamp;
       const scale = cam.scale ?? 1;
-      const level = stepZoomLevel(zoomLevels(), scale, zoomIn ? 1 : -1);
-      cam = clampCam(zoomCameraAt(cam, level / scale, x, y, minZoom));
+      const level = stepZoomLevel(zoomLevels(), scale, notches > 0 ? 1 : -1);
+      cam = clampCam(zoomCameraAt(cam, level / scale, x, y, range));
       targetScale = cam.scale ?? 1;
       return;
     }
     // Retarget the glide rather than zoom outright, so stacked notches read as one magnification.
-    const factor = zoomIn ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP;
-    targetScale = Math.min(MAX_ZOOM, Math.max(minZoom, targetScale * factor));
+    targetScale = Math.min(range.max, Math.max(range.min, targetScale * WHEEL_ZOOM_STEP ** notches));
     zoomAnchorX = x;
     zoomAnchorY = y;
+  };
+  const wheelZoom = (e: WheelEvent): void => {
+    if (suspended) return;
+    e.preventDefault(); // don't scroll the page
+    const delta = wheelZoomDelta(e);
+    if (delta === 0) return;
+    if (activeInputSettings.integerScaling) {
+      if (e.timeStamp - lastLevelStepMs < LEVEL_STEP_COOLDOWN_MS) return;
+      lastLevelStepMs = e.timeStamp;
+    }
+    const { x, y } = clientToScreen(canvas, resolution(), e.clientX, e.clientY);
+    zoomNotches(options.wheelByDelta === true ? wheelNotches(e) : Math.sign(delta), x, y);
   };
   const onWheel = (e: WheelEvent): void => {
     // The event is left for the claiming panel's own handler, which scrolls its list and preventDefaults.
@@ -279,10 +327,28 @@ export function createCameraController(
     e.preventDefault(); // arrow keys (the default bindings) would otherwise scroll the page
     return true;
   };
+  const setSpaceHeld = (next: boolean): void => {
+    spaceHeld = next;
+    // The cursor shows the grab a press would take; a running drag shows its own.
+    setCanvasCursor(canvas, 'pick', next ? 'grab' : null);
+  };
+  // Space stays a control's where the keyboard focused one, as Tab then Space presses it on any page,
+  // and where the pointer rests on one. Over the map it is the drag's, so a button focused by an
+  // earlier click is not pressed by it.
+  const holdSpace = (e: KeyboardEvent): void => {
+    if (options.spaceDrag !== true || e.code !== SPACE_CODE || suspended || e.defaultPrevented) return;
+    if (isFieldKey(e)) return;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.matches(':focus-visible')) return;
+    if (pointerSample !== null && pointerGuard?.(pointerSample.x, pointerSample.y) === true) return;
+    if (!spaceHeld) setSpaceHeld(true);
+    e.preventDefault();
+  };
   const onKeyDown = (e: KeyboardEvent): void => {
-    holdPanKey(e);
+    if (!holdPanKey(e)) holdSpace(e);
   };
   const onKeyUp = (e: KeyboardEvent): void => {
+    if (e.code === SPACE_CODE && spaceHeld) setSpaceHeld(false);
     heldNumpad.delete(e.code);
     const releasedModifier = e.code.startsWith('Control')
       ? 'Ctrl'
@@ -309,7 +375,8 @@ export function createCameraController(
   const onBlur = (): void => {
     held.clear();
     heldNumpad.clear();
-    endMiddleDrag();
+    if (spaceHeld) setSpaceHeld(false);
+    endDrag();
     pointerSample = null;
   };
 
@@ -347,13 +414,13 @@ export function createCameraController(
       targetScale = cam.scale ?? 1;
     },
     setZoomOutUnlocked: (unlocked) => {
-      minZoom = unlocked ? DEBUG_MIN_ZOOM : MIN_ZOOM;
-      targetScale = Math.max(minZoom, targetScale);
+      range = unlocked ? { min: DEBUG_MIN_ZOOM, max: zoomRange.max } : zoomRange;
+      targetScale = Math.max(range.min, targetScale);
       const scale = cam.scale ?? 1;
-      if (scale >= minZoom) return;
+      if (scale >= range.min) return;
       const res = resolution();
       cam = clampCam(
-        onLevel(zoomCameraAt(cam, minZoom / scale, canvas.width / res / 2, canvas.height / res / 2, minZoom)),
+        onLevel(zoomCameraAt(cam, range.min / scale, canvas.width / res / 2, canvas.height / res / 2, range)),
       );
       targetScale = cam.scale ?? 1;
     },
@@ -362,7 +429,8 @@ export function createCameraController(
       if (!next) return;
       held.clear();
       heldNumpad.clear();
-      endMiddleDrag();
+      if (spaceHeld) setSpaceHeld(false);
+      endDrag();
       pointerSample = null;
       targetScale = cam.scale ?? 1;
     },
@@ -383,7 +451,7 @@ export function createCameraController(
       }
       if (targetScale !== (cam.scale ?? 1)) {
         cam = clampCam(
-          stepZoomToward(cam, targetScale, zoomAnchorX, zoomAnchorY, dt, tuning.zoomGlideRate, minZoom),
+          stepZoomToward(cam, targetScale, zoomAnchorX, zoomAnchorY, dt, tuning.zoomGlideRate, range),
         );
       }
       // Pan velocity in screen px/s, applied directly with no ramp-up or glide-out, so the pan starts
@@ -435,6 +503,11 @@ export function createCameraController(
       if (desiredX !== 0 || desiredY !== 0) {
         cam = clampCam(panCamera(cam, (desiredX * dt) / 1000, (desiredY * dt) / 1000));
       }
+    },
+    zoomStep: (direction) => {
+      if (suspended) return;
+      const res = resolution();
+      zoomNotches(direction, canvas.width / res / 2, canvas.height / res / 2);
     },
     dispose: () => {
       dragging = false;

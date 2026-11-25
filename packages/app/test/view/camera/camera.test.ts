@@ -230,8 +230,9 @@ describe('zoomCameraAt', () => {
 
   it('zooms out past MIN_ZOOM down to a lowered floor', () => {
     const cam: Camera = { offsetX: 0, offsetY: 0, scale: MIN_ZOOM };
-    expect(zoomCameraAt(cam, 0.5, 100, 100, DEBUG_MIN_ZOOM).scale).toBe(MIN_ZOOM * 0.5);
-    expect(zoomCameraAt(cam, 0.01, 100, 100, DEBUG_MIN_ZOOM).scale).toBe(DEBUG_MIN_ZOOM);
+    const unlocked = { min: DEBUG_MIN_ZOOM, max: MAX_ZOOM };
+    expect(zoomCameraAt(cam, 0.5, 100, 100, unlocked).scale).toBe(MIN_ZOOM * 0.5);
+    expect(zoomCameraAt(cam, 0.01, 100, 100, unlocked).scale).toBe(DEBUG_MIN_ZOOM);
   });
 });
 

@@ -2,6 +2,7 @@ export {
   type CameraController,
   type CameraGestures,
   type CameraInputSettings,
+  type CameraViewOptions,
   createCameraController,
 } from './controller.js';
 export {
@@ -28,6 +29,7 @@ export {
   panCamera,
   stepZoomLevel,
   stepZoomToward,
+  type ZoomRange,
   zoomCameraAt,
 } from './pan-zoom.js';
 export { clientToScreen, screenScale } from './screen-scale.js';

@@ -7,6 +7,7 @@ import { JUMP_FLOOR_PX } from '../../../src/view/camera/drag-jump-filter.js';
 import {
   type CameraController,
   type CameraInputSettings,
+  type CameraViewOptions,
   createCameraController,
   DEBUG_MIN_ZOOM,
   EDGE_SCROLL_MARGIN,
@@ -82,6 +83,7 @@ const install = (
   inputSettings: CameraInputSettings = DEFAULT_INPUT_SETTINGS,
   userAgent = CHROME_USER_AGENT,
   resolution: () => number = () => 1,
+  options: CameraViewOptions = {},
 ) => {
   // A window smaller than its display unless a test fills the screen, as fullscreen does.
   const win = Object.assign(eventTarget(), {
@@ -107,9 +109,18 @@ const install = (
     addEventListener: docEvents.addEventListener,
     removeEventListener: docEvents.removeEventListener,
   };
+  const canvasAttributes = new Map<string, string>();
   const canvas = {
     width: CANVAS_W,
     height: CANVAS_H,
+    getAttribute: (name: string): string | null => canvasAttributes.get(name) ?? null,
+    setAttribute: (name: string, value: string): void => {
+      canvasAttributes.set(name, value);
+    },
+    removeAttribute: (name: string): void => {
+      canvasAttributes.delete(name);
+    },
+    style: { setProperty: (): void => undefined, removeProperty: (): void => undefined },
     getBoundingClientRect: () => ({ width: CANVAS_W, height: CANVAS_H, left: 0, top: 0 }) as DOMRect,
     addEventListener: canvasEvents.addEventListener,
     removeEventListener: canvasEvents.removeEventListener,
@@ -129,10 +140,13 @@ const install = (
   vi.stubGlobal('HTMLSelectElement', class {});
   vi.stubGlobal('HTMLElement', class {});
   const start: Camera = { offsetX: 0, offsetY: 0 };
-  const ctl = createCameraController(canvas, start, resolution, bindings, inputSettings);
+  const ctl = createCameraController(canvas, start, resolution, bindings, inputSettings, options);
   return {
     ctl,
     win,
+    doc,
+    /** The cursor a held Space shows over the map. */
+    pickCursor: (): string | null => canvasAttributes.get('data-cursor-pick') ?? null,
     fillScreen: (): void => {
       win.screen = { width: CANVAS_W, height: CANVAS_H };
     },
@@ -802,5 +816,116 @@ describe('createCameraController integer scaling', () => {
     ctl.update(FRAME_MS);
     expect(ctl.camera().scale).toBeCloseTo(0.8);
     ctl.dispose();
+  });
+});
+
+describe('createCameraController view options', () => {
+  const EDITOR_LIKE: CameraViewOptions = { zoom: { min: 0.2, max: 3 }, spaceDrag: true };
+  const installView = (options: CameraViewOptions = EDITOR_LIKE) =>
+    install(DEFAULT_KEY_BINDINGS, DEFAULT_INPUT_SETTINGS, CHROME_USER_AGENT, () => 1, options);
+  type Installed = ReturnType<typeof install>;
+  const leftPress = ({ canvasEvents }: Installed, x: number, y: number) =>
+    canvasEvents.emit('mousedown', { button: 0, clientX: x, clientY: y, preventDefault: () => undefined });
+  /** A left drag of (30, -10) from the view's middle; true when it moved the camera. */
+  const leftDragPans = (view: Installed): boolean => {
+    const before = view.ctl.camera();
+    leftPress(view, 400, 300);
+    view.move(430, 290);
+    view.win.emit('mouseup', { button: 0 });
+    return view.ctl.camera() !== before;
+  };
+  const glide = (ctl: CameraController): void => {
+    for (let i = 0; i < GLIDE_FRAMES; i++) ctl.update(FRAME_MS);
+  };
+
+  it('keeps the wheel and the zoom steps inside the range the view gives', () => {
+    const { ctl, canvasEvents } = installView();
+    expect(wheelOutFully(ctl, canvasEvents)).toBe(0.2);
+    for (let i = 0; i < WHEEL_OUT_NOTCHES; i++) ctl.zoomStep(1);
+    glide(ctl);
+    expect(ctl.camera().scale).toBe(3);
+    ctl.dispose();
+  });
+
+  it('steps the zoom by one wheel notch about the view centre', () => {
+    const { ctl } = installView();
+    ctl.zoomStep(1);
+    glide(ctl);
+    const cam = ctl.camera();
+    expect(cam.scale).toBeCloseTo(1.1);
+    expect((CANVAS_W / 2 - cam.offsetX) / (cam.scale ?? 1)).toBeCloseTo(CANVAS_W / 2);
+    ctl.dispose();
+  });
+
+  it("zooms by the notches a touchpad's small wheel deltas add up to, where the view asks", () => {
+    const touchpad = (view: Installed): number => {
+      for (let i = 0; i < 25; i++) {
+        view.canvasEvents.emit('wheel', {
+          clientX: 400,
+          clientY: 300,
+          deltaY: -4,
+          deltaMode: 0,
+          preventDefault: () => undefined,
+        });
+      }
+      glide(view.ctl);
+      return view.ctl.camera().scale ?? 1;
+    };
+    // 25 deltas of 4 px are one 100 px notch.
+    expect(touchpad(installView({ wheelByDelta: true }))).toBeCloseTo(1.1);
+    expect(touchpad(install())).toBeGreaterThan(1.1 ** 20);
+  });
+
+  it('drags with the left button while Space is held, showing the grab, and only for a view that asks', () => {
+    const view = installView();
+    view.press('Space');
+    expect(view.pickCursor()).toBe('grab');
+    expect(leftDragPans(view)).toBe(true);
+    view.release('Space');
+    expect(view.pickCursor()).toBeNull();
+    expect(leftDragPans(view)).toBe(false);
+    view.ctl.dispose();
+
+    const game = install();
+    game.press('Space');
+    expect(leftDragPans(game)).toBe(false);
+    game.ctl.dispose();
+  });
+
+  it('leaves Space to a text field, to a control the keyboard focused, and to a HUD control under the pointer', () => {
+    const field = installView();
+    const Textarea = globalThis.HTMLTextAreaElement as unknown as new () => object;
+    field.press('Space', { target: new Textarea() as EventTarget });
+    expect(leftDragPans(field)).toBe(false);
+    field.ctl.dispose();
+
+    const focused = installView();
+    const Element = globalThis.HTMLElement as unknown as new () => object;
+    const button = Object.assign(new Element(), { matches: (query: string) => query === ':focus-visible' });
+    Object.assign(focused.doc, { activeElement: button });
+    focused.press('Space');
+    expect(leftDragPans(focused)).toBe(false);
+    focused.ctl.dispose();
+
+    const hud = installView();
+    hud.ctl.setPointerGuard((x) => x < 100);
+    hud.move(50, 300);
+    hud.press('Space');
+    hud.move(400, 300);
+    expect(leftDragPans(hud)).toBe(false);
+    hud.ctl.dispose();
+  });
+
+  it('lets go of a held Space on blur and on suspension', () => {
+    const view = installView();
+    view.press('Space');
+    view.win.emit('blur');
+    expect(leftDragPans(view)).toBe(false);
+    view.press('Space');
+    view.ctl.setSuspended(true);
+    view.ctl.setSuspended(false);
+    expect(leftDragPans(view)).toBe(false);
+    expect(view.pickCursor()).toBeNull();
+    view.ctl.dispose();
   });
 });
