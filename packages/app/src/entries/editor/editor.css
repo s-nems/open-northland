@@ -1,0 +1,35 @@
+/* The editor's own sheet. Colours and type come from the HUD palette (theme.css) and fonts.css. */
+.on-hud.editor {
+  /* UI.md "Focus, contrast and size": a light ring with a dark outer line, visible on wood, parchment
+     and gold. Editor design values. */
+  --editor-focus-ring: #fff6de;
+  --editor-focus-ring-width: 2px;
+  --editor-focus-edge-width: 5px;
+  --editor-min-target: 32px;
+}
+.on-hud.editor :focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
+    0 0 0 calc(var(--editor-focus-ring-width) + var(--editor-focus-edge-width)) var(--deep);
+}
+.on-hud.editor .on-window__close {
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+}
+.on-hud .editor-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 0%, var(--fill), var(--deep) 70%);
+}
+.on-hud .editor-placeholder__note {
+  margin: 0 0 10px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-placeholder__stages {
+  margin: 14px 0;
+  color: var(--muted);
+  font: 700 12px var(--font-caps);
+  letter-spacing: 0.08em;
+}
