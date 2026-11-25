@@ -1,0 +1,64 @@
+import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import { addGroup, addPlace, addSignal, addTribute, joinGroup } from '../../../src/rules/script/things.js';
+import { rulesScript } from '../../fixtures/rules.js';
+import { canonicalScript } from '../../support/canonical-script.js';
+
+describe('new things of the script', () => {
+  it('numbers a new place after the places of its own kind and keeps the others', () => {
+    const script = rulesScript();
+    const point = addPlace(script, { kind: 'point', hx: 3, hy: 4 }, 'Brod');
+    expect(point.id).toBe('p2');
+    expect(point.script.places.at(-1)).toEqual({ id: 'p2', kind: 'point', hx: 3, hy: 4, label: 'Brod' });
+    expect(point.script.places.slice(0, -1)).toEqual(script.places);
+    expect(point.step.key).toBe('rules.steps.newPoint');
+    expect(canonicalScript(point.script)).toStrictEqual(point.script);
+    const area = addPlace(script, { kind: 'area', hx: 3, hy: 4, range: 10 }, '');
+    expect(area.id).toBe('a3');
+    expect(area.script.places.at(-1)).toEqual({ id: 'a3', kind: 'area', hx: 3, hy: 4, range: 10 });
+    expect(addPlace(script, { kind: 'square', hx: 0, hy: 0, half: 2 }, undefined).id).toBe('sq2');
+  });
+
+  it('gives a new group the lowest number its kind lacks, buildings and animals counting as one', () => {
+    const script = rulesScript();
+    const people = addGroup(script, 'people', 'Fala');
+    expect(people.script.groups.at(-1)).toEqual({ id: 'g3', kind: 'people', number: 1, label: 'Fala' });
+    const taken = addGroup(addGroup(script, 'buildings', undefined).script, 'animals', undefined);
+    expect(taken.script.groups.slice(-2).map((group) => [group.kind, group.number])).toEqual([
+      ['buildings', 1],
+      ['animals', 2],
+    ]);
+    expect(addGroup(people.script, 'vehicles', undefined).script.groups.at(-1)?.number).toBe(1);
+    expect(canonicalScript(taken.script)).toStrictEqual(taken.script);
+  });
+
+  it('puts a new tribute and a new signal at the lowest free slot, and refuses once none is free', () => {
+    const script = rulesScript();
+    expect(addTribute(script, 'Danina').script.tributes.at(-1)).toEqual({
+      id: 'tr2',
+      slot: 1,
+      label: 'Danina',
+    });
+    expect(addSignal(script, undefined).script.signals.at(-1)).toEqual({ id: 'sg2', slot: 0 });
+    const full = {
+      ...script,
+      tributes: Array.from({ length: MISSION_TRIBUTE_SLOTS }, (_, slot) => ({
+        id: `tr${slot + 1}` as const,
+        slot,
+      })),
+    };
+    const refused = addTribute(full, 'Danina');
+    expect(refused).toMatchObject({ id: null, refused: 'noFreeSlot' });
+    expect(refused.script).toBe(full);
+  });
+
+  it('puts a placed unit into a group of its kind and refuses one of another kind', () => {
+    const script = rulesScript();
+    const joined = joinGroup(script, 'u3', 'g1');
+    expect(joined.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    expect(joined.script.units.filter((unit, at) => unit !== script.units[at])).toHaveLength(1);
+    expect(joined.parts).toContain('units');
+    expect(joinGroup(script, 'u1', 'g1').script).toBe(script);
+    expect(() => joinGroup(script, 'u2', 'g1')).toThrow(RangeError);
+  });
+});

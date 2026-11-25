@@ -182,6 +182,20 @@ export {
 } from './script/rules.js';
 export { type ActionRow, actionRowOf, actionRows } from './script/shortcuts.js';
 export {
+  addGroup,
+  addPlace,
+  addSignal,
+  addTribute,
+  type GroupKind,
+  holds,
+  joinGroup,
+  type NewPlace,
+  type NewSlotThing,
+  type NewThing,
+  type PlaceKind,
+  type ThingRefusal,
+} from './script/things.js';
+export {
   type IndexedRule,
   type RuleSituation,
   type ScriptIndex,
