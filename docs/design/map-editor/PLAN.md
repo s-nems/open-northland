@@ -311,7 +311,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S1, S4 and S5 parts written, owner's confirmation open; S7 todo |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | todo |
-| M1-02 | Baseline dump and equivalence check | small | - | - | yes | todo |
+| M1-02 | Baseline dump and equivalence check | small | - | - | yes | done |
 | M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | todo |
 | M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
 | M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
@@ -734,8 +734,9 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 - Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every rule
   shape, a sub-map, a raw line and an asset) and its read test; an empty `map-format/migrate/`;
   `docs/DATA-FORMAT.md` map section; `docs/formats/MAPDAT.md` fixes (fish tail, `emt` corner mask, from
-  derived-lanes.md); a TESTING.md matrix row for the format; M1-02's baseline file and its
-  `ON_FORMAT_BASELINE` row in TESTING.md removed.
+  derived-lanes.md); a TESTING.md matrix row for the format; M1-02's baseline file, its
+  `ON_FORMAT_BASELINE` paragraph in TESTING.md and the `mapFingerprint` export it added to the sim
+  package's index removed, unless another caller uses that export by then.
 - Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
   re-encoding byte for byte.
 
