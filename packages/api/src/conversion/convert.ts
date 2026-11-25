@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { CATALOG_MAP_ID, type CatalogConvertedMap, mapStringLanguages } from '@open-northland/data';
-import { type ConvertedMap, convertMapTree, mapFiles, openArchive } from '@open-northland/map-import';
+import { convertMapTree, mapFiles, openArchive, renamedMap } from '@open-northland/map-import';
 import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, catalogOverlaySource } from './overlays.js';
 
@@ -67,7 +67,7 @@ export async function convertArchive(
   const files = new Map<string, Uint8Array>();
   for (const map of converted) {
     const mapId = uniqueMapId(entryId, map.id, taken);
-    const renamed: ConvertedMap = { ...map, id: mapId, index: { ...map.index, id: mapId } };
+    const renamed = renamedMap(map, mapId);
     const own = mapFiles(renamed);
     maps.push({
       mapId,

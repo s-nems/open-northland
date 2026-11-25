@@ -157,6 +157,19 @@ export interface ConvertedMap {
   readonly overlays: readonly MapOverlayOutcome[];
 }
 
+/** `map` under the id `id`: its index row and its terrain document's header take the id too. */
+export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
+  const { terrainDocument } = map;
+  return {
+    ...map,
+    id,
+    index: { ...map.index, id },
+    ...(terrainDocument === undefined
+      ? {}
+      : { terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } } }),
+  };
+}
+
 /** A map folder whose `map.dat` did not decode, and why. */
 export interface SkippedMap {
   readonly folder: string;

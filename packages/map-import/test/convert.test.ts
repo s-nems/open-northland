@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
 import { buildCifPool, buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { openZip } from '../src/archives/open.js';
-import { type ConvertProgress, convertMapFolder, convertMapTree } from '../src/convert.js';
+import { type ConvertProgress, convertMapFolder, convertMapTree, renamedMap } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { mapFiles } from '../src/files.js';
 import { DEFAULT_IMPORT_LIMITS, NO_IMPORT_LIMITS } from '../src/limits.js';
@@ -253,6 +253,18 @@ describe('convertMapTree', () => {
     const { objects, roads } = decodeTerrain(document);
     expect(objects.nodes).toEqual(Uint32Array.from([9]));
     expect(roads.nodes).toEqual(Uint32Array.from([1, 2, 15]));
+  });
+
+  it('renames a converted map together with its index row and its terrain document', async () => {
+    const files = { 'map.dat': liftableMapDat() };
+    const map = await convertMapFolder(treeOf(files), '', { provenance: 'mod', materials: MATERIALS });
+    const renamed = renamedMap(map, 'user-abc-1');
+    expect([renamed.id, renamed.index.id, renamed.terrainDocument?.header.map]).toEqual([
+      'user-abc-1',
+      'user-abc-1',
+      'user-abc-1',
+    ]);
+    expect([...mapFiles(renamed).keys()]).toContain('user-abc-1.json');
   });
 
   it('fails a map the terrain lift cannot take, or whose document the loader would refuse', async () => {

@@ -8,6 +8,7 @@ import {
   mapFiles,
   type OpenOptions,
   openArchive,
+  renamedMap,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { isMapFileSuffix, MAP_FILE_SUFFIXES, type MapFileSuffix } from '../map-source/files.js';
@@ -107,9 +108,10 @@ export async function prepareLocalImport(
   const maps: InstallableMap[] = converted.maps.map((map, i) => {
     const mapId = names[i]?.mapId;
     if (mapId === undefined) throw new Error('Missing local map identity');
-    const index = { ...map.index, id: mapId };
+    const renamed = renamedMap(map, mapId);
+    const { index } = renamed;
     const files = new Map<MapFileSuffix, Uint8Array>();
-    const emitted = mapFiles({ ...map, id: mapId, index });
+    const emitted = mapFiles(renamed);
     for (const suffix of MAP_FILE_SUFFIXES) {
       const file = emitted.get(`${mapId}${suffix}`);
       if (file !== undefined)

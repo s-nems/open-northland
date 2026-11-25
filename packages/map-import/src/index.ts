@@ -19,6 +19,7 @@ export {
   type MapPosition,
   type MapProvenanceKind,
   type MapTreeConversion,
+  renamedMap,
   type SkippedMap,
 } from './convert.js';
 export { MapImportError, type MapImportFailure } from './errors.js';
