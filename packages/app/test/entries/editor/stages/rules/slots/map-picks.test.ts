@@ -167,5 +167,7 @@ describe('a member picked on the map', () => {
     const units = [person('u1', 13, 10), person('u2', 11, 10), building];
     expect(memberAt(units, group, { col: 10, row: 10 })).toBe('u2');
     expect(memberAt(units, group, { col: 20, row: 20 })).toBeNull();
+    // Three hexes away is past reach.
+    expect(memberAt([person('u1', 13, 10)], group, { col: 10, row: 10 })).toBeNull();
   });
 });
