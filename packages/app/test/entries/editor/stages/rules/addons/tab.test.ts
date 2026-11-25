@@ -163,7 +163,7 @@ describe('the Dodatki tab', () => {
     type('keepPoint.x', '3');
     expect(unset()).toEqual(['targets.0.march.x', 'targets.0.march.y']);
     click(switchOf());
-    expect(toasts).toEqual([words.siege.offToast]);
+    expect(toasts).toEqual([formatMessage(words.form.offToast, { name: words.kinds.siege.name })]);
     history.undo();
     history.undo();
     expect(siegeOf(model)).toBeUndefined();
@@ -184,10 +184,10 @@ describe('the Dodatki tab', () => {
     const { model, words } = await open(siegeScript());
     type('guardBase', '9999');
     expect(siegeOf(model)?.guard.base).toBe(2000);
-    expect(notes()).toEqual([formatMessage(words.siege.input.clamped, { value: '2000' })]);
+    expect(notes()).toEqual([formatMessage(words.form.input.clamped, { value: '2000' })]);
     type('guardBase', '12, 40');
     expect(input('guardBase').value).toBe('2000');
-    expect(notes()).toEqual([words.siege.input.number]);
+    expect(notes()).toEqual([words.form.input.number]);
     type('keepPoint.x', '2, 3');
     expect(siegeOf(model)?.stronghold).toMatchObject({ x: 2, y: 3 });
   });
@@ -301,7 +301,7 @@ describe('the Dodatki tab', () => {
     const title = input('attackNotice.title');
     title.value = '';
     title.dispatchEvent(new Event('input'));
-    expect(notes()).toEqual([words.siege.notice.emptied]);
+    expect(notes()).toEqual([words.form.notice.emptied]);
   });
 
   it('offers the Players stage while the map has too few players for a siege', async () => {

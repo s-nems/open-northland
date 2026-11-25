@@ -106,7 +106,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     setHidden(siege.element, chosen !== 'siege');
     setHidden(elsewhere.card, chosen === 'siege');
     write(elsewhere.note, formatMessage(words.notBuilt, { name: words.kinds[chosen].name }));
-    siege.show();
+    siege.show(chosen === 'siege');
   }
 
   const unlisten = model.listen((change) => {

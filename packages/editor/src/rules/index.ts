@@ -13,7 +13,7 @@ export {
   runsInGame,
   type Shortcut,
 } from './catalogue.js';
-export type { Bounds, ModuleNode } from './modules/module.js';
+export type { Bounds, ModuleEdit, ModuleNode } from './modules/module.js';
 export {
   blankSiege,
   type Siege,
@@ -79,6 +79,7 @@ export {
   commitEndingEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
+  type MetaScriptEdit,
   type RuleStep,
   type ScriptEdit,
   type TextScriptEdit,

@@ -3,24 +3,23 @@ import {
   type Siege,
   type SiegeNumber,
   type SiegePart,
+  type SiegeRefusal,
   setSiegeCell,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, KEY_ATTRIBUTE, type Note, pointControl } from './fields.js';
+import type { FormSection } from './form.js';
+import { grid, pointField, section, typedTexts } from './parts.js';
 import { landingKey, landingsKey, marchKey } from './point-keys.js';
 import {
-  grid,
   nameField,
-  noticeFields,
-  noticeLine,
   numberField,
   placeField,
-  pointField,
   seatField,
-  section,
-  typedTexts,
+  siegeNoticeFields,
+  siegeNoticeLine,
 } from './siege-controls.js';
 import type { SiegeFormContext } from './siege-form.js';
 import {
@@ -32,16 +31,10 @@ import {
   table,
 } from './siege-tables.js';
 
-/** A group of the form: what makes it draw anew rather than show new values, and how it is drawn. */
-export interface SiegeSection {
-  shape(siege: Siege, on: boolean): string;
-  build(siege: Siege): HTMLElement;
-}
-
 /** The five groups of the form, top to bottom (RULES.md section 7). Each draws anew when it may change
  *  or not, or when its rows or parts change; the attacks also when the targets do, which bound the
  *  men of an attack. */
-export function siegeSections(ctx: SiegeFormContext): readonly SiegeSection[] {
+export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege>[] {
   const key = (...values: readonly unknown[]) => JSON.stringify(values);
   return [
     { shape: (siege, on) => key(on, siege.jobMix.length), build: (siege) => strongholdSection(ctx, siege) },
@@ -89,7 +82,7 @@ function strongholdSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
   const root = section(words.sections.stronghold, words.sectionNotes.stronghold);
   const keepPoint = placeField(ctx, 'keepPoint');
   const hint = element('p', 'editor-note editor-addon__hint');
-  write(hint, words.coordinatesHint);
+  write(hint, ctx.form.coordinatesHint);
   keepPoint.append(hint);
   root.append(
     grid(
@@ -145,14 +138,14 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
           const to = ctx
             .script()
             .modules.siege?.attacks.launches.findIndex((each) => each.atSeconds === value);
-          if (to !== undefined && to >= 0) ctx.follow(row, to);
+          if (to !== undefined && to >= 0) ctx.follow('launches', row, to);
         },
       },
     );
   const notice = (which: 'title' | 'detail'): Column => ({
-    label: formatMessage(words.notice[which], { language: ctx.languageTag }),
+    label: formatMessage(ctx.form.notice[which], { language: ctx.languageTag }),
     key: which,
-    cell: (key, row, note) => noticeLine(ctx, key, { at: 'launch', row }, which, note),
+    cell: (key, row, note) => siegeNoticeLine(ctx, key, { at: 'launch', row }, which, note),
   });
   const wave = (column: 'landMen' | 'ships'): Column =>
     numberColumn(
@@ -186,7 +179,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
     grid(
       numberField(ctx, 'endDeadPct'),
       numberField(ctx, 'endAfter'),
-      ...noticeFields(ctx, 'attackNotice', { at: 'attacks' }, words.fields.attackNotice),
+      ...siegeNoticeFields(ctx, 'attackNotice', { at: 'attacks' }, words.fields.attackNotice),
     ),
   );
   return root;
@@ -196,7 +189,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
 function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore'): Column['cell'] {
   return (key, row, note) =>
     ctx.control(
-      pointControl({
+      pointControl<Siege>({
         key,
         label: `${ctx.words.columns[side]} ${row + 1}`,
         read: (siege) => {
@@ -205,16 +198,16 @@ function landingCell(ctx: SiegeFormContext, target: number, side: 'sea' | 'shore
           return side === 'sea' ? { x: point.spawnX, y: point.spawnY } : { x: point.x, y: point.y };
         },
         last: ctx.last,
-        tip: ctx.words.pointTip,
+        tip: ctx.form.pointTip,
         note,
-        texts: typedTexts(ctx, 'point'),
+        texts: typedTexts(ctx.form, 'point'),
         write: (value) =>
           ctx.commit(
             setSiegeCell(ctx.script(), { table: 'landings', target, row, column: side, value }),
             note,
           ),
         unset: () => ctx.unset(landingKey(target, row, side)),
-        unsetMark: ctx.words.unset,
+        unsetMark: ctx.form.unset,
         settled: () => ctx.settle(landingKey(target, row, side)),
       }),
     );
@@ -226,7 +219,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
   const card = element('div', 'editor-addon__target');
   const name = element('h5', 'editor-addon__caption');
   write(name, formatMessage(words.targetHeading, { n: at + 1 }));
-  const march = pointField(
+  const march = pointField<Siege, SiegeRefusal>(
     ctx,
     marchKey(at),
     columns.march,
@@ -357,7 +350,7 @@ function partFields(ctx: SiegeFormContext, siege: Siege, part: SiegePart): HTMLE
         nameField(ctx, 'shipType', choices.ships),
         numberField(ctx, 'menPerShip'),
         numberField(ctx, 'revealRange'),
-        ...noticeFields(ctx, 'landingNotice', { at: 'landings' }, words.fields.landingNotice),
+        ...siegeNoticeFields(ctx, 'landingNotice', { at: 'landings' }, words.fields.landingNotice),
       );
     case 'catapults':
       return grid(numberField(ctx, 'catapultTime'));

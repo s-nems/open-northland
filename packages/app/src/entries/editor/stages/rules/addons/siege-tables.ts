@@ -28,7 +28,7 @@ import {
   numberControl,
   selectControl,
 } from './fields.js';
-import { choicesOf, rangedLabel, typedTexts } from './siege-controls.js';
+import { choicesOf, rangedLabel, typedTexts } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
 
 // The siege form's tables: rows of cells with a note under each, a delete button each and an add
@@ -55,7 +55,7 @@ export function rowButton(
     /** The key of the row a new row takes, to hand it the focus. */
     readonly rowKey: (row: number) => string;
   },
-): Control {
+): Control<Siege> {
   const { table, key, words, row, note } = options;
   const adds = row === null;
   const control = adds ? button('on-button', GLYPH.plus) : button('editor-addon__remove', GLYPH.close);
@@ -98,7 +98,7 @@ export interface Column {
   readonly label: string;
   readonly key: string;
   readonly ships?: boolean;
-  cell(key: string, row: number, note: Note): Control;
+  cell(key: string, row: number, note: Note): Control<Siege>;
 }
 
 /** Marks `node` idle while the siege's landings are off. */
@@ -203,19 +203,19 @@ export function numberColumn(
 ): Column {
   const clock = column === 'atSeconds';
   return {
-    label: clock ? label : rangedLabel(ctx, label, siegeColumnBounds(siege, column), false),
+    label: clock ? label : rangedLabel(ctx.form, label, siegeColumnBounds(siege, column), false),
     key: column,
     ...(options.ships === true ? { ships: true } : {}),
     cell: (key, row, note) =>
       ctx.control(
-        numberControl({
+        numberControl<Siege>({
           key,
           label: `${label} ${row + 1}`,
           read: (shown) => read(shown, row),
           bounds: (shown) => siegeColumnBounds(shown, column),
-          tip: clock ? ctx.words.timeTip : ctx.words.bounds,
+          tip: clock ? ctx.form.timeTip : ctx.form.bounds,
           note,
-          texts: typedTexts(ctx, clock ? 'time' : 'number'),
+          texts: typedTexts(ctx.form, clock ? 'time' : 'number'),
           clock,
           write: (value) => {
             const params = clock ? sameTimeParams(ctx, row, value) : {};
@@ -246,7 +246,7 @@ export function jobColumn(
     key: 'job',
     cell: (key, row, note) =>
       ctx.control(
-        selectControl({
+        selectControl<Siege>({
           key,
           label: `${label} ${row + 1}`,
           read: (siege) => read(siege, row),

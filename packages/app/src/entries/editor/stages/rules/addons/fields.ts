@@ -1,4 +1,4 @@
-import type { Bounds, ModuleNode, Siege } from '@open-northland/editor/rules';
+import type { Bounds, ModuleNode } from '@open-northland/editor/rules';
 import {
   element,
   setAttribute,
@@ -18,10 +18,11 @@ import { clockText, readClock } from './clock.js';
  * map holds and the next one leaves the field for the form, and a value outside its bounds takes the
  * nearest bound and says so.
  */
-export interface Control {
+export interface Control<Value> {
   readonly element: HTMLElement;
-  /** Show what `siege` holds, and whether the author may change it now. */
-  show(siege: Siege, enabled: boolean): void;
+  /** Show what `value`, the module or the part of the map the form edits, holds, and whether the author
+   *  may change it now. */
+  show(value: Value, enabled: boolean): void;
 }
 
 /** The attribute a control's focusable part carries, which finds it again in a form drawn anew. */
@@ -114,11 +115,11 @@ export interface TypedTexts {
   readonly unread: string;
 }
 
-export interface NumberOptions {
+export interface NumberOptions<Value> {
   readonly key: string;
   readonly label: string;
-  readonly read: (siege: Siege) => number | undefined;
-  readonly bounds: (siege: Siege) => Bounds;
+  readonly read: (value: Value) => number | undefined;
+  readonly bounds: (value: Value) => Bounds;
   /** The tooltip, filled with the bounds as `{min}` and `{max}`. */
   readonly tip: string;
   readonly note: Note;
@@ -133,7 +134,9 @@ export interface NumberOptions {
 }
 
 /** A number of the module. */
-export function numberControl(options: NumberOptions): Control & { readonly input: HTMLInputElement } {
+export function numberControl<Value>(
+  options: NumberOptions<Value>,
+): Control<Value> & { readonly input: HTMLInputElement } {
   const { clock = false, note, texts } = options;
   let held: number | undefined;
   let bounds: Bounds = { min: 0, max: 0 };
@@ -169,19 +172,19 @@ export function numberControl(options: NumberOptions): Control & { readonly inpu
   return {
     element: input,
     input,
-    show(siege, enabled) {
-      held = options.read(siege);
-      bounds = options.bounds(siege);
+    show(value, enabled) {
+      held = options.read(value);
+      bounds = options.bounds(value);
       showText(input, show(held), enabled);
       setTip(input, formatMessage(options.tip, { min: show(bounds.min), max: show(bounds.max) }));
     },
   };
 }
 
-export interface PointOptions {
+export interface PointOptions<Value> {
   readonly key: string;
   readonly label: string;
-  readonly read: (siege: Siege) => ModuleNode | undefined;
+  readonly read: (value: Value) => ModuleNode | undefined;
   /** The largest node of the map on each axis. */
   readonly last: ModuleNode;
   readonly tip: string;
@@ -191,16 +194,28 @@ export interface PointOptions {
   /** Whether the form filled the point in and the author has not set it yet, and the mark that says
    *  so. */
   readonly unset: () => boolean;
-  readonly unsetMark: { readonly text: string; readonly tip: string };
+  readonly unsetMark: UnsetMark;
   readonly settled: () => void;
 }
 
+/** The tag of a value the form filled in that the author has not set yet, and its tooltip. */
+export interface UnsetMark {
+  readonly text: string;
+  readonly tip: string;
+}
+
+/** The tag a field carries while the form filled its value in and the author has not set it yet. */
+function unsetTag(mark: UnsetMark): HTMLElement {
+  const tag = element('span', 'editor-addon__unset');
+  write(tag, mark.text);
+  setTip(tag, mark.tip);
+  return tag;
+}
+
 /** A node of the map, x and y in hexes; either field takes a pasted „x, y”. */
-export function pointControl(options: PointOptions): Control {
+export function pointControl<Value>(options: PointOptions<Value>): Control<Value> {
   const root = element('span', 'editor-addon__point');
-  const mark = element('span', 'editor-addon__unset');
-  write(mark, options.unsetMark.text);
-  setTip(mark, options.unsetMark.tip);
+  const mark = unsetTag(options.unsetMark);
   let held: ModuleNode | undefined;
   const lastOf = (name: 'x' | 'y'): Bounds => ({ min: 0, max: options.last[name] });
   const put = (point: ModuleNode) => {
@@ -208,10 +223,10 @@ export function pointControl(options: PointOptions): Control {
     options.settled();
   };
   const axis = (name: 'x' | 'y') => {
-    const control = numberControl({
+    const control = numberControl<Value>({
       key: `${options.key}.${name}`,
       label: `${options.label}: ${name}`,
-      read: (siege) => options.read(siege)?.[name],
+      read: (value) => options.read(value)?.[name],
       bounds: () => lastOf(name),
       tip: options.tip,
       note: options.note,
@@ -238,10 +253,10 @@ export function pointControl(options: PointOptions): Control {
   const tip = formatMessage(options.tip, { x: options.last.x, y: options.last.y });
   return {
     element: root,
-    show(siege, enabled) {
-      held = options.read(siege);
-      x.show(siege, enabled);
-      y.show(siege, enabled);
+    show(value, enabled) {
+      held = options.read(value);
+      x.show(value, enabled);
+      y.show(value, enabled);
       setTip(x.input, tip);
       setTip(y.input, tip);
       const unset = options.unset();
@@ -251,16 +266,19 @@ export function pointControl(options: PointOptions): Control {
   };
 }
 
-export interface SelectOptions {
+export interface SelectOptions<Value> {
   readonly key: string;
   readonly label: string;
-  readonly read: (siege: Siege) => string | undefined;
-  readonly choices: (siege: Siege) => readonly DropdownChoice<string>[];
+  readonly read: (value: Value) => string | undefined;
+  readonly choices: (value: Value) => readonly DropdownChoice<string>[];
   readonly write: (id: string) => void;
+  /** Whether the form picked the value and the author has not picked one yet, and the tag that says
+   *  so. */
+  readonly unset?: { readonly now: () => boolean; readonly mark: UnsetMark };
 }
 
 /** One of a list, as the game's dropdowns pick; a value the list lacks shows as it is stored. */
-export function selectControl(options: SelectOptions): Control {
+export function selectControl<Value>(options: SelectOptions<Value>): Control<Value> {
   const root = element('span', 'on-res-field editor-addon__select');
   const dropdown = dropdownControl<string>({
     label: options.label,
@@ -271,51 +289,61 @@ export function selectControl(options: SelectOptions): Control {
   });
   dropdown.button.setAttribute(KEY_ATTRIBUTE, options.key);
   root.append(dropdown.root);
+  const { unset } = options;
+  const mark = unset === undefined ? null : unsetTag(unset.mark);
+  if (mark !== null) root.append(mark);
   return {
     element: root,
-    show(siege, enabled) {
-      const value = options.read(siege) ?? '';
-      const choices = options.choices(siege);
-      const listed = choices.some((choice) => choice.id === value);
-      dropdown.setEntries(listed || value === '' ? choices : [...choices, { id: value, label: value }]);
-      dropdown.setActive(value);
+    show(value, enabled) {
+      const id = options.read(value) ?? '';
+      const choices = options.choices(value);
+      const listed = choices.some((choice) => choice.id === id);
+      dropdown.setEntries(listed || id === '' ? choices : [...choices, { id, label: id }]);
+      dropdown.setActive(id);
       dropdown.setDisabled(!enabled);
+      if (mark === null || unset === undefined) return;
+      const waiting = unset.now();
+      setAttribute(root, 'data-unset', String(waiting));
+      setHidden(mark, !waiting);
     },
   };
 }
 
-export interface TextOptions {
+export interface TextOptions<Value> {
   readonly key: string;
   readonly label: string;
   /** The text in the map's language, and what the field shows while it has none. */
-  readonly read: (siege: Siege) => { readonly text: string; readonly fallback: string };
+  readonly read: (value: Value) => { readonly text: string; readonly fallback: string };
   /** Whether the line may be written now; else the tooltip says what it waits for. */
-  readonly open: (siege: Siege) => boolean;
+  readonly open: (value: Value) => boolean;
   readonly waits: string;
   readonly note: Note;
   /** What the note says while a written line is emptied, before it goes; null where nothing else goes
    *  with it. */
   readonly emptied: string | null;
   readonly write: (text: string) => void;
+  /** The longest line the map takes; none where the text has no bound of its own. */
+  readonly longest?: number;
 }
 
 /** A line of the map's own text, written in the map's language. */
-export function textControl(options: TextOptions): Control {
+export function textControl<Value>(options: TextOptions<Value>): Control<Value> {
   let held = '';
   const input = typedInput(options.key, options.label, 'editor-addon__text', (node) => {
     if (node.value.trim() !== held) options.write(node.value);
   });
   const { note } = options;
+  if (options.longest !== undefined) input.maxLength = options.longest;
   input.addEventListener('input', () => {
     if (options.emptied !== null && held !== '' && input.value.trim() === '') note.say(options.emptied);
     else setHidden(note.element, true);
   });
   return {
     element: input,
-    show(siege, enabled) {
-      const { text, fallback } = options.read(siege);
+    show(value, enabled) {
+      const { text, fallback } = options.read(value);
       held = text;
-      const open = options.open(siege);
+      const open = options.open(value);
       showText(input, text, enabled && open);
       setAttribute(input, 'data-waits', String(enabled && !open));
       input.placeholder = fallback;

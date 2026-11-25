@@ -27,16 +27,44 @@ export const addons = {
     },
     mode: { name: 'Tryb tej mapy', note: 'Ta mapa jest trybem innej mapy: ta sama plansza, inne zasady.' },
   },
-  siege: {
+  form: {
     on: 'Włączone',
     off: 'Wyłączone',
-    switchLabel: 'Włącz oblężenie',
     offBar: 'Wyłączone. Poniżej to, co zapisze włączenie.',
     offNote: 'Dopóki dodatek jest wyłączony, gra nie dostaje jego ustawień.',
-    offToast: 'Oblężenie wyłączone. Edytor pamięta jego ustawienia, dopóki go nie zamkniesz.',
+    offToast: 'Dodatek „{name}” wyłączony. Edytor pamięta jego ustawienia, dopóki go nie zamkniesz.',
+    switchLabel: 'Włącz dodatek „{name}”',
+    toPlayers: 'Przejdź do etapu Gracze',
+    coordinatesHint: 'Współrzędne odczytasz w polu „Pozycja” na dolnym pasku, po „Pokaż mapę”.',
+    unset: {
+      text: 'do ustawienia',
+      tip: 'Edytor wpisał tu wartość na razie: ustaw punkt tam, gdzie ma być.',
+    },
+    ranges: { to: '{label} (do {max})', from: '{label} (od {min})', between: '{label} ({min} do {max})' },
+    units: { men: 'ludzi', percent: '%', hexes: 'hexy' },
+    bounds: 'Od {min} do {max}',
+    timeTip: 'Czas gry jako mm:ss, h:mm:ss albo w sekundach, od {min} do {max}',
+    pointTip: 'Węzeł mapy w hexach: x od 0 do {x}, y od 0 do {y}',
+    seatLabel: '{seat} {name}',
+    notice: {
+      named: '{name} ({language})',
+      title: 'Komunikat ({language})',
+      detail: 'Drugi wiersz ({language})',
+      detailWaits: 'Najpierw wpisz pierwszy wiersz.',
+      emptied: 'Pusty komunikat zniknie po wyjściu z pola, razem z drugim wierszem i tłumaczeniami.',
+    },
+    textsNote:
+      'Teksty oznaczone ({language}) piszesz w języku mapy: {name}. Tłumaczenia dodasz w etapie Teksty i pliki.',
+    input: {
+      clamped: 'Przycięto do {value}.',
+      number: 'Wpisz liczbę całkowitą, na przykład 40.',
+      time: 'Wpisz czas jako mm:ss, h:mm:ss albo w sekundach, na przykład 30:00.',
+      point: 'Wpisz liczbę całkowitą albo „x, y” dla obu naraz.',
+    },
+  },
+  siege: {
     needsSeats:
       'Oblężenie potrzebuje co najmniej trzech graczy: gracza twierdzy, celu ataku i napastnika, który go atakuje. Dodaj ich w etapie Gracze.',
-    toPlayers: 'Przejdź do etapu Gracze',
     timelineLabel: 'Ataki w pierwszej godzinie: {times}',
     timelineNone: 'W pierwszej godzinie nie ma ataku.',
     timelineNote:
@@ -59,11 +87,6 @@ export const addons = {
       guard:
         'Żołnierze, którzy zostają w twierdzy i jej bronią; straż rośnie z czasem i z liczbą celów ataku.',
       parts: 'Każdą część włączasz osobno; wyłączona nic nie robi w grze.',
-    },
-    coordinatesHint: 'Współrzędne odczytasz w polu „Pozycja” na dolnym pasku, po „Pokaż mapę”.',
-    unset: {
-      text: 'do ustawienia',
-      tip: 'Edytor wpisał tu wartość na razie: ustaw punkt tam, gdzie ma być.',
     },
     landingsOff:
       'Desanty są wyłączone w częściach dodatkowych: statki nie wypłyną, a punkty desantu czekają.',
@@ -102,7 +125,6 @@ export const addons = {
       porterRadius: 'Zasięg chorągiewki',
       towers: 'Załoga każdej wieży',
     },
-    ranges: { to: '{label} (do {max})', from: '{label} (od {min})', between: '{label} ({min} do {max})' },
     parts: {
       landings: 'Desanty ze statków',
       catapults: 'Katapulty wracają',
@@ -158,30 +180,10 @@ export const addons = {
         last: 'Załoga wież potrzebuje co najmniej jednego zawodu.',
       },
     },
-    units: { men: 'ludzi', percent: '%', hexes: 'hexy' },
-    bounds: 'Od {min} do {max}',
-    timeTip: 'Czas gry jako mm:ss, h:mm:ss albo w sekundach, od {min} do {max}',
-    pointTip: 'Węzeł mapy w hexach: x od 0 do {x}, y od 0 do {y}',
     roles: { stronghold: 'twierdza', target: 'cel ataku {n}', raider: 'napastnik {n}' },
     swapWith: 'zamieni się z: {role}',
     swapped: 'Zamieniono: {first} to teraz {firstRole}, a {second} to {secondRole}.',
-    seatLabel: '{seat} {name}',
     targetHeading: 'Cel ataku {n}',
-    notice: {
-      named: '{name} ({language})',
-      title: 'Komunikat ({language})',
-      detail: 'Drugi wiersz ({language})',
-      detailWaits: 'Najpierw wpisz pierwszy wiersz.',
-      emptied: 'Pusty komunikat zniknie po wyjściu z pola, razem z drugim wierszem i tłumaczeniami.',
-    },
-    textsNote:
-      'Teksty oznaczone ({language}) piszesz w języku mapy: {name}. Tłumaczenia dodasz w etapie Teksty i pliki.',
-    input: {
-      clamped: 'Przycięto do {value}.',
-      number: 'Wpisz liczbę całkowitą, na przykład 40.',
-      time: 'Wpisz czas jako mm:ss, h:mm:ss albo w sekundach, na przykład 30:00.',
-      point: 'Wpisz liczbę całkowitą albo „x, y” dla obu naraz.',
-    },
     refusals: {
       full: 'Więcej się nie zmieści: najwyżej {max}.',
       last: 'To zostaje: oblężenie tego potrzebuje.',

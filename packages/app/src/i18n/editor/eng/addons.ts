@@ -34,16 +34,48 @@ export const addons = {
       note: 'This map is a mode of another map: the same land, other rules.',
     },
   },
-  siege: {
+  form: {
     on: 'On',
     off: 'Off',
-    switchLabel: 'Switch the siege on',
     offBar: 'Off. Below is what switching it on writes.',
     offNote: 'While the add-on is off, the game gets none of its settings.',
-    offToast: 'Siege switched off. The editor keeps its settings until it is closed.',
+    offToast: 'Add-on "{name}" switched off. The editor keeps its settings until it is closed.',
+    switchLabel: 'Switch the add-on "{name}" on',
+    toPlayers: 'Go to Players',
+    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar, after "Show map".',
+    unset: {
+      text: 'to set',
+      tip: 'The editor put a value here for now: set the point where it belongs.',
+    },
+    ranges: {
+      to: '{label} (up to {max})',
+      from: '{label} (from {min})',
+      between: '{label} ({min} to {max})',
+    },
+    units: { men: 'men', percent: '%', hexes: 'hexes' },
+    bounds: 'From {min} to {max}',
+    timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
+    pointTip: 'A node of the map in hexes: x from 0 to {x}, y from 0 to {y}',
+    seatLabel: '{seat} {name}',
+    notice: {
+      named: '{name} ({language})',
+      title: 'Notice ({language})',
+      detail: 'Second line ({language})',
+      detailWaits: 'Write the first line first.',
+      emptied: 'An empty notice goes when you leave the field, with its second line and its translations.',
+    },
+    textsNote:
+      "Texts marked ({language}) are written in the map's language: {name}. Translations are added in the Texts and files stage.",
+    input: {
+      clamped: 'Cut to {value}.',
+      number: 'Type a whole number, for example 40.',
+      time: 'Type a time as mm:ss, h:mm:ss or in seconds, for example 30:00.',
+      point: 'Type a whole number, or "x, y" for both.',
+    },
+  },
+  siege: {
     needsSeats:
       "A siege needs three players at least: the stronghold's, a target and the raider that attacks it. Add them in the Players stage.",
-    toPlayers: 'Go to Players',
     timelineLabel: 'Attacks in the first hour: {times}',
     timelineNone: 'No attack in the first hour.',
     timelineNote:
@@ -66,11 +98,6 @@ export const addons = {
       guard:
         'The soldiers who stay in the stronghold and defend it; the guard grows with time and with the attack targets.',
       parts: 'Each part is switched on by itself; a part that is off does nothing in the match.',
-    },
-    coordinatesHint: 'Read coordinates in the "Position" field of the bottom bar, after "Show map".',
-    unset: {
-      text: 'to set',
-      tip: 'The editor put a value here for now: set the point where it belongs.',
     },
     landingsOff: 'Landings are off under Optional parts: ships do not sail and the landing points wait.',
     fields: {
@@ -107,11 +134,6 @@ export const addons = {
       porterPoint: "Porters' flag",
       porterRadius: "Porters' flag reaches",
       towers: 'Men on each tower',
-    },
-    ranges: {
-      to: '{label} (up to {max})',
-      from: '{label} (from {min})',
-      between: '{label} ({min} to {max})',
     },
     parts: {
       landings: 'Landings from ships',
@@ -160,30 +182,10 @@ export const addons = {
       },
       towers: { add: 'Add a trade', remove: 'Delete the trade', last: 'The towers need one trade at least.' },
     },
-    units: { men: 'men', percent: '%', hexes: 'hexes' },
-    bounds: 'From {min} to {max}',
-    timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
-    pointTip: 'A node of the map in hexes: x from 0 to {x}, y from 0 to {y}',
     roles: { stronghold: 'stronghold', target: 'attack target {n}', raider: 'raider {n}' },
     swapWith: 'swaps with: {role}',
     swapped: 'Swapped: {first} is now the {firstRole}, {second} the {secondRole}.',
-    seatLabel: '{seat} {name}',
     targetHeading: 'Attack target {n}',
-    notice: {
-      named: '{name} ({language})',
-      title: 'Notice ({language})',
-      detail: 'Second line ({language})',
-      detailWaits: 'Write the first line first.',
-      emptied: 'An empty notice goes when you leave the field, with its second line and its translations.',
-    },
-    textsNote:
-      "Texts marked ({language}) are written in the map's language: {name}. Translations are added in the Texts and files stage.",
-    input: {
-      clamped: 'Cut to {value}.',
-      number: 'Type a whole number, for example 40.',
-      time: 'Type a time as mm:ss, h:mm:ss or in seconds, for example 30:00.',
-      point: 'Type a whole number, or "x, y" for both.',
-    },
     refusals: {
       full: 'No more fit here: {max} at most.',
       last: 'This one stays: the siege needs it.',

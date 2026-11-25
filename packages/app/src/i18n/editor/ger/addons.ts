@@ -35,16 +35,45 @@ export const addons = {
       note: 'Diese Karte ist ein Modus einer anderen: gleiches Land, andere Regeln.',
     },
   },
-  siege: {
+  form: {
     on: 'An',
     off: 'Aus',
-    switchLabel: 'Belagerung einschalten',
     offBar: 'Aus. Darunter steht, was das Einschalten schreibt.',
     offNote: 'Solange der Zusatz aus ist, bekommt das Spiel keine seiner Einstellungen.',
-    offToast: 'Belagerung ausgeschaltet. Der Editor behält ihre Einstellungen, bis du ihn schließt.',
+    offToast: 'Zusatz „{name}“ ausgeschaltet. Der Editor behält seine Einstellungen, bis du ihn schließt.',
+    switchLabel: 'Zusatz „{name}“ einschalten',
+    toPlayers: 'Zur Stufe Spieler',
+    coordinatesHint: 'Koordinaten liest du im Feld „Position“ der unteren Leiste ab, nach „Karte zeigen“.',
+    unset: {
+      text: 'noch setzen',
+      tip: 'Der Editor hat hier vorerst einen Wert eingetragen: setze den Punkt dorthin, wo er hingehört.',
+    },
+    ranges: { to: '{label} (bis {max})', from: '{label} (ab {min})', between: '{label} ({min} bis {max})' },
+    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder' },
+    bounds: 'Von {min} bis {max}',
+    timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
+    pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',
+    seatLabel: '{seat} {name}',
+    notice: {
+      named: '{name} ({language})',
+      title: 'Meldung ({language})',
+      detail: 'Zweite Zeile ({language})',
+      detailWaits: 'Schreib zuerst die erste Zeile.',
+      emptied:
+        'Eine leere Meldung verschwindet beim Verlassen des Felds, mit ihrer zweiten Zeile und ihren Übersetzungen.',
+    },
+    textsNote:
+      'Mit ({language}) markierte Texte schreibst du in der Sprache der Karte: {name}. Übersetzungen fügst du in der Stufe Texte und Dateien hinzu.',
+    input: {
+      clamped: 'Gekürzt auf {value}.',
+      number: 'Gib eine ganze Zahl ein, zum Beispiel 40.',
+      time: 'Gib eine Zeit als mm:ss, h:mm:ss oder in Sekunden ein, zum Beispiel 30:00.',
+      point: 'Gib eine ganze Zahl ein oder „x, y“ für beide.',
+    },
+  },
+  siege: {
     needsSeats:
       'Eine Belagerung braucht mindestens drei Spieler: den der Festung, ein Angriffsziel und den Angreifer, der es angreift. Füge sie in der Stufe Spieler hinzu.',
-    toPlayers: 'Zur Stufe Spieler',
     timelineLabel: 'Angriffe in der ersten Stunde: {times}',
     timelineNone: 'In der ersten Stunde gibt es keinen Angriff.',
     timelineNote:
@@ -67,11 +96,6 @@ export const addons = {
       guard:
         'Die Soldaten, die in der Festung bleiben und sie verteidigen; die Wache wächst mit der Zeit und mit den Angriffszielen.',
       parts: 'Jeden Teil schaltest du einzeln ein; ein ausgeschalteter Teil wirkt im Spiel nicht.',
-    },
-    coordinatesHint: 'Koordinaten liest du im Feld „Position“ der unteren Leiste ab, nach „Karte zeigen“.',
-    unset: {
-      text: 'noch setzen',
-      tip: 'Der Editor hat hier vorerst einen Wert eingetragen: setze den Punkt dorthin, wo er hingehört.',
     },
     landingsOff:
       'Die Landungen sind unter Zusätzliche Teile ausgeschaltet: Schiffe fahren nicht aus, die Landepunkte warten.',
@@ -110,7 +134,6 @@ export const addons = {
       porterRadius: 'Reichweite der Fahne',
       towers: 'Besatzung jedes Turms',
     },
-    ranges: { to: '{label} (bis {max})', from: '{label} (ab {min})', between: '{label} ({min} bis {max})' },
     parts: {
       landings: 'Landungen von Schiffen',
       catapults: 'Katapulte kehren zurück',
@@ -171,31 +194,10 @@ export const addons = {
         last: 'Die Türme brauchen mindestens einen Beruf.',
       },
     },
-    units: { men: 'Männer', percent: '%', hexes: 'Hexfelder' },
-    bounds: 'Von {min} bis {max}',
-    timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
-    pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',
     roles: { stronghold: 'Festung', target: 'Angriffsziel {n}', raider: 'Angreifer {n}' },
     swapWith: 'tauscht mit: {role}',
     swapped: 'Getauscht: {first} ist jetzt {firstRole}, {second} ist {secondRole}.',
-    seatLabel: '{seat} {name}',
     targetHeading: 'Angriffsziel {n}',
-    notice: {
-      named: '{name} ({language})',
-      title: 'Meldung ({language})',
-      detail: 'Zweite Zeile ({language})',
-      detailWaits: 'Schreib zuerst die erste Zeile.',
-      emptied:
-        'Eine leere Meldung verschwindet beim Verlassen des Felds, mit ihrer zweiten Zeile und ihren Übersetzungen.',
-    },
-    textsNote:
-      'Mit ({language}) markierte Texte schreibst du in der Sprache der Karte: {name}. Übersetzungen fügst du in der Stufe Texte und Dateien hinzu.',
-    input: {
-      clamped: 'Gekürzt auf {value}.',
-      number: 'Gib eine ganze Zahl ein, zum Beispiel 40.',
-      time: 'Gib eine Zeit als mm:ss, h:mm:ss oder in Sekunden ein, zum Beispiel 30:00.',
-      point: 'Gib eine ganze Zahl ein oder „x, y“ für beide.',
-    },
     refusals: {
       full: 'Mehr passt hier nicht: höchstens {max}.',
       last: 'Das bleibt: die Belagerung braucht es.',

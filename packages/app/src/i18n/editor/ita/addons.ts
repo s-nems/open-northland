@@ -34,16 +34,49 @@ export const addons = {
       note: "Questa mappa è una modalità di un'altra: stessa terra, altre regole.",
     },
   },
-  siege: {
+  form: {
     on: 'Attivo',
     off: 'Disattivato',
-    switchLabel: "Attiva l'assedio",
     offBar: "Disattivato. Qui sotto c'è ciò che scriverà l'attivazione.",
     offNote: "Finché l'aggiunta è disattivata, il gioco non riceve le sue impostazioni.",
-    offToast: "Assedio disattivato. L'editor ricorda le sue impostazioni finché non lo chiudi.",
+    offToast: "Aggiunta «{name}» disattivata. L'editor ricorda le sue impostazioni finché non lo chiudi.",
+    switchLabel: "Attiva l'aggiunta «{name}»",
+    toPlayers: 'Vai alla fase Giocatori',
+    coordinatesHint:
+      'Le coordinate si leggono nel campo «Posizione» della barra in basso, dopo «Mostra la mappa».',
+    unset: {
+      text: 'da impostare',
+      tip: "L'editor ha messo qui un valore provvisorio: imposta il punto dove deve stare.",
+    },
+    ranges: {
+      to: '{label} (fino a {max})',
+      from: '{label} (da {min})',
+      between: '{label} (da {min} a {max})',
+    },
+    units: { men: 'uomini', percent: '%', hexes: 'esagoni' },
+    bounds: 'Da {min} a {max}',
+    timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
+    pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
+    seatLabel: '{seat} {name}',
+    notice: {
+      named: '{name} ({language})',
+      title: 'Avviso ({language})',
+      detail: 'Seconda riga ({language})',
+      detailWaits: 'Scrivi prima la prima riga.',
+      emptied: 'Un avviso vuoto sparisce quando lasci il campo, con la seconda riga e le traduzioni.',
+    },
+    textsNote:
+      'I testi segnati ({language}) si scrivono nella lingua della mappa: {name}. Le traduzioni si aggiungono nella fase Testi e file.',
+    input: {
+      clamped: 'Ridotto a {value}.',
+      number: 'Scrivi un numero intero, per esempio 40.',
+      time: 'Scrivi un tempo come mm:ss, h:mm:ss o in secondi, per esempio 30:00.',
+      point: 'Scrivi un numero intero, o «x, y» per entrambi.',
+    },
+  },
+  siege: {
     needsSeats:
       "L'assedio richiede almeno tre giocatori: quello della fortezza, un bersaglio e l'assalitore che lo attacca. Aggiungili nella fase Giocatori.",
-    toPlayers: 'Vai alla fase Giocatori',
     timelineLabel: 'Attacchi nella prima ora: {times}',
     timelineNone: 'Nella prima ora non ci sono attacchi.',
     timelineNote:
@@ -66,12 +99,6 @@ export const addons = {
       guard:
         'I soldati che restano nella fortezza e la difendono; la guardia cresce col tempo e coi bersagli.',
       parts: 'Ogni parte si attiva da sola; una parte disattivata non fa nulla in partita.',
-    },
-    coordinatesHint:
-      'Le coordinate si leggono nel campo «Posizione» della barra in basso, dopo «Mostra la mappa».',
-    unset: {
-      text: 'da impostare',
-      tip: "L'editor ha messo qui un valore provvisorio: imposta il punto dove deve stare.",
     },
     landingsOff:
       'Gli sbarchi sono disattivati nelle parti aggiuntive: le navi non salpano e i punti di sbarco aspettano.',
@@ -109,11 +136,6 @@ export const addons = {
       porterPoint: 'Bandierina dei portatori',
       porterRadius: 'Portata della bandierina',
       towers: 'Guarnigione di ogni torre',
-    },
-    ranges: {
-      to: '{label} (fino a {max})',
-      from: '{label} (da {min})',
-      between: '{label} (da {min} a {max})',
     },
     parts: {
       landings: 'Sbarchi dalle navi',
@@ -175,30 +197,10 @@ export const addons = {
         last: 'Le torri hanno bisogno di almeno un mestiere.',
       },
     },
-    units: { men: 'uomini', percent: '%', hexes: 'esagoni' },
-    bounds: 'Da {min} a {max}',
-    timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
-    pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
     roles: { stronghold: 'fortezza', target: 'bersaglio {n}', raider: 'assalitore {n}' },
     swapWith: 'si scambia con: {role}',
     swapped: 'Scambiati: {first} ora è {firstRole}, {second} è {secondRole}.',
-    seatLabel: '{seat} {name}',
     targetHeading: 'Bersaglio {n}',
-    notice: {
-      named: '{name} ({language})',
-      title: 'Avviso ({language})',
-      detail: 'Seconda riga ({language})',
-      detailWaits: 'Scrivi prima la prima riga.',
-      emptied: 'Un avviso vuoto sparisce quando lasci il campo, con la seconda riga e le traduzioni.',
-    },
-    textsNote:
-      'I testi segnati ({language}) si scrivono nella lingua della mappa: {name}. Le traduzioni si aggiungono nella fase Testi e file.',
-    input: {
-      clamped: 'Ridotto a {value}.',
-      number: 'Scrivi un numero intero, per esempio 40.',
-      time: 'Scrivi un tempo come mm:ss, h:mm:ss o in secondi, per esempio 30:00.',
-      point: 'Scrivi un numero intero, o «x, y» per entrambi.',
-    },
     refusals: {
       full: 'Qui non ci sta altro: al massimo {max}.',
       last: "Questo resta: all'assedio serve.",
