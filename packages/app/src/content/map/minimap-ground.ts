@@ -59,6 +59,16 @@ export async function loadPatternColours(
   });
 }
 
+/** Each cell's minimap colour from its ground pattern's mean colour, or null without ground lanes or
+ *  pattern colours. */
+export function cellColoursOf(
+  terrain: SceneTerrain,
+  patternColours: readonly (number | undefined)[] | null,
+): Uint32Array | null {
+  if (patternColours === null || terrain.ground === undefined) return null;
+  return cellColoursFromGround(terrain.ground, terrain.width * terrain.height, (i) => patternColours[i]);
+}
+
 /**
  * Build the per-cell minimap colours for a decoded map, or null when the map carries no ground lanes or
  * texture set, in which case the minimap falls back to its typeId raster.
@@ -67,7 +77,5 @@ export async function loadMinimapCellColours(
   terrain: SceneTerrain,
   textures: Pick<TerrainTextureSet, 'groundFor'> | undefined,
 ): Promise<Uint32Array | null> {
-  const colours = await loadPatternColours(terrain, textures);
-  if (colours === null || terrain.ground === undefined) return null;
-  return cellColoursFromGround(terrain.ground, terrain.width * terrain.height, (i) => colours[i]);
+  return cellColoursOf(terrain, await loadPatternColours(terrain, textures));
 }
