@@ -157,38 +157,53 @@ export const MAP_EDGE_MARGIN = 100;
 /** Original behavior: the same allowance past the map's top edge. */
 export const MAP_TOP_MARGIN = 200;
 
-/** One axis of {@link clampCameraToBounds}; `screen = world*scale + offset` solved for the offset. */
+/** Screen px an interface covers along each edge of a view's canvas; the world shows in the rest. */
+export interface ViewInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+export const NO_VIEW_INSETS: ViewInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** One axis of {@link clampCameraToBounds}: the uncovered span `[viewMin, viewMax]` of the canvas, with
+ *  `screen = world*scale + offset` solved for the offset. */
 function clampAxis(
   offset: number,
-  viewSize: number,
+  viewMin: number,
+  viewMax: number,
   scale: number,
   mapMin: number,
   mapSize: number,
   marginBefore: number,
   marginAfter: number,
 ): number {
-  const lo = viewSize - (mapMin + mapSize + marginAfter) * scale;
-  const hi = (marginBefore - mapMin) * scale;
+  const lo = viewMax - (mapMin + mapSize + marginAfter) * scale;
+  const hi = viewMin + (marginBefore - mapMin) * scale;
   // Approximation: the original's zoom never shows more than the map; ours centres it.
-  if (lo > hi) return (viewSize - (2 * mapMin + mapSize) * scale) / 2;
+  if (lo > hi) return (viewMin + viewMax - (2 * mapMin + mapSize) * scale) / 2;
   return Math.min(Math.max(offset, lo), hi);
 }
 
 /**
- * Clamp the camera so the view rectangle stays inside `bounds`, the projected `WorldBounds` the minimap
- * reads, plus the original's margins, whatever pan, zoom or jump produced it. Solved for the offset so a
- * camera pinned at an edge is a fixed point. Returns the same object when already inside.
+ * Clamp the camera so the view rectangle, the canvas less `insets`, stays inside `bounds`, the projected
+ * `WorldBounds` the minimap reads, plus the original's margins, whatever pan, zoom or jump produced it.
+ * Solved for the offset so a camera pinned at an edge is a fixed point. Returns the same object when
+ * already inside.
  */
 export function clampCameraToBounds(
   cam: Camera,
   bounds: WorldBounds,
   viewWidth: number,
   viewHeight: number,
+  insets: ViewInsets = NO_VIEW_INSETS,
 ): Camera {
   const scale = cam.scale ?? 1;
   const offsetX = clampAxis(
     cam.offsetX,
-    viewWidth,
+    insets.left,
+    viewWidth - insets.right,
     scale,
     bounds.minX,
     bounds.width,
@@ -197,7 +212,8 @@ export function clampCameraToBounds(
   );
   const offsetY = clampAxis(
     cam.offsetY,
-    viewHeight,
+    insets.top,
+    viewHeight - insets.bottom,
     scale,
     bounds.minY,
     bounds.height,

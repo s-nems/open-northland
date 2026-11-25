@@ -14,10 +14,12 @@ import {
   GAME_ZOOM_RANGE,
   HUD_EDGE_SCROLL_REACH,
   integerZoomLevels,
+  NO_VIEW_INSETS,
   nearestZoomLevel,
   panCamera,
   stepZoomLevel,
   stepZoomToward,
+  type ViewInsets,
   type ZoomRange,
   zoomCameraAt,
 } from './pan-zoom.js';
@@ -74,11 +76,16 @@ export interface CameraController {
    * to, and clamp the current camera at once; `null` removes the limit.
    */
   setMapBounds(bounds: WorldBounds | null): void;
+  /**
+   * The canvas's edges an interface covers, in screen px. The bounds, the zoom steps and the view's
+   * centre count from the rest, and the world point at that centre stays there as the edges change.
+   */
+  setViewInsets(insets: ViewInsets): void;
   /** Apply changed shortcuts immediately and release any key held under the previous mapping. */
   setBindings(bindings: KeyBindings): void;
   /** Apply held-arrow-key panning for a wall-clock delta in ms; call once per frame. */
   update(dtMs: number): void;
-  /** One wheel notch in (+1) or out (-1) about the view's centre, for zoom keys and buttons. */
+  /** One wheel notch in (+1) or out (-1) about the uncovered view's centre, for zoom keys and buttons. */
   zoomStep(direction: 1 | -1): void;
   /** Replace the frame outright; an in-flight drag keeps panning from the new frame. */
   jumpTo(next: Camera): void;
@@ -161,10 +168,19 @@ export function createCameraController(
   // Null until an entry hands in the map's projected bounds; the clamp then guards every pan, zoom and
   // jump assignment below. The viewport size in screen px matches the space `onLevel` zooms about.
   let mapBounds: WorldBounds | null = null;
+  let insets: ViewInsets = NO_VIEW_INSETS;
   const clampCam = (next: Camera): Camera => {
     if (mapBounds === null) return next;
     const res = resolution();
-    return clampCameraToBounds(next, mapBounds, canvas.width / res, canvas.height / res);
+    return clampCameraToBounds(next, mapBounds, canvas.width / res, canvas.height / res, insets);
+  };
+  /** The middle of the canvas part no interface covers, in screen px. */
+  const viewCentre = (): { x: number; y: number } => {
+    const res = resolution();
+    return {
+      x: (insets.left + canvas.width / res - insets.right) / 2,
+      y: (insets.top + canvas.height / res - insets.bottom) / 2,
+    };
   };
   const panActionFor = (event: KeyboardEvent): PanAction | undefined => {
     const binding = bindingFromKeyboardEvent(event);
@@ -208,8 +224,8 @@ export function createCameraController(
     const scale = next.scale ?? 1;
     const level = nearestZoomLevel(zoomLevels(), scale);
     if (level === scale) return next;
-    const res = resolution();
-    return zoomCameraAt(next, level / scale, canvas.width / res / 2, canvas.height / res / 2, range);
+    const centre = viewCentre();
+    return zoomCameraAt(next, level / scale, centre.x, centre.y, range);
   };
   // The edge-scroll probe: the last `mousemove` sample in client px, whatever element it hit, so HUD
   // chrome along a screen edge still scrolls. Pinned to the edge a cursor left a display-covering window
@@ -396,6 +412,12 @@ export function createCameraController(
       mapBounds = bounds;
       cam = clampCam(cam);
     },
+    setViewInsets: (next) => {
+      const before = viewCentre();
+      insets = next;
+      const after = viewCentre();
+      cam = clampCam(panCamera(cam, after.x - before.x, after.y - before.y));
+    },
     setBindings: (next) => {
       activeBindings = next;
       held.clear();
@@ -410,10 +432,8 @@ export function createCameraController(
       targetScale = Math.max(range.min, targetScale);
       const scale = cam.scale ?? 1;
       if (scale >= range.min) return;
-      const res = resolution();
-      cam = clampCam(
-        onLevel(zoomCameraAt(cam, range.min / scale, canvas.width / res / 2, canvas.height / res / 2, range)),
-      );
+      const centre = viewCentre();
+      cam = clampCam(onLevel(zoomCameraAt(cam, range.min / scale, centre.x, centre.y, range)));
       targetScale = cam.scale ?? 1;
     },
     setSuspended: (next) => {
@@ -498,9 +518,7 @@ export function createCameraController(
     },
     zoomStep: (direction) => {
       if (suspended) return;
-      const res = resolution();
-      const x = canvas.width / res / 2;
-      const y = canvas.height / res / 2;
+      const { x, y } = viewCentre();
       const stop = options.stepStop;
       if (stop !== undefined && Math.abs(targetScale - stop) < STEP_STOP_SNAP) targetScale = stop;
       const next = targetScale * WHEEL_ZOOM_STEP ** direction;

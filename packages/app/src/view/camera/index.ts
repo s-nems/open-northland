@@ -25,10 +25,12 @@ export {
   MAP_TOP_MARGIN,
   MAX_ZOOM,
   MIN_ZOOM,
+  NO_VIEW_INSETS,
   nearestZoomLevel,
   panCamera,
   stepZoomLevel,
   stepZoomToward,
+  type ViewInsets,
   type ZoomRange,
   zoomCameraAt,
 } from './pan-zoom.js';

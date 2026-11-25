@@ -732,6 +732,36 @@ describe('createCameraController map bounds', () => {
     ctl.dispose();
   });
 
+  it('keeps the part of the view an interface leaves uncovered inside the map', () => {
+    const { ctl } = install();
+    ctl.setMapBounds(BOUNDS);
+    const insets = { top: 50, right: 30, bottom: 40, left: 200 };
+    ctl.setViewInsets(insets);
+    ctl.jumpTo({ offsetX: 50000, offsetY: 40000 });
+    const atLeftTop = viewOf(ctl.camera());
+    expect(atLeftTop.left + insets.left).toBeCloseTo(LEFT_LIMIT);
+    expect(atLeftTop.top + insets.top).toBeCloseTo(TOP_LIMIT);
+    ctl.jumpTo({ offsetX: -50000, offsetY: -40000 });
+    const atRightBottom = viewOf(ctl.camera());
+    expect(atRightBottom.right - insets.right).toBeCloseTo(RIGHT_LIMIT);
+    expect(atRightBottom.bottom - insets.bottom).toBeCloseTo(BOTTOM_LIMIT);
+    ctl.dispose();
+  });
+
+  it('keeps the world point at the uncovered centre there when the covered edges change', () => {
+    const { ctl } = install();
+    ctl.jumpTo({ offsetX: -1000, offsetY: -800 });
+    const worldAt = (x: number, y: number): { x: number; y: number } => {
+      const cam = ctl.camera();
+      const scale = cam.scale ?? 1;
+      return { x: (x - cam.offsetX) / scale, y: (y - cam.offsetY) / scale };
+    };
+    const centre = worldAt(CANVAS_W / 2, CANVAS_H / 2);
+    ctl.setViewInsets({ top: 40, right: 0, bottom: 20, left: 300 });
+    expect(worldAt((300 + CANVAS_W) / 2, (40 + CANVAS_H - 20) / 2)).toEqual(centre);
+    ctl.dispose();
+  });
+
   it('pans freely again once the bounds are removed', () => {
     const { ctl, move } = install();
     ctl.setMapBounds(BOUNDS);
@@ -913,6 +943,24 @@ describe('createCameraController view options', () => {
     expect(view.cursorGrabs()).toBe(true);
     expect(view.ctl.camera()).toEqual({ offsetX: 30, offsetY: -10 });
     view.ctl.dispose();
+  });
+
+  it('steps the zoom about the centre of the part of the view an interface leaves uncovered', () => {
+    const { ctl } = installView();
+    const insets = { top: 0, right: 0, bottom: 100, left: 400 };
+    ctl.setViewInsets(insets);
+    const centre = { x: (insets.left + CANVAS_W) / 2, y: (CANVAS_H - insets.bottom) / 2 };
+    const worldAtCentre = (): { x: number; y: number } => {
+      const cam = ctl.camera();
+      const scale = cam.scale ?? 1;
+      return { x: (centre.x - cam.offsetX) / scale, y: (centre.y - cam.offsetY) / scale };
+    };
+    const before = worldAtCentre();
+    ctl.zoomStep(1);
+    glide(ctl);
+    expect(worldAtCentre().x).toBeCloseTo(before.x);
+    expect(worldAtCentre().y).toBeCloseTo(before.y);
+    ctl.dispose();
   });
 
   it('takes a zoom a hair off the stop as on it, so a step leaves the stop', () => {
