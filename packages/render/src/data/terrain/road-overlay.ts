@@ -1,5 +1,6 @@
 import type { NodeXY } from './tessellation.js';
 import { cellNode } from './tessellation.js';
+import { ALL_CORNERS, mixBits, PAIR_BY_CORNERS } from './transition-pairs.js';
 
 /**
  * Where a road paints the ground. Original behavior: every ground triangle splits into four half-size
@@ -20,16 +21,6 @@ export const ROAD_GROUND_PATTERN = 'overlay road';
 export const ROAD_TRANSITIONS = ['overlay road 1', 'overlay road 2'] as const;
 
 export type RoadVariant = 0 | 1;
-
-/** Which of a transition's six pairs is opaque at exactly the road corners, indexed by the corner mask
- *  (bit `i` = point `i` of the pair's coords is on the road; 0 and 7 never index). Measured from the
- *  `overlay_road_a` alpha of both road transitions: the pair's opaque corners are the mask's bits. */
-const PAIR_BY_ROAD_CORNERS: Readonly<Record<'a' | 'b', readonly number[]>> = {
-  a: [-1, 5, 3, 1, 4, 0, 2],
-  b: [-1, 5, 4, 0, 3, 1, 2],
-};
-
-const ALL_CORNERS = 0b111;
 
 /** A point inside a ground triangle as weights of its three corners, in the triangle's node order. */
 export type Barycentric = readonly [number, number, number];
@@ -125,21 +116,9 @@ export function cellsNearNode(hx: number, hy: number): readonly (readonly [numbe
   return out;
 }
 
-// A 32-bit integer mix (the lowbias32 finalizer), so neighbouring ids pick uncorrelated variants.
-const MIX_SHIFT_A = 16;
-const MIX_MUL_A = 0x7feb352d;
-const MIX_SHIFT_B = 15;
-const MIX_MUL_B = 0x846ca68b;
-
 /** A road node's variant: fixed per node, uncorrelated between neighbours. */
 export function roadVariant(nodeId: number): RoadVariant {
-  let h = nodeId >>> 0;
-  h ^= h >>> MIX_SHIFT_A;
-  h = Math.imul(h, MIX_MUL_A);
-  h ^= h >>> MIX_SHIFT_B;
-  h = Math.imul(h, MIX_MUL_B);
-  h ^= h >>> MIX_SHIFT_A;
-  return (h & 1) as RoadVariant;
+  return (mixBits(nodeId) & 1) as RoadVariant;
 }
 
 /**
@@ -160,5 +139,5 @@ export function roadPaintOf(
   }
   if (mask === 0 || first === undefined) return { kind: 'none' };
   if (mask === ALL_CORNERS) return { kind: 'ground' };
-  return { kind: 'edge', variant: roadVariant(first), pair: PAIR_BY_ROAD_CORNERS[half.which][mask] ?? 0 };
+  return { kind: 'edge', variant: roadVariant(first), pair: PAIR_BY_CORNERS[half.which][mask] ?? 0 };
 }
