@@ -92,7 +92,7 @@ async function measureWindow(page, cdp, name, spec, farthest) {
   const openedAt = Date.now();
   await page.goto(new URL(`/?${search}`, url).href);
   await page.waitForFunction(
-    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-view__status'),
+    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
     null,
     { timeout: OPEN_TIMEOUT_MS },
   );
