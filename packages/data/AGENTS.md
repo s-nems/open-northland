@@ -28,7 +28,8 @@
   id; the schema of a map folder's `opennorthland.json` (modules, mode, room defaults); and the check
   that modules fit a map and its content. Imported modules sit in `MapScript.modules`, under `IR_VERSION`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
-  versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`.
+  versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
+  `@open-northland/data/map-format`, beside the IR's own map schemas in the package root.
 - `src/` root: lookups and pure helpers over parsed content, and the base64 byte pair that map lanes
   and the network codecs share.
 

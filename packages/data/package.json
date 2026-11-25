@@ -13,6 +13,10 @@
     "./ir-version": {
       "source": "./src/schema/content/ir-version.ts",
       "default": "./dist/schema/content/ir-version.js"
+    },
+    "./map-format": {
+      "source": "./src/map-format/index.ts",
+      "default": "./dist/map-format/index.js"
     }
   },
   "scripts": {
