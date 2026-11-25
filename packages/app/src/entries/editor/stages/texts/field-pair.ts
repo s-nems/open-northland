@@ -127,6 +127,8 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
   second.append(tags[1], fields[1], made[1].counter, stale);
   const hidden = element('p', 'editor-note editor-texts__hiddennote');
   write(hidden, words.table.hiddenCharactersTip);
+  setHidden(hidden, true);
+  setHidden(stale, true);
   root.append(caption, first, second, hidden);
 
   const name = (control: Control, language: Language): void =>

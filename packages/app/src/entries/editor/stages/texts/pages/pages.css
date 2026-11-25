@@ -17,6 +17,7 @@
     .editor-pages__empty,
     .editor-pages__made,
     .editor-pages__converted,
+    .editor-pages__made .editor-texts__pair,
     .editor-pages__previewhead .on-segmented
   )[hidden] {
   display: none;
