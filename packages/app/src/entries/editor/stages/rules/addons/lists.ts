@@ -50,10 +50,18 @@ export function seatToggles<Value, Refusal extends string>(
       const onMap = ctx.script().seats.map((entry) => entry.seat);
       const seats = [...onMap, ...[...new Set(listed)].filter((seat) => !onMap.includes(seat))];
       for (const [seat, control] of shown) if (!seats.includes(seat)) control.remove();
+      // Appending a chip again moves it, which takes the focus from a chip just pressed.
+      const order = seats.map((seat) => shown.get(seat));
+      if (order.some((control, at) => control === undefined || row.children[at] !== control)) {
+        for (const seat of seats) {
+          const control = shown.get(seat) ?? chip(seat);
+          shown.set(seat, control);
+          row.append(control);
+        }
+      }
       for (const seat of seats) {
-        const control = shown.get(seat) ?? chip(seat);
-        shown.set(seat, control);
-        row.append(control);
+        const control = shown.get(seat);
+        if (control === undefined) continue;
         const missing = !onMap.includes(seat);
         write(control, missing ? formatMessage(ctx.form.missingSeat, { seat }) : seatText(ctx, seat));
         setAttribute(control, 'aria-pressed', String(listed.includes(seat)));

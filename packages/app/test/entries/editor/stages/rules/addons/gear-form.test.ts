@@ -34,9 +34,11 @@ describe('the gear schedule form', () => {
     expect(input('steps.0.atSeconds').value).toBe('1:00:00');
   });
 
-  it('says beside the seats why the last one stays, and keeps it', async () => {
+  it('says beside the seats why the last one stays, and keeps it, the focus on the chip pressed', async () => {
     const opened = await openAddons(modulesScript(), GEAR);
+    control('seats.1').focus();
     click(control('seats.1'));
+    expect(document.activeElement?.getAttribute('data-key')).toBe('seats.1');
     expect(gearOf(opened)?.seats).toEqual([2]);
     click(control('seats.2'));
     expect(gearOf(opened)?.seats).toEqual([2]);
