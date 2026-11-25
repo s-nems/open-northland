@@ -9,16 +9,9 @@ import {
   siegeColumnBounds,
   siegeTableState,
 } from '@open-northland/editor/rules';
-import { element, setAttribute, write } from '../../../../../hud/dom/parts/dom.js';
+import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
 import { clockText } from './clock.js';
-import {
-  type Control,
-  createNote,
-  KEY_ATTRIBUTE,
-  type Note,
-  numberControl,
-  selectControl,
-} from './fields.js';
+import { type Control, type Note, numberControl, selectControl } from './fields.js';
 import { choicesOf, rangedLabel, typedTexts } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
 import { rowsTable, type TableColumn, tableButton } from './tables.js';
