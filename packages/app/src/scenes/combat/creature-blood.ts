@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import {
@@ -34,7 +35,7 @@ function build(sim: Simulation): void {
       sim.world.mut(entity, components.Health).hitpoints = ENDURANCE;
       sim.world.mut(entity, components.Stance).mode = systems.MILITARY_MODE.IGNORE;
     }
-    components.setMissionBehaviour(sim.world, target, components.MISSION_BEHAVIOUR.PASSIVE, true);
+    components.setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.PASSIVE, true);
     sim.enqueueSetup({ kind: 'attackUnit', entity: attacker, target });
   }
 }

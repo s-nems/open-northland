@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Armor,
   AssistantRecruit,
@@ -14,7 +15,6 @@ import {
   HuntFocus,
   HuntRest,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   NeedOrder,
   NoRegeneration,
   noteSettlerProgress,

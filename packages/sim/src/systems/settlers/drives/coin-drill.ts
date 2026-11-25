@@ -1,7 +1,7 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   CoinDrillOrder,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   type SettlerIdentity,
   SettlerProgress,
   sameSide,

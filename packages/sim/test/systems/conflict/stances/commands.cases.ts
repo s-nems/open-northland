@@ -1,13 +1,12 @@
-import { type ContentSet, parseContentSet, WERESNAKE_TRIBE, WEREWOLF_TRIBE } from '@open-northland/data';
-import { describe, expect, it } from 'vitest';
 import {
-  addPerson,
-  Health,
+  type ContentSet,
   MISSION_BEHAVIOUR,
-  Position,
-  Settler,
-  Stance,
-} from '../../../../src/components/index.js';
+  parseContentSet,
+  WERESNAKE_TRIBE,
+  WEREWOLF_TRIBE,
+} from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import { addPerson, Health, Position, Settler, Stance } from '../../../../src/components/index.js';
 import { fx } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';

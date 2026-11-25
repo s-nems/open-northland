@@ -1,11 +1,10 @@
-import { type ContentSet, LEARNED_GOOD_INCLUDES } from '@open-northland/data';
+import { type ContentSet, LEARNED_GOOD_INCLUDES, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AssistantRecruit,
   consumeAssistantCounter,
   GraduateWait,
   hasMissionBehaviour,
   JobAssignment,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   noteSettlerProgress,
   ownerOf,

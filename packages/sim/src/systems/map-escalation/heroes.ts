@@ -1,6 +1,6 @@
 import type { MapHero, MapHeroes } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  MISSION_BEHAVIOUR,
   mapEscalationProgress,
   setMissionBehaviour,
   setVisualScale,

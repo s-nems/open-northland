@@ -1,5 +1,4 @@
-import { JobType } from '@open-northland/data';
-import { components } from '@open-northland/sim';
+import { JobType, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isRenamable, settlerName } from '../../../src/game/character-names/index.js';
 import { installLocalizedNames } from '../../../src/game/character-names/localized-names.js';
@@ -110,7 +109,7 @@ describe('isRenamable', () => {
   it('lets the player rename a person, but not a hero, a scripted character or one a script locked', () => {
     const jobs = [JobType.parse({ typeId: 44, id: 'hero_sword_bjarni' })];
     const person = { ...identity, Person: {} };
-    const locked = { MissionBehaviour: { flags: components.MISSION_BEHAVIOUR.IMPORTED } };
+    const locked = { MissionBehaviour: { flags: MISSION_BEHAVIOUR.IMPORTED } };
     expect(isRenamable({ jobs }, entity(person))).toBe(true);
     expect(isRenamable({ jobs }, entity({ ...person, Settler: { jobType: 44, tribe: 1 } }))).toBe(false);
     expect(isRenamable({ jobs }, entity({ ...person, ScriptedName: { stringId: 1 } }))).toBe(false);

@@ -1,4 +1,5 @@
 import type { MapSiege, MapSiegeTarget } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   AttackOrder,
@@ -7,7 +8,6 @@ import {
   hasMissionBehaviour,
   isPlayerDead,
   type MapEscalationFocusRecord,
-  MISSION_BEHAVIOUR,
   mapEscalationProgress,
   Owner,
   Person,

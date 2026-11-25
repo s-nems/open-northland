@@ -2,6 +2,13 @@ export { MISSION_REMOVED_VEHICLES, MISSION_TELEPORT_HUMANS, MISSION_TELEPORT_VEH
 export type { MissionDecodeWarning, MissionWarn } from './decode.js';
 export { decodeMissionGoal, decodeMissionResult } from './decode.js';
 export {
+  ANIMAL_FLAG,
+  type AnimalFlag,
+  HOUSE_BEHAVIOUR,
+  MISSION_BEHAVIOUR,
+  MISSION_CHEST_KINDS,
+} from './masks.js';
+export {
   MISSION_GOALS,
   MISSION_RESULTS,
   type MissionGoal,

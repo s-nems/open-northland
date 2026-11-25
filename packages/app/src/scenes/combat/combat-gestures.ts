@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { CHEER_ATOMIC } from '../../catalog/atomics.js';
 import { grassTerrain } from '../../catalog/buildings.js';
@@ -55,7 +56,7 @@ function build(sim: Simulation): void {
     sim.world.mut(target, Stance).mode = systems.MILITARY_MODE.IGNORE;
     // The slower civilian swing needs a passive target; repeated soldier blows otherwise interrupt it.
     if (job === JOB_BUILDER) {
-      components.setMissionBehaviour(sim.world, target, components.MISSION_BEHAVIOUR.PASSIVE, true);
+      components.setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.PASSIVE, true);
     }
     const attacker = sturdy(sim, spawnSettlerAtNode(sim, job, from, HUMAN_PLAYER));
     sim.world.mut(attacker, Stance).mode = systems.MILITARY_MODE.ATTACK;

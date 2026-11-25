@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type AuthoredJoinRows, MapScript } from '@open-northland/data';
+import { type AuthoredJoinRows, MapScript, MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity } from '@open-northland/sim';
 import { components, Simulation, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -35,10 +35,10 @@ const WAVE_HERO_IDS = [133, 134];
 /** The mask every line of the wave carries: needs frozen (bit 0) and not player-controllable (5). */
 const WAVE_BEHAVIOUR = 33;
 const HERO_BEHAVIOUR =
-  components.MISSION_BEHAVIOUR.NEEDS_FROZEN |
-  components.MISSION_BEHAVIOUR.JOB_LOCKED |
-  components.MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR |
-  components.MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE;
+  MISSION_BEHAVIOUR.NEEDS_FROZEN |
+  MISSION_BEHAVIOUR.JOB_LOCKED |
+  MISSION_BEHAVIOUR.SHOES_DO_NOT_WEAR |
+  MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE;
 
 function mapsDir(): string {
   return resolve(contentDir(), 'maps');

@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -12,7 +13,6 @@ import {
   MealBreak,
   MealBreakRetry,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   NeedOrder,
   NoRegeneration,

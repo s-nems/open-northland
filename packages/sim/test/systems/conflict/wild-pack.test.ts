@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Anger,
@@ -7,7 +8,6 @@ import {
   Frightened,
   Health,
   HerdMember,
-  MISSION_BEHAVIOUR,
   Settler,
   StayPoint,
   stampMissionBehaviour,

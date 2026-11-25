@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { grassTerrain } from '../../../src/catalog/buildings.js';
@@ -320,7 +321,7 @@ describe('the calculator against the sim', () => {
     sim.world
       .mut(e, SettlerProgress)
       .experience.set(systems.FIGHT_EXPERIENCE_TYPE.PERSONAL, systems.fightUnitsOfPoints(points));
-    components.stampMissionBehaviour(sim.world, e, components.MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE);
+    components.stampMissionBehaviour(sim.world, e, MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE);
     return e;
   }
 

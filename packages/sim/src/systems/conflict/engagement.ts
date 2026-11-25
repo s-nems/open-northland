@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   AttackOrder,
@@ -5,7 +6,6 @@ import {
   Engagement,
   hasMissionBehaviour,
   isWildlife,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   Palisade,

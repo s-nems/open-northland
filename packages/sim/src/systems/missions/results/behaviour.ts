@@ -1,9 +1,5 @@
-import {
-  MISSION_BEHAVIOUR,
-  Person,
-  setHouseBehaviour,
-  setMissionBehaviour,
-} from '../../../components/index.js';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { Person, setHouseBehaviour, setMissionBehaviour } from '../../../components/index.js';
 import type { MissionPass } from '../pass.js';
 import { missionHouses, ownedBy, scriptedHumans } from '../targets.js';
 

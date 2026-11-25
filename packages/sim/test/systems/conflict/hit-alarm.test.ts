@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
@@ -7,7 +8,6 @@ import {
   Engagement,
   Fleeing,
   Health,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   PathRequest,

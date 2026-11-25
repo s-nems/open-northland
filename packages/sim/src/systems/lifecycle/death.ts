@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   BonePile,
   hasMissionBehaviour,
@@ -5,7 +6,6 @@ import {
   isWildlife,
   LeftCarcass,
   Marriage,
-  MISSION_BEHAVIOUR,
   Owner,
   Position,
   Rider,

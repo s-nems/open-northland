@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
@@ -7,7 +7,6 @@ import {
   CurrentAtomic,
   Health,
   LostWay,
-  MISSION_BEHAVIOUR,
   Owner,
   Position,
   Resting,

@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AttackOrder,
   Building,
@@ -6,7 +7,6 @@ import {
   Health,
   hasMissionBehaviour,
   JobAssignment,
-  MISSION_BEHAVIOUR,
   Militia,
   Owner,
   Position,

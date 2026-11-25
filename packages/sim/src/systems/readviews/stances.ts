@@ -1,9 +1,9 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   computerModuleRuns,
   hasMissionBehaviour,
   isMachinePlayer,
-  MISSION_BEHAVIOUR,
   Person,
   Settler,
   Stance,

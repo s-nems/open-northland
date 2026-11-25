@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Carrying,
   Chat,
@@ -8,7 +9,6 @@ import {
   hasMissionBehaviour,
   LostWay,
   MealBreak,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   ownerOf,
   Position,

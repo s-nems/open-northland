@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, fx, systems, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -441,7 +442,7 @@ describe('allowedActions - several settlers', () => {
 });
 
 describe('orders a map script took away', () => {
-  const { JOB_LOCKED, NOT_CONTROLLABLE } = components.MISSION_BEHAVIOUR;
+  const { JOB_LOCKED, NOT_CONTROLLABLE } = MISSION_BEHAVIOUR;
 
   it('offers a unit a script put out of reach no order, and a group sends it none', () => {
     const state = snapshotOf([

@@ -1,9 +1,9 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Engagement,
   Health,
   HuntFocus,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   NeedOrder,
   Owner,
   Position,

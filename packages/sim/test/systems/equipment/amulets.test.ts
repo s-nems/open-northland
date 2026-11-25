@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Armor,
@@ -8,7 +9,6 @@ import {
   type EquipmentSlot,
   Health,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   SettlerProgress,

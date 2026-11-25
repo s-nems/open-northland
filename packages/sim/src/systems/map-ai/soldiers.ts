@@ -1,4 +1,5 @@
 import type { MapAiTask } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Armor,
   AttackOrder,
@@ -10,7 +11,6 @@ import {
   type MapAiAttackGroupRecord,
   type MapAiDefaultPosition,
   type MapAiSoldierRecord,
-  MISSION_BEHAVIOUR,
   Owner,
   Position,
   Rider,

@@ -1,6 +1,6 @@
-import { parseContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Armor, Equipment, MISSION_BEHAVIOUR, MissionBehaviour } from '../../../src/components/index.js';
+import { Armor, Equipment, MissionBehaviour } from '../../../src/components/index.js';
 import type { SettlerEquipment } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { Rng } from '../../../src/core/rng.js';

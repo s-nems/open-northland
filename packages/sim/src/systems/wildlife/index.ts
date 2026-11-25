@@ -1,5 +1,5 @@
+import { ANIMAL_FLAG } from '@open-northland/data';
 import {
-  ANIMAL_FLAG,
   AnimalFlags,
   HerdMember,
   hasAnimalFlag,

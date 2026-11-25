@@ -1,6 +1,6 @@
+import { ANIMAL_FLAG } from '@open-northland/data';
 import {
   Age,
-  ANIMAL_FLAG,
   Anger,
   Building,
   Engagement,

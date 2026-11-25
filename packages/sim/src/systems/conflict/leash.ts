@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   type AiOrderOrigin,
   type AttackLeash,
@@ -5,7 +6,6 @@ import {
   CurrentAtomic,
   Fleeing,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   PlayerOrder,
   Settler,
   Sheltering,

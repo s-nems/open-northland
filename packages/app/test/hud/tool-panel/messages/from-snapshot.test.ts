@@ -1,4 +1,4 @@
-import * as sim from '@open-northland/sim';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { type AssistantGrantId, GRANT_IDS } from '../../../../src/game/assistant-grant-ids.js';
@@ -133,9 +133,7 @@ function components(a: Actor): Record<string, unknown> {
     ...(a.childOrder === undefined ? {} : { ChildOrder: { child: 'female', ...a.childOrder } }),
     ...(a.spouse === undefined ? {} : { Marriage: { spouse: a.spouse, child: null } }),
     ...(a.assistantOrder === true ? { AssistantChildOrder: { sex: 'female' } } : {}),
-    ...(a.invulnerable === true
-      ? { MissionBehaviour: { flags: sim.components.MISSION_BEHAVIOUR.INVULNERABLE } }
-      : {}),
+    ...(a.invulnerable === true ? { MissionBehaviour: { flags: MISSION_BEHAVIOUR.INVULNERABLE } } : {}),
     ...doingComponents(a.doing ?? 'nothing'),
   };
 }

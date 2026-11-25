@@ -1,3 +1,4 @@
+import { HOUSE_BEHAVIOUR, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   BonePile,
@@ -6,10 +7,8 @@ import {
   Felling,
   Fleeing,
   Health,
-  HOUSE_BEHAVIOUR,
   hasHouseBehaviour,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   ownerOf,
   Person,

@@ -1,9 +1,9 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AttackOrder,
   Carrying,
   Fleeing,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   PathRequest,
   PlayerOrder,
   type SettlerIdentity,

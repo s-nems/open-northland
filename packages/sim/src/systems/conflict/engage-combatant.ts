@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AiOrder,
   AttackOrder,
@@ -9,7 +10,6 @@ import {
   Health,
   HuntFocus,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   NeedOrder,
   Owner,

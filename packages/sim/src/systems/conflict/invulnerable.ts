@@ -1,7 +1,6 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   ownerOf,
   Settler,
   seatInvulnerable,

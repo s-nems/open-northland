@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { ONE, components as simComponents } from '@open-northland/sim';
 import { readNumField, readNumFieldOrNull } from '../../snapshot/index.js';
 import type { SpriteState } from '../draw-item.js';
@@ -288,13 +289,13 @@ export function readEquipmentMisc(
 /** Whether a human's mission behaviour mask asks for the hero glow. */
 export function readBehaviourGlow(components: Readonly<Record<string, unknown>>): boolean {
   const flags = readNumField(components, 'MissionBehaviour', 'flags') ?? 0;
-  return (flags & simComponents.MISSION_BEHAVIOUR.GLOWS) !== 0;
+  return (flags & MISSION_BEHAVIOUR.GLOWS) !== 0;
 }
 
 /** Whether a human's mission behaviour mask makes it a ghost, drawn half transparent. */
 export function readBehaviourGhost(components: Readonly<Record<string, unknown>>): boolean {
   const flags = readNumField(components, 'MissionBehaviour', 'flags') ?? 0;
-  return (flags & simComponents.MISSION_BEHAVIOUR.GHOST) !== 0;
+  return (flags & MISSION_BEHAVIOUR.GHOST) !== 0;
 }
 
 /** The factor a unit draws at about its feet (`VisualScale.pct` / 100), or undefined at full size. */
@@ -308,7 +309,7 @@ export function readVisualScale(components: Readonly<Record<string, unknown>>): 
 /** Whether a human's mission behaviour mask carries the scripted import marker. */
 export function readBehaviourImported(components: Readonly<Record<string, unknown>>): boolean {
   const flags = readNumField(components, 'MissionBehaviour', 'flags') ?? 0;
-  return (flags & simComponents.MISSION_BEHAVIOUR.IMPORTED) !== 0;
+  return (flags & MISSION_BEHAVIOUR.IMPORTED) !== 0;
 }
 
 /** The map-authored palette recipes laid over a settler (`ScriptedLook.recipes`), or undefined. */

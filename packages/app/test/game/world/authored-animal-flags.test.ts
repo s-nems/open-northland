@@ -1,3 +1,4 @@
+import { ANIMAL_FLAG } from '@open-northland/data';
 import { cellAnchorNode, components } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { ANIMAL_TRIBE_WOLVES } from '../../../src/catalog/animal-tribes.js';
@@ -6,7 +7,7 @@ import { enqueuePlacements } from '../../../src/game/world/build.js';
 import { createSceneWorld } from '../../../src/scenes/runtime.js';
 
 /** A `setanimal` flags word: no breeding and no hitpoint damage. */
-const FLAGS = components.ANIMAL_FLAG.NEVER_BREEDS | components.ANIMAL_FLAG.TAKES_NO_DAMAGE;
+const FLAGS = ANIMAL_FLAG.NEVER_BREEDS | ANIMAL_FLAG.TAKES_NO_DAMAGE;
 
 it("hands an authored animal's flags word to the creature it spawns", () => {
   const flagged = cellAnchorNode(3, 3);

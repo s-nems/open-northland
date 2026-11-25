@@ -1,4 +1,5 @@
-import { components, packSnapshotDelta, SnapshotMirror } from '@open-northland/sim';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { packSnapshotDelta, SnapshotMirror } from '@open-northland/sim';
 import { TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { ONE } from '../../../src/data/projection/index.js';
@@ -8,8 +9,8 @@ import { ImportMarkerLayer } from '../../../src/gpu/overlays/import-marker-layer
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { drawnGeometry, entity, snapshotOf } from '../../support/fixtures.js';
 
-const IMPORTED = components.MISSION_BEHAVIOUR.IMPORTED;
-const DOES_NOT_WORK = components.MISSION_BEHAVIOUR.DOES_NOT_WORK;
+const IMPORTED = MISSION_BEHAVIOUR.IMPORTED;
+const DOES_NOT_WORK = MISSION_BEHAVIOUR.DOES_NOT_WORK;
 
 const VIKING = 1;
 const BYZANTINE = 3;

@@ -1,4 +1,4 @@
-import { parseContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -10,7 +10,6 @@ import {
   type ComputerModuleId,
   CurrentAtomic,
   LostWay,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   PlayerOrder,

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MapScript, mapLobbySlots, TerrainMapFile } from '@open-northland/data';
+import { MapScript, MISSION_BEHAVIOUR, mapLobbySlots, TerrainMapFile } from '@open-northland/data';
 import { NO_RULE_OVERRIDES, type PeaceMinutes } from '@open-northland/lockstep';
 import {
   components,
@@ -242,7 +242,7 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
     if (swordsman === undefined) throw new Error('no swordsman job');
     const before = new Set(sim.world.query(components.Settler));
     // Invulnerable, the raider outlives the garrison's first blows; passive, he stays where he stands.
-    const { INVULNERABLE, PASSIVE } = components.MISSION_BEHAVIOUR;
+    const { INVULNERABLE, PASSIVE } = MISSION_BEHAVIOUR;
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: swordsman,

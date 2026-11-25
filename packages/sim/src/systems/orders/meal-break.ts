@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AiOrder,
   ClaimAnimalOrder,
@@ -7,7 +8,6 @@ import {
   isMachinePlayer,
   MealBreak,
   MealBreakRetry,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   NoRegeneration,
   OpenChestOrder,

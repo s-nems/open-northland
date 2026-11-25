@@ -1,9 +1,8 @@
 import type { WeaponArrowBlock } from '@open-northland/data';
+import { ANIMAL_FLAG, HOUSE_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
-  ANIMAL_FLAG,
   Health,
-  HOUSE_BEHAVIOUR,
   hasAnimalFlag,
   hasHouseBehaviour,
   isFrozen,

@@ -1,4 +1,5 @@
 import type { GfxInHouseProgram } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { components, fx, Simulation, systems, type TerrainMap } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
@@ -67,7 +68,7 @@ describe('buildScene over a real Simulation snapshot', () => {
 describe('a mission behaviour mask over a real Simulation snapshot', () => {
   it('asks for the hero glow on the settler whose mask carries the glow bit', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(4, 1) });
-    const glows = components.MISSION_BEHAVIOUR.GLOWS | components.MISSION_BEHAVIOUR.DOES_NOT_WORK;
+    const glows = MISSION_BEHAVIOUR.GLOWS | MISSION_BEHAVIOUR.DOES_NOT_WORK;
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: CARRIER,
@@ -82,7 +83,7 @@ describe('a mission behaviour mask over a real Simulation snapshot', () => {
       x: 2,
       y: 0,
       tribe: VIKING,
-      behaviourFlags: components.MISSION_BEHAVIOUR.DOES_NOT_WORK,
+      behaviourFlags: MISSION_BEHAVIOUR.DOES_NOT_WORK,
     });
     sim.step();
 
@@ -92,7 +93,7 @@ describe('a mission behaviour mask over a real Simulation snapshot', () => {
 
   it('draws the settler whose mask carries the ghost bit translucent', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(4, 1) });
-    const ghost = components.MISSION_BEHAVIOUR.GHOST | components.MISSION_BEHAVIOUR.DOES_NOT_WORK;
+    const ghost = MISSION_BEHAVIOUR.GHOST | MISSION_BEHAVIOUR.DOES_NOT_WORK;
     sim.enqueueSetup({
       kind: 'spawnSettler',
       jobType: CARRIER,
@@ -107,7 +108,7 @@ describe('a mission behaviour mask over a real Simulation snapshot', () => {
       x: 2,
       y: 0,
       tribe: VIKING,
-      behaviourFlags: components.MISSION_BEHAVIOUR.DOES_NOT_WORK,
+      behaviourFlags: MISSION_BEHAVIOUR.DOES_NOT_WORK,
     });
     sim.step();
 

@@ -1,8 +1,8 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addCurrentAtomic,
   Health,
-  MISSION_BEHAVIOUR,
   Owner,
   Position,
   Settler,

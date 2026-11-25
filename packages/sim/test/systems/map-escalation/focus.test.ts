@@ -1,10 +1,10 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
   Building,
   Engagement,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   mapEscalationProgress,
   Owner,

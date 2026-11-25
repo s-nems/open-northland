@@ -1,5 +1,6 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { MISSION_BEHAVIOUR, Owner, Settler, setMissionBehaviour } from '../../../src/components/index.js';
+import { Owner, Settler, setMissionBehaviour } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { isInvulnerableHuman } from '../../../src/systems/conflict/invulnerable.js';

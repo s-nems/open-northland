@@ -1,4 +1,4 @@
-import { type ContentSet, IR_VERSION, parseContentSet } from '@open-northland/data';
+import { type ContentSet, IR_VERSION, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Armor,
@@ -9,7 +9,6 @@ import {
   Felling,
   GroundDrop,
   Health,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   Position,

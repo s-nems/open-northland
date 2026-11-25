@@ -5,6 +5,7 @@ import {
   type MapScript,
   type MapSiege,
   MapStrings,
+  MISSION_BEHAVIOUR,
   mapLobbySlots,
   TerrainMapFile,
 } from '@open-northland/data';
@@ -735,7 +736,7 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(named).toHaveLength(1);
     const hero = named[0] as Entity;
     expect(w.get(hero, components.Owner).player).toBe(FORTRESS);
-    const heroMarks = components.MISSION_BEHAVIOUR.GLOWS | components.MISSION_BEHAVIOUR.NEEDS_FROZEN;
+    const heroMarks = MISSION_BEHAVIOUR.GLOWS | MISSION_BEHAVIOUR.NEEDS_FROZEN;
     expect(w.get(hero, components.MissionBehaviour).flags & heroMarks).toBe(heroMarks);
     expect(w.get(hero, components.VisualScale).pct).toBe(lord.scalePct);
     expect(lord.scalePct).toBe(LORD_SCALE_PCT);

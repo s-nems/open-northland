@@ -1,7 +1,7 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   JobAssignment,
-  MISSION_BEHAVIOUR,
   NeedOrder,
   Owner,
   setMissionBehaviour,

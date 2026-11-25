@@ -1,8 +1,8 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   CurrentAtomic,
   Engagement,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   Owner,
   Person,
   Position,

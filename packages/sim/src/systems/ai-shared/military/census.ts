@@ -1,10 +1,10 @@
 import type { WeaponType } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AssistantRecruit,
   AttackOrder,
   Engagement,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   Position,
   Rider,
   Settler,

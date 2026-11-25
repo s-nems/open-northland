@@ -1,9 +1,9 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   hasMissionBehaviour,
   isAboardVehicle,
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   type NeedDrain,
   Person,

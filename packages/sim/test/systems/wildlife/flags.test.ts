@@ -1,6 +1,6 @@
+import { ANIMAL_FLAG } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  ANIMAL_FLAG,
   AnimalFlags,
   Frightened,
   Health,

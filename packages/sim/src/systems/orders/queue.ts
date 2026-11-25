@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   AttackOrder,
@@ -11,7 +12,6 @@ import {
   ExploreOrder,
   hasMissionBehaviour,
   MealBreak,
-  MISSION_BEHAVIOUR,
   NeedOrder,
   OpenChestOrder,
   OrderQueue,

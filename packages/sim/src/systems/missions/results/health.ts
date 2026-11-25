@@ -1,7 +1,7 @@
+import { HOUSE_BEHAVIOUR } from '@open-northland/data';
 import {
   Building,
   Health,
-  HOUSE_BEHAVIOUR,
   hasHouseBehaviour,
   MissionObjectId,
   ownerOf,

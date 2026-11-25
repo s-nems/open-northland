@@ -1,5 +1,5 @@
-import { lastByTypeId } from '@open-northland/data';
-import { components, ONE, systems } from '@open-northland/sim';
+import { lastByTypeId, MISSION_BEHAVIOUR } from '@open-northland/data';
+import { ONE, systems } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { JOB_SOLDIER_UNARMED } from '../../../../src/catalog/jobs.js';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '../../../../src/game/rules.js';
@@ -43,7 +43,7 @@ const world = (coins: number, standing = true) =>
     soldier(NEAR, 5),
     soldier(FAR, 12),
     soldier(BARRED, 4, {
-      MissionBehaviour: { flags: components.MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE },
+      MissionBehaviour: { flags: MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE },
     }),
     soldier(DRILLING, 4, { CoinDrillOrder: { house: BARRACKS, stage: 'drill', termTicksLeft: 0 } }),
     barracks(BARRACKS, coins, standing),

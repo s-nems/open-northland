@@ -1,4 +1,9 @@
-import { type ContentSet, type EquipCategory, parseContentSet } from '@open-northland/data';
+import {
+  type ContentSet,
+  type EquipCategory,
+  MISSION_BEHAVIOUR,
+  parseContentSet,
+} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
@@ -11,7 +16,6 @@ import {
   EquipOrder,
   Female,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   Owner,
   PickupClaim,
   Position,

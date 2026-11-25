@@ -1,12 +1,5 @@
-import {
-  Health,
-  hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
-  Person,
-  Position,
-  Rider,
-  Settler,
-} from '../../components/index.js';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { Health, hasMissionBehaviour, Person, Position, Rider, Settler } from '../../components/index.js';
 import type { World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
 import { ownedFightersOf } from '../movement/collision/owned-fighters.js';

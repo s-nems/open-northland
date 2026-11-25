@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   Armor,
@@ -8,7 +9,6 @@ import {
   Female,
   Health,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   MoveSpeed,
   nameHuman,
   Owner,

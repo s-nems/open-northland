@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   ActionPace,
@@ -6,7 +7,6 @@ import {
   Carrying,
   Engagement,
   Frightened,
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   MoveSpeed,
   MoveStepPeriod,

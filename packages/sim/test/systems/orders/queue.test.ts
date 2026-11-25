@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -11,7 +12,6 @@ import {
   ExploreOrder,
   Health,
   JobAssignment,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   NeedOrder,
   ORDER_QUEUE_LIMIT,

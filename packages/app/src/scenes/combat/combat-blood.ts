@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { cellAnchorNode, components, positionOfNode, type Simulation, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
 import { JOB_ARCHER, JOB_SOLDIER_SPEAR, JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED } from '../../catalog/jobs.js';
@@ -52,7 +53,7 @@ function build(sim: Simulation): void {
       health.hitpoints = ENDURANCE;
       sim.world.mut(unit, Stance).mode = systems.MILITARY_MODE.IGNORE;
     }
-    components.setMissionBehaviour(sim.world, target, components.MISSION_BEHAVIOUR.PASSIVE, true);
+    components.setMissionBehaviour(sim.world, target, MISSION_BEHAVIOUR.PASSIVE, true);
     if (i === DUEL_JOBS.length + 1) sim.world.mut(target, Health).hitpoints = 1;
     sim.enqueueSetup({ kind: 'attackUnit', entity: attacker, target });
   }

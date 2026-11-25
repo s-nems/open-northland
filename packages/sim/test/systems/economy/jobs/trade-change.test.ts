@@ -1,10 +1,9 @@
-import { parseContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   CurrentAtomic,
   Equipment,
   EquipOrder,
-  MISSION_BEHAVIOUR,
   Settler,
   Stockpile,
   setMissionBehaviour,

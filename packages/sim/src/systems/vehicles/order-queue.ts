@@ -1,8 +1,8 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   dropVehicleOrderQueue,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   QUEUEABLE_VEHICLE_ORDER_KINDS,
   type QueueableVehicleOrderCommand,
   type QueuedVehicleOrder,

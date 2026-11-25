@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Armor,
   actionPacePct,
@@ -7,7 +8,6 @@ import {
   Equipment,
   type EquipmentData,
   FULL_PACE_PCT,
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   pacedTicks,
   Settler,

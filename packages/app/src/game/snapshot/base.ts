@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  components,
   countedBy,
   entitiesWith,
   entityById,
@@ -565,33 +565,33 @@ function hasMissionBehaviour(e: SnapshotEntity, bits: number): boolean {
 /** False once a script puts the unit beyond its player's orders: the sim drops every order a player
  *  issues it, while its seat's AI keeps commanding it. */
 export function isPlayerControllable(e: SnapshotEntity): boolean {
-  return !hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.NOT_CONTROLLABLE);
+  return !hasMissionBehaviour(e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE);
 }
 
 /** A script made the settler unharmable: the sim spares its pool every blow and bite. */
 export function isInvulnerable(e: SnapshotEntity): boolean {
-  return hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.INVULNERABLE);
+  return hasMissionBehaviour(e, MISSION_BEHAVIOUR.INVULNERABLE);
 }
 
 /** A script fixed the settler's trade: the sim refuses a profession change, a lesson and a drill. */
 export function isJobLocked(e: SnapshotEntity): boolean {
-  return hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.JOB_LOCKED);
+  return hasMissionBehaviour(e, MISSION_BEHAVIOUR.JOB_LOCKED);
 }
 
 /** A script fixed the settler's name: the player may not rename it. */
 export function isNameLocked(e: SnapshotEntity): boolean {
-  return hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.IMPORTED);
+  return hasMissionBehaviour(e, MISSION_BEHAVIOUR.IMPORTED);
 }
 
 /** A script silenced the settler: it raises no notice for its player. */
 export function isSilenced(e: SnapshotEntity): boolean {
-  return hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.NO_MESSAGES);
+  return hasMissionBehaviour(e, MISSION_BEHAVIOUR.NO_MESSAGES);
 }
 
 /** A script bars the settler from getting better: the sim refuses him a coin drill he would gain nothing
  *  from. */
 export function isBarredFromExperience(e: SnapshotEntity): boolean {
-  return hasMissionBehaviour(e, components.MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE);
+  return hasMissionBehaviour(e, MISSION_BEHAVIOUR.NO_JOB_EXPERIENCE);
 }
 
 /** The barracks a soldier's coin drill runs at, while he walks there or drills; undefined on his way back. */

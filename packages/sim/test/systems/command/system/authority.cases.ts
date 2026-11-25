@@ -1,8 +1,8 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
   JobAssignment,
-  MISSION_BEHAVIOUR,
   Owner,
   Palisade,
   Position,

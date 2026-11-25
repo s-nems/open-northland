@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { Entity, Simulation } from '@open-northland/sim';
 import { components, systems } from '@open-northland/sim';
 import { grassTerrain } from '../../catalog/buildings.js';
@@ -44,13 +45,13 @@ function build(sim: Simulation): void {
   });
   const column = placeSoldier(sim, FIRST_X + SWORD_POINTS.length * SPACING, WOUNDED_POINTS);
   wound(sim, column);
-  components.setMissionBehaviour(sim.world, column, components.MISSION_BEHAVIOUR.IMPORTED, true);
+  components.setMissionBehaviour(sim.world, column, MISSION_BEHAVIOUR.IMPORTED, true);
 
   const master = spawnSettlerDirect(sim, JOB_COLLECTOR, FIRST_X, ROW_Y + 3, HUMAN_PLAYER);
   sim.world.mut(master, SettlerProgress).experience.set(COLLECTOR_TRACK, MASTER_XP);
   const marked = spawnSettlerDirect(sim, JOB_COLLECTOR, FIRST_X + 2 * SPACING, ROW_Y + 3, HUMAN_PLAYER);
   wound(sim, marked);
-  components.setMissionBehaviour(sim.world, marked, components.MISSION_BEHAVIOUR.IMPORTED, true);
+  components.setMissionBehaviour(sim.world, marked, MISSION_BEHAVIOUR.IMPORTED, true);
 }
 
 /** The weapon star sizes the projection gives the unselected people, left to right. */

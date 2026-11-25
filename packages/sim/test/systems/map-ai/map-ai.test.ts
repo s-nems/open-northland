@@ -1,4 +1,5 @@
 import type { MapAiSeat } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiOrder,
@@ -9,7 +10,6 @@ import {
   Engagement,
   MapAiState,
   type MapAiStateData,
-  MISSION_BEHAVIOUR,
   mapAiEntity,
   Owner,
   Person,

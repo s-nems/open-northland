@@ -1,3 +1,4 @@
+import { MISSION_CHEST_KINDS } from '@open-northland/data';
 import { type HalfCellNode, hexagonRing, hexNeighboursOf } from '../../../nav/halfcell.js';
 import type { NodeId, ScriptLandscapeType, TerrainGraph } from '../../../nav/terrain/index.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
@@ -5,19 +6,21 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { layScriptedLandscape } from './landscape.js';
 
-/** The original's random-chest bit order and the half-open chest-type spans it selects. */
+/** The chest-type spans each reward category of the mask selects, half-open, in bit order: the draw
+ *  picks among the enabled ones in this order. */
 const RANDOM_CHEST_GROUPS = [
-  { bit: 1, first: 94, end: 96 }, // soldiers
-  { bit: 2, first: 52, end: 53 }, // tower
-  { bit: 4, first: 91, end: 92 }, // catapult
-  { bit: 8, first: 20, end: 21 }, // goods
-  { bit: 16, first: 51, end: 73 }, // buildings and papers
-  { bit: 32, first: 0, end: 1 }, // empty/invalid: the original places nothing when selected
-  { bit: 64, first: 1, end: 7 }, // potions
-  { bit: 128, first: 7, end: 13 }, // amulets
-  { bit: 256, first: 90, end: 91 }, // wolves
-  { bit: 512, first: 24, end: 26 }, // armour
-  { bit: 1024, first: 96, end: 97 }, // lions
+  { bit: MISSION_CHEST_KINDS.SOLDIERS, first: 94, end: 96 },
+  { bit: MISSION_CHEST_KINDS.TOWER, first: 52, end: 53 },
+  { bit: MISSION_CHEST_KINDS.CATAPULT, first: 91, end: 92 },
+  { bit: MISSION_CHEST_KINDS.GOODS, first: 20, end: 21 },
+  { bit: MISSION_CHEST_KINDS.BUILDINGS_AND_PAPERS, first: 51, end: 73 },
+  // The original places nothing when this one is selected.
+  { bit: MISSION_CHEST_KINDS.EMPTY, first: 0, end: 1 },
+  { bit: MISSION_CHEST_KINDS.POTIONS, first: 1, end: 7 },
+  { bit: MISSION_CHEST_KINDS.AMULETS, first: 7, end: 13 },
+  { bit: MISSION_CHEST_KINDS.WOLVES, first: 90, end: 91 },
+  { bit: MISSION_CHEST_KINDS.ARMOUR, first: 24, end: 26 },
+  { bit: MISSION_CHEST_KINDS.LIONS, first: 96, end: 97 },
 ] as const;
 
 const NEARBY_SEARCH_RADIUS = 9;

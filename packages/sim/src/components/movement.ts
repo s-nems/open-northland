@@ -1,3 +1,4 @@
+import type { AnimalFlag } from '@open-northland/data';
 import type { Fixed } from '../core/fixed.js';
 import { defineComponent, type Entity, type World } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
@@ -46,19 +47,6 @@ export const WildHabitat = defineComponent<{
   /** The node a leader's graze leg aims at, until it decides again. */
   nextPoint?: NodeId | undefined;
 }>('WildHabitat', 'movement', { simOnly: true });
-
-/** Original behavior: the bits of a map's `setanimal` flags word an animal honours. */
-export const ANIMAL_FLAG = {
-  /** Its work center never moves. */
-  FIXED_WORK_CENTER: 1,
-  /** It never breeds. */
-  NEVER_BREEDS: 2,
-  /** Its stay range is 5 map points, whatever its species' `maximumdistancetostaypoint`. */
-  NARROW_STAY_RANGE: 4,
-  /** A blow takes none of its hitpoints; everything else about the blow still happens. */
-  TAKES_NO_DAMAGE: 8,
-} as const;
-export type AnimalFlag = (typeof ANIMAL_FLAG)[keyof typeof ANIMAL_FLAG];
 
 /** An animal's nonzero `setanimal` flags word, kept whole and passed on to the young it bears. It
  *  outlives a claim, since the bits belong to the animal rather than to its wild range. */

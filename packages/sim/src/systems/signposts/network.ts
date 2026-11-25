@@ -1,10 +1,10 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AssistantRecruit,
   CARRIER_WALK_RANGE_NODES,
   CARRIER_WALK_ROUTE_STEPS,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   Owner,
   ownerOf,
   Position,

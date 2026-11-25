@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Building,
   CARRIER_WALK_ROUTE_STEPS,
@@ -6,7 +7,6 @@ import {
   HaulFlag,
   hasMissionBehaviour,
   JobAssignment,
-  MISSION_BEHAVIOUR,
   Owner,
   ownerOf,
   PickupClaim,

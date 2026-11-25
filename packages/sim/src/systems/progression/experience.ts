@@ -2,11 +2,11 @@ import {
   type ContentSet,
   DEFAULT_BASE_REPEAT_COUNTER,
   type HumanJobExperienceType,
+  MISSION_BEHAVIOUR,
 } from '@open-northland/data';
 import {
   hasMissionBehaviour,
   isWildlife,
-  MISSION_BEHAVIOUR,
   noteSettlerProgress,
   Settler,
   SettlerProgress,

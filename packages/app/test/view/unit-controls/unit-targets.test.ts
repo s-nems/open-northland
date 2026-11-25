@@ -1,5 +1,6 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { buildSpriteScene, type DrawItem, ONE } from '@open-northland/render';
-import { components, type WorldSnapshot } from '@open-northland/sim';
+import type { WorldSnapshot } from '@open-northland/sim';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '../../../src/game/rules.js';
 import { isSettler, ownerPlayerOf } from '../../../src/game/snapshot/index.js';
@@ -650,7 +651,7 @@ describe('unit-controls targets over the renderer frame', () => {
         Settler: {},
         Owner: { player: HUMAN_PLAYER },
         Position: { x: 5 * ONE, y: 7 * ONE },
-        MissionBehaviour: { flags: components.MISSION_BEHAVIOUR.NOT_CONTROLLABLE },
+        MissionBehaviour: { flags: MISSION_BEHAVIOUR.NOT_CONTROLLABLE },
       },
     };
     snapshot = { ...snapshot, entities: [...snapshot.entities, escort] };

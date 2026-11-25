@@ -1,7 +1,7 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
-  MISSION_BEHAVIOUR,
   Owner,
   Position,
   Rider,

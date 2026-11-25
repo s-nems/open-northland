@@ -1,4 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   AiOrder,
@@ -10,7 +11,6 @@ import {
   Female,
   hasMissionBehaviour,
   MealBreak,
-  MISSION_BEHAVIOUR,
   OrderQueue,
   Owner,
   Settler,

@@ -1,4 +1,5 @@
-import { components, type WorldSnapshot } from '@open-northland/sim';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { aboutSilencedSettler, type RaisedMessage } from '../../../../src/hud/tool-panel/messages/raise.js';
 import { USER_MESSAGE_TYPE } from '../../../../src/hud/tool-panel/messages/types.js';
@@ -10,7 +11,7 @@ const snapshot: WorldSnapshot = {
   tick: 0,
   events: [],
   entities: [
-    { id: SILENCED, components: { MissionBehaviour: { flags: components.MISSION_BEHAVIOUR.NO_MESSAGES } } },
+    { id: SILENCED, components: { MissionBehaviour: { flags: MISSION_BEHAVIOUR.NO_MESSAGES } } },
     { id: ORDINARY, components: {} },
   ],
 };

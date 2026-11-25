@@ -1,5 +1,5 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  components,
   type HalfCellNode,
   hexDistanceBetween,
   hexNeighboursOf,
@@ -33,7 +33,7 @@ const SPAWNED = 3;
 const FIRST_SEAT = 2;
 const SECOND_SEAT = 3;
 const NEXT_MISSION = 1;
-const { NEEDS_FROZEN, GLOWS } = components.MISSION_BEHAVIOUR;
+const { NEEDS_FROZEN, GLOWS } = MISSION_BEHAVIOUR;
 
 function chest(kind: 'wooden' | 'magical', contents: number, node = CHEST_NODE) {
   const p = positionOfNode(node.hx, node.hy);

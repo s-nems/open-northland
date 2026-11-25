@@ -1,9 +1,5 @@
-import {
-  hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
-  NoRegeneration,
-  Settler,
-} from '../../../../components/index.js';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { hasMissionBehaviour, NoRegeneration, Settler } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';

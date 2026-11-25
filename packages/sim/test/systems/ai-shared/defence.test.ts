@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
@@ -10,7 +11,6 @@ import {
   Engagement,
   JobAssignment,
   MapAiDefence,
-  MISSION_BEHAVIOUR,
   NoRegeneration,
   Owner,
   PlayerOrder,

@@ -1,6 +1,7 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { AiControl, aiControlEntity, colonyRuns, computerModuleRuns } from '../../components/ai/control.js';
 import { isContinuingMatch, isPlayerDead } from '../../components/match.js';
-import { hasMissionBehaviour, MISSION_BEHAVIOUR } from '../../components/missions/behaviour.js';
+import { hasMissionBehaviour } from '../../components/missions/behaviour.js';
 import { isValidPlayer, ownerOf, ownersCompatible } from '../../components/players/ownership.js';
 import { buildTribes, playerPlacementTribes } from '../../components/players/placement.js';
 import type {

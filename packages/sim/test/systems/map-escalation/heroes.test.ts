@@ -1,10 +1,9 @@
-import { MapModules, type MapModulesInput } from '@open-northland/data';
+import { MapModules, type MapModulesInput, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Equipment,
   Health,
   hasMissionBehaviour,
-  MISSION_BEHAVIOUR,
   Owner,
   ScriptedName,
   Settler,

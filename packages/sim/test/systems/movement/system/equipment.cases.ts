@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
@@ -6,7 +7,6 @@ import {
   Equipment,
   type EquipmentSlot,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   PathFollow,
   PathRequest,

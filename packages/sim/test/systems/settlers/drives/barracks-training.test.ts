@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AssistantCounters,
@@ -13,7 +13,6 @@ import {
   Fleeing,
   Health,
   IdleStand,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   OrderQueue,
   Owner,

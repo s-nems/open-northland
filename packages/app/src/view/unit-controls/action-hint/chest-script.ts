@@ -1,6 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  components,
   type HalfCellNode,
   hexDistanceBetween,
   type MissionResultOp,
@@ -26,8 +26,8 @@ type BehaviourWord = Exclude<keyof Messages['hud']['chestScript'], 'script'>;
 /** The human behaviour bits a chest script hands out that change play, in the order the line names them;
  *  a bit only drawn (the glow, the import marker) goes unnamed. */
 const BEHAVIOUR_WORDS: readonly (readonly [number, BehaviourWord])[] = [
-  [components.MISSION_BEHAVIOUR.NEEDS_FROZEN, 'needsFrozen'],
-  [components.MISSION_BEHAVIOUR.WALKS_FAST, 'walksFast'],
+  [MISSION_BEHAVIOUR.NEEDS_FROZEN, 'needsFrozen'],
+  [MISSION_BEHAVIOUR.WALKS_FAST, 'walksFast'],
 ];
 
 const triggersByScript = new WeakMap<MissionScript, readonly ChestTrigger[]>();

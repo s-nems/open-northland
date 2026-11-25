@@ -1,3 +1,4 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   ASSISTANT_RECRUIT_INTENTS,
@@ -15,7 +16,6 @@ import {
   hasMissionBehaviour,
   JobAssignment,
   Marriage,
-  MISSION_BEHAVIOUR,
   ownerOf,
   Position,
   playerGoodList,

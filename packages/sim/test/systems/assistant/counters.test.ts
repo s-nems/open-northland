@@ -1,4 +1,4 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AssistantArmorOrders,
@@ -20,7 +20,6 @@ import {
   JobAssignment,
   Marriage,
   MISC_EQUIP_SLOTS,
-  MISSION_BEHAVIOUR,
   MoveGoal,
   Owner,
   PathFollow,

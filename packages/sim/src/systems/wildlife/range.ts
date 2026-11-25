@@ -1,4 +1,5 @@
-import { ANIMAL_FLAG, hasAnimalFlag, Settler, StayPoint, WildHabitat } from '../../components/index.js';
+import { ANIMAL_FLAG } from '@open-northland/data';
+import { hasAnimalFlag, Settler, StayPoint, WildHabitat } from '../../components/index.js';
 import type { Rng } from '../../core/rng.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';

@@ -1,6 +1,6 @@
+import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  MISSION_BEHAVIOUR,
   MissionBehaviour,
   PathFollow,
   PathRoute,
