@@ -290,7 +290,7 @@ export const addons = {
     },
     stepHeading: 'Dostawa {n}',
     grantsNote:
-      'Każdy żołnierz losuje szansę przydziału, potem jeden z jego towarów; z szansą na drugi dostaje jeszcze inny z nich.',
+      'Każdy żołnierz dostaje z podaną szansą jeden z towarów przydziału, a z drugą szansą jeszcze jeden, inny.',
     columns: {
       goods: 'Towary',
       chancePct: 'Szansa w %',
@@ -392,7 +392,8 @@ export const addons = {
     needsSeats: 'Dodatek potrzebuje co najmniej jednego gracza. Dodaj go w etapie Gracze.',
     sections: { seats: 'Kto nic nie zostawia' },
     sectionNotes: {
-      seats: 'Polegli tych graczy nic po sobie nie zostawiają: to, co nosili, zostaje przy ich kościach.',
+      seats:
+        'Gdy ginie postać tych graczy, jej broń, zbroja i niesione towary giną razem z nią: nikt ich nie podniesie.',
     },
     fields: { seats: 'Gracze' },
     refusals: {
@@ -445,5 +446,6 @@ export const addons = {
     listLabel: 'Mapy podrzędne',
     row: '{title} · {width} x {height} pól',
     none: 'Ta mapa nie ma map podrzędnych.',
+    later: 'Dodawanie i edycja map podrzędnych jeszcze powstają.',
   },
 } as const satisfies EditorMessages['rules']['addons'];

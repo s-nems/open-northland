@@ -307,7 +307,7 @@ export const addons = {
     },
     stepHeading: 'Fornitura {n}',
     grantsNote:
-      "Ogni soldato tira la probabilità di un'assegnazione, poi riceve una delle sue merci; con la seconda probabilità ne riceve anche un'altra.",
+      "Ogni soldato riceve con la sua probabilità una delle merci dell'assegnazione e, con la seconda, un'altra ancora.",
     columns: {
       goods: 'Merci',
       chancePct: 'Probabilità in %',
@@ -405,7 +405,7 @@ export const addons = {
     sections: { seats: 'Chi non lascia nulla' },
     sectionNotes: {
       seats:
-        'I caduti di questi giocatori non lasciano nulla: ciò che indossavano e portavano resta con le loro ossa.',
+        'Quando cade un personaggio di questi giocatori, armi, armatura e merci che portava vanno perse con lui: nessuno può raccoglierle.',
     },
     fields: { seats: 'Giocatori' },
     refusals: {
@@ -460,5 +460,6 @@ export const addons = {
     listLabel: 'Mappe secondarie',
     row: '{title} · {width} x {height} caselle',
     none: 'Questa mappa non ha mappe secondarie.',
+    later: "L'aggiunta e la modifica delle mappe secondarie sono ancora in costruzione.",
   },
 } as const satisfies EditorMessages['rules']['addons'];

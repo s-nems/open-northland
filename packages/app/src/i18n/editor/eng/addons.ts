@@ -293,7 +293,7 @@ export const addons = {
     },
     stepHeading: 'Delivery {n}',
     grantsNote:
-      'Each soldier draws the chance of a grant, then one of its goods; with the second chance he gets another of them too.',
+      "Each soldier gets one of the grant's goods at its chance, and at the second chance one more, a different one.",
     columns: {
       goods: 'Goods',
       chancePct: 'Chance in %',
@@ -396,7 +396,7 @@ export const addons = {
     sections: { seats: 'Who drops nothing' },
     sectionNotes: {
       seats:
-        'The fallen of these players leave nothing behind: what they wore and carried stays with their bones.',
+        'When a character of these players falls, its weapons, armour and carried goods are lost with it: nobody can pick them up.',
     },
     fields: { seats: 'Players' },
     refusals: {
@@ -449,5 +449,6 @@ export const addons = {
     listLabel: 'Sub-maps',
     row: '{title} · {width} x {height} cells',
     none: 'This map has no sub-maps.',
+    later: 'Adding and editing sub-maps is still being built.',
   },
 };

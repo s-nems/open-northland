@@ -261,7 +261,7 @@ export const addons = {
       upgrades: '武器更换',
     },
     stepHeading: '补给 {n}',
-    grantsNote: '每名士兵先按配给的概率抽取，再获得其中一件物品；按第二概率还会再获得另一件不同的物品。',
+    grantsNote: '每名士兵按概率获得配给中的一件物品，按第二概率再获得另一件不同的物品。',
     columns: {
       goods: '物品',
       chancePct: '概率（%）',
@@ -352,7 +352,9 @@ export const addons = {
   deathDrops: {
     needsSeats: '此附加功能至少需要一名玩家。请在“玩家”阶段添加。',
     sections: { seats: '谁什么也不留下' },
-    sectionNotes: { seats: '这些玩家的阵亡者什么也不留下：他们穿戴和携带的东西都留在遗骨旁。' },
+    sectionNotes: {
+      seats: '这些玩家的人物阵亡时，其武器、护甲和携带的物品随之消失：任何人都无法拾取。',
+    },
     fields: { seats: '玩家' },
     refusals: {
       full: '放不下更多了：最多 {max} 个。',
@@ -400,5 +402,6 @@ export const addons = {
     listLabel: '子地图',
     row: '{title} · {width} x {height} 格',
     none: '这张地图没有子地图。',
+    later: '添加和编辑子地图的功能仍在制作中。',
   },
 } as const satisfies EditorMessages['rules']['addons'];

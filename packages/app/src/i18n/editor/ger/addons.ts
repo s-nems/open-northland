@@ -304,7 +304,7 @@ export const addons = {
     },
     stepHeading: 'Lieferung {n}',
     grantsNote:
-      'Jeder Soldat würfelt die Chance einer Zuteilung, dann eine ihrer Waren; mit der zweiten Chance bekommt er noch eine andere davon.',
+      'Jeder Soldat bekommt mit der Chance eine der Waren der Zuteilung und mit der zweiten Chance noch eine andere.',
     columns: {
       goods: 'Waren',
       chancePct: 'Chance in %',
@@ -402,7 +402,8 @@ export const addons = {
     needsSeats: 'Der Zusatz braucht mindestens einen Spieler. Füge einen in der Stufe Spieler hinzu.',
     sections: { seats: 'Wer nichts zurücklässt' },
     sectionNotes: {
-      seats: 'Die Gefallenen dieser Spieler lassen nichts zurück: was sie trugen, bleibt bei ihren Gebeinen.',
+      seats:
+        'Fällt eine Figur dieser Spieler, gehen ihre Waffen, Rüstung und getragenen Waren mit ihr verloren: niemand kann sie aufheben.',
     },
     fields: { seats: 'Spieler' },
     refusals: {
@@ -458,5 +459,6 @@ export const addons = {
     listLabel: 'Unterkarten',
     row: '{title} · {width} x {height} Felder',
     none: 'Diese Karte hat keine Unterkarten.',
+    later: 'Hinzufügen und Bearbeiten von Unterkarten entstehen noch.',
   },
 } as const satisfies EditorMessages['rules']['addons'];

@@ -5,7 +5,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { MapNames } from '../names.js';
 
 /** The „Mapy podrzędne” list under the add-ons (UI.md "Dodatki"): each sub-map by its title and size,
- *  and that they play in single-player only. */
+ *  that they play in single-player only, and that adding and editing them is still being built. */
 export interface SubMapList {
   readonly element: HTMLElement;
   /** Show the map's sub-maps as the meta document lists them now. */
@@ -24,7 +24,9 @@ export function createSubMapList(
   write(note, words.note);
   const rows = element('ul', 'editor-addons__entries');
   rows.setAttribute('aria-label', words.listLabel);
-  root.append(heading, note, rows);
+  const later = element('p', 'editor-note');
+  write(later, words.later);
+  root.append(heading, note, rows, later);
   let shown: unknown = null;
   return {
     element: root,
