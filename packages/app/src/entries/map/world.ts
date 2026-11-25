@@ -29,7 +29,6 @@ import {
   depositYieldOf,
   type SimSessionRules,
 } from '../../game/match/session-rules.js';
-import { PRIMARY_TRIBE } from '../../game/rules.js';
 import {
   resolveWorldContent,
   spawnMapBerryBushes,
@@ -333,7 +332,7 @@ function spawnHarvestables(
     sim,
     map.objects,
     ir,
-    (owner) => (owner === undefined ? PRIMARY_TRIBE : playerTribe(roster, owner)),
+    (owner) => playerTribe(roster, owner),
     new Set(options.absentSeats),
   );
   const bushes = options.berryBushes === false ? null : spawnMapBerryBushes(sim, map.objects, ir);

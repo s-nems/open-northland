@@ -4,11 +4,11 @@ import { localizedMapText } from './strings.js';
 
 /**
  * The seat's tribe (`MapPlayerSlot.tribeId`), which the entities it raises are stamped with, falling back
- * to {@link PRIMARY_TRIBE} off-roster. Reading the roster row as the *build* tribe is readable-semantics
- * inference: `tribetypes.ini` scopes `allowhouse` per tribe, and the row is the only tribe a seat carries
- * before it owns anything.
+ * to {@link PRIMARY_TRIBE} off-roster and for no owner. Reading the roster row as the *build* tribe is
+ * readable-semantics inference: `tribetypes.ini` scopes `allowhouse` per tribe, and the row is the only
+ * tribe a seat carries before it owns anything.
  */
-export function playerTribe(script: Pick<MapScript, 'players'> | null, player: number): number {
+export function playerTribe(script: Pick<MapScript, 'players'> | null, player: number | undefined): number {
   return script?.players.find((p) => p.player === player)?.tribeId ?? PRIMARY_TRIBE;
 }
 

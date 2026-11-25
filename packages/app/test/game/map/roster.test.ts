@@ -21,9 +21,10 @@ describe('playerTribe', () => {
     expect(playerTribe(script, 1)).toBe(SARACEN);
   });
 
-  it('falls back off-roster and for a map that ships no roster', () => {
+  it('falls back off-roster, for no owner and for a map that ships no roster', () => {
     const script = { players: [{ player: 0, type: 'human' as const, tribeId: BYZANTINE, colorId: 1 }] };
     expect(playerTribe(script, 5)).toBe(PRIMARY_TRIBE);
+    expect(playerTribe(script, undefined)).toBe(PRIMARY_TRIBE);
     expect(playerTribe(null, 0)).toBe(PRIMARY_TRIBE);
   });
 });
