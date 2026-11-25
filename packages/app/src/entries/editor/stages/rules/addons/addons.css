@@ -146,11 +146,12 @@
   color: var(--text-hi);
   font-size: 13px;
 }
+/* Fields line up at their tops, so a note under one leaves its neighbours where they are. */
 .on-hud .editor-addon__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 6px 14px;
-  align-items: end;
+  align-items: start;
 }
 .on-hud .editor-addon__field {
   display: grid;

@@ -86,9 +86,10 @@ export function pointField<Value, Refusal extends string>(
       unset: () => ctx.unset(key),
       unsetMark: form.unset,
       settled: () => ctx.settle(key),
+      unit: form.units.hexes,
     }),
   );
-  return field(label, control.element, form.units.hexes, note).element;
+  return field(label, control.element, null, note).element;
 }
 
 /** What a line of the map's texts shows: its text in the map's language, or what a reader falls back to

@@ -197,6 +197,8 @@ export interface PointOptions<Value> {
   readonly unset: () => boolean;
   readonly unsetMark: UnsetMark;
   readonly settled: () => void;
+  /** The unit after the two fields, before the tag of a point to set. */
+  readonly unit?: string;
 }
 
 /** The tag of a value the form filled in that the author has not set yet, and its tooltip. */
@@ -244,6 +246,11 @@ export function pointControl<Value>(options: PointOptions<Value>): Control<Value
   };
   const x = axis('x');
   const y = axis('y');
+  if (options.unit !== undefined) {
+    const unit = element('span', 'editor-addon__unit');
+    write(unit, options.unit);
+    root.append(unit);
+  }
   root.append(mark);
   const tip = formatMessage(options.tip, { x: options.last.x, y: options.last.y });
   return {
