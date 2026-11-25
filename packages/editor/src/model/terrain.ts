@@ -1,0 +1,276 @@
+import { HALF_CELLS_PER_CELL, ROUGHNESS_MAX, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
+import { type DecodedTerrain, SEAT_MAX, type TerrainDocument } from '@open-northland/data/map-format';
+import type { ModelPart } from './parts.js';
+
+// A lane's largest value marks a cell or node that holds nothing in it.
+export const NO_SHADE_EXCEPTION = 0xffff;
+export const NO_ROUGHNESS_EXCEPTION = 0xff;
+export const NO_OBJECT = 0xffff_ffff;
+export const NO_OWNER = 0xff;
+/** A road node or a hand-picked cell; 0 is outside the set. */
+export const IN_SET = 1;
+
+/**
+ * The lanes of a terrain, each dense over the `width x height` cells or the `2W x 2H` nodes
+ * (FORMAT.md "Units") and row-major, so an edit writes in place and an index set of the document is
+ * a lane holding `IN_SET` or an exception. A lane keeps its array until a resize.
+ */
+export interface TerrainLanes {
+  /** The ground material at the cell's vertex, an index into `names.materials`. */
+  readonly materials: Uint16Array;
+  /** The pattern of the cell's top and bottom triangle, an index into `names.patterns`. */
+  readonly groundA: Uint16Array;
+  readonly groundB: Uint16Array;
+  /** An overlay layer of a triangle as the document holds it: `NO_OVERLAY`, or `record * 6 + pair + 1`
+   *  into `names.transitions`. */
+  readonly transitionsA1: Uint16Array;
+  readonly transitionsB1: Uint16Array;
+  readonly transitionsA2: Uint16Array;
+  readonly transitionsB2: Uint16Array;
+  readonly elevation: Uint8Array;
+  /** The `vertexcolors` palette index, 0 untinted. */
+  readonly tints: Uint8Array;
+  /** The cell's shade where it differs from the shading rule's, else `NO_SHADE_EXCEPTION`. */
+  readonly shade: Uint16Array;
+  /** `IN_SET` where the author picked the cell's transition overlays by hand. */
+  readonly picks: Uint8Array;
+  /** The node's roughness where it differs from the roughness rule's, else `NO_ROUGHNESS_EXCEPTION`. */
+  readonly roughness: Uint8Array;
+  /** `IN_SET` on the painted road. */
+  readonly roads: Uint8Array;
+  /** The landscape object at the node, an index into `names.objects`, or `NO_OBJECT`. */
+  readonly objectType: Uint32Array;
+  /** The level and the owning seat (or `NO_OWNER`) of the object at the node; nothing elsewhere. */
+  readonly objectLevel: Uint8Array;
+  readonly objectOwner: Uint8Array;
+}
+
+export type TerrainLane = keyof TerrainLanes;
+
+/** Which grid a lane covers, and the model part a change to it touches. */
+export const TERRAIN_LANES = {
+  materials: { grid: 'cells', part: 'terrain' },
+  groundA: { grid: 'cells', part: 'terrain' },
+  groundB: { grid: 'cells', part: 'terrain' },
+  transitionsA1: { grid: 'cells', part: 'terrain' },
+  transitionsB1: { grid: 'cells', part: 'terrain' },
+  transitionsA2: { grid: 'cells', part: 'terrain' },
+  transitionsB2: { grid: 'cells', part: 'terrain' },
+  elevation: { grid: 'cells', part: 'terrain' },
+  tints: { grid: 'cells', part: 'terrain' },
+  shade: { grid: 'cells', part: 'terrain' },
+  picks: { grid: 'cells', part: 'terrain' },
+  roughness: { grid: 'nodes', part: 'terrain' },
+  roads: { grid: 'nodes', part: 'terrain' },
+  objectType: { grid: 'nodes', part: 'objects' },
+  objectLevel: { grid: 'nodes', part: 'objects' },
+  objectOwner: { grid: 'nodes', part: 'objects' },
+} as const satisfies {
+  readonly [Lane in TerrainLane]: { readonly grid: 'cells' | 'nodes'; readonly part: ModelPart };
+};
+
+type LanesOn<Grid> = {
+  [Lane in TerrainLane]: (typeof TERRAIN_LANES)[Lane]['grid'] extends Grid ? Lane : never;
+}[TerrainLane];
+export type CellLane = LanesOn<'cells'>;
+export type NodeLane = LanesOn<'nodes'>;
+
+/** The terrain's name dictionaries: `materials.names`, `ground.patterns`, `transitions.records` and
+ *  `objects.types` of the document. */
+export interface TerrainNames {
+  readonly materials: readonly string[];
+  readonly patterns: readonly string[];
+  readonly transitions: readonly string[];
+  readonly objects: readonly string[];
+}
+
+export type TerrainDictionary = keyof TerrainNames;
+
+/** The terrain of the main map or a sub-map as the editor holds it. */
+export interface EditorTerrain {
+  readonly header: TerrainDocument['header'];
+  readonly width: number;
+  readonly height: number;
+  readonly names: TerrainNames;
+  readonly lanes: TerrainLanes;
+  readonly fish: TerrainDocument['fish'];
+}
+
+/** The terrain as the model owns it: a dictionary gains names at its end while an edit runs. */
+export interface TerrainState extends EditorTerrain {
+  readonly names: { readonly [Dictionary in TerrainDictionary]: string[] };
+}
+
+/**
+ * Whether `lane` may hold `value` under the terrain's dictionaries as they stand. The lane's width
+ * bounds the rest: elevation, tints and levels take any value their array holds.
+ */
+export function laneAccepts(terrain: EditorTerrain, lane: TerrainLane, value: number): boolean {
+  const { names } = terrain;
+  switch (lane) {
+    case 'materials':
+      return value < names.materials.length;
+    case 'groundA':
+    case 'groundB':
+      return value < names.patterns.length;
+    case 'transitionsA1':
+    case 'transitionsB1':
+    case 'transitionsA2':
+    case 'transitionsB2':
+      return value <= names.transitions.length * TRANSITION_PAIRS;
+    case 'shade':
+      return value <= SHADE_MAX || value === NO_SHADE_EXCEPTION;
+    case 'roughness':
+      return value <= ROUGHNESS_MAX || value === NO_ROUGHNESS_EXCEPTION;
+    case 'picks':
+    case 'roads':
+      return value <= IN_SET;
+    case 'objectType':
+      return value < names.objects.length || value === NO_OBJECT;
+    case 'objectOwner':
+      return value <= SEAT_MAX || value === NO_OWNER;
+    case 'elevation':
+    case 'tints':
+    case 'objectLevel':
+      return true;
+  }
+}
+
+/**
+ * The terrain of a decoded document in the editor's form. It takes the decoded cell lanes as its
+ * own, so the caller hands them over; a document without tints gets an untinted lane.
+ */
+export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
+  const { width, height, objects } = decoded;
+  const cells = width * height;
+  const nodes = cells * HALF_CELLS_PER_CELL * HALF_CELLS_PER_CELL;
+  return {
+    header: decoded.header,
+    width,
+    height,
+    names: {
+      materials: [...decoded.materials.names],
+      patterns: [...decoded.ground.patterns],
+      transitions: [...decoded.transitions.records],
+      objects: [...objects.types],
+    },
+    lanes: {
+      materials: decoded.materials.cells,
+      groundA: decoded.ground.a,
+      groundB: decoded.ground.b,
+      transitionsA1: decoded.transitions.a1,
+      transitionsB1: decoded.transitions.b1,
+      transitionsA2: decoded.transitions.a2,
+      transitionsB2: decoded.transitions.b2,
+      elevation: decoded.elevation,
+      tints: decoded.tints ?? new Uint8Array(cells),
+      shade: spread(
+        new Uint16Array(cells).fill(NO_SHADE_EXCEPTION),
+        decoded.shade.cells,
+        decoded.shade.values,
+      ),
+      picks: spread(new Uint8Array(cells), decoded.picks.transitions, IN_SET),
+      roughness: spread(
+        new Uint8Array(nodes).fill(NO_ROUGHNESS_EXCEPTION),
+        decoded.roughness.nodes,
+        decoded.roughness.values,
+      ),
+      roads: spread(new Uint8Array(nodes), decoded.roads.nodes, IN_SET),
+      objectType: spread(new Uint32Array(nodes).fill(NO_OBJECT), objects.nodes, objects.type),
+      objectLevel: spread(new Uint8Array(nodes), objects.nodes, objects.level),
+      objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
+    },
+    fish: decoded.fish,
+  };
+}
+
+/**
+ * The terrain as the format decodes it, its index sets gathered from the lanes in ascending order.
+ * It shares the terrain's cell lanes and dictionaries, so it holds until the next edit.
+ */
+export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
+  const { lanes, names } = terrain;
+  const objectNodes = gather(lanes.objectType, NO_OBJECT);
+  const ownedNodes = ownedOf(objectNodes, lanes.objectOwner);
+  const shadeCells = gather(lanes.shade, NO_SHADE_EXCEPTION);
+  const roughNodes = gather(lanes.roughness, NO_ROUGHNESS_EXCEPTION);
+  return {
+    header: terrain.header,
+    width: terrain.width,
+    height: terrain.height,
+    materials: { names: names.materials, cells: lanes.materials },
+    ground: { patterns: names.patterns, a: lanes.groundA, b: lanes.groundB },
+    transitions: {
+      records: names.transitions,
+      a1: lanes.transitionsA1,
+      b1: lanes.transitionsB1,
+      a2: lanes.transitionsA2,
+      b2: lanes.transitionsB2,
+    },
+    elevation: lanes.elevation,
+    tints: lanes.tints,
+    shade: {
+      cells: shadeCells,
+      values: valuesAt(lanes.shade, shadeCells, new Uint8Array(shadeCells.length)),
+    },
+    roughness: {
+      nodes: roughNodes,
+      values: valuesAt(lanes.roughness, roughNodes, new Uint8Array(roughNodes.length)),
+    },
+    roads: { nodes: gather(lanes.roads, 0) },
+    objects: {
+      types: names.objects,
+      nodes: objectNodes,
+      type: valuesAt(lanes.objectType, objectNodes, new Uint16Array(objectNodes.length)),
+      level: valuesAt(lanes.objectLevel, objectNodes, new Uint8Array(objectNodes.length)),
+      owners: {
+        nodes: ownedNodes,
+        seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
+      },
+    },
+    fish: terrain.fish,
+    picks: { transitions: gather(lanes.picks, 0) },
+  };
+}
+
+/** Writes `values` (one per index, or one for all) at `indexes` of `lane`, and returns the lane. */
+function spread<Lane extends Uint8Array | Uint16Array | Uint32Array>(
+  lane: Lane,
+  indexes: Uint32Array,
+  values: ArrayLike<number> | number,
+): Lane {
+  for (let i = 0; i < indexes.length; i++) {
+    lane[indexes[i] ?? 0] = typeof values === 'number' ? values : (values[i] ?? 0);
+  }
+  return lane;
+}
+
+/** The ascending indexes at which `lane` holds something other than `empty`. */
+function gather(lane: ArrayLike<number>, empty: number): Uint32Array {
+  let count = 0;
+  for (let i = 0; i < lane.length; i++) if (lane[i] !== empty) count++;
+  const indexes = new Uint32Array(count);
+  let at = 0;
+  for (let i = 0; i < lane.length; i++) if (lane[i] !== empty) indexes[at++] = i;
+  return indexes;
+}
+
+/** The object nodes whose object has an owner. */
+function ownedOf(objectNodes: Uint32Array, owners: Uint8Array): Uint32Array {
+  let count = 0;
+  for (const node of objectNodes) if (owners[node] !== NO_OWNER) count++;
+  const owned = new Uint32Array(count);
+  let at = 0;
+  for (const node of objectNodes) if (owners[node] !== NO_OWNER) owned[at++] = node;
+  return owned;
+}
+
+/** Fills `values` with the value of `lane` at each of `indexes`, and returns it. */
+function valuesAt<Values extends Uint8Array | Uint16Array>(
+  lane: ArrayLike<number>,
+  indexes: Uint32Array,
+  values: Values,
+): Values {
+  for (let i = 0; i < indexes.length; i++) values[i] = lane[indexes[i] ?? 0] ?? 0;
+  return values;
+}

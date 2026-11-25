@@ -7,12 +7,15 @@ import {
   decodeTerrain,
   derivedLanes,
   documentTransition,
+  encodeTerrain,
   groundLatticeOf,
   groundTable,
   type MaterialTable,
   materialTable,
   TerrainDocument,
+  writeMapDocument,
 } from '@open-northland/data/map-format';
+import { decodedTerrainOf, editorTerrainOf } from '@open-northland/editor/model';
 import { liftTerrain, type TerrainTables } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conversionViewUnderTest, hasRealIr, mapIds, mapsDir } from '../helpers.js';
@@ -134,6 +137,8 @@ interface LiftedMap {
   readonly shadeExceptions: number;
   readonly nodes: number;
   readonly roughnessExceptions: number;
+  /** Whether the document, opened into the editor's lanes and written again, gives the same bytes. */
+  readonly reopensUnchanged: boolean;
 }
 
 function liftMap(id: string, tables: TerrainTables): LiftedMap {
@@ -148,6 +153,7 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
   const dictionaries = [terrain.ground.patterns, terrain.transitions.records, terrain.objects.types];
   const served = [map.ground?.patterns, map.transitions?.types, map.objects?.types];
   const trip = materialRoundTrip(terrain, tables.materials);
+  const reopened = encodeTerrain(decodedTerrainOf(editorTerrainOf(terrain)));
   return {
     id,
     mismatches: [
@@ -162,11 +168,15 @@ function liftMap(id: string, tables: TerrainTables): LiftedMap {
     shadeExceptions: terrain.shade.cells.length,
     nodes: derived.roughness.length,
     roughnessExceptions: terrain.roughness.nodes.length,
+    reopensUnchanged:
+      writeMapDocument(TerrainDocument, reopened) === writeMapDocument(TerrainDocument, document),
   };
 }
 
-const sum = (maps: readonly LiftedMap[], field: keyof Omit<LiftedMap, 'id' | 'mismatches'>): number =>
-  maps.reduce((total, map) => total + map[field], 0);
+const sum = (
+  maps: readonly LiftedMap[],
+  field: keyof Omit<LiftedMap, 'id' | 'mismatches' | 'reopensUnchanged'>,
+): number => maps.reduce((total, map) => total + map[field], 0);
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of the content maps', () => {
   let lifted: readonly LiftedMap[] = [];
@@ -189,6 +199,10 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 terrain documents of th
 
   it('store no shade exception, the rule giving every cell its stored brightness', () => {
     expect(sum(lifted, 'shadeExceptions')).toBe(0);
+  });
+
+  it('open in the editor and write back every map byte for byte', () => {
+    expect(lifted.filter((map) => !map.reopensUnchanged).map(({ id }) => id)).toEqual([]);
   });
 
   it('store the roughness of nearly every node by the rule, not as an exception', () => {

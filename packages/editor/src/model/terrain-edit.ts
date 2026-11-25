@@ -1,0 +1,221 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS, type SubMapId } from '@open-northland/data/map-format';
+import { type Change, recordLanes } from '../history/index.js';
+import type { TerrainChange } from './changes.js';
+import type { CatalogueText } from './message.js';
+import type { StageId } from './stages.js';
+import {
+  type CellLane,
+  laneAccepts,
+  TERRAIN_LANES,
+  type TerrainDictionary,
+  type TerrainLane,
+  type TerrainState,
+} from './terrain.js';
+
+/** What an edit's undo step is called and the stage it opens. */
+export interface EditStep {
+  readonly name: CatalogueText;
+  readonly stage: StageId;
+}
+
+/**
+ * The writes of one edit to the terrain of the main map or a sub-map, such as a brush stroke of many
+ * stamps. Every write goes through it, so it keeps each changed cell's old value for undo and the box
+ * each lane changed in. `flush` tells the model's listeners what changed since the last flush, once a
+ * stamp or a frame. `finish` ends the edit, also when a write threw, so the caller finishes in
+ * `finally`; the change it returns tells the listeners the edit's whole boxes again on every undo and
+ * redo.
+ */
+export interface TerrainEdit {
+  /** Throws a RangeError for an index past the lane or a value it does not take (`laneAccepts`). */
+  set(lane: TerrainLane, index: number, value: number): void;
+  /** Keeps `[from, to)` of `lane`, which the caller then writes in place with values the lane takes,
+   *  as a recompute over a box does. */
+  keep(lane: TerrainLane, from: number, to: number): void;
+  /** The index of `name` in a dictionary, appended at its end when absent; an undo takes it off. */
+  nameIndex(dictionary: TerrainDictionary, name: string): number;
+  flush(): void;
+  /** The edit's undo step, already in effect, or null when it changed nothing. */
+  finish(step: EditStep): Change | null;
+}
+
+/** What an edit asks of the model it edits. */
+export interface EditHost {
+  /** A lane changed in a box; also on every undo and redo of the edit. */
+  changed(change: TerrainChange): void;
+  /** A dictionary gained or lost names. */
+  renamed(): void;
+  /** The edit finished, so another may begin. */
+  finished(): void;
+  /** Throws while an edit is open: an undo or redo never lands inside one. */
+  assertIdle(): void;
+}
+
+/** A string keeps two bytes per UTF-16 code unit. */
+const BYTES_PER_CODE_UNIT = 2;
+
+const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
+  materials: MAX_DICTIONARY_NAMES,
+  patterns: MAX_DICTIONARY_NAMES,
+  transitions: MAX_TRANSITION_RECORDS,
+  objects: MAX_DICTIONARY_NAMES,
+};
+
+/** A box that grows by every write: columns or `hx` in x, rows or `hy` in y. */
+interface Bounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+export function createTerrainEdit(
+  terrain: TerrainState,
+  subMap: SubMapId | null,
+  host: EditHost,
+): TerrainEdit {
+  const recorder = recordLanes();
+  const sinceFlush = new Map<TerrainLane, Bounds>();
+  const whole = new Map<TerrainLane, Bounds>();
+  /** Each grown dictionary's length before the edit. */
+  const lengthsBefore = new Map<TerrainDictionary, number>();
+  const nameIndexes = new Map<TerrainDictionary, Map<string, number>>();
+  const gridWidth = (lane: TerrainLane) =>
+    TERRAIN_LANES[lane].grid === 'cells' ? terrain.width : terrain.width * HALF_CELLS_PER_CELL;
+  let open = true;
+
+  const assertOpen = (): void => {
+    if (!open) throw new Error('terrain edit: used after finish');
+  };
+  /** Grows the lane's boxes over the indexes `[from, to)`, which lie in the lane. */
+  const touch = (lane: TerrainLane, from: number, to: number): void => {
+    const width = gridWidth(lane);
+    const firstRow = Math.floor(from / width);
+    const lastRow = Math.floor((to - 1) / width);
+    const oneRow = firstRow === lastRow;
+    const minX = oneRow ? from - firstRow * width : 0;
+    const maxX = oneRow ? to - 1 - firstRow * width : width - 1;
+    grow(sinceFlush, lane, minX, maxX, firstRow, lastRow);
+    grow(whole, lane, minX, maxX, firstRow, lastRow);
+  };
+  const changeOf = (lane: TerrainLane, bounds: Bounds): TerrainChange => {
+    const parts = [TERRAIN_LANES[lane].part];
+    const { minX, maxX, minY, maxY } = bounds;
+    return isCellLane(lane)
+      ? {
+          kind: 'cells',
+          subMap,
+          lane,
+          box: { minCol: minX, maxCol: maxX, minRow: minY, maxRow: maxY },
+          parts,
+        }
+      : { kind: 'nodes', subMap, lane, box: { minHx: minX, maxHx: maxX, minHy: minY, maxHy: maxY }, parts };
+  };
+  const flush = (): void => {
+    for (const [lane, bounds] of sinceFlush) host.changed(changeOf(lane, bounds));
+    sinceFlush.clear();
+  };
+
+  return {
+    set(lane, index, value) {
+      assertOpen();
+      if (!laneAccepts(terrain, lane, value)) {
+        throw new RangeError(`terrain edit: ${lane} does not take ${value}`);
+      }
+      const array = terrain.lanes[lane];
+      const changes = array[index] !== value;
+      recorder.set(array, index, value);
+      if (changes) touch(lane, index, index + 1);
+    },
+    keep(lane, from, to) {
+      assertOpen();
+      recorder.keep(terrain.lanes[lane], from, to);
+      if (from < to) touch(lane, from, to);
+    },
+    nameIndex(dictionary, name) {
+      assertOpen();
+      const names = terrain.names[dictionary];
+      let indexes = nameIndexes.get(dictionary);
+      if (indexes === undefined) {
+        indexes = new Map(names.map((known, index) => [known, index]));
+        nameIndexes.set(dictionary, indexes);
+      }
+      const known = indexes.get(name);
+      if (known !== undefined) return known;
+      if (names.length >= MOST_NAMES[dictionary]) {
+        throw new RangeError(`terrain edit: ${dictionary} holds ${names.length} names, the most it takes`);
+      }
+      if (!lengthsBefore.has(dictionary)) lengthsBefore.set(dictionary, names.length);
+      indexes.set(name, names.length);
+      names.push(name);
+      host.renamed();
+      return names.length - 1;
+    },
+    flush() {
+      assertOpen();
+      flush();
+    },
+    finish(step) {
+      assertOpen();
+      open = false;
+      host.finished();
+      flush();
+      const diff = recorder.finish();
+      const grown = [...lengthsBefore].map(([dictionary, length]) => ({
+        dictionary,
+        names: terrain.names[dictionary].slice(length),
+      }));
+      if (diff === null && grown.length === 0) return null;
+      const changes = [...whole].map(([lane, bounds]) => changeOf(lane, bounds));
+      let bytes = diff?.bytes ?? 0;
+      for (const { names } of grown) for (const name of names) bytes += name.length * BYTES_PER_CODE_UNIT;
+      let applied = true;
+      const replay = (apply: boolean): void => {
+        host.assertIdle();
+        if (applied === apply) throw new Error('terrain edit: apply and revert must alternate');
+        applied = apply;
+        if (apply) diff?.apply();
+        else diff?.revert();
+        for (const { dictionary, names } of grown) {
+          const dictionaryNames = terrain.names[dictionary];
+          if (apply) dictionaryNames.push(...names);
+          else dictionaryNames.length -= names.length;
+        }
+        if (grown.length > 0) host.renamed();
+        for (const change of changes) host.changed(change);
+      };
+      return {
+        stage: step.stage,
+        subMap,
+        name: step.name,
+        bytes,
+        apply: () => replay(true),
+        revert: () => replay(false),
+      };
+    },
+  };
+}
+
+function isCellLane(lane: TerrainLane): lane is CellLane {
+  return TERRAIN_LANES[lane].grid === 'cells';
+}
+
+function grow(
+  boxes: Map<TerrainLane, Bounds>,
+  lane: TerrainLane,
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+): void {
+  const bounds = boxes.get(lane);
+  if (bounds === undefined) {
+    boxes.set(lane, { minX, maxX, minY, maxY });
+    return;
+  }
+  bounds.minX = Math.min(bounds.minX, minX);
+  bounds.maxX = Math.max(bounds.maxX, maxX);
+  bounds.minY = Math.min(bounds.minY, minY);
+  bounds.maxY = Math.max(bounds.maxY, maxY);
+}

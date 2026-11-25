@@ -16,6 +16,16 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   constant or data row, labelled in one line as an editor design value.
 - The package holds no interface text. A step or problem names a key of the app's editor catalogue.
 
+## Map model
+
+- Every edit goes through the map model: terrain lanes through `editTerrain`, every other document
+  through `setDocument` or `setMeta`. The model tells its listeners each change with the box of
+  cells or nodes it touched and counts it for the next save; nothing writes a lane or swaps a
+  document around it.
+- The terrain's lanes are dense over the cells or the nodes and keep their arrays until a resize,
+  whose undo puts the same arrays back, so an undo step writes into the arrays it saw. Computed
+  lanes are never held: shade and roughness keep only the exceptions to their rules.
+
 ## Layout
 
 One package export per folder (`@open-northland/editor/<folder>`), each from its `index.ts`. There
@@ -23,7 +33,7 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 
 | Folder | Holds |
 | --- | --- |
-| `model/` | the map and its sub-maps as typed v1 documents, lanes as typed arrays; region copy, resize |
+| `model/` | the map and its sub-maps as typed v1 documents, terrain lanes as dense typed arrays, change notices; region copy, resize |
 | `history/` | one undo history per map across stages: named steps, strokes grouped, byte and depth limits |
 | `terrain/` | ground materials and transitions, height and water brushes, tints, roads, weather areas |
 | `objects/` | landscape objects, scatter presets, animals and fish |

@@ -1,3 +1,29 @@
+export type { ModelChange, NodeBox } from './changes.js';
+export {
+  type DocumentRef,
+  type EditedDocument,
+  type MapModel,
+  type MapScopeModel,
+  openMapModel,
+  type ScopeDocuments,
+} from './map-model.js';
 export type { CatalogueText } from './message.js';
 export type { ModelPart } from './parts.js';
 export { STAGES, type StageId } from './stages.js';
+export {
+  type CellLane,
+  decodedTerrainOf,
+  type EditorTerrain,
+  editorTerrainOf,
+  IN_SET,
+  NO_OBJECT,
+  NO_OWNER,
+  NO_ROUGHNESS_EXCEPTION,
+  NO_SHADE_EXCEPTION,
+  type NodeLane,
+  type TerrainDictionary,
+  type TerrainLane,
+  type TerrainLanes,
+  type TerrainNames,
+} from './terrain.js';
+export type { EditStep, TerrainEdit } from './terrain-edit.js';

@@ -1,0 +1,180 @@
+import {
+  BriefingDocument,
+  encodeIndexSet,
+  encodeLane,
+  type MapContentNames,
+  type MapDocuments,
+  type MapFiles,
+  MetaDocument,
+  ScriptDocument,
+  StringsDocument,
+  type SubMapId,
+  TerrainDocument,
+  validateMap,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
+
+export const MAP_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+export const SUB_MAP: SubMapId = 's1';
+/** The fixture terrain: 3 x 2 cells, so a node row holds 6 nodes and the lattice 24. */
+export const WIDTH = 3;
+export const HEIGHT = 2;
+export const OBJECT_TYPES = ['tree 01', 'stone 01', 'wall 01'];
+const PATTERNS = ['meadow 01', 'water 01'];
+const TRANSITIONS = ['meadow 1'];
+const MATERIALS = ['meadow green', 'water shallow'];
+const SAVED = { release: '0.9.0', at: '2026-11-01T10:00:00Z' };
+
+const header = (document: string, subMap?: string) => ({
+  document,
+  format: 1,
+  map: MAP_ID,
+  ...(subMap === undefined ? {} : { subMap }),
+});
+const empty = encodeLane([]);
+
+/**
+ * A terrain holding a value in every lane: a tinted cell, a shade exception on cell 4, a roughness
+ * exception on node 5, the road on nodes 7, 8 and 13, objects on nodes 2, 9 and 20 (the wall at 20
+ * owned by seat 1), a hand pick on cell 1 and a fish swarm.
+ */
+export function terrainDocument(subMap?: string): TerrainDocument {
+  return TerrainDocument.parse({
+    header: header('terrain', subMap),
+    width: WIDTH,
+    height: HEIGHT,
+    materials: { names: MATERIALS, cells: encodeLane([0, 0, 1, 0, 1, 1]) },
+    ground: { patterns: PATTERNS, a: encodeLane([0, 0, 1, 0, 1, 1]), b: encodeLane([0, 1, 1, 0, 1, 1]) },
+    transitions: {
+      records: TRANSITIONS,
+      a1: encodeLane([0, 3, 0, 0, 0, 0]),
+      b1: encodeLane([0, 0, 0, 0, 0, 0]),
+      a2: encodeLane([0, 0, 0, 0, 0, 0]),
+      b2: encodeLane([0, 0, 0, 1, 0, 0]),
+    },
+    elevation: encodeLane([0, 10, 20, 30, 40, 250]),
+    tints: encodeLane([0, 0, 7, 0, 0, 0]),
+    shade: { cells: encodeIndexSet([4]), values: encodeLane([200]) },
+    roughness: { nodes: encodeIndexSet([5]), values: encodeLane([3]) },
+    roads: { nodes: encodeIndexSet([7, 8, 13]) },
+    objects: {
+      types: OBJECT_TYPES,
+      nodes: encodeIndexSet([2, 9, 20]),
+      type: encodeLane([0, 1, 2]),
+      level: encodeLane([3, 1, 100]),
+      owners: { nodes: encodeIndexSet([20]), seats: encodeLane([1]) },
+    },
+    fish: [{ hx: 3, hy: 3, count: 4 }],
+    picks: { transitions: encodeIndexSet([1]) },
+  });
+}
+
+/** The same terrain untinted, flat, bare and without exceptions. */
+export function plainTerrainDocument(subMap?: string): TerrainDocument {
+  const { tints: _, ...terrain } = terrainDocument(subMap);
+  return {
+    ...terrain,
+    elevation: encodeLane([0, 0, 0, 0, 0, 0]),
+    shade: { cells: empty, values: empty },
+    roughness: { nodes: empty, values: empty },
+    roads: { nodes: empty },
+    objects: { types: [], nodes: empty, type: empty, level: empty, owners: { nodes: empty, seats: empty } },
+    fish: [],
+    picks: { transitions: empty },
+  };
+}
+
+function scriptDocument(subMap?: string) {
+  return ScriptDocument.parse({
+    header: header('script', subMap),
+    seats: [
+      { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' },
+      { seat: 1, type: 'computer', tribe: 'viking', colour: 'red' },
+    ],
+    relations: [],
+    relationLocks: [],
+    places: [],
+    groups: [],
+    signals: [],
+    tributes: [],
+    units: [
+      { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier' },
+      { id: 'u2', kind: 'person', hx: 4, hy: 2, seat: 1, tribe: 'viking', job: 'carrier' },
+    ],
+    families: [],
+    start: { papers: [], permissions: [], weather: [] },
+    folders: [{ id: 'f1', rules: [] }],
+    computer: [],
+    modules: {},
+    unparsed: [],
+  });
+}
+
+function stringsDocument(subMap?: string) {
+  return StringsDocument.parse({ header: header('strings', subMap), texts: { t1: { pol: 'Witaj' } } });
+}
+
+function briefingDocument(subMap?: string) {
+  return BriefingDocument.parse({
+    header: header('briefing', subMap),
+    pages: [{ id: 'pg1', label: 'Strona 1', layout: [{ kind: 'title', text: 't1' }] }],
+  });
+}
+
+function metaDocument() {
+  return MetaDocument.parse({
+    header: header('meta'),
+    identity: { id: MAP_ID, revision: 4, created: SAVED, saved: SAVED },
+    title: { pol: 'Dolina' },
+    language: 'pol',
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    checkedAgainst: { pack: 'c0ffee'.padEnd(64, '0') },
+    origin: { kind: 'editor' },
+    listing: { types: ['userSinglePlayer'] },
+    subMaps: [{ id: SUB_MAP, title: { pol: 'Jaskinia' } }],
+    assets: [],
+    intended: [],
+  });
+}
+
+/** The names of a data pack holding everything the fixture names. */
+const NAMES: MapContentNames = {
+  tribes: ['viking'],
+  species: [],
+  jobs: ['carrier'],
+  goods: [],
+  vehicles: [],
+  buildings: [],
+  experienceTracks: [],
+  palettes: [],
+  houses: [],
+  landscape: OBJECT_TYPES,
+  patterns: PATTERNS,
+  transitions: TRANSITIONS,
+  materials: MATERIALS,
+};
+
+/** The fixture's files in canonical form, as a store keeps them: a main map and the sub-map `s1`,
+ *  whose terrain is the plain one. */
+export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
+  const scope = (terrain: TerrainDocument, subMap?: string) => ({
+    terrain: writeMapDocument(TerrainDocument, terrain),
+    script: writeMapDocument(ScriptDocument, scriptDocument(subMap)),
+    strings: writeMapDocument(StringsDocument, stringsDocument(subMap)),
+    briefing: writeMapDocument(BriefingDocument, briefingDocument(subMap)),
+  });
+  return {
+    copy: 'whole',
+    documents: { ...scope(terrainDocument()), meta: writeMapDocument(MetaDocument, metaDocument()) },
+    subMaps: new Map([[SUB_MAP, scope(plainTerrainDocument(SUB_MAP), SUB_MAP)]]),
+    assets: null,
+  };
+}
+
+/** The fixture's documents as the validator opens them. */
+export function openedFixture(): MapDocuments {
+  const validation = validateMap(storedFiles(), NAMES);
+  if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
+  return validation.map;
+}

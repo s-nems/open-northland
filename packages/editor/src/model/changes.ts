@@ -1,0 +1,42 @@
+import type { MapDocumentKind, SubMapId } from '@open-northland/data/map-format';
+import type { CellBox } from '@open-northland/render/data';
+import type { ModelPart } from './parts.js';
+import type { CellLane, NodeLane } from './terrain.js';
+
+/** An inclusive box of half-cell nodes: what an edit of a node lane changed. */
+export interface NodeBox {
+  readonly minHx: number;
+  readonly maxHx: number;
+  readonly minHy: number;
+  readonly maxHy: number;
+}
+
+/**
+ * What one change to the map model touched, told to its listeners as it happens: a terrain lane
+ * with the box that holds every cell or node whose value changed (a write, an undo, a redo), or a
+ * whole document. `subMap` is null for the main map and for the map-wide meta document; `parts` are
+ * the parts a check reads that the change touched.
+ */
+export type ModelChange =
+  | {
+      readonly kind: 'cells';
+      readonly subMap: SubMapId | null;
+      readonly lane: CellLane;
+      readonly box: CellBox;
+      readonly parts: readonly ModelPart[];
+    }
+  | {
+      readonly kind: 'nodes';
+      readonly subMap: SubMapId | null;
+      readonly lane: NodeLane;
+      readonly box: NodeBox;
+      readonly parts: readonly ModelPart[];
+    }
+  | {
+      readonly kind: 'document';
+      readonly subMap: SubMapId | null;
+      readonly document: Exclude<MapDocumentKind, 'terrain'>;
+      readonly parts: readonly ModelPart[];
+    };
+
+export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nodes' }>;

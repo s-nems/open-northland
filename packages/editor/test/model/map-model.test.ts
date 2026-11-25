@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
+import {
+  type MapModel,
+  type MapScopeModel,
+  type ModelChange,
+  NO_OBJECT,
+  NO_SHADE_EXCEPTION,
+  openMapModel,
+} from '../../src/model/index.js';
+import { openedFixture, SUB_MAP } from '../fixtures/map.js';
+
+const STROKE = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as const;
+
+function openFixtureModel() {
+  return openMapModel(openedFixture());
+}
+
+function subMapOf(model: MapModel): MapScopeModel {
+  const scope = model.subMaps.get(SUB_MAP);
+  if (scope === undefined) throw new Error(`the fixture holds the sub-map ${SUB_MAP}`);
+  return scope;
+}
+
+describe('map model', () => {
+  it('undoes a terrain edit as one step restoring every lane it wrote, and redoes it', () => {
+    const model = openFixtureModel();
+    const { lanes } = model.main.terrain;
+    const before = { groundA: [...lanes.groundA], objectType: [...lanes.objectType] };
+    const history = createHistory();
+    history.begin(STROKE.name);
+    const edit = model.editTerrain(null);
+    edit.set('groundA', 0, 1);
+    edit.set('groundA', 5, 0);
+    edit.set('objectType', 9, NO_OBJECT);
+    const change = edit.finish(STROKE);
+    if (change !== null) history.record(change);
+    history.end();
+
+    history.undo();
+    expect({ groundA: [...lanes.groundA], objectType: [...lanes.objectType] }).toEqual(before);
+    history.redo();
+    expect([lanes.groundA[0], lanes.groundA[5], lanes.objectType[9]]).toEqual([1, 0, NO_OBJECT]);
+  });
+
+  it('tells each flushed lane with the box it changed in, and the whole edit again on undo', () => {
+    const model = openFixtureModel();
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const edit = model.editTerrain(null);
+    edit.set('elevation', 1, 9);
+    edit.flush();
+    edit.set('elevation', 3, 9);
+    // A node row holds 6 nodes: node 10 is hx 4 of row 1, node 20 hx 2 of row 3, node 15 hx 3 of row 2.
+    edit.set('objectType', 10, 0);
+    edit.set('objectType', 20, 0);
+    edit.set('objectType', 15, 1);
+    const change = edit.finish(STROKE);
+    const stamps = heard.splice(0);
+    change?.revert();
+
+    const cells = (minCol: number, maxCol: number, minRow: number, maxRow: number) => ({
+      kind: 'cells',
+      subMap: null,
+      lane: 'elevation',
+      box: { minCol, maxCol, minRow, maxRow },
+      parts: ['terrain'],
+    });
+    const objects = {
+      kind: 'nodes',
+      subMap: null,
+      lane: 'objectType',
+      box: { minHx: 2, maxHx: 4, minHy: 1, maxHy: 3 },
+      parts: ['objects'],
+    };
+    expect(stamps).toEqual([cells(1, 1, 0, 0), cells(0, 0, 1, 1), objects]);
+    expect(heard).toEqual([cells(0, 1, 0, 1), objects]);
+  });
+
+  it('refuses a value its lane does not take', () => {
+    const edit = openFixtureModel().editTerrain(null);
+    // Two patterns, one transition record, a shade up to 255, seats 0 to 15.
+    for (const [lane, value] of [
+      ['groundB', 2],
+      ['transitionsA1', 7],
+      ['shade', 256],
+      ['objectOwner', 16],
+    ] as const) {
+      expect(() => edit.set(lane, 0, value)).toThrow(RangeError);
+    }
+    edit.set('transitionsA1', 0, 6);
+    edit.set('shade', 4, NO_SHADE_EXCEPTION);
+    edit.set('objectType', 2, NO_OBJECT);
+  });
+
+  it('takes a name it added to a dictionary back off with its undo, and adds it again on redo', () => {
+    const model = openFixtureModel();
+    const { names, lanes } = model.main.terrain;
+    const edit = model.editTerrain(null);
+    const sand = edit.nameIndex('patterns', 'sand 01');
+    expect(edit.nameIndex('patterns', 'water 01')).toBe(1);
+    edit.set('groundA', 0, sand);
+    const change = edit.finish(STROKE);
+
+    change?.revert();
+    expect([names.patterns, lanes.groundA[0]]).toEqual([['meadow 01', 'water 01'], 0]);
+    change?.apply();
+    expect([names.patterns, lanes.groundA[0]]).toEqual([['meadow 01', 'water 01', 'sand 01'], 2]);
+  });
+
+  it('names the documents and terrain lanes changed after a generation', () => {
+    const model = openFixtureModel();
+    const opened = model.generation;
+    const edit = model.editTerrain(null);
+    edit.set('materials', 0, 1);
+    edit.set('roads', 7, 0);
+    edit.finish(STROKE);
+    model.setDocument(SUB_MAP, 'script', subMapOf(model).script, ['units']);
+    const later = model.generation;
+    model.setMeta({ ...model.meta, title: { pol: 'Dolina rzeki' } }, ['texts']);
+    const raise = model.editTerrain(null);
+    raise.set('elevation', 0, 5);
+    raise.finish(STROKE);
+
+    expect(model.edited(opened)).toEqual([
+      { subMap: null, document: 'meta', lanes: [] },
+      { subMap: null, document: 'terrain', lanes: ['materials', 'roads', 'elevation'] },
+      { subMap: SUB_MAP, document: 'script', lanes: [] },
+    ]);
+    expect(model.edited(later)).toEqual([
+      { subMap: null, document: 'meta', lanes: [] },
+      { subMap: null, document: 'terrain', lanes: ['elevation'] },
+    ]);
+  });
+
+  it('keeps no step and marks nothing edited for an edit that wrote back the values held', () => {
+    const model = openFixtureModel();
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const edit = model.editTerrain(null);
+    edit.set('groundA', 2, 1);
+    expect(edit.finish(STROKE)).toBeNull();
+    expect([heard, model.edited(0)]).toEqual([[], []]);
+  });
+
+  it('opens one terrain edit at a time and runs no undo inside one', () => {
+    const model = openFixtureModel();
+    const first = model.editTerrain(null);
+    first.set('elevation', 0, 1);
+    const change = first.finish(STROKE);
+    const open = model.editTerrain(null);
+    expect(() => model.editTerrain(SUB_MAP)).toThrow();
+    expect(() => change?.revert()).toThrow();
+    open.finish(STROKE);
+    change?.revert();
+    expect(model.main.terrain.lanes.elevation[0]).toBe(0);
+  });
+
+  it('keeps every document under its own header', () => {
+    const model = openFixtureModel();
+    expect(() => model.setDocument(null, 'strings', subMapOf(model).strings, ['texts'])).toThrow();
+    expect(() =>
+      model.setMeta({ ...model.meta, header: { ...model.meta.header, map: 'another' } }, ['texts']),
+    ).toThrow();
+  });
+});
