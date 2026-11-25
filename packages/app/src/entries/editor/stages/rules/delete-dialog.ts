@@ -1,10 +1,9 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { DeletedLines } from '@open-northland/editor/rules';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
-import { createHudPlane } from '../../../../hud/dom/root.js';
-import { createHudWindow } from '../../../../hud/dom/window.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import { openEditorDialog } from '../../shell/dialog.js';
 import type { Deletion, NamingLine } from './deletion.js';
 
 /** Design px of the dialog's width, an editor design value. */
@@ -35,8 +34,8 @@ export interface DeleteDialog {
  * The dialog „Usuń” opens (UI.md "Rule list" and "Opened rule"): the rules to delete and every line of
  * another rule that names one of them. Those lines can stay with their rule field empty, which blocks
  * play until the author fills it, or go with the rules; the dialog says what each choice leaves, the
- * rules the second one leaves without a condition among it. Modal: it keeps the keyboard inside, Enter confirms the primary choice
- * and Esc cancels.
+ * rules the second one leaves without a condition among it. Enter confirms the primary choice and Esc
+ * cancels.
  */
 export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const { words, deletion } = deps;
@@ -44,13 +43,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, tag), { count });
   const rules = deletion.rules.length;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'editor-dialog';
-  const plane = createHudPlane(deps.scale);
-  plane.element.classList.add('editor');
-  dialog.append(plane.element);
   const title = counted(words.title, rules);
-  dialog.setAttribute('aria-label', title);
   const named = deletion.lines.length;
   const one = rules === 1;
   const subtitle =
@@ -59,15 +52,14 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
         ? words.unnamedOne
         : words.unnamedMany
       : counted(one ? words.namedOne : words.namedMany, named);
-  const window = createHudWindow(plane.element, {
+  const dialog = openEditorDialog({
     title,
     subtitle,
-    closeLabel: deps.closeLabel,
     width: DIALOG_WIDTH,
-    compact: true,
+    scale: deps.scale,
+    closeLabel: deps.closeLabel,
+    closed: deps.closed,
   });
-  window.element.classList.add('editor-dialog__window');
-  window.element.tabIndex = -1;
 
   const listOf = <Item>(items: readonly Item[], text: (item: Item) => string): HTMLElement => {
     const list = element('ul', 'editor-dialog__list');
@@ -88,7 +80,7 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
     write(paragraph, text);
     return paragraph;
   };
-  window.body.append(listOf(deletion.rules, deps.title));
+  dialog.body.append(listOf(deletion.rules, deps.title));
   if (named > 0) {
     const heading = element('h3', 'on-section');
     write(heading, words.lines);
@@ -102,24 +94,24 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
       ...(deletion.neverFires.length > 0 ? [titled(words.neverFires, deletion.neverFires)] : []),
     ];
     const removed = lost.length > 0 ? lost.join(words.consequences) : words.removeOnly;
-    window.body.append(
+    dialog.body.append(
       heading,
       listOf(deletion.lines, deps.line),
       note(words.keep, 'editor-dialog__choice'),
       note(formatMessage(words.remove, { what: removed }), 'editor-dialog__choice'),
     );
   }
-  window.body.append(note(words.undo));
+  dialog.body.append(note(words.undo));
 
   const foot = element('div', 'editor-dialog__foot');
   const cancel = button('on-button');
   write(cancel, words.cancel);
-  cancel.addEventListener('click', () => close());
+  cancel.addEventListener('click', () => dialog.close());
   const choice = (label: string, lines: DeletedLines, primary: boolean): HTMLButtonElement => {
     const action = button(primary ? 'on-button on-button--primary' : 'on-button');
     write(action, label);
     action.addEventListener('click', () => {
-      close();
+      dialog.close();
       deps.confirm(lines);
     });
     return action;
@@ -129,30 +121,13 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   foot.append(cancel);
   if (named > 0) foot.append(choice(counted(words.keepLines, rules), 'clear', false));
   foot.append(primary);
-  window.body.append(foot);
+  dialog.body.append(foot);
 
-  let open = true;
-  function close(): void {
-    if (!open) return;
-    open = false;
-    dialog.close();
-  }
-  dialog.addEventListener('close', () => {
-    open = false;
-    dialog.remove();
-    deps.closed();
-  });
-  window.onDismiss(close);
-  dialog.addEventListener('keydown', (event) => {
+  dialog.element.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || (event.target instanceof Element && event.target.closest('button') !== null))
       return;
     event.preventDefault();
     primary.click();
   });
-  document.body.append(dialog);
-  window.open();
-  dialog.showModal();
-  // On the window itself, so Enter confirms and no choice is pressed by accident.
-  window.element.focus();
-  return { close };
+  return { close: dialog.close };
 }
