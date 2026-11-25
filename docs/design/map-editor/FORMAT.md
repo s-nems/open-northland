@@ -266,9 +266,9 @@ interface TerrainDocument {
 | --- | --- | --- | --- |
 | ground, transitions, objects, elevation, tints, roads, fish | stored | authored or baked by the editor around each change | |
 | continents (`lmco`) | computed at load, never stored | flood fill over nodes typed land, water or void by their touching triangles; neighbouring nodes of one type join, without the edge rule and without the map frame; a region under 20 nodes is void (0); regions are numbered from 1 in row-major order of their first node; each fish swarm takes the label at its node | 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the original ids match on 91, and no reader needs them. No continent goal answers differently; fishing changes on 18 maps (U3) |
-| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | a weighted difference of three neighbouring heights on the staggered grid around neutral 127, compressed at both ends of the range; a cell next to a triangle of logic type 0 is 0, which makes the border fade | exact on 129 maps, 99.85% of cells on the last |
-| roughness (`lmpr`) | computed at load, then `roughness` exceptions overwrite | the floor of the mean `moveresistance` (`trianglepatterntypes`) over the land triangles touching the node; water nodes and road nodes take 1, void nodes 0 | exact on 105 maps, at least 99.66% of nodes on the rest; rebuilt from this wording on the 179 content maps, exact on 31, with residue beside the map border (U2) |
-| road presence (`lmro`) | computed | set where `roads` lists the node | exact on 130, and on the 180 files of the data pack |
+| brightness (`embr`) | computed at load, then `shade` exceptions overwrite | with `h` the cell's height, `s` the height two rows below it, `t` the height west of that and `w` the height west of its south-west neighbour, `d = 3 · (h − t) + s − w`; the shade is `127 + 3d / 2` truncated toward zero, every 4 steps above 200 or below 60 count as one, and it is clamped to 4..255. A cell is 0 when a triangle at its vertex is of logic type 0 or off the map, or a height it reads is off the map, which makes the border fade | 179 content maps: every cell, no exception (U1). Exact on 129 of the 130 owned files; the last differs in 983 cells of 15 rows above its bottom edge |
+| roughness (`lmpr`) | computed at load from the continents, then `roughness` exceptions overwrite | 0 where no continent is (void, and land or water regions under 20 nodes); 1 on a road node; otherwise the floor of the mean `moveresistance` (`trianglepatterntypes`) over the touching triangles of the node's own kind, the walkable ones on land and the water ones on water | 179 content maps: 29,513,975 of 29,515,512 nodes, exact on 148; 1,537 exceptions on 31 maps (U2) |
+| road presence (`lmro`) | computed, as the `roads` set itself | set where `roads` lists the node; the roughness rule reads it and no lane is built | exact on 130, and on the 180 files of the data pack |
 | `typeIds`, `shore` (`lmms`) | dropped | no reader: collision builds its own grid from ground and objects (`packages/app/src/content/map/collision.ts:184`), and nothing reads `shore` | |
 
 Ground and transitions are stored, and the editor bakes them from `materials` around a stroke: a
@@ -283,7 +283,7 @@ deterministic: no floats, no `Math.random`, no iteration order that depends on a
 only draws, but follows the same rule so the editor and the game agree byte for byte. A computed
 lane's rule is part of the format: a release that changes a rule bumps
 `MAP_FORMAT_VERSION`, and its migration step writes exceptions that keep every existing map's values.
-The exact brightness coefficients are owed ("Unknowns" U1).
+The rules are `packages/data/src/map-format/derive/`.
 
 ## Script document
 
@@ -1172,16 +1172,24 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 
 Each names the spike that settles it (PLAN.md M0) and the default an implementer uses until then.
 
-- **U1 Brightness.** The research names three neighbouring heights and a compression, not the
-  coefficients. Re-derive them as project code, test on synthetic slopes, compare with `embr` on all
-  owned maps; the exception count per map is the result. M1-04b. Default: the rule gives the neutral 127
-  (`BRIGHTNESS_NEUTRAL`, `packages/render/src/data/terrain/brightness.ts`) everywhere, and the importer
-  stores every cell that differs as a `shade` exception, so imported maps look unchanged.
-- **U2 Roughness with roads.** The road part is closed by M0-S5: `lmpr` is 1 on 8,684 of the 8,688
-  road nodes (the other 4 are not walkable), and with road nodes at 1 the rule leaves no residue on
-  any road node. The rule as worded in "Stored and computed lanes" still leaves 15,636 nodes on the
-  179 maps, about half of them beside a border triangle, and is exact on 31 maps only. M1-04b settles
-  the rest. Default: every differing node is a `roughness` exception.
+- **U1 Brightness. Closed by M1-04b.** The rule in "Stored and computed lanes" gives every cell of
+  the 179 content maps its `embr` value, so no content map stores a `shade` exception; of the 130
+  owned files it misses one, in 983 cells of 15 rows above its bottom edge. The edge of the map is an
+  editor design value: original maps keep a void frame, so none reads a height off the map.
+- **U2 Roughness. Closed by M1-04b.** The residue beside border triangles was nodes no continent
+  holds: they are 0. The rule in "Stored and computed lanes" gives 29,513,975 of the 29,515,512 nodes
+  of the 179 maps their `lmpr` value, every node on 148 maps, where the wording before missed 15,636
+  nodes and was exact on 31 maps. The importer stores the other 1,537 as `roughness` exceptions, 6,483
+  bytes over the corpus: 925 lie where the computed continents split the nodes otherwise than `lmco`,
+  612 where `lmco` and `lmpr` disagree with each other. Per map: `wybrzeze_czarow_sub4` 375,
+  `wybrzeze_czarow_sub3` 298, `flagomania_1_0_01` 176, `wybrzeze_czarow_sc1` and `_sc2` 91 each,
+  `mroczny_swiat_sub2` 86, `czarnoksieznik_z_szeolu` 63, `saracen_1_sub_1` 57, `upadek_krola_sub` 42,
+  `saracen_3_sub_1` 39, `w_oku_niepewnosci` 29, `cn_2_dni_sub` and `saracen_4_sub_2` 24 each,
+  `smocza_kraina` 18, `wonder-campaign_03_01` 17, `boso_przez_swiat_sub3`, `cn_4` and `oczy_weza` 13
+  each, `cn_0` 10, `kraina_starych_bohaterow_sub1` 9, `zdradziecka_mielizna_sub1` 8, `cn_1` and `cn_6`
+  6 each, `krol_przeleczy`, `lowcypustyni2`, `saracen_3_sub_3` and `wielkie_sprzatanie_2_0` 5 each,
+  `cn_3` and `trybuty_dwoch_swiatow` 3 each, `boso_przez_swiat_sub2` 2, `magiczny_las` 1, every other
+  map none.
 - **U3 Continents. Closed by M0-S5.** Continents are labelled at load and never stored, by the rule
   in "Stored and computed lanes": the node kinds of `groundLattice`, the six lattice neighbours
   joined. The two continent goals of the corpus (`HumanIsOnContinent` on `asgard-campaign_01_04`,

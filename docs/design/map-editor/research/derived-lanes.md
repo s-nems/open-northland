@@ -11,8 +11,8 @@ from another implementation (`docs/LEGAL.md`, "Independent implementation").
 
 | Lane | Rule that reproduces it | Result on 130 maps |
 | --- | --- | --- |
-| `embr` brightness | A weighted difference of three neighbouring heights on the staggered grid around neutral 127, compressed at both ends of the range; a cell next to a triangle of logic type 0 is black, which is the whole border fade | exact on 129, 99.85% on the last |
-| `lmpr` roughness | Floor of the mean of a per-logic-type cost over the land triangles touching the node; water and road nodes take 1, void 0 | exact on 105, at least 99.66% on the rest; the rule as worded here, rebuilt on the 179 content maps, is exact on only 31 ("Roads" below) |
+| `embr` brightness | A weighted difference of three neighbouring heights on the staggered grid around neutral 127, compressed at both ends of the range; a cell next to a triangle of logic type 0 is black, which is the whole border fade. The coefficients are in FORMAT.md "Stored and computed lanes" | exact on 129, 99.85% on the last (983 cells in 15 rows above its bottom edge); on the 179 content maps exact on every cell |
+| `lmpr` roughness | Floor of the mean `moveresistance` over the triangles of the node's own kind touching it; road nodes take 1, nodes no continent holds 0 | exact on 95 with the continents computed, 111 with the stored `lmco`; on the 179 content maps 99.995% of nodes, exact on 148 ("Roads" below) |
 | `lmms` band | Distance, capped at 7, from the nearest node that is void, blocked, at a continent edge or beside one | exact on 109, at least 97.94% on the rest |
 | `lmro` | Set where the `emmi` road lane is not zero | exact on 130; on all 180 `map.dat` files of the data pack too |
 | `lmco` continents | The rule under "Continents" below | on the 179 content maps: same partition up to renumbering on 151, at least 98.97% of nodes on the rest; the ids themselves match on 91 (on these 130 files: 100 and 49) |
@@ -34,8 +34,6 @@ What stays open:
 - The transition rule is a usable editor rule, not a confirmed description of how the original
   computes: see "What stays uncertain" below.
 - The walk-sector tables, the `emm1` lane and the `lmlt` lane were not tested.
-- The full roughness rule: the wording in the table leaves residue at nodes beside the map border
-  ("Roads" below). PLAN.md M1-04b owns it.
 - `docs/formats/MAPDAT.md` says the fish table's tail value is 500 throughout. Measured tails run
   0 to 260 and 34 maps carry populated slots past the tail. The decoder reads the right swarms on
   all 130 maps; only the sentence is wrong.
@@ -142,8 +140,12 @@ painted road is an ordinary road of the match.
 walkable. The table's roughness rule, rebuilt here without roads, misses 22,906 nodes over the 179
 maps, 7,270 of them road nodes. With road nodes at 1 it misses no road node and 15,636 nodes in all
 (0.05% of 29.5 million; worst map 97.72%), exact on 31 maps. About half of that residue (7,629 nodes)
-touches a triangle of logic type 0, so the wording misses a detail at the border; the 105 exact maps
-of the earlier check were not reproduced from it. The full rule is PLAN.md M1-04b's.
+touches a triangle of logic type 0, so the wording misses a detail at the border. The detail is the
+continents: a node no continent holds, void or in a region under 20 nodes, is 0. With it and with
+the mean taken over the touching triangles of the node's own kind (the walkable ones on land, the water
+ones on water), the rule misses 1,537 nodes on 31 maps and is exact on 148: 925 of the nodes lie
+where the computed continents split the nodes otherwise than `lmco`, 612 where `lmco` and `lmpr`
+disagree with each other. With the stored `lmco` in place of the computed continents it misses 619.
 
 **Seeding the roads into the simulation's road network.** A probe laid each map's `emmi` nodes into
 the road network right after the world build of all 45 maps and ran 6,000 ticks (8 minutes 20
