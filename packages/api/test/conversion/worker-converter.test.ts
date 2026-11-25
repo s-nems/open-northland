@@ -6,6 +6,7 @@ import { type ArchiveConverter, WorkerArchiveConverter } from '../../src/convers
 import { type ApiServer, startApiServer } from '../../src/server.js';
 import { DataStore } from '../../src/store.js';
 import {
+  CONVERSION_VIEW,
   catalogEntry,
   FakeFiles,
   harness,
@@ -43,7 +44,7 @@ describe('worker archive conversion', () => {
   const directories: string[] = [];
   let api: ApiServer | undefined;
   const converter = (timeoutMs = 5000, worker = SYNTHETIC_WORKER): WorkerArchiveConverter => {
-    const instance = new WorkerArchiveConverter(timeoutMs, worker);
+    const instance = new WorkerArchiveConverter(CONVERSION_VIEW, timeoutMs, worker);
     converters.push(instance);
     return instance;
   };

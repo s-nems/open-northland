@@ -6,7 +6,7 @@ import { detectArchiveFormat, openArchive, openNsis } from '../src/archives/open
 import { convertMapTree } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
-import { mapDat, plaintextMap, under } from './support/maps.js';
+import { mapDat, plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
 import { encodeNsis2, NSIS_VAR_TEMP, type NsisSetupFile } from './support/nsis.js';
 import { encodeTar } from './support/tar.js';
 
@@ -84,7 +84,10 @@ describe('openNsis', () => {
         bytes: typeof content === 'string' ? new TextEncoder().encode(content) : content,
       }),
     );
-    const conversion = await convertMapTree(await openNsis(encodeNsis2(files)), { provenance: 'user' });
+    const conversion = await convertMapTree(await openNsis(encodeNsis2(files)), {
+      terrainTables: TERRAIN_TABLES,
+      provenance: 'user',
+    });
     expect(conversion.skipped).toEqual([]);
     const [map] = conversion.maps;
     expect(map?.id).toBe('vvv');

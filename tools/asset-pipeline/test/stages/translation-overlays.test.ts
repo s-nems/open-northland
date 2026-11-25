@@ -19,7 +19,7 @@ import { mapSourceTextDigest } from '@open-northland/map-import';
 import type { TranslationOverlays } from '@open-northland/translations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
-import { buildMapDat } from '../../../../packages/formats/test/fixtures/mapdat.js';
+import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
@@ -82,8 +82,8 @@ const warnings = (): string[] => warn.mock.calls.map((call: unknown[]) => String
 
 describe('base maps stage', () => {
   it('takes a source-language overlay on a community map only, and an overlay language anywhere', async () => {
-    const community = buildMapDat(2, 1, [3, 3, 6, 6, 3, 3, 6, 6]);
-    const loose = buildMapDat(1, 1, [2, 2, 2, 2]);
+    const community = groundedMapDat(2, 1, [3, 3, 6, 6, 3, 3, 6, 6]);
+    const loose = groundedMapDat(1, 1, [2, 2, 2, 2]);
     await temp.write('maps/community/fjord/map.dat', community);
     await temp.write('maps/community/fjord/text/pol/strings.ini', utf8('[text]\nstring "Fjord"\n'));
     await temp.write('Data/maps/loose/map.dat', loose);
@@ -104,7 +104,7 @@ describe('base maps stage', () => {
       }),
     };
 
-    const done = await convertMapDatTree(roots, temp.out);
+    const done = await convertMapDatTree(roots, temp.out, TERRAIN_TABLES);
 
     const strings = async (id: string) =>
       MapStrings.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`)));
@@ -136,7 +136,7 @@ describe('base maps stage, an edit of a community map', () => {
   const shippedStrings = { 0: 'Samouczk', 1: 'Zbuduj farme.' };
 
   it('takes the text edit from the overlay and the marker repair from the correction', async () => {
-    const dat = buildMapDat(1, 1, [2, 2, 2, 2]);
+    const dat = groundedMapDat(1, 1, [2, 2, 2, 2]);
     await temp.write(`${folder}/map.dat`, dat);
     await temp.write(
       `${folder}/mission.inc`,
@@ -179,7 +179,7 @@ describe('base maps stage, an edit of a community map', () => {
       }),
     };
 
-    const [map] = await convertMapDatTree(roots, temp.out);
+    const [map] = await convertMapDatTree(roots, temp.out, TERRAIN_TABLES);
 
     corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
@@ -444,7 +444,7 @@ describe('campaigns stage', () => {
     const pack = join(temp.root, 'pack');
     const digests: string[] = [];
     for (const [index, id] of MAPS.entries()) {
-      const dat = buildMapDat(1, 1, [index, index, index, index]);
+      const dat = groundedMapDat(1, 1, [index, index, index, index]);
       digests.push(digestOf(dat));
       const dir = join(pack, 'campaigns', CAMPAIGN, 'maps', id);
       await writeFileWithParents(join(dir, 'world/map.dat'), dat);
@@ -478,7 +478,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [source()], temp.out, new Set());
+    const result = await convertCampaignStage(roots, pack, [source()], temp.out, new Set(), TERRAIN_TABLES);
 
     const [campaign] = result.index.campaigns;
     expect(campaign?.languages).toEqual(['pol', 'chs']);
@@ -506,7 +506,7 @@ describe('campaigns stage', () => {
     const pack = join(temp.root, 'pack');
     const keys: string[] = [];
     for (const [index, id] of MAPS.entries()) {
-      const dat = buildMapDat(1, 1, [index, index, index, index]);
+      const dat = groundedMapDat(1, 1, [index, index, index, index]);
       keys.push(mapOverlayDatKey(digestOf(dat)));
       const dir = join(pack, 'campaigns', CAMPAIGN, 'maps', id);
       await writeFileWithParents(join(dir, 'world/map.dat'), dat);
@@ -546,7 +546,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [campaign], temp.out, new Set());
+    const result = await convertCampaignStage(roots, pack, [campaign], temp.out, new Set(), TERRAIN_TABLES);
 
     const [entry] = result.index.campaigns;
     expect(entry?.languages).toEqual(['pol', 'ita']);

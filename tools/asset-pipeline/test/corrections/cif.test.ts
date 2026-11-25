@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { decodeCifStringArray } from '@open-northland/formats/cif';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
-import { buildMapDat } from '../../../../packages/formats/test/fixtures/mapdat.js';
+import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
@@ -85,9 +85,9 @@ describe('decoded CIF source corrections', () => {
   );
 
   it('feeds corrected properties to the real map conversion without rewriting source bytes', async () => {
-    await writeFile(join(data, 'maps/community/sample/map.dat'), buildMapDat(1, 1, [2, 2, 2, 2]));
+    await writeFile(join(data, 'maps/community/sample/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
     const corrections = await load();
-    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'));
+    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
     expect(map?.script?.missions[0]?.goals).toEqual([
       { key: 'goal', values: ['GoodsGlobal', '0', 'crockery', '1'] },
     ]);

@@ -7,6 +7,7 @@ import { CatalogSync, downloadsOf } from './catalog/sync.js';
 import { apiConfigFromEnvironment } from './config.js';
 import { ConversionService } from './conversion/service.js';
 import { ConversionStore } from './conversion/store.js';
+import { viewConverter } from './conversion/view.js';
 import { WorkerArchiveConverter } from './conversion/worker-converter.js';
 import { errorMessage, logLine } from './log.js';
 import { NEWS_FILE_NAME } from './news/document.js';
@@ -21,11 +22,17 @@ try {
   const store = new DataStore(config.dataDir);
   await store.init();
   const { maps: mapOverlays } = await loadTranslationOverlays();
+  const converter = await viewConverter(
+    config.dataDir,
+    IR_VERSION,
+    (view) => new WorkerArchiveConverter(view, config.convertTimeoutMs),
+    logLine,
+  );
   let server: ApiServer | null = null;
   const conversions = new ConversionService({
     store: new ConversionStore(config.dataDir, IR_VERSION),
     fetch,
-    converter: new WorkerArchiveConverter(config.convertTimeoutMs),
+    converter,
     mapOverlays,
     concurrency: config.convertConcurrency,
     publish: (snapshot) => server?.publish(snapshot),

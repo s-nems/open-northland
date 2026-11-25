@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { CATALOG_MAP_ID, type CatalogConvertedMap, mapStringLanguages } from '@open-northland/data';
-import { convertMapTree, mapFiles, openArchive, renamedMap } from '@open-northland/map-import';
+import type { MapConversionView } from '@open-northland/data/map-format';
+import { convertMapTree, mapFiles, openArchive, renamedMap, terrainTables } from '@open-northland/map-import';
 import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, catalogOverlaySource } from './overlays.js';
 
@@ -26,6 +27,8 @@ export interface ArchiveConversion {
 export interface ConvertArchiveOptions {
   readonly unrarWasm: ArrayBuffer;
   readonly mapOverlays: CatalogMapOverlays;
+  /** The content rows the maps are lifted with (`readConversionView`). */
+  readonly view: MapConversionView;
   readonly onWarning?: (message: string) => void;
 }
 
@@ -58,6 +61,7 @@ export async function convertArchive(
   });
   const { maps: converted, skipped } = await convertMapTree(tree, {
     provenance: 'catalog',
+    terrainTables: terrainTables(options.view),
     overlays: catalogOverlaySource(options.mapOverlays),
     onWarning,
   });

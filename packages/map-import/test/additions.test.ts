@@ -4,7 +4,7 @@ import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
 import { mapIdFromFolderName } from '../src/folders.js';
 import { treeOf } from './support/folder.js';
-import { mapDat, plaintextMap } from './support/maps.js';
+import { mapDat, plaintextMap, TERRAIN_TABLES } from './support/maps.js';
 
 const NAME = 'Forteca Ragnarok';
 const BASE_FOLDER = 'SPECJALNA- FORTECA';
@@ -51,6 +51,7 @@ function additions(over: Record<string, unknown> = {}) {
 
 function convert(file: unknown, files: Record<string, string | Uint8Array> = plaintextMap(NAME)) {
   return convertMapFolder(treeOf({ ...files, [MAP_ADDITIONS_FILE]: JSON.stringify(file) }), '', {
+    terrainTables: TERRAIN_TABLES,
     provenance: 'mod',
   });
 }
@@ -120,8 +121,10 @@ describe('a map folder with opennorthland.json', () => {
         'landscape objects',
       ],
     ];
-    for (const [promise, why] of bad) {
-      const err = await refusal(promise);
+    // Every conversion runs at once, so each gets its handler now, before any of them settles.
+    const refused = bad.map(([promise, why]) => [refusal(promise), why] as const);
+    for (const [pending, why] of refused) {
+      const err = await pending;
       expect(err.kind).toBe('decode-failed');
       expect(err.message).toContain(MAP_ADDITIONS_FILE);
       expect(err.message).toContain(why);
@@ -129,7 +132,10 @@ describe('a map folder with opennorthland.json', () => {
   });
 
   it('converts a folder without the file as before', async () => {
-    const map = await convertMapFolder(treeOf(plaintextMap(NAME)), '', { provenance: 'mod' });
+    const map = await convertMapFolder(treeOf(plaintextMap(NAME)), '', {
+      terrainTables: TERRAIN_TABLES,
+      provenance: 'mod',
+    });
     expect(map.script?.modules).toBeUndefined();
     expect(map.meta.mode).toBeUndefined();
     expect(map.index.mode).toBeUndefined();

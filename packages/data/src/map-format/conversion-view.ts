@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** A ground pattern as the lift reads it: `GfxPattern` narrowed to its name, edit groups and logic type. */
 export interface ConversionPattern {
   readonly editName?: string;
@@ -29,6 +31,29 @@ export interface MapConversionView {
   readonly pointTypes: readonly ConversionPointType[];
   /** Every `TrianglePatternType`, in IR order. */
   readonly triangleTypes: readonly ConversionTriangleType[];
+}
+
+const id = z.number().int().nonnegative();
+
+/** The view as a converter without the IR reads it from the file the content build writes. */
+export const MapConversionView = z.strictObject({
+  patterns: z.array(
+    z.strictObject({
+      editName: z.string().exactOptional(),
+      editGroups: z.array(z.string()),
+      logicType: id,
+    }),
+  ),
+  pointTypes: z.array(z.strictObject({ name: z.string(), patternGroup: z.string() })),
+  triangleTypes: z.array(
+    z.strictObject({ type: id, isWater: z.boolean(), humanCanWalkOn: z.boolean(), moveResistance: id }),
+  ),
+}) satisfies z.ZodType<MapConversionView>;
+
+/** Where the content build writes the view of IR version `irVersion`, relative to the content root; the
+ *  catalogue API reads it at the same path under its data directory. */
+export function mapConversionViewPath(irVersion: number): string {
+  return `map-conversion-view/${irVersion}.json`;
 }
 
 /** The content lanes the conversion view is made from. */

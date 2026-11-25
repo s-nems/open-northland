@@ -50,7 +50,9 @@ export const DEFAULT_DOWNLOAD_LIMITS: DownloadLimits = {
 export interface ConversionServiceOptions {
   readonly store: ConversionStore;
   readonly fetch: Fetch;
-  readonly converter: ArchiveConverter;
+  /** Null without the conversion view: the entries that need converting stay pending, and nothing is
+   *  downloaded, stored or published as failed for them. */
+  readonly converter: ArchiveConverter | null;
   /** The overlays every conversion applies and every stored conversion is judged current against. */
   readonly mapOverlays: CatalogMapOverlays;
   readonly concurrency: number;
@@ -140,7 +142,7 @@ export class ConversionService implements ContentSource, KeptFileSource {
     this.queue.length = 0;
     this.waiting.clear();
     this.abort.abort();
-    await this.options.converter.stop();
+    await this.options.converter?.stop();
     await this.idle();
   }
 
@@ -232,7 +234,8 @@ export class ConversionService implements ContentSource, KeptFileSource {
   }
 
   private kick(): void {
-    if (this.batch !== null || this.stopped || (this.queue.length === 0 && !this.prunePending)) return;
+    const converts = this.options.converter !== null && this.queue.length > 0;
+    if (this.batch !== null || this.stopped || (!converts && !this.prunePending)) return;
     this.batch = this.runBatch().finally(() => {
       this.batch = null;
       this.kick();
@@ -243,9 +246,10 @@ export class ConversionService implements ContentSource, KeptFileSource {
     const startedAt = performance.now();
     const cpuBefore = process.cpuUsage();
     let entries = 0;
-    const worker = async (): Promise<void> => {
+    const converter = this.options.converter;
+    const worker = async (using: ArchiveConverter): Promise<void> => {
       for (let id = this.queue.shift(); id !== undefined; id = this.queue.shift()) {
-        const convertedFor = await this.convertEntry(id);
+        const convertedFor = await this.convertEntry(id, using);
         this.waiting.delete(id);
         entries += 1;
         // The catalogue may have moved on while this entry converted.
@@ -260,7 +264,8 @@ export class ConversionService implements ContentSource, KeptFileSource {
         }
       }
     };
-    await Promise.all(Array.from({ length: this.options.concurrency }, worker));
+    if (converter !== null)
+      await Promise.all(Array.from({ length: this.options.concurrency }, () => worker(converter)));
     if (!this.stopped) {
       this.prunePending = false;
       await this.prune();
@@ -278,11 +283,11 @@ export class ConversionService implements ContentSource, KeptFileSource {
 
   /** The `updatedAt` it converted for, or null when the entry left. Never throws: every failure
    *  becomes a verdict or a log line. */
-  private async convertEntry(id: string): Promise<string | null> {
+  private async convertEntry(id: string, converter: ArchiveConverter): Promise<string | null> {
     const entry = this.entry(id);
     if (entry === undefined || entry.file.kind === 'external') return null;
     const startedAt = performance.now();
-    const attempt = await this.attempt(entry);
+    const attempt = await this.attempt(entry, converter);
     if (this.stopped) return entry.updatedAt;
     if (attempt.kind === 'download-failed') {
       this.downloadFailures.set(id, attempt.message);
@@ -320,17 +325,14 @@ export class ConversionService implements ContentSource, KeptFileSource {
     return entry.updatedAt;
   }
 
-  private async attempt(entry: CatalogEntry): Promise<Attempt> {
+  private async attempt(entry: CatalogEntry, converter: ArchiveConverter): Promise<Attempt> {
     const { id, updatedAt } = entry;
     let archiveSha256: string | null = null;
     try {
       const archive = await this.archiveFor(entry);
       archiveSha256 = archive.sha256;
-      const result = await this.options.converter.convert(
-        archive.bytes,
-        id,
-        this.options.mapOverlays,
-        (message) => this.log('conversion warning', { id, message }),
+      const result = await converter.convert(archive.bytes, id, this.options.mapOverlays, (message) =>
+        this.log('conversion warning', { id, message }),
       );
       return {
         kind: 'converted',

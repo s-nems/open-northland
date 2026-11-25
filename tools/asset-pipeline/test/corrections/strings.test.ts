@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
-import { buildMapDat } from '../../../../packages/formats/test/fixtures/mapdat.js';
+import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { convertGuiStrings } from '../../src/stages/gui/strings.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import {
@@ -234,7 +234,7 @@ describe('map string corrections', () => {
   }> => {
     await writeFile(file, JSON.stringify(entries));
     const corrections = await loadMapStringCorrections(file);
-    await convertMapDatTree({ data: temp.game, mapStringCorrections: corrections }, temp.out);
+    await convertMapDatTree({ data: temp.game, mapStringCorrections: corrections }, temp.out, TERRAIN_TABLES);
     const strings = JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.strings.json`), 'utf8'));
     return { strings, corrections };
   };
@@ -242,7 +242,7 @@ describe('map string corrections', () => {
   beforeEach(async () => {
     temp = await makeGameOutTemp('map-string-corrections');
     file = join(temp.root, 'maps.json');
-    await temp.write(`maps/community/${MAP_ID}/map.dat`, buildMapDat(1, 1, [2, 2, 2, 2]));
+    await temp.write(`maps/community/${MAP_ID}/map.dat`, groundedMapDat(1, 1, [2, 2, 2, 2]));
     await temp.write(
       `maps/community/${MAP_ID}/text/pol/strings.cif`,
       buildStringCif([

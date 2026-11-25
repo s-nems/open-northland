@@ -87,8 +87,8 @@ async function convertCampaignMap(
   packRoot: string,
   campaign: CampaignSource,
   map: CampaignSource['maps'][number],
+  terrainTables: TerrainTables,
   synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
-  terrainTables: TerrainTables | undefined,
 ): Promise<ConvertedMap> {
   const { folder, tree, key } = await readCampaignMapTree(roots, packRoot, campaign, map);
   const stringCorrections = roots.mapStringCorrections;
@@ -105,7 +105,7 @@ async function convertCampaignMap(
           shippedFile: roots.corrections.shipped,
         }),
     ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
-    ...(terrainTables === undefined ? {} : { terrainTables }),
+    terrainTables,
     ...(stringCorrections === undefined
       ? {}
       : { correctStrings: (id, tables) => correctMapStrings(stringCorrections, id, tables) }),
@@ -216,8 +216,8 @@ async function convertCampaign(
   packRoot: string,
   outDir: string,
   campaign: CampaignSource,
+  terrainTables: TerrainTables,
   synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
-  terrainTables: TerrainTables | undefined,
 ): Promise<{ readonly entry: Campaign; readonly maps: readonly ConvertedMap[] }> {
   const maps: ConvertedMap[] = [];
   for (const map of campaign.maps) {
@@ -226,8 +226,8 @@ async function convertCampaign(
       packRoot,
       campaign,
       map,
-      synthesizeMinimap,
       terrainTables,
+      synthesizeMinimap,
     );
     for (const [name, data] of mapFiles(converted))
       await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
@@ -320,8 +320,8 @@ export async function convertCampaignStage(
   campaigns: readonly CampaignSource[],
   outDir: string,
   baseMapIds: ReadonlySet<string>,
+  terrainTables: TerrainTables,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
-  terrainTables?: TerrainTables,
 ): Promise<CampaignStageResult> {
   await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
   const entries: Campaign[] = [];
@@ -336,8 +336,8 @@ export async function convertCampaignStage(
       packRoot,
       outDir,
       campaign,
-      synthesizeMinimap,
       terrainTables,
+      synthesizeMinimap,
     );
     entries.push(entry);
     done.push(...maps.map(summarizeConversion));

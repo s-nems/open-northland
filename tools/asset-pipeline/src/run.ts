@@ -1,12 +1,14 @@
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BOB_ATLASES_PATH } from '@open-northland/data';
-import { groundTable, mapConversionView, materialTable } from '@open-northland/data/map-format';
+import { mapConversionView, mapConversionViewPath } from '@open-northland/data/map-format';
 import { decodePng } from '@open-northland/formats/png';
+import { terrainTables } from '@open-northland/map-import';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';
 import { CORRECTIONS_DIR, loadSourceCorrections } from './corrections.js';
 import { errorMessage } from './errors.js';
+import { writeFileWithParents } from './files.js';
 import { resolveDataPack, type SourceRoots } from './roots.js';
 import {
   convertBmdTree,
@@ -192,8 +194,12 @@ export async function runPipeline(args: Args): Promise<void> {
     },
   });
   const view = mapConversionView(ir);
-  const terrainTables = { materials: materialTable(view), grounds: groundTable(view) };
-  const terrains = await convertMapDatTree(roots, args.out, synthesizeMinimap, terrainTables);
+  // The converters without this IR, the catalogue API and the game's map import, read this file.
+  const viewFile = join(args.out, mapConversionViewPath(ir.manifest.version));
+  await writeFileWithParents(viewFile, JSON.stringify(view));
+  console.log(`[pipeline] map conversion view -> ${viewFile}`);
+  const tables = terrainTables(view);
+  const terrains = await convertMapDatTree(roots, args.out, tables, synthesizeMinimap);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
   const mapPictures = terrains.filter((t) => t.picture).length;
   const minimaps = terrains.filter((t) => t.minimap).length;
@@ -213,8 +219,8 @@ export async function runPipeline(args: Args): Promise<void> {
     pack.campaigns,
     args.out,
     new Set(terrains.map((map) => map.id)),
+    tables,
     synthesizeMinimap,
-    terrainTables,
   );
   console.log(
     `[pipeline] campaigns: ${campaigns.index.campaigns.length} campaign(s), ${campaigns.maps.length} map(s) ` +

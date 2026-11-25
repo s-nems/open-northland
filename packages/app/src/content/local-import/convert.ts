@@ -1,5 +1,6 @@
 import { jsonFingerprint, mapStringLanguages } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import type { MapConversionView } from '@open-northland/data/map-format';
 import {
   type ConvertProgress,
   convertMapTree,
@@ -9,6 +10,7 @@ import {
   type OpenOptions,
   openArchive,
   renamedMap,
+  terrainTables,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { isMapFileSuffix, MAP_FILE_SUFFIXES, type MapFileSuffix } from '../map-source/files.js';
@@ -34,6 +36,8 @@ export interface LocalConversionOptions {
   readonly knownSources?: readonly LocalSourceRecord[];
   readonly installedAt: number;
   readonly irVersion?: number;
+  /** The content rows the maps are lifted with. */
+  readonly view: MapConversionView;
 }
 
 async function digest(bytes: Uint8Array): Promise<string> {
@@ -82,6 +86,7 @@ export async function prepareLocalImport(
   const warnings: string[] = [];
   const converted = await convertMapTree(tree, {
     provenance: 'user',
+    terrainTables: terrainTables(options.view),
     rootName: input.kind === 'archive' ? sourceName.replace(/\.[^.]+$/, '') || 'map' : sourceName,
     onProgress: (conversion) => progress({ phase: 'converting', conversion }),
     onWarning: (message) => warnings.push(message),

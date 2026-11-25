@@ -7,13 +7,16 @@ import {
   encodeTerrain,
   type GroundTable,
   groundLatticeOf,
+  groundTable,
   inferMaterials,
   LaneError,
   type LaneExceptions,
   laneExceptions,
   MAP_FORMAT_VERSION,
+  type MapConversionView,
   type MapId,
   type MaterialTable,
+  materialTable,
   NO_OVERLAY,
   TerrainDocument,
 } from '@open-northland/data/map-format';
@@ -38,6 +41,11 @@ type LiftedLanes = Pick<
 export interface TerrainTables {
   readonly materials: MaterialTable;
   readonly grounds: GroundTable;
+}
+
+/** The tables of `view`, built once for every map a conversion lifts. */
+export function terrainTables(view: MapConversionView): TerrainTables {
+  return { materials: materialTable(view), grounds: groundTable(view) };
 }
 
 /** One original map's decoded terrain, its objects already corrected and edited. */

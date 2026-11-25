@@ -100,9 +100,8 @@ export interface ConvertOptions {
     bytes: Uint8Array,
     terrain: MapDatTerrainFile,
   ) => MapDatTerrainFile['objects'];
-  /** The content tables the terrain lift reads, built once from the conversion view. Optional only
-   *  while the game reads the served terrain file; without them the map gets no `terrainDocument`. */
-  readonly terrainTables?: TerrainTables;
+  /** The content tables the terrain lift reads, built once from the conversion view (`terrainTables`). */
+  readonly terrainTables: TerrainTables;
   readonly onProgress?: (progress: ConvertProgress) => void;
   /** Recoverable problems: an unreadable optional file or layer, which the map then goes without. */
   readonly onWarning?: (message: string) => void;
@@ -128,8 +127,8 @@ export interface ConvertedMap {
   readonly folder: string;
   /** `maps/<id>.json`. */
   readonly terrain: MapDatTerrainFile;
-  /** The terrain as a v1 document, lifted when the options carry the terrain tables. */
-  readonly terrainDocument?: TerrainDocument;
+  /** The terrain as a v1 document. */
+  readonly terrainDocument: TerrainDocument;
   /** `maps/<id>.meta.json`. */
   readonly meta: MapMeta;
   /** `maps/<id>.strings.json`, when the folder ships a string table. */
@@ -163,9 +162,7 @@ export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
     ...map,
     id,
     index: { ...map.index, id },
-    ...(terrainDocument === undefined
-      ? {}
-      : { terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } } }),
+    terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } },
   };
 }
 
@@ -287,18 +284,16 @@ export async function convertMapFolder(
   }
   const additions = readMapAdditions(folder);
   if (additions !== undefined) terrain = terrainWithObjectEdits(folder, additions, terrain);
-  let terrainDocument: TerrainDocument | undefined;
-  if (options.terrainTables !== undefined) {
-    const warn = (message: string): void => folder.warn(message);
-    try {
-      terrainDocument = liftTerrain(
-        { id, terrain, roads: mapDatRoads(dat, warn) },
-        options.terrainTables,
-        warn,
-      );
-    } catch (err) {
-      throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
-    }
+  let terrainDocument: TerrainDocument;
+  const warn = (message: string): void => folder.warn(message);
+  try {
+    terrainDocument = liftTerrain(
+      { id, terrain, roads: mapDatRoads(dat, warn) },
+      options.terrainTables,
+      warn,
+    );
+  } catch (err) {
+    throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
   }
 
   report('entities');
@@ -417,7 +412,7 @@ export async function convertMapFolder(
     id,
     folder: folder.path,
     terrain,
-    ...(terrainDocument === undefined ? {} : { terrainDocument }),
+    terrainDocument,
     meta,
     ...(strings === undefined ? {} : { strings }),
     ...(script === undefined ? {} : { script }),

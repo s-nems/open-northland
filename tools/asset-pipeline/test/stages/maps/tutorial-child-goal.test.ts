@@ -5,7 +5,7 @@ import type { CifLine } from '@open-northland/formats/cif';
 import { describe, expect, it } from 'vitest';
 import { resolveMissionScript } from '../../../../../packages/app/src/game/world/mission-script.js';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
-import { buildMapDat } from '../../../../../packages/formats/test/fixtures/mapdat.js';
+import { groundedMapDat, TERRAIN_TABLES } from '../../../../../packages/map-import/test/support/maps.js';
 import {
   addPerson,
   Building,
@@ -47,7 +47,7 @@ async function correctedScript() {
     await mkdir(join(data, 'maps/community/sample'), { recursive: true });
     await mkdir(dir);
     await writeFile(join(data, file), bytes);
-    await writeFile(join(data, 'maps/community/sample/map.dat'), buildMapDat(1, 1, [2, 2, 2, 2]));
+    await writeFile(join(data, 'maps/community/sample/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
     const named = JSON.parse(
       await readFile(new URL('../../../corrections/tutorial-002-child-goal.json', import.meta.url), 'utf8'),
     );
@@ -55,9 +55,9 @@ async function correctedScript() {
       join(dir, 'lesson.json'),
       JSON.stringify({ ...named, file, sha256: createHash('sha256').update(bytes).digest('hex') }),
     );
-    const [original] = await convertMapDatTree({ data }, join(temp.path, 'original'));
+    const [original] = await convertMapDatTree({ data }, join(temp.path, 'original'), TERRAIN_TABLES);
     const corrections = await loadSourceCorrections(dir, data);
-    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'));
+    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
     corrections.assertApplied();
     const resolved = resolveMissionScript(map?.script?.missions ?? [], {
       jobs: [

@@ -6,7 +6,7 @@ import { Worker } from 'node:worker_threads';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { plaintextMap } from '../../../../map-import/test/support/maps.js';
+import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { encodeRar4 } from '../../../../map-import/test/support/rar.js';
 import type { PreparedLocalImport } from '../../../src/content/local-import/convert.js';
 import type { LocalImportResponse } from '../../../src/content/local-import/protocol.js';
@@ -74,6 +74,7 @@ it.each([
               }
             : { kind: 'archive', name: `worker.${format}`, file: new Blob([new Uint8Array(archive)]) },
         installedAt: 1,
+        view: CONVERSION_VIEW,
       });
       const converted = await result;
       expect(converted.maps).toHaveLength(1);

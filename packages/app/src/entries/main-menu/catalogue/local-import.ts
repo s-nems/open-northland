@@ -5,6 +5,7 @@ import { pickDesktopMap } from '../../../content/local-import/desktop.js';
 import type { LocalMapInput } from '../../../content/local-import/input.js';
 import { installLocalMap, reconvertLocalMap } from '../../../content/local-import/install.js';
 import { droppedLocalInput, LocalPickError, localFilePicker } from '../../../content/local-import/picker.js';
+import { loadMapConversionView } from '../../../content/local-import/view.js';
 import { MapStorageFullError } from '../../../content/map-source/installed.js';
 import type { InstalledMapStore } from '../../../content/map-source/store.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
@@ -109,6 +110,7 @@ export function localImportControls(options: LocalImportControlsOptions) {
     try {
       const settings = {
         store: options.store,
+        view: await loadMapConversionView(),
         signal: controller.signal,
         onProgress,
         onSaving: () => {

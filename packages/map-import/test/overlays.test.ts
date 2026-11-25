@@ -13,7 +13,7 @@ import { type ConvertOptions, convertMapFolder } from '../src/convert.js';
 import { isMapTextFile } from '../src/layout.js';
 import { mapSourceTextDigest, readMapSourceText } from '../src/overlays.js';
 import { treeOf } from './support/folder.js';
-import { mapDat, plaintextMap } from './support/maps.js';
+import { mapDat, plaintextMap, TERRAIN_TABLES } from './support/maps.js';
 
 /**
  * Translation overlays applied by `convertMapFolder`: a map's strings by id and its briefing blocks by
@@ -69,6 +69,7 @@ async function convert(
   const warnings: string[] = [];
   const mapOverlays = vi.fn((_digest: string) => overlays);
   const options: ConvertOptions = {
+    terrainTables: TERRAIN_TABLES,
     provenance: 'mod',
     rootName: 'Wyprawa',
     overlays: { mapOverlays, allowSourceLanguages },

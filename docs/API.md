@@ -134,6 +134,7 @@ All paths are relative to `ON_API_DATA_DIR`. The default `.api-data/` is gitigno
 | `archives/<id>/<sha256>.<ext>` and `source.json` | Original archive, source URL and `updatedAt` |
 | `converted/<irVersion>/<id>/conversion.json` | Manifest: generation, verdict, file hashes and overlay fingerprints by `map.dat` digest |
 | `converted/<irVersion>/<id>/<generation>/<mapId><suffix>` | Converted files; JSON files have an extra `.gz` suffix |
+| `map-conversion-view/<irVersion>.json` | The content rows a conversion lifts a map with; written by the content build at the same path under `content/` and copied here by the deployment. Without the file of its IR version the API logs `map conversions refused` with the missing path once at start and converts nothing: an entry that needs converting stays `pending`, and nothing is downloaded, stored or published as failed for it. The rest serves |
 
 On an IR version change, the API deletes old converted versions and rebuilds from retained archives.
 Removed catalogue entries lose their archive and conversion. A replacement writes a complete
@@ -294,9 +295,12 @@ selection flow; the room protocol handles map transfer, not this HTTP API.
 Normal `npm run dev` uses the public API. The mock is an offline replay server, not a downloader or
 an example catalogue. A fresh checkout has no replay cache.
 
-Prepare the local cache once against the live upstream:
+Prepare the local cache once against the live upstream. Conversion needs the map conversion view of
+the checkout's IR in the data directory; copy it from your content build first:
 
 ```bash
+mkdir -p .api-upstream-cache/map-conversion-view
+cp content/map-conversion-view/*.json .api-upstream-cache/map-conversion-view/
 ON_API_DATA_DIR=.api-upstream-cache npm run api
 ```
 
@@ -308,8 +312,9 @@ ON_API_UPSTREAM=http://127.0.0.1:8791 npm run api
 ON_API_URL=http://127.0.0.1:8790 npm run dev
 ```
 
-The mock reads gitignored `.api-upstream-cache/`; the API writes `.api-data/`. The app connects to
-8790, not the mock on 8791. Build [base game content](DEVELOPMENT.md#local-game-content) separately.
+The mock reads gitignored `.api-upstream-cache/`; the API writes `.api-data/`, which needs the same
+copy of `content/map-conversion-view/` before it converts. The app connects to 8790, not the mock on
+8791. Build [base game content](DEVELOPMENT.md#local-game-content) separately.
 
 Mock details:
 

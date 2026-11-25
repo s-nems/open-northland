@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
-import { plaintextMap, under } from './support/maps.js';
+import { plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
 
 type MapImport = typeof import('../src/index.js');
 
@@ -66,6 +66,7 @@ describe('map-import in a browser', () => {
     const tree = await mapImport.openZip(zip);
     const warnings: string[] = [];
     const { maps } = await mapImport.convertMapTree(tree, {
+      terrainTables: TERRAIN_TABLES,
       provenance: 'catalog',
       onWarning: (message) => warnings.push(message),
     });

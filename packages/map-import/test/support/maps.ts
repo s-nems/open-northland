@@ -1,16 +1,29 @@
-import { groundTable, materialTable } from '@open-northland/data/map-format';
+import type { MapConversionView } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
   packMapLayer,
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
-import { buildMapDat, encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
-import type { TerrainTables } from '../../src/terrain/lift.js';
+import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
+import { type TerrainTables, terrainTables } from '../../src/terrain/lift.js';
 
-/** A decodable 2x1 map.dat whose cells reduce to typeIds 2 and 5. */
+/** A 2x1 map.dat of meadow whose cells reduce to typeIds 2 and 5, with the ground lanes the lift needs. */
 export function mapDat(): Uint8Array {
-  return buildMapDat(2, 1, [2, 2, 5, 5, 2, 2, 5, 5]);
+  return groundedMapDat(2, 1, [2, 2, 5, 5, 2, 2, 5, 5]);
+}
+
+/** A `width x height` map.dat of the `lmlt` lane `halfCells`, every triangle meadow, a pattern
+ *  {@link TERRAIN_TABLES} knows. */
+export function groundedMapDat(width: number, height: number, halfCells: number[]): Uint8Array {
+  const meadow = () => packX6elLayer(new Uint16Array(width * height));
+  return encodeMapDat([
+    { tag: 'lsiz', version: 1, payload: encodeMapSize({ width, height }) },
+    { tag: 'lmlt', version: 1, payload: packMapLayer(Uint8Array.from(halfCells)) },
+    { tag: 'eapd', version: 1, payload: encodeStringList(['meadow 01']) },
+    { tag: 'empa', version: 1, payload: meadow() },
+    { tag: 'empb', version: 1, payload: meadow() },
+  ]);
 }
 
 /** The plaintext files of a small authored map: a roster, a winning trigger and a Polish name. */
@@ -41,7 +54,7 @@ const NO_BYTE = 0xff;
 const LAND = 2;
 
 /** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land. */
-const VIEW = {
+export const CONVERSION_VIEW: MapConversionView = {
   patterns: [
     { editName: 'border', editGroups: ['misc'], logicType: 0 },
     { editName: 'meadow 01', editGroups: ['meadow green'], logicType: LAND },
@@ -55,7 +68,7 @@ const VIEW = {
 };
 
 /** The tables of {@link liftableMapDat}'s patterns: snow over meadow, void last, land walked at 2. */
-export const TERRAIN_TABLES: TerrainTables = { materials: materialTable(VIEW), grounds: groundTable(VIEW) };
+export const TERRAIN_TABLES: TerrainTables = terrainTables(CONVERSION_VIEW);
 
 /**
  * A 2 x 2 map.dat (16 half-cell nodes) with every lane the terrain lift reads: meadow ground with

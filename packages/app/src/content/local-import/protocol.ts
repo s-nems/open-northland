@@ -1,3 +1,4 @@
+import type { MapConversionView } from '@open-northland/data/map-format';
 import type { MapImportFailure } from '@open-northland/map-import';
 import type { LocalImportProgress, PreparedLocalImport } from './convert.js';
 import type { LocalMapInput } from './input.js';
@@ -9,6 +10,7 @@ export interface LocalImportRequest {
   readonly knownSources?: readonly LocalSourceRecord[];
   readonly installedAt: number;
   readonly irVersion?: number;
+  readonly view: MapConversionView;
 }
 
 export type LocalWorkerFailure = MapImportFailure | 'read-failed' | 'worker-failed';

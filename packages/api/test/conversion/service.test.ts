@@ -3,18 +3,26 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { jsonFingerprint, type Language } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { convertMapTree, MAP_FILE_SUFFIXES, mapFiles, openArchive } from '@open-northland/map-import';
+import {
+  convertMapTree,
+  MAP_FILE_SUFFIXES,
+  mapFiles,
+  openArchive,
+  renamedMap,
+  terrainTables,
+} from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildMapDat } from '../../../formats/test/fixtures/mapdat.js';
 import { sha256Hex } from '../../src/catalog/snapshot.js';
 import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
 import type { ConversionService } from '../../src/conversion/service.js';
 import { ConversionStore } from '../../src/conversion/store.js';
 import * as storeIo from '../../src/store.js';
 import {
+  CONVERSION_VIEW,
   catalogEntry,
   FakeFiles,
   fileUrl,
+  groundedMapDat,
   harness,
   NO_MAP_OVERLAYS,
   overlaysFor,
@@ -33,7 +41,7 @@ const SMALL_LIMIT = 64;
 const TIMEOUT_MS = 5000;
 const LYING_EXTRA_BYTES = 10;
 /** A 2x1 map.dat whose cells differ from `plaintextMap`'s, so its overlays are filed apart. */
-const OTHER_MAP_DAT = buildMapDat(2, 1, [5, 5, 2, 2, 5, 5, 2, 2]);
+const OTHER_MAP_DAT = groundedMapDat(2, 1, [5, 5, 2, 2, 5, 5, 2, 2]);
 
 /** `overlays` with a further `lang` overlay under each digest, written against a copy's other text. */
 function withVariant(overlays: CatalogMapOverlays, lang: Language): CatalogMapOverlays {
@@ -85,9 +93,14 @@ describe('ConversionService', () => {
     expect(conversion.maps[0]?.index.minimap).toBe(false);
     expect(published.at(-1)?.conversions).toEqual({ converted: 1, pending: 0, failed: 0 });
 
-    const direct = (await convertMapTree(await openArchive(archive), { provenance: 'catalog' })).maps[0];
+    const direct = (
+      await convertMapTree(await openArchive(archive), {
+        provenance: 'catalog',
+        terrainTables: terrainTables(CONVERSION_VIEW),
+      })
+    ).maps[0];
     if (direct === undefined) throw new Error('no direct map');
-    const expected = mapFiles({ ...direct, id: mapId, index: { ...direct.index, id: mapId } });
+    const expected = mapFiles(renamedMap(direct, mapId));
     const stored = JSON.parse(await readFile(join(converted(), 'conversion.json'), 'utf8'));
     const generation = join(converted(), stored.generation);
     const storedFiles = await readdir(generation);
@@ -247,6 +260,17 @@ describe('ConversionService', () => {
     service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await service.idle();
     expect(served(ENTRY).conversion?.verdict).toBe('ok');
+  });
+
+  it('keeps every entry pending and downloads, stores and fails nothing without a converter', async () => {
+    files.serve(ENTRY, zipOf(under('Wyspa', plaintextMap('Wyspa'))));
+    const { service, served } = await harness(dir, files, { irVersion: IR_VERSION, converter: null });
+    service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
+    await service.idle();
+    expect(served(ENTRY).conversion).toEqual({ verdict: 'pending' });
+    expect(files.requests).toEqual([]);
+    expect(await readdir(join(dir, 'converted', String(IR_VERSION)))).toEqual([]);
+    await service.stop();
   });
 
   it('aborts an in-flight download on shutdown without persisting a failed generation', async () => {

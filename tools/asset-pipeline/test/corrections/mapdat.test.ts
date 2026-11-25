@@ -9,6 +9,7 @@ import {
 } from '@open-northland/formats/mapdat/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encodeStringList } from '../../../../packages/formats/test/fixtures/mapdat.js';
+import { TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
@@ -46,6 +47,9 @@ function objectMap(
   return encodeMapDat([
     { tag: 'lsiz', version: 1, payload: encodeMapSize({ width, height }) },
     { tag: 'lmlt', version: 1, payload: packMapLayer(new Uint8Array(halfCells).fill(2)) },
+    { tag: 'eapd', version: 1, payload: encodeStringList(['meadow 01']) },
+    { tag: 'empa', version: 1, payload: packX6elLayer(new Uint16Array(width * height)) },
+    { tag: 'empb', version: 1, payload: packX6elLayer(new Uint16Array(width * height)) },
     { tag: 'emla', version: 1, payload: packX6elLayer(emla) },
     { tag: 'lmlv', version: 1, payload: packMapLayer(lmlv) },
     ...(lanes.owners ? [{ tag: 'lmlp', version: 1, payload: packMapLayer(lmlp) }] : []),
@@ -83,7 +87,7 @@ describe('map.dat object corrections', () => {
     return loadSourceCorrections(dir, data);
   };
   const convert = async (corrections: Awaited<ReturnType<typeof load>>) => {
-    await convertMapDatTree({ data, corrections }, join(temp.path, 'out'));
+    await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TERRAIN_TABLES);
     return JSON.parse(await readFile(join(temp.path, 'out/maps/sample.json'), 'utf8')).objects;
   };
   beforeEach(async () => {

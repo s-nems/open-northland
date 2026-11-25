@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapConversionView } from '../../src/map-format/conversion-view.js';
+import { MapConversionView, mapConversionView } from '../../src/map-format/conversion-view.js';
 
 describe('map conversion view', () => {
   it('keeps of the content rows only the fields the lift reads', () => {
@@ -27,7 +27,10 @@ describe('map conversion view', () => {
       gfxPatternPointTypes: [meadow],
       trianglePatternTypes: [land],
     });
-    expect(JSON.parse(JSON.stringify(view))).toEqual({
+    const served = JSON.parse(JSON.stringify(view));
+    expect(MapConversionView.parse(served)).toEqual(served);
+    expect(MapConversionView.safeParse({ ...served, extra: [] }).success).toBe(false);
+    expect(served).toEqual({
       patterns: [
         { editName: 'border', editGroups: ['misc'], logicType: 0 },
         { editGroups: ['meadow green'], logicType: 2 },

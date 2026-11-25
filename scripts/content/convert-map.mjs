@@ -22,6 +22,7 @@ import { contentDir, primaryCheckoutRoot, repoRoot } from './dir.mjs';
 
 let pipeline;
 let mapImport;
+let mapFormat;
 let formats;
 let translations;
 try {
@@ -35,6 +36,7 @@ try {
     pictures: await import('../../tools/asset-pipeline/dist/stages/hypertext-pictures.js'),
   };
   mapImport = await import('../../packages/map-import/dist/index.js');
+  mapFormat = await import('../../packages/data/dist/map-format/index.js');
   formats = await import('../../packages/formats/dist/png.js');
   translations = await import('../../packages/translations/dist/index.js');
 } catch (err) {
@@ -166,6 +168,7 @@ const map = await mapImport.convertMapFolder(tree, key, {
   correctObjects: corrections.correctObjects,
   shippedFile: corrections.shipped,
   minimap: synthesizeMinimap,
+  terrainTables: mapImport.terrainTables(mapFormat.mapConversionView(ir)),
   correctStrings: (id, tables) => pipeline.strings.correctMapStrings(mapStringCorrections, id, tables),
   overlays: pipeline.overlays.mapOverlaySource(
     roots,

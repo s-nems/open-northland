@@ -115,8 +115,8 @@ export async function readBaseMapTree(
 export async function convertMapDatTree(
   roots: SourceRoots,
   outDir: string,
+  terrainTables: TerrainTables,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
-  terrainTables?: TerrainTables,
 ): Promise<MapDatConversion[]> {
   const tree = await readBaseMapTree(roots);
   // This stage is the only writer under <outDir>/maps, so a wholesale reset is safe.
@@ -143,7 +143,7 @@ export async function convertMapDatTree(
                 shippedFile: roots.corrections.shipped,
               }),
           ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
-          ...(terrainTables === undefined ? {} : { terrainTables }),
+          terrainTables,
           ...(stringCorrections === undefined
             ? {}
             : { correctStrings: (id, tables) => correctMapStrings(stringCorrections, id, tables) }),

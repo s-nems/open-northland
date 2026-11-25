@@ -1,9 +1,12 @@
+import type { MapConversionView } from '@open-northland/data/map-format';
 import type { InstalledMapStore } from '../map-source/store.js';
 import { convertLocalMap, type LocalImportOptions } from './client.js';
 import type { LocalMapInput } from './input.js';
 
 export interface LocalInstallOptions extends LocalImportOptions {
   readonly store: InstalledMapStore;
+  /** The content rows the maps are lifted with (`loadMapConversionView`). */
+  readonly view: MapConversionView;
   readonly convert?: typeof convertLocalMap;
   readonly now?: () => number;
   readonly onSaving?: () => void;
@@ -31,7 +34,7 @@ export async function installLocalMap(input: LocalMapInput, options: LocalInstal
   const knownSources = await readForImport(() => options.store.sources(), options.signal);
   options.signal?.throwIfAborted();
   const prepared = await (options.convert ?? convertLocalMap)(
-    { input, installedAt: (options.now ?? Date.now)(), knownSources },
+    { input, installedAt: (options.now ?? Date.now)(), knownSources, view: options.view },
     options,
   );
   options.signal?.throwIfAborted();
@@ -46,7 +49,12 @@ export async function reconvertLocalMap(entryId: string, options: LocalInstallOp
   options.signal?.throwIfAborted();
   if (source === null) throw new Error('Local map source is unavailable');
   const prepared = await (options.convert ?? convertLocalMap)(
-    { input: source.input, previous: source.record, installedAt: (options.now ?? Date.now)() },
+    {
+      input: source.input,
+      previous: source.record,
+      installedAt: (options.now ?? Date.now)(),
+      view: options.view,
+    },
     options,
   );
   options.signal?.throwIfAborted();

@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads';
+import type { MapConversionView } from '@open-northland/data/map-format';
 import { MapImportError } from '@open-northland/map-import';
 import { errorMessage } from '../log.js';
 import type { ArchiveConversion } from './convert.js';
@@ -38,6 +39,7 @@ export class WorkerArchiveConverter implements ArchiveConverter {
   private stopped = false;
 
   constructor(
+    private readonly view: MapConversionView,
     private readonly timeoutMs: number,
     private readonly workerUrl = new URL('./worker.js', import.meta.url),
   ) {}
@@ -54,7 +56,7 @@ export class WorkerArchiveConverter implements ArchiveConverter {
     const worker = new Worker(this.workerUrl, {
       // Compiled workers use package defaults, independent of the caller's TS loaders/conditions.
       execArgv: [],
-      workerData: { bytes: input, entryId, mapOverlays } satisfies ConversionJob,
+      workerData: { bytes: input, entryId, mapOverlays, view: this.view } satisfies ConversionJob,
       transferList: [input.buffer],
     });
     let cancel = (): void => undefined;

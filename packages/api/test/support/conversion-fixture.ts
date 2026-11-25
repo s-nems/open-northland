@@ -7,7 +7,12 @@ import { mapSourceTextDigest, openArchive, readMapSourceText } from '@open-north
 import { zipSync } from 'fflate';
 // The map-import fixtures author a decodable map.dat and plaintext map files; reused rather than copied.
 import { latin1 } from '../../../map-import/test/support/folder.js';
-import { plaintextMap, under } from '../../../map-import/test/support/maps.js';
+import {
+  CONVERSION_VIEW,
+  groundedMapDat,
+  plaintextMap,
+  under,
+} from '../../../map-import/test/support/maps.js';
 import type { CatalogSnapshot } from '../../src/catalog/snapshot.js';
 import type { SyncedCatalog } from '../../src/catalog/sync.js';
 import { convertArchive, loadUnrarWasm } from '../../src/conversion/convert.js';
@@ -18,7 +23,7 @@ import { ConversionStore } from '../../src/conversion/store.js';
 import type { ArchiveConverter } from '../../src/conversion/worker-converter.js';
 import type { Fetch } from '../../src/upstream/strapi.js';
 
-export { plaintextMap, under };
+export { CONVERSION_VIEW, groundedMapDat, plaintextMap, under };
 
 export const UPDATED_AT = '2024-03-02T11:00:00.000Z';
 export const NO_MAP_OVERLAYS: CatalogMapOverlays = new Map();
@@ -126,7 +131,8 @@ export async function harness(
   options: {
     irVersion: number;
     downloadLimits?: DownloadLimits;
-    converter?: ArchiveConverter;
+    /** Null for a service without the conversion view. */
+    converter?: ArchiveConverter | null;
     mapOverlays?: CatalogMapOverlays;
   },
 ): Promise<Harness> {
@@ -135,11 +141,19 @@ export async function harness(
   const service = new ConversionService({
     store: new ConversionStore(dir, options.irVersion),
     fetch: files.fetch,
-    converter: options.converter ?? {
-      convert: (bytes, entryId, mapOverlays, onWarning) =>
-        convertArchive(bytes, entryId, { unrarWasm: UNRAR_WASM, mapOverlays, onWarning }),
-      stop: async () => undefined,
-    },
+    converter:
+      options.converter !== undefined
+        ? options.converter
+        : {
+            convert: (bytes, entryId, mapOverlays, onWarning) =>
+              convertArchive(bytes, entryId, {
+                unrarWasm: UNRAR_WASM,
+                mapOverlays,
+                view: CONVERSION_VIEW,
+                onWarning,
+              }),
+            stop: async () => undefined,
+          },
     mapOverlays: options.mapOverlays ?? NO_MAP_OVERLAYS,
     concurrency: 1,
     publish: (snapshot) => published.push(snapshot),
