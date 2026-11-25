@@ -301,7 +301,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | Id | Title | Size | Depends on | Conflicts with | Day 1 | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | M0-S1 | Ground materials and transition rule | medium | - | - | yes | done |
-| M0-S2 | Terrain region redraw cost | medium | - | - | yes | todo |
+| M0-S2 | Terrain region redraw cost | medium | - | - | yes | done |
 | M0-S3 | World and entities without a running sim | small | - | - | yes | done |
 | M0-S4 | Script round trip over the corpus | medium | - | - | yes | done |
 | M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | done |
@@ -343,7 +343,8 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
 | M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | todo |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | todo |
-| M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M2-05, M2-06, M2-08 | - | no | todo |
+| M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | todo |
+| M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | todo |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | todo |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
@@ -1062,16 +1063,13 @@ block bounds.
   (10 ms) and `GroundTone`. A rebuilt block takes the tints already applied; the road layer swaps it
   in and re-meshes a lifted block. M2-08's bridge writes the lowered box into the lanes the renderer
   holds before it calls the region method. Targets on 650 x 650 at radius 5: the in-place path under
-  1.5 ms, a rebuild over four blocks under 6.5 ms.
+  1.5 ms; a rebuild over four blocks with today's mesher is measured and reported, and reaches its
+  6.5 ms target in M3-02c.
 - Seams, from M0-S2: the region method keeps `this.elevation` as one field over the editor's lane
   whose highest lift can grow, seen by the weather ground, `GroundTone`, culling and picking, and does
   not call `weatherGround.setTerrain` (it resets the cover and drops the mask); `TerrainLayer` keeps its
   blocks keyed by first cell; a ground mesher made once per map with a one-block build, where
-  `buildGround` is private and loops the map; `TerrainChunk` bounds that can be refitted; a two-pass
-  typed-array block writer in place of `number[]`, `ChunkBatcher`'s merge and `meshGeometry`, the
-  same geometry 2.1 to 2.6 times faster, which also shortens a map load; one shader per page set and
-  layer, or shaders kept across a rebuild, since a mesh's own `Shader` and `Texture` make tearing a
-  block down walk every mesh's listeners (0.5 ms a stamp on 650 x 650, 1.1 ms on 1000 x 1000); box
+  `buildGround` is private and loops the map; `TerrainChunk` bounds that can be refitted; box
   writers for the shading lane, its padded rows and the water field, whose builders return new
   whole-map arrays or `NO_WATER` today, with `hasWater` checked again when water first appears; an
   uploader of written rows for buffer textures beside `textures/written-page-source.ts`;
@@ -1080,6 +1078,23 @@ block bounds.
   `setTerrain` of the edited terrain builds, for a height edit (in place) and a ground edit (rebuilt);
   stamp numbers on 650 x 650 and 1000 x 1000 against S2's target;
   `packages/render/test/gpu/shaders/budget.test.ts` and `npm run test:shaders` if a program changes.
+
+#### M3-02c Typed-array ground mesher and shared terrain shaders (medium)
+Goal: a block's ground meshes are written straight into typed arrays and share their shaders, so a
+rebuilt block fits the stamp budget and every map loads faster.
+- Scope: `packages/render/src/gpu/terrain/`, `packages/render/src/data/terrain/`. After M3-02a, which
+  owns the same folders. Not: the region method, objects, app.
+- From M0-S2 ([terrain-redraw.md](research/terrain-redraw.md)): a two-pass typed-array block writer
+  in place of `number[]`, `ChunkBatcher`'s merge and `meshGeometry`, the same geometry 2.1 to 2.6
+  times faster (a whole 650 x 650 map 950 ms against 372 ms); one shader per page set and layer, or
+  shaders kept across a rebuild, since a mesh's own `Shader` and `Texture` make tearing a block down
+  walk every mesh's listeners (0.5 ms a stamp on 650 x 650, 1.1 ms on 1000 x 1000). The spike's
+  writer fell back to today's path on an unresolved pattern and never ran the stand-in triangles;
+  the package covers both. Target on 650 x 650 at radius 5: a rebuild over four blocks under 6.5 ms.
+- Verify: a render test that every block's geometry equals what today's mesher builds, on a real map
+  and on a fixture with an unresolved pattern; map load time and the ground stamp on 650 x 650 and
+  1000 x 1000 before and after; `packages/render/test/gpu/shaders/budget.test.ts` and
+  `npm run test:shaders`; the game's golden screenshots unchanged.
 
 #### M3-02b Region rebuild of objects and minimap (medium)
 Goal: object sprites and decor chunks standing in the box, and the minimap cells, follow an edit.
