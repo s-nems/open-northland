@@ -303,7 +303,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | --- | --- | --- | --- | --- | --- | --- |
 | M0-S1 | Ground materials and transition rule | medium | - | - | yes | done |
 | M0-S2 | Terrain region redraw cost | medium | - | - | yes | todo |
-| M0-S3 | World and entities without a running sim | small | - | - | yes | todo |
+| M0-S3 | World and entities without a running sim | small | - | - | yes | done |
 | M0-S4 | Script round trip over the corpus | medium | - | - | yes | done |
 | M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | done |
 | M0-S6 | Library writes at size | small | - | - | yes | todo |
