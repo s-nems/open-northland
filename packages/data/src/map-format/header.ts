@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { MapId, SubMapId } from './ids.js';
+import { MAP_FORMAT_VERSION } from './version.js';
+
+export const MAP_DOCUMENTS = ['terrain', 'script', 'meta', 'strings', 'briefing'] as const;
+export type MapDocumentKind = (typeof MAP_DOCUMENTS)[number];
+
+/** A document's header in the shape every format version keeps, so a reader can place a document and
+ *  read its version before it checks the rest. */
+export const Header = z.strictObject({
+  document: z.enum(MAP_DOCUMENTS),
+  /** The `MAP_FORMAT_VERSION` the document was written in. */
+  format: z.number().int().min(1),
+  map: MapId,
+  /** Present exactly on a sub-map's documents. */
+  subMap: SubMapId.optional(),
+});
+export type Header = z.infer<typeof Header>;
+
+/** The header of a `document` written in the current version. */
+export function documentHeader<const Kind extends MapDocumentKind>(document: Kind) {
+  return Header.extend({ document: z.literal(document), format: z.literal(MAP_FORMAT_VERSION) });
+}
+
+/** Where a document is read: the document it must be, its map, and its sub-map, null on the main map. */
+export interface DocumentPlace {
+  readonly document: MapDocumentKind;
+  readonly map: MapId;
+  readonly subMap: SubMapId | null;
+}
+
+/** Why `header` is not the header `expected` names, or null when it is. */
+export function headerMismatch(header: Header, expected: DocumentPlace): string | null {
+  if (header.document !== expected.document) {
+    return `expected the ${expected.document} document, found a ${header.document} document`;
+  }
+  if (header.map !== expected.map) return `expected map ${expected.map}, found map ${header.map}`;
+  const subMap = header.subMap ?? null;
+  if (subMap !== expected.subMap) {
+    return `expected ${expected.subMap ?? 'the main map'}, found ${subMap ?? 'the main map'}`;
+  }
+  return null;
+}

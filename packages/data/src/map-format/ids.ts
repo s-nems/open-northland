@@ -1,0 +1,51 @@
+import { z } from 'zod';
+import { MAP_PLAYER_SLOTS } from '../schema/maps/terrain/layers.js';
+
+/** `n` of a numbered id: a decimal integer without leading zeros, at most 9 digits. */
+const ID_NUMBER = '(0|[1-9][0-9]{0,8})';
+
+/** An id `<prefix><n>`, typed as the template literal the editor names it by. */
+function numberedId<const Prefix extends string>(prefix: Prefix) {
+  return z.templateLiteral([prefix, z.number()]).check(z.regex(new RegExp(`^${prefix}${ID_NUMBER}$`)));
+}
+
+/** A map's id: the folder slug of a converted original, or the lowercase UUID v4 an editor or
+ *  generator map gets, which the slug form also admits. */
+export const MapId = z.string().regex(/^[a-z0-9_-]{1,128}$/);
+export type MapId = z.infer<typeof MapId>;
+
+export const SubMapId = numberedId('s');
+export type SubMapId = z.infer<typeof SubMapId>;
+export const RuleId = numberedId('r');
+export type RuleId = z.infer<typeof RuleId>;
+export const FolderId = numberedId('f');
+export type FolderId = z.infer<typeof FolderId>;
+export const PointId = numberedId('p');
+export type PointId = z.infer<typeof PointId>;
+export const AreaId = numberedId('a');
+export type AreaId = z.infer<typeof AreaId>;
+export const SquareId = numberedId('sq');
+export type SquareId = z.infer<typeof SquareId>;
+export const GroupId = numberedId('g');
+export type GroupId = z.infer<typeof GroupId>;
+export const UnitId = numberedId('u');
+export type UnitId = z.infer<typeof UnitId>;
+export const TributeId = numberedId('tr');
+export type TributeId = z.infer<typeof TributeId>;
+export const SignalId = numberedId('sg');
+export type SignalId = z.infer<typeof SignalId>;
+/** Its `n` is the string id the lowered program uses. */
+export const TextId = numberedId('t');
+export type TextId = z.infer<typeof TextId>;
+/** Its `n` is the cutscene id the lowered program uses. */
+export const PageId = numberedId('pg');
+export type PageId = z.infer<typeof PageId>;
+
+/** The first 16 lowercase hex digits of the SHA-256 of the asset's stored bytes. */
+export const AssetId = z.string().regex(/^[0-9a-f]{16}$/);
+export type AssetId = z.infer<typeof AssetId>;
+
+/** The highest seat: seats are the script numbers 0..15, one per sim player. */
+export const SEAT_MAX = MAP_PLAYER_SLOTS - 1;
+export const Seat = z.number().int().min(0).max(SEAT_MAX);
+export type Seat = z.infer<typeof Seat>;
