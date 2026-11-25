@@ -131,6 +131,35 @@ describe('undo history', () => {
     expect(map.cells).toEqual([1, 0, 0]);
   });
 
+  it('keeps a step whose undo or redo throws, its map as it was', () => {
+    const map = fakeMap(2);
+    const history = createHistory(UNLIMITED);
+    let refuse = true;
+    const guarded = (change: Change): Change => ({
+      ...change,
+      apply: () => {
+        if (refuse) throw new Error('busy');
+        change.apply();
+      },
+      revert: () => {
+        if (refuse) throw new Error('busy');
+        change.revert();
+      },
+    });
+    history.begin({ key: 'stroke', params: {} });
+    history.record(guarded(map.write(0, 7)));
+    history.record(map.write(1, 8));
+    history.end();
+
+    expect(() => history.undo()).toThrow('busy');
+    expect([map.cells, history.nextUndo?.name.key]).toEqual([[7, 8], 'stroke']);
+    refuse = false;
+    history.undo();
+    refuse = true;
+    expect(() => history.redo()).toThrow('busy');
+    expect([map.cells, history.nextRedo?.name.key]).toEqual([[0, 0], 'stroke']);
+  });
+
   it('offers no undo or redo while a group is open', () => {
     const map = fakeMap(2);
     const history = createHistory(UNLIMITED);

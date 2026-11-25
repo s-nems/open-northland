@@ -113,18 +113,20 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
     },
     undo() {
       assertClosed('undo');
-      const step = done.pop();
+      const step = done[done.length - 1];
       if (step === undefined) return null;
-      for (let i = step.changes.length - 1; i >= 0; i -= 1) step.changes[i]?.revert();
+      replay([...step.changes].reverse(), 'revert');
+      done.pop();
       doneBytes -= step.bytes;
       undone.push(step);
       return step.info;
     },
     redo() {
       assertClosed('redo');
-      const step = undone.pop();
+      const step = undone[undone.length - 1];
       if (step === undefined) return null;
-      for (const change of step.changes) change.apply();
+      replay(step.changes, 'apply');
+      undone.pop();
       done.push(step);
       doneBytes += step.bytes;
       return step.info;
@@ -136,4 +138,22 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       return open === null ? (undone[undone.length - 1]?.info ?? null) : null;
     },
   };
+}
+
+/**
+ * Reverts or reapplies `changes` in order. When one throws, those already run are run back and the
+ * error goes on, so the map and the step stay as they were.
+ */
+function replay(changes: readonly Change[], run: 'apply' | 'revert'): void {
+  const back = run === 'apply' ? 'revert' : 'apply';
+  let ran = 0;
+  try {
+    for (const change of changes) {
+      change[run]();
+      ran += 1;
+    }
+  } catch (error) {
+    for (let i = ran - 1; i >= 0; i -= 1) changes[i]?.[back]();
+    throw error;
+  }
 }
