@@ -157,8 +157,9 @@ const Unit = z.discriminatedUnion('kind', [
     /** Building units in authored order: the first home is the home, the first other the workplace. */
     attachedTo: someOf(UnitId),
     crews: z.strictObject({ vehicle: UnitId, inside: z.boolean() }).optional(),
-    /** `track` is a `jobExperience` slug or a fight track's number. */
-    experience: someOf(z.strictObject({ track: z.union([ContentName, FightTrack]), amount: Count })),
+    /** `track` is a `jobExperience` slug or a fight track's number. A track without experience has
+     *  no row. */
+    experience: someOf(z.strictObject({ track: z.union([ContentName, FightTrack]), amount: Amount })),
   }),
   z.strictObject({
     id: UnitId,

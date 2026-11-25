@@ -186,6 +186,8 @@ export type ComputerModuleId = z.infer<typeof ComputerModuleId>;
 export const MAP_AI_CONDITION_SLOTS = 100;
 /** The most condition slots one `OnConditions` line combines. */
 export const MAP_AI_COMBINED_CONDITIONS = 10;
+/** The civilian men a seat breeds towards when its script sets no `AI_UnitLimit`. Original behavior. */
+export const MAP_AI_DEFAULT_UNIT_LIMIT = 80;
 
 const mapPoint = z.number().int();
 const slot = z.number().int().nonnegative().lt(MAP_AI_CONDITION_SLOTS);
@@ -336,7 +338,8 @@ export const MapAiSeat = z.strictObject({
   computerDisabled: z.boolean(),
   /** Individual `HAI_Disable<Module>` switches; independent of the master switches. */
   disabledComputerModules: z.array(ComputerModuleId),
-  /** `AI_UnitLimit`: the population the scripted handler breeds towards. */
+  /** `AI_UnitLimit`: the civilian men the scripted handler breeds towards; absent,
+   *  {@link MAP_AI_DEFAULT_UNIT_LIMIT}. */
   unitLimit: z.number().int().optional(),
   /** `AI_MaxUnitLimit`: the population it stops breeding at; 0 for no cap. */
   maxUnitLimit: z.number().int().optional(),

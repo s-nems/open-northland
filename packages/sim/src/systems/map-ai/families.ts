@@ -1,4 +1,4 @@
-import type { MapAiSeat } from '@open-northland/data';
+import { MAP_AI_DEFAULT_UNIT_LIMIT, type MapAiSeat } from '@open-northland/data';
 import { ChildOrder, Female, Residence, Settler, Stockpile } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -9,8 +9,6 @@ import { isAdultSettler, mayMarry } from '../family/eligibility.js';
 import { mayBearChild } from '../orders/family.js';
 import { isFighterJob } from '../readviews/index.js';
 
-/** The civilian men a seat breeds towards when its script sets no `AI_UnitLimit`. Original behavior. */
-const DEFAULT_UNIT_LIMIT = 80;
 /** The good a home must hold more than {@link HOME_FOOD_FOR_CHILD} of before its wife has a child. */
 const HOME_FOOD_GOOD_ID = 'food_simple';
 const HOME_FOOD_FOR_CHILD = 2;
@@ -54,7 +52,7 @@ export function familyOrders(
   // Capped by the single men, so the log does not fill with orders that would only auto-cancel.
   for (const woman of singleWomen.slice(0, singleMen)) commands.push({ kind: 'marry', entity: woman });
 
-  const limit = script?.unitLimit ?? DEFAULT_UNIT_LIMIT;
+  const limit = script?.unitLimit ?? MAP_AI_DEFAULT_UNIT_LIMIT;
   const cap = script?.maxUnitLimit ?? 0;
   if (civilianMen >= limit || (cap !== 0 && people >= cap)) return commands;
   const food = goodTypeByContentId(ctx.content, HOME_FOOD_GOOD_ID)?.typeId;

@@ -175,6 +175,9 @@ describe('script document', () => {
     const person = { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, tribe: 'viking', job: 'carrier' };
     expect(accepts(blank({ units: [{ ...person, behaviour: 1 }] }))).toBe(true);
     expect(accepts(blank({ units: [{ ...person, behaviour: 0 }] }))).toBe(false);
+    const trained = (amount: number) => ({ ...person, experience: [{ track: 'smith_general', amount }] });
+    expect(accepts(blank({ units: [trained(1)] }))).toBe(true);
+    expect(accepts(blank({ units: [trained(0)] }))).toBe(false);
   });
 
   it('relates two different seats, and locks a pair with its lower seat first', () => {

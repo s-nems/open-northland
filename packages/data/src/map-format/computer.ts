@@ -3,6 +3,7 @@ import {
   ComputerModuleId,
   MAP_AI_COMBINED_CONDITIONS,
   MAP_AI_CONDITION_SLOTS,
+  MAP_AI_DEFAULT_UNIT_LIMIT,
 } from '../schema/maps/script.js';
 import { setOf } from './canonical.js';
 import { AreaId, GroupId, Label, PointId, Seat, seatOr } from './ids.js';
@@ -151,7 +152,12 @@ export const ComputerSeat = z.strictObject({
   /** `HAI_Disable`. */
   computerDisabled: z.boolean(),
   disabledModules: setOf(ComputerModuleId, (module) => ComputerModuleId.options.indexOf(module)),
-  unitLimit: Count.optional(),
+  /** The civilian men the seat breeds towards. Absent means the game's default, which is never
+   *  written out. */
+  unitLimit: Count.refine(
+    (limit) => limit !== MAP_AI_DEFAULT_UNIT_LIMIT,
+    'is the default, which is left out',
+  ).optional(),
   /** Absent sets no cap. */
   maxUnitLimit: Count.min(1).optional(),
   /** Unfilled while null; absent leaves idle soldiers where they stand. */

@@ -38,4 +38,10 @@ describe('computer seats', () => {
     expect(accepts({ maxUnitLimit: 1 })).toBe(true);
     expect(accepts({ maxUnitLimit: 0 })).toBe(false);
   });
+
+  it("names the game's default unit limit of 80 by leaving the limit out", () => {
+    expect(accepts({ unitLimit: 79 })).toBe(true);
+    expect(accepts({ unitLimit: 0 })).toBe(true);
+    expect(accepts({ unitLimit: 80 })).toBe(false);
+  });
 });

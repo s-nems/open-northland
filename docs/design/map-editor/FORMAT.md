@@ -90,7 +90,8 @@ A writer emits every document in one form, so equal content gives equal bytes:
   left out, never written as `null` (an unfilled field of a typed line or a computer seat is the one
   `null`, "Typed lines" and "Computer seats"). An optional list or field holding its neutral value is
   left out, never written empty or neutral: an empty optional list, a unit's `behaviour` of 0, a
-  `maxUnitLimit` of 0.
+  `maxUnitLimit` of 0, a `unitLimit` of 80 (the game's default). An `experience` row with amount 0
+  adds nothing and is not written.
 - Record keys (`texts`, `MapText`, per-language maps, a converted page's clips) in ascending order:
   ids and clip numbers by their number, languages in `LANGUAGES` order (`packages/data/src/languages.ts`).
 - Lists in the order this file states (seats ascending, units in placement order, rules in run order);
@@ -470,7 +471,7 @@ type Family =
   mask the `*BehaviourFlag` results share. `attachedTo` keeps authored order; the world build takes
   the first home as the home and the first other building as the workplace, as today.
   `attachedTo` names building units, `crews.vehicle` a vehicle unit, a family's ids person units.
-  `experience.amount` is 0..2147483647.
+  `experience.amount` is 1..2147483647.
 - **A seat's start** is its headquarters building unit when it has one (the first `building` unit of the
   seat, in `units` order, whose house record's building is the headquarters, building id `headquarters`
   in the IR), otherwise the seat's first unit in `units` order. The start position is that unit's node.
@@ -625,7 +626,7 @@ interface ComputerSeat {
   readonly allDisabled: boolean;            // `AI_Disable`
   readonly computerDisabled: boolean;       // `HAI_Disable`
   readonly disabledModules: readonly ComputerModuleId[];  // `HAI_Disable<Module>`
-  readonly unitLimit?: number;              // `AI_UnitLimit`
+  readonly unitLimit?: number;              // `AI_UnitLimit`; absent the game's default, 80
   readonly maxUnitLimit?: number;           // `AI_MaxUnitLimit`; absent no cap
   readonly defaultPosition?: AreaId | null; // `AI_SoldiersDefaultPosition`
   readonly conditions: readonly AiCondition[];
@@ -667,7 +668,8 @@ type AiTask =
   `defaultPosition` lowers to no `AI_SoldiersDefaultPosition` line, which leaves the seat's idle
   soldiers where they stand; with no `unitLimit` the seat breeds towards the game's default of 80
   civilian men.
-- Numbers: `unitLimit` 0..2147483647, `maxUnitLimit` 1..2147483647; `priority` 0..2147483647; `min`, `max` and
+- Numbers: `unitLimit` 0..2147483647 except 80, which is the absent field's meaning
+  (`MAP_AI_DEFAULT_UNIT_LIMIT`, `packages/data/src/schema/maps/script.ts`); `maxUnitLimit` 1..2147483647; `priority` 0..2147483647; `min`, `max` and
   `count` 0..2147483647; ticks 0..2147483647. The editor offers narrower ranges (RULES.md section 6).
 
 A condition's `slot` is its identity within the seat, unique 0..99, because the game addresses it by
