@@ -1,10 +1,4 @@
-import { TRANSITION_PAIRS } from '@open-northland/data';
-import {
-  type DecodedTerrain,
-  type MapConversionView,
-  NO_OVERLAY,
-  overlayValue,
-} from '@open-northland/data/map-format';
+import { type DecodedTerrain, type MapConversionView, transitionRef } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapModel, openMapModel } from '../../src/model/index.js';
 import type { GroundRules } from '../../src/terrain/ground-rules.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
@@ -164,9 +158,8 @@ export function bakedGround(
 
 /** A transition layer's value as `record pair`, or null where it draws nothing. */
 export function drawnLayer({ names }: EditorTerrain, value: number): string | null {
-  if (value === NO_OVERLAY) return null;
-  const drawing = value - overlayValue(0, 0);
-  return `${names.transitions[Math.floor(drawing / TRANSITION_PAIRS)]} ${drawing % TRANSITION_PAIRS}`;
+  const ref = transitionRef(value);
+  return ref === undefined ? null : `${names.transitions[ref.record]} ${ref.pair}`;
 }
 
 /** Whole numbers below a bound, the same sequence for the same seed. */
