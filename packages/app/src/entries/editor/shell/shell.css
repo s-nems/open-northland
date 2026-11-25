@@ -445,6 +445,9 @@
   align-items: center;
   gap: 4px;
 }
+.on-hud .editor-mouse__hint[hidden] {
+  display: none;
+}
 .on-hud .editor-mouse__key {
   display: inline-grid;
   min-height: 22px;
