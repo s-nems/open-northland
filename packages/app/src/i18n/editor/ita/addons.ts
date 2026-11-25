@@ -7,10 +7,11 @@ export const addons = {
   stateOn: 'attiva',
   stateOff: 'disattivata',
   siegeState: 'attiva · attacchi: {count}',
+  gearState: 'attiva · forniture: {count}',
+  heroesState: 'attiva · personaggi: {count}',
+  dropsState: 'attiva · giocatori: {count}',
+  modeState: 'attiva · modalità di «{map}»',
   oreNote: 'I «Giacimenti» della mappa si impostano nella fase Giocatori, in «Impostazioni della stanza».',
-  notBuiltTitle: 'In costruzione',
-  notBuilt:
-    "Il modulo dell'aggiunta «{name}» è ancora in costruzione. Ciò che la mappa ne contiene resta invariato.",
   kinds: {
     siege: {
       name: 'Assedio',
@@ -73,6 +74,8 @@ export const addons = {
       time: 'Scrivi un tempo come mm:ss, h:mm:ss o in secondi, per esempio 30:00.',
       point: 'Scrivi un numero intero, o «x, y» per entrambi.',
     },
+    missingSeat: '{seat} (non sulla mappa)',
+    goods: { add: 'Aggiungi una merce', remove: 'Elimina: {name}' },
   },
   siege: {
     needsSeats:
@@ -282,5 +285,179 @@ export const addons = {
       launchNotice: "assedio: avviso dell'attacco {n}",
       landingNotice: 'assedio: avviso alla partenza delle navi',
     },
+  },
+  gearSchedule: {
+    needsSeats: 'Le forniture richiedono almeno un giocatore. Aggiungilo nella fase Giocatori.',
+    sections: { seats: 'Chi le riceve', steps: 'Forniture' },
+    sectionNotes: {
+      seats:
+        'I soldati di questi giocatori ricevono ogni fornitura, anche quelli che arrivano dopo; gli eroi piazzati tengono il proprio equipaggiamento.',
+      steps:
+        "Quando una fornitura scade, ogni soldato riceve le sue assegnazioni e un'arma migliore al posto della vecchia; le forniture seguono l'ordine del tempo.",
+    },
+    fields: {
+      seats: 'Giocatori',
+      atSeconds: 'Momento',
+      notice: 'Avviso della fornitura',
+      grants: 'Assegnazioni',
+      upgrades: 'Cambi di arma',
+    },
+    stepHeading: 'Fornitura {n}',
+    grantsNote:
+      "Ogni soldato tira la probabilità di un'assegnazione, poi riceve una delle sue merci; con la seconda probabilità ne riceve anche un'altra.",
+    columns: {
+      goods: 'Merci',
+      chancePct: 'Probabilità in %',
+      extraChancePct: 'Seconda merce in %',
+      from: 'Arma',
+      to: 'Diventa',
+    },
+    tables: {
+      steps: {
+        add: 'Aggiungi una fornitura',
+        remove: 'Elimina la fornitura',
+        last: 'Il programma richiede almeno una fornitura.',
+      },
+      grants: { add: "Aggiungi un'assegnazione", remove: "Elimina l'assegnazione" },
+      upgrades: { add: 'Aggiungi un cambio di arma', remove: 'Elimina il cambio di arma' },
+    },
+    lastSeat: "Le forniture richiedono almeno un giocatore. Perché nessuno le riceva, disattiva l'aggiunta.",
+    lastGood: "Un'assegnazione richiede almeno una merce.",
+    refusals: {
+      full: 'Qui non ci sta altro: al massimo {max}.',
+      last: 'Questo resta: le forniture ne hanno bisogno.',
+      givesNothing: "Una fornitura deve dare qualcosa: tieni un'assegnazione o un cambio di arma.",
+      lateStep: "L'ultima fornitura è già il più tardi possibile per un programma.",
+      sameTime: 'La fornitura {n} arriva già alle {time}.',
+    },
+    steps: {
+      on: 'forniture di armi: attivazione',
+      off: 'forniture di armi: disattivazione',
+      addSeat: 'forniture di armi: giocatore {seat} aggiunto',
+      deleteSeat: 'forniture di armi: giocatore {seat} tolto',
+      addStep: 'forniture di armi: nuova fornitura {n}',
+      deleteStep: 'forniture di armi: eliminazione della fornitura {n}',
+      stepTime: 'forniture di armi: momento della fornitura {n}',
+      stepNotice: 'forniture di armi: avviso della fornitura {n}',
+      addGrant: 'forniture di armi: nuova assegnazione {n} della fornitura {step}',
+      deleteGrant: "forniture di armi: eliminazione dell'assegnazione {n} della fornitura {step}",
+      addGood: "forniture di armi: nuova merce nell'assegnazione {n} della fornitura {step}",
+      deleteGood: "forniture di armi: merce tolta dall'assegnazione {n} della fornitura {step}",
+      chance: "forniture di armi: probabilità dell'assegnazione {n}, fornitura {step}",
+      extraChance: "forniture di armi: seconda merce dell'assegnazione {n}, fornitura {step}",
+      addUpgrade: 'forniture di armi: nuovo cambio di arma {n} della fornitura {step}',
+      deleteUpgrade: 'forniture di armi: eliminazione del cambio di arma {n} della fornitura {step}',
+      upgradeFrom: 'forniture di armi: arma del cambio {n}, fornitura {step}',
+      upgradeTo: 'forniture di armi: cosa dà il cambio {n} della fornitura {step}',
+    },
+  },
+  heroes: {
+    needsSeats: 'Un eroe richiede il giocatore a cui appartiene. Aggiungilo nella fase Giocatori.',
+    sections: { placed: 'Personaggi' },
+    sectionNotes: {
+      placed:
+        "All'inizio della partita ogni eroe compare al suo punto e lo difende; nessuno lo comanda, e le forniture lo lasciano come è stato piazzato.",
+    },
+    heading: 'Eroe {n}',
+    named: 'Eroe {n}: {name}',
+    fields: {
+      seat: 'Giocatore',
+      tribe: 'Popolo',
+      job: 'Professione',
+      point: 'Punto',
+      hitpoints: 'Salute',
+      scalePct: 'Dimensione',
+      hero: "Aspetto d'eroe",
+      name: 'Nome ({language})',
+      equipment: 'Equipaggiamento',
+    },
+    units: { hitpoints: 'punti', scalePct: '%' },
+    heroNote: 'Il bagliore nel colore del giocatore e bisogni che non calano mai.',
+    emptied: "Un nome vuoto sparisce quando lasci il campo; l'eroe resta senza nome.",
+    tables: { placed: { add: 'Aggiungi un eroe', remove: "Elimina l'eroe" } },
+    refusals: {
+      full: 'Qui non ci sta altro: al massimo {max}.',
+      last: "L'aggiunta richiede almeno un eroe. Per non averne nessuno, disattiva l'aggiunta.",
+      fullGear: "L'eroe porta già tutte le merci che può: {max}.",
+    },
+    steps: {
+      on: 'eroi: attivazione',
+      off: 'eroi: disattivazione',
+      addHero: 'eroi: nuovo eroe {n}',
+      deleteHero: "eroi: eliminazione dell'eroe {n}",
+      seat: "eroi: giocatore dell'eroe {n}",
+      job: "eroi: professione dell'eroe {n}",
+      tribe: "eroi: popolo dell'eroe {n}",
+      point: "eroi: punto dell'eroe {n}",
+      hitpoints: "eroi: salute dell'eroe {n}",
+      scalePct: "eroi: dimensione dell'eroe {n}",
+      hero: "eroi: aspetto dell'eroe {n}",
+      addGood: "eroi: nuova merce dell'eroe {n}",
+      deleteGood: "eroi: merce dell'eroe {n} tolta",
+      name: "eroi: nome dell'eroe {n}",
+    },
+  },
+  deathDrops: {
+    needsSeats: "L'aggiunta richiede almeno un giocatore. Aggiungilo nella fase Giocatori.",
+    sections: { seats: 'Chi non lascia nulla' },
+    sectionNotes: {
+      seats:
+        'I caduti di questi giocatori non lasciano nulla: ciò che indossavano e portavano resta con le loro ossa.',
+    },
+    fields: { seats: 'Giocatori' },
+    refusals: {
+      full: 'Qui non ci sta altro: al massimo {max}.',
+      last: "L'aggiunta richiede almeno un giocatore. Perché i caduti di tutti lascino bottino, disattiva l'aggiunta.",
+    },
+    steps: {
+      on: 'bottino dei caduti: attivazione',
+      off: 'bottino dei caduti: disattivazione',
+      addSeat: 'bottino dei caduti: i caduti del giocatore {seat} non lasciano nulla',
+      deleteSeat: 'bottino dei caduti: i caduti del giocatore {seat} lasciano di nuovo bottino',
+    },
+  },
+  demobilizedStart: {
+    sections: { seats: 'Chi inizia senza esercito' },
+    sectionNotes: {
+      seats:
+        "All'inizio della partita ogni soldato di un giocatore guidato dal computer diventa un civile e le sue armi vanno in magazzino; i giocatori umani tengono i loro soldati.",
+    },
+    computerSeats: 'Su questa mappa il computer guida: {seats}. Una stanza può affidargli altri giocatori.',
+    noComputer:
+      'Su questa mappa il computer non guida nessun giocatore; un giocatore che gli affida una stanza inizia anche lui senza esercito.',
+    steps: { on: 'inizio senza esercito: attivazione', off: 'inizio senza esercito: disattivazione' },
+  },
+  mode: {
+    needsMaps: "Il gioco non ha un'altra mappa di cui questa possa essere una modalità.",
+    sections: { mode: 'Modalità' },
+    sectionNotes: {
+      mode: 'Il menu mostra questa mappa accanto alla mappa di cui è una modalità, con il nome della modalità e una frase su di essa.',
+    },
+    fields: {
+      of: 'Mappa di cui è la modalità',
+      name: 'Nome della modalità ({language})',
+      detail: 'Una frase sulla modalità ({language})',
+    },
+    unset: {
+      text: 'da impostare',
+      tip: "L'editor ha scelto qui una mappa per ora: scegli quella di cui questa è una modalità.",
+    },
+    refusals: {
+      nameNeeded: "Una modalità richiede un nome: scrivilo in un'altra lingua prima di svuotare questo.",
+    },
+    steps: {
+      on: 'modalità di questa mappa: attivazione',
+      off: 'modalità di questa mappa: disattivazione',
+      of: 'modalità di questa mappa: la mappa',
+      name: 'modalità di questa mappa: nome',
+      detail: 'modalità di questa mappa: frase su di essa',
+    },
+  },
+  subMaps: {
+    heading: 'Mappe secondarie',
+    note: "Una mappa può contenere altre mappe, per esempio una grotta. Una regola vi porta il giocatore con l'azione «passa alla mappa secondaria». Le mappe secondarie si giocano solo in giocatore singolo.",
+    listLabel: 'Mappe secondarie',
+    row: '{title} · {width} x {height} caselle',
+    none: 'Questa mappa non ha mappe secondarie.',
   },
 } as const satisfies EditorMessages['rules']['addons'];

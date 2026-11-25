@@ -1,6 +1,6 @@
-import type { SiegeStep } from '@open-northland/editor/rules';
+import type { GearStepName, HeroStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
 
-/** The Dodatki tab of the Rules stage: the add-ons a map switches on, and the siege form. */
+/** The Dodatki tab of the Rules stage: the add-ons a map switches on, their forms and the sub-maps. */
 export const addons = {
   heading: 'Add-ons to the match',
   intro: 'Ready mechanics a map switches on and sets. Each add-on has its form on the right.',
@@ -8,9 +8,11 @@ export const addons = {
   stateOn: 'on',
   stateOff: 'off',
   siegeState: 'on · attacks: {count}',
+  gearState: 'on · deliveries: {count}',
+  heroesState: 'on · characters: {count}',
+  dropsState: 'on · players: {count}',
+  modeState: 'on · a mode of "{map}"',
   oreNote: 'The map\'s default "Ore deposits" are set in the Players stage, under "Room settings".',
-  notBuiltTitle: 'Being built',
-  notBuilt: 'The form of the add-on "{name}" is still being built. What the map holds of it stays as it is.',
   kinds: {
     siege: {
       name: 'Siege',
@@ -72,6 +74,8 @@ export const addons = {
       time: 'Type a time as mm:ss, h:mm:ss or in seconds, for example 30:00.',
       point: 'Type a whole number, or "x, y" for both.',
     },
+    missingSeat: '{seat} (not on the map)',
+    goods: { add: 'Add a good', remove: 'Delete: {name}' },
   },
   siege: {
     needsSeats:
@@ -267,5 +271,182 @@ export const addons = {
       launchNotice: 'siege: notice of attack {n}',
       landingNotice: 'siege: notice of the ships',
     } satisfies Record<SiegeStep, string>,
+  },
+  gearSchedule: {
+    needsSeats: 'Gear deliveries need one player at least. Add one in the Players stage.',
+    sections: { seats: 'Who gets them', steps: 'Deliveries' },
+    sectionNotes: {
+      seats:
+        'The soldiers of these players get every delivery, those who come later too; placed heroes keep their own gear.',
+      steps:
+        'When a delivery falls due, every soldier gets its grants and a better weapon for an old one; deliveries go in order of time.',
+    },
+    fields: {
+      seats: 'Players',
+      atSeconds: 'Time',
+      notice: 'Delivery notice',
+      grants: 'Grants',
+      upgrades: 'Weapon upgrades',
+    },
+    stepHeading: 'Delivery {n}',
+    grantsNote:
+      'Each soldier draws the chance of a grant, then one of its goods; with the second chance he gets another of them too.',
+    columns: {
+      goods: 'Goods',
+      chancePct: 'Chance in %',
+      extraChancePct: 'Second good in %',
+      from: 'Weapon',
+      to: 'Becomes',
+    },
+    tables: {
+      steps: {
+        add: 'Add a delivery',
+        remove: 'Delete the delivery',
+        last: 'The schedule needs one delivery at least.',
+      },
+      grants: { add: 'Add a grant', remove: 'Delete the grant' },
+      upgrades: { add: 'Add a weapon upgrade', remove: 'Delete the weapon upgrade' },
+    },
+    lastSeat: 'The deliveries need one player at least. To give them to nobody, switch the add-on off.',
+    lastGood: 'A grant needs one good at least.',
+    refusals: {
+      full: 'No more fit here: {max} at most.',
+      last: 'This one stays: the deliveries need it.',
+      givesNothing: 'A delivery has to give something: keep a grant or a weapon upgrade.',
+      lateStep: 'The last delivery is already as late as a schedule goes.',
+      sameTime: 'Delivery {n} already comes at {time}.',
+    },
+    steps: {
+      on: 'gear deliveries: switched on',
+      off: 'gear deliveries: switched off',
+      addSeat: 'gear deliveries: player {seat} added',
+      deleteSeat: 'gear deliveries: player {seat} taken out',
+      addStep: 'gear deliveries: new delivery {n}',
+      deleteStep: 'gear deliveries: delivery {n} deleted',
+      stepTime: 'gear deliveries: time of delivery {n}',
+      stepNotice: 'gear deliveries: notice of delivery {n}',
+      addGrant: 'gear deliveries: new grant {n} of delivery {step}',
+      deleteGrant: 'gear deliveries: grant {n} of delivery {step} deleted',
+      addGood: 'gear deliveries: new good in grant {n} of delivery {step}',
+      deleteGood: 'gear deliveries: good taken out of grant {n} of delivery {step}',
+      chance: 'gear deliveries: chance of grant {n}, delivery {step}',
+      extraChance: 'gear deliveries: second good of grant {n}, delivery {step}',
+      addUpgrade: 'gear deliveries: new weapon upgrade {n} of delivery {step}',
+      deleteUpgrade: 'gear deliveries: weapon upgrade {n} of delivery {step} deleted',
+      upgradeFrom: 'gear deliveries: weapon of upgrade {n}, delivery {step}',
+      upgradeTo: 'gear deliveries: what upgrade {n} of delivery {step} gives',
+    } satisfies Record<GearStepName, string>,
+  },
+  heroes: {
+    needsSeats: 'A hero needs a player he belongs to. Add one in the Players stage.',
+    sections: { placed: 'Characters' },
+    sectionNotes: {
+      placed:
+        'At the start of the match each hero appears at his point and holds it; nobody commands him, and gear deliveries leave him as placed.',
+    },
+    heading: 'Hero {n}',
+    named: 'Hero {n}: {name}',
+    fields: {
+      seat: 'Player',
+      tribe: 'Tribe',
+      job: 'Trade',
+      point: 'Point',
+      hitpoints: 'Health',
+      scalePct: 'Size',
+      hero: "A hero's look",
+      name: 'Name ({language})',
+      equipment: 'Equipment',
+    },
+    units: { hitpoints: 'points', scalePct: '%' },
+    heroNote: "The glow in the player's colour, and needs that never fall.",
+    emptied: 'An empty name goes when you leave the field; the hero stays unnamed.',
+    tables: {
+      placed: {
+        add: 'Add a hero',
+        remove: 'Delete the hero',
+      },
+    },
+    refusals: {
+      full: 'No more fit here: {max} at most.',
+      last: 'The add-on needs one hero at least. To have none, switch the add-on off.',
+      fullGear: 'The hero carries as many goods as he may: {max}.',
+    },
+    steps: {
+      on: 'heroes: switched on',
+      off: 'heroes: switched off',
+      addHero: 'heroes: new hero {n}',
+      deleteHero: 'heroes: hero {n} deleted',
+      seat: 'heroes: player of hero {n}',
+      job: 'heroes: trade of hero {n}',
+      tribe: 'heroes: tribe of hero {n}',
+      point: 'heroes: point of hero {n}',
+      hitpoints: 'heroes: health of hero {n}',
+      scalePct: 'heroes: size of hero {n}',
+      hero: 'heroes: look of hero {n}',
+      addGood: 'heroes: new good of hero {n}',
+      deleteGood: 'heroes: good of hero {n} taken out',
+      name: 'heroes: name of hero {n}',
+    } satisfies Record<HeroStepName, string>,
+  },
+  deathDrops: {
+    needsSeats: 'The add-on needs one player at least. Add one in the Players stage.',
+    sections: { seats: 'Who drops nothing' },
+    sectionNotes: {
+      seats:
+        'The fallen of these players leave nothing behind: what they wore and carried stays with their bones.',
+    },
+    fields: { seats: 'Players' },
+    refusals: {
+      full: 'No more fit here: {max} at most.',
+      last: 'The add-on needs one player at least. For every player to leave loot, switch the add-on off.',
+    },
+    steps: {
+      on: 'loot from the fallen: switched on',
+      off: 'loot from the fallen: switched off',
+      addSeat: 'loot from the fallen: player {seat} drops nothing',
+      deleteSeat: 'loot from the fallen: player {seat} drops loot again',
+    },
+  },
+  demobilizedStart: {
+    sections: { seats: 'Who starts without an army' },
+    sectionNotes: {
+      seats:
+        'At the start of the match every soldier of a player the computer runs takes up the civilian trade, and his arms go to a store; human players keep their soldiers.',
+    },
+    computerSeats: 'On this map the computer runs: {seats}. A room may hand it other players.',
+    noComputer:
+      'On this map the computer runs no player; a player a room hands it starts without an army too.',
+    steps: { on: 'start without an army: switched on', off: 'start without an army: switched off' },
+  },
+  mode: {
+    needsMaps: 'The game has no other map this one could be a mode of.',
+    sections: { mode: 'Mode' },
+    sectionNotes: {
+      mode: "The menu lists this map with the map it is a mode of, under the mode's name and with one line about it.",
+    },
+    fields: {
+      of: 'Map it is a mode of',
+      name: 'Name of the mode ({language})',
+      detail: 'One line about the mode ({language})',
+    },
+    unset: {
+      text: 'to set',
+      tip: 'The editor picked a map here for now: pick the one this is a mode of.',
+    },
+    refusals: { nameNeeded: 'A mode needs a name: type it in another language before you empty this one.' },
+    steps: {
+      on: 'mode of this map: switched on',
+      off: 'mode of this map: switched off',
+      of: 'mode of this map: the map',
+      name: 'mode of this map: name',
+      detail: 'mode of this map: line about it',
+    } satisfies Record<ModeStepName, string>,
+  },
+  subMaps: {
+    heading: 'Sub-maps',
+    note: 'A map may hold other maps, a cave for example. A rule takes the player there with the action "travel to the sub-map". Sub-maps play in single-player only.',
+    listLabel: 'Sub-maps',
+    row: '{title} · {width} x {height} cells',
+    none: 'This map has no sub-maps.',
   },
 };

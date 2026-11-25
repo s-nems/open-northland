@@ -1,5 +1,6 @@
-import type { ContentSet } from '@open-northland/data';
+import type { ContentSet, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
+import { localizedMapText } from '../../../../../game/map/strings.js';
 import { compareLabels } from '../../../../../i18n/index.js';
 import type { ContentNames } from '../content-names.js';
 
@@ -20,6 +21,10 @@ export interface ContentChoices {
   readonly ships: readonly ContentChoice[];
   /** The land vehicles with a hold. */
   readonly carts: readonly ContentChoice[];
+  /** The goods a settler wears or carries in a slot: weapons, armour, tools, shoes, potions, amulets. */
+  readonly equipment: readonly ContentChoice[];
+  /** The goods a soldier fights with, which a weapon upgrade trades. */
+  readonly weapons: readonly ContentChoice[];
 }
 
 export function contentChoices(content: ContentSet, names: ContentNames): ContentChoices {
@@ -50,5 +55,30 @@ export function contentChoices(content: ContentSet, names: ContentNames): Conten
       'vehicleType',
       vehicles.filter(cart).map((vehicle) => vehicle.id),
     ),
+    equipment: choices(
+      'good',
+      content.goods.filter((good) => good.equip !== undefined).map((good) => good.id),
+    ),
+    weapons: choices(
+      'good',
+      content.goods.filter((good) => good.equip?.category === 'weapon').map((good) => good.id),
+    ),
   };
+}
+
+/** A map the game lists, as the mode form offers it: its id and its title in the shown language. */
+export interface MapChoice {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** The maps of `entries` by title in `language`, a map without one by its id. */
+export function mapChoices(
+  entries: readonly MapsIndexEntry[],
+  language: MapTextLanguage,
+): readonly MapChoice[] {
+  const compare = compareLabels();
+  return entries
+    .map((entry) => ({ id: entry.id, title: localizedMapText(entry.name, language) ?? entry.id }))
+    .sort((a, b) => compare(a.title, b.title) || a.id.localeCompare(b.id));
 }

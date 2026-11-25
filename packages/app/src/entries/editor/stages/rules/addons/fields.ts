@@ -8,6 +8,7 @@ import {
   write,
 } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText, readClock } from './clock.js';
@@ -348,6 +349,25 @@ export function textControl<Value>(options: TextOptions<Value>): Control<Value> 
       setAttribute(input, 'data-waits', String(enabled && !open));
       input.placeholder = fallback;
       setTip(input, open ? '' : options.waits);
+    },
+  };
+}
+
+export interface SwitchOptions<Value> {
+  readonly key: string;
+  readonly label: string;
+  readonly read: (value: Value) => boolean;
+  readonly write: (on: boolean) => void;
+}
+
+/** A yes or no of the module, as a switch. */
+export function switchControl<Value>(options: SwitchOptions<Value>): Control<Value> {
+  const toggle = createSwitch(options.label, '', options.write);
+  toggle.element.setAttribute(KEY_ATTRIBUTE, options.key);
+  return {
+    element: toggle.element,
+    show(value, enabled) {
+      toggle.update(options.read(value), enabled);
     },
   };
 }

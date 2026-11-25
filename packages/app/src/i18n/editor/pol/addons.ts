@@ -7,9 +7,11 @@ export const addons = {
   stateOn: 'włączone',
   stateOff: 'wyłączone',
   siegeState: 'włączone · ataki: {count}',
+  gearState: 'włączone · dostawy: {count}',
+  heroesState: 'włączone · postacie: {count}',
+  dropsState: 'włączone · gracze: {count}',
+  modeState: 'włączone · tryb mapy „{map}”',
   oreNote: 'Domyślne „Złoża” mapy ustawiasz w etapie Gracze, w części „Ustawienia pokoju”.',
-  notBuiltTitle: 'W budowie',
-  notBuilt: 'Formularz dodatku „{name}” jeszcze powstaje. To, co mapa w nim ma, zostaje bez zmian.',
   kinds: {
     siege: {
       name: 'Oblężenie',
@@ -61,6 +63,8 @@ export const addons = {
       time: 'Wpisz czas jako mm:ss, h:mm:ss albo w sekundach, na przykład 30:00.',
       point: 'Wpisz liczbę całkowitą albo „x, y” dla obu naraz.',
     },
+    missingSeat: '{seat} (nie ma na mapie)',
+    goods: { add: 'Dodaj towar', remove: 'Usuń: {name}' },
   },
   siege: {
     needsSeats:
@@ -264,5 +268,181 @@ export const addons = {
       launchNotice: 'oblężenie: komunikat ataku {n}',
       landingNotice: 'oblężenie: komunikat wypłynięcia',
     },
+  },
+  gearSchedule: {
+    needsSeats: 'Dostawy potrzebują co najmniej jednego gracza. Dodaj go w etapie Gracze.',
+    sections: { seats: 'Kto je dostaje', steps: 'Dostawy' },
+    sectionNotes: {
+      seats:
+        'Żołnierze tych graczy dostają każdą dostawę, także ci, którzy pojawią się później; postawieni bohaterowie zostają przy swoim.',
+      steps:
+        'O porze dostawy każdy żołnierz dostaje jej przydziały i lepszą broń za starą; dostawy idą w kolejności czasu.',
+    },
+    fields: {
+      seats: 'Gracze',
+      atSeconds: 'Pora',
+      notice: 'Komunikat dostawy',
+      grants: 'Przydziały',
+      upgrades: 'Ulepszenia broni',
+    },
+    stepHeading: 'Dostawa {n}',
+    grantsNote:
+      'Każdy żołnierz losuje szansę przydziału, potem jeden z jego towarów; z szansą na drugi dostaje jeszcze inny z nich.',
+    columns: {
+      goods: 'Towary',
+      chancePct: 'Szansa w %',
+      extraChancePct: 'Drugi towar w %',
+      from: 'Broń',
+      to: 'Zamienia się w',
+    },
+    tables: {
+      steps: {
+        add: 'Dodaj dostawę',
+        remove: 'Usuń dostawę',
+        last: 'Harmonogram potrzebuje co najmniej jednej dostawy.',
+      },
+      grants: { add: 'Dodaj przydział', remove: 'Usuń przydział' },
+      upgrades: { add: 'Dodaj ulepszenie broni', remove: 'Usuń ulepszenie broni' },
+    },
+    lastSeat: 'Dostawy potrzebują co najmniej jednego gracza. Żeby nikt ich nie dostawał, wyłącz dodatek.',
+    lastGood: 'Przydział potrzebuje co najmniej jednego towaru.',
+    refusals: {
+      full: 'Więcej się nie zmieści: najwyżej {max}.',
+      last: 'To zostaje: dostawy tego potrzebują.',
+      givesNothing: 'Dostawa musi coś dawać: zostaw przydział albo ulepszenie broni.',
+      lateStep: 'Ostatnia dostawa jest już najpóźniej, jak pozwala harmonogram.',
+      sameTime: 'Dostawa {n} ma już porę {time}.',
+    },
+    steps: {
+      on: 'dostawy uzbrojenia: włączenie',
+      off: 'dostawy uzbrojenia: wyłączenie',
+      addSeat: 'dostawy uzbrojenia: gracz {seat} dopisany',
+      deleteSeat: 'dostawy uzbrojenia: gracz {seat} wypisany',
+      addStep: 'dostawy uzbrojenia: nowa dostawa {n}',
+      deleteStep: 'dostawy uzbrojenia: usunięcie dostawy {n}',
+      stepTime: 'dostawy uzbrojenia: pora dostawy {n}',
+      stepNotice: 'dostawy uzbrojenia: komunikat dostawy {n}',
+      addGrant: 'dostawy uzbrojenia: nowy przydział {n} dostawy {step}',
+      deleteGrant: 'dostawy uzbrojenia: usunięcie przydziału {n} dostawy {step}',
+      addGood: 'dostawy uzbrojenia: nowy towar w przydziale {n} dostawy {step}',
+      deleteGood: 'dostawy uzbrojenia: usunięcie towaru z przydziału {n} dostawy {step}',
+      chance: 'dostawy uzbrojenia: szansa przydziału {n} dostawy {step}',
+      extraChance: 'dostawy uzbrojenia: drugi towar przydziału {n} dostawy {step}',
+      addUpgrade: 'dostawy uzbrojenia: nowe ulepszenie broni {n} dostawy {step}',
+      deleteUpgrade: 'dostawy uzbrojenia: usunięcie ulepszenia broni {n} dostawy {step}',
+      upgradeFrom: 'dostawy uzbrojenia: broń ulepszenia {n} dostawy {step}',
+      upgradeTo: 'dostawy uzbrojenia: co daje ulepszenie {n} dostawy {step}',
+    },
+  },
+  heroes: {
+    needsSeats: 'Bohater potrzebuje gracza, do którego należy. Dodaj go w etapie Gracze.',
+    sections: { placed: 'Postacie' },
+    sectionNotes: {
+      placed:
+        'Na początku gry każdy bohater pojawia się przy swoim punkcie i go broni; nikt nim nie kieruje, a dostawy uzbrojenia go omijają.',
+    },
+    heading: 'Bohater {n}',
+    named: 'Bohater {n}: {name}',
+    fields: {
+      seat: 'Gracz',
+      tribe: 'Plemię',
+      job: 'Zawód',
+      point: 'Punkt',
+      hitpoints: 'Zdrowie',
+      scalePct: 'Rozmiar',
+      hero: 'Wygląd bohatera',
+      name: 'Imię ({language})',
+      equipment: 'Wyposażenie',
+    },
+    units: { hitpoints: 'pkt', scalePct: '%' },
+    heroNote: 'Poświata w barwie gracza i potrzeby, które nie spadają.',
+    emptied: 'Puste imię zniknie po wyjściu z pola; bohater zostanie bez imienia.',
+    tables: {
+      placed: {
+        add: 'Dodaj bohatera',
+        remove: 'Usuń bohatera',
+      },
+    },
+    refusals: {
+      full: 'Więcej się nie zmieści: najwyżej {max}.',
+      last: 'Dodatek potrzebuje co najmniej jednego bohatera. Żeby żadnego nie było, wyłącz dodatek.',
+      fullGear: 'Bohater nosi już najwięcej przedmiotów, ile może: {max}.',
+    },
+    steps: {
+      on: 'bohaterowie: włączenie',
+      off: 'bohaterowie: wyłączenie',
+      addHero: 'bohaterowie: nowy bohater {n}',
+      deleteHero: 'bohaterowie: usunięcie bohatera {n}',
+      seat: 'bohaterowie: gracz bohatera {n}',
+      job: 'bohaterowie: zawód bohatera {n}',
+      tribe: 'bohaterowie: plemię bohatera {n}',
+      point: 'bohaterowie: punkt bohatera {n}',
+      hitpoints: 'bohaterowie: zdrowie bohatera {n}',
+      scalePct: 'bohaterowie: rozmiar bohatera {n}',
+      hero: 'bohaterowie: wygląd bohatera {n}',
+      addGood: 'bohaterowie: nowy towar bohatera {n}',
+      deleteGood: 'bohaterowie: usunięcie towaru bohatera {n}',
+      name: 'bohaterowie: imię bohatera {n}',
+    },
+  },
+  deathDrops: {
+    needsSeats: 'Dodatek potrzebuje co najmniej jednego gracza. Dodaj go w etapie Gracze.',
+    sections: { seats: 'Kto nic nie zostawia' },
+    sectionNotes: {
+      seats: 'Polegli tych graczy nic po sobie nie zostawiają: to, co nosili, zostaje przy ich kościach.',
+    },
+    fields: { seats: 'Gracze' },
+    refusals: {
+      full: 'Więcej się nie zmieści: najwyżej {max}.',
+      last: 'Dodatek potrzebuje co najmniej jednego gracza. Żeby polegli wszystkich graczy zostawiali łupy, wyłącz dodatek.',
+    },
+    steps: {
+      on: 'łupy po poległych: włączenie',
+      off: 'łupy po poległych: wyłączenie',
+      addSeat: 'łupy po poległych: polegli gracza {seat} nic nie zostawiają',
+      deleteSeat: 'łupy po poległych: polegli gracza {seat} zostawiają łupy',
+    },
+  },
+  demobilizedStart: {
+    sections: { seats: 'Kto zaczyna bez wojska' },
+    sectionNotes: {
+      seats:
+        'Na początku gry każdy żołnierz gracza, którego prowadzi komputer, zostaje cywilem, a jego broń trafia do magazynu; gracze ludzie zachowują żołnierzy.',
+    },
+    computerSeats: 'Na tej mapie komputer prowadzi: {seats}. Pokój gry może mu dać innych graczy.',
+    noComputer:
+      'Na tej mapie komputer nie prowadzi żadnego gracza; gracz, którego dostanie w pokoju gry, też zacznie bez wojska.',
+    steps: { on: 'start bez wojska: włączenie', off: 'start bez wojska: wyłączenie' },
+  },
+  mode: {
+    needsMaps: 'Gra nie ma innej mapy, której ta mogłaby być trybem.',
+    sections: { mode: 'Tryb' },
+    sectionNotes: {
+      mode: 'Menu pokazuje tę mapę przy mapie, której jest trybem, pod nazwą trybu i z jednym zdaniem o nim.',
+    },
+    fields: {
+      of: 'Mapa, której to tryb',
+      name: 'Nazwa trybu ({language})',
+      detail: 'Jedno zdanie o trybie ({language})',
+    },
+    unset: {
+      text: 'do ustawienia',
+      tip: 'Edytor wybrał tu mapę na razie: wybierz tę, której to tryb.',
+    },
+    refusals: { nameNeeded: 'Tryb potrzebuje nazwy: wpisz ją w innym języku, zanim usuniesz tę.' },
+    steps: {
+      on: 'tryb tej mapy: włączenie',
+      off: 'tryb tej mapy: wyłączenie',
+      of: 'tryb tej mapy: mapa',
+      name: 'tryb tej mapy: nazwa',
+      detail: 'tryb tej mapy: zdanie o trybie',
+    },
+  },
+  subMaps: {
+    heading: 'Mapy podrzędne',
+    note: 'Mapa może mieć w sobie inne mapy, na przykład jaskinię. Reguła przenosi tam gracza skutkiem „przejdź na mapę podrzędną”. Mapy podrzędne grają tylko w grze jednoosobowej.',
+    listLabel: 'Mapy podrzędne',
+    row: '{title} · {width} x {height} pól',
+    none: 'Ta mapa nie ma map podrzędnych.',
   },
 } as const satisfies EditorMessages['rules']['addons'];

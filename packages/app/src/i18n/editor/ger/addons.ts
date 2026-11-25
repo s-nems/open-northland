@@ -8,10 +8,11 @@ export const addons = {
   stateOn: 'an',
   stateOff: 'aus',
   siegeState: 'an · Angriffe: {count}',
+  gearState: 'an · Lieferungen: {count}',
+  heroesState: 'an · Figuren: {count}',
+  dropsState: 'an · Spieler: {count}',
+  modeState: 'an · Modus von „{map}“',
   oreNote: 'Die „Erzvorkommen“ der Karte stellst du in der Stufe Spieler ein, unter „Raumeinstellungen“.',
-  notBuiltTitle: 'Im Bau',
-  notBuilt:
-    'Das Formular des Zusatzes „{name}“ entsteht noch. Was die Karte davon enthält, bleibt unverändert.',
   kinds: {
     siege: {
       name: 'Belagerung',
@@ -70,6 +71,8 @@ export const addons = {
       time: 'Gib eine Zeit als mm:ss, h:mm:ss oder in Sekunden ein, zum Beispiel 30:00.',
       point: 'Gib eine ganze Zahl ein oder „x, y“ für beide.',
     },
+    missingSeat: '{seat} (nicht auf der Karte)',
+    goods: { add: 'Ware hinzufügen', remove: 'Löschen: {name}' },
   },
   siege: {
     needsSeats:
@@ -279,5 +282,180 @@ export const addons = {
       launchNotice: 'Belagerung: Meldung von Angriff {n}',
       landingNotice: 'Belagerung: Meldung beim Auslaufen',
     },
+  },
+  gearSchedule: {
+    needsSeats: 'Lieferungen brauchen mindestens einen Spieler. Füge einen in der Stufe Spieler hinzu.',
+    sections: { seats: 'Wer sie bekommt', steps: 'Lieferungen' },
+    sectionNotes: {
+      seats:
+        'Die Soldaten dieser Spieler bekommen jede Lieferung, auch die, die später hinzukommen; aufgestellte Helden behalten ihre Ausrüstung.',
+      steps:
+        'Ist eine Lieferung fällig, bekommt jeder Soldat ihre Zuteilungen und eine bessere Waffe für die alte; Lieferungen kommen in der Reihenfolge der Zeit.',
+    },
+    fields: {
+      seats: 'Spieler',
+      atSeconds: 'Zeitpunkt',
+      notice: 'Meldung der Lieferung',
+      grants: 'Zuteilungen',
+      upgrades: 'Waffentausch',
+    },
+    stepHeading: 'Lieferung {n}',
+    grantsNote:
+      'Jeder Soldat würfelt die Chance einer Zuteilung, dann eine ihrer Waren; mit der zweiten Chance bekommt er noch eine andere davon.',
+    columns: {
+      goods: 'Waren',
+      chancePct: 'Chance in %',
+      extraChancePct: 'Zweite Ware in %',
+      from: 'Waffe',
+      to: 'Wird zu',
+    },
+    tables: {
+      steps: {
+        add: 'Lieferung hinzufügen',
+        remove: 'Lieferung löschen',
+        last: 'Der Plan braucht mindestens eine Lieferung.',
+      },
+      grants: { add: 'Zuteilung hinzufügen', remove: 'Zuteilung löschen' },
+      upgrades: { add: 'Waffentausch hinzufügen', remove: 'Waffentausch löschen' },
+    },
+    lastSeat:
+      'Die Lieferungen brauchen mindestens einen Spieler. Soll sie niemand bekommen, schalte den Zusatz aus.',
+    lastGood: 'Eine Zuteilung braucht mindestens eine Ware.',
+    refusals: {
+      full: 'Mehr passt hier nicht: höchstens {max}.',
+      last: 'Das bleibt: die Lieferungen brauchen es.',
+      givesNothing: 'Eine Lieferung muss etwas geben: behalte eine Zuteilung oder einen Waffentausch.',
+      lateStep: 'Die letzte Lieferung liegt schon so spät, wie ein Plan reicht.',
+      sameTime: 'Lieferung {n} kommt schon um {time}.',
+    },
+    steps: {
+      on: 'Ausrüstung: eingeschaltet',
+      off: 'Ausrüstung: ausgeschaltet',
+      addSeat: 'Ausrüstung: Spieler {seat} aufgenommen',
+      deleteSeat: 'Ausrüstung: Spieler {seat} herausgenommen',
+      addStep: 'Ausrüstung: neue Lieferung {n}',
+      deleteStep: 'Ausrüstung: Lieferung {n} gelöscht',
+      stepTime: 'Ausrüstung: Zeitpunkt der Lieferung {n}',
+      stepNotice: 'Ausrüstung: Meldung der Lieferung {n}',
+      addGrant: 'Ausrüstung: neue Zuteilung {n} der Lieferung {step}',
+      deleteGrant: 'Ausrüstung: Zuteilung {n} der Lieferung {step} gelöscht',
+      addGood: 'Ausrüstung: neue Ware in Zuteilung {n} der Lieferung {step}',
+      deleteGood: 'Ausrüstung: Ware aus Zuteilung {n} der Lieferung {step} genommen',
+      chance: 'Ausrüstung: Chance der Zuteilung {n}, Lieferung {step}',
+      extraChance: 'Ausrüstung: zweite Ware der Zuteilung {n}, Lieferung {step}',
+      addUpgrade: 'Ausrüstung: neuer Waffentausch {n} der Lieferung {step}',
+      deleteUpgrade: 'Ausrüstung: Waffentausch {n} der Lieferung {step} gelöscht',
+      upgradeFrom: 'Ausrüstung: Waffe des Tauschs {n}, Lieferung {step}',
+      upgradeTo: 'Ausrüstung: was Tausch {n} der Lieferung {step} gibt',
+    },
+  },
+  heroes: {
+    needsSeats: 'Ein Held braucht einen Spieler, dem er gehört. Füge einen in der Stufe Spieler hinzu.',
+    sections: { placed: 'Figuren' },
+    sectionNotes: {
+      placed:
+        'Zu Beginn der Partie erscheint jeder Held an seinem Punkt und hält ihn; niemand befehligt ihn, und Lieferungen lassen ihn, wie er aufgestellt ist.',
+    },
+    heading: 'Held {n}',
+    named: 'Held {n}: {name}',
+    fields: {
+      seat: 'Spieler',
+      tribe: 'Volk',
+      job: 'Beruf',
+      point: 'Punkt',
+      hitpoints: 'Gesundheit',
+      scalePct: 'Größe',
+      hero: 'Aussehen eines Helden',
+      name: 'Name ({language})',
+      equipment: 'Ausrüstung',
+    },
+    units: { hitpoints: 'Punkte', scalePct: '%' },
+    heroNote: 'Das Leuchten in der Farbe des Spielers und Bedürfnisse, die nie sinken.',
+    emptied: 'Ein leerer Name verschwindet, wenn du das Feld verlässt; der Held bleibt ohne Namen.',
+    tables: { placed: { add: 'Held hinzufügen', remove: 'Held löschen' } },
+    refusals: {
+      full: 'Mehr passt hier nicht: höchstens {max}.',
+      last: 'Der Zusatz braucht mindestens einen Helden. Soll es keinen geben, schalte den Zusatz aus.',
+      fullGear: 'Der Held trägt schon so viele Waren, wie er kann: {max}.',
+    },
+    steps: {
+      on: 'Helden: eingeschaltet',
+      off: 'Helden: ausgeschaltet',
+      addHero: 'Helden: neuer Held {n}',
+      deleteHero: 'Helden: Held {n} gelöscht',
+      seat: 'Helden: Spieler des Helden {n}',
+      job: 'Helden: Beruf des Helden {n}',
+      tribe: 'Helden: Volk des Helden {n}',
+      point: 'Helden: Punkt des Helden {n}',
+      hitpoints: 'Helden: Gesundheit des Helden {n}',
+      scalePct: 'Helden: Größe des Helden {n}',
+      hero: 'Helden: Aussehen des Helden {n}',
+      addGood: 'Helden: neue Ware des Helden {n}',
+      deleteGood: 'Helden: Ware des Helden {n} herausgenommen',
+      name: 'Helden: Name des Helden {n}',
+    },
+  },
+  deathDrops: {
+    needsSeats: 'Der Zusatz braucht mindestens einen Spieler. Füge einen in der Stufe Spieler hinzu.',
+    sections: { seats: 'Wer nichts zurücklässt' },
+    sectionNotes: {
+      seats: 'Die Gefallenen dieser Spieler lassen nichts zurück: was sie trugen, bleibt bei ihren Gebeinen.',
+    },
+    fields: { seats: 'Spieler' },
+    refusals: {
+      full: 'Mehr passt hier nicht: höchstens {max}.',
+      last: 'Der Zusatz braucht mindestens einen Spieler. Sollen alle Gefallenen Beute hinterlassen, schalte den Zusatz aus.',
+    },
+    steps: {
+      on: 'Beute von Gefallenen: eingeschaltet',
+      off: 'Beute von Gefallenen: ausgeschaltet',
+      addSeat: 'Beute von Gefallenen: Spieler {seat} lässt nichts zurück',
+      deleteSeat: 'Beute von Gefallenen: Spieler {seat} lässt wieder Beute zurück',
+    },
+  },
+  demobilizedStart: {
+    sections: { seats: 'Wer ohne Heer beginnt' },
+    sectionNotes: {
+      seats:
+        'Zu Beginn der Partie nimmt jeder Soldat eines Spielers, den der Computer führt, den zivilen Beruf an, und seine Waffen gehen ins Lager; menschliche Spieler behalten ihre Soldaten.',
+    },
+    computerSeats: 'Auf dieser Karte führt der Computer: {seats}. Ein Raum kann ihm andere Spieler geben.',
+    noComputer:
+      'Auf dieser Karte führt der Computer keinen Spieler; ein Spieler, den ihm ein Raum gibt, beginnt ebenfalls ohne Heer.',
+    steps: { on: 'Start ohne Heer: eingeschaltet', off: 'Start ohne Heer: ausgeschaltet' },
+  },
+  mode: {
+    needsMaps: 'Das Spiel hat keine andere Karte, deren Modus diese sein könnte.',
+    sections: { mode: 'Modus' },
+    sectionNotes: {
+      mode: 'Das Menü zeigt diese Karte bei der Karte, deren Modus sie ist, unter dem Namen des Modus und mit einem Satz darüber.',
+    },
+    fields: {
+      of: 'Karte, deren Modus es ist',
+      name: 'Name des Modus ({language})',
+      detail: 'Ein Satz über den Modus ({language})',
+    },
+    unset: {
+      text: 'festzulegen',
+      tip: 'Der Editor hat hier vorerst eine Karte gewählt: wähle die, deren Modus dies ist.',
+    },
+    refusals: {
+      nameNeeded:
+        'Ein Modus braucht einen Namen: gib ihn in einer anderen Sprache ein, bevor du diesen leerst.',
+    },
+    steps: {
+      on: 'Modus dieser Karte: eingeschaltet',
+      off: 'Modus dieser Karte: ausgeschaltet',
+      of: 'Modus dieser Karte: die Karte',
+      name: 'Modus dieser Karte: Name',
+      detail: 'Modus dieser Karte: Satz darüber',
+    },
+  },
+  subMaps: {
+    heading: 'Unterkarten',
+    note: 'Eine Karte kann andere Karten enthalten, etwa eine Höhle. Eine Regel bringt den Spieler mit der Aktion „wechsle zur Unterkarte“ dorthin. Unterkarten laufen nur im Einzelspieler.',
+    listLabel: 'Unterkarten',
+    row: '{title} · {width} x {height} Felder',
+    none: 'Diese Karte hat keine Unterkarten.',
   },
 } as const satisfies EditorMessages['rules']['addons'];

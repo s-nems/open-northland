@@ -57,6 +57,7 @@ describe('the Rules stage', () => {
       history: createHistory(),
       content: STORED_NAMES,
       choices: NO_CHOICES,
+      maps: [],
       frame: () => document.body,
       scale: () => 1,
       toast: () => {},

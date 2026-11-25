@@ -23,7 +23,15 @@ const CONTENT: ContentNames = {
   stance: (stance) => stance,
   sound: () => undefined,
 };
-const CHOICES: ContentChoices = { tribes: [], fighters: [], buildings: [], ships: [], carts: [] };
+const CHOICES: ContentChoices = {
+  tribes: [],
+  fighters: [],
+  buildings: [],
+  ships: [],
+  carts: [],
+  equipment: [],
+  weapons: [],
+};
 
 class NoResizes {
   observe(): void {}
@@ -56,6 +64,7 @@ async function open(script: ScriptDocument): Promise<Opened> {
     history,
     content: CONTENT,
     choices: CHOICES,
+    maps: [],
     frame: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
@@ -140,8 +149,8 @@ describe('the Dodatki tab', () => {
     const shown = [...document.querySelectorAll<HTMLElement>('.editor-addons__detail > *')].filter(
       (node) => !node.hidden,
     );
-    expect(shown.map((node) => node.textContent)).toEqual([
-      `${words.notBuiltTitle}${formatMessage(words.notBuilt, { name: words.kinds.gearSchedule.name })}`,
+    expect(shown.map((node) => node.querySelector('.editor-addon__title')?.textContent)).toEqual([
+      words.kinds.gearSchedule.name,
     ]);
     expect(pressOnFocus('End')).toBe(true);
     expect(rows().at(-1)?.getAttribute('aria-current')).toBe('true');

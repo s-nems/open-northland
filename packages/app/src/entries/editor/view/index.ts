@@ -2,10 +2,11 @@ import { createHistory } from '@open-northland/editor/history';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadPatternColours } from '../../../content/map/minimap-ground.js';
+import { loadMapSources } from '../../../content/map-source/index.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { formatMessage } from '../../../i18n/index.js';
+import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
@@ -20,7 +21,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell } from '../shell/index.js';
-import { contentChoices } from '../stages/rules/addons/choices.js';
+import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
 import { createMapCamera } from './camera.js';
 import { createHexNames } from './hex-names.js';
@@ -58,6 +59,8 @@ export async function openMapView(
 ): Promise<void> {
   const boot = mountBootProgress(MAP_VIEW_BOOT_PHASES, undefined, tipPanel(words.shell.loadingTip));
   await boot.begin('map');
+  // The maps the mode form offers, read while the map loads.
+  const maps = loadMapSources();
   const documents = await loadMapDocuments(mapId);
   if (documents === null) {
     dismissBootProgress();
@@ -85,7 +88,11 @@ export async function openMapView(
     // match's minimap reads them.
     const patternColours =
       presentationPack(params) === null ? await loadPatternColours(scene.terrainGrid, scene.textures) : null;
-    mountMapView(canvas, app, params, scene, words, mapId, patternColours);
+    const ruleMaps = mapChoices(
+      (await maps).map((source) => source.entry),
+      mapTextLanguage(currentLocale()),
+    );
+    mountMapView(canvas, app, params, scene, words, mapId, patternColours, ruleMaps);
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
@@ -102,6 +109,7 @@ function mountMapView(
   words: EditorMessages,
   mapId: string,
   patternColours: readonly (number | undefined)[] | null,
+  ruleMaps: readonly MapChoice[],
 ): void {
   const lifetime = new AbortController();
   const root = mountHudDomRoot(
@@ -127,6 +135,7 @@ function mountMapView(
     model: null,
     ruleContent,
     ruleChoices: contentChoices(hexNaming.content, ruleContent),
+    ruleMaps,
     problems: null,
     world,
     hexes,

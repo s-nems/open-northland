@@ -18,7 +18,7 @@ import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
-import type { ContentChoices } from '../stages/rules/addons/choices.js';
+import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
@@ -66,6 +66,8 @@ export interface EditorShellDeps {
   readonly ruleContent: ContentNames;
   /** What the add-on forms offer from the content. */
   readonly ruleChoices: ContentChoices;
+  /** The maps the game lists, which the mode form offers. */
+  readonly ruleMaps: readonly MapChoice[];
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
   /** The editor world and its facts of every node, which the hex layers and the hex line read. */
@@ -124,6 +126,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     content: deps.ruleContent,
     choices: deps.ruleChoices,
+    maps: deps.ruleMaps,
     frame: () => frame.element,
     toast: (text) => toasts.show(text),
     openStage: (next) => openStage(next),

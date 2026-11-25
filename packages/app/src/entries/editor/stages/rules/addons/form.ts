@@ -101,8 +101,9 @@ export interface AddonFormSpec<Value, Refusal extends string> {
   filled(value: Value): readonly string[];
   refusal(refused: Refusal, params: RefusalParams): string;
   sections(ctx: FormContext<Value, Refusal>): readonly FormSection<Value>[];
-  /** What the form says while the map cannot take the add-on, and the stage that fixes it. */
-  readonly needs: { readonly text: string; readonly action?: { readonly label: string; run(): void } };
+  /** What the form says while the map cannot take the add-on, and the stage that fixes it; none for an
+   *  add-on every map takes. */
+  readonly needs?: { readonly text: string; readonly action?: { readonly label: string; run(): void } };
   /** Whether the form writes texts of the map, so it says how. */
   readonly writesTexts: boolean;
   /** A part over the groups that stays in view with the switch, as the siege's first hour. */
@@ -164,9 +165,9 @@ export function createAddonForm<Value, Refusal extends string>(
   const note = element('p', 'editor-note');
   const needs = element('div', 'editor-addon__needs');
   const needsText = element('p', 'editor-note');
-  write(needsText, spec.needs.text);
+  write(needsText, spec.needs?.text ?? '');
   needs.append(needsText);
-  const action = spec.needs.action;
+  const action = spec.needs?.action;
   if (action !== undefined) {
     const go = button('on-button');
     write(go, action.label);
@@ -320,7 +321,7 @@ export function createAddonForm<Value, Refusal extends string>(
     const shown = value ?? kept ?? spec.blank();
     write(state, on ? form.on : form.off);
     toggle.update(on, shown !== null);
-    setTip(toggle.element, shown === null ? spec.needs.text : '');
+    setTip(toggle.element, shown === null ? (spec.needs?.text ?? '') : '');
     setAttribute(root, 'data-off', String(!on));
     setHidden(offBar, on || shown === null);
     setHidden(needs, shown !== null);

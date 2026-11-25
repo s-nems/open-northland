@@ -16,7 +16,15 @@ export const STORED_NAMES: ContentNames = {
   sound: () => undefined,
 };
 /** Content that offers the add-on forms nothing. */
-export const NO_CHOICES: ContentChoices = { tribes: [], fighters: [], buildings: [], ships: [], carts: [] };
+export const NO_CHOICES: ContentChoices = {
+  tribes: [],
+  fighters: [],
+  buildings: [],
+  ships: [],
+  carts: [],
+  equipment: [],
+  weapons: [],
+};
 /** Design px the rule list's view is tall: every line of the fixture fits. */
 export const VIEW_HEIGHT = 600;
 
@@ -68,6 +76,7 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
     history,
     content: STORED_NAMES,
     choices: NO_CHOICES,
+    maps: [],
     frame: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),

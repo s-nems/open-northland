@@ -21,7 +21,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
-import type { ContentChoices } from './addons/choices.js';
+import type { ContentChoices, MapChoice } from './addons/choices.js';
 import { createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
@@ -58,6 +58,8 @@ export interface RulesStageDeps {
   readonly content: ContentNames;
   /** What the add-on forms offer from the content. */
   readonly choices: ContentChoices;
+  /** The maps the game lists, which the mode form offers. */
+  readonly maps: readonly MapChoice[];
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
   /** A passing note at the bottom of the window. */
@@ -182,6 +184,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     model,
     history,
     choices: deps.choices,
+    maps: deps.maps,
     names: reading.names,
     toast: deps.toast,
     openPlayers: () => deps.openStage('players'),

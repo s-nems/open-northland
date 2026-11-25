@@ -4,10 +4,16 @@ import { button, element, setAttribute, setHidden, write } from '../../../../../
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
-import { notBuiltCard } from '../../../shell/panels.js';
 import type { MapNames } from '../names.js';
-import type { ContentChoices } from './choices.js';
+import type { ContentChoices, MapChoice } from './choices.js';
+import { createDemobilizedForm } from './demobilized-form.js';
+import { createDropsForm } from './drops-form.js';
+import type { AddonForm } from './form.js';
+import { createGearForm } from './gear-form.js';
+import { createHeroesForm } from './heroes-form.js';
+import { createModeForm } from './mode-form.js';
 import { createSiegeForm } from './siege-form.js';
+import { createSubMapList } from './sub-maps.js';
 import './addons.css';
 
 /** The add-ons a map switches on (UI.md "Dodatki"), in the order the tab lists them. */
@@ -19,6 +25,8 @@ export interface AddonsTabDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly choices: ContentChoices;
+  /** The maps the game lists, which a mode may be of. */
+  readonly maps: readonly MapChoice[];
   readonly names: MapNames;
   readonly toast: (text: string) => void;
   readonly openPlayers: () => void;
@@ -33,8 +41,8 @@ export interface AddonsTab {
 
 /**
  * The list of add-ons, each with its state, one tab stop walked with the arrows, Home and End once
- * the keyboard put the focus there; the chosen add-on's form beside it. The siege has its form; the
- * others say theirs is being built. Both follow the main map's documents, undo included.
+ * the keyboard put the focus there, then the map's sub-maps; the chosen add-on's form beside them.
+ * Each form is made when it is first chosen. All follow the main map's documents, undo included.
  */
 export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const { words, model } = deps;
@@ -47,12 +55,27 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   rows.setAttribute('aria-label', words.listLabel);
   const ore = element('p', 'editor-note');
   write(ore, words.oreNote);
-  list.append(heading, intro, rows, ore);
+  const subMaps = createSubMapList(words.subMaps, model, deps.names);
+  list.append(heading, intro, rows, ore, subMaps.element);
 
   const detail = element('div', 'editor-addons__detail');
-  const siege = createSiegeForm(deps);
-  const elsewhere = notBuiltCard(words.notBuiltTitle, words.notBuilt);
-  detail.append(siege.element, elsewhere.card);
+  const makers: Readonly<Record<Addon, () => AddonForm>> = {
+    siege: () => createSiegeForm(deps),
+    gearSchedule: () => createGearForm(deps),
+    heroes: () => createHeroesForm(deps),
+    deathDrops: () => createDropsForm(deps),
+    demobilizedStart: () => createDemobilizedForm(deps),
+    mode: () => createModeForm(deps),
+  };
+  const forms = new Map<Addon, AddonForm>();
+  const formOf = (addon: Addon): AddonForm => {
+    const made = forms.get(addon);
+    if (made !== undefined) return made;
+    const form = makers[addon]();
+    forms.set(addon, form);
+    detail.append(form.element);
+    return form;
+  };
 
   let chosen: Addon = 'siege';
   const entries = ADDONS.map((addon) => {
@@ -84,29 +107,51 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     chosen = addon;
     draw();
   }
-  function isOn(addon: Addon): boolean {
-    return addon === 'mode'
-      ? model.meta.listing.mode !== undefined
-      : model.main.script.modules[addon] !== undefined;
-  }
+  /** What the list says of an add-on: off, or on with the count of what it holds. */
   function stateOf(addon: Addon): string {
-    const { siege } = model.main.script.modules;
-    if (addon === 'siege' && siege !== undefined)
-      return formatMessage(words.siegeState, { count: siege.attacks.launches.length });
-    return isOn(addon) ? words.stateOn : words.stateOff;
+    const { siege, gearSchedule, heroes, deathDrops, demobilizedStart } = model.main.script.modules;
+    switch (addon) {
+      case 'siege':
+        return siege === undefined
+          ? words.stateOff
+          : formatMessage(words.siegeState, { count: siege.attacks.launches.length });
+      case 'gearSchedule':
+        return gearSchedule === undefined
+          ? words.stateOff
+          : formatMessage(words.gearState, { count: gearSchedule.steps.length });
+      case 'heroes':
+        return heroes === undefined
+          ? words.stateOff
+          : formatMessage(words.heroesState, { count: heroes.placed.length });
+      case 'deathDrops':
+        return deathDrops === undefined
+          ? words.stateOff
+          : formatMessage(words.dropsState, { count: deathDrops.withheldSeats.length });
+      case 'demobilizedStart':
+        return demobilizedStart === undefined ? words.stateOff : words.stateOn;
+      case 'mode': {
+        const mode = model.meta.listing.mode;
+        if (mode === undefined) return words.stateOff;
+        const map = deps.maps.find((each) => each.id === mode.of)?.title ?? mode.of;
+        return formatMessage(words.modeState, { map });
+      }
+    }
   }
   function draw(): void {
     for (const { addon, control, mark, state } of entries) {
       const current = addon === chosen;
+      const text = stateOf(addon);
       setAttribute(control, 'aria-current', String(current));
       setAttribute(control, 'tabindex', current ? '0' : '-1');
-      setAttribute(mark, 'data-on', String(isOn(addon)));
-      write(state, stateOf(addon));
+      setAttribute(mark, 'data-on', String(text !== words.stateOff));
+      write(state, text);
     }
-    setHidden(siege.element, chosen !== 'siege');
-    setHidden(elsewhere.card, chosen === 'siege');
-    write(elsewhere.note, formatMessage(words.notBuilt, { name: words.kinds[chosen].name }));
-    siege.show(chosen === 'siege');
+    formOf(chosen);
+    for (const [addon, form] of forms) {
+      setHidden(form.element, addon !== chosen);
+      form.show(addon === chosen);
+    }
+    subMaps.show();
   }
 
   const unlisten = model.listen((change) => {
