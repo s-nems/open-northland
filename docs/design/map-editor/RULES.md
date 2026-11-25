@@ -102,12 +102,12 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{building}` | a house record name plus `{level}`, per tribe | the game's name, which carries the level ("Kuźnia (poziom 2)") | 19, 8 |
 | `{landscape}` | a landscape graphic name | thumbnail and graphic name | 18 |
 | `{n}` | a count | a number | 7 |
-| `{time}` | seconds of game time | mm:ss; the field also accepts seconds | 35 |
+| `{time}` | seconds of game time | minutes and seconds with their units, „10 min”, „1 min 30 s”, „45 s”; the field also accepts seconds | 35 |
 | `{range}` | a distance in hexes: steps between nodes of the half-cell lattice, hexagon metric | a number with "hex" | 9 |
 | `{point}` | a named point (Punkt); its coordinates are script nodes | the name in quotes | 16, 17 |
 | `{area}` | a named area (Obszar): a point and a range in hexes, a hexagon | the name in quotes | 16, 17, 9 |
 | `{square}` | a named square (Kwadrat): a point and a half side in hexes, a place of its own kind (weather only) | the name in quotes | 16, 17, 9 |
-| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group of the slot's kind (FORMAT.md groups `people`, `vehicles`, `buildings`, `animals`); the mission object id stays hidden; or „wszyscy bez grupy”, below | the name in quotes | 10, 12, 14 |
+| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group of the slot's kind (FORMAT.md groups `people`, `vehicles`, `buildings`, `animals`); the mission object id stays hidden; or „wszyscy bez grupy”, below | the name in quotes; „wszyscy bez grupy” unquoted with its number, „z grupy 0 (wszyscy bez grupy, u wszystkich graczy)” | 10, 12, 14 |
 | `{rule}` | another rule | its name in quotes | 21 |
 | `{tribute}` | a named tribute; the editor assigns the slot 0 to 39 | the name in quotes | 28 |
 | `{attitude}` | friendly, neutral, hostile | the diplomacy window's adjective | 25 |
@@ -120,7 +120,7 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{marker}` | a screen marker slot, 0 to 9 (R59) | the slot number | 14 |
 | `{chest kinds}` | the reward category mask of a chest (R51, R100): 1 soldiers, 2 tower, 4 catapult, 8 goods, 16 buildings, 32 empty, 64 potions, 128 amulets, 256 wolves, 512 armours, 1024 lions ([MISSIONS.md](../../formats/MISSIONS.md)) | a list of categories | 7 |
 | `{tint}` | a vertex colour index (R68, R97) | a swatch | 7 |
-| `{map}` | a sub-map of the map (single-player only), or the campaign id and map id pair of a separate map | its name; a pair shows as „kampania {campaign}, mapa {mission}” | 31, 22 |
+| `{map}` | a sub-map of the map (single-player only), or the campaign id and map id pair of a separate map | its name; a pair shows as „{mission} z kampanii {campaign}” („odblokuj mapę 5 z kampanii 2”) | 31, 22 |
 | `{on/off}` | a boolean | a word pair in the sentence | 32 |
 
 In the tables below `[...]` marks an optional part, shown only when set, or, beside an `{on/off}` slot, the
@@ -129,8 +129,9 @@ words the sentence uses when the slot is off: „zablokuj [odblokuj]” reads �
 
 An optional part stores its neutral value while unset (FORMAT.md "Typed lines"): a group part
 `'untagged'` (`BuildHumans`: `'keep'`), a tribe part the seat's own tribe, a behaviour part 0, a size
-part 0. The sentence hides a part holding its neutral value; the `[tribe: …]` label also hides when the
-value equals the seat's tribe.
+part 1 (size 0 clears the point), the owner of `SetAnimal` `'wild'` and its age `adult_animal`, a
+marker ring's step 1, an info line's second number 0. The sentence hides a part holding its neutral
+value; the `[tribe: …]` label also hides when the value equals the seat's tribe.
 
 `Uses` counts lines over the 124 corpus sidecars MISSIONS.md counts. `C` marks the common subset
 (section 2). `group→` marks a condition that puts what it counts into a group.
@@ -172,28 +173,35 @@ The rule line reads **„Gdy <warunki>: <skutki>.”**, then **„Raz.”** or *
 | --- | --- | --- |
 | all conditions must hold | Gdy A i B: | When A and B: |
 | any one | Gdy A lub B: | When A or B: |
-| at least half | Gdy co najmniej połowa z warunków jest spełniona: | When at least half of the conditions hold: |
-| none | Gdy żaden z warunków nie jest spełniony: | When none of the conditions holds: |
+| at least half | Gdy co najmniej połowa z tych warunków jest spełniona: A; B; C; wtedy | When at least half of these conditions hold: A; B; C; then |
+| none | Gdy żaden z tych warunków nie jest spełniony: A; B; wtedy | When none of these conditions holds: A; B; then |
+| any of no conditions, or none beside one that always holds: never fires | Nigdy, bo jej warunki nie mogą zostać spełnione: | Never, as its conditions can never be met: |
 | no condition, on at start and nothing switches it on | Na początku gry: | At the start of the game: |
 | no condition, otherwise | Od razu po włączeniu: | As soon as it is switched on: |
-| only a time condition, rule on at start and never switched on again | Po 10:00 gry: | After 10:00 of play: |
-| only a time condition, repeating | Co 10:00: | Every 10:00: |
+| only a time condition, rule on at start and never switched on again | Po 10 min gry: | After 10 min of play: |
+| the same with other conditions that must all hold | Po 10 min gry, gdy A: | After 10 min of play, when A: |
+| only a time condition, repeating | Co 10 min: | Every 10 min: |
+| the same with other conditions that must all hold | Co 10 min, gdy A: | Every 10 min, when A: |
+| repeating, other conditions and the pause | Gdy A, nie częściej niż co 1 min: | When A, not more often than every 1 min: |
 
 The select that picks the case shows UI.md's labels: „wszystkie warunki naraz”, „którykolwiek z
 warunków”, „co najmniej połowa warunków”, „żaden z warunków” (English: all at once, any of them, at
 least half, none of them).
 
-Several actions are joined by „, potem” / ", then", because they run in order: „pokaż odprawę „Atak”,
-potem wyślij grupę „Fala” do punktu „Wioska”, potem włącz regułę „Fala 2”.”. Conditions are joined by
-the lead's word („i”, „lub”) or listed after the „co najmniej połowa” and „żaden” leads with commas.
+Several actions are joined by „; potem” / "; then", because they run in order: „pokaż odprawę „Atak”;
+potem wyślij grupę „Fala” do punktu „Wioska”; potem włącz regułę „Fala 2”.”. Conditions are joined by
+the lead's word („i”, „lub”) or listed after the „co najmniej połowa” and „żaden” leads with semicolons,
+so a condition template never says „i” or „lub” itself (it says „oraz”, „albo”) and never holds a colon,
+which ends the conditions. A condition that always holds (`True`) is left out where every condition
+must hold; under „którykolwiek” it makes the rule fire at once, under „żaden” never.
 
 ### Time and rule flow
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
 | G0 | `True` | none | 265 | C | at once (no condition) | od razu (bez warunku) |
-| G28 | `TimeGone` | time | 1529 | C | {time} of play (rule on at start, never switched on again); {time} have passed since this rule was switched on (otherwise); every {time} (the interval of a repeating rule); not more often than every {time} (the pause the editor adds to a repeating rule that has no time condition) | po {time} gry; minęło {time}, odkąd tę regułę włączono; co {time}; i nie częściej niż co {time} |
-| G45 | `RandomTimeGone` | time | 28 | | a random time between {half} and {time} has passed since this rule was switched on | minął losowy czas od {half} do {time}, odkąd tę regułę włączono |
+| G28 | `TimeGone` | time | 1529 | C | {time} of play (rule on at start, never switched on again); {time} have passed since this rule was switched on (otherwise); every {time} (the interval of a repeating rule); not more often than every {time} (the pause the editor adds to a repeating rule that has no time condition) | po {time} gry; minęło {time}, odkąd tę regułę włączono; co {time}; nie częściej niż co {time} |
+| G45 | `RandomTimeGone` | time | 28 | | a random time ({half} up to just under {time}) has passed since this rule was switched on | minął losowy czas (od {half} do niespełna {time}), odkąd tę regułę włączono |
 | G46 | `IfMissionIsActive` | rule | 210 | C | rule {rule} is switched on (waiting for its conditions) | reguła {rule} jest włączona (czeka na swoje warunki) |
 | G50 | `IsMissionDone` | rule | 325 | C | rule {rule} has already fired | reguła {rule} już zadziałała |
 | G29 | `CheckMission` | rule | 20 | | the conditions of rule {rule} hold right now | warunki reguły {rule} są w tej chwili spełnione |
@@ -215,7 +223,7 @@ the lead's word („i”, „lub”) or listed after the „co najmniej połowa�
 | R33 | `EndSubMission` | none | 42 | | return to the main map | wróć na mapę główną |
 | R14 | `AllowMap` | map | 0 | | unlock map {map} in the campaign | odblokuj mapę {map} w kampanii |
 | R15 | `CloseMap` | map | 0 | | lock map {map} in the campaign (the game does not run this) | zablokuj mapę {map} w kampanii (gra tego nie wykonuje) |
-| R48 | `Mission quit and play video` | n (film) | 0 | | play film {n} | odtwórz film {n} |
+| R48 | `Mission quit and play video` | n (film) | 0 | | end the map and play film {n} | zakończ mapę i odtwórz film {n} |
 
 ### Players and diplomacy
 
@@ -241,31 +249,31 @@ follows the diplomacy window's „Nie spotkano jeszcze innych plemion”.
 | --- | --- | --- | --- | --- | --- | --- |
 | G31 | `Population` | player, n | 71 | C | player {player} has at least {n} inhabitants | gracz {player} ma co najmniej {n} mieszkańców |
 | G26 | `NumberOfSoldiers` | player, n | 17 | | player {player} has at least {n} soldiers | gracz {player} ma co najmniej {n} żołnierzy |
-| G2 | `BuildHumans` | player, job, n, group→people | 21 | | player {player} has at least {n} × {job} [each of them joins group {people}] | gracz {player} ma co najmniej {n} × {job} [każdy z nich trafia do grupy {people}] |
+| G2 | `BuildHumans` | player, job, n, group→people | 21 | | player {player} has at least {n} people with the profession {job} [, the counted people joining group {people}] | gracz {player} ma co najmniej {n} ludzi w zawodzie {job} [, a policzeni ludzie trafiają do grupy {people}] |
 | G25 | `HumansWithHome` | player, n | 5 | | player {player} has at least {n} adults who live in a home | gracz {player} ma co najmniej {n} dorosłych, którzy mieszkają w domu |
-| G43 | `HumanAttachedToWorkHouse` | player, job, n | 17 | | player {player} has at least {n} × {job} with a workplace | gracz {player} ma co najmniej {n} × {job} z miejscem pracy |
-| G59 | `CheckHumanJob` | people, job | 10 | | someone in group {people} has the profession: {job} | ktoś z grupy {people} ma zawód: {job} |
+| G43 | `HumanAttachedToWorkHouse` | player, job, n | 17 | | player {player} has at least {n} people with the profession {job} who have a workplace | gracz {player} ma co najmniej {n} ludzi w zawodzie {job}, którzy mają miejsce pracy |
+| G59 | `CheckHumanJob` | people, job | 10 | | someone in group {people} has the profession {job} | ktoś z grupy {people} ma zawód {job} |
 | G18 | `HumansDied` | people | 326 | C | nobody in group {people} is alive | w grupie {people} nie ma nikogo żywego |
 | G35 | `SoldiersDied` | player, n | 15 | | at least {n} soldiers of player {player} have died | zginęło już co najmniej {n} żołnierzy gracza {player} |
 | G40 | `NumberOfHumansDied` | player, n | 118 | C | at least {n} people of player {player} have died | zginęło już co najmniej {n} ludzi gracza {player} |
 | G48 | `NumberOfHumansKilled` | player, n | 20 | | player {player} has killed at least {n} people | gracz {player} zabił już co najmniej {n} ludzi |
-| G36 | `AnimalsDied` | animals | 10 | | no animal in group {animals} is alive | w grupie zwierząt {animals} nie ma żadnego żywego |
-| G47 | `NumberOfAnimals` | player, species, n | 8 | | player {player} owns at least {n} × {species} | gracz {player} ma co najmniej {n} × {species} |
-| G44 | `CheckNumberOfWildAnimals` | species, n | 0 | | at least {n} × {species} live wild on the map | co najmniej {n} × {species} żyje dziko na mapie |
+| G36 | `AnimalsDied` | animals | 10 | | no animal in group {animals} is alive | w grupie zwierząt {animals} nie ma żywego zwierzęcia |
+| G47 | `NumberOfAnimals` | player, species, n | 8 | | player {player} owns at least {n} animals of the species {species} (wild animals when the player is wild) | gracz {player} ma co najmniej {n} zwierząt gatunku {species} (dzikie zwierzęta, gdy gracz to dzikie) |
+| G44 | `CheckNumberOfWildAnimals` | species, n | 0 | | at least {n} animals of the species {species} live wild on the map | na mapie żyje dziko co najmniej {n} zwierząt gatunku {species} |
 | R1 | `SetHuman` | player, tribe, job, point, people, traits | 2067 | C | player {player} gets: {job} at point {point} [tribe: {tribe}] [group: {people}] [behaviour: {traits}] | gracz {player} dostaje: {job} w punkcie {point} [plemię: {tribe}] [grupa: {people}] [zachowanie: {traits}] |
 | R86 | `SetHumanX` | as R1, n | 1371 | C | player {player} gets: {n} × {job} at point {point} [tribe: {tribe}] [group: {people}] [behaviour: {traits}] | gracz {player} dostaje: {n} × {job} w punkcie {point} [plemię: {tribe}] [grupa: {people}] [zachowanie: {traits}] |
-| R54 | `SetAnimal` | player, species, job (age), point, animals, animal traits | 591 | C | {species} appears at point {point} [owner: player {player}] [group: {animals}] | w punkcie {point} pojawia się: {species} [właściciel: gracz {player}] [grupa: {animals}] |
-| R5 | `RemoveHumans` | people | 96 | | group {people} vanishes from the map (no deaths counted) | grupa {people} znika z mapy (nie liczy się jako zabici) |
+| R54 | `SetAnimal` | player, species, job (age), point, animals, animal traits | 591 | C | an animal appears at point {point}: {species} [owner: player {player}] [group: {animals}] [age: {job}] [behaviour: {animal traits}] | w punkcie {point} pojawia się zwierzę: {species} [właściciel: gracz {player}] [grupa: {animals}] [wiek: {job}] [zachowanie: {animal traits}] |
+| R5 | `RemoveHumans` | people | 96 | | the people of group {people} vanish from the map (not counted as killed) | ludzie z grupy {people} znikają z mapy (nie liczą się jako zabici) |
 | R55 | `RemoveAnimals` | animals | 22 | | animal group {animals} vanishes from the map | grupa zwierząt {animals} znika z mapy |
 | R52 | `RemoveHumansNearPos` | area | 20 | | remove everyone from area {area} | usuń wszystkich ludzi z obszaru {area} |
 | R21 | `ChangeHumanPlayerId` | people, player | 266 | C | player {player} takes over group {people} | gracz {player} przejmuje grupę {people} |
-| R80 | `ChangeAnimalPlayerIdInArea` | player, species, area, n, player2 | 6 | | player {player2} takes over up to {n} × {species} of player {player} in area {area} | gracz {player2} przejmuje najwyżej {n} × {species} gracza {player} z obszaru {area} |
+| R80 | `ChangeAnimalPlayerIdInArea` | player, species, area, n, player2 | 6 | | player {player2} takes over the animals of player {player} in area {area}: up to {n} × {species} | gracz {player2} przejmuje zwierzęta gracza {player} z obszaru {area}: najwyżej {n} × {species} |
 | R66 | `ChangeMissionIdOfHumanInRange` | player, people, area | 35 | | the people of player {player} in area {area} join group {people} | ludzie gracza {player} w obszarze {area} trafiają do grupy {people} |
 | R56 | `ChangeHumanObjectIdInArea` | player, area, people | 16 | | the people of player {player} in area {area} join group {people} | ludzie gracza {player} w obszarze {area} trafiają do grupy {people} |
 | R67 | `ChangeMissionIdOfPlayer` | player, people | 1 | | every person of player {player} joins group {people} | wszyscy ludzie gracza {player} trafiają do grupy {people} |
-| R50 | `SetHumanBehaviourFlag` | people, traits, on/off | 436 | | group {people}: switch on [off] behaviour {traits} | grupa {people}: włącz [wyłącz] zachowanie {traits} |
-| R49 | `SetPlayerBehaviourFlag` | player, traits, on/off | 240 | | the present people of player {player}: switch on [off] behaviour {traits} | obecni ludzie gracza {player}: włącz [wyłącz] zachowanie {traits} |
-| R36 | `SetImportHumanFlag` | people, on/off | 8 | | show [hide] the marker above group {people} | pokaż [ukryj] znacznik nad głowami grupy {people} |
+| R50 | `SetHumanBehaviourFlag` | people, traits, on/off | 436 | | group {people} gets [loses] the behaviour: {traits} | grupa {people} dostaje [traci] zachowanie: {traits} |
+| R49 | `SetPlayerBehaviourFlag` | player, traits, on/off | 240 | | the people player {player} has on the map now get [lose] the behaviour: {traits} | ludzie gracza {player}, którzy są teraz na mapie, dostają [tracą] zachowanie: {traits} |
+| R36 | `SetImportHumanFlag` | people, on/off | 8 | | show [hide] the marker above the heads of the people of group {people} | pokaż [ukryj] znacznik nad głowami ludzi z grupy {people} |
 | R57 | `HealHumansInArea` | area | 31 | | heal everyone in area {area} | ulecz wszystkich w obszarze {area} |
 | R60 | `SetHumanName` | people, text | 138 | | the first person of group {people} is named "{text}" | pierwsza osoba z grupy {people} dostaje imię „{text}” |
 
@@ -279,14 +287,14 @@ one the game draws over a figure a script singled out ("nosi nad nią znacznik")
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
-| G22 | `FindPosByPlayersMapMoveable` | player, area | 1135 | C | player {player} has someone in area {area} (a person or a vehicle) | gracz {player} ma kogoś w obszarze {area} (człowieka lub wehikuł) |
+| G22 | `FindPosByPlayersMapMoveable` | player, area | 1135 | C | player {player} has someone in area {area} (a person or a vehicle) | gracz {player} ma kogoś w obszarze {area} (człowieka albo wehikuł) |
 | G11 | `FindPosByHumans` | people, area | 589 | C | someone in group {people} is in area {area} | ktoś z grupy {people} jest w obszarze {area} |
 | G13 | `FindHumansByHumans` | people, people2, range | 20 | | someone in group {people} is within {range} hexes of someone in group {people2} | ktoś z grupy {people} jest najwyżej {range} hexów od kogoś z grupy {people2} |
-| G34 | `FindHumansByPlayersMM` | people, player, range | 14 | | a person or vehicle of player {player} is within {range} hexes of someone in group {people} | człowiek lub wehikuł gracza {player} jest najwyżej {range} hexów od kogoś z grupy {people} |
+| G34 | `FindHumansByPlayersMM` | people, player, range | 14 | | a person or vehicle of player {player} is within {range} hexes of someone in group {people} | człowiek albo wehikuł gracza {player} jest najwyżej {range} hexów od kogoś z grupy {people} |
 | G16 | `FindHousesByHumans` | people, houses, range | 0 | | someone in group {people} is within {range} hexes of a building in group {houses} | ktoś z grupy {people} jest najwyżej {range} hexów od budynku z grupy {houses} |
 | G51 | `NumberOfSoldiersNearPos` | player, area, n | 24 | | player {player} has at least {n} soldiers in area {area} (heroes not counted) | gracz {player} ma w obszarze {area} co najmniej {n} żołnierzy (bez bohaterów) |
 | G52 | `NumberOfCivilainsNearPos` | player, area, n | 14 | | player {player} has at least {n} civilians in area {area} (heroes not counted) | gracz {player} ma w obszarze {area} co najmniej {n} cywilów (bez bohaterów) |
-| G58 | `NumberOfAnimalsInArea` | player, species, n, area | 11 | | player {player} has at least {n} × {species} in area {area} | gracz {player} ma w obszarze {area} co najmniej {n} × {species} |
+| G58 | `NumberOfAnimalsInArea` | player, species, n, area | 11 | | player {player} has at least {n} animals of the species {species} in area {area} (wild animals when the player is wild) | gracz {player} ma w obszarze {area} co najmniej {n} zwierząt gatunku {species} (dzikie zwierzęta, gdy gracz to dzikie) |
 | G7 | `FindPos` | player, point | 23 | | player {player} has revealed point {point} | gracz {player} odkrył już punkt {point} |
 | G8 | `FindHumans` | player, people | 0 | | someone in group {people} stands on ground player {player} has revealed | ktoś z grupy {people} stoi na terenie odkrytym przez gracza {player} |
 | G41 | `FindAnimals` | player, animals | 8 | | an animal in group {animals} stands on ground player {player} has revealed | zwierzę z grupy {animals} stoi na terenie odkrytym przez gracza {player} |
@@ -294,7 +302,7 @@ one the game draws over a figure a script singled out ("nosi nad nią znacznik")
 | G49 | `HumanIsOnContinent` | people, point | 0 | | someone in group {people} is on the same land as point {point} | ktoś z grupy {people} jest na tym samym lądzie co punkt {point} |
 | R23 | `SendHuman` | people, point | 521 | C | send group {people} to point {point} | wyślij grupę {people} do punktu {point} |
 | R92 | `MoveHuman` | people, point | 166 | | move up to 20 people of group {people} to point {point} at once, without walking | przenieś od razu (bez marszu) najwyżej 20 osób z grupy {people} do punktu {point} |
-| R70 | `MoveUnitsInArea` | player, area, point | 346 | | move up to 20 people and 20 vehicles of player {player} from area {area} to point {point} at once, without walking | przenieś od razu (bez marszu) najwyżej 20 ludzi i 20 wehikułów gracza {player} z obszaru {area} do punktu {point} |
+| R70 | `MoveUnitsInArea` | player, area, point | 346 | | move the people and vehicles of player {player} from area {area} to point {point} at once, without walking, at most: people 20, vehicles 20 | przenieś od razu (bez marszu) ludzi i wehikuły gracza {player} z obszaru {area} do punktu {point}, najwyżej: ludzie 20, wehikuły 20 |
 | R16 | `ExploreArea` | player, area | 1412 | C | reveal area {area} [the whole map] to player {player} | odkryj graczowi {player} obszar {area} [całą mapę] |
 
 The land of a point (G49, G23, R98) is the continent the game computes from the terrain at load
@@ -313,17 +321,17 @@ discovery reads „dostaje odkrycie”, and search finds `ExploreArea` by „ods
 | G12 | `FindPosByVehicles` | vehicles, area | 46 | | a vehicle in group {vehicles} is in area {area} | wehikuł z grupy {vehicles} jest w obszarze {area} |
 | G9 | `FindVehicles` | player, vehicles | 6 | | a vehicle in group {vehicles} stands on ground player {player} has revealed | wehikuł z grupy {vehicles} stoi na terenie odkrytym przez gracza {player} |
 | G19 | `VehiclesDied` | vehicles | 1 | | no vehicle in group {vehicles} is left | nie ma już żadnego wehikułu z grupy {vehicles} |
-| G1 | `BuildVehicles` | player, vehicle type, n, group→vehicles | 2 | | player {player} owns at least {n} × {vehicle type} [each of them joins group {vehicles}] | gracz {player} ma co najmniej {n} × {vehicle type} [każdy z nich trafia do grupy {vehicles}] |
-| G57 | `NumberOfVehiclesInArea` | player, vehicle type, n, area | 4 | | player {player} has at least {n} × {vehicle type} in area {area} | gracz {player} ma w obszarze {area} co najmniej {n} × {vehicle type} |
+| G1 | `BuildVehicles` | player, vehicle type, n, group→vehicles | 2 | | player {player} owns at least {n} vehicles of the type {vehicle type} [, the counted vehicles joining group {vehicles}] | gracz {player} ma co najmniej {n} wehikułów typu {vehicle type} [, a policzone wehikuły trafiają do grupy {vehicles}] |
+| G57 | `NumberOfVehiclesInArea` | player, vehicle type, n, area | 4 | | player {player} has at least {n} vehicles of the type {vehicle type} in area {area} | gracz {player} ma w obszarze {area} co najmniej {n} wehikułów typu {vehicle type} |
 | G4 | `GoodsInVehicles` | vehicles, good, n | 3 | | the vehicles of group {vehicles} carry at least {n} × {good} in total | wehikuły z grupy {vehicles} wiozą razem co najmniej {n} × {good} |
-| G60 | `NumberOfGoodsInVehiclesInArea` | player, vehicle type, good, n, area | 0 | | the vehicles of player {player} in area {area} (type: {vehicle type}) carry at least {n} × {good} in total | wehikuły gracza {player} w obszarze {area} (rodzaj: {vehicle type}) wiozą razem co najmniej {n} × {good} |
+| G60 | `NumberOfGoodsInVehiclesInArea` | player, vehicle type, good, n, area | 0 | | the vehicles of the type {vehicle type} of player {player} in area {area} carry at least {n} × {good} in total | wehikuły typu {vehicle type} gracza {player} w obszarze {area} wiozą razem co najmniej {n} × {good} |
 | G33 | `IsHumanInVehicle` | people, vehicles | 0 | | everyone in group {people} is aboard a vehicle of group {vehicles} | wszyscy z grupy {people} są na pokładzie wehikułu z grupy {vehicles} |
 | G14 | `FindHumansByVehicles` | vehicles, people, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of someone in group {people} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od kogoś z grupy {people} |
 | G15 | `FindVehiclesByVehicles` | vehicles, vehicles2, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a vehicle in group {vehicles2} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od wehikułu z grupy {vehicles2} |
 | G17 | `FindHousesByVehicles` | vehicles, houses, range | 0 | | a vehicle in group {vehicles} is within {range} hexes of a building in group {houses} | wehikuł z grupy {vehicles} jest najwyżej {range} hexów od budynku z grupy {houses} |
 | R2 | `SetVehicle` | player, tribe, vehicle type, point, vehicles, on/off (commander) | 154 | | player {player} gets: {vehicle type} at point {point} [tribe: {tribe}] [group: {vehicles}] [with its commander] | gracz {player} dostaje: {vehicle type} w punkcie {point} [plemię: {tribe}] [grupa: {vehicles}] [z dowódcą] |
 | R24 | `SendVehicle` | vehicles, point | 49 | | send the vehicles of group {vehicles} to point {point} | wyślij wehikuły z grupy {vehicles} do punktu {point} |
-| R25 | `DockVehicle` | vehicles, point | 30 | | moor the ships of group {vehicles} at the shore at point {point} | przybij statkami z grupy {vehicles} do brzegu w punkcie {point} |
+| R25 | `DockVehicle` | vehicles, point | 30 | | the ships of group {vehicles} moor at the shore at point {point} | statki z grupy {vehicles} przybijają do brzegu w punkcie {point} |
 | R89 | `AttachHumanToVehicle` | people, vehicles | 77 | | put group {people} aboard a vehicle of group {vehicles} | wsadź grupę {people} do wehikułu z grupy {vehicles} |
 | R90 | `DetachHumanFromVehicle` | people | 74 | | group {people} gets off its vehicle | grupa {people} wysiada z wehikułu |
 | R34 | `ChangeVehiclesPlayerId` | vehicles, player | 28 | | player {player} takes over the vehicles of group {vehicles}; the crews keep their owner | gracz {player} przejmuje wehikuły z grupy {vehicles}, załogi zostają przy dawnym właścicielu |
@@ -331,7 +339,7 @@ discovery reads „dostaje odkrycie”, and search finds `ExploreArea` by „ods
 | R95 | `RemoveVehiclesWithMissionId` | vehicles, on/off (crew) | 0 | | remove up to 50 vehicles of group {vehicles} [with their crews] | usuń najwyżej 50 wehikułów z grupy {vehicles} [razem z załogą] |
 | R99 | `ChangeMissionIdOfVehicles` | vehicles, vehicles2 | 12 | | the vehicles of group {vehicles} move to group {vehicles2} | wehikuły z grupy {vehicles} przechodzą do grupy {vehicles2} |
 | R94 | `ChangeMissionIdOfVehiclesInRange` | player, vehicles, area | 0 | | the vehicles of player {player} in area {area} join group {vehicles} | wehikuły gracza {player} w obszarze {area} trafiają do grupy {vehicles} |
-| R98 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | player, point, vehicles | 0 | | the vehicles of player {player} on the land of point {point} join group {vehicles} | wehikuły gracza {player} na lądzie punktu {point} trafiają do grupy {vehicles} |
+| R98 | `ChangeMissionIdOfPlayersVehiclesOnContinent` | player, point, vehicles | 0 | | the vehicles of player {player} on the same land as point {point} join group {vehicles} | wehikuły gracza {player} na tym samym lądzie co punkt {point} trafiają do grupy {vehicles} |
 
 "Dowódca" (commander) and "przybij do brzegu" (moor) are the game's words (Knowledge "Pojazdy i
 statki", the ship order "Przybij do brzegu"). "Wehikuł" is the word of the game's windows; "pojazd"
@@ -341,18 +349,18 @@ is a search alias.
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
-| G3 | `BuildHouses` | player, house type, n, group→houses | 165 | C | player {player} has at least {n} × {house type} (construction sites not counted) [each of them joins group {houses}] | gracz {player} ma co najmniej {n} × {house type} (bez placów budowy) [każdy z nich trafia do grupy {houses}] |
-| G55 | `NumberOfHousesInArea` | player, house type, n, area | 33 | | player {player} has at least {n} × {house type} in area {area} (construction sites not counted) | gracz {player} ma w obszarze {area} co najmniej {n} × {house type} (bez placów budowy) |
+| G3 | `BuildHouses` | player, house type, n, group→houses | 165 | C | player {player} has at least {n} × {house type} (construction sites not counted) [, the counted buildings joining group {houses}] | gracz {player} ma co najmniej {n} × {house type} (place budowy się nie liczą) [, a policzone budynki trafiają do grupy {houses}] |
+| G55 | `NumberOfHousesInArea` | player, house type, n, area | 33 | | player {player} has at least {n} × {house type} in area {area} (construction sites not counted) | gracz {player} ma w obszarze {area} co najmniej {n} × {house type} (place budowy się nie liczą) |
 | G20 | `HousesDied` | houses | 41 | | no building in group {houses} is standing | nie stoi już żaden budynek z grupy {houses} |
 | G10 | `FindHouses` | player, houses | 0 | | a building in group {houses} stands on ground player {player} has revealed | budynek z grupy {houses} stoi na terenie odkrytym przez gracza {player} |
-| G23 | `BuildHouseOnContinent` | player, point, house type | 0 | | player {player} has {house type} (not a construction site) on the land of point {point} | gracz {player} ma na lądzie punktu {point}: {house type} (bez placu budowy) |
+| G23 | `BuildHouseOnContinent` | player, point, house type | 0 | | player {player} has a building {house type} on the same land as point {point} (construction sites not counted) | gracz {player} ma budynek {house type} na tym samym lądzie co punkt {point} (place budowy się nie liczą) |
 | R3 | `SetHouse` | player, building, level, on/off (finished), point, houses | 30 | | player {player} gets: {building} near point {point} [as a construction site] [group: {houses}] | gracz {player} dostaje: {building} przy punkcie {point} [jako plac budowy] [grupa: {houses}] |
 | R7 | `RemoveHouses` | houses | 3 | | the buildings of group {houses} vanish from the map | budynki z grupy {houses} znikają z mapy |
 | R35 | `ChangeHousesPlayerId` | houses, player | 28 | | player {player} takes over the buildings of group {houses} | gracz {player} przejmuje budynki z grupy {houses} |
 | R81 | `RemoveHPsOfHousesInArea` | player, area, n | 99 | | take {n} health from the buildings of player {player} in area {area} | odbierz {n} pkt zdrowia budynkom gracza {player} w obszarze {area} |
 | R87 | `RemoveHPsOfHousesInAreaX` | as R81, houses | 0 | | take {n} health from the buildings of player {player} in area {area}, except group {houses} | odbierz {n} pkt zdrowia budynkom gracza {player} w obszarze {area}, poza grupą {houses} |
 | R71 | `SetHouseExtensionLevel` | houses, n (level) | 1 | | rebuild the buildings of group {houses} at level {n} (workers, residents and stock are lost) | przebuduj budynki z grupy {houses} na poziom {n} (pracownicy, mieszkańcy i zapasy przepadają) |
-| R93 | `SetHouseBehaviourFlag` | houses, bit, on/off | 113 | | the buildings of group {houses} cannot [can] be destroyed | budynków z grupy {houses} nie da się [da się] zniszczyć |
+| R93 | `SetHouseBehaviourFlag` | houses, bit, on/off | 113 | | the buildings of group {houses} cannot [can] be destroyed (bit 0; another bit reads as an unknown trait no. {bit}) | budynków z grupy {houses} nie da się [da się] zniszczyć (bit 0; inny bit czyta się jako nieznaną cechę nr {bit}) |
 | R88 | `SetHouseOverlayState` | houses, n (overlay 0-9), on/off | 0 | | show [hide] overlay {n} on the buildings of group {houses} | pokaż [ukryj] nakładkę {n} na budynkach z grupy {houses} |
 | R91 | `SetHouseBuildForbiddenArea` | area, on/off | 150 | | forbid [allow] building in area {area} | zabroń [pozwól] budować w obszarze {area} |
 | R47 | `1 Open/0 CloseWallGate` | player, point, on/off | 14 | | open [close] the gate of player {player} at point {point} | otwórz [zamknij] bramę gracza {player} w punkcie {point} |
@@ -365,13 +373,13 @@ so. "Plac budowy" and "zdrowie" of a building are the game's words.
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
 | G30 | `PayTribute` | tribute | 702 | C | tribute {tribute} is paid | trybut {tribute} jest zapłacony |
-| G54 | `NumberOfGoodsInArea` | player, good, n, area | 113 | C | area {area} holds at least {n} × {good}, on the ground and in the stock of player {player}'s buildings | w obszarze {area} jest co najmniej {n} × {good} (na ziemi i w zapasach budynków gracza {player}) |
-| G56 | `NumberOfGoodsInHousesInArea` | player, good, n, area | 8 | | the buildings of player {player} in area {area} hold at least {n} × {good} in stock | budynki gracza {player} w obszarze {area} mają w zapasie co najmniej {n} × {good} |
+| G54 | `NumberOfGoodsInArea` | player, good, n, area | 113 | C | area {area} holds at least {n} × {good} (the ground and the stock of the buildings of player {player} count) | w obszarze {area} jest co najmniej {n} × {good} (liczy się ziemia oraz zapasy budynków gracza {player}) |
+| G56 | `NumberOfGoodsInHousesInArea` | player, good, n, area | 8 | | the buildings of player {player} in area {area} hold at least {n} × {good} in stock in total | budynki gracza {player} w obszarze {area} mają razem w zapasach co najmniej {n} × {good} |
 | G6 | `GoodsGlobal` | player, good, n | 11 | | player {player} has at least {n} × {good} in stock | gracz {player} ma w zapasach co najmniej {n} × {good} |
-| G5 | `GoodsInHouses` | houses, good, n | 10 | | the buildings of group {houses} hold at least {n} × {good} in total | budynki z grupy {houses} mają razem co najmniej {n} × {good} |
+| G5 | `GoodsInHouses` | houses, good, n | 10 | | the buildings of group {houses} hold at least {n} × {good} in stock in total | budynki z grupy {houses} mają razem w zapasach co najmniej {n} × {good} |
 | G42 | `NumberOfGoodsTraded` | player, player2, n | 3 | | merchants of player {player} have taken at least {n} goods from player {player2} | kupcy gracza {player} odebrali już od gracza {player2} co najmniej {n} sztuk towaru |
-| G39 | `GoodProduceable` | player, tribe, good | 150 | C | player {player} can make: {good} [tribe: {tribe}] | gracz {player} może wytwarzać: {good} [plemię: {tribe}] |
-| G38 | `JobEnabled` | player, tribe, job | 34 | | player {player} has discovered the profession: {job} [tribe: {tribe}] | gracz {player} ma odkryty zawód: {job} [plemię: {tribe}] |
+| G39 | `GoodProduceable` | player, tribe, good | 150 | C | player {player} can make the good {good} [ (tribe: {tribe})] | gracz {player} może wytwarzać towar {good} [ (plemię: {tribe})] |
+| G38 | `JobEnabled` | player, tribe, job | 34 | | player {player} has discovered the profession {job} [ (tribe: {tribe})] | gracz {player} ma odkryty zawód {job} [ (plemię: {tribe})] |
 | G53 | `ChestNearPos` | area | 6 | | an unopened chest lies in area {area} | w obszarze {area} leży nieotwarta skrzynia |
 | R27 | `CreateTribute` | tribute, player, player2, text | 995 | C | open tribute {tribute} from player {player} to player {player2}, description: "{text}" | otwórz trybut {tribute} od gracza {player} dla gracza {player2}, opis: „{text}” |
 | R28 | `AddTributeGoods` | tribute, good, n | 1135 | C | add to tribute {tribute}: {n} × {good} | dodaj do trybutu {tribute}: {n} × {good} |
@@ -381,17 +389,17 @@ so. "Plac budowy" and "zdrowie" of a building are the game's words.
 | R40 | `AddGoodsToVehicle` | vehicles, good, n | 14 | | load onto the vehicles of group {vehicles}: {n} × {good} | załaduj na wehikuły z grupy {vehicles}: {n} × {good} |
 | R64 | `AddGoodsToMapArea` | good, n, area, on/off, player | 206 | | drop in area {area}: {n} × {good} [into the buildings of player {player} first] | rozłóż w obszarze {area}: {n} × {good} [najpierw do budynków gracza {player}] |
 | R65 | `RemoveGoodsFromMapArea` | good, n, area, on/off, player | 31 | | take away from area {area}: {n} × {good} [from the stock of player {player}'s buildings first] | zabierz z obszaru {area}: {n} × {good} [najpierw z zapasów budynków gracza {player}] |
-| R38 | `EnableHouse` | player, tribe, house type | 75 | C | player {player} gets the discovery: {house type} [tribe: {tribe}] | gracz {player} dostaje odkrycie: {house type} [plemię: {tribe}] |
-| R30 | `AllowHouse` | player, tribe, house type | 11 | | lift the map ban for player {player}: {house type} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player}: {house type} [plemię: {tribe}] |
+| R38 | `EnableHouse` | player, tribe, house type | 75 | C | player {player} gets the discovery of the building: {house type} [tribe: {tribe}] | gracz {player} dostaje odkrycie budynku: {house type} [plemię: {tribe}] |
+| R30 | `AllowHouse` | player, tribe, house type | 11 | | lift the map ban for player {player}, building: {house type} [tribe: {tribe}] | zdejmij graczowi {player} zakaz mapy, budynek: {house type} [plemię: {tribe}] |
 | R37 | `EnableJob` | player, tribe, job | 21 | | player {player} gets the discovery of the profession: {job} [tribe: {tribe}] | gracz {player} dostaje odkrycie zawodu: {job} [plemię: {tribe}] |
-| R29 | `AllowJob` | player, tribe, job | 5 | | lift the map ban for player {player} on the profession: {job} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player} na zawód: {job} [plemię: {tribe}] |
+| R29 | `AllowJob` | player, tribe, job | 5 | | lift the map ban for player {player}, profession: {job} [tribe: {tribe}] | zdejmij graczowi {player} zakaz mapy, zawód: {job} [plemię: {tribe}] |
 | R43 | `EnableGood` | player, tribe, good | 101 | | player {player} gets the discovery of the product: {good} [tribe: {tribe}] | gracz {player} dostaje odkrycie wyrobu: {good} [plemię: {tribe}] |
-| R42 | `AllowGood` | player, tribe, good | 34 | | lift the map ban for player {player} on the product: {good} [tribe: {tribe}] | zdejmij zakaz mapy dla gracza {player} na wyrób: {good} [plemię: {tribe}] |
-| R100 | `SetRandomChestOnPosition` | chest kinds, point | 41 | | drop a chest near point {point}, contents: {chest kinds} | połóż skrzynię przy punkcie {point}, zawartość: {chest kinds} |
-| R51 | `SetRandomChestOnRandomPos` | chest kinds | 0 | | drop a chest somewhere on the map, contents: {chest kinds} | połóż skrzynię w losowym miejscu mapy, zawartość: {chest kinds} |
+| R42 | `AllowGood` | player, tribe, good | 34 | | lift the map ban for player {player}, product: {good} [tribe: {tribe}] | zdejmij graczowi {player} zakaz mapy, wyrób: {good} [plemię: {tribe}] |
+| R100 | `SetRandomChestOnPosition` | chest kinds, point | 41 | | drop a chest near point {point}, contents, one of: {chest kinds} | połóż skrzynię przy punkcie {point}, zawartość, jedno z: {chest kinds} |
+| R51 | `SetRandomChestOnRandomPos` | chest kinds | 0 | | drop a chest somewhere on the map, contents, one of: {chest kinds} | połóż skrzynię w losowym miejscu mapy, zawartość, jedno z: {chest kinds} |
 
 The `[tribe: ...]` label shows only when the opcode's tribe differs from the seat's tribe. The
-common list offers "unlock" (PL „odblokuj dla gracza {player}: {house type}”), which writes R30 and
+common list offers "unlock" (PL „odblokuj graczowi {player} budynek: {house type}”), which writes R30 and
 R38 together (section 3). A tribute's receiver gets nothing; the tooltip of R27 says so. R100 and R51
 always drop a wooden chest ("Skrzynia"), never a magic one.
 
@@ -409,9 +417,9 @@ always drop a wooden chest ("Skrzynia"), never a magic one.
 | R79 | `RemoveFXSmokeLandscapeInArea` | area | 1 | | remove the smoke from area {area} | usuń dym z obszaru {area} |
 | R83 | `RemoveFX1LandscapeInArea` | area | 1 | | remove fog and waterfalls from area {area} | usuń mgłę i wodospady z obszaru {area} |
 | R84 | `RemoveFX2LandscapeInArea` | area | 1 | | remove fire and smoke from area {area} | usuń ogień i dym z obszaru {area} |
-| R68 | `SetVertexColor` | area, n (tint) | 413 | | tint the ground in area {area}: {tint} | zabarw ziemię w obszarze {area}: {tint} |
-| R97 | `SetVertexColorOnLand` | area, n (tint) | 17 | | tint the land in area {area}, water excluded: {tint} | zabarw ląd w obszarze {area}, bez wody: {tint} |
-| R61 | `SetWeather` | square, on/off (snow), n (density) | 207 | C | weather in area {square}: rain [snow], density {n} | pogoda w obszarze {square}: deszcz [śnieg], natężenie {n} |
+| R68 | `SetVertexColor` | area, n (tint) | 413 | | tint the ground in area {area}, tint: {tint} | zabarw ziemię w obszarze {area}, barwa: {tint} |
+| R97 | `SetVertexColorOnLand` | area, n (tint) | 17 | | tint only the land (no water) in area {area}, tint: {tint} | zabarw sam ląd (bez wody) w obszarze {area}, barwa: {tint} |
+| R61 | `SetWeather` | square, on/off (snow), n (density) | 207 | C | set the weather in square {square}: rain [snow], density {n} | ustaw pogodę w kwadracie {square}: deszcz [śnieg], natężenie {n} |
 
 A weather density of 0 reads „bez opadów” / "no rain or snow". "Pogoda", "deszcz" and "śnieg" are the
 game's words (settings "Pogoda").
@@ -420,23 +428,23 @@ game's words (settings "Pogoda").
 
 | # | Original name | Slots | Uses | C | English | Polski |
 | --- | --- | --- | --- | --- | --- | --- |
-| R9 | `PlayCutscene` | page, on/off (keep) | 1450 | C | show briefing {page} [and make the mission book open on it] | pokaż odprawę {page} [i niech księga misji otwiera się na niej] |
+| R9 | `PlayCutscene` | page, on/off (keep) | 1450 | C | show briefing {page} [(the mission book will open on it)] | pokaż odprawę {page} [(księga misji będzie się na niej otwierać)] |
 | R20 | `SetVisible` | rule, on/off | 506 | C | show [hide] rule {rule} in the mission objectives | pokaż [ukryj] regułę {rule} w celach misji |
 | R26 | `PlaySound` | sound, point | 498 | C | play sound {sound} at point {point} | odtwórz dźwięk {sound} w punkcie {point} |
 | R85 | `SetCameraPosition` | point | 197 | C | move the camera to point {point} | przesuń kamerę do punktu {point} |
 | R63 | `SelectHuman` | people, on/off (follow only) | 7 | | select the first person of group {people} and follow them [follow only] | zaznacz pierwszą osobę z grupy {people} i śledź ją kamerą [tylko śledź] |
-| R62 | `StartEarthQuake` | time | 122 | | earthquake for {time} | trzęsienie ziemi przez {time} |
+| R62 | `StartEarthQuake` | time | 122 | | start an earthquake for {time} | wywołaj trzęsienie ziemi na {time} |
 | R59 | `SetGuiMarker` | marker, point | 20 | | put marker {marker} at point {point} | postaw znacznik {marker} w punkcie {point} |
 | R102 | `SetMapAreaMarkerMagic` | area, on/off, n (every nth) | 7 | | put a magic circle around area {area} [remove it] | otocz obszar {area} magicznym kręgiem [usuń krąg] |
 | R101 | `SetMapAreaMarker` | area, on/off, n (every nth) | 0 | | put a circle of markers around area {area} [remove it] | otocz obszar {area} kręgiem znaczników [usuń krąg] |
 | R96 | `SetImportLandscapeMarker` | point, on/off | 0 | | put [remove] a story sign at point {point} | postaw [usuń] znak fabularny w punkcie {point} |
 | R73 | `InfoShowString` | player, line, text | 112 | | player {player} sees on info line {line}: "{text}" | gracz {player} widzi w wierszu informacji {line}: „{text}” |
-| R72 | `InfoClear` | player, line | 202 | | clear info line {line} of player {player} | wyczyść wiersz informacji {line} gracza {player} |
-| R74 | `InfoCountGoodsInArea` | player, line, text, good, area, n | 11 | | player {player} sees on info line {line}: "{text}" with the live count of {good} in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę w obszarze {area}: {good} |
-| R75 | `InfoCountHousesInArea` | player, line, text, house type, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of {house type} in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę w obszarze {area}: {house type} |
-| R76 | `InfoCountHumenInArea` | player, line, text, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of people in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę ludzi w obszarze {area} |
-| R77 | `InfoCountSoldiersInArea` | player, line, text, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of soldiers in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę żołnierzy w obszarze {area} |
-| R78 | `InfoCountAnimalsInArea` | player, line, text, species, area, n | 8 | | player {player} sees on info line {line}: "{text}" with the live count of {species} in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę w obszarze {area}: {species} |
+| R72 | `InfoClear` | player, line | 202 | | clear info line {line} of player {player} | wyczyść graczowi {player} wiersz informacji {line} |
+| R74 | `InfoCountGoodsInArea` | player, line, text, good, area, n | 11 | | player {player} sees on info line {line}: "{text}" with the live count of the good {good} in area {area} [fixed second number in the text: {n}] | gracz {player} widzi w wierszu informacji {line}: „{text}” z bieżącą liczbą towaru {good} w obszarze {area} [stała druga liczba w tekście: {n}] |
+| R75 | `InfoCountHousesInArea` | player, line, text, house type, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of buildings of the type {house type} in area {area} [fixed second number in the text: {n}] | gracz {player} widzi w wierszu informacji {line}: „{text}” z bieżącą liczbą budynków typu {house type} w obszarze {area} [stała druga liczba w tekście: {n}] |
+| R76 | `InfoCountHumenInArea` | player, line, text, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of people in area {area} [fixed second number in the text: {n}] | gracz {player} widzi w wierszu informacji {line}: „{text}” z bieżącą liczbą ludzi w obszarze {area} [stała druga liczba w tekście: {n}] |
+| R77 | `InfoCountSoldiersInArea` | player, line, text, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of soldiers in area {area} [fixed second number in the text: {n}] | gracz {player} widzi w wierszu informacji {line}: „{text}” z bieżącą liczbą żołnierzy w obszarze {area} [stała druga liczba w tekście: {n}] |
+| R78 | `InfoCountAnimalsInArea` | player, line, text, species, area, n | 8 | | player {player} sees on info line {line}: "{text}" with the live count of animals of the species {species} in area {area} [fixed second number in the text: {n}] | gracz {player} widzi w wierszu informacji {line}: „{text}” z bieżącą liczbą zwierząt gatunku {species} w obszarze {area} [stała druga liczba w tekście: {n}] |
 
 R101 and R102 show their `n` as the optional part „[co {n}. znacznik]” / "[every {n}th marker]", hidden at 1.
 R54's age slot (`job`) is written `adult_animal`, the value of every corpus line, and not shown; a line
@@ -515,9 +523,9 @@ Each concept below names the trap and how the UI handles it.
 | --- | --- | --- |
 | Rule state | `active` 0/1 at load; cleared on firing; `ActivateMission` sets it | "Włączona na starcie" checkbox in the rule header. At play: Wyłączona, Czeka, Zadziałała |
 | Raz / Powtarzaj | the active flag clears before the actions run; 617 corpus rules switch themselves on again (`ActivateMission` of their own index) | The "Raz / Powtarzaj" switch, "Raz" by default. "Powtarzaj" writes the self-activation as the rule's last action and hides it; the editor recognises that shape in existing maps and leaves a self-activation elsewhere as an ordinary line |
-| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10:00:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „i nie częściej niż co [1:00]”, stored as an ordinary `TimeGone` condition that stays last (FORMAT.md "Interval and pause": a last `TimeGone` that is not the only condition is the pause; UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj (sprawdzana co 3 s, dopóki warunki są spełnione)” and carries a warning |
-| Rule clock | `TimeGone` counts from the activation tick; a never-activated rule holds clock 0 | „Po 10:00 gry” for a rule on at start that nothing switches on again; „minęło 10:00, odkąd tę regułę włączono” otherwise; „co 10:00” in a repeating rule |
-| Check cadence | a pass every 36 ticks (3 s) plus one at load | Times shown as mm:ss; a hint that the game acts within 3 seconds of the time |
+| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10 min:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „nie częściej niż co [1 min]”, stored as an ordinary `TimeGone` condition that stays last (FORMAT.md "Interval and pause": a last `TimeGone` that is not the only condition is the pause; UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj co 3 s, dopóki warunki są spełnione.” and carries a warning. A time paces the repeats only where every condition must hold; under the other choices a repeating rule reads the same way |
+| Rule clock | `TimeGone` counts from the activation tick; a never-activated rule holds clock 0 | „Po 10 min gry” for a rule on at start that nothing switches on again; „minęło 10 min, odkąd tę regułę włączono” otherwise; „co 10 min” in a repeating rule |
+| Check cadence | a pass every 36 ticks (3 s) plus one at load | Times shown with their units („10 min”, „1 min 30 s”); a hint that the game acts within 3 seconds of the time |
 | How many must hold | `successfullif` 0 all, 1 any, 2 at least half, 3 none; other values never | A select with UI.md's four labels („wszystkie warunki naraz”, „którykolwiek z warunków”, „co najmniej połowa warunków”, „żaden z warunków”) that also changes the joiner: „i”, „lub”. Corpus: 6,350 all, 628 any, 244 none, 12 half. The pause condition works as a pause only under "wszystkie"; under the others the check list warns |
 | No conditions | holds at once under all, half and none; never under any | „Na początku gry:” or „Od razu po włączeniu:”; under „którykolwiek z warunków” a warning |
 | Order | rules visited by index; one switched on by an earlier rule fires in the same pass; a briefing stops the pass after its rule | List order is run order. A rule with "pokaż odprawę" carries a note „dalsze reguły czekają na następne sprawdzenie” |
@@ -641,7 +649,7 @@ objectives with that text. Corpus: 134 rules have exactly this shape.
 ### 2. Porażka po śmierci postaci (Lose when a character dies)
 Asks: the character (pick on the map; the recipe puts it into a group); who loses; a defeat page.
 Writes: "Porażka", on at start: „Gdy w grupie {hero} nie ma nikogo żywego: pokaż odprawę {page},
-potem gracz {player} przegrywa, potem wyłącz wszystkie reguły.” Corpus: 256 rules pair `HumansDied` with
+potem gracz {player} przegrywa; potem wyłącz wszystkie reguły.” Corpus: 256 rules pair `HumansDied` with
 `MissionFailed`, 194 with `DisableAll`.
 
 ### 3. Fale ataków (Attack waves)
@@ -650,7 +658,7 @@ interval, number of waves or endless. The recipe opens with „Jak ma atakować 
 attacks by itself (the default, nothing to write), the recipe is the second answer, the siege module
 the third.
 Writes: "Fala", on at start, repeating: „Co {interval}: gracz {attacker} dostaje: {n} × {job} w
-punkcie {spawn} [grupa: „Fala”], potem wyślij grupę „Fala” do punktu {target}. Powtarzaj.” For a set number
+punkcie {spawn} [grupa: „Fala”]; potem wyślij grupę „Fala” do punktu {target}. Powtarzaj.” For a set number
 of waves: a chain of rules, one per wave, each switching on the next. Corpus: 146 rules are exactly
 time, create, send and re-arm.
 
@@ -658,15 +666,15 @@ time, create, send and re-arm.
 Asks: the objective text; what is asked (bring goods to an area, reach a place, build N buildings,
 gather N people); the reward (goods to warehouses, units, an unlock, a reveal); a page on completion.
 Writes: "Cel", on at start and shown in the mission objectives with the text: „Gdy {condition}: the
-reward actions, potem pokaż odprawę {page}.” Corpus: `NumberOfGoodsInArea`, `FindPosByHumans` and
+reward actions; potem pokaż odprawę {page}.” Corpus: `NumberOfGoodsInArea`, `FindPosByHumans` and
 `BuildHouses` are the usual asks. The game calls an item of its mission window "cel" (the "Cele"
 tab); its "Zadanie" tab holds the briefing, so the editor does not say "zadanie" for a shown rule.
 
 ### 5. Sklep: trybut za nagrodę (Shop: pay goods for something)
 Asks: buyer seat, seller seat, the price (up to 5 goods), what the buyer gets, repeatable or once.
-Writes: "Sklep otwarty", on at start: „Na początku gry: otwórz trybut {tribute}, potem dodaj do
-trybutu każdy towar, potem włącz regułę „Sklep”.” "Sklep": „Gdy trybut {tribute} jest zapłacony: the
-reward[, potem otwórz trybut ponownie z tymi samymi towarami].” Repeatable means "Powtarzaj". The tribute
+Writes: "Sklep otwarty", on at start: „Na początku gry: otwórz trybut {tribute}; potem dodaj do
+trybutu każdy towar; potem włącz regułę „Sklep”.” "Sklep": „Gdy trybut {tribute} jest zapłacony: the
+reward[; potem otwórz trybut ponownie z tymi samymi towarami].” Repeatable means "Powtarzaj". The tribute
 is opened and priced in one rule, so it is never paid empty. Corpus: 702 `PayTribute` lines; 192 such
 rules re-arm themselves.
 
@@ -680,38 +688,38 @@ Writes: "Dotarcie: {name}": „Gdy gracz {player} ma kogoś w obszarze {area}”
 ### 7. Odkryj obszar (Reveal an area)
 Asks: for whom; the area or the whole map; when (at start, after a time, when another rule has
 fired).
-Writes: one rule: „{trigger}: odkryj graczowi {player} obszar {area}[, potem przesuń kamerę do
+Writes: one rule: „{trigger}: odkryj graczowi {player} obszar {area}[; potem przesuń kamerę do
 punktu ...].” Corpus: 1,412 `ExploreArea` lines.
 
 ### 8. Zmiana stosunku (Change of attitude)
 Asks: the two seats; the new attitude; when (time, a rule fired, a seat met); lock the attitude; a
 page.
-Writes: „{trigger}: ustaw stosunek gracza {A} wobec gracza {B}: {attitude} (w obie strony)[, potem zablokuj
-zmianę stosunku między graczami {A} i {B}], potem pokaż odprawę {page}.” Corpus: 632 `SetDiplomacy` lines,
+Writes: „{trigger}: ustaw stosunek gracza {A} wobec gracza {B}: {attitude} (w obie strony)[; potem zablokuj
+zmianę stosunku między graczami {A} i {B}]; potem pokaż odprawę {page}.” Corpus: 632 `SetDiplomacy` lines,
 mostly in pairs.
 
 ### 9. Wioska się przyłącza (A village joins you)
 Asks: the village seat; the player; the trigger (met, reached, objective done).
 Writes: „Gdy gracz {player} spotkał już gracza {village}: gracz {player} przejmuje wszystko, co ma
-gracz {village}, potem pokaż odprawę {page}.” This is the shape of the first rule of several campaign
+gracz {village}; potem pokaż odprawę {page}.” This is the shape of the first rule of several campaign
 maps.
 
 ### 10. Odblokuj budynek, zawód lub wyrób (Unlock a building, profession or product)
 Asks: the seat, the tribe, what to unlock, when.
-Writes: „{trigger}: odblokuj dla gracza {player}: {house type}” (both lines)[, potem pokaż odprawę]. It
+Writes: „{trigger}: odblokuj graczowi {player} budynek: {house type}” (both lines)[; potem pokaż odprawę]. It
 reminds the author that a thing banned from the start is set in the Players stage permissions.
 
 ### 11. Otwórz przejście (Open a path)
 Asks: the objects to remove (pick on the map or an area); the trigger (a unit reaches a point, an
 objective done, a time).
 Writes: „{trigger}: usuń obiekt z punktu {point}” (one line each) or „usuń wszystkie obiekty z obszaru
-{area}”[, potem odtwórz dźwięk][, potem pokaż odprawę]. Corpus: 269 rules pair `FindPosByPlayersMapMoveable` with
+{area}”[; potem odtwórz dźwięk][; potem pokaż odprawę]. Corpus: 269 rules pair `FindPosByPlayersMapMoveable` with
 `RemoveLandscape`.
 
 ### 12. Posiłki (Reinforcements)
 Asks: seat, units, arrival point, by land or by ship, the trigger.
-Writes: „{trigger}: gracz {player} dostaje: the units[, potem statek z dowódcą, potem wsadź grupę na
-statek, potem przybij do brzegu], potem przesuń kamerę, potem pokaż odprawę.”
+Writes: „{trigger}: gracz {player} dostaje: the units[; potem statek z dowódcą; potem wsadź grupę na
+statek; potem przybij do brzegu]; potem przesuń kamerę; potem pokaż odprawę.”
 
 ## 6. Computer players (advanced tab)
 

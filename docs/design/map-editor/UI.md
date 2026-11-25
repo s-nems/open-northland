@@ -883,7 +883,7 @@ Tools in one row (they wrap under 480 px of column width): search („Szukaj: s�
 for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
 
 - A row is one line up to 1800 px window width: run number, name, the short form, tags. The short form
-  is first condition, arrow, first action, „+2” for the rest: „Po 10:00 → stosunek ⓪ i ②: przyjazny
+  is first condition, arrow, first action, „+2” for the rest: „Po 10 min → stosunek ⓪ i ②: przyjazny
   +1”. A player is a colour chip with the number and no name. Every catalogue entry has a short
   sentence; the full sentence is the row's tooltip. From 1800 px a row has two lines: name and tags,
   then the full sentence. Target: 12 rule rows visible at 1366 x 768 with the ending line folded.
@@ -907,9 +907,9 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   line of other rules that refers to it: „Usuń regułę, linie zostaw” (their rule field becomes empty and
   blocks play until filled) or „Usuń regułę i te linie”).
 - State row: „Włączona na starcie” (on), „Raz” / „Powtarzaj” (Raz), „Pomiń w grze” (off).
-- The sentence on parchment: „Po 10:00 gry: A, potem B. Raz.” A rule that is on from the start and has
+- The sentence on parchment: „Po 10 min gry: A; potem B. Raz.” A rule that is on from the start and has
   no condition reads „Na początku gry:”; a rule another rule switches on keeps the exact „Od razu po
-  włączeniu:” and „minęło 10:00, odkąd tę regułę włączono”. Actions are joined with „, potem”. An
+  włączeniu:” and „minęło 10 min, odkąd tę regułę włączono”. Actions are joined with „; potem”. An
   empty rule reads „Ta reguła jeszcze nic nie robi.”
 - Warnings are links. Empty required slots fold into one line „Uzupełnij: gracz, zawód, punkt”, each
   word focusing its slot; any other warning scrolls to its control, focuses it and outlines the row
@@ -928,10 +928,10 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   A sound list shows the sound bank's own English names („Magic Horn”), which have no translation,
   each with a play button (RULES.md section 4).
   A required empty slot is a gold dashed box; an optional part is a quiet „+ plemię” chip.
-- One interval per repeating rule. When the rule has a time condition („co 10:00”), that line is the
+- One interval per repeating rule. When the rule has a time condition („co 10 min”), that line is the
   interval, written as the first line of Warunki, and no pause exists. Otherwise the pause is the last
-  line of Warunki (FORMAT.md "Interval and pause" reads it back by that position), „i nie częściej niż
-  co [1:00]” (default 1:00 when „Powtarzaj” is switched on; removable, which brings the warning
+  line of Warunki (FORMAT.md "Interval and pause" reads it back by that position), „nie częściej niż
+  co [1 min]” (default 1 min when „Powtarzaj” is switched on; removable, which brings the warning
   „Powtarza się co 3 s…”). Adding a time condition removes the pause with a toast; removing the last
   time condition puts the default pause back.
 - „Cele misji”: „Pokaż w celach misji” with one text in the required language. „Notatka”: editor only.

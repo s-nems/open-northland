@@ -581,7 +581,11 @@ its neutral value, and the sentence hides it while it does:
 | `people`, `vehicles`, `buildings`, `animals` in a create or count line | `'untagged'`; in `BuildHumans` `'keep'` |
 | `tribe` beside a `player` | the seat's own tribe |
 | `behaviour` | 0 |
-| `level` of `SetLandscape` | 0 |
+| `level` of `SetLandscape` | 1 (size 0 clears the point instead of placing; MISSIONS.md "Mutable landscape and terrain") |
+| `player` of `SetAnimal` | `'wild'` |
+| `job` of `SetAnimal` (the animal's age) | `'adult_animal'` |
+| `step` of `SetMapAreaMarker`, `SetMapAreaMarkerMagic` | 1 |
+| `second` of the `InfoCount*` results | 0 |
 | a boolean that adds words (`[w obie strony]` is not a field, see RULES.md) | `false` |
 
 | Parameter kind | Stored field | Stored value | Lowered tokens |
