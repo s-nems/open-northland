@@ -9,13 +9,3 @@ import type { MapTextEntry } from './map-texts.js';
 export function isMissing(entry: MapTextEntry, language: Language, required: Language): boolean {
   return entry.shown && entry.words[required] !== undefined && entry.words[language] === undefined;
 }
-
-/** The texts missing in `language`, the number the language bar, „Tylko brakujące” and the check
- *  all show. */
-export function missingTexts(
-  entries: readonly MapTextEntry[],
-  language: Language,
-  required: Language,
-): MapTextEntry[] {
-  return entries.filter((entry) => isMissing(entry, language, required));
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openMapModel } from '../../src/model/index.js';
-import { isMissing, type MapTextEntry, mapTexts, missingTexts } from '../../src/texts/index.js';
+import { isMissing, type MapTextEntry, mapTexts } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { textsFixture } from '../fixtures/texts.js';
 
@@ -52,7 +52,13 @@ describe('the map texts', () => {
 describe('a missing translation', () => {
   it('counts every text the game shows in the required language and not in the other', () => {
     const { texts } = opened();
-    expect(missingTexts(texts.entries(), 'eng', 'pol').map(placeOf)).toEqual([
+    expect([texts.missingCount('eng'), texts.missingCount('ger')]).toEqual([8, 15]);
+    expect(
+      texts
+        .entries()
+        .filter((entry) => isMissing(entry, 'eng', 'pol'))
+        .map(placeOf),
+    ).toEqual([
       'description',
       `subMapTitle ${SUB_MAP}`,
       'modeDetail',
@@ -80,9 +86,10 @@ describe('a missing translation', () => {
 
   it('counts the title and text of an editor page, and never its recording', () => {
     const { texts } = opened();
-    const pages = missingTexts(texts.entries(), 'ger', 'pol').filter(
-      (entry) => entry.uses[0]?.kind === 'page',
-    );
+    const pages = texts
+      .entries()
+      .filter((entry) => isMissing(entry, 'ger', 'pol'))
+      .filter((entry) => entry.uses[0]?.kind === 'page');
     expect(pages.map(placeOf)).toEqual(['/t10', '/t11', `${SUB_MAP}/t1`]);
   });
 });

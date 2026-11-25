@@ -7,7 +7,6 @@ import {
   dropText,
   type MapTextEntry,
   mapTexts,
-  missingTexts,
   removeLanguage,
   setAuthor,
   setMusic,
@@ -36,7 +35,14 @@ import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import { openRemovalDialog } from './removal-dialog.js';
 import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
-import { filteredRows, placeKey, type RowFilter, type TableFilter, type TextRow, textRows } from './rows.js';
+import {
+  createRowMaker,
+  filteredRows,
+  placeKey,
+  type RowFilter,
+  type TableFilter,
+  type TextRow,
+} from './rows.js';
 import { createStaleMarks } from './stale.js';
 import { createTextTable } from './table.js';
 import './texts.css';
@@ -112,24 +118,15 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   };
 
   // ---------- the rows, read again when the map's texts change ----------
+  const rowOf = createRowMaker(model);
   let rowsOf: { readonly entries: readonly MapTextEntry[]; readonly rows: readonly TextRow[] } | null = null;
   const allRows = (): readonly TextRow[] => {
     const entries = texts.entries();
-    if (rowsOf?.entries !== entries) rowsOf = { entries, rows: textRows(model, entries) };
+    if (rowsOf?.entries !== entries) rowsOf = { entries, rows: entries.map(rowOf) };
     return rowsOf.rows;
   };
-  let byKey: {
-    readonly entries: readonly MapTextEntry[];
-    readonly map: ReadonlyMap<string, MapTextEntry>;
-  } | null = null;
   /** A text as the map holds it now: a listed row may stand from before the author's last commits. */
-  const currentEntry = (row: TextRow): MapTextEntry => {
-    const entries = texts.entries();
-    if (byKey?.entries !== entries) {
-      byKey = { entries, map: new Map(entries.map((entry) => [placeKey(entry.place), entry])) };
-    }
-    return byKey.map.get(row.key) ?? row.entry;
-  };
+  const currentEntry = (row: TextRow): MapTextEntry => texts.entryOf(row.entry.place) ?? row.entry;
   const rowFilter = (): RowFilter => {
     const language = beside;
     if (filter === 'missing' && language !== null) return { kind: 'missing', language, required: required() };
@@ -391,12 +388,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   function barView() {
     const main = required();
     const others = optional();
-    const entries = texts.entries();
     return {
       required: main,
       optional: others.map((language) => ({
         language,
-        missing: missingTexts(entries, language, main).length,
+        missing: texts.missingCount(language),
       })),
       pressed: tab === 'ruleTexts' && filter === 'missing' ? beside : null,
       beside,

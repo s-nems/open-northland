@@ -236,4 +236,16 @@ describe('the Texts stage', () => {
     await settled();
     expect(chips()).toEqual(['English']);
   });
+
+  it('writes a cell in the language its column shows now, and adds languages more than once', async () => {
+    const { model } = await open();
+    click(buttonNamed('Dodaj język'));
+    click(buttonNamed('Deutsch'));
+    commit(cell('Gracz 1', 'ger'), 'Franken');
+    expect(model.main.strings.texts.t4).toEqual({ pol: 'Frankowie', ger: 'Franken' });
+    click(buttonNamed('Dodaj język'));
+    click(buttonNamed('Italiano'));
+    commit(cell('Gracz 1', 'ita'), 'Franchi');
+    expect(model.main.strings.texts.t4?.ita).toBe('Franchi');
+  });
 });

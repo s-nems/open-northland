@@ -2158,9 +2158,9 @@ check with its stable id.
   rows about the rule, as text, since a finding's subject names the rule and not its line; to land a
   row on a line, give the subject a line address and find the control by `lineKey`. A fix opens the
   rule through the Check stage's `show(subject)`, which calls `RulesStage.select(id)`.
-- From M7-01: the row of missing translations counts `missingTexts(mapTexts(model).entries(),
-  language, meta.language)` (`packages/editor/src/texts/`) for each of `mapTexts(model).languages()`
-  but `meta.language`: the number the language chip and „Tylko brakujące” show. Its fix opens the
+- From M7-01: the row of missing translations counts `mapTexts(model).missingCount(language)`
+  (`packages/editor/src/texts/`) for each of `mapTexts(model).languages()` but `meta.language`: the
+  number the language chip and „Tylko brakujące” show. Its fix opens the
   Texts stage with „Tylko brakujące” on, as the chip does (`pick` in `stages/texts/stage.ts`), and
   puts the focus on the first missing cell, which needs an entry point on `TextsStage`. A record
   nothing names is what `dropText` removes; a test proves the map then still passes the validator.

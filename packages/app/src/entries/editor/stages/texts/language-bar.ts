@@ -92,6 +92,7 @@ export function createLanguageBar(
   write(besideWord, bar.beside);
   let besideSelect: DropdownHandle<BesideChoice> | null = null;
   const fallback = element('p', 'editor-note editor-texts__fallback');
+  chips.append(required, add);
   root.append(chips, besideLabel, fallback);
 
   // Made on its first use: the frame it keeps inside stands once the shell is built.
@@ -157,8 +158,10 @@ export function createLanguageBar(
     show(view) {
       shown = view;
       write(requiredName, names[view.required]);
-      for (const language of owned.keys()) {
-        if (!view.optional.some((chip) => chip.language === language)) owned.delete(language);
+      for (const [language, parts] of owned) {
+        if (view.optional.some((chip) => chip.language === language)) continue;
+        parts.root.remove();
+        owned.delete(language);
       }
       const nodes = view.optional.map(({ language, missing }) => {
         const parts = chipOf(language);
@@ -169,9 +172,9 @@ export function createLanguageBar(
         setTip(parts.main, pressed ? bar.hideMissing : bar.showMissing);
         return parts.root;
       });
-      const order = [required, ...nodes, add];
-      if (order.some((node, at) => chips.children[at] !== node) || chips.children.length !== order.length) {
-        chips.replaceChildren(...order);
+      // Chips move only among themselves: the popover of „Dodaj język” stands after its button.
+      if (nodes.some((node, at) => (at === 0 ? required : nodes[at - 1])?.nextSibling !== node)) {
+        add.before(...nodes);
       }
       const full = view.free.length === 0;
       setDisabled(add, full);

@@ -172,19 +172,27 @@ const RULE_USES: ReadonlySet<TextUse['kind']> = new Set([
   'module',
 ]);
 
-/** The rows of every text of `map`, in the order of `entries`. */
-export function textRows(map: MapContent, entries: readonly MapTextEntry[]): TextRow[] {
-  const names = new Map<SubMapId | null, ScriptNames>();
+/**
+ * The row of each text of `map`, made once per entry object: an entry keeps its object while its
+ * text, uses and place stay, and a new script or briefing makes every entry of its scope anew, so a
+ * row's names stay those its scope holds.
+ */
+export function createRowMaker(map: MapContent): (entry: MapTextEntry) => TextRow {
+  const rows = new WeakMap<MapTextEntry, TextRow>();
+  const names = new WeakMap<
+    ScopeDocuments['script'],
+    { readonly briefing: unknown; readonly names: ScriptNames }
+  >();
   const namesOf = (subMap: SubMapId | null): ScriptNames => {
-    const known = names.get(subMap);
-    if (known !== undefined) return known;
     const scope = subMap === null ? map.main : map.subMaps.get(subMap);
     if (scope === undefined) throw new Error(`texts: the map has no sub-map ${subMap}`);
+    const known = names.get(scope.script);
+    if (known?.briefing === scope.briefing) return known.names;
     const made = scriptNames(scope);
-    names.set(subMap, made);
+    names.set(scope.script, { briefing: scope.briefing, names: made });
     return made;
   };
-  return entries.map((entry) => {
+  const make = (entry: MapTextEntry): TextRow => {
     const { place, uses } = entry;
     const key = placeKey(place);
     if (place.kind !== 'record') {
@@ -210,7 +218,14 @@ export function textRows(map: MapContent, entries: readonly MapTextEntry[]): Tex
       unnamed: first === undefined,
       ofRules: uses.some((use) => RULE_USES.has(use.kind)),
     };
-  });
+  };
+  return (entry) => {
+    const known = rows.get(entry);
+    if (known !== undefined) return known;
+    const row = make(entry);
+    rows.set(entry, row);
+    return row;
+  };
 }
 
 /** What „Teksty reguł” lists: every text of the rules and players, or one filter's texts. */

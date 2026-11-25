@@ -129,10 +129,12 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
       text?.remove();
       if (field === null) {
         field = quietTextField(element('input', 'editor-texts__cell'));
-        field.dataset.language = view.language;
         cell.prepend(field);
       }
-      if (document.activeElement !== field) showValue(field, view.value);
+      // The column can show another language since the field was made; the field writes the one shown.
+      const moved = field.dataset.language !== view.language;
+      field.dataset.language = view.language;
+      if (moved || document.activeElement !== field) showValue(field, view.value);
       field.placeholder = view.placeholder;
       setAttribute(field, 'aria-label', view.label);
       if (view.maxLength === null) field.removeAttribute('maxlength');
