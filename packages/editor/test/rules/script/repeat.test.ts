@@ -1,13 +1,15 @@
 import type { GoalLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { repeatTimes, setRepeat } from '../../../src/rules/script/repeat.js';
+import { repeatTimes, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
 const dead: GoalLine = { op: 'PlayerDied', player: 2 };
+const done: GoalLine = { op: 'IsMissionDone', rule: 'r3' };
 const random: GoalLine = { op: 'RandomTimeGone', seconds: 120 };
+const PAUSE = time(60);
 
 function rule(conditions: GoalLine[], repeat?: true): Rule {
   return {
@@ -21,24 +23,33 @@ function rule(conditions: GoalLine[], repeat?: true): Rule {
   };
 }
 
-/** The fixture with rule `r1` holding `conditions`. */
-const scriptWith = (conditions: GoalLine[]): ScriptDocument =>
-  withRule(rulesScript(), 'r1', (one) => ({ ...one, conditions }));
+/** The fixture with rule `r1` holding `conditions` under `require`. */
+const scriptWith = (conditions: GoalLine[], require: Rule['require'] = 'all'): ScriptDocument =>
+  withRule(rulesScript(), 'r1', (one) => ({ ...one, require, conditions }));
 
 describe('repeating rules', () => {
   it('reads a last TimeGone of a repeating rule as its pause, else its first TimeGone as its interval', () => {
-    expect(repeatTimes(rule([dead, time(60)], true))).toEqual({ pause: 1, interval: undefined });
+    expect(repeatTimes(rule([dead, PAUSE], true))).toEqual({ pause: 1, interval: undefined });
     expect(repeatTimes(rule([dead, time(600), dead], true))).toEqual({ pause: undefined, interval: 1 });
     expect(repeatTimes(rule([time(600)], true))).toEqual({ pause: undefined, interval: 0 });
-    expect(repeatTimes(rule([dead, time(60)]))).toEqual({ pause: undefined, interval: undefined });
+    expect(repeatTimes(rule([dead, PAUSE]))).toEqual({ pause: undefined, interval: undefined });
   });
 
-  it('gives a rule that starts to repeat without a time the default pause as its last condition', () => {
+  it('gives a rule that starts to repeat without a time the default pause where every condition must hold', () => {
     const edit = setRepeat(scriptWith([dead]), 'r1', true);
     expect(edit.pause).toBe('added');
-    expect(ruleOf(edit.script, 'r1')).toMatchObject({ repeat: true, conditions: [dead, time(60)] });
+    expect(ruleOf(edit.script, 'r1')).toMatchObject({ repeat: true, conditions: [dead, PAUSE] });
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
   });
+
+  it.each(['any', 'half', 'none'] as const)(
+    'leaves a rule under %s that starts to repeat without a time unpaced, as a pause would fire it',
+    (require) => {
+      const edit = setRepeat(scriptWith([done], require), 'r1', true);
+      expect(edit.pause).toBe('unpaced');
+      expect(ruleOf(edit.script, 'r1')).toMatchObject({ repeat: true, conditions: [done] });
+    },
+  );
 
   it('keeps the time of a rule that starts to repeat as its interval, in front of the other conditions', () => {
     const timed = setRepeat(scriptWith([dead, time(600)]), 'r1', true);
@@ -50,11 +61,53 @@ describe('repeating rules', () => {
     expect(ruleOf(paced.script, 'r1').conditions).toEqual([dead, random]);
   });
 
-  it('keeps the conditions of a rule that stops repeating', () => {
-    const edit = setRepeat(rulesScript(), 'r3', false);
-    const once = ruleOf(edit.script, 'r3');
-    expect('repeat' in once).toBe(false);
-    expect(once.conditions).toEqual(ruleOf(rulesScript(), 'r3').conditions);
-    expect(edit.step.key).toBe('rules.steps.repeat');
+  it('takes the pause it wrote out of a rule switched back to once, so the rule is as it was', () => {
+    expect(ruleOf(setRepeat(rulesScript(), 'r3', false).script, 'r3').conditions).toEqual([dead]);
+    for (const conditions of [[dead], []]) {
+      const once = scriptWith(conditions);
+      const back = setRepeat(setRepeat(once, 'r1', true).script, 'r1', false);
+      expect(back.pause).toBe('removed');
+      expect(JSON.stringify(back.script)).toBe(JSON.stringify(once));
+    }
+  });
+
+  it('keeps every other time of a rule switched back to once', () => {
+    const any = withRule(repeating([dead, PAUSE]), 'r1', (one) => ({ ...one, require: 'any' }));
+    const anyOnce = setRepeat(any, 'r1', false);
+    expect(anyOnce.pause).toBeNull();
+    expect(ruleOf(anyOnce.script, 'r1').conditions).toEqual([dead, PAUSE]);
+    const own = setRepeat(repeating([dead, time(90)]), 'r1', false);
+    expect(own.pause).toBeNull();
+    expect(ruleOf(own.script, 'r1')).toEqual(ruleOf(scriptWith([dead, time(90)]), 'r1'));
+    const script = scriptWith([dead]);
+    expect(setRepeat(script, 'r1', false).script).toBe(script);
+  });
+
+  it.each(['any', 'half', 'none'] as const)(
+    'takes the default pause out of a repeating rule whose conditions no longer must all hold: %s',
+    (require) => {
+      const edit = setRequire(rulesScript(), 'r3', require);
+      expect(edit.pause).toBe('unpaced');
+      expect(ruleOf(edit.script, 'r3')).toMatchObject({ require, conditions: [dead] });
+      const own = setRequire(repeating([dead, time(90)]), 'r1', require);
+      expect(own.pause).toBeNull();
+      expect(ruleOf(own.script, 'r1').conditions).toEqual([dead, time(90)]);
+    },
+  );
+
+  it('gives a repeating rule whose conditions now must all hold the default pause when it has no time', () => {
+    const unpaced = withRule(rulesScript(), 'r3', (one) => ({ ...one, require: 'any', conditions: [dead] }));
+    const edit = setRequire(unpaced, 'r3', 'all');
+    expect(edit.pause).toBe('added');
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([dead, PAUSE]);
+    expect(edit.step.key).toBe('rules.steps.require');
+    const once = setRequire(rulesScript(), 'r1', 'none');
+    expect(once.pause).toBeNull();
+    expect(ruleOf(once.script, 'r1').require).toBe('none');
   });
 });
+
+/** The fixture with rule `r1` repeating on `conditions`. */
+function repeating(conditions: GoalLine[]): ScriptDocument {
+  return withRule(rulesScript(), 'r1', (one) => ({ ...one, conditions, repeat: true }));
+}

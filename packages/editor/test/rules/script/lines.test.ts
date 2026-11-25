@@ -8,13 +8,20 @@ import {
   moveAction,
   setLine,
 } from '../../../src/rules/script/lines.js';
-import { ruleOf } from '../../../src/rules/script/rules.js';
+import { setRequire } from '../../../src/rules/script/repeat.js';
+import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
 const time = (seconds: number): GoalLine => ({ op: 'TimeGone', seconds });
 const seen: GoalLine = { op: 'PlayerSeen', player: 0, otherPlayer: 2 };
 const won: ResultLine = { op: 'MissionWon', player: 1 };
+const dead: GoalLine = { op: 'PlayerDied', player: 2 };
+const randomTime: GoalLine = { op: 'RandomTimeGone', seconds: 120 };
+
+/** The fixture with `r3` repeating on its interval of 5 min. */
+const timedRepeating = () =>
+  withRule(rulesScript(), 'r3', (rule) => ({ ...rule, conditions: [time(300), dead] }));
 
 describe('rule lines', () => {
   it('starts a new line with its required fields empty and its optional parts at rest', () => {
@@ -37,11 +44,7 @@ describe('rule lines', () => {
     expect(ruleOf(action.script, 'r4').actions.at(-1)).toEqual(won);
     expect(action.step.key).toBe('rules.steps.newAction');
     const condition = addLine(rulesScript(), 'r3', { list: 'conditions', line: seen });
-    expect(ruleOf(condition.script, 'r3').conditions).toEqual([
-      { op: 'PlayerDied', player: 2 },
-      seen,
-      time(60),
-    ]);
+    expect(ruleOf(condition.script, 'r3').conditions).toEqual([dead, seen, time(60)]);
     expect(condition.pause).toBeNull();
     expect(canonicalScript(condition.script)).toStrictEqual(condition.script);
   });
@@ -49,18 +52,53 @@ describe('rule lines', () => {
   it('takes the pause out of a repeating rule that gets a time, which leads as its interval', () => {
     const edit = addLine(rulesScript(), 'r3', { list: 'conditions', line: time(300) });
     expect(edit.pause).toBe('removed');
-    expect(ruleOf(edit.script, 'r3').conditions).toEqual([time(300), { op: 'PlayerDied', player: 2 }]);
+    expect(edit.refused).toBeNull();
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([time(300), dead]);
+    const random = addLine(rulesScript(), 'r3', { list: 'conditions', line: randomTime });
+    expect(random.pause).toBe('removed');
+    expect(ruleOf(random.script, 'r3').conditions).toEqual([dead, randomTime]);
+  });
+
+  it('refuses a second interval, leaving the script as it was', () => {
+    const timed = addLine(rulesScript(), 'r3', { list: 'conditions', line: time(300) }).script;
+    const second = addLine(timed, 'r3', { list: 'conditions', line: time(30) });
+    expect(second.refused).toBe('oneInterval');
+    expect(second.script).toBe(timed);
+  });
+
+  it('adds a time to a rule whose conditions need not all hold as a plain condition', () => {
+    const any = withRule(rulesScript(), 'r5', (rule) => ({ ...rule, repeat: true }));
+    const edit = addLine(any, 'r5', { list: 'conditions', line: time(30) });
+    expect(edit.pause).toBeNull();
+    expect(ruleOf(edit.script, 'r5').conditions.at(-1)).toEqual(time(30));
   });
 
   it('puts the pause back when a repeating rule loses its last time, but not when the pause goes', () => {
     const timed = addLine(rulesScript(), 'r3', { list: 'conditions', line: time(300) }).script;
     const lost = deleteLine(timed, 'r3', 'conditions', 0);
     expect(lost.pause).toBe('added');
-    expect(ruleOf(lost.script, 'r3').conditions).toEqual([{ op: 'PlayerDied', player: 2 }, time(60)]);
+    expect(ruleOf(lost.script, 'r3').conditions).toEqual([dead, time(60)]);
     const unpaced = deleteLine(rulesScript(), 'r3', 'conditions', 1);
-    expect(unpaced.pause).toBeNull();
-    expect(ruleOf(unpaced.script, 'r3').conditions).toEqual([{ op: 'PlayerDied', player: 2 }]);
+    expect(unpaced.pause).toBe('unpaced');
+    expect(ruleOf(unpaced.script, 'r3').conditions).toEqual([dead]);
     expect(deleteLine(rulesScript(), 'r5', 'conditions', 0).pause).toBeNull();
+  });
+
+  it('leaves unpaced a repeating rule that loses its last time where not every condition must hold', () => {
+    const any = setRequire(timedRepeating(), 'r3', 'any').script;
+    const edit = deleteLine(any, 'r3', 'conditions', 0);
+    expect(edit.pause).toBe('unpaced');
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([dead]);
+  });
+
+  it('deletes an action', () => {
+    const edit = deleteLine(rulesScript(), 'r1', 'actions', 1);
+    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.op)).toEqual([
+      'PlayCutscene',
+      'ActivateMission',
+    ]);
+    expect(edit.step.key).toBe('rules.steps.deleteAction');
+    expect(edit.pause).toBeNull();
   });
 
   it('changes the values of a line, refusing another opcode or a value its field does not hold', () => {

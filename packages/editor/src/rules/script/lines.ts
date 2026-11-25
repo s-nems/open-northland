@@ -22,8 +22,8 @@ import {
   SEAT_TRIBE,
 } from '../catalogue.js';
 import { ruleStep, type ScriptEdit } from './edit.js';
-import { defaultPause, isTime, type Paced, type PacedEdit, pacedEdit, repeatTimes } from './repeat.js';
-import { inserted, ruleEdit, ruleOf, withRule } from './rules.js';
+import { isTime, type Paced, type PacedEdit, pacedEdit, pausable, repeatTimes, withPause } from './repeat.js';
+import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 
 /** A catalogue row of any opcode, as far as its neutral values go. */
 interface Neutrals {
@@ -70,17 +70,33 @@ function lineAt<Line>(lines: readonly Line[], index: number): Line {
   return line;
 }
 
-const without = <Line>(lines: readonly Line[], index: number): Line[] =>
-  lines.filter((_, at) => at !== index);
+/**
+ * Why an edit left the script as it was, for the note that tells the author. `oneInterval`: a repeating
+ * rule paces on one interval (UI.md "Opened rule") and this one has it, so a second `TimeGone` would
+ * turn it into a plain condition; the author changes the interval instead.
+ */
+export type LineRefusal = 'oneInterval';
+
+/** An added line, how it changed the rule's pace, or why the edit left the script as it was. */
+export type AddedLine = PacedEdit & { readonly refused: LineRefusal | null };
 
 /**
- * `added` as the last condition or action of rule `id`. In a repeating rule the pause stays last
- * (FORMAT.md "Interval and pause"): a new `TimeGone` takes the front as the interval, and any new time
- * removes the pause, which only a rule without a time has.
+ * `added` as the last condition or action of rule `id`. Where the editor minds the pause, in a
+ * repeating rule whose every condition must hold, the pause stays last: a new `TimeGone` takes the
+ * front as the interval and removes the pause, a rule with an interval refuses it, and a new
+ * `RandomTimeGone` removes the pause too.
  */
-export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): PacedEdit {
+export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): AddedLine {
   checked(added);
-  return pacedEdit(script, id, ADDED[added.list], withAdded(ruleOf(script, id), added));
+  const rule = ruleOf(script, id);
+  const step = ADDED[added.list];
+  const second =
+    added.list === 'conditions' &&
+    added.line.op === 'TimeGone' &&
+    pausable(rule) &&
+    repeatTimes(rule).interval !== undefined;
+  if (second) return { ...ruleEdit(script, script, ruleStep(step)), pause: null, refused: 'oneInterval' };
+  return { ...pacedEdit(script, id, step, withAdded(rule, added)), refused: null };
 }
 
 function withAdded(rule: Rule, added: ListedLine): Paced {
@@ -90,12 +106,12 @@ function withAdded(rule: Rule, added: ListedLine): Paced {
   }
   const { line } = added;
   const { conditions } = rule;
-  const { pause } = repeatTimes(rule);
-  if (rule.repeat !== true || !isTime(line)) {
+  const pause = pausable(rule) ? repeatTimes(rule).pause : undefined;
+  if (!pausable(rule) || !isTime(line)) {
     const at = pause ?? conditions.length;
     return { rule: { ...rule, conditions: inserted(conditions, at, line, MAX_LIST_ENTRIES) }, pause: null };
   }
-  const kept = pause === undefined ? conditions : without(conditions, pause);
+  const kept = pause === undefined ? conditions : removedAt(conditions, pause);
   const at = line.op === 'TimeGone' ? 0 : kept.length;
   const timed = { ...rule, conditions: inserted(kept, at, line, MAX_LIST_ENTRIES) };
   return { rule: timed, pause: pause === undefined ? null : 'removed' };
@@ -114,12 +130,13 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
       ? { ...rule, conditions: rule.conditions.map((line, at) => (at === index ? replaced.line : line)) }
       : { ...rule, actions: rule.actions.map((line, at) => (at === index ? replaced.line : line)) };
   });
-  return ruleEdit(next, ruleStep(CHANGED[replaced.list]));
+  return ruleEdit(script, next, ruleStep(CHANGED[replaced.list]));
 }
 
 /**
- * Rule `id` without line `index` of `list`. A repeating rule that loses its last time condition, other
- * than its pause, gets the default pause back.
+ * Rule `id` without line `index` of `list`. A repeating rule that loses its last time condition gets
+ * the default pause back where every condition must hold; it is unpaced where not, or where the
+ * author removed the pause itself.
  */
 export function deleteLine(
   script: ScriptDocument,
@@ -133,13 +150,14 @@ export function deleteLine(
 function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced {
   if (list === 'actions') {
     lineAt(rule.actions, index);
-    return { rule: { ...rule, actions: without(rule.actions, index) }, pause: null };
+    return { rule: { ...rule, actions: removedAt(rule.actions, index) }, pause: null };
   }
   const removed = lineAt(rule.conditions, index);
-  const kept = without(rule.conditions, index);
-  const lostTime = rule.repeat === true && index !== repeatTimes(rule).pause && isTime(removed);
-  if (!lostTime || holdsTime(kept)) return { rule: { ...rule, conditions: kept }, pause: null };
-  return { rule: { ...rule, conditions: [...kept, defaultPause()] }, pause: 'added' };
+  const next = { ...rule, conditions: removedAt(rule.conditions, index) };
+  if (rule.repeat !== true || !isTime(removed) || holdsTime(next.conditions))
+    return { rule: next, pause: null };
+  if (!pausable(rule) || index === repeatTimes(rule).pause) return { rule: next, pause: 'unpaced' };
+  return { rule: withPause(next), pause: 'added' };
 }
 
 /** The action `from` of rule `id` moved to `to`, the position counted without it. */
@@ -147,7 +165,7 @@ export function moveAction(script: ScriptDocument, id: RuleId, from: number, to:
   const next = withRule(script, id, (rule) => {
     const moved = lineAt(rule.actions, from);
     if (from === to) return rule;
-    return { ...rule, actions: inserted(without(rule.actions, from), to, moved, MAX_LIST_ENTRIES) };
+    return { ...rule, actions: inserted(removedAt(rule.actions, from), to, moved, MAX_LIST_ENTRIES) };
   });
-  return ruleEdit(next, ruleStep('moveAction'));
+  return ruleEdit(script, next, ruleStep('moveAction'));
 }

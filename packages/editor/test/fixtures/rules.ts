@@ -1,5 +1,6 @@
-import { type Rule, ScriptDocument } from '@open-northland/data/map-format';
-import { MAP_ID } from './map.js';
+import { type Rule, ScriptDocument, writeMapDocument } from '@open-northland/data/map-format';
+import { openMapModel } from '../../src/model/index.js';
+import { MAP_ID, openedFixture } from './map.js';
 
 const header = { document: 'script', format: 1, map: MAP_ID } as const;
 
@@ -258,4 +259,12 @@ export function largeScript(): ScriptDocument {
     folders: [{ id: 'f1', rules: ruleList }],
     computer: [],
   });
+}
+
+/** The fixture map with `script` as its main script, open in a model, and the store holding it. */
+export function openWithScript(script: ScriptDocument) {
+  const { map, stored } = openedFixture();
+  const model = openMapModel({ ...map, main: { ...map.main, script } });
+  const documents = { ...stored.documents, script: writeMapDocument(ScriptDocument, script) };
+  return { model, stored: { ...stored, documents } };
 }

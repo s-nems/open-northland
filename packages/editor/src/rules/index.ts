@@ -14,16 +14,19 @@ export {
 } from './catalogue.js';
 export {
   type DeletedLines,
+  type DeletedRules,
   deleteFromScript,
   deleteRules,
   type ScriptThing,
 } from './script/delete.js';
 export { commitScriptEdit, type RuleStep, type ScriptEdit } from './script/edit.js';
 export {
+  type AddedLine,
   addLine,
   blankGoal,
   blankResult,
   deleteLine,
+  type LineRefusal,
   type ListedLine,
   moveAction,
   setLine,
@@ -35,6 +38,7 @@ export {
   type RepeatTimes,
   repeatTimes,
   setRepeat,
+  setRequire,
 } from './script/repeat.js';
 export {
   addFolder,

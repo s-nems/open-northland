@@ -2,26 +2,17 @@ import { ScriptDocument, writeMapDocument } from '@open-northland/data/map-forma
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
-import { type ModelChange, openMapModel } from '../../../src/model/index.js';
+import type { ModelChange } from '../../../src/model/index.js';
 import { deleteRules } from '../../../src/rules/script/delete.js';
 import { commitScriptEdit } from '../../../src/rules/script/edit.js';
-import { setRule } from '../../../src/rules/script/rules.js';
-import { openedFixture } from '../../fixtures/map.js';
-import { largeScript, rulesScript } from '../../fixtures/rules.js';
+import { ruleOf, setRule } from '../../../src/rules/script/rules.js';
+import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 
 const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 
-/** The fixture map with `script` as its main script, open in a model, and the store holding it. */
-function openWith(script: ScriptDocument) {
-  const { map, stored } = openedFixture();
-  const model = openMapModel({ ...map, main: { ...map.main, script } });
-  const documents = { ...stored.documents, script: writeMapDocument(ScriptDocument, script) };
-  return { model, stored: { ...stored, documents } };
-}
-
 describe('committing a script edit', () => {
   it('undoes an edit as one named step of the rules stage, leaving the documents as they were loaded', () => {
-    const { model, stored } = openWith(rulesScript());
+    const { model, stored } = openWithScript(rulesScript());
     const history = createHistory();
     const heard: ModelChange[] = [];
     model.listen((change) => heard.push(change));
@@ -37,8 +28,22 @@ describe('committing a script edit', () => {
     expect(model.main.script).toBe(edit.script);
   });
 
+  it('refuses an edit made from an older script, which would undo the edits in between', () => {
+    const { model } = openWithScript(rulesScript());
+    const history = createHistory();
+    const stale = setRule(model.main.script, 'r1', { setting: 'visible', value: true });
+    commitScriptEdit(
+      model,
+      history,
+      null,
+      setRule(model.main.script, 'r2', { setting: 'label', value: 'Fala' }),
+    );
+    expect(() => commitScriptEdit(model, history, null, stale)).toThrow('another script');
+    expect(ruleOf(model.main.script, 'r2').label).toBe('Fala');
+  });
+
   it('records no step for an edit that changed nothing', () => {
-    const { model } = openWith(rulesScript());
+    const { model } = openWithScript(rulesScript());
     const history = createHistory();
     commitScriptEdit(
       model,
@@ -51,7 +56,7 @@ describe('committing a script edit', () => {
   });
 
   it('holds in a step only what the edit changed, so edits of a large script fit a small budget', () => {
-    const { model } = openWith(largeScript());
+    const { model } = openWithScript(largeScript());
     const wholeScript = writeMapDocument(ScriptDocument, model.main.script).length;
     // Room for a few rules' text, a fraction of the whole script's.
     const history = createHistory({ maxSteps: 200, maxBytes: wholeScript / 10 });

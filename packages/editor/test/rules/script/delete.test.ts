@@ -1,6 +1,8 @@
+import { mapStageRefusals, type ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { deleteFromScript, deleteRules } from '../../../src/rules/script/delete.js';
-import { ruleOf } from '../../../src/rules/script/rules.js';
+import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { CONTENT_NAMES, openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -25,6 +27,45 @@ describe('deleting from the script', () => {
     expect(ruleOf(edit.script, 'r3').actions.map((line) => line.op)).toEqual(['SendHuman']);
     expect(ruleOf(edit.script, 'r5')).toEqual(ruleOf(rulesScript(), 'r5'));
     expect(() => deleteRules(rulesScript(), ['r2', 'r9'], 'clear')).toThrow('lacks a rule');
+  });
+
+  it('lists the rules that lost their last condition with the lines that named a deleted rule', () => {
+    const empty = withRule(rulesScript(), 'r1', (rule) => ({ ...rule, conditions: [] }));
+    expect(deleteRules(empty, ['r3'], 'remove').withoutConditions).toEqual(['r4']);
+    expect(deleteRules(rulesScript(), ['r3'], 'clear').withoutConditions).toEqual([]);
+  });
+
+  it('leaves a map the game refuses only for the fields it emptied, a draft to fill', () => {
+    const { map } = openedFixture();
+    const refusals = (script: ScriptDocument) =>
+      mapStageRefusals({ ...map, main: { ...map.main, script } }, null, CONTENT_NAMES).filter(
+        ({ stage }) => stage === 'identity' || stage === 'references',
+      );
+    const empty = (path: readonly (string | number)[]) => ({
+      document: 'script',
+      subMap: null,
+      path,
+      reason: 'references.emptyField',
+      params: {},
+    });
+    // r5 sends its people to a point nobody chose yet.
+    const unfilled = empty(['folders', 1, 'rules', 1, 'actions', 2, 'point']);
+    expect(refusals(rulesScript())).toEqual([{ stage: 'references', refusals: [unfilled], omitted: 0 }]);
+    const cleared = refusals(deleteRules(rulesScript(), ['r2'], 'clear').script);
+    expect(cleared).toEqual([
+      {
+        stage: 'references',
+        refusals: [
+          empty(['folders', 0, 'rules', 0, 'actions', 2, 'rule']),
+          empty(['folders', 0, 'rules', 1, 'actions', 1, 'rule']),
+          unfilled,
+        ],
+        omitted: 0,
+      },
+    ]);
+    expect(refusals(deleteRules(rulesScript(), ['r2'], 'remove').script)).toEqual(refusals(rulesScript()));
+    const place = refusals(deleteFromScript(rulesScript(), 'p1').script);
+    expect(place[0]?.refusals.map(({ reason }) => reason)).toEqual(Array(3).fill('references.emptyField'));
   });
 
   it('deletes a place and empties every line and computer field that names it', () => {

@@ -28,11 +28,22 @@ export type DeletedLines = 'clear' | 'remove';
 /** A thing of the script that lines name and that can be deleted on its own. */
 export type ScriptThing = PointId | AreaId | SquareId | GroupId | TributeId | SignalId;
 
+/** Deleted rules, and the rules the deletion left without a condition. */
+export type DeletedRules = ScriptEdit & {
+  /** Rules whose every condition named a deleted rule and went with it: under „wszystkie warunki
+   *  naraz” such a rule now fires as soon as it is on, under „którykolwiek” never. */
+  readonly withoutConditions: readonly RuleId[];
+};
+
 /**
  * The script without rules `ids`. The lines of other rules that name one of them are emptied or go,
  * as `lines` says; no other rule's id or place in the order changes.
  */
-export function deleteRules(script: ScriptDocument, ids: readonly RuleId[], lines: DeletedLines): ScriptEdit {
+export function deleteRules(
+  script: ScriptDocument,
+  ids: readonly RuleId[],
+  lines: DeletedLines,
+): DeletedRules {
   const gone: ReadonlySet<string> = new Set(ids);
   const folders = rewritten(script.folders, (folder) => {
     const rules = rewritten(folder.rules, (rule) => (gone.has(rule.id) ? null : rule));
@@ -41,7 +52,12 @@ export function deleteRules(script: ScriptDocument, ids: readonly RuleId[], line
   const deleted = script.folders.flatMap((folder) => folder.rules).filter((rule) => gone.has(rule.id));
   if (deleted.length !== gone.size) throw new Error(`rules: the script lacks a rule of ${ids.join(', ')}`);
   const cleared = clearReferences({ ...script, folders }, gone, lines);
-  return { ...cleared, step: ruleStep('deleteRules', { count: gone.size }) };
+  const before = new Map(folders.flatMap((folder) => folder.rules).map((rule) => [rule.id, rule]));
+  const withoutConditions = cleared.script.folders
+    .flatMap((folder) => folder.rules)
+    .filter((rule) => rule.conditions.length === 0 && (before.get(rule.id)?.conditions.length ?? 0) > 0)
+    .map((rule) => rule.id);
+  return { base: script, ...cleared, step: ruleStep('deleteRules', { count: gone.size }), withoutConditions };
 }
 
 /**
@@ -64,7 +80,7 @@ export function deleteFromScript(script: ScriptDocument, id: ScriptThing): Scrip
   const step = DELETED.find(([list]) => without[list] !== script[list])?.[1];
   if (step === undefined) throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
   const cleared = clearReferences(without, new Set([id]), 'clear');
-  return { ...cleared, step: ruleStep(step) };
+  return { base: script, ...cleared, step: ruleStep(step) };
 }
 
 const DELETED: readonly (readonly ['places' | 'groups' | 'tributes' | 'signals', RuleStep])[] = [

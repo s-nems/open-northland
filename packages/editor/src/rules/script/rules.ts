@@ -19,12 +19,12 @@ export interface RulePlace {
   readonly at: number;
 }
 
-/** A setting of a rule's header or state row and its new value; `undefined` leaves it out. */
+/** A setting of a rule's header or state row and its new value; `undefined` leaves it out. How many
+ *  conditions must hold changes through `setRequire`, which minds the pause. */
 export type RuleSetting =
   | { readonly setting: 'label'; readonly value: string | undefined }
   | { readonly setting: 'active' | 'visible' | 'skip'; readonly value: boolean }
-  | { readonly setting: 'goalText'; readonly value: TextId | undefined }
-  | { readonly setting: 'require'; readonly value: Rule['require'] };
+  | { readonly setting: 'goalText'; readonly value: TextId | undefined };
 
 /** A rule with nothing in it yet. Editor design values (UI.md "Opened rule"): it is on at start and
  *  fires once, when all of its conditions hold. */
@@ -35,9 +35,9 @@ function newRule(id: RuleId): Rule {
 /** The rules' edits all touch the rules part of the model. */
 const RULES_PART = ['rules'] as const;
 
-/** An edit of the rules alone. */
-export function ruleEdit(script: ScriptDocument, step: CatalogueText): ScriptEdit {
-  return { script, step, parts: RULES_PART };
+/** An edit of the rules alone, from `base` to `script`. */
+export function ruleEdit(base: ScriptDocument, script: ScriptDocument, step: CatalogueText): ScriptEdit {
+  return { base, script, step, parts: RULES_PART };
 }
 
 /** Rule `id`, its folder and where in it the rule stands. */
@@ -70,6 +70,10 @@ export function inserted<Item>(list: readonly Item[], at: number, item: Item, ma
   return [...list.slice(0, at), item, ...list.slice(at)];
 }
 
+/** `list` without the entry at `at`. */
+export const removedAt = <Item>(list: readonly Item[], at: number): Item[] =>
+  list.filter((_, index) => index !== at);
+
 /** `script` with folder `at` changed by `change`; the same script when it returns the same folder. */
 function withFolder(script: ScriptDocument, at: number, change: (folder: Folder) => Folder): ScriptDocument {
   const folder = script.folders[at];
@@ -98,7 +102,7 @@ export function addRule(script: ScriptDocument, place: RulePlace): ScriptEdit & 
     ...folder,
     rules: inserted(folder.rules, place.at, newRule(rule), MAX_LONG_LIST_ENTRIES),
   }));
-  return { ...ruleEdit(next, ruleStep('newRule')), rule };
+  return { ...ruleEdit(script, next, ruleStep('newRule')), rule };
 }
 
 /** Rule `id` taken out of its folder and put at `to`, the position counted without it. */
@@ -106,16 +110,16 @@ export function moveRule(script: ScriptDocument, id: RuleId, to: RulePlace): Scr
   const step = ruleStep('moveRule');
   const { folderAt: from, at, rule } = locate(script, id);
   const target = folderAt(script, to.folder);
-  if (from === target && at === to.at) return ruleEdit(script, step);
+  if (from === target && at === to.at) return ruleEdit(script, script, step);
   const taken = withFolder(script, from, (folder) => ({
     ...folder,
-    rules: folder.rules.filter((_, index) => index !== at),
+    rules: removedAt(folder.rules, at),
   }));
   const next = withFolder(taken, target, (folder) => ({
     ...folder,
     rules: inserted(folder.rules, to.at, rule, MAX_LONG_LIST_ENTRIES),
   }));
-  return ruleEdit(next, step);
+  return ruleEdit(script, next, step);
 }
 
 /** Rule `id` with one setting changed. An empty name and a rule not skipped leave their field out. */
@@ -131,11 +135,9 @@ export function setRule(script: ScriptDocument, id: RuleId, change: RuleSetting)
         return withField(rule, change.setting, change.value);
       case 'goalText':
         return withField(rule, 'goalText', change.value);
-      case 'require':
-        return withField(rule, 'require', change.value);
     }
   });
-  return ruleEdit(next, ruleStep(change.setting));
+  return ruleEdit(script, next, ruleStep(change.setting));
 }
 
 /** `rule` with `key` holding `value`, or without `key` for undefined; the same rule when it holds it. */
@@ -161,7 +163,7 @@ export function addFolder(script: ScriptDocument, at: number): ScriptEdit & { re
     script.folders.map((one) => one.id),
   );
   const folders = inserted(script.folders, at, { id: folder, rules: [] }, MAX_LIST_ENTRIES);
-  return { ...ruleEdit({ ...script, folders }, ruleStep('newFolder')), folder };
+  return { ...ruleEdit(script, { ...script, folders }, ruleStep('newFolder')), folder };
 }
 
 /** Folder `id` named `label`; an empty or undefined label leaves it unnamed. */
@@ -172,5 +174,5 @@ export function setFolderLabel(script: ScriptDocument, id: FolderId, label: stri
     const { label: _, ...rest } = folder;
     return stored === undefined ? rest : { ...rest, label: stored };
   });
-  return ruleEdit(next, ruleStep('folderLabel'));
+  return ruleEdit(script, next, ruleStep('folderLabel'));
 }

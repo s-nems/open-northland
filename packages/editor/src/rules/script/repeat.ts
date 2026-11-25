@@ -7,7 +7,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { inserted, ruleEdit, ruleOf, withRule } from './rules.js';
+import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 
 /** The conditions that pace a repeating rule, by index; a rule that does not repeat has neither. */
 export interface RepeatTimes {
@@ -27,42 +27,63 @@ export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
   return { pause: undefined, interval: first < 0 ? undefined : first };
 }
 
-/** How an edit changed a repeating rule's pause, for the note that tells the author. */
-export type PauseChange = 'added' | 'removed' | null;
+/**
+ * How an edit changed the pace of a repeating rule, for the note that tells the author. `added`: the
+ * editor wrote the default pause as the last condition. `removed`: the editor took its pause out, as a
+ * new time paces the rule, the rule no longer repeats, or not every condition must hold. `unpaced`: the rule now repeats with no time
+ * condition, so it fires at every check while its conditions hold; the editor writes no pause where
+ * not every condition must hold, since there a pause alone would fire the rule.
+ */
+export type PauseChange = 'added' | 'removed' | 'unpaced' | null;
 
-/** A rule as an edit leaves it, and how the edit changed its pause. */
+/** A rule as an edit leaves it, and how the edit changed its pace. */
 export interface Paced {
   readonly rule: Rule;
   readonly pause: PauseChange;
 }
 
-/** An edit of one rule, and how it changed the rule's pause. */
+/** An edit of one rule, and how it changed the rule's pace. */
 export type PacedEdit = ScriptEdit & { readonly pause: PauseChange };
 
 /** The edit that puts `paced.rule` in place of rule `id`. */
 export function pacedEdit(script: ScriptDocument, id: RuleId, step: RuleStep, paced: Paced): PacedEdit {
-  return {
-    ...ruleEdit(
-      withRule(script, id, () => paced.rule),
-      ruleStep(step),
-    ),
-    pause: paced.pause,
-  };
+  const next = withRule(script, id, () => paced.rule);
+  return { ...ruleEdit(script, next, ruleStep(step)), pause: paced.pause };
 }
 
 /** Editor design value (UI.md "Opened rule"): the pause a repeating rule without a time gets. */
 const DEFAULT_PAUSE_SECONDS = 60;
 
-/** The pause the editor writes: „nie częściej niż co 1 min”. */
-export const defaultPause = (): GoalLine => ({ op: 'TimeGone', seconds: DEFAULT_PAUSE_SECONDS });
+/** `rule` with the pause the editor writes as its last condition: „nie częściej niż co 1 min”. */
+export function withPause(rule: Rule): Rule {
+  const pause: GoalLine = { op: 'TimeGone', seconds: DEFAULT_PAUSE_SECONDS };
+  return { ...rule, conditions: inserted(rule.conditions, rule.conditions.length, pause, MAX_LIST_ENTRIES) };
+}
 
 /** Whether `line` paces a repeating rule. */
 export const isTime = (line: GoalLine): boolean => holdsTime([line]);
 
+/** Whether the editor manages the pause of `rule`: a pause paces only where every condition must
+ *  hold. */
+export const pausable = (rule: Rule): boolean => rule.repeat === true && rule.require === 'all';
+
+/**
+ * The index of the pause the editor writes, where it stands as the editor wrote it: the last condition,
+ * a `TimeGone` of the default time, read as the pause or alone (a rule with no other condition gets it
+ * alone). Any other time condition is the author's.
+ */
+function editorPause({ conditions }: Rule): number | undefined {
+  const last = conditions.length - 1;
+  const line = conditions[last];
+  return line?.op === 'TimeGone' && line.seconds === DEFAULT_PAUSE_SECONDS ? last : undefined;
+}
+
 /**
  * Rule `id` switched to „Powtarzaj” or „Raz”. A rule that starts to repeat keeps its time conditions
- * as its interval, moved to the front so none reads as the pause, or gets the default pause as its last
- * condition when it has none. A rule that stops repeating keeps its conditions.
+ * as its interval, its `TimeGone` lines moved to the front so none reads as the pause; without a time
+ * it gets the default pause where every condition must hold, and stays unpaced otherwise. A rule that
+ * stops repeating loses the pause the editor wrote, so switching there and back leaves it as it was,
+ * and keeps every other condition.
  */
 export function setRepeat(script: ScriptDocument, id: RuleId, repeat: boolean): PacedEdit {
   return pacedEdit(script, id, 'repeat', repeating(ruleOf(script, id), repeat));
@@ -71,14 +92,45 @@ export function setRepeat(script: ScriptDocument, id: RuleId, repeat: boolean): 
 function repeating(rule: Rule, repeat: boolean): Paced {
   if ((rule.repeat === true) === repeat) return { rule, pause: null };
   const { repeat: _, ...once } = rule;
-  if (!repeat) return { rule: once, pause: null };
+  if (!repeat) {
+    const pause = pausable(rule) ? editorPause(rule) : undefined;
+    if (pause === undefined) return { rule: once, pause: null };
+    return { rule: { ...once, conditions: removedAt(rule.conditions, pause) }, pause: 'removed' };
+  }
   const { conditions } = rule;
+  const repeats = { ...rule, repeat: true } as const;
   if (!holdsTime(conditions)) {
-    const paused = inserted(conditions, conditions.length, defaultPause(), MAX_LIST_ENTRIES);
-    return { rule: { ...rule, repeat: true, conditions: paused }, pause: 'added' };
+    return pausable(repeats)
+      ? { rule: withPause(repeats), pause: 'added' }
+      : { rule: repeats, pause: 'unpaced' };
   }
   const timeGone = (line: GoalLine) => line.op === 'TimeGone';
   const ordered = [...conditions.filter(timeGone), ...conditions.filter((line) => !timeGone(line))];
   const moved = ordered.some((line, at) => line !== conditions[at]);
-  return { rule: { ...rule, repeat: true, conditions: moved ? ordered : conditions }, pause: null };
+  return { rule: { ...repeats, conditions: moved ? ordered : conditions }, pause: null };
+}
+
+/**
+ * Rule `id` with `require` saying how many of its conditions must hold. A repeating rule that comes
+ * to need all of them and has no time gets the default pause; one that stops needing all of them
+ * loses the pause the editor wrote, which would fire it alone there, and is then unpaced unless another
+ * time stays. A time the author wrote stays: the check list warns of a pause that paces nothing.
+ */
+export function setRequire(script: ScriptDocument, id: RuleId, require: Rule['require']): PacedEdit {
+  return pacedEdit(script, id, 'require', requiring(ruleOf(script, id), require));
+}
+
+function requiring(rule: Rule, require: Rule['require']): Paced {
+  if (rule.require === require) return { rule, pause: null };
+  const next = { ...rule, require };
+  if (rule.repeat !== true || pausable(rule) === pausable(next)) return { rule: next, pause: null };
+  if (pausable(next)) {
+    return holdsTime(next.conditions)
+      ? { rule: next, pause: null }
+      : { rule: withPause(next), pause: 'added' };
+  }
+  const pause = editorPause(next);
+  if (pause === undefined) return { rule: next, pause: null };
+  const conditions = removedAt(next.conditions, pause);
+  return { rule: { ...next, conditions }, pause: holdsTime(conditions) ? 'removed' : 'unpaced' };
 }

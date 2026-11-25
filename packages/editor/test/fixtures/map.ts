@@ -140,7 +140,7 @@ function metaDocument() {
 }
 
 /** The names of a data pack holding everything the fixture names. */
-const NAMES: MapContentNames = {
+export const CONTENT_NAMES: MapContentNames = {
   tribes: ['viking'],
   species: [],
   jobs: ['carrier'],
@@ -176,7 +176,7 @@ export function storedFiles(): MapFiles & { readonly copy: 'whole' } {
 /** The fixture as the validator opens it, with the store's texts a save compares with. */
 export function openedFixture(): { readonly map: MapDocuments; readonly stored: StoredMap } {
   const stored = storedFiles();
-  const validation = validateMap(stored, NAMES);
+  const validation = validateMap(stored, CONTENT_NAMES);
   if (!validation.ok) throw new Error(`fixture refused: ${JSON.stringify(validation.refusals)}`);
   return { map: validation.map, stored };
 }

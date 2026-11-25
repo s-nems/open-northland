@@ -28,9 +28,10 @@ export type RuleStep =
   | 'deleteTribute'
   | 'deleteSignal';
 
-/** A script made from the current one by one edit, the name of its undo step and the parts of the
- *  map model it touched. */
+/** A script made from `base` by one edit, the name of its undo step and the parts of the map model it
+ *  touched. `script` is `base` itself when the edit changed nothing. */
 export interface ScriptEdit {
+  readonly base: ScriptDocument;
   readonly script: ScriptDocument;
   readonly step: CatalogueText;
   readonly parts: readonly ModelPart[];
@@ -40,14 +41,16 @@ export function ruleStep(step: RuleStep, params: CatalogueText['params'] = {}): 
   return { key: `rules.steps.${step}`, params };
 }
 
-/** A string keeps two bytes per UTF-16 code unit. */
-const BYTES_PER_CODE_UNIT = 2;
+/** Bytes of heap a script's objects hold per character of their JSON text: 1.6 measured over the
+ *  rules of a script of the largest content script's size, 2.0 over the small test script (V8). */
+const HEAP_BYTES_PER_TEXT_CHAR = 2;
 
-const textUnits = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
+const textChars = (value: unknown): number => JSON.stringify(value)?.length ?? 0;
 
 /**
- * Puts the script of `edit` in place of the script of `subMap`, which it was made from, and records
- * the undo step. An edit that changed nothing records none.
+ * Puts the script of `edit` in place of the script of `subMap` and records the undo step. Refuses an
+ * edit made from another script than the one in place, which would undo the edits in between. An
+ * edit that changed nothing records none.
  */
 export function commitScriptEdit(
   model: MapModel,
@@ -57,27 +60,33 @@ export function commitScriptEdit(
 ): void {
   const scope = subMap === null ? model.main : model.subMaps.get(subMap);
   if (scope === undefined) throw new Error(`rules: the map has no sub-map ${subMap}`);
-  const before = scope.script;
-  const { script: after, step, parts } = edit;
-  if (after === before) return;
+  const { base, script: after, step, parts } = edit;
+  if (base !== scope.script)
+    throw new Error('rules: the edit was made from another script than the one in place');
+  if (after === base) return;
   const put = (script: ScriptDocument) => model.setDocument(subMap, 'script', script, parts);
   put(after);
   history.record({
     stage: 'rules',
     subMap,
     name: step,
-    bytes: heldBytes(before, after),
+    bytes: heldBytes(base, after),
     apply: () => put(after),
-    revert: () => put(before),
+    revert: () => put(base),
   });
 }
 
 /**
- * What a step that swaps `before` and `after` holds beyond the script in place: the text of every
- * rule and list entry the two do not share, and of every other part that differs.
+ * The heap a step that swaps `before` and `after` holds beyond the script in place: the objects of the
+ * side the model does not hold, the larger side taken. They are the rules and list entries the two
+ * do not share, and every other part that differs, estimated from their text.
  */
 function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
-  let units = 0;
+  const sides = { before: 0, after: 0 };
+  const add = ([a, b]: readonly [number, number]) => {
+    sides.before += a;
+    sides.after += b;
+  };
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof ScriptDocument>;
   for (const key of keys) {
     const old: unknown = before[key];
@@ -85,23 +94,24 @@ function heldBytes(before: ScriptDocument, after: ScriptDocument): number {
     if (old === next) continue;
     if (key === 'folders') {
       const rules = (script: ScriptDocument) => script.folders.flatMap((folder) => folder.rules);
-      units += unsharedUnits(rules(before), rules(after));
-      units += unsharedUnits(before.folders, after.folders, ({ rules: _, ...head }) => textUnits(head));
-    } else if (Array.isArray(old) && Array.isArray(next)) units += unsharedUnits(old, next);
-    else units += textUnits(old) + textUnits(next);
+      add(unsharedChars(rules(before), rules(after)));
+      add(unsharedChars(before.folders, after.folders, ({ rules: _, ...head }) => textChars(head)));
+    } else if (Array.isArray(old) && Array.isArray(next)) add(unsharedChars(old, next));
+    else add([textChars(old), textChars(next)]);
   }
-  return units * BYTES_PER_CODE_UNIT;
+  return Math.max(sides.before, sides.after) * HEAP_BYTES_PER_TEXT_CHAR;
 }
 
-/** The text units `measure` gives the items of `a` and `b` that the other list does not hold. */
-function unsharedUnits<Item>(
+/** The text characters `measure` gives the items of `a` that `b` does not hold, and of `b` that `a`
+ *  does not hold. */
+function unsharedChars<Item>(
   a: readonly Item[],
   b: readonly Item[],
-  measure: (item: Item) => number = textUnits,
-): number {
+  measure: (item: Item) => number = textChars,
+): readonly [number, number] {
   const inA = new Set(a);
   const inB = new Set(b);
   const sum = (items: readonly Item[], other: ReadonlySet<Item>) =>
-    items.reduce((units, item) => (other.has(item) ? units : units + measure(item)), 0);
-  return sum(a, inB) + sum(b, inA);
+    items.reduce((chars, item) => (other.has(item) ? chars : chars + measure(item)), 0);
+  return [sum(a, inB), sum(b, inA)];
 }
