@@ -1255,6 +1255,11 @@ Goal: an edit to the model reaches the screen without a full reload.
   cells. `shade` and `roughness` changes of a ground stroke arrive at its end, from the upkeep; a
   `shade` change then only takes an exception equal to the rule out of the lane, so the drawn value
   stays.
+- From M3-01b: a ground stroke changes `transitionsA1` to `transitionsB2` at each flush, each lane
+  with the box of the values that changed, up to two cells past the changed ground, and the
+  `transitions` dictionary gains the records it lays. With „Chroń ręcznie poprawione pola” off a
+  `shade` change also arrives at a stamp, where the brush took an exception off a cell: that one
+  moves the cell's brightness to the rule's, unlike the `shade` changes of a stroke's end.
 - From M2-03: the bridge listens with `model.listen`. A `cells` change carries its lane and a
   `CellBox` for `updateTerrainRegion`: `elevation` and `shade` (an exception changes the brightness)
   take `'height'`, `groundA/B` and `transitions*` take `'ground'`, `tints` the vertex colours;
@@ -1523,8 +1528,8 @@ history.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
-- From M3-01a: build the rules once per content, `groundRules(mapConversionView(ir))` (3 ms). Per
-  stroke: `edit = model.editTerrain(subMap)`, `upkeep = terrainUpkeep(terrain, edit, rules.grounds)`,
+- From M3-01a: build the rules once per content, `groundRules` (3 ms; M3-01b's note has its call). Per
+  stroke: `edit = model.editTerrain(subMap)`, `upkeep = terrainUpkeep(terrain, edit, rules, options)`,
   `stroke = groundStroke(terrain, edit, rules, upkeep, { material, spread: true })`; per stamp
   `stroke.paint(cells)` with the cell indexes of the covered vertices, then `edit.flush()`; in the
   `finally`, `upkeep.settle()` before `edit.finish(step)`. „Podłoże” offers `rules.materials` whose
@@ -1535,6 +1540,25 @@ history.
   Node 26 on an Apple M2 Pro at a load of 10 to 14 on 10 cores: a radius-5 stamp (79 vertices) 0.03
   to 0.05 ms, a radius-16 stamp (797) 0.13 to 0.30 ms, on 650 x 650 and 1000 x 1000 alike; a
   stroke's end 0.1 to 1.2 ms.
+- From M3-01b: the rules are `groundRules(mapConversionView(ir), ir.gfxPatternTransitions)`, and the
+  upkeep `terrainUpkeep(terrain, edit, rules, { protectHandPicked })`, the option being „Chroń
+  ręcznie poprawione pola” as it stands when the stroke begins. The upkeep bakes the transitions
+  inside `groundChanged`, which `groundStroke.paint` calls each stamp, so „Podłoże”, „Woda” and the
+  fills get them with no further call, and each `edit.flush()` tells the four `transitions*` lanes
+  with the boxes of the values that changed. `paint` also tells the upkeep the cells the brush
+  covered; a height tool calls `upkeep.covered(cells)` itself, with the cells of its stamp, beside
+  `elevationChanged(box)`. A layer is compared with the map before the edit, not before the stamp:
+  where a later stamp brings the rule's answer back, the layer takes back the value it held, so one
+  edit gives the transitions of one comparison however many stamps or materials it paints. With
+  the protection off a covered cell and its six neighbours lose their `shade` exception at the
+  stamp, which moves the drawn brightness then and not at the stroke's end. The editor's share with
+  transitions, medians of three runs, Node 26 on an Apple M2 Pro at a load of 15 to 25 on 10 cores,
+  650 x 650 and 1000 x 1000 alike: a radius-5 stamp (79 vertices) 0.08 to 0.17 ms, a radius-16
+  stamp (797) 0.40 to 0.81 ms (1.2 ms in one run), the higher figures where every stamp lands on
+  fresh ground; the first stamp of a stroke, which makes the recorder's buffers for the four
+  transition lanes, 0.2 to 0.6 ms at radius 5 and 0.8 to 1.1 ms at radius 16 (2.6 ms in one run);
+  the stroke's end 0.15 to 1.4 ms, and 4 to 9 ms beside road-like roughness exceptions, as M3-01a
+  measured it. The protection off costs nothing a median shows.
 - From M2-03: a stroke is ONE terrain edit and one history group, never an edit a stamp: the lane
   recorder allocates a lane-length buffer per lane an edit touches, which a stroke pays once.
   `history.begin(name)` on pointer down, `const edit = model.editTerrain(subMap)`, per stamp the
@@ -1549,6 +1573,18 @@ history.
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
 - Scope: as M3-03.
+- From M3-01b: `rules.transitions` (`@open-northland/editor/terrain`) reads the content for the
+  rule: `kindOf(pattern)` and `kindOfRecord(record)` give a ground kind as an index into
+  `GROUND_KINDS` (`@open-northland/data/map-format`), `recordAt` one of a kind's first two records
+  by the place. A lane value is `overlayValue(edit.nameIndex('transitions', record), pair)`, the
+  pair of a corner mask `pairOfCorners(triangle, corners)` (`terrain/transition-rule.ts`, not yet
+  exported from the folder; `PAIR_BY_CORNERS` of `@open-northland/render/data` is the table). A
+  cell in `picks` is skipped by every stroke; a cell an edit takes out of `picks`
+  (`edit.set('picks', cell, OUT_OF_SET)`) takes the rule's overlay in every layer the next time
+  `transitionBake(terrain, edit, rules.transitions).rewrite(box)` passes it
+  (`terrain/transition-bake.ts`), which is what „Przywróć dobór automatyczny” needs for one cell:
+  the upkeep's `covered` frees a cell together with its six neighbours. `edit.before(lane, index)`
+  reads a value as it was before the edit.
 - Verify: a test that a variant writes the expected `transitions` values and joins `picks`;
   „Przywróć dobór automatyczny” removes the pick and the exception; preview with the „Rodzaje podłoża”
   view.
@@ -1583,6 +1619,14 @@ map of a size up to 1000 x 1000 and one ground.
   lost triangle of the cells beside the new edge through `upkeep.patternChanged`, so an edge node
   that lost a triangle drops its roughness exception, then call `groundChanged` for that strip, so
   a `shade` exception equal to the 0 the shading rule gives at the edge leaves the lane.
+
+- From M3-01b: a blank map of one material holds no transition (`NO_OVERLAY` in the four lanes and
+  an empty `transitions` dictionary), which is what the rule gives ground of one kind. The rule lays
+  nothing in the two cells along each edge, and a stroke compares with the map before its edit cell
+  by cell, so it cannot see an edge that moved: after a crop the cells that came into the frame
+  keep the overlays they stored, and after growing the old frame stays bare until a stroke changes
+  the ground there. Make `terrainUpkeep` after the resize, with the rules and the option of
+  M3-03's note.
 
 #### M3-07 Tint, road and weather tools (medium)
 Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
@@ -2159,6 +2203,13 @@ where it misses its target.
   roughness exceptions, as a map's unlifted roads are (Node 26, Apple M2 Pro, load 10 on 10 cores).
   `roughnessInBox` builds a lattice with its unused edge lane for each square of 256 nodes; a
   kinds-only lattice would cut that if the stroke row of `bench:editor` shows it.
+- From M3-01b: the transition rule adds 0.05 to 0.12 ms to a radius-5 stamp and 0.3 to 0.5 ms to a
+  radius-16 one (medians, Node 26, Apple M2 Pro, load 15 to 25 on 10 cores). Per stamp it reads the
+  ground kinds of the changed box and four cells around it twice, as they are and as they were
+  before the edit, and allocates both kind boxes, two sets of vertex masks and two answer arrays;
+  buffers kept across the stamps of an edit would cut the allocations if the stroke row of
+  `bench:editor` shows them. A stroke's first transition write makes the recorder's lane-length
+  buffers for up to four more lanes (the M2-03 note below).
 - From M3-02c: `TerrainLayer.set` takes 295 ms on 650 x 650 and 737 ms on 1000 x 1000, of which
   meshing 214 and 568 ms (958 and 2289 ms before); the geometry's memory is unchanged, and a map keeps
   a writer's scratch arrays (up to about 1.2 MB) and a node table (about 0.26 MB) beside it. Two points
