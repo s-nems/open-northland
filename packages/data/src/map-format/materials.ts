@@ -1,3 +1,4 @@
+import { TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '../ground-lattice.js';
 import { LOGIC_TYPE_NONE } from '../schema/landscape/objects.js';
 import type { MapConversionView } from './conversion-view.js';
 import type { GroundLanes } from './derive/ground.js';
@@ -167,4 +168,42 @@ export function inferMaterials(ground: GroundPatterns, table: MaterialTable): De
     names.push(name);
   }
   return { names, cells: best.map((material) => remap[material] ?? 0) };
+}
+
+/** Rows of the half-cell lattice per cell, and the reach of a triangle's nodes from its cell's centre
+ *  node: two rows down and a node to either side, one more to the right. */
+const NODE_ROWS_PER_CELL = 2;
+const TRIANGLE_REACH_LEFT = 1;
+const TRIANGLE_REACH_RIGHT = 2;
+
+/**
+ * The material node `(hx, hy)` of the half-cell lattice shows: the highest-priority material among the
+ * triangles touching it, which for a cell's vertex is the one {@link inferMaterials} gives it. An index
+ * into `table.names`; a triangle past the map or of a pattern the content lacks counts as void.
+ */
+export function nodeMaterial(ground: GroundPatterns, table: MaterialTable, hx: number, hy: number): number {
+  const voidMaterial = table.names.length - 1;
+  const { width, height } = ground;
+  let best = voidMaterial;
+  const lastRow = Math.floor(hy / NODE_ROWS_PER_CELL);
+  for (let row = lastRow - 1; row <= lastRow; row++) {
+    const dy = hy - NODE_ROWS_PER_CELL * row;
+    const centre = row & 1;
+    const firstColumn = Math.floor((hx - centre - TRIANGLE_REACH_RIGHT) / 2);
+    const lastColumn = Math.ceil((hx - centre + TRIANGLE_REACH_LEFT) / 2);
+    for (let column = firstColumn; column <= lastColumn; column++) {
+      const dx = hx - (2 * column + centre);
+      const inside = column >= 0 && column < width && row >= 0 && row < height;
+      for (const [nodes, lane] of [
+        [TRIANGLE_A_NODES, ground.a],
+        [TRIANGLE_B_NODES, ground.b],
+      ] as const) {
+        if (!nodes.some(([x, y]) => x === dx && y === dy)) continue;
+        const pattern = inside ? ground.patterns[lane[row * width + column] ?? -1] : undefined;
+        const material = pattern === undefined ? voidMaterial : (table.materialOf(pattern) ?? voidMaterial);
+        best = Math.min(best, material);
+      }
+    }
+  }
+  return best;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapConversionView } from '../../src/map-format/conversion-view.js';
-import { inferMaterials, materialTable } from '../../src/map-format/materials.js';
+import { inferMaterials, materialTable, nodeMaterial } from '../../src/map-format/materials.js';
 
 const LAND = 2;
 const VOID = 0;
@@ -75,6 +75,32 @@ describe('ground materials', () => {
       1, 0, 1, 1,
       1, 0, 0, 0,
       1, 1, 0, 1,
+    ]);
+  });
+
+  it("gives each node the highest material among the triangles that touch it, a vertex its cell's", () => {
+    // 4 x 4 cells of meadow with snow on triangle A of cell (1, 1), whose centre node is (3, 2).
+    const patterns = ['meadow 01', 'snow 01'];
+    const a = new Uint16Array(16);
+    const b = new Uint16Array(16);
+    a[5] = 1;
+    const ground = { width: 4, height: 4, patterns, a, b };
+    const table = materialTable(VIEW);
+    const inferred = inferMaterials(ground, table);
+    const name = (hx: number, hy: number): string | undefined =>
+      table.names[nodeMaterial(ground, table, hx, hy)];
+    for (let row = 0; row < ground.height; row++) {
+      for (let column = 0; column < ground.width; column++) {
+        const vertex = inferred.names[inferred.cells[row * ground.width + column] ?? -1];
+        expect(name(2 * column + (row & 1), 2 * row)).toBe(vertex);
+      }
+    }
+    // Inside the snow triangle, on its edge with meadow, and past every triangle of the map.
+    expect([name(3, 3), name(2, 3), name(5, 1), name(-2, 0)]).toEqual([
+      'snow 2x2',
+      'snow 2x2',
+      'meadow green',
+      'misc',
     ]);
   });
 });
