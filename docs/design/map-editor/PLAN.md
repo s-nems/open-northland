@@ -125,7 +125,7 @@ script, which M2-04b adds beside `bench:browser`. Targets, as editor design valu
 | Frame at full zoom-out | 650 x 650 with weather, `wide` window | p95 frame interval under 20 ms |
 | Placing one object | a click with „Postaw” on a 650 x 650 map with 30,000 objects | main-thread under 8 ms |
 | Rule list | scrolling Walhalla's 526 rules for 5 s | p95 frame interval under 20 ms |
-| Autosave | 650 x 650 and 1000 x 1000 pack, main-thread ms | under 16 ms main thread (risk 7) |
+| Autosave | 650 x 650 and 1000 x 1000 pack, main-thread ms of the whole save, encoding and the write in a worker | under 16 ms main thread (risk 7) |
 | Library to first frame | open a 650 x 650 map from „Moje mapy” | under 3 s |
 | A unit edit | move one building on a 650 x 650 map, from the edit to the rebuilt snapshot drawn | under 300 ms (risk 4) |
 
@@ -728,6 +728,31 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
   `ON_RELAY_PARITY=on npm run test:content`.
 
+#### M1-08b Per-document writes in the map stores (medium)
+Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
+reaches the page as a reason it can name.
+- Scope: `packages/app/src/content/map-source/store.ts` and `storage.ts`: a store operation that
+  replaces named documents of one stored map and its record in one transaction, without the
+  delete-all of `dropInTxn` before the write; `packages/desktop/src/maps/store.ts`: the same as one
+  commit, a new generation folder with the changed files written, every unchanged file hard-linked
+  from the live generation, each written file flushed with `fsync` before the manifest rename, one live
+  generation kept; the IPC for it in `packages/desktop/src/maps/channels.ts`, `src/preload.ts`,
+  `src/window/create.ts` and `packages/app/src/view/platform/desktop-bridge.ts`, both sides in one
+  commit. Assets are immutable and never rewritten by an autosave: a write names them only when they
+  are added. A full disk or quota reaches the page as one recognisable error on both platforms:
+  `QuotaExceededError` and `MapStorageFullError` on web, and on desktop a typed failure the app maps to
+  the same error, since an IPC rejection keeps only its message and `ENOSPC` arrives today as a plain
+  `Error` that `localImportMessage` (`packages/app/src/entries/main-menu/catalogue/local-import.ts`)
+  reads as a generic failure. The record and manifest versions bump with their fixtures if their
+  layouts change. Not: the editor's save (M2-07), the save states (M9-01).
+- From M0-S6, worth carrying into the tests: a stored map survives a refused write whole, checked
+  against a store whose space is really used up (a small disk image for the desktop store and for a
+  browser profile, since the DevTools quota override has no effect in Chromium 158).
+- Verify: standard gates, `npm run test:desktop`, `npm run test:content`; unit tests in
+  `packages/app/test/content/map-source/store.test.ts` and `packages/desktop/test/maps/store.test.ts`
+  that a one-document write leaves the other files byte-equal and a refused write leaves the stored
+  map whole.
+
 #### M1-09 v1 fixture and remaining format contracts (small)
 Goal: the first fixture of the migration chain and the contract text that goes with it.
 - Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every rule
@@ -906,6 +931,14 @@ the New Game list at once.
   format version rather than an IR version (`sources.ts:61`); new ids as UUIDs; a shipped or catalogue
   map is saved as a copy under a new identity; the record and manifest versions bump with fixtures, one
   commit for both sides.
+- From M0-S6: encoding and the write run in a worker, never on the main thread. The worker keeps the
+  lanes it last saved and receives only the lanes changed since (1 MB of `elevation` posts in 0.1 ms,
+  the whole 1000 x 1000 model in 7 ms). The documents to write come from dirty flags per document that
+  the history sets, never from comparing bytes. On web the worker writes IndexedDB through M1-08b's
+  operation; on desktop it posts the commit over a `MessagePort` to the shell's main process, which
+  needs a preload channel that hands the page's port to the shell and the matching line in
+  `packages/desktop/AGENTS.md` ("Its preload exposes only..."), a deliverable of this package's first
+  commit.
 - Verify: `npm run test:desktop`; a unit test that a saved editor map stays listed after an IR version
   change; preview: save, open New Game, the map is listed and plays.
 
@@ -1318,6 +1351,24 @@ kind later (SPEC "Map kind").
 #### M9-01 Moje mapy and autosave (medium)
 Goal: the library with rename, delete, sort and search, autosave at S6's cadence, save states
 including failure.
+- Cadence, as editor design values: an autosave starts about 2 s after the last finished operation,
+  never during a stroke or a drag; under continuous work at most every 30 s; always before „Zagraj”
+  and when the author leaves the editor; nothing when no document is dirty. At 1000 x 1000 a save
+  takes 120 to 180 ms wall in the worker, and 30 s bounds the work a crash can lose.
+- The web build asks `navigator.storage.persist()` when the first editor map is saved, so the browser
+  does not evict the library under storage pressure.
+- Owner choice: whether editor maps count against `MAX_INSTALLED_MAP_BYTES`
+  (`packages/app/src/content/map-source/installed.ts`, 512 MiB of uncompressed sizes), which holds
+  about 20 maps of 1000 x 1000 or 11 with full assets. Recommended: keep editor maps out of the
+  catalogue budget and bound them only by the browser's quota, and show each map's size in „Moje mapy”.
+- Opening a map from the library loads in a worker: decode, checks and computed lanes there (593 ms at
+  1000 x 1000), the typed lanes handed to the page by transfer, and continents built on the ground
+  lattice the collision build already computes (`packages/app/src/content/map/collision.ts`) instead
+  of a second one.
+- From M0-S6, worth carrying into `bench:editor`: the longest main-thread task during an asynchronous
+  save, read from the largest gap between ticks of a `MessageChannel` loop, with the synchronous time
+  inside the store call beside it; and the 650 x 650 and 1000 x 1000 v1 packs built by mirroring the
+  largest converted map.
 - Verify: a unit test that autosave of an unchanged map writes nothing; the `bench:editor` script
   autosave and library-to-first-frame numbers against "Measuring"; preview.
 
@@ -1518,7 +1569,16 @@ Ranked by how likely they are to sink the branch.
    committed golden. Numbers in [derived-lanes.md](research/derived-lanes.md).
 7. **Autosave stalls or fills the disk.** The desktop store writes a generation folder per commit.
    Spike M0-S6; main-thread cost over 16 ms or tens of MB written per autosave adds a desktop store
-   package (replace one map's documents) before M2-07. Result: pending.
+   package (replace one map's documents) before M2-07. Result: the package is added (M1-08b).
+   Encoding a 1000 x 1000 pack on the main thread costs 69 ms (650 x 650: 28 ms) and one IndexedDB
+   `put` of its 24.55 MB terrain is a single 37 ms task, so lane-by-lane chunking does not help. A worker
+   that encodes and writes leaves the page 7 ms (4 ms) on web; on desktop a `maps.commit` from the page
+   costs 11 to 22 ms, and a worker posting over a `MessagePort` to the shell 7 to 9 ms. Wall time is
+   120 to 180 ms. A whole-pack autosave writes 26 MB at 1000 x 1000 (43 MB with 16 MiB of assets) raw on
+   desktop and about 9 MB compressed on web, also for a one-word rule edit, and at a full disk or quota
+   the overwrite of a stored map fails on both while a small document write still passes. Loading
+   costs 593 ms at 1000 x 1000, 400 of them `groundLattice`. Numbers in
+   [lane-encoding.md](research/lane-encoding.md) "Library writes at size".
 8. **Briefing files do not fit a room.** A room sends words only today (`codec.ts:28`). Spike
    M0-S7 may lower the caps or keep networked play to words (an option). Result: pending.
 9. **Parallel agents collide.** Shared files: the mockup, the editor catalogue, `world-renderer.ts`.
