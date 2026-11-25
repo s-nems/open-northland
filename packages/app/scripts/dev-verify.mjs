@@ -20,7 +20,10 @@ export async function verifyPreview(url, expected) {
   const bobs = await (await get('/bobs-index.json')).json();
   assert.ok(Array.isArray(maps) && maps.length > 0, 'Generated maps index is empty');
   assert.ok(Array.isArray(bobs) && bobs.length > 0, 'Generated sprites index is empty');
-  const map = url.searchParams.get('map') ?? maps[0].id;
+  // The editor route wins over `map` and names its map in its own value; a bare `?editor` opens the
+  // first screen, checked against the first indexed map.
+  const editor = url.searchParams.get('editor');
+  const map = editor === null ? (url.searchParams.get('map') ?? maps[0].id) : editor || maps[0].id;
   assert.ok(
     maps.some((entry) => entry.id === map),
     `Map ${map} is absent from generated content`,

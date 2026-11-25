@@ -74,3 +74,13 @@ test('rejects an indexed map or sprite that was not actually generated', async (
   f.files.delete('/bobs/c0ffee.png');
   await assert.rejects(verifyPreview(f.url, expected), /c0ffee.png/);
 });
+
+test('checks the map an editor URL names, the first indexed map for a bare one, never `map` beside it', async (t) => {
+  const f = await fixture(t);
+  f.url.search = '?editor=lake';
+  await assert.rejects(verifyPreview(f.url, expected), /Map lake is absent/);
+  f.url.search = '?editor&map=lake';
+  assert.deepEqual(await verifyPreview(f.url, expected), expected);
+  f.url.search = '?map=';
+  await assert.rejects(verifyPreview(f.url, expected), /Map {2}is absent/);
+});
