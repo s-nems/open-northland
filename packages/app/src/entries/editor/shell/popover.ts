@@ -19,12 +19,20 @@ export interface Popover {
   dispose(): void;
 }
 
+/** Where a popover stands beyond its control: the element it lives at the end of, the box it keeps
+ *  inside, as a scrolled column's visible part (the frame by default), and what it tells once hidden. */
+export interface PopoverPlace {
+  readonly host?: HTMLElement;
+  readonly within?: () => HTMLElement;
+  readonly hidden?: () => void;
+}
+
 export function createPopover(
   frame: HTMLElement,
   anchor: HTMLButtonElement,
   className: string,
   label: string,
-  where: { readonly host?: HTMLElement; readonly hidden?: () => void } = {},
+  where: PopoverPlace = {},
 ): Popover {
   const body = element('div', `editor-popover on-panel ${className}`);
   body.setAttribute('role', 'dialog');
@@ -38,12 +46,21 @@ export function createPopover(
     const box = frame.getBoundingClientRect();
     // The frame is a scaled plane: client px over its design px.
     const scale = box.width / frame.offsetWidth;
+    const area = where.within?.().getBoundingClientRect() ?? box;
+    const lowest = Math.min(frame.offsetHeight, (area.bottom - box.top) / scale) - FRAME_EDGE;
+    const highest = Math.max(0, (area.top - box.top) / scale) + FRAME_EDGE;
     const at = anchor.getBoundingClientRect();
     const below = (at.bottom - box.top) / scale + ANCHOR_GAP;
-    const top =
-      below + body.offsetHeight > frame.offsetHeight - FRAME_EDGE
-        ? (at.top - box.top) / scale - body.offsetHeight - ANCHOR_GAP
-        : below;
+    const above = (at.top - box.top) / scale - ANCHOR_GAP;
+    body.style.maxHeight = '';
+    const height = body.offsetHeight;
+    const roomBelow = lowest - below;
+    const roomAbove = above - highest;
+    // Below, else above, else on the roomier side, cut to the room it has.
+    const downward = height <= roomBelow || (height > roomAbove && roomBelow >= roomAbove);
+    const room = downward ? roomBelow : roomAbove;
+    if (height > room) body.style.maxHeight = `${Math.max(0, room)}px`;
+    const top = downward ? below : above - Math.min(height, room);
     const left = Math.min((at.left - box.left) / scale, frame.offsetWidth - body.offsetWidth - FRAME_EDGE);
     body.style.left = `${Math.max(FRAME_EDGE, left)}px`;
     body.style.top = `${Math.max(FRAME_EDGE, top)}px`;

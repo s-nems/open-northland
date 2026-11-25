@@ -20,6 +20,8 @@ export interface RulesMap {
   arm(pick: MapPick): void;
   /** End the armed pick as cancelled. */
   cancel(): void;
+  /** End the armed pick once its owner is done with it, without calling it cancelled. */
+  release(): void;
   /** The colour the map gives an owner. */
   ownerColour(player: number): number;
 }

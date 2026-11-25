@@ -168,6 +168,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     index,
     map: deps.map,
     marks,
+    area: () => right,
     commit,
     commitText,
     choices: deps.choices,

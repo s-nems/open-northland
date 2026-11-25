@@ -42,6 +42,8 @@ export interface ArmedMap {
   arm(pick: MapPick): void;
   /** End an armed pick as cancelled. */
   cancel(): void;
+  /** End an armed pick its owner is done with, without calling it cancelled. */
+  release(): void;
   /** The armed pick, which Esc cancels; null while the map is not armed. */
   current(): { close(): void } | null;
   dispose(): void;
@@ -166,6 +168,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       deps.armed(next.mouse);
     },
     cancel,
+    release: end,
     current: () => (pick === null ? null : { close: cancel }),
     dispose() {
       lifetime.abort();

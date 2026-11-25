@@ -800,7 +800,8 @@
    trail") ---------- */
 .on-hud .editor-armed {
   position: absolute;
-  top: 10px;
+  /* Under the view bar, which runs along the top of the map. */
+  top: 64px;
   left: 50%;
   z-index: 5;
   display: flex;

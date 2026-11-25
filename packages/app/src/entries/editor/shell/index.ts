@@ -150,6 +150,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       show: (shown) => marks.show(shown),
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
+      release: () => armed.release(),
       ownerColour: deps.ownerColour,
     },
   });

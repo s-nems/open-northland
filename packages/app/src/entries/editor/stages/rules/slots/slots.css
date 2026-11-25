@@ -129,3 +129,14 @@
 .on-hud button.editor-option--flip::before {
   content: "⇄ ";
 }
+/* A new place's position and size above its name: a column each, the caption over the field. */
+.on-hud .editor-name-dialog__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.on-hud .editor-name-dialog__number {
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+}

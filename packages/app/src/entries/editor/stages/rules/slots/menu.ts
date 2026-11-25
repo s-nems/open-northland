@@ -92,6 +92,8 @@ export interface SlotMenuDeps {
   readonly marks: RuleMarks;
   /** The map's lattice, which bounds a typed position. */
   readonly nodes: NodeGrid;
+  /** The visible box a slot's popover keeps inside: the scrolled column of the opened rule. */
+  readonly area: () => HTMLElement;
 }
 
 /** The popovers of the opened rule's slots, one open at a time. */
@@ -269,7 +271,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
                     pickMembers(
                       pickDeps,
                       held,
-                      groupName(held),
+                      formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(held) }),
                       () => scope.script,
                       (unit) => deps.commit(joinGroup(scope.script, unit, held.id)),
                       () => deps.toast(slots.noMember),
@@ -561,6 +563,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       const title = target.noun.charAt(0).toLocaleUpperCase(bcp47Tag()) + target.noun.slice(1);
       popover = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
         host: target.host,
+        within: deps.area,
         hidden: () => deps.marks.preview(null),
       });
       const heading = element('h3', 'on-section');

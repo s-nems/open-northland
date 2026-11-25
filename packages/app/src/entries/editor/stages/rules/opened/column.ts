@@ -71,6 +71,8 @@ export interface RuleColumnDeps {
   readonly map: RulesMap;
   /** What the map shows of the open rule. */
   readonly marks: RuleMarks;
+  /** The visible box of the column, which a slot's popover keeps inside. */
+  readonly area: () => HTMLElement;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -122,6 +124,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     map: deps.map,
     marks: deps.marks,
     nodes: nodeBounds(model.main.terrain),
+    area: deps.area,
   });
   const editor = createRuleEditor({
     words,

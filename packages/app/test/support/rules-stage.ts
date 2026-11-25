@@ -87,6 +87,9 @@ export function fakeMap(): FakeMap {
       armed = null;
       ending?.cancelled();
     },
+    release: () => {
+      armed = null;
+    },
     ownerColour: (player) => player,
     marks: () => marks,
     armed: () => armed,

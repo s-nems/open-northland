@@ -56,7 +56,8 @@ export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId
  * „Wskaż na mapie nowy punkt”, „nowy obszar”, „nowy kwadrat” (UI.md "Opened rule"): the map arms for
  * the sentence `purpose` names; a click sets the centre and a drag the range or the half side, a plain
  * click giving {@link CLICKED_SIZE}; then a dialog names the place, its position and size typed again
- * if need be and drawn as typed. `made` makes it; `ended` follows a pick or a dialog left without one.
+ * if need be and drawn as typed. `made` makes it; `ended` follows once the dialog closed or the pick
+ * was cancelled.
  */
 export function pickPlace(
   deps: MapPickDeps,
@@ -67,14 +68,25 @@ export function pickPlace(
   ended: () => void,
 ): void {
   const { words, marks } = deps;
+  let naming = false;
+  // The map stays armed, its pane open, while the dialog names the place and draws what is typed.
+  const named = (): void => {
+    deps.map.release();
+    ended();
+  };
   deps.map.arm({
     purpose: formatMessage(words.banners[kind], { sentence: purpose }),
     mouse: words.mice[kind],
     drag: DRAGS[kind],
-    dragging: (at, size) => marks.preview(previewOf(kind, at, Math.max(1, size), proposed)),
-    picked: (at, size) =>
-      nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : size, proposed, made, ended),
-    stays: false,
+    dragging: (at, size) => {
+      if (!naming) marks.preview(previewOf(kind, at, Math.max(1, size), proposed));
+    },
+    picked: (at, size) => {
+      if (naming) return;
+      naming = true;
+      nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : size, proposed, made, named);
+    },
+    stays: true,
     cancelled: () => {
       marks.preview(null);
       ended();
