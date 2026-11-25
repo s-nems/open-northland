@@ -126,6 +126,8 @@ export class WashMesh {
 
   constructor(blendMode: 'normal' | 'erase' = 'normal') {
     this.mesh.blendMode = blendMode;
+    // Empty until the first commit.
+    this.mesh.visible = false;
     this.host.addChild(this.mesh);
   }
 
