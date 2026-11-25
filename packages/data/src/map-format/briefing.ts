@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
+import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
 import { AssetId, Label, PageId, TextId } from './ids.js';
@@ -35,7 +36,9 @@ const ConvertedPage = z.strictObject({
   converted: languageRecord(z.array(HypertextBlock)),
   /** Per language, the recording each voice callback's clip number plays; every language listed
    *  holds a clip. */
-  voices: languageRecord(numberedRecord(ClipNumber, AssetId).refine(holdsEntries, 'holds no clip'))
+  voices: languageRecord(
+    numberedRecord(ClipNumber, AssetId, MAX_LIST_ENTRIES).refine(holdsEntries, 'holds no clip'),
+  )
     .refine(holdsEntries, 'holds no language')
     .optional(),
 });
@@ -43,8 +46,10 @@ const ConvertedPage = z.strictObject({
 const Page = z.union([LayoutPage, ConvertedPage]);
 export type Page = z.infer<typeof Page>;
 
-export const BriefingDocument = z.strictObject({
-  header: documentHeader('briefing'),
-  pages: z.array(Page),
-});
+export const BriefingDocument = boundedLists(
+  z.strictObject({
+    header: documentHeader('briefing'),
+    pages: z.array(Page),
+  }),
+);
 export type BriefingDocument = z.infer<typeof BriefingDocument>;

@@ -9,6 +9,7 @@ import {
   MAP_WEATHER_DENSITY_FULL,
   MapWeatherRectangle,
 } from '../schema/maps/script.js';
+import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { setOf } from './canonical.js';
 import { ComputerSeat, ConditionSlot } from './computer.js';
 import { documentHeader } from './header.js';
@@ -199,15 +200,17 @@ const Start = z.strictObject({
     }),
   ),
   /** `[allowedthings]`: `name` is a job, house type or good. */
-  permissions: z.array(
-    z.strictObject({
-      seat: Seat,
-      tribe: ContentName,
-      kind: z.enum(['job', 'house', 'good']),
-      name: ContentName,
-      allowed: z.boolean(),
-    }),
-  ),
+  permissions: z
+    .array(
+      z.strictObject({
+        seat: Seat,
+        tribe: ContentName,
+        kind: z.enum(['job', 'house', 'good']),
+        name: ContentName,
+        allowed: z.boolean(),
+      }),
+    )
+    .max(MAX_LONG_LIST_ENTRIES),
   weather: z.array(
     z.strictObject({
       weather: MapWeatherRectangle.shape.weather,
@@ -239,7 +242,11 @@ const Rule = z.strictObject({
   unparsed: someOf(UnparsedLine),
 });
 
-const Folder = z.strictObject({ id: FolderId, label: Label.optional(), rules: z.array(Rule) });
+const Folder = z.strictObject({
+  id: FolderId,
+  label: Label.optional(),
+  rules: z.array(Rule).max(MAX_LONG_LIST_ENTRIES),
+});
 
 /** The map's modules: the IR's without per-module versions, naming texts and heroes by text id. */
 const { modules: Modules } = mapModuleSchemas({
@@ -252,39 +259,41 @@ const { modules: Modules } = mapModuleSchemas({
  * Who plays, where everything starts, and the rules: a map's or a sub-map's script. Lists that are
  * sets parse sorted, seats by seat; every other list keeps its order.
  */
-export const ScriptDocument = z.strictObject({
-  header: documentHeader('script'),
-  seats: setOf(SeatEntry, bySeat),
-  /** Its presence makes a multiplayer map. */
-  lobby: Lobby.optional(),
-  /** `[misc_multiplayer_goals]`. */
-  goals: z.array(MatchGoal).min(1).max(MAP_MULTIPLAYER_GOALS_MAX).optional(),
-  relations: setOf(
-    Relation,
-    (row) => row.from,
-    (row) => row.to,
-  ),
-  relationLocks: setOf(
-    RelationLock,
-    (row) => LockKind.options.indexOf(row.kind),
-    (row) => row.a,
-    (row) => row.b,
-  ),
-  places: z.array(Place),
-  groups: z.array(Group),
-  /** A signal raises every seat's `onExternal` condition at its slot. */
-  signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
-  tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
-  units: z.array(Unit),
-  families: z.array(Family),
-  start: Start,
-  /** Rules in run order: the folders' rules one after another. */
-  folders: z.array(Folder).min(1),
-  computer: setOf(ComputerSeat, bySeat),
-  modules: Modules,
-  /** Lines no reader decodes, kept verbatim. */
-  unparsed: z.array(RawSection),
-});
+export const ScriptDocument = boundedLists(
+  z.strictObject({
+    header: documentHeader('script'),
+    seats: setOf(SeatEntry, bySeat),
+    /** Its presence makes a multiplayer map. */
+    lobby: Lobby.optional(),
+    /** `[misc_multiplayer_goals]`. */
+    goals: z.array(MatchGoal).min(1).max(MAP_MULTIPLAYER_GOALS_MAX).optional(),
+    relations: setOf(
+      Relation,
+      (row) => row.from,
+      (row) => row.to,
+    ),
+    relationLocks: setOf(
+      RelationLock,
+      (row) => LockKind.options.indexOf(row.kind),
+      (row) => row.a,
+      (row) => row.b,
+    ),
+    places: z.array(Place).max(MAX_LONG_LIST_ENTRIES),
+    groups: z.array(Group).max(MAX_LONG_LIST_ENTRIES),
+    /** A signal raises every seat's `onExternal` condition at its slot. */
+    signals: z.array(z.strictObject({ id: SignalId, slot: ConditionSlot, label: Label.optional() })),
+    tributes: z.array(z.strictObject({ id: TributeId, slot: TributeSlot, label: Label.optional() })),
+    units: z.array(Unit).max(MAX_LONG_LIST_ENTRIES),
+    families: z.array(Family).max(MAX_LONG_LIST_ENTRIES),
+    start: Start,
+    /** Rules in run order: the folders' rules one after another. */
+    folders: z.array(Folder).min(1),
+    computer: setOf(ComputerSeat, bySeat),
+    modules: Modules,
+    /** Lines no reader decodes, kept verbatim. */
+    unparsed: z.array(RawSection),
+  }),
+);
 export type ScriptDocument = z.infer<typeof ScriptDocument>;
 export type Folder = z.infer<typeof Folder>;
 export type Rule = z.infer<typeof Rule>;

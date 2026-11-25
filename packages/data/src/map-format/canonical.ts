@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LANGUAGES, type Language } from '../languages.js';
+import { cappedRecord } from './bounded.js';
 
 /** A record keyed by language. Read in any key order; parsed with its keys in `LANGUAGES` order. */
 export function languageRecord<Value extends z.ZodType>(value: Value) {
@@ -11,13 +12,14 @@ export function holdsEntries(record: object): boolean {
   return Object.keys(record).length > 0;
 }
 
-/** A record keyed by numbered ids (`t12`) or by decimal numbers. Read in any key order; parsed with
- *  its keys ascending by number. */
+/** A record of at most `max` entries keyed by numbered ids (`t12`) or by decimal numbers. Read in any
+ *  key order; parsed with its keys ascending by number. */
 export function numberedRecord<Key extends z.ZodType<string>, Value extends z.ZodType>(
   key: Key,
   value: Value,
+  max: number,
 ) {
-  return z.record(key, value).transform(inNumberOrder);
+  return cappedRecord(key, value, max).transform(inNumberOrder);
 }
 
 /** A list that is a set: read in any order, parsed sorted by `keys`, the first deciding first. */

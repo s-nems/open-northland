@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
 import { TextId } from './ids.js';
@@ -14,8 +15,10 @@ export function mapText(maxChars: number) {
 
 /** The map's texts, one record per text id. A record may hold no language: a text a converted
  *  script names and its string tables lack, or one nobody has written yet, which only warns. */
-export const StringsDocument = z.strictObject({
-  header: documentHeader('strings'),
-  texts: numberedRecord(TextId, translations(z.string())),
-});
+export const StringsDocument = boundedLists(
+  z.strictObject({
+    header: documentHeader('strings'),
+    texts: numberedRecord(TextId, translations(z.string()), MAX_LONG_LIST_ENTRIES),
+  }),
+);
 export type StringsDocument = z.infer<typeof StringsDocument>;

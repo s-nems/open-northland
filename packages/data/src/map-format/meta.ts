@@ -3,6 +3,7 @@ import { LANGUAGES } from '../languages.js';
 import { MapRoomDefaults } from '../map-modules/additions.js';
 import { MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
+import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { documentHeader, Header } from './header.js';
 import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
@@ -10,6 +11,8 @@ import { mapText } from './strings.js';
 const MAX_TITLE_CHARS = 256;
 const MAX_DESCRIPTION_CHARS = 4096;
 const MAX_AUTHOR_CHARS = 64;
+/** The most sub-maps one map joins; the content maps hold at most a handful. */
+export const MAX_SUB_MAPS = 256;
 
 /** The game's version string. */
 const Release = z.string().regex(/^[0-9A-Za-z.+-]{1,32}$/);
@@ -49,52 +52,60 @@ const Listing = z.strictObject({
 
 /** The map's identity, texts about it, its listing, sub-maps and assets. Strict: an unknown field
  *  refuses the map. Only the editor reads `kind`, `ending` and `intended`. */
-export const MetaDocument = z
-  .strictObject({
-    header: MetaHeader,
-    identity: z.strictObject({
-      id: MapId,
-      /** 1 on creation or import, one more on every save that changes a document. */
-      revision: z.number().int().min(1),
-      created: Stamp,
-      saved: Stamp,
+export const MetaDocument = boundedLists(
+  z
+    .strictObject({
+      header: MetaHeader,
+      identity: z.strictObject({
+        id: MapId,
+        /** 1 on creation or import, one more on every save that changes a document. */
+        revision: z.number().int().min(1),
+        created: Stamp,
+        saved: Stamp,
+      }),
+      title: Title,
+      description: Description.optional(),
+      /** The author's display name, never contact data. */
+      author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
+      /** The language every text must carry. */
+      language: z.enum(LANGUAGES),
+      kind: z.enum(['skirmish', 'scenario']),
+      /** How the match ends, and the folder the editor wrote that ending's rules into. */
+      ending: z.strictObject({
+        choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
+        folder: FolderId.optional(),
+      }),
+      /** The SHA-256 of the data pack the map's content names were checked against. */
+      checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }),
+      origin: Origin,
+      listing: Listing,
+      /** The menu picture. */
+      picture: AssetId.optional(),
+      /** In the order the lowered sub-map pairs number them from 1. */
+      subMaps: z
+        .array(z.strictObject({ id: SubMapId, title: Title, music: MusicType.optional() }))
+        .max(MAX_SUB_MAPS),
+      assets: MapAssets,
+      /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
+      intended: z
+        .array(z.strictObject({ check: z.string(), subject: z.string() }))
+        .max(MAX_LONG_LIST_ENTRIES),
+    })
+    .refine((meta) => meta.identity.id === meta.header.map, {
+      message: "is not the header's map",
+      path: ['identity', 'id'],
     }),
-    title: Title,
-    description: Description.optional(),
-    /** The author's display name, never contact data. */
-    author: z.strictObject({ name: z.string().min(1).max(MAX_AUTHOR_CHARS) }).optional(),
-    /** The language every text must carry. */
-    language: z.enum(LANGUAGES),
-    kind: z.enum(['skirmish', 'scenario']),
-    /** How the match ends, and the folder the editor wrote that ending's rules into. */
-    ending: z.strictObject({
-      choice: z.enum(['eliminate', 'goods', 'inhabitants', 'soldiers', 'timeLimit', 'ownRules']),
-      folder: FolderId.optional(),
-    }),
-    /** The SHA-256 of the data pack the map's content names were checked against. */
-    checkedAgainst: z.strictObject({ pack: z.string().regex(/^[0-9a-f]{64}$/) }),
-    origin: Origin,
-    listing: Listing,
-    /** The menu picture. */
-    picture: AssetId.optional(),
-    /** In the order the lowered sub-map pairs number them from 1. */
-    subMaps: z.array(z.strictObject({ id: SubMapId, title: Title, music: MusicType.optional() })),
-    assets: MapAssets,
-    /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */
-    intended: z.array(z.strictObject({ check: z.string(), subject: z.string() })),
-  })
-  .refine((meta) => meta.identity.id === meta.header.map, {
-    message: "is not the header's map",
-    path: ['identity', 'id'],
-  });
+);
 export type MetaDocument = z.infer<typeof MetaDocument>;
 
 /** The meta fields every format version keeps in this shape, read from a meta document of any
  *  version, so a game names the release a newer map needs. Other fields are ignored, and `title` is
  *  read as any record of strings, since a newer version may add a language. */
-export const FrozenMeta = z.object({
-  header: MetaHeader.extend({ format: Header.shape.format }),
-  identity: z.object({ id: MapId, saved: z.object({ release: Release }) }),
-  title: z.record(z.string(), z.string()),
-});
+export const FrozenMeta = boundedLists(
+  z.object({
+    header: MetaHeader.extend({ format: Header.shape.format }),
+    identity: z.object({ id: MapId, saved: z.object({ release: Release }) }),
+    title: z.record(z.string(), z.string()),
+  }),
+);
 export type FrozenMeta = z.infer<typeof FrozenMeta>;
