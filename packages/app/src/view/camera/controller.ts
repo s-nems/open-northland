@@ -38,12 +38,6 @@ const MAX_PAN_STEP_MS = 100;
 const LEFT_BUTTON = 0;
 const MIDDLE_BUTTON = 1;
 const SPACE_CODE = 'Space';
-/** A mouse wheel notch's delta in px, as Chromium reports one (`deltaMode` 0). */
-const WHEEL_NOTCH_PX = 100;
-/** The lines a notch scrolls where the wheel reports lines (`deltaMode` 1), as Firefox does. */
-const WHEEL_NOTCH_LINES = 3;
-const DELTA_MODE_LINE = 1;
-const DELTA_MODE_PAGE = 2;
 
 type PanAction = 'panLeft' | 'panRight' | 'panUp' | 'panDown';
 const PAN_ACTIONS: readonly PanAction[] = ['panLeft', 'panRight', 'panUp', 'panDown'];
@@ -120,9 +114,6 @@ export interface CameraViewOptions {
   /** The left button drags the view while Space is held over it, and the cursor shows the grab. The
    *  game leaves Space to its own binding. */
   readonly spaceDrag?: boolean;
-  /** The wheel zooms by the size of its delta, so a touchpad's stream of small deltas zooms as far as
-   *  the notches they add up to. Off, every wheel event is a whole notch. */
-  readonly wheelByDelta?: boolean;
   /** Every drag grabs the map: the point under the cursor stays under it and the cursor shows, whatever
    *  the game's drag-scroll speed and direction. */
   readonly grabDrag?: boolean;
@@ -146,13 +137,6 @@ function windowCoversDisplay(): boolean {
  *  macOS (`deltaY` 0, the notch in `deltaX`), so that delta stands in for it. */
 function wheelZoomDelta(e: WheelEvent): number {
   return -(e.deltaY !== 0 ? e.deltaY : e.deltaX);
-}
-
-/** The notches a wheel event adds up to, positive zooming in; a page counts as one notch. */
-function wheelNotches(e: WheelEvent): number {
-  const delta = wheelZoomDelta(e);
-  if (e.deltaMode === DELTA_MODE_PAGE) return Math.sign(delta);
-  return delta / (e.deltaMode === DELTA_MODE_LINE ? WHEEL_NOTCH_LINES : WHEEL_NOTCH_PX);
 }
 
 /** `resolution` reads the owning renderer's live device px per screen px, needed to map mouse deltas on
@@ -315,7 +299,7 @@ export function createCameraController(
       lastLevelStepMs = e.timeStamp;
     }
     const { x, y } = clientToScreen(canvas, resolution(), e.clientX, e.clientY);
-    zoomNotches(options.wheelByDelta === true ? wheelNotches(e) : Math.sign(delta), x, y);
+    zoomNotches(Math.sign(delta), x, y);
   };
   const onWheel = (e: WheelEvent): void => {
     // The event is left for the claiming panel's own handler, which scrolls its list and preventDefaults.

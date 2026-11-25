@@ -24,7 +24,7 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
 | Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say |
 | Cursor at a screen edge | pans the view as in the game, by the player's edge scrolling setting |
-| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, by a step in proportion to the scroll; a step that crosses 100 % stops at it |
+| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, a step an event exactly as in a match; a step that crosses 100 % stops at it |
 | Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind |
 | Click on the minimap, drag on it | moves the view there |
 

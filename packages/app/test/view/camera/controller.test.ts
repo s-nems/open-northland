@@ -857,25 +857,6 @@ describe('createCameraController view options', () => {
     ctl.dispose();
   });
 
-  it("zooms by the notches a touchpad's small wheel deltas add up to, where the view asks", () => {
-    const touchpad = (view: Installed): number => {
-      for (let i = 0; i < 25; i++) {
-        view.canvasEvents.emit('wheel', {
-          clientX: 400,
-          clientY: 300,
-          deltaY: -4,
-          deltaMode: 0,
-          preventDefault: () => undefined,
-        });
-      }
-      glide(view.ctl);
-      return view.ctl.camera().scale ?? 1;
-    };
-    // 25 deltas of 4 px are one 100 px notch.
-    expect(touchpad(installView({ wheelByDelta: true }))).toBeCloseTo(1.1);
-    expect(touchpad(install())).toBeGreaterThan(1.1 ** 20);
-  });
-
   it('drags with the left button while Space is held, showing the grab, and only for a view that asks', () => {
     const view = installView();
     view.press('Space');
