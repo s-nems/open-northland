@@ -1,7 +1,8 @@
-// One boot of the production `?map=` entry in its own Chromium process, measured from navigation to
-// drawn frames. Readiness is the app's own signal: `startGameView` installs `window.__opennorthland`
-// and `boot.finish()` then removes the `.boot-card` loading overlay; a `.boot-notice` on the same
-// backdrop is a boot the app gave up on.
+// One boot of a production entry that opens a map, in its own Chromium process, measured from
+// navigation to drawn frames. Readiness is the app's own signal: `boot.finish()` removes the
+// `.boot-card` loading overlay after the match installed `window.__opennorthland` or the editor
+// mounted its view; a `.boot-notice`, the editor's notice or the problem report dialog is a boot the
+// app gave up on.
 
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
 import { readProgramLinks, watchProgramLinks } from './program-links.mjs';
@@ -20,10 +21,24 @@ const PIXEL_PROBE_STRIDE = 4;
 const MIN_DISTINCT_COLOURS = 8;
 const BOOT_PHASE_LINE = /^\[boot\] phase \{phase: (\w+)\}/;
 
-function bootQuery(mapId, seed) {
-  // `intro=off` keeps the briefing window off the pixel probe; `fullscreen=off` stores nothing.
-  return `map=${mapId}&player=0&seed=${seed}&sound=off&intro=off&fullscreen=off`;
-}
+/** The entries the check opens a map in. `frames` says where a boot's frames are counted: the match's
+ *  debug handle, which also counts its sprites and marks the drawn view, or for the editor, which has
+ *  no handle, the page's animation frames once `viewSelector` is in the document. */
+export const ROUTES = {
+  map: {
+    // `intro=off` keeps the briefing window off the pixel probe; `fullscreen=off` stores nothing.
+    query: (mapId, seed) => `map=${mapId}&player=0&seed=${seed}&sound=off&intro=off&fullscreen=off`,
+    frames: 'handle',
+  },
+  editor: {
+    query: (mapId) => `editor=${mapId}&sound=off&fullscreen=off`,
+    frames: 'animationFrames',
+    viewSelector: '.editor-view__top',
+  },
+};
+const STOP_NOTICES = '.boot-notice, .editor-notice__note';
+/** The dialog an error opens, a thrown boot's included. */
+const PROBLEM_REPORT = '.on-report--problem';
 
 class DeadlineError extends Error {}
 
@@ -100,25 +115,26 @@ async function distinctColours(page) {
   );
 }
 
-/** Navigates and waits for the drawn game, filling `result` as it goes; throws on a stall. */
-async function bootPage(page, result, { origin, mapId, seed, timeoutMs, matchesBackend, since }) {
-  const remaining = () => timeoutMs - since();
-  await page.goto(`${origin}/?${bootQuery(mapId, seed)}`, { waitUntil: 'commit' });
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.boot-notice') !== null ||
-      (window.__opennorthland !== undefined && document.querySelector('.boot-card') === null),
-    undefined,
-    { polling: POLL_MS, timeout: 0 },
+/** Waits until `count` more animation frames ran; a view frame that throws meanwhile reports a page
+ *  error. */
+function awaitAnimationFrames(page, count, timeoutMs) {
+  return withTimeout(
+    page.evaluate(
+      (left) =>
+        new Promise((resolve) => {
+          const step = () => (--left === 0 ? resolve() : requestAnimationFrame(step));
+          requestAnimationFrame(step);
+        }),
+      count,
+    ),
+    timeoutMs,
+    'the animation frames',
   );
-  const notice = await page
-    .locator('.boot-notice')
-    .first()
-    .textContent({ timeout: POLL_MS })
-    .catch(() => null);
-  if (notice !== null) throw new Error(`the app stopped on its boot notice: ${notice.trim()}`);
-  result.readyMs = since();
+}
 
+/** Polls the match's debug handle until the world drew `MIN_FRAMES_AFTER_BOOT` frames, recording
+ *  them on `result`; returns the last report. */
+async function awaitMatchFrames(page, result, remaining) {
   const atReady = await readFrames(page, remaining());
   if (atReady === null) throw new Error('the debug handle vanished after boot');
   let latest = atReady;
@@ -133,6 +149,40 @@ async function bootPage(page, result, { origin, mapId, seed, timeoutMs, matchesB
     latest = (await readFrames(page, remaining())) ?? latest;
     record(latest);
   }
+  return latest;
+}
+
+/** Navigates and waits for the drawn view, filling `result` as it goes; throws on a stall. */
+async function bootPage(page, result, { origin, route, mapId, seed, timeoutMs, matchesBackend, since }) {
+  const remaining = () => timeoutMs - since();
+  const { query, frames, viewSelector } = ROUTES[route];
+  const handle = frames === 'handle';
+  await page.goto(`${origin}/?${query(mapId, seed)}`, { waitUntil: 'commit' });
+  const outcome = await page.waitForFunction(
+    ({ report, notices, handle, view }) => {
+      if (document.querySelector(report) !== null) return 'report';
+      if (document.querySelector(notices) !== null) return 'notice';
+      const drawn = handle ? window.__opennorthland !== undefined : document.querySelector(view) !== null;
+      return document.querySelector('.boot-card') === null && drawn ? 'ready' : false;
+    },
+    { report: PROBLEM_REPORT, notices: STOP_NOTICES, handle, view: viewSelector ?? null },
+    { polling: POLL_MS, timeout: 0 },
+  );
+  const stop = await outcome.jsonValue();
+  if (stop === 'report') throw new Error('the app opened its problem report');
+  if (stop === 'notice') {
+    const notice = await page
+      .locator(STOP_NOTICES)
+      .first()
+      .textContent({ timeout: POLL_MS })
+      .catch(() => '');
+    throw new Error(`the app stopped on its boot notice: ${notice.trim()}`);
+  }
+  result.readyMs = since();
+
+  let latest = null;
+  if (handle) latest = await awaitMatchFrames(page, result, remaining);
+  else await awaitAnimationFrames(page, MIN_FRAMES_AFTER_BOOT, remaining());
   result.renderer = await readRenderer(page);
   result.colours = await distinctColours(page);
   const links = await withTimeout(readProgramLinks(page), PAGE_CALL_TIMEOUT_MS, 'the program link record');
@@ -140,21 +190,22 @@ async function bootPage(page, result, { origin, mapId, seed, timeoutMs, matchesB
   if (!matchesBackend(result.renderer)) return 'the game ran on another renderer than the one requested';
   if (links.ahead === 0) return 'the renderer linked no program behind the loading card';
   if (links.late.length > 0) return `the drawn world linked ${[...new Set(links.late)].join(', ')} again`;
-  if (latest.drawn === 0) return 'the world renderer drew no sprite';
+  if (latest !== null && latest.drawn === 0) return 'the world renderer drew no sprite';
   if (result.colours < MIN_DISTINCT_COLOURS)
     return `the screen centre shows ${result.colours} colours, a blank canvas`;
   return null;
 }
 
 /**
- * Launches Chromium with `args`, boots `mapId` and reports what happened; `failure` is null for a
- * counted run. A fresh browser per boot keeps a wedged GPU process from deciding the next map, and
+ * Launches Chromium with `args`, boots `mapId` in `route` and reports what happened; `failure` is null
+ * for a counted run. A fresh browser per boot keeps a wedged GPU process from deciding the next map, and
  * runs every boot with cold shader caches, as on a player's first start.
  */
 export async function bootMap({
   chromium,
   launch,
   origin,
+  route,
   mapId,
   seed,
   timeoutMs,
@@ -162,6 +213,7 @@ export async function bootMap({
   screenshotPath,
 }) {
   const result = {
+    route,
     mapId,
     launchedRenderer: null,
     renderer: null,
@@ -211,7 +263,7 @@ export async function bootMap({
     page.on('crash', () => result.errors.push('the page crashed'));
     try {
       const failure = await withTimeout(
-        bootPage(page, result, { origin, mapId, seed, timeoutMs, matchesBackend, since }),
+        bootPage(page, result, { origin, route, mapId, seed, timeoutMs, matchesBackend, since }),
         timeoutMs,
         'the boot',
       );

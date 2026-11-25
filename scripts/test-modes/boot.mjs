@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Boots the production build with real content in headless Chromium on each requested ANGLE backend
-// and fails a boot that hangs, errors or draws nothing (docs/TESTING.md "Boot check"). Local only:
-// CI has no game content.
+// Boots the production build with real content in headless Chromium on each requested ANGLE backend,
+// each map as a match and in the editor, and fails a boot that hangs, errors or draws nothing
+// (docs/TESTING.md "Boot check"). Local only: CI has no game content.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { contentDir, repoRoot } from '../content/dir.mjs';
 import { BACKENDS, backendArgs, CONTAINER_DEFAULTS, hostDefaultBackends } from './boot/backends.mjs';
-import { bootMap } from './boot/run.mjs';
+import { bootMap, ROUTES } from './boot/run.mjs';
 import { startStaticServer } from './boot/static-server.mjs';
 
 const DEFAULT_MAP = 'magiczny_las';
@@ -174,26 +174,29 @@ async function runHere() {
     mkdirSync(screenshotsDir, { recursive: true });
     console.log(`test:boot: ${server.origin} serves ${distDir} over ${content}`);
     console.log(
-      `test:boot: maps ${maps.join(', ')}; backends ${backends.join(', ')}; budget ${bootTimeoutMs} ms per boot`,
+      `test:boot: maps ${maps.join(', ')} on ${Object.keys(ROUTES).join(', ')}; backends ${backends.join(', ')}; budget ${bootTimeoutMs} ms per boot`,
     );
     for (const backend of backends) {
       for (const mapId of maps) {
-        const screenshotPath = resolve(screenshotsDir, `${backend}-${mapId}.png`);
-        rmSync(screenshotPath, { force: true });
-        const result = await bootMap({
-          chromium,
-          // The full Chromium build, not the headless shell: it is the browser players run. Inside
-          // the container it runs headed on Xvfb, where ANGLE's GL backend reaches Mesa.
-          launch: { channel: 'chromium', headless: !inside, args: backendArgs(backend) },
-          origin: server.origin,
-          mapId,
-          seed: SEED,
-          timeoutMs: bootTimeoutMs,
-          matchesBackend: BACKENDS[backend].matches,
-          screenshotPath,
-        });
-        console.log(`test:boot: ${backend} ${mapId}: ${result.failure ?? 'ok'}`);
-        results.push({ backend, ...result });
+        for (const route of Object.keys(ROUTES)) {
+          const screenshotPath = resolve(screenshotsDir, `${backend}-${route}-${mapId}.png`);
+          rmSync(screenshotPath, { force: true });
+          const result = await bootMap({
+            chromium,
+            // The full Chromium build, not the headless shell: it is the browser players run. Inside
+            // the container it runs headed on Xvfb, where ANGLE's GL backend reaches Mesa.
+            launch: { channel: 'chromium', headless: !inside, args: backendArgs(backend) },
+            origin: server.origin,
+            route,
+            mapId,
+            seed: SEED,
+            timeoutMs: bootTimeoutMs,
+            matchesBackend: BACKENDS[backend].matches,
+            screenshotPath,
+          });
+          console.log(`test:boot: ${backend} ${route} ${mapId}: ${result.failure ?? 'ok'}`);
+          results.push({ backend, ...result });
+        }
       }
     }
   } finally {
@@ -210,9 +213,20 @@ function seconds(ms) {
 
 function printReport(results) {
   const phaseNames = [...new Set(results.flatMap((result) => result.phases.map((entry) => entry.phase)))];
-  const header = ['backend', 'map', 'renderer', ...phaseNames, 'boot s', 'frames', 'drawn', 'result'];
+  const header = [
+    'backend',
+    'route',
+    'map',
+    'renderer',
+    ...phaseNames,
+    'boot s',
+    'frames',
+    'drawn',
+    'result',
+  ];
   const rows = results.map((result) => [
     result.backend,
+    result.route,
     result.mapId,
     result.renderer ?? result.launchedRenderer ?? '-',
     ...phaseNames.map((name) => {
@@ -235,7 +249,7 @@ function printReport(results) {
   console.log(line(widths.map((width) => '-'.repeat(width))));
   for (const row of rows) console.log(line(row));
   for (const result of results.filter((entry) => entry.failure !== null)) {
-    console.log(`\n${result.backend} ${result.mapId}: ${result.failure}`);
+    console.log(`\n${result.backend} ${result.route} ${result.mapId}: ${result.failure}`);
     const counts = new Map();
     for (const error of result.errors) {
       // Pixi's shader errors start with a blank line and repeat per program.

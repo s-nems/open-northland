@@ -312,18 +312,21 @@ gh workflow run ci.yml --ref <branch> -f shaders=true
 
 ## Boot check
 
-`npm run test:boot` serves the production build (`packages/app/dist`) with generated content laid
-over it, as the web image does, and boots `?map=<id>&player=0&seed=7` in headless Chromium, one fresh
-browser per ANGLE backend and map. It proves that the production build boots and draws on those
-backends, not that the picture is right or that a real GPU boots as fast. It needs local content and
-a built `dist`, so it never runs in CI.
+`npm run test:boot` serves the production build (`packages/app/dist`) with generated content laid over
+it, as the web image does, and boots each map as a match, `?map=<id>&player=0&seed=7`, and in the
+editor, `?editor=<id>`, in headless Chromium, one fresh browser per ANGLE backend, map and route. It
+proves that the production build boots and draws on those backends, not that the picture is right or
+that a real GPU boots as fast. It needs local content and a built `dist`, so it never runs in CI.
 
 A boot passes when, within `--boot-timeout-ms` (default 90000), the loading screen closes, the world
 draws at least three frames with sprites, the screen centre is not a blank canvas, the page logs no
 error, and the renderer linked its catalogue programs during the `shaders` step without linking a
-program of those families again once the world draws. A renderer string that is not the requested backend is refused, since Chromium falls back to
-SwiftShader silently. The table lists the renderer string, when each boot phase began, the boot time
-and the frames drawn; a failed boot leaves a screenshot under `bench-out/boot-check/`.
+program of those families again once the world draws. The editor has no debug handle, so its row
+counts three animation frames after its view mounted and leaves the frames and drawn columns empty. A
+boot notice, the editor's notice or a problem report stops the boot as failed. A renderer string that
+is not the requested backend is refused, since Chromium falls back to SwiftShader silently. The table
+lists the renderer string, when each boot phase began, the boot time and the frames drawn; a failed
+boot leaves a screenshot under `bench-out/boot-check/`.
 
 | Option | Default and effect |
 | --- | --- |
