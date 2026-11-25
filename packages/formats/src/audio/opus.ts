@@ -52,9 +52,11 @@ const IMPORTS: WebAssembly.Imports = {
 };
 
 /**
- * libopus from `wasm`, the `@evan/opus` WebAssembly build (`simd.wasm`). Node and a browser run the
- * same build, so one clip encodes to the same bytes in each; the package's own entries read the file
- * with Node's `fs`, so every caller hands its bytes over instead.
+ * libopus from `wasm`, the `@evan/opus` WebAssembly build (`simd.wasm`), which Node and a browser run
+ * alike; the package's own entries read the file with Node's `fs`, so every caller hands its bytes
+ * over instead. A clip at 48 kHz encodes to the same bytes everywhere; one at another rate only
+ * within one engine family, since the resampler's filter calls `Math.sin`, whose last bits an engine
+ * may round its own way.
  */
 export async function loadOggOpusEncoder(wasm: BufferSource): Promise<OggOpusEncoder> {
   const { instance } = await WebAssembly.instantiate(wasm, IMPORTS);

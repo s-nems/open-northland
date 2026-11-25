@@ -876,8 +876,8 @@ interface Asset {
   pictures as they are: no corpus picture comes near either cap (the largest is 151 KiB and 593 px).
 - A recording is Ogg Opus, mono, 48 kHz, at most 1.5 MiB (about 6.5 minutes; the corpus's longest
   clip, 263 s, is 1,026 KiB). It is converted on upload in the editor and at import with one encoder
-  and one setting (see "Recording conversion"), so the same source recording gets the same bytes and
-  one asset id whichever way it enters a map. At import a clip longer than the cap holds at
+  and one setting (see "Recording conversion"), so within one JavaScript engine family the same
+  source recording gets the same bytes and one asset id whichever way it enters a map. At import a clip longer than the cap holds at
   32 kbit/s (393 s) is left out with a warning before it is decoded, and so is one that does not
   convert; the rest of the map converts.
 - A map holds at most 512 assets and 24 MiB of asset bytes. These caps refuse an editor map at
@@ -906,9 +906,12 @@ interface Asset {
 
 ### Recording conversion
 
-- **Encoder.** libopus as WebAssembly from `@evan/opus` (MIT; libopus BSD 3-clause), the pipeline's
-  encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`) in Node and the same `simd.wasm` in the
-  browser, which gives byte-identical files.
+- **Encoder.** libopus as WebAssembly from `@evan/opus` (MIT; libopus BSD 3-clause), one
+  `simd.wasm` in Node and the browser through `packages/formats/src/audio/opus.ts`. The resampler
+  computes its filter with `Math.sin`, whose last bits a JavaScript engine may round its own way, and
+  pictures are deflated by the engine's `CompressionStream`, so equal sources give equal bytes and
+  asset ids only within one engine family (V8 in Node, Chromium and Electron). Nothing depends on
+  equal ids across engines: a room never assumes a guest's own conversion holds the host's asset ids.
 - **Setting.** Mono (channels mixed to one), resampled to 48 kHz, 20 ms packets, complexity 10, VBR
   at 32 kbit/s, muxed as Ogg Opus (`packages/formats/src/audio/ogg-opus.ts`). 32 kbit/s is near common
   practice for speech in Opus, and the sources are old recordings that are already lossy. The
@@ -1329,7 +1332,8 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   account, and they are drawn, which they are not today.
 - **U7 Opus. Closed by M0-S7.** The pipeline's libopus WebAssembly build serves Node and the browser
   (the browser instantiates the package's `simd.wasm` itself, since the package's own entry reads it
-  with Node's `fs`) and gives byte-identical files; MIT and BSD 3-clause. Recordings are mono 48 kHz
+  with Node's `fs`) and gives byte-identical files within one engine family ("Recording
+  conversion"); MIT and BSD 3-clause. Recordings are mono 48 kHz
   at 32 kbit/s ("Recording conversion"). After conversion the largest map, `straznicypolnocy`
   (104 MiB of WAV with its two sub-maps, 96 MiB without), holds 18.98 MiB of assets, 18.74 MiB of
   them recordings (14.22 at 24 kbit/s, 27.78 at 48), so every corpus map fits the 24 MiB cap. A 60 s
