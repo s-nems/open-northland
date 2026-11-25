@@ -31,14 +31,17 @@ export interface MapConversionView {
   readonly triangleTypes: readonly ConversionTriangleType[];
 }
 
-/** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
-export function mapConversionView(ir: {
+/** The content lanes the conversion view is made from. */
+export interface ConversionRows {
   readonly gfxPatterns: readonly (Omit<ConversionPattern, 'editName'> & {
     readonly editName?: string | undefined;
   })[];
   readonly gfxPatternPointTypes: readonly ConversionPointType[];
   readonly trianglePatternTypes: readonly ConversionTriangleType[];
-}): MapConversionView {
+}
+
+/** The conversion view of a content set: its rows narrowed to the fields the lift reads. */
+export function mapConversionView(ir: ConversionRows): MapConversionView {
   return {
     patterns: ir.gfxPatterns.map(({ editName, editGroups, logicType }) => ({
       ...(editName === undefined ? {} : { editName }),
