@@ -93,9 +93,10 @@ function modeSection(
     );
     return field(label, control.element, null, note).element;
   };
+  // The line about the mode takes the form's width, as a description does.
   root.append(
-    grid(field(words.fields.of, of.element, null, ofNote).element),
-    grid(line('name', MAX_TITLE_CHARS), line('detail', MAX_DESCRIPTION_CHARS)),
+    grid(field(words.fields.of, of.element, null, ofNote).element, line('name', MAX_TITLE_CHARS)),
+    line('detail', MAX_DESCRIPTION_CHARS),
   );
   return root;
 }

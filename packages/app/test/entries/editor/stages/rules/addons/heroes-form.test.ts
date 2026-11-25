@@ -63,6 +63,6 @@ describe('the heroes form', () => {
       ScriptDocument.parse({ ...script, modules: { heroes: { placed: [{ ...hero, seat: 9 }] } } }),
       HEROES,
     );
-    expect(control<HTMLButtonElement>('heroes.0.seat').textContent).toBe('9');
+    expect(control<HTMLButtonElement>('heroes.0.seat').textContent).toBe('9 (nie ma na mapie)');
   });
 });

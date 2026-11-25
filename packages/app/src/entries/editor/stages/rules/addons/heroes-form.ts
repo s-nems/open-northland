@@ -182,8 +182,16 @@ function heroCard(ctx: HeroContext, words: HeroWords, row: number): HTMLElement 
         const hero = heroes.placed[row];
         return hero === undefined ? undefined : String(hero.seat);
       },
-      choices: () =>
-        ctx.script().seats.map((entry) => ({ id: String(entry.seat), label: seatText(ctx, entry.seat) })),
+      choices: (heroes) => {
+        const seats = ctx
+          .script()
+          .seats.map((entry) => ({ id: String(entry.seat), label: seatText(ctx, entry.seat) }));
+        // An imported hero may name a seat the map lacks; it shows as such until the author picks one.
+        const own = heroes.placed[row]?.seat;
+        return own === undefined || seats.some((seat) => seat.id === String(own))
+          ? seats
+          : [...seats, { id: String(own), label: formatMessage(ctx.form.missingSeat, { seat: own }) }];
+      },
       write: (id) =>
         ctx.commit(setHeroCell(ctx.script(), { row, column: 'seat', value: Number(id) }), seatNote),
     }),
