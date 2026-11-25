@@ -6,8 +6,9 @@ const FRAME_EDGE = 8;
 
 /**
  * A small panel under the control that opened it (above it when there is no room below), inside the
- * frame. A press outside it closes it; its control again or Esc through its owner close it and hand the
- * keyboard back to the control.
+ * frame, next to its control in the focus order. Opening it puts the focus on the panel itself, so no
+ * key presses a control in it by accident; it closes when the focus leaves it. Its control again or Esc
+ * through its owner close it and hand the keyboard back to the control.
  */
 export interface Popover {
   readonly body: HTMLElement;
@@ -17,11 +18,19 @@ export interface Popover {
   dispose(): void;
 }
 
-export function createPopover(frame: HTMLElement, anchor: HTMLButtonElement, className: string): Popover {
+export function createPopover(
+  frame: HTMLElement,
+  anchor: HTMLButtonElement,
+  className: string,
+  label: string,
+): Popover {
   const body = element('div', `editor-popover on-panel ${className}`);
+  body.setAttribute('role', 'dialog');
+  body.setAttribute('aria-label', label);
+  body.tabIndex = -1;
   body.hidden = true;
   setAttribute(anchor, 'aria-expanded', 'false');
-  frame.append(body);
+  anchor.after(body);
   const place = (): void => {
     const box = frame.getBoundingClientRect();
     // The frame is a scaled plane: client px over its design px.
@@ -39,13 +48,13 @@ export function createPopover(frame: HTMLElement, anchor: HTMLButtonElement, cla
   const hide = (): void => {
     body.hidden = true;
     setAttribute(anchor, 'aria-expanded', 'false');
-    window.removeEventListener('pointerdown', outside, true);
   };
-  // A press elsewhere keeps the keyboard where the press puts it.
-  const outside = (event: PointerEvent): void => {
-    if (!(event.target instanceof Node)) return;
-    if (!body.contains(event.target) && !anchor.contains(event.target)) hide();
-  };
+  // Focus moving to the control is its toggle's to handle.
+  body.addEventListener('focusout', (event) => {
+    const to = event.relatedTarget;
+    if (to instanceof Node && (body.contains(to) || anchor.contains(to))) return;
+    hide();
+  });
   const close = (): void => {
     if (body.hidden) return;
     hide();
@@ -55,8 +64,7 @@ export function createPopover(frame: HTMLElement, anchor: HTMLButtonElement, cla
     body.hidden = false;
     setAttribute(anchor, 'aria-expanded', 'true');
     place();
-    window.addEventListener('pointerdown', outside, true);
-    body.querySelector<HTMLElement>('button, input')?.focus();
+    body.focus();
   };
   return {
     body,
@@ -65,9 +73,6 @@ export function createPopover(frame: HTMLElement, anchor: HTMLButtonElement, cla
     },
     toggle: () => (body.hidden ? show() : close()),
     close,
-    dispose() {
-      window.removeEventListener('pointerdown', outside, true);
-      body.remove();
-    },
+    dispose: () => body.remove(),
   };
 }

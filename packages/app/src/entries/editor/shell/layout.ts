@@ -3,6 +3,9 @@ import type { StageId } from '@open-northland/editor/model';
 /** A stage's frame (UI.md "Shell"): a tool panel beside the map, or a workspace with the map as a pane. */
 export type StageLayout = 'side' | 'wide';
 
+/** Where the open stage's map stands: beside a side panel, or a wide stage's pane, open or closed. */
+export type PaneState = 'side' | 'open' | 'closed';
+
 export const STAGE_LAYOUT: Readonly<Record<StageId, StageLayout>> = {
   terrain: 'side',
   objects: 'side',
@@ -28,6 +31,9 @@ const WORKSPACE_MIN_PX = 620;
 export const PANE_KEY_STEP_PX = 40;
 /** From this frame width the Rules pane starts open; below it the rule list needs the room. */
 const RULES_PANE_OPEN_FROM_PX = 1500;
+/** A map view narrower than this starts its minimap small and drops the view bar's title, so the bar's
+ *  toggles keep to one line in a narrow pane. */
+export const NARROW_VIEW_PX = 400;
 
 /** A pane width the frame allows: the pane keeps its minimum and the workspace keeps its own. */
 export function clampPaneWidth(width: number, frameWidth: number): number {

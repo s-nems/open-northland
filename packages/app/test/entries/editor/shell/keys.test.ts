@@ -36,4 +36,12 @@ describe('shellKeyOf', () => {
     expect(keyAt(field, { key: 'F1', code: 'F1' })).toBe('help');
     expect(keyAt(field, { key: 'Escape', code: 'Escape' })).toBe('escape');
   });
+
+  it('switches a toggle once while its key is held, while undo steps on', () => {
+    const page = document.body;
+    expect(keyAt(page, { key: 'v', code: 'KeyV', repeat: true })).toBeNull();
+    expect(keyAt(page, { key: 'm', code: 'KeyM', repeat: true })).toBeNull();
+    expect(keyAt(page, { key: 'F1', code: 'F1', repeat: true })).toBeNull();
+    expect(keyAt(page, { ctrlKey: true, key: 'z', code: 'KeyZ', repeat: true })).toBe('undo');
+  });
 });

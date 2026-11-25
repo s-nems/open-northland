@@ -2,10 +2,13 @@ import type { StageId } from '@open-northland/editor/model';
 import { element, setAttribute, setStyleVar, setTip } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { ViewInsets } from '../../../view/camera/index.js';
+import { keyboardFocusWithin } from './keys.js';
 import {
   clampPaneWidth,
   defaultPaneWidth,
+  NARROW_VIEW_PX,
   PANE_KEY_STEP_PX,
+  type PaneState,
   paneStartsOpen,
   STAGE_LAYOUT,
   sidePanelWidth,
@@ -27,6 +30,8 @@ export interface ShellFrame {
   setStage(stage: StageId): void;
   /** Show or hide the open wide stage's map pane; a side stage has none. */
   togglePane(): void;
+  /** Whether the author drags the splitter now. */
+  dragging(): boolean;
   dispose(): void;
 }
 
@@ -36,16 +41,20 @@ export interface ShellFrameParts {
   readonly status: HTMLElement;
 }
 
-/**
- * `onView` hears, in screen px of `canvas`, the edges the frame's bars and panels cover whenever they
- * move; `onPane` whether the open stage's map pane shows.
- */
+export interface ShellFrameEvents {
+  /** The edges the frame's bars and panels cover, in screen px of the canvas, whenever they move. */
+  readonly onView: (insets: ViewInsets) => void;
+  /** Where the open stage's map stands now. */
+  readonly onPane: (state: PaneState) => void;
+  /** The splitter's Enter hid the pane: the keyboard goes to the button that shows it again. */
+  readonly onPaneHiddenByKey: () => void;
+}
+
 export function createShellFrame(
   words: EditorMessages['shell'],
   parts: ShellFrameParts,
   canvas: HTMLCanvasElement,
-  onView: (insets: ViewInsets) => void,
-  onPane: (open: boolean) => void,
+  events: ShellFrameEvents,
 ): ShellFrame {
   const frame = element('div', 'editor-frame');
   const splitter = element('div', 'editor-splitter');
@@ -62,17 +71,20 @@ export function createShellFrame(
   let paneWidth: number | null = null;
   const frameWidth = (): number => frame.offsetWidth;
   const wide = (): boolean => stage !== null && STAGE_LAYOUT[stage] === 'wide';
-  const isPaneOpen = (): boolean => stage !== null && wide() && paneOpen.get(stage) === true;
+  const paneState = (): PaneState => {
+    if (stage === null || !wide()) return 'side';
+    return paneOpen.get(stage) === true ? 'open' : 'closed';
+  };
 
   const setPaneWidth = (width: number): void => {
     paneWidth = clampPaneWidth(width, frameWidth());
     setStyleVar(frame, '--editor-pane-width', `${paneWidth}px`);
   };
   const applyPane = (): void => {
-    const open = isPaneOpen();
-    if (wide()) setAttribute(frame, 'data-pane', open ? 'open' : 'closed');
-    else frame.removeAttribute('data-pane');
-    onPane(open);
+    const state = paneState();
+    if (state === 'side') frame.removeAttribute('data-pane');
+    else setAttribute(frame, 'data-pane', state);
+    events.onPane(state);
   };
   const setPane = (open: boolean): void => {
     if (stage === null || !wide()) return;
@@ -82,35 +94,50 @@ export function createShellFrame(
 
   // The view's box moves with the layout, the window and the interface scale alike.
   const observer = new ResizeObserver(() => {
+    if (paneWidth !== null) setPaneWidth(paneWidth);
     const at = view.getBoundingClientRect();
     if (at.width === 0 || at.height === 0) return;
+    if (view.offsetWidth < NARROW_VIEW_PX) view.dataset.narrow = '';
+    else delete view.dataset.narrow;
     const canvasAt = canvas.getBoundingClientRect();
-    onView({
+    events.onView({
       top: at.top - canvasAt.top,
       right: canvasAt.right - at.right,
       bottom: canvasAt.bottom - at.bottom,
       left: at.left - canvasAt.left,
     });
-    if (paneWidth !== null) setPaneWidth(paneWidth);
   });
   observer.observe(view);
   observer.observe(frame);
 
-  splitter.addEventListener('pointerdown', (event) => splitter.setPointerCapture(event.pointerId));
+  let dragging = false;
+  splitter.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    splitter.setPointerCapture(event.pointerId);
+  });
+  splitter.addEventListener('lostpointercapture', () => {
+    dragging = false;
+  });
   splitter.addEventListener('pointermove', (event) => {
-    if (!splitter.hasPointerCapture(event.pointerId)) return;
+    if (!dragging) return;
     const box = frame.getBoundingClientRect();
     // Client px over the frame's design px.
     setPaneWidth(((box.right - event.clientX) * frame.offsetWidth) / box.width);
   });
   splitter.addEventListener('dblclick', () => setPane(false));
+  // A splitter the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  const keyboardFocused = keyboardFocusWithin(splitter);
   splitter.addEventListener('keydown', (event) => {
+    if (!keyboardFocused(event)) return;
     const step = event.key === WIDER_KEY ? 1 : event.key === NARROWER_KEY ? -1 : 0;
     if (step !== 0) {
-      // The arrows move the splitter here, not the map.
       event.preventDefault();
       setPaneWidth(view.offsetWidth + step * PANE_KEY_STEP_PX);
-    } else if (event.key === HIDE_KEY) setPane(false);
+    } else if (event.key === HIDE_KEY) {
+      event.preventDefault();
+      setPane(false);
+      events.onPaneHiddenByKey();
+    }
   });
 
   return {
@@ -128,8 +155,9 @@ export function createShellFrame(
       applyPane();
     },
     togglePane() {
-      setPane(!isPaneOpen());
+      setPane(paneState() === 'closed');
     },
+    dragging: () => dragging,
     dispose() {
       observer.disconnect();
       frame.remove();

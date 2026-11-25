@@ -1,31 +1,35 @@
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
-import { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, VIEW_LAYERS, type ViewLayerId } from '../layers/index.js';
+import {
+  GRID_FROM_ZOOM,
+  HEIGHT_NUMBERS_FROM_ZOOM,
+  VIEW_LAYERS,
+  type ViewLayerId,
+} from '../layers/catalogue.js';
+import type { HeightRange } from '../layers/heights.js';
+import { keyboardFocusWithin } from './keys.js';
 
-const NEXT_KEY = 'ArrowRight';
-const PREVIOUS_KEY = 'ArrowLeft';
-
-/** The zoom a layer's legend names: from which zoom the layer draws its outlines or numbers. */
-const LEGEND_ZOOM: Readonly<Record<ViewLayerId, number | null>> = {
-  grid: GRID_FROM_ZOOM,
-  heights: HEIGHT_NUMBERS_FROM_ZOOM,
-  flat: null,
-};
+const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
 
 export interface ViewBar {
+  /** The bar with its legend under it. */
   readonly element: HTMLElement;
-  /** The legend under the bar: one row per layer that is on. */
+  /** One row per layer that is on. */
   readonly legend: HTMLElement;
   toggle(layer: ViewLayerId): void;
+  /** The view's zoom, which a legend names while its layer waits for a closer one. */
+  setZoom(scale: number): void;
 }
 
 /**
  * The view bar „Widok” over the map (UI.md "Map view"): a toggle per layer, one tab stop walked with the
- * arrows, and the legend of the layers that are on. Layers are kept for the session.
+ * arrows, and the legend of the layers that are on. Layers are kept for the session. `heights` is the
+ * map's lowest and highest height, the ends of the „Wysokości” wash.
  */
 export function createViewBar(
   words: EditorMessages['shell'],
+  heights: HeightRange,
   onLayer: (layer: ViewLayerId, on: boolean) => void,
 ): ViewBar {
   const bar = element('div', 'editor-viewbar');
@@ -35,48 +39,76 @@ export function createViewBar(
   write(title, words.view);
   bar.append(title);
   const legend = element('ul', 'editor-legend');
+  const dock = element('div', 'editor-viewdock');
+  dock.append(bar, legend);
   const percent = new Intl.NumberFormat(bcp47Tag(), { style: 'percent', maximumFractionDigits: 0 });
-  const zoomWords = (layer: ViewLayerId): Record<string, string> => {
-    const zoom = LEGEND_ZOOM[layer];
-    return zoom === null ? {} : { zoom: percent.format(zoom) };
+  /** The layers that draw their outlines or numbers only from a zoom, and what their legend says until
+   *  then. */
+  const waits: Readonly<Partial<Record<ViewLayerId, { readonly from: number; readonly later: string }>>> = {
+    grid: { from: GRID_FROM_ZOOM, later: words.layers.grid.later },
+    heights: { from: HEIGHT_NUMBERS_FROM_ZOOM, later: words.layers.heights.later },
   };
   const on = new Set<ViewLayerId>();
+  let scale = 1;
+  /** The legend's rows as last drawn; null before the first draw. */
+  let shownLegend: string | null = null;
+
   const toggles = VIEW_LAYERS.map((layer, index) => {
     const toggle = button('on-button editor-viewbar__layer');
     write(toggle, words.layers[layer].name);
-    setTip(toggle, formatMessage(words.layers[layer].tip, zoomWords(layer)));
+    const from = waits[layer]?.from;
+    setTip(
+      toggle,
+      formatMessage(words.layers[layer].tip, from === undefined ? {} : { zoom: percent.format(from) }),
+    );
     setAttribute(toggle, 'aria-pressed', 'false');
     toggle.tabIndex = index === 0 ? 0 : -1;
     toggle.addEventListener('click', () => toggleLayer(layer));
     bar.append(toggle);
     return toggle;
   });
+  // A toggle the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  const keyboardFocused = keyboardFocusWithin(bar);
   bar.addEventListener('keydown', (event) => {
-    const step = event.key === NEXT_KEY ? 1 : event.key === PREVIOUS_KEY ? -1 : 0;
+    const step = STEP_KEYS[event.key];
     const focused = document.activeElement;
     const at = focused instanceof HTMLButtonElement ? toggles.indexOf(focused) : -1;
-    if (step === 0 || at < 0) return;
-    // The arrows walk the bar here, not the map.
+    if (step === undefined || at < 0 || !keyboardFocused(event)) return;
     event.preventDefault();
     const next = toggles[(at + step + toggles.length) % toggles.length];
     if (next === undefined) return;
     for (const toggle of toggles) toggle.tabIndex = toggle === next ? 0 : -1;
     next.focus();
   });
+
+  /** A layer's legend, and while it waits for a closer zoom, from which zoom it draws. */
+  const legendOf = (layer: ViewLayerId): string => {
+    const text = formatMessage(words.layers[layer].legend, { low: heights.low, high: heights.high });
+    const wait = waits[layer];
+    if (wait === undefined || scale >= wait.from) return text;
+    return `${text} ${formatMessage(wait.later, { zoom: percent.format(wait.from), now: percent.format(scale) })}`;
+  };
   const showLegend = (): void => {
+    const rows = VIEW_LAYERS.filter((layer) => on.has(layer)).map((layer) => ({
+      layer,
+      text: legendOf(layer),
+    }));
+    const key = rows.map(({ layer, text }) => `${layer}:${text}`).join('\n');
+    if (key === shownLegend) return;
+    shownLegend = key;
     legend.replaceChildren(
-      ...VIEW_LAYERS.filter((layer) => on.has(layer)).map((layer) => {
+      ...rows.map(({ layer, text }) => {
         const row = element('li', 'editor-legend__row');
         row.dataset.layer = layer;
         const sign = element('i', 'editor-legend__sign');
         sign.setAttribute('aria-hidden', 'true');
-        const text = element('span', '');
-        write(text, formatMessage(words.layers[layer].legend, zoomWords(layer)));
-        row.append(sign, text);
+        const words = element('span', '');
+        write(words, text);
+        row.append(sign, words);
         return row;
       }),
     );
-    setHidden(legend, on.size === 0);
+    setHidden(legend, rows.length === 0);
   };
   const toggleLayer = (layer: ViewLayerId): void => {
     const next = !on.has(layer);
@@ -88,5 +120,13 @@ export function createViewBar(
     onLayer(layer, next);
   };
   showLegend();
-  return { element: bar, legend, toggle: toggleLayer };
+  return {
+    element: dock,
+    legend,
+    toggle: toggleLayer,
+    setZoom(next) {
+      scale = next;
+      showLegend();
+    },
+  };
 }

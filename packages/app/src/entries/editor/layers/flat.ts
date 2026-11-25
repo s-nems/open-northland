@@ -70,6 +70,7 @@ export function createFlatLayer(cells: CellGrid, colours: FlatColours): FlatLaye
       previous.destroy();
     },
     dispose() {
+      mesh?.geometry.destroy();
       container.destroy({ children: true });
       texture.destroy(true);
     },

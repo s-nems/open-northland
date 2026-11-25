@@ -2,10 +2,13 @@ import { STAGES, type StageId } from '@open-northland/editor/model';
 import { button, element, setAttribute, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
+import { keyboardFocusWithin } from './keys.js';
 import { paintMark, type StageMark } from './marks.js';
 
-const NEXT_KEY = 'ArrowRight';
-const PREVIOUS_KEY = 'ArrowLeft';
+/** The tab an arrow steps to, and the keys to the first and the last tab. */
+const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
+const FIRST_KEY = 'Home';
+const LAST_KEY = 'End';
 
 export interface StageTabs {
   readonly element: HTMLElement;
@@ -14,8 +17,8 @@ export interface StageTabs {
 }
 
 /**
- * The six stages in working order, one tab stop walked with the arrows (UI.md "Keyboard"); each tab
- * carries its stage's mark and a tooltip naming the state.
+ * The six stages in working order, one tab stop walked with the arrows, Home and End (UI.md
+ * "Keyboard"); each tab carries its stage's mark and a tooltip naming the state.
  */
 export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) => void): StageTabs {
   const row = element('nav', 'on-tabs editor-stages');
@@ -32,14 +35,23 @@ export function createStageTabs(words: EditorMessages, onPick: (stage: StageId) 
     row.append(tab);
     return { stage, tab, mark };
   });
+  // A tab the mouse focused leaves the arrows to the map (UI.md "Keyboard").
+  const keyboardFocused = keyboardFocusWithin(row);
   row.addEventListener('keydown', (event) => {
-    const step = event.key === NEXT_KEY ? 1 : event.key === PREVIOUS_KEY ? -1 : 0;
-    if (step === 0) return;
-    // The arrows walk the tabs here, not the map.
-    event.preventDefault();
+    if (!keyboardFocused(event)) return;
     const current = tabs.findIndex(({ tab }) => tab.getAttribute('aria-selected') === 'true');
-    const next = tabs[(current + step + tabs.length) % tabs.length];
+    const step = STEP_KEYS[event.key];
+    const index =
+      event.key === FIRST_KEY
+        ? 0
+        : event.key === LAST_KEY
+          ? tabs.length - 1
+          : step === undefined
+            ? null
+            : (current + step + tabs.length) % tabs.length;
+    const next = index === null ? undefined : tabs[index];
     if (next === undefined) return;
+    event.preventDefault();
     onPick(next.stage);
     next.tab.focus();
   });

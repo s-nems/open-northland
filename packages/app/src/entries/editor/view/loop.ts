@@ -20,7 +20,9 @@ export interface MapViewLoopDeps {
   readonly world: WorldSnapshot;
   /** Ends the loop's listeners on the canvas; the loop itself ends with `stop`. */
   readonly signal: AbortSignal;
-  /** After each drawn frame. */
+  /** Whether the map shows; a hidden map is not drawn. */
+  readonly drawn: () => boolean;
+  /** After each frame. */
   readonly afterFrame: () => void;
 }
 
@@ -37,6 +39,7 @@ export function startMapViewLoop({
   camera,
   world,
   signal,
+  drawn,
   afterFrame,
 }: MapViewLoopDeps): RafLoop {
   let width = app.screen.width;
@@ -66,7 +69,7 @@ export function startMapViewLoop({
       stage = 'render';
       const ticks = ((nowMs - startMs) / MS_PER_SECOND) * TICKS_PER_SECOND;
       tick = Math.floor(ticks);
-      if (!worldHeld())
+      if (drawn() && !worldHeld())
         renderer.update({
           snapshot: world,
           camera: camera.camera(),

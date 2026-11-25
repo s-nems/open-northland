@@ -1,10 +1,15 @@
-import type { ElevationField } from '@open-northland/render';
+import { nodeLift } from '@open-northland/render/data';
 import type { Graphics } from 'pixi.js';
+import { nodeBounds } from '../../../view/picking.js';
+import type { CellGrid } from './cells.js';
 import { NODE_STEP_X, NODE_STEP_Y, type NodeGrid, type NodeRange } from './range.js';
 
-/** „Siatka” (UI.md "View layers"): a 1 px dark line at 30 %. Editor design values. */
+/** „Siatka” (UI.md "View layers"): a dark line at 45 %, one screen px wide and one world px (two screen
+ *  px and more) from 200 %, so it reads on dark forest floor and on sand alike. Editor design values. */
 const GRID_COLOUR = 0x000000;
-const GRID_ALPHA = 0.3;
+const GRID_ALPHA = 0.45;
+export const GRID_THICK_FROM_ZOOM = 2;
+const GRID_THICK_WORLD_PX = 1;
 
 /**
  * The lattice the hexes tile in half steps: node `(hx, hy)` sits at `(2hx + (hy & 1), hy)`, and the
@@ -17,24 +22,22 @@ function nodeAt(i: number, j: number, range: NodeRange): boolean {
   return hx >= range.x0 && hx <= range.x1;
 }
 
-/** A corner's lift: the mean of the two nodes it lies between on its row, inside the map. */
-function cornerLift(i: number, j: number, elevation: ElevationField, nodes: NodeGrid): number {
+/** A corner's lift: the mean of the two nodes it lies between on its row, inside the map, each lifted
+ *  as the ground mesh lifts a node, its border ring flat. */
+function cornerLift(i: number, j: number, cells: CellGrid, nodes: NodeGrid): number {
   const hy = Math.min(nodes.height - 1, Math.max(0, j));
   const left = Math.min(nodes.width - 1, Math.max(0, (i - 1 - (hy & 1)) / 2));
   const right = Math.min(nodes.width - 1, Math.max(0, (i + 1 - (hy & 1)) / 2));
-  return (elevation.liftAtNode(left, hy) + elevation.liftAtNode(right, hy)) / 2;
+  const lift = (hx: number): number => nodeLift(cells.liftAt, hx, hy, cells.width, cells.height);
+  return (lift(left) + lift(right)) / 2;
 }
 
 /**
  * The outline of every node of `range`, each edge once, as lines along the two diagonals of the lattice
  * that follow the ground's lift. A line breaks where neither node beside an edge is in the range.
  */
-export function drawGrid(
-  graphics: Graphics,
-  range: NodeRange,
-  elevation: ElevationField,
-  nodes: NodeGrid,
-): void {
+export function drawGrid(graphics: Graphics, range: NodeRange, cells: CellGrid, thick: boolean): void {
+  const nodes = nodeBounds(cells);
   graphics.clear();
   const i0 = 2 * range.x0 - 1;
   const i1 = 2 * range.x1 + 2;
@@ -42,7 +45,7 @@ export function drawGrid(
   const j1 = range.y1 + 1;
   const point = (i: number, j: number): readonly [number, number] => [
     (i * NODE_STEP_X) / 2,
-    j * NODE_STEP_Y - cornerLift(i, j, elevation, nodes),
+    j * NODE_STEP_Y - cornerLift(i, j, cells, nodes),
   ];
   // Down to the right: `i - j` is constant; the edge from (i, j) to (i + 1, j + 1) borders the nodes
   // (i + 1, j) and (i, j + 1). Up to the right: `i + j` is constant; the edge from (i, j) to
@@ -75,5 +78,9 @@ export function drawGrid(
       }
     }
   }
-  graphics.stroke({ color: GRID_COLOUR, alpha: GRID_ALPHA, width: 1, pixelLine: true });
+  graphics.stroke(
+    thick
+      ? { color: GRID_COLOUR, alpha: GRID_ALPHA, width: GRID_THICK_WORLD_PX }
+      : { color: GRID_COLOUR, alpha: GRID_ALPHA, width: 1, pixelLine: true },
+  );
 }

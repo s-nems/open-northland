@@ -10,9 +10,11 @@ interface MouseHint {
   readonly does: string;
 }
 
-/** The hints that hold whatever the stage: moving the view and zooming (UI.md "Mouse"). */
-function constantHints(words: EditorMessages['shell']['mouse']): readonly MouseHint[] {
+/** What the left button does now, first (UI.md "Mouse"), then the hints that hold whatever the stage:
+ *  moving the view and zooming. No stage has a tool yet, so the left button does nothing. */
+function hintsOf(words: EditorMessages['shell']['mouse']): readonly MouseHint[] {
   return [
+    { inputs: [{ mouse: 'left' }], does: words.nothing },
     {
       inputs: [{ mouse: 'middle' }, { joint: '/' }, { key: words.space }, { joint: '+' }, { mouse: 'left' }],
       does: words.moves,
@@ -49,7 +51,7 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
 } {
   const line = element('p', 'editor-mouse');
   line.setAttribute('aria-live', 'polite');
-  const hints = constantHints(words).map((hint) => {
+  const hints = hintsOf(words).map((hint) => {
     const node = element('span', 'editor-mouse__hint');
     for (const input of hint.inputs) node.append(inputNode(input, words));
     const does = element('span', '');

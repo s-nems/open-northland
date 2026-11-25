@@ -6,8 +6,6 @@
 .on-hud .editor-frame {
   --editor-top-height: 52px;
   --editor-status-height: 40px;
-  --editor-panel-width: 420px;
-  --editor-pane-width: 420px;
   --editor-splitter-width: 10px;
   position: absolute;
   inset: 0;
@@ -24,7 +22,7 @@
 .on-hud .editor-frame[data-layout="wide"][data-pane="closed"] {
   grid-template-columns: minmax(0, 1fr) 0 0;
 }
-.on-hud .editor-frame > :not(.editor-view) {
+.on-hud .editor-frame > :not(.editor-view, .editor-toasts) {
   pointer-events: auto;
 }
 
@@ -42,7 +40,7 @@
 }
 /* A refused control keeps a readable label; the dashed edge, not faintness, says "not now". Its focus
    ring stays. */
-.on-hud.editor .on-button[aria-disabled="true"] {
+.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] {
   border-style: dashed;
   border-color: #fff4;
   background: #0003;
@@ -50,7 +48,7 @@
   text-shadow: none;
   cursor: var(--cursor-not-allowed, not-allowed);
 }
-.on-hud.editor .on-button[aria-disabled="true"]:not(:focus-visible) {
+.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"]:not(:focus-visible) {
   box-shadow: none;
 }
 .on-hud.editor .on-glyph {
@@ -120,7 +118,8 @@
   grid-area: top;
   gap: 10px;
   padding: 6px 12px;
-  z-index: 3;
+  /* Over the status bar too: its popovers can reach down to it. */
+  z-index: 4;
 }
 .on-hud .editor-top__library {
   flex-shrink: 0;
@@ -146,7 +145,6 @@
   display: flex;
   align-items: center;
   flex: 1 1 0;
-  justify-content: center;
   min-width: 0;
 }
 .on-hud .editor-mapname {
@@ -267,16 +265,28 @@
 .on-hud .editor-view > * {
   pointer-events: auto;
 }
-.on-hud .editor-viewbar {
+/* The view bar with its legend docked under it, however many rows the bar wraps to. */
+.on-hud .editor-viewdock {
   position: absolute;
   top: 10px;
   right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  pointer-events: none;
+}
+.on-hud .editor-viewdock > * {
+  pointer-events: auto;
+}
+.on-hud .editor-viewbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 4px;
-  max-width: calc(100% - 20px);
+  max-width: 100%;
   padding: 4px 4px 4px 10px;
   border: 1px solid var(--wood-lo);
   border-radius: 3px;
@@ -288,14 +298,13 @@
   font: 700 12.5px var(--font-caps);
   letter-spacing: 0.1em;
 }
-/* Docked under the view bar, away from the toasts and the minimap. */
+.on-hud .editor-view[data-narrow] .editor-viewbar__title {
+  display: none;
+}
 .on-hud .editor-legend {
-  position: absolute;
-  top: 58px;
-  right: 10px;
   display: grid;
   gap: 4px;
-  max-width: min(360px, calc(100% - 20px));
+  max-width: min(360px, 100%);
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--wood-lo);
@@ -399,6 +408,15 @@
   color: var(--muted);
   white-space: nowrap;
 }
+.on-hud .editor-status__item b {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+/* With the bar's gap, the readings and the zoom stand 16 px apart. */
+.on-hud .editor-position,
+.on-hud .editor-zoom {
+  margin-left: 8px;
+}
 /* The reading and the unseen copies of the widest ones share one cell, so the widest sets the width. */
 .on-hud .editor-position {
   display: inline-grid;
@@ -445,6 +463,15 @@
 .on-hud .editor-mouse-glyph__lit {
   fill: var(--bronze-hi);
   stroke: none;
+}
+/* The map is hidden: nothing the mouse does reaches it. */
+.on-hud .editor-mouse--off,
+.on-hud .editor-mouse--off .editor-mouse__key,
+.on-hud .editor-mouse--off .editor-mouse-glyph.on-glyph {
+  color: var(--muted);
+}
+.on-hud .editor-mouse--off .editor-mouse-glyph__lit {
+  fill: currentColor;
 }
 .on-hud .editor-zoom {
   display: flex;
@@ -534,7 +561,8 @@
   box-shadow: 0 6px 16px #0009;
 }
 .on-hud .editor-popover {
-  position: absolute;
+  /* Placed against the scaled plane, which the frame fills, wherever it sits beside its control. */
+  position: fixed;
   z-index: 60;
   max-height: calc(100% - 20px);
   padding: 14px 16px;
@@ -579,6 +607,6 @@
   font-size: 12px;
 }
 /* Last, over every glyph's own colour above: a refused button's glyph takes its faded label's. */
-.on-hud.editor .on-button[aria-disabled="true"] .on-glyph {
+.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
   color: inherit;
 }

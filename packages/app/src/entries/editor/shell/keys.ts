@@ -23,10 +23,10 @@ function letterOf(event: KeyboardEvent): string | null {
 /**
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage. Cmd stands for Ctrl on a Mac. Inside a text field undo, redo and the letters are the field's;
- * F1 and Esc reach the shell from anywhere.
+ * F1 and Esc reach the shell from anywhere. Holding a toggle's key switches it once.
  */
 export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
-  if (event.key === 'F1') return 'help';
+  if (event.key === 'F1') return event.repeat ? null : 'help';
   if (event.key === 'Escape') return 'escape';
   if (event.altKey || isFieldKey(event)) return null;
   const letter = letterOf(event);
@@ -35,8 +35,21 @@ export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
     if (letter === REDO_LETTER && !event.shiftKey) return 'redo';
     return null;
   }
-  if (event.shiftKey) return null;
+  if (event.shiftKey || event.repeat) return null;
   if (letter === FLAT_VIEW_LETTER) return 'flatView';
   if (letter === MAP_PANE_LETTER) return 'mapPane';
   return null;
+}
+
+/**
+ * Whether the keyboard put the focus on the control inside `root` that a key event reaches. Read when
+ * the focus arrives: Chromium matches `:focus-visible` on any key press, even on a control a click
+ * focused, so checking it on the key itself would keep the arrows from the map after a click.
+ */
+export function keyboardFocusWithin(root: HTMLElement): (event: KeyboardEvent) => boolean {
+  let byKeyboard = false;
+  root.addEventListener('focusin', (event) => {
+    byKeyboard = event.target instanceof Element && event.target.matches(':focus-visible');
+  });
+  return (event) => byKeyboard && event.target instanceof Node && root.contains(event.target);
 }

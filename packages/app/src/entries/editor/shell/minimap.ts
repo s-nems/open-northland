@@ -10,6 +10,14 @@ import { button, element, setHidden, setTip, write } from '../../../hud/dom/part
 import { createMinimapBacking } from '../../../hud/minimap/backing.js';
 import { createWorkerMinimapBaker, type MinimapBaker, minimapBakeScene } from '../../../hud/minimap/bake.js';
 import type { MinimapFrame } from '../../../hud/minimap/frames.js';
+import {
+  cornerFrameLayout,
+  framedPanelSize,
+  type MinimapLayout,
+  minimapToWorld,
+  viewportRectOnMinimap,
+  visibleMinimapRect,
+} from '../../../hud/minimap/model.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
@@ -21,11 +29,12 @@ const SIZES = ['s', 'm', 'l'] as const;
 type MinimapSize = (typeof SIZES)[number];
 const SIZE_PX: Readonly<Record<MinimapSize, number>> = { s: 180, m: 240, l: 420 };
 const LARGE_MAX_VIEW_SHARE = 0.6;
+/** The size before the author picks one: small in a narrow view, so the view bar keeps its room. */
 const DEFAULT_SIZE: MinimapSize = 'm';
-/** The band of the game's frame around the map hole, and the widest frame for a wide map, as the
- *  game's corner minimap has them (`hud/minimap/chrome.css`, `model.ts`). */
-const FRAME_RAIL = 20;
-const MAX_FRAME_ASPECT = 1.5;
+const NARROW_SIZE: MinimapSize = 's';
+/** The frame's own px: the editor's plane is already scaled. */
+const ART_SCALE = 1;
+const LEFT_BUTTON = 0;
 /** The view rectangle on the map. */
 const VIEW_RECT_COLOUR = '#fff5d6';
 const VIEW_RECT_PX = 1.25;
@@ -43,21 +52,21 @@ export interface EditorMinimapDeps {
   /** `0xRRGGBB` per cell from the map's ground pages, or null for the typeId palette. */
   readonly cellColours: Uint32Array | null;
   readonly frame: MinimapFrame;
-  /** The view the minimap stands in: the large size takes at most a share of its width. */
+  /** The view the minimap stands in: the large size takes at most a share of its width, and a narrow
+   *  view (`data-narrow`) starts it small. */
   readonly view: HTMLElement;
   readonly onJump: (worldX: number, worldY: number) => void;
 }
 
 /**
- * The map's picture in the bottom right corner of the view (UI.md "Map view"), in the game's minimap
- * frame and from its ground bake, in three sizes and with a hide button. A click or a drag on it moves
- * the view there.
+ * The map's picture in the bottom right corner of the view (UI.md "Map view"), in the game's corner
+ * frame, laid out and projected as the game's minimap is, from its ground bake; in three sizes and with
+ * a hide button. A left click or drag on it moves the view there.
  */
 export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const { words, terrain } = deps;
   const hud = messages().hud.minimap;
   const bounds = terrainWorldBounds(terrain.width, terrain.height);
-  const aspect = bounds.width / bounds.height;
 
   const wrap = element('div', 'editor-minimap-wrap');
   const root = element('div', 'on-minimap-chrome editor-minimap');
@@ -85,10 +94,13 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const baker: MinimapBaker = createWorkerMinimapBaker(
     minimapBakeScene(terrain, cellColourResolver(deps.cellColours, flatTileColour)),
   );
-  let size: MinimapSize = DEFAULT_SIZE;
+  /** The size the author picked; null keeps the one the view's width gives. */
+  let picked: MinimapSize | null = null;
+  let layout: MinimapLayout | null = null;
   let ground: ImageData | null = null;
   let view: Viewport | null = null;
   let disposed = false;
+  const size = (): MinimapSize => picked ?? ('narrow' in deps.view.dataset ? NARROW_SIZE : DEFAULT_SIZE);
 
   const drawGround = (): void => {
     if (context === null || ground === null) return;
@@ -97,40 +109,43 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   const drawView = (): void => {
     if (viewContext === null) return;
     viewContext.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
-    if (view === null) return;
-    const sx = viewCanvas.width / bounds.width;
-    const sy = viewCanvas.height / bounds.height;
+    const rect = layout === null || view === null ? null : viewportRectOnMinimap(layout, bounds, view);
+    if (layout === null || rect === null) return;
+    // From the frame's px to the canvas's, which covers the map's picture.
+    const sx = viewCanvas.width / layout.map.w;
+    const sy = viewCanvas.height / layout.map.h;
     viewContext.strokeStyle = VIEW_RECT_COLOUR;
     viewContext.lineWidth = VIEW_RECT_PX * window.devicePixelRatio;
     viewContext.strokeRect(
-      (view.minX - bounds.minX) * sx,
-      (view.minY - bounds.minY) * sy,
-      (view.maxX - view.minX) * sx,
-      (view.maxY - view.minY) * sy,
+      (rect.x - layout.map.x) * sx,
+      (rect.y - layout.map.y) * sy,
+      rect.w * sx,
+      rect.h * sy,
     );
   };
 
   /** Lay the frame out for the size and bake the ground at the map's size in device px. */
-  const layout = (): void => {
-    const width =
-      size === 'l' ? Math.min(SIZE_PX.l, deps.view.offsetWidth * LARGE_MAX_VIEW_SHARE) : SIZE_PX[size];
-    const hole = width - 2 * FRAME_RAIL;
-    const mapW = aspect >= 1 ? hole : hole * aspect;
-    const mapH = aspect >= 1 ? hole / aspect : hole;
-    const height = Math.max(width / MAX_FRAME_ASPECT, mapH + 2 * FRAME_RAIL);
-    root.style.width = `${width}px`;
-    root.style.height = `${height}px`;
-    const mapX = (width - mapW) / 2;
-    const mapY = (height - mapH) / 2;
+  const lay = (): void => {
+    const chosen = size();
+    const side =
+      chosen === 'l' ? Math.min(SIZE_PX.l, deps.view.offsetWidth * LARGE_MAX_VIEW_SHARE) : SIZE_PX[chosen];
+    const { w, h } = framedPanelSize(bounds, side, ART_SCALE);
+    const next = cornerFrameLayout({ x: 0, y: 0, w, h }, bounds, ART_SCALE);
+    layout = next;
+    root.style.width = `${w}px`;
+    root.style.height = `${h}px`;
     // The backing's own layout writes the map's box into the custom properties the canvas reads.
-    backing.setLayout({ x: 0, y: 0, w: width, h: height }, { x: mapX, y: mapY, w: mapW, h: mapH }, 1);
+    backing.setLayout(next.panel, visibleMinimapRect(next), ART_SCALE);
+    const label = formatMessage(hud.sizeState, { size: hud.sizes[chosen] });
+    setTip(sizeButton, label);
+    sizeButton.setAttribute('aria-label', label);
     const shown = canvas.getBoundingClientRect();
     const pxW = Math.max(1, Math.round(shown.width * window.devicePixelRatio));
     const pxH = Math.max(1, Math.round(shown.height * window.devicePixelRatio));
-    const label = hud.sizes[size];
-    setTip(sizeButton, formatMessage(hud.sizeState, { size: label }));
-    sizeButton.setAttribute('aria-label', formatMessage(hud.sizeState, { size: label }));
-    if (canvas.width === pxW && canvas.height === pxH) return;
+    if (canvas.width === pxW && canvas.height === pxH) {
+      drawView();
+      return;
+    }
     canvas.width = viewCanvas.width = pxW;
     canvas.height = viewCanvas.height = pxH;
     drawView();
@@ -142,12 +157,20 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   };
 
   const jumpTo = (event: PointerEvent): void => {
-    const box = canvas.getBoundingClientRect();
-    const u = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    const v = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
-    deps.onJump(bounds.minX + u * bounds.width, bounds.minY + v * bounds.height);
+    if (layout === null) return;
+    const box = root.getBoundingClientRect();
+    // Client px over the frame's own px.
+    const scale = box.width / root.offsetWidth;
+    const world = minimapToWorld(
+      layout,
+      bounds,
+      (event.clientX - box.left) / scale,
+      (event.clientY - box.top) / scale,
+    );
+    deps.onJump(world.x, world.y);
   };
   canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== LEFT_BUTTON) return;
     canvas.setPointerCapture(event.pointerId);
     jumpTo(event);
   });
@@ -155,8 +178,8 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (canvas.hasPointerCapture(event.pointerId)) jumpTo(event);
   });
   sizeButton.addEventListener('click', () => {
-    size = SIZES[(SIZES.indexOf(size) + 1) % SIZES.length] ?? DEFAULT_SIZE;
-    layout();
+    picked = SIZES[(SIZES.indexOf(size()) + 1) % SIZES.length] ?? DEFAULT_SIZE;
+    lay();
   });
   const setShown = (shown: boolean): void => {
     setHidden(root, !shown);
@@ -166,11 +189,11 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
   hideButton.addEventListener('click', () => setShown(false));
   showButton.addEventListener('click', () => {
     setShown(true);
-    layout();
+    lay();
   });
   setHidden(showButton, true);
   // The view's design px change with the window and with the interface scale alike.
-  const observer = new ResizeObserver(layout);
+  const observer = new ResizeObserver(lay);
   observer.observe(deps.view);
 
   return {

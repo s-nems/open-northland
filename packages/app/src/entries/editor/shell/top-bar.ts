@@ -1,3 +1,4 @@
+import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
@@ -15,7 +16,7 @@ export interface TopBar {
 
 export function createTopBar(words: EditorMessages['shell'], tabs: HTMLElement): TopBar {
   const bar = element('header', 'on-bar editor-top');
-  const library = button('on-button on-button--rounded editor-top__library', SHELL_GLYPH.library);
+  const library = button('on-button on-button--rounded editor-top__library', GLYPH.grid);
   const libraryLabel = element('span', '');
   write(libraryLabel, words.library);
   library.append(libraryLabel);

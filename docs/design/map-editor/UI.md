@@ -24,7 +24,7 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
 | Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say |
 | Cursor at a screen edge | pans the view as in the game, by the player's edge scrolling setting |
-| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, a step an event exactly as in a match; a step that crosses 100 % stops at it |
+| Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, a step an event exactly as in a match |
 | Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind |
 | Click on the minimap, drag on it | moves the view there |
 
@@ -32,15 +32,16 @@ A click with a painting or placing tool always paints or places. A click with a 
 thing of another stage opens that stage with the thing selected, and the trail offers the way back.
 A thing drawn smaller than 12 px on screen is never a click target for that jump. The status bar's
 mouse line always says what the left button does now („Lewy: maluje podłoże”), then tool keys, then the
-constant hints. When the bar is narrow whole hints leave from the right; a word is never cut.
+constant hints; a stage without its tools yet says „Lewy: na razie nic (narzędzia w budowie)”. When the
+bar is narrow whole hints leave from the right; a word is never cut.
 
 ### Keyboard
 
 | Key | Does |
 | --- | --- |
 | Ctrl + Z, Ctrl + Shift + Z, Ctrl + Y | undo, redo (Cmd on a Mac). Inside a text field they belong to the field |
-| Arrows | pan the view whatever keys the player bound in the game, except inside a tab row, a toolbar, a table or the splitter, where they move there |
-| Ctrl + plus, Ctrl + minus, Ctrl + 0 | zoom in, zoom out, zoom to 100 % |
+| Arrows | pan the view whatever keys the player bound in the game. A tab row, a toolbar, a table or the splitter takes them only while it holds the keyboard focus (reached with the keyboard, shown by the focus ring) and moves there; after a click on it they pan as always |
+| Ctrl + plus, Ctrl + minus, Ctrl + 0 | zoom in, zoom out, zoom to 100 %; a step that crosses 100 % stops at it, which the wheel does not |
 | `[` and `]` | smaller and larger brush (Terrain, Objects) |
 | V | flat view „Rodzaje podłoża” |
 | M | show or hide the map pane of a wide stage |
@@ -49,10 +50,11 @@ constant hints. When the bar is narrow whole hints leave from the right; a word 
 | F8, Shift + F8 | next and previous problem |
 | Esc | closes the top popover or dialog, else cancels the tool's action, else leaves the text field. Never leaves the editor |
 | Enter | confirms a dialog (not inside a multi-line field or on a button) |
-| Tab | moves the focus; a dialog keeps it inside |
+| Tab | moves the focus; a dialog keeps it inside. A popover takes the focus itself when it opens, never a button in it, and closes when the focus leaves it |
 
 Every tool has one letter, shown in its tooltip. Letters are per stage and never reuse V, M or the keys
-above. A tab row, a palette and a tool grid are one tab stop each, walked with the arrows.
+above; holding a letter switches its toggle once. A tab row, a palette and a tool grid are one tab stop
+each, walked with the arrows; Home and End go to the first and the last.
 
 ### Undo
 
@@ -168,14 +170,14 @@ with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
 **Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte
 hexy”, „Właściciele”, „Okolice startów”, „Rodzaje podłoża” (V); "View layers" below says what each draws. Minimap in the bottom right corner with three sizes (180, 240, up to 420 px) and a hide
-button. One hint card per side stage, top left: it leaves when the author does what it says or presses
+button; it starts at 240, at 180 in a map view narrower than 400 px, where the view bar drops its title. One hint card per side stage, top left: it leaves when the author does what it says or presses
 „Rozumiem”, and comes back only through help. The view pans a margin past the map's edge, measured
 from the part of the view no bar or pane covers, so every corner of the map can be brought out from
 under them. A map opens at its centre at the game's opening zoom; a reopened map returns to the
 session's last position and zoom.
 
 **View layers.** A hex is a node of the half-cell lattice, the same one „Pozycja” reads. On screen it
-is the node's diamond, half a cell wide and half a cell tall (34 x 19 px at 100 %), the shape the
+is the node's diamond, half a cell wide and half a cell tall (34 x 38 px at 100 %), the shape the
 game's build preview gives a node. Every layer is a toggle of the view bar, kept for the session, and
 prints its rows in one legend under the bar while it is on. „Chodzenie i budowa” and „Okolice startów”
 both colour the ground, so switching one on switches the other off; every other pair may be on
@@ -183,14 +185,14 @@ together. Colours and sizes below are editor design values in `shell/`.
 
 | Layer | Draws | Legend | When zoomed out |
 | --- | --- | --- | --- |
-| „Siatka” | the outline of every hex, a 1 px dark line at 30 % | „Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.” | not drawn while a hex is under 12 px wide (below 35 % zoom at scale 1.0); the button stays pressed and the legend says from which zoom it shows |
-| „Wysokości” | a light wash, brighter with height; the height as a number in each cell | „Im jaśniej, tym wyżej.” | numbers from 150 % |
+| „Siatka” | the outline of every hex, a dark line at 45 %, 1 screen px wide and 2 px and more from 200 % | „Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.” | not drawn while a hex is under 12 px wide (below 35 % zoom at scale 1.0); the button stays pressed and the legend says from which zoom it shows, „Siatka pojawi się od powiększenia 35% (teraz 20%).” |
+| „Wysokości” | a wash from dark to light, from the map's lowest height to its highest; the height as a number in each cell | „Im jaśniej, tym wyżej: od 0 do 190.” | numbers from 150 %, and until then the legend says so as „Siatka” does |
 | „Zasoby złóż” | the amount beside every deposit and shoal | „liczba przy złożu: ile surowca w nim jest” | always |
 | „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 17 px (below 50 %) |
 | „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście”, „przerywana linia: tylko zajmuje hex” | not drawn under 12 px, as the grid |
 | „Właściciele” | a pennant in the owner's colour, with the owner's script number, over everything that has an owner, see below | „chorągiewka: właściciel, w środku numer gracza”, „bez chorągiewki: dzikie albo niczyje” | the pennant stays at every zoom; under 50 % it is a small flag without its number |
 | „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
-| „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie” | always |
+| „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie”; until hand-picked cells exist, „Podłoże płaskimi kolorami, bez cieni i barw.” | always |
 
 „Chodzenie i budowa” gives every hex one of four states. The three land states differ in lightness
 and in their mark as well as in hue, so they read without telling red from green:
@@ -243,7 +245,10 @@ unit moves on; „· Droga, Łąka · chodzenie i budowa”; „· Głęboka wod
 of the three hex layers is on, the hex under the cursor gets a white outline.
 
 **Map pane of a wide stage.** Toggle with the header button „Pokaż mapę” / „Schowaj mapę” or M; drag
-the splitter, arrows resize it by 40 px, double click or Enter hides the pane. In Reguły the pane
+the splitter, arrows resize it by 40 px, double click or Enter hides the pane, and after Enter the focus
+goes to „Pokaż mapę”. Edge scrolling waits while the splitter is dragged. A hidden map neither moves
+nor draws: no pan, no edge scrolling, no layer toggle; the mouse line and the zoom grey out and
+„Pozycja” reads „-”. In Reguły the pane
 starts open from 1500 px window width and closed below. Selecting a point, an area or a group opens it,
 unless the author has hidden it by hand in this session. Opening a rule never moves the layout.
 

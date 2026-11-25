@@ -1,12 +1,22 @@
 import { GLYPH } from '../../../hud/dom/icons.js';
-import { button, element, setAttribute, setDisabled, setTip, write } from '../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setTip,
+  write,
+} from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
+import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
 import { SHELL_GLYPH } from './glyphs.js';
 import { type ProblemSummary, paintMark } from './marks.js';
 import { createMouseLine } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
+import { writeRich } from './rich-text.js';
 
 /** Cells across and down. */
 interface MapSize {
@@ -16,6 +26,8 @@ interface MapSize {
 
 /** What the summary's seal shows while something blocks play. */
 const BLOCKING_SIGN = '!';
+/** The readout shows whole percent; a zoom stands at a bound of the range once the readout shows it. */
+const PERCENT = 100;
 
 export interface StatusBarActions {
   readonly undo: () => void;
@@ -35,6 +47,9 @@ export interface StatusBar {
   setSummary(summary: ProblemSummary): void;
   showPosition(position: CursorPosition): void;
   setZoom(scale: number): void;
+  /** While a wide stage hides the map, the mouse line greys, the zoom is refused and the position is
+   *  blank. */
+  setMapShown(shown: boolean): void;
   dispose(): void;
 }
 
@@ -62,14 +77,11 @@ export function createStatusBar(
   const mouse = createMouseLine(words.mouse);
 
   const cells = element('span', 'editor-status__item');
-  write(
-    cells,
-    formatMessage(words.size, {
-      width: size.width,
-      height: size.height,
-      cells: pluralForm(size.height, words.cells, bcp47Tag()),
-    }),
-  );
+  const cellWord = pluralForm(size.height, words.cells, bcp47Tag());
+  writeRich(cells, words.size, { width: size.width, height: size.height, cells: cellWord }, [
+    'width',
+    'height',
+  ]);
   const nodes = nodeBounds(size);
   setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
   const position = createPositionReadout(words, nodes);
@@ -77,12 +89,14 @@ export function createStatusBar(
   const zoom = element('div', 'editor-zoom');
   const zoomOut = button('on-medallion', GLYPH.minus);
   zoomOut.setAttribute('aria-label', words.zoomOut);
-  setTip(zoomOut, words.zoomOut);
-  zoomOut.addEventListener('click', () => actions.zoom(-1));
+  zoomOut.addEventListener('click', () => {
+    if (!isDisabled(zoomOut)) actions.zoom(-1);
+  });
   const zoomIn = button('on-medallion', GLYPH.plus);
   zoomIn.setAttribute('aria-label', words.zoomIn);
-  setTip(zoomIn, words.zoomIn);
-  zoomIn.addEventListener('click', () => actions.zoom(1));
+  zoomIn.addEventListener('click', () => {
+    if (!isDisabled(zoomIn)) actions.zoom(1);
+  });
   const percent = element('span', 'editor-zoom__value');
   setTip(percent, words.zoomTip);
   zoom.append(zoomOut, percent, zoomIn);
@@ -90,6 +104,21 @@ export function createStatusBar(
 
   bar.append(undo, redo, summary, trail, mouse.element, cells, position.element, zoom);
 
+  let mapShown = true;
+  let scale = 1;
+  /** A zoom button refuses at its bound of the range, and while the map is hidden. */
+  const showZoom = (): void => {
+    const shown = Math.round(scale * PERCENT);
+    const atMin = shown <= Math.round(EDITOR_ZOOM_RANGE.min * PERCENT);
+    const atMax = shown >= Math.round(EDITOR_ZOOM_RANGE.max * PERCENT);
+    setDisabled(zoomOut, !mapShown || atMin);
+    setDisabled(zoomIn, !mapShown || atMax);
+    const bound = (template: string, at: number): string =>
+      formatMessage(template, { zoom: percentFormat.format(at) });
+    setTip(zoomOut, atMin ? bound(words.zoomMin, EDITOR_ZOOM_RANGE.min) : words.zoomOut);
+    setTip(zoomIn, atMax ? bound(words.zoomMax, EDITOR_ZOOM_RANGE.max) : words.zoomIn);
+    write(percent, percentFormat.format(scale));
+  };
   const step = (control: HTMLButtonElement, next: string | null, template: string, none: string): void => {
     setDisabled(control, next === null);
     setTip(control, next === null ? none : formatMessage(template, { step: next }));
@@ -105,9 +134,18 @@ export function createStatusBar(
       write(summaryText, text);
       setAttribute(summary, 'aria-label', `${text}. ${words.openCheck}`);
     },
-    showPosition: position.show,
-    setZoom(scale) {
-      write(percent, percentFormat.format(scale));
+    showPosition(at) {
+      position.show(mapShown ? at : null);
+    },
+    setZoom(next) {
+      scale = next;
+      showZoom();
+    },
+    setMapShown(shown) {
+      mapShown = shown;
+      mouse.element.classList.toggle('editor-mouse--off', !shown);
+      if (!shown) position.show(null);
+      showZoom();
     },
     dispose: mouse.dispose,
   };

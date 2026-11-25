@@ -7,21 +7,13 @@ import {
 } from '@open-northland/render';
 import { Container, Graphics } from 'pixi.js';
 import { nodeBounds } from '../../../view/picking.js';
+import { GRID_FROM_ZOOM, HEIGHT_NUMBERS_FROM_ZOOM, type ViewLayerId } from './catalogue.js';
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
 import { createFlatLayer, type FlatColours } from './flat.js';
-import { drawGrid } from './grid.js';
-import { createHeightsLayer } from './heights.js';
+import { drawGrid, GRID_THICK_FROM_ZOOM } from './grid.js';
+import { createHeightsLayer, type HeightRange, heightRange } from './heights.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from './range.js';
 
-/** The view bar's layers that draw from the map alone (UI.md "View layers"), in the bar's order. */
-export const VIEW_LAYERS = ['grid', 'heights', 'flat'] as const;
-export type ViewLayerId = (typeof VIEW_LAYERS)[number];
-
-/** „Siatka” draws no outline below this zoom: a hex is then under 12 px wide (34 px × 35 %). An editor
- *  design value. */
-export const GRID_FROM_ZOOM = 0.35;
-/** „Wysokości” numbers its cells from this zoom. An editor design value. */
-export const HEIGHT_NUMBERS_FROM_ZOOM = 1.5;
 /** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
@@ -79,6 +71,8 @@ export interface ViewLayersDeps {
  * view leaves that part. Nothing is drawn for a layer that is off.
  */
 export interface ViewLayers {
+  /** The map's lowest and highest height, the ends of the „Wysokości” wash. */
+  readonly heights: HeightRange;
   set(layer: ViewLayerId, on: boolean): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
@@ -94,7 +88,9 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
   };
   const root = new Container();
   const flat = createFlatLayer(cells, flatColours);
-  const heights = createHeightsLayer(cells, terrain.elevation ?? []);
+  const lane = terrain.elevation ?? [];
+  const range = heightRange(lane);
+  const heights = createHeightsLayer(cells, elevation, lane, range);
   const grid = new Graphics();
   root.addChild(flat.container, heights.wash, grid, heights.numbers);
   renderer.addViewOverlay(root);
@@ -103,6 +99,8 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
   /** The nodes each part was last drawn over; absent until it is drawn again. */
   const drawn = new Map<LayerPart, NodeRange>();
   let last: { readonly view: Viewport; readonly scale: number } | null = null;
+  /** Whether the grid was last drawn with its thick line. */
+  let thickGrid = false;
 
   /** Draw `part` over the nodes around `visible` unless they are drawn already. */
   const keep = (part: LayerPart, visible: NodeRange | null, draw: (nodes: NodeRange) => void): void => {
@@ -125,10 +123,14 @@ export function createViewLayers({ renderer, terrain, elevation, flatColours }: 
     if (numbered) keep('numbers', visible, (range) => heights.drawNumbers(cellsOf(range)));
     const outlined = on.has('grid') && scale >= GRID_FROM_ZOOM;
     grid.visible = outlined;
-    if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, elevation, nodes));
+    const thick = scale >= GRID_THICK_FROM_ZOOM;
+    if (thick !== thickGrid) drawn.delete('grid');
+    thickGrid = thick;
+    if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, cells, thick));
   };
 
   return {
+    heights: range,
     set(layer, next) {
       if (next) on.add(layer);
       else on.delete(layer);

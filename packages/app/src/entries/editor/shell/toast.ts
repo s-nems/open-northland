@@ -1,7 +1,7 @@
 import { element, write } from '../../../hud/dom/parts/dom.js';
 
 /** How long a toast stands (UI.md "Toasts and the trail"), in ms. An editor design value. */
-export const TOAST_MS = 4200;
+const TOAST_MS = 4200;
 
 /** A passing note at the bottom centre of the window, above the status bar; a new one replaces the
  *  old, so only one ever shows. It never carries a way to another place: that is the trail's. */

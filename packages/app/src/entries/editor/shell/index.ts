@@ -1,13 +1,7 @@
-import { countProblems, type ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { STAGES, type StageId } from '@open-northland/editor/model';
-import {
-  type Camera,
-  cellColoursFromGround,
-  type ElevationField,
-  type SceneTerrain,
-  type WorldRenderer,
-} from '@open-northland/render';
+import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
+import { cellColoursOf } from '../../../content/map/minimap-ground.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
@@ -23,7 +17,8 @@ import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import { createShellFrame } from './frame.js';
 import { fillHelp, menuButton } from './help.js';
 import { shellKeyOf } from './keys.js';
-import { problemSummary, type StageMark, stageMark } from './marks.js';
+import type { PaneState } from './layout.js';
+import { type Problems, problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
 import { createStagePanels } from './panels.js';
 import { createPopover, type Popover } from './popover.js';
@@ -40,19 +35,7 @@ export type { CursorPosition } from './position.js';
 
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
-/** No check runs on a map opened to look at, so it has no problem rows. */
-const NO_PROBLEMS: readonly ProblemRow[] = [];
 const OPENING_STAGE: StageId = 'terrain';
-
-/** The minimap's colour per cell, from its ground patterns as the game's minimap takes it. */
-function cellColoursOf(
-  terrain: SceneTerrain,
-  patternColours: readonly (number | undefined)[] | null,
-): Uint32Array | null {
-  const ground = terrain.ground;
-  if (ground === undefined || patternColours === null) return null;
-  return cellColoursFromGround(ground, terrain.width * terrain.height, (pattern) => patternColours[pattern]);
-}
 
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
@@ -72,6 +55,8 @@ export interface EditorShellDeps {
 /** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
 export interface EditorShell {
   showPosition(position: CursorPosition): void;
+  /** Whether the map shows: a wide stage's closed pane hides it, and then nothing draws it. */
+  mapShown(): boolean;
   /** After each drawn frame: what follows the camera and the history. */
   afterFrame(): void;
   dispose(): void;
@@ -87,9 +72,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const tips = attachTipLayer(plane, chip);
   const stageName = (stage: StageId): string => words[stage].name;
 
-  const rows = NO_PROBLEMS;
+  /** The check's rows; null until a check runs on the map. */
+  const problems: Problems = null;
   let stage: StageId = OPENING_STAGE;
-  const markOf = (id: StageId): StageMark => stageMark(id, rows, STARTED.has(id));
+  const markOf = (id: StageId): StageMark => stageMark(id, problems, STARTED.has(id));
+  let mapShown = true;
 
   const tabs = createStageTabs(words, (next) => openStage(next));
   const top = createTopBar(shell, tabs.element);
@@ -106,21 +93,37 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       zoom: (direction) => camera.zoomStep(direction),
     },
   );
-  status.setSummary(problemSummary(countProblems(rows), shell.problems, bcp47Tag()));
+  /** The summary and the tabs' marks from the check's rows, the one place that reads them. */
+  const showProblems = (): void => {
+    status.setSummary(problemSummary(problems, shell.problems, bcp47Tag()));
+    tabs.update(stage, markOf);
+  };
 
   /** Set when the uncovered part of the view moved, which a symmetric move does without a camera move. */
   let viewMoved = true;
+  const showPane = (state: PaneState): void => {
+    panels.setPane(state);
+    mapShown = state !== 'closed';
+    // A hidden map neither moves nor answers the mouse.
+    camera.setSuspended(!mapShown);
+    status.setMapShown(mapShown);
+    viewMoved = true;
+  };
   const frame = createShellFrame(
     shell,
     { top: top.element, panel: panels.element, status: status.element },
     deps.canvas,
-    (insets) => {
-      camera.setViewInsets(insets);
-      viewMoved = true;
+    {
+      onView: (insets) => {
+        camera.setViewInsets(insets);
+        viewMoved = true;
+      },
+      onPane: showPane,
+      onPaneHiddenByKey: () => panels.focusPaneButton(stage),
     },
-    (open) => panels.setPaneOpen(open),
   );
   plane.append(frame.element);
+  camera.setEdgeHold(frame.dragging);
 
   const layers = createViewLayers({
     renderer: deps.renderer,
@@ -128,7 +131,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     elevation: deps.elevation,
     flatColours: flatColoursOf(deps.terrain, deps.patternColours),
   });
-  const viewBar = createViewBar(shell, (layer, on) => layers.set(layer, on));
+  const viewBar = createViewBar(shell, layers.heights, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
@@ -137,14 +140,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
-  frame.view.append(viewBar.element, viewBar.legend, minimap.element);
-  const toasts = createToasts(plane);
+  frame.view.append(viewBar.element, minimap.element);
+  const toasts = createToasts(frame.element);
 
-  const library = createPopover(frame.element, top.library, 'editor-library');
+  const library = createPopover(frame.element, top.library, 'editor-library', shell.library);
   const libraryNote = element('p', 'editor-note');
   write(libraryNote, shell.libraryNotBuilt);
   library.body.append(libraryNote, menuButton(deps.onLeave));
-  const help = createPopover(frame.element, top.help, 'editor-help');
+  const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
   fillHelp(help.body, shell, deps.onLeave);
   const popovers: readonly Popover[] = [library, help];
   top.library.addEventListener('click', () => toggle(library));
@@ -159,12 +162,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     stage = next;
     frame.setStage(next);
     panels.show(next);
-    tabs.update(next, markOf);
+    showProblems();
     trail.stageOpened(next);
   }
 
   /** Undo or redo one step; a step of another stage opens that stage and leaves the way back. */
   function travel(direction: 'undo' | 'redo'): void {
+    // Nothing to step to, or a step still being made, which a history refuses to undo.
+    if ((direction === 'undo' ? history.nextUndo : history.nextRedo) === null) return;
     const from = stage;
     const step: StepInfo | null = direction === 'undo' ? history.undo() : history.redo();
     if (step === null) return;
@@ -198,8 +203,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (key === 'help') return toggle(help);
       if (open !== undefined) return;
       if (key === 'undo' || key === 'redo') travel(key);
-      else if (key === 'flatView') viewBar.toggle('flat');
-      else frame.togglePane();
+      else if (key === 'flatView') {
+        if (mapShown) viewBar.toggle('flat');
+      } else frame.togglePane();
     },
     { signal: lifetime.signal },
   );
@@ -224,6 +230,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     step === null ? null : editorText(words, step.name);
   return {
     showPosition: status.showPosition,
+    mapShown: () => mapShown,
     afterFrame() {
       tips.refresh();
       const view = camera.camera();
@@ -235,6 +242,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         layers.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
+        viewBar.setZoom(scale);
       }
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
@@ -244,6 +252,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     dispose() {
       lifetime.abort();
+      camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
       minimap.dispose();
       layers.dispose();
