@@ -1,65 +1,30 @@
 // @vitest-environment jsdom
 
 import type { MetaDocument } from '@open-northland/data/map-format';
-import { createHistory, type History } from '@open-northland/editor/history';
-import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { createHistory } from '@open-northland/editor/history';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
-import { createTextsStage, type TextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
-import { type EditorMessages, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-
-/** Design px the table's view is tall: every row of the fixture fits. */
-const VIEW_HEIGHT = 900;
-
-class NoResizes {
-  observe(): void {}
-  disconnect(): void {}
-}
-
-interface Opened {
-  readonly words: EditorMessages;
-  readonly model: MapModel;
-  readonly history: History;
-  readonly stage: TextsStage;
-  /** The rules the stage asked the Rules stage to open. */
-  readonly opened: readonly string[];
-}
+import { createTextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  openTextsStage,
+  settled,
+  stubTextsLayout,
+  tabNamed,
+} from '../../../../support/texts-stage.js';
 
 /** The Texts stage over the texts fixture, whose English misses 8 texts, on „Teksty reguł”. */
-async function open(kind: MetaDocument['kind'] = 'scenario'): Promise<Opened> {
-  const words = await loadEditorMessages('pol');
+async function open(kind: MetaDocument['kind'] = 'scenario') {
   const { map } = textsFixture();
-  const model = openMapModel({ ...map, meta: { ...map.meta, kind } });
-  const history = createHistory();
-  const opened: string[] = [];
-  const stage = createTextsStage({
-    words,
-    model,
-    history,
-    frame: () => document.body,
-    scale: () => 1,
-    openRule: (rule) => opened.push(rule),
-    toast: () => {},
-  });
-  document.body.append(stage.element);
+  const opened = await openTextsStage({ ...map, meta: { ...map.meta, kind } });
   click(tabNamed('Teksty reguł'));
-  return { words, model, history, stage, opened };
+  return opened;
 }
 
-const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const key = (target: Element, init: KeyboardEventInit) =>
-  target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
-const tabNamed = (name: string) => {
-  const found = [...document.querySelectorAll('.on-tab')].find((tab) => tab.textContent?.startsWith(name));
-  if (found === undefined) throw new Error(`no tab ${name}`);
-  return found;
-};
-const buttonNamed = (name: string) => {
-  const found = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === name);
-  if (found === undefined) throw new Error(`no button ${name}`);
-  return found;
-};
 /** The „Gdzie” of each listed row, in order. */
 const places = () =>
   [...document.querySelectorAll<HTMLElement>('.editor-texts__row')]
@@ -81,19 +46,8 @@ const commit = (field: HTMLTextAreaElement, value: string) => {
   field.value = value;
   field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 };
-const settled = () => Promise.resolve();
 
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', NoResizes);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
+beforeEach(stubTextsLayout);
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -128,7 +82,7 @@ describe('the Texts stage', () => {
       'Dodatki: Dostawy uzbrojenia w czasieTytuł komunikatu',
     ]);
     click(document.querySelector('.editor-texts__link:not([hidden])') as Element);
-    expect(opened).toEqual(['r1']);
+    expect(opened.map(({ rule }) => rule)).toEqual(['r1']);
   });
 
   it('opens the missing texts of a language from its chip, the count the same as the list', async () => {
