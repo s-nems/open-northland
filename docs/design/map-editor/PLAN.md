@@ -334,6 +334,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-04a | Read-only world view | medium | M2-02, S3 | - | no | done |
 | M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
 | M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
+| M2-05b | Hex layers and the hex line | medium | M2-05, M2-04b | - | no | todo |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
 | M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
@@ -974,6 +975,22 @@ Goal: the frame of the approved mockup around the live view.
 - Verify: unit tests of the trail (a new entry replaces the old; returning to the origin stage clears
   it) and of the key map (no stage letter reuses V or M); preview at 1366 x 768 and 2560 wide; focus
   order; owner review against M0-D2.
+
+#### M2-05b Hex layers and the hex line (medium)
+Goal: the view layers „Chodzenie i budowa” and „Zajęte hexy” and the status bar's line about the hex
+under the cursor, as UI.md "View layers" states them.
+- Read: UI.md section 2 "View layers"; the mockup's `map-layers.js` for the look.
+- Scope: `packages/app/src/entries/editor/view/` and `shell/`. The editor world's snapshot gives, per
+  half-cell node, whether a settler can walk it, whether a building can stand on it, and what
+  occupies it (blocking or only holding the node); the layers draw from that, by what the screen
+  shows, never by a pass over the map per frame. M2-05 keeps the view bar, the legend and the layers
+  that need no world („Siatka”, „Wysokości”, „Rodzaje podłoża”); „Zasoby złóż” and „Okolice startów”
+  stay with M4 and M5.
+- From M0-D2: a hex on screen is the half-cell node's rhombus, odd rows shifted half a step, as
+  `halfCellToScreen` places it. Outlines leave under 12 px a hex, marks under 17 px, colours stay.
+- Verify: unit tests of a node's state from a synthetic world (ground, water, an object's footprint,
+  a unit); `bench:editor` at full zoom out on 650 x 650 with both layers on, inside the frame budget;
+  screenshots beside the mockup.
 
 #### M2-06 Undo history (medium)
 Goal: one history per map across stages, its sub-maps included, each step named and tagged with its
