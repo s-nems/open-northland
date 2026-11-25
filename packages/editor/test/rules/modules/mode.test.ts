@@ -10,12 +10,11 @@ const SAVED = { release: '0.9.1', at: '2026-11-02T10:00:00Z' };
 const meta = () => openedFixture().map.meta;
 
 describe('mode of this map', () => {
-  it('names the map it was copied from, or the first other map listed, with this map’s title', () => {
-    const own = meta().identity.id;
-    expect(blankMode(meta(), [own, 'fjord'])).toEqual({ of: 'fjord', name: { pol: 'Dolina' } });
+  it('names the map it was copied from, or the first map listed, with this map’s title', () => {
+    expect(blankMode(meta(), ['fjord', 'forteca'])).toEqual({ of: 'fjord', name: { pol: 'Dolina' } });
     const copy = { ...meta(), origin: { kind: 'editor' as const, copyOf: 'forteca' } };
     expect(blankMode(copy, ['fjord'])?.of).toBe('forteca');
-    expect(blankMode(meta(), [own, 'Not A Map'])).toBeNull();
+    expect(blankMode(meta(), [])).toBeNull();
   });
 
   it('switches on and off in the meta document as one undo step, the script as it was', () => {

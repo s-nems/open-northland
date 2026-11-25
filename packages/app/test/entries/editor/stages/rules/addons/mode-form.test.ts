@@ -5,6 +5,7 @@ import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js'
 import {
   click,
   input,
+  MAPS,
   notes,
   openAddons,
   pick,
@@ -39,6 +40,14 @@ describe('the mode form', () => {
     type('mode.name', ' ');
     expect(notes()).toEqual([opened.words.mode.refusals.nameNeeded]);
     expect(input('mode.name').value).toBe('Dolina');
+  });
+
+  it('offers no map whose id a map of the format cannot name, as an installed map may have', async () => {
+    await openAddons(rulesScript(), MODE, [{ id: 'Fjord_V2', title: 'Fiord 2' }, ...MAPS]);
+    const labels = [
+      ...shownForm().querySelectorAll('[data-key="mode.of"] ~ [role="listbox"] [role="option"]'),
+    ].map((option) => option.textContent);
+    expect(labels.some((label) => label?.includes('Fjord_V2'))).toBe(false);
   });
 
   it('says so while the game lists no other map, its switch unavailable', async () => {

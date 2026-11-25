@@ -58,12 +58,12 @@ function modeOf(meta: MetaDocument): Mode {
 }
 
 /**
- * A mode to switch on: of the map this one was copied from, or else of the first of `maps` other than
- * this one, named as this map is titled. Null when there is no map to be a mode of.
+ * A mode to switch on: of the map this one was copied from, or else of the first of `maps`, the ids
+ * of the format's maps other than this one, named as this map is titled. Null when there is no map to
+ * be a mode of.
  */
 export function blankMode(meta: MetaDocument, maps: readonly string[]): Mode | null {
-  const own = meta.identity.id;
-  const of = meta.origin.copyOf ?? maps.find((id) => id !== own && MapId.safeParse(id).success);
+  const of = meta.origin.copyOf ?? maps[0];
   return of === undefined ? null : { of, name: { ...meta.title } };
 }
 

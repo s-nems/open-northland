@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS } from '@open-northland/data/map-format';
+import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, MapId } from '@open-northland/data/map-format';
 import {
   blankMode,
   type Mode,
@@ -25,7 +25,10 @@ const OF_KEY = 'mode.of';
 export function createModeForm(deps: AddonFormDeps & { readonly maps: readonly MapChoice[] }): AddonForm {
   const words = deps.words.mode;
   const { model } = deps;
-  const others = deps.maps.filter((map) => map.id !== model.meta.identity.id);
+  // A map a mode names is a map id of the format; an installed map's id may not be one.
+  const others = deps.maps.filter(
+    (map) => map.id !== model.meta.identity.id && MapId.safeParse(map.id).success,
+  );
   return createAddonForm<Mode, ModeRefusal>(deps, {
     key: 'mode',
     name: deps.words.kinds.mode.name,
