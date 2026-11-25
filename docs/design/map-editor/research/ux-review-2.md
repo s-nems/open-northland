@@ -280,7 +280,7 @@ Strings that are wrong, stiff or inconsistent with GLOSSARY.md. Everything not l
 | Group detail | Nikogo z mapy; reguła ze słowem „grupa” | Usuń wszystkich z grupy; reguła z polem „grupa” |
 | Row tag | wył. | wył. na starcie (tooltip already says it; the tag is read as „pominięta”) |
 | Players stub | 2 null | 2 czerwony (the lobby colour name, as the chips do) |
-| Texts stub | zajęte 3,1 z 32 MiB | SPEC's cap is 16 MiB of files in one map; use one number |
+| Texts stub | zajęte 3,1 z 32 MiB | SPEC's cap is 24 MiB of files in one map; use one number |
 
 Consistency notes: the chip writes „0 Osada Eryka”, the sentence „gracza 0 (Osada Eryka)”, Check
 „Gracz 3 Kupcy z południa”. Use the bracket form in running text everywhere. "Zniszczenie wrogów" on
@@ -385,7 +385,7 @@ missing-translation list is this table with the filter on, reached from the lang
 the Check row. Odprawy: page list left; one page editor with the single layout (title, text, picture
 slot, voice slot) and a preview drawn as the mission book; text and voice per language; „Używają jej
 reguły” with links. Pliki: a drop area and a list with kind, size, where used, preview or play,
-replace, remove; one budget bar („zajęte 3,1 z 16 MiB”) with the per-file caps stated at the drop
+replace, remove; one budget bar („zajęte 3,1 z 24 MiB”) with the per-file caps stated at the drop
 area; after conversion say „Nagranie zmniejszono z 4,2 do 0,6 MiB”.
 
 **Empty state.** Potyczka: name, description and picture only, with the line „Potyczka nie potrzebuje

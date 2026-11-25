@@ -148,7 +148,7 @@ The probe scripts were throwaway and are not in the repository.
   lists take the worst map's share in [derived-lanes.md](derived-lanes.md) (0.15% of cells for
   `shade`, 0.34% of nodes for `roughness`), roads 0.5% of nodes. The other four documents are the
   largest of each kind in the converted corpus: Walhalla's script (0.47 MB), the largest briefing
-  (1.02 MB), strings and meta. Assets, where named, are 16 random 1 MiB files, the 16 MiB cap.
+  (1.02 MB), strings and meta. Assets, where named, are 16 random 1 MiB files, 16 MiB in all (the map cap is 24 MiB, FORMAT.md "Assets").
 - **Web.** `browserInstalledMapStorage()` from `packages/app/src/content/map-source/storage.ts`
   bundled unchanged, in the page or in a module worker. Chromium 158.0.8127.18 through Playwright
   1.65.0, `channel: 'chromium'`, headless, `--mute-audio`, a persistent temporary profile.
@@ -250,8 +250,8 @@ so continents can share it.
   free on the volume. The failed map left no file and no record, the 26 others stayed whole;
   overwriting a stored map failed the same way and kept the old copy; a 0.47 MB script write passed.
 - Web, the app's budget: `MAX_INSTALLED_MAP_BYTES` is 512 MiB counted from the uncompressed
-  `record.size`, and a user's maps are never evicted, so about 20 maps of 1000 x 1000 (11 with full
-  assets, 45 of 650 x 650) fill it; the next install throws `MapStorageFullError` before any write.
+  `record.size`, and a user's maps are never evicted, so about 20 maps of 1000 x 1000 (11 with 16 MiB
+  of assets, 45 of 650 x 650) fill it; the next install throws `MapStorageFullError` before any write.
 - Desktop: no budget. On a 150 MB volume 5 packs fitted and the 6th failed with `ENOSPC`; the staged
   generation was removed, the manifest kept its 5 maps, and overwriting a stored map failed too, since
   the new generation is written before the old one goes, so a full pack of free space is needed. The

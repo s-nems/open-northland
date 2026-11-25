@@ -28,7 +28,7 @@ M0-S7. The probe scripts were throwaway and live outside the repository.
 
 ## Corpus against the caps
 
-| What | p50 | p90 | p99 | max | Over the cap |
+| What | p50 | p90 | p99 | max | Over 1 MiB a recording or 16 MiB a map |
 | --- | --- | --- | --- | --- | --- |
 | Briefing picture (239 distinct PNG) | 40 KiB | 92 KiB | 143 KiB | 151 KiB, 574 x 434 | none over 2 MiB; the longest side is 593 px |
 | Menu picture (65) | | | | 52 KiB, 350 px | none |
@@ -40,6 +40,9 @@ M0-S7. The probe scripts were throwaway and live outside the repository.
 | Assets of a map (107), Opus 24 kbit/s | 0.10 MiB | 1.65 MiB | 2.39 MiB | 14.46 MiB | none over 16 MiB |
 | Assets of a map, Opus 32 kbit/s | 0.10 MiB | 2.04 MiB | 3.04 MiB | 18.98 MiB | 1 |
 | Assets of a map, Opus 48 kbit/s | 0.10 MiB | 2.86 MiB | 4.32 MiB | 28.02 MiB | 1 |
+
+Against the caps of FORMAT.md "Assets" (1.5 MiB a recording, 24 MiB a map, recordings at 32 kbit/s)
+nothing is over: the longest clip is 1,026 KiB and the largest map 18.98 MiB.
 
 32 maps carry recordings and 97 pictures. No map exceeds 32 MiB once converted; as WAV one does.
 The most assets on one map is 94. The largest maps by asset bytes:
@@ -54,7 +57,7 @@ The most assets on one map is 94. The largest maps by asset bytes:
 | `northland-campaign_02_02` | 1 | 12 | 4 | 8.8 | 11.1 MiB | 1.53 MiB | 2.02 MiB | 2.99 MiB | 0.68 MiB |
 
 `straznicypolnocy` alone, without its sub-maps, holds 96.3 MiB of WAV. It has one human seat, so it
-never travels to a room; the 16 MiB map cap decides whether it loads at all. The most picture bytes on
+never travels to a room; the 24 MiB map cap decides whether it loads at all. The most picture bytes on
 one map is 0.70 MiB (`northland-campaign_02_04`).
 
 The corpus's 298 minutes of speech encode in Node at about 51 times real time per bit rate under a
@@ -81,7 +84,7 @@ load of 10 to 20, so converting every shipped recording costs about 6 minutes of
   bytes, `eac9e6e96d5fbe6d...`), so one source recording gets one asset id at import and at upload.
   WebCodecs gives other bytes (243,626 at 32 kbit/s) and Node has no WebCodecs.
 - **Output.** 60 s is 180 KiB at 24 kbit/s, 237 KiB at 32 and 353 KiB at 48. 1 MiB holds 5.7 minutes
-  at 24 kbit/s, 4.3 at 32 and 2.9 at 48.
+  at 24 kbit/s, 4.3 at 32 and 2.9 at 48; 1.5 MiB, the recording cap, holds about 6.5 minutes at 32.
 - **Decoding inputs.** WAV goes through `decodeWav` (`packages/formats/src/audio/wav.ts`), which reads
   8 and 16-bit PCM and IMA ADPCM, about 15 ms for 60 s. Everything else goes through
   `decodeAudioData` on an `OfflineAudioContext` at 48 kHz, 28 to 67 ms for 60 s with no long task;
@@ -129,17 +132,22 @@ as today's version 3 envelope) plus 16.0 MiB of real assets (113: the corpus's h
 - Fits `MAX_BLOB_BYTES` (32 MiB, `packages/net-protocol/src/limits.ts`) with 13.8 MiB to spare and the
   relay's message bound `MAX_BLOB_MESSAGE_BYTES` (42.7 MiB). A 1000 x 1000 map's documents (about
   6.1 MB gzip, [lane-encoding.md](lane-encoding.md)) plus 16 MiB of assets also fit.
+- **With 24 MiB of assets, computed.** Not measured: the gzip is the documents' gzip plus the assets'
+  raw size, so the largest map's documents with 24 MiB of random bytes give about 26.4 MiB of gzip
+  and 35.2 MiB (36.9 MB) on the wire. That fits `MAX_BLOB_BYTES` with 5.6 MiB to spare and the
+  message bound. A 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to about 29.9 MiB.
 - **Bounds to raise.** The inflate bound of a received envelope is `MAX_MAP_DOCUMENT_BYTES` + 1 KiB
   (64 MiB, `packages/app/src/content/transfer/codec.ts`); with assets it must be 64 MiB plus the
-  base64 of 16 MiB (21.3 MiB) plus overhead, about 85.4 MiB (89,500,000 bytes). The room map cache
-  keeps at most 64 MiB (`MAX_CACHED_MAP_BYTES`, `cache-store.ts`) over four maps; one such envelope is
-  24.3 MiB as stored text, so the cache holds two.
+  base64 of the 24 MiB map cap (32 MiB) plus overhead, about 96 MiB (100,700,000 bytes, computed).
+  The room map cache keeps at most 64 MiB (`MAX_CACHED_MAP_BYTES`, `cache-store.ts`) over four maps
+  (`MAX_CACHED_MAPS`); one envelope with 24 MiB of assets is about 35.2 MiB as stored text
+  (computed), so the cache holds one, 128 MiB would hold three and four need 144 MiB.
 - **Joining player, Chromium, load 22:** base64 to bytes 5 ms, inflate 101 ms, `JSON.parse` 41 ms,
   assets from base64 4 ms, no long task. The sender's `JSON.stringify` and gzip: 942 ms, asynchronous.
 - **Relay.** The relay keeps the creator's map text for the room's life
-  (`packages/net-server/src/relay/lobby/transfers.ts`), up to about 25 MB per room with assets
-  against 2.4 MB for the largest map's documents today. 25.4 MB takes about 20 s at 10 Mbit/s and 4 s
-  at 50 Mbit/s.
+  (`packages/net-server/src/relay/lobby/transfers.ts`), against 2.4 MB for the largest map's
+  documents today: 25.4 MB with the measured 16 MiB of assets, about 20 s at 10 Mbit/s and 4 s at
+  50 Mbit/s; about 37 MB with 24 MiB (computed), about 30 s at 10 Mbit/s and 6 s at 50 Mbit/s.
 
 ## Upload formats in Chromium
 
@@ -162,10 +170,15 @@ and `OffscreenCanvas.convertToBlob`:
 The mission book draws a picture in a 318 x 230 CSS px box and enlarges it at most 1.25 times
 (`FIGURE`, `packages/app/src/hud/dom/mission-book/markup.ts`).
 
+## Decided
+
+- **Rate.** Recordings are encoded at 32 kbit/s (FORMAT.md "Recording conversion"): it is near common
+  practice for speech in Opus, and the sources are old recordings that are already lossy. No listening
+  test was run; the waveform signal-to-noise ratio (17 dB at every rate) is no measure of a perceptual
+  codec.
+
 ## Not settled
 
-- **Listening.** Whether 24 kbit/s is good enough for narration is a listening judgement; the waveform
-  signal-to-noise ratio (17 dB at every rate) is no measure of a perceptual codec.
 - Electron's codec set (AAC, MP3), Firefox and Safari were not tested.
 - The PNG sizes of photographs come from a synthetic picture; real photographs differ.
 - The test recording is cleaner than a microphone; the corpus clips are the real speech sample.

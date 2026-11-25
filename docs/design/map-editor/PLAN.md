@@ -485,12 +485,13 @@ Goal: the autosave cost on both platforms, before M2-07 and M9-01 fix a cadence.
 
 #### M0-S7 Briefing assets and Opus in the browser (small)
 Goal: confirm the starting caps and how voices are converted on upload.
-- Delivers: sizes and durations of the corpus's briefing pictures and voices against 2 MiB, 1 MiB,
-  16 MiB per map and the 32 MiB room budget; encode time and chunk size of the pipeline's wasm Opus
+- Delivers: sizes and durations of the corpus's briefing pictures and voices against 2 MiB, 1.5 MiB,
+  24 MiB per map and the 32 MiB room budget; encode time and chunk size of the pipeline's wasm Opus
   encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`) with
   `packages/formats/src/audio/ogg-opus.ts` in a browser page, for a 60 s recording; playback through
   the game's Opus path (`packages/audio/src/web/engine/sample-cache.ts`); the envelope with 16 MiB of
-  assets against the raised bounds (FORMAT.md U7, U8).
+  assets against the raised bounds (FORMAT.md U7, U8). Its "Over the cap" counts are against 1 MiB and
+  16 MiB; its maximum sizes settle the 1.5 MiB and 24 MiB caps.
 
 #### M0-D1 Spike outcomes into FORMAT.md (small, design, owner review)
 Goal: the format is closed except where a spike can still change it. This package writes each such
@@ -737,10 +738,15 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   (`mapDeliveryAllowed`, `codec.ts`). A room never sends sub-map documents. FORMAT.md "Engine work" items
   14 and 15 (documents). Not: sending assets through a room (M7-04).
 - Raised bounds (FORMAT.md "Engine work" item 15): the inflate bound of a received envelope from
-  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 16 MiB of assets and their
-  keys, about 85.4 MiB; `MAX_CACHED_MAP_BYTES` (`cache-store.ts`) from 64 to 128 MiB, since one envelope
-  with 16 MiB of assets is 24.3 MiB of stored text. `MAX_BLOB_BYTES` and the relay's message bound
-  stay.
+  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 24 MiB of assets (32 MiB) and
+  their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES` (`cache-store.ts`)
+  from 64 to 144 MiB, a proposal: one envelope with 24 MiB of assets is about 35.2 MiB of stored text
+  (computed), so 128 MiB holds three and the four maps `MAX_CACHED_MAPS` keeps need 144 MiB.
+  `MAX_BLOB_BYTES` and the relay's message bound stay: an envelope with 24 MiB of assets is about
+  26.4 MiB of gzip (computed).
+- From the recording decision: the bounds above are computed from the 16 MiB measurement of
+  [briefing-assets.md](research/briefing-assets.md); the unit test builds its envelope with 24 MiB of
+  assets.
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
   `ON_RELAY_PARITY=on npm run test:content`; a unit test that an envelope at the raised inflate bound
   decodes and one byte past it is refused.
@@ -762,6 +768,8 @@ reaches the page as a reason it can name.
   `Error` that `localImportMessage` (`packages/app/src/entries/main-menu/catalogue/local-import.ts`)
   reads as a generic failure. The record and manifest versions bump with their fixtures if their
   layouts change. Not: the editor's save (M2-07), the save states (M9-01).
+- From the recording decision: [lane-encoding.md](research/lane-encoding.md) measured writes and
+  quota with 16 MiB of assets; a write timing taken here uses 24 MiB, the map cap.
 - From M0-S6, worth carrying into the tests: a stored map survives a refused write whole, checked
   against a store whose space is really used up (a small disk image for the desktop store and for a
   browser profile, since the DevTools quota override has no effect in Chromium 158).
@@ -1369,7 +1377,7 @@ from S7.
   through `createImageBitmap` and an `OffscreenCanvas` to PNG, scaled to 1024 px on the longer side and
   stepped down by a quarter while the PNG exceeds 2 MiB. Accepted and refused inputs as FORMAT.md
   lists them; a refused file names its reason. Never encode on the main thread: there a 60 s
-  recording is one 0.8 s task.
+  recording is one 0.9 s task.
 - Verify: unit tests that equal bytes give one asset, that a file over its cap is refused with its
   reason, that an undecodable file is refused with its reason, and that a picture over 2 MiB at
   1024 px steps down until it fits; preview playing a voice in a match.
@@ -1381,9 +1389,12 @@ Goal: a joining player receives pictures and voices with the documents, inside t
 (`packages/net-protocol/src/limits.ts:52`).
 - Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 4 to 5 with its
   fixture. The relay keeps the creator's map text for the room's life
-  (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 25 MB per room with 16 MiB of
+  (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
   assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
-  25.4 MB (20 s at 10 Mbit/s).
+  37 MB (30 s at 10 Mbit/s), both computed.
+- From the recording decision: re-measure the envelope of
+  [briefing-assets.md](research/briefing-assets.md) with 24 MiB of assets (gzip, wire size, the
+  joiner's decode) in place of the computed numbers above.
 - Verify: `npm run test:slow`, `ON_RELAY_PARITY=on npm run test:content`; a two-browser room in a
   preview.
 - From M0-S7: its envelope builder that packs a map's documents with real assets as base64 in the
@@ -1692,21 +1703,23 @@ Ranked by how likely they are to sink the branch.
    `put` of its 24.55 MB terrain is a single 37 ms task, so lane-by-lane chunking does not help. A worker
    that encodes and writes leaves the page 7 ms (4 ms) on web; on desktop a `maps.commit` from the page
    costs 11 to 22 ms, and a worker posting over a `MessagePort` to the shell 7 to 9 ms. Wall time is
-   120 to 180 ms. A whole-pack autosave writes 26 MB at 1000 x 1000 (43 MB with 16 MiB of assets) raw on
-   desktop and about 9 MB compressed on web, also for a one-word rule edit, and at a full disk or quota
+   120 to 180 ms. A whole-pack autosave writes 26 MB at 1000 x 1000 (43 MB with 16 MiB of assets,
+   about 51 MB with 24 MiB computed) raw on desktop and about 9 MB compressed on web, also for a
+   one-word rule edit, and at a full disk or quota
    the overwrite of a stored map fails on both while a small document write still passes. Loading
    costs 593 ms at 1000 x 1000, 400 of them `groundLattice`. Numbers in
    [lane-encoding.md](research/lane-encoding.md) "Library writes at size".
 8. **Briefing files do not fit a room.** A room sends words only today (`codec.ts:28`). Spike
    M0-S7 may lower the caps or keep networked play to words (an option). Result: the files travel;
-   the byte caps stay, recordings go to 24 kbit/s and the picture side cap to 1024 px. At 24 kbit/s
-   every corpus map fits 16 MiB, the largest (`straznicypolnocy`, 104 MiB of WAV) at 14.46 MiB; at
-   32 kbit/s it is 18.98 and the loader would refuse it. No picture comes near 2 MiB (largest
-   151 KiB, 593 px), no recording near 1 MiB (largest 777 KiB). The pipeline's WebAssembly encoder
+   recordings are encoded at 32 kbit/s under a 1.5 MiB recording cap and a 24 MiB map cap, and the
+   picture side cap is 1024 px. At 32 kbit/s every corpus map fits 24 MiB, the largest
+   (`straznicypolnocy`, 104 MiB of WAV) at 18.98 MiB. No picture comes near 2 MiB (largest
+   151 KiB, 593 px), no recording near 1.5 MiB (largest 1,026 KiB). The pipeline's WebAssembly encoder
    runs in a page through its own loader (392 KiB of wasm, 146 KiB brotli) and gives the bytes Node
-   gives; a 60 s recording takes about 0.8 s, one long task on the main thread and none in a worker.
+   gives; a 60 s recording takes about 0.9 s, one long task on the main thread and none in a worker.
    `SampleCache` plays the result sample-exact, but narration takes WAV only (M1-05). An envelope
-   with 16 MiB of assets is 18.19 MiB of gzip, inside 32 MiB once two bounds are raised (M1-08).
+   with 16 MiB of assets measured 18.19 MiB of gzip; with 24 MiB it is about 26.4 MiB (computed),
+   inside 32 MiB once two bounds are raised (M1-08).
    Numbers in [briefing-assets.md](research/briefing-assets.md).
 9. **Parallel agents collide.** Shared files: the mockup, the editor catalogue, `world-renderer.ts`.
    Retired by the conflicts column, per-stage catalogue files, per-folder exports and one integrator

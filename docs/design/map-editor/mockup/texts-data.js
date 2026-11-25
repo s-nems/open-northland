@@ -19,8 +19,8 @@ export const LANGUAGES = [
 export const languageOf = (id) => LANGUAGES.find((language) => language.id === id);
 
 export const BYTES_PER_MIB = 1024 * 1024;
-export const MAP_BUDGET_BYTES = 16 * BYTES_PER_MIB;
-export const CAP_BYTES = { picture: 2 * BYTES_PER_MIB, voice: BYTES_PER_MIB };
+export const MAP_BUDGET_BYTES = 24 * BYTES_PER_MIB;
+export const CAP_BYTES = { picture: 2 * BYTES_PER_MIB, voice: 1.5 * BYTES_PER_MIB };
 export const FILE_KINDS = { picture: 'Obraz', voice: 'Nagranie lektora' };
 // The game's own words for these two settings (lobby "Pogoda", settings "Muzyka").
 export const WEATHERS = ['Mapa', 'Zmienna', 'Zima', 'Wyłączona'];

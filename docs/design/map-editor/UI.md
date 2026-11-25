@@ -791,7 +791,7 @@ this table edit the same record.
   assets against the relay limit). Each: plain fill under 85 percent, striped gold from 85, striped red
   at 100.
 - Drop area with „Dodaj plik” and the caps: a picture at most 2 MiB and 1024 px a side, stored as PNG,
-  a larger one scaled down; a recording at most 1 MiB after conversion to Ogg Opus (about 5 minutes);
+  a larger one scaled down; a recording at most 1.5 MiB after conversion to Ogg Opus (about 6.5 minutes);
   the minimap is never uploaded. Under it the line „Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP,
   AVIF; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.” (FORMAT.md "Recording conversion", "Picture
   conversion").
@@ -805,8 +805,8 @@ this table edit the same record.
 - Error state: a refused file adds nothing and shows a red alert row under the drop area with the
   reason and „Rozumiem”. It stays until dismissed or the next upload. The reasons: „Nie umiem odczytać
   pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
-  „Nagranie „wstep.wav” po konwersji ma 1,2 MiB, limit to 1 MiB (około 5 minut). Skróć je albo
-  podziel.”; „Plik nie mieści się w limicie mapy: 15,8 MiB zajęte, ten ma 0,6 MiB, limit 16,0 MiB.”
+  „Nagranie „wstep.wav” po konwersji ma 1,8 MiB, limit to 1,5 MiB (około 6,5 minuty). Skróć je albo
+  podziel.”; „Plik nie mieści się w limicie mapy: 23,8 MiB zajęte, ten ma 0,6 MiB, limit 24,0 MiB.”
 - File table: name with a kind glyph, kind, size (a recording also shows its size before conversion),
   „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz”, „Zastąp” (keeps every
   use), „Usuń” (asks when the file is used; the uses become empty).
@@ -838,7 +838,7 @@ this table edit the same record.
   third is over the picture cap on purpose). No bytes are read, converted or played.
   The conversion state, the scaled-down toast and the unreadable-file reason are not shown.
 - „Podgląd”, „Odtwórz” and „Zastąp” answer with a toast. Pictures are labelled placeholders.
-- One budget bar, labelled as what the room sends, against the 16 MiB asset cap; the editor shows the
+- One budget bar, labelled as what the room sends, against the 24 MiB asset cap; the editor shows the
   two bars above. Their 85 and 100 percent looks and the over-budget Check row cannot be reached with
   the demo files.
 - English texts of the demo are a small fixed dictionary; every fifth rule text is left untranslated.
