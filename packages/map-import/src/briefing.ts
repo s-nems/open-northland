@@ -16,6 +16,7 @@ import {
   MAX_LABEL_CHARS,
   type Page,
   PageId,
+  uniqueLabel,
 } from '@open-northland/data/map-format';
 import {
   DEFAULT_HYPERTEXT_CHARACTERS,
@@ -180,8 +181,6 @@ function readPage(folder: MapFolder, lang: string, id: number): string | undefin
 
 /** The label of a page that shows no title, followed by its cutscene id. */
 const UNTITLED_PAGE = 'Strona';
-/** The first repeat of a label gets this number, the next one more. */
-const FIRST_REPEAT = 2;
 
 /**
  * The briefing document of the pages `ids` names, in that order: each page converted as `pages`
@@ -241,17 +240,6 @@ function firstTitleLine(converted: Partial<Record<Language, readonly HypertextBl
     if (line !== undefined) return line.slice(0, MAX_LABEL_CHARS);
   }
   return undefined;
-}
-
-/** `label`, or with ` (2)`, ` (3)` once a page already took it; the taken labels grow by the answer. */
-function uniqueLabel(label: string, taken: Set<string>): string {
-  let unique = label;
-  for (let repeat = FIRST_REPEAT; taken.has(unique); repeat++) {
-    const suffix = ` (${repeat})`;
-    unique = `${label.slice(0, MAX_LABEL_CHARS - suffix.length)}${suffix}`;
-  }
-  taken.add(unique);
-  return unique;
 }
 
 /** The languages the briefing's recordings speak, in registry order. */

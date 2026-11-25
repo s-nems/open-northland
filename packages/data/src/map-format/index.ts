@@ -6,6 +6,7 @@ export {
   convertedPictureFile,
   type Page,
   type PageBlock,
+  uniqueLabel,
 } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export { AiCondition, AiTask, type ComputerSeat, computerReferences } from './computer.js';

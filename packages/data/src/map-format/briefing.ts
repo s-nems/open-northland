@@ -10,7 +10,7 @@ import {
 import { boundedLists, MAX_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { ASSET_ID_HEX_DIGITS, AssetId, Label, PageId, TextId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, AssetId, Label, MAX_LABEL_CHARS, PageId, TextId } from './ids.js';
 
 const MAX_BLANK_LINES = 20;
 /** A converted page names its picture by file, the asset's id with this extension. */
@@ -54,6 +54,21 @@ const PageBlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('blank'), lines: z.number().int().min(1).max(MAX_BLANK_LINES) }),
 ]);
 export type PageBlock = z.infer<typeof PageBlock>;
+
+/** The first repeat of a label gets this number, the next one more. */
+const FIRST_REPEAT = 2;
+
+/** `label`, or with ` (2)`, ` (3)` once a page already took it, cut to fit; the taken labels grow by
+ *  the answer. */
+export function uniqueLabel(label: string, taken: Set<string>): string {
+  let unique = label;
+  for (let repeat = FIRST_REPEAT; taken.has(unique); repeat++) {
+    const suffix = ` (${repeat})`;
+    unique = `${label.slice(0, MAX_LABEL_CHARS - suffix.length)}${suffix}`;
+  }
+  taken.add(unique);
+  return unique;
+}
 
 /** A page's label is the name the author and the rules see; the player never sees it. */
 const pageName = { id: PageId, label: Label };
