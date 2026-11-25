@@ -1,8 +1,9 @@
-/** The most characters of a map's text the interface shows outside a field, an editor design value:
+/** The most code points of a map's text the interface shows outside a field, an editor design value:
  *  a hostile map may hold megabytes in one text. */
-const MAX_SHOWN_CHARS = 1000;
+const MAX_SHOWN_CODE_POINTS = 1000;
 const ELLIPSIS = '…';
 
+const LINE_FEED = 0x0a;
 const C0_LAST = 0x1f;
 const DELETE = 0x7f;
 const C1_LAST = 0x9f;
@@ -10,21 +11,32 @@ const C1_LAST = 0x9f;
 const CONTROL_PICTURES = 0x2400;
 const DELETE_PICTURE = '␡';
 const REPLACEMENT = '�';
-/** The marks that set the direction of the text around them: Arabic letter mark, LRM, RLM. */
-const DIRECTION_MARKS: ReadonlySet<number> = new Set([0x061c, 0x200e, 0x200f]);
-/** The embeddings and overrides LRE to RLO, and the isolates LRI to PDI. */
-const DIRECTION_RANGES: readonly (readonly [number, number])[] = [
+/** Single characters a reader does not see: the marks that set direction (Arabic letter mark, LRM,
+ *  RLM), the word joiner and the byte order mark. */
+const HIDDEN_CHARACTERS: ReadonlySet<number> = new Set([0x061c, 0x200e, 0x200f, 0x2060, 0xfeff]);
+/** Ranges of them: the zero-width space, non-joiner and joiner; the embeddings and overrides LRE to
+ *  RLO; the isolates LRI to PDI; the tag characters. */
+const HIDDEN_RANGES: readonly (readonly [number, number])[] = [
+  [0x200b, 0x200d],
   [0x202a, 0x202e],
   [0x2066, 0x2069],
+  [0xe0000, 0xe007f],
 ];
 
-/** A control character or a mark that sets direction: nothing a reader sees, all a field may hide. */
-function isHidden(code: number): boolean {
+/** How a text is shown: `lineBreaks` where its place holds lines, so a line break is no hidden
+ *  character there. */
+export interface ShownTextOptions {
+  readonly lineBreaks?: boolean;
+}
+
+/** A control character or a character a reader does not see, which a field would hide. */
+function isHidden(code: number, { lineBreaks = false }: ShownTextOptions): boolean {
+  if (code === LINE_FEED && lineBreaks) return false;
   return (
     code <= C0_LAST ||
     (code >= DELETE && code <= C1_LAST) ||
-    DIRECTION_MARKS.has(code) ||
-    DIRECTION_RANGES.some(([first, last]) => code >= first && code <= last)
+    HIDDEN_CHARACTERS.has(code) ||
+    HIDDEN_RANGES.some(([first, last]) => code >= first && code <= last)
   );
 }
 
@@ -37,21 +49,23 @@ function markOf(code: number): string {
 
 /**
  * A text the map supplies, as the interface shows it outside a text field: each hidden character as
- * a visible mark, so a hostile text can neither hide its own words nor reorder the words beside it;
- * and at most {@link MAX_SHOWN_CHARS} characters of it.
+ * a visible mark where it stands, so a hostile text can neither hide its own words nor reorder the
+ * words beside it; and at most {@link MAX_SHOWN_CODE_POINTS} code points of it, never half a pair.
  */
-export function shownMapText(text: string): string {
-  const short = text.length > MAX_SHOWN_CHARS ? `${text.slice(0, MAX_SHOWN_CHARS)}${ELLIPSIS}` : text;
+export function shownMapText(text: string, options: ShownTextOptions = {}): string {
   let shown = '';
-  for (const char of short) {
+  let count = 0;
+  for (const char of text) {
+    if (count === MAX_SHOWN_CODE_POINTS) return `${shown}${ELLIPSIS}`;
     const code = char.codePointAt(0) ?? 0;
-    shown += isHidden(code) ? markOf(code) : char;
+    shown += isHidden(code, options) ? markOf(code) : char;
+    count++;
   }
   return shown;
 }
 
 /** Whether `text` holds a character {@link shownMapText} shows as a mark, which a field would hide. */
-export function hasHiddenCharacters(text: string): boolean {
-  for (const char of text) if (isHidden(char.codePointAt(0) ?? 0)) return true;
+export function hasHiddenCharacters(text: string, options: ShownTextOptions = {}): boolean {
+  for (const char of text) if (isHidden(char.codePointAt(0) ?? 0, options)) return true;
   return false;
 }

@@ -38,6 +38,7 @@ async function open(): Promise<Opened> {
     frame: () => document.body,
     scale: () => 1,
     openRule: (rule) => opened.push(rule),
+    toast: () => {},
   });
   document.body.append(stage.element);
   click(tabNamed('Teksty reguł'));
@@ -69,13 +70,14 @@ const cell = (where: string, language: string) => {
   const row = [...document.querySelectorAll('.editor-texts__row')].find((each) =>
     each.querySelector('.editor-texts__where')?.textContent?.startsWith(where),
   );
-  const field = row?.querySelector<HTMLInputElement>(`input[data-language="${language}"]`);
+  const field = row?.querySelector<HTMLTextAreaElement>(`textarea[data-language="${language}"]`);
   if (field === undefined || field === null) throw new Error(`no ${language} field at ${where}`);
   return field;
 };
-const commit = (field: HTMLInputElement, value: string) => {
+/** Type `value` into a cell and leave it, which commits it. */
+const commit = (field: HTMLTextAreaElement, value: string) => {
   field.value = value;
-  field.dispatchEvent(new Event('change', { bubbles: true }));
+  field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 };
 const settled = () => Promise.resolve();
 
@@ -106,6 +108,7 @@ describe('the Texts stage', () => {
       frame: () => document.body,
       scale: () => 1,
       openRule: () => {},
+      toast: () => {},
     });
     expect(stage.element.textContent).toContain(words.texts.unavailable);
   });
@@ -162,17 +165,30 @@ describe('the Texts stage', () => {
     expect(stale()).toBeUndefined();
   });
 
-  it('walks a column with Tab and Enter, and puts the stored text back on Esc', async () => {
+  it('walks a row with Tab and a column with Enter, and puts the stored text back on Esc', async () => {
     await open();
     const first = cell('Gracz 0', 'eng');
     first.focus();
     key(first, { key: 'Tab' });
-    expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
+    expect(document.activeElement).toBe(cell('Gracz 1', 'pol'));
     key(document.activeElement as Element, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(first);
+    key(first, { key: 'Enter' });
+    expect(document.activeElement).toBe(cell('Gracz 1', 'eng'));
+    key(document.activeElement as Element, { key: 'Enter', shiftKey: true });
     expect(document.activeElement).toBe(first);
     first.value = 'Erik';
     key(first, { key: 'Escape' });
-    expect(first.value).toBe('Eric');
+    expect([first.value, document.activeElement]).toEqual(['Eric', first]);
+  });
+
+  it('is one tab stop, the first missing cell while „Tylko brakujące” is on', async () => {
+    await open();
+    const stops = () => [...document.querySelectorAll<HTMLElement>('.editor-texts__rows [tabindex="0"]')];
+    expect(stops()).toEqual([cell('Gracz 0', 'pol')]);
+    click(chip() as Element);
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]?.closest('[data-missing]')).not.toBeNull();
   });
 
   it('keeps a text a field cannot show whole until the author types over it, and tags it', async () => {
@@ -209,7 +225,7 @@ describe('the Texts stage', () => {
       'nic go nie używaNieużywany tekst',
       'nic go nie używaNieużywany tekst',
     ]);
-    click(document.querySelector('.editor-texts__actions:not([hidden]) button') as Element);
+    click(document.querySelector('.editor-texts__actions button:not([hidden])') as Element);
     expect(Object.keys(model.main.strings.texts)).not.toContain('t12');
   });
 

@@ -41,8 +41,8 @@ export interface LanguageBarView {
 }
 
 export interface LanguageBarEvents {
-  /** A chip pressed: its missing texts, or off again. */
-  pick(language: Language): void;
+  /** A chip pressed: its missing texts, or off again; `byKeyboard` when Enter or Space pressed it. */
+  pick(language: Language, byKeyboard: boolean): void;
   remove(language: Language): void;
   add(language: Language): void;
   beside(language: Language | null): void;
@@ -110,7 +110,8 @@ export function createLanguageBar(
     const mark = element('span', 'editor-mark');
     const word = element('small', '');
     main.append(name, mark, word);
-    main.addEventListener('click', () => events.pick(language));
+    // A press by the keyboard is a click with no pointer detail.
+    main.addEventListener('click', (event) => events.pick(language, event.detail === 0));
     const remove = button('editor-texts__lang-remove', GLYPH.close);
     remove.setAttribute('aria-label', formatMessage(bar.removeLabel, { language: names[language] }));
     setTip(remove, bar.remove);

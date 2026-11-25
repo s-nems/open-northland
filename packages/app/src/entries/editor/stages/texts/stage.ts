@@ -26,11 +26,12 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../shell/dialog.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { createTabRow } from '../../shell/tab-row.js';
+import type { ToastAction } from '../../shell/toast.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import { openRemovalDialog } from './removal-dialog.js';
@@ -44,7 +45,7 @@ import {
   type TextRow,
 } from './rows.js';
 import { createStaleMarks } from './stale.js';
-import { createTextTable } from './table.js';
+import { createTextTable, type TableCell } from './table.js';
 import './texts.css';
 
 /** The tabs of the stage (UI.md "Teksty i pliki"), in their order. */
@@ -62,6 +63,8 @@ export interface TextsStageDeps {
   readonly scale: () => number;
   /** Open the Rules stage on a rule of the main map, leaving the way back here. */
   readonly openRule: (rule: RuleId) => void;
+  /** Show a passing note, with at most one action. */
+  readonly toast: (text: string, action?: ToastAction) => void;
 }
 
 /** The Teksty i pliki stage. */
@@ -69,6 +72,8 @@ export interface TextsStage {
   readonly element: HTMLElement;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
+  /** Back from a place „Gdzie” led to: the keyboard returns to the cell it left. */
+  returned(): void;
   dispose(): void;
 }
 
@@ -83,7 +88,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   if (model === null) {
     const body = element('div', 'editor-stage__body');
     body.append(notBuiltCard(words.shell.notBuiltTitle, words.texts.unavailable).card);
-    return { element: body, openPopover: () => undefined, dispose: () => {} };
+    return { element: body, openPopover: () => undefined, returned: () => {}, dispose: () => {} };
   }
   return createTextsWorkspace(deps, model);
 }
@@ -110,6 +115,8 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   /** Set while the stage commits a field of its own, which redraws only what the field changed. */
   let committing = false;
   let dialog: EditorDialog | null = null;
+  /** The cell the keyboard left for a place „Gdzie” led to. */
+  let left: TableCell | null = null;
 
   const required = (): Language => model.meta.language;
   const optional = (): Language[] => {
@@ -154,7 +161,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   // ---------- the frame: language bar, tabs, panels ----------
   const root = element('div', 'editor-texts');
   const bar = createLanguageBar(own, names, deps.frame, {
-    pick(language) {
+    pick(language, byKeyboard) {
       const off = tab === 'ruleTexts' && filter === 'missing' && beside === language;
       filter = off ? 'rules' : 'missing';
       beside = language;
@@ -162,13 +169,17 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       tab = 'ruleTexts';
       clearSearch();
       relist();
+      if (byKeyboard && !off) tableView.focusFirstMissing();
     },
     remove: askToRemove,
     add(language) {
       const step = textStep('newLanguage', { language: names[language] });
+      const previous = beside;
       const put = (on: boolean) => {
         if (on) added.add(language);
         else added.delete(language);
+        // Undoing the language shows beside what stood there before it.
+        beside = on ? language : previous;
         render();
       };
       added.add(language);
@@ -207,12 +218,14 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   // ---------- „Mapa” ----------
   const mapTab = createMapTab(own, names, {
     text(field, language, value) {
-      const entry = texts.entries().find((each) => each.place.kind === field);
+      const entry = texts.entryOf({ kind: field });
       if (entry !== undefined) commitText(entry, language, value);
       showMap();
     },
     author(value) {
-      commit(setAuthor(model, value), null);
+      const edit = setAuthor(model, value);
+      commit(edit, null);
+      if (edit.clipped) deps.toast(own.map.clipped);
       showMap();
     },
     music(piece) {
@@ -247,21 +260,28 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   tools.append(searchField.element, missingButton, unusedButton, countLine);
   const tableView = createTextTable(table, {
     describe: (row) => rowView(row, currentEntry(row), rowContext()),
-    commit(row, language, value) {
+    commit(row, language, value, joined) {
       commitText(currentEntry(row), language, value);
+      if (joined) deps.toast(table.joinedLines);
     },
     open: openRow,
     drop(row) {
       const { place } = row.entry;
       if (place.kind !== 'record' || !row.unnamed) return;
+      const at = listed.indexOf(row);
       commit(dropText(model, place.subMap, place.text), null);
       relist();
+      deps.toast(table.dropped, { label: words.shell.undo, run: () => history.undo() });
+      const next = listed[Math.min(at, listed.length - 1)];
+      if (next !== undefined) tableView.focus({ key: next.key, slot: 0 });
     },
   });
   const emptyNote = element('div', 'editor-texts__empty');
   const hint = element('p', 'editor-note editor-texts__hint');
   write(hint, table.oneLanguage);
-  panels.ruleTexts.append(tools, tableView.element, emptyNote, hint);
+  const keysHint = element('p', 'editor-note editor-texts__hint');
+  write(keysHint, table.keysHint);
+  panels.ruleTexts.append(tools, tableView.element, emptyNote, keysHint, hint);
 
   missingButton.addEventListener('click', () => {
     if (isDisabled(missingButton)) return;
@@ -299,6 +319,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   function openRow(row: TextRow): void {
     if (!rowLeads(row)) return;
     if (row.where.kind === 'rule') {
+      left = tableView.focused() ?? { key: row.key, slot: 0 };
       deps.openRule(row.where.rule);
       return;
     }
@@ -327,6 +348,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   /** Write a text, marking its translations „do sprawdzenia” when the required language changed. */
   function commitText(entry: MapTextEntry, language: Language, value: string): void {
     const edit = setText(model, entry, language, value);
+    if (edit.clipped) deps.toast(own.map.clipped);
     if (!edit.swaps.some(swapChanges)) return;
     const key = placeKey(entry.place);
     const main = required();
@@ -367,7 +389,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       }
       relist();
     };
-    if (removal.texts + removal.voices === 0) {
+    if (removal.texts + removal.pages + removal.voices === 0) {
       run();
       return;
     }
@@ -456,7 +478,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
         ? table.needsLanguage
         : formatMessage(table.missingTip, { language: names[other ?? others[0] ?? main] }),
     );
-    tableView.show(listed);
+    tableView.show(listed, filter === 'missing');
     const nothingAtAll = filter === 'rules' && searchWords(search).length === 0 && listed.length === 0;
     setHidden(tableView.element, nothingAtAll);
     setHidden(emptyNote, !nothingAtAll);
@@ -469,6 +491,13 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     const skirmish = model.meta.kind === 'skirmish';
     const { card } = notBuiltCard(table.empty.title, skirmish ? table.empty.skirmish : table.empty.scenario);
     const nodes: HTMLElement[] = [card];
+    // The chip counts the texts outside the rules too: say where they are.
+    const missing = beside === null ? 0 : texts.missingCount(beside);
+    if (missing > 0) {
+      const line = element('p', 'editor-note');
+      write(line, formatMessage(pluralForm(missing, table.empty.missingElsewhere, tag), { count: missing }));
+      nodes.push(line);
+    }
     if (!skirmish) {
       const recipes = button('on-button on-button--primary');
       write(recipes, table.empty.recipes);
@@ -497,6 +526,10 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     openPopover() {
       if (dialog !== null) return dialog;
       return bar.openPopover();
+    },
+    returned() {
+      if (left !== null) tableView.focus(left);
+      left = null;
     },
     dispose() {
       unlisten();

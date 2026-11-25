@@ -20,7 +20,8 @@ export interface RemovalDialogDeps {
 }
 
 /** The dialog that asks before a language with texts goes (UI.md "Language bar"): how many translated
- *  texts go, how many recordings no page plays any more, and that undo brings them back. */
+ *  texts and converted briefing pages lose it, how many recordings no page plays any more, and that
+ *  undo brings them back. It opens on „Anuluj”, so Enter keeps the language. */
 export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
   const { words, removal } = deps;
   const paragraph = (text: string, className: string): HTMLElement => {
@@ -30,9 +31,14 @@ export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
   };
   const counted = (forms: PluralForms, count: number): string =>
     formatMessage(pluralForm(count, forms, deps.localeTag), { count });
-  const body = [paragraph(counted(words.texts, removal.texts), 'editor-dialog__choice')];
-  if (removal.voices > 0)
-    body.push(paragraph(counted(words.voices, removal.voices), 'editor-dialog__choice'));
+  const counts = [
+    [words.texts, removal.texts],
+    [words.pages, removal.pages],
+    [words.voices, removal.voices],
+  ] as const;
+  const body = counts.flatMap(([forms, count]) =>
+    count > 0 ? [paragraph(counted(forms, count), 'editor-dialog__choice')] : [],
+  );
   body.push(paragraph(words.undo, 'editor-note'));
   const dialog = openEditorDialog({
     title: formatMessage(words.title, { language: deps.language }),
@@ -40,7 +46,11 @@ export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
     closeLabel: messages().hud.shell.close,
     scale: deps.scale,
     closed: deps.closed,
-    actions: { cancel: words.cancel, primary: { label: words.confirm, run: deps.confirm } },
+    actions: {
+      cancel: words.cancel,
+      primary: { label: words.confirm, run: deps.confirm },
+      startOn: 'cancel',
+    },
   });
   dialog.body.append(...body);
   return dialog;

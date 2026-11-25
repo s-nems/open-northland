@@ -41,7 +41,7 @@ export const texts = {
     remove: 'Usuń język',
     removeLabel: 'Usuń język {language}',
     add: 'Dodaj język',
-    addNote: 'Nowy język zaczyna pusty. Nie musisz tłumaczyć wszystkiego naraz.',
+    addNote: 'Zostanie w mapie, gdy wpiszesz w nim pierwszy tekst.',
     allAdded: 'Mapa ma już wszystkie języki gry.',
     beside: 'Pokaż obok:',
     besideNone: 'tylko {language}',
@@ -52,6 +52,11 @@ export const texts = {
         one: 'Zniknie {count} przetłumaczony tekst.',
         few: 'Znikną {count} przetłumaczone teksty.',
         many: 'Zniknie {count} przetłumaczonych tekstów.',
+      },
+      pages: {
+        one: '{count} strona odprawy z przekonwertowanej mapy straci tekst w tym języku.',
+        few: '{count} strony odprawy z przekonwertowanej mapy stracą tekst w tym języku.',
+        many: '{count} stron odprawy z przekonwertowanej mapy straci tekst w tym języku.',
       },
       voices: {
         one: 'Strona odprawy straci przypisanie {count} nagrania lektora; plik zostaje w zakładce Pliki.',
@@ -95,6 +100,10 @@ export const texts = {
     noDescription: 'Bez opisu. Gracz zobaczy tylko nazwę.',
     cardNote: 'Liczbę graczy, rozmiar i języki gra odczytuje z mapy sama.',
     metaJoiner: ' · ',
+    counter: '{count} / {max}',
+    musicNamed: '{number}: {name}',
+    musicListenLater: 'Odsłuch utworów przyjdzie później.',
+    clipped: 'Tekst był dłuższy, niż mapa tu mieści, więc go skrócono.',
   },
   table: {
     search: 'Szukaj w tekstach i nazwach reguł',
@@ -137,12 +146,18 @@ export const texts = {
     untranslated: 'brak tłumaczenia',
     noText: 'brak tekstu',
     toCheck: 'do sprawdzenia',
-    toCheckTip: 'Tekst ({language}) zmienił się po przetłumaczeniu. Sprawdź tłumaczenie.',
+    toCheckTip: '{language} tekst zmienił się po przetłumaczeniu. Sprawdź tłumaczenie.',
     hiddenCharacters: 'ukryte znaki',
     hiddenCharactersTip:
       'Tekst ma znaki sterujące albo znaki kierunku pisma, których pole nie pokazuje. Gra czyta je tak, jak są zapisane.',
     drop: 'Usuń',
     dropTip: 'Usuń ten tekst z mapy',
+    dropped: 'Usunięto tekst.',
+    otherPlaces: 'Używają go też: {places}',
+    placesJoiner: ', ',
+    joinedLines: 'Ten tekst ma jeden wiersz: łamania wierszy zamieniono na spacje.',
+    keysHint:
+      'Tab przechodzi między komórkami, Enter zapisuje i schodzi w dół, Shift + Enter idzie w górę, a w opisie i tekście odprawy zaczyna nowy wiersz. Ctrl + strzałki przechodzą między komórkami, także do „Gdzie”.',
     openRule: 'Otwórz regułę',
     openMap: 'Otwórz to miejsce',
     skipped: 'reguła pominięta w grze',
@@ -160,6 +175,11 @@ export const texts = {
       scenario:
         'Tekst pojawi się tu sam, gdy reguła dostanie cel misji, wiersz informacji albo opis trybutu.',
       recipes: 'Zacznij od gotowych reguł',
+      missingElsewhere: {
+        one: '{count} tekst poza regułami czeka na tłumaczenie: pokaże go „Tylko brakujące”.',
+        few: '{count} teksty poza regułami czekają na tłumaczenie: pokaże je „Tylko brakujące”.',
+        many: '{count} tekstów poza regułami czeka na tłumaczenie: pokaże je „Tylko brakujące”.',
+      },
     },
   },
   where: {

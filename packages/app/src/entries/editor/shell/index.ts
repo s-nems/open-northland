@@ -138,8 +138,14 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openRule(rule) {
       openStage('rules');
       rules.select(rule);
-      trail.show(words.texts.table.trail, 'texts');
+      const back = (): void => {
+        openStage('texts');
+        texts.returned();
+      };
+      const label = formatMessage(shell.trailBack, { stage: stageName('texts') });
+      trail.show(words.texts.table.trail, 'texts', { steps: [], back: { label, run: back } });
     },
+    toast: (text, action) => toasts.show(text, action),
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {

@@ -44,7 +44,7 @@ export const texts = {
     remove: 'Rimuovi la lingua',
     removeLabel: 'Rimuovi la lingua {language}',
     add: 'Aggiungi una lingua',
-    addNote: 'Una nuova lingua parte vuota. Non serve tradurre tutto in una volta.',
+    addNote: 'Resterà nella mappa quando ci scriverai il primo testo.',
     allAdded: 'La mappa ha già tutte le lingue del gioco.',
     beside: 'Mostra accanto:',
     besideNone: 'solo {language}',
@@ -52,6 +52,10 @@ export const texts = {
     dialog: {
       title: 'Rimuovere {language}?',
       texts: counted('Sparirà {count} testo tradotto.', 'Spariranno {count} testi tradotti.'),
+      pages: counted(
+        '{count} pagina di briefing della mappa convertita perde il testo in questa lingua.',
+        '{count} pagine di briefing della mappa convertita perdono il testo in questa lingua.',
+      ),
       voices: counted(
         'Le pagine del briefing perderanno {count} registrazione del narratore; il file resta nella scheda File.',
         'Le pagine del briefing perderanno {count} registrazioni del narratore; i file restano nella scheda File.',
@@ -94,6 +98,10 @@ export const texts = {
     noDescription: 'Nessuna descrizione. Il giocatore vedrà solo il nome.',
     cardNote: 'Il numero di giocatori, la dimensione e le lingue il gioco li legge dalla mappa da solo.',
     metaJoiner: ' · ',
+    counter: '{count} / {max}',
+    musicNamed: '{number}: {name}',
+    musicListenLater: "L'ascolto dei brani arriverà più avanti.",
+    clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
   },
   table: {
     search: 'Cerca nei testi e nei nomi delle regole',
@@ -126,12 +134,18 @@ export const texts = {
     untranslated: 'nessuna traduzione',
     noText: 'nessun testo',
     toCheck: 'da controllare',
-    toCheckTip: 'Il testo ({language}) è cambiato dopo la traduzione. Controlla la traduzione.',
+    toCheckTip: 'Il testo in {language} è cambiato dopo la traduzione. Controlla la traduzione.',
     hiddenCharacters: 'caratteri nascosti',
     hiddenCharactersTip:
       'Il testo contiene caratteri di controllo o segni della direzione di scrittura che un campo non mostra. Il gioco li legge così come sono salvati.',
     drop: 'Rimuovi',
     dropTip: 'Rimuovi questo testo dalla mappa',
+    dropped: 'Il testo è stato rimosso.',
+    otherPlaces: 'Usato anche da: {places}',
+    placesJoiner: ', ',
+    joinedLines: 'Questo testo sta su una riga: gli a capo sono diventati spazi.',
+    keysHint:
+      "Tab passa da una cella all'altra, Invio salva e scende, Maiusc + Invio sale oppure, in una descrizione e nel testo di un briefing, va a capo. Ctrl + frecce passano tra le celle, «Dove» compreso.",
     openRule: 'Apri la regola',
     openMap: 'Apri questo punto',
     skipped: 'regola esclusa dal gioco',
@@ -145,6 +159,10 @@ export const texts = {
       scenario:
         'Un testo compare qui da solo quando una regola riceve un obiettivo della missione, una riga informativa o la descrizione di un tributo.',
       recipes: 'Comincia dalle regole pronte',
+      missingElsewhere: counted(
+        '{count} testo fuori dalle regole attende una traduzione: lo mostra «Solo mancanti».',
+        '{count} testi fuori dalle regole attendono una traduzione: li mostra «Solo mancanti».',
+      ),
     },
   },
   where: {

@@ -43,7 +43,7 @@ export const texts = {
     remove: '刪除語言',
     removeLabel: '刪除語言 {language}',
     add: '新增語言',
-    addNote: '新語言一開始是空的。你不必一次翻譯完所有內容。',
+    addNote: '寫入第一條文本後，它會保留在地圖中。',
     allAdded: '地圖已經有遊戲的全部語言。',
     beside: '並排顯示：',
     besideNone: '僅 {language}',
@@ -51,6 +51,7 @@ export const texts = {
     dialog: {
       title: '刪除 {language}？',
       texts: counted('{count} 條已翻譯的文本將會消失。'),
+      pages: counted('來自轉換地圖的 {count} 個簡報頁面將失去該語言的文本。'),
       voices: counted('簡報頁面將失去 {count} 段旁白錄音的指定；檔案仍保留在「檔案」標籤頁中。'),
       undo: '撤銷（Ctrl + Z）可恢復全部內容。',
       cancel: '取消',
@@ -87,6 +88,10 @@ export const texts = {
     noDescription: '沒有簡介。玩家只會看到名稱。',
     cardNote: '玩家數量、大小和語言由遊戲自行從地圖讀取。',
     metaJoiner: ' · ',
+    counter: '{count} / {max}',
+    musicNamed: '{number}：{name}',
+    musicListenLater: '試聽樂曲的功能以後提供。',
+    clipped: '文本超出了地圖在此處能容納的長度，已被截短。',
   },
   table: {
     search: '在文本和規則名稱中搜索',
@@ -117,6 +122,12 @@ export const texts = {
     hiddenCharactersTip: '文本包含控制字元或書寫方向標記，輸入框不會顯示它們。遊戲會按儲存的樣子讀取。',
     drop: '刪除',
     dropTip: '從地圖中刪除這條文本',
+    dropped: '文本已刪除。',
+    otherPlaces: '也被以下位置使用：{places}',
+    placesJoiner: '、',
+    joinedLines: '這條文本只有一行：其中的換行已改為空格。',
+    keysHint:
+      'Tab 在單元格之間移動，Enter 儲存並向下移動，Shift + Enter 向上移動；在簡介和簡報文本中則另起一行。Ctrl + 方向鍵在單元格之間移動，包括「位置」。',
     openRule: '開啟規則',
     openMap: '開啟這個位置',
     skipped: '規則在遊戲中被跳過',
@@ -129,6 +140,7 @@ export const texts = {
       skirmish: '遭遇戰不需要規則，所以這裡沒有需要翻譯的內容。',
       scenario: '當規則有了任務目標、資訊行或貢品說明時，文本會自動出現在這裡。',
       recipes: '從現成規則開始',
+      missingElsewhere: counted('規則之外有 {count} 條文本等待翻譯：「僅缺少的」會顯示它們。'),
     },
   },
   where: {

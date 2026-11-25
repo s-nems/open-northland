@@ -1,12 +1,20 @@
-import { element, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, write } from '../../../hud/dom/parts/dom.js';
 
-/** How long a toast stands (UI.md "Toasts and the trail"), in ms. An editor design value. */
+/** How long a toast stands (UI.md "Toasts and the trail"), in ms, and one that carries an action.
+ *  Editor design values. */
 const TOAST_MS = 4200;
+const ACTION_TOAST_MS = 7000;
+
+/** The one action a toast may carry: „Cofnij” or „Przywróć”. */
+export interface ToastAction {
+  readonly label: string;
+  readonly run: () => void;
+}
 
 /** A passing note at the bottom centre of the window, above the status bar; a new one replaces the
  *  old, so only one ever shows. It never carries a way to another place: that is the trail's. */
 export interface Toasts {
-  show(text: string): void;
+  show(text: string, action?: ToastAction): void;
   dispose(): void;
 }
 
@@ -22,12 +30,23 @@ export function createToasts(parent: HTMLElement): Toasts {
     area.replaceChildren();
   };
   return {
-    show(text) {
+    show(text, action) {
       clear();
       const toast = element('div', 'editor-toast');
-      write(toast, text);
+      const words = element('span', '');
+      write(words, text);
+      toast.append(words);
+      if (action !== undefined) {
+        const control = button('editor-toast__action');
+        write(control, action.label);
+        control.addEventListener('click', () => {
+          clear();
+          action.run();
+        });
+        toast.append(control);
+      }
       area.append(toast);
-      timer = setTimeout(clear, TOAST_MS);
+      timer = setTimeout(clear, action === undefined ? TOAST_MS : ACTION_TOAST_MS);
     },
     dispose() {
       clear();

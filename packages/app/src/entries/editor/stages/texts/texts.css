@@ -15,13 +15,14 @@
     .editor-texts__enough,
     .editor-texts__fold,
     .editor-texts__cellbox,
-    .editor-texts__actions,
+    .editor-texts__actions .on-button,
     .editor-texts__link,
     .editor-texts__place,
     .editor-texts__moreheading,
     .editor-texts__pairfield,
     .editor-texts__stale,
-    .editor-texts__hiddennote
+    .editor-texts__hiddennote,
+    .editor-texts__counter
   )[hidden] {
   display: none;
 }
@@ -174,7 +175,7 @@
 }
 .on-hud .editor-texts__pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 420px));
   align-items: start;
   gap: 4px 12px;
   margin-bottom: 10px;
@@ -188,6 +189,19 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
+}
+.on-hud .editor-texts__counter {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-texts__single .editor-texts__counter {
+  align-self: flex-end;
+}
+.on-hud .editor-texts__music .on-res-select-list {
+  max-height: 300px;
 }
 .on-hud .editor-texts__hiddennote {
   grid-column: 1 / -1;
@@ -221,7 +235,7 @@
   font: inherit;
   resize: vertical;
 }
-.on-hud :is(.editor-texts__field, .editor-texts__cell)::placeholder {
+.on-hud .editor-texts__field::placeholder {
   color: #c9c2ae;
   font-style: italic;
 }
@@ -296,7 +310,7 @@
   --editor-texts-columns: 250px minmax(0, 1fr) minmax(0, 1fr);
 }
 .on-hud .editor-texts__table[data-actions="true"] {
-  --editor-texts-actions: auto;
+  --editor-texts-actions: 96px;
 }
 .on-hud :is(.editor-texts__head, .editor-texts__row) {
   display: grid;
@@ -313,6 +327,8 @@
   letter-spacing: 0.08em;
 }
 .on-hud .editor-texts__scroll {
+  /* Room under the last row, so a toast over the bottom of the table never hides it for good. */
+  padding-bottom: 56px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -335,7 +351,7 @@
   min-width: 0;
   padding: 0 6px;
 }
-.on-hud :is(.editor-texts__link, .editor-texts__place, .editor-texts__kind, .editor-texts__gone) {
+.on-hud :is(.editor-texts__link, .editor-texts__place, .editor-texts__kind) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -343,7 +359,7 @@
 .on-hud .editor-texts__link {
   justify-self: start;
   max-width: 100%;
-  min-height: 22px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -361,6 +377,7 @@
   font-size: 12.5px;
 }
 .on-hud .editor-texts__cellbox {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -368,38 +385,74 @@
   height: 100%;
   padding: 0 6px;
 }
-.on-hud .editor-texts__cell {
+/* A cell shows two lines of its text; the keyboard turns it into a field over the rows below, as tall
+   as its text up to --editor-texts-field-max (table.ts). */
+.on-hud .editor-texts__show {
+  display: -webkit-box;
   flex: 1;
-  width: 100%;
   min-width: 0;
-  min-height: var(--editor-min-target);
-  padding: 4px 6px;
+  padding: 2px 7px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-hi);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-texts__show[data-lines="true"] {
+  white-space: pre-line;
+}
+.on-hud .editor-texts__show[data-empty="true"] {
+  color: #c9c2ae;
+  font-style: italic;
+}
+.on-hud .editor-texts__cellbox[data-missing] .editor-texts__show[data-empty="true"] {
+  color: #f6d98a;
+}
+/* A text nothing names is read only: its cell has no field. */
+.on-hud .editor-texts__cellbox:not(:has(textarea)) .editor-texts__show {
+  color: var(--text);
+  font-style: italic;
+}
+.on-hud .editor-texts__cell {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  left: 6px;
+  height: calc(var(--editor-texts-row) - 10px);
+  padding: 2px 6px;
   border: 1px solid transparent;
   border-radius: 3px;
   background: none;
   color: var(--text-hi);
   font: inherit;
+  line-height: 1.3;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
 }
-.on-hud .editor-texts__cell:is(:hover, :focus) {
-  border-color: var(--bronze-lo);
-  background: #0006;
+.on-hud .editor-texts__cell:focus {
+  z-index: 3;
+  max-height: var(--editor-texts-field-max);
+  border-color: var(--bronze);
+  background: #0b120f;
+  box-shadow: 0 6px 16px #000a;
+  opacity: 1;
+  overflow-y: auto;
+}
+.on-hud .editor-texts__cellbox:hover .editor-texts__show {
+  background: #0003;
+}
+.on-hud .editor-texts__cellbox:focus-within .editor-texts__show {
+  visibility: hidden;
+}
+.on-hud .editor-texts__row:focus-within {
+  z-index: 2;
 }
 /* A missing translation is marked by a bar and its placeholder words, not by colour alone. */
 .on-hud .editor-texts__cellbox[data-missing] {
   box-shadow: inset 4px 0 #f2c14e;
   background: #f2c14e1f;
-}
-.on-hud .editor-texts__cellbox[data-missing] .editor-texts__cell::placeholder {
-  color: #f6d98a;
-}
-.on-hud .editor-texts__row[data-skipped="true"] .editor-texts__cell,
-.on-hud .editor-texts__gone {
-  color: var(--text);
-  font-style: italic;
-}
-.on-hud .editor-texts__gone {
-  flex: 1;
-  padding: 0 7px;
 }
 .on-hud .editor-texts__stale {
   flex-shrink: 0;
@@ -412,6 +465,8 @@
   white-space: nowrap;
 }
 .on-hud .editor-texts__actions {
+  display: flex;
+  justify-content: flex-end;
   padding: 0 6px;
 }
 .on-hud .editor-texts__empty {

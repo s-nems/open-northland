@@ -38,6 +38,19 @@ const LINE_KINDS: Readonly<Partial<Record<GoalOp | ResultOp, TextKind>>> = {
   SetHumanName: 'characterName',
 };
 
+/** The texts the game shows in lines, so a line break belongs to them: descriptions and a briefing's
+ *  body. Every other text is one line. */
+const LINE_KINDS_HOLDING_BREAKS: ReadonlySet<TextKind> = new Set([
+  'mapDescription',
+  'modeDetail',
+  'pageText',
+]);
+
+/** Whether a text of `kind` may hold line breaks. */
+export function holdsLines(kind: TextKind): boolean {
+  return LINE_KINDS_HOLDING_BREAKS.has(kind);
+}
+
 /** The add-ons whose forms name texts. */
 export type AddonWithTexts = 'siege' | 'gearSchedule' | 'heroes';
 
@@ -66,8 +79,10 @@ export interface TextRow {
   /** The scope of a record of a sub-map; null for the main map and the meta document. */
   readonly subMap: SubMapId | null;
   readonly where: RowWhere;
+  /** Every place that uses the text, `where` first, each once. */
+  readonly places: readonly RowWhere[];
   readonly kind: TextKind;
-  /** Further places that use the same text. */
+  /** How many places beside `where` use the same text. */
   readonly others: number;
   /** Shown only in rules „Pomiń w grze”. */
   readonly skipped: boolean;
@@ -203,17 +218,25 @@ export function createRowMaker(map: MapContent): (entry: MapTextEntry) => TextRo
             ? { kind: 'mode' }
             : { kind: 'map' };
       const base = { key, entry, subMap: null, others: 0, skipped: false, unnamed: false, ofRules: false };
-      return { ...base, where, kind: META_KINDS[place.kind] };
+      return { ...base, where, places: [where], kind: META_KINDS[place.kind] };
     }
     const first = uses[0];
     const skipped = uses.length > 0 && uses.every((use) => 'skipped' in use && use.skipped);
+    const names = namesOf(place.subMap);
+    const places = new Map<string, RowWhere>();
+    for (const use of uses) {
+      const where = useWhere(use, names);
+      places.set(JSON.stringify(where), where);
+    }
+    const where: RowWhere = first === undefined ? { kind: 'nowhere' } : useWhere(first, names);
     return {
       key,
       entry,
       subMap: place.subMap,
-      where: first === undefined ? { kind: 'nowhere' } : useWhere(first, namesOf(place.subMap)),
+      where,
+      places: places.size === 0 ? [where] : [...places.values()],
       kind: first === undefined ? 'unused' : useKind(first),
-      others: Math.max(0, uses.length - 1),
+      others: Math.max(0, places.size - 1),
       skipped,
       unnamed: first === undefined,
       ofRules: uses.some((use) => RULE_USES.has(use.kind)),

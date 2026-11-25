@@ -49,7 +49,7 @@ export const texts = {
     remove: 'Remove language',
     removeLabel: 'Remove language {language}',
     add: 'Add language',
-    addNote: 'A new language starts empty. You need not translate everything at once.',
+    addNote: 'It stays in the map once you write its first text.',
     allAdded: 'The map has every language of the game.',
     beside: 'Show beside:',
     besideNone: '{language} only',
@@ -57,6 +57,10 @@ export const texts = {
     dialog: {
       title: 'Remove {language}?',
       texts: counted('{count} translated text will go.', '{count} translated texts will go.'),
+      pages: counted(
+        '{count} briefing page from the converted map loses its text in this language.',
+        '{count} briefing pages from the converted map lose their text in this language.',
+      ),
       voices: counted(
         '{count} briefing recording will no longer play; its file stays in the Files tab.',
         '{count} briefing recordings will no longer play; their files stay in the Files tab.',
@@ -99,6 +103,10 @@ export const texts = {
     noDescription: 'No description. The player will see only the name.',
     cardNote: 'The game reads the player count, the size and the languages from the map itself.',
     metaJoiner: ' · ',
+    counter: '{count} / {max}',
+    musicNamed: '{number}: {name}',
+    musicListenLater: 'Listening to the pieces comes later.',
+    clipped: 'The text was longer than the map holds there and was cut.',
   },
   /** The tab „Teksty reguł” (UI.md). */
   table: {
@@ -132,6 +140,12 @@ export const texts = {
       'The text holds control characters or marks that set the writing direction, which a field does not show. The game reads them as they are stored.',
     drop: 'Remove',
     dropTip: 'Remove this text from the map',
+    dropped: 'The text was removed.',
+    otherPlaces: 'Also used by: {places}',
+    placesJoiner: ', ',
+    joinedLines: 'This text is one line: its line breaks became spaces.',
+    keysHint:
+      'Tab goes from cell to cell, Enter saves and goes down, Shift + Enter goes up or, in a description and a briefing\'s text, starts a new line. Ctrl + arrows move between cells, "Where" included.',
     openRule: 'Open the rule',
     openMap: 'Open this place',
     skipped: 'rule left out of the game',
@@ -145,6 +159,10 @@ export const texts = {
       scenario:
         'A text appears here by itself once a rule gets a mission objective, an info line or a tribute description.',
       recipes: 'Start from ready-made rules',
+      missingElsewhere: counted(
+        '{count} text outside the rules waits for a translation: "Missing only" shows it.',
+        '{count} texts outside the rules wait for a translation: "Missing only" shows them.',
+      ),
     },
   },
   /** The „Gdzie” column. */

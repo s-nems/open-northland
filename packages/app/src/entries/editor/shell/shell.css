@@ -676,12 +676,27 @@
   pointer-events: none;
 }
 .on-hud .editor-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   max-width: 620px;
   padding: 8px 14px;
   border: 1px solid var(--bronze);
   border-radius: 3px;
   background: #0f1512;
   box-shadow: 0 6px 16px #0009;
+}
+.on-hud .editor-toast__action {
+  min-height: var(--editor-min-target);
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
 }
 .on-hud .editor-popover {
   /* Placed against the scaled plane, which the frame fills, wherever it sits beside its control. */

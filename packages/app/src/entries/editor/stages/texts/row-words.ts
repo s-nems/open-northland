@@ -1,4 +1,5 @@
 import type { Language } from '@open-northland/data';
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { MapContent } from '@open-northland/editor/model';
 import { isMissing, type MapTextEntry, type TextWords } from '@open-northland/editor/texts';
 import { foldText } from '../../../../hud/dom/parts/name-search.js';
@@ -6,7 +7,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { OFFERED_DESCRIPTION_CHARS, OFFERED_NAME_CHARS } from './map-tab.js';
-import { filteredRows, type TableFilter, type TextRow } from './rows.js';
+import { filteredRows, holdsLines, type RowWhere, type TableFilter, type TextRow } from './rows.js';
 import type { StaleMarks } from './stale.js';
 import type { CellView, RowView } from './table.js';
 
@@ -41,13 +42,17 @@ function wordsIn(words: TextWords, language: Language): string {
 /** What the „Gdzie” column says of a row: the rule, player, group, add-on, page or part of the map,
  *  after the sub-map's name for a sub-map's text. The map's own names are shown safely. */
 export function whereText(row: TextRow, map: MapContent, words: TextsWords): string {
+  return placeText(row.where, row.subMap, map, words);
+}
+
+/** One place of a text as the „Gdzie” column names it. */
+function placeText(place: RowWhere, subMap: SubMapId | null, map: MapContent, words: TextsWords): string {
   const where = words.where;
   const subMapTitle = (id: string): string => {
-    const found = map.meta.subMaps.find((subMap) => subMap.id === id);
+    const found = map.meta.subMaps.find((each) => each.id === id);
     return shownMapText(found === undefined ? id : wordsIn(found.title, map.meta.language));
   };
   const own = (() => {
-    const place = row.where;
     switch (place.kind) {
       case 'rule':
         return place.label === undefined
@@ -73,9 +78,7 @@ export function whereText(row: TextRow, map: MapContent, words: TextsWords): str
         return where.nowhere;
     }
   })();
-  return row.subMap === null
-    ? own
-    : formatMessage(where.scoped, { subMap: subMapTitle(row.subMap), where: own });
+  return subMap === null ? own : formatMessage(where.scoped, { subMap: subMapTitle(subMap), where: own });
 }
 
 /** The words a search finds a row by, folded as a query is: where it is used, with the rule's
@@ -131,6 +134,7 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
   if (row.skipped) kindParts.push(table.skipped);
   if (row.others > 0) kindParts.push(counted(table.others, row.others, context.localeTag));
   const maxLength = offeredLength(row);
+  const lineBreaks = holdsLines(row.kind);
   const cell = (language: Language, translation: boolean): CellView => ({
     language,
     value: entry.words[language] ?? '',
@@ -143,15 +147,21 @@ export function rowView(row: TextRow, entry: MapTextEntry, context: RowContext):
       stale.isStale(row.key, language, entry.words[required])
         ? [{ text: table.toCheck, tip: formatMessage(table.toCheckTip, { language: names[required] }) }]
         : []),
-      ...(hasHiddenCharacters(entry.words[language] ?? '')
+      ...(hasHiddenCharacters(entry.words[language] ?? '', { lineBreaks })
         ? [{ text: table.hiddenCharacters, tip: table.hiddenCharactersTip }]
         : []),
     ],
     label: formatMessage(table.cellLabel, { where, kind: words.kinds[row.kind], language: names[language] }),
     maxLength,
+    lineBreaks,
   });
+  const others = row.places.slice(1).map((place) => placeText(place, row.subMap, context.map, words));
   return {
     where,
+    places:
+      others.length === 0
+        ? ''
+        : formatMessage(table.otherPlaces, { places: others.join(table.placesJoiner) }),
     link: rowLeads(row) ? (row.where.kind === 'rule' ? table.openRule : table.openMap) : null,
     kind: kindParts.join(words.map.metaJoiner),
     cells: beside === null ? [cell(required, false)] : [cell(required, false), cell(beside, true)],
@@ -173,6 +183,7 @@ export function countText(
   if (filter === 'missing' && beside !== null) {
     const missing = filteredRows(rows, { kind: 'missing', language: beside, required });
     if (missing.length === 0) return formatMessage(table.allTranslated, { language: names[beside] });
+    if (searching) return formatMessage(table.matching, { shown: listed, count: missing.length });
     const outside = missing.filter((row) => !row.ofRules).length;
     const count = counted(table.missing, missing.length, localeTag, { inLanguage: words.inLanguage[beside] });
     return `${count}${outside > 0 ? counted(table.outside, outside, localeTag) : table.missingEnd}`;

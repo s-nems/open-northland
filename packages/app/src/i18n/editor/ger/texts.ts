@@ -45,7 +45,7 @@ export const texts = {
     remove: 'Sprache entfernen',
     removeLabel: 'Sprache {language} entfernen',
     add: 'Sprache hinzufügen',
-    addNote: 'Eine neue Sprache beginnt leer. Du musst nicht alles auf einmal übersetzen.',
+    addNote: 'Sie bleibt in der Karte, sobald du ihren ersten Text schreibst.',
     allAdded: 'Die Karte hat schon alle Sprachen des Spiels.',
     beside: 'Daneben zeigen:',
     besideNone: 'nur {language}',
@@ -53,6 +53,10 @@ export const texts = {
     dialog: {
       title: '{language} entfernen?',
       texts: counted('{count} übersetzter Text verschwindet.', '{count} übersetzte Texte verschwinden.'),
+      pages: counted(
+        '{count} Einleitungsseite der umgewandelten Karte verliert ihren Text in dieser Sprache.',
+        '{count} Einleitungsseiten der umgewandelten Karte verlieren ihren Text in dieser Sprache.',
+      ),
       voices: counted(
         'Eine Einleitungsseite verliert {count} Sprecheraufnahme; die Datei bleibt im Reiter Dateien.',
         'Einleitungsseiten verlieren {count} Sprecheraufnahmen; die Dateien bleiben im Reiter Dateien.',
@@ -71,7 +75,7 @@ export const texts = {
     kind: 'Kartenart',
     kinds: { skirmish: 'Gefecht', scenario: 'Szenario' },
     kindNotBuilt:
-      'Die Kartenart lässt sich später ändern. Die Art sperrt im Editor nichts: Sie ändert, was der Editor vorschlägt.',
+      'Das Ändern der Kartenart kommt später. Die Art sperrt im Editor nichts: Sie ändert, was der Editor vorschlägt.',
     listing: 'Die Karte in der Kartenliste',
     name: 'Kartenname',
     description: 'Beschreibung (höchstens {count} Zeichen)',
@@ -95,6 +99,10 @@ export const texts = {
     noDescription: 'Keine Beschreibung. Der Spieler sieht nur den Namen.',
     cardNote: 'Spielerzahl, Größe und Sprachen liest das Spiel selbst aus der Karte.',
     metaJoiner: ' · ',
+    counter: '{count} / {max}',
+    musicNamed: '{number}: {name}',
+    musicListenLater: 'Das Anhören der Stücke kommt später.',
+    clipped: 'Der Text war länger, als die Karte hier fasst, und wurde gekürzt.',
   },
   table: {
     search: 'In Texten und Regelnamen suchen',
@@ -124,12 +132,18 @@ export const texts = {
     untranslated: 'keine Übersetzung',
     noText: 'kein Text',
     toCheck: 'prüfen',
-    toCheckTip: 'Der Text ({language}) hat sich nach der Übersetzung geändert. Prüfe die Übersetzung.',
+    toCheckTip: 'Der Text auf {language} hat sich nach der Übersetzung geändert. Prüfe die Übersetzung.',
     hiddenCharacters: 'versteckte Zeichen',
     hiddenCharactersTip:
       'Der Text enthält Steuerzeichen oder Zeichen für die Schreibrichtung, die ein Feld nicht zeigt. Das Spiel liest sie so, wie sie gespeichert sind.',
     drop: 'Entfernen',
     dropTip: 'Diesen Text aus der Karte entfernen',
+    dropped: 'Der Text wurde entfernt.',
+    otherPlaces: 'Auch benutzt von: {places}',
+    placesJoiner: ', ',
+    joinedLines: 'Dieser Text hat eine Zeile: Seine Zeilenumbrüche wurden zu Leerzeichen.',
+    keysHint:
+      'Tab geht von Zelle zu Zelle, Enter speichert und geht nach unten, Umschalt + Enter geht nach oben oder beginnt in einer Beschreibung und im Text einer Einleitung eine neue Zeile. Strg + Pfeiltasten wechseln zwischen den Zellen, auch zu „Wo“.',
     openRule: 'Regel öffnen',
     openMap: 'Diese Stelle öffnen',
     skipped: 'Regel im Spiel ausgelassen',
@@ -144,6 +158,10 @@ export const texts = {
       scenario:
         'Ein Text erscheint hier von selbst, sobald eine Regel ein Missionsziel, eine Infozeile oder eine Tributbeschreibung bekommt.',
       recipes: 'Mit fertigen Regeln beginnen',
+      missingElsewhere: counted(
+        '{count} Text außerhalb der Regeln wartet auf eine Übersetzung: „Nur fehlende“ zeigt ihn.',
+        '{count} Texte außerhalb der Regeln warten auf eine Übersetzung: „Nur fehlende“ zeigt sie.',
+      ),
     },
   },
   where: {
