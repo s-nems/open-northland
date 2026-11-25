@@ -277,9 +277,15 @@ function seatLineRead(
     return true;
   }
   const flagField = SEAT_FLAG_FIELDS.get(key);
-  if (flagField === undefined || numbers.length === 0 || numbers.some((flagged) => !seats.has(flagged)))
+  // The game reads the first seat of a `playerneverdies` line and passes over what follows.
+  const flaggedSeats = flagField === 'neverDies' ? numbers.slice(0, 1) : numbers;
+  if (
+    flagField === undefined ||
+    flaggedSeats.length === 0 ||
+    flaggedSeats.some((flagged) => !seats.has(flagged))
+  )
     return false;
-  for (const flagged of numbers) {
+  for (const flagged of flaggedSeats) {
     const entry = seats.get(flagged);
     if (entry !== undefined) seats.set(flagged, { ...entry, [flagField]: true });
   }

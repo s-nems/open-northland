@@ -43,8 +43,8 @@ export function resolveMapScript(
 
 /**
  * Decorates the roster with authored display names: the `nametribe <player> <stringId>` lines of the
- * seat-line sections kept in `misc`, resolved through each of the map's string tables. A slot without a resolvable name stays
- * nameless.
+ * seat-line sections kept in `misc`, resolved through each of the map's string tables. A slot
+ * without a resolvable name stays nameless.
  */
 function attachPlayerNames(script: MapScript, tables: MapStringTables): MapScript {
   if (script.players.length === 0) return script;

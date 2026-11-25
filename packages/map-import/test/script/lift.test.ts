@@ -127,8 +127,27 @@ describe('liftScript on hostile scripts', () => {
   }
 
   it('reads a rule with more lines than a rule holds as no valid document', () => {
-    const lines = new Array(5000).fill('goal "TimeGone" 1');
-    expect(() => liftIni(ruleOf(...lines))).toThrow(/^script: the map makes no valid script document/);
+    const full = new Array(MAX_LIST_ENTRIES).fill('goal "TimeGone" 1');
+    expect(liftIni(ruleOf(...full)).document.folders[0]?.rules[0]?.conditions).toHaveLength(MAX_LIST_ENTRIES);
+    expect(() => liftIni(ruleOf(...full, 'goal "TimeGone" 1'))).toThrow(
+      /the conditions of rule 0 holds 4097 entries, more than 4096/,
+    );
+    // A full rule that never holds has no room for the time that says so.
+    expect(() => liftIni(ruleOf('successfullif 9', ...full))).toThrow(/rule 0 never holds and is full/);
+  });
+
+  it('converts a map whose placement holds an integer no number holds exactly, without that unit', async () => {
+    const map = await convertMapFolder(
+      treeOf({
+        'map.dat': groundedMapDat(CELLS, CELLS, new Array(CELLS * CELLS * 4).fill(LAND)),
+        'staticobjects.inc':
+          '[StaticObjects]\nsethuman 0 "viking" "collector" 99999999999999999999 4 0 0\n' +
+          'sethuman 0 "viking" "collector" 4 4 0 0\n',
+      }),
+      '',
+      OPTIONS,
+    );
+    expect(map.scriptDocument.units.map((unit) => [unit.hx, unit.hy])).toEqual([[4, 4]]);
   });
 
   it('keeps every line of unknown opcodes, absurd numbers and names that join nothing as raw lines', async () => {

@@ -8,6 +8,7 @@ import {
   type Folder,
   GOAL_FIELDS,
   type GoalLine,
+  INT32_MAX,
   type LineField,
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
@@ -18,7 +19,7 @@ import {
 } from '@open-northland/data/map-format';
 import { cutTokens, keptLines } from './kept-lines.js';
 import { type LineContext, liftLine } from './lines.js';
-import { withinCap } from './report.js';
+import { ScriptRefused, withinCap } from './report.js';
 
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
 const REQUIRE = ['all', 'any', 'half', 'none'] as const satisfies readonly Rule['require'][];
@@ -31,7 +32,7 @@ const NO_GOAL_TEXT = -1;
  * condition more than its source and would hold once that time had passed with every other condition
  * true. Its conditions are still evaluated, it lists its goal text, and a probe of it answers false.
  */
-export const NEVER_SECONDS = 2147483647;
+export const NEVER_SECONDS = INT32_MAX;
 /** The folder a converted script's rules stand in. */
 const ONLY_FOLDER = 'f1';
 
@@ -98,7 +99,10 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
     tally.changed('ruleNeverHolds');
   }
 
-  withinCap(mission.goals.length + never.length, MAX_LIST_ENTRIES, `the conditions of rule ${index}`);
+  withinCap(mission.goals.length, MAX_LIST_ENTRIES, `the conditions of rule ${index}`);
+  // A full rule has no room for the condition that keeps it from holding.
+  if (mission.goals.length + never.length > MAX_LIST_ENTRIES)
+    throw new ScriptRefused(`rule ${index} never holds and is full, with no room for the time that says so`);
   withinCap(mission.results.length, MAX_LIST_ENTRIES, `the actions of rule ${index}`);
   const conditions = [...mission.goals.map((line) => liftLine(context, 'goal', line)), ...never];
   const actions = mission.results.map((line) => liftLine(context, 'result', line));

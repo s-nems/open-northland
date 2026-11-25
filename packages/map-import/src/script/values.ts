@@ -1,9 +1,6 @@
-import { SEAT_MAX } from '@open-northland/data/map-format';
+import { INT32_MAX, INT32_MIN, SEAT_MAX } from '@open-northland/data/map-format';
 
-/** The game reads a script number as a signed 32-bit integer. */
-const INT32_MIN = -(2 ** 31);
-const INT32_MAX = 2 ** 31 - 1;
-
+/** Whether `value` is a number the game reads: a signed 32-bit integer. */
 export function isInt32(value: number): boolean {
   return Number.isInteger(value) && value >= INT32_MIN && value <= INT32_MAX;
 }

@@ -14,11 +14,12 @@ describe('roster', () => {
         'diplomacy 1 0 #DIPLOMACY_STATE_FRIEND\ndiplomacy 1 1 #DIPLOMACY_STATE_FRIEND\n' +
         'diplomacy 4 20 #DIPLOMACY_STATE_ENEMY\nnoseenfirstmessage 1 0\n' +
         '[playermisc]\nnametribe 0 50\nnametribe 0 51\nnametribeshort 0 60\nnametribe 9 70\n' +
-        'playerneverdies 1\nplayerhideinmenu 2\nrelationhide 1 0\nrelationhide 0 1\nrelationnotchangeable 2 2\n' +
+        'playerneverdies 1 0\nplayerhideinmenu 2\nrelationhide 1 0\nrelationhide 0 1\nrelationnotchangeable 2 2\n' +
         'noseenfirstmessage 0 1\nsomething 1 2\n',
     );
     expect(lifted.document.seats).toEqual([
       { seat: 0, type: 'human', tribe: 'viking', colour: 'blue', name: 't50', shortName: 't60' },
+      // Of the seats a `playerneverdies` line lists the game reads the first.
       { seat: 1, type: 'computer', tribe: 'frank', colour: 'red', neverDies: true },
       { seat: 2, type: 'none', tribe: 'viking', colour: 'green', hideInMenu: true },
     ]);
