@@ -446,7 +446,9 @@ it as it ships) as [lane-encoding.md](design/map-editor/research/lane-encoding.m
 authored units copied into every mirrored tile, and served to the page in place of the shipped
 document. Each window opens `?editor=<id>` in the muted headed Chromium of `bench:browser` with the
 frame cap off, rests the pointer in the middle of the view, settles for five seconds and records the
-RAF intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall. `report.md` gives
+RAF intervals. `wide` opens at the editor's farthest zoom under a whole-map snowfall; `wideHexes` adds
+the view bar's „Chodzenie i budowa” and „Zajęte hexy” there, and `closeHexes` those two and
+„Właściciele” at 100 %. `report.md` gives
 each window's RAF quantiles beside the map editor plan's target for its 95th percentile, the page
 thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long the map took to open.
 The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and

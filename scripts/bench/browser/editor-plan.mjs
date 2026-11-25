@@ -2,12 +2,15 @@
 import { quantile } from './gpu-plan.mjs';
 
 /**
- * Every window the run measures, in order: what the view shows and the map editor plan's target for its
- * frame intervals. `wide` opens the map at its middle, as the editor does, at the farthest zoom and
- * under a snowfall over the whole map.
+ * Every window the run measures, in order: what the view shows, the view bar's layers switched on, and
+ * the map editor plan's target for its frame intervals. `wide` opens the map at its middle, as the editor
+ * does, at the farthest zoom and under a snowfall over the whole map; the `hexes` windows add the hex
+ * layers there and at 100 %, held to the same target.
  */
 export const WINDOWS = {
-  wide: { zoom: 'farthest', weather: 'snow', targetP95Ms: 20 },
+  wide: { zoom: 'farthest', weather: 'snow', layers: [], targetP95Ms: 20 },
+  wideHexes: { zoom: 'farthest', weather: 'snow', layers: ['walk', 'occupied'], targetP95Ms: 20 },
+  closeHexes: { zoom: 1, weather: 'snow', layers: ['walk', 'occupied', 'owners'], targetP95Ms: 20 },
 };
 
 /** The map editor plan's large map, in cells. */

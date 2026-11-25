@@ -62,11 +62,11 @@ async function writeReport() {
     `Adapter: ${metadata.hardware?.renderer ?? 'unknown'}. Browser: ${metadata.browser?.version ?? 'not started'}.`,
     `${VIEWPORT.width}x${VIEWPORT.height} at device scale ${DEVICE_SCALE}; ${seconds} s per window; RAF intervals in ms.${metadata.failure ? ` Failed: ${metadata.failure.message}` : ''}`,
     '',
-    '| window | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | open ms |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| window | layers | valid | frames | RAF p50 | p95 | p99 | max | over target | target p95 | meets | main-thread ms/frame | open ms |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...metadata.reports.map(
       (r) =>
-        `| ${r.name} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
+        `| ${r.name} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
     ),
     '',
   ];
@@ -97,6 +97,7 @@ async function measureWindow(page, cdp, name, spec, farthest) {
     { timeout: OPEN_TIMEOUT_MS },
   );
   const openMs = Date.now() - openedAt;
+  for (const layer of spec.layers) await page.click(`.editor-viewbar__layer[data-layer="${layer}"]`);
   // The pointer rests over the middle of the view, away from the edges that scroll it.
   await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
   await page.waitForTimeout(WARM_MS);
@@ -130,6 +131,7 @@ async function measureWindow(page, cdp, name, spec, farthest) {
   const report = {
     name,
     search: `?${search}`,
+    layers: spec.layers,
     valid: !probe.hidden && raf.frames > 0 && !invalidSystemLoad,
     targetP95Ms: spec.targetP95Ms,
     raf,
