@@ -5,7 +5,17 @@
  */
 
 /** `checkout` names a mode a checkout adds through `src/custom/routes.ts`. */
-export type RouteId = 'checkout' | 'shot' | 'scene' | 'anim' | 'icons' | 'sounds' | 'relay' | 'map' | 'menu';
+export type RouteId =
+  | 'checkout'
+  | 'shot'
+  | 'scene'
+  | 'anim'
+  | 'icons'
+  | 'sounds'
+  | 'relay'
+  | 'editor'
+  | 'map'
+  | 'menu';
 
 /** Every entry module conforms to this, so the dispatcher never adapts a per-mode call shape. */
 export type EntryRunner = (canvas: HTMLCanvasElement, params: URLSearchParams) => void | Promise<void>;
@@ -61,6 +71,12 @@ const ROUTES: readonly Route[] = [
     id: 'relay',
     matches: (params) => params.has('relay'),
     load: () => import('./entries/relay.js').then((m) => m.renderRelayGame),
+  },
+  // Before `map`, so an editor URL that also carries `map` stays in the editor.
+  {
+    id: 'editor',
+    matches: (params) => params.has('editor'),
+    load: () => import('./entries/editor/index.js').then((m) => m.loadEditor()),
   },
   {
     id: 'map',

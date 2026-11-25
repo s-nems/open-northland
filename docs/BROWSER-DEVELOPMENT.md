@@ -8,6 +8,7 @@
 | --- | --- |
 | `?scene=<id>` | Deterministic acceptance scene |
 | `?map=<id>` | Converted map |
+| `?editor[=<id>]` | Map editor on map `<id>`, or its first screen without one |
 | `?relay=<ws url>&room=<id\|new>` | Relay session; see [Relay server](DEVELOPMENT.md#relay-server) |
 | `?anim` | Character animation gallery |
 | `?icons` | Sprite-frame gallery |

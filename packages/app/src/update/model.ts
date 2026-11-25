@@ -35,6 +35,7 @@ const PLACE_OF_ROUTE: Readonly<Record<RouteId, UpdatePlace>> = {
   anim: 'menu',
   icons: 'menu',
   sounds: 'menu',
+  editor: 'menu',
   scene: 'localGame',
   map: 'localGame',
   relay: 'relayGame',

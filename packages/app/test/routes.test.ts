@@ -23,6 +23,7 @@ describe('routeFor', () => {
     ['?icons', 'icons'],
     ['?sounds', 'sounds'],
     ['?map=alpha', 'map'],
+    ['?editor', 'editor'],
   ])('routes %s to the %s entry', (search, id) => {
     expect(idFor(search)).toBe(id);
   });
@@ -36,5 +37,6 @@ describe('routeFor', () => {
     expect(idFor('?shot&map=alpha')).toBe('shot');
     expect(idFor('?scene=battle&anim')).toBe('scene');
     expect(idFor('?icons&map=alpha')).toBe('icons');
+    expect(idFor('?editor=alpha&map=beta')).toBe('editor');
   });
 });
