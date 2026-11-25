@@ -217,7 +217,10 @@ export function goodLabel(ctx: Pick<UnitPanelModelContext, 'goods'>, goodType: n
 }
 
 /** The type name the panel titles a vehicle by, the content's own name when the catalog lacks one. */
-export function vehicleTitle(ctx: UnitPanelModelContext, typeId: number | undefined): string {
+export function vehicleTitle(
+  ctx: Pick<UnitPanelModelContext, 'vehicles'>,
+  typeId: number | undefined,
+): string {
   if (typeId === undefined) return messages().hud.vehicle;
   return vehicleLabel({ vehicles: ctx.vehicles }, typeId) ?? messages().hud.vehicle;
 }

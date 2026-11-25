@@ -15,6 +15,12 @@ export function wallHovers(ent: SnapshotEntity, ctx: HoverOwnerContext): boolean
   return isPalisade(ent) && (seat === null || ownerPlayerOf(ent) !== seat);
 }
 
+/** A wall's or a gate's name. */
+export function palisadeTitle(ent: SnapshotEntity): string {
+  const hud = messages().hud;
+  return (ent.components.Palisade as { gate?: unknown } | undefined)?.gate != null ? hud.gate : hud.palisade;
+}
+
 /** The cursor card over a wall or gate {@link wallHovers} admits: the building card's name, owner and
  *  health, with no store. */
 export function palisadeHoverModel(
@@ -24,12 +30,11 @@ export function palisadeHoverModel(
 ): BuildingHoverModel | null {
   const ent = entityById(snapshot, entityId);
   if (ent === undefined || !wallHovers(ent, ctx)) return null;
-  const palisade = ent.components.Palisade as { built?: unknown; gate?: unknown };
-  const hud = messages().hud;
+  const palisade = ent.components.Palisade as { built?: unknown };
   return {
     kind: 'building',
     entityId,
-    title: palisade.gate != null ? hud.gate : hud.palisade,
+    title: palisadeTitle(ent),
     state:
       ent.components.UnderConstruction === undefined
         ? null

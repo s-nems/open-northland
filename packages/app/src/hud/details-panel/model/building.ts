@@ -270,6 +270,21 @@ function ownsSeveralTribes(snapshot: WorldSnapshot, owner: number | undefined): 
  *  "<name> N"; the head shows the tier on its own line. */
 const TIER_SUFFIX = /\s*(\([^()]*\)|\d+)$/;
 
+/** A building's type name, that name without its tier, and its tier in the upgrade chain counted from 1,
+ *  null for a type outside any chain. */
+export function buildingTitleAndTier(
+  ctx: Pick<UnitPanelModelContext, 'buildings'>,
+  ent: SnapshotEntity,
+): { readonly name: string; readonly title: string; readonly tier: number | null } {
+  const b = (ent.components.Building ?? {}) as { buildingType?: unknown; level?: unknown };
+  const type = num(b.buildingType);
+  const level = num(b.level) ?? 0;
+  const name = buildingTitle(ctx, type);
+  // The sim keeps the rung of the upgrade chain; a type outside any chain has no tier to name.
+  const tier = level > 0 || buildingDef(ctx, type)?.upgradeTarget !== undefined ? level + 1 : null;
+  return { name, title: tier === null ? name : name.replace(TIER_SUFFIX, ''), tier };
+}
+
 const HOUSEHOLD_ORDER: Readonly<Record<HouseholdEffect, number>> = { cooking: 0, lodging: 1, piety: 2 };
 
 const TENTHS = 10;
@@ -574,9 +589,7 @@ export function buildingPanelModel(
     blessing: foreign || site ? null : templeBlessing(ent),
   });
   const level = num(b.level) ?? 0;
-  const name = buildingTitle(ctx, rawType);
-  // The sim keeps the rung of the upgrade chain; a type outside any chain has no tier to name.
-  const tier = level > 0 || def?.upgradeTarget !== undefined ? level + 1 : null;
+  const { name, title, tier } = buildingTitleAndTier(ctx, ent);
   const stock =
     foreign || site
       ? []
@@ -603,7 +616,7 @@ export function buildingPanelModel(
     entityId: ent.id,
     typeId: rawType ?? -1,
     tribeId,
-    title: tier === null ? name : name.replace(TIER_SUFFIX, ''),
+    title,
     name,
     tier,
     foreign,

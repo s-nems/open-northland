@@ -8,9 +8,9 @@ import {
 import { vehicleLabel } from '../../../game/technology.js';
 import { jobDisplayName } from '../../../hud/details-panel/model/context.js';
 import { paperLabel } from '../../../hud/tool-panel/paper-label.js';
-import { tribeName } from '../../../i18n/index.js';
 import { type ChestScriptNaming, chestScriptParts } from './chest-script.js';
 import { countedLabel, goodLabel } from './counted-label.js';
+import { creatureName } from './nature-name.js';
 
 export interface ChestContentsNaming extends ChestScriptNaming {
   readonly buildingLabel: (typeId: number) => string | undefined;
@@ -56,10 +56,8 @@ function rewardLabel(naming: ChestContentsNaming, kind: ChestKind, contents: num
         : paperLabel(reward.paper, paperNaming);
     case 'settlers':
       return countedLabel(jobDisplayName(content, reward.jobType), reward.count);
-    case 'animals': {
-      const animal = content.animals.find((row) => row.tribeType === reward.tribe);
-      return countedLabel(tribeName(reward.tribe, animal?.name ?? animal?.id), reward.count);
-    }
+    case 'animals':
+      return countedLabel(creatureName(content, reward.tribe), reward.count);
     case 'vehicle':
       return vehicleLabel(content, reward.vehicleType) ?? `#${reward.vehicleType}`;
     case 'nothing':

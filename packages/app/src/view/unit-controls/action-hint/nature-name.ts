@@ -54,9 +54,7 @@ export function natureName(ctx: NatureNameContext, target: HintTarget, hit: Poin
     case 'creature': {
       const entity = entityById(ctx.snapshot, target.ref);
       const tribe = entity === undefined ? undefined : settlerTribeOf(entity);
-      if (tribe === undefined) return null;
-      const animal = ctx.content.animals.find((row) => row.tribeType === tribe);
-      return tribeName(tribe, animal?.name ?? animal?.id);
+      return tribe === undefined ? null : creatureName(ctx.content, tribe);
     }
     case 'pile': {
       const pile = hit.pile;
@@ -76,6 +74,12 @@ export function natureName(ctx: NatureNameContext, target: HintTarget, hit: Poin
       return resource === null ? null : resourceName(ctx.content, ctx.uiString, resource.goodType);
     }
   }
+}
+
+/** The name of a creature of `tribe`: the game's own, else the content's animal row. */
+export function creatureName(content: ContentSet, tribe: number): string {
+  const animal = content.animals.find((row) => row.tribeType === tribe);
+  return tribeName(tribe, animal?.name ?? animal?.id);
 }
 
 /** The game's own name of a chest of `kind`. */
