@@ -1,6 +1,6 @@
+import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
-import { BRIGHTNESS_NEUTRAL } from '../terrain/brightness.js';
 import { elevationLiftPerUnit } from '../terrain/elevation.js';
 import { boxBlur, laneOf, staggerBlur } from './grid.js';
 import type { MinimapScene } from './scene.js';

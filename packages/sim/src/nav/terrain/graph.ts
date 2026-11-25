@@ -1,3 +1,4 @@
+import { ROAD_RESISTANCE } from '@open-northland/data';
 import { type Fixed, fx, ONE } from '../../core/fixed.js';
 import { NodeChangeStamps } from '../change-stamps.js';
 import { cellOfNode, type NodeArea } from '../halfcell.js';
@@ -29,13 +30,6 @@ export const NO_COMPONENT = -1;
 
 /** The `vertexcolors` palette entry of a cell no author or script ever tinted. */
 const NEUTRAL_TINT = 0;
-
-/**
- * The walking resistance of a road node, whatever ground lies under it. Original behavior: a road
- * rewrites the node's resistance, which every reader of the value then sees (step pace, shoe wear, a
- * vehicle's ground class, the route search), and every authored `lmro` road node holds 1 in `lmpr`.
- */
-export const ROAD_RESISTANCE = 1;
 
 /**
  * The least resistance a land route step is weighed by. `lmpr` 0 marks the map border and a few void

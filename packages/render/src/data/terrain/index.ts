@@ -1,7 +1,7 @@
 /** The Pixi-free half of drawing the ground, so the vertex, UV, and shading math is unit-tested
  *  headlessly. */
 
-export { BRIGHTNESS_NEUTRAL, type BrightnessField, makeBrightnessField, scaleColour } from './brightness.js';
+export { type BrightnessField, makeBrightnessField, scaleColour } from './brightness.js';
 export { type CellBox, growBox } from './cell-box.js';
 export { clampedCellAt, makeCellSampler } from './cell-field.js';
 export { appendedNames } from './dictionary.js';

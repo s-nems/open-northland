@@ -1,5 +1,5 @@
-import type { GoodQuantity } from '@open-northland/data';
-import { DEFAULT_NODE_ROUGHNESS, ROAD_RESISTANCE, systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { type GoodQuantity, ROAD_RESISTANCE } from '@open-northland/data';
+import { DEFAULT_NODE_ROUGHNESS, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { VIKING } from '../../../catalog/buildings.js';
 import { JOB_ARMORER } from '../../../catalog/jobs.js';
 import { SETTLEMENT_REACH_NODES } from '../../tool-panel/messages/fight-areas.js';

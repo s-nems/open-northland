@@ -1,5 +1,5 @@
+import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { Shader, type TextureSource, UniformGroup } from 'pixi.js';
-import { BRIGHTNESS_NEUTRAL } from '../../data/terrain/index.js';
 import {
   DECOR_CLIP_HIDDEN_POSITION,
   DECOR_CLIP_VERTEX_DECLARATIONS,

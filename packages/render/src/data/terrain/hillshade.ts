@@ -1,5 +1,5 @@
+import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/index.js';
-import { BRIGHTNESS_NEUTRAL } from './brightness.js';
 import type { CellBox } from './cell-box.js';
 import { clampedCellAt } from './cell-field.js';
 import { elevationLiftPerUnit } from './elevation.js';

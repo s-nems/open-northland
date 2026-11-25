@@ -19,6 +19,20 @@ export const TintLane = z.array(
  */
 export const ROUGHNESS_MAX = 15;
 
+/**
+ * The walking resistance of a road node, whatever ground lies under it. Original behavior: a road
+ * rewrites the node's resistance, which every reader of the value then sees (step pace, shoe wear, a
+ * vehicle's ground class, the route search), and every authored `lmro` road node holds 1 in `lmpr`.
+ */
+export const ROAD_RESISTANCE = 1;
+
+/**
+ * The `embr` brightness of flat ground, the value that leaves a texel unchanged. Measured, not
+ * assumed: the flat-ground histogram peaks at 127 and the corpus regression resolves 1/slope = 127.3
+ * with ~zero intercept.
+ */
+export const BRIGHTNESS_NEUTRAL = 127;
+
 /** A row-major per-node roughness lane (`lmpr`), one value per half-cell node (length = width*height*4). */
 export const RoughnessLane = z.array(z.number().int().min(0).max(ROUGHNESS_MAX));
 

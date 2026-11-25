@@ -1,12 +1,5 @@
-import type { LodgingWear } from '@open-northland/data';
-import {
-  components,
-  DEFAULT_NODE_ROUGHNESS,
-  ONE,
-  ROAD_RESISTANCE,
-  systems,
-  TICKS_PER_SECOND,
-} from '@open-northland/sim';
+import { type LodgingWear, ROAD_RESISTANCE } from '@open-northland/data';
+import { components, DEFAULT_NODE_ROUGHNESS, ONE, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { JOB_CIVILIST, JOB_SOLDIER_UNARMED, JOB_WOMAN } from '../../../catalog/jobs.js';
 import { CRITICAL_CHANCE_PCT, HUMAN_HITPOINTS, STRENGTH_PCT } from '../combat.js';
 import type { KnowledgeBase } from '../model.js';

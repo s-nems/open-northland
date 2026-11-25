@@ -1,9 +1,9 @@
+import { ROAD_RESISTANCE } from '@open-northland/data';
 import {
   CARRIER_WALK_RANGE_NODES,
   components,
   DEFAULT_NODE_ROUGHNESS,
   PRODUCTION_COUNT_MAX,
-  ROAD_RESISTANCE,
   SIGNPOST_LINK_RANGE_NODES,
   systems,
   TRADE_ROUTE_HOUSES,

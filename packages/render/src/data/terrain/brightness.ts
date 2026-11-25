@@ -1,19 +1,13 @@
+import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { makeCellSampler } from './cell-field.js';
 
 /**
  * The decoded map's `embr` lane is the original's pre-baked shading plane, carried verbatim instead of
- * modelled as lighting.
+ * modelled as lighting. Lane values map to `value / BRIGHTNESS_NEUTRAL`, so 0 = black and 255 ≈ 2×.
  *
  * Ground and non-exempt landscape objects take the lane; buildings and settlers draw unshaded as in the
  * original, which applies no brightness to them.
  */
-
-/**
- * The lane value that leaves a texel unchanged. Measured, not assumed: the flat-ground histogram peaks
- * at 127 and the corpus regression resolves 1/slope = 127.3 with ~zero intercept. Lane values map to
- * `value / 127`, so 0 = black and 255 ≈ 2×.
- */
-export const BRIGHTNESS_NEUTRAL = 127;
 
 /**
  * A per-cell brightness field over its lane, which a terrain edit recomposes in place - the CPU twin of

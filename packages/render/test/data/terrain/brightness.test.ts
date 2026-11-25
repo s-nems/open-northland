@@ -1,5 +1,6 @@
+import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { BRIGHTNESS_NEUTRAL, makeBrightnessField, scaleColour } from '../../../src/data/terrain/index.js';
+import { makeBrightnessField, scaleColour } from '../../../src/data/terrain/index.js';
 import { padLaneRows } from '../../../src/gpu/terrain/index.js';
 
 describe('makeBrightnessField.brightnessAt', () => {
