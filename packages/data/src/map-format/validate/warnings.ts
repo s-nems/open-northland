@@ -1,7 +1,7 @@
 import { mapHoldsNode } from '../../map-modules/fit.js';
 import type { ComputerSeat } from '../computer.js';
 import type { MapDocuments } from '../files.js';
-import { AssetId, SEAT_MAX, SubMapId } from '../ids.js';
+import { AssetId, SEAT_MAX } from '../ids.js';
 import { GOAL_FIELDS, type LineValue } from '../lines.js';
 import type { Rule, ScriptDocument } from '../script.js';
 import type { ContentNameIndex } from './content.js';
@@ -63,8 +63,9 @@ export function mapWarnings(
     warnings.push(warning('meta.danglingEndingFolder', META, ['ending', 'folder'], { id: folder }));
   }
   const assets = new Set(meta.assets.map((asset) => asset.id));
+  const scopeByName = new Map(scopes.map((scope) => [scope.subMap ?? '', scope]));
   for (const [at, mark] of meta.intended.entries()) {
-    if (!subjectExists(mark.subject, scopes, assets)) {
+    if (!subjectExists(mark.subject, scopeByName, assets)) {
       warnings.push(warning('meta.staleIntendedMark', META, ['intended', at], mark));
     }
   }
@@ -197,15 +198,14 @@ function computerSeats(computer: ComputerSeat): (readonly [FindingPath, number |
  */
 function subjectExists(
   subject: string,
-  scopes: readonly ValidatedScope[],
+  scopes: ReadonlyMap<string, ValidatedScope>,
   assets: ReadonlySet<string>,
 ): boolean {
   const slash = subject.indexOf('/');
   if (slash < 0) return false;
   const scopeName = subject.slice(0, slash);
   const thing = subject.slice(slash + 1);
-  if (scopeName !== '' && !SubMapId.safeParse(scopeName).success) return false;
-  const scope = scopes.find((candidate) => (candidate.subMap ?? '') === scopeName);
+  const scope = scopes.get(scopeName);
   if (scope === undefined) return false;
   if (thing === WHOLE_MAP_SUBJECT) return true;
   const seat = SEAT_SUBJECT.exec(thing)?.[1];

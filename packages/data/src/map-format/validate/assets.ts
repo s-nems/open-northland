@@ -19,14 +19,11 @@ export function assetRefusals(map: MapDocuments, files: ReadonlyMap<string, MapA
       refusals.push(refusal('assets.missing', META, path, { asset }));
       continue;
     }
+    // A file of another length is another file: its hash and type say nothing more.
     if (file.bytes.length !== listed.bytes) {
-      refusals.push(
-        refusal('assets.wrongLength', META, path, {
-          asset,
-          expected: listed.bytes,
-          found: file.bytes.length,
-        }),
-      );
+      const lengths = { asset, expected: listed.bytes, found: file.bytes.length };
+      refusals.push(refusal('assets.wrongLength', META, path, lengths));
+      continue;
     }
     const found = assetIdOf(file.bytes);
     if (found !== asset) refusals.push(refusal('assets.wrongHash', META, path, { asset, found }));

@@ -80,6 +80,25 @@ interface Lane {
 - Dictionaries and short lists stay plain JSON. A name dictionary (`materials.names`,
   `ground.patterns`, `transitions.records`, `objects.types`) holds each name once; a repeated name
   refuses the map at the shape stage ("Validation" stage 4).
+- **List lengths.** Every list and every record keyed by ids has a longest length, so a hostile
+  document costs a reader a bounded amount of work; a longer one refuses the map at the shape stage
+  without being read. The lengths leave room far past the content maps and past what a 1000 x 1000
+  map can use:
+
+  | List | Longest | Most on a content map |
+  | --- | --- | --- |
+  | `places`, `groups`, `units`, `families`, `start.permissions`, a folder's `rules`, `texts`, `intended` (`MAX_LONG_LIST_ENTRIES`) | 65,536 | 2,422 units, 526 rules, 497 places |
+  | `meta.subMaps` (`MAX_SUB_MAPS`) | 256 | a handful |
+  | a name dictionary; `transitions.records` | 65,536; 10,922 | 927 patterns |
+  | `meta.assets`; `fish`; `goals`; a goal's goods; an `onConditions` line's slots | 512; 500; 19; 8; 10 | |
+  | a record keyed by language | the 7 languages | |
+  | a module's lists | the module schema's own, 4,096 where it states none | |
+  | every other list or record: a rule's `conditions` and `actions`, a raw line's `tokens`, `folders`, `pages`, a page's blocks and clips, a computer seat's `conditions` and `tasks`, `unparsed`, a group's palettes and trades, a unit's stock, attachments and experience, `papers`, `weather`, `signals`, `tributes`, `relations`, the seat lists (`MAX_LIST_ENTRIES`) | 4,096 | 242 blocks on a page, 61 actions in a rule |
+
+  A reader also stops checking a list once 8 of its entries have failed (`MAX_REFUSED_ENTRIES`) and
+  says how many it checked, so a list of wrong entries inside lists of wrong entries stays cheap too.
+  Both rules live in `boundedLists` (`packages/data/src/map-format/bounded.ts`), which every document
+  schema passes through; a list's own `.max()` in its schema is its length.
 
 ### Canonical form
 
@@ -925,9 +944,13 @@ The loader checks in this order and stops at the first stage that refuses:
    at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`, `packages/data/src/map-format/files.ts`), which
    also bounds each document.
 2. **Parse and header**: valid JSON; `document` matches the file; the same `map` everywhere; `subMap`
-   present exactly on a listed sub-map's files.
+   present exactly on a listed sub-map's files. A listing, or a copy, of more than 256 sub-maps is
+   refused once, before any sub-map is read. A copy a room sent ("Assets") holds the main map alone,
+   so its listing is not compared with its files.
 3. **Version**: a newer `format` refuses the map as "made with release X" (from the frozen
-   `saved.release`); an older one runs the migration chain, then the rest checks the migrated form.
+   `saved.release`). Until the first release that ships the editor freezes a version, a reader
+   accepts only the current `format`; from then on, an older one runs the migration chain
+   ("Migration") and the rest checks the migrated form.
 4. **Shape**: strict schemas, types, bounds, enum values, list lengths; lane tags, base64, lengths
    and value bounds; id prefixes; no repeated name in a name dictionary; `identity.id` equal to
    `header.map`.
@@ -942,8 +965,10 @@ The loader checks in this order and stops at the first stage that refuses:
    `seats`, as the world build asks of modules (`assertMapModulesFitMap`).
 9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
    file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
-   signature, the Ogg capture pattern). A copy a room sent without its assets ("Assets") skips this
-   stage and the asset part of stage 1.
+   signature, the Ogg capture pattern). A file of another length is refused for its length alone.
+   Hashing 24 MiB takes over 100 ms, so this stage runs when a map is installed and when a room
+   delivers one, not on every load: a load passes no asset files and skips it with the asset part of
+   stage 1, as does a room copy that came without assets ("Assets").
 10. **Playable**, for every map whose `origin.kind` is not `original`: the main map lists at least one
     seat a person may take ("Seats and the lobby"), and every such seat owns at least one unit
     ("Places, groups, units"). A converted original keeps today's behaviour and is never refused here.
@@ -955,15 +980,24 @@ editor's check list shows them: raw lines, a missing main-language text, an unre
 unknown material name, a stale intended mark, a dangling `ending.folder` or `mode.of`, a place
 outside the map, a repeating rule without a time condition, a seat number `seats` does not list, an
 owner on an object that cannot have one, a 20 in a player field that does not read it, and every
-finding RULES.md lists.
+finding RULES.md lists. Of those, the validator emits the ones a document shows on its own: raw
+lines, a repeating rule without a time condition, a seat `seats` does not list, a 20 where the game
+reads no seat, a `buildings` group read as animals, a place outside the map, the missing texts, the
+unreferenced asset, the stale mark, the dangling `ending.folder` and the unknown terrain names. The
+other RULES.md findings (`'untagged'` in use, an amount of 0, an opcode the game ignores, a rule
+that needs any condition and has none, a group nothing fills) belong to the editor's check list.
 
-The validator (`packages/data/src/map-format/validate/`) returns every refusal of the first stage
+The validator (`packages/data/src/map-format/validate/`) returns the refusals of the first stage
 that fails, each with a stable reason id (`<stage>.<camelCase>`, such as `references.emptyField`),
 its parameters, the document and the path of the value, and the warnings beside them, each with an
 id named after its document (`script.rawLine`). The ids and their parameters are the two tables of
 `validate/findings.ts`; the game and the editor translate them. Once the documents pass stage 4 the
 result carries them parsed, also for a map a later stage refuses, which is what the editor opens as
-a draft. A missing content name is refused once, at the first place that holds it. The warnings
+a draft. The game and a room stop at the first stage that refuses; the editor shows every row that
+blocks play, so for a parsed map the validator also gives the refusals of every stage from 5 on
+(`mapStageRefusals`). A result lists at most 1,000 refusals of a stage and 1,000 warnings and
+counts the rest, and the validator never throws, whatever its input. A missing content name is
+refused once, at the first place that holds it. The warnings
 about an owner or a level an object's kind does not take need the content's landscape rows and
 belong to the editor's check list, not to this validator; so does a dangling `mode.of`, which only
 the holder of the map library can tell.

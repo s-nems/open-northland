@@ -24,6 +24,15 @@ describe('asset stage', () => {
     ]);
   });
 
+  it('says only that a cut file has the wrong length', () => {
+    const shown = picture(1);
+    const listed = meta({ assets: [shown.row], picture: shown.id });
+    const cut = { type: shown.file.type, bytes: shown.file.bytes.slice(0, 4) };
+    expect(refusalsOf(draft({ meta: listed, assets: { [shown.id]: cut } }))).toEqual([
+      'assets.wrongLength @ meta assets.0',
+    ]);
+  });
+
   it('refuses a file whose bytes do not give its id', () => {
     const shown = picture(1);
     const other = picture(2);

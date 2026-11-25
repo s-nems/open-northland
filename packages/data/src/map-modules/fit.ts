@@ -144,7 +144,7 @@ export function mapModulePoints(modules: FittedModules): ModulePoint[] {
         { path, name: `seat ${target.seat}'s target`, x: target.x, y: target.y },
         ...target.landings.flatMap((landing, ship): ModulePoint[] => [
           {
-            path: [...path, 'landings', ship, 'spawnX'],
+            path: [...path, 'landings', ship],
             name: `seat ${target.seat}'s landing ship`,
             x: landing.spawnX,
             y: landing.spawnY,

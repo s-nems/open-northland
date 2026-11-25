@@ -42,5 +42,10 @@ export type {
   WarningId,
   WarningParams,
 } from './validate/findings.js';
-export { type MapValidation, validateMap } from './validate/validate.js';
+export {
+  type MapValidation,
+  mapStageRefusals,
+  type StageRefusals,
+  validateMap,
+} from './validate/validate.js';
 export * from './version.js';

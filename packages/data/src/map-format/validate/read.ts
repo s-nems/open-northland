@@ -9,9 +9,10 @@ import {
 } from '../files.js';
 import { Header, headerMismatch, MAP_DOCUMENTS, type MapDocumentKind } from '../header.js';
 import { SubMapId } from '../ids.js';
-import { FrozenMeta } from '../meta.js';
+import { FrozenMeta, MAX_SUB_MAPS } from '../meta.js';
 import { MAP_FORMAT_VERSION } from '../version.js';
 import {
+  detailOf,
   type FindingDocument,
   type MapRefusal,
   type RefusalParams,
@@ -51,7 +52,7 @@ export function sizeRefusals(files: MapFiles): MapRefusal[] {
       refusals.push(refusal('size.assetTooLarge', WHOLE_MAP, [], { asset, bytes: file.bytes.length, max }));
     }
   }
-  const texts = [files.documents, ...files.subMaps.values()].flatMap((documents) =>
+  const texts = [files.documents, ...suppliedSubMaps(files).values()].flatMap((documents) =>
     Object.values(documents).filter((text) => text !== undefined),
   );
   const bytes = documentBytes(texts);
@@ -63,8 +64,10 @@ export function sizeRefusals(files: MapFiles): MapRefusal[] {
 
 /**
  * Stage 2: every document present and valid JSON, its header naming the document, the map and the
- * sub-map it was read as, and sub-map files exactly for the sub-maps the meta document lists. The
- * listing of a map in a newer format is not read: the version stage refuses that map.
+ * sub-map it was read as, and sub-map files exactly for the sub-maps the meta document lists. A
+ * listing or a copy with more sub-maps than a map may join is refused before any of them is read. A
+ * room copy holds no sub-map, so its listing is not compared; neither is a listing in a newer format,
+ * which the version stage refuses, nor one that does not parse, which the shape stage names.
  */
 export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
   const refusals: MapRefusal[] = [];
@@ -80,11 +83,13 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
     try {
       value = JSON.parse(text);
     } catch (err) {
-      return refuse(refusals, 'parse.invalidJson', at, { detail: err instanceof Error ? err.message : '' });
+      const detail = detailOf(err instanceof Error ? err.message : '');
+      return refuse(refusals, 'parse.invalidJson', at, { detail });
     }
     const header = Header.safeParse(isRecord(value) ? value.header : undefined);
     if (!header.success) {
-      return refuse(refusals, 'parse.unreadableHeader', at, { detail: z.prettifyError(header.error) });
+      const detail = detailOf(z.prettifyError(header.error));
+      return refuse(refusals, 'parse.unreadableHeader', at, { detail });
     }
     const mismatch = headerMismatch(header.data, { document, subMap, map: map ?? header.data.map });
     if (mismatch !== null) {
@@ -115,16 +120,23 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
   };
 
   const main = scope(MAP_DOCUMENTS, files.documents, null);
-  const listed = meta === null || meta.header.format > MAP_FORMAT_VERSION ? null : listedSubMaps(meta.value);
+  const supplied = suppliedSubMaps(files);
+  const listing = files.copy === 'room' || meta === null ? null : listedSubMaps(meta);
+  const tooMany = [listing?.length ?? 0, supplied.size].find((length) => length > MAX_SUB_MAPS);
+  if (tooMany !== undefined) {
+    const at = { document: 'meta', subMap: null } as const;
+    return [refusal('parse.tooManySubMaps', at, ['subMaps'], { length: tooMany, max: MAX_SUB_MAPS })];
+  }
+  const listed = listing?.ids ?? null;
   const subMaps = new Map<SubMapId, ReadScope>();
-  for (const id of listed ?? files.subMaps.keys()) {
-    const documents = scope(SUB_MAP_DOCUMENTS, files.subMaps.get(id) ?? {}, id);
+  for (const id of listed ?? supplied.keys()) {
+    const documents = scope(SUB_MAP_DOCUMENTS, supplied.get(id) ?? {}, id);
     const parsed = SubMapId.safeParse(id);
     if (documents !== null && parsed.success) subMaps.set(parsed.data, documents);
   }
   if (listed !== null) {
-    for (const subMap of files.subMaps.keys()) {
-      if (!listed.includes(subMap)) refuse(refusals, 'parse.unlistedSubMap', { document: null, subMap }, {});
+    for (const subMap of supplied.keys()) {
+      if (!listed.has(subMap)) refuse(refusals, 'parse.unlistedSubMap', { document: null, subMap }, {});
     }
   }
   return refusals.length > 0 || main === null ? refusals : { main, subMaps };
@@ -132,8 +144,10 @@ export function readDocuments(files: MapFiles): ReadMap | MapRefusal[] {
 
 /** Stage 3: no document written in a newer format than this game reads. */
 export function versionRefusals(read: ReadMap): MapRefusal[] {
-  const documents = [read.main, ...read.subMaps.values()].flatMap((scope) => Object.values(scope));
-  const format = Math.max(...documents.map((document) => document.header.format));
+  let format = 0;
+  for (const scope of [read.main, ...read.subMaps.values()]) {
+    for (const document of Object.values(scope)) format = Math.max(format, document.header.format);
+  }
   if (format <= MAP_FORMAT_VERSION) return [];
   const frozen = FrozenMeta.safeParse(read.main.meta.value);
   const release = frozen.success ? frozen.data.identity.saved.release : '';
@@ -143,6 +157,7 @@ export function versionRefusals(read: ReadMap): MapRefusal[] {
 }
 
 const WHOLE_MAP: FindingDocument = { document: null, subMap: null };
+const NO_SUB_MAPS: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>> = new Map();
 
 const MISMATCH_REASONS = {
   document: 'parse.wrongDocument',
@@ -161,9 +176,25 @@ function refuse<Reason extends RefusalReason>(
   return null;
 }
 
-function listedSubMaps(meta: unknown): string[] {
-  const listed = ListedSubMaps.safeParse(meta);
-  return listed.success ? [...new Set(listed.data.subMaps.map((subMap) => subMap.id))] : [];
+/** The files of the sub-maps a copy holds; a room copy holds none. */
+function suppliedSubMaps(files: MapFiles): ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>> {
+  return files.copy === 'whole' ? files.subMaps : NO_SUB_MAPS;
+}
+
+/**
+ * What a meta document of this format lists as its sub-maps: how many, and their ids when the
+ * listing is short enough to read and parses. Null for a meta document of a newer format, and null
+ * ids for a listing that does not parse.
+ */
+function listedSubMaps(
+  meta: ReadDocument,
+): { readonly length: number; readonly ids: ReadonlySet<string> | null } | null {
+  if (meta.header.format > MAP_FORMAT_VERSION) return null;
+  const raw = isRecord(meta.value) ? meta.value.subMaps : undefined;
+  const length = Array.isArray(raw) ? raw.length : 0;
+  if (length > MAX_SUB_MAPS) return { length, ids: null };
+  const listed = ListedSubMaps.safeParse(meta.value);
+  return { length, ids: listed.success ? new Set(listed.data.subMaps.map((subMap) => subMap.id)) : null };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

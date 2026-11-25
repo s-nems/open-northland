@@ -8,7 +8,7 @@ import type { StringsDocument } from './strings.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
 
 /** The most bytes the documents of a map and its sub-maps hold together, as UTF-8; it also bounds
- *  each document. */
+ *  each document. More than a relay transfers: a map too large to send still plays locally. */
 export const MAX_MAP_DOCUMENT_BYTES = 64 * 1024 * 1024;
 
 /** The documents a sub-map has of its own; the meta document is map-wide. */
@@ -23,14 +23,25 @@ export interface MapAssetFile {
   readonly bytes: Uint8Array;
 }
 
-/** The files of a map as a store, a zip or a room holds them, before any of them is trusted. */
-export interface MapFiles {
+interface CopyFiles {
   readonly documents: DocumentTexts<MapDocumentKind>;
-  /** The documents of each sub-map, by sub-map id. */
-  readonly subMaps: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>>;
-  /** The asset files by asset id; null for a copy a room sent without its assets. */
+  /** The asset files by asset id. Null when this read does not check them: they are checked when a
+   *  map is installed and when a room delivers them, and a room copy too large to send has none. */
   readonly assets: ReadonlyMap<string, MapAssetFile> | null;
 }
+
+/**
+ * The files of a map before any of them is trusted. A `whole` copy is what a store or a zip holds:
+ * the documents of the map and of every sub-map it lists. A `room` copy is what a room sends a
+ * joining player: the main map alone, since a network game starts no sub-map.
+ */
+export type MapFiles =
+  | (CopyFiles & {
+      readonly copy: 'whole';
+      /** The documents of each sub-map, by sub-map id. */
+      readonly subMaps: ReadonlyMap<string, DocumentTexts<SubMapDocumentKind>>;
+    })
+  | (CopyFiles & { readonly copy: 'room' });
 
 /** The documents of the main map or of one sub-map, the terrain with its lanes decoded. */
 export interface MapScope {
@@ -44,6 +55,6 @@ export interface MapScope {
 export interface MapDocuments {
   readonly meta: MetaDocument;
   readonly main: MapScope;
-  /** In `meta.subMaps` order. */
+  /** In `meta.subMaps` order; empty for a room copy. */
   readonly subMaps: ReadonlyMap<SubMapId, MapScope>;
 }

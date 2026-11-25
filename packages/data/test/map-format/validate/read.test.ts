@@ -23,8 +23,8 @@ describe('size stage', () => {
     const text = '€'.repeat(12_000_000);
     const result = validateMap(filesOf(draft({ briefing: text, subMaps: { s1: { strings: text } } })), NAMES);
     expect(result).toMatchObject({ ok: false, stage: 'size' });
-    expect(result.ok ? [] : result.refusals).toMatchObject([{ reason: 'size.documentsTooLarge' }]);
-    expect(result.ok ? 0 : result.refusals[0]?.params.bytes).toBeGreaterThan(64 * MIB);
+    const [refusal] = result.ok ? [] : result.refusals;
+    expect(refusal?.reason === 'size.documentsTooLarge' && refusal.params.bytes > 64 * MIB).toBe(true);
   });
 });
 

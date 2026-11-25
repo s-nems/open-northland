@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { listRefusalOf } from '../bounded.js';
 import { BriefingDocument } from '../briefing.js';
 import type { MapDocuments, MapScope } from '../files.js';
 import type { SubMapId } from '../ids.js';
@@ -8,10 +9,11 @@ import { ScriptDocument } from '../script.js';
 import { StringsDocument } from '../strings.js';
 import { TerrainDocument } from '../terrain.js';
 import { type DecodedTerrain, decodeTerrain } from '../terrain-lanes.js';
-import { type FindingDocument, type MapRefusal, refusal } from './findings.js';
+import { detailOf, type FindingDocument, type MapRefusal, refusal } from './findings.js';
 import type { ReadMap, ReadScope } from './read.js';
 
-/** Stage 4: every document as its strict schema parses it, the terrain's lanes decoded and checked. */
+/** Stage 4: every document as its strict schema parses it, the terrain's lanes decoded and checked.
+ *  The schemas bound their lists, so a document yields a bounded number of refusals. */
 export function parseShapes(read: ReadMap): MapDocuments | MapRefusal[] {
   const refusals: MapRefusal[] = [];
   const parse = <Schema extends z.ZodType>(
@@ -23,7 +25,15 @@ export function parseShapes(read: ReadMap): MapDocuments | MapRefusal[] {
     if (result.success) return result.data;
     for (const issue of result.error.issues) {
       const path = issue.path.map((key) => (typeof key === 'number' ? key : String(key)));
-      refusals.push(refusal('shape.invalid', at, path, { detail: issue.message }));
+      const list = listRefusalOf(issue);
+      if (list === null)
+        refusals.push(refusal('shape.invalid', at, path, { detail: detailOf(issue.message) }));
+      else if (list.list === 'tooLong') {
+        refusals.push(refusal('shape.listTooLong', at, path, { length: list.length, max: list.max }));
+      } else {
+        const rest = { checked: list.checked, length: list.length };
+        refusals.push(refusal('shape.uncheckedRest', at, path, rest));
+      }
     }
     return null;
   };
@@ -34,7 +44,7 @@ export function parseShapes(read: ReadMap): MapDocuments | MapRefusal[] {
       return decodeTerrain(document);
     } catch (err) {
       if (!(err instanceof LaneError)) throw err;
-      refusals.push(refusal('shape.lane', at, err.path.split('.'), { detail: err.message }));
+      refusals.push(refusal('shape.lane', at, err.path.split('.'), { detail: detailOf(err.message) }));
       return null;
     }
   };

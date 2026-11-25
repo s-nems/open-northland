@@ -196,6 +196,7 @@ export function filesOf(map: Draft): MapFiles {
     Object.fromEntries(Object.entries(documents).map(([kind, value]) => [kind, text(value)]));
   const { subMaps, assets, ...documents } = map;
   return {
+    copy: 'whole',
     documents: texts(documents),
     subMaps: new Map(Object.entries(subMaps).map(([id, sub]) => [id, texts(sub)])),
     assets: assets === null ? null : new Map(Object.entries(assets)),

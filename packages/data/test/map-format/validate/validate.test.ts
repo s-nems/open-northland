@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ValidationStage } from '../../../src/map-format/validate/findings.js';
-import { validateMap } from '../../../src/map-format/validate/validate.js';
+import { mapStageRefusals, validateMap } from '../../../src/map-format/validate/validate.js';
 import {
   type Draft,
   draft,
@@ -86,6 +86,28 @@ describe('map validation', () => {
     });
     const offMap = script({ ...unplayable, units: [{ ...PERSON, hx: 99 }] });
     expect(validate(draft({ script: offMap, meta: original }))).toMatchObject({ ok: false, stage: 'fit' });
+  });
+
+  it('asks a room copy for the main map alone, and a whole copy for every listed sub-map', () => {
+    const listed = draft({ meta: meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }) });
+    const whole = filesOf(listed);
+    expect(validateMap(whole, NAMES)).toMatchObject({ ok: false, stage: 'parse' });
+    const room = validateMap({ copy: 'room', documents: whole.documents, assets: null }, NAMES);
+    expect(room.ok).toBe(true);
+    expect(room.map?.subMaps.size).toBe(0);
+  });
+
+  it('gives the editor every stage that refuses a parsed map, where a load stops at the first', () => {
+    const result = validate(broken('references', 'fit', 'playable'));
+    expect(result).toMatchObject({ ok: false, stage: 'references' });
+    if (result.map === null) throw new Error('the map did not parse');
+    const stages = mapStageRefusals(result.map, new Map(), NAMES);
+    expect(stages.map(({ stage, refusals }) => [stage, refusals.map((refusal) => refusal.reason)])).toEqual([
+      ['references', ['references.dangling']],
+      ['fit', ['fit.offMap']],
+      ['playable', ['playable.personSeatWithoutUnit']],
+    ]);
+    expect(mapStageRefusals(result.map, null, NAMES)).toEqual(stages);
   });
 
   it('skips the asset stage for a copy that came without its asset files', () => {

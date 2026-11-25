@@ -1,8 +1,8 @@
 import type { MapContentNames } from '../content-names.js';
-import type { MapDocuments, MapFiles } from '../files.js';
+import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { assetRefusals } from './assets.js';
 import { contentNameIndex, contentNameRefusals } from './content.js';
-import type { MapRefusal, MapWarning, ValidationStage } from './findings.js';
+import { listed, type MapRefusal, type MapWarning, type ValidationStage } from './findings.js';
 import { fitRefusals } from './fit.js';
 import { identityRefusals } from './identity.js';
 import { playableRefusals } from './playable.js';
@@ -12,37 +12,44 @@ import { scopesOf } from './scope.js';
 import { parseShapes } from './shape.js';
 import { mapWarnings } from './warnings.js';
 
+/** What one stage refuses a map for: its first reasons, and how many more it found. */
+export interface StageRefusals {
+  readonly stage: ValidationStage;
+  readonly refusals: readonly MapRefusal[];
+  readonly omitted: number;
+}
+
+/** A map's warnings: the first of them, and how many more there are. */
+interface Warnings {
+  readonly warnings: readonly MapWarning[];
+  readonly omittedWarnings: number;
+}
+
 /**
- * What the loader makes of a map's files. A refused map does not play: `refusals` are every reason
- * its first failing stage found, the first of them the one a list shows. `map` holds the documents
- * of a map that passed the shape stage, so the editor can open a refused one as a draft.
+ * What the loader makes of a map's files. A refused map does not play: `refusals` are the reasons of
+ * its first failing stage, the first of them the one a list shows. `map` holds the documents of a
+ * map that passed the shape stage, so the editor can open a refused one as a draft.
  */
 export type MapValidation =
-  | { readonly ok: true; readonly map: MapDocuments; readonly warnings: readonly MapWarning[] }
-  | {
-      readonly ok: false;
-      readonly stage: ValidationStage;
-      readonly refusals: readonly MapRefusal[];
-      readonly map: MapDocuments | null;
-      readonly warnings: readonly MapWarning[];
-    };
+  | ({ readonly ok: true; readonly map: MapDocuments } & Warnings)
+  | ({ readonly ok: false; readonly map: MapDocuments | null } & StageRefusals & Warnings);
+
+type AssetFiles = ReadonlyMap<string, MapAssetFile> | null;
 
 /** The stages a converted original skips: it is converted again at each content build, where a name
  *  the pack lacks becomes a raw line, and it keeps the seats it shipped with. */
 const SKIPPED_FOR_ORIGINALS: ReadonlySet<ValidationStage> = new Set(['contentNames', 'playable']);
+const NO_WARNINGS: Warnings = { warnings: [], omittedWarnings: 0 };
 
 /**
  * Checks a map's files in the stages of the format, stopping at the first that refuses, against the
- * names of the running data pack. A copy without asset files skips the asset checks.
+ * names of the running data pack. Never throws on any input, and lists a bounded number of findings.
  */
 export function validateMap(files: MapFiles, content: MapContentNames): MapValidation {
-  const unreadable = (stage: ValidationStage, refusals: readonly MapRefusal[]): MapValidation => ({
-    ok: false,
-    stage,
-    refusals,
-    map: null,
-    warnings: [],
-  });
+  const unreadable = (stage: ValidationStage, refusals: readonly MapRefusal[]): MapValidation => {
+    const first = listed(refusals);
+    return { ok: false, stage, refusals: first.listed, omitted: first.omitted, map: null, ...NO_WARNINGS };
+  };
   const oversize = sizeRefusals(files);
   if (oversize.length > 0) return unreadable('size', oversize);
   const read = readDocuments(files);
@@ -52,10 +59,34 @@ export function validateMap(files: MapFiles, content: MapContentNames): MapValid
   const map = parseShapes(read);
   if (Array.isArray(map)) return unreadable('shape', map);
 
+  const all = listed(mapWarnings(map, scopesOf(map), contentNameIndex(content)));
+  const warnings: Warnings = { warnings: all.listed, omittedWarnings: all.omitted };
+  const [refused] = refusingStages(map, files.assets, content);
+  return refused === undefined ? { ok: true, map, ...warnings } : { ok: false, map, ...refused, ...warnings };
+}
+
+/**
+ * Every stage after the shape stage that refuses a map whose documents parsed, in stage order: all
+ * the rows that block play, where {@link validateMap} stops at the first stage. `assets` are the
+ * map's asset files, null to leave the asset stage out.
+ */
+export function mapStageRefusals(
+  map: MapDocuments,
+  assets: AssetFiles,
+  content: MapContentNames,
+): StageRefusals[] {
+  return [...refusingStages(map, assets, content)];
+}
+
+/** The stages from identity on that refuse `map`, in order, each run only once the caller asks for it. */
+function* refusingStages(
+  map: MapDocuments,
+  assets: AssetFiles,
+  content: MapContentNames,
+): Generator<StageRefusals> {
   const scopes = scopesOf(map);
   const index = contentNameIndex(content);
   const original = map.meta.origin.kind === 'original';
-  const { assets } = files;
   const stages: readonly (readonly [ValidationStage, () => MapRefusal[]])[] = [
     ['identity', () => identityRefusals(map, scopes)],
     ['references', () => referenceRefusals(map, scopes)],
@@ -64,11 +95,9 @@ export function validateMap(files: MapFiles, content: MapContentNames): MapValid
     ['assets', () => (assets === null ? [] : assetRefusals(map, assets))],
     ['playable', () => playableRefusals(map.main)],
   ];
-  const warnings = mapWarnings(map, scopes, index);
   for (const [stage, check] of stages) {
     if (original && SKIPPED_FOR_ORIGINALS.has(stage)) continue;
-    const refusals = check();
-    if (refusals.length > 0) return { ok: false, stage, refusals, map, warnings };
+    const first = listed(check());
+    if (first.listed.length > 0) yield { stage, refusals: first.listed, omitted: first.omitted };
   }
-  return { ok: true, map, warnings };
 }

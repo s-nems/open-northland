@@ -61,10 +61,16 @@ export interface RefusalParams {
   'parse.wrongSubMap': Mismatch;
   /** Files of a sub-map the meta document does not list. */
   'parse.unlistedSubMap': None;
+  /** More sub-maps listed, or more sub-maps' files held, than a map may join. */
+  'parse.tooManySubMaps': { readonly length: number; readonly max: number };
   /** `release` is the game release that saved the map, empty when the meta document does not say. */
   'version.newer': { readonly format: number; readonly release: string };
   'shape.invalid': Detail;
   'shape.lane': Detail;
+  /** A list or record with more entries than the format lets it hold; none of them was read. */
+  'shape.listTooLong': { readonly length: number; readonly max: number };
+  /** A list or record so wrong that only its first `checked` entries were checked. */
+  'shape.uncheckedRest': { readonly checked: number; readonly length: number };
   'identity.repeatedId': OfId;
   'identity.repeatedSeat': OfSeat;
   'identity.repeatedValue': { readonly value: string };
@@ -129,7 +135,6 @@ type Prefixed<Ids extends string, Prefix extends string> = [
   : never;
 
 export type FindingPath = readonly (string | number)[];
-export type FindingParams = Readonly<Record<string, string | number>>;
 
 /** The document a finding lies in: null for a file that is no document or for the map as a whole,
  *  and a null sub-map for the main map. */
@@ -143,15 +148,18 @@ export interface FindingPlace extends FindingDocument {
   readonly path: FindingPath;
 }
 
-export interface MapRefusal extends FindingPlace {
-  readonly reason: RefusalReason;
-  readonly params: FindingParams;
-}
+/** One reason the game refuses a map, with the parameters of that reason. */
+export type MapRefusal = {
+  readonly [Reason in RefusalReason]: FindingPlace & {
+    readonly reason: Reason;
+    readonly params: RefusalParams[Reason];
+  };
+}[RefusalReason];
 
-export interface MapWarning extends FindingPlace {
-  readonly warning: WarningId;
-  readonly params: FindingParams;
-}
+/** One thing a map loads with and its author may want to look at, with the parameters of its id. */
+export type MapWarning = {
+  readonly [Id in WarningId]: FindingPlace & { readonly warning: Id; readonly params: WarningParams[Id] };
+}[WarningId];
 
 export function refusal<Reason extends RefusalReason>(
   reason: Reason,
@@ -159,7 +167,8 @@ export function refusal<Reason extends RefusalReason>(
   path: FindingPath,
   params: RefusalParams[Reason],
 ): MapRefusal {
-  return { reason, params, document: at.document, subMap: at.subMap, path };
+  // A reason with the parameters of that same reason is one member of the union.
+  return { reason, params, document: at.document, subMap: at.subMap, path } as MapRefusal;
 }
 
 export function warning<Id extends WarningId>(
@@ -168,5 +177,25 @@ export function warning<Id extends WarningId>(
   path: FindingPath,
   params: WarningParams[Id],
 ): MapWarning {
-  return { warning: id, params, document: at.document, subMap: at.subMap, path };
+  // An id with the parameters of that same id is one member of the union.
+  return { warning: id, params, document: at.document, subMap: at.subMap, path } as MapWarning;
+}
+
+/** The most refusals of one stage, and the most warnings, a result lists; the rest are counted. */
+export const MAX_LISTED_FINDINGS = 1000;
+/** The most characters of a parser's or schema's own words a refusal carries. */
+const MAX_DETAIL_CHARS = 300;
+
+/** The first findings of `all` a result lists, and how many it leaves out. */
+export function listed<Finding>(all: readonly Finding[]): {
+  readonly listed: readonly Finding[];
+  readonly omitted: number;
+} {
+  if (all.length <= MAX_LISTED_FINDINGS) return { listed: all, omitted: 0 };
+  return { listed: all.slice(0, MAX_LISTED_FINDINGS), omitted: all.length - MAX_LISTED_FINDINGS };
+}
+
+/** A parser's or schema's words, cut to a length a result can carry. */
+export function detailOf(words: string): string {
+  return words.length <= MAX_DETAIL_CHARS ? words : `${words.slice(0, MAX_DETAIL_CHARS)}...`;
 }
