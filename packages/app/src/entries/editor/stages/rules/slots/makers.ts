@@ -1,0 +1,186 @@
+import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import {
+  addGroup,
+  addPlace,
+  addSignal,
+  addTribute,
+  goalSentence,
+  joinGroup,
+  type NewPlace,
+  resultSentence,
+  type ScriptEdit,
+  type SlotPick,
+  sentenceText,
+} from '@open-northland/editor/rules';
+import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
+import { formatMessage, messages } from '../../../../../i18n/index.js';
+import { GAP } from '../reading.js';
+import type { SlotEditing } from './editing.js';
+import { type MapPickDeps, pickMembers, pickPlace } from './map-picks.js';
+import type { SlotMenuDeps } from './menu.js';
+import { openNameDialog } from './name-dialog.js';
+
+/** What a new thing's dialog says: its title, the name it proposes and its confirming button. */
+interface NameTexts {
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly proposed: string;
+  readonly confirm: string;
+}
+
+/** A new thing made, or none: a tribute or a signal with every slot taken. */
+type Made = ScriptEdit & { readonly id: string | null };
+
+/** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
+ *  the map, or opens the stage or rule that holds it. */
+export interface SlotMakers {
+  parts(editing: SlotEditing, pick: SlotPick): HTMLElement[];
+  /** The dialog that names a new thing while it is open. */
+  dialog(): { close(): void } | null;
+}
+
+const wide = (text: string, run: () => void, primary = false): HTMLButtonElement => {
+  const control = button(`on-button${primary ? ' on-button--primary' : ''} editor-slot-menu__wide`);
+  write(control, text);
+  control.addEventListener('click', run);
+  return control;
+};
+const note = (text: string): HTMLElement => {
+  const line = element('p', 'editor-note');
+  write(line, text);
+  return line;
+};
+
+/**
+ * Below a slot's list (UI.md "Opened rule"): „Wskaż na mapie” a new place or the members of the group
+ * the slot holds, „Nowa grupa”, „Nowy trybut” or „Nowy sygnał” named in a dialog and set in the same
+ * step, „Nowa strona odprawy”, the way to the rule a slot names, and what a seat or a sub-map needs
+ * said.
+ */
+export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
+  const { words, reading } = deps;
+  const slots = words.rules.slots;
+  const scope = deps.model.main;
+  let dialog: { close(): void } | null = null;
+  const pickDeps: MapPickDeps = {
+    words: slots,
+    map: deps.map,
+    marks: deps.marks,
+    nodes: deps.nodes,
+    scale: deps.scale,
+    closeLabel: messages().hud.shell.close,
+  };
+  const next = (list: readonly unknown[]) => list.length + 1;
+
+  /** Name a new thing in a dialog, then make it and set it in the slot as one step. */
+  function askName(
+    editing: SlotEditing,
+    texts: NameTexts,
+    make: (script: ScriptDocument, name: string) => Made,
+    refused?: string,
+  ): void {
+    editing.leaveFor(() => {
+      dialog = openNameDialog({
+        ...texts,
+        label: slots.nameLabel,
+        cancel: slots.cancel,
+        closeLabel: messages().hud.shell.close,
+        scale: deps.scale(),
+        named: (name) => {
+          const made = make(scope.script, name);
+          if (made.id === null) {
+            if (refused !== undefined) deps.toast(refused);
+            return;
+          }
+          editing.put({ [editing.target.field]: made.id }, made);
+        },
+        closed: () => {
+          dialog = null;
+          editing.target.refocus();
+        },
+      });
+    });
+  }
+
+  /** The sentence of the slot's line, which a pick's banner names. */
+  const sentenceOf = ({ slot }: SlotEditing): string =>
+    sentenceText(
+      slot.list === 'conditions'
+        ? goalSentence(slot.line, reading.context)
+        : resultSentence(slot.line, reading.context),
+      GAP,
+    );
+  const groupName = (group: { readonly label?: string | undefined; readonly number: number }): string =>
+    group.label ?? formatMessage(slots.groupNumber, { number: group.number });
+
+  function parts(editing: SlotEditing, pick: SlotPick): HTMLElement[] {
+    const { value, target } = editing;
+    switch (pick.kind) {
+      case 'seat':
+        return scope.script.seats.length > 0
+          ? []
+          : [
+              note(slots.noSeats),
+              wide(slots.openPlayers, () => editing.leaveFor(() => deps.openStage('players'))),
+            ];
+      case 'place': {
+        const { place } = pick;
+        const count = next(scope.script.places.filter((each) => each.kind === place));
+        const proposed = formatMessage(slots.proposedPlaces[place], { number: count });
+        const made = (spot: NewPlace, name: string): void => {
+          const added = addPlace(scope.script, spot, name);
+          editing.put({ [target.field]: added.id }, added);
+        };
+        const run = () => pickPlace(pickDeps, place, sentenceOf(editing), proposed, made, target.refocus);
+        return [wide(slots.picks[place], () => editing.leaveFor(run), true)];
+      }
+      case 'group': {
+        const { group } = pick;
+        const held = typeof value === 'string' ? reading.names.group(value) : undefined;
+        const proposed = formatMessage(slots.groupProposed, { number: next(scope.script.groups) });
+        const newGroup = wide(slots.newGroup, () =>
+          askName(
+            editing,
+            { title: slots.newGroup, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup },
+            (script, name) => addGroup(script, group, name),
+          ),
+        );
+        if (held === undefined) return [newGroup, note(slots.groupHint)];
+        const label = formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(held) });
+        const members = () =>
+          pickMembers(
+            pickDeps,
+            held,
+            label,
+            () => scope.script,
+            (unit) => deps.commit(joinGroup(scope.script, unit, held.id)),
+            () => deps.toast(slots.noMember),
+            target.refocus,
+          );
+        return [wide(slots.pickMembers, () => editing.leaveFor(members)), newGroup, note(slots.groupHint)];
+      }
+      case 'tribute': {
+        const proposed = formatMessage(slots.tributeProposed, { number: next(scope.script.tributes) });
+        const texts = { title: slots.newTribute, proposed, confirm: slots.addTribute };
+        return [wide(slots.newTribute, () => askName(editing, texts, addTribute, slots.noFreeTribute))];
+      }
+      case 'signal': {
+        const proposed = formatMessage(slots.signalProposed, { number: next(scope.script.signals) });
+        const texts = { title: slots.newSignal, proposed, confirm: slots.addSignal };
+        return [wide(slots.newSignal, () => askName(editing, texts, addSignal, slots.noFreeSignal))];
+      }
+      case 'page':
+        return [wide(slots.newPage, () => editing.leaveFor(() => deps.openStage('texts')))];
+      case 'rule':
+        return typeof value === 'string'
+          ? [wide(slots.goToRule, () => editing.leaveFor(() => deps.select(value as RuleId)))]
+          : [];
+      case 'map':
+        return [note(slots.singlePlayer)];
+      default:
+        return [];
+    }
+  }
+
+  return { parts, dialog: () => dialog };
+}

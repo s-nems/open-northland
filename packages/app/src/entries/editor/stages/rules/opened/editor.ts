@@ -20,7 +20,7 @@ import { button, element, setHidden, setTip, write } from '../../../../../hud/do
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { GAP } from '../reading.js';
 import { optionalLabel } from '../sentence-view.js';
-import type { SlotTarget } from '../slots/menu.js';
+import type { SlotTarget } from '../slots/editing.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
 import { createRuleHead, type HeadDeps } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
