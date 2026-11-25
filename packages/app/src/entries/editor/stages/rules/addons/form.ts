@@ -84,6 +84,9 @@ export interface FormContext<Value, Refusal extends string> {
   focus(key: string): void;
 }
 
+/** The shape a group draws anew on, from the values that decide it. */
+export const shapeOf = (...values: readonly unknown[]): string => JSON.stringify(values);
+
 /** A group of a form: what makes it draw anew rather than show new values, and how it is drawn. */
 export interface FormSection<Value> {
   shape(value: Value, on: boolean): string;

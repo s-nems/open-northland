@@ -137,7 +137,7 @@ export function goodsList<Value, Refusal extends string>(
       const goods = options.read(value);
       const focused = document.activeElement;
       const lost = focused instanceof HTMLElement && tags.contains(focused) ? focused : null;
-      const at = lost === null ? -1 : [...tags.querySelectorAll('button')].indexOf(lost as HTMLButtonElement);
+      const at = lost === null ? -1 : [...tags.querySelectorAll<HTMLElement>('button')].indexOf(lost);
       if (held !== goods) {
         const last = goods.length <= options.least.count;
         tags.replaceChildren(...goods.map((slug, index) => tag(slug, index, enabled, last)));

@@ -24,8 +24,6 @@ export {
   addGearRow,
   blankGearSchedule,
   deleteGearRow,
-  type GearCell,
-  type GearNumberColumn,
   type GearRefusal,
   type GearSchedule,
   type GearStepName,

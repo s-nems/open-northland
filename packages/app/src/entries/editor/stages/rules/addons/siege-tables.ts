@@ -10,11 +10,10 @@ import {
   siegeTableState,
 } from '@open-northland/editor/rules';
 import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
-import { clockText } from './clock.js';
-import { type Control, type Note, numberControl, selectControl } from './fields.js';
-import { choicesOf, rangedLabel, typedTexts } from './parts.js';
+import { type Control, type Note, selectControl } from './fields.js';
+import { choicesOf } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
-import { rowsTable, type TableColumn, tableButton } from './tables.js';
+import { rowsTable, numberColumn as sharedNumberColumn, type TableColumn, tableButton } from './tables.js';
 
 // The siege form's tables: rows of cells with a note under each, a delete button each and an add
 // button under them.
@@ -101,7 +100,8 @@ export function table(
   });
 }
 
-/** A number column of a table, its heading carrying the bounds the author keeps. */
+/** A number column of a siege table, as {@link sharedNumberColumn} draws it; the launches' time keeps
+ *  them in order of time. */
 export function numberColumn(
   ctx: SiegeFormContext,
   siege: Siege,
@@ -109,39 +109,23 @@ export function numberColumn(
   column: SiegeNumberColumn,
   read: (siege: Siege, row: number) => number | undefined,
   cell: (row: number, value: number) => SiegeCell,
-  options: { readonly ships?: boolean; readonly moved?: (row: number, value: number) => void } = {},
+  options: { readonly ships?: boolean } = {},
 ): Column {
-  const clock = column === 'atSeconds';
+  const launches = () => ctx.script().modules.siege?.attacks.launches ?? [];
   return {
-    label: clock ? label : rangedLabel(ctx.form, label, siegeColumnBounds(siege, column), false),
-    key: column,
+    ...sharedNumberColumn(ctx, {
+      label,
+      column,
+      heading: siegeColumnBounds(siege, column),
+      bounds: (shown) => siegeColumnBounds(shown, column),
+      read,
+      edit: (row, value) => setSiegeCell(ctx.script(), cell(row, value)),
+      ...(column === 'atSeconds'
+        ? { retiming: { table: 'launches', times: () => launches().map((launch) => launch.atSeconds) } }
+        : {}),
+    }),
     ...(options.ships === true ? { ships: true } : {}),
-    cell: (key, row, note) =>
-      ctx.control(
-        numberControl<Siege>({
-          key,
-          label: `${label} ${row + 1}`,
-          read: (shown) => read(shown, row),
-          bounds: (shown) => siegeColumnBounds(shown, column),
-          tip: clock ? ctx.form.timeTip : ctx.form.bounds,
-          note,
-          texts: typedTexts(ctx.form, clock ? 'time' : 'number'),
-          clock,
-          write: (value) => {
-            const params = clock ? sameTimeParams(ctx, row, value) : {};
-            if (ctx.commit(setSiegeCell(ctx.script(), cell(row, value)), note, params))
-              options.moved?.(row, value);
-          },
-        }),
-      ),
   };
-}
-
-/** Which launch has the time launch `row` would take, as a refusal names it. */
-function sameTimeParams(ctx: SiegeFormContext, row: number, value: number) {
-  const launches = ctx.script().modules.siege?.attacks.launches ?? [];
-  const other = launches.findIndex((launch, at) => at !== row && launch.atSeconds === value);
-  return { n: other + 1, time: clockText(value) };
 }
 
 /** A trade column of the men's mix or the tower garrison. */

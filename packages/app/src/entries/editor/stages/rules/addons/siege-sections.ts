@@ -10,7 +10,7 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, KEY_ATTRIBUTE, type Note, pointControl } from './fields.js';
-import type { FormSection } from './form.js';
+import { type FormSection, shapeOf } from './form.js';
 import { grid, pointField, section, typedTexts } from './parts.js';
 import { landingKey, landingsKey, marchKey } from './point-keys.js';
 import {
@@ -35,12 +35,14 @@ import {
  *  or not, or when its rows or parts change; the attacks also when the targets do, which bound the
  *  men of an attack. */
 export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege>[] {
-  const key = (...values: readonly unknown[]) => JSON.stringify(values);
   return [
-    { shape: (siege, on) => key(on, siege.jobMix.length), build: (siege) => strongholdSection(ctx, siege) },
+    {
+      shape: (siege, on) => shapeOf(on, siege.jobMix.length),
+      build: (siege) => strongholdSection(ctx, siege),
+    },
     {
       shape: (siege, on) =>
-        key(
+        shapeOf(
           on,
           siege.attacks.launches.length,
           siege.attacks.repeat.waves.length,
@@ -50,16 +52,16 @@ export function siegeSections(ctx: SiegeFormContext): readonly FormSection<Siege
     },
     {
       shape: (siege, on) =>
-        key(
+        shapeOf(
           on,
           siege.attacks.targets.map((target) => target.landings.length),
         ),
       build: (siege) => targetsSection(ctx, siege),
     },
-    { shape: (_siege, on) => key(on), build: () => guardSection(ctx) },
+    { shape: (_siege, on) => shapeOf(on), build: () => guardSection(ctx) },
     {
       shape: (siege, on) =>
-        key(
+        shapeOf(
           on,
           PART_ORDER.map((part) => siege[part] !== undefined),
           siege.towerGarrison?.slots.length ?? 0,
@@ -130,17 +132,7 @@ function attacksSection(ctx: SiegeFormContext, siege: Siege): HTMLElement {
       column,
       (shown, row) => shown.attacks.launches[row]?.[column],
       (row, value) => ({ table: 'launches', row, column, value }),
-      {
-        ships: column === 'ships',
-        // A retimed attack takes its place in order of time, and the focus goes with it.
-        moved: (row, value) => {
-          if (column !== 'atSeconds') return;
-          const to = ctx
-            .script()
-            .modules.siege?.attacks.launches.findIndex((each) => each.atSeconds === value);
-          if (to !== undefined && to >= 0) ctx.follow('launches', row, to, 'atSeconds');
-        },
-      },
+      { ships: column === 'ships' },
     );
   const notice = (which: 'title' | 'detail'): Column => ({
     label: formatMessage(ctx.form.notice[which], { language: ctx.languageTag }),

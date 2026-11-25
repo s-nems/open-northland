@@ -29,7 +29,7 @@ import {
   switchControl,
   textControl,
 } from './fields.js';
-import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext } from './form.js';
+import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext, shapeOf } from './form.js';
 import { goodsList } from './lists.js';
 import { choicesOf, grid, pointField, rangedLabel, seatText, section, textOf, typedTexts } from './parts.js';
 import { afterRowDeleted } from './point-keys.js';
@@ -67,7 +67,7 @@ export function createHeroesForm(deps: AddonFormDeps & { readonly openPlayers: (
       }),
     sections: (ctx) => [
       {
-        shape: (heroes, on) => JSON.stringify([on, heroes.placed.length]),
+        shape: (heroes, on) => shapeOf(on, heroes.placed.length),
         build: (heroes) => heroesSection(ctx, words, heroes),
       },
     ],

@@ -1,7 +1,10 @@
+import type { Bounds } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setDisabled, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { type Control, createNote, KEY_ATTRIBUTE, type Note } from './fields.js';
+import { clockText } from './clock.js';
+import { type Control, createNote, KEY_ATTRIBUTE, type Note, numberControl } from './fields.js';
 import type { FormContext, FormEdit } from './form.js';
+import { rangedLabel, typedTexts } from './parts.js';
 
 /** The words of a table's buttons: add a row, delete one. */
 export interface RowButtonWords {
@@ -129,4 +132,86 @@ export function rowsTable<Value, Refusal extends string>(
   if (options.rows > 0) root.append(grid);
   root.append(add.element, addNote.element);
   return root;
+}
+
+/** How a time column's rows stand in order of time: the table's key and each row's time now. A row
+ *  whose new time another row has is refused naming that row, and a retimed row that moved takes the
+ *  focus along (`FormContext.follow`). */
+export interface Retiming {
+  readonly table: string;
+  readonly times: () => readonly number[];
+}
+
+export interface NumberCellOptions<Value, Refusal extends string> {
+  readonly key: string;
+  readonly row: number;
+  readonly note: Note;
+  /** The field's name, which the row's number follows. */
+  readonly label: string;
+  readonly bounds: (value: Value) => Bounds;
+  readonly read: (value: Value) => number | undefined;
+  readonly edit: (value: number) => FormEdit<Refusal>;
+  /** Match time as `mm:ss`, kept in order of time across the rows. */
+  readonly retiming?: Retiming;
+}
+
+/** A number of row `row`, or its match time when it keeps the rows in order of time. */
+export function numberCell<Value, Refusal extends string>(
+  ctx: FormContext<Value, Refusal>,
+  options: NumberCellOptions<Value, Refusal>,
+): Control<Value> {
+  const { note, row, retiming } = options;
+  const clock = retiming !== undefined;
+  return ctx.control(
+    numberControl<Value>({
+      key: options.key,
+      label: `${options.label} ${row + 1}`,
+      read: options.read,
+      bounds: options.bounds,
+      tip: clock ? ctx.form.timeTip : ctx.form.bounds,
+      note,
+      texts: typedTexts(ctx.form, clock ? 'time' : 'number'),
+      clock,
+      write(value) {
+        if (retiming === undefined) {
+          ctx.commit(options.edit(value), note);
+          return;
+        }
+        const times = retiming.times();
+        const other = times.findIndex((time, at) => at !== row && time === value);
+        if (!ctx.commit(options.edit(value), note, { n: other + 1, time: clockText(value) })) return;
+        const to = retiming.times().indexOf(value);
+        if (to >= 0) ctx.follow(retiming.table, row, to, options.key.slice(options.key.lastIndexOf('.') + 1));
+      },
+    }),
+  );
+}
+
+/** A number column, its heading carrying the bounds `heading` the author keeps; a time column names
+ *  none. */
+export function numberColumn<Value, Refusal extends string>(
+  ctx: FormContext<Value, Refusal>,
+  options: Omit<NumberCellOptions<Value, Refusal>, 'key' | 'row' | 'note' | 'read' | 'edit'> & {
+    readonly column: string;
+    readonly heading: Bounds;
+    readonly read: (value: Value, row: number) => number | undefined;
+    readonly edit: (row: number, value: number) => FormEdit<Refusal>;
+  },
+): TableColumn<Value> {
+  const { label, retiming } = options;
+  return {
+    label: retiming === undefined ? rangedLabel(ctx.form, label, options.heading, false) : label,
+    key: options.column,
+    cell: (key, row, note) =>
+      numberCell(ctx, {
+        key,
+        row,
+        note,
+        label,
+        bounds: options.bounds,
+        read: (value) => options.read(value, row),
+        edit: (value) => options.edit(row, value),
+        ...(retiming === undefined ? {} : { retiming }),
+      }),
+  };
 }
