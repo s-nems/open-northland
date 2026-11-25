@@ -629,6 +629,30 @@ goalwonbydance 4
   });
 });
 
+it('reads a key that names an inherited member as an unknown line, not as a row', () => {
+  const script = extractMapScript(
+    parseIniSections(
+      '[playerdata]\nplayer 0 1 1 0\n[misc_weather]\nconstructor 1 2 3 4 5\ntoString 1 2 3 4 5\n' +
+        '[AIData]\nconstructor 0 2\n[allowedthings]\nconstructor 0 1 2\n[playermisc]\nconstructor 0 1\n',
+    ),
+    SRC,
+  );
+  expect(script?.players).toHaveLength(1);
+  expect([script?.weather, script?.ai, script?.permissions, script?.relationFlags]).toEqual([
+    [],
+    [],
+    undefined,
+    [],
+  ]);
+  expect(script?.misc.map((line) => `${line.section} ${line.key}`)).toEqual([
+    'misc_weather constructor',
+    'misc_weather toString',
+    'aidata constructor',
+    'allowedthings constructor',
+    'playermisc constructor',
+  ]);
+});
+
 it.each(['#PLAYER_TYPE_NONE', '0'])('preserves a closed authored player (%s)', (type) => {
   const script = extractMapScript(parseIniSections(`[playerdata]\nplayer 2 ${type} 1 4\n`), SRC);
   expect(script?.players).toEqual([{ player: 2, type: 'none', tribeId: 1, colorId: 4 }]);

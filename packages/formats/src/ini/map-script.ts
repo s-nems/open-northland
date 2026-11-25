@@ -24,7 +24,7 @@ import { BARE_QUOTE, type RuleProp, type RuleSection } from './grammar.js';
 import { HOUSE_TYPE_CODES } from './house-type-codes.js';
 import { makeSource, normalizePaletteName, type SourceRef } from './ir-fields.js';
 import { weatherRectangle } from './map-weather.js';
-import { codeOf } from './props.js';
+import { codeOf, ownEntry } from './props.js';
 
 /**
  * The `#define` codes the plaintext macros resolve through, from the owned copy's
@@ -167,7 +167,7 @@ const RELATION_FLAG_KINDS: Readonly<Record<string, MapScript['relationFlags'][nu
  *  one. A missing second slot reads 0, as the loader's integer read returns 0 at the end of the line
  *  in the original: the corpus's five single-slot `relationhide` lines pair with player 0. */
 function relationFlagRow(p: RuleProp): MapScript['relationFlags'][number] | undefined {
-  const kind = RELATION_FLAG_KINDS[p.key];
+  const kind = ownEntry(RELATION_FLAG_KINDS, p.key);
   const [aRaw, bRaw] = p.values;
   const a = int(aRaw);
   const b = bRaw === undefined ? 0 : int(bRaw);
@@ -451,9 +451,9 @@ function aiSection(sec: RuleSection, out: MapAiSeat[], skipped: (p: RuleProp) =>
       return row;
     };
     const reader = new AiLineReader(p.values);
-    const module = HAI_MODULE_KEYWORDS[key];
-    const condition = AI_CONDITION_LINES[key];
-    const task = AI_TASK_LINES[key];
+    const module = ownEntry(HAI_MODULE_KEYWORDS, key);
+    const condition = ownEntry(AI_CONDITION_LINES, key);
+    const task = ownEntry(AI_TASK_LINES, key);
     if (key === 'ai_disable') seat().allDisabled = true;
     else if (key === 'hai_disable') seat().computerDisabled = true;
     else if (module !== undefined) {
@@ -602,7 +602,7 @@ export function extractMapScript(sections: readonly RuleSection[], src: SourceRe
     };
     if (name === 'allowedthings') {
       for (const p of sec.props) {
-        const kind = PERMISSION_KINDS[p.key];
+        const kind = ownEntry(PERMISSION_KINDS, p.key);
         const allowed = p.key.startsWith('allow');
         const [player, tribe, typeId] = p.values.map(code);
         if (
