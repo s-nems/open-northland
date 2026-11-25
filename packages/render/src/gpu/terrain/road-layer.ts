@@ -17,12 +17,7 @@ import {
   triangleRoadNodes,
   triangleUVs,
 } from '../../data/terrain/index.js';
-import {
-  ChunkBatcher,
-  destroyTerrainMeshes,
-  rebindCoverTexture,
-  type TerrainBatch,
-} from './chunk-batcher.js';
+import { BlockWriter, destroyTerrainMeshes } from './block-writer.js';
 import {
   blockKeyOf,
   blockKeysMeeting,
@@ -31,6 +26,7 @@ import {
   positions,
   type TerrainChunk,
 } from './geometry.js';
+import type { TerrainMaterials } from './materials.js';
 import type { TerrainTextureSet } from './textures.js';
 
 /** One resolved road texture: its page and the pattern's `coordsA`/`coordsB` point tuples, one per pair
@@ -102,18 +98,21 @@ export class RoadLayer {
   /** Blocks whose mesh no longer matches their roads. */
   private readonly dirty = new Set<number>();
   private readonly nodeWidth: number;
+  private readonly writer: BlockWriter;
 
   private constructor(
     private readonly terrain: SceneTerrain,
     private readonly textures: RoadTextures,
     private readonly lift: NodeLiftFn,
     private readonly lane: LaneShading,
+    materials: TerrainMaterials,
     chunks: readonly TerrainChunk[],
     /** Every road node (half-cell row-major ids), owned by the caller, which reports each change. */
     private readonly roads: ReadonlySet<number>,
     private readonly container: Container,
   ) {
     this.nodeWidth = 2 * terrain.width;
+    this.writer = new BlockWriter(materials);
     for (const chunk of chunks) this.chunkByKey.set(this.chunkKeyOf(chunk.c0, chunk.r0), chunk);
     for (const id of roads) this.move(id, true);
   }
@@ -124,12 +123,15 @@ export class RoadLayer {
     textures: TerrainTextureSet,
     lift: NodeLiftFn,
     lane: LaneShading,
+    materials: TerrainMaterials,
     chunks: readonly TerrainChunk[],
     roads: ReadonlySet<number>,
     container: Container,
   ): RoadLayer | null {
     const resolved = resolveRoadTextures(textures);
-    return resolved === null ? null : new RoadLayer(terrain, resolved, lift, lane, chunks, roads, container);
+    return resolved === null
+      ? null
+      : new RoadLayer(terrain, resolved, lift, lane, materials, chunks, roads, container);
   }
 
   /** Mark the blocks of nodes laid or lifted since the last call; the road set already holds the change. */
@@ -155,11 +157,6 @@ export class RoadLayer {
     for (const key of blockKeysMeeting(reach, this.terrain.width)) {
       if (this.byChunk.has(key)) this.dirty.add(key);
     }
-  }
-
-  /** Follow the ground's resized weather cover texture, already in the lane's cover binding. */
-  rebindCover(): void {
-    for (const container of this.meshes.values()) rebindCoverTexture(container, this.lane.cover.texture);
   }
 
   /** Re-mesh the marked blocks the cull just showed. */
@@ -245,16 +242,16 @@ export class RoadLayer {
           triangles.set(`${ref.col},${ref.row},${ref.which}`, ref);
       }
     }
-    const batcher = new ChunkBatcher(this.lane.brightnessTex, this.lane.waveUniforms, this.lane.cover);
-    for (const ref of triangles.values()) this.paintTriangle(batcher, ref);
+    this.writer.begin();
+    for (const ref of triangles.values()) this.paintTriangle(ref);
     const container = new Container();
-    for (const child of batcher.children()) container.addChild(child);
+    for (const child of this.writer.meshes()) container.addChild(child);
     container.visible = chunk.container.visible;
     this.container.addChild(container);
     this.meshes.set(key, container);
   }
 
-  private paintTriangle(batcher: ChunkBatcher, { col, row, which }: TriangleRef): void {
+  private paintTriangle({ col, row, which }: TriangleRef): void {
     const corners = which === 'a' ? triangleANodes(col, row) : triangleBNodes(col, row);
     const cornerPositions = positions(corners, this.lift);
     const shaded = this.lane.brightnessTex !== undefined;
@@ -271,9 +268,9 @@ export class RoadLayer {
       const pair = paint.kind === 'ground' ? 0 : paint.pair;
       const coords = (half.which === 'a' ? texture.coordsA : texture.coordsB)[pair];
       if (coords === undefined) continue;
-      const batch = batcher.batchFor(texture.pageKey, texture.source, 'overlay1');
-      pushHalf(
-        batch,
+      this.writer.textured('overlay1', this.writer.page(texture.pageKey, texture.source));
+      writeHalf(
+        this.writer,
         half,
         cornerPositions,
         cornerLaneUVs,
@@ -283,25 +280,20 @@ export class RoadLayer {
   }
 }
 
-function pushHalf(
-  batch: TerrainBatch,
+function writeHalf(
+  writer: BlockWriter,
   half: HalfTriangle,
   cornerPositions: readonly number[],
   cornerLaneUVs: readonly number[],
   uvs: readonly number[],
 ): void {
-  const base = batch.positions.length / 2;
   for (const [i, w] of half.weights.entries()) {
-    batch.positions.push(weighted(cornerPositions, 2, w, 0), weighted(cornerPositions, 2, w, 1));
     const [hx, hy] = half.nodes[i] ?? [0, 0];
-    batch.nodes.push(hx, hy);
-    if (cornerLaneUVs.length > 0) {
-      batch.brightnessUVs.push(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1));
-      // The road is land paint: no wave and no water shading.
-      batch.waves.push(0);
-      batch.water.push(0, 0, 0);
-    }
+    const x = weighted(cornerPositions, 2, w, 0);
+    const y = weighted(cornerPositions, 2, w, 1);
+    writer.vertex(x, y, hx, hy, uvs[2 * i] ?? 0, uvs[2 * i + 1] ?? 0);
+    // The road is land paint: no wave and no water shading.
+    if (cornerLaneUVs.length > 0)
+      writer.shade(weighted(cornerLaneUVs, 2, w, 0), weighted(cornerLaneUVs, 2, w, 1), 0, 0, 0, 0);
   }
-  batch.uvs.push(...uvs);
-  batch.indices.push(base, base + 1, base + 2);
 }

@@ -1,166 +1,134 @@
-import type { TextureSource } from 'pixi.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import {
   appendedNames,
   type BrightnessField,
   type ElevationField,
-  type NodeXY,
-  nodeLaneUV,
   paintsWater,
   rectTriangleUVs,
   TRANSITION_NONE,
   transitionRef,
-  triangleANodes,
-  triangleBNodes,
   triangleUVs,
 } from '../../data/terrain/index.js';
-import { ChunkBatcher, type TerrainBatch, type TerrainLayerKind } from './chunk-batcher.js';
+import type { BlockWriter, GroundPage, TerrainLayerKind } from './block-writer.js';
+import { CellTriangles } from './cell-triangles.js';
 import {
   type BlockMesher,
   DEFAULT_TILE_COLOUR,
   flatTileColour,
   type LaneShading,
   liftFn,
-  type NodeLiftFn,
-  positions,
 } from './geometry.js';
-import type { GroundPattern, TerrainTextureSet } from './textures.js';
+import type { TerrainTextureSet } from './textures.js';
 
 /**
  * The textured terrain emitters. A decoded map's 1:1 `ground` lanes take the exact path; the per-typeId
  * path is an approximation kept for synthetic grids.
  */
 
+/** A ground pattern's page and the page UVs of its two triangles' corners. */
 interface ResolvedPattern {
-  readonly source: TextureSource;
-  readonly pageKey: string;
-  readonly pattern: GroundPattern;
+  readonly page: GroundPage;
+  readonly uvsA: readonly number[];
+  readonly uvsB: readonly number[];
   readonly paintsWater: boolean;
 }
 
+/** A transition's page and, per pair variant, the page UVs of each triangle's corners. */
 interface ResolvedTransition {
-  readonly pageKey: string;
-  readonly source: TextureSource;
-  readonly coordsA: readonly (readonly number[])[];
-  readonly coordsB: readonly (readonly number[])[];
+  readonly page: GroundPage;
+  readonly uvsA: readonly (readonly number[])[];
+  readonly uvsB: readonly (readonly number[])[];
   readonly paintsWater: boolean;
 }
 
-function resolvePattern(textures: TerrainTextureSet, name: string): ResolvedPattern | null {
+function resolvePattern(
+  textures: TerrainTextureSet,
+  writer: BlockWriter,
+  name: string,
+): ResolvedPattern | null {
   const pattern = textures.groundFor?.(name);
   if (pattern === undefined) return null;
   const source = textures.pages.get(pattern.pageKey);
   if (source === undefined) return null;
-  return { source, pageKey: pattern.pageKey, pattern, paintsWater: paintsWater(name) };
+  return {
+    page: writer.page(pattern.pageKey, source),
+    uvsA: triangleUVs(pattern.coordsA, source.width, source.height),
+    uvsB: triangleUVs(pattern.coordsB, source.width, source.height),
+    paintsWater: paintsWater(name),
+  };
 }
 
-function resolveTransition(textures: TerrainTextureSet, name: string): ResolvedTransition | null {
+function resolveTransition(
+  textures: TerrainTextureSet,
+  writer: BlockWriter,
+  name: string,
+): ResolvedTransition | null {
   const t = textures.transitionFor?.(name);
   if (t === undefined) return null;
   const source = textures.pages.get(t.pageKey);
   if (source === undefined) return null;
   return {
-    pageKey: t.pageKey,
-    source,
-    coordsA: t.coordsA,
-    coordsB: t.coordsB,
+    page: writer.page(t.pageKey, source),
+    uvsA: t.coordsA.map((coords) => triangleUVs(coords, source.width, source.height)),
+    uvsB: t.coordsB.map((coords) => triangleUVs(coords, source.width, source.height)),
     paintsWater: paintsWater(name),
   };
 }
 
-/** `shadesWater` keeps the water shading off land paint that shares a node with water: a shore
- *  triangle, or a land transition overlaid on a water triangle. */
-function pushTriangle(
-  batch: TerrainBatch,
-  nodes: readonly [NodeXY, NodeXY, NodeXY],
-  uvs: readonly number[],
-  lift: NodeLiftFn,
-  terrain: SceneTerrain,
-  lane: LaneShading,
-  shadesWater: boolean,
-): void {
-  const base = batch.positions.length / 2;
-  batch.positions.push(...positions(nodes, lift));
-  for (const [hx, hy] of nodes) batch.nodes.push(hx, hy);
-  batch.uvs.push(...uvs);
-  if (lane.brightnessTex !== undefined) {
-    for (const [hx, hy] of nodes) {
-      batch.brightnessUVs.push(...nodeLaneUV(hx, hy, terrain.width, terrain.height, lane.laneTexWidth));
-      batch.waves.push(lane.water.wave(hx, hy));
-      // The shore reaches land paint too: the swash washes over the beach beside the water.
-      if (shadesWater) batch.water.push(lane.water.surface(hx, hy), lane.water.deep(hx, hy));
-      else batch.water.push(0, 0);
-      batch.water.push(lane.water.shore(hx, hy));
-    }
-  }
-  batch.indices.push(base, base + 1, base + 2);
-}
-
-/** The textured ground's block mesher: one batched mesh per texture page per draw layer plus a fallback
- *  trace for unbound triangles, per block. */
+/** The textured ground's block mesher, made once per map; a triangle without a page draws flat. */
 export function texturedMesher(
   terrain: SceneTerrain,
   textures: TerrainTextureSet,
   elevation: ElevationField,
   brightness: BrightnessField,
   lane: LaneShading,
+  writer: BlockWriter,
 ): BlockMesher {
+  const cells = new CellTriangles(terrain, liftFn(terrain, elevation), lane, writer);
   if (terrain.ground !== undefined && textures.groundFor !== undefined) {
-    return groundMesher(terrain, terrain.ground, textures, elevation, brightness, lane);
+    return groundMesher(terrain, terrain.ground, textures, brightness, lane, writer, cells);
   }
-  const lift = liftFn(terrain, elevation);
   const shaded = lane.brightnessTex !== undefined;
   return (c0, r0, c1, r1) => {
-    const batcher = new ChunkBatcher(lane.brightnessTex, lane.waveUniforms, lane.cover);
+    cells.begin(c0, r0, c1, r1);
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
         const typeId = terrain.typeIds[row * terrain.width + col] ?? -1;
         const cellTex = textures.cellFor(typeId);
         const source = cellTex !== undefined ? textures.pages.get(cellTex.pageKey) : undefined;
-        const triangles = [triangleANodes(col, row), triangleBNodes(col, row)] as const;
         if (cellTex === undefined || source === undefined) {
-          for (const nodes of triangles) {
-            batcher.drawFallbackTriangle(
-              positions(nodes, lift),
-              nodes,
-              // Unbound typeId → the flat class colour `buildFlat` uses, so a synthetic grid's nav
-              // classes still read as grass/water/sand. A textured cell never reaches here.
-              cellTex?.fallbackColour ?? flatTileColour(typeId),
-              shaded ? brightness.brightnessAt(col, row) : 1,
-            );
-          }
+          // Unbound typeId → the flat class colour `buildFlat` uses, so a synthetic grid's nav classes
+          // still read as grass/water/sand. A textured cell never reaches here.
+          const colour = cellTex?.fallbackColour ?? flatTileColour(typeId);
+          const shade = shaded ? brightness.brightnessAt(col, row) : 1;
+          cells.flat(colour, shade, col, row, 'a');
+          cells.flat(colour, shade, col, row, 'b');
           continue;
         }
-        const batch = batcher.batchFor(cellTex.pageKey, source);
-        for (const [t, nodes] of triangles.entries()) {
-          pushTriangle(
-            batch,
-            nodes,
-            rectTriangleUVs(cellTex.rect, t === 0 ? 'a' : 'b', source.width, source.height),
-            lift,
-            terrain,
-            lane,
-            false, // no pattern names on this path, so nothing here can mark a triangle as water
-          );
+        const page = writer.page(cellTex.pageKey, source);
+        for (const which of ['a', 'b'] as const) {
+          const uvs = rectTriangleUVs(cellTex.rect, which, source.width, source.height);
+          // No pattern names on this path, so nothing here can mark a triangle as water.
+          cells.textured('base', page, col, row, which, uvs, false);
         }
       }
     }
-    return batcher.children();
+    return writer.meshes();
   };
 }
 
 /**
- * The 1:1 per-triangle ground: each cell's two triangles draw the {@link GroundPattern} the decoded map
- * baked into its `empa`/`empb` lanes, plus the `emt1..emt4` transition overlays as translucent RGBA
- * triangles.
+ * The 1:1 per-triangle ground: each cell's two triangles draw the pattern the decoded map baked into its
+ * `empa`/`empb` lanes, plus the `emt1..emt4` transition overlays as translucent RGBA triangles.
  */
 function groundMesher(
   terrain: SceneTerrain,
   ground: NonNullable<SceneTerrain['ground']>,
   textures: TerrainTextureSet,
-  elevation: ElevationField,
   brightness: BrightnessField,
   lane: LaneShading,
+  writer: BlockWriter,
+  cells: CellTriangles,
 ): BlockMesher {
   // Each dictionary name resolves once (index-aligned); a name the IR lacks, or a page that failed to
   // load, resolves null, and its triangle falls back or its overlay is skipped.
@@ -172,81 +140,59 @@ function groundMesher(
   // An edited map's dictionaries may grow at their end between two blocks.
   const resolveAdded = (): void => {
     for (const name of appendedNames(patternNames, ground.patterns))
-      resolved.push(resolvePattern(textures, name));
+      resolved.push(resolvePattern(textures, writer, name));
     for (const name of appendedNames(transitionNames, transitions?.types ?? []))
-      resolvedTransitions.push(resolveTransition(textures, name));
+      resolvedTransitions.push(resolveTransition(textures, writer, name));
   };
-  const lift = liftFn(terrain, elevation);
   const shaded = lane.brightnessTex !== undefined;
+  const overlay = (
+    laneValue: number,
+    col: number,
+    row: number,
+    which: 'a' | 'b',
+    layer: TerrainLayerKind,
+  ): void => {
+    const ref = transitionRef(laneValue);
+    if (ref === undefined) return;
+    const t = resolvedTransitions[ref.transition] ?? null;
+    if (t === null) return;
+    const uvs = (which === 'a' ? t.uvsA : t.uvsB)[ref.pair];
+    if (uvs === undefined) return;
+    cells.textured(layer, t.page, col, row, which, uvs, t.paintsWater);
+  };
+  const base = (
+    entry: ResolvedPattern | null,
+    cell: number,
+    col: number,
+    row: number,
+    which: 'a' | 'b',
+  ): void => {
+    if (entry === null) {
+      const colour = textures.cellFor(terrain.typeIds[cell] ?? -1)?.fallbackColour ?? DEFAULT_TILE_COLOUR;
+      cells.flat(colour, shaded ? brightness.brightnessAt(col, row) : 1, col, row, which);
+      return;
+    }
+    const uvs = which === 'a' ? entry.uvsA : entry.uvsB;
+    cells.textured('base', entry.page, col, row, which, uvs, entry.paintsWater);
+  };
   return (c0, r0, c1, r1) => {
+    cells.begin(c0, r0, c1, r1);
     resolveAdded();
-    const batcher = new ChunkBatcher(lane.brightnessTex, lane.waveUniforms, lane.cover);
-    const pushOverlay = (
-      laneValue: number,
-      nodes: readonly [NodeXY, NodeXY, NodeXY],
-      which: 'a' | 'b',
-      layer: TerrainLayerKind,
-    ): void => {
-      const ref = transitionRef(laneValue);
-      if (ref === undefined) return;
-      const t = resolvedTransitions[ref.transition] ?? null;
-      if (t === null) return;
-      const coords = (which === 'a' ? t.coordsA : t.coordsB)[ref.pair];
-      if (coords === undefined) return;
-      pushTriangle(
-        batcher.batchFor(t.pageKey, t.source, layer),
-        nodes,
-        triangleUVs(coords, t.source.width, t.source.height),
-        lift,
-        terrain,
-        lane,
-        t.paintsWater,
-      );
-    };
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
         const cell = row * terrain.width + col;
-        const nodesA = triangleANodes(col, row);
-        const nodesB = triangleBNodes(col, row);
-        const a = resolved[ground.a[cell] ?? -1] ?? null;
-        const b = resolved[ground.b[cell] ?? -1] ?? null;
-        for (const [entry, nodes, which] of [
-          [a, nodesA, 'a'],
-          [b, nodesB, 'b'],
-        ] as const) {
-          if (entry === null) {
-            const typeId = terrain.typeIds[cell] ?? -1;
-            batcher.drawFallbackTriangle(
-              positions(nodes, lift),
-              nodes,
-              textures.cellFor(typeId)?.fallbackColour ?? DEFAULT_TILE_COLOUR,
-              shaded ? brightness.brightnessAt(col, row) : 1,
-            );
-            continue;
-          }
-          pushTriangle(
-            batcher.batchFor(entry.pageKey, entry.source),
-            nodes,
-            triangleUVs(
-              which === 'a' ? entry.pattern.coordsA : entry.pattern.coordsB,
-              entry.source.width,
-              entry.source.height,
-            ),
-            lift,
-            terrain,
-            lane,
-            entry.paintsWater,
-          );
-        }
+        base(resolved[ground.a[cell] ?? -1] ?? null, cell, col, row, 'a');
+        base(resolved[ground.b[cell] ?? -1] ?? null, cell, col, row, 'b');
         if (transitions !== undefined) {
-          // Paint order lives in the batcher's layer buckets, so push order here is immaterial.
-          pushOverlay(transitions.a1[cell] ?? TRANSITION_NONE, nodesA, 'a', 'overlay1');
-          pushOverlay(transitions.b1[cell] ?? TRANSITION_NONE, nodesB, 'b', 'overlay1');
-          pushOverlay(transitions.a2[cell] ?? TRANSITION_NONE, nodesA, 'a', 'overlay2');
-          pushOverlay(transitions.b2[cell] ?? TRANSITION_NONE, nodesB, 'b', 'overlay2');
+          // Each layer paints over the one below whatever the order here, which orders the triangles
+          // and pages within a layer.
+          overlay(transitions.a1[cell] ?? TRANSITION_NONE, col, row, 'a', 'overlay1');
+          overlay(transitions.b1[cell] ?? TRANSITION_NONE, col, row, 'b', 'overlay1');
+          overlay(transitions.a2[cell] ?? TRANSITION_NONE, col, row, 'a', 'overlay2');
+          overlay(transitions.b2[cell] ?? TRANSITION_NONE, col, row, 'b', 'overlay2');
         }
       }
     }
-    return batcher.children();
+    return writer.meshes();
   };
 }

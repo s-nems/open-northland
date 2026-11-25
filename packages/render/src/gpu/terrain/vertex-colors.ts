@@ -4,8 +4,9 @@ const RGB = 3;
 /** The lattice coordinates each registered mesh vertex sits on, `(hx, hy)` pairs. */
 const nodeCoordinates = new WeakMap<MeshGeometry, Int32Array>();
 
-export function registerTerrainNodes(geometry: MeshGeometry, nodes: readonly number[]): void {
-  nodeCoordinates.set(geometry, Int32Array.from(nodes));
+/** Record `nodes`, held by reference, as the lattice coordinates of `geometry`'s vertices. */
+export function registerTerrainNodes(geometry: MeshGeometry, nodes: Int32Array): void {
+  nodeCoordinates.set(geometry, nodes);
 }
 
 /** The `(hx, hy)` pairs a terrain mesh's vertices sit on, in vertex order. */

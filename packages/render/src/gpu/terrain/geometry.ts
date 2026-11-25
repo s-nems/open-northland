@@ -8,7 +8,7 @@ import {
   nodeLift,
   type WaterField,
 } from '../../data/terrain/index.js';
-import type { TerrainChild } from './chunk-batcher.js';
+import type { TerrainChild } from './block-writer.js';
 import type { TerrainCoverBinding, WaveUniforms } from './shading.js';
 
 /**

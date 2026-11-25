@@ -3,7 +3,7 @@ import { halfCellToScreenY } from '../../data/projection/index.js';
 import type { SceneTerrain } from '../../data/scene/index.js';
 import { type CellBox, type ElevationField, growBox, nodeCell } from '../../data/terrain/index.js';
 import { updateByteRange } from '../world-batch/attribute-buffer.js';
-import { destroyTerrainMeshes } from './chunk-batcher.js';
+import { destroyTerrainMeshes } from './block-writer.js';
 import {
   type BlockMesher,
   blockKeyOf,

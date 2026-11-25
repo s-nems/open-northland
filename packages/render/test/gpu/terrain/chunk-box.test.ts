@@ -2,7 +2,7 @@ import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { SceneTerrain } from '../../../src/data/scene/index.js';
 import { triangleANodes, triangleBNodes } from '../../../src/data/terrain/tessellation.js';
-import type { TerrainChild } from '../../../src/gpu/terrain/chunk-batcher.js';
+import type { TerrainChild } from '../../../src/gpu/terrain/block-writer.js';
 import {
   buildChunks,
   type NodeLiftFn,

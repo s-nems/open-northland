@@ -404,8 +404,6 @@ export const SHADED_DECOR_SOURCE: GlslProgramSource = {
   fragment: VERTEX_FRAGMENT,
 };
 
-/** The compiled GL programs, shared process-wide (a Shader per mesh only binds resources). */
-
 /** The map's water-animation uniform group: `uWave = [waterSeconds, amplitudeScale]`, mutated in place per
  *  frame (a `Float32Array`, because a shared program re-uploads only changed contents). One group per
  *  map, shared by every shaded mesh, so the per-frame animation is one write instead of one per chunk. */
@@ -420,35 +418,6 @@ export function makeWaveUniforms(): WaveUniforms {
     uEnhancedWater: { value: 0, type: 'f32' },
     uEnhancedSampling: { value: 0, type: 'f32' },
   }) as WaveUniforms;
-}
-
-/**
- * A {@link Shader} for the shaded ground mesh: the lane multiplier is sampled per fragment from
- * `brightnessTex` (the map's `embr` bytes as an R8 texture, linear-filtered + edge-clamped), so the
- * texture's own bilinear reproduces the original's smooth per-pixel banding instead of a per-vertex
- * zigzag along triangle edges. WebGL-only.
- */
-export function makeShadedTerrainShader(
-  pages: readonly TextureSource[],
-  brightnessTex: TextureSource,
-  wave: WaveUniforms,
-  cover: TerrainCoverBinding,
-): Shader {
-  const samplers = pageSamplerResources(pages);
-  const first = samplers.uPage0 as TextureSource;
-  return new Shader({
-    glProgram: glProgramFor(SHADED_TERRAIN_SOURCE),
-    resources: {
-      ...samplers,
-      uSampler: first.style,
-      uBrightnessTex: brightnessTex,
-      waveVars: wave,
-      sampling: terrainSamplingUniforms(first),
-      coverVars: cover.uniforms,
-      uCoverTex: cover.texture,
-      uCoverNoise: coverNoiseSource(),
-    },
-  });
 }
 
 /** The map's weather-cover texture and switch, shared by every shaded ground mesh. */
@@ -529,7 +498,7 @@ export const TINTED_TERRAIN_SOURCE: GlslProgramSource = {
 
 /** A mipmapped page keeps its hardware filtering, and a single texel (the flat-colour path's white
  *  pixel) has nothing to reconstruct, so neither takes the manual filter. */
-function terrainSamplingUniforms(source: TextureSource): UniformGroup {
+export function terrainSamplingUniforms(source: TextureSource): UniformGroup {
   return new UniformGroup({ uManualSampling: { value: manualSampling(source) ? 1 : 0, type: 'f32' } });
 }
 
@@ -540,18 +509,4 @@ export function manualSampling(source: TextureSource): boolean {
     source.mipLevelCount > 1 ||
     (source.width <= 1 && source.height <= 1)
   );
-}
-
-/** `wave` is the terrain layer's shared group. A caller passing `undefined` gets a private one that no
- *  enhancement setting can ever reach, which suits the flat-colour placeholder and nothing else. */
-export function makeTintedTerrainShader(source: TextureSource, wave: WaveUniforms | undefined): Shader {
-  return new Shader({
-    glProgram: glProgramFor(TINTED_TERRAIN_SOURCE),
-    resources: {
-      uTexture: source,
-      uSampler: source.style,
-      waveVars: wave ?? makeWaveUniforms(),
-      sampling: terrainSamplingUniforms(source),
-    },
-  });
 }

@@ -12,9 +12,9 @@ import {
   type WaterField,
   WaterGrid,
 } from '../../data/terrain/index.js';
+import { BlockWriter } from './block-writer.js';
 import { flatMesher } from './build-flat.js';
 import { texturedMesher } from './build-ground.js';
-import { rebindCoverTexture } from './chunk-batcher.js';
 import {
   blockKeyOf,
   DEFAULT_TILE_COLOUR,
@@ -24,6 +24,7 @@ import {
   type TerrainChunk,
 } from './geometry.js';
 import { GroundBlocks } from './ground-blocks.js';
+import { TerrainMaterials } from './materials.js';
 import { RoadLayer } from './road-layer.js';
 import { makeWaveUniforms, type TerrainCoverBinding, type WaveUniforms } from './shading.js';
 import { ShadingLane } from './shading-lane.js';
@@ -61,6 +62,7 @@ interface MapGround {
   readonly elevation: EditableElevationField;
   readonly shading: ShadingLane | undefined;
   readonly lane: LaneShading;
+  readonly materials: TerrainMaterials;
   readonly blocks: GroundBlocks;
   /** Null on a map without ground lanes, or a land map until an edit paints its first ground. */
   water: WaterGrid | null;
@@ -133,12 +135,14 @@ export class TerrainLayer {
       waveUniforms: this.waveGroup,
       cover: this.cover.binding(),
     };
+    const materials = new TerrainMaterials(lane);
+    const writer = new BlockWriter(materials);
     const mesher =
       textures !== undefined
-        ? texturedMesher(terrain, textures, elevation, brightness, lane)
-        : flatMesher(terrain, elevation, brightness);
+        ? texturedMesher(terrain, textures, elevation, brightness, lane, writer)
+        : flatMesher(terrain, elevation, brightness, lane, writer);
     const blocks = new GroundBlocks(this.container, terrain, elevation, mesher);
-    this.map = { terrain, elevation, shading, lane, blocks, water };
+    this.map = { terrain, elevation, shading, lane, materials, blocks, water };
     this.vertexColors.reset(2 * terrain.width, 2 * terrain.height);
     for (const chunk of blocks.chunks()) this.bindColours(chunk);
     if (textures !== undefined) {
@@ -147,6 +151,7 @@ export class TerrainLayer {
         textures,
         liftFn(terrain, elevation),
         lane,
+        materials,
         [...blocks.chunks()],
         this.roadNodes,
         this.roadContainer,
@@ -273,6 +278,9 @@ export class TerrainLayer {
     this.roads = null;
     this.vertexColors.clear();
     this.map?.blocks.destroy();
+    // The blocks and roads freed their shaders; the map's bind groups and page views go before the lane
+    // and cover the groups bind.
+    this.map?.materials.destroy();
     this.map?.shading?.destroy();
     this.map = null;
     this.waveGroup = undefined;
@@ -309,10 +317,8 @@ export class TerrainLayer {
 
   /** Point the shaded ground and roads at a resized cover texture. */
   private rebindCover(binding: TerrainCoverBinding): void {
-    if (this.map !== null) {
-      this.map.lane.cover = binding;
-      for (const chunk of this.map.blocks.chunks()) rebindCoverTexture(chunk.container, binding.texture);
-    }
-    this.roads?.rebindCover();
+    if (this.map === null) return;
+    this.map.lane.cover = binding;
+    this.map.materials.rebindCover();
   }
 }

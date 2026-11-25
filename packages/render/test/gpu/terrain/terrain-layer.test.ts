@@ -445,6 +445,19 @@ describe('TerrainLayer.updateRegion', () => {
     expect(listeners()).toEqual(settled);
   });
 
+  it('leaves no listener on the pages it drew once the map is gone', () => {
+    const listeners = (): number[] =>
+      [...pages.values()].map((page) => page.listenerCount('change') + page.listenerCount('resize'));
+    const before = listeners();
+    const lanes = lanesOf({ lake: true, lost: true });
+    const region = fullSet(lanes);
+    const box = { minCol: 5, maxCol: 8, minRow: 5, maxRow: 8 };
+    paint(lanes, box, SHALLOW);
+    region.updateRegion(box, 'ground');
+    region.destroy();
+    expect(listeners()).toEqual(before);
+  });
+
   it('refuses a map without a brightness lane', () => {
     const { brightness: _, ...unlit } = sceneOf(lanesOf({ lake: false, lost: false }));
     const layer = new TerrainLayer();
