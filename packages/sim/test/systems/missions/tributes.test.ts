@@ -1,12 +1,6 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_TRIBUTE_SLOTS, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  Building,
-  missionRecords,
-  Stockpile,
-  TRIBUTE_SLOTS,
-  tributeSlot,
-} from '../../../src/components/index.js';
+import { Building, missionRecords, Stockpile, tributeSlot } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCommand, type Simulation } from '../../../src/index.js';
 import type { HalfCellNode } from '../../../src/nav/halfcell.js';
@@ -175,9 +169,9 @@ describe('CreateTribute and PayTribute', () => {
   });
 
   it('reports a slot outside the table for every tribute line', () => {
-    const sim = firingSim([create(TRIBUTE_SLOTS), demand(WOOD, 1, -1), clear(TRIBUTE_SLOTS)]);
+    const sim = firingSim([create(MISSION_TRIBUTE_SLOTS), demand(WOOD, 1, -1), clear(MISSION_TRIBUTE_SLOTS)]);
     expect(failedResultsUntil(sim, LOAD_PASS)).toEqual(['CreateTribute', 'AddTributeGoods', 'ClearTribute']);
-    expect(tributeSlot(sim.world, TRIBUTE_SLOTS)).toBeUndefined();
+    expect(tributeSlot(sim.world, MISSION_TRIBUTE_SLOTS)).toBeUndefined();
   });
 });
 

@@ -15,3 +15,4 @@ export {
   type MissionParamKind,
   type MissionPoint,
 } from './params.js';
+export { MISSION_GUI_MARKERS, MISSION_INFO_LINES, MISSION_TRIBUTE_SLOTS } from './slots.js';

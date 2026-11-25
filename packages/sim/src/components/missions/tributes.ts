@@ -1,8 +1,7 @@
+import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import type { DeepReadonly, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 
-/** The tribute table's slot count (byte-level). */
-export const TRIBUTE_SLOTS = 40;
 /** The most distinct goods one slot demands (byte-level); a further kind is dropped. */
 const TRIBUTE_DEMAND_KINDS = 5;
 
@@ -34,7 +33,7 @@ const tributes = defineWorldSingleton<{ slots: Map<number, TributeSlot> }>('Trib
 export const Tributes = tributes.component;
 
 export function isTributeSlot(slot: number): boolean {
-  return Number.isInteger(slot) && slot >= 0 && slot < TRIBUTE_SLOTS;
+  return Number.isInteger(slot) && slot >= 0 && slot < MISSION_TRIBUTE_SLOTS;
 }
 
 export function tributeSlot(world: World, slot: number): DeepReadonly<TributeSlot> | undefined {

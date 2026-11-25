@@ -1,10 +1,9 @@
+import { MISSION_INFO_LINES } from '@open-northland/data';
 import type { DeepReadonly, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
 import type { HalfCellNode } from '../../nav/halfcell.js';
 import { isValidPlayer, MAX_PLAYERS } from '../players/ownership.js';
 
-/** Lines per player on the on-screen info display (reading). */
-const INFO_LINES_PER_PLAYER = 5;
 /** The player argument that writes every player's line at once; the corpus writes both spellings. */
 const BROADCAST_PLAYERS = [20, -1];
 
@@ -29,11 +28,11 @@ const infoLines = defineWorldSingleton<{ lines: Map<number, InfoLine> }>('InfoLi
 }));
 
 export function isInfoLineIndex(index: number): boolean {
-  return Number.isInteger(index) && index >= 0 && index < INFO_LINES_PER_PLAYER;
+  return Number.isInteger(index) && index >= 0 && index < MISSION_INFO_LINES;
 }
 
 function infoLineKey(player: number, index: number): number {
-  return player * INFO_LINES_PER_PLAYER + index;
+  return player * MISSION_INFO_LINES + index;
 }
 
 /** The players a script's `player` argument addresses: one, or all of them for a broadcast. */
@@ -60,7 +59,7 @@ export function clearInfoLine(world: World, player: number, index: number): void
 export function infoLinesOf(world: World, player: number): { index: number; line: DeepReadonly<InfoLine> }[] {
   const out: { index: number; line: DeepReadonly<InfoLine> }[] = [];
   const table = infoLines.read(world).lines;
-  for (let index = 0; index < INFO_LINES_PER_PLAYER; index++) {
+  for (let index = 0; index < MISSION_INFO_LINES; index++) {
     const line = table.get(infoLineKey(player, index));
     if (line !== undefined) out.push({ index, line });
   }

@@ -1,4 +1,4 @@
-import { MAP_WEATHER_DENSITY_FULL } from '@open-northland/data';
+import { MAP_WEATHER_DENSITY_FULL, MISSION_GUI_MARKERS } from '@open-northland/data';
 import { deliverMissionBriefing, nameHuman } from '../../../components/index.js';
 import { retainMissionPresentation } from '../../../components/missions/presentation.js';
 import type { SimEvent } from '../../../core/events.js';
@@ -7,8 +7,6 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { scriptedHumans } from '../targets.js';
 
-/** The GUI marker slots the original keeps (reading). */
-const GUI_MARKER_SLOTS = 10;
 /** The script writes weather density in hundredths of the full scale (reading). */
 const WEATHER_DENSITY_SCALE = 100;
 
@@ -73,7 +71,7 @@ export function setScriptedGuiMarker(
   mission: number,
   op: Extract<MissionResultOp, { opcode: 'SetGuiMarker' }>,
 ): void {
-  if (!Number.isInteger(op.objectId) || op.objectId < 0 || op.objectId >= GUI_MARKER_SLOTS) {
+  if (!Number.isInteger(op.objectId) || op.objectId < 0 || op.objectId >= MISSION_GUI_MARKERS) {
     pass.reportFailed(mission, op.opcode);
     return;
   }
