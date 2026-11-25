@@ -45,7 +45,7 @@ import { resolveMapScript } from './script.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
 import { liftTerrain, type TerrainTables } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
-import { convertBriefingVoices, type RecordingMemo } from './voices.js';
+import { convertBriefingVoices } from './voices.js';
 
 export type MapProvenanceKind = MapProvenance['kind'];
 
@@ -106,8 +106,6 @@ export interface ConvertOptions {
   readonly terrainTables: TerrainTables;
   /** The encoder a map's recordings convert with, asked for only once a map holds one. */
   readonly opus: () => Promise<OggOpusEncoder>;
-  /** Recordings shared with the run's other maps; a run that converts many maps passes one. */
-  readonly recordings?: RecordingMemo;
   readonly onProgress?: (progress: ConvertProgress) => void;
   /** Recoverable problems: an unreadable optional file or layer, which the map then goes without. */
   readonly onWarning?: (message: string) => void;
@@ -388,7 +386,7 @@ export async function convertMapFolder(
   const recordings =
     resolved === undefined
       ? new Map<string, Uint8Array>()
-      : await convertBriefingVoices(folder, resolved.pages, options.opus, options.recordings);
+      : await convertBriefingVoices(folder, resolved.pages, options.opus);
 
   report('picture');
   let picture: EncodedPicture | undefined;

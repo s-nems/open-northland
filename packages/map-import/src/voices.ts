@@ -9,7 +9,6 @@ import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { mixToMono } from '@open-northland/formats/audio/pcm';
 import { decodeWav, inspectWav, WavDecodeError } from '@open-northland/formats/audio/wav';
 import type { RenderedPages } from './briefing.js';
-import { sha256Hex } from './digest.js';
 import type { MapFolder } from './folder.js';
 import { VOICE_DIR, voiceClipFile } from './layout.js';
 
@@ -19,13 +18,6 @@ const BITS_PER_BYTE = 8;
 /** The longest clip a recording holds at that bitrate within the format's cap, about 393 s. A longer
  *  one is left out before it is decoded, since decoding and encoding it cost minutes of work. */
 const MAX_RECORDING_SECONDS = (ASSET_MAX_BYTES['audio/ogg'] * BITS_PER_BYTE) / RECORDING_BITRATE;
-
-/** A clip's recording, or why it gives none. */
-type ClipRecording = Uint8Array | string;
-
-/** Recordings one run shares between its maps, by the SHA-256 of the clip's bytes, so a clip that
- *  several maps ship converts once. */
-export type RecordingMemo = Map<string, Promise<ClipRecording>>;
 
 /**
  * The clips the pages speak that the folder ships under `sfx/<lang>/`, each converted once to an Ogg
@@ -37,46 +29,28 @@ export async function convertBriefingVoices(
   folder: MapFolder,
   pages: RenderedPages,
   opus: () => Promise<OggOpusEncoder>,
-  memo?: RecordingMemo,
 ): Promise<Map<string, Uint8Array>> {
   const recordings = new Map<string, Uint8Array>();
   for (const voice of spokenClips(pages).values()) {
     const file = voiceClipFile(voice.id);
     const bytes = folder.read([VOICE_DIR, voice.lang, file]);
     if (bytes === undefined) continue;
-    const recording = await sharedRecording(memo, bytes, () => recordingOf(bytes, opus));
-    if (typeof recording === 'string') folder.warn(`${VOICE_DIR}/${voice.lang}/${file} ${recording}`);
-    else recordings.set(briefingVoiceKey(voice), recording);
+    const clip = decodedClip(bytes);
+    if (typeof clip === 'string') {
+      folder.warn(`${VOICE_DIR}/${voice.lang}/${file} ${clip}`);
+      continue;
+    }
+    const encode = await opus();
+    try {
+      recordings.set(
+        briefingVoiceKey(voice),
+        encode([mixToMono(clip.channels)], clip.sampleRate, RECORDING_BITRATE),
+      );
+    } catch (error) {
+      folder.warn(`${VOICE_DIR}/${voice.lang}/${file} does not convert (${String(error)})`);
+    }
   }
   return recordings;
-}
-
-/** The recording `memo` holds for `bytes`, converted by `convert` the first time they come. */
-async function sharedRecording(
-  memo: RecordingMemo | undefined,
-  bytes: Uint8Array,
-  convert: () => Promise<ClipRecording>,
-): Promise<ClipRecording> {
-  if (memo === undefined) return convert();
-  const key = await sha256Hex(bytes);
-  let recording = memo.get(key);
-  if (recording === undefined) {
-    recording = convert();
-    memo.set(key, recording);
-  }
-  return recording;
-}
-
-/** `bytes` as a recording, mixed to mono at the format's bitrate. */
-async function recordingOf(bytes: Uint8Array, opus: () => Promise<OggOpusEncoder>): Promise<ClipRecording> {
-  const clip = decodedClip(bytes);
-  if (typeof clip === 'string') return clip;
-  const encode = await opus();
-  try {
-    return encode([mixToMono(clip.channels)], clip.sampleRate, RECORDING_BITRATE);
-  } catch (error) {
-    return `does not convert (${String(error)})`;
-  }
 }
 
 /** Every clip the pages speak once, by `briefingVoiceKey`, in language then page order. */

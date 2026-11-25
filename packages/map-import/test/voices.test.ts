@@ -1,7 +1,7 @@
 import { ASSET_MAX_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import type { RenderedPages } from '../src/briefing.js';
-import { convertBriefingVoices, type RecordingMemo } from '../src/voices.js';
+import { convertBriefingVoices } from '../src/voices.js';
 import { testFolder } from './support/folder.js';
 import { testOpus } from './support/opus.js';
 
@@ -52,24 +52,6 @@ describe('convertBriefingVoices', () => {
     const recordings = await convertBriefingVoices(dir.folder, speaking(1, 2), testOpus);
     expect([...recordings.keys()]).toEqual(['pol:2']);
     expect(dir.warnings).toEqual([expect.stringContaining('sfx/pol/0001.wav does not convert')]);
-  });
-
-  it('converts a clip two maps ship once when they share a memo', async () => {
-    let encodes = 0;
-    const counting = async () => {
-      const encode = await testOpus();
-      return (...args: Parameters<typeof encode>) => {
-        encodes++;
-        return encode(...args);
-      };
-    };
-    const memo: RecordingMemo = new Map();
-    const [first, second] = [testFolder(), testFolder()];
-    for (const dir of [first, second]) dir.write('sfx/pol/0001.wav', silentWav(PLAIN_RATE, PLAIN_RATE));
-    const a = await convertBriefingVoices(first.folder, speaking(1), counting, memo);
-    const b = await convertBriefingVoices(second.folder, speaking(1), counting, memo);
-    expect(encodes).toBe(1);
-    expect(b.get('pol:1')).toBe(a.get('pol:1'));
   });
 
   it('leaves out a clip longer than a recording holds before decoding it', async () => {
