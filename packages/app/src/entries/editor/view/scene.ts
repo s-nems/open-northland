@@ -1,4 +1,5 @@
-import type { MapScript, TerrainMapFile } from '@open-northland/data';
+import type { ContentSet, MapScript, TerrainMapFile } from '@open-northland/data';
+import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
   makeElevationField,
@@ -7,21 +8,38 @@ import {
   terrainMapToScene,
   type WorldRenderer,
 } from '@open-northland/render';
+import type { WorldSnapshot } from '@open-northland/sim';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import { loadMapScript, loadTerrainMap } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
+import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
+import { playerColour } from '../../../game/map/roster.js';
+import { sandboxGoods } from '../../../game/sandbox/index.js';
+import { worldTribes } from '../../../game/world-tribes.js';
 import { presentationPack } from '../../../presentation/pack.js';
+import type { SessionHost } from '../../../session/index.js';
 import type { BootProgress } from '../../../view/boot/progress.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
 import { drawMapLandscape } from '../../../view/map-objects/landscape.js';
-import { weatherParam } from '../../../view/params.js';
-import { createWorldRenderer, haltOnMissingContent } from '../../../view/runtime/world-bootstrap.js';
+import { bindStaticLayer } from '../../../view/map-objects/static-layer.js';
+import { tintParam, weatherParam } from '../../../view/params.js';
+import { nodeBounds } from '../../../view/picking.js';
+import {
+  CONTENT_HALTED,
+  createWorldRenderer,
+  haltOnMissingContent,
+  loadLocalizedRealContentOrHalt,
+} from '../../../view/runtime/world-bootstrap.js';
+import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../../view/runtime/world-sheet.js';
+import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../../view/script/tints.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createWeatherFeed } from '../../../view/weather-feed.js';
+import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
+import { buildEditorWorldOffThread } from './world/index.js';
 
-/** The documents the view draws: the terrain, and the script for the weather areas the map starts with. */
+/** The documents the view draws: the terrain, and the script for the map's seats and weather areas. */
 export interface MapDocuments {
   readonly map: TerrainMapFile;
   readonly script: MapScript | null;
@@ -33,6 +51,12 @@ export interface MapScene {
   readonly terrainGrid: SceneTerrain;
   /** The height field the objects were lifted with and the cursor's node is read through. */
   readonly elevation: ElevationField;
+  /** The authored units, as the editor's world placed them. */
+  readonly world: WorldSnapshot;
+  /** The map's tints on the ground and the scene light they give, held until the view ends. */
+  readonly tints: ScriptTints;
+  /** Whether the scene light can fall to a night, whose programs then link behind the loading card. */
+  readonly canShowNight: () => Promise<boolean>;
 }
 
 /** The map's documents as a match loads them, an installed catalogue map's from its own store; null
@@ -44,8 +68,9 @@ export async function loadMapDocuments(mapId: string): Promise<MapDocuments | nu
 }
 
 /**
- * Draw the map as a match's boot does, from the same loaders and through the presentation pack, with
- * every landscape object a static quad and no world behind it. Null when missing content halted the
+ * Draw the map as a match's boot does, from the same loaders and through the presentation pack: the
+ * ground with the map's tints, every landscape object a static quad, and the units of the editor's
+ * world, which its worker builds while the art loads. Null when missing or stale content halted the
  * boot with the game's notice.
  */
 export async function buildMapScene(
@@ -56,29 +81,114 @@ export async function buildMapScene(
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
   await boot.begin('content');
-  const ir = await loadIr();
-  await boot.begin('terrain');
-  let terrain: TerrainTextureSet;
-  try {
-    terrain = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
-  } catch (err) {
-    if (!(err instanceof MissingTerrainError)) throw err;
-    haltOnMissingContent(err);
+  const [ir, realContent] = await Promise.all([loadIr(), loadLocalizedRealContentOrHalt(params)]);
+  if (realContent === CONTENT_HALTED) return null;
+  if (ir === null) {
+    haltOnMissingContent(new Error('the editor world needs content/ir.json'));
     return null;
   }
-  const terrainGrid = terrainMapToScene(map);
-  const elevation = makeElevationField(map.elevation, map.width, map.height);
-  // No sprite sheet: the view draws no settlers, buildings, animals or vehicles.
-  const renderer = await createWorldRenderer(app, params, undefined);
-  renderer.setTerrain(terrainGrid, terrain);
-  const settings = readStoredSettings();
-  renderer.setDetailMode(detailModeOf(settings.distantDetail));
-  renderer.setWeatherEnabled(settings.weather);
-  // The map's own weather areas, as the match lays them at load; no script runs to write more.
-  createWeatherFeed(map, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
-    script?.weather ?? [],
+  const content = realContent?.content ?? null;
+  const build = buildEditorWorldOffThread({ map, script, ir, content });
+  try {
+    await boot.begin('sprites');
+    const goods = content?.goods ?? sandboxGoods();
+    const tribes = worldTribes(script === null ? null : { players: script.players }, map.entities, ir);
+    const sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes);
+    await boot.begin('terrain');
+    let terrain: TerrainTextureSet;
+    try {
+      terrain = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
+    } catch (err) {
+      if (!(err instanceof MissingTerrainError)) throw err;
+      haltOnMissingContent(err);
+      return null;
+    }
+    await boot.begin('world');
+    const world = await build.world;
+    const renderer = await createWorldRenderer(
+      app,
+      params,
+      withAuthoredBuildingBodies(sheet, pack, map, ir, world.snapshot),
+      (player) => playerColour(script, player),
+    );
+    const terrainGrid = terrainMapToScene(map);
+    const elevation = makeElevationField(map.elevation, map.width, map.height);
+    renderer.setTerrain(terrainGrid, terrain);
+    const settings = readStoredSettings();
+    renderer.setDetailMode(detailModeOf(settings.distantDetail));
+    renderer.setWeatherEnabled(settings.weather);
+    renderer.setWeatherSeed(EDITOR_WORLD_SEED);
+    // The map's own weather areas, as the match lays them at load; no script runs to write more.
+    createWeatherFeed(map, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
+      script?.weather ?? [],
+    );
+    const light = startLight(world);
+    const lightOptions = {
+      pinnedIndex: tintParam(params),
+      dayNight: DEFAULT_DAY_NIGHT_MODE,
+      dayNightShown: settings.dayNight,
+    };
+    const tints = await mountScriptTints(light, renderer, {
+      ...lightOptions,
+      weatherShown: settings.weather,
+      tick: world.snapshot.tick,
+    });
+    await boot.begin('objects');
+    const { staticObjects } = await drawMapLandscape(app, renderer, map, ir, elevation, pack);
+    if (staticObjects !== undefined && map.objects !== undefined) {
+      const buildings = world.sandboxBuildings ?? content?.buildings ?? [];
+      bindWorldToStaticLayer(renderer, map.objects.placements, staticObjects, world, buildings, map);
+    }
+    return {
+      renderer,
+      terrainGrid,
+      elevation,
+      world: world.snapshot,
+      tints,
+      // The world never runs its script, so only the tint it starts with can bring a night.
+      canShowNight: () => worldCanShowNight({ ...light, missions: undefined }, lightOptions),
+    };
+  } finally {
+    // The worker has ended already once it posted the world.
+    build.dispose();
+  }
+}
+
+/** The world's light as a match's host answers it at the start: the map's tints and the script's
+ *  whole-map tint writes, with no siege to bring an attack night. */
+function startLight(world: EditorWorld): Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'> {
+  return {
+    missions: world.missions,
+    landscapeEdits: async () => world.landscapeEdits,
+    mapEscalation: () => null,
+  };
+}
+
+/**
+ * The static layer as a match binds it at the start: the resource nodes and bushes stay its quads until
+ * worked, the world's fields, chests, goods and walls draw as its entities, and the scenery under its
+ * buildings and walls leaves. The world never steps, so the
+ * binding has no later change to hear.
+ */
+function bindWorldToStaticLayer(
+  renderer: WorldRenderer,
+  placements: readonly number[],
+  staticObjects: LoadedMapObjects,
+  world: EditorWorld,
+  buildings: ContentSet['buildings'],
+  map: TerrainMapFile,
+): void {
+  bindStaticLayer(
+    renderer,
+    { placements, byPlacement: staticObjects.byPlacement },
+    {
+      kind: 'fresh',
+      placementByEntity: world.harvestablePlacements,
+      pooledPlacements: world.pooledPlacements,
+    },
+    { buildings },
+    () => world.snapshot,
+    nodeBounds(map).width,
+    renderer.fogSight,
   );
-  await boot.begin('objects');
-  await drawMapLandscape(app, renderer, map, ir, elevation, pack);
-  return { renderer, terrainGrid, elevation };
 }

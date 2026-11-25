@@ -8,7 +8,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../i18n/index.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
-import { graphicsShaderWarmup, linkGameRenderer } from '../../../view/graphics/shader-warmup.js';
+import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
+import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { menuSearch } from '../../../view/params.js';
 import { clientToTile, nodeBounds } from '../../../view/picking.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
@@ -32,16 +33,19 @@ const MAP_VIEW_BOOT_PHASES = [
   'map',
   'graphics',
   'content',
+  'sprites',
   'terrain',
+  'world',
   'objects',
   'shaders',
+  'nightShaders',
 ] as const satisfies readonly BootPhase[];
 
 /**
- * Open map `mapId` in the editor's view: drawn as a match draws it, weather included, panned and zoomed
- * as UI.md's mouse and keyboard tables say, with the cursor's position in the script's units. The
- * loading card's tip says how to move the map. A map the editor cannot open shows a notice with the way
- * back to the menu.
+ * Open map `mapId` in the editor's view: drawn as a match draws it, its authored units and weather
+ * included, panned and zoomed as UI.md's mouse and keyboard tables say, with the cursor's position in
+ * the script's units. The loading card's tip says how to move the map. A map the editor cannot open
+ * shows a notice with the way back to the menu.
  */
 export async function openMapView(
   canvas: HTMLCanvasElement,
@@ -73,8 +77,7 @@ export async function openMapView(
     const scene = await buildMapScene(app, params, documents, boot);
     if (scene === null) return;
     await boot.begin('shaders');
-    await shaders.done;
-    await linkGameRenderer(app.renderer);
+    await linkWorldPrograms(app.renderer, shaders, scene.canShowNight, () => boot.begin('nightShaders'));
     mountMapView(canvas, app, params, scene, words);
     mounted = true;
   } finally {
@@ -89,7 +92,7 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  { renderer, terrainGrid, elevation }: MapScene,
+  { renderer, terrainGrid, elevation, world, tints }: MapScene,
   words: EditorMessages,
 ): void {
   const lifetime = new AbortController();
@@ -139,6 +142,7 @@ function mountMapView(
     app,
     renderer,
     camera,
+    world,
     afterFrame: () => {
       const view = camera.camera();
       if (pointer === readAt && view === readView) return;
@@ -156,6 +160,7 @@ function mountMapView(
       cameraCtl: camera,
       disposeSession: () => {
         loop.stop();
+        tints.dispose();
         lifetime.abort();
         tips.dispose();
         chip.destroy();

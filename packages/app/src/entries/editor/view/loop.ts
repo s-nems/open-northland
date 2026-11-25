@@ -8,9 +8,6 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 
 const MS_PER_SECOND = 1000;
 
-/** The view draws no world: every landscape object is the map object layer's own static quad. */
-const NO_WORLD: WorldSnapshot = { tick: 0, entities: [], events: [] };
-
 /** The part of a frame running when it threw, named as the match's frame loop names its parts. */
 type FrameStage = 'viewport' | 'render' | 'overlays';
 
@@ -18,16 +15,19 @@ export interface MapViewLoopDeps {
   readonly app: Application;
   readonly renderer: WorldRenderer;
   readonly camera: CameraController;
+  /** The world drawn every frame, never stepped. */
+  readonly world: WorldSnapshot;
   /** After each drawn frame. */
   readonly afterFrame: () => void;
 }
 
 /**
- * Draw the map every animation frame. Real time runs as match ticks at normal speed, so the decor, the
- * water and the weather move as in a match while no simulation steps; a window resize keeps the world
- * point at the centre of the view. A frame that throws stops the loop and is reported as a match's is.
+ * Draw the map every animation frame. Real time runs as match ticks at normal speed, so the people, the
+ * decor, the water and the weather move as in a match while no simulation steps; a window resize keeps
+ * the world point at the centre of the view. A frame that throws stops the loop and is reported as a
+ * match's is.
  */
-export function startMapViewLoop({ app, renderer, camera, afterFrame }: MapViewLoopDeps): RafLoop {
+export function startMapViewLoop({ app, renderer, camera, world, afterFrame }: MapViewLoopDeps): RafLoop {
   let width = app.screen.width;
   let height = app.screen.height;
   // The first frame starts the clock, as a match starts at its first tick.
@@ -54,7 +54,7 @@ export function startMapViewLoop({ app, renderer, camera, afterFrame }: MapViewL
       const ticks = ((nowMs - startMs) / MS_PER_SECOND) * TICKS_PER_SECOND;
       const tick = Math.floor(ticks);
       renderer.update({
-        snapshot: NO_WORLD,
+        snapshot: world,
         camera: camera.camera(),
         tick,
         alpha: ticks - tick,
