@@ -116,6 +116,7 @@ export {
   repeatTimes,
   setRepeat,
   setRequire,
+  takesNoSecondTime,
 } from './script/repeat.js';
 export {
   addFolder,
@@ -145,7 +146,13 @@ export {
   shortcutSentence,
   type TimeReading,
 } from './sentences/line.js';
-export { firesAtStart, repeatsUnpaced, ruleSentence, timeReadings } from './sentences/rule.js';
+export {
+  actionRowSentence,
+  firesAtStart,
+  repeatsUnpaced,
+  ruleSentence,
+  timeReadings,
+} from './sentences/rule.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
 export {
   type ContentKind,

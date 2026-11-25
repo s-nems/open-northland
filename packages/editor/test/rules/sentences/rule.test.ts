@@ -1,6 +1,7 @@
 import type { GoalLine, ResultLine, Rule } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { ruleSentence, timeReadings } from '../../../src/rules/sentences/rule.js';
+import { actionRows } from '../../../src/rules/script/shortcuts.js';
+import { actionRowSentence, ruleSentence, timeReadings } from '../../../src/rules/sentences/rule.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
 import { testContext } from '../../support/rule-vocabulary.js';
 
@@ -63,6 +64,17 @@ describe('rule sentences', () => {
     expect(read({ repeat: true, conditions: [dead] })).toBe(
       'When PlayerDied player=3 (yellow): MissionWon player=2 (red). Repeat every 3 s.',
     );
+  });
+
+  it('reads a shortcut row as the shortcut, or as its first line where the switch shows beside it', () => {
+    const actions: ResultLine[] = [
+      { op: 'SetDiplomacy', player: 2, otherPlayer: 3, stance: 'friend' },
+      { op: 'SetDiplomacy', player: 3, otherPlayer: 2, stance: 'friend' },
+    ];
+    const [row] = actionRows(actions);
+    if (row === undefined) throw new Error('one row');
+    expect(sentenceText(actionRowSentence(actions, row, context))).toMatch(/^bothWays /);
+    expect(sentenceText(actionRowSentence(actions, row, context, true))).toMatch(/^SetDiplomacy /);
   });
 
   it('joins conditions by how many must hold and actions in their order', () => {

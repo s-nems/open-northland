@@ -25,7 +25,17 @@ import {
   type Shortcut,
 } from '../catalogue.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { isTime, type Paced, type PacedEdit, pacedEdit, pausable, repeatTimes, withPause } from './repeat.js';
+import {
+  editorPause,
+  isTime,
+  type Paced,
+  type PacedEdit,
+  pacedEdit,
+  pausable,
+  repeatTimes,
+  takesNoSecondTime,
+  withPause,
+} from './repeat.js';
 import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
 import { actionRowAt, entryWrites, shortcutLines } from './shortcuts.js';
 
@@ -94,11 +104,7 @@ export function addLine(script: ScriptDocument, id: RuleId, added: ListedLine): 
   checked(added);
   const rule = ruleOf(script, id);
   const step = ADDED[added.list];
-  const second =
-    added.list === 'conditions' &&
-    added.line.op === 'TimeGone' &&
-    pausable(rule) &&
-    repeatTimes(rule).interval !== undefined;
+  const second = added.list === 'conditions' && added.line.op === 'TimeGone' && takesNoSecondTime(rule);
   if (second) return { ...ruleEdit(script, script, ruleStep(step)), pause: null, refused: 'oneInterval' };
   return { ...pacedEdit(script, id, step, withAdded(rule, added)), refused: null };
 }
@@ -156,7 +162,8 @@ export function setLine(script: ScriptDocument, id: RuleId, index: number, repla
 /**
  * Rule `id` without line `index` of `list`; an action row a shortcut wrote goes with both its lines. A
  * repeating rule that loses its last time condition gets the default pause back where every condition
- * must hold; it is unpaced where not, or where the author removed the pause itself.
+ * must hold; it is unpaced where not, or where the author removed the pause itself, read as the pause
+ * or standing alone.
  */
 export function deleteLine(
   script: ScriptDocument,
@@ -177,7 +184,8 @@ function withoutLine(rule: Rule, list: ListedLine['list'], index: number): Paced
   const next = { ...rule, conditions: removedAt(rule.conditions, index) };
   if (rule.repeat !== true || !isTime(removed) || holdsTime(next.conditions))
     return { rule: next, pause: null };
-  if (!pausable(rule) || index === repeatTimes(rule).pause) return { rule: next, pause: 'unpaced' };
+  if (!pausable(rule) || index === repeatTimes(rule).pause || index === editorPause(rule))
+    return { rule: next, pause: 'unpaced' };
   return { rule: withPause(next), pause: 'added' };
 }
 

@@ -85,6 +85,13 @@ describe('rule lines', () => {
     expect(deleteLine(rulesScript(), 'r5', 'conditions', 0).pause).toBeNull();
   });
 
+  it('leaves unpaced a repeating rule whose lone pause goes, rather than writing it back', () => {
+    const lone = withRule(rulesScript(), 'r3', (rule) => ({ ...rule, conditions: [time(60)] }));
+    const edit = deleteLine(lone, 'r3', 'conditions', 0);
+    expect(edit.pause).toBe('unpaced');
+    expect(ruleOf(edit.script, 'r3').conditions).toEqual([]);
+  });
+
   it('leaves unpaced a repeating rule that loses its last time where not every condition must hold', () => {
     const any = setRequire(timedRepeating(), 'r3', 'any').script;
     const edit = deleteLine(any, 'r3', 'conditions', 0);

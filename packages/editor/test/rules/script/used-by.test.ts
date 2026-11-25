@@ -2,6 +2,7 @@ import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northl
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
+import type { CatalogueEntry } from '../../../src/rules/catalogue.js';
 import { blankSiege, type SiegePart, setSiegeSeat, switchSiege } from '../../../src/rules/modules/siege.js';
 import {
   blankSiegePart,
@@ -30,6 +31,7 @@ import {
 } from '../../../src/rules/script/edit.js';
 import { type EndingEdit, type EndingSetting, setEnding } from '../../../src/rules/script/ending.js';
 import {
+  addEntry,
   addLine,
   addShortcut,
   deleteLine,
@@ -39,7 +41,7 @@ import {
   setShortcut,
 } from '../../../src/rules/script/lines.js';
 import type { Referent } from '../../../src/rules/script/references.js';
-import { setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
+import { addPause, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
 import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
@@ -178,6 +180,15 @@ function randomSiegeEdit(
     }
   }
 }
+/** Picker entries the walk adds: a time, a condition, an action, one that writes a shortcut both ways
+ *  and a shortcut's own entry. */
+const ENTRIES: readonly CatalogueEntry[] = [
+  { table: 'goals', op: 'TimeGone' },
+  { table: 'goals', op: 'PlayerDied' },
+  { table: 'results', op: 'SendHuman' },
+  { table: 'results', op: 'SetDiplomacy' },
+  { table: 'shortcuts', op: 'unlockHouse' },
+];
 
 /** One edit of the map chosen by `draw`, as the stage would make it; undefined for an edit the script
  *  has nothing to make it on. */
@@ -208,7 +219,7 @@ function randomEdit(
   const rows = actionRows(rule.actions);
   const row = pick(rows);
   const selection = rules.filter(() => draw(3) === 0).map((one) => one.id);
-  switch (draw(24)) {
+  switch (draw(26)) {
     case 0:
       return addRule(script, { folder: folder.id, at: draw(folder.rules.length + 1) });
     case 1: {
@@ -298,6 +309,12 @@ function randomEdit(
         : setShortcut(script, rule.id, row.index, draw(2) === 0);
     case 22:
       return randomSiegeEdit(script, strings, draw);
+    case 23: {
+      const entry = pick(ENTRIES);
+      return entry === undefined ? undefined : addEntry(script, rule.id, entry);
+    }
+    case 24:
+      return addPause(script, rule.id);
     default: {
       const ending = pick(ENDINGS);
       return ending === undefined

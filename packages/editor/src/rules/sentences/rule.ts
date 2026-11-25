@@ -76,7 +76,12 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   const ending = endingOf(rule, context);
   const actions = joined(
     actionRows(rule.actions).map((row) => [
-      { kind: 'line', list: 'actions', index: row.index, parts: actionSentence(rule.actions, row, context) },
+      {
+        kind: 'line',
+        list: 'actions',
+        index: row.index,
+        parts: actionRowSentence(rule.actions, row, context),
+      },
     ]),
     vocabulary.joiners.next,
   );
@@ -128,15 +133,20 @@ export function ruleSentence(rule: Rule, situation: RuleSituation, context: Sent
   return compose(templates[require], { conditions, actions, ending });
 }
 
-/** An action row as one action: its line, or the shortcut its two lines make. */
-function actionSentence(
+/**
+ * An action row as one action: its line, or the shortcut its two lines make. Where the shortcut shows
+ * as a switch beside the row (`switchShown`), the row reads as its first line, so its words do not
+ * repeat the switch's.
+ */
+export function actionRowSentence(
   actions: Rule['actions'],
   { index, count, shortcut }: ActionRow,
   context: SentenceContext,
+  switchShown = false,
 ): Sentence {
   const line = actions[index];
   if (line === undefined) throw new RangeError(`rules: no action ${index}`);
-  return count === 1 || shortcut === null || line.op === 'raw'
+  return count === 1 || shortcut === null || line.op === 'raw' || switchShown
     ? resultSentence(line, context)
     : shortcutSentence(shortcut, line, context);
 }

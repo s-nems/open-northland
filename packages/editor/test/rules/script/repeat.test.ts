@@ -1,6 +1,12 @@
 import type { GoalLine, Rule, ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { addPause, repeatTimes, setRepeat, setRequire } from '../../../src/rules/script/repeat.js';
+import {
+  addPause,
+  repeatTimes,
+  setRepeat,
+  setRequire,
+  takesNoSecondTime,
+} from '../../../src/rules/script/repeat.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -33,6 +39,13 @@ describe('repeating rules', () => {
     expect(repeatTimes(rule([dead, time(600), dead], true))).toEqual({ pause: undefined, interval: 1 });
     expect(repeatTimes(rule([time(600)], true))).toEqual({ pause: undefined, interval: 0 });
     expect(repeatTimes(rule([dead, PAUSE]))).toEqual({ pause: undefined, interval: undefined });
+  });
+
+  it('takes no second time in a rule that repeats on its interval where every condition must hold', () => {
+    expect(takesNoSecondTime(rule([time(600), dead], true))).toBe(true);
+    expect(takesNoSecondTime(rule([dead, PAUSE], true))).toBe(false);
+    expect(takesNoSecondTime(rule([time(600), dead]))).toBe(false);
+    expect(takesNoSecondTime({ ...rule([time(600), dead], true), require: 'any' })).toBe(false);
   });
 
   it('gives a rule that starts to repeat without a time the default pause where every condition must hold', () => {

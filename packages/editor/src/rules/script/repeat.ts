@@ -27,6 +27,12 @@ export function repeatTimes({ repeat, conditions }: Rule): RepeatTimes {
   return { pause: undefined, interval: first < 0 ? undefined : first };
 }
 
+/** Whether `rule` takes no second time condition: it repeats on its interval where every condition
+ *  must hold, so a second `TimeGone` would turn the interval into a plain condition (UI.md "Opened
+ *  rule": one interval per repeating rule). */
+export const takesNoSecondTime = (rule: Rule): boolean =>
+  pausable(rule) && repeatTimes(rule).interval !== undefined;
+
 /**
  * How an edit changed the pace of a repeating rule, for the note that tells the author. `added`: the
  * editor wrote the default pause as the last condition. `removed`: the editor took its pause out, as a
@@ -72,7 +78,7 @@ export const pausable = (rule: Rule): boolean => rule.repeat === true && rule.re
  * a `TimeGone` of the default time, read as the pause or alone (a rule with no other condition gets it
  * alone). Any other time condition is the author's.
  */
-function editorPause({ conditions }: Rule): number | undefined {
+export function editorPause({ conditions }: Rule): number | undefined {
   const last = conditions.length - 1;
   const line = conditions[last];
   return line?.op === 'TimeGone' && line.seconds === DEFAULT_PAUSE_SECONDS ? last : undefined;
