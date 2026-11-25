@@ -916,6 +916,18 @@ describe('createCameraController view options', () => {
     hud.ctl.dispose();
   });
 
+  it("grabs the map for a view that asks, whatever the game's drag speed and direction", () => {
+    const settings = { ...DEFAULT_INPUT_SETTINGS, dragScrollSpeed: 2, invertDragScroll: true };
+    const view = install(DEFAULT_KEY_BINDINGS, settings, CHROME_USER_AGENT, () => 1, { grabDrag: true });
+    view.lock.grantLock = true;
+    view.startMiddleDrag(100, 100);
+    view.move(130, 90);
+    expect(view.locked()).toBe(false);
+    expect(view.cursorGrabs()).toBe(true);
+    expect(view.ctl.camera()).toEqual({ offsetX: 30, offsetY: -10 });
+    view.ctl.dispose();
+  });
+
   it('lets go of a held Space on blur and on suspension', () => {
     const view = installView();
     view.press('Space');

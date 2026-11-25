@@ -123,6 +123,9 @@ export interface CameraViewOptions {
   /** The wheel zooms by the size of its delta, so a touchpad's stream of small deltas zooms as far as
    *  the notches they add up to. Off, every wheel event is a whole notch. */
   readonly wheelByDelta?: boolean;
+  /** Every drag grabs the map: the point under the cursor stays under it and the cursor shows, whatever
+   *  the game's drag-scroll speed and direction. */
+  readonly grabDrag?: boolean;
 }
 
 /** CSS px a display-covering window may fall short of the screen by, for page-zoom rounding. */
@@ -227,7 +230,8 @@ export function createCameraController(
     dragging = false;
     dragCapture.end();
   };
-  const dragCapture = createDragCapture(canvas, endDrag);
+  const grabDrag = options.grabDrag === true;
+  const dragCapture = createDragCapture(canvas, endDrag, !grabDrag);
 
   const beginDrag = (e: MouseEvent): void => {
     if (suspended) return;
@@ -268,15 +272,10 @@ export function createCameraController(
     }
     if (!dragging) return;
     const { sx, sy } = screenScale(canvas, resolution());
-    const direction = activeInputSettings.invertDragScroll ? -1 : 1;
+    const direction = !grabDrag && activeInputSettings.invertDragScroll ? -1 : 1;
+    const speed = grabDrag ? 1 : activeInputSettings.dragScrollSpeed;
     const { dx, dy } = dragCapture.step(e);
-    cam = clampCam(
-      panCamera(
-        cam,
-        dx * sx * activeInputSettings.dragScrollSpeed * direction,
-        dy * sy * activeInputSettings.dragScrollSpeed * direction,
-      ),
-    );
+    cam = clampCam(panCamera(cam, dx * sx * speed * direction, dy * sy * speed * direction));
   };
   const onMouseUp = (e: MouseEvent): void => {
     if (dragging && e.button === dragButton) endDrag();

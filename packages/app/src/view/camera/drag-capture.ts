@@ -29,8 +29,9 @@ export interface DragCapture {
   dispose(): void;
 }
 
-/** `onLost` fires when the browser drops a granted lock mid-drag, as Escape does. */
-export function createDragCapture(target: HTMLElement, onLost: () => void): DragCapture {
+/** `onLost` fires when the browser drops a granted lock mid-drag, as Escape does. Without `holdCursor`
+ *  the drag never asks for the lock, so the cursor travels with the hand. */
+export function createDragCapture(target: HTMLElement, onLost: () => void, holdCursor = true): DragCapture {
   let active = false;
   let locked = false;
   // Chromium's first move after a grant can carry the distance to wherever it last saw the cursor.
@@ -39,7 +40,7 @@ export function createDragCapture(target: HTMLElement, onLost: () => void): Drag
   let lastY = 0;
   let lastMoveAtMs: number | undefined;
   const jumpFilter = createDragJumpFilter();
-  const usesLock = engineLocksQuietly();
+  const usesLock = holdCursor && engineLocksQuietly();
   const holdsLock = (): boolean => document.pointerLockElement === target;
   const release = (): void => {
     if (holdsLock()) document.exitPointerLock();
