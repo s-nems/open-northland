@@ -50,6 +50,8 @@ export interface OpenedStage {
   readonly stage: RulesStage;
   /** Every toast the stage showed, in order. */
   readonly toasts: string[];
+  /** Every stage the Rules stage asked to open. */
+  readonly opens: string[];
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
@@ -59,6 +61,7 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
   const { model } = openWithScript(script);
   const history = createHistory();
   const toasts: string[] = [];
+  const opens: string[] = [];
   const stage = createRulesStage({
     words,
     model,
@@ -68,11 +71,11 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
     frame: () => document.body,
     scale: () => 1,
     toast: (text) => toasts.push(text),
-    openStage: () => {},
+    openStage: (next) => opens.push(next),
   });
   document.body.append(stage.element);
   stage.showProblems(null);
-  return { words, model, history, stage, toasts };
+  return { words, model, history, stage, toasts, opens };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

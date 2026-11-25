@@ -1,16 +1,15 @@
 import type { GoalLine, ResultLine, Rule } from '@open-northland/data/map-format';
 import {
+  actionRowSentence,
   actionRows,
   goalSentence,
   type RuleSituation,
   repeatTimes,
-  resultSentence,
   runsInGame,
   type Sentence,
   type SentenceContext,
   type SentencePart,
   type Shortcut,
-  shortcutSentence,
   timeReadings,
 } from '@open-northland/editor/rules';
 import type { OptionalPart } from '../sentence-view.js';
@@ -73,17 +72,17 @@ export function conditionLines(rule: Rule, situation: RuleSituation, context: Se
   });
 }
 
-/** The actions of `rule` as rows: a shortcut's two lines read as one. */
+/** The actions of `rule` as rows: a shortcut's two lines are one row, read from its first line. */
 export function actionLines(rule: Rule, context: SentenceContext): LineView[] {
   return actionRows(rule.actions).map(({ index, count, shortcut }) => {
     const line = rule.actions[index];
     if (line === undefined) throw new RangeError(`rules: no action ${index} in ${rule.id}`);
-    const pair = count === 2 && shortcut !== null && line.op !== 'raw';
     const lines = rule.actions.slice(index, index + count);
     return {
       list: 'actions',
       index,
-      sentence: pair ? shortcutSentence(shortcut, line, context) : resultSentence(line, context),
+      // The shortcut's switch stands beside the row, so its words are not read twice.
+      sentence: actionRowSentence(rule.actions, { index, count, shortcut }, context, true),
       names: lines.map(scriptName),
       note: noteOf(line, 'actions'),
       pause: false,

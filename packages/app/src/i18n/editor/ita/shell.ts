@@ -71,6 +71,8 @@ export const shell = {
   trailRedone: 'Ripetuto nella fase {stage}',
   toastUndone: 'Annullato: {step} (fase {stage})',
   toastRedone: 'Ripetuto: {step} (fase {stage})',
+  toastUndoneHere: 'Annullato: {step}',
+  toastRedoneHere: 'Ripetuto: {step}',
   mouse: {
     left: 'Tasto sinistro',
     middle: 'Tasto centrale',

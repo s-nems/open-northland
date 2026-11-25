@@ -14,7 +14,7 @@ export const rules = {
   /** Undo steps, in words that complete „Undo: …”. */
   steps: {
     newRule: 'new rule',
-    deleteRules: 'deleting rules ({count})',
+    deleteRules: counted('deleting a rule', 'deleting {count} rules'),
     moveRule: 'moving a rule',
     label: 'renaming a rule',
     switchOn: 'switching a rule on at start',
@@ -54,7 +54,7 @@ export const rules = {
     bothWays: 'both ways',
     unlock: 'unlock',
     ending: 'how the match ends',
-  } satisfies Readonly<Record<RuleStep, string>>,
+  } satisfies Readonly<Record<RuleStep, string | ReturnType<typeof counted>>>,
   /** The rule list (UI.md "Rule list"). */
   list: {
     tabsLabel: 'Parts of the rules',
@@ -268,7 +268,7 @@ export const rules = {
     linkKinds: {
       on: 'Switched on by:',
       off: 'Switched off by:',
-      shown: 'Shown or hidden in the mission objectives by:',
+      shown: 'Shown among the objectives by:',
       waits: 'Waited for by:',
     },
     noLinks: 'No other rule refers to this one.',
@@ -288,6 +288,22 @@ export const rules = {
     pauseUnpaced: 'Without a pause the rule fires at every check, every {time}, while its conditions hold.',
     originals: 'Original names',
     originalsTip: 'Shows the script name under every line, for example TimeGone',
+    skippedNote: 'Left out: the game does not run it.',
+    showWhole: 'Show the whole sentence',
+    foldWhole: 'Fold the sentence',
+    fillGroup: '{line}: ',
+    groupJoiner: ' · ',
+    slotsNotBuilt: 'Choosing values in the slots is still being built.',
+    writeInTexts: 'Write it in Texts',
+    copyName: '{name} (copy)',
+    pauseUnpacedRemoved:
+      'Removed "{line}": without a pause the rule fires at every check, every {time}, while its conditions hold.',
+    atStartAndOnSwitch:
+      'Without conditions the actions run at the start of the game and each time the rule is switched on.',
+    lineNames: {
+      conditions: 'condition {number}',
+      actions: 'action {number}',
+    },
     slots: {
       amount: 'how many',
       animals: 'animal group',

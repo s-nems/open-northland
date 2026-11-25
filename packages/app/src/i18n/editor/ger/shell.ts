@@ -73,6 +73,8 @@ export const shell = {
   trailRedone: 'Wiederholt im Schritt {stage}',
   toastUndone: 'Rückgängig gemacht: {step} (Schritt {stage})',
   toastRedone: 'Wiederholt: {step} (Schritt {stage})',
+  toastUndoneHere: 'Rückgängig gemacht: {step}',
+  toastRedoneHere: 'Wiederholt: {step}',
   mouse: {
     left: 'Linke Maustaste',
     middle: 'Mittlere Maustaste',

@@ -1,6 +1,9 @@
 import { createHudPlane } from '../../../hud/dom/root.js';
 import { createHudWindow } from '../../../hud/dom/window.js';
 
+/** What can take the keyboard in a dialog. */
+const FOCUSABLE = 'button, input, select, textarea, [tabindex]';
+
 export interface EditorDialogSpec {
   readonly title: string;
   readonly subtitle?: string;
@@ -25,8 +28,8 @@ export interface EditorDialog {
 
 /**
  * A modal dialog over the editor in a HUD plane of its own, at the editor's scale, centred. It keeps
- * the keyboard inside and opens with the focus on its window, so no key presses a control in it by
- * accident; Esc and the close medallion close it.
+ * the keyboard inside, Tab going round its controls, and opens with the focus on its window, so no key
+ * presses a control in it by accident; Esc and the close medallion close it.
  */
 export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
   const dialog = document.createElement('dialog');
@@ -57,6 +60,22 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog {
     spec.closed();
   });
   window.onDismiss(close);
+  // Tab walks round the window's controls, never out to the page beneath.
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const stops = [...window.element.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      (node) =>
+        node.tabIndex >= 0 && !(node instanceof HTMLButtonElement && node.disabled) && node.checkVisibility(),
+    );
+    const [first] = stops;
+    const last = stops.at(-1);
+    if (first === undefined || last === undefined) return;
+    const at = document.activeElement;
+    const wraps = event.shiftKey ? at === first || at === window.element : at === last;
+    if (!wraps) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  });
   document.body.append(dialog);
   window.open();
   dialog.showModal();

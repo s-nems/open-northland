@@ -39,6 +39,16 @@ export function removeAttribute(node: Element, name: string): void {
   if (node.hasAttribute(name)) node.removeAttribute(name);
 }
 
+/** `parent`'s children made `nodes`, in order, moving only a node out of its place: one that stays keeps
+ *  its focus and a press begun on it. */
+export function setChildren(parent: Element, nodes: readonly Node[]): void {
+  const kept = new Set(nodes);
+  for (const child of [...parent.childNodes]) if (!kept.has(child)) child.remove();
+  for (const [at, node] of nodes.entries()) {
+    if (parent.childNodes[at] !== node) parent.insertBefore(node, parent.childNodes[at] ?? null);
+  }
+}
+
 export function setHidden(node: HTMLElement, hidden: boolean): boolean {
   if (node.hidden === hidden) return false;
   node.hidden = hidden;

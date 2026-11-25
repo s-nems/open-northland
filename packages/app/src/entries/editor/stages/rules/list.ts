@@ -3,7 +3,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, onPress, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { keyboardFocusWithin } from '../../shell/keys.js';
+import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
 import { paintMark } from '../../shell/marks.js';
 import {
   type ItemHeights,
@@ -90,11 +90,10 @@ export interface RuleList {
   dispose(): void;
 }
 
-const STEP_KEYS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 /** On a heading the right arrow unfolds its folder and the left one folds it. */
 const FOLD_KEYS: Readonly<Record<string, boolean>> = { ArrowRight: true, ArrowLeft: false };
-const FIRST_KEY = 'Home';
-const LAST_KEY = 'End';
+/** The keys that step a line, with which Shift takes the rules it passes into the selection. */
+const STEPS = new Set(['ArrowDown', 'ArrowUp']);
 const DELETE_KEY = 'Delete';
 const ALL_LETTER = 'a';
 
@@ -395,20 +394,11 @@ export function createRuleList(
       events.folder(here.folder, unfold);
       return;
     }
-    const step = STEP_KEYS[event.key];
-    const last = layout.items.length - 1;
-    const target =
-      event.key === FIRST_KEY
-        ? 0
-        : event.key === LAST_KEY
-          ? last
-          : step === undefined
-            ? null
-            : Math.min(last, Math.max(0, at + step));
+    const target = lineWalk(event.key, at, layout.items.length);
     if (target === null || layout.items[target] === undefined) return;
     event.preventDefault();
     const goes = layout.items[target];
-    if (event.shiftKey && step !== undefined) {
+    if (event.shiftKey && STEPS.has(event.key)) {
       if (here?.kind === 'rule') events.rule(here.rule, 'add');
       if (goes?.kind === 'rule') events.rule(goes.rule, 'add');
     }

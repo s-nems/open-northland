@@ -37,7 +37,7 @@ const rule = (fields: Partial<Rule>): Rule => ({
 });
 
 describe('the lines of the opened rule', () => {
-  it('reads a shortcut pair as one action row from its first line, and a lone first line as itself', () => {
+  it('reads a shortcut pair as one row from its first line, the switch beside it saying the rest', () => {
     const lines = actionLines(
       rule({
         actions: [
@@ -52,7 +52,9 @@ describe('the lines of the opened rule', () => {
       [0, ['SetDiplomacy', 'SetDiplomacy'], { shortcut: 'bothWays', on: true }],
       [2, ['AllowHouse'], { shortcut: 'unlockHouse', on: false }],
     ]);
-    expect(sentenceText(lines[0]?.sentence ?? [])).toContain('w obie strony');
+    expect(sentenceText(lines[0]?.sentence ?? [])).toBe(
+      'ustaw stosunek gracza 2 (red) wobec gracza 3 (yellow): friend',
+    );
     expect(lines[0]?.seat('player')).toBe(2);
     expect(lines[0]?.seat('stance')).toBeUndefined();
   });

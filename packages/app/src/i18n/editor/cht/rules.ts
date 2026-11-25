@@ -11,7 +11,7 @@ export const rules = {
   summary: '對局中發生什麼，以及對局如何結束。',
   steps: {
     newRule: '新建規則',
-    deleteRules: '刪除規則（{count}）',
+    deleteRules: anyCount('刪除 {count} 條規則'),
     moveRule: '移動規則',
     label: '重新命名規則',
     switchOn: '開局時啟用規則',
@@ -245,7 +245,7 @@ export const rules = {
     linkKinds: {
       on: '啟用它的規則：',
       off: '關閉它的規則：',
-      shown: '在任務目標中顯示或隱藏它的規則：',
+      shown: '在目標中顯示它的規則：',
       waits: '等待它的規則：',
     },
     noLinks: '沒有其他規則引用這條規則。',
@@ -265,6 +265,21 @@ export const rules = {
     pauseUnpaced: '沒有間隔時，條件成立期間規則會在每次檢查時觸發，每隔 {time} 一次。',
     originals: '原始名稱',
     originalsTip: '在每一行下顯示腳本中的名稱，例如 TimeGone',
+    skippedNote: '已略過：遊戲不會執行它。',
+    showWhole: '顯示完整句子',
+    foldWhole: '收起句子',
+    fillGroup: '{line}：',
+    groupJoiner: ' · ',
+    slotsNotBuilt: '在欄位中選擇數值的功能仍在製作中。',
+    writeInTexts: '在「文本」中填寫',
+    copyName: '{name}（副本）',
+    pauseUnpacedRemoved:
+      '已刪除「{line}」：沒有間隔時，條件成立期間規則會在每次檢查時觸發，每隔 {time} 一次。',
+    atStartAndOnSwitch: '沒有條件時，動作會在遊戲開始時以及每次啟用規則時執行。',
+    lineNames: {
+      conditions: '條件 {number}',
+      actions: '動作 {number}',
+    },
     slots: {
       amount: '數量',
       animals: '動物群組',

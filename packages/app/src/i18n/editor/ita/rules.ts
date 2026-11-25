@@ -14,7 +14,7 @@ export const rules = {
   summary: 'Che cosa accade durante la partita e come finisce.',
   steps: {
     newRule: 'nuova regola',
-    deleteRules: 'eliminazione di regole ({count})',
+    deleteRules: counted('eliminazione di una regola', 'eliminazione di {count} regole'),
     moveRule: 'spostamento di una regola',
     label: 'rinomina di una regola',
     switchOn: "attivazione della regola all'inizio",
@@ -270,7 +270,7 @@ export const rules = {
     linkKinds: {
       on: 'La attivano:',
       off: 'La disattivano:',
-      shown: 'La mostrano o la nascondono negli obiettivi della missione:',
+      shown: 'La mostrano negli obiettivi:',
       waits: 'La aspettano:',
     },
     noLinks: "Nessun'altra regola rimanda a questa.",
@@ -291,6 +291,21 @@ export const rules = {
       'Senza intervallo la regola scatta a ogni controllo, ogni {time}, finché le condizioni sono soddisfatte.',
     originals: 'Nomi originali',
     originalsTip: 'Sotto ogni riga mostra il nome dello script, per esempio TimeGone',
+    skippedNote: 'Esclusa: il gioco non la esegue.',
+    showWhole: 'Mostra tutta la frase',
+    foldWhole: 'Riduci la frase',
+    fillGroup: '{line}: ',
+    groupJoiner: ' · ',
+    slotsNotBuilt: 'La scelta dei valori nei campi è ancora in costruzione.',
+    writeInTexts: 'Scrivilo in Testi',
+    copyName: '{name} (copia)',
+    pauseUnpacedRemoved:
+      'Tolta «{line}»: senza intervallo la regola scatta a ogni controllo, ogni {time}, finché le condizioni sono soddisfatte.',
+    atStartAndOnSwitch: "Senza condizioni le azioni avvengono all'inizio della partita e a ogni attivazione.",
+    lineNames: {
+      conditions: 'condizione {number}',
+      actions: 'azione {number}',
+    },
     slots: {
       amount: 'quanti',
       animals: 'gruppo di animali',

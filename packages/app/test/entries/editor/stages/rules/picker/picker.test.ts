@@ -135,4 +135,70 @@ describe('the picker', () => {
     key(document.activeElement as Element, { key: 'z' });
     expect(document.activeElement).toBe(field());
   });
+
+  it('takes no key of an input method choosing its candidate, and leaves Home and End to the search field', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('actions'));
+    findIn('SetDiplomacy');
+    key(field(), { key: 'Enter', isComposing: true });
+    expect(picker()).not.toBeNull();
+    const first = chosen();
+    key(field(), { key: 'ArrowDown', isComposing: true });
+    expect(chosen()).toBe(first);
+    findIn('wyślij');
+    const before = chosen();
+    key(field(), { key: 'End' });
+    expect(chosen()).toBe(before);
+    expect(rulesOf(model)[3]?.actions).toHaveLength(1);
+  });
+
+  it('narrows what is typed to a shelf picked afterwards, each shelf counting its finds', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('actions'));
+    findIn('daj');
+    const shelf = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('.editor-picker__shelf')].find((node) =>
+        node.textContent?.startsWith(name),
+      );
+    const people = shelf('Ludzie i zwierzęta');
+    expect(people?.querySelector('small')?.textContent).toBe('0');
+    click(shelf('Towary, trybuty i odkrycia') as Element);
+    expect(field().value).toBe('daj');
+    expect(entries().length).toBe(
+      Number(shelf('Towary, trybuty i odkrycia')?.querySelector('small')?.textContent),
+    );
+  });
+
+  it('gives the entries the room of a description that has nothing to describe', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    expect(document.querySelector<HTMLElement>('.editor-picker__columns')?.dataset.about).toBe('true');
+    findIn('zzzz');
+    expect(document.querySelector<HTMLElement>('.editor-picker__columns')?.dataset.about).toBe('false');
+  });
+
+  it('keeps Tab going round its controls', async () => {
+    await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    const stops = [...(picker()?.querySelectorAll<HTMLElement>('button, input') ?? [])].filter(
+      (node) => node.tabIndex >= 0,
+    );
+    stops.at(-1)?.focus();
+    key(document.activeElement as Element, { key: 'Tab' });
+    expect(document.activeElement).toBe(stops[0]);
+    key(document.activeElement as Element, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(stops.at(-1));
+  });
+
+  it('closes with the stage', async () => {
+    const { stage } = await openRulesStage();
+    click(ruleRow(4));
+    click(addButton('conditions'));
+    stage.dispose();
+    expect(document.querySelector('dialog.editor-dialog')).toBeNull();
+  });
 });

@@ -67,6 +67,8 @@ export const shell = {
   trailRedone: '已在階段{stage}中重做',
   toastUndone: '已復原：{step}（階段{stage}）',
   toastRedone: '已重做：{step}（階段{stage}）',
+  toastUndoneHere: '已復原：{step}',
+  toastRedoneHere: '已重做：{step}',
   mouse: {
     left: '滑鼠左鍵',
     middle: '滑鼠中鍵',

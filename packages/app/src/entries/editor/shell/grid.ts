@@ -38,7 +38,7 @@ export function rovingGrid(root: HTMLElement, lines: () => GridLines): RovingGri
     const at = placeOf(drawn, event.target);
     if (at === null) return;
     const to = gridWalk(
-      event.key,
+      event,
       at,
       drawn.map((controls) => controls.length),
     );

@@ -28,7 +28,7 @@ export const rules = {
   summary: 'Co się dzieje w trakcie gry i jak się ona kończy.',
   steps: {
     newRule: 'nowa reguła',
-    deleteRules: 'usunięcie reguł ({count})',
+    deleteRules: forms('usunięcie reguły', 'usunięcie {count} reguł', 'usunięcie {count} reguł'),
     moveRule: 'przesunięcie reguły',
     label: 'zmiana nazwy reguły',
     switchOn: 'włączenie reguły na starcie',
@@ -282,7 +282,7 @@ export const rules = {
     linkKinds: {
       on: 'Włączają ją:',
       off: 'Wyłączają ją:',
-      shown: 'Pokazują ją w celach misji albo ukrywają:',
+      shown: 'Pokazują ją w celach:',
       waits: 'Czekają na nią:',
     },
     noLinks: 'Żadna inna reguła nie odwołuje się do tej.',
@@ -303,6 +303,21 @@ export const rules = {
       'Bez odstępu reguła zadziała przy każdym sprawdzeniu, co {time}, dopóki warunki są spełnione.',
     originals: 'Oryginalne nazwy',
     originalsTip: 'Pod każdą linią pokazuje nazwę ze skryptu, na przykład TimeGone',
+    skippedNote: 'Pominięta: gra jej nie wykonuje.',
+    showWhole: 'Pokaż całe zdanie',
+    foldWhole: 'Zwiń zdanie',
+    fillGroup: '{line}: ',
+    groupJoiner: ' · ',
+    slotsNotBuilt: 'Wybór wartości w polach jeszcze powstaje.',
+    writeInTexts: 'Napisz w Tekstach',
+    copyName: '{name} (kopia)',
+    pauseUnpacedRemoved:
+      'Usunięto „{line}”: bez odstępu reguła zadziała przy każdym sprawdzeniu, co {time}, dopóki warunki są spełnione.',
+    atStartAndOnSwitch: 'Bez warunków skutki wykonają się na początku gry i po każdym włączeniu.',
+    lineNames: {
+      conditions: 'warunek {number}',
+      actions: 'skutek {number}',
+    },
     slots: {
       amount: 'ile',
       animals: 'grupa zwierząt',

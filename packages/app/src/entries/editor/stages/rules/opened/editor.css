@@ -288,3 +288,56 @@
   gap: 8px;
   white-space: nowrap;
 }
+/* A part the rule does not need now stays out of the page. */
+.on-hud .editor-rule [hidden] {
+  display: none;
+}
+/* The state row's choice and the select of how many conditions must hold take the mockup's size. */
+.on-hud .editor-rule__repeat > button {
+  min-height: var(--editor-min-target);
+  padding: 5px 6px;
+  font-size: 13px;
+}
+.on-hud .editor-rule__require {
+  display: flex;
+  min-height: var(--editor-min-target);
+  padding: 0 10px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: #0004;
+}
+/* A long sentence folds to its first four rows until the author asks for the whole. */
+.on-hud .editor-rule__sentence[data-folded="true"] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+/* The parchment holds the sentence and the way to unfold it; the sentence clips at its own edge. */
+.on-hud .editor-rule__parchment {
+  display: grid;
+  justify-items: start;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #8d7549;
+  border-radius: 3px;
+  background: linear-gradient(var(--parchment-hi), var(--parchment));
+  color: var(--ink);
+}
+.on-hud .editor-rule__parchment .editor-rule__sentence {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.on-hud .editor-rule__parchment .editor-link {
+  color: var(--ink);
+}
+/* A rule left out of the game says so first, and the rest reads as not played. */
+.on-hud .editor-rule__sentence[data-skipped="true"] .editor-rule__words-all {
+  opacity: 0.6;
+}
+.on-hud .editor-rule__remarks .editor-link {
+  min-width: 24px;
+  text-align: center;
+}

@@ -14,7 +14,7 @@ export const rules = {
   summary: 'Was während der Partie geschieht und wie sie endet.',
   steps: {
     newRule: 'neue Regel',
-    deleteRules: 'Regeln löschen ({count})',
+    deleteRules: counted('Regel löschen', '{count} Regeln löschen'),
     moveRule: 'Regel verschieben',
     label: 'Regel umbenennen',
     switchOn: 'Regel zu Beginn einschalten',
@@ -270,7 +270,7 @@ export const rules = {
     linkKinds: {
       on: 'Eingeschaltet von:',
       off: 'Ausgeschaltet von:',
-      shown: 'In den Missionszielen gezeigt oder verborgen von:',
+      shown: 'In den Zielen gezeigt von:',
       waits: 'Darauf warten:',
     },
     noLinks: 'Keine andere Regel verweist auf diese.',
@@ -291,6 +291,21 @@ export const rules = {
       'Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',
     originals: 'Originalnamen',
     originalsTip: 'Zeigt unter jeder Zeile den Namen aus dem Skript, zum Beispiel TimeGone',
+    skippedNote: 'Ausgelassen: Das Spiel führt sie nicht aus.',
+    showWhole: 'Ganzen Satz zeigen',
+    foldWhole: 'Satz einklappen',
+    fillGroup: '{line}: ',
+    groupJoiner: ' · ',
+    slotsNotBuilt: 'Die Auswahl der Werte in den Feldern ist noch im Bau.',
+    writeInTexts: 'In Texte schreiben',
+    copyName: '{name} (Kopie)',
+    pauseUnpacedRemoved:
+      'Entfernt: „{line}“. Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',
+    atStartAndOnSwitch: 'Ohne Bedingungen laufen die Aktionen zu Spielbeginn und bei jedem Einschalten ab.',
+    lineNames: {
+      conditions: 'Bedingung {number}',
+      actions: 'Aktion {number}',
+    },
     slots: {
       amount: 'wie viele',
       animals: 'Tiergruppe',

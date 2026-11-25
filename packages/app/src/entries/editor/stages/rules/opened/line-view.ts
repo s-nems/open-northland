@@ -1,14 +1,17 @@
+import type { SentencePart } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import {
   button,
   element,
   setAttribute,
+  setChildren,
   setDisabled,
   setStyleVar,
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { rovingGrid } from '../../../shell/grid.js';
 import type { SeatChip } from '../names.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
 import type { LineList, LineView } from './lines.js';
@@ -30,15 +33,16 @@ export interface LineDeps {
 }
 
 /** Where a line stands among the lines of its list. */
-export interface LinePlace {
+interface LinePlace {
   /** Counted from 1, as the list shows it. */
   readonly number: number;
   readonly first: boolean;
   readonly last: boolean;
 }
 
-/** A drawn line and its controls in the order the arrows walk them. */
-export interface DrawnLine {
+/** A drawn line, the view it shows and its controls in the order the arrows walk them. */
+interface DrawnLine {
+  readonly view: LineView;
   readonly item: HTMLLIElement;
   readonly controls: readonly HTMLElement[];
 }
@@ -65,14 +69,12 @@ export const ARROWS = { up: '↑', down: '↓' } as const;
  * a shortcut's switch; „↑” „↓” for an action; its remove button. Under it the script names it writes,
  * shown while „Oryginalne nazwy” is on, and why the game reads it otherwise than its sentence.
  */
-export function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
+function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
   const { words, actions } = deps;
   const key = (control: string) => lineKey(view.list, view.index, control);
-  const controls: HTMLElement[] = [];
   const control = (className: string, name: string, html = ''): HTMLButtonElement => {
     const node = button(className, html);
     node.dataset.focus = key(name);
-    controls.push(node);
     return node;
   };
 
@@ -153,5 +155,78 @@ export function drawLine(view: LineView, place: LinePlace, deps: LineDeps): Draw
   remove.addEventListener('click', () => actions.remove(view));
   tools.append(remove);
   item.append(count, body, tools);
-  return { item, controls };
+  return { view, item, controls: [...item.querySelectorAll<HTMLElement>('[data-focus]')] };
+}
+
+/** The fields of the slots `parts` holds, in order. */
+function slotFields(parts: readonly SentencePart[]): string[] {
+  const fieldsOf = (part: SentencePart): string[] => {
+    switch (part.kind) {
+      case 'text':
+        return [];
+      case 'slot':
+        return [part.field];
+      case 'optional':
+      case 'line':
+        return slotFields(part.parts);
+    }
+  };
+  return parts.flatMap(fieldsOf);
+}
+
+/** Everything a drawn line shows: a line with the same signature is drawn as it was. */
+function lineSignature(view: LineView, place: LinePlace, deps: LineDeps): string {
+  const seats = slotFields(view.sentence).map((field) => {
+    const seat = view.seat(field);
+    return seat === undefined ? null : (deps.seatChip(seat)?.fill ?? null);
+  });
+  const { list, index, sentence, names, note, pause, shortcut } = view;
+  return JSON.stringify([list, index, place, sentence, names, note, pause, shortcut, seats]);
+}
+
+const DELETE_KEY = 'Delete';
+
+export interface LineListView {
+  readonly element: HTMLOListElement;
+  /** Show `views`, keeping the item of each line drawn as it was. */
+  update(views: readonly LineView[]): void;
+}
+
+/**
+ * The lines of „Warunki” or „Skutki” as one tab stop walked with the arrows ({@link rovingGrid}). An
+ * update draws only the lines whose words or place changed and leaves the rest in place, so a press
+ * begun on one of them lands. Delete removes the line the keyboard stands on.
+ */
+export function createLineList(deps: LineDeps): LineListView {
+  const list = element('ol', 'editor-rule__lines');
+  let drawn: ReadonlyMap<string, DrawnLine> = new Map();
+  let order: readonly DrawnLine[] = [];
+  const grid = rovingGrid(list, () => order.map((line) => line.controls));
+  list.addEventListener('keydown', (event) => {
+    if (event.key !== DELETE_KEY || !(event.target instanceof Element)) return;
+    const item = event.target.closest('li');
+    const line = order.find((each) => each.item === item);
+    if (line === undefined) return;
+    event.preventDefault();
+    deps.actions.remove(line.view);
+  });
+  return {
+    element: list,
+    update(views) {
+      const next = new Map<string, DrawnLine>();
+      order = views.map((view, at) => {
+        const place = { number: at + 1, first: at === 0, last: at === views.length - 1 };
+        const signature = lineSignature(view, place, deps);
+        const line = drawn.get(signature) ?? drawLine(view, place, deps);
+        next.set(signature, line);
+        return line;
+      });
+      drawn = next;
+      setChildren(
+        list,
+        order.map((line) => line.item),
+      );
+      grid.rest();
+    },
+  };
 }

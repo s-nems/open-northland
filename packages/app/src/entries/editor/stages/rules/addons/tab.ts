@@ -3,7 +3,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import { button, element, setAttribute, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { columnWalk, keyboardFocusWithin } from '../../../shell/keys.js';
+import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { MapNames } from '../names.js';
 import type { ContentChoices } from './choices.js';
@@ -73,7 +73,7 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
   const keyboardFocused = keyboardFocusWithin(rows);
   rows.addEventListener('keydown', (event) => {
     if (!keyboardFocused(event)) return;
-    const next = ADDONS[columnWalk(event.key, ADDONS.indexOf(chosen), ADDONS.length) ?? -1];
+    const next = ADDONS[lineWalk(event.key, ADDONS.indexOf(chosen), ADDONS.length) ?? -1];
     if (next === undefined) return;
     event.preventDefault();
     choose(next);

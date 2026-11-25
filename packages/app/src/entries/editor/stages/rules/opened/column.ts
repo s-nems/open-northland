@@ -1,14 +1,18 @@
 import type { RuleId } from '@open-northland/data/map-format';
+import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   addEntry,
   type CatalogueSearch,
   catalogueSearch,
   duration,
+  goalSentence,
   type PacedEdit,
   repeatTimes,
   type ScriptEdit,
   type ScriptIndex,
+  sentenceText,
+  takesNoSecondTime,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
@@ -21,6 +25,7 @@ import {
   type PluralForms,
   pluralForm,
 } from '../../../../../i18n/index.js';
+import { rowSentence } from '../../../check/list.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import { openPicker, type Picker } from '../picker/picker.js';
 import { GAP, type RuleReading } from '../reading.js';
@@ -44,10 +49,14 @@ export interface RuleColumnDeps {
   readonly scale: () => number;
   /** Open rule `id`, in the list too. */
   readonly select: (id: RuleId) => void;
+  /** After rule `copy` was made from rule `source`: open the copy. */
+  readonly duplicated: (copy: RuleId, source: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
   /** Whether a line of another rule the game plays switches rule `id` on. */
   readonly switchedOnByOthers: (id: RuleId) => boolean;
+  /** Open the Texts and files stage. */
+  readonly openTexts: () => void;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -57,10 +66,13 @@ export interface RuleColumn {
   readonly head: HTMLElement;
   /** Show rule `id`, or with null what opens here. */
   show(id: RuleId | null): void;
+  /** Read the map's problems: the Check stage's remarks about the open rule. */
+  showProblems(rows: readonly ProblemRow[] | null): void;
   /** Put the keyboard in the open rule's name. */
   focusName(): void;
   /** The picker while it is open. */
   picker(): Picker | null;
+  dispose(): void;
 }
 
 /**
@@ -76,6 +88,8 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   let shown: RuleId | null = null;
   let originals = false;
   let picker: Picker | null = null;
+  /** The sentences of the Check stage's warning rows, by the rule of the main map each is about. */
+  let checks: ReadonlyMap<string, readonly string[]> = new Map();
 
   const nothingOpen = notBuiltCard(words.shell.notBuiltTitle, opened.nothingOpen).card;
   const editor = createRuleEditor({
@@ -87,9 +101,11 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     commit: deps.commit,
     commitPaced,
     select: deps.select,
+    duplicated: deps.duplicated,
     delete: deps.delete,
     pick: (id, list) => openRulePicker(id, list, ''),
     switchedOnByOthers: deps.switchedOnByOthers,
+    openTexts: deps.openTexts,
   });
   const column = element('div', 'editor-rules__opened');
   column.append(nothingOpen, editor.element);
@@ -109,27 +125,38 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     shown = id;
     setHidden(nothingOpen, id !== null);
     setHidden(editor.element, id === null);
-    if (id !== null) editor.show(id, originals);
+    if (id !== null) editor.show(id, originals, checks.get(id) ?? []);
   }
 
-  /** Commit an edit that may change the pace of rule `id`, and say in a toast how it did. */
-  function commitPaced(edit: PacedEdit, id: RuleId): void {
-    const pauseOf = (): string => {
-      const rule = index.rule(id)?.rule;
-      return (rule === undefined ? null : reading.pause(rule)) ?? GAP;
-    };
-    const before = pauseOf();
+  /**
+   * Commit an edit that may change the pace of rule `id`, and say in a toast how it did, naming the
+   * line that came or went: `removed` where the author took a line out, else the pause the editor wrote
+   * or took out.
+   */
+  function commitPaced(edit: PacedEdit, id: RuleId, removed?: string): void {
+    const before = index.rule(id)?.rule;
+    const pause = before === undefined ? null : reading.pause(before);
     deps.commit(edit);
+    const time = duration(reading.context.checkSeconds, reading.context);
     switch (edit.pause) {
-      case 'added':
-        deps.toast(formatMessage(opened.paused, { pause: pauseOf() }));
+      case 'added': {
+        // The pause the editor wrote is the last condition, read as a pause even where it stands alone.
+        const last = index.rule(id)?.rule.conditions.at(-1);
+        const text =
+          last === undefined ? GAP : sentenceText(goalSentence(last, reading.context, 'pause'), GAP);
+        deps.toast(formatMessage(opened.paused, { pause: text }));
         return;
+      }
       case 'removed':
-        deps.toast(formatMessage(opened.pauseRemoved, { pause: before }));
+        deps.toast(formatMessage(opened.pauseRemoved, { pause: removed ?? pause ?? GAP }));
         return;
       case 'unpaced': {
-        const time = duration(reading.context.checkSeconds, reading.context);
-        deps.toast(formatMessage(opened.pauseUnpaced, { time }));
+        const line = removed ?? pause;
+        deps.toast(
+          line === null
+            ? formatMessage(opened.pauseUnpaced, { time })
+            : formatMessage(opened.pauseUnpacedRemoved, { line, time }),
+        );
         return;
       }
       case null:
@@ -141,10 +168,14 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
   let english: EditorMessages | null = null;
   let search: CatalogueSearch | null = null;
   if (currentLocale() !== SEARCH_LOCALE) {
-    void loadEditorMessages(SEARCH_LOCALE).then((loaded) => {
-      english = loaded;
-      search = null;
-    });
+    void loadEditorMessages(SEARCH_LOCALE).then(
+      (loaded) => {
+        english = loaded;
+        search = null;
+      },
+      // Without its words the search keeps to the author's language.
+      () => undefined,
+    );
   }
   const pickerSearch = (): CatalogueSearch => {
     if (search !== null) return search;
@@ -164,8 +195,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     const { interval } = repeatTimes(rule);
     const line = interval === undefined ? undefined : rule.conditions[interval];
     const seconds = line?.op === 'TimeGone' ? line.seconds : null;
-    const refused =
-      list === 'conditions' && addEntry(script(), id, { table: 'goals', op: 'TimeGone' }).refused;
+    const refused = list === 'conditions' && takesNoSecondTime(rule);
     picker = openPicker({
       words,
       table: LINE_TABLES[list],
@@ -197,7 +227,26 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     element: column,
     head,
     show,
+    showProblems(rows) {
+      const byRule = new Map<string, string[]>();
+      for (const row of rows ?? []) {
+        if (row.section !== 'warning') continue;
+        const sentence = rowSentence(words, row);
+        for (const { subject } of row.findings) {
+          if (subject.subMap !== null || subject.thing.kind !== 'id') continue;
+          const said = byRule.get(subject.thing.id) ?? [];
+          if (!said.includes(sentence)) said.push(sentence);
+          byRule.set(subject.thing.id, said);
+        }
+      }
+      checks = byRule;
+      show(shown);
+    },
     focusName: () => editor.focusName(),
     picker: () => picker,
+    dispose() {
+      picker?.close();
+      editor.dispose();
+    },
   };
 }

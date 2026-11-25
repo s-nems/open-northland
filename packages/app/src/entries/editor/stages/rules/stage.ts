@@ -124,6 +124,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   let selected: RuleId | null = null;
   /** The rule the right column last scrolled to the top for. */
   let scrolledFor: RuleId | null = null;
+  /** The rules beside the open one in run order, which open when it goes. */
+  let beside: { readonly before: RuleId | undefined; readonly after: RuleId | undefined } = {
+    before: undefined,
+    after: undefined,
+  };
+  /** The rule each copy the author made was copied from, which opens again when the copy goes. */
+  const copiedFrom = new Map<RuleId, RuleId>();
   const picked = new Set<RuleId>();
   let warnings: ReadonlyMap<string, number> | null = null;
   let dialog: DeleteDialog | null = null;
@@ -145,8 +152,17 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     toast: deps.toast,
     scale: deps.scale,
     select: (id) => selectRule(id),
+    duplicated(copy, source) {
+      copiedFrom.set(copy, source);
+      selected = copy;
+      picked.clear();
+      render();
+      ruleList.reveal((item) => item.kind === 'rule' && item.rule === copy);
+      opened.focusName();
+    },
     delete: (id) => askToDelete([id]),
     switchedOnByOthers,
+    openTexts: () => deps.openStage('texts'),
   });
   // The right column shows the opened rule, or the chosen add-on on the Dodatki tab.
   const right = element('div', 'editor-rules__right');
@@ -282,7 +298,16 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   let items: readonly ListItem[] = [];
   function render(): void {
     for (const id of picked) if (index.rule(id) === undefined) picked.delete(id);
-    if (selected !== null && index.rule(selected) === undefined) selected = null;
+    // The open rule went, deleted or undone: the rule it was copied from opens, else one beside it, and
+    // the keyboard it had goes to the list.
+    let lost = false;
+    if (selected !== null && index.rule(selected) === undefined) {
+      lost = opened.element.contains(document.activeElement);
+      const next = [copiedFrom.get(selected), beside.after, beside.before].find(
+        (id) => id !== undefined && index.rule(id) !== undefined,
+      );
+      selected = next ?? null;
+    }
     const current = query();
     const narrowed = isFiltering(current);
     const all = rules();
@@ -318,9 +343,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     filterPopover.redraw();
     drawTabs();
     opened.show(selected);
+    const order = rules().map((rule) => rule.id);
+    const at = selected === null ? -1 : order.indexOf(selected);
+    beside = { before: order[at - 1], after: at < 0 ? undefined : order[at + 1] };
     // A rule opened anew opens at its top.
     if (selected !== scrolledFor) right.scrollTop = 0;
     scrolledFor = selected;
+    if (lost) ruleList.focus();
   }
   function paragraph(text: string): HTMLElement {
     const node = element('p', 'editor-note');
@@ -475,7 +504,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     const found = rules()[parsed.number - 1];
     if (found === undefined) return;
     selected = found.id;
-    ruleList.redraw();
+    render();
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === found.id);
   };
   // Typing, the field's cross and Esc alike; Esc in an empty field leaves it (UI.md "Keyboard").
@@ -528,6 +557,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     head: opened.head,
     showProblems(rows) {
       warnings = rows === null ? null : ruleWarnings(rows);
+      opened.showProblems(rows);
       render();
     },
     select(id) {
@@ -542,6 +572,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       return bulk.openPopover();
     },
     dispose() {
+      opened.dispose();
       unlisten();
       addons.dispose();
       dialog?.close();

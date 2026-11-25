@@ -15,7 +15,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { openEditorDialog } from '../../../shell/dialog.js';
-import { gridWalk } from '../../../shell/keys.js';
+import { lineWalk } from '../../../shell/keys.js';
 import { GAP } from '../reading.js';
 import { optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { type PickerTable, type Shelf, shelvesOf } from './shelves.js';
@@ -30,6 +30,9 @@ const OTHER_TABLE = { goals: 'results', results: 'goals' } as const satisfies Re
   PickerTable
 >;
 const ENTRY_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End']);
+/** The walking keys a text field keeps for its caret. */
+const FIELD_KEYS = new Set(['Home', 'End']);
+const ALL_SHELF: Shelf = 'all';
 const BACKSPACE = 'Backspace';
 
 export interface PickerDeps {
@@ -83,7 +86,9 @@ export function openPicker(deps: PickerDeps): Picker {
   });
   dialog.window.classList.add('editor-picker');
 
-  let shelf: Shelf = 'common';
+  // What is typed is looked for on every shelf, a shelf picked afterwards narrowing it.
+  let typed = deps.query.trim() !== '';
+  let shelf: Shelf = typed ? ALL_SHELF : 'common';
   let chosen: string | null = null;
 
   const field = element('label', 'on-res-field on-res-field--search editor-picker__search', GLYPH.search);
@@ -160,10 +165,18 @@ export function openPicker(deps: PickerDeps): Picker {
   };
 
   const searching = (): boolean => search.value.trim() !== '';
+  /** What the search finds, in its order; null while nothing is typed. */
+  const found = (): readonly CatalogueEntry[] | null =>
+    searching() ? searchCatalogue(deps.search, table, search.value) : null;
+  /** Of `entries`, those a shelf holds: all of them while nothing is typed, else what the search found
+   *  among them in its order. */
+  const onShelf = (entries: readonly CatalogueEntry[], hits: readonly CatalogueEntry[] | null) => {
+    if (hits === null) return entries;
+    const held = new Set(entries.map(keyOf));
+    return hits.filter((entry) => held.has(keyOf(entry)));
+  };
   const shown = (): readonly CatalogueEntry[] =>
-    searching()
-      ? searchCatalogue(deps.search, table, search.value)
-      : (shelves.find((each) => each.shelf === shelf)?.entries ?? []);
+    onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], found());
   const intervalTaken = (entry: CatalogueEntry | undefined): boolean =>
     deps.interval !== null && entry?.table === 'goals' && entry.op === 'TimeGone';
 
@@ -173,11 +186,12 @@ export function openPicker(deps: PickerDeps): Picker {
     return context.vocabulary.categories[name];
   }
 
-  function drawShelves(found: number): void {
+  /** The shelves, each counting what it holds of the search's finds while something is typed. */
+  function drawShelves(hits: readonly CatalogueEntry[] | null): void {
     const items: HTMLElement[] = [];
-    if (searching()) {
+    if (hits !== null) {
       const head = element('li', 'editor-picker__found');
-      write(head, formatMessage(picker.found, { count: found }));
+      write(head, formatMessage(picker.found, { count: hits.length }));
       items.push(head);
     }
     for (const view of shelves) {
@@ -186,10 +200,9 @@ export function openPicker(deps: PickerDeps): Picker {
       const name = element('span', '');
       write(name, shelfName(view.shelf));
       const count = element('small', '');
-      write(count, String(view.entries.length));
+      write(count, String(onShelf(view.entries, hits).length));
       control.append(name, count);
-      const current = !searching() && view.shelf === shelf;
-      setAttribute(control, 'aria-pressed', String(current));
+      setAttribute(control, 'aria-pressed', String(view.shelf === shelf));
       control.tabIndex = view.shelf === shelf ? 0 : -1;
       control.dataset.shelf = view.shelf;
       control.addEventListener('click', () => pickShelf(view.shelf));
@@ -206,7 +219,10 @@ export function openPicker(deps: PickerDeps): Picker {
     const actions = element('div', 'editor-picker__none-actions');
     const common = button('on-button');
     write(common, picker.showCommon);
-    common.addEventListener('click', () => pickShelf('common'));
+    common.addEventListener('click', () => {
+      search.value = '';
+      pickShelf('common');
+    });
     actions.append(common);
     const other = OTHER_TABLE[table];
     const hits = searchCatalogue(deps.search, other, search.value).length;
@@ -228,6 +244,8 @@ export function openPicker(deps: PickerDeps): Picker {
   }
 
   function drawAbout(entry: CatalogueEntry | undefined): void {
+    // Without an entry to describe, the entries take the room.
+    columns.dataset.about = String(entry !== undefined);
     if (entry === undefined) {
       about.replaceChildren();
       return;
@@ -265,10 +283,11 @@ export function openPicker(deps: PickerDeps): Picker {
   }
 
   function render(): void {
-    const entries = shown();
+    const hits = found();
+    const entries = onShelf(shelves.find((each) => each.shelf === shelf)?.entries ?? [], hits);
     if (chosen === null || !entries.some((entry) => keyOf(entry) === chosen))
       chosen = entries[0] === undefined ? null : keyOf(entries[0]);
-    drawShelves(entries.length);
+    drawShelves(hits);
     if (entries.length === 0) drawNothing();
     else
       entryList.replaceChildren(
@@ -290,9 +309,9 @@ export function openPicker(deps: PickerDeps): Picker {
     rows.get(chosen ?? '')?.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Show shelf `next`, narrowing what the search found to it while something is typed. */
   function pickShelf(next: Shelf): void {
     shelf = next;
-    search.value = '';
     chosen = null;
     render();
     shelfList.querySelector<HTMLElement>(`[data-shelf="${next}"]`)?.focus();
@@ -306,28 +325,26 @@ export function openPicker(deps: PickerDeps): Picker {
     else deps.add(entry);
   }
 
-  /** Walk the shown entries or the shelves with an arrow, Home or End. */
+  /** Walk the shelves, or the shown entries, by `key`; whether it walked. */
   function walk(key: string, inShelves: boolean): boolean {
     if (inShelves) {
-      const at = shelves.findIndex((view) => view.shelf === shelf);
-      const to = gridWalk(
+      const at = lineWalk(
         key,
-        { line: at, column: 0 },
-        shelves.map(() => 1),
+        shelves.findIndex((view) => view.shelf === shelf),
+        shelves.length,
       );
-      const next = to === null ? undefined : shelves[to.line];
+      const next = at === null ? undefined : shelves[at];
       if (next !== undefined) pickShelf(next.shelf);
-      return to !== null;
+      return next !== undefined;
     }
     const entries = shown();
-    const at = entries.findIndex((entry) => keyOf(entry) === chosen);
-    const to = gridWalk(
+    const at = lineWalk(
       key,
-      { line: Math.max(0, at), column: 0 },
-      entries.map(() => 1),
+      entries.findIndex((entry) => keyOf(entry) === chosen),
+      entries.length,
     );
-    const next = to === null ? undefined : entries[to.line];
-    if (next === undefined) return to !== null;
+    const next = at === null ? undefined : entries[at];
+    if (next === undefined) return false;
     chosen = keyOf(next);
     render();
     if (document.activeElement !== search) rows.get(chosen)?.focus();
@@ -335,15 +352,21 @@ export function openPicker(deps: PickerDeps): Picker {
   }
 
   search.addEventListener('input', () => {
+    if (!typed && searching()) shelf = ALL_SHELF;
+    typed = searching();
     chosen = null;
     render();
   });
   dialog.element.addEventListener('keydown', (event) => {
+    // An input method's keys choose its candidate; none of them walks or adds.
+    if (event.isComposing) return;
     const { target } = event;
     const inShelves = target instanceof Node && shelfList.contains(target);
     const onEntries =
       target === search || target === dialog.window || (target instanceof Node && entryList.contains(target));
-    if (ENTRY_KEYS.has(event.key) && (inShelves || onEntries)) {
+    // Home and End move in the search field while it has the focus.
+    const walks = ENTRY_KEYS.has(event.key) && !(target === search && FIELD_KEYS.has(event.key));
+    if (walks && (inShelves || onEntries)) {
       if (walk(event.key, inShelves)) event.preventDefault();
       event.stopPropagation();
       return;

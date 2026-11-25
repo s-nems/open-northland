@@ -69,6 +69,8 @@ export const shell = {
   trailRedone: 'Redone in stage {stage}',
   toastUndone: 'Undone: {step} (stage {stage})',
   toastRedone: 'Redone: {step} (stage {stage})',
+  toastUndoneHere: 'Undone: {step}',
+  toastRedoneHere: 'Redone: {step}',
   mouse: {
     left: 'Left button',
     middle: 'Middle button',

@@ -70,6 +70,8 @@ export const shell = {
   trailRedone: 'Повторено на этапе {stage}',
   toastUndone: 'Отменено: {step} (этап {stage})',
   toastRedone: 'Повторено: {step} (этап {stage})',
+  toastUndoneHere: 'Отменено: {step}',
+  toastRedoneHere: 'Повторено: {step}',
   mouse: {
     left: 'Левая кнопка',
     middle: 'Средняя кнопка',

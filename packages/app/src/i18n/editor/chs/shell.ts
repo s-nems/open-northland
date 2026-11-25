@@ -67,6 +67,8 @@ export const shell = {
   trailRedone: '已在阶段{stage}中重做',
   toastUndone: '已撤销：{step}（阶段{stage}）',
   toastRedone: '已重做：{step}（阶段{stage}）',
+  toastUndoneHere: '已撤销：{step}',
+  toastRedoneHere: '已重做：{step}',
   mouse: {
     left: '鼠标左键',
     middle: '鼠标中键',

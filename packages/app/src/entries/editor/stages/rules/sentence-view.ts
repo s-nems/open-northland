@@ -10,26 +10,35 @@ export interface PartViews {
   hidden(part: OptionalPart): Node;
 }
 
-/** The nodes of `sentence`: its words as text, a shown optional part and a line as their own pieces,
- *  every slot and every optional part left out as `views` draws them. */
-export function sentenceNodes(
-  sentence: Sentence,
-  views: PartViews,
-  within: OptionalPart | null = null,
-): Node[] {
-  const nodesOf = (part: SentencePart): Node[] => {
-    switch (part.kind) {
-      case 'text':
-        return [document.createTextNode(part.text)];
-      case 'slot':
-        return [views.slot(part, within)];
-      case 'optional':
-        return part.shown ? sentenceNodes(part.parts, views, part) : [views.hidden(part)];
-      case 'line':
-        return sentenceNodes(part.parts, views, within);
+/**
+ * The nodes of `sentence`: its words as text, a shown optional part and a line as their own pieces, each
+ * slot as `views` draws it; then the optional parts it leaves out, so a part left out never stands
+ * between the words around it.
+ */
+export function sentenceNodes(sentence: Sentence, views: PartViews): Node[] {
+  const inline: Node[] = [];
+  const left: Node[] = [];
+  const walk = (parts: Sentence, within: OptionalPart | null): void => {
+    for (const part of parts) {
+      switch (part.kind) {
+        case 'text':
+          inline.push(document.createTextNode(part.text));
+          break;
+        case 'slot':
+          inline.push(views.slot(part, within));
+          break;
+        case 'optional':
+          if (part.shown) walk(part.parts, part);
+          else left.push(document.createTextNode(' '), views.hidden(part));
+          break;
+        case 'line':
+          walk(part.parts, within);
+          break;
+      }
     }
   };
-  return sentence.flatMap(nodesOf);
+  walk(sentence, null);
+  return [...inline, ...left];
 }
 
 /** The punctuation around an optional part's words, the Chinese and quoting marks among it. */

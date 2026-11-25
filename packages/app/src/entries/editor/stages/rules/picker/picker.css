@@ -121,3 +121,10 @@
     Menlo,
     monospace;
 }
+/* With no entry to describe, the entries take the description's room. */
+.on-hud .editor-picker__columns[data-about="false"] {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.on-hud .editor-picker__columns[data-about="false"] .editor-picker__about {
+  display: none;
+}

@@ -237,12 +237,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         from,
       );
     }
-    toasts.show(
-      formatMessage(direction === 'undo' ? shell.toastUndone : shell.toastRedone, {
-        step: editorText(words, step.name),
-        stage: where,
-      }),
-    );
+    // The stage is named only where the step took the author to it.
+    const here = step.stage === from;
+    const template =
+      direction === 'undo'
+        ? here
+          ? shell.toastUndoneHere
+          : shell.toastUndone
+        : here
+          ? shell.toastRedoneHere
+          : shell.toastRedone;
+    toasts.show(formatMessage(template, { step: editorText(words, step.name), stage: where }));
   }
 
   const keys: ShellKeyActions = {

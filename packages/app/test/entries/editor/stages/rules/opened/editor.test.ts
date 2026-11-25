@@ -35,7 +35,7 @@ describe('the opened rule', () => {
     expect(opened()?.hidden).toBe(true);
     click(ruleRow(3));
     expect(opened()?.hidden).toBe(false);
-    expect(document.querySelector('.editor-rule__sentence')?.textContent).toBe(
+    expect(document.querySelector('.editor-rule__words-all')?.textContent).toBe(
       ruleRow(3).getAttribute('aria-description'),
     );
     expect(lines('conditions')).toHaveLength(2);
@@ -80,7 +80,9 @@ describe('the opened rule', () => {
     click(ruleRow(3));
     click(control('conditions:1:remove') as Element);
     expect(rulesOf(model)[2]?.conditions).toEqual([{ op: 'PlayerDied', player: 2 }]);
-    expect(toasts.at(-1)).toContain('Bez odstępu reguła zadziała przy każdym sprawdzeniu, co 3 s');
+    expect(toasts.at(-1)).toBe(
+      'Usunięto „nie częściej niż co 1 min”: bez odstępu reguła zadziała przy każdym sprawdzeniu, co 3 s, dopóki warunki są spełnione.',
+    );
     const warning = buttonNamed('Powtarza się co 3 s, dopóki warunki są spełnione.');
     click(warning);
     expect(document.activeElement).toBe(control('pause'));
@@ -122,7 +124,7 @@ describe('the opened rule', () => {
     click(ruleRow(5));
     // r5's last action sends everyone in no group to a point it lacks.
     const warnings = document.querySelector('.editor-rule__warnings')?.textContent;
-    expect(warnings).toContain(`${words.rules.opened.fill}punkt.`);
+    expect(warnings).toContain(`${words.rules.opened.fill}skutek 3: punkt.`);
     click(buttonNamed('punkt'));
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
   });
@@ -171,5 +173,163 @@ describe('the opened rule', () => {
     expect(opened()?.hidden).toBe(false);
     stage.select('a1');
     expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
+  });
+
+  it('keeps the controls in place through the commit of a typed name, so the click that blurred the name lands', async () => {
+    const { model, words } = await openRulesStage();
+    click(ruleRow(2));
+    const add = control('conditions:add');
+    const field = name();
+    if (add === undefined || field === null) throw new Error('no controls');
+    field.value = 'Fala';
+    field.dispatchEvent(new Event('change'));
+    expect(rulesOf(model)[1]?.label).toBe('Fala');
+    click(add);
+    expect(document.querySelector('.editor-picker')?.getAttribute('aria-label')).toBe(
+      words.rules.picker.conditions,
+    );
+  });
+
+  it('takes no Enter of an input method as the name, and keeps an empty name from clearing it', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(1));
+    const field = name();
+    if (field === null) throw new Error('no name field');
+    field.value = 'Odpra';
+    key(field, { key: 'Enter', isComposing: true });
+    expect(rulesOf(model)[0]?.label).toBe('Odprawa');
+    field.value = '   ';
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[0]?.label).toBe('Odprawa');
+    expect(field.value).toBe('Odprawa');
+  });
+
+  it('opens the rule a #n search finds', async () => {
+    await openRulesStage();
+    click(ruleRow(1));
+    searchRules('#4');
+    expect(name()?.value).toBe('');
+    expect(lines('actions')).toHaveLength(1);
+  });
+
+  it('says first that a rule left out of the game is not played', async () => {
+    const { words } = await openRulesStage();
+    click(ruleRow(3));
+    const sentence = document.querySelector<HTMLElement>('.editor-rule__sentence');
+    expect(sentence?.dataset.skipped).toBe('false');
+    click(control('skip') as Element);
+    expect(sentence?.dataset.skipped).toBe('true');
+    expect(sentence?.textContent?.startsWith(words.rules.opened.skippedNote)).toBe(true);
+  });
+
+  it('takes a lone pause out with its ×, naming it, and warns of the unpaced repeats', async () => {
+    const { model, toasts } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('conditions:0:remove') as Element);
+    expect(rulesOf(model)[2]?.conditions).toEqual([{ op: 'TimeGone', seconds: 60 }]);
+    click(control('conditions:0:remove') as Element);
+    expect(rulesOf(model)[2]?.conditions).toEqual([]);
+    expect(toasts.at(-1)).toContain('Usunięto „co 1 min”');
+    expect(buttonNamed('Powtarza się co 3 s, dopóki warunki są spełnione.')).toBeDefined();
+  });
+
+  it('shows the script numbers of how many conditions must hold only with „Oryginalne nazwy”', async () => {
+    const { stage } = await openRulesStage();
+    click(ruleRow(3));
+    const details = () =>
+      [...document.querySelectorAll('.editor-rule__require [role="option"]')].map(
+        (option) => option.textContent,
+      );
+    expect(details().some((text) => text?.includes('successfullif'))).toBe(false);
+    click(stage.head?.querySelector('[role="switch"]') as Element);
+    expect(details()[0]).toContain('successfullif 0');
+  });
+
+  it('unfolds a long sentence on request', async () => {
+    const { words } = await openRulesStage();
+    click(ruleRow(1));
+    const sentence = document.querySelector<HTMLElement>('.editor-rule__sentence');
+    expect(sentence?.dataset.folded).toBe('true');
+    click(buttonNamed(words.rules.opened.showWhole));
+    expect(sentence?.dataset.folded).toBe('false');
+  });
+
+  it('names a copy after its rule and opens it with the name ready, and undoing it opens the rule again', async () => {
+    const { model, history, words } = await openRulesStage();
+    searchRules('odprawa');
+    click(ruleRow(1));
+    click(buttonNamed(words.rules.opened.duplicate));
+    expect(rulesOf(model)[1]?.label).toBe('Odprawa (kopia)');
+    expect(document.activeElement).toBe(name());
+    expect(document.querySelector<HTMLInputElement>('.editor-rules__search input')?.value).toBe('odprawa');
+    history.undo();
+    expect(name()?.value).toBe('Odprawa');
+    expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
+  });
+
+  it('opens a neighbour when the open rule is deleted, the keyboard going to the list', async () => {
+    const { words } = await openRulesStage();
+    click(ruleRow(4));
+    control('delete')?.focus();
+    click(control('delete') as Element);
+    click(buttonNamed('Usuń regułę'));
+    expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
+    expect(lines('actions')).toHaveLength(3);
+    expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
+    expect(words.rules.steps.deleteRules.one).toBe('usunięcie reguły');
+  });
+
+  it('removes the line the keyboard stands on with Delete', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(1));
+    control('actions:1:remove')?.focus();
+    key(document.activeElement as Element, { key: 'Delete' });
+    expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual(['PlayCutscene', 'ActivateMission']);
+  });
+
+  it('leads to the texts stage from an objective without text', async () => {
+    const { opens, words } = await openRulesStage();
+    click(ruleRow(2));
+    click(control('visible') as Element);
+    click(buttonNamed(words.rules.opened.writeInTexts));
+    expect(opens).toEqual(['texts']);
+  });
+
+  it("lists the Check stage's remarks about the rule, and a standing line that the slots wait", async () => {
+    const { stage, words } = await openRulesStage();
+    stage.showProblems([
+      {
+        section: 'warning',
+        check: 'terrain.unknownMaterial',
+        stage: 'rules',
+        message: { key: 'rules.opened.neverOn', params: {} },
+        findings: [
+          {
+            check: 'terrain.unknownMaterial',
+            subject: { subMap: null, thing: { kind: 'id', id: 'r4' } },
+            message: { key: 'rules.opened.neverOn', params: {} },
+            fix: null,
+          },
+        ],
+        blocksPlay: false,
+      },
+    ]);
+    click(ruleRow(4));
+    expect(document.querySelector('.editor-rule__warnings')?.textContent).toContain(
+      words.rules.opened.neverOn,
+    );
+    expect(document.querySelector('.editor-rule__slots-note')?.textContent).toBe(
+      words.rules.opened.slotsNotBuilt,
+    );
+  });
+
+  it('says a rule on at start without conditions runs at the start and at each switching on', async () => {
+    const { words } = await openRulesStage();
+    // r5 switches itself on.
+    click(ruleRow(5));
+    for (const at of [1, 0]) click(control(`conditions:${at}:remove`) as Element);
+    expect(document.querySelector('.editor-rule__lead > span')?.textContent).toBe(
+      words.rules.opened.atStartAndOnSwitch,
+    );
   });
 });
