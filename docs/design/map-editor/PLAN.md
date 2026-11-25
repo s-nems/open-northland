@@ -843,19 +843,31 @@ Goal: the world build lowers v1 to today's program.
   exists. Still in the world build, to remove with the switch (FORMAT.md "Engine work" item 7): the
   `joins.unit` calls in `mission-script.ts` (`spawnedUnit`, `createdUnits`) and
   `authored-placements.ts`; the lift already stores the played tribe and trade (643 corpus rows), so
-  on a lowered document they change nothing. What lowering must give back, beside the table of
+  on a lowered document they change nothing (`script-document.test.ts` asserts it for every lifted
+  settler). What lowering must give back, beside the table of
   M1-03b: a rule's `unparsed` to `other`, except `debuginfo`, `description` and `successfullif`,
-  which are the header values the rule could not hold; a seat's `name` and `shortName` to
+  which are header values the rule could not hold and are not lowered: a rule that never held is
+  stored with `require: 'all'` and a last `TimeGone` of `NEVER_SECONDS`
+  (`packages/map-import/src/script/rules.ts`), which lowers as any condition and keeps a probe of
+  the rule false; a seat's `name` and `shortName` to
   `nametribe` and `nametribeshort` lines of `misc`, `neverDies` and `hideInMenu` to
   `playerneverdies` and `playerhideinmenu`, a `noFirstSeenMessage` lock to `noseenfirstmessage`, all
   in section `playermisc`; a script `unparsed` row to a `misc` line of its section, or, where its
   section and key are a typed row's (`playerdata` `player` and `diplomacy`, `specialitems` `add`,
   `allowedthings` `allow*` and `forbid*`, `misc_tradeagreement`, `misc_multiplayer_goals`,
   `misc_weather`, `playermisc` `relation*`), back into that row: its values are the row's numbers as
-  decimal tokens in the source's order. A computer seat's `unparsed` lines go to `misc` in section
-  `aidata`. The lift's number for `'keep'` is `KEEP_GROUP_NUMBER` in
-  `packages/map-import/src/script/lines.ts`: use the constant this package moves to
-  `packages/data/src/missions/` there too. Per map the lift reports what it kept raw, kept unparsed,
+  decimal tokens in the source's order (also `playermisc` and `playerdata` pairs of one seat,
+  `misc_humannames` `setname`, `misc_humangraphics` `setpalette`). A computer seat's `unparsed`
+  lines, and the script's `aidata` lines, are lines as the original reads them
+  (`packages/map-import/src/script/computer-lines.ts` writes them, times in authored minutes and
+  seconds): decode them with the extractor's `[AIData]` reader
+  (`packages/formats/src/ini/map-script.ts`, which the lowering can share by moving its line tables
+  to `packages/data`), append what decodes to the seat's rows, since the game runs them, and put
+  the rest into `misc` under `aidata`. The game reads seat lines of `misc` only in `playermisc` and
+  `playerdata` (`mapSeatLines`, `packages/data/src/schema/maps/script.ts`). `'keep'` is
+  `KEEP_GROUP_NUMBER` in `packages/data/src/map-format/ids.ts`, which the sim's population goal
+  reads too. `liftScript` throws `ScriptRefused` for a script no document holds (FORMAT.md
+  "Refusals the original does not make"). Per map the lift reports what it kept raw, kept unparsed,
   dropped and changed (`ScriptLiftReport`); `script-document.test.ts` holds the corpus totals and
   compares the lifted units with `resolveAuthoredPlacements` of the same served script, so the
   placements half of this package's comparison starts from equal.

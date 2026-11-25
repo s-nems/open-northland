@@ -1122,20 +1122,51 @@ form everywhere; no reader finishes a conversion another one started.
   number the first, each as the game reads them; a first-sighting pair written again (58 lines) is
   stored once. A placement of a player that is neither a seat nor 20 is stored `wild`, as the game
   gives it no owner, and a vehicle or signpost of such a player is dropped, as the game skips it
-  (none in the corpus). An animal placed with the number of a buildings group is stored without a
-  group (none). A condition or task of a computer seat with a value its stored field cannot hold,
-  and the program of a seat past 15, are dropped (none). A rule whose `successfullif` is none of
-  0..3 never holds in the game: it is stored with `skip` and the line in its `unparsed` (none).
+  (none in the corpus). Nothing the game runs is left out: every reason a row is dropped for
+  (`DropReason`, `packages/map-import/src/script/report.ts`) says why the game gives the row no
+  effect.
+- **A rule that never holds**: a rule whose `successfullif` is none of 0..3 holds in the game for no
+  count of conditions, yet its conditions are evaluated, it lists its goal text, and a probe of it
+  answers false. It imports with its lines, visibility and goal text, `require: 'all'` and one more
+  condition, `TimeGone` of 2147483647 seconds, with the original line in its `unparsed`, and the
+  import warns. Approximation: the stored rule holds one condition more and would hold after 68
+  years of play with every other condition true. None in the corpus.
 - **Rows the typed form cannot hold** go to `unparsed` and lower back unchanged: an
   `[allowedthings]` row naming a type the pack has no record for (8 rows, jobs 36 to 39; a
   permission's id is not read as a retired trade's replacement, since the game gives the row no
   effect), a `diplomacy` row naming a seat above 15 (1 row), an `[AIData]` line no reader decodes (1
-  line, an `HAI_Disable` without a seat, which names nothing). A row that was decoded is written
+  line, an `HAI_Disable` without a seat, which names nothing). So do, with none in the corpus: a
+  relation or lock of a seat with itself; a roster, lobby, paper or permission row for a seat above
+  15; a match goal, paper, trade or weather row with a name the pack lacks or a number outside its
+  field; a `setname` or `setpalette` row no group holds; a trade on the number of an animals group.
+  A row that was decoded is written
   with its section's lower-cased name, the key the original reads and its numbers as decimal tokens
   in the source's order, so lowering parses it back into the row; a line that was never decoded
-  keeps its tokens as written. The line of a seat with a computer program goes to that seat's
-  `unparsed`, any other to the script's. A rule keeps what its header cannot hold in its own
+  keeps its tokens as written. A rule keeps what its header cannot hold in its own
   `unparsed`: a `debuginfo` longer than a label, a `description` that is no text id.
+- **Computer rows the typed form cannot hold** stay in the seat's `unparsed` as the line the original
+  reads, key and tokens, with times in the authored minutes and seconds: a condition, task, limit or
+  default position with a value outside its stored field, or naming a tribe, trade or house type no
+  slug stands for (two type ids that share one slug, as the trades 50 to 53 do). The game runs such
+  a row, so lowering decodes the seat's `unparsed` lines as the original's loader does and appends
+  what decodes to the seat's conditions and tasks. The program of a seat above 15 is kept whole the
+  same way in the script's `unparsed` under `aidata`. An undecoded `[AIData]` line of a seat with a
+  program goes to that seat's `unparsed`, any other to the script's. None in the corpus.
+- **Lines nothing reads past a cap**: an `unparsed` list holds every row the game reads and then the
+  lines nothing reads while it has room (4,096 entries); a surplus line is dropped, and a line kept
+  as written, a raw line included, is cut to 4,096 tokens, which no reader reaches. Both are counted
+  and warned of. None in the corpus.
+- **Refusals the original does not make**: a script the game plays is refused at import, and its
+  map skipped, only where the format has no place for something the game reads. More than 65,536
+  rules, units, places, groups or permissions; more than 4,096 conditions or actions in a rule,
+  tasks of a computer seat, palettes or trades of a group, starting papers, weather rectangles,
+  stock entries, attachments or experience entries of a unit, or rows the game reads in one
+  `unparsed` list; a placed unit with a number outside its stored field (group number, behaviour
+  mask, stock or experience amount, building level); a person with experience on a track that has
+  no record and is no fight track, which the game counts; an animal placed with the number of a
+  buildings group, since the two share their numbers and a unit joins only a group of its kind; a
+  placement whose name the game joins to a record no slug leads back to; a computer condition's
+  time that is no whole authored minute or second. None in the corpus.
 - **Goal text**: a rule without a `description` line imports as `goalText: 't0'`. Original behavior,
   unconfirmed against the running original: a rule's fields start at zero, so such a rule shows the
   map's string 0; the game does the same today. 152 corpus rules on 60 maps have no line; 58 of them
