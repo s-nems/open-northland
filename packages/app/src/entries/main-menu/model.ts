@@ -32,6 +32,8 @@ export type MainNavItem =
       >;
       readonly kind: 'open';
     }
+  /** Leaves the menu for the entry `entry` names. */
+  | { readonly id: 'editor'; readonly kind: 'launch'; readonly entry: string }
   | { readonly id: 'exit'; readonly kind: 'exit' };
 
 /** Main-screen nav in display order. */
@@ -41,6 +43,7 @@ export const MAIN_NAV: readonly MainNavItem[] = [
   { id: 'replays', kind: 'open' },
   { id: 'multiplayer', kind: 'open' },
   { id: 'catalogue', kind: 'open' },
+  { id: 'editor', kind: 'launch', entry: '?editor' },
   { id: 'knowledge', kind: 'open' },
   { id: 'settings', kind: 'open' },
   { id: 'credits', kind: 'open' },

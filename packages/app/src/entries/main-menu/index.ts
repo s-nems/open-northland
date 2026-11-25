@@ -10,6 +10,7 @@ import { originalGameCheckOwed } from '../../view/platform/original-game-check.j
 import { clearPendingLoad } from '../../view/runtime/save-load/pending-store.js';
 import { initialSettingsMemory } from '../../view/settings/page.js';
 import type { MenuSettings } from '../../view/settings/store.js';
+import { targetSearch } from '../../view/target-search.js';
 import { startBackdropRotation } from './backdrops.js';
 import { catalogueScreen } from './catalogue/screen.js';
 import { initialCatalogueMemory } from './catalogue/view.js';
@@ -44,7 +45,11 @@ import { adoptStoredSettings, menuSettings, onSettingsChange, updateSettings } f
 /** Grade layers above the scene, bottom to top; the scene layer itself is built as the backdrop host. */
 const OVERLAY_LAYERS = ['tint', 'shade', 'aurora-dusk', 'aurora-blue'] as const;
 
-function navButton(item: MainNavItem, open: (screen: MenuScreen) => void): HTMLButtonElement {
+function navButton(
+  item: MainNavItem,
+  open: (screen: MenuScreen) => void,
+  launch: LaunchEntry,
+): HTMLButtonElement {
   const copy = messages().mainMenu;
   const button = document.createElement('button');
   button.type = 'button';
@@ -56,13 +61,19 @@ function navButton(item: MainNavItem, open: (screen: MenuScreen) => void): HTMLB
   if (item.kind === 'exit') {
     // Quits without confirmation.
     button.addEventListener('click', () => window.close());
+  } else if (item.kind === 'launch') {
+    button.addEventListener('click', () => launch(targetSearch(item.entry)));
   } else {
     button.addEventListener('click', () => open(item.id));
   }
   return button;
 }
 
-function mainScreen(open: (screen: MenuScreen) => void, news: Promise<MenuNews>): MountedScreen {
+function mainScreen(
+  open: (screen: MenuScreen) => void,
+  launch: LaunchEntry,
+  news: Promise<MenuNews>,
+): MountedScreen {
   const copy = messages().mainMenu;
   const screen = document.createElement('div');
   screen.className = 'main-menu__main';
@@ -90,7 +101,7 @@ function mainScreen(open: (screen: MenuScreen) => void, news: Promise<MenuNews>)
 
   const nav = document.createElement('nav');
   nav.className = 'main-menu__nav';
-  for (const item of mainNavFor(servedByBrowser())) nav.append(navButton(item, open));
+  for (const item of mainNavFor(servedByBrowser())) nav.append(navButton(item, open, launch));
 
   home.append(brand, nav);
   screen.append(home);
@@ -192,7 +203,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const screenFor = (next: MenuScreen): MountedScreen => {
     switch (next) {
       case 'main':
-        return mainScreen(show, news);
+        return mainScreen(show, launch, news);
       case 'newGame':
         return mapSelectScreen(show, mapSelectMemory, openLobby, launch, sound.silenceMusic);
       case 'catalogue':
