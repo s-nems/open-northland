@@ -19,16 +19,16 @@ import { folderAt, inserted, locate, ruleEdit, ruleIds, withFolder } from './rul
  * other line, the goal text and the settings stay as they are.
  */
 function copiesOf(rules: readonly Rule[], taken: readonly RuleId[]): Rule[] {
-  const copyOf = new Map<Referent, RuleId>();
-  let last = nextId('r', taken);
-  for (const rule of rules) {
-    copyOf.set(rule.id, last);
-    last = nextId('r', [last]);
-  }
+  let last: RuleId | undefined;
+  const copies = rules.map((rule) => {
+    last = last === undefined ? nextId('r', taken) : nextId('r', [last]);
+    return { rule, id: last };
+  });
+  const copyOf = new Map<Referent, RuleId>(copies.map(({ rule, id }) => [rule.id, id]));
   const rewire = (referent: Referent) => copyOf.get(referent);
-  return rules.map((rule) => ({
+  return copies.map(({ rule, id }) => ({
     ...rule,
-    id: copyOf.get(rule.id) ?? rule.id,
+    id,
     conditions: rule.conditions.map((line) =>
       line.op === 'raw' ? line : replaceReferents(line, GOAL_FIELDS[line.op], rewire),
     ),
