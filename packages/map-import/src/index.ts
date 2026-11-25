@@ -44,3 +44,4 @@ export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
 export { liftTerrain, type TerrainTables, terrainTables } from './terrain/lift.js';
 export { applyMapObjectEdits, sameMapObject } from './terrain/object-edits.js';
 export { isMapTreePath, type MapTree, treeFromFolder } from './tree.js';
+export type { RecordingMemo } from './voices.js';

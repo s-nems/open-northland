@@ -2220,6 +2220,15 @@ where it misses its target.
   the page bindings, for example a 1 x 1 page in the unused slots. A freed block's geometry leaves its
   buffers, GPU memory and the typed arrays behind them, to Pixi's GC, which frees what was unused for
   60 s; destroying the buffers with the geometry would free them at once.
+- From M1-05: `npm run build:content` converts every map's briefing recordings to Ogg Opus at each
+  run: 414 recordings, 68.1 MiB at 32 kbit/s, about 4.96 hours of speech, so about 270 s of encoding
+  at the 0.9 s per 60 s FORMAT.md U7 measured. The maps and campaigns stages took 384 s of a 637 s
+  build before a per-run memo of equal clips and 386 s of 581 s after it (Apple M2 Pro, 10 cores,
+  load average 7 to 17 from other work, so the stages vary by a fifth between runs). The corpus
+  shares 4 of its 414 recordings between maps, so the memo saves at most 4 encodes. A persistent
+  cache would: Ogg Opus files kept across runs by the SHA-256 of the source clip and the encoder
+  setting, outside `content/`, leave only changed clips to encode. Measure it on an idle machine
+  before deciding.
 - Verify: the numbers in the report, each with scenario, tool and machine.
 - From M2-03: the lane recorder (`history/lane-diff.ts`) allocates a zeroed lane-length buffer and
   a bit set for every lane an edit touches: about 24.5 MiB for one placed object at 1000 x 1000

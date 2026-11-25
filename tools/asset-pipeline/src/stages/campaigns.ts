@@ -24,7 +24,7 @@ import {
 } from '@open-northland/map-import';
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { writeFileWithParents } from '../files.js';
-import { pipelineOpus } from '../opus.js';
+import { pipelineOpus, pipelineRecordings } from '../opus.js';
 import { readSourceFile, type SourceRoots } from '../roots.js';
 import { correctMapStrings } from '../string-corrections.js';
 import { MAPS_DIR } from './content-tree.js';
@@ -98,6 +98,7 @@ async function convertCampaignMap(
     provenance: 'mod',
     limits: NO_IMPORT_LIMITS,
     opus: pipelineOpus,
+    recordings: pipelineRecordings,
     ...(roots.corrections === undefined
       ? {}
       : {

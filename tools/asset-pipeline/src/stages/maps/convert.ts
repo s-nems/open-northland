@@ -18,7 +18,7 @@ import {
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
-import { pipelineOpus } from '../../opus.js';
+import { pipelineOpus, pipelineRecordings } from '../../opus.js';
 import { collectSourceFiles, readSourceFile, type SourceRoots } from '../../roots.js';
 import { correctMapStrings } from '../../string-corrections.js';
 import { MAPS_DIR } from '../content-tree.js';
@@ -138,6 +138,7 @@ export async function convertMapDatTree(
           provenance: mapProvenanceKind,
           limits: NO_IMPORT_LIMITS,
           opus: pipelineOpus,
+          recordings: pipelineRecordings,
           ...(roots.corrections === undefined
             ? {}
             : {
