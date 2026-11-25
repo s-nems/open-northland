@@ -24,7 +24,7 @@ word. Everything in this table is required before that merge.
 
 | Area | Required |
 | --- | --- |
-| Terrain and objects | ground, height, water, trees, stones, deposits, animals, fish swarms |
+| Terrain and objects | ground, height, water, ground tint, painted roads, weather areas, trees, stones, deposits, effects (fog, waterfalls), animals, fish swarms |
 | Players and starts | roster, tribes, colours, alliances, starting settlers, buildings and stock, lobby settings, computer players |
 | Rules (mission script) | goals, triggers, briefings, in graphical form |
 | Modes and modules | everything `opennorthland.json` carries today: siege, heroes, gear schedule, death drops, demobilized start, room defaults, map modes |
@@ -33,8 +33,8 @@ word. Everything in this table is required before that merge.
 | Library and exchange | "Moje mapy" with autosave, zip export and import, "Zagraj" |
 
 Out of scope: creating campaigns (stage order, world map, films), publishing to the map catalogue from
-the editor, random map generation, templates, symmetry painting, export to the original game's
-format, touch devices, editing by several authors at once. DECISIONS.md "Rejected or deferred" says
+the editor, random map generation, templates, symmetry painting, a day and night setting, export to
+the original game's format, touch devices, editing by several authors at once. DECISIONS.md "Rejected or deferred" says
 why.
 
 ## Product
@@ -126,6 +126,14 @@ UI.md specifies the layouts, controls, keys and states.
 
 - Paint ground, raise, lower, smooth and set height, and paint water, with a brush of variable size.
   Terrain has no separate eraser: painting the starting ground does the same.
+- Tint the ground per cell with a colour of the game's vertex colour table, or clear the tint, with
+  the same brush. A switch keeps the tint off water.
+- Paint and remove roads on land. A painted road is a road of the match (see "Map format").
+- Draw the weather areas a map starts with: rain, snow or sand over a rectangle, each with a density.
+- Roughen the height under the brush by seeded amounts, so flat land does not have to be sculpted by
+  hand.
+- On a selection: fill it with one ground, replace one ground with another, set one height. Replacing
+  a ground also works on the whole map and says first how many cells change.
 - Transitions between grounds, slope shading and shorelines are computed by the editor around each
   change. "Popraw pole" lets the author pick a specific transition or shade in one cell, and a view
   shows hand-picked cells. While the author keeps hand-picked cells protected (UI.md), a stroke next
@@ -142,7 +150,8 @@ UI.md specifies the layouts, controls, keys and states.
 ### Objects
 
 - Place and remove trees, stones, deposits and every other landscape object the terrain document
-  holds, with their levels, one object per node.
+  holds, with their levels, one object per node. Fog, waterfalls and the other effect objects have a
+  category of their own.
 - Scatter brushes: one stroke places a natural-looking group (a forest, a mushroom meadow, an ore
   vein). The same seed gives the same placement.
 - Animals, wild or owned; fish swarms on water.
@@ -297,7 +306,8 @@ FORMAT.md owns every field. The rules it implements:
 - Continents are not stored: the game computes them from the terrain at load. Before this is final,
   the owner sees the list of existing maps whose fish or rule outcomes change (PLAN.md M0-S5).
 - Brightness and roughness are computed by a stated rule, with stored exceptions where a map differs.
-- Feeding painted roads to the simulation is its own work package, which may be cut (PLAN.md options).
+- The world build seeds the roads the format keeps into the simulation's road network, so a road
+  painted in the editor or kept from an original map is a road of the match (PLAN.md M1-10).
 - The rules fingerprint covers terrain and script, words excluded, so two players with the same rules
   and different translations play together. A save records it beside the simulation's own fingerprint
   and restore refuses a map whose rules changed.

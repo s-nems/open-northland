@@ -135,6 +135,12 @@ that word finds the thing.
 | Skład | Mix | editor term | none | "Rozsiej" options |
 | Tylko tam, gdzie to rośnie | Only where it grows | editor term | none | "Rozsiej" options |
 | Właściciel; niczyje | Owner; nobody's | editor term on the game's "gracz" | player number of a placed object | owner chips carry the script number |
+| Efekty | Effects | editor term (Objects category) | landscape graphics of the `effects` edit groups (`fx fog`, `fx waterfall`, `fx wave`) | catalogue chip; search matches the graphic name |
+| Barwa; Bez barwy; Tylko ląd | Tint; No tint; Land only | editor term, after the rule sentence „zabarw ziemię” | vertex colour, `SetVertexColor` / `SetVertexColorOnLand` | Terrain tool; search matches "kolor", "vertex" |
+| Droga; Usuń drogę | Road; Remove road | the game's word, Knowledge | painted road | Terrain tool |
+| Obszar pogody; Natężenie; Piasek | Weather area; Density; Sand | editor term on the game's "Pogoda", "deszcz", "śnieg" | the map's starting weather rectangles | Terrain tool; search matches "weather" |
+| Nierówności | Roughen | editor term | none | Terrain tool |
+| Wypełnij podłożem; Zamień podłoże | Fill with ground; Replace ground | editor term | none | actions of „Zaznacz” |
 | Inne | Other | editor term (Objects category) | landscape objects outside the other categories | catalogue chip; search matches the graphic name |
 | Kolor | Colour | game catalogue `surfaces` `playerColors` | player colour | player row in Gracze |
 | Nazwa gracza | Player name | editor term | `nametribe` | player row; kind of text in „Teksty reguł” |

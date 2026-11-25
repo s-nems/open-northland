@@ -178,6 +178,7 @@ script, which M2-04b adds beside `bench:browser`. Targets, as editor design valu
   | --- | --- |
   | mouse-button glyphs for the status bar | M2-05 |
   | eight Terrain tool icons | M3-03 |
+  | four Terrain tool icons: „Barwa”, „Droga”, „Obszar pogody”, „Nierówności” | M3-07 |
   | four Objects tool icons | M4-01 |
   | fifteen scatter preset pictures | M4-02 |
   | marks for point, area, square and group | M6-04 |
@@ -242,7 +243,7 @@ Each milestone ends in a state the owner can look at in a preview.
 | M0 Spikes and sign-off | measured answers to the risks below; the spike outcomes that can change the format written into FORMAT.md; each stage's design signed off |
 | M1 Format v1 and import | every map loads, looks and plays as before on the new documents; the list of maps whose outcomes changed |
 | M2 Editor opens any map read-only | menu button, editor route drawing any map through the game's renderer with weather, shell, undo, save into the game's list |
-| M3 Terrain | painting ground, height and water with incremental redraw on a 650 x 650 map; region tools; resize |
+| M3 Terrain | painting ground, height, water, tint and roads with incremental redraw on a 650 x 650 map; weather areas; region tools; resize |
 | M4 Objects | trees, stones, deposits, animals, fish, scatter brushes |
 | M5 Players and starts | roster, tribes, colours, relations, starts with buildings, settlers and stock, lobby settings, computer plan |
 | M6 Rules | the Reguły stage on real maps up to 526 rules, recipes, how the match ends, Dodatki |
@@ -282,7 +283,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
-| M1-10 | Road seeding (may be cut) | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
+| M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
 | M1-11 | Ground-kind table in the IR (only if S1 asks) | small | S1 | `IR_VERSION` | no | todo |
 | M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | todo |
@@ -305,6 +306,8 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
 | M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
+| M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | todo |
+| M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | todo |
 | M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | todo |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
@@ -422,7 +425,8 @@ Goal: the list SPEC asks for before continents stop being stored, and the size o
 (FORMAT.md U3 and U6).
 - Delivers: the maps whose fish matching or continent goals (`HumanIsOnContinent`,
   `BuildHouseOnContinent`) change when continents are labelled at load instead of read from the lane
-  (`packages/app/src/entries/map/world.ts:158`); the maps with `emmi` roads; what seeding them into the
+  (`packages/app/src/entries/map/world.ts:158`); the maps with `emmi` roads and the road kinds they use, for the list of the
+  „Droga” tool; what seeding them into the
   sim's road network (`packages/sim/src/components/roads.ts`) changes in roughness, the sim map
   fingerprint and the goldens. The owner decides from the list.
 
@@ -458,7 +462,8 @@ outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is
 #### M0-D2 Shell, Terrain, Rules and Check sign-off (small, design, owner review)
 Goal: the owner signs off the designed shell and the Terrain, Rules (Dodatki included) and Check
 stages (UI.md sections 1, 2, 3, 6 and 8; mockup README decisions 1 to 6, 10 and 11), while engine
-packages run.
+packages run. The Terrain tools added after the version 1 review („Barwa”, „Droga”, „Nierówności”,
+„Obszar pogody”, the three actions on a selection) enter the mockup in this package.
 - Settle: GLOSSARY.md "Questions for the owner" that concern these stages; anything the review
   changes lands in UI.md and the mockup in this package.
 - Verify: owner review in the mockup; UI.md, RULES.md and GLOSSARY.md agree afterwards;
@@ -647,9 +652,9 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 - Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
   re-encoding byte for byte.
 
-#### M1-10 Road seeding (medium, may be cut)
+#### M1-10 Road seeding (medium)
 Goal: the painted roads the format keeps (`roads`) seed the sim's road network at world build, so
-an original map plays with its roads.
+an original map plays with its roads and a road painted with „Droga” is a road of the match.
 - Scope: a setup path in `packages/sim/src/systems/roads/` and the world build call (FORMAT.md
   "Engine work" item 20); the goldens and sim map fingerprints it moves, in one named commit; the
   Knowledge articles on roads, every language.
@@ -865,6 +870,25 @@ map of a size up to 1000 x 1000 and one ground.
 - Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog.
 - Verify: unit tests that growing keeps every node's content at its shifted node and that a crop lists
   exactly the objects, units and rule places outside the new size; preview.
+
+#### M3-07 Tint, road and weather tools (medium)
+Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
+- Read: UI.md section 3; FORMAT.md "Terrain document" (`tints`, `roads`) and "Start" (`weather`);
+  [engine-reuse.md](research/engine-reuse.md) on the tint path.
+- Scope: as M3-03, plus `packages/editor/src/terrain/weather.ts` for the weather areas. Tints redraw
+  through the path `SetVertexColor` uses (`applyTerrainVertexColors`); the weather field rebuilds
+  from the edited areas. Inputs: S3 on the vertex colour table, S5 on the road kinds. Produces the
+  four tool icons.
+- Verify: unit tests that „Tylko ląd” leaves a water cell's tint, that a road stroke skips water
+  nodes and that a stroke of each tool is one undo step; the `bench:editor` stroke window for a tint
+  stroke against "Measuring"; preview of a tinted map and of a map with rain and snow areas.
+
+#### M3-08 Selection fills and height noise (small)
+Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
+- Scope: as M3-03 and M3-05a; the noise amounts are editor design values beside the brush constants.
+- Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
+  their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
+  seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
 
 ## M4 Objects
 
@@ -1245,8 +1269,8 @@ Each keeps the owner's stated scope reachable later; none is cut without the own
 - Voices accepted as WAV within the cap; no conversion on upload (shrinks M7-03, removes the encoder).
 - Continents stay a baked lane, relabelled by the editor after an edit; no load-time labelling, no
   changed outcomes on original maps (shrinks M1-04b and M0-S5's follow-up).
-- Roads of original maps stored as a lane but not seeded into the sim (removes M1-10; no golden
-  moves).
+- Roads stored as a lane but not seeded into the sim (removes M1-10; no golden moves). „Droga” then
+  paints appearance only and has to say so.
 - Region tools without the quarter turn; mirror and half turn are exact (removes M3-05b).
 - Four recipes at first (opening briefing, attack waves, objective with a reward, lose when a
   character dies) instead of twelve.

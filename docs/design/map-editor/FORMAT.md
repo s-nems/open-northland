@@ -757,8 +757,7 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    trades and computer seats turn slugs into the codes today's schema holds.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
    label each fish swarm with the continent at its node. Roads seed the sim's road network once the
-   road seeding package lands ("Engine work" item 20); it may be cut, and the format keeps `roads`
-   either way.
+   road seeding package lands ("Engine work" item 20).
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
    rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
    by their order on the page.
@@ -982,7 +981,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     brightness or roughness). Medium, outside this repository.
 20. **Road seeding**: seed `roads` into the sim's road network at world build (needs a setup path in
     `packages/sim/src/systems/roads/`); moves goldens and the sim's map fingerprint on maps with roads.
-    Its own package, which may be cut; the format keeps `roads` either way. Medium.
+    Its own package; the editor's road tool depends on it. Medium.
 
 ## Unknowns to verify before the format freezes
 

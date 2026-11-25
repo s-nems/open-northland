@@ -232,12 +232,14 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Cost.** A lowering layer and a corpus proof over 7,234 rules and 44,418 lines.
 - **Evidence.** FORMAT.md "World build", "Import of original maps" ("Proof"); PLAN.md M0-S4, risk 5.
 
-### Painted roads are kept; feeding them to the simulation may be cut
+### Painted roads are kept and seed the simulation
 
-- **Decision.** The importer keeps the painted roads of original maps in the format. Seeding them into
-  the simulation's road network is its own work package.
-- **Alternatives.** Keep dropping them.
-- **Why.** Roughness depends on roads, and an import should not lose authored data.
+- **Decision.** The importer keeps the painted roads of original maps in the format, the editor paints
+  them, and the world build seeds them into the simulation's road network, in a work package of its
+  own.
+- **Alternatives.** Keep dropping them; keep them as appearance only.
+- **Why.** Roughness depends on roads, an import should not lose authored data, and an author who
+  paints a road expects it to be one in the match.
 - **Cost.** Seeding moves goldens and the simulation's map fingerprint; how many maps carry roads is
   unknown.
 - **Evidence.** `research/derived-lanes.md` "What stays open"; FORMAT.md U6; PLAN.md M1-10 and
@@ -377,6 +379,19 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Cost.** Some words differ from a Knowledge article title; search carries the other word.
 - **Evidence.** `research/ux-review.md` section 3 and question 6; GLOSSARY.md; RULES.md "Words".
 
+### Terrain tools beyond ground and height
+
+- **Decision.** The Terrain stage also tints the ground, paints roads, draws the starting weather
+  areas, roughens height and fills or replaces ground in a selection. Effect objects get their own
+  category in Objects. Alt + click picks whatever the current tool paints.
+- **Alternatives.** Leave tint and weather to rules; leave roads and effects to imported maps.
+- **Why.** The format already stores all of them, so an imported map shows what an author could not
+  make. One community map of the corpus tints about 39 000 of its 40 000 cells in the terrain
+  document, not in its script. A brush of 25 cells is too slow for a 1000 x 1000 map without a fill.
+- **Cost.** Two work packages (PLAN.md M3-07, M3-08) and road seeding stops being optional.
+- **Evidence.** FORMAT.md `tints`, `roads`, `start.weather`; `research/engine-reuse.md` on the tint
+  path.
+
 ### Pictures are generated during implementation
 
 - **Decision.** Missing raster art is produced under the owner's art process for the part that needs
@@ -393,6 +408,8 @@ Reopening a decision means bringing new evidence of the same kind.
 
 | Item | Status and reason |
 | --- | --- |
+| Day and night setting | Deferred: the game draws no night. When it does, the setting arrives as an optional field in one migration step |
+| Ramp and plateau tools | Rejected: „Ustaw wysokość” and „Wygładź” make both |
 | Symmetry painting | Deferred. Mirror and half turn of a region cover fair maps for now (`research/ux-review.md` section 4) |
 | Templates | Rejected for the first merge. Opening a copy of a game map, with starter maps marked, covers it |
 | Random map generator | Out of scope; the external map generator is a separate tool |

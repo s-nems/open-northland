@@ -24,7 +24,7 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
 | Middle button drag, Space + drag | pans the view |
 | Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 % |
-| Alt + click | picks from the map what the tool paints: a ground, a height, an object kind |
+| Alt + click | picks from the map what the tool paints: a ground, a height, a tint, a road kind, an object kind |
 | Click on the minimap, drag on it | moves the view there |
 
 A click with a painting or placing tool always paints or places. A click with a selecting pointer on a
@@ -166,18 +166,26 @@ nothing. The running game is a still with the pause menu. „Nie zapisano” is 
 
 ## 3. Teren
 
-**Purpose.** Ground, water and relief. Accepted by the owner in version 1; version 3 changes wording only.
+**Purpose.** Ground, water, relief, ground tint, roads and the weather a map starts with. Accepted by
+the owner in version 1; version 3 changes wording only. „Barwa”, „Droga”, „Nierówności”, „Obszar pogody”
+and the three actions on a selection came after that review; PLAN.md M0-D2 reviews them.
 
-**Layout.** Side. Tool grid on top in four groups, then the selected tool's options.
+**Layout.** Side. Tool grid on top in five groups, then the selected tool's options: „Malowanie”
+(„Podłoże”, „Woda”, „Barwa”, „Droga”), „Fragment” („Zaznacz”), „Poprawki” („Popraw pole”), „Rzeźba
+terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, „Ustaw wysokość”), „Pogoda” („Obszar pogody”).
 
 | Tool (key) | Options, defaults and bounds | Left button |
 | --- | --- | --- |
 | „Podłoże” (B) | palette with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
 | „Woda” (W) | „Płytka” / „Głęboka”; same brush | writes the shallow or deep water material on each covered vertex and sets its height to 0 |
-| „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on | drags a screen rectangle; in paste and move a click drops the ghost |
+| „Barwa” (C) | swatches of the game's vertex colour table (FORMAT.md `tints`, entries 1 to 255) with an „Ostatnie” row of 6, and „Bez barwy” (entry 0), which clears; a number field stands in for the swatches under the condition RULES.md section 4 gives for the tint slot; „Tylko ląd” off; same brush | writes the tint of each covered cell; with „Tylko ląd” on, water keeps its tint, as the rule „zabarw ląd” leaves it |
+| „Droga” (A) | the road kinds the content draws (FORMAT.md `roads.kinds`), numbered until PLAN.md M0-S5 says what each means; „Usuń drogę”; width 1 to 3 nodes (1), an editor design value | lays the road kind on each covered land node and skips water, or removes the road there |
+| „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on; „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” (see States) | drags a screen rectangle; in paste and move a click drops the ghost |
 | „Popraw pole” (H) | 12 transition variants (the six corner masks of the two records the rule offers, FORMAT.md "Terrain document"), „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
 | „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. „Podnieś” says „Dno podniesione powyżej 0 staje się lądem.”: a water vertex raised above 0 takes the land material most of its neighbours have, or the map's starting ground when none has one. The steps 5, 10, 25 and the falloff are editor design values, named constants in `packages/editor/src/terrain/` | changes height within 0 to 250 |
+| „Nierówności” (N) | „Siła” 1 to 3 (1); same brush. One stamp moves every covered cell up or down by a seeded whole amount of at most 5, 10 or 25 units, with the falloff of „Podnieś”, inside the bounds of „Ustaw wysokość”; a water vertex stays at 0. The seed is drawn once per stroke and kept in its undo step, so redo repeats the stroke exactly; integers only | roughens the height |
 | „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50), „Pobierz z mapy” (arms a pick) | sets one height |
+| „Obszar pogody” (P) | „Deszcz” / „Śnieg” / „Piasek”; „Natężenie” 0 to 100 (50), stored times 100 (FORMAT.md `start.weather`); the list of the map's weather areas, each with its kind, density and „Usuń” | drags a rectangle of nodes; a click on an area selects it and its edges drag |
 
 **States.** Paste is sticky until Esc or the right button; move keeps the source until the drop; the
 ghost carries the content and a label („Wklejasz bez zmian. Kliknij, żeby wkleić”). With „Chroń ręcznie
@@ -189,7 +197,18 @@ is a warning in Sprawdzenie. Mirrors and the
 half turn are exact; the quarter turn resamples and says the shape is stretched. A selection survives a
 tool switch. Layout buttons are disabled until something is copied and say so in their tooltip.
 
-**Fakes.** Sixteen stand-in grounds; transitions, shores and shading are not computed; „Przenieś” is M
+„Wypełnij podłożem…” paints every vertex of the selection with a ground chosen from the palette.
+„Zamień podłoże…” takes two grounds and repaints each vertex of the first with the second; with
+nothing selected it offers the whole map and says how many cells change before it runs. „Ustaw
+wysokość…” sets one height, 0 to 250. Each is one undo step and follows „Chroń ręcznie poprawione
+pola”; the first and the third are disabled without a selection.
+
+Weather areas are outlined only while „Obszar pogody” is the tool; the view draws their rain, snow or
+sand at all times, as the game does. Areas may overlap. An area the script changes later is a rule
+(„pogoda w obszarze”, RULES.md "Map and terrain"), not this tool.
+
+**Fakes.** „Barwa”, „Droga”, „Nierówności”, „Obszar pogody” and the three actions on a selection are
+not in the mockup until M0-D2. Sixteen stand-in grounds; transitions, shores and shading are not computed; „Przenieś” is M
 (the editor uses D); the quarter turn
 is approximate; „Razem z obiektami” does not carry the objects of the Objects stage. The mockup counts
 heights in ten levels 0 to 9 („Siła” adds 1 to 3 levels, „Ustaw wysokość” 0 to 9, default 2) and „Cień
@@ -198,8 +217,8 @@ zbocza” 0 to 8; the editor uses the elevation and brightness units above.
 ## 4. Obiekty
 
 **Purpose.** Put everything on the map that is not ground: trees and plants, rocks, deposits with an
-amount, animal herds, fish shoals, chests, the remaining landscape objects (crops, decor, shore waves,
-blockers, walls and gates), and the things that have an owner (buildings, people, vehicles, signposts,
+amount, animal herds, fish shoals, chests, effects (fog, waterfalls, shore waves, fire and smoke), the remaining landscape
+objects (crops, decor, blockers, walls and gates), and the things that have an owner (buildings, people, vehicles, signposts,
 and walls and gates). Chests have no owner. Select, move, copy and delete them, erase by kind, and find
 them. Buildings, people, vehicles and signposts placed here are ordinary units of the seat (FORMAT.md
 "Places, groups, units"); a start is placed in Gracze. PLAN.md M5-02c builds that part of this stage.
@@ -227,7 +246,9 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
 ### Catalogue („Rozsiej”, „Postaw”)
 
 - Category chips: „Drzewa” (trees, bushes, mushrooms, herbs), „Skały”, „Złoża”, „Zwierzęta”, „Ławice
-  ryb”, „Inne” (chests, crops, decor, shore waves, blockers, walls and gates), „Budynki i ludzie”.
+  ryb”, „Efekty” (fog, waterfalls, shore waves, fire and smoke: the landscape graphics of the `effects`
+  and `xMissionCD_effects` edit groups), „Inne” (chests, crops, decor, blockers, walls and gates),
+  „Budynki i ludzie”.
   Default „Drzewa”. Each landscape graphic sits in one category by its IR kind; a graphic no other
   category takes is in „Inne”. With „Rozsiej” the last chip is disabled with the
   tooltip „Budynki i ludzi stawiasz pojedynczo, narzędziem Postaw”.
@@ -318,7 +339,7 @@ recent row, clipboard, selection, find position.
 
 ### What the mockup fakes
 
-- There is no „Inne” category; chests sit under „Budynki i ludzie” and take an owner. Walls and gates
+- There is no „Efekty” and no „Inne” category; chests sit under „Budynki i ludzie” and take an owner. Walls and gates
   are not offered.
 - Objects are plain marks (one shape per category), not sprites; thumbnails are dashed boxes. Marks
   never shrink under 7 px so forests stay visible, which the real renderer does not need.
@@ -682,8 +703,7 @@ the first source language with texts for a converted one; the mockup shows Polis
 - „Muzyka”: the map's music piece, stored as `listing.music` (FORMAT.md "Meta document"), 0 to 38 or
   none. The game names no piece, so the select lists numbers. The player's own settings „Muzyka”
   (Mapa, Nacja) and „Pogoda” are not map settings and do not appear here; the map's weather is its
-  weather areas (FORMAT.md `start.weather`) and rules. The editor keeps a map's weather areas as they
-  are; no stage edits them in the first merge.
+  weather areas (FORMAT.md `start.weather`), drawn with Teren's „Obszar pogody”, and rules.
 - On a Potyczka only name, description and picture show, followed by „Potyczka nie potrzebuje więcej.”;
   author and music sit in a closed disclosure „Autor i muzyka”.
 - Right column „Tak zobaczy ją gracz”: a parchment card with the picture, the generated minimap, name,
