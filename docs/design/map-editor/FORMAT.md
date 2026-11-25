@@ -218,7 +218,8 @@ interface TerrainDocument {
   kind warns and the loader ignores it, as today. Chests have no owner.
 - `ground.patterns` and `transitions.records` hold the names the decoded map's own dictionaries
   already carry (today's `ground.patterns` and `transitions.types`), which the IR joins by `editName`.
-  A name the IR lacks warns, as today.
+  A name the IR lacks warns, as today. `objects.types` are content names: one the pack lacks refuses
+  an editor or generator map at "Validation" stage 7 and warns on a converted original.
 - `materials` is required in every map; a writer that has none (the external generator) infers it from
   the patterns, as the importer does: a vertex stores the highest-priority material among the six
   triangles that touch it.
@@ -920,7 +921,7 @@ Names are checked against the pack's slugs only; the legacy alias tables (`LEGAC
 
 The loader checks in this order and stops at the first stage that refuses:
 
-1. **Size**: every asset within its cap ("Assets"); the documents of the map and its sub-maps together
+1. **Size**: every asset file within the cap of its type ("Assets"); the documents of the map and its sub-maps together
    at most 64 MiB (`MAX_MAP_DOCUMENT_BYTES`, `packages/data/src/map-format/files.ts`), which
    also bounds each document.
 2. **Parse and header**: valid JSON; `document` matches the file; the same `map` everywhere; `subMap`
@@ -937,8 +938,12 @@ The loader checks in this order and stops at the first stage that refuses:
    line or a computer seat is `null` ("empty field").
 7. **Content names** against the running data pack, for every map whose `origin.kind` is not
    `original` ("World build", last paragraph).
-8. **Fit**: units, fish and module points inside the lattice (`assertMapModulesFitMap`).
-9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching.
+8. **Fit**: units, fish and module points inside the lattice, and every seat a module names among
+   `seats`, as the world build asks of modules (`assertMapModulesFitMap`).
+9. **Assets**: every listed file present, its length equal to `bytes`, hash and type matching: the
+   file is stored under the listed type's suffix and its bytes open as that type's files do (the PNG
+   signature, the Ogg capture pattern). A copy a room sent without its assets ("Assets") skips this
+   stage and the asset part of stage 1.
 10. **Playable**, for every map whose `origin.kind` is not `original`: the main map lists at least one
     seat a person may take ("Seats and the lobby"), and every such seat owns at least one unit
     ("Places, groups, units"). A converted original keeps today's behaviour and is never refused here.
@@ -951,6 +956,17 @@ unknown material name, a stale intended mark, a dangling `ending.folder` or `mod
 outside the map, a repeating rule without a time condition, a seat number `seats` does not list, an
 owner on an object that cannot have one, a 20 in a player field that does not read it, and every
 finding RULES.md lists.
+
+The validator (`packages/data/src/map-format/validate/`) returns every refusal of the first stage
+that fails, each with a stable reason id (`<stage>.<camelCase>`, such as `references.emptyField`),
+its parameters, the document and the path of the value, and the warnings beside them, each with an
+id named after its document (`script.rawLine`). The ids and their parameters are the two tables of
+`validate/findings.ts`; the game and the editor translate them. Once the documents pass stage 4 the
+result carries them parsed, also for a map a later stage refuses, which is what the editor opens as
+a draft. A missing content name is refused once, at the first place that holds it. The warnings
+about an owner or a level an object's kind does not take need the content's landscape rows and
+belong to the editor's check list, not to this validator; so does a dangling `mode.of`, which only
+the holder of the map library can tell.
 
 ## Fingerprints and saves
 
@@ -1112,7 +1128,8 @@ Replacement for the root `AGENTS.md` section "Persisted state":
    `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world.
    `packages/data/src/map-format/lower.ts`, `packages/data/src/schema/maps/`. Large.
 5. **Validation** in the stated order with refusal reasons and warnings, the content-name check over a
-   narrow IR view; `packages/data/src/map-format/validate.ts`. Medium.
+   narrow IR view (`MapContentNames`, `content-names.ts`); `packages/data/src/map-format/validate/`.
+   Medium.
 6. **Loader**: load the map package (documents, sub-maps, assets), migrate, validate, lower; refuse
    with a reason where today a malformed document falls back to null
    (`packages/app/src/content/map/loader.ts:31-139`, `entries/map/boot.ts:250`). Medium.

@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { encodeLane } from '../../../src/map-format/lanes.js';
+import { validateMap } from '../../../src/map-format/validate/validate.js';
+import { computerSeat } from '../computer-seat.js';
+import {
+  draft,
+  filesOf,
+  meta,
+  NAMES,
+  PACK,
+  PERSON,
+  refusalsOf,
+  rule,
+  SEAT,
+  script,
+  scriptWithRules,
+  terrain,
+  warningsOf,
+} from './fixture.js';
+
+const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
+const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
+
+describe('content name stage', () => {
+  it('names a missing name with its kind and the pack the map was checked against', () => {
+    const result = validateMap(
+      filesOf(draft({ script: script({ seats: [{ ...SEAT, tribe: 'martian' }] }) })),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toMatchObject([
+      { reason: 'contentNames.missing', params: { kind: 'tribe', name: 'martian', pack: PACK } },
+    ]);
+  });
+
+  it('checks the names of seats, goals, groups, units, the start and computer seats', () => {
+    const fields = {
+      goals: [{ kind: 'goods', goods: [{ good: 'gold', amount: 5 }] }],
+      groups: [
+        { id: 'g1', kind: 'people', number: 1, palettes: ['purple'] },
+        {
+          id: 'g2',
+          kind: 'buildings',
+          number: 2,
+          trades: [{ give: 'wood', giveAmount: 1, take: 'iron', takeAmount: 1 }],
+        },
+      ],
+      units: [
+        {
+          ...PERSON,
+          job: 'pirate',
+          gathers: 'clay',
+          experience: [
+            { track: 'sailor', amount: 3 },
+            { track: 72, amount: 3 },
+          ],
+        },
+        { ...HOUSE, house: 'Castle' },
+        { ...HOUSE, id: 'u3', level: 2, stock: [{ good: 'silk', count: 1 }] },
+        { id: 'u4', kind: 'animal', hx: 1, hy: 2, seat: 'wild', species: 'viking' },
+        { id: 'u5', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'frank', vehicle: 'ship' },
+      ],
+      start: {
+        papers: [{ seat: 0, kind: 1, house: 'tower' }],
+        permissions: [{ seat: 0, tribe: 'viking', kind: 'house', name: 'mill', allowed: true }],
+        weather: [],
+      },
+      computer: [
+        {
+          ...computerSeat(0),
+          conditions: [
+            {
+              slot: 1,
+              kind: 'onHouseInRange',
+              sticky: true,
+              area: 'a2',
+              player: 'any',
+              enemiesOnly: true,
+              houseType: 'any',
+              finishedOnly: true,
+            },
+            {
+              slot: 2,
+              kind: 'onHouseInRange',
+              sticky: true,
+              area: 'a2',
+              player: 'any',
+              enemiesOnly: true,
+              houseType: 'farm',
+              finishedOnly: true,
+            },
+          ],
+          tasks: [
+            {
+              kind: 'createCreatures',
+              priority: 1,
+              condition: 1,
+              tribe: 'viking',
+              job: 'witch',
+              point: 'p1',
+              count: 1,
+              once: true,
+            },
+          ],
+        },
+      ],
+      places: [
+        { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 },
+        { id: 'p1', kind: 'point', hx: 1, hy: 1 },
+      ],
+    };
+    expect(refused(fields)).toEqual([
+      'contentNames.missing @ script goals.0.goods.0.good',
+      'contentNames.missing @ script groups.0.palettes.0',
+      'contentNames.missing @ script groups.1.trades.0.take',
+      'contentNames.missing @ script units.0.job',
+      'contentNames.missing @ script units.0.gathers',
+      'contentNames.missing @ script units.0.experience.0.track',
+      'contentNames.missing @ script units.1.house',
+      'contentNames.missingHouseLevel @ script units.2.house',
+      'contentNames.missing @ script units.2.stock.0.good',
+      'contentNames.missing @ script units.3.species',
+      'contentNames.missing @ script units.4.tribe',
+      'contentNames.missing @ script units.4.vehicle',
+      'contentNames.missing @ script start.papers.0.house',
+      'contentNames.missing @ script start.permissions.0.name',
+      'contentNames.missing @ script computer.0.conditions.1.houseType',
+      'contentNames.missing @ script computer.0.tasks.0.job',
+    ]);
+  });
+
+  it('checks the names a typed line holds, a house with the level beside it, and leaves a raw line alone', () => {
+    const point = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
+    const house = (name: string, level: number) => ({
+      op: 'SetHouse',
+      player: 0,
+      house: name,
+      level,
+      built: true,
+      point: 'p1',
+      buildings: 'untagged',
+    });
+    const actions = [
+      { op: 'SetLandscape', point: 'p1', landscape: 'palm 03', level: 0, force: false },
+      house('Viking HQ', 1),
+      house('Viking HQ', 4),
+      house('Igloo', 0),
+      { op: 'raw', tokens: ['SetLandscape', '1', '1', 'cactus', '0', '0'] },
+    ];
+    const conditions = [
+      { op: 'BuildHouses', player: 0, houseType: 'bakery', amount: 1, buildings: 'untagged' },
+    ];
+    const rules = scriptWithRules([rule('r1', conditions, actions)], { places: [point] });
+    expect(refusalsOf(draft({ script: rules }))).toEqual([
+      'contentNames.missing @ script folders.0.rules.0.conditions.0.houseType',
+      'contentNames.missing @ script folders.0.rules.0.actions.0.landscape',
+      'contentNames.missingHouseLevel @ script folders.0.rules.0.actions.2.house',
+      'contentNames.missing @ script folders.0.rules.0.actions.3.house',
+    ]);
+  });
+
+  it('refuses a missing name once, where the map first holds it', () => {
+    const raiders = [PERSON, { ...PERSON, id: 'u2', job: 'pirate' }, { ...PERSON, id: 'u3', job: 'pirate' }];
+    expect(refused({ units: raiders })).toEqual(['contentNames.missing @ script units.1.job']);
+  });
+
+  it("checks the slugs of the map's modules", () => {
+    const hero = {
+      seat: 0,
+      job: 'soldier',
+      tribe: 'viking',
+      x: 1,
+      y: 1,
+      hitpoints: 10,
+      equipment: ['wood', 'crown'],
+    };
+    expect(refused({ modules: { heroes: { placed: [hero] } } })).toEqual([
+      'contentNames.missing @ script modules.heroes.placed.0.equipment.1',
+    ]);
+  });
+
+  it('refuses an object type the pack lacks, and only warns of one on a converted original', () => {
+    const objects = {
+      types: ['tree 01', 'cactus 02'],
+      nodes: encodeLane([3]),
+      type: encodeLane([1]),
+      level: encodeLane([0]),
+      owners: { nodes: encodeLane([]), seats: encodeLane([]) },
+    };
+    const planted = draft({ terrain: terrain({ objects }) });
+    expect(refusalsOf(planted)).toEqual(['contentNames.missing @ terrain objects.types.1']);
+    expect(warningsOf(planted)).toEqual([]);
+    const original = { ...planted, meta: meta({ origin: { kind: 'original' } }) };
+    expect(refusalsOf(original)).toEqual([]);
+    expect(warningsOf(original)).toEqual(['terrain.unknownObjectType @ terrain objects.types.1']);
+  });
+});

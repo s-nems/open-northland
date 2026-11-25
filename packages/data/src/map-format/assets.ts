@@ -1,5 +1,7 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
-import { AssetId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, AssetId } from './ids.js';
 
 const MIB = 1024 * 1024;
 const MAX_PICTURE_BYTES = 2 * MIB;
@@ -36,3 +38,27 @@ export const MapAssets = z
   .refine((assets) => assets.reduce((total, asset) => total + asset.bytes, 0) <= MAX_MAP_ASSET_BYTES, {
     message: `assets hold more than ${MAX_MAP_ASSET_BYTES} bytes together`,
   });
+
+/** The most bytes one file of each asset type holds. */
+export const ASSET_MAX_BYTES: Readonly<Record<Asset['type'], number>> = {
+  'image/png': MAX_PICTURE_BYTES,
+  'audio/ogg': MAX_RECORDING_BYTES,
+};
+
+/** The id of an asset with these stored bytes. */
+export function assetIdOf(bytes: Uint8Array): AssetId {
+  return bytesToHex(sha256(bytes)).slice(0, ASSET_ID_HEX_DIGITS);
+}
+
+/** The bytes every file of a type opens with: the PNG signature, and the capture pattern of an Ogg
+ *  page (RFC 3533). */
+const ASSET_SIGNATURES: readonly (readonly [Asset['type'], readonly number[]])[] = [
+  ['image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  ['audio/ogg', [0x4f, 0x67, 0x67, 0x53]],
+];
+
+/** The asset type whose files open as `bytes` do, or null when none does. */
+export function assetTypeOf(bytes: Uint8Array): Asset['type'] | null {
+  const match = ASSET_SIGNATURES.find(([, signature]) => signature.every((byte, at) => bytes[at] === byte));
+  return match?.[0] ?? null;
+}

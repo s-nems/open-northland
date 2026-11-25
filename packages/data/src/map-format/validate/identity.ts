@@ -1,0 +1,214 @@
+import type { MapDocuments } from '../files.js';
+import {
+  type FindingDocument,
+  type FindingPath,
+  type MapRefusal,
+  type RefusalParams,
+  type RefusalReason,
+  refusal,
+} from './findings.js';
+import type { ValidatedScope } from './scope.js';
+
+type Key = string | number;
+type Repeat<Reason extends RefusalReason, Item> = (item: Item) => RefusalParams[Reason];
+
+/** Stage 5: nothing that must be unique in its scope appears twice. */
+export function identityRefusals(map: MapDocuments, scopes: readonly ValidatedScope[]): MapRefusal[] {
+  const refusals: MapRefusal[] = [];
+  /** Refuses each item of `list` whose key an earlier item already has. */
+  const unique = <Item, Reason extends RefusalReason>(
+    at: FindingDocument,
+    list: FindingPath,
+    items: readonly Item[],
+    key: (item: Item) => Key,
+    field: FindingPath,
+    reason: Reason,
+    params: Repeat<Reason, Item>,
+  ): void => {
+    const seen = new Set<Key>();
+    for (const [index, item] of items.entries()) {
+      const own = key(item);
+      if (seen.has(own)) refusals.push(refusal(reason, at, [...list, index, ...field], params(item)));
+      seen.add(own);
+    }
+  };
+  const id = <Item extends { readonly id: string }>(
+    at: FindingDocument,
+    list: FindingPath,
+    items: readonly Item[],
+  ) =>
+    unique(
+      at,
+      list,
+      items,
+      (item) => item.id,
+      ['id'],
+      'identity.repeatedId',
+      (item) => ({ id: item.id }),
+    );
+  const seat = <Item extends { readonly seat: number }>(
+    at: FindingDocument,
+    list: FindingPath,
+    items: readonly Item[],
+  ) =>
+    unique(
+      at,
+      list,
+      items,
+      (item) => item.seat,
+      ['seat'],
+      'identity.repeatedSeat',
+      ({ seat }) => ({ seat }),
+    );
+  const slot = <Item extends { readonly slot: number }>(
+    at: FindingDocument,
+    list: FindingPath,
+    items: readonly Item[],
+  ) =>
+    unique(
+      at,
+      list,
+      items,
+      (item) => item.slot,
+      ['slot'],
+      'identity.repeatedSlot',
+      ({ slot }) => ({ slot }),
+    );
+  const value = (at: FindingDocument, list: FindingPath, items: readonly string[]) =>
+    unique(
+      at,
+      list,
+      items,
+      (item) => item,
+      [],
+      'identity.repeatedValue',
+      (item) => ({ value: item }),
+    );
+
+  const meta: FindingDocument = { document: 'meta', subMap: null };
+  id(meta, ['subMaps'], map.meta.subMaps);
+  unique(
+    meta,
+    ['assets'],
+    map.meta.assets,
+    (asset) => asset.id,
+    ['id'],
+    'identity.repeatedAsset',
+    (asset) => ({
+      asset: asset.id,
+    }),
+  );
+
+  for (const { subMap, documents } of scopes) {
+    const { script, briefing } = documents;
+    const at: FindingDocument = { document: 'script', subMap };
+    seat(at, ['seats'], script.seats);
+    seat(at, ['computer'], script.computer);
+    if (script.lobby !== undefined) {
+      seat(at, ['lobby', 'offers'], script.lobby.offers);
+      for (const [index, offer] of script.lobby.offers.entries()) {
+        value(at, ['lobby', 'offers', index, 'allowed'], offer.allowed);
+      }
+      unique(
+        at,
+        ['lobby', 'hidden'],
+        script.lobby.hidden,
+        (hidden) => hidden,
+        [],
+        'identity.repeatedSeat',
+        (hidden) => ({
+          seat: hidden,
+        }),
+      );
+    }
+    unique(
+      at,
+      ['relations'],
+      script.relations,
+      (row) => `${row.from}:${row.to}`,
+      [],
+      'identity.repeatedRelation',
+      ({ from, to }) => ({ from, to }),
+    );
+    unique(
+      at,
+      ['relationLocks'],
+      script.relationLocks,
+      (row) => `${row.kind}:${row.a}:${row.b}`,
+      [],
+      'identity.repeatedLock',
+      ({ kind, a, b }) => ({ kind, a, b }),
+    );
+    id(at, ['places'], script.places);
+    id(at, ['groups'], script.groups);
+    unique(
+      at,
+      ['groups'],
+      script.groups,
+      groupNumberKey,
+      ['number'],
+      'identity.repeatedGroupNumber',
+      (group) => ({
+        number: group.number,
+      }),
+    );
+    id(at, ['signals'], script.signals);
+    slot(at, ['signals'], script.signals);
+    id(at, ['tributes'], script.tributes);
+    slot(at, ['tributes'], script.tributes);
+    id(at, ['units'], script.units);
+    for (const [index, unit] of script.units.entries()) {
+      if ('stock' in unit && unit.stock !== undefined) {
+        unique(
+          at,
+          ['units', index, 'stock'],
+          unit.stock,
+          (row) => row.good,
+          ['good'],
+          'identity.repeatedGood',
+          (row) => ({
+            good: row.good,
+          }),
+        );
+      }
+    }
+    id(at, ['folders'], script.folders);
+    // Rule ids are unique across the folders, so one pass sees them all.
+    const seenRules = new Set<string>();
+    for (const [folderAt, folder] of script.folders.entries()) {
+      for (const [ruleAt, rule] of folder.rules.entries()) {
+        if (seenRules.has(rule.id)) {
+          refusals.push(
+            refusal('identity.repeatedId', at, ['folders', folderAt, 'rules', ruleAt, 'id'], { id: rule.id }),
+          );
+        }
+        seenRules.add(rule.id);
+      }
+    }
+    for (const [index, computer] of script.computer.entries()) {
+      value(at, ['computer', index, 'disabledModules'], computer.disabledModules);
+      slot(at, ['computer', index, 'conditions'], computer.conditions);
+    }
+
+    const pages: FindingDocument = { document: 'briefing', subMap };
+    id(pages, ['pages'], briefing.pages);
+    unique(
+      pages,
+      ['pages'],
+      briefing.pages,
+      (page) => page.label,
+      ['label'],
+      'identity.repeatedPageLabel',
+      (page) => ({
+        label: page.label,
+      }),
+    );
+  }
+  return refusals;
+}
+
+/** The game numbers buildings and animals in one space, people and vehicles each in their own. */
+function groupNumberKey(group: { readonly kind: string; readonly number: number }): string {
+  const space = group.kind === 'buildings' || group.kind === 'animals' ? 'objects' : group.kind;
+  return `${space}:${group.number}`;
+}

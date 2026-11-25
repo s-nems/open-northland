@@ -1,20 +1,8 @@
+import type { ValidationStage } from '@open-northland/data/map-format';
 import { STAGES, type StageId } from '../model/index.js';
 
 /** The parts of the map model a check reads; a change marks the parts it touched. */
 export type ModelPart = 'terrain' | 'objects' | 'units' | 'seats' | 'rules' | 'texts' | 'assets';
-
-/** FORMAT.md "Validation" stages, in the loader's order; a refusal at any of them blocks play. */
-export type ValidationStage =
-  | 'size'
-  | 'parse'
-  | 'version'
-  | 'shape'
-  | 'identity'
-  | 'references'
-  | 'contentNames'
-  | 'fit'
-  | 'assets'
-  | 'playable';
 
 /**
  * `blocks`: the game refuses the map at `refusal`. `warning`: worth checking, may be marked intended.

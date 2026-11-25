@@ -49,8 +49,10 @@ const MAX_LABEL_CHARS = 256;
 /** The name an author gives a page, rule, place or other thing of the map, which the player never sees. */
 export const Label = z.string().min(1).max(MAX_LABEL_CHARS);
 
-/** The first 16 lowercase hex digits of the SHA-256 of the asset's stored bytes. */
-export const AssetId = z.string().regex(/^[0-9a-f]{16}$/);
+/** How many hex digits of its bytes' SHA-256 name an asset. */
+export const ASSET_ID_HEX_DIGITS = 16;
+/** The first lowercase hex digits of the SHA-256 of the asset's stored bytes. */
+export const AssetId = z.string().regex(new RegExp(`^[0-9a-f]{${ASSET_ID_HEX_DIGITS}}$`));
 export type AssetId = z.infer<typeof AssetId>;
 
 /** The highest seat: seats are the script numbers 0..15, one per sim player. */

@@ -1,4 +1,4 @@
-export type { Asset } from './assets.js';
+export { type Asset, assetIdOf } from './assets.js';
 export { BriefingDocument, type Page, type PageBlock } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export type { AiCondition, AiTask, ComputerSeat } from './computer.js';
@@ -32,4 +32,15 @@ export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Un
 export { StringsDocument } from './strings.js';
 export { TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
+export type {
+  FindingPath,
+  MapRefusal,
+  MapWarning,
+  RefusalParams,
+  RefusalReason,
+  ValidationStage,
+  WarningId,
+  WarningParams,
+} from './validate/findings.js';
+export { type MapValidation, validateMap } from './validate/validate.js';
 export * from './version.js';

@@ -1,0 +1,222 @@
+import { assetIdOf } from '../../../src/map-format/assets.js';
+import type { MapContentNames } from '../../../src/map-format/content-names.js';
+import type { MapAssetFile, MapFiles } from '../../../src/map-format/files.js';
+import { encodeLane } from '../../../src/map-format/lanes.js';
+import type { FindingPlace } from '../../../src/map-format/validate/findings.js';
+import { validateMap } from '../../../src/map-format/validate/validate.js';
+
+export const MAP = '0b8f6a52-3c1d-4e7a-9f2b-6d5c4e3a2b1c';
+export const PACK = 'c0ffee'.padEnd(64, '0');
+const EMPTY = encodeLane([]);
+/** The map's side in cells; its lattice is twice that in nodes. */
+const SIDE = 2;
+const CELLS = SIDE * SIDE;
+const cells = (value: number) => encodeLane(new Array<number>(CELLS).fill(value));
+
+/** The names of a small data pack: what the valid map names, and nothing else. */
+export const NAMES: MapContentNames = {
+  tribes: ['viking', 'bears'],
+  species: ['bears'],
+  jobs: ['carrier', 'soldier'],
+  goods: ['wood', 'stone'],
+  vehicles: ['handcart'],
+  buildings: ['headquarters'],
+  experienceTracks: ['smith_general'],
+  palettes: ['vik_man_base'],
+  houses: [{ name: 'Viking HQ', levels: [0, 1] }],
+  landscape: ['tree 01'],
+  patterns: ['meadow 01'],
+  transitions: ['meadow 1'],
+  materials: ['meadow green'],
+};
+
+type Fields = Readonly<Record<string, unknown>>;
+const header = (document: string, subMap?: string) => ({
+  document,
+  format: 1,
+  map: MAP,
+  ...(subMap === undefined ? {} : { subMap }),
+});
+
+/** A 2 x 2 meadow with nothing on it. */
+export function terrain(fields: Fields = {}, subMap?: string) {
+  return {
+    header: header('terrain', subMap),
+    width: SIDE,
+    height: SIDE,
+    materials: { names: ['meadow green'], cells: cells(0) },
+    ground: { patterns: ['meadow 01'], a: cells(0), b: cells(0) },
+    transitions: { records: [], a1: cells(0), b1: cells(0), a2: cells(0), b2: cells(0) },
+    elevation: cells(0),
+    shade: { cells: EMPTY, values: EMPTY },
+    roughness: { nodes: EMPTY, values: EMPTY },
+    roads: { nodes: EMPTY },
+    objects: { types: [], nodes: EMPTY, type: EMPTY, level: EMPTY, owners: { nodes: EMPTY, seats: EMPTY } },
+    fish: [],
+    picks: { transitions: EMPTY },
+    ...fields,
+  };
+}
+
+export const SEAT = { seat: 0, type: 'human', tribe: 'viking', colour: 'blue' };
+export const PERSON = { id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, tribe: 'viking', job: 'carrier' };
+
+/** One person seat with one carrier and an empty folder. */
+export function script(fields: Fields = {}, subMap?: string) {
+  return {
+    header: header('script', subMap),
+    seats: [SEAT],
+    relations: [],
+    relationLocks: [],
+    places: [],
+    groups: [],
+    signals: [],
+    tributes: [],
+    units: [PERSON],
+    families: [],
+    start: { papers: [], permissions: [], weather: [] },
+    folders: [{ id: 'f1', rules: [] }],
+    computer: [],
+    modules: {},
+    unparsed: [],
+    ...fields,
+  };
+}
+
+/** A rule with the given lines that fires at once. */
+export function rule(
+  id: string,
+  conditions: readonly Fields[],
+  actions: readonly Fields[],
+  fields: Fields = {},
+) {
+  return { id, active: true, visible: false, require: 'all', conditions, actions, ...fields };
+}
+
+/** A script whose one folder holds `rules`. */
+export function scriptWithRules(rules: readonly Fields[], fields: Fields = {}) {
+  return script({ folders: [{ id: 'f1', rules }], ...fields });
+}
+
+const STAMP = { release: '0.9.0', at: '2026-01-02T03:04:05Z' };
+
+export function meta(fields: Fields = {}) {
+  return {
+    header: header('meta'),
+    identity: { id: MAP, revision: 1, created: STAMP, saved: STAMP },
+    title: { pol: 'Dolina' },
+    language: 'pol',
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    checkedAgainst: { pack: PACK },
+    origin: { kind: 'editor' },
+    listing: { types: ['userSinglePlayer'] },
+    subMaps: [],
+    assets: [],
+    intended: [],
+    ...fields,
+  };
+}
+
+export const strings = (texts: Fields = {}, subMap?: string) => ({
+  header: header('strings', subMap),
+  texts,
+});
+export const briefing = (pages: readonly Fields[] = [], subMap?: string) => ({
+  header: header('briefing', subMap),
+  pages,
+});
+
+/** A sub-map's four documents, valid and empty of rules. */
+export function subMap(id: string, documents: Fields = {}) {
+  return {
+    terrain: terrain({}, id),
+    script: script({}, id),
+    strings: strings({}, id),
+    briefing: briefing([], id),
+    ...documents,
+  };
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const OGG_SIGNATURE = [0x4f, 0x67, 0x67, 0x53];
+
+/** A picture file of `length` bytes, the last telling two pictures apart, with its meta row. */
+export function picture(mark: number, length = 16) {
+  return asset('image/png', PNG_SIGNATURE, mark, length, { width: 4, height: 4 });
+}
+
+export function recording(mark: number, length = 16) {
+  return asset('audio/ogg', OGG_SIGNATURE, mark, length, {});
+}
+
+function asset(
+  type: MapAssetFile['type'],
+  signature: readonly number[],
+  mark: number,
+  length: number,
+  size: Fields,
+) {
+  const bytes = new Uint8Array(length);
+  bytes.set(signature);
+  bytes[length - 1] = mark;
+  const id = assetIdOf(bytes);
+  return { id, file: { type, bytes }, row: { id, type, bytes: length, ...size } };
+}
+
+/** The documents of a map as values, before they become files. */
+export interface Draft {
+  terrain: unknown;
+  script: unknown;
+  meta: unknown;
+  strings: unknown;
+  briefing: unknown;
+  subMaps: Record<string, Fields>;
+  assets: Record<string, MapAssetFile> | null;
+}
+
+/** A valid map a person can play, changed by `fields`. */
+export function draft(fields: Partial<Draft> = {}): Draft {
+  return {
+    terrain: terrain(),
+    script: script(),
+    meta: meta(),
+    strings: strings(),
+    briefing: briefing(),
+    subMaps: {},
+    assets: {},
+    ...fields,
+  };
+}
+
+/** The files a store holds for `map`: each document as JSON text. */
+export function filesOf(map: Draft): MapFiles {
+  const text = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
+  const texts = (documents: Fields) =>
+    Object.fromEntries(Object.entries(documents).map(([kind, value]) => [kind, text(value)]));
+  const { subMaps, assets, ...documents } = map;
+  return {
+    documents: texts(documents),
+    subMaps: new Map(Object.entries(subMaps).map(([id, sub]) => [id, texts(sub)])),
+    assets: assets === null ? null : new Map(Object.entries(assets)),
+  };
+}
+
+/** The refusals of `map`, each as `reason @ place`: the sub-map and document, then the path's parts
+ *  joined by dots. */
+export function refusalsOf(map: Draft): string[] {
+  const result = validateMap(filesOf(map), NAMES);
+  return result.ok ? [] : result.refusals.map((refusal) => `${refusal.reason} @ ${placeOf(refusal)}`);
+}
+
+/** The warnings of `map`, written as {@link refusalsOf} writes refusals. */
+export function warningsOf(map: Draft): string[] {
+  return validateMap(filesOf(map), NAMES).warnings.map(
+    (warning) => `${warning.warning} @ ${placeOf(warning)}`,
+  );
+}
+
+function placeOf(place: FindingPlace): string {
+  const document = [place.subMap, place.document].filter((part) => part !== null).join('/');
+  return [document, place.path.join('.')].filter((part) => part !== '').join(' ');
+}

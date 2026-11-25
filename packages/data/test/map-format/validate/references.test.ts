@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import { computerSeat } from '../computer-seat.js';
+import {
+  briefing,
+  draft,
+  meta,
+  PERSON,
+  picture,
+  recording,
+  refusalsOf,
+  rule,
+  SEAT,
+  script,
+  scriptWithRules,
+  strings,
+  subMap,
+  warningsOf,
+} from './fixture.js';
+
+const refused = (fields: Record<string, unknown>) => refusalsOf(draft({ script: script(fields) }));
+type Line = Record<string, unknown>;
+const refusedRule = (conditions: Line[], actions: Line[], fields: Record<string, unknown> = {}) =>
+  refusalsOf(draft({ script: scriptWithRules([rule('r1', conditions, actions)], fields) }));
+const group = (id: string, kind: string, number: number) => ({ id, kind, number });
+const POINT = { id: 'p1', kind: 'point', hx: 1, hy: 1 };
+const AREA = { id: 'a2', kind: 'area', hx: 1, hy: 1, range: 2 };
+const HOUSE = { id: 'u2', kind: 'building', hx: 2, hy: 2, seat: 0, house: 'Viking HQ', level: 0 };
+
+describe('references stage', () => {
+  it('refuses a typed line with a field the author has not filled', () => {
+    expect(
+      refusedRule([{ op: 'FindPos', player: null, point: null }], [{ op: 'ActivateMission', rule: 'r1' }]),
+    ).toEqual([
+      'references.emptyField @ script folders.0.rules.0.conditions.0.player',
+      'references.emptyField @ script folders.0.rules.0.conditions.0.point',
+    ]);
+  });
+
+  it('refuses a computer seat with an unfilled condition, combined slot or place', () => {
+    const computer = {
+      ...computerSeat(0),
+      defaultPosition: null,
+      conditions: [
+        { slot: 1, kind: 'onConditions', sticky: true, mode: 'any', slots: [7, null] },
+        {
+          slot: 2,
+          kind: 'onCreatureInRange',
+          sticky: true,
+          area: null,
+          player: 'any',
+          enemiesOnly: true,
+          soldiersOnly: true,
+        },
+      ],
+      tasks: [
+        {
+          kind: 'attack',
+          priority: 1,
+          condition: null,
+          area: null,
+          min: 1,
+          max: 2,
+          rally: null,
+          stance: 'attack',
+        },
+        {
+          kind: 'createCreatures',
+          priority: 1,
+          condition: 'always',
+          tribe: 'viking',
+          job: 'soldier',
+          point: null,
+          count: 1,
+          once: true,
+        },
+      ],
+    };
+    expect(refused({ computer: [computer] })).toEqual([
+      'references.emptyField @ script computer.0.defaultPosition',
+      'references.emptyField @ script computer.0.conditions.0.slots.1',
+      'references.emptyField @ script computer.0.conditions.1.area',
+      'references.emptyField @ script computer.0.tasks.0.condition',
+      'references.emptyField @ script computer.0.tasks.0.area',
+      'references.emptyField @ script computer.0.tasks.0.rally',
+      'references.emptyField @ script computer.0.tasks.1.point',
+    ]);
+  });
+
+  it('resolves every id a line names in its own script, strings and briefing', () => {
+    const conditions = [
+      { op: 'FindPos', player: 0, point: 'p9' },
+      { op: 'FindPosByHumans', people: 'g9', area: 'a9' },
+      { op: 'CheckMission', rule: 'r9' },
+      { op: 'PayTribute', tribute: 'tr9' },
+      { op: 'HumansDied', people: 'untagged' },
+    ];
+    const actions = [
+      { op: 'SetExternalFlag', player: 0, signal: 'sg9', flag: true },
+      { op: 'InfoShowString', player: 'every', line: 0, text: 't9' },
+      { op: 'PlayCutscene', page: 'pg9', replay: false },
+      { op: 'SetWeather', square: 'sq9', snow: true, density: 5 },
+      { op: 'StartSubMission', map: 's9' },
+      { op: 'StartSubMission', map: { campaign: 2, mission: 3 } },
+      { op: 'ExploreArea', player: 0, area: 'wholeMap' },
+    ];
+    const path = (list: string, at: number, field: string) =>
+      `script folders.0.rules.0.${list}.${at}.${field}`;
+    expect(refusedRule(conditions, actions)).toEqual([
+      `references.dangling @ ${path('conditions', 0, 'point')}`,
+      `references.dangling @ ${path('conditions', 1, 'people')}`,
+      `references.dangling @ ${path('conditions', 1, 'area')}`,
+      `references.dangling @ ${path('conditions', 2, 'rule')}`,
+      `references.dangling @ ${path('conditions', 3, 'tribute')}`,
+      `references.dangling @ ${path('actions', 0, 'signal')}`,
+      `references.dangling @ ${path('actions', 1, 'text')}`,
+      `references.dangling @ ${path('actions', 2, 'page')}`,
+      `references.dangling @ ${path('actions', 3, 'square')}`,
+      `references.dangling @ ${path('actions', 4, 'map')}`,
+    ]);
+  });
+
+  it('takes a group only in a slot of its kind, except a buildings group read as animals, which warns', () => {
+    const groups = [group('g1', 'people', 1), group('g2', 'buildings', 2), group('g3', 'animals', 3)];
+    const conditions = [
+      { op: 'FindHouses', player: 0, buildings: 'g1' },
+      { op: 'FindHouses', player: 0, buildings: 'g3' },
+      { op: 'FindAnimals', player: 0, animals: 'g2' },
+    ];
+    expect(refusedRule(conditions, [], { groups })).toEqual([
+      'references.wrongKind @ script folders.0.rules.0.conditions.0.buildings',
+      'references.wrongKind @ script folders.0.rules.0.conditions.1.buildings',
+    ]);
+    const readAsAnimals = scriptWithRules([rule('r1', conditions.slice(2), [])], { groups });
+    expect(refusalsOf(draft({ script: readAsAnimals }))).toEqual([]);
+    expect(warningsOf(draft({ script: readAsAnimals }))).toEqual([
+      'script.animalsReadBuildings @ script folders.0.rules.0.conditions.0.animals',
+    ]);
+  });
+
+  it('puts a unit into a group of its kind, a person into buildings and a vehicle, a family of people', () => {
+    const cart = { id: 'u3', kind: 'vehicle', hx: 2, hy: 1, seat: 0, tribe: 'viking', vehicle: 'handcart' };
+    const units = [
+      { ...PERSON, group: 'g2', attachedTo: ['u2', 'u3', 'u9'], crews: { vehicle: 'u2', inside: true } },
+      { ...HOUSE, group: 'g9' },
+      cart,
+    ];
+    const families = [
+      { kind: 'marry', woman: 'u1', man: 'u2' },
+      { kind: 'childOf', child: 'u9', woman: 'u1' },
+    ];
+    expect(refused({ units, families, groups: [group('g2', 'buildings', 2)] })).toEqual([
+      'references.wrongKind @ script units.0.group',
+      'references.wrongKind @ script units.0.attachedTo.1',
+      'references.dangling @ script units.0.attachedTo.2',
+      'references.wrongKind @ script units.0.crews.vehicle',
+      'references.dangling @ script units.1.group',
+      'references.wrongKind @ script families.0.man',
+      'references.dangling @ script families.1.child',
+    ]);
+  });
+
+  it("resolves a seat's, a group's, a rule's and a module's texts", () => {
+    const hero = { seat: 0, job: 'soldier', tribe: 'viking', x: 1, y: 1, hitpoints: 10, name: 't4' };
+    const fields = {
+      seats: [{ ...SEAT, name: 't1', shortName: 't2' }],
+      groups: [{ ...group('g1', 'people', 1), name: 't3' }],
+      modules: { heroes: { placed: [hero] } },
+      folders: [{ id: 'f1', rules: [rule('r1', [], [], { goalText: 't5' })] }],
+    };
+    expect(refusalsOf(draft({ script: script(fields), strings: strings({ t1: {} }) }))).toEqual([
+      'references.dangling @ script seats.0.shortName',
+      'references.dangling @ script groups.0.name',
+      'references.dangling @ script folders.0.rules.0.goalText',
+      'references.dangling @ script modules.heroes.placed.0.name',
+    ]);
+  });
+
+  it("resolves a computer seat's places", () => {
+    expect(refused({ computer: [computerSeat(0)] })).toEqual([
+      'references.dangling @ script computer.0.tasks.0.area',
+      'references.dangling @ script computer.0.tasks.0.rally',
+    ]);
+    expect(refused({ computer: [computerSeat(0)], places: [POINT, AREA] })).toEqual([]);
+  });
+
+  it("resolves a sub-map's texts in its own strings, and assets in the map's", () => {
+    const listed = meta({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
+    const named = script({ seats: [{ ...SEAT, name: 't1' }] }, 's1');
+    const subMaps = { s1: subMap('s1', { script: named }) };
+    expect(
+      refusalsOf(draft({ meta: listed, subMaps, strings: strings({ t1: { pol: 'Wikingowie' } }) })),
+    ).toEqual(['references.dangling @ s1/script seats.0.name']);
+  });
+
+  it('takes a picture where a page shows one and a recording where it plays one', () => {
+    const image = picture(1);
+    const voice = recording(2);
+    const assets = { [image.id]: image.file, [voice.id]: voice.file };
+    const page = {
+      id: 'pg1',
+      label: 'Wstęp',
+      layout: [
+        { kind: 'title', text: 't1' },
+        { kind: 'picture', asset: voice.id },
+        { kind: 'voice', assets: { pol: image.id, eng: voice.id } },
+      ],
+    };
+    const converted = {
+      id: 'pg2',
+      label: 'Koniec',
+      converted: { pol: [{ kind: 'picture', file: `${'f'.repeat(16)}.png`, width: 4, height: 4 }] },
+      voices: { pol: { 3: image.id } },
+    };
+    const listed = meta({ assets: [image.row, voice.row], picture: voice.id });
+    expect(refusalsOf(draft({ meta: listed, assets, briefing: briefing([page, converted]) }))).toEqual([
+      'references.wrongKind @ meta picture',
+      'references.wrongKind @ briefing pages.0.layout.1.asset',
+      'references.wrongKind @ briefing pages.0.layout.2.assets.pol',
+      'references.dangling @ briefing pages.1.converted.pol.0.file',
+      'references.wrongKind @ briefing pages.1.voices.pol.3',
+      'references.dangling @ briefing pages.0.layout.0.text',
+    ]);
+  });
+});

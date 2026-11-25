@@ -26,7 +26,7 @@ export function documentHeader<const Kind extends MapDocumentKind>(document: Kin
 export interface DocumentPlace {
   readonly document: MapDocumentKind;
   readonly map: MapId;
-  readonly subMap: SubMapId | null;
+  readonly subMap: string | null;
 }
 
 /** The first field in which a header differs from the place it was read at; null stands for the main map. */

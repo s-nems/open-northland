@@ -35,7 +35,9 @@
   conversion view, the few IR rows a converter lifts an original map with, and the ground material
   rules it lifts by. `derive/` computes the lanes a map does not store (continents, slope shade,
   roughness); the simulation reads two of them, so `src/map-format/` stays integer-only and deterministic,
-  and the sim hygiene scan covers it.
+  and the sim hygiene scan covers it. `validate/` is the loader's check of a map's files, one file
+  per stage, with the reason and warning ids in `findings.ts`; it reads content only through the
+  names view of `content-names.ts`.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 
