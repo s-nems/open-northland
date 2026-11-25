@@ -1322,9 +1322,15 @@ rebuilt block fits the stamp budget and every map loads faster.
   colours and the in-place lift read `terrainNodesOf`), `aPosition` as f32 pairs (the lift writes `y` at
   `2v + 1`) and `aBrightnessUV` only on meshes that sample the shading lane: a block holding a mesh
   without it is re-meshed on a height edit. A block is torn down in `GroundBlocks.remesh` through
-  `destroyTerrainMeshes`, which frees each mesh's own texture view; shared shaders change what it frees.
-  `test/gpu/terrain/terrain-layer.test.ts` (every block against a full set) and the probe's real-map
-  check guard the geometry.
+  `destroyTerrainMeshes`, which frees each mesh's geometry and shader; the page views and the map's
+  bind groups stay with the map (`TerrainMaterials`). `test/gpu/terrain/terrain-layer.test.ts` (every
+  block against a full set) and the probe's real-map check guard the geometry.
+- From M3-02c, for every package that draws terrain: a block is written through `BlockWriter`
+  (`gpu/terrain/block-writer.ts`), the cell triangles through `CellTriangles`, and the shaders come from
+  `TerrainMaterials` (`gpu/terrain/materials.ts`), the only place that may make a shader of the
+  `shaded-terrain` and `tinted-terrain` programs: Pixi binds a program's resources by the bind-group
+  layout of the first shader drawn with it, and these shaders put the map's lane, water clock and cover
+  in one group per map. Meshing stays on the main thread.
 
 #### M3-02b Region rebuild of objects and minimap (medium)
 Goal: object sprites and decor chunks standing in the box, and the minimap cells, follow an edit.
@@ -1394,6 +1400,11 @@ history.
   through the bridge's `moveMapObjects` call (M2-08) in the same frame as `updateTerrainRegion`; its cost
   is in M3-02b's Result line. The shore waves (`setGroundWaves`) bake their lift at load and
   `GroundWaveLayer` has no move seam: this package gives them a way to follow a „Woda” edit.
+- From M3-02c: the renderer's share of a radius-5 ground stamp, `updateTerrainRegion` alone, medians:
+  1.5 to 1.6 ms at a random place and 2.6 ms on a block corner (four blocks rebuilt), 3.1 ms with the
+  next frame, on 650 x 650; 1.6 ms, 3.1 to 3.2 ms and 3.6 to 3.7 ms on 1000 x 1000. That leaves about
+  5 ms of the 8 ms for the editor's own work on the worst box. The height path is unchanged (0.13 to
+  0.26 ms). Apple M2 Pro, Chromium 158 headless, load 4.6 to 5.6 on 10 cores.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
@@ -1860,9 +1871,16 @@ where it misses its target.
   resizes to such a map, names the limit and points the author to the desktop app. Measure the
   editor's memory at 1000 x 1000 in both, first cut the vertex (shared vertices, values
   read from lane textures, page copies kept only for attributes the editor rewrites), and add the
-  browser notice only for what still does not fit. Its wording goes to the owner with UI.md. A full
-  `setTerrain` takes 1.0 s and 2.3 to 2.5 s; M3-02c's typed-array mesher brings its meshing to 372 and
-  872 ms.
+  browser notice only for what still does not fit. Its wording goes to the owner with UI.md.
+- From M3-02c: `TerrainLayer.set` takes 295 ms on 650 x 650 and 737 ms on 1000 x 1000, of which
+  meshing 214 and 568 ms (958 and 2289 ms before); the geometry's memory is unchanged, and a map keeps
+  a writer's scratch arrays (up to about 1.2 MB) and a node table (about 0.26 MB) beside it. Two points
+  stay open. Destroying a whole map still grows faster than the map (79 ms on 650 x 650, 596 ms on
+  1000 x 1000): each mesh's shader subscribes to its page sources on eight slots, the unused ones
+  padded with its first page, so a popular page's listener list grows with the map. Cutting it changes
+  the page bindings, for example a 1 x 1 page in the unused slots. A freed block's geometry leaves its
+  buffers, GPU memory and the typed arrays behind them, to Pixi's GC, which frees what was unused for
+  60 s; destroying the buffers with the geometry would free them at once.
 - Verify: the numbers in the report, each with scenario, tool and machine.
 
 #### M10-05 Contracts and docs (small)

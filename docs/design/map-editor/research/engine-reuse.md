@@ -56,22 +56,25 @@ that imports any of this while app imports the editor is a cycle. See "Proposed 
 
 ## 2. Rendering a changing map
 
-Terrain is built once per `setTerrain`:
+Terrain is built once per `setTerrain` and redrawn by box after an edit:
 
-- `TerrainLayer.set` (`render/gpu/terrain/terrain-layer.ts:110`) destroys every mesh and rebuilds the
-  whole map. The renderer says "Call once per map, and again after a terrain edit"
-  (`render/gpu/world-renderer/world-renderer.ts:355`).
-- It is chunked: 32 x 32 cell blocks (`TERRAIN_CHUNK_TILES`, `render/gpu/terrain/geometry.ts:13`; split in
-  `buildChunks`, `:103`), one mesh per texture page per paint layer per block, culled per block
-  (`terrain-layer.ts:295`). The per-block callback exists, but no public call rebuilds one block.
+- `TerrainLayer.set` (`render/gpu/terrain/terrain-layer.ts:114`) builds the whole map once per map
+  (`WorldRenderer.setTerrain`, `render/gpu/world-renderer/world-renderer.ts:370`).
+  `WorldRenderer.updateTerrainRegion` (`:391`, `TerrainLayer.updateRegion`, `terrain-layer.ts:168`)
+  redraws an edited box: a height edit lifts the vertices in place, a ground edit re-meshes the blocks
+  the box meets; `finishTerrainEdit` (`:403`) runs what reads the whole map at a stroke's end.
+- It is chunked: 32 x 32 cell blocks (`TERRAIN_CHUNK_TILES`, `render/gpu/terrain/geometry.ts:19`; split in
+  `buildChunks`, `:162`), kept by place in `GroundBlocks` (`ground-blocks.ts:28`) and culled per block
+  (`terrain-layer.ts:239`). `BlockWriter` (`block-writer.ts:89`) meshes a block into typed arrays: a
+  mesh per flat tint, then the textured pages layer by layer, up to eight pages to a mesh.
 - Everything the ground shows is baked into the map document (`packages/data/src/schema/maps/terrain/file.ts:21`):
-  per-triangle pattern picks `ground.a/b`, transition lanes `a1/b1/a2/b2` (`build-ground.ts:129`), height
+  per-triangle pattern picks `ground.a/b`, transition lanes `a1/b1/a2/b2` (`build-ground.ts:189`), height
   `elevation`, baked shading `brightness`, plus sim lanes `typeIds`, `continents`, `roughness`, `tints`.
 - Whole-map derived state inside `set`: the shading lane (`render/data/terrain/hillshade.ts:38`) uploaded as
   one R8 texture, the water field (`render/data/terrain/water.ts:98`), the vertex-colour index over every
-  mesh, the road layer, and the weather ground's water mask (`world-renderer.ts:359`).
-- Incremental precedents: roads re-mesh only changed visible blocks (`terrain-layer.ts:182`); vertex colours
-  rewrite only the changed nodes (`terrain-layer.ts:278`).
+  mesh, the road layer, and the weather ground's water mask (`world-renderer.ts:375`).
+- Incremental precedents: roads re-mesh only changed visible blocks (`terrain-layer.ts:201`); vertex colours
+  rewrite only the changed nodes (`terrain-layer.ts:222`).
 
 Landscape objects and decor are incremental already:
 

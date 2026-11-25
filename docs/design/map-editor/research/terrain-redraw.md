@@ -244,8 +244,8 @@ and on the GPU. The heap column is the headless run with every sprite loaded.
 
 ## Seams in the renderer
 
-The spike found sixteen seams. M3-02a opened those of the ground and M3-02b those of the objects and
-the minimap cells; the mesher's are open.
+The spike found sixteen seams. M3-02a and M3-02c opened those of the ground, M3-02b those of the
+objects and the minimap cells.
 
 In place (`packages/render/src/gpu/`, `packages/render/src/data/terrain/` and `data/minimap/`):
 
@@ -258,10 +258,19 @@ In place (`packages/render/src/gpu/`, `packages/render/src/data/terrain/` and `d
   meets two cells out and swaps each in at its child index, shown as before; a height edit rewrites the
   lifted `y` of the vertices on its nodes through the per-mesh node ids and uploads that byte span, and
   re-meshes only a block whose flat triangles bake their shade. Every block's cull box is refitted when
-  the highest lift grows. A freed block also frees its meshes' texture views.
+  the highest lift grows. A freed block frees its meshes' geometry and shaders.
 - The ground mesher is made once per map (`texturedMesher`, `flatMesher`) and reads the water field, the
   weather cover and the name dictionaries as they are when a block is meshed; a dictionary may only
   grow at its end (`appendedNames`).
+- `terrain/block-writer.ts` writes a block in two passes: each triangle's corners into scratch arrays
+  kept per map, tagged with their batch (a page in a layer, or a flat tint), then every mesh sized once
+  and filled in paint order: flat tints, base pages, the under-transitions, the top transitions, and
+  consecutive shaded batches in one mesh of up to eight pages that agree on manual sampling, each
+  vertex naming its page. A block starts clean whatever the block before it left.
+  `terrain/cell-triangles.ts` takes each node's lift, lane UV and water once per block. In `terrain/materials.ts` each mesh keeps its own shader, but the
+  sources every mesh binds (the shading lane, the water clock, the weather cover) sit in one bind group
+  per map, and the page views are one per page: freeing a block walks only its pages' listener lists,
+  and a resized cover is rebound once.
 - `terrain/shading-lane.ts` recomposes the shading lane over a box (`composeShadingBox`), writes its
   padded rows and uploads them through Pixi's ranged `BufferImageSource.update(start, end)`.
 - `WaterGrid` keeps the water fractions and their neighbourhood and recomputes a box; a land map takes
@@ -279,14 +288,6 @@ In place (`packages/render/src/gpu/`, `packages/render/src/data/terrain/` and `d
   height field, so nothing is refitted. A pair that batches otherwise is removed and added.
 - `writeCellColoursInBox` rewrites a box of the per-cell ground colours that the minimap and
   `GroundTone` read.
-
-Open:
-
-- The mesher and the shaders (M3-02c): `buildGround`, `ChunkBatcher` and `meshGeometry` build through
-  `number[]` and a merge copy; the two-pass typed-array writer gives the same geometry and shortens a map
-  load (950 to 372 ms of meshing at 650 x 650). One `Shader` per mesh, subscribed to the shared sources,
-  makes teardown scale with the map; one shader per page set and layer, or shaders kept across a
-  rebuild, removes it.
 
 ## Not measured
 
