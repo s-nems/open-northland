@@ -155,7 +155,9 @@ UI.md specifies the layouts, controls, keys and states.
   room choice, closed).
 - Teams, attitudes between seats in each direction, and their locks.
 - Starts: headquarters, settlers, buildings with level and stock, vehicles, signposts, families; a
-  start can be copied to other seats. Start papers, map bans and trade agreements.
+  start can be copied to other seats. A seat's start is its headquarters, or its first unit when it has
+  none (FORMAT.md "Places, groups, units"); a seat a person may take needs at least one unit before the
+  map plays. A scenario may start a player with people only. Start papers, map bans and trade agreements.
 - Lobby settings per seat, the match goal table, and room defaults. Ore yield is the only room
   setting a map presets.
 - Marking a seat as computer-run is enough: the engine's computer player plays it. The per-seat
@@ -187,7 +189,8 @@ UI.md specifies the layouts, controls, keys and states.
   it, and rules pick it from a list. Moving a place updates every rule; each place lists the rules
   that use it. A distance or position typed into a field is drawn on the map as it is typed.
 - Groups are named sets of people, buildings, animals or vehicles, picked on the map or created from
-  a field. The script's group numbers stay hidden; "wszyscy ludzie gracza" is its own entry.
+  a field. The script's group numbers stay hidden; "wszyscy bez grupy", the script's group 0 (everyone
+  of every player who is in no group), is its own entry with a warning.
 - Signals between rules and computer plans, and tributes, are named objects; their slots stay hidden.
 - Rules sit in collapsible folders ("Folder") of one level, named and counted, in run order, with a
   search over the sentence text and filters. Each rule shows what uses it.
@@ -262,8 +265,9 @@ set of things "Grupa", a vehicle "Wehikuł", the modules "Dodatki". GLOSSARY.md 
 ## Validation
 
 - The game loads a map only when its documents pass the checks FORMAT.md "Validation" lists, in that
-  order. A map that fails is refused with the first reason; the game lists it greyed out and the
-  editor opens it as a draft.
+  order; for a map made in the editor they include that every seat a person may take owns at least one
+  unit. A map that fails is refused with the first reason; the game lists it greyed out and the editor
+  opens it as a draft.
 - A map made in the editor that names content the player's data pack lacks (a building, good, job,
   object or tribe) is refused with the list of missing names and the pack it was checked against.
 - A converted original keeps today's behaviour: a line naming unknown content stays a raw line with a
@@ -351,11 +355,12 @@ say which release a newer map needs.
 - Reuse the game's existing UI art first. Goods, buildings, settlers, objects and animals always show
   the game's own sprites.
 - Raster art the game does not have (tool icons, panel chrome, empty-state and recipe pictures,
-  marks for places and groups) is generated with the OpenAI image API, which the owner prefers for
-  its quality, under the owner's API access rules.
-- Pictures are generated during implementation, by the agent building the part that needs them, in
-  bounded batches the owner reviews. Until then a mockup marks a missing picture as a placeholder
-  instead of a hand-drawn substitute.
+  marks for places and groups) is produced under the owner's art process, during implementation, for
+  the part that needs it, in bounded batches the owner reviews. Approved pictures land in
+  `packages/app/src/assets/ui/` as plain reviewed files and join the reviewed list of
+  `scripts/check-repository-assets.mjs`; generation sources and recipes are not committed in this
+  repository. Until then a mockup marks a missing picture as a placeholder instead of a hand-drawn
+  substitute.
 
 ## Review of the interface
 

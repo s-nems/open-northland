@@ -32,7 +32,7 @@ its labels, and search matches "misja", "mission", "trigger" and "wyzwalacz".
 | Księga misji | Mission book | `missionBook.tabsLabel` |
 | Odprawa | Briefing | `missionBook.noBriefing`; alias: cutscene, `PlayCutscene` |
 | Gracz 0 to 15 | Player 0 to 15 | the script numbers of the sim's 16 seats (SPEC "Naming"); the word "gracz" as in `tradeForeignHouse` |
-| Dzikie / Wszyscy gracze | Wild / Every player | script player 20, only where the opcode reads it so |
+| Dzikie / Wszyscy gracze | Wild / Every player | script player 20, only where the opcode reads it so (FORMAT.md "Identifiers": `'wild'`, `'every'`) |
 | Grupa | Group | SPEC "Rules"; alias: mission object id, etykieta, tag; the number |
 | Punkt, Obszar | Point, Area | SPEC "Rules"; alias: the coordinates |
 | Hex | Hex | Knowledge distances ("Zwiadowca widzi na 12 hexów"); one step between neighbouring script nodes (FORMAT.md units) |
@@ -106,22 +106,31 @@ shows the picked value in its place. `[...]` is a part shown only when it is set
 | `{range}` | a distance in hexes: steps between nodes of the half-cell lattice, hexagon metric | a number with "hex" | 9 |
 | `{point}` | a named point (Punkt); its coordinates are script nodes | the name in quotes | 16, 17 |
 | `{area}` | a named area (Obszar): a point and a range in hexes, a hexagon | the name in quotes | 16, 17, 9 |
-| `{square}` | a named area drawn as a square: a point and a half side (weather only) | the name in quotes | 16, 17, 9 |
-| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group; the mission object id stays hidden | the name in quotes | 10, 12, 14 |
+| `{square}` | a named square (Kwadrat): a point and a half side in hexes, a place of its own kind (weather only) | the name in quotes | 16, 17, 9 |
+| `{people}`, `{vehicles}`, `{houses}`, `{animals}` | a named group of the slot's kind (FORMAT.md groups `people`, `vehicles`, `buildings`, `animals`); the mission object id stays hidden; or „wszyscy bez grupy”, below | the name in quotes | 10, 12, 14 |
 | `{rule}` | another rule | its name in quotes | 21 |
 | `{tribute}` | a named tribute; the editor assigns the slot 0 to 39 | the name in quotes | 28 |
 | `{attitude}` | friendly, neutral, hostile | the diplomacy window's adjective | 25 |
 | `{text}` | a line of the map's string table, in the language shown beside the field | quoted text | 27 |
-| `{page}` | a briefing page | its title in quotes | 34 |
-| `{sound}` | a sound effect | its name | 26 |
+| `{page}` | a briefing page | its name (the page's `label`) in quotes | 34 |
+| `{sound}` | a sound effect: the stored number is the script's sound id, which the sound bank binds by `logicSoundType` | its name, or the number while the name list is not reachable (M0-S3) | 26 |
 | `{traits}` | the human behaviour mask (MISSIONS.md "Human behaviour flags") | preset name or a list of traits | 29 or 7 |
 | `{signal}` | an external AI flag, 0 to 99 | its name in quotes | 24 |
 | `{line}` | an info line („wiersz informacji”), 0 to 4 | 1 to 5, top to bottom | 36 |
 | `{marker}` | a screen marker slot, 0 to 9 (R59) | the slot number | 14 |
-| `{chest kinds}` | the reward category mask of a chest (R51, R100) | a list of categories | 7 |
+| `{chest kinds}` | the reward category mask of a chest (R51, R100): 1 soldiers, 2 tower, 4 catapult, 8 goods, 16 buildings, 32 empty, 64 potions, 128 amulets, 256 wolves, 512 armours, 1024 lions ([MISSIONS.md](../../formats/MISSIONS.md)) | a list of categories | 7 |
 | `{tint}` | a vertex colour index (R68, R97) | a swatch | 7 |
-| `{map}` | a sub-map of the map (single-player only), or the campaign id and map id pair of a separate map | its name | 31, 22 |
+| `{map}` | a sub-map of the map (single-player only), or the campaign id and map id pair of a separate map | its name; a pair shows as „kampania {campaign}, mapa {mission}” | 31, 22 |
 | `{on/off}` | a boolean | a word pair in the sentence | 32 |
+
+In the tables below `[...]` marks an optional part, shown only when set, or, beside an `{on/off}` slot, the
+words the sentence uses when the slot is off: „zablokuj [odblokuj]” reads „zablokuj” when on and
+„odblokuj” when off. The Slots column says which: an `on/off` slot takes the second reading.
+
+An optional part stores its neutral value while unset (FORMAT.md "Typed lines"): a group part
+`'untagged'` (`BuildHumans`: `'keep'`), a tribe part the seat's own tribe, a behaviour part 0, a size
+part 0. The sentence hides a part holding its neutral value; the `[tribe: …]` label also hides when the
+value equals the seat's tribe.
 
 `Uses` counts lines over the 124 corpus sidecars MISSIONS.md counts. `C` marks the common subset
 (section 2). `group→` marks a condition that puts what it counts into a group.
@@ -165,12 +174,18 @@ The rule line reads **„Gdy <warunki>: <skutki>.”**, then **„Raz.”** or *
 | any one | Gdy A lub B: | When A or B: |
 | at least half | Gdy co najmniej połowa z warunków jest spełniona: | When at least half of the conditions hold: |
 | none | Gdy żaden z warunków nie jest spełniony: | When none of the conditions holds: |
-| no condition | Od razu po włączeniu: | As soon as it is switched on: |
+| no condition, on at start and nothing switches it on | Na początku gry: | At the start of the game: |
+| no condition, otherwise | Od razu po włączeniu: | As soon as it is switched on: |
 | only a time condition, rule on at start and never switched on again | Po 10:00 gry: | After 10:00 of play: |
 | only a time condition, repeating | Co 10:00: | Every 10:00: |
 
-Several actions are joined by commas, the last by „i”: „pokaż odprawę „Atak”, wyślij grupę „Fala”
-do punktu „Wioska” i włącz regułę „Fala 2”.”
+The select that picks the case shows UI.md's labels: „wszystkie warunki naraz”, „którykolwiek z
+warunków”, „co najmniej połowa warunków”, „żaden z warunków” (English: all at once, any of them, at
+least half, none of them).
+
+Several actions are joined by „, potem” / ", then", because they run in order: „pokaż odprawę „Atak”,
+potem wyślij grupę „Fala” do punktu „Wioska”, potem włącz regułę „Fala 2”.”. Conditions are joined by
+the lead's word („i”, „lub”) or listed after the „co najmniej połowa” and „żaden” leads with commas.
 
 ### Time and rule flow
 
@@ -420,6 +435,10 @@ game's words (settings "Pogoda").
 | R77 | `InfoCountSoldiersInArea` | player, line, text, area, n | 0 | | player {player} sees on info line {line}: "{text}" with the live count of soldiers in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę żołnierzy w obszarze {area} |
 | R78 | `InfoCountAnimalsInArea` | player, line, text, species, area, n | 8 | | player {player} sees on info line {line}: "{text}" with the live count of {species} in area {area} | gracz {player} widzi w wierszu informacji {line}: „{text}” i bieżącą liczbę w obszarze {area}: {species} |
 
+R101 and R102 show their `n` as the optional part „[co {n}. znacznik]” / "[every {n}th marker]", hidden at 1.
+R54's age slot (`job`) is written `adult_animal`, the value of every corpus line, and not shown; a line
+with another value shows it as „[wiek: {job}]”.
+
 "Trzęsienie ziemi", "magiczny krąg", "znacznik" and "wiersze informacji" are the game's own words for
 these effects; the content catalogue's scene "Prezentacja skryptu" says „wypisuje dwa wiersze
 informacji w prawym górnym rogu”. The three markers stay apart by their qualifier: R59 is a marker on the map, R36 a
@@ -493,17 +512,17 @@ Each concept below names the trap and how the UI handles it.
 | --- | --- | --- |
 | Rule state | `active` 0/1 at load; cleared on firing; `ActivateMission` sets it | "Włączona na starcie" checkbox in the rule header. At play: Wyłączona, Czeka, Zadziałała |
 | Raz / Powtarzaj | the active flag clears before the actions run; 617 corpus rules switch themselves on again (`ActivateMission` of their own index) | The "Raz / Powtarzaj" switch, "Raz" by default. "Powtarzaj" writes the self-activation as the rule's last action and hides it; the editor recognises that shape in existing maps and leaves a self-activation elsewhere as an ordinary line |
-| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10:00:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „i nie częściej niż co [1:00]”, stored as an ordinary `TimeGone` condition (UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj (sprawdzana co 3 s, dopóki warunki są spełnione)” and carries a warning |
+| Pause of a repeating rule | conditions are levels, so a repeating rule without a time condition fires at every check while they hold | A repeating rule has one interval, its time condition. A rule with a time condition repeats at it („Co 10:00:”) and gets no pause. Only a rule without one gets the pause when it is switched to „Powtarzaj”: the last line of Warunki, „i nie częściej niż co [1:00]”, stored as an ordinary `TimeGone` condition that stays last (FORMAT.md "Interval and pause": a last `TimeGone` that is not the only condition is the pause; UI.md "Opened rule"). Removing the pause, or an existing repeating rule without a time condition, reads „Powtarzaj (sprawdzana co 3 s, dopóki warunki są spełnione)” and carries a warning |
 | Rule clock | `TimeGone` counts from the activation tick; a never-activated rule holds clock 0 | „Po 10:00 gry” for a rule on at start that nothing switches on again; „minęło 10:00, odkąd tę regułę włączono” otherwise; „co 10:00” in a repeating rule |
 | Check cadence | a pass every 36 ticks (3 s) plus one at load | Times shown as mm:ss; a hint that the game acts within 3 seconds of the time |
-| How many must hold | `successfullif` 0 all, 1 any, 2 at least half, 3 none; other values never | A dropdown "wszystkie / któryś / co najmniej połowa / żaden" that also changes the joiner: „i”, „lub”. Corpus: 6,350 all, 628 any, 244 none, 12 half. The pause condition works as a pause only under "wszystkie"; under the others the check list warns |
-| No conditions | holds at once under all, half and none; never under any | „Od razu po włączeniu:”; under "któryś" a warning |
+| How many must hold | `successfullif` 0 all, 1 any, 2 at least half, 3 none; other values never | A select with UI.md's four labels („wszystkie warunki naraz”, „którykolwiek z warunków”, „co najmniej połowa warunków”, „żaden z warunków”) that also changes the joiner: „i”, „lub”. Corpus: 6,350 all, 628 any, 244 none, 12 half. The pause condition works as a pause only under "wszystkie"; under the others the check list warns |
+| No conditions | holds at once under all, half and none; never under any | „Na początku gry:” or „Od razu po włączeniu:”; under „którykolwiek z warunków” a warning |
 | Order | rules visited by index; one switched on by an earlier rule fires in the same pass; a briefing stops the pass after its rule | List order is run order. A rule with "pokaż odprawę" carries a note „dalsze reguły czekają na następne sprawdzenie” |
 | Actions after switching off | `DeactivateMission` or `DisableAll` does not stop the rest of the issuing rule's actions | Nothing to hide; the sentence reads correctly |
 | Three ways to ask about a rule | `IfMissionIsActive` reads the flag; `IsMissionDone` reads the stored result of the last check, true after firing until re-armed and true for a never-checked "none" rule; `CheckMission` evaluates now without firing and redraws random timers | „jest włączona (czeka na swoje warunki)”, „już zadziałała”, „jej warunki są w tej chwili spełnione”. The third is advanced and warns when the target has a timer and is never switched on |
 | Mission objectives | `visible` plus `description`; a missing `description` reads string 0, `-1` hides | A "Pokaż w celach misji" switch with the text edited inline; the editor always writes an explicit description |
 | Main objective line | an active, visible, described rule with only `True` and a briefing stays listed until the player wins | The opening briefing recipe offers it as "główny cel" |
-| Groups | a mission object id names a group, not one object; 0 is every human without an id, which is nearly everyone | Named groups ("Bjarni", "Fala 2"), picked on the map or created from the slot; the number sits in an advanced field and search finds it. "Wszyscy ludzie gracza" is its own entry. Id 0 only through an explicit „wszyscy bez grupy” entry with a warning. Imported groups start as „Grupa 200” |
+| Groups | a mission object id names a group, not one object; 0 names every object never given an id, of every player, which is nearly everyone ([MISSIONS.md](../../formats/MISSIONS.md) "Mission object ids") | Named groups ("Bjarni", "Fala 2"), picked on the map or created from the slot; the number sits in an advanced field and search finds it. Id 0 is the entry „wszyscy bez grupy (wszyscy gracze)”, stored as `'untagged'`; its sentence says „każdy, kto nie należy do żadnej grupy, u wszystkich graczy”, the line's own player field does not narrow it, and the check list warns on its use. To act on everyone of one player the catalogue offers the player-scoped lines instead (G22, R16, R44, R49, R53, R70). Imported groups start as „Grupa 200” |
 | Conditions that fill a group | `BuildHumans`, `BuildHouses`, `BuildVehicles` put what they count into the group (12345 skips it for humans) | The group part is optional and reads „[każdy z nich trafia do grupy ...]” |
 | Amount 0 | the counting goals still need one match; the area and death goals hold at 0 | Amount fields start at 1; 0 warns with the opcode's meaning |
 | Empty group | `HumansDied` holds when nobody is in the group, including a group nothing has filled yet | The sentence says „nie ma nikogo żywego”; the check list warns when no placement or earlier action fills the group |
@@ -553,7 +572,7 @@ is a warning at the top of the check list, never an error: the game loads it (SP
 
 No rule problem stops the export: a map the game would refuse exports as a draft (SPEC "Validation").
 Every finding in this file is a warning unless the rebuilt format makes the game refuse the document
-(for example a reference to a rule, group or place that no longer exists). Such a finding sits under
+(for example an empty field left by deleting the rule, group or place it named). Such a finding sits under
 the check list's blocking heading, and the draft carries it as its reason.
 
 ## 4. Parameter pickers
@@ -563,32 +582,45 @@ the check list's blocking heading, and the draft carries it as its reason.
 | player, player2 | dropdown of the Players stage roster: script number, colour, name; plus "dzikie" or "wszyscy gracze" where valid | no |
 | tribe, species, job, vehicle type, house type, good | dropdown from content in the game's names, filtered by tribe where the opcode pairs them; icons from the game's art | no |
 | building and level | dropdown of the tribe's house records, each named with its level as the game names it | no |
-| landscape | searchable list of landscape graphics with a thumbnail and the allowed size range | no |
-| n, level | number field with the opcode's bounds | no |
+| landscape | searchable list of landscape graphics with a thumbnail and the allowed size range; without the size range (M0-S3), size 0..255 | no |
+| n, level | number field from 0 (counts in a condition from 1, RULES.md section 3 "Amount 0") to 2147483647; a level from the content's levels for that kind; a film 0..2147483647; overlay and marker 0..9 | no |
 | time | mm:ss field that also accepts seconds ("600") | no |
 | point | named points, „Wskaż na mapie” (click, then name it), or typed x, y in script nodes (labelled hexy) drawn on the map as typed | yes |
 | area | named areas, „Wskaż na mapie” (click the centre, drag the range), or typed centre and range in hexes drawn as typed; the covered hexagon shows | yes |
-| square | as area, with a half side instead of a range (weather) | yes |
+| square | named squares, „Wskaż na mapie” (click the centre, drag the half side), or typed centre and half side in hexes; a square place is its own list beside points and areas | yes |
 | range alone (between two groups) | number field in hexes with a ruler drawn around the first group's placement as typed | yes |
 | land of a point | a point; highlights its land | yes |
-| people, vehicles, houses, animals | named groups, „wszyscy ludzie gracza”, „nowa grupa”, or „wskaż na mapie”, which puts the clicked placement into the group | yes |
+| people, vehicles, houses, animals | named groups of the slot's kind, „wszyscy bez grupy (wszyscy gracze)” (`'untagged'`, with a warning), „nowa grupa”, or „wskaż na mapie”, which puts the clicked placement into the group | yes |
 | rule | searchable rule list with a "przejdź" link | no |
-| tribute | the map's tributes; „nowy trybut” opens the tribute form | no |
+| tribute | the map's tributes; „nowy trybut” creates one and opens its form (below) | no |
 | attitude | three buttons: przyjazny, neutralny, wrogi | no |
 | text | inline text field with the language it writes shown beside it; a missing translation counts in the Texts stage | no |
-| page | list of briefing pages with a preview; „nowa strona” opens the Texts stage | no |
-| sound | list of sound groups by name (the sound bank's `logicSoundType` binding) with a play button | no |
-| traits | checklist of behaviour bits, presets from the corpus masks: 272507 (strażnik w miejscu), 8315 (postać fabularna), 512 (powolny), 8192 (agresywny), 16384 (duch), 32 (bez rozkazów) | no |
-| chest kinds | checklist of the 11 categories | no |
-| signal | a named signal shared with the seat's computer table, or „nowy sygnał” | no |
+| page | list of briefing pages by name with a preview; „nowa strona” opens the Texts stage | no |
+| sound | list of sound groups by name (the sound bank's `logicSoundType` binding) with a play button; a number field 0..2147483647 until M0-S3 confirms the list is reachable | no |
+| traits | checklist of behaviour bits, presets from the corpus masks: 272507 (strażnik w miejscu), 8315 (postać fabularna), 512 (powolny), 8192 (agresywny), 16384 (duch), 32 (bez rozkazów). `SetAnimal` offers the mask as one number field, since no animal bit is named | no |
+| chest kinds | checklist of the 11 categories of the slot table, in that order | no |
+| signal | a named signal shared with the seat's computer table, or „nowy sygnał”, which takes the lowest free slot 0..99 | no |
 | line | buttons 1 to 5, top to bottom | no |
-| map | sub-maps of the map (SPEC "Sub-maps"); they play in single-player only | no |
-| tint | swatch palette from the vertex colour table | no |
+| map | sub-maps of the map (SPEC "Sub-maps"); they play in single-player only. `AllowMap` and `CloseMap` take two number fields, campaign and mission | no |
+| tint | swatch palette from the vertex colour table; a number field 0..255 until M0-S3 confirms the table is reachable | no |
 | marker, overlay | number 0 to 9 with a preview | no |
 | on/off | a word pair in the sentence ("otwórz"/"zamknij", "deszcz"/"śnieg", "z załogą"/"bez") | no |
 
 Map interaction is needed for point, area, square, land, ranges between groups, and group picking. A
 selected rule draws all its places on the map at once, labelled with their names.
+
+**Tributes and signals.** Both are named objects of the script document (FORMAT.md `tributes`,
+`signals`): a name and a slot the editor assigns. The tribute form, opened from the slot picker or the
+„Trybuty i sygnały” list of the Reguły stage (UI.md "Reguły"), edits the name and lists the lines that
+use the tribute; its payer, receiver, text and goods are the `CreateTribute` and `AddTributeGoods` lines
+of the rules, each a link. The form's „Dodaj regułę otwierającą” writes one rule, on at start, with
+`CreateTribute` and one `AddTributeGoods` per good, into the selected folder. The signal form edits the
+name and lists the rules that send it and the computer conditions that wait for it.
+
+**Shortcuts.** „w obie strony” writes two `SetDiplomacy` lines, A toward B then B toward A, with the
+same attitude; „odblokuj” writes `AllowX` then `EnableX` for the same seat, tribe and name. On load the
+editor shows two adjacent lines of exactly that shape as one line with the shortcut on; any other pair
+stays two lines.
 
 ## 5. Recipes (Gotowe reguły)
 
@@ -599,14 +631,14 @@ by elimination and a time limit are not recipes; "Jak kończy się gra" writes t
 
 ### 1. Odprawa na start (Opening briefing)
 Asks: the briefing text; a main objective line for the mission objectives (optional).
-Writes: "Odprawa na start", on at start: „Od razu po włączeniu: pokaż odprawę {page} i niech księga
-misji otwiera się na niej.” With a main objective line the rule is also shown in the mission
+Writes: "Odprawa na start", on at start: „Na początku gry: pokaż odprawę {page} i niech księga misji
+otwiera się na niej.” With a main objective line the rule is also shown in the mission
 objectives with that text. Corpus: 134 rules have exactly this shape.
 
 ### 2. Porażka po śmierci postaci (Lose when a character dies)
 Asks: the character (pick on the map; the recipe puts it into a group); who loses; a defeat page.
 Writes: "Porażka", on at start: „Gdy w grupie {hero} nie ma nikogo żywego: pokaż odprawę {page},
-gracz {player} przegrywa i wyłącz wszystkie reguły.” Corpus: 256 rules pair `HumansDied` with
+potem gracz {player} przegrywa, potem wyłącz wszystkie reguły.” Corpus: 256 rules pair `HumansDied` with
 `MissionFailed`, 194 with `DisableAll`.
 
 ### 3. Fale ataków (Attack waves)
@@ -615,7 +647,7 @@ interval, number of waves or endless. The recipe opens with „Jak ma atakować 
 attacks by itself (the default, nothing to write), the recipe is the second answer, the siege module
 the third.
 Writes: "Fala", on at start, repeating: „Co {interval}: gracz {attacker} dostaje: {n} × {job} w
-punkcie {spawn} [grupa: „Fala”] i wyślij grupę „Fala” do punktu {target}. Powtarzaj.” For a set number
+punkcie {spawn} [grupa: „Fala”], potem wyślij grupę „Fala” do punktu {target}. Powtarzaj.” For a set number
 of waves: a chain of rules, one per wave, each switching on the next. Corpus: 146 rules are exactly
 time, create, send and re-arm.
 
@@ -623,15 +655,15 @@ time, create, send and re-arm.
 Asks: the objective text; what is asked (bring goods to an area, reach a place, build N buildings,
 gather N people); the reward (goods to warehouses, units, an unlock, a reveal); a page on completion.
 Writes: "Cel", on at start and shown in the mission objectives with the text: „Gdy {condition}: the
-reward actions, pokaż odprawę {page}.” Corpus: `NumberOfGoodsInArea`, `FindPosByHumans` and
+reward actions, potem pokaż odprawę {page}.” Corpus: `NumberOfGoodsInArea`, `FindPosByHumans` and
 `BuildHouses` are the usual asks. The game calls an item of its mission window "cel" (the "Cele"
 tab); its "Zadanie" tab holds the briefing, so the editor does not say "zadanie" for a shown rule.
 
 ### 5. Sklep: trybut za nagrodę (Shop: pay goods for something)
 Asks: buyer seat, seller seat, the price (up to 5 goods), what the buyer gets, repeatable or once.
-Writes: "Sklep otwarty", on at start: „Od razu po włączeniu: otwórz trybut {tribute}, dodaj do
-trybutu każdy towar i włącz regułę „Sklep”.” "Sklep": „Gdy trybut {tribute} jest zapłacony: the
-reward[, otwórz trybut ponownie z tymi samymi towarami].” Repeatable means "Powtarzaj". The tribute
+Writes: "Sklep otwarty", on at start: „Na początku gry: otwórz trybut {tribute}, potem dodaj do
+trybutu każdy towar, potem włącz regułę „Sklep”.” "Sklep": „Gdy trybut {tribute} jest zapłacony: the
+reward[, potem otwórz trybut ponownie z tymi samymi towarami].” Repeatable means "Powtarzaj". The tribute
 is opened and priced in one rule, so it is never paid empty. Corpus: 702 `PayTribute` lines; 192 such
 rules re-arm themselves.
 
@@ -645,38 +677,38 @@ Writes: "Dotarcie: {name}": „Gdy gracz {player} ma kogoś w obszarze {area}”
 ### 7. Odkryj obszar (Reveal an area)
 Asks: for whom; the area or the whole map; when (at start, after a time, when another rule has
 fired).
-Writes: one rule: „{trigger}: odkryj graczowi {player} obszar {area} [i przesuń kamerę do punktu
-...].” Corpus: 1,412 `ExploreArea` lines.
+Writes: one rule: „{trigger}: odkryj graczowi {player} obszar {area}[, potem przesuń kamerę do
+punktu ...].” Corpus: 1,412 `ExploreArea` lines.
 
 ### 8. Zmiana stosunku (Change of attitude)
 Asks: the two seats; the new attitude; when (time, a rule fired, a seat met); lock the attitude; a
 page.
-Writes: „{trigger}: ustaw stosunek gracza {A} wobec gracza {B}: {attitude} (w obie strony)[, zablokuj
-zmianę stosunku między graczami {A} i {B}] i pokaż odprawę {page}.” Corpus: 632 `SetDiplomacy` lines,
+Writes: „{trigger}: ustaw stosunek gracza {A} wobec gracza {B}: {attitude} (w obie strony)[, potem zablokuj
+zmianę stosunku między graczami {A} i {B}], potem pokaż odprawę {page}.” Corpus: 632 `SetDiplomacy` lines,
 mostly in pairs.
 
 ### 9. Wioska się przyłącza (A village joins you)
 Asks: the village seat; the player; the trigger (met, reached, objective done).
 Writes: „Gdy gracz {player} spotkał już gracza {village}: gracz {player} przejmuje wszystko, co ma
-gracz {village}, i pokaż odprawę {page}.” This is the shape of the first rule of several campaign
+gracz {village}, potem pokaż odprawę {page}.” This is the shape of the first rule of several campaign
 maps.
 
 ### 10. Odblokuj budynek, zawód lub wyrób (Unlock a building, profession or product)
 Asks: the seat, the tribe, what to unlock, when.
-Writes: „{trigger}: odblokuj dla gracza {player}: {house type}” (both lines)[, pokaż odprawę]. It
+Writes: „{trigger}: odblokuj dla gracza {player}: {house type}” (both lines)[, potem pokaż odprawę]. It
 reminds the author that a thing banned from the start is set in the Players stage permissions.
 
 ### 11. Otwórz przejście (Open a path)
 Asks: the objects to remove (pick on the map or an area); the trigger (a unit reaches a point, an
 objective done, a time).
 Writes: „{trigger}: usuń obiekt z punktu {point}” (one line each) or „usuń wszystkie obiekty z obszaru
-{area}”[, odtwórz dźwięk][, pokaż odprawę]. Corpus: 269 rules pair `FindPosByPlayersMapMoveable` with
+{area}”[, potem odtwórz dźwięk][, potem pokaż odprawę]. Corpus: 269 rules pair `FindPosByPlayersMapMoveable` with
 `RemoveLandscape`.
 
 ### 12. Posiłki (Reinforcements)
 Asks: seat, units, arrival point, by land or by ship, the trigger.
-Writes: „{trigger}: gracz {player} dostaje: the units [i statek z dowódcą, wsadź grupę na statek,
-przybij do brzegu], przesuń kamerę, pokaż odprawę.”
+Writes: „{trigger}: gracz {player} dostaje: the units[, potem statek z dowódcą, potem wsadź grupę na
+statek, potem przybij do brzegu], potem przesuń kamerę, potem pokaż odprawę.”
 
 ## 6. Computer players (advanced tab)
 
@@ -727,14 +759,23 @@ Tasks:
 | `ChangeDiplomacy` | 0 | when {condition}: attitude toward player {player}: {attitude}, once | gdy {condition}: stosunek wobec gracza {player}: {attitude}, raz |
 | `SelfDestroyPlayer` | 0 | when {condition}: this player lets all its people go, once | gdy {condition}: ten gracz puszcza wolno wszystkich swoich ludzi, raz |
 
-`{stance}` in `Attack` is the soldiers' stance, the game's "Postawy" (Knowledge), not the diplomacy
-attitude. `AI_MainTask_BuildHouse` is not decoded and four recognized keywords do nothing; existing
+`{stance}` in `Attack` is the soldiers' stance, the game's "Postawa" (game catalogue `game` `stance`), not
+the diplomacy attitude. Its values read as the game names them where it does: `attack` „Atak”, `defend`
+„Obrona”, `ignore` „Ignorowanie” (`stances` in the game catalogue); `flee` „Ucieczka” and `none` „brak
+postawy” are editor words. `AI_MainTask_BuildHouse` is not decoded and four recognized keywords do nothing; existing
 lines stay raw. Priority is a weight: active tasks share the free soldiers in proportion to it, so the
 UI calls it "waga" and shows the resulting share in a preview. A seat with no task defends its centre.
 
 The bridge between the two tabs is the signal: a rule's "nadaj sygnał" action and an AI `OnExternal`
 condition name the same thing. The UI makes the signal a named object shared by both, so the author
-never types slot numbers.
+never types slot numbers. An `OnExternal` condition receives the signal whose slot equals its own slot
+(FORMAT.md "Computer seats"), so picking a signal in that condition moves the condition to the
+signal's slot and rewrites every reference to it in the seat's plan; a condition already at that slot
+moves to the lowest free slot the same way, in the same undo step.
+
+The plan's number fields offer, as editor design values beside the format's wider bounds: unit limit
+and cap 0..999 (80 when unset, the game's default), weight 0..100, soldiers 0..500, created people
+1..100; times as mm:ss, stored in ticks.
 
 ## 7. Modules
 
@@ -805,25 +846,36 @@ Today's content has a median of 26 rules per map and a largest of 526 (Walhalla)
 - **Bulk edit.** Over a selection: move to a folder, set "Włączona na starcie", change a seat in every
   slot (seat 3 to seat 4), shift a time by an amount, replace a group or a place.
 - **Delete with references.** The dialog lists every line that names the rule. The author chooses to
-  remove those lines too, or to keep them as broken references that the problem list shows. Because
+  remove those lines too, or to keep them with an empty rule field (`null`, FORMAT.md "Typed lines"),
+  which the problem list shows as blocking play. Because
   rules have stable identifiers (SPEC "Map format"), deleting or moving a rule never shifts another
   rule's references; positions are written only when the game's format needs them.
+
+## Where the tables live
+
+The catalogue rows (category, the common flag, search aliases), the common lists of section 2, the
+trait presets of section 4 and the recipes of section 5 are editor design values, not game data:
+`packages/editor/src/rules/catalogue.ts` holds them as named data rows, each list with a one-line note
+that it is an editor choice and, for the common lists and presets, that its basis is corpus use. The
+sentence templates live in the editor catalogue in all seven languages (PLAN.md M2-02, M6-02).
 
 ## Unknowns to verify
 
 - The two duplicate group actions (R56, R66): which one the editor writes on save, and whether import
-  keeps the original spelling for round trips (PLAN.md M0-S4).
+  keeps the original spelling for round trips (PLAN.md M0-S4). Default: import keeps each line's own
+  opcode; the picker lists R66 only.
 - Which content lists the editor can read for each picker: the sound group names by
   `logicSoundType`, the vertex colour table, the house records per tribe with levels, the landscape
   sizes. Each exists in generated content; their reach from the editor route is measured by PLAN.md
-  M0-S3.
+  M0-S3. Default: the number fields of section 4.
 - A countdown on screen: the info lines count goods, buildings, people, soldiers and animals, never
   time. A time limit shows no timer unless the engine adds one.
 - The behaviour bits marked as readings in MISSIONS.md, before the trait presets carry plain names.
 - How "Ostatni na mapie" interacts with a multiplayer map whose rules call `MissionWon` for one seat
   only: whether the game still adds the row for the others.
 - Who the second player of `CreateTribute` is in the diplomacy window (the row that lists the
-  tribute), before the tribute form labels payer and receiver.
+  tribute), before the tribute form labels payer and receiver. Default: the sentence of R27, „od gracza
+  {player} dla gracza {player2}”.
 - `RandomTimeGone` redraws and `CheckMission` probes use the simulation's random stream; an editor
   preview of when a rule fires cannot show a fixed time.
 - `SetMapAreaMarker` (R101) is absent from the shipped result reference and unused; its ring walk is a

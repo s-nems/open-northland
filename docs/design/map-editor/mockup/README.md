@@ -14,6 +14,9 @@ a new skirmish to "Zagraj" and back. **Placeholder:** the map view (flat diamond
 ground names and colours, object marks, catalogue contents and every number of balance (kits, densities,
 distances), file pickers, sub-maps, the running game. Nothing is saved. UI.md lists the fakes per stage.
 
+Where the mockup and UI.md differ, UI.md is the rule; each stage's "fakes" in UI.md lists the mockup's deviations.
+The decisions below are stated as UI.md specifies them.
+
 Decisions for the owner to judge:
 1. A way back is never a toast: it lives in one trail slot of the status bar; only one toast shows at a time.
 2. An armed pick gives the map pane half of the window (under 1700 px the rule list steps aside); the Rules
@@ -22,11 +25,17 @@ Decisions for the owner to judge:
 4. "Limit czasu" is not offered on a Potyczka; an ending rule the author edited is kept or removed only by a dialog.
 5. One interval per repeating rule: the time condition, or else a last line "i nie częściej niż co"; "Raz /
    Powtarzaj" and "Pomiń w grze" sit in the rule header; bulk actions through Ctrl or Shift + click.
-6. A missing start is a grey "to do" row until the map was playable once, then it blocks; both stop "Zagraj".
-7. Gracze: no "Człowiek" on a Potyczka; attitudes as a letter grid plus a pair editor; starts 36 hexes apart.
+6. While a map has no player, its first steps are grey "to do" rows; once a player exists, a seat a person may take
+   that owns no unit blocks play; a start may be people only. Exactly the blocking rows stop "Zagraj".
+7. Gracze: no "Człowiek" on a Potyczka; attitudes as a letter grid plus a pair editor; starts 36 hexes apart;
+   a colour select per player; the tribe is always a civilization (no "Do wyboru w pokoju").
 8. Obiekty: keys B, P, S, E; "Rozsiej" cannot scatter buildings and people; Esc with "Postaw" selects "Zaznacz".
-9. Teksty: weather and music live in the "Mapa" tab; a changed Polish text marks its translation "do sprawdzenia".
+9. Teksty: the "Mapa" tab holds the map's music piece by number and no weather; a changed text in the required
+   language marks its translation "do sprawdzenia".
 10. Dodatki: six add-on forms with the bounds of the module schema; an add-on keeps its values while off.
+
+11. Reguły: five tabs (Reguły, Miejsca with squares, Grupy with four kinds, Trybuty i sygnały, Dodatki); actions read
+    „, potem”; a rule on at start without a condition reads „Na początku gry:”.
 
 Missing pictures (dashed labelled boxes): twelve tool icons (eight Terrain, four Objects); first-screen pictures (pusta mapa, mapa z gry); three recipe
 pictures; mouse-button glyphs for the status bar; marks for point, area and group; fifteen scatter preset

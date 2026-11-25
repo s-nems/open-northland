@@ -1,9 +1,9 @@
 # Map editor: implementation plan
 
 The plan for building the editor described in [SPEC.md](SPEC.md) on one branch. It is the working
-file for every implementing agent: read "How to work on this branch" first, then your work package.
-Nothing here is implemented yet. File references were checked against the code when this plan was
-written; re-check a line number before relying on it, since `main` moves daily.
+file for every implementing agent: read "How to work on this branch" first, then your work package and
+the document sections its "Read" line names. Nothing here is implemented yet. File references were
+checked against the code; re-check a line number before relying on it, since `main` moves daily.
 
 ## How to work on this branch
 
@@ -22,27 +22,49 @@ written; re-check a line number before relying on it, since `main` moves daily.
 | `research/` | engine facts with file references ([engine-reuse.md](research/engine-reuse.md)), lane rules, encoding numbers, UX findings | nothing; facts only |
 | this file | order of work, scope of each package, status | nothing about the product |
 
-Repository contracts (root `AGENTS.md`, package `AGENTS.md` files, [TESTING.md](../../TESTING.md))
-win over the design documents on engineering rules. A contract change the editor needs is a
-deliverable of a package below; do not act against a contract before it lands. Report a
-contradiction between documents to the owner instead of picking a side.
+Repository contracts (root `AGENTS.md`, package `AGENTS.md` files, [TESTING.md](../../TESTING.md),
+[DEVELOPMENT.md](../../DEVELOPMENT.md)) win over the design documents on engineering rules. A contract
+change the editor needs is a deliverable of a package below and lands in that package's first commit;
+do not act against a contract before it lands. Report a contradiction between documents to the owner
+instead of picking a side.
+
+### Roles
+
+- A **package agent** works on one package of the table below, on its own sub-branch in its own
+  worktree. It stops at "ready for integration": its commits on its branch, its checks run, its report
+  written. It never merges, never edits the status table, never pushes.
+- The **integrator** is the session the owner runs as coordinator. It alone rebases package branches
+  onto `feat/map-editor`, fast-forwards them into it, runs the daily rebase of `feat/map-editor` onto
+  `main`, and writes the status table. It never merges into `main` and never pushes; `feat/map-editor`
+  reaches `main` once, by fast-forward, on the owner's explicit go (M10-06).
 
 ### Branch, worktrees, commits
 
-- All editor work lives on `feat/map-editor` and reaches `main` once, by fast-forward after the
-  owner's explicit go (M10-06). Nobody merges it earlier or pushes any branch unless the owner asks.
+- All editor work lives on `feat/map-editor`, checked out in the integration worktree.
 - Each package runs in its own worktree on `feat/map-editor-<id>` (for example
-  `feat/map-editor-m3-02`; a slash after `feat/map-editor` would clash with its ref), created from
-  the current tip. Copy the two ignored instruction files into it, use the primary checkout's `.env`
-  by absolute path, give it its own `node_modules` ([worktree previews](../../DEVELOPMENT.md#worktree-previews)),
-  run `npx tsc --build` before the first app test, and never start `npm run dev` and
-  `npm run build` together while its content is first prepared.
-- Integrate: `git rebase --fork-point feat/map-editor` (it skips commits the daily rebase rewrote),
-  run your checks, then `git merge --ff-only feat/map-editor-<id>` in the `feat/map-editor`
-  worktree. Never merge a target into a task branch; never use `git stash` (stashes are shared).
-- Conventional Commits, no scope, no AI attribution: `feat: Add terrain region rebuild`. Each
-  commit builds.
+  `feat/map-editor-m3-02a`; a slash after `feat/map-editor` would clash with its ref), created from the
+  current tip of `feat/map-editor`. Copy the two ignored instruction files into it, use the primary
+  checkout's `.env` by absolute path, give it its own `node_modules`
+  ([worktree previews](../../DEVELOPMENT.md#worktree-previews)), and run `npx tsc --build` before the
+  first app test.
+- Integration, by the integrator only: `git -C <package worktree> rebase --fork-point feat/map-editor`,
+  check the package's reported checks still hold, then
+  `git -C <integration worktree> merge --ff-only feat/map-editor-<id>`, and confirm with
+  `git -C <integration worktree> reflog -1` that it reads "Fast-forward". Never merge a target into a
+  task branch. Nobody runs `git stash`: stashes are shared across worktrees.
+- Conventional Commits, no scope, no AI attribution: `feat: Add terrain region rebuild`. Each commit
+  builds.
 - At every rebase stop list all conflicts before resolving any, and resolve each from both sides.
+
+### Content in a worktree
+
+The real-content tiers (`npm run test:content`, `npm run test:pipeline`, previews of real maps) need
+`content/`. In a new worktree run `node scripts/content/build-content.mjs --if-stale` once, alone: it
+clones the primary checkout's `content/` when that tree's stamp matches this checkout's archive, IR
+version and translations, and converts otherwise ([Local game content](../../DEVELOPMENT.md#local-game-content)).
+Never start `npm run dev` and `npm run build` together while content is first prepared. After a
+converter or pipeline change that keeps the IR version, run `npm run build:content`. Without content
+those tiers cannot run; report that instead of skipping them silently.
 
 ### Checks per kind of change
 
@@ -53,10 +75,11 @@ Use the matrix in [TESTING.md](../../TESTING.md#choosing-the-required-checks). F
 | Design documents and mockup only | `npm run check:docs`, `npm run check` |
 | `packages/editor` (headless) | standard gates (`npm run check`, `npm run build`, `npm test`) |
 | Map format schemas, converters, pipeline (`packages/data/src/map-format`, `packages/map-import`, `tools/asset-pipeline`, `packages/formats`) | standard gates, `npm run test:pipeline`, `npm run test:content` |
+| `derive/` rules the simulation reads (continents, roughness) | the above plus `npm run test:engines` |
 | Game consumers of map documents (`app/content/map`, `app/entries/map`, `app/game/world`, menu, lobby, mission window) | standard gates, `npm run test:content` |
 | Room transfer, session worker, sim save | standard gates, `npm run test:slow`, and with content `ON_RELAY_PARITY=on npm run test:content` |
 | Desktop store or IPC (`packages/desktop/src/maps`) | standard gates, `npm run test:desktop` |
-| Routes, the original-game check, the leave guard | standard gates, `npm run test:gate` |
+| Routes, the original-game check, the leave guard | standard gates, `npm run test:gate`, `npm run test:boot` |
 | A new or changed GL program | standard gates, `npm run test:shaders` |
 | Anything player-visible | the above plus a running preview and a human review step |
 
@@ -64,13 +87,44 @@ During iteration run only the affected test files (`npx vitest run --project='!c
 Run `npm run check:assets` before committing any binary. Report every failure, test counts and any
 check you could not run.
 
+### Writing tests on this branch
+
+[TESTING.md "Writing a test"](../../TESTING.md#writing-a-test) applies to every Verify line below. In
+particular: a test asserts a rule's answer, never a spy count or a memo identity; a seed is not tested
+by calling the same function twice; memory, latency and frame time are measured with a named tool and
+reported, never asserted in a unit test; a table is covered by the function that reads it, not one test
+per row. Where a Verify line names a measurement, the number goes into the report and, for a spike, its
+Result line.
+
+### Measuring
+
+A performance claim names the scenario, the tool and the number ([PERFORMANCE.md](../../PERFORMANCE.md)).
+Numbers on this branch are taken on the reference machine of [lane-encoding.md](research/lane-encoding.md)
+(Apple M2 Pro, Chromium through Playwright, muted, headed for GPU numbers, headless otherwise); a report
+from another machine names its CPU and GPU. The editor's browser numbers come from the `bench:editor`
+script, which M2-04b adds beside `bench:browser`. Targets, as editor design values:
+
+| What | Scenario | Target |
+| --- | --- | --- |
+| One brush stamp | radius 5, main-thread ms of the stamp and its redraw, 650 x 650 synthetic map | under 8 ms (risk 2) |
+| A stroke | 30 stamps at radius 5 dragged over 2 s, 650 x 650 | p95 frame interval under 33 ms |
+| Frame at full zoom-out | 650 x 650 with weather, `wide` window | p95 frame interval under 20 ms |
+| Placing one object | a click with „Postaw” on a 650 x 650 map with 30,000 objects | main-thread under 8 ms |
+| Rule list | scrolling Walhalla's 526 rules for 5 s | p95 frame interval under 20 ms |
+| Autosave | 650 x 650 and 1000 x 1000 pack, main-thread ms | under 16 ms main thread (risk 7) |
+| Library to first frame | open a 650 x 650 map from „Moje mapy” | under 3 s |
+
 ### Previews
 
-- Port `5173` belongs to the primary checkout. Pick a free port in `5174-5199` with
-  `npm run dev:ports`, run `npm run dev -- --port <port>` from your worktree root, then
-  `npm run dev:verify -- 'http://127.0.0.1:<port>/?editor=magiczny_las'` (`?map=magiczny_las`
-  until M2-02 adds the route). Open that URL, read the console, exercise the change, and report the
-  clickable URL, the branch and what a human still has to judge.
+- Port `5173` belongs to the primary checkout. A package previews from its own worktree; the integrator
+  previews from the integration worktree. Pick a free port in `5174-5199` with `npm run dev:ports`,
+  run `npm run dev -- --port <port>` from that worktree's root, then
+  `npm run dev:verify -- 'http://127.0.0.1:<port>/?map=magiczny_las'`. `dev:verify` reads only `map`
+  until M2-02 teaches it `editor`; from then on verify `?editor=magiczny_las` directly. Open the URL,
+  read the console, exercise the change, and report the clickable URL, the branch and what a human
+  still has to judge.
+- The root rule "after integration verify the primary app on :5173" applies only at the final merge of
+  `feat/map-editor` into `main` (M10-06).
 - Track every server you start (PID, port, log) and stop all of them before you finish, failed
   attempts included; confirm with `npm run dev:ports`. Keep one running only when the owner asks.
 
@@ -83,14 +137,40 @@ check you could not run.
   and focus; never minimize a measuring browser. Seed the original-game flag through
   `scripts/browser/harness-settings.mjs`.
 
+### Contracts every package keeps
+
+- **Words in every language.** Every editor string and sentence template lands in all seven languages
+  in the commit that adds it (M2-02's catalogue). M10-02 reviews the five beyond Polish and English.
+- **Knowledge and help text.** A package that changes a player-visible rule, number or recipe updates,
+  in the same commit, the Knowledge articles it contradicts in every language under
+  `packages/app/src/i18n/knowledge/`, the pack help text through
+  `tools/asset-pipeline/corrections/strings/tables.json` and the `chs` help overlays
+  (`translations/AGENTS.md`). A number the game owns enters an article as a `{{token}}`.
+- **Persisted layouts.** A change to a persisted layout bumps that layout's version and regenerates its
+  fixture in the commit that makes it: the save format (`SAVE_FORMAT_VERSION`), the installed-map
+  record, the desktop manifest, the room envelope, each time it changes. `MAP_FORMAT_VERSION` stays 1
+  and unreleased; once M1-09's fixture exists, a commit that changes the format regenerates it.
+- **Determinism.** The `derive/` rules whose output the simulation reads (continents, roughness) and
+  the lowering are integer-only and deterministic: no floats, `Math.random`, wall-clock time or
+  hash-order iteration. M1-04b adds `packages/data/src/map-format/` to the sim hygiene scan's paths.
+- **Content as data and named numbers.** A number without a game source (kit offsets, start gap, rings,
+  height steps, brush falloff, comparison radius, trait presets, common lists, undo limits, measuring
+  targets) is a named constant or data row, labelled in one line as an editor design value, in the file
+  this plan or UI.md names for it. Content facts come from the IR.
+- **Navigation.** The editor and the match hand over through the app's entry swap (`swapToEntry`), never
+  a page navigation (`packages/app/AGENTS.md`).
+- **Comments and documents.** Comments state the current contract; design notes stay in this folder
+  until the merge moves them (Definition of done).
+
 ### Pictures
 
 - Reuse the game's UI art first (`packages/app/src/assets/ui/foundation/`, cursors, minimap frame).
   Goods, buildings, settlers, objects and animals show the game's own sprites, never generated ones.
-- Missing chrome is generated with the OpenAI image API under the owner's API access rules (the key
-  goes only into the generating process). Generate a bounded batch for the part you build, show it
-  to the owner, commit only approved pictures and add each to the reviewed list in
-  `scripts/check-repository-assets.mjs`.
+- Missing chrome is produced under the owner's art process for the package that needs it, in one
+  bounded batch the owner reviews. Approved pictures land in `packages/app/src/assets/ui/` as plain
+  reviewed files and join the reviewed list of `scripts/check-repository-assets.mjs`; generation
+  sources and recipes are not committed in this repository. Until a batch is approved the package
+  ships a labelled placeholder.
 - The missing pictures, from [mockup/README.md](mockup/README.md), and the package whose input they
   are, one batch each:
 
@@ -100,7 +180,7 @@ check you could not run.
   | eight Terrain tool icons | M3-03 |
   | four Objects tool icons | M4-01 |
   | fifteen scatter preset pictures | M4-02 |
-  | marks for point, area and group | M6-04 |
+  | marks for point, area, square and group | M6-04 |
   | three recipe pictures (one more per further recipe, in the same style) | M6-05 |
   | first-screen pictures: „Pusta mapa”, „Kopia mapy z gry” | M9-02 |
 
@@ -108,17 +188,15 @@ check you could not run.
   come from the game's art; library thumbnails, the map picture, its minimap card and briefing
   pictures are made by the editor or uploaded by the author, so the interface only frames them.
 
-### Reporting and marking a package done
+### Reporting
 
 - Report in the owner's language: what changed (files), checks run with counts, measurements with
-  the scenario and machine, the preview URL, open questions, and anything you found outside your
-  scope (as a candidate, not a fix).
-- In your last commit before integration, update your package's row in the status table below:
-  `done <short sha>`, or `partial` with the remaining work rewritten into the package text, or
-  `blocked: <reason>`. Touch only your own row; rows are one line each so parallel edits do not
-  collide.
-- A spike writes its numbers into its "Result" line under "Risks and spikes" and says whether the
-  plan changes. If it changes, stop and ask the owner before later packages build on it.
+  scenario, tool and machine, the preview URL, open questions, and anything found outside the scope
+  (as a candidate, not a fix).
+- A spike writes its numbers and decision into its report; the integrator copies them into its Result
+  line under "Risks and spikes". If the plan changes, the integrator asks the owner before later
+  packages build on it.
+- Deferred work goes through the owner's ticket process.
 
 ## Staying mergeable with main
 
@@ -129,28 +207,28 @@ commits on `main` in those 30 days: `app/src/i18n/catalogs` 276, `sim/src/save` 
 `app/src/game/world` 6, `app/src/content/map` 6, `data/src/schema/maps` 5, `content/map-source` 4,
 `desktop/src/maps` 0, `app/src/routes.ts` 0.
 
-- **Cadence.** `feat/map-editor` is rebased onto `main` once a day, by one agent, at a moment when
-  no package is being integrated. After that rebase run the standard gates (plus `test:content` once
-  M1-04 has landed) and fix what broke before new packages integrate. Packages in flight pick up the
-  new tip with `git rebase --fork-point feat/map-editor`.
+- **Cadence.** The integrator rebases `feat/map-editor` onto `main` once a day, between integrations.
+  After that rebase it runs the standard gates (plus `test:content` once M1-04a has landed) and fixes
+  what broke before the next integration. Packages in flight pick up the new tip with
+  `git rebase --fork-point feat/map-editor`.
 - **New files over shared files.** The editor lives in `packages/editor` and
-  `packages/app/src/entries/editor/`; its strings in its own lazily loaded catalogue (M2-02); its
-  styles in its own sheet that reads `foundation.css` tokens. A shared file (menu, routes, i18n
-  catalogues, `foundation.css`, `world-renderer.ts`) gets the smallest edit in a commit of its own,
-  so a rebase conflict is one hunk.
+  `packages/app/src/entries/editor/`; its strings in its own lazily loaded catalogue, one file per
+  stage and language (M2-02); its styles in its own sheet that reads `foundation.css` tokens. A shared
+  file (menu, routes, i18n catalogues, `foundation.css`, `world-renderer.ts`) gets the smallest edit in
+  a commit of its own, so a rebase conflict is one hunk.
 - **Port main's map changes on every rebase.** Before resolving, list `main`'s new commits that
   touch `packages/data/src/schema/maps`, `packages/data/src/missions`, `packages/data/src/map-modules`,
   `packages/map-import`, `tools/asset-pipeline/src/stages/maps`, `app/src/content/map`,
   `app/src/entries/map` and `app/src/game/world`. A new field, opcode, module or test fixture there is
   carried into the v1 format in the rebase, never dropped.
 - **The format switch never leaves the branch red.** M1 switches one document at a time, converter,
-  loader, consumers and fixtures together (M1-04, M1-05, M1-06), so every intermediate tip loads and
-  plays every map. Game code keeps its in-memory world-build inputs; the world build lowers v1 ids
-  and names to the numeric program the sim runs today, which FORMAT.md names as its principle.
-- **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 210), the installed-map record
-  version (3) and the desktop manifest version (2) collide with `main` on every rebase that bumps
-  them. Keep each bump in as few commits as possible and resolve by taking `main`'s value plus one.
-  Bump the save format late (M10-01).
+  loader, consumers and fixtures together (M1-04a to M1-04c, M1-05, M1-06a and M1-06b), so every
+  intermediate tip loads and plays every map. Game code keeps its in-memory world-build inputs; the
+  world build lowers v1 ids and names to the numeric program the sim runs today, which FORMAT.md
+  names as its principle.
+- **Version numbers.** `IR_VERSION`, `SAVE_FORMAT_VERSION` (now 210), the installed-map record version
+  (3), the desktop manifest version (2) and the room envelope version (3) collide with `main` on every
+  rebase that bumps them. Resolve by taking `main`'s value plus one.
 - **Goldens.** The format switch aims at no sim change on the corpus. A golden or state hash that
   must move (continents at load, roads, M0-S5) moves in one named commit, redone on rebase if `main`
   moved it too.
@@ -171,12 +249,12 @@ Each milestone ends in a state the owner can look at in a preview.
 | M7 Texts and files | languages, missing translations, briefing pages, uploads, files sent with a room |
 | M8 Check and export | problem list with jump-to, intended marks, drafts, zip export and import |
 | M9 Library, first screen, Zagraj | Moje mapy with autosave, first screen, New map, Zagraj and the way back, sub-maps |
-| M10 Polish and merge preparation | translations, Knowledge, performance numbers, contracts, final gates |
+| M10 Polish and merge preparation | translations, help, performance numbers, contracts, final gates |
 
 ## Status and dependencies
 
 `Day 1` marks packages that can start on the first day. Conflicts name shared files or schemas that
-make two packages unsafe to run at the same time.
+make two packages unsafe to run at the same time. Only the integrator edits the Status column.
 
 | Id | Title | Size | Depends on | Conflicts with | Day 1 | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -189,106 +267,138 @@ make two packages unsafe to run at the same time.
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | todo |
 | M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | todo |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
-| M1-01 | Lane codec | small | - | - | yes | todo |
+| M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | todo |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | todo |
-| M1-03 | Format v1 schemas and validation | large | M1-01 | - | no | todo |
-| M1-04 | Terrain document end to end | large | M1-03, M1-02, M0-D1 (S1, S5 parts) | M1-06 (`convert.ts`) | no | todo |
-| M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03, M1-02 | M1-04 (`convert.ts`, loader) | no | todo |
-| M1-06 | Script document end to end | large | M1-04, M1-05, M0-D1 (S4 part) | - | no | todo |
-| M1-07 | Listing, fingerprint, content stamp, sub-maps | medium | M1-06 | M1-08 | no | todo |
-| M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07 | M2-07 | no | todo |
-| M1-09 | v1 fixture and format contracts | small | M1-06 | - | no | todo |
-| M1-10 | Road seeding (may be cut) | medium | M1-04, S5 | `sim/src/systems/roads`, goldens | no | todo |
-| M2-01 | `packages/editor` scaffold | small | - | - | yes, first | todo |
+| M1-03a | Document schemas and canonical writer | medium | M1-01 | - | no | todo |
+| M1-03b | Script schema and the typed-line table | medium | M1-03a | - | no | todo |
+| M1-03c | Validation stages and reasons | medium | M1-03b | - | no | todo |
+| M1-04a | Content joins to data; terrain lift | medium | M1-03a, M1-02, M0-D1 (S1 part) | M1-05 (`packages/map-import/src/convert.ts`, `tools/asset-pipeline/src/stages/maps/convert.ts`) | no | todo |
+| M1-04b | Computed lanes in `derive/` | medium | M1-04a, M0-D1 (S5 part) | - | no | todo |
+| M1-04c | Terrain consumers switched | medium | M1-04b | M1-05 (loader) | no | todo |
+| M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | todo |
+| M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | todo |
+| M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | todo |
+| M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | todo |
+| M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
+| M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
+| M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
+| M1-10 | Road seeding (may be cut) | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | todo |
+| M1-11 | Ground-kind table in the IR (only if S1 asks) | small | S1 | `IR_VERSION` | no | todo |
+| M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
+| M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | todo |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | todo |
-| M2-03 | Editor map model | medium | M2-01, M1-03 | - | no | todo |
-| M2-04 | Read-only world view | large | M2-02, S3 | - | no | todo |
-| M2-05 | Shell | medium | M2-04, M0-D2 | - | no | todo |
+| M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | todo |
+| M2-04a | Read-only world view | medium | M2-02, S3 | - | no | todo |
+| M2-04b | Entities in the view and `bench:editor` | medium | M2-04a | - | no | todo |
+| M2-05 | Shell | medium | M2-04a, M2-06, M8-01, M0-D2 | - | no | todo |
 | M2-06 | Undo history | medium | M2-01 | - | yes | todo |
-| M2-07 | Save to the library | medium | M2-03, M1-08, S6 | M1-08 | no | todo |
-| M3-01 | Ground solvers | large | S1, M2-03 | - | no | todo |
-| M3-02 | Region rebuild in render | large | S2 | `world-renderer.ts` | no | todo |
-| M3-03 | Ground, height and water brushes | medium | M3-01, M3-02, M2-05, M2-06 | - | no | todo |
+| M2-07 | Save to the library | medium | M2-03, M1-08, S6 | - | no | todo |
+| M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
+| M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | todo |
+| M2-10 | First-download check for the editor | small | M2-02 | - | no | todo |
+| M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 (if it exists) | - | no | todo |
+| M3-01b | Transitions in a box and hand picks | medium | M3-01a | - | no | todo |
+| M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | todo |
+| M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | todo |
+| M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M2-05, M2-06, M2-08 | - | no | todo |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | todo |
-| M3-05 | Region tools | large | M3-03, M4-01 | - | no | todo |
-| M3-06 | Resize and blank map | medium | M3-01 | - | no | todo |
+| M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
+| M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
+| M3-06 | Resize and blank map | medium | M3-01b, M4-01, M5-02b, M6-01a, M2-05 | - | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | todo |
-| M4-01 | Landscape objects | medium | M4-D, M2-04, M2-06 | - | no | todo |
+| M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | todo |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
-| M4-03 | Animals, fish, object eraser, find | medium | M4-01, M2-03 | - | no | todo |
+| M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | todo |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | todo |
-| M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-05, M1-06 | - | no | todo |
-| M5-02 | Starts and units | large | M5-01, M2-04, S3 | - | no | todo |
-| M5-03 | Computer plan tab | medium | M5-01, M6-02 | - | no | todo |
-| M5-04 | Start comparison | medium | M5-02, M3-01 | - | no | todo |
-| M6-01 | Rules model | large | M2-03, M0-D1 (S4 part) | - | no | todo |
-| M6-02 | Sentence renderer and search | medium | M2-01, M2-02 | - | no | todo |
-| M6-03 | Rules list and rule editor | large | M6-01, M6-02, M2-05, M0-D2 | - | no | todo |
-| M6-04 | Slot pickers and map picks | medium | M6-03, M2-04 | - | no | todo |
-| M6-05 | Recipes and how the match ends | medium | M6-03 | - | no | todo |
-| M6-D | merged into M0-D2 | - | - | - | - | merged |
-| M6-06 | Dodatki tab | large | M0-D2, M6-01 | - | no | todo |
+| M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | todo |
+| M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | todo |
+| M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | todo |
+| M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
+| M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | todo |
+| M5-04 | Start comparison | medium | M5-02a, M3-01a | - | no | todo |
+| M6-01a | Rules model | medium | M2-03, M0-D1 (S4 part) | - | no | todo |
+| M6-01b | Rule operations | medium | M6-01a | - | no | todo |
+| M6-02 | Sentence renderer and search | medium | M2-01, M2-02, M1-03b | - | no | todo |
+| M6-03a | Rule list | medium | M6-01a, M6-02, M2-05, M0-D2 | - | no | todo |
+| M6-03b | Rule editor and picker | medium | M6-03a, M6-01b | - | no | todo |
+| M6-04 | Slot pickers and map picks | medium | M6-03b, M2-04a | - | no | todo |
+| M6-05 | Recipes and how the match ends | medium | M6-03b, M2-07, M1-06b | - | no | todo |
+| M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | todo |
+| M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | todo |
+| M6-07 | Tribute and signal forms | small | M6-04 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | todo |
-| M7-01 | Texts and translations | medium | M7-D, M1-05, M2-05 | - | no | todo |
+| M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | todo |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | todo |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | todo |
-| M7-04 | A room sends the map's files | medium | M7-03, M1-08 | transfer codec | no | todo |
+| M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
 | M8-01 | Problem model | medium | M2-01 | - | yes | todo |
-| M8-02 | Game-side refusals and drafts | medium | M1-07 | `sources.ts` | no | todo |
+| M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | todo |
-| M8-04 | Checks catalogue | medium | M8-01, M6-01, M5-02, M4-03 | - | no | todo |
-| M8-05 | Zip export and import | medium | M2-07 | - | no | todo |
+| M8-04 | Checks catalogue | medium | M8-01, M6-01a, M5-02b, M4-03 | - | no | todo |
+| M8-05 | Zip export and import | medium | M2-07, M7-03 | - | no | todo |
 | M9-D | Library, first screen and Zagraj sign-off | small | - | UI.md, mockup files | yes | todo |
 | M9-01 | Moje mapy and autosave | medium | M2-07, M9-D | - | no | todo |
 | M9-02 | First screen and New map | medium | M9-01, M3-06 | - | no | todo |
 | M9-03 | Zagraj and the way back | medium | M9-01, M8-02 | system menu, lobby | no | todo |
-| M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05 | - | no | todo |
-| M10-01 | Rules fingerprint in saves | small | M1-07 | `sim/src/save` | no | todo |
-| M10-02 | Translation pass | medium | every UI package | i18n | no | todo |
-| M10-03 | Knowledge and help | medium | M1-04, M9-03 | Knowledge articles | no | todo |
-| M10-04 | Performance pass | medium | M3-03, M9-01 | - | no | todo |
-| M10-05 | Contracts and docs | small | all | AGENTS files | no | todo |
-| M10-06 | Final rebase, gates and review | medium | all | - | no | todo |
+| M9-04 | Sub-maps in the editor | medium | M9-01, M6-04, M8-05, M1-07b | - | no | todo |
+| M10-01 | Rules fingerprint in saves | small | M1-07b | `sim/src/save` | no | todo |
+| M10-02 | Translation review | medium | every package that adds strings | i18n | no | todo |
+| M10-03 | Editor help pages | small | M9-03 | - | no | todo |
+| M10-04 | Performance pass | medium | M3-03, M9-01, M6-03a | - | no | todo |
+| M10-05 | Contracts and docs | small | every package except M10-06 | AGENTS files | no | todo |
+| M10-06 | Final rebase, gates and review | medium | every other package | - | no | todo |
 
-Day one, in parallel: M0-S1 to M0-S7, M1-01 (then M1-03 on its tip), M1-02, M2-01 (integrate it
-first, it is minutes), then on its tip M2-06 and M8-01; M2-02. The sign-offs M0-D2, M4-D, M5-D,
-M7-D and M9-D run beside the engine packages, one at a time, since the owner reviews them in turn and
-any change they bring lands in UI.md and the stage's mockup files. A sign-off gates only the
-interface packages of its stage. M0-D1 has one part per spike that can still change the format (S1,
-S4, S5, S7); each part lands when its spike reports and gates only the packages named in its row.
+Day one, in parallel: M0-S1 to M0-S7; M1-01 (then M1-03a on its tip); M1-02; M2-01 (integrate it
+first, it is minutes), then on its tip M2-06 and M8-01; M2-02. The sign-offs M0-D2, M4-D, M5-D, M7-D and
+M9-D run beside the engine packages, one at a time, since the owner reviews them in turn and any change
+they bring lands in UI.md and the stage's mockup files. A sign-off gates only the interface packages of
+its stage. M0-D1 has one part per spike that can still change the format (S1, S4, S5, S7); each part
+lands when its spike reports and gates only the packages named in its row.
+
+Day-one packages touch disjoint files: M1-01 `packages/data/src/map-format/lanes.ts` and two
+contracts; M1-02 `packages/app/test/real-content/maps/`; M2-01 `packages/editor/`, the root
+`tsconfig.json`, root `AGENTS.md` package list and `package-lock.json`; M2-02 `packages/app/src/`
+route, menu, platform and i18n files; M2-06 `packages/editor/src/history/`; M8-01
+`packages/editor/src/check/`. M2-01 declares one package export per folder so M2-06 and M8-01 never
+edit a shared barrel. Spikes keep their probes in the ignored `bench-out/`.
 
 ## M0 Spikes and sign-off
 
 A spike measures and decides. It lands code only when that code becomes the start of the package
-that depends on it; otherwise its probe stays in a gitignored folder. Its numbers and decision go
-into its Result line under "Risks and spikes", where the thresholds are.
+that depends on it; otherwise its probe stays in the ignored `bench-out/<spike id>/`. Its numbers and
+decision go into its report; the thresholds are under "Risks and spikes".
 
 #### M0-S1 Ground materials and transition rule (medium)
 Goal: learn whether recomputed ground variants and transitions next to an imported area look like
 the original, and what the brush's material lane must hold.
-- Inputs: [derived-lanes.md](research/derived-lanes.md); FORMAT.md "Stored and computed lanes" and
-  U4; IR
-  `GfxPattern.editGroups` and `GfxPatternTransition.pointType` (`packages/data/src/schema/landscape/terrain.ts:59`, `:87`).
+- Read: [derived-lanes.md](research/derived-lanes.md); FORMAT.md "Terrain document", "Stored and
+  computed lanes" and U4.
+- Inputs: IR `GfxPattern.editGroups` and `GfxPatternTransition.pointType`
+  (`packages/data/src/schema/landscape/terrain.ts:65`, `:93`).
 - Delivers: per-map rates over the 179 maps for material inference (patterns in several edit
-  groups, ambiguous reverse maps), the transition rule and the variant rule; `npm run shot -- --map
-  <id> --terrain` pictures of a 20-cell box recomputed on five maps, the three lowest-matching
-  among them; whether the `transitions.cif` ground-kind table must enter the IR; the answer to
-  FORMAT.md U4 (the material vocabulary).
+  groups, ambiguous reverse maps), the transition rule and the variant rule (which pattern a
+  material's cell gets, and which of a kind's two records a transition takes); `npm run shot -- --map
+  <id> --terrain` pictures of a 20-cell box recomputed on five maps, the three lowest-matching among
+  them; whether the `transitions.cif` ground-kind table must enter the IR (if yes, M1-11 runs); the
+  answer to FORMAT.md U4.
 
 #### M0-S2 Terrain region redraw cost (medium)
-Goal: measure what one brush stamp costs to redraw, before M3-02 commits to a design.
+Goal: measure what one brush stamp costs to redraw, before M3-02a commits to a design.
 - Scope: a prototype rebuilding the 32 x 32 blocks a box touches through `buildChunks`
-  (`render/src/gpu/terrain/geometry.ts:103`), with shading rows, water field and weather mask in the box.
-- Delivers: CPU ms of a full `TerrainLayer.set` (`terrain-layer.ts:110`) and of a stamp at radius
-  1, 5 and 16 cells on synthetic 650 x 650 and 1000 x 1000 maps (lane-encoding's mirrored method)
-  and on `wielka_kolonizacja_iii_1_0`; GPU upload and memory in a headed muted browser; the cost of
-  recreating sprites and decor chunks in a height stamp's box (`MapObjectLayer.add`,
-  `map-object-layer.ts:161`).
+  (`packages/render/src/gpu/terrain/geometry.ts:103`), with shading rows, water field and weather mask
+  in the box.
+- Delivers: CPU ms of a full `TerrainLayer.set` (`packages/render/src/gpu/terrain/terrain-layer.ts:110`)
+  and of a stamp at radius 1, 5 and 16 cells on synthetic 650 x 650 and 1000 x 1000 maps, built by
+  mirroring a real map as [lane-encoding.md](research/lane-encoding.md) describes, and on
+  `wielka_kolonizacja_iii_1_0`; GPU upload and memory in a headed muted browser; the cost of recreating
+  sprites and decor chunks in a height stamp's box (`MapObjectLayer.add`,
+  `packages/render/src/gpu/map-objects/map-object-layer.ts:161`).
 
 #### M0-S3 World and entities without a running sim (small)
 Goal: decide how the editor draws authored buildings, settlers, animals and vehicles.
-- Scope: a probe over `buildMapWorld` (`app/src/entries/map/world.ts:117`) and the `?shot` pattern
-  (`entries/shot.ts:39`): one snapshot drawn with `WorldRenderer.update`, never stepped.
+- Scope: a probe over `buildMapWorld` (`packages/app/src/entries/map/world.ts:117`) and the `?shot`
+  pattern (`renderShot`, `packages/app/src/entries/shot.ts:39`): one snapshot drawn with
+  `WorldRenderer.update`, never stepped.
 - Delivers: `buildMapWorld` ms on the largest real map and a 650 x 650 map; whether the tick-1
   world draws correctly; which app internals the route can import without pulling match state
   (i18n, `view/params.ts`, `diag`); which generated content lists the pickers need are reachable
@@ -298,36 +408,37 @@ Goal: decide how the editor draws authored buildings, settlers, animals and vehi
 #### M0-S4 Script round trip over the corpus (medium)
 Goal: prove that rules with ids, groups, slugs and typed goals and results lower back to the exact
 program the sim runs today.
+- Read: FORMAT.md "Script document", "World build", "Import of original maps".
 - Scope: a probe from today's `MapScript` through typed rules to `resolveMissionScript`
-  (`app/src/game/world/mission-script.ts:81`), with `decodeMissionGoal` and `decodeMissionResult`
-  (`packages/data/src/missions/decode.ts:60`, `:63`).
+  (`packages/app/src/game/world/mission-script.ts:81`), with `decodeMissionGoal` and
+  `decodeMissionResult` (`packages/data/src/missions/decode.ts:60`, `:63`).
 - Delivers: per-map equality; counts of raw lines (FORMAT expects 34), names that resolve to no slug
   (heroes, case variants, the good `49`), links ambiguous by node, AI lines the converter drops
-  today, duplicate `mapguid`s; the R56/R66 spelling choice; the answers to FORMAT.md U5 (shared job
-  slugs) and U11 (a missing `description`).
+  today, duplicate `mapguid`s, `objectId` numbers that hold both houses and animals; the R56/R66
+  spelling choice; the answers to FORMAT.md U5 and U11.
 
 #### M0-S5 Continents and roads: changed outcomes (small)
 Goal: the list SPEC asks for before continents stop being stored, and the size of the roads change
 (FORMAT.md U3 and U6).
 - Delivers: the maps whose fish matching or continent goals (`HumanIsOnContinent`,
   `BuildHouseOnContinent`) change when continents are labelled at load instead of read from the lane
-  (`app/src/entries/map/world.ts:158`); the maps with `emmi` roads; what seeding them into the
-  sim's road network (`sim/src/components/roads.ts`) changes in roughness, the sim map fingerprint
-  and the goldens. The owner decides from the list.
+  (`packages/app/src/entries/map/world.ts:158`); the maps with `emmi` roads; what seeding them into the
+  sim's road network (`packages/sim/src/components/roads.ts`) changes in roughness, the sim map
+  fingerprint and the goldens. The owner decides from the list.
 
 #### M0-S6 Library writes at size (small)
 Goal: the autosave cost on both platforms, before M2-07 and M9-01 fix a cadence.
 - Delivers: main-thread and wall ms of writing a v1-encoded 650 x 650 and 1000 x 1000 pack to
-  IndexedDB (`app/src/content/map-source/storage.ts`) and through the desktop store, where every
-  commit is a new generation folder (`packages/desktop/src/maps/store.ts:21-26`); bytes written per
-  autosave; behaviour at quota; load time and computed-lane cost of the final lane set at 1000 x 1000
-  in Chromium on the target laptop (FORMAT.md U8).
+  IndexedDB (`packages/app/src/content/map-source/storage.ts`) and through the desktop store, where
+  every commit is a new generation folder (`packages/desktop/src/maps/store.ts`, `GENERATIONS`); bytes
+  written per autosave; behaviour at quota; load time and computed-lane cost of the final lane set at
+  1000 x 1000 in Chromium on the reference machine (FORMAT.md U8).
 
 #### M0-S7 Briefing assets and Opus in the browser (small)
 Goal: confirm the starting caps and how voices are converted on upload.
 - Delivers: sizes and durations of the corpus's briefing pictures and voices against 2 MiB, 1 MiB,
   16 MiB per map and the 32 MiB room budget; encode time and chunk size of the pipeline's wasm Opus
-  encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts:2`) with
+  encoder (`tools/asset-pipeline/src/stages/sounds/encode.ts`) with
   `packages/formats/src/audio/ogg-opus.ts` in a browser page, for a 60 s recording; playback through
   the game's Opus path (`packages/audio/src/web/engine/sample-cache.ts`); the envelope with 16 MiB of
   assets against the raised bounds (FORMAT.md U7, U8).
@@ -342,270 +453,449 @@ outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is
 - Also for the owner: whether a translation stores the source text it was written for, which UI.md's
   „do sprawdzenia” tag would need to survive a reload (FORMAT.md's strings document has no such
   field today).
-- Verify: owner review of the changed FORMAT.md sections; the parts' rows in the status table.
+- Verify: owner review of the changed FORMAT.md sections; `npm run check:docs`.
 
 #### M0-D2 Shell, Terrain, Rules and Check sign-off (small, design, owner review)
 Goal: the owner signs off the designed shell and the Terrain, Rules (Dodatki included) and Check
-stages (UI.md sections 1, 2, 3, 6 and 8; mockup README decisions 1 to 6 and 10), while engine
+stages (UI.md sections 1, 2, 3, 6 and 8; mockup README decisions 1 to 6, 10 and 11), while engine
 packages run.
 - Settle: GLOSSARY.md "Questions for the owner" that concern these stages; anything the review
   changes lands in UI.md and the mockup in this package.
-- Verify: owner review in the mockup; UI.md, RULES.md and GLOSSARY.md agree afterwards.
+- Verify: owner review in the mockup; UI.md, RULES.md and GLOSSARY.md agree afterwards;
+  `npm run check:docs`.
 
 ## M1 Format v1 and import
 
 The owner sees every map load, look and play as before. Converters write v1 directly and never
 go through a migration chain (FORMAT.md "Import of original maps").
 
-#### M1-01 Lane codec (small)
+#### M1-01 Lane codec and the format contracts (small)
 Goal: base64 of little-endian packed bytes with a width tag, decoded to typed arrays, checked per
-lane with errors that name the cell.
-- Scope: `packages/data/src/map-format/lanes.ts` and its test. Not: schemas of whole documents.
-- Inputs: SPEC "Map format"; FORMAT.md "Lanes"; [lane-encoding.md](research/lane-encoding.md) option C.
-- Verify: unit tests for each width, a truncated string, a widened tag, an out-of-range value naming
-  `x, y`; a Node measurement of a 1000 x 1000 decode in the report (lane-encoding measured 54 ms).
+lane with errors that name the cell; and the contract changes every later format package relies on.
+- Read: SPEC "Map format"; FORMAT.md "Lanes", "Canonical form", "Migration";
+  [lane-encoding.md](research/lane-encoding.md) option C.
+- Scope: `packages/data/src/map-format/lanes.ts` (encode at the narrowest width, decode any width,
+  gap-coded node and cell sets) and its test. The codec takes the lane's shape (`{ kind: 'cell', width,
+  height }` or `{ kind: 'column', length }`) so a value error names `x, y` for cell lanes and the index
+  otherwise; errors carry the lane's path. Base64 goes through `atob`/`btoa` with a chunked string
+  build, available in Node 22 and every browser; no `Buffer`. Not: schemas of whole documents.
+- Contracts, in the first commit: `packages/data/AGENTS.md` lists `src/map-format/` in Layout and
+  its rule reads "Any schema change under `src/schema/` bumps `IR_VERSION`; `src/map-format/` follows
+  `MAP_FORMAT_VERSION` (`docs/design/map-editor/FORMAT.md` "Migration")"; the root `AGENTS.md`
+  "Persisted state" section takes the wording of FORMAT.md "Migration".
+- Verify: unit tests in `packages/data/test/map-format/lanes.test.ts`: each width round-trips; a
+  truncated string and a wrong byte count are refused with both counts; a lane written wider than
+  needed decodes to the same values; a value over the bound is refused naming `x, y`; a gap of 0 in a
+  set is refused. Measure in Node a 1000 x 1000 decode of all cell lanes and report it beside
+  lane-encoding's 54 ms, which was the whole document load (parse, validation, conversion). Standard
+  gates; `npm run check:docs` for the contracts.
 
 #### M1-02 Baseline dump and equivalence check (small)
 Goal: freeze what today's code produces per map, so the switch can prove it changed nothing.
-- Scope: a session script under `packages/app/test/real-content/maps/` that writes, per map, the
-  resolved mission program, the sim `mapFingerprint`, the terrain scene lanes (`terrainMapToScene`)
-  and the lobby rows into gitignored `bench-out/format-baseline/`; a `test:content` test that
-  compares the current code against it and skips when the dump is absent.
-- Must land before M1-04 changes any converter. Not: committing the dump. When a daily rebase
-  brings `main` changes that alter these outputs, regenerate the dump in a temporary worktree of
-  current `main` with the script copied in, so the comparison never reports `main`'s own changes.
+- Read: FORMAT.md "Import of original maps" ("Proof").
+- Scope: one file, `packages/app/test/real-content/maps/format-baseline.test.ts`, gated by
+  `hasRealIr()`. With `ON_FORMAT_BASELINE=write` it writes, per map of `content/maps-index.json`, the
+  SHA-256 of each seam output into the ignored `bench-out/format-baseline/<mapId>.json`; without it, it
+  compares the current code against that dump and skips when the dump is absent. The seams are the
+  inputs the world build takes, so they survive the format switch: the resolved mission program
+  (`resolveMissionScript` output), the authored placements (`resolveAuthoredPlacements`), the sim
+  `mapFingerprint` of the built world (`buildMapWorld`), the terrain scene lanes (`terrainMapToScene`)
+  and the lobby rows (`mapLobbySlots`). Not: committing the dump.
+- Must land before M1-04a changes any converter. When a daily rebase brings `main` changes that alter
+  these outputs, regenerate the dump in a temporary worktree of current `main` with the file copied in,
+  so the comparison never reports `main`'s own changes.
+- Verify: `ON_FORMAT_BASELINE=write npx vitest run --project=content packages/app/test/real-content/maps/format-baseline.test.ts`,
+  then the same command without the variable passes on an unchanged tree; break one map's lowering by
+  hand once and see it fail naming the map and the seam.
 
-#### M1-03 Format v1 schemas and validation (large)
-Goal: the five documents of FORMAT.md as strict schemas with `MAP_FORMAT_VERSION = 1`, typed goals
-and results generated from the opcode table, and the validation order with its refusal reasons and
-warnings; no consumer yet.
-- Scope: `packages/data/src/map-format/` (header, ids, meta, terrain, script, strings, briefing,
-  sub-maps, assets; `lines.ts` generated from `packages/data/src/missions/opcodes.ts` and `params.ts`;
-  `validate.ts` with the content-name check over a narrow IR view). FORMAT.md "Engine work" items 1,
-  2 and 5. Not: `packages/data/src/schema/maps/` (replaced later by M1-04 to M1-06), app, map-import.
-- Inputs: FORMAT.md. A later M0-D1 part that changes a field lands here as a follow-up commit.
-- Verify: schema tests in `packages/data/test/map-format/`; one test that every opcode row has a
-  stored form; a document of another map id or another version is refused; one test per validation
-  stage that it refuses with its reason and stops there.
+#### M1-03a Document schemas and canonical writer (medium)
+Goal: header, ids, terrain, strings, briefing, meta and assets as strict schemas with
+`MAP_FORMAT_VERSION = 1`, and the canonical writer.
+- Read: FORMAT.md "Common types", "Terrain document", "Meta document", "Strings document", "Briefing
+  document", "Assets".
+- Scope: `packages/data/src/map-format/` (`version.ts`, `header.ts`, `ids.ts`, `terrain.ts`,
+  `strings.ts`, `briefing.ts`, `meta.ts`, `assets.ts`, `canonical.ts`). Not: `packages/data/src/schema/maps/`,
+  app, map-import. A later M0-D1 part that changes a field lands as a follow-up commit.
+- Verify: schema tests in `packages/data/test/map-format/`: a document of another map id or another
+  version is refused; a meta with an unknown field is refused, and the frozen fields parse in a document
+  whose other fields are unknown; the canonical writer gives equal bytes for two equal documents built
+  in different key orders.
 
-#### M1-04 Terrain document end to end (large)
-Goal: the terrain document is v1 everywhere: written by both converters, read by the game, with the
-picture and the play unchanged.
-- Scope: `packages/map-import/src/terrain/`, `tools/asset-pipeline/src/stages/maps/`,
-  `packages/formats/src/mapdat/` (read `emmi`), `app/src/content/map/` loaders, collision and
-  minimap, `render/data/scene/terrain-scene.ts`, world build terrain inputs, fixtures that hold a
-  terrain document. Materials inferred per vertex by S1's rule; `typeIds` dropped from
-  `TerrainMapFile` with its readers (the no-content path in `app/src/entries/map/world.ts:153`, the
-  render fallback without ground, the demo world); `shore`, fish `continent` dropped; the computed
-  lanes (continents, brightness, roughness, road presence) as project code in
-  `packages/data/src/map-format/derive/` with their exceptions, which settles FORMAT.md U1 and U2 and
-  writes each map's exception count into FORMAT.md; continents per S5; `roads` imported and stored
-  (seeding is M1-10); the transition value convention in render (`render/src/data/terrain/transitions.ts`,
-  `gpu/terrain/build-ground.ts`); landscape as columns with `level` and `contents`. FORMAT.md
-  "Engine work" items 3, 4 (the terrain half), 8 and the terrain part of 12. Not: script entities
-  (M1-06 moves them).
-- Verify: `test:pipeline`, `test:content` with M1-02's comparison (lanes and fingerprint equal, or
-  the S5 list exactly); synthetic tests per computed-lane rule; preview of three maps in `?map=`.
+#### M1-03b Script schema and the typed-line table (medium)
+Goal: the script document, with typed lines generated from the opcode table.
+- Read: FORMAT.md "Script document" (all subsections).
+- Scope: `packages/data/src/map-format/script.ts` and `lines.ts`, generated from
+  `packages/data/src/missions/opcodes.ts` and `params.ts` with the override table. `lines.ts` declares
+  its overrides as `satisfies` a record keyed by opcode name, so an opcode without a stored form is a
+  compile error, not a test.
+- Verify: the generator, run on a two-row synthetic table, gives the expected fields, the `point` plus
+  `range` merge and an override; a line with a `null` field parses; a `SetWeather` line takes a square
+  and refuses an area.
+
+#### M1-03c Validation stages and reasons (medium)
+Goal: `validate.ts` with the ten stages of FORMAT.md "Validation", their refusal reasons and the
+warnings; the content-name check over a narrow IR view. FORMAT.md "Engine work" items 1, 2 and 5.
+- Verify: one test per stage that a document failing it is refused with its reason and that the later
+  stages do not run; one test that a converted original skips stages 7 and 10.
+
+#### M1-04a Content joins to data; terrain lift (medium)
+Goal: both converters write the v1 terrain document.
+- Read: FORMAT.md "Terrain document", "Import of original maps".
+- Scope: first commit moves `contentJoins` and its narrow row types from
+  `packages/app/src/game/world/content-joins.ts` to `packages/data` (app imports them from there);
+  then `packages/map-import/src/terrain/`, `tools/asset-pipeline/src/stages/maps/`,
+  `packages/formats/src/mapdat/` (read `emmi`), materials inferred per vertex by S1's rule, `roads`
+  stored, landscape as columns with `level` and `owners`, `shore` and fish `continent` dropped.
+- Verify: `npm run test:pipeline`; a synthetic `map.dat` with roads and owned walls lifts to the
+  expected columns; `npm run test:content` with M1-02's comparison.
+
+#### M1-04b Computed lanes in `derive/` (medium)
+Goal: continents, brightness, roughness and road presence as project code with their exceptions.
+FORMAT.md "Engine work" item 3; settles U1 and U2.
+- Scope: `packages/data/src/map-format/derive/`, integer-only; the importer writes exceptions where
+  the stored lane differs; the exception count per map goes into FORMAT.md. The sim hygiene scan
+  (`packages/sim/test/core/hygiene.test.ts`) adds `packages/data/src/map-format/` to its paths.
+- Verify: per rule a synthetic test from a hand-built terrain (a slope, a lake under 20 nodes, a road
+  node); in `npm run test:content` the computed lane plus exceptions equals the stored lane on every
+  map; `npm run test:engines`.
+
+#### M1-04c Terrain consumers switched (medium)
+Goal: the game reads the v1 terrain document, with picture and play unchanged.
+- Scope: `packages/app/src/content/map/` loaders, collision and minimap,
+  `packages/render/src/data/scene/terrain-scene.ts`, the world build's terrain inputs, the transition
+  value convention in render (`packages/render/src/data/terrain/transitions.ts`,
+  `packages/render/src/gpu/terrain/build-ground.ts`), `typeIds` dropped from `TerrainMapFile`
+  (`packages/data/src/schema/maps/terrain/file.ts:27`) with its readers (the no-content path in
+  `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world),
+  fixtures that hold a terrain document; continents per S5. FORMAT.md "Engine work" items 4 (terrain
+  half) and 8. Knowledge: any article the continent labelling contradicts, every language.
+- Verify: `npm run test:content` with M1-02's comparison (lanes and fingerprint equal, or the S5 list
+  exactly); `npm run test:pipeline`; preview of three maps in `?map=`.
 
 #### M1-05 Texts, briefing, meta and assets end to end (medium)
 Goal: strings as one record per text, briefing pages by id, pictures and voices as hashed assets,
 identity inside meta, strict meta.
+- Read: FORMAT.md "Meta document", "Strings document", "Briefing document", "Assets".
 - Scope: `packages/map-import/src/` `text.ts`, `briefing.ts`, `voices.ts`, `pictures.ts`, `meta.ts`;
-  the pipeline's map stage, per-map assets instead of `/gui/hypertext/` (`hypertext-pictures.ts`),
-  voices converted to Opus at import; app loaders and the mission window's text and page lookup;
-  `app/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`. FORMAT.md "Engine work" items
-  13 (assets and voices) and 16 (converted pages). Not: the transfer codec (M1-08), the script.
-- Verify: `test:pipeline`, `test:content`; a mission book with a voice and a picture in a preview.
+  the pipeline's map stage, per-map assets instead of `/gui/hypertext/`
+  (`tools/asset-pipeline/src/stages/hypertext-pictures.ts`), voices converted to Opus at import; page
+  labels; app loaders and the mission window's text and page lookup;
+  `packages/app/src/content/map-source/briefing-voices.ts`, `briefing-pictures.ts`. FORMAT.md "Engine
+  work" items 13 (assets and voices) and 16 (converted pages). Not: the transfer codec (M1-08), the
+  script.
+- Verify: `npm run test:pipeline`, `npm run test:content`; a mission book with a voice and a picture in
+  a preview.
 
-#### M1-06 Script document end to end (large)
-Goal: rules with ids, groups, units moved from terrain into the script, typed AI tables, slugs; the
-world build lowers them to today's program.
-- Scope: `packages/map-import/src/script.ts`, the pipeline, `app/src/game/world/` (`mission-script.ts`,
-  `authored-placements.ts`, `decoded.ts`), `app/src/entries/map/world*.ts`, `app/src/game/map/`,
-  `app/src/game/match/`, mission tools (`npm run mission:script`), the playtest driver, script
-  fixtures; lowering (`packages/data/src/map-format/lower.ts`); the legacy unit rewrite moved from
-  world build to import (`joins.unit`, FORMAT.md "Engine work" item 7). Not: sim source; a sim change
-  here is a defect.
-- Verify: `test:content` comparison (mission program equal on every map), `test:pipeline`, standard
-  gates; preview of a scenario map's opening briefing and first rule.
+#### M1-06a Script lift in the importer (medium)
+Goal: the converters write the v1 script document: rules with ids, places (squares included), groups of
+four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs, raw lines.
+- Read: FORMAT.md "Script document", "Import of original maps".
+- Scope: `packages/map-import/src/script.ts`, the pipeline, script fixtures; the legacy unit rewrite
+  moved from world build to import (FORMAT.md "Engine work" item 7). Not: sim source.
+- Verify: `npm run test:pipeline`; the S4 counts reproduced in `npm run test:content` (raw lines, drops).
 
-#### M1-07 Listing, fingerprint, content stamp, sub-maps (medium)
+#### M1-06b Lowering and the world build switched (medium)
+Goal: the world build lowers v1 to today's program.
+- Scope: `packages/data/src/map-format/lower.ts`; `packages/app/src/game/world/` (`mission-script.ts`,
+  `authored-placements.ts`, `decoded.ts`), `packages/app/src/entries/map/world*.ts`,
+  `packages/app/src/game/map/`, `packages/app/src/game/match/`, mission tools (`npm run mission:script`),
+  the playtest driver. A sim change here is a defect.
+- Verify: `npm run test:content` comparison (mission program and placements equal on every map), the
+  standard gates; preview of a scenario map's opening briefing and first rule.
+
+#### M1-07a Listing, rules fingerprint, content stamp (medium)
 Goal: everything derived from the documents follows v1, and generated content is rebuilt when the
 format changes.
-- Scope: `mapsIndexEntry` (`packages/map-import/src/index-entry.ts:25`), `mapLobbySlots`, the rules
-  fingerprint replacing `mapDocumentsFingerprint` (`packages/data/src/fingerprint/json.ts:54`), the
-  content build stamp (`scripts/content/build-content.mjs:247-256` keys only archive, IR version and
+- Scope: `mapsIndexEntry` (`packages/map-import/src/index-entry.ts:25`), `mapLobbySlots`
+  (`packages/data/src/map-lobby.ts`), the rules fingerprint replacing `mapDocumentsFingerprint`
+  (`packages/data/src/fingerprint/json.ts:54`), the content build stamp
+  (`scripts/content/build-content.mjs`, `contentIsCurrent` keys only archive, IR version and
   translations; add the map format version), the catalogue API's conversion key
-  (`packages/api/src/conversion/`), `StartSubMission` by sub-map id instead of the campaign pair pool
-  (`app/src/entries/map/sub-missions.ts:23`, `:89`), sub-maps joined at import when every pair
-  resolves to one map, the campaign catalogue (`tools/asset-pipeline/src/stages/campaigns.ts`,
-  `listings.ts`: joined sub-maps leave it) and saves that name sub-mission maps. FORMAT.md "Engine
-  work" items 9 (resolving and loading), 10, 13 (campaigns index) and 17.
-- Verify: `test:content`; a campaign with a sub-mission played into and back in a preview.
+  (`packages/api/src/conversion/`, `packages/api/src/main.ts:26`). FORMAT.md "Engine work" items 10
+  and 17.
+- Verify: `npm run test:content`; a script test that a stamp with another format version reads stale.
+
+#### M1-07b Sub-maps joined and resolved (medium)
+Goal: sub-maps join their parent at import and play through the sub-map pair.
+- Scope: `StartSubMission` by sub-map id instead of the campaign pair pool
+  (`packages/app/src/entries/map/sub-missions.ts`, `subMissionPool` and the transition lookup), joining
+  at import when every pair resolves to one map, the campaign catalogue
+  (`tools/asset-pipeline/src/stages/campaigns.ts`, `listings.ts`: joined sub-maps leave it), saves that
+  name a sub-mission map (bump `SAVE_FORMAT_VERSION` and regenerate its fixture here). FORMAT.md
+  "Engine work" items 9 and 13 (campaigns index).
+- Verify: `npm run test:content`; `npm run test:slow`; a campaign with a sub-mission played into and back
+  in a preview.
 
 #### M1-08 Transfer and map stores on v1 (medium)
-Goal: rooms, installed catalogue maps and the desktop store carry v1 documents and asset files.
-- Scope: `app/src/content/transfer/` (envelope keys at `codec.ts:28`), `app/src/content/map-source/`
-  (`files.ts` suffixes, record version), `packages/desktop/src/maps/` (the suffix rule at
-  `installed.ts:21` accepts four voice languages and `.wav` only), both sides of the IPC in one
-  commit; the travel rule moved off `meta.provenance` to the listing row and installed record, so
-  editor maps can be delivered (`codec.ts:12-22`). A room never sends sub-map documents. FORMAT.md
-  "Engine work" items 14 and 15 (documents). Not: sending assets through a room (M7-04).
-- Verify: standard gates, `test:slow`, `test:desktop`, `ON_RELAY_PARITY=on npm run test:content`.
+Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
+- Scope: `packages/app/src/content/transfer/` (envelope keys at `codec.ts:28`, envelope version 3 to 4),
+  `packages/app/src/content/map-source/` (`files.ts` suffixes, record version 3 to 4 with its fixture),
+  `packages/desktop/src/maps/` (the suffix rule at `installed.ts:21` accepts four voice languages and
+  `.wav` only; manifest version 2 to 3), both sides of the IPC in one commit; the travel rule moved off
+  `meta.provenance` to the listing row and installed record, so editor maps can be delivered
+  (`mapDeliveryAllowed`, `codec.ts`). A room never sends sub-map documents. FORMAT.md "Engine work" items
+  14 and 15 (documents). Not: sending assets through a room (M7-04).
+- Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
+  `ON_RELAY_PARITY=on npm run test:content`.
 
-#### M1-09 v1 fixture and format contracts (small)
-Goal: the first fixture of the migration chain and the contract text that allows it.
-- Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every
-  rule shape, a sub-map and an asset) and its read test; an empty `map-format/migrate/`; root
-  `AGENTS.md` "Persisted state" exception (draft in FORMAT.md, migration); `packages/data/AGENTS.md`
-  layout and the `IR_VERSION` exception; `docs/DATA-FORMAT.md` map section; `docs/formats/MAPDAT.md`
-  fixes (fish tail, `emt` corner mask, from derived-lanes.md); a TESTING.md matrix row.
-- Verify: `npm run check:docs`; the fixture test fails when a schema changes without the fixture.
+#### M1-09 v1 fixture and remaining format contracts (small)
+Goal: the first fixture of the migration chain and the contract text that goes with it.
+- Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every rule
+  shape, a sub-map, a raw line and an asset) and its read test; an empty `map-format/migrate/`;
+  `docs/DATA-FORMAT.md` map section; `docs/formats/MAPDAT.md` fixes (fish tail, `emt` corner mask, from
+  derived-lanes.md); a TESTING.md matrix row for the format.
+- Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
+  re-encoding byte for byte.
 
 #### M1-10 Road seeding (medium, may be cut)
 Goal: the painted roads the format keeps (`roads`) seed the sim's road network at world build, so
 an original map plays with its roads.
 - Scope: a setup path in `packages/sim/src/systems/roads/` and the world build call (FORMAT.md
-  "Engine work" item 20); the goldens and sim map fingerprints it moves, in one named commit. Not:
-  the format, which stores `roads` whether or not this package lands.
+  "Engine work" item 20); the goldens and sim map fingerprints it moves, in one named commit; the
+  Knowledge articles on roads, every language.
 - Inputs: S5's roads count and what seeding changes.
-- Verify: standard gates, `test:content` against the S5 list; preview of a map with roads.
+- Verify: standard gates, `npm run test:content` against the S5 list; preview of a map with roads.
+
+#### M1-11 Ground-kind table in the IR (small, only if S1 asks)
+Goal: the `transitions.cif` ground kinds and their priority order as an IR lane, for the transition
+rule.
+- Scope: the pipeline stage that reads `transitions.cif`, the IR schema with an `IR_VERSION` bump.
+- Verify: `npm run test:pipeline`; a schema test for the new lane.
+
+#### M1-12 `docs/formats/MAP-FOLDER.md` for v1 (small)
+Goal: the map-folder reference says that `opennorthland.json` objects edits are applied at import and
+that modules live in the script document.
+- Verify: `npm run check:docs`.
 
 ## M2 Editor opens any map read-only
 
 #### M2-01 `packages/editor` scaffold (small)
-Goal: the package exists, builds and tests, so day-one packages have a home.
-- Scope: `packages/editor/` (`package.json`, `tsconfig.json`, `src/index.ts`, `AGENTS.md` with the
-  folder map: `model/`, `history/`, `terrain/`, `rules/`, `check/`, `io/`), the root `tsconfig.json`
-  reference, root `AGENTS.md` package list. Depends on `data`, `map-import`, `render/data`, sim
-  types only; no DOM, no Pixi, no app import. Not: anything else.
-- Verify: `npm run build`, `npm test` pick the package up (the `core` Vitest project covers it).
+Goal: the package exists and builds, so day-one packages have a home.
+- Scope: `packages/editor/` (`package.json` named `@open-northland/editor` with `source` and `default`
+  exports like `packages/render`, one subpath export per folder: `./model`, `./history`, `./terrain`,
+  `./rules`, `./check`, `./players`, `./objects`, `./io`; `tsconfig.json`; `AGENTS.md` with that folder
+  map); the root `tsconfig.json` reference; the root `AGENTS.md` package list; `npm install` to link the
+  workspace (`package-lock.json`). Depends on `data`, `map-import`, `render/data` and sim types only; no
+  DOM, no Pixi, no app import. Not: anything else.
+- Verify: `npx tsc --build` builds the package; `npm run check`; `npm run check:docs`. The first test
+  arrives with M2-06.
 
 #### M2-02 Route, menu button, lazy editor catalogue (medium)
 Goal: a main menu button opens an `?editor` route that shows a placeholder, downloaded only when
 opened, with its words in every language.
-- Scope: `app/src/routes.ts` (an `editor` route before `map`), `app/src/entries/editor/index.ts`,
-  `MAIN_NAV` (`entries/main-menu/model.ts:37`) and its copy in all seven catalogues,
-  `CHECKED_ROUTES` (`view/platform/original-game-check.ts:38`), the leave guard's game routes
-  (`view/platform/navigation-guard.ts`), the touch notice (`view/platform/device-notice.ts`), and a
-  lazily imported editor catalogue: today every catalogue is imported statically into the first
-  download (`app/src/i18n/pl.ts`), so the editor's strings need their own namespace loaded by the
-  entry, split by stage so parallel packages edit different files.
-- Verify: `test:gate`; the build's size report shows the menu chunk unchanged except the button;
-  preview from the menu on web and desktop.
+- Read: UI.md section 2; GLOSSARY.md.
+- Scope: `packages/app/src/routes.ts` (an `editor` route before `map`), `packages/app/src/entries/editor/index.ts`,
+  `MAIN_NAV` (`packages/app/src/entries/main-menu/model.ts:37`) and its copy in all seven catalogues,
+  `CHECKED_ROUTES` (`packages/app/src/view/platform/original-game-check.ts:38`), the leave guard's game
+  routes (`packages/app/src/view/platform/navigation-guard.ts`), the touch notice
+  (`packages/app/src/view/platform/device-notice.ts`), `packages/app/scripts/dev-verify.mjs` reading
+  `editor` beside `map`.
+- The editor catalogue: `packages/app/src/i18n/editor/<lang>/<stage>.ts`, one file per language and
+  stage (`shell`, `terrain`, `objects`, `players`, `rules`, `texts`, `check`), the English files defining
+  the `EditorMessages` type and each other language `satisfies` it, so a missing key is a compile error.
+  `entries/editor/index.ts` awaits the language's catalogue with a dynamic import before its first
+  render; nothing outside the entry imports it. `?editor` without a value opens the first screen.
+- Verify: `npm run test:gate`, `npm run test:boot`; a unit test that `routeFor` sends `?editor=x&map=y`
+  to the editor; preview from the menu on web and desktop.
 
 #### M2-03 Editor map model (medium)
-Goal: a map with its sub-maps held as typed v1 documents, loaded and saved byte for byte.
-- Scope: `packages/editor/src/model/`, `src/io/`. Not: app.
-- Verify: round trip of the M1-09 fixture and, in `test:content` (tests live under
-  `packages/app/test/real-content/`, the only real-content path in `vitest.config.ts`), of every
-  shipped map: open and save without edits gives equal documents.
+Goal: a map with its sub-maps held as typed v1 documents, loaded and saved in canonical form.
+- Read: FORMAT.md "Canonical form", "Files of a map".
+- Scope: `packages/editor/src/model/`, `packages/editor/src/io/`. Lanes as typed arrays in memory. A
+  save with byte-equal documents writes nothing; `revision` and `saved` change only when a document
+  changes. Not: app.
+- Verify: round trip of the M1-09 fixture is byte-equal; in `npm run test:content` (tests under
+  `packages/app/test/real-content/`, the only real-content path in `vitest.config.ts`), every shipped
+  map opens and saves to byte-equal documents with an unchanged revision.
 
-#### M2-04 Read-only world view (large)
+#### M2-04a Read-only world view (medium)
 Goal: any map draws in the editor exactly as in a match, weather included, with pan, zoom and picking.
-- Scope: `app/src/entries/editor/view/`: content loading as `entries/map/boot.ts` does (IR, sprite
-  sheet, `loadRealTerrain`, `loadMapObjects`, ambient creatures, ground waves) through
-  `presentationPack()` (`app/src/presentation/pack.ts`), its own frame loop and presentation clock,
-  `WorldRenderer`, `createCameraController` (`view/camera/controller.ts:125`), picking
-  (`view/picking.ts`), weather from the script's weather areas (`buildWeatherField`,
-  `view/weather-feed.ts:70`; `setWeatherField`, `world-renderer.ts:369`), entities per S3. Not:
-  `game-view.ts`, match HUD, sim source.
-- Verify: three maps side by side with `?map=` in a preview, judged by a human; frame time at full
-  zoom-out on a 650 x 650 map with weather, with the number; console clean.
+- Read: UI.md section 1 "Mouse", section 2 "Map view"; [engine-reuse.md](research/engine-reuse.md)
+  sections 2 and 6.
+- Scope: `packages/app/src/entries/editor/view/`: content loading as `packages/app/src/entries/map/boot.ts`
+  does (IR, sprite sheet, `loadRealTerrain`, `loadMapObjects`, ambient creatures, ground waves)
+  through `presentationPack()` (`packages/app/src/presentation/pack.ts`), its own frame loop and
+  presentation clock, `WorldRenderer` (`packages/render/src/gpu/world-renderer/world-renderer.ts`),
+  `createCameraController` (`packages/app/src/view/camera/controller.ts:125`), picking
+  (`packages/app/src/view/picking.ts`), weather from the script's weather areas (`buildWeatherField`
+  from render, as `packages/app/src/view/weather-feed.ts:70` calls it; `setWeatherField`,
+  `world-renderer.ts:369`). Not: `game-view.ts`, match HUD, sim source.
+- Verify: three maps side by side with `?map=` in a preview, judged by a human; console clean.
+
+#### M2-04b Entities in the view and `bench:editor` (medium)
+Goal: authored buildings, settlers, animals and vehicles drawn as S3 decided; the editor's browser
+benchmark.
+- Scope: `packages/app/src/entries/editor/view/`; `scripts/bench/browser/editor.mjs` and the
+  `bench:editor` script, a muted Playwright probe in the shape of `bench:browser` with windows for full
+  zoom-out (`wide`) and a scripted brush stroke (filled in by M3-03).
+- Verify: the `bench:editor` script on a 650 x 650 map with weather, `wide` window, against the target in
+  "Measuring"; preview with a map that places units.
 
 #### M2-05 Shell (medium)
 Goal: the frame of the approved mockup around the live view.
-- Scope: `app/src/entries/editor/shell/`: stage tabs with their states, side panel and workspace
-  layouts with the splitter, status bar (warnings, size, cursor in hexes, undo, redo, mouse line),
-  toast area, the trail and the jump to another stage's thing with the way back, the armed banner,
-  the view bar with its layers (UI.md "Shell"), a larger resizable minimap from
-  `app/src/hud/minimap/`, keyboard map, help popover; built from `app/src/hud/dom/parts/`. Generates
-  the status bar's mouse-button glyphs. Not: `foundation.css` except a shared pattern in its own
-  commit.
-- Verify: preview at 1366 x 768 and 2560 wide; focus order; owner review against M0-D2.
+- Read: UI.md sections 1 and 2.
+- Scope: `packages/app/src/entries/editor/shell/`: stage tabs with their states, side panel and
+  workspace layouts with the splitter, status bar (problem summary from M8-01, size, cursor in hexes,
+  undo and redo from M2-06, mouse line), toast area, the trail and the jump to another stage's thing
+  with the way back, the armed banner, the view bar with its layers, a larger resizable minimap from
+  `packages/app/src/hud/minimap/`, keyboard map, help popover; built from `packages/app/src/hud/dom/parts/`.
+  Produces the status bar's mouse-button glyphs. Toast durations and layout widths are editor design
+  values in `shell/`. Not: `foundation.css` except a shared pattern in its own commit.
+- Verify: unit tests of the trail (a new entry replaces the old; returning to the origin stage clears
+  it) and of the key map (no stage letter reuses V or M); preview at 1366 x 768 and 2560 wide; focus
+  order; owner review against M0-D2.
 
 #### M2-06 Undo history (medium)
 Goal: one history per map across stages, its sub-maps included, each step named and tagged with its
 stage (and sub-map), strokes coalesced, lane edits stored as diffs.
-- Scope: `packages/editor/src/history/`, written against a small model interface so it does not
-  wait for M2-03. Not: UI.
-- Verify: unit tests for coalescing, the stage tag, the memory of a 1000 x 1000 stroke history.
+- Read: UI.md section 1 "Undo".
+- Scope: `packages/editor/src/history/`, written against this interface so it does not wait for
+  M2-03: `interface Change { readonly stage: StageId; readonly subMap: SubMapId | null; readonly name:
+  { readonly key: string; readonly params: Readonly<Record<string, string | number>> }; apply(): void;
+  revert(): void; readonly bytes: number }`, with `StageId` = `'terrain' | 'objects' | 'players' |
+  'rules' | 'texts' | 'check'`; `begin(name)` / `end()` group the changes of one stroke or dialog. The
+  name key is a catalogue key of M2-02's editor catalogue; the history holds no text. Depth and byte
+  limits are UI.md's design values. Not: UI.
+- Verify: unit tests: a stroke between `begin` and `end` undoes as one step; a new change after an undo
+  drops the redo steps; a step reports its stage and sub-map; when the byte budget (set small in the
+  test) is passed the oldest step leaves. Measure in Node the bytes of 200 radius-25 stroke steps on a
+  1000 x 1000 model and report them against the 256 MiB limit.
 
 #### M2-07 Save to the library (medium)
 Goal: the editor saves a map into the store the game lists from, on web and desktop, and it is in
 the New Game list at once.
 - Scope: `packages/editor/src/io/save.ts` (documents, minimap via `packages/map-import/src/minimap.ts`,
-  row via `mapsIndexEntry`); `app/src/content/map-source/` an editor source kind kept without an
+  row via `mapsIndexEntry`); `packages/app/src/content/map-source/` an editor source kind kept without an
   original archive (`store.ts` refuses a local map without its source today) and valid for a map
-  format version rather than an IR version (`sources.ts:61`); new ids as UUIDs; a shipped or
-  catalogue map is saved as a copy under a new identity; desktop record and manifest in one commit.
-- Verify: `test:desktop`; preview: save, open New Game, the map is listed and plays.
+  format version rather than an IR version (`sources.ts:61`); new ids as UUIDs; a shipped or catalogue
+  map is saved as a copy under a new identity; the record and manifest versions bump with fixtures, one
+  commit for both sides.
+- Verify: `npm run test:desktop`; a unit test that a saved editor map stays listed after an IR version
+  change; preview: save, open New Game, the map is listed and plays.
+
+#### M2-08 Model-to-renderer bridge (medium)
+Goal: an edit to the model reaches the screen without a full reload.
+- Scope: `packages/app/src/entries/editor/view/bridge.ts`: lowering a changed box of the v1 terrain to
+  the scene lanes the renderer draws (`terrainMapToScene` for the box), handing it to M3-02a's region
+  method once that exists (a whole `setTerrain` until then); units drawn per S3 (a world rebuild under
+  S3's threshold, or placement ghosts until an idle rebuild).
+- Verify: a unit test that the scene lanes of an edited box equal the same box of a full lowering of
+  the edited map; preview: an edit through a debug command redraws.
+
+#### M2-09 `test:boot` on the editor route (small)
+Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
+- Scope: `scripts/test-modes/boot.mjs`.
+- Verify: `npm run test:boot` passes on both routes and fails when the editor entry throws at boot.
+
+#### M2-10 First-download check for the editor (small)
+Goal: the menu's first download never carries the editor or its catalogue.
+- Scope: a script test under `scripts/test/` reading the build manifest that `packages/app/scripts/bundle-report.mjs`
+  reads, failing when an editor module or catalogue file is in the menu entry's chunks.
+- Verify: `npm run test:scripts` after `npm run build`; it fails when the menu imports the editor
+  statically once by hand.
 
 ## M3 Terrain
 
-#### M3-01 Ground solvers (large)
-Goal: recompute ground variants, transitions, brightness and roughness inside a box, from the
-material and height lanes.
-- Scope: `packages/editor/src/terrain/`. Continents labelling, needed by the game at load, lives in
-  `packages/data` beside `ground-lattice.ts` (M1-04), not here.
-- Inputs: S1 result; derived-lanes.md rules.
-- Verify: per rule a synthetic test; a test that recomputing every lane over an edited box equals a
-  full recompute; in `test:content` the corpus rates reach derived-lanes.md's numbers.
+#### M3-01a Materials and ground variants (medium)
+Goal: recompute materials and ground variants inside a box, from the material and height lanes.
+- Read: FORMAT.md "Terrain document"; derived-lanes.md; S1's result.
+- Scope: `packages/editor/src/terrain/`. Brightness and roughness come from M1-04b's `derive/`, called
+  over the box; continents are the game's at load. Not: render.
+- Verify: per rule a synthetic test; a test that recomputing over an edited box equals a full
+  recompute of the edited map; in `npm run test:content` the corpus rates reach S1's numbers.
 
-#### M3-02 Region rebuild in render (large)
-Goal: redraw only what a box of cells changed: terrain blocks, shading rows, water field, weather
-mask, block bounds, object sprites and decor chunks standing in it, minimap cells.
+#### M3-01b Transitions in a box and hand picks (medium)
+Goal: transitions recomputed inside a box, with picks protected or dropped as FORMAT.md states.
+- Verify: unit tests on a hand-built map: with protection on, a stroke next to a picked cell leaves its
+  `transitions` and `shade` values and keeps it in `picks`; with it off, the cell is recomputed and
+  leaves `picks`; box recompute equals full recompute.
+
+#### M3-02a Region rebuild of the ground in render (medium)
+Goal: redraw only what a box of cells changed: terrain blocks, shading rows, water field, weather mask,
+block bounds.
 - Scope: `packages/render/src/gpu/terrain/`, a `WorldRenderer` region method beside `setTerrain`
-  (`world-renderer.ts:355`), `render/data/terrain/`. Not: app, the `PresentationPack` shape (sprites
-  come from `mapObjects` over a short list; if the shape must change, name it in the commit).
-- Verify: render tests for which blocks rebuild and their bounds; stamp numbers on 650 x 650 and
-  1000 x 1000 against S2's target; `test/gpu/shaders/budget.test.ts` if a program changes.
+  (`packages/render/src/gpu/world-renderer/world-renderer.ts:355`), `packages/render/src/data/terrain/`.
+  Not: app, the `PresentationPack` shape (if the shape must change, name it in the commit).
+- Verify: a render test that after a region update every block's geometry hash equals the hash a full
+  `setTerrain` of the edited terrain builds; stamp numbers on 650 x 650 and 1000 x 1000 against S2's
+  target; `packages/render/test/gpu/shaders/budget.test.ts` and `npm run test:shaders` if a program
+  changes.
+
+#### M3-02b Region rebuild of objects and minimap (medium)
+Goal: object sprites and decor chunks standing in the box, and the minimap cells, follow an edit.
+- Scope: `MapObjectLayer` (`packages/render/src/gpu/map-objects/map-object-layer.ts`), the minimap
+  raster (`packages/render/src/data/minimap/`).
+- Verify: a render test that the decor chunks after a region update equal those a full load builds; a
+  minimap test that an edited box's cells equal a full rebake.
 
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
 history.
-- Scope: `app/src/entries/editor/stages/terrain/`, `packages/editor/src/terrain/` commands. Brush
-  outline through the placement overlay (`world-renderer.ts:848`). Heights in the format's elevation
-  units (UI.md "Teren"). Generates the eight Terrain tool icons (one batch).
-- Verify: preview on a 650 x 650 map, painting latency measured; owner review.
+- Read: UI.md section 3; FORMAT.md "Terrain document".
+- Scope: `packages/app/src/entries/editor/stages/terrain/`, `packages/editor/src/terrain/` commands
+  with the brush constants of UI.md (steps, falloff). Brush outline through the placement overlay
+  (`updatePlacementOverlay`, `world-renderer.ts:848`). Produces the eight Terrain tool icons (one
+  batch). Adds the stroke window to `bench:editor`.
+- Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
+  by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
+  script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
-Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as S1 decided.
-- Scope: as M3-03. Verify: a test that painting beside a protected cell leaves it; preview.
+Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
+- Scope: as M3-03.
+- Verify: a test that a variant writes the expected `transitions` values and joins `picks`;
+  „Przywróć dobór automatyczny” removes the pick and the exception; preview with the „Rodzaje podłoża”
+  view.
 
-#### M3-05 Region tools (large)
-Goal: select, copy, paste, move, mirror and turn a region with its terrain, objects and units,
-also between maps.
-- Scope: `packages/editor/src/model/region.ts`, the Terrain stage. Quarter turn resamples and says so.
-- Verify: unit tests for each transform's exactness (mirror, half turn) and the resample; preview.
+#### M3-05a Region select, copy, paste, mirror, half turn (medium)
+Goal: select, copy, paste, move, mirror and half turn a region with its terrain, objects and units.
+- Scope: `packages/editor/src/model/region.ts`, the Terrain stage. A pasted unit gets a new id; a rule
+  reference into the region is not copied.
+- Verify: unit tests that a mirror twice and a half turn twice give the original region back, and
+  that a pasted region's units have fresh ids; preview.
+
+#### M3-05b Quarter turn and paste between maps (medium)
+Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
+- Verify: unit test that a quarter turn of a region of one ground gives a region of that ground with
+  the turned size; preview between two maps.
 
 #### M3-06 Resize and blank map (medium)
-Goal: grow or crop on a chosen side with a picture of the result and the list of what is lost; a
-new map of a size up to 1000 x 1000 and one ground.
-- Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog. Verify: unit tests; preview.
+Goal: grow or crop on a chosen side with a picture of the result and the list of what is lost; a new
+map of a size up to 1000 x 1000 and one ground.
+- Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog.
+- Verify: unit tests that growing keeps every node's content at its shifted node and that a crop lists
+  exactly the objects, units and rule places outside the new size; preview.
 
 ## M4 Objects
 
 #### M4-D Objects stage sign-off (small, design, owner review)
 Goal: the owner signs off the designed Objects stage (UI.md section 4, mockup README decision 8)
 while engine packages run; anything the review changes lands in UI.md and the mockup here.
+- Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M4-01 Landscape objects (medium)
-Goal: place and remove single trees, stones and deposits with levels, one object per node.
-- Scope: `app/src/entries/editor/stages/objects/`, `packages/editor/src/model/landscape.ts`; sprites
-  through `MapObjectLayer.add` / `remove` and `loadMapObjects` over a one-placement list. Generates
-  the four Objects tool icons.
-- Verify: unit tests for node occupancy; preview; a big map stays smooth while placing.
+Goal: place and remove single trees, stones, deposits, chests and the other landscape objects with
+levels, one object per node; walls and gates with owners.
+- Read: UI.md section 4; FORMAT.md "Terrain document".
+- Scope: `packages/app/src/entries/editor/stages/objects/`, `packages/editor/src/objects/landscape.ts`;
+  the categories of UI.md, chosen by IR kind; sprites through `MapObjectLayer.add` / `remove` and
+  `loadMapObjects` over a one-placement list. Produces the four Objects tool icons.
+- Verify: unit tests that a second object on a taken node is refused and that an owner is accepted only
+  on walls and gates; the `bench:editor` script placing window against "Measuring"; preview.
 
 #### M4-02 Scatter brushes (medium)
-Goal: one stroke places a natural group, from presets kept as data, seeded per stroke. Generates the
+Goal: one stroke places a natural group, from presets kept as data
+(`packages/editor/src/objects/presets.ts`, editor design values), seeded per stroke. Produces the
 fifteen scatter preset pictures.
-- Verify: unit test that a seed gives the same placement; preview; owner review of the look.
+- Verify: a unit test on a hand-built 20 x 20 grid that a stroke never puts a kind on ground its preset
+  excludes, never two objects on one node, and with „Tylko tam, gdzie to rośnie” off still never a land
+  object on water; preview; owner review of the look.
 
 #### M4-03 Animals, fish, object eraser, find (medium)
 Goal: animals as units, fish swarms, the eraser that leaves ground alone, find on map, the walking
 and building view layer.
-- Verify: unit tests; preview.
+- Verify: unit tests that a herd of N places N animal units and that a shoal off water is refused;
+  preview.
 
 ## M5 Players and starts
 
@@ -613,125 +903,194 @@ and building view layer.
 Goal: the owner signs off the designed Players stage (UI.md section 5, mockup README decision 7)
 while engine packages run: seats 0 to 15, teams written as relations, ore yield as the only room
 default. Still to place at this review: papers, map bans, trade agreements and a closed seat
-(„Zamknięte”), which SPEC requires and UI.md does not yet show. Anything the review changes lands in UI.md and the mockup here.
+(„Zamknięte”), which SPEC requires and UI.md does not yet show. Anything the review changes lands in
+UI.md and the mockup here.
+- Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M5-01 Roster, relations, lobby and start settings (medium)
-Goal: edit seats 0 to 15, relations (teams included), lobby options, the match goal table, the ore
-yield preset (the only room default) and the script's start section (papers, map bans).
-- Scope: `app/src/entries/editor/stages/players/`, reusing `entries/main-menu/lobby-controls/`;
-  `packages/editor/src/model/seats.ts`. Verify: unit tests for relation shortcuts; preview of the
+Goal: edit seats 0 to 15 with colour, name, tribe and control, relations (teams included), lobby
+options, the match goal table, the ore yield preset (the only room default) and the script's start
+section (papers, map bans).
+- Read: UI.md section 5; FORMAT.md "Seats and the lobby".
+- Scope: `packages/app/src/entries/editor/stages/players/`, reusing
+  `packages/app/src/entries/main-menu/lobby-controls/`; `packages/editor/src/players/seats.ts`.
+- Verify: unit tests that each control writes FORMAT.md's "Written as" row and that `mapLobbySlots` and
+  `authoredVacantMode` then read the lobby column; that teams read back from relations; preview of the
   lobby on the saved map.
 
-#### M5-02 Starts and units (large)
-Goal: buildings with level and stock, settlers, vehicles, signposts and families placed on the map,
-links by unit id, trade agreements of a group, copying a start, deleting a seat with what it owns,
-drawn as S3 decided.
-- Verify: unit tests for link rewiring on delete; preview; the saved map's starts play in `?map=`.
+#### M5-02a Starts and kits (medium)
+Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
+kit; kits always place a headquarters.
+- Scope: `packages/editor/src/players/kits.ts` (the kit table from shipped multiplayer maps, UI.md
+  "Start detail"; footprint radii, rings and `MIN_START_GAP_HEXES` as editor design values), placement
+  and „Przestaw”, „Skopiuj start innym graczom”.
+- Verify: unit tests that a placed kit's units sit at their offsets or the nearest free node, that a
+  start closer than the gap is refused, and that „Przestaw” moves a people-only start's units together; the saved map's starts play in `?map=`.
+
+#### M5-02b Units, families, deleting a seat (medium)
+Goal: buildings with level and stock, settlers, vehicles, signposts and families as units, links by
+unit id, trade agreements of a building group, deleting a seat with what it owns.
+- Verify: unit tests that deleting a seat removes its units and empties the rule fields that name it,
+  and that deleting a unit drops the family links naming it; preview.
+
+#### M5-02c Buildings and people in the Objects stage (small)
+Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
+start (UI.md section 4).
+- Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
 stores (FORMAT.md "Computer seats"), times in mm:ss.
-- Inputs: RULES.md section 6. Verify: round trip of every corpus AI table in `test:content`; preview.
+- Read: RULES.md section 6.
+- Verify: round trip of every corpus AI table in `npm run test:content`; a unit test that picking a
+  signal moves the condition to its slot and rewrites the task references; preview.
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
-- Scope: computed on demand over `groundLattice` and the sim's nav types. Verify: unit tests.
+- Scope: computed on demand over `groundLattice` and the sim's nav types; the radius as an editor
+  design value.
+- Verify: unit tests on a hand-built map with known counts and a known route length.
 
 ## M6 Rules
 
-#### M6-01 Rules model (large)
-Goal: everything the Reguły stage does to a script, headless.
-- Scope: `packages/editor/src/rules/`: rules with ids and folders, Raz / Powtarzaj written and
-  recognised, the pause condition, the skip flag, references to places, groups, tributes, signals,
-  pages and sub-maps, the used-by index, delete with references, duplicate with rewiring, bulk edits,
-  the shortcuts that write several lines („w obie strony”, „odblokuj”), recipes as functions, the
-  "Jak kończy się gra" writer.
-- Inputs: RULES.md sections 3, 5, 8. Verify: unit tests per operation; in `test:content` every
-  corpus script loads, recognises its repeating rules and saves unchanged.
+#### M6-01a Rules model (medium)
+Goal: rules in the model with ids and folders, Raz / Powtarzaj written and recognised, the pause by
+position, the skip flag, references to places, groups, tributes, signals, pages and sub-maps, the
+used-by index, delete that sets referring fields to `null`.
+- Read: RULES.md sections 3 and 8; FORMAT.md "Rules", "Typed lines".
+- Scope: `packages/editor/src/rules/`.
+- Verify: unit tests per operation; in `npm run test:content` every corpus script loads, recognises its
+  repeating rules and saves to byte-equal documents.
+
+#### M6-01b Rule operations (medium)
+Goal: duplicate with rewiring, bulk edits, the shortcuts that write several lines and their
+recognition on load, the "Jak kończy się gra" writer.
+- Read: RULES.md sections 3 ("How the match ends"), 4 ("Shortcuts"), 8.
+- Verify: unit tests: a duplicated folder's internal references point to the copies; two adjacent
+  `SetDiplomacy` lines of the shortcut's shape read as one „w obie strony” line and any other pair as
+  two; the ending writer replaces its untouched folder and keeps an edited one.
 
 #### M6-02 Sentence renderer and search (medium)
-Goal: every goal and result as a Polish and English sentence by RULES.md's grammar, with plural
-forms, categories, the common list and search over aliases and original names.
-- Scope: renderer in `packages/editor/src/rules/sentences/`, templates in the editor catalogue
-  (all seven languages, M10-02 reviews the other five). Verify: tests of the grammar rules, not of
+Goal: every goal and result as a sentence by RULES.md's grammar, with plural forms, categories, the
+common list and search over aliases and original names.
+- Scope: renderer in `packages/editor/src/rules/sentences/`, catalogue rows in
+  `packages/editor/src/rules/catalogue.ts`, templates in the editor catalogue's `rules` files in all
+  seven languages.
+- Verify: tests of the grammar rules (lead choice, joiner, plural form, hidden neutral parts), not of
   each row; search finds `SetHumanX` by "spawn".
 
-#### M6-03 Rules list and rule editor (large)
-Goal: the Reguły stage of the mockup on real maps, a virtual list that keeps Walhalla's 526 rules
-smooth.
-- Scope: `app/src/entries/editor/stages/rules/`. Verify: preview on Walhalla with frame numbers;
-  owner review.
+#### M6-03a Rule list (medium)
+Goal: the Reguły stage's list on real maps: folders, search, filters, bulk selection, a virtual list.
+- Read: UI.md section 6 "Rule list".
+- Scope: `packages/app/src/entries/editor/stages/rules/`.
+- Verify: the `bench:editor` script rule-list window on Walhalla against "Measuring"; owner review.
+
+#### M6-03b Rule editor and picker (medium)
+Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the picker dialog.
+- Read: UI.md section 6 "Opened rule", "Picker".
+- Verify: unit tests of the pause handling (switching to „Powtarzaj” adds the pause last; adding a time
+  condition removes it); preview; owner review.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
-map as typed. Generates the point, area and group marks.
-- Verify: preview; unit tests of the hexagon a range covers.
+map as typed. Produces the point, area, square and group marks.
+- Read: RULES.md section 4.
+- Verify: unit tests of the hexes a range covers and of a square's nodes; preview.
 
 #### M6-05 Recipes and how the match ends (medium)
-Goal: the twelve recipes of RULES.md section 5 and the always-visible match-end setting. Generates
-the recipe pictures: the three of mockup/README.md, then one per further recipe. Verify: a recipe's
-rules fire in a headless run of the saved map; preview.
+Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
+match-end setting. Produces the recipe pictures.
+- Verify: per recipe a unit test of the rules it writes; one recipe's rules fire in a headless run of
+  the saved map through `npm run mission:script`; preview.
 
-#### M6-D Dodatki design
-Merged into M0-D2: Dodatki is a tab of the Rules stage, designed in UI.md "Dodatki".
+#### M6-06a Dodatki: the siege form (medium)
+Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
+- Verify: the M1-09 fixture's siege module round-trips; a siege map plays its first wave after
+  editing, in a preview.
 
-#### M6-06 Dodatki tab (large)
-Goal: the modules of `packages/data/src/map-modules/` edited through the forms of UI.md "Dodatki"
-(fields in RULES.md section 7); ore yield is the Players stage's (M5-01).
-- Verify: the M1-09 fixture's modules round trip; a siege map plays its first wave after editing.
+#### M6-06b Dodatki: the other forms and sub-map list (medium)
+Goal: the five other add-on forms and the „Mapy podrzędne” list.
+- Verify: the M1-09 fixture's modules round-trip; preview.
+
+#### M6-07 Tribute and signal forms (small)
+Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES.md section 4.
+- Verify: a unit test that „Dodaj regułę otwierającą” writes one rule with `CreateTribute` and one
+  `AddTributeGoods` per good; preview.
 
 ## M7 Texts and files
 
 #### M7-D Texts and files sign-off (small, design, owner review)
 Goal: the owner signs off the designed Texts and files stage (UI.md section 7, mockup README
-decision 9) while engine packages run; anything the review changes lands in UI.md and the mockup
-here.
+decision 9) while engine packages run; anything the review changes lands in UI.md and the mockup here.
+- Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M7-01 Texts and translations (medium)
 Goal: one required language, optional languages with their missing lists, inline edits shared with
-the rules. Verify: unit tests; preview.
+the rules and the player rows.
+- Verify: unit tests of the missing count (a skipped rule's text does not count; a player name does);
+  preview.
 
 #### M7-02 Briefing pages (medium)
 Goal: pages made in the editor with one layout and translated texts, previewed through the game's
-mission book; converted pages kept as they are. Verify: preview in the editor and in a match.
+mission book; converted pages kept as they are; page labels unique.
+- Verify: a unit test that a new page gets a unique label and that a rename keeps every rule's
+  reference; preview in the editor and in a match.
 
 #### M7-03 Uploads and assets (medium)
-Goal: PNG pictures and voices converted to Ogg Opus on upload, stored as hashed assets, with the
-caps from S7. Verify: unit tests for hashing and caps; preview playing a voice in a match.
+Goal: PNG pictures and voices converted to Ogg Opus on upload, stored as hashed assets, with the caps
+from S7.
+- Verify: unit tests that equal bytes give one asset and that a file over its cap is refused with its
+  reason; preview playing a voice in a match.
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
-- Scope: `app/src/content/transfer/`, `cache-store.ts`. Verify: `test:slow`,
-  `ON_RELAY_PARITY=on npm run test:content`; a two-browser room in a preview.
+- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 4 to 5 with its
+  fixture.
+- Verify: `npm run test:slow`, `ON_RELAY_PARITY=on npm run test:content`; a two-browser room in a
+  preview.
 
 ## M8 Check and export
 
 #### M8-01 Problem model (medium)
-Goal: problems with severity (blocks play, worth checking, intended), owning stage, place, stable
-keys for intended marks, re-checked by changed area. Scope: `packages/editor/src/check/`.
+Goal: problems with severity (blocks play, worth checking, to do, intended), owning stage, place,
+stable keys for intended marks, re-checked by changed area.
+- Read: UI.md section 8; FORMAT.md "Validation", `intended`, U10.
+- Scope: `packages/editor/src/check/` with `ids.ts`, the table of check ids (`<stage>.<camelCase>`). A
+  check declares the model parts it reads (`terrain`, `objects`, `units`, `seats`, `rules`, `texts`,
+  `assets`); a change marks those parts dirty and only their checks rerun. The to-do steps replace the
+  Playable stage's rows while the map has no seat.
+- Verify: unit tests: a stale intended mark is dropped on save; a map with no seat shows the to-do
+  steps and no Playable row; a change to texts reruns no terrain check (by its answer: a terrain finding
+  planted by hand stays until a terrain change).
 
 #### M8-02 Game-side refusals and drafts (medium)
 Goal: the game refuses a map naming content the pack lacks, with the names; lists a newer-format map
 as "made with release X"; lists a draft greyed with its reason (today `playableMapSources` drops
-stale maps, `sources.ts:137`); the loader refuses with a reason where today a malformed document
-falls back to null (`app/src/content/map/loader.ts:31-139`, `entries/map/boot.ts:250`; FORMAT.md
-"Engine work" item 6). Scope: `app/src/content/map-source/`, `app/src/content/map/`, the New Game
-list. Verify: unit tests; preview.
+stale maps, `packages/app/src/content/map-source/sources.ts:137`); the loader refuses with a reason
+where today a malformed document falls back to null (`packages/app/src/content/map/loader.ts:31`,
+`packages/app/src/entries/map/boot.ts:250`; FORMAT.md "Engine work" item 6).
+- Scope: `packages/app/src/content/map-source/`, `packages/app/src/content/map/`, the New Game list;
+  Knowledge articles about the map list, if any, every language.
+- Verify: unit tests per refusal kind; preview.
 
 #### M8-03 Check stage and jump-to (medium)
 Goal: the always-visible list, stepping with F8, counts on the tabs, a click opens the owning stage.
+- Verify: a unit test that the tab counts equal the list's rows per stage; preview.
 
 #### M8-04 Checks catalogue (medium)
-Goal: the rule traps of RULES.md section 3, no way to win, seats without a start, unreachable
+Goal: the rule traps of RULES.md section 3, no way to win, seats that own no unit, a Potyczka person
+seat without a headquarters (warning), unreachable
 starts, fish on land, unused groups and places, missing translations, asset sizes, raw lines; each
-check with the stable id that `intended` marks name (FORMAT.md U10).
-Verify: one test per check; the 526-rule map's list in a preview.
+check with its stable id.
+- Verify: one test per check on a hand-built map; the 526-rule map's list in a preview.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
 exists. `fflate` is already a `map-import` dependency; only unpacking exists today
-(`packages/map-import/src/archives/zip.ts:126`). Verify: round trip test; preview on web and desktop.
+(`unpackZip`, `packages/map-import/src/archives/zip.ts:126`).
+- Verify: a round-trip test (export, import, byte-equal documents and assets); preview on web and
+  desktop.
 
 ## M9 Library, first screen, Zagraj
 
@@ -740,52 +1099,64 @@ Goal: the owner signs off the first screen, „Nowa mapa”, „Moje mapy” and
 "Shell" while engine packages run. Still to design at this review, since UI.md does not show them:
 the New Game row of a draft (M8-02), the save failure state, and where the author changes the map's
 kind later (SPEC "Map kind").
+- Verify: owner review in the mockup; `npm run check:docs`.
 
 #### M9-01 Moje mapy and autosave (medium)
 Goal: the library with rename, delete, sort and search, autosave at S6's cadence, save states
 including failure.
+- Verify: a unit test that autosave of an unchanged map writes nothing; the `bench:editor` script
+  autosave and library-to-first-frame numbers against "Measuring"; preview.
 
 #### M9-02 First screen and New map (medium)
 Goal: blank map (size, ground, skirmish or scenario setting the defaults) or a game map opened as a
-copy; changing the kind later. Generates the two first-screen pictures.
+copy; changing the kind later. Produces the two first-screen pictures.
+- Verify: unit tests that each kind writes FORMAT.md's defaults; preview.
 
 #### M9-03 Zagraj and the way back (medium)
-Goal: save, open the game's ordinary match start on the map, and offer the way back in the pause
-menu to the same stage.
-- Scope: an optional entry in `SystemMenuDeps` (`app/src/hud/dom/system/menu.ts:28`), a return
-  parameter kept across the match, the lobby with the map chosen. Verify: preview round trip on web
-  and desktop.
+Goal: save, open the game's ordinary match start on the map through `swapToEntry`, and offer the way
+back in the pause menu to the same stage.
+- Scope: an optional entry in `SystemMenuDeps` (`packages/app/src/hud/dom/system/menu.ts:28`), a return
+  parameter kept across the match, the lobby with the map chosen.
+- Verify: a unit test that „Zagraj” is refused exactly when the check model has a blocking row;
+  preview round trip on web and desktop.
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
+- Verify: unit tests that deleting a sub-map empties the rule fields naming it; preview.
 
 ## M10 Polish and merge preparation
 
 #### M10-01 Rules fingerprint in saves (small)
 Goal: a save records the map's rules fingerprint and sub-map id beside the sim's own; a save of
-another release is refused with a clear message. Scope: `packages/sim/src/save/`,
-`validateSavedMap` (`entries/map/sub-missions.ts:40`), `SAVE_FORMAT_VERSION` bump with its fixture
-(FORMAT.md "Engine work" item 11). Verify: standard gates, `test:slow`, `test:desktop`.
+another release is refused with a clear message.
+- Scope: `packages/sim/src/save/`, `validateSavedMap` (`packages/app/src/entries/map/sub-missions.ts:40`),
+  `SAVE_FORMAT_VERSION` bump with its fixture (FORMAT.md "Engine work" item 11).
+- Verify: standard gates, `npm run test:slow`, `npm run test:desktop`.
 
-#### M10-02 Translation pass (medium)
-Goal: every editor string and sentence template reviewed in German, Russian, Italian and both
-Chinese scripts, in long-language layouts.
+#### M10-02 Translation review (medium)
+Goal: every editor string and sentence template reviewed in German, Russian, Italian and both Chinese
+scripts, in long-language layouts.
+- Verify: preview in each language at 1366 x 768; `npm run build` typechecks every catalogue.
 
-#### M10-03 Knowledge and help (medium)
-Goal: Knowledge articles that the branch contradicts (continents at load, roads on original maps,
-drafts in the list) updated in every language; the editor's help pages.
+#### M10-03 Editor help pages (small)
+Goal: the editor's help popover pages and the "how rules run" page of RULES.md section 3, in every
+language.
+- Verify: preview of the help in two languages.
 
 #### M10-04 Performance pass (medium)
-Goal: brush latency, autosave, library load to first frame, frame time at full zoom-out with
-weather, on 650 x 650 and 1000 x 1000, each with its number and scenario.
+Goal: every row of "Measuring" measured with `bench:editor` on 650 x 650 and 1000 x 1000, and fixed
+where it misses its target.
+- Verify: the numbers in the report, each with scenario, tool and machine.
 
 #### M10-05 Contracts and docs (small)
-Goal: every contract change in "Definition of done" written; documents moved or removed as the
-owner decides.
+Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
+decides.
+- Verify: `npm run check:docs`.
 
 #### M10-06 Final rebase, gates and review (medium)
 Goal: rebase, run every gate in "Definition of done", one independent review per milestone diff,
 report to the owner. No merge without the owner's go.
+- Verify: the gates' outputs and the reviews in the report.
 
 ## Definition of done for the branch
 
@@ -793,32 +1164,33 @@ report to the owner. No merge without the owner's go.
 - On the final commit, after the last rebase: `npm run check`, `npm run build`, `npm test`,
   `npm run test:slow`, `npm run check:assets`, `npm run check:docs`, `npm run test:pipeline`,
   `npm run test:content` with `ON_RELAY_PARITY=on`, `npm run test:gate`, `npm run test:desktop`,
-  `npm run test:boot` (on the editor route as well as `?map=`), and `npm run test:shaders` if a GL
+  `npm run test:boot` (both routes, M2-09), `npm run test:engines`, and `npm run test:shaders` if a GL
   program changed.
 - Real content: M1-02's comparison passes on all converted maps or differs exactly by the list the
-  owner accepted in M0-S5; every shipped map opens in the editor and saves equal documents without
-  edits; catalogue conversion through `packages/api` writes v1.
+  owner accepted in M0-S5; every shipped map opens in the editor and saves byte-equal documents without
+  edits, with an unchanged revision; catalogue conversion through `packages/api` writes v1.
 - Format: `MAP_FORMAT_VERSION` is 1 and unreleased; the v1 fixture with its test is committed;
   `map-format/migrate/` has no step; a reader refuses another version, naming the release; the
   content build stamp and the API's conversion key include the version.
-- Saves: the save format bumped once, its fixture regenerated, saves record the rules fingerprint.
-- Contracts: root `AGENTS.md` "Persisted state" exception and the package list with
-  `packages/editor/AGENTS.md`; `packages/data/AGENTS.md` layout and the `IR_VERSION` exception;
-  `packages/app/AGENTS.md` structure (`entries/editor/`), the hosts that construct a `Simulation`
-  (and `biome.json` if the editor builds worlds outside `entries/`), map sources; render and desktop
-  contracts where their folders or stores changed; `packages/sim/AGENTS.md` if the save changed;
-  TESTING.md matrix rows for the format and the editor; DEVELOPMENT.md browser entries;
-  `CHECKED_ROUTES` and the leave guard include the editor; generated art in the reviewed list.
+- Saves: every save layout change bumped its version with its fixture; saves record the rules
+  fingerprint.
+- Contracts: root `AGENTS.md` "Persisted state" exception (M1-01) and the package list with
+  `packages/editor/AGENTS.md` (M2-01); `packages/data/AGENTS.md` layout and the `IR_VERSION` exception
+  (M1-01); `packages/app/AGENTS.md` structure (`entries/editor/`), the hosts that construct a
+  `Simulation` (and `biome.json` if the editor builds worlds outside `entries/`), map sources; render
+  and desktop contracts where their folders or stores changed; `packages/sim/AGENTS.md` if the save
+  changed; TESTING.md matrix rows for the format and the editor; DEVELOPMENT.md browser entries and
+  `bench:editor` in PERFORMANCE.md; `CHECKED_ROUTES` and the leave guard include the editor; generated
+  art in the reviewed list.
 - Presentation seams: the `PresentationPack` shape unchanged or its change named in the commit; the
   custom hooks in `routes.ts`, `vite.config.ts` and `scripts/check-repository-assets.mjs` still load;
   the original-art path complete without a pack.
-- First download: the build's size report shows the menu chunk without the editor or its catalogue.
-- Words: every string in all seven languages; Knowledge articles and pack help text agree with the
-  changed mechanics.
-- Documents: FORMAT.md's final content becomes the format reference under `docs/`; this file, the
-  spikes' notes and finished research leave the tree in the merge (history keeps them), as the owner
-  decides; no editor work stays in `docs/tickets/`; deferred work is filed through the project's
-  ticket process.
+- First download: M2-10's check passes.
+- Words: every string in all seven languages; Knowledge articles and pack help text agree with every
+  changed mechanic, each updated in the commit that changed it.
+- Documents: FORMAT.md's final content becomes `docs/formats/MAP-FORMAT.md` without its "Choices"
+  table and unknowns; this file, the spikes' notes and finished research leave the tree in the merge
+  (history keeps them), as the owner decides; deferred work goes through the owner's ticket process.
 - The owner has reviewed every stage in a preview, and gives the go for the fast-forward.
 - Outside this repository, named in the merge report: the external map generator must write v1, and
   the deployed catalogue API reconverts its cache.
@@ -829,9 +1201,9 @@ Ranked by how likely they are to sink the branch.
 
 1. **Painting next to imported ground does not look like the original.** The transition rule
    matches a median 98.6% of triangles but 70.8% at the 10th percentile, and patterns sit in several
-   edit groups. Spike M0-S1. If seams show on low-matching maps, imported cells are protected by
-   default and a stroke rewrites only triangles whose corner materials changed (M3-04 grows); if the
-   ground-kind table must enter the IR, a pipeline package comes before M3-01. Result: pending.
+   edit groups. Spike M0-S1. If seams show on low-matching maps, imported transitions are protected by
+   a rule and a stroke rewrites only triangles whose corner materials changed (M3-01b grows); if the
+   ground-kind table must enter the IR, M1-11 runs before M3-01a. Result: pending.
 2. **A brush stroke redraws the whole map.** `TerrainLayer.set` destroys and rebuilds every block
    (`terrain-layer.ts:110`); a height stamp also recreates sprites and decor chunks. Spike M0-S2,
    target a radius-5 stamp under 8 ms of main-thread time. 8 to 30 ms: one rebuild per frame for
@@ -840,14 +1212,15 @@ Ranked by how likely they are to sink the branch.
 3. **The format switch drifts from `main`.** About 60 files use `MapScript` and 28 `TerrainMapFile`
    across app, map-import, the pipeline and tests, and `main` changes map code every week. Retired
    by M1-02 first, one document at a time, and the rebase rules above. If a rebase costs more than
-   a session, M1-04 to M1-08 run as one burst while nothing else integrates. Result: pending.
+   a session, M1-04a to M1-08 run as one burst while nothing else integrates. Result: pending.
 4. **The editor cannot reuse world assembly without a sim per edit.** About 11,000 lines entangled
    with i18n, view params and diagnostics (engine-reuse section 1). Spike M0-S3: rebuild the world
    on each entity edit when that costs under 300 ms on 650 x 650; else edited entities draw as
-   placement ghosts (`world-renderer.ts:876`) until an idle rebuild, and M5-02 grows. Result: pending.
+   placement ghosts (`updatePlacementGhost`, `world-renderer.ts:877`) until an idle rebuild, and M2-08
+   grows. Result: pending.
 5. **Rules do not survive the trip through ids and names.** 7,234 rules and 44,418 lines, names in
    several spellings, AI lines dropped today. Spike M0-S4. Any lost line or differing program gets
-   its own package before M1-06. Result: pending.
+   its own package before M1-06a. Result: pending.
 6. **Continents and roads change outcomes on original maps.** The original's continent lane is
    stale on several maps; roads were never imported. Spike M0-S5 gives the owner the list; if many
    maps change, the lane stays baked (an option below). Result: pending.
@@ -856,8 +1229,9 @@ Ranked by how likely they are to sink the branch.
    package (replace one map's documents) before M2-07. Result: pending.
 8. **Briefing files do not fit a room.** A room sends words only today (`codec.ts:28`). Spike
    M0-S7 may lower the caps or keep networked play to words (an option). Result: pending.
-9. **Parallel agents collide.** Shared files: the mockup, the editor catalogue, PLAN.md rows,
-   `world-renderer.ts`. Retired by the conflicts column, per-stage catalogue files and one-line rows.
+9. **Parallel agents collide.** Shared files: the mockup, the editor catalogue, `world-renderer.ts`.
+   Retired by the conflicts column, per-stage catalogue files, per-folder exports and one integrator
+   who alone writes the status table.
 10. **Seven languages of sentences.** RULES.md writes 166 templates in Polish and English only.
     Retired by M6-02 writing all seven at once and M10-02 reviewing; if quality lags, an option below.
 
@@ -866,14 +1240,14 @@ Ranked by how likely they are to sink the branch.
 Each keeps the owner's stated scope reachable later; none is cut without the owner's word.
 
 - Sub-maps stay separate maps linked by their pair, as today, with a picker over maps of the same
-  source; no import joining, no sub-map tab (removes M9-04 and half of M1-07).
+  source; no import joining, no sub-map tab (removes M9-04 and M1-07b).
 - Networked play carries words only; pictures and voices stay local (removes M7-04).
 - Voices accepted as WAV within the cap; no conversion on upload (shrinks M7-03, removes the encoder).
 - Continents stay a baked lane, relabelled by the editor after an edit; no load-time labelling, no
-  changed outcomes on original maps (shrinks M1-04 and M0-S5's follow-up).
+  changed outcomes on original maps (shrinks M1-04b and M0-S5's follow-up).
 - Roads of original maps stored as a lane but not seeded into the sim (removes M1-10; no golden
   moves).
-- Region tools without the quarter turn; mirror and half turn are exact.
+- Region tools without the quarter turn; mirror and half turn are exact (removes M3-05b).
 - Four recipes at first (opening briefing, attack waves, objective with a reward, lose when a
   character dies) instead of twelve.
 - Rules without bulk edit, auto-grouping and folder duplication.

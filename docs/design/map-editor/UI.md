@@ -55,10 +55,12 @@ above. A tab row, a palette and a tool grid are one tab stop each, walked with t
 
 ### Undo
 
-One history per map across all stages, its sub-maps included, 40 steps in the mockup (the build decides
-the depth). Every change is one step with a Polish name in the lower case that completes „Cofnij: …”:
+One history per map across all stages, its sub-maps included, at most 200 steps and at most 256 MiB of
+stored changes; the oldest step leaves first. Both limits are editor design values, named constants in
+`packages/editor/src/history/` (the mockup keeps 40). Every change is one step with a Polish name in the lower case that completes „Cofnij: …”:
 „malowanie podłoża (Trawa)”, „start gracza 1”, „rozsianie: Las”, „nowy warunek”, „tłumaczenie tekstu”.
-One brush stroke, one scatter stroke, one dialog confirmation and one recipe are one step each. The
+One brush stroke, one scatter stroke, one dialog confirmation and one recipe are one step each. A step
+restores everything it changed, derived lanes, hand picks and exceptions included. The
 undo button's tooltip names the next step. Undoing a change made in another stage opens that stage,
 shows a toast „Cofnięto: … (etap …)” and leaves a trail „Wróć do: …”. Selection, filters, the open tab
 and view state are not undo steps.
@@ -140,12 +142,15 @@ the splitter, arrows resize it by 40 px, double click or Enter hides the pane. I
 starts open from 1500 px window width and closed below. Selecting a point, an area or a group opens it,
 unless the author has hidden it by hand in this session. Opening a rule never moves the layout.
 
-**„Zagraj”.** Blocked only by what the game refuses: fewer than two players, a player without a start,
-anything under „Blokuje grę”. Never by warnings, a missing description or a missing translation. The
+**„Zagraj”.** Blocked exactly by the „Blokuje grę” rows, which are exactly the game's refusals
+(FORMAT.md "Validation", stages 1 to 10, among them a seat a person may take that owns no unit). Never by
+warnings, a missing description or a missing translation. The
 refusal dialog „Na tej mapie nie da się jeszcze zagrać” lists those rows, each with its fix button, and
 „Otwórz Sprawdzenie”. Otherwise „Zagraj na tej mapie” explains that the editor saves and opens the
 ordinary match start, names the human player on a scenario, and says how to return („Wróć do edytora”
-in the game's pause menu, to the same stage). There is no test mode.
+in the game's pause menu, to the same stage). There is no test mode. The editor hands over to the match,
+and the match back to the editor, through the app's entry swap (`swapToEntry`), never a page
+navigation.
 
 **First screen, library, dialogs.** With no maps: two cards, „Pusta mapa” and „Kopia mapy z gry” with
 starter maps marked „dobra na początek”, plus „Wczytaj z pliku”. „Nowa mapa” asks the kind („Potyczka”
@@ -168,21 +173,24 @@ nothing. The running game is a still with the pause menu. „Nie zapisano” is 
 | Tool (key) | Options, defaults and bounds | Left button |
 | --- | --- | --- |
 | „Podłoże” (B) | palette with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
-| „Woda” (W) | „Płytka” / „Głęboka”; same brush | paints water at height 0 |
-| „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” M, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on | drags a screen rectangle; in paste and move a click drops the ghost |
-| „Popraw pole” (H) | 12 transition variants, „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
-| „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, less toward the edge; „Wygładź” moves each cell a quarter, a half or all of the way to its neighbours' mean. „Podnieś” says „Dno podniesione powyżej 0 staje się lądem.” | changes height within 0 to 250 |
+| „Woda” (W) | „Płytka” / „Głęboka”; same brush | writes the shallow or deep water material on each covered vertex and sets its height to 0 |
+| „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on | drags a screen rectangle; in paste and move a click drops the ghost |
+| „Popraw pole” (H) | 12 transition variants (the six corner masks of the two records the rule offers, FORMAT.md "Terrain document"), „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
+| „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. „Podnieś” says „Dno podniesione powyżej 0 staje się lądem.”: a water vertex raised above 0 takes the land material most of its neighbours have, or the map's starting ground when none has one. The steps 5, 10, 25 and the falloff are editor design values, named constants in `packages/editor/src/terrain/` | changes height within 0 to 250 |
 | „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50), „Pobierz z mapy” (arms a pick) | sets one height |
 
 **States.** Paste is sticky until Esc or the right button; move keeps the source until the drop; the
 ghost carries the content and a label („Wklejasz bez zmian. Kliknij, żeby wkleić”). With „Chroń ręcznie
 poprawione pola” on, a stroke leaves every hand-picked cell as it is, also when it paints next to it;
 off, a stroke that touches a picked cell or a neighbour recomputes the cell and drops the pick
-(FORMAT.md "Terrain document"). Mirrors and the
+(FORMAT.md "Terrain document"); the stroke still writes a picked cell's material and height. A stroke
+never removes objects or units: a tree left on new water, or a unit on a cell it can no longer stand on,
+is a warning in Sprawdzenie. Mirrors and the
 half turn are exact; the quarter turn resamples and says the shape is stretched. A selection survives a
 tool switch. Layout buttons are disabled until something is copied and say so in their tooltip.
 
-**Fakes.** Sixteen stand-in grounds; transitions, shores and shading are not computed; the quarter turn
+**Fakes.** Sixteen stand-in grounds; transitions, shores and shading are not computed; „Przenieś” is M
+(the editor uses D); the quarter turn
 is approximate; „Razem z obiektami” does not carry the objects of the Objects stage. The mockup counts
 heights in ten levels 0 to 9 („Siła” adds 1 to 3 levels, „Ustaw wysokość” 0 to 9, default 2) and „Cień
 zbocza” 0 to 8; the editor uses the elevation and brightness units above.
@@ -190,8 +198,11 @@ zbocza” 0 to 8; the editor uses the elevation and brightness units above.
 ## 4. Obiekty
 
 **Purpose.** Put everything on the map that is not ground: trees and plants, rocks, deposits with an
-amount, animal herds, fish shoals, and the things that can have an owner (buildings, people, vehicles,
-signposts, chests). Select, move, copy and delete them, erase by kind, and find them.
+amount, animal herds, fish shoals, chests, the remaining landscape objects (crops, decor, shore waves,
+blockers, walls and gates), and the things that have an owner (buildings, people, vehicles, signposts,
+and walls and gates). Chests have no owner. Select, move, copy and delete them, erase by kind, and find
+them. Buildings, people, vehicles and signposts placed here are ordinary units of the seat (FORMAT.md
+"Places, groups, units"); a start is placed in Gracze. PLAN.md M5-02c builds that part of this stage.
 
 **Layout.** Side layout, panel 320 px, map dominant. Top to bottom: four tool tiles in one row; the
 tool's own block, which takes the free height; a foot with „Znajdź na mapie” and the count line. With
@@ -216,13 +227,15 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
 ### Catalogue („Rozsiej”, „Postaw”)
 
 - Category chips: „Drzewa” (trees, bushes, mushrooms, herbs), „Skały”, „Złoża”, „Zwierzęta”, „Ławice
-  ryb”, „Budynki i ludzie”. Default „Drzewa”. With „Rozsiej” the last chip is disabled with the
+  ryb”, „Inne” (chests, crops, decor, shore waves, blockers, walls and gates), „Budynki i ludzie”.
+  Default „Drzewa”. Each landscape graphic sits in one category by its IR kind; a graphic no other
+  category takes is in „Inne”. With „Rozsiej” the last chip is disabled with the
   tooltip „Budynki i ludzi stawiasz pojedynczo, narzędziem Postaw”.
 - „Rozsiej” lists presets (a mix of kinds): „Las” (default), „Las iglasty”, „Gaj brzozowy”, „Gaj
   palmowy”, „Grzybowa polana”, „Zioła na łące”, „Rumowisko”, „Skalne iglice”, „Żyła rudy żelaza”, „Żyła
   złota”, „Kamieniołom”, „Glinianka”, „Dzika zwierzyna”, „Drapieżniki”, „Łowisko”. „Postaw” lists single
   kinds under the game's names (buildings with their level, professions, vehicles, „Drogowskaz”,
-  „Skrzynia”, animal names as the game's minimap filter has them).
+  animal names as the game's minimap filter has them; „Skrzynia” under „Inne”).
 - A tile is a thumbnail and a label, three per row. Choosing one puts it first in „Ostatnie” (four
   entries, kept per tool, per session).
 - Search „Szukaj: las, ruda, ryby” matches the label, everyday words and the original graphic name,
@@ -243,7 +256,9 @@ scroll) and one row of four actions. With „Gumka” it is the kind filter and 
   stroke the objects appear as ghosts and the label counts them.
 
 „Postaw”:
-- „Właściciel”, only for kinds that can have one: „niczyje” (default) and one chip per player with the
+- „Właściciel”, only for kinds that can have one (buildings, people, vehicles, signposts, walls and
+  gates; a wall or gate may stay „niczyje”, a unit may not): „niczyje” (default for walls and gates) and
+  one chip per player with the
   script number on the player's colour, the name in the tooltip. The choice is sticky, so the ghost
   under the cursor carries the owner's colour and ring.
 - „Ilość” for deposits and shoals. A deposit offers the levels its kind has (the format's object
@@ -303,6 +318,8 @@ recent row, clipboard, selection, find position.
 
 ### What the mockup fakes
 
+- There is no „Inne” category; chests sit under „Budynki i ludzie” and take an owner. Walls and gates
+  are not offered.
 - Objects are plain marks (one shape per category), not sprites; thumbnails are dashed boxes. Marks
   never shrink under 7 px so forests stay visible, which the real renderer does not need.
 - The catalogue is a short list; search words stand in for the original graphic names.
@@ -339,36 +356,53 @@ edge and its start is ringed on the map.
 | Control | Default | Behaviour |
 | --- | --- | --- |
 | Number on the lobby colour | lowest free number from 0 | The script number. Never editable. Click selects the row and centres the map on the start. Tooltip gives the lobby colour name |
-| Name field | empty, placeholder „{colour} (bez nazwy)” | Free text. Empty means the player is shown by its colour name everywhere („gracz 2 (czerwony)”) |
+| Kolor | the first of the ten lobby colours no other player has | A select of the ten lobby colours by the lobby's names; a colour another player has is offered and swaps the two players' colours in one undo step |
+| Name field | empty, placeholder „{colour} (bez nazwy)” | Free text, a text of the strings document in the required language, translated in Teksty i pliki („Nazwa gracza”). Empty means the player is shown by its colour name everywhere („gracz 2 (czerwony)”) |
 | Start state | „Postaw start” (primary button) | Arms placement; while armed the button reads „Kliknij na mapie…” and is pressed, a second click disarms. When set it reads „✓ start 60, 68” (hexes) and a click centres the map on it |
 | Remove (x) | | Deletes the player; see "Deleting" |
-| Plemię | Potyczka: „Do wyboru w pokoju”. Scenariusz: „Wiking” | The game's five tribes; „Do wyboru w pokoju” is offered only on a Potyczka. The format always stores a tribe, and the room lets a person play any civilization seat as another civilization, as it does today; „Do wyboru w pokoju” stores „Wiking” as the room's starting pick |
-| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy” and keeps exactly one „Człowiek”: choosing it for another player turns the former one into „Komputer” in the same undo step |
-| Drużyna | „bez drużyny” | „Drużyna 1” to „Drużyna 4” |
+| Plemię | „Wiking” | The game's five civilizations. On a Potyczka a note under the select says the room lets a person play the seat as any other civilization, as it does today, so the tribe is only the room's starting pick. A converted seat of a monster tribe shows its tribe and cannot be changed |
+| Sterowanie | Potyczka: „Wybiera pokój”. Scenariusz: number 0 „Człowiek”, others „Komputer” | Potyczka offers „Wybiera pokój”, „Komputer”, „AI mapy” („Człowiek” has no meaning there). Scenariusz offers „Człowiek”, „Komputer”, „AI mapy” and keeps exactly one „Człowiek”: choosing it for another player turns the former one into „Komputer” in the same undo step. FORMAT.md "Seats and the lobby" says how each is written and what the game's lobby shows for it („Komputer” there reads „AI mapy”, the lobby's name for a seat no person takes). „AI mapy” is „Komputer” with a plan; choosing it opens „Plan komputera” |
+| Drużyna | „bez drużyny” | „Drużyna 1” to „Drużyna 8” |
 
 Under the list: „Dodaj gracza” (takes the lowest free number, arms its start; disabled at 16 players,
 numbers 0 to 15),
 „Porównanie startów”, and a count line („Bez miejsca startu: 2 graczy. Gra nie wczyta mapy, dopóki
-ktoś go nie ma.”).
+ktoś go nie ma.”). It counts the players a person may take that own no unit: only those block play
+(FORMAT.md "Validation" stage 10). A computer player without a unit is a warning, and so is a person's
+seat without a headquarters on a Potyczka; on a Scenariusz a start of people only is normal.
 
 **Deleting.** Numbers never change. A deleted number leaves a dashed gap row „Numer 1 jest wolny.
-Numery się nie zmieniają.” between its neighbours, and the next added player fills the lowest gap. If
-rules use the player, a dialog lists up to 8 of them and the rest as a count, says the rules keep
-empty fields that Sprawdzenie will list, and offers „Anuluj” and „Usuń gracza”. Attitudes of the player
+Numery się nie zmieniają.” between its neighbours, and the next added player fills the lowest gap. It
+removes the player's units with it. If rules use the player, a dialog lists up to 8 of them and the
+rest as a count, says those fields become empty and that Sprawdzenie lists them as blocking play, and offers „Anuluj” and „Usuń gracza”. Attitudes of the player
 are removed with it. One undo step.
 
-**Start detail** (selected player, under the list).
+**Start detail** (selected player, under the list). A start is the player's headquarters building unit,
+or its first unit when it has no headquarters (FORMAT.md "Places, groups, units"); everything else the
+kit places are ordinary units of the player. A kit always places a headquarters; a scenario start of
+people only is made by removing it from „Budynki” or by placing people in Obiekty.
 
 - Position line „Pozycja: 60, 68 (hexy)” with „Przestaw na mapie”, or „Jeszcze bez miejsca na mapie.”
-  with „Postaw start”.
-- „Zestaw”: segmented „Skromny”, „Zwykły” (default), „Bogaty”. Choosing one replaces people, buildings
-  and stock. Any manual change marks the kit as changed (no segment pressed, note „Zestaw zmieniony
-  ręcznie”); the footprint keeps the size of the last chosen kit.
+  with „Postaw start”. „Przestaw” moves all of the start's units by the same offset, whether or
+  not a headquarters is among them.
+- „Zestaw”: segmented „Skromny”, „Zwykły” (default), „Bogaty”. Choosing one replaces the start's people,
+  buildings and stock. A kit is a row of the data table `packages/editor/src/players/kits.ts`: the
+  buildings, people and stock of one shipped skirmish map's start, each unit with its node offset from
+  the headquarters node, translated per tribe by building and job slug. Source basis: „Zwykły” is seat
+  0's start of `magiczny_las`; „Skromny” and „Bogaty” are the seat-0 starts with the fewest and the most
+  units among the shipped multiplayer maps; the table names each source map. The kit is not stored: on
+  reload the editor shows the kit whose units the start matches, else no segment and „Zestaw zmieniony
+  ręcznie”. Any manual change shows the same note; the footprint keeps the size of the last chosen kit.
+- Placing a kit puts each unit at its offset; a unit whose node is taken or cannot hold it moves to the
+  nearest free node that can, searching outward ring by ring. Stock is the headquarters' stock
+  („Zapasy”); people added in „Ludzie” stand at the next free nodes around the headquarters.
 - „Ludzie”, „Zapasy”: one row per profession or good with the game's name and icon, a stepper
   (minus, number field, plus; people 0 to 99 in steps of 1, stock 0 to 999 in steps of 5; 0 removes
   the row) and a select „Dodaj zawód…” / „Dodaj towar…” that lists what is not there yet.
-- „Budynki”: a list; the first entry „Kwatera główna” is fixed („zawsze w środku startu”), others have a
-  remove button; „Dodaj budynek…” adds one (the same building may be added twice).
+- „Budynki”: a list, the first entry „Kwatera główna” („w środku startu”); every entry has a remove
+  button, and removing the headquarters asks first, then leaves a start of people only; „Dodaj
+  budynek…” adds one (the same building may be added twice). Stock without a headquarters goes to the
+  first remaining building, and „Zapasy” is disabled when none remains.
 - „Skopiuj start innym graczom”: copies kit, people, buildings and stock to every other player, never
   the position. One undo step, one toast with the count.
 - „Komputer”: for „Komputer” and „AI mapy” a note that the control alone is enough and the button
@@ -378,7 +412,7 @@ are removed with it. One undo step.
 miejsce na mapie.” with „Anuluj”, the status line reads „Lewy: stawia start: gracz 1 (żółty)”, the
 cursor is a crosshair. A ghost follows the cursor: the footprint (solid hexagon in the player colour;
 radius 3, 4 or 5 hexes for the three kits) and the ring that should stay buildable (dashed; 12, 14,
-16 hexes), with the label „Start: 1 żółty · 164, 68” under it. A click places the start (undo step
+16 hexes; footprint radii and rings are editor design values in `kits.ts`), with the label „Start: 1 żółty · 164, 68” under it. A click places the start (undo step
 „start gracza 1”) and arms the next player without a start; after the last one the tool disarms and a
 toast says „Wszyscy gracze mają już miejsce startu.” Moving an existing start („Przestaw”) places
 once and disarms. Esc, right click, „Anuluj”, a tab change or a stage change disarm.
@@ -386,8 +420,9 @@ once and disarms. Esc, right click, „Anuluj”, a tab change or a stage change
 **Error state.** Where the ground cannot hold the kit the ghost is red with a cross, its label and
 the status line give the reason, and a click places nothing and repeats the reason in a toast.
 Reasons: „woda”, „skała, na której nie da się budować”, „strome zbocze”, „za blisko brzegu mapy”,
-„za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The refusal happens at the
-cursor, never later in Sprawdzenie.
+„za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The 36-hex gap is an editor
+design value (`MIN_START_GAP_HEXES` in `kits.ts`). The refusal happens at the cursor, never later in
+Sprawdzenie.
 
 ### Drużyny i stosunki
 
@@ -397,8 +432,11 @@ cursor, never later in Sprawdzenie.
   for it.
 - „Stosunki” exists only on a Scenariusz; a Potyczka shows one explaining line. A grid (rows: who;
   columns: toward whom) of 32 px cells: „P” on a round light-green cell, „N” on a dashed cell, „W” on a
-  square red cell, so the three differ by letter and outline as well as colour. Default „wrogi”;
-  players of one team are „przyjazny” and locked. A click on a cell selects the pair.
+  square red cell, so the three differ by letter and outline as well as colour. Default „wrogi”, which
+  the editor writes for every pair (a pair with no row would start neutral); players of one team are
+  „przyjazny” and their cells cannot be changed in the grid (no lock is written). A click on a cell
+  selects the pair. On a Potyczka the editor writes „wrogi” between players of different teams and
+  shows no grid.
 - Pair editor under the grid: three buttons „przyjazny”, „neutralny”, „wrogi” and the switch „w obie
   strony”, on by default. On: one choice writes both directions. Off: two rows („0 wobec 2”, „2 wobec
   0”). Turning it back on copies the first direction onto the second.
@@ -424,14 +462,15 @@ starting „dopóki” or „gdy”; defend and attack show „udział: 33% woln
 weights). Sentences, slots, optional chips, the slot popovers and the picker („Dodaj warunek”, „Dodaj
 zadanie”) are the Rules stage's own components with a second sentence table. A task picks its
 condition by name from a list that always holds „zawsze” and „nigdy”. Renaming a condition renames it
-in every line; removing one leaves empty slots. A line the editor cannot read stays as raw text with a
+in every line; removing one leaves empty slots, which block play until filled. A line the editor cannot read stays as raw text with a
 warning. „Oryginalne nazwy” prints the script keyword under each line.
 
 ### Porównanie startów
 
 Wide layout. One row per player: chip, position, then „Miejsce pod budowę” (cells), „Drzewa”,
 „Kamień”, „Złoża”, „Ryby”, „Do najbliższego rywala” (hexes, with the rival's number; team mates do not
-count). Everything is measured within 30 hexes of the start. The lowest value of a column gets a
+count; measured along the walking route). Everything is measured within 30 hexes of the start (an
+editor design value, `COMPARISON_RADIUS_HEXES` in `packages/editor/src/players/`). The lowest value of a column gets a
 warning sign and the word „najmniej” („najbliżej” for the distance), only when the values differ. A
 player without a start has the row „Bez miejsca startu.” with „Postaw start”. A click on a row
 selects the player and centres the map pane on the start. The table is advice: it adds no Check row.
@@ -440,27 +479,31 @@ selects the player and centres the map pane on the start. The table is advice: i
 Left click on the map selects a start (or places one while armed); right click and Esc cancel the
 armed state; pan and zoom as everywhere. No stage-specific letter keys.
 
-**Stored in the map:** players with number, name, tribe, control, start position, people, buildings,
-stock and plan; attitudes per direction, teams among them; the ore yield preset. **Editor session
-only:** the selected player and pair, the open tab, the armed state, „Oryginalne nazwy”, which kit a
-changed start came from.
+**Stored in the map:** players with number, colour, name (a text), tribe, control, the start (the
+headquarters unit) and the units the kit placed, their stock, and the plan; attitudes per direction,
+teams among them as „przyjazny” both ways; the ore yield preset. **Editor session only:** the selected
+player and pair, the open tab, the armed state, „Oryginalne nazwy”, which kit a changed start came from.
 
 **What the mockup fakes.** The ghost checks a square of placeholder cells, not the real footprint of
 the buildings. Buildings and people of a start are not drawn on the map. Item icons are placeholders.
 The comparison counts objects by straight distance and, on a demo map without placed objects, shows
-generated numbers; the real editor measures the walking route. Team colours, the lobby colour picker
-and more than four teams are not shown. Stance names in the attack task and the kit contents are
-invented. The plan's signal list is the Rules mock list. The mockup allows 20 players, shows ten room
+generated numbers; the real editor measures the walking route. Team colours, the „Kolor” select and
+more than four teams are not shown. The tribe select offers „Do wyboru w pokoju” on a Potyczka; the
+editor offers the five civilizations with a note. Stance names in the attack task are invented (three
+words); the editor uses the five of RULES.md section 6. The kit contents, footprints and rings come from
+`players-data.js` and are placeholders; the editor takes kits from `kits.ts`. The plan's signal list is the Rules mock list. The mockup allows 20 players, shows ten room
 settings with a „gracze mogą zmienić” switch each, and a regroup switch for teams on a Potyczka; the
-editor offers 16 players, the ore yield row alone and no lock switches.
+editor offers 16 players, the ore yield row alone and no lock switches. Its ore yield select offers ×2,
+×3, ×5 with ×3 preselected and no „Wybiera pokój”; the editor's default is „Wybiera pokój”, which
+stores nothing.
 
 ## 6. Reguły
 
 **Purpose.** What happens during a match and how it ends, as sentences.
 
 **Layout.** Wide. Header: „Oryginalne nazwy” switch (script names under every line, off) and the pane
-button. Left column (40 % of the workspace, at least 380 px): the ending line, four tabs, the tab's
-list. Right column: whatever is selected, or „Gotowe reguły” when nothing is.
+button. Left column (40 % of the workspace, at least 380 px): the ending line, five tabs („Reguły”,
+„Miejsca” with points, areas and squares, „Grupy”, „Trybuty i sygnały”, „Dodatki”), the tab's list. Right column: whatever is selected, or „Gotowe reguły” when nothing is.
 
 ### How the match ends
 
@@ -512,7 +555,8 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
 ### Opened rule
 
 - Header: `#n`, the name field, „↑” „↓” (within the folder), „Powiel”, „Usuń” (a dialog lists every
-  line of other rules that refers to it: „Usuń regułę, linie zostaw” or „Usuń regułę i te linie”).
+  line of other rules that refers to it: „Usuń regułę, linie zostaw” (their rule field becomes empty and
+  blocks play until filled) or „Usuń regułę i te linie”).
 - State row: „Włączona na starcie” (on), „Raz” / „Powtarzaj” (Raz), „Pomiń w grze” (off).
 - The sentence on parchment: „Po 10:00 gry: A, potem B. Raz.” A rule that is on from the start and has
   no condition reads „Na początku gry:”; a rule another rule switches on keeps the exact „Od razu po
@@ -527,12 +571,15 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
 - A slot accepts only values of its kind and opens a popover: a list (search from 9 entries), a number,
   a time, or a text with a „PL” tag. Point and area lists end with „Wskaż na mapie nowy punkt” /
   „nowy obszar” (arms the map; after the click a dialog asks the name; a drag sets an area's range, a
-  plain click gives 10 hexes). Group lists offer „wszyscy ludzie gracza N” and „Nowa grupa” with the
-  line „Grupa pozwala potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.” Page lists offer „Nowa
+  plain click gives 10 hexes). Square lists (weather) end with „nowy kwadrat”, picked the same way with a
+  half side. Group lists hold the groups of the slot's kind, „wszyscy bez grupy (wszyscy gracze)”
+  (RULES.md section 3 "Groups"; it carries a warning) and „Nowa grupa” with the line „Grupa pozwala
+  potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.” Page lists offer „Nowa
   strona odprawy” (opens Teksty i pliki with a trail back). A range is drawn on the map while typed.
   A required empty slot is a gold dashed box; an optional part is a quiet „+ plemię” chip.
 - One interval per repeating rule. When the rule has a time condition („co 10:00”), that line is the
-  interval and no pause exists. Otherwise the pause is the last line of Warunki, „i nie częściej niż
+  interval, written as the first line of Warunki, and no pause exists. Otherwise the pause is the last
+  line of Warunki (FORMAT.md "Interval and pause" reads it back by that position), „i nie częściej niż
   co [1:00]” (default 1:00 when „Powtarzaj” is switched on; removable, which brings the warning
   „Powtarza się co 3 s…”). Adding a time condition removes the pause with a toast; removing the last
   time condition puts the default pause back.
@@ -554,13 +601,16 @@ Entries the game does not run are absent; the foot says how many.
 
 ### Points, areas, groups, recipes
 
-- „Punkty i obszary”: „Dodaj punkt”, „Dodaj obszar”, lists with position, range and „14 reguł” or „bez
-  reguł”. Detail: name, x, y and range in hexes (drawn while typed), „Wskaż na mapie od nowa”, „Usuń”
+- „Miejsca”: „Dodaj punkt”, „Dodaj obszar”, „Dodaj kwadrat”, lists with position, range or half side
+  and „14 reguł” or „bez reguł”. Detail: name, x, y and range in hexes (drawn while typed), „Wskaż na mapie od nowa”, „Usuń”
   (a dialog lists the users), and „Używają go reguły”: a button „Pokaż te reguły na liście (14)” that
   filters the rule list, then one link per rule with the sentence fragment that names the place.
-- „Grupy”: people, buildings, vehicles. A group with nobody on the map reads „pusta na starcie,
-  zapełniają ją reguły”. „Wskaż na mapie” arms member picking until Esc; „Usuń wszystkich z grupy”;
+- „Grupy”: people, buildings, vehicles, animals, each a list. A group with nobody on the map reads
+  „pusta na starcie, zapełniają ją reguły”. „Wskaż na mapie” arms member picking until Esc; „Usuń wszystkich z grupy”;
   the script number sits under „Dla wprawnych”.
+- „Trybuty i sygnały”: two lists, each with „Dodaj” and „14 reguł” or „bez reguł”. A tribute's detail
+  is its name and the form of RULES.md section 4 "Tributes and signals"; a signal's detail is its name,
+  the rules that send it and the computer conditions that wait for it, as links.
 - „Gotowe reguły”: „Odprawa na start”, „Fale ataków”, „Cel z nagrodą” (nine more planned). A form, a
   live preview of the sentences, and „Utwórz reguły”, which is disabled while a required field is
   empty and lists them („Brakuje: gdzie się pojawia, dokąd idzie.”). A place field is a select plus
@@ -586,7 +636,9 @@ single-player only; the list says so.
 
 **Session.** The bulk selection, the „Oryginalne nazwy” switch, recipe form values.
 
-**Fakes.** The catalogue says „odsłoń” for revealing an area and „napis na ekranie” for an info line;
+**Fakes.** Four tabs: „Punkty i obszary” without squares, no „Trybuty i sygnały”; animal groups are
+not listed. Group lists offer „wszyscy ludzie gracza N”, which the editor does not have. The catalogue
+says „odsłoń” for revealing an area and „napis na ekranie” for an info line;
 the editor says „odkryj” and „wiersz informacji” (GLOSSARY.md). 198 generated rules; value lists are short samples; three of twelve recipes; the last three
 bulk actions have names only; sub-maps are a list; add-on forms store values but validate only number
 bounds; the virtual list is not built (198 rows render at once).
@@ -613,9 +665,11 @@ list left (300 px, 250 px under 1500 px wide) and detail right; the other tabs a
 | Second column | „Pokaż obok:” select | „tylko Polski” or one optional language. Decides the second column in every tab. A view choice for the editor session, not an undo step and not stored in the map. |
 | Fallback line | „Gdy brakuje tłumaczenia, gracz zobaczy tekst po polsku.” | Always visible. |
 
-A text is "missing" in a language when it has Polish text, its rule is not „Pomiń w grze”, and the
-translation is empty. Counted: map name, map description, rule texts, title and text of editor-made
-briefing pages. Voice recordings are never counted.
+A text is "missing" in a language when it has text in the required language, its rule is not „Pomiń w
+grze”, and the translation is empty. Counted: map name, map description, player names, rule texts,
+title and text of editor-made briefing pages. Voice recordings are never counted. The required language
+is the map's `language` (FORMAT.md "Meta document"): the editor's interface language for a new map,
+the first source language with texts for a converted one; the mockup shows Polish.
 
 ### Tab „Mapa”
 
@@ -638,8 +692,10 @@ briefing pages. Voice recordings are never counted.
 ### Tab „Teksty reguł”
 
 A table of every text a rule shows: the mission objective text („Cel misji”) and every text slot of a
-condition or action („Wiersz informacji”, „Opis trybutu”, „Imię postaci”). The Polish text lives in the
-rule; this table edits the same value.
+condition or action („Wiersz informacji”, „Opis trybutu”, „Imię postaci”), plus the players' names
+(„Nazwa gracza”). Every text, the required language included, is a record of the strings document
+(FORMAT.md "Strings document"); a rule or a player holds its id. The rule editor, the player row and
+this table edit the same record.
 
 - Columns: „Gdzie” (a link such as „#6 „Wiersz informacji”” with the kind of text under it), the
   required language, the second language when one is shown.
@@ -668,8 +724,9 @@ rule; this table edits the same value.
 - List: „Nowa strona” (primary), „Odprawa na start” (opens „Gotowe reguły” in Reguły with a trail back),
   then one row per page: name, state („strona edytora”, „brakuje tłumaczenia: English”, „z
   przekonwertowanej mapy”) and the number of rules that show it („bez reguł”).
-- Page editor, one layout for every page made in the editor: page name in the header (how rules pick
-  the page; the player never sees it; kept unique; a rename travels to every rule), „Tytuł (najwyżej
+- Page editor, one layout for every page made in the editor: page name in the header (the page's
+  `label`, how rules pick the page; the player never sees it; required and unique, so a new page is
+  „Strona 1”, „Strona 2” and so on; a rename travels to every rule), „Tytuł (najwyżej
   60 znaków)”, „Tekst”, „Obraz” (file slot), „Nagranie lektora” (one file slot per shown language).
   Title and text show the second language beside the first.
 - Preview „Tak wygląda w księdze misji” on the game's mission book art: title and picture left, text
@@ -678,7 +735,7 @@ rule; this table edits the same value.
 - „Używają jej reguły”: links to each rule at its „pokaż odprawę” slot, with a trail back. With none:
   „Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy.”
 - „Usuń”: at once when no rule shows the page; otherwise a dialog lists the rules, whose slots become
-  empty and appear in Sprawdzenie.
+  empty and appear in Sprawdzenie under „Blokuje grę”.
 - A page of a converted map is read-only: a note says it keeps its own layout, the preview is marked
   approximate, and „Zastąp stroną edytora” converts it (title and text kept, layout becomes the one).
 - Empty state: Potyczka says a skirmish needs no briefing; Scenariusz explains what a briefing is and
@@ -686,8 +743,11 @@ rule; this table edits the same value.
 
 ### Tab „Pliki”
 
-- Budget bar: „Zajęte 3,7 z 16,0 MiB na pliki jednej mapy. Tyle pokój wysyła graczowi, który nie ma
-  mapy.” Plain fill under 85 percent, striped gold from 85, striped red at 100.
+- Two budget bars. „Pliki: 3,7 z 16,0 MiB” (the asset cap of one map, FORMAT.md "Assets"; over it the
+  game refuses the map). „Pokój: 9,8 z 32,0 MiB po kompresji. Tyle pokój wysyła graczowi, który nie ma
+  mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.” (the gzip envelope of documents and
+  assets against the relay limit). Each: plain fill under 85 percent, striped gold from 85, striped red
+  at 100.
 - Drop area with „Dodaj plik” and the caps: a picture at most 2 MiB and 2048 px a side, stored as PNG;
   a recording at most 1 MiB after conversion to Ogg Opus; the minimap is never uploaded.
 - After an upload a toast states the conversion: „Nagranie zmniejszono z 4,2 do 0,6 MiB (Ogg Opus).”
@@ -711,8 +771,8 @@ rule; this table edits the same value.
 - Check rows: „Dodaj krótki opis mapy na listę map.” (to do, never stops „Zagraj”) lands on the
   description field; „W języku angielskim brakuje 10 tekstów. Gracz zobaczy je po polsku.” lands on
   the filtered table with the first missing cell focused; unused files and an exceeded budget land on „Pliki”.
-- Stored in the map: description, author, picture, music, translations, pages, files. Rule texts in
-  the required language are stored in the rules, not here. Only in the session: the open tab, filters,
+- Stored in the map: description, author, picture, music, every text with its translations (the
+  strings document), pages, files. Only in the session: the open tab, filters,
   search, the selected page, the preview language, the upload error.
 - Undo names: „opis mapy”, „zmiana nazwy mapy”, „tekst reguły”, „tłumaczenie tekstu”, „nowy język: X”,
   „usunięcie języka: X”, „nowa strona odprawy”, „zmiana nazwy strony odprawy”, „usunięcie strony
@@ -723,8 +783,9 @@ rule; this table edits the same value.
 - The file picker and drag and drop: „Dodaj plik” takes the next file of a fixed list of four (the
   third is over the picture cap on purpose). No bytes are read, converted or played.
 - „Podgląd”, „Odtwórz” and „Zastąp” answer with a toast. Pictures are labelled placeholders.
-- The budget bar's 85 and 100 percent looks and the over-budget Check row cannot be reached with the
-  demo files.
+- One budget bar, labelled as what the room sends, against the 16 MiB asset cap; the editor shows the
+  two bars above. Their 85 and 100 percent looks and the over-budget Check row cannot be reached with
+  the demo files.
 - English texts of the demo are a small fixed dictionary; every fifth rule text is left untranslated.
 - The mission book preview places title, picture and text by eye on the spread art; the real one must
   use the game's mission book component. The preview of a converted page is not its real layout.
@@ -743,9 +804,9 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
 
 | Section | Meaning |
 | --- | --- |
-| „Blokuje grę” | the game refuses the map; export gives a draft the game lists greyed out with the reason |
+| „Blokuje grę” | the game refuses the map: exactly FORMAT.md "Validation" stages 1 to 10, one row per refusal. Export gives a draft the game lists greyed out with the reason. These rows, and only these, stop „Zagraj” |
 | „Warto sprawdzić” | warnings; each has „Tak ma być” |
-| „Do zrobienia przed pierwszą grą” | grey steps of a map that has never been playable: players, starts, a description. Not errors |
+| „Do zrobienia przed pierwszą grą” | grey steps while the map has no player yet: add players, place their starts, write a description. They stand in for the „Blokuje grę” rows the Playable stage would give, so they stop „Zagraj” too; once a player exists, a seat a person may take that owns no unit is a „Blokuje grę” row. A missing description stays a grey step and never stops „Zagraj” |
 | „Zamierzone” | warnings marked as intended: dimmed, out of the count, stored in the map, with „Cofnij oznaczenie” |
 
 - A row: the state mark, the sentence, „etap …”, a primary button named after the fix („Postaw start
@@ -758,10 +819,11 @@ export note and „Zapisz do pliku” or „Zapisz do pliku (wersja robocza)”.
   the numbers follow. F8 inside Sprawdzenie walks the rows without leaving.
 - Equal findings on several rules fold into one row with a count („4 reguły „Dźwięk w tle”: Powtarza
   się co 3 s…”), „Pokaż każdą” to unfold links to each rule, and one „Tak ma być (wszystkie)”.
-- A missing start is a „Do zrobienia” row until the map has been playable once, then it is „Blokuje
-  grę”. Both stop „Zagraj”.
+- A computer player without a unit is a „Warto sprawdzić” row. On a Potyczka, a seat a person may take
+  that has units but no headquarters is a „Warto sprawdzić” row too (the game accepts it, FORMAT.md
+  "Places, groups, units"); on a Scenariusz it is no row.
 - Stage tabs and the status summary count the same rows as this list.
 
 **Fakes.** Two fixed findings of the demo scenario (a steep start, no iron in reach) stand in for the
-balance and reach checks. "Has been playable once" is approximated by "is a demo map". Export writes
-nothing.
+balance and reach checks. A missing start stays a grey step on demo maps after players exist; the
+editor makes it a „Blokuje grę” row as soon as one player exists. Export writes nothing.

@@ -288,14 +288,15 @@ Reopening a decision means bringing new evidence of the same kind.
 - **Why.** The engine checks levels every 3 s, not events, so "every time" promises the wrong thing.
   A required pause beside a time condition put two times in one rule. A flag lowered at world build
   has nothing to keep in sync; 527 corpus rules end with their own re-arm, 90 re-arm elsewhere.
-- **Cost.** The editor reads the first time condition of a repeating rule as its interval.
+- **Cost.** The pause is told from the interval by its position: a last `TimeGone` that is not the only
+  condition is the pause (FORMAT.md "Interval and pause").
 - **Evidence.** RULES.md section 3; `research/ux-editors.md` section 4; `research/ux-review-2.md`
   "Must change" item 1; FORMAT.md "Rules".
 
 ### Named points, areas and groups
 
-- **Decision.** Every location a rule names is a named point or area; every set of units a named
-  group. Numbers stay hidden.
+- **Decision.** Every location a rule names is a named point, area or (for weather) square; every set
+  of units a named group of one of four kinds. Numbers stay hidden.
 - **Alternatives.** Coordinates and group numbers typed per line.
 - **Why.** Moving a place updates every rule and "used by" becomes possible; no mainstream RTS
   editor offers it. Corpus maps hold at most 341 points and 129 areas, which import deduplicates by
@@ -378,11 +379,13 @@ Reopening a decision means bringing new evidence of the same kind.
 
 ### Pictures are generated during implementation
 
-- **Decision.** Missing raster art is generated with the OpenAI image API by the agent building the
-  part that needs it, in bounded batches the owner reviews. Planning only lists what is missing.
+- **Decision.** Missing raster art is produced under the owner's art process for the part that needs
+  it, in bounded batches the owner reviews, and lands as plain reviewed files in
+  `packages/app/src/assets/ui/`. Generation sources and recipes stay out of this repository. Planning
+  only lists what is missing.
 - **Alternatives.** Generate everything up front; draw substitutes by hand.
-- **Why.** The owner prefers that API's quality; art made before a part exists misses its final size
-  and states.
+- **Why.** Art made before a part exists misses its final size and states, and the HUD chrome of both
+  games comes through one process.
 - **Cost.** Review rounds during implementation; mockups carry placeholders.
 - **Evidence.** SPEC.md "Graphics"; mockup/README.md list of missing pictures.
 

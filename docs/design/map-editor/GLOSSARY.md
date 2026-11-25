@@ -37,7 +37,7 @@ that word finds the thing.
 | Wygrana, Porażka | Win, Defeat | Knowledge "Jak kończy się mapa" table head | mission won, mission failed | search matches "zwycięstwo", "przegrana" |
 | Ostatni na mapie | Last one standing | Knowledge "Jak kończy się mapa" | none | first choice of "Jak kończy się gra" on a skirmish |
 | Gracz 0 to 15 | Player 0 to 15 | the word from game catalogue `game` `tradeForeignHouse` ("gracz {player}"); the numbers are the script's, 0 to 15 the sim's 16 seats | player 0 to 15; script player 20 is wild or every player | the number on every chip is the script number |
-| Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby |
+| Człowiek, Komputer, AI mapy | Human, Computer, Map AI | game catalogue `surfaces` `mainMenu.lobby.human`, `vacantComputer`, `vacantMapAi` | human, AI | same words as the lobby; the lobby shows a seat no person may take as „AI mapy” whether it has a plan or not (FORMAT.md "Seats and the lobby") |
 | Drużyna | Team | game catalogue `surfaces`, lobby `team` ("Drużyna {n}") | alliance | search matches "sojusz" |
 | Ustawienia pokoju | Room settings | game catalogue `network-room` `settings` | none | Players stage section |
 | Minimapa | Minimap | game catalogue `game` `minimap.label` | minimap | same word |
@@ -48,7 +48,7 @@ that word finds the thing.
 | Wiedza | Knowledge | game catalogue `surfaces` `mainMenu.items.knowledge` | none | help popover link |
 | Ląd, Piasek, Plaża, Skała, Śnieg, Bagno | Land, Sand, Beach, Rock, Snow, Swamp | Knowledge, the building rules table ("Teren") | ground pattern names | palette search matches the pattern name |
 | Stado | Herd | game catalogue `game` ("Stado nie ma właściciela...") | `setanimal` | "Ile zwierząt w stadzie" in an object's properties |
-| Postawa (żołnierzy) | Stance | game catalogue `game` `stance` | attack stance | slot in the attack task of the computer plan |
+| Postawa (żołnierzy); Atak, Obrona, Ignorowanie | Stance; Attack, Defence, Ignore | game catalogue `game` `stance`, `stances` | attack stance | slot in the attack task of the computer plan; „Ucieczka” and „brak postawy” are editor words for the two stances the game names nowhere |
 | Złoża | Ore yield | game catalogue `surfaces` `oreYield` | none | the one room setting a map presets, in „Ustawienia pokoju” of the Players stage; the room's other settings keep the lobby's words and are not stored in the map |
 | Muzyka | Music | game catalogue `surfaces` `musicSource` | music type | „Mapa” tab of Teksty i pliki: the map's music piece, by number |
 | Polski, English, Deutsch... | Language names | game catalogue `surfaces` `languageNames` | none | same words as the settings |
@@ -67,13 +67,17 @@ that word finds the thing.
 | nie częściej niż co | not more often than | editor term | a `TimeGone` line the editor adds | shown greyed with "Oryginalne nazwy" |
 | Włączona na starcie | Switched on at start | editor term | `active 1` | tooltip "active 1" |
 | Pomiń w grze | Leave out of the game | editor term | none | filter "Pominięte" |
-| wszystkie warunki naraz / którykolwiek / co najmniej połowa / żaden | all / any / at least half / none | editor term | `successfullif 0..3` | the value is the option's tooltip |
+| wszystkie warunki naraz / którykolwiek z warunków / co najmniej połowa warunków / żaden z warunków | all at once / any of them / at least half / none of them | editor term | `successfullif 0..3` | the value is the option's tooltip |
 | Pokaż w celach misji | Show in mission objectives | editor term on the game's "Cele misji" | `visible`, `description` | tooltip |
 | Nazwa reguły | Rule name | editor term | `debuginfo` | tooltip; imported names are kept |
 | Folder | Folder | editor term | none | rule list; one level only |
-| Grupa | Group (of people, buildings or vehicles) | editor term, owner's decision | mission object id, a number | the number sits in "Dla wprawnych" of the group; search matches "etykieta", "tag" |
+| Grupa | Group (of people, buildings, vehicles or animals) | editor term, owner's decision | mission object id, a number | the number sits in "Dla wprawnych" of the group; search matches "etykieta", "tag" |
+| wszyscy bez grupy (wszyscy gracze) | everyone in no group (all players) | editor term | mission object id 0 | group lists; search matches "0", "id 0" |
 | Punkt | Point | editor term | x, y in a script line | coordinates in hexes on the list row and in the detail |
 | Obszar | Area | editor term | x, y and a range | the same, with "Zasięg" |
+| Kwadrat | Square | editor term | x, y and a half side of a `SetWeather` line | weather slots and the „Miejsca” tab |
+| Miejsca | Places | editor term | none | tab of the Rules stage with points, areas and squares |
+| Trybuty i sygnały | Tributes and signals | editor term on the game's "Trybut" | tribute slots, external flags | tab of the Rules stage |
 | Zasięg | Range | game catalogue `knowledge` ("Zasięg, hexy") | range | same word |
 | Pozycja | Position | editor term | x, y | status bar, in hexes |
 | Pole | Cell | Knowledge uses "pole" for a map cell | cell | map size and brush size only; rules never use it |
@@ -114,7 +118,6 @@ that word finds the thing.
 | Postaw start / Przestaw na mapie | Place start / Move on the map | editor term | headquarters position, `sethouse` | player row and start detail |
 | Zestaw: Skromny, Zwykły, Bogaty | Kit: modest, standard, rich | editor term | none | start detail |
 | Skopiuj start innym graczom | Copy the start to other players | editor term | none | start detail |
-| Do wyboru w pokoju | Chosen in the room | editor term on the lobby's "ustawienia mapy" | none | tribe select, Potyczka only |
 | Wybiera pokój | The room decides | editor term | none | control select, Potyczka only |
 | bez drużyny | no team | editor term beside game catalogue `surfaces` lobby `team` | none | team select |
 | w obie strony | both ways | editor term (same as the rule sentence) | two `SetDiplomacy` lines | pair editor of "Drużyny i stosunki" |
@@ -132,6 +135,9 @@ that word finds the thing.
 | Skład | Mix | editor term | none | "Rozsiej" options |
 | Tylko tam, gdzie to rośnie | Only where it grows | editor term | none | "Rozsiej" options |
 | Właściciel; niczyje | Owner; nobody's | editor term on the game's "gracz" | player number of a placed object | owner chips carry the script number |
+| Inne | Other | editor term (Objects category) | landscape objects outside the other categories | catalogue chip; search matches the graphic name |
+| Kolor | Colour | game catalogue `surfaces` `playerColors` | player colour | player row in Gracze |
+| Nazwa gracza | Player name | editor term | `nametribe` | player row; kind of text in „Teksty reguł” |
 | Ławica ryb | Fish shoal | editor term on game catalogue `content` `goods` "Ryba" | fish resource | search matches "ryby", "fish" |
 | Ilość | Amount (of a deposit or shoal) | editor term | resource amount | properties; view layer "Zasoby złóż" |
 | Zasoby złóż | Deposit amounts | editor term (view layer) | none | view bar |
