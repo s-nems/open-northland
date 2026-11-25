@@ -8,9 +8,9 @@ import {
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
 } from '../../src/model/index.js';
-import { exceptionUpkeep } from '../../src/terrain/exception-upkeep.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { groundStroke } from '../../src/terrain/ground-stroke.js';
+import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import {
   GROUND_VIEW,
@@ -96,7 +96,7 @@ function strays(lane: ArrayLike<number>, rule: ArrayLike<number>, before: ArrayL
   return { redundant, dropped };
 }
 
-describe('exception upkeep', () => {
+describe('terrain upkeep', () => {
   it('drops the exceptions a ground stroke turned into the rule’s value or repainted under, and no other', () => {
     const MEADOW_COST = 2;
     const BORDER_SHADE = 0;
@@ -113,7 +113,7 @@ describe('exception upkeep', () => {
         b: [...terrain.lanes.groundB],
       };
       const edit = model.editTerrain(null);
-      const upkeep = exceptionUpkeep(terrain, edit, RULES.grounds);
+      const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
       for (const material of ['meadow green', 'misc']) {
         const stroke = groundStroke(terrain, edit, RULES, upkeep, { material, spread: true });
         for (let stamp = 0; stamp < 3; stamp++) {
@@ -172,7 +172,7 @@ describe('exception upkeep', () => {
     for (const node of terrain.lanes.roughness.keys()) edit.set('roughness', node, 0);
     edit.finish(STEP);
     const stroke = model.editTerrain(null);
-    const upkeep = exceptionUpkeep(terrain, stroke, RULES.grounds);
+    const upkeep = terrainUpkeep(terrain, stroke, RULES.grounds);
     groundStroke(terrain, stroke, RULES, upkeep, { material: 'meadow green', spread: true }).paint([
       12 * WIDTH + 12,
     ]);
@@ -216,7 +216,7 @@ describe('exception upkeep', () => {
     const at = (column: number, row: number) => row * WIDTH + column;
     expect(cells()).toEqual(expect.arrayContaining([at(8, 4), at(10, 6)]));
     const edit = model.editTerrain(null);
-    const upkeep = exceptionUpkeep(terrain, edit, RULES.grounds);
+    const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
     for (const cell of terrain.lanes.elevation.keys()) if (onHill(cell)) edit.set('elevation', cell, LEVEL);
     upkeep.elevationChanged(hill);
     upkeep.settle();
@@ -240,7 +240,7 @@ describe('exception upkeep', () => {
       exceptions: readonly number[],
     ) => {
       const edit = model.editTerrain(null);
-      const upkeep = exceptionUpkeep(terrain, edit, RULES.grounds);
+      const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
       for (const node of exceptions) edit.set('roughness', node, MEADOW_COST);
       groundStroke(terrain, edit, RULES, upkeep, { material: 'meadow green', spread: true }).paint([vertex]);
       upkeep.settle();

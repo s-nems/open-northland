@@ -30,7 +30,7 @@ import {
  * leaves the lane: it rested on that ground. Every other exception holds its value through the edit
  * and leaves the lane only where the edit made its rule give that very value.
  */
-export interface ExceptionUpkeep {
+export interface TerrainUpkeep {
   /** The pattern of triangle `a` or `b` of the cell `(column, row)` changed. */
   patternChanged(column: number, row: number, triangle: 'a' | 'b'): void;
   /** The ground patterns of cells inside `box` changed, each already told to `patternChanged`. */
@@ -95,11 +95,11 @@ function squares(
  * the exceptions each change can reach as the change is told, and compares them with their rules in
  * `settle`, so a stroke pays for the exceptions near it once.
  */
-export function exceptionUpkeep(
+export function terrainUpkeep(
   terrain: EditorTerrain,
   edit: TerrainEdit,
   grounds: GroundTable,
-): ExceptionUpkeep {
+): TerrainUpkeep {
   const { width, height, lanes } = terrain;
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const nodeHeight = height * HALF_CELLS_PER_CELL;

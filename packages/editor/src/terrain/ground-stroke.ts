@@ -8,8 +8,8 @@ import {
   isEmpty,
   type TerrainEdit,
 } from '../model/index.js';
-import type { ExceptionUpkeep } from './exception-upkeep.js';
 import type { GroundRules } from './ground-rules.js';
+import type { TerrainUpkeep } from './terrain-upkeep.js';
 import { triangleRankA, triangleRankB, VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';
 
 /** What one stroke paints. */
@@ -54,7 +54,7 @@ export function groundStroke(
   terrain: EditorTerrain,
   edit: TerrainEdit,
   rules: GroundRules,
-  upkeep: ExceptionUpkeep,
+  upkeep: TerrainUpkeep,
   paint: GroundPaint,
 ): GroundStroke {
   const { width, height, lanes, names } = terrain;

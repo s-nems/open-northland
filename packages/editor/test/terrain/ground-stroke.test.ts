@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Change } from '../../src/history/index.js';
 import type { EditorTerrain, MapModel } from '../../src/model/index.js';
-import { exceptionUpkeep } from '../../src/terrain/exception-upkeep.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import { type GroundPaint, groundStroke } from '../../src/terrain/ground-stroke.js';
+import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import { triangleRankA, triangleRankB } from '../../src/terrain/triangles.js';
 import {
   GROUND_VIEW,
@@ -19,7 +19,7 @@ const STEP = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as 
 /** Paints each list of `stamps` as one stamp of one stroke and returns the stroke's undo step. */
 function stroke(model: MapModel, terrain: EditorTerrain, paint: GroundPaint, stamps: readonly number[][]) {
   const edit = model.editTerrain(null);
-  const upkeep = exceptionUpkeep(terrain, edit, RULES.grounds);
+  const upkeep = terrainUpkeep(terrain, edit, RULES.grounds);
   let step: Change | null = null;
   try {
     const painting = groundStroke(terrain, edit, RULES, upkeep, paint);

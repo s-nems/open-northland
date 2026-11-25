@@ -1360,8 +1360,8 @@ Goal: transitions recomputed inside a box, with picks protected or dropped as FO
   equal one comparison of the map before and after the stroke; prove the same for transitions or
   compare per stroke. `bake` holds each triangle's rank before the stamp only over the changed
   vertices and one cell around them, and the transition rule needs the ground kinds before the
-  stamp two cells out: copy them before `writeMaterials`. `ExceptionUpkeep`
-  (`exception-upkeep.ts`) has only the protected mode for `shade`: an exception keeps its value and
+  stamp two cells out: copy them before `writeMaterials`. `TerrainUpkeep`
+  (`terrain-upkeep.ts`) has only the protected mode for `shade`: an exception keeps its value and
   leaves the lane where its rule came to give it. This package adds the mode with „Chroń ręcznie
   poprawione pola” off, where a stroke that touches the cell or one of its six neighbours drops the
   cell's `shade` exception and takes it out of `picks` (FORMAT.md "Terrain document"). A pattern's
@@ -1524,7 +1524,7 @@ history.
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
 - From M3-01a: build the rules once per content, `groundRules(mapConversionView(ir))` (3 ms). Per
-  stroke: `edit = model.editTerrain(subMap)`, `upkeep = exceptionUpkeep(terrain, edit, rules.grounds)`,
+  stroke: `edit = model.editTerrain(subMap)`, `upkeep = terrainUpkeep(terrain, edit, rules.grounds)`,
   `stroke = groundStroke(terrain, edit, rules, upkeep, { material, spread: true })`; per stamp
   `stroke.paint(cells)` with the cell indexes of the covered vertices, then `edit.flush()`; in the
   `finally`, `upkeep.settle()` before `edit.finish(step)`. „Podłoże” offers `rules.materials` whose
@@ -1578,7 +1578,7 @@ map of a size up to 1000 x 1000 and one ground.
   and its change tells the listeners every lane over the whole map and every dictionary.
 - From M3-01a: a blank map holds one material on every vertex and, in both triangles of each cell,
   `rules.patternAt(rank, column, row)`, which is what a stroke bakes. `groundStroke` and
-  `exceptionUpkeep` take the lane arrays when they are made, so make them after a resize, never
+  `terrainUpkeep` take the lane arrays when they are made, so make them after a resize, never
   across one. A crop moves the map's edge and takes triangles from the nodes along it: report each
   lost triangle of the cells beside the new edge through `upkeep.patternChanged`, so an edge node
   that lost a triangle drops its roughness exception, then call `groundChanged` for that strip, so
@@ -2154,7 +2154,7 @@ where it misses its target.
   editor's memory at 1000 x 1000 in both, first cut the vertex (shared vertices, values
   read from lane textures, page copies kept only for attributes the editor rewrites), and add the
   browser notice only for what still does not fit. Its wording goes to the owner with UI.md.
-- From M3-01a: the end of a ground stroke (`ExceptionUpkeep.settle`) takes 0.1 to 1.2 ms, and 5 to
+- From M3-01a: the end of a ground stroke (`TerrainUpkeep.settle`) takes 0.1 to 1.2 ms, and 5 to
   10 ms (median; 20 ms at worst) when a radius-16 stroke passes within 20 nodes of some hundreds of
   roughness exceptions, as a map's unlifted roads are (Node 26, Apple M2 Pro, load 10 on 10 cores).
   `roughnessInBox` builds a lattice with its unused edge lane for each square of 256 nodes; a
