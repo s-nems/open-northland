@@ -1204,6 +1204,16 @@ Goal: an edit to the model reaches the screen without a full reload.
   edit moves the map's mean height, which every cell's light reads, so at a stroke's end the bridge
   hands the surface a new scene and the worker rebakes the whole picture (the cell field alone 158 ms
   on 650 x 650, 341 ms on 1000 x 1000).
+- From M3-01a: a cell's brightness is `shadeRule(source, grounds)(column, row)`
+  (`@open-northland/data/map-format`) with the `shade` lane written over it; make the rule again
+  after the pattern dictionary gained a name. The cells to recompute are
+  `shadeReachOfElevation(box, width, height)` for an `elevation` change and
+  `shadeReachOfGround(box, width, height)` for a `groundA` or `groundB` change
+  (`@open-northland/editor/terrain`): ground changes the brightness too, since a cell beside a void
+  triangle is black. A stroke's `groundA` and `groundB` boxes span whole row runs and hold unchanged
+  cells. `shade` and `roughness` changes of a ground stroke arrive at its end, from the upkeep; a
+  `shade` change then only takes an exception equal to the rule out of the lane, so the drawn value
+  stays.
 - From M2-03: the bridge listens with `model.listen`. A `cells` change carries its lane and a
   `CellBox` for `updateTerrainRegion`: `elevation` and `shade` (an exception changes the brightness)
   take `'height'`, `groundA/B` and `transitions*` take `'ground'`, `tints` the vertex colours;
@@ -1254,9 +1264,11 @@ Goal: recompute materials and ground variants inside a box, from the material an
 - Verify: per rule a synthetic test; a test that recomputing over an edited box equals a full
   recompute of the edited map, both as the difference between the map before and after the stroke;
   in `npm run test:content` the lane gives back at least 99.6% of all triangles over the corpus (S1:
-  99.68%) and the pattern rule matches at least 49% of block-pattern triangles (S1: 49.45%; it cannot
-  go higher, about half of the maps are tiled at another phase, and the test only guards against a
-  broken table).
+  99.68%) and the pattern rule matches at least 54% of the triangles of materials with blocks:
+  measured 54.72% with the four-block period of `mud 2x2` and `desertStone 3x3` (the spike's 49.45%
+  used the general period). 103 of the 179 maps hold the rule on every such triangle and 49, mostly
+  campaign and tutorial maps, on under 5%, because they tile in patches whose phase changes by a
+  rule we do not know; the floor only guards against a broken tile table.
 - From M1-04a: `materialTable(view)` (materials highest first, ties in content order, void last) and
   `inferMaterials` are in `packages/data/src/map-format/materials.ts`, the kind priority private
   there; export a pattern's kind from that file when the transition rule needs it. The 99.6% floor
@@ -1302,6 +1314,19 @@ Goal: transitions recomputed inside a box, with picks protected or dropped as FO
   `npm run test:content` the rule gives back at least 98.5% of the corpus's land triangles with an
   overlay (S1: 98.62%).
 - From M2-03: the same edit, `keep` and `nameIndex` as in M3-01a.
+- From M3-01a: extend `groundStroke.paint` (`packages/editor/src/terrain/ground-stroke.ts`): one
+  stroke paints one material, so vertices only turn into it and the patterns baked stamp by stamp
+  equal one comparison of the map before and after the stroke; prove the same for transitions or
+  compare per stroke. `bake` holds each triangle's rank before the stamp only over the changed
+  vertices and one cell around them, and the transition rule needs the ground kinds before the
+  stamp two cells out: copy them before `writeMaterials`. `ExceptionUpkeep`
+  (`exception-upkeep.ts`) has only the protected mode for `shade`: an exception keeps its value and
+  leaves the lane where its rule came to give it. This package adds the mode with „Chroń ręcznie
+  poprawione pola” off, where a stroke that touches the cell or one of its six neighbours drops the
+  cell's `shade` exception and takes it out of `picks` (FORMAT.md "Terrain document"). A pattern's
+  ground kind is not exported yet: export it from `packages/data/src/map-format/materials.ts`. Test
+  support is `packages/editor/test/support/ground.ts` (a content view of six materials, `openGround`,
+  `uniformGround`, `blockNames`, `randomBelow`).
 
 #### M3-02a Region rebuild of the ground in render (medium)
 Goal: redraw only what a box of cells changed: terrain blocks, shading rows, water field, weather mask,
@@ -1457,6 +1482,18 @@ history.
 - Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
   by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
   script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
+- From M3-01a: build the rules once per content, `groundRules(mapConversionView(ir))` (3 ms). Per
+  stroke: `edit = model.editTerrain(subMap)`, `upkeep = exceptionUpkeep(terrain, edit, rules.grounds)`,
+  `stroke = groundStroke(terrain, edit, rules, upkeep, { material, spread: true })`; per stamp
+  `stroke.paint(cells)` with the cell indexes of the covered vertices, then `edit.flush()`; in the
+  `finally`, `upkeep.settle()` before `edit.finish(step)`. „Podłoże” offers `rules.materials` whose
+  `tool` is `'ground'` (22, void last), „Woda” those of `'water'` (`water shallow`, `water 2x2`); a
+  material of `tool` null is the one Alt + click refuses. The stroke does not check the tool.
+  „Wypełnij podłożem…” and „Zamień podłoże…” are one `paint` with `spread: false`. A height tool
+  calls `upkeep.elevationChanged(box)` after its writes, and „Woda” does both. The editor's share,
+  Node 26 on an Apple M2 Pro at a load of 10 to 14 on 10 cores: a radius-5 stamp (79 vertices) 0.03
+  to 0.05 ms, a radius-16 stamp (797) 0.13 to 0.30 ms, on 650 x 650 and 1000 x 1000 alike; a
+  stroke's end 0.1 to 1.2 ms.
 - From M2-03: a stroke is ONE terrain edit and one history group, never an edit a stamp: the lane
   recorder allocates a lane-length buffer per lane an edit touches, which a stroke pays once.
   `history.begin(name)` on pointer down, `const edit = model.editTerrain(subMap)`, per stamp the
@@ -1498,6 +1535,11 @@ map of a size up to 1000 x 1000 and one ground.
   exactly the objects, units and rule places outside the new size; preview.
 - From M2-03: a scope's terrain is fixed in `model/map-model.ts`; this package makes it replaceable,
   and its change tells the listeners every lane over the whole map and every dictionary.
+- From M3-01a: a blank map holds one material on every vertex and, in both triangles of each cell,
+  `rules.patternAt(rank, column, row)`, which is what a stroke bakes. `groundStroke` and
+  `exceptionUpkeep` take the lane arrays when they are made, so make them after a resize, never
+  across one. A crop moves the map's edge, where the shading rule gives 0: tell the upkeep the strip
+  along the new edge (`groundChanged`) so a `shade` exception equal to it leaves the lane.
 
 #### M3-07 Tint, road and weather tools (medium)
 Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.
@@ -2001,6 +2043,11 @@ where it misses its target.
   editor's memory at 1000 x 1000 in both, first cut the vertex (shared vertices, values
   read from lane textures, page copies kept only for attributes the editor rewrites), and add the
   browser notice only for what still does not fit. Its wording goes to the owner with UI.md.
+- From M3-01a: the end of a ground stroke (`ExceptionUpkeep.settle`) takes 0.1 to 1.2 ms, and 5 to
+  10 ms (median; 20 ms at worst) when a radius-16 stroke passes within 20 nodes of some hundreds of
+  roughness exceptions, as a map's unlifted roads are (Node 26, Apple M2 Pro, load 10 on 10 cores).
+  `roughnessInBox` builds a lattice with its unused edge lane for each square of 256 nodes; a
+  kinds-only lattice would cut that if the stroke row of `bench:editor` shows it.
 - From M3-02c: `TerrainLayer.set` takes 295 ms on 650 x 650 and 737 ms on 1000 x 1000, of which
   meshing 214 and 568 ms (958 and 2289 ms before); the geometry's memory is unchanged, and a map keeps
   a writer's scratch arrays (up to about 1.2 MB) and a node table (about 0.26 MB) beside it. Two points

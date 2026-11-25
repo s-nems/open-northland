@@ -306,9 +306,11 @@ list more than one edit group.
    share a material with blocks).
 5. A material without block patterns takes its first pattern.
 
-Share of a material's triangles that hold exactly this pattern, measured by project code
-(`packages/editor/src/terrain/pattern-tile.ts`, compared in
-`packages/app/test/real-content/maps/terrain-document.test.ts`):
+Share of a material's triangles that hold exactly this pattern. The rule is project code
+(`packages/editor/src/terrain/pattern-tile.ts`); the committed comparison
+(`packages/app/test/real-content/maps/terrain-document.test.ts`) asserts only the total over the
+corpus, and this table and the counts of maps below come from one run of the same comparison that
+kept its per-material and per-map numbers:
 
 | Material | Share |
 | --- | --- |
