@@ -295,16 +295,20 @@ list more than one edit group.
    `block`; the `desertStone` variants add ` o` or ` u`). `P` is the block's column, `Q` its row,
    `rb = YY` the row inside the block (0 to 3), and `cb = XX - [0, 1, 1, 2][rb]` the column inside
    it (0 to 2). A block is 3 by 4 cells, 12 patterns.
-2. A material has `np` by `nq` blocks: 1 by 1, 2 by 2 or 3 by 3. Its period is
-   `Cp = 3 * max(np, 2) - 1` columns and `Rp = 4 * max(nq, 2) - 1` rows: 5 by 7 for one block and
-   for 2 by 2, 8 by 11 for 3 by 3. `plaster 1x1` is the exception at 2 by 3.
+2. A material has `np` by `nq` blocks: 1 by 1, 2 by 2 or 3 by 3. Its tiling repeats over `n` blocks
+   a side, `n` the larger of its blocks a side and 2, and its period is one cell short of that:
+   `Cp = 3 * n - 1` columns and `Rp = 4 * n - 1` rows, 5 by 7 for one block and for 2 by 2, 8 by 11
+   for 3 by 3. Three materials repeat otherwise: `plaster 1x1` over 1 block (2 by 3), `mud 2x2` and
+   `desertStone 3x3`, both 2 by 2 blocks, over 4 (11 by 15).
 3. For cell `(c, r)`: `u = c mod Cp`, `v = r mod Rp`, `P = floor(u / 3) mod np`, `cb = u mod 3`,
    `Q = floor(v / 4) mod nq`, `rb = v mod 4`. The phase is absolute, from cell (0, 0).
-4. Both triangles of a cell take the same pattern name (about 97% of the cells whose two triangles
-   share a material).
+4. Both triangles of a cell take the same pattern name (96.27% of the cells whose two triangles
+   share a material with blocks).
 5. A material without block patterns takes its first pattern.
 
-Share of a material's triangles that hold exactly this pattern:
+Share of a material's triangles that hold exactly this pattern, measured by project code
+(`packages/editor/src/terrain/pattern-tile.ts`, compared in
+`packages/app/test/real-content/maps/terrain-document.test.ts`):
 
 | Material | Share |
 | --- | --- |
@@ -313,24 +317,31 @@ Share of a material's triangles that hold exactly this pattern:
 | `lava 1x1` | 66% |
 | `desertBrown b`, `plaster 1x1` | 65% |
 | `sandNosound 2x2` | 64% |
-| `water 2x2`, `meadow dark` | 62% |
+| `meadow dark`, `water 2x2`, `mud 2x2` | 62% |
 | `desertBrown a` | 61% |
 | `meadow MegaDark` | 60% |
 | `water shallow` | 54% |
 | `meadow green` | 52% |
 | `mountain 3x3` | 50% |
+| `desertStone 3x3` | 49% |
 | `swamp 1x1` | 48% |
 | `desertBrown c` | 39% |
 | `snow 2x2` | 36% |
 | `sand 2x2` | 35% |
-| `mud 2x2`, `desertStone 3x3`, `desertStone oracle`, `desertStone underworld`, `snow buildable 2x2`, `desertBrown 3x3` | 2% to 4% |
+| `desertBrown 3x3`, `snow buildable 2x2`, `desertStone underworld`, `desertStone oracle` | 1% to 4% |
 
-From `ice 2x2` down to `snow 2x2`, without `plaster 1x1` and `swamp 1x1`, the median map holds one
-phase on all of the material's triangles: the misses are maps tiled at another phase, not another
-layout. `sand 2x2`, `swamp 1x1` and the last row show no steady layout at any period tried. Over all
-block patterns the rule matches 49.45% of triangles; per map the median is 82.17%, 33 maps reach 95%
-and 49 stay under 5%. The 12,165 triangles (0.08%) of single patterns outside blocks (`meadow 01`,
-`mountain 01` and the like) cannot come out of the rule.
+The maps fall into two kinds, and the shares above are the mix of the two. 103 of the 179 maps hold
+the rule's pattern on every triangle of a material with blocks, and 106 on at least 99%. 49 maps
+hold it on under 5%, 42 of them campaign and tutorial maps: on those a cell's eastern neighbour
+continues its block in about 59% of the pairs, so the ground is tiled in blocks, but the phase changes
+from patch to patch, and no single phase per map and material does better (50.25% over all maps
+against 49.45% for the phase of cell (0, 0), measured with the general period). 24 maps lie between.
+Over all triangles of materials with blocks the rule matches 54.72% (13,624,449 triangles; per map
+the median is 100%, the 10th percentile 2.85%, the lowest 1.05%). With the general period for
+`mud 2x2` and `desertStone 3x3` it matched 49.45%, 2% to 3% on those two, the median map 82.17% and
+33 maps at 95% or more. The four materials of the last row occur on no map of the first kind in
+300 triangles or more, so nothing shows their period. The 12,165 triangles (0.08%) of single
+patterns outside blocks (`meadow 01`, `mountain 01` and the like) cannot come out of the rule.
 
 ### The material lane and the brush stamp
 
@@ -376,7 +387,7 @@ triangles over all maps; the other columns are per map.
 | The same, boundary triangles | 99.17% | 92.50% | 97.32% | 99.12% | `saga-campaign_04_01_sub1` 92.50% |
 | Majority of six, majority of three, all triangles | 94.28%, 836,006 wrong | 85.68% | 91.27% | 94.28% | `wonder-campaign_03_06_sub1` 85.68% |
 | The same, boundary triangles | 85.12% | 73.55% | 83.35% | 85.27% | |
-| Pattern by position, block patterns | 49.45% | 1.58% | 2.87% | 82.17% | |
+| Pattern by position, triangles of materials with blocks | 54.72% | 1.05% | 2.85% | 100% | 49 maps under 5%, the campaign and tutorial maps among them |
 
 Among maps with at least 2,000 land boundary triangles the lowest are `saracen_3_sub_3` at 86.32%
 and `saracen_4_sub_3` at 89.81%; with doubled layers counted as matches they reach 99.78% and
@@ -433,8 +444,8 @@ recompute brightness.
 - `Road` and `House` never occur as ground, and nothing orders `plaster` against `lava`.
 - Rule 7 rests on about 95 triangles for and about 30 against.
 - The frame of rule 1 is read off the data, and the row beside it matches less well.
-- `mud 2x2`, the `desertStone` sets, `snow buildable 2x2`, `desertBrown 3x3`, `sand 2x2` and
-  `swamp 1x1` get the general period without evidence. Mud and stone looked right in the pictures;
-  only meadow was checked close up.
+- `snow buildable 2x2` and `desertBrown 3x3` get the general period, `desertStone oracle` and
+  `desertStone underworld` the period of `desertStone 3x3`, all four without evidence.
+- How the 49 maps that tile in patches choose a patch's phase is not known.
 - Three maps name transition records the content lacks (`sand 3`, `sand 4`, `Trawa Jesien 1`,
   `Trawa Jesien 2`); 15 triangles use them.
