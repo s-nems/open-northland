@@ -304,10 +304,10 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M0-S2 | Terrain region redraw cost | medium | - | - | yes | todo |
 | M0-S3 | World and entities without a running sim | small | - | - | yes | todo |
 | M0-S4 | Script round trip over the corpus | medium | - | - | yes | done |
-| M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | todo |
+| M0-S5 | Continents and roads: changed outcomes | small | - | - | yes | done |
 | M0-S6 | Library writes at size | small | - | - | yes | todo |
 | M0-S7 | Briefing assets and Opus in the browser | small | - | - | yes | todo |
-| M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S1 and S4 parts written, owner's confirmation open; S5, S7 todo |
+| M0-D1 | Spike outcomes into FORMAT.md | small | S1, S4, S5, S7 (each part when its spike reports) | FORMAT.md | no | S1, S4 and S5 parts written, owner's confirmation open; S7 todo |
 | M0-D2 | Shell, Terrain, Rules and Check sign-off | small | - | UI.md, mockup files | yes | todo |
 | M1-01 | Lane codec and the format contracts | small | - | `packages/data/AGENTS.md`, root `AGENTS.md` | yes | todo |
 | M1-02 | Baseline dump and equivalence check | small | - | - | yes | todo |
