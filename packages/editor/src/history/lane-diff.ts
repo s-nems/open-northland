@@ -1,10 +1,15 @@
-/** A lane as the model holds it in memory: FORMAT.md lanes are unsigned. */
+/**
+ * A lane as the model holds it in memory: FORMAT.md lanes are unsigned, and the model keeps each
+ * lane dense in the width fixed for its kind.
+ */
 export type LaneArray = Uint8Array | Uint16Array | Uint32Array;
 
 /**
  * The cells an edit changed in its lanes. It holds one value per changed cell and the changed
  * index runs, never a lane copy; `revert` and `apply` swap those values with the lane's, so each
- * call must follow the other, starting with `revert`.
+ * call must follow the other, starting with `revert`. It writes into the array objects it saw: a
+ * change that replaces a lane's array (resize, widening) restores that same object on revert, and
+ * a lane whose length varies goes through an ordinary `Change`.
  */
 export interface LaneDiff {
   readonly bytes: number;
@@ -14,17 +19,20 @@ export interface LaneDiff {
 
 /**
  * Remembers each lane cell's value before the first write of one edit, such as a brush stroke over
- * many stamps. `set` writes through the recorder; `keep` remembers a range that the caller then
- * writes itself, as a box recompute does. Until `finish` it holds a lane-sized copy of every lane
- * it touched, so finishing walks the touched cells in index order without sorting.
+ * many stamps; the edit runs between the history's `begin` and `end`, so no undo lands inside it.
+ * `set` writes through the recorder; `keep` remembers a range that the caller then writes itself,
+ * as a box recompute does. Until `finish` it holds, per touched lane, a zeroed lane-length buffer
+ * filled only at touched cells, so finishing walks them in index order without sorting.
  */
 export interface LaneRecorder {
   keep(lane: LaneArray, from: number, to: number): void;
+  /** Throws a RangeError for a value that is not an integer the lane's width holds. */
   set(lane: LaneArray, index: number, value: number): void;
   /** The diff of the cells whose value differs from the remembered one, or null when none does. */
   finish(): LaneDiff | null;
 }
 
+const BITS_PER_BYTE = 8;
 const BITS_PER_WORD = 32;
 const WORD_SHIFT = 5;
 const BIT_MASK = BITS_PER_WORD - 1;
@@ -74,6 +82,9 @@ export function recordLanes(): LaneRecorder {
   return {
     keep,
     set(lane, index, value) {
+      const max = 2 ** (lane.BYTES_PER_ELEMENT * BITS_PER_BYTE) - 1;
+      if (!Number.isInteger(value) || value < 0 || value > max)
+        throw new RangeError(`lane recorder: value ${value} outside 0..${max}`);
       keep(lane, index, index + 1);
       lane[index] = value;
     },
@@ -123,17 +134,25 @@ function emptyLike(lane: LaneArray, length: number): LaneArray {
 
 function laneDiff(parts: readonly LanePart[]): LaneDiff {
   let applied = true;
-  const swap = (expectApplied: boolean): void => {
-    if (applied !== expectApplied) throw new Error('lane diff: apply and revert must alternate');
-    for (const { lane, runs, values } of parts) swapPart(lane, runs, values);
+  const flip = (wasApplied: boolean): void => {
+    if (applied !== wasApplied) throw new Error('lane diff: apply and revert must alternate');
     applied = !applied;
   };
   let bytes = 0;
   for (const { runs, values } of parts) bytes += runs.byteLength + values.byteLength;
   return {
     bytes,
-    apply: () => swap(false),
-    revert: () => swap(true),
+    apply() {
+      flip(false);
+      for (const { lane, runs, values } of parts) swapPart(lane, runs, values);
+    },
+    revert() {
+      flip(true);
+      for (let i = parts.length - 1; i >= 0; i -= 1) {
+        const part = parts[i];
+        if (part !== undefined) swapPart(part.lane, part.runs, part.values);
+      }
+    },
   };
 }
 

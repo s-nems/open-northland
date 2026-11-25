@@ -104,6 +104,19 @@ describe('undo history', () => {
     expect(map.cells[3]).toBe(0);
   });
 
+  it('counts all bytes of a group against the budget when it ends', () => {
+    const map = fakeMap(3);
+    const history = createHistory({ maxSteps: UNLIMITED.maxSteps, maxBytes: 10 });
+    history.record(map.write(0, 1, { bytes: 4 }));
+    history.begin({ key: 'groundStroke', params: {} });
+    history.record(map.write(1, 1, { bytes: 4 }));
+    history.record(map.write(2, 1, { bytes: 4 }));
+    history.end();
+    expect(history.undo()?.name.key).toBe('groundStroke');
+    expect(history.undo()).toBeNull();
+    expect(map.cells).toEqual([1, 0, 0]);
+  });
+
   it('lets the oldest step leave past the step limit', () => {
     const map = fakeMap(3);
     const history = createHistory({ maxSteps: 2, maxBytes: UNLIMITED.maxBytes });
@@ -114,5 +127,27 @@ describe('undo history', () => {
     history.undo();
     expect(history.undo()).toBeNull();
     expect(map.cells).toEqual([1, 0, 0]);
+  });
+
+  it('offers no undo or redo while a group is open', () => {
+    const map = fakeMap(2);
+    const history = createHistory(UNLIMITED);
+    history.record(map.write(0, 1));
+    history.record(map.write(1, 1));
+    history.undo();
+    history.begin({ key: 'groundStroke', params: {} });
+    expect(history.nextUndo).toBeNull();
+    expect(history.nextRedo).toBeNull();
+    expect(() => history.undo()).toThrow();
+    expect(() => history.redo()).toThrow();
+    history.end();
+    expect(history.nextUndo?.name.key).toBe('paint');
+  });
+
+  it('refuses a nested begin and an end without begin', () => {
+    const history = createHistory(UNLIMITED);
+    expect(() => history.end()).toThrow();
+    history.begin({ key: 'groundStroke', params: {} });
+    expect(() => history.begin({ key: 'groundStroke', params: {} })).toThrow();
   });
 });

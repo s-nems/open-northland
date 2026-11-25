@@ -42,7 +42,9 @@ const UNDO_LIMITS: HistoryLimits = { maxSteps: 200, maxBytes: 256 * BYTES_PER_MI
  * One undo history per map across stages and sub-maps. A change recorded outside `begin`/`end` is a
  * step of its own; between them every change joins one step under the name `begin` gave, so a
  * stroke or a dialog undoes at once. A step takes the stage and sub-map of its first change; a group
- * that recorded nothing leaves no step.
+ * that recorded nothing leaves no step. A stroke begins on pointer down and ends on pointer up; the
+ * caller ends a group in `finally`, so an exception inside it still leaves its changes as one step.
+ * While a group is open nothing can be undone or redone and `nextUndo`/`nextRedo` are null.
  */
 export interface History {
   record(change: Change): void;
@@ -79,12 +81,7 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
   let doneBytes = 0;
 
   const trim = (): void => {
-    const openBytes = open?.bytes ?? 0;
-    const alwaysKept = open === null ? 1 : 0;
-    while (
-      done.length > alwaysKept &&
-      (done.length > limits.maxSteps || doneBytes + openBytes > limits.maxBytes)
-    ) {
+    while (done.length > 1 && (done.length > limits.maxSteps || doneBytes > limits.maxBytes)) {
       const oldest = done.shift();
       if (oldest !== undefined) doneBytes -= oldest.bytes;
     }
@@ -111,7 +108,6 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       }
       open.changes.push(change);
       open.bytes += change.bytes;
-      trim();
     },
     begin(name) {
       assertClosed('begin');
@@ -142,10 +138,10 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
       return step.info;
     },
     get nextUndo() {
-      return done[done.length - 1]?.info ?? null;
+      return open === null ? (done[done.length - 1]?.info ?? null) : null;
     },
     get nextRedo() {
-      return undone[undone.length - 1]?.info ?? null;
+      return open === null ? (undone[undone.length - 1]?.info ?? null) : null;
     },
   };
 }
