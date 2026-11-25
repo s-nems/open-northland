@@ -543,17 +543,28 @@ Goal: freeze what today's code produces per map, so the switch can prove it chan
 - Read: FORMAT.md "Import of original maps" ("Proof").
 - Scope: one file, `packages/app/test/real-content/maps/format-baseline.test.ts`, gated by
   `hasRealIr()`. With `ON_FORMAT_BASELINE=write` it writes, per map of `content/maps-index.json`, the
-  SHA-256 of each seam output into the ignored `bench-out/format-baseline/<mapId>.json`; without it, it
-  compares the current code against that dump and skips when the dump is absent. The seams are the
+  SHA-256 of each seam output into the ignored `bench-out/format-baseline/<mapId>.json`; with
+  `ON_FORMAT_BASELINE=compare` it compares the current code against that dump and fails when the dump
+  is absent, incomplete or made over other content; without the variable it skips, so the ordinary
+  `npm run test:content` pays nothing. The seams are the
   inputs the world build takes, so they survive the format switch: the resolved mission program
   (`resolveMissionScript` output), the authored placements (`resolveAuthoredPlacements`), the sim
   `mapFingerprint` of the built world (`buildMapWorld`), the terrain scene lanes (`terrainMapToScene`)
   and the lobby rows (`mapLobbySlots`). Not: committing the dump.
+- Every package that names this comparison in its Verify line runs it as
+  `ON_FORMAT_BASELINE=compare npm run test:content`; the integrator copies the dump into the package's
+  worktree. A package that changes a converter writes the dump on its starting tip and compares after
+  `npm run build:content`, or does both under `npm run test:pipeline`, because a cloned `content/`
+  does not prove this checkout's converter made it.
+- A difference FORMAT.md "Proof" or "Lossy cases" accepts is handled by a named normalisation applied
+  to both sides in the test, never by accepting a changed hash.
+- The comparison ends with M1-06b: M1-07b takes the sub-maps out of the index. The file leaves the
+  tree in M1-09, since after the switch no "before" exists to compare with.
 - Must land before M1-04a changes any converter. When a daily rebase brings `main` changes that alter
   these outputs, regenerate the dump in a temporary worktree of current `main` with the file copied in,
   so the comparison never reports `main`'s own changes.
 - Verify: `ON_FORMAT_BASELINE=write npx vitest run --project=content packages/app/test/real-content/maps/format-baseline.test.ts`,
-  then the same command without the variable passes on an unchanged tree; break one map's lowering by
+  then the same command with `ON_FORMAT_BASELINE=compare` passes on an unchanged tree; break one map's lowering by
   hand once and see it fail naming the map and the seam.
 
 #### M1-03a Document schemas and canonical writer (medium)
@@ -700,7 +711,8 @@ Goal: the first fixture of the migration chain and the contract text that goes w
 - Scope: `packages/data/test/fixtures/map-format/v1/` (one small map with every document, every rule
   shape, a sub-map, a raw line and an asset) and its read test; an empty `map-format/migrate/`;
   `docs/DATA-FORMAT.md` map section; `docs/formats/MAPDAT.md` fixes (fish tail, `emt` corner mask, from
-  derived-lanes.md); a TESTING.md matrix row for the format.
+  derived-lanes.md); a TESTING.md matrix row for the format; M1-02's baseline file and its
+  `ON_FORMAT_BASELINE` row in TESTING.md removed.
 - Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
   re-encoding byte for byte.
 
@@ -891,6 +903,9 @@ Goal: object sprites and decor chunks standing in the box, and the minimap cells
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
 history.
+- From M2-06: a stroke is one history group, opened on pointer down and closed in a `finally` on
+  pointer up; the brush command wraps its lane diff in a `Change` that reports the changed box to the
+  bridge (M2-08), since the history does not redraw.
 - Read: UI.md section 3; FORMAT.md "Terrain document".
 - Scope: `packages/app/src/entries/editor/stages/terrain/`, `packages/editor/src/terrain/` commands
   with the brush constants of UI.md (steps, falloff). Brush outline through the placement overlay
@@ -922,6 +937,9 @@ Goal: the quarter turn resamples and says so; the clipboard survives opening ano
 #### M3-06 Resize and blank map (medium)
 Goal: grow or crop on a chosen side with a picture of the result and the list of what is lost; a new
 map of a size up to 1000 x 1000 and one ground.
+- From M2-06: an undo step's lane diff writes into the array objects it saw. Resize replaces the
+  lanes, so its `Change` restores the very same array objects on revert, or older steps undo into
+  arrays the model no longer holds.
 - Scope: `packages/editor/src/model/resize.ts`, a Terrain dialog.
 - Verify: unit tests that growing keeps every node's content at its shifted node and that a crop lists
   exactly the objects, units and rule places outside the new size; preview.
@@ -1293,7 +1311,7 @@ report to the owner. No merge without the owner's go.
   `npm run test:content` with `ON_RELAY_PARITY=on`, `npm run test:gate`, `npm run test:desktop`,
   `npm run test:boot` (both routes, M2-09), `npm run test:engines`, and `npm run test:shaders` if a GL
   program changed.
-- Real content: M1-02's comparison passes on all converted maps or differs exactly by the list the
+- Real content: M1-02's comparison passed at M1-06b on all converted maps, or differed exactly by the list the
   owner accepted in M0-S5; every shipped map opens in the editor and saves byte-equal documents without
   edits, with an unchanged revision; M10-07's journeys pass on the corpus, in the browser and on
   desktop; catalogue conversion through `packages/api` writes v1.
