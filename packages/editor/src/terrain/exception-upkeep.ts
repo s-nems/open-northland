@@ -12,12 +12,15 @@ import {
   shadeRule,
 } from '@open-northland/data/map-format';
 import { type CellBox, growBox } from '@open-northland/render/data';
-import { type Bounds, emptyBounds, include, nodeBoxOf } from '../model/bounds.js';
 import {
+  type Bounds,
   type EditorTerrain,
+  emptyBounds,
   IN_SET,
+  include,
   NO_ROUGHNESS_EXCEPTION,
   NO_SHADE_EXCEPTION,
+  nodeBoxOf,
   type TerrainEdit,
 } from '../model/index.js';
 
@@ -56,8 +59,12 @@ export function shadeReachOfElevation(box: CellBox, width: number, height: numbe
   return growBox(reach, 0, width, height);
 }
 
-/** The side of the squares of nodes the roughness rule is computed in at a time, an editor design
- *  value: one pass of the rule serves the exceptions that lie together. */
+/**
+ * The side of the squares of nodes the roughness rule is computed in at a time, an editor design
+ * value. One pass of the rule costs the cells around its box, about 13 on every side, so small
+ * squares compute the same cells again for each neighbour: with 256 nodes a stroke through hundreds
+ * of exceptions settles in under half the time 32 take, and one far exception still costs one box.
+ */
 const SETTLE_SQUARE_NODES = 256;
 
 /** `nodes` by the square of {@link SETTLE_SQUARE_NODES} they lie in, each group with its own box. */

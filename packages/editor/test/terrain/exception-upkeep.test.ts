@@ -1,4 +1,4 @@
-import { GROUND_LAND } from '@open-northland/data';
+import { GROUND_LAND, HALF_CELLS_PER_CELL, TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '@open-northland/data';
 import { derivedLanes, groundLatticeOf, MIN_CONTINENT_NODES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -25,6 +25,7 @@ const STEP = { name: { key: 'groundStroke', params: {} }, stage: 'terrain' } as 
 const NAMES = RULES.materials.map(({ name }) => name);
 const WIDTH = 30;
 const HEIGHT = 26;
+const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
 
 /** The shade and roughness the rules give `terrain`, its exceptions left out. */
 function ruleLanes(terrain: EditorTerrain) {
@@ -96,7 +97,7 @@ function strays(lane: ArrayLike<number>, rule: ArrayLike<number>, before: ArrayL
 }
 
 describe('exception upkeep', () => {
-  it('drops the exceptions a ground stroke turned into the rule’s value, and no shade exception else', () => {
+  it('drops the exceptions a ground stroke turned into the rule’s value or repainted under, and no other', () => {
     const MEADOW_COST = 2;
     const BORDER_SHADE = 0;
     let cleared = 0;
@@ -105,7 +106,12 @@ describe('exception upkeep', () => {
       const { model, terrain } = scatteredMap(seed);
       // Meadow turns a node's roughness into 2, void a cell's shade into 0: the exceptions hold both.
       fillExceptions(model, terrain, BORDER_SHADE, MEADOW_COST);
-      const before = { shade: [...terrain.lanes.shade], roughness: [...terrain.lanes.roughness] };
+      const before = {
+        shade: [...terrain.lanes.shade],
+        roughness: [...terrain.lanes.roughness],
+        a: [...terrain.lanes.groundA],
+        b: [...terrain.lanes.groundB],
+      };
       const edit = model.editTerrain(null);
       const upkeep = exceptionUpkeep(terrain, edit, RULES.grounds);
       for (const material of ['meadow green', 'misc']) {
@@ -125,9 +131,32 @@ describe('exception upkeep', () => {
         before.roughness,
         NO_ROUGHNESS_EXCEPTION,
       );
-      expect({ shade, redundant: roughness.redundant }, `seed ${seed}`).toEqual({
+      // An exception the rule still differs from leaves only on a node of a repainted triangle.
+      const repainted = new Set<number>();
+      const touched = (lane: ArrayLike<number>, was: readonly number[], nodes: typeof TRIANGLE_A_NODES) => {
+        for (const [cell, pattern] of was.entries()) {
+          if (lane[cell] === pattern) continue;
+          const row = Math.floor(cell / WIDTH);
+          const hx = (cell % WIDTH) * HALF_CELLS_PER_CELL + (row & 1);
+          for (const [dx, dy] of nodes) {
+            const x = hx + dx;
+            const y = row * HALF_CELLS_PER_CELL + dy;
+            if (x >= 0 && x < NODE_WIDTH && y < HEIGHT * HALF_CELLS_PER_CELL)
+              repainted.add(y * NODE_WIDTH + x);
+          }
+        }
+      };
+      touched(terrain.lanes.groundA, before.a, TRIANGLE_A_NODES);
+      touched(terrain.lanes.groundB, before.b, TRIANGLE_B_NODES);
+      const owed = [...repainted]
+        .filter((node) => {
+          const held = before.roughness[node];
+          return held !== NO_ROUGHNESS_EXCEPTION && held !== rules.roughness[node];
+        })
+        .sort((one, other) => one - other);
+      expect({ shade, roughness }, `seed ${seed}`).toEqual({
         shade: { redundant: [], dropped: [] },
-        redundant: [],
+        roughness: { redundant: [], dropped: owed },
       });
       cleared += before.roughness.filter((value, node) => value !== terrain.lanes.roughness[node]).length;
     }

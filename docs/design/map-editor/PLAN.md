@@ -1538,8 +1538,10 @@ map of a size up to 1000 x 1000 and one ground.
 - From M3-01a: a blank map holds one material on every vertex and, in both triangles of each cell,
   `rules.patternAt(rank, column, row)`, which is what a stroke bakes. `groundStroke` and
   `exceptionUpkeep` take the lane arrays when they are made, so make them after a resize, never
-  across one. A crop moves the map's edge, where the shading rule gives 0: tell the upkeep the strip
-  along the new edge (`groundChanged`) so a `shade` exception equal to it leaves the lane.
+  across one. A crop moves the map's edge and takes triangles from the nodes along it: report each
+  lost triangle of the cells beside the new edge through `upkeep.patternChanged`, so an edge node
+  that lost a triangle drops its roughness exception, then call `groundChanged` for that strip, so
+  a `shade` exception equal to the 0 the shading rule gives at the edge leaves the lane.
 
 #### M3-07 Tint, road and weather tools (medium)
 Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all through the history.

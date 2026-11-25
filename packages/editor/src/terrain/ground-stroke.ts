@@ -1,6 +1,13 @@
 import { type CellBox, growBox } from '@open-northland/render/data';
-import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty } from '../model/bounds.js';
-import type { EditorTerrain, TerrainEdit } from '../model/index.js';
+import {
+  type Bounds,
+  cellBoxOf,
+  type EditorTerrain,
+  emptyBounds,
+  include,
+  isEmpty,
+  type TerrainEdit,
+} from '../model/index.js';
 import type { ExceptionUpkeep } from './exception-upkeep.js';
 import type { GroundRules } from './ground-rules.js';
 import { triangleRankA, triangleRankB, VERTEX_NEIGHBOURS, vertexNeighbour } from './triangles.js';

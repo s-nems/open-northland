@@ -1,4 +1,5 @@
 export type { NodeBox } from '@open-northland/data';
+export { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 export type { ModelChange } from './changes.js';
 export {
   type DocumentRef,
