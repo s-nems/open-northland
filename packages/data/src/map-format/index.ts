@@ -1,7 +1,7 @@
 export { type Asset, assetIdOf } from './assets.js';
 export { BriefingDocument, type Page, type PageBlock } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
-export type { AiCondition, AiTask, ComputerSeat } from './computer.js';
+export { type AiCondition, type AiTask, type ComputerSeat, computerReferences } from './computer.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
 export * from './derive/index.js';
@@ -19,11 +19,14 @@ export {
   GOAL_FIELDS,
   type GoalLine,
   holdsTime,
+  LINE_TARGETS,
   type LineField,
   type LineValue,
+  NAMED_FORMS,
   type RawLine,
   RESULT_FIELDS,
   type ResultLine,
+  SEAT_VALUES,
   storedIn,
   type TypedGoal,
   type TypedResult,

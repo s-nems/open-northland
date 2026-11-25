@@ -12,6 +12,14 @@ export {
   type RuleCategory,
   type Shortcut,
 } from './catalogue.js';
+export type { Referent } from './script/references.js';
+export {
+  type IndexedRule,
+  type RuleSituation,
+  type ScriptIndex,
+  scriptIndex,
+  type Use,
+} from './script/used-by.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
 export { vocabularyProblems } from './sentences/check.js';
 export {
@@ -21,7 +29,7 @@ export {
   shortcutSentence,
   type TimeReading,
 } from './sentences/line.js';
-export { type RuleSituation, ruleSentence, timeReadings } from './sentences/rule.js';
+export { ruleSentence, timeReadings } from './sentences/rule.js';
 export { type Sentence, type SentencePart, sentenceText } from './sentences/sentence.js';
 export type { ContentKind, Numbered, SentenceContext, SentenceNames } from './sentences/values.js';
 export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';

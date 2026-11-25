@@ -1,0 +1,182 @@
+import {
+  computerReferences,
+  type Rule,
+  type RuleId,
+  type ScriptDocument,
+  type Seat,
+  storedIn,
+} from '@open-northland/data/map-format';
+import type { GoalOp, ResultOp } from '../catalogue.js';
+import { forEachTypedLine, type Referent, referentIn } from './references.js';
+
+/** Where a script names a referent: a field of a rule's line, a rule's goal text, or a place or group
+ *  field of a computer seat's program. */
+export type Use =
+  | {
+      readonly where: 'line';
+      readonly rule: RuleId;
+      readonly list: 'conditions' | 'actions';
+      readonly index: number;
+      readonly op: GoalOp | ResultOp;
+      readonly field: string;
+    }
+  | { readonly where: 'goalText'; readonly rule: RuleId }
+  | { readonly where: 'computer'; readonly seat: Seat; readonly path: readonly (string | number)[] };
+
+/** What the sentence of a rule needs to know about the rest of the script. */
+export interface RuleSituation {
+  /** An action of another rule switches this one on. */
+  readonly switchedOnByOthers: boolean;
+}
+
+/** A rule and its run index: its place in run order from 0, the index the game's program gives it. */
+export interface IndexedRule {
+  readonly rule: Rule;
+  readonly run: number;
+}
+
+/** What names what in one script. Each answer reads the script as it stands at the question. */
+export interface ScriptIndex {
+  rule(id: RuleId): IndexedRule | undefined;
+  /** Every use of `referent`: in rules in run order, each rule's lines in order and its goal text
+   *  last, then in computer seats in seat order. */
+  usesOf(referent: Referent): readonly Use[];
+  /** What rule `id` names, each once, in the order of its lines, its goal text last. */
+  namedBy(id: RuleId): readonly Referent[];
+  situation(id: RuleId): RuleSituation;
+}
+
+/** The action that switches a rule on. */
+const SWITCH_ON: ResultOp = 'ActivateMission';
+/** The holder of every use in the computer seats. */
+const COMPUTER = Symbol('computer seats');
+type Holder = RuleId | typeof COMPUTER;
+type Held = readonly (readonly [Referent, Use])[];
+
+/**
+ * The index of the script of `scope` (the main map or a sub-map). It catches up at each question with
+ * the script the scope then holds: an edit replaces the objects it changes and shares the rest, so
+ * only rules whose object is new are read again, and the computer seats only when their list is new.
+ */
+export function scriptIndex(scope: { readonly script: ScriptDocument }): ScriptIndex {
+  let indexed: ScriptDocument | undefined;
+  let folders: ScriptDocument['folders'] | undefined;
+  let computer: ScriptDocument['computer'] | undefined;
+  const rules = new Map<RuleId, { readonly rule: Rule; readonly uses: Held }>();
+  let order: readonly RuleId[] = [];
+  const runs = new Map<RuleId, number>();
+  let computerUses: Held = [];
+  /** Per referent, the uses of each holder that names it. */
+  const users = new Map<Referent, Map<Holder, Use[]>>();
+
+  const link = (holder: Holder, held: Held): void => {
+    for (const [referent, use] of held) {
+      const holders = users.get(referent) ?? new Map<Holder, Use[]>();
+      users.set(referent, holders);
+      const uses = holders.get(holder);
+      if (uses === undefined) holders.set(holder, [use]);
+      else uses.push(use);
+    }
+  };
+  const unlink = (holder: Holder, held: Held): void => {
+    for (const [referent] of held) {
+      const holders = users.get(referent);
+      holders?.delete(holder);
+      if (holders?.size === 0) users.delete(referent);
+    }
+  };
+
+  const catchUpRules = (next: ScriptDocument['folders']): void => {
+    let at = 0;
+    let reordered = false;
+    for (const folder of next) {
+      for (const rule of folder.rules) {
+        if (order[at] !== rule.id) reordered = true;
+        at += 1;
+        const entry = rules.get(rule.id);
+        if (entry?.rule === rule) continue;
+        if (entry !== undefined) unlink(rule.id, entry.uses);
+        const uses = ruleUses(rule);
+        link(rule.id, uses);
+        rules.set(rule.id, { rule, uses });
+      }
+    }
+    if (!reordered && at === order.length) return;
+    order = next.flatMap((folder) => folder.rules.map((rule) => rule.id));
+    runs.clear();
+    for (const [run, id] of order.entries()) runs.set(id, run);
+    for (const [id, entry] of rules) {
+      if (runs.has(id)) continue;
+      unlink(id, entry.uses);
+      rules.delete(id);
+    }
+  };
+
+  const catchUp = (): void => {
+    const next = scope.script;
+    if (next === indexed) return;
+    indexed = next;
+    if (next.folders !== folders) {
+      folders = next.folders;
+      catchUpRules(next.folders);
+    }
+    if (next.computer !== computer) {
+      computer = next.computer;
+      unlink(COMPUTER, computerUses);
+      computerUses = next.computer.flatMap(computerSeatUses);
+      link(COMPUTER, computerUses);
+    }
+  };
+
+  const runOf = (holder: Holder): number =>
+    holder === COMPUTER ? Number.POSITIVE_INFINITY : (runs.get(holder) ?? Number.POSITIVE_INFINITY);
+
+  return {
+    rule(id) {
+      catchUp();
+      const entry = rules.get(id);
+      const run = runs.get(id);
+      return entry === undefined || run === undefined ? undefined : { rule: entry.rule, run };
+    },
+    usesOf(referent) {
+      catchUp();
+      const holders = users.get(referent);
+      if (holders === undefined) return [];
+      return [...holders].sort(([a], [b]) => runOf(a) - runOf(b)).flatMap(([, uses]) => uses);
+    },
+    namedBy(id) {
+      catchUp();
+      return [...new Set(rules.get(id)?.uses.map(([referent]) => referent))];
+    },
+    situation(id) {
+      catchUp();
+      for (const [holder, uses] of users.get(id) ?? []) {
+        if (holder !== id && uses.some((use) => use.where === 'line' && use.op === SWITCH_ON)) {
+          return { switchedOnByOthers: true };
+        }
+      }
+      return { switchedOnByOthers: false };
+    },
+  };
+}
+
+function ruleUses(rule: Rule): Held {
+  const held: [Referent, Use][] = [];
+  forEachTypedLine(rule, ({ list, index, line, fields }) => {
+    for (const field of fields) {
+      const referent = referentIn(field, storedIn(line, field.name));
+      if (referent === undefined) continue;
+      held.push([referent, { where: 'line', rule: rule.id, list, index, op: line.op, field: field.name }]);
+    }
+  });
+  if (rule.goalText !== undefined) held.push([rule.goalText, { where: 'goalText', rule: rule.id }]);
+  return held;
+}
+
+function computerSeatUses(seat: ScriptDocument['computer'][number]): Held {
+  return computerReferences(seat).flatMap((reference) =>
+    reference.names === 'condition' || reference.value === null
+      ? []
+      : [[reference.value, { where: 'computer', seat: seat.seat, path: reference.path }] as const],
+  );
+}

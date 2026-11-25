@@ -1,15 +1,10 @@
 import { type GoalLine, holdsTime, type Rule } from '@open-northland/data/map-format';
 import { repeatTimes } from '../script/repeat.js';
+import type { RuleSituation } from '../script/used-by.js';
 import { goalSentence, resultSentence, type TimeReading } from './line.js';
 import type { Sentence, SentencePart } from './sentence.js';
 import { fill, parseTemplate } from './template.js';
 import { duration, type SentenceContext } from './values.js';
-
-/** What the sentence of a rule needs to know about the rest of the script. */
-export interface RuleSituation {
-  /** An action of another rule switches this one on. */
-  readonly switchedOnByOthers: boolean;
-}
 
 /** Conditions read as one list that must all hold: `all`, or a single condition under `any` or `half`. */
 function allMustHold(rule: Rule): boolean {

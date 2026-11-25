@@ -1,0 +1,67 @@
+import {
+  GOAL_FIELDS,
+  LINE_TARGETS,
+  type LineField,
+  NAMED_FORMS,
+  RESULT_FIELDS,
+  type Rule,
+  SEAT_VALUES,
+  storedIn,
+  type TypedGoal,
+  type TypedResult,
+} from '@open-northland/data/map-format';
+
+/** What a script names: a rule, place, group, tribute, signal, text, page or sub-map by its id, or a
+ *  seat by its number. */
+export type Referent = string | number;
+
+type TypedLine = TypedGoal | TypedResult;
+
+/** A typed line of a rule, where it stands and its stored fields. */
+export interface RuleLine {
+  readonly list: 'conditions' | 'actions';
+  readonly index: number;
+  readonly line: TypedLine;
+  readonly fields: readonly LineField[];
+}
+
+/** Calls `visit` with each typed line of `rule`, its conditions first; a raw line names nothing. */
+export function forEachTypedLine(rule: Rule, visit: (line: RuleLine) => void): void {
+  for (const [index, line] of rule.conditions.entries()) {
+    if (line.op !== 'raw') visit({ list: 'conditions', index, line, fields: GOAL_FIELDS[line.op] });
+  }
+  for (const [index, line] of rule.actions.entries()) {
+    if (line.op !== 'raw') visit({ list: 'actions', index, line, fields: RESULT_FIELDS[line.op] });
+  }
+}
+
+/** What `value` names in `field`; undefined for a field that names nothing, a named form such as
+ *  `'untagged'`, a separate map's numbers or an unfilled field. */
+export function referentIn(field: LineField, value: unknown): Referent | undefined {
+  if (SEAT_VALUES.has(field.value)) return typeof value === 'number' ? value : undefined;
+  if (LINE_TARGETS[field.value] === undefined || typeof value !== 'string' || NAMED_FORMS.has(value)) {
+    return undefined;
+  }
+  return value;
+}
+
+/**
+ * `line` with each field whose referent `replace` answers for holding that answer: another referent,
+ * or null for an unfilled field. The same line when `replace` answers for none.
+ */
+export function replaceReferents<Line extends TypedLine>(
+  line: Line,
+  fields: readonly LineField[],
+  replace: (referent: Referent) => Referent | null | undefined,
+): Line {
+  let replaced: Record<string, unknown> | undefined;
+  for (const field of fields) {
+    const referent = referentIn(field, storedIn(line, field.name));
+    const answer = referent === undefined ? undefined : replace(referent);
+    if (answer === undefined) continue;
+    replaced ??= { ...line };
+    replaced[field.name] = answer;
+  }
+  // Each answer takes the place of a referent of its field's kind.
+  return (replaced ?? line) as Line;
+}
