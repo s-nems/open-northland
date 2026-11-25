@@ -1,4 +1,3 @@
-import { decodeWav, inspectWav } from '@open-northland/formats/audio/wav';
 import { VOICE_MUSIC_DUCK_DB } from '../../data/mixer.js';
 import type { BusDuck, DuckHold } from './bus-duck.js';
 import { CLICK_FREE_RAMP_S, rampParam } from './ramps.js';
@@ -52,14 +51,14 @@ interface Line {
  * drives. A new line cuts the one still speaking, a stop or a pause fades it out click-free, and the
  * music dips under it by the voice duck while it speaks. Pause, resume and seek restart a buffer
  * source at the held offset; a faster tempo plays the clip time-stretched at its pitch. Unrationed by
- * the arbiter: the player's page turn starts and stops it, never the world. The wav decodes here rather than in the browser, which does not read every codec a
- * map ships (IMA ADPCM); one that does not decode, or that the context cannot hold, stays silent.
+ * the arbiter: the player's page turn starts and stops it, never the world. A clip decodes through the
+ * context, which reads the map's Ogg Opus recordings; one it does not decode stays silent.
  */
 export class Narration {
   private line: Line | null = null;
   /** Each clip decodes once: a replay or a page's return reuses its buffer, a refused clip its refusal.
    *  Keyed by the bytes, which the briefing loader keeps once per clip and world. */
-  private readonly buffers = new WeakMap<Uint8Array, AudioBuffer | null>();
+  private readonly buffers = new WeakMap<Uint8Array, Promise<AudioBuffer | null>>();
   /** Each clip stretches once per tempo, on the first line spoken at it. */
   private readonly stretched = new WeakMap<AudioBuffer, Map<NarrationRate, AudioBuffer>>();
   private rate: NarrationRate = 1;
@@ -70,14 +69,25 @@ export class Narration {
     private readonly musicDuck: BusDuck | null,
   ) {}
 
-  /** Start `wav`, or stay silent and answer false when it does not decode. */
-  play(wav: Uint8Array, { fromS = 0, paused = false }: NarrationCue = {}): boolean {
+  /** `clip` decoded for speaking, or null when the context does not decode it or cannot hold it. */
+  decode(clip: Uint8Array): Promise<AudioBuffer | null> {
+    let buffer = this.buffers.get(clip);
+    if (buffer === undefined) {
+      // The context takes the bytes it decodes, so it gets a copy and the loader keeps the clip.
+      buffer = this.ctx.decodeAudioData(clip.slice().buffer).then(
+        (decoded) => (decoded.duration > 0 ? decoded : null),
+        () => null,
+      );
+      this.buffers.set(clip, buffer);
+    }
+    return buffer;
+  }
+
+  /** Start a decoded clip, cutting the line still speaking. */
+  play(buffer: AudioBuffer, { fromS = 0, paused = false }: NarrationCue = {}): void {
     this.stop();
-    const buffer = this.bufferOf(wav);
-    if (buffer === null) return false;
     this.line = { buffer, offsetS: clampTo(fromS, buffer.duration), speaking: null, ended: false };
     if (!paused) this.resume();
-    return true;
   }
 
   /** Hold the line where it stands. */
@@ -132,14 +142,6 @@ export class Narration {
     if (line === null) return NARRATION_IDLE;
     const status = line.speaking !== null ? 'playing' : line.ended ? 'ended' : 'paused';
     return { status, positionS: this.positionOf(line), durationS: line.buffer.duration };
-  }
-
-  private bufferOf(wav: Uint8Array): AudioBuffer | null {
-    const known = this.buffers.get(wav);
-    if (known !== undefined) return known;
-    const buffer = decodedBuffer(this.ctx, wav);
-    this.buffers.set(wav, buffer);
-    return buffer;
   }
 
   private positionOf(line: Line): number {
@@ -201,30 +203,4 @@ export class Narration {
   }
 }
 
-/** Whether the narration decodes `wav` to sound, read from its header alone. A context may still
- *  refuse a decoded clip it cannot hold. */
-export function narratable(wav: Uint8Array): boolean {
-  try {
-    return inspectWav(wav).frames > 0;
-  } catch {
-    return false;
-  }
-}
-
 const clampTo = (atS: number, durationS: number): number => Math.min(durationS, Math.max(0, atS));
-
-/** The clip as an audio buffer, or null when it does not decode or the context refuses its format. */
-function decodedBuffer(ctx: BaseAudioContext, wav: Uint8Array): AudioBuffer | null {
-  try {
-    const clip = decodeWav(wav);
-    const frames = clip.channels[0]?.length ?? 0;
-    if (frames === 0) return null;
-    const buffer = ctx.createBuffer(clip.channels.length, frames, clip.sampleRate);
-    clip.channels.forEach((samples, channel) => {
-      buffer.getChannelData(channel).set(samples.subarray(0, frames));
-    });
-    return buffer;
-  } catch {
-    return null;
-  }
-}

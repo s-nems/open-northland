@@ -13,6 +13,7 @@ import {
 } from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../../src/catalog/snapshot.js';
+import { catalogueOpus } from '../../src/conversion/convert.js';
 import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
 import type { ConversionService } from '../../src/conversion/service.js';
 import { ConversionStore } from '../../src/conversion/store.js';
@@ -55,7 +56,7 @@ function withVariant(overlays: CatalogMapOverlays, lang: Language): CatalogMapOv
   );
 }
 
-/** The strings sidecar the service serves for `mapId`, inflated. */
+/** The strings document the service serves for `mapId`, inflated. */
 async function servedStrings(service: ConversionService, mapId: string): Promise<unknown> {
   const file = await service.file(mapId, `${mapId}${MAP_FILE_SUFFIXES.strings}`);
   if (file === null) throw new Error(`no strings sidecar for ${mapId}`);
@@ -95,6 +96,7 @@ describe('ConversionService', () => {
 
     const direct = (
       await convertMapTree(await openArchive(archive), {
+        opus: catalogueOpus,
         provenance: 'catalog',
         terrainTables: terrainTables(CONVERSION_VIEW),
       })
@@ -133,10 +135,8 @@ describe('ConversionService', () => {
     const conversion = served(ENTRY).conversion;
     if (conversion?.verdict !== 'ok') throw new Error(`not converted: ${JSON.stringify(conversion)}`);
     expect(conversion.maps[0]?.languages).toEqual(['pol', 'eng', 'chs']);
-    expect(await servedStrings(service, `${ENTRY}-wyspa`)).toEqual({
-      pol: { '0': 'Wyspa', '1': 'Opis' },
-      eng: { '0': 'Island' },
-      chs: { '0': '岛屿', '1': '描述' },
+    expect(await servedStrings(service, `${ENTRY}-wyspa`)).toMatchObject({
+      texts: { t0: { pol: 'Wyspa', eng: 'Island', chs: '岛屿' }, t1: { pol: 'Opis', chs: '描述' } },
     });
   });
 
@@ -368,11 +368,13 @@ describe('ConversionService', () => {
     const changedOverlays = await overlaysFor(island, 'wyspa', { chs: { '0': '小岛' } });
     const changed = await restart(changedOverlays);
     expect(changed.converted).toEqual([ENTRY]);
-    expect(await servedStrings(changed.service, islandMap)).toMatchObject({ chs: { '0': '小岛' } });
+    expect(await servedStrings(changed.service, islandMap)).toMatchObject({ texts: { t0: { chs: '小岛' } } });
 
     const variantFiled = await restart(withVariant(changedOverlays, 'chs'));
     expect(variantFiled.converted).toEqual([ENTRY]);
-    expect(await servedStrings(variantFiled.service, islandMap)).toMatchObject({ chs: { '0': '小岛' } });
+    expect(await servedStrings(variantFiled.service, islandMap)).toMatchObject({
+      texts: { t0: { chs: '小岛' } },
+    });
 
     const removed = await restart(NO_MAP_OVERLAYS);
     expect(removed.converted).toEqual([ENTRY]);

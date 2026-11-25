@@ -1,4 +1,27 @@
-import { MAP_TEXT_LANGUAGES, type MapMeta, type MapText, type MapTextLanguage } from '@open-northland/data';
+import {
+  LANGUAGES,
+  MAP_TEXT_LANGUAGES,
+  MAP_TYPE,
+  type MapMeta,
+  type MapMultiplayerGoal,
+  type MapProvenance,
+  type MapScript,
+  type MapText,
+  type MapTextLanguage,
+  MUSIC_TYPE_LIMIT,
+} from '@open-northland/data';
+import {
+  type Asset,
+  type AssetId,
+  type ListingType,
+  MAP_FORMAT_VERSION,
+  MAX_DESCRIPTION_CHARS,
+  MAX_TITLE_CHARS,
+  MapId,
+  type MetaDocument,
+  type StringsDocument,
+  textLanguages,
+} from '@open-northland/data/map-format';
 import type { CifDecodeLimits } from '@open-northland/formats/cif';
 import {
   decodeCifStringTable,
@@ -15,9 +38,6 @@ import { errorMessage } from './errors.js';
 import type { MapFolder } from './folder.js';
 import { HEADER_FILES, STRING_TABLE_DIR, STRING_TABLE_FILES } from './layout.js';
 import { decodeMapText, mapTextEncoding } from './text.js';
-
-/** The emitted `maps/<id>.meta.json` sidecar: the map's menu-facing strings and music binding. */
-export type MapMetaFile = MapMeta;
 
 /** One map folder's string tables, keyed by the language subfolder they were read from. */
 export type MapStringTables = Partial<Record<MapTextLanguage, Record<number, string>>>;
@@ -145,16 +165,16 @@ export function mapTextOf(tables: MapStringTables, stringId: number): MapText | 
 }
 
 /**
- * Resolves one map folder's meta sidecar: the `[misc_mapname]` header's ids looked up in the folder's
- * string tables, the `[misc_music]` code and the `[misc_maptype]` listing. Returns undefined when
- * nothing resolves. `cifSections` and `tables` come from the caller so each map decodes its cif and
- * loads its tables once.
+ * Resolves what one map folder's header says for the menu: the `[misc_mapname]` header's ids looked
+ * up in the folder's string tables, the `[misc_music]` code and the `[misc_maptype]` listing. Returns
+ * undefined when nothing resolves. `cifSections` and `tables` come from the caller so each map
+ * decodes its cif and loads its tables once.
  */
 export function resolveMapMeta(
   folder: MapFolder,
   cifSections: readonly RuleSection[] | undefined,
   tables: MapStringTables = loadMapStringTables(folder),
-): MapMetaFile | undefined {
+): MapMeta | undefined {
   const { nameStringId, descriptionStringId, musicType, mapTypes } = resolveMapHeader(folder, cifSections);
   const name = mapTextOf(tables, nameStringId);
   const description = mapTextOf(tables, descriptionStringId);
@@ -171,4 +191,125 @@ export function resolveMapMeta(
     ...(mapTypes === undefined || mapTypes.types.length === 0 ? {} : { mapTypes: [...mapTypes.types] }),
     ...(mapTypes?.multiplayerOnly ? { multiplayerOnly: true } : {}),
   };
+}
+
+/** A converted original was made with no release of this game and is converted again at every
+ *  content build rather than saved, so its stamps name no release and no instant of its own. */
+const CONVERTED_STAMP = { release: 'original', at: '1970-01-01T00:00:00Z' } as const;
+/** A converted original is never checked for content names, and no converter is told the digest of
+ *  the data pack it converts against, so the pack is named by none. */
+const UNCHECKED_PACK = '0'.repeat(64);
+
+/** The menu list each `[misc_maptype]` code puts a map in. */
+const LISTING_TYPE_OF_CODE: Readonly<Record<number, ListingType>> = {
+  [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN]: 'campaign',
+  [MAP_TYPE.SINGLE_PLAYER_FREE]: 'singlePlayer',
+  [MAP_TYPE.SINGLE_PLAYER_DEMO]: 'demo',
+  [MAP_TYPE.MULTI_PLAYER_FREE]: 'multiplayer',
+  [MAP_TYPE.USER_SINGLE_PLAYER_FREE]: 'userSinglePlayer',
+  [MAP_TYPE.USER_MULTI_PLAYER_FREE]: 'userMultiplayer',
+};
+
+/** What a converted map's meta document is made of. */
+export interface MetaSource {
+  readonly mapId: string;
+  readonly meta: MapMeta;
+  readonly provenance: MapProvenance;
+  readonly script: MapScript | undefined;
+  readonly strings: StringsDocument;
+  /** The menu picture. */
+  readonly picture: AssetId | undefined;
+  readonly assets: readonly Asset[];
+}
+
+/**
+ * The meta document of a converted original. A title the folder lacks is the map's id, as the menu
+ * lists it. A text over the format's caps, a music code past the game's and a mode naming no map id
+ * are left out with a warning.
+ */
+export function liftMeta(source: MetaSource, warn: (message: string) => void): MetaDocument {
+  const { mapId, meta, script, strings } = source;
+  const language = textLanguages(strings)[0] ?? LANGUAGES[0];
+  const title = boundedText(meta.name, MAX_TITLE_CHARS, 'name', warn) ?? { [language]: mapId };
+  const description = boundedText(meta.description, MAX_DESCRIPTION_CHARS, 'description', warn);
+  const kind = script?.multiplayer === undefined ? 'scenario' : 'skirmish';
+  return {
+    header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
+    identity: { id: mapId, revision: 1, created: CONVERTED_STAMP, saved: CONVERTED_STAMP },
+    title,
+    ...(description === undefined ? {} : { description }),
+    language,
+    kind,
+    ending: { choice: kind === 'skirmish' ? skirmishEnding(script?.multiplayerGoals ?? []) : 'ownRules' },
+    checkedAgainst: { pack: UNCHECKED_PACK },
+    origin: { kind: 'original', folder: source.provenance.folder },
+    listing: liftListing(meta, warn),
+    ...(source.picture === undefined ? {} : { picture: source.picture }),
+    subMaps: [],
+    assets: [...source.assets],
+    intended: [],
+  };
+}
+
+/**
+ * How a skirmish ends, read off its goal table as the editor would write it: the first goods or
+ * inhabitants row names its choice, a row that hands the verdict to the script is the author's own
+ * rules, and a table with neither is the game's own last-one-standing rule.
+ */
+function skirmishEnding(goals: readonly MapMultiplayerGoal[]): MetaDocument['ending']['choice'] {
+  for (const goal of goals) {
+    if (goal.kind === 'goods') return 'goods';
+    if (goal.kind === 'inhabitants') return goal.soldiers ? 'soldiers' : 'inhabitants';
+    return 'ownRules';
+  }
+  return 'eliminate';
+}
+
+function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {
+  const { campaign, mode } = meta;
+  const music = meta.musicType;
+  const musicFits = music === undefined || (music >= 0 && music < MUSIC_TYPE_LIMIT);
+  if (!musicFits) warn(`music ${music} is not one the game plays; the map plays none`);
+  const lifted = mode === undefined ? undefined : liftMode(mode, warn);
+  return {
+    types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE[code] ?? []),
+    ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
+    ...(music === undefined || !musicFits ? {} : { music }),
+    ...(campaign === undefined
+      ? {}
+      : { campaign: { campaign: campaign.campaignId, mission: campaign.missionId } }),
+    ...(lifted === undefined ? {} : { mode: lifted }),
+    ...(meta.roomDefaults === undefined ? {} : { roomDefaults: meta.roomDefaults }),
+  };
+}
+
+function liftMode(
+  mode: NonNullable<MapMeta['mode']>,
+  warn: (message: string) => void,
+): MetaDocument['listing']['mode'] {
+  const name = boundedText(mode.name, MAX_TITLE_CHARS, 'mode name', warn);
+  const detail = boundedText(mode.detail, MAX_DESCRIPTION_CHARS, 'mode detail', warn);
+  if (!MapId.safeParse(mode.of).success || name === undefined) {
+    warn(`mode of ${mode.of} names no map or has no name; the map lists as no mode`);
+    return undefined;
+  }
+  return { of: mode.of, name, ...(detail === undefined ? {} : { detail }) };
+}
+
+/** `text` without its empty translations and those over `maxChars`, or undefined when none is left. */
+function boundedText(
+  text: MapText | undefined,
+  maxChars: number,
+  what: string,
+  warn: (message: string) => void,
+): MapText | undefined {
+  const kept: MapText = {};
+  for (const lang of MAP_TEXT_LANGUAGES) {
+    const value = text?.[lang];
+    if (value === undefined || value === '') continue;
+    if (value.length > maxChars)
+      warn(`${lang} ${what} is longer than ${maxChars} characters; it is left out`);
+    else kept[lang] = value;
+  }
+  return Object.keys(kept).length === 0 ? undefined : kept;
 }

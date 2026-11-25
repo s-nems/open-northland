@@ -34,7 +34,7 @@ describe('minimapToPng', () => {
       pixels: Uint8Array.from([0, 0, 0, 0, 0, 1, 2, 0]),
       palette: rampPalette(),
     });
-    const png = await decodePng(await minimapToPng(pcx));
+    const png = await decodePng((await minimapToPng(pcx)).png);
     expect({ width: png.width, height: png.height }).toEqual({ width: 2, height: 1 });
     // rampPalette entry 1 = (1, 254, 7), entry 2 = (2, 253, 14), both fully opaque after the crop.
     expect(Array.from(png.rgba)).toEqual([1, 254, 7, 255, 2, 253, 14, 255]);
@@ -44,7 +44,7 @@ describe('minimapToPng', () => {
     // The magenta specks a dissolved picture edge leaves inside the picture: index 0 with a pure
     // colour is filler wherever it occurs.
     const pcx = encodePcx({ width: 5, height: 5, pixels: holedRing, palette: rampPalette() });
-    const png = await decodePng(await minimapToPng(pcx));
+    const png = await decodePng((await minimapToPng(pcx)).png);
     expect({ width: png.width, height: png.height }).toEqual({ width: 3, height: 3 });
     const center = (1 * 3 + 1) * 4;
     expect(Array.from(png.rgba.subarray(center, center + 4))).toEqual([0, 0, 0, 0]);
@@ -53,7 +53,7 @@ describe('minimapToPng', () => {
 
   it('keeps an enclosed index-0 pixel opaque when the filler colour also paints the scene', async () => {
     const pcx = encodePcx({ width: 5, height: 5, pixels: holedRing, palette: paintedFillerPalette() });
-    const png = await decodePng(await minimapToPng(pcx));
+    const png = await decodePng((await minimapToPng(pcx)).png);
     expect({ width: png.width, height: png.height }).toEqual({ width: 3, height: 3 });
     const center = (1 * 3 + 1) * 4;
     expect(Array.from(png.rgba.subarray(center, center + 4))).toEqual([180, 120, 87, 255]);
@@ -73,7 +73,7 @@ describe('minimapToPng', () => {
       ]),
       palette: rampPalette(),
     });
-    const png = await decodePng(await minimapToPng(pcx));
+    const png = await decodePng((await minimapToPng(pcx)).png);
     expect({ width: png.width, height: png.height }).toEqual({ width: 3, height: 2 });
     expect(png.rgba[(0 * 3 + 1) * 4 + 3]).toBe(0); // the intruding filler pixel, transparent
     expect(png.rgba[(1 * 3 + 1) * 4 + 3]).toBe(255); // the real pixel below it, opaque

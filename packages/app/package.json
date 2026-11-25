@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@browsermt/bergamot-translator": "0.4.9",
+    "@evan/opus": "1.0.3",
     "@open-northland/art-contracts": "*",
     "@open-northland/audio": "*",
     "@open-northland/data": "*",

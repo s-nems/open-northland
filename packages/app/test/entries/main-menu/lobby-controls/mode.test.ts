@@ -11,7 +11,6 @@ function item(id: string, mode?: { name: string; detail: string; of?: string }):
       id,
       name: { eng: id },
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       ...(mode === undefined
         ? {}

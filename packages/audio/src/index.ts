@@ -320,7 +320,6 @@ export {
   type NarrationRate,
   type NarrationState,
   type NarrationStatus,
-  narratable,
   PERSPECTIVE_RAMP_S,
   PRELOAD_CONCURRENCY,
   type PreloadSample,

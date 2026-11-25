@@ -1,7 +1,7 @@
 import type { Asset } from './assets.js';
 import type { BriefingDocument } from './briefing.js';
 import type { MapDocumentKind } from './header.js';
-import type { SubMapId } from './ids.js';
+import { ASSET_ID_HEX_DIGITS, type AssetId, type SubMapId } from './ids.js';
 import type { MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
 import type { StringsDocument } from './strings.js';
@@ -57,4 +57,24 @@ export interface MapDocuments {
   readonly main: MapScope;
   /** In `meta.subMaps` order; empty for a room copy. */
   readonly subMaps: ReadonlyMap<SubMapId, MapScope>;
+}
+
+/** The extension each asset type is stored under. */
+const ASSET_EXTENSIONS = { 'image/png': '.png', 'audio/ogg': '.ogg' } as const satisfies Record<
+  Asset['type'],
+  string
+>;
+const ASSET_TYPES = Object.keys(ASSET_EXTENSIONS) as Asset['type'][];
+const ASSET_SUFFIX = new RegExp(`^\\.asset-([0-9a-f]{${ASSET_ID_HEX_DIGITS}})(\\.[a-z]+)$`);
+
+/** The suffix an asset's file takes after the map id: `.asset-<id>.png` or `.asset-<id>.ogg`. */
+export function assetSuffix(asset: Pick<Asset, 'id' | 'type'>): string {
+  return `.asset-${asset.id}${ASSET_EXTENSIONS[asset.type]}`;
+}
+
+/** The asset a file suffix names and the type its extension gives it, or null for any other suffix. */
+export function assetOfSuffix(suffix: string): { readonly id: AssetId; readonly type: Asset['type'] } | null {
+  const [, id, extension] = ASSET_SUFFIX.exec(suffix) ?? [];
+  const type = ASSET_TYPES.find((candidate) => ASSET_EXTENSIONS[candidate] === extension);
+  return id === undefined || type === undefined ? null : { id, type };
 }

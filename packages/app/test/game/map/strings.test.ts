@@ -1,3 +1,4 @@
+import type { StringsDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   localizedMapText,
@@ -7,23 +8,29 @@ import {
 } from '../../../src/game/map/strings.js';
 
 describe('mapStringLookup', () => {
-  const strings = {
-    pol: { '1': 'Drewno dla sąsiada', '2': 'Sakiewka monet' },
-    eng: { '1': 'Timber for the neighbour', '3': 'English only' },
+  const strings: StringsDocument = {
+    header: { document: 'strings', format: 1, map: 'wyspa' },
+    texts: {
+      t1: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' },
+      t2: { pol: 'Sakiewka monet' },
+      t3: { eng: 'English only' },
+      t4: {},
+    },
   };
 
   it('reads the chosen language first and falls back through the shipped ones', () => {
     const english = mapStringLookup(strings, 'eng');
     expect(english(1)).toBe('Timber for the neighbour');
-    expect(english(2)).toBe('Sakiewka monet'); // only the Polish table carries it
+    expect(english(2)).toBe('Sakiewka monet'); // only Polish carries it
     const polish = mapStringLookup(strings, 'pol');
     expect(polish(1)).toBe('Drewno dla sąsiada');
     expect(polish(3)).toBe('English only');
   });
 
-  it('answers nothing for an id no table carries or with no table at all, whatever the language', () => {
+  it('answers nothing for an id no language carries or with no strings at all, whatever the language', () => {
     expect(mapStringLookup(strings, 'eng')(9)).toBeUndefined();
-    expect(mapStringLookup(strings, 'ger')(2)).toBe('Sakiewka monet'); // no German table: the preference order decides
+    expect(mapStringLookup(strings, 'eng')(4)).toBeUndefined();
+    expect(mapStringLookup(strings, 'ger')(2)).toBe('Sakiewka monet'); // no German text: the preference order decides
     expect(mapStringLookup(null, 'pol')(1)).toBeUndefined();
   });
 });
@@ -49,9 +56,12 @@ describe('localizedMapTextWithLang', () => {
 });
 
 describe('mapStringLookupWithLang', () => {
-  const strings = { pol: { '1': 'Drewno dla sąsiada' }, eng: { '1': 'Timber for the neighbour' } };
+  const strings: StringsDocument = {
+    header: { document: 'strings', format: 1, map: 'wyspa' },
+    texts: { t1: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' } },
+  };
 
-  it('carries the table language beside the string', () => {
+  it('carries the language beside the string', () => {
     const german = mapStringLookupWithLang(strings, 'ger');
     expect(german(1)).toEqual({ text: 'Drewno dla sąsiada', lang: 'pol' }); // the registry order reads Polish first
     const english = mapStringLookupWithLang(strings, 'eng');

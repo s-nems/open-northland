@@ -14,7 +14,7 @@ const MAX_MAP_ASSET_BYTES = 24 * MIB;
 const side = z.number().int().min(1).max(MAX_PICTURE_SIDE);
 
 /** A picture or recording of the map, named by its bytes. */
-const Asset = z.discriminatedUnion('type', [
+export const Asset = z.discriminatedUnion('type', [
   z.strictObject({
     id: AssetId,
     type: z.literal('image/png'),

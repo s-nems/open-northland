@@ -12,12 +12,18 @@ describe('installed map writes from the renderer', () => {
     });
   });
 
-  it('accepts a briefing voice and refuses one in another language folder', () => {
-    expect(parseInstalledMapFileWrite('island', '.voice-pol-0001.wav', BYTES).suffix).toBe(
-      '.voice-pol-0001.wav',
+  it('accepts a picture or recording named by its asset id, and no other name or type', () => {
+    expect(parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.ogg', BYTES).suffix).toBe(
+      '.asset-0123456789abcdef.ogg',
     );
-    expect(() => parseInstalledMapFileWrite('island', '.voice-../0001.wav', BYTES)).toThrow(/suffix/);
-    expect(() => parseInstalledMapFileWrite('island', '.voice-xyz-0001.wav', BYTES)).toThrow(/suffix/);
+    expect(parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.png', BYTES).suffix).toBe(
+      '.asset-0123456789abcdef.png',
+    );
+    expect(() => parseInstalledMapFileWrite('island', '.asset-../0001.ogg', BYTES)).toThrow(/suffix/);
+    expect(() => parseInstalledMapFileWrite('island', '.asset-0123456789abcdef.wav', BYTES)).toThrow(
+      /suffix/,
+    );
+    expect(() => parseInstalledMapFileWrite('island', '.png', BYTES)).toThrow(/suffix/);
   });
 
   it.each([

@@ -19,12 +19,13 @@ content/
                           at the same path under its data directory
   maps/
     <id>.json             the map's terrain document
-    <id>.meta.json        menu metadata and the map's provenance
+    <id>.meta.json        the meta document: title, listing, origin and the assets the map holds
     <id>.script.json      optional player, mission and authored-unit data
-    <id>.strings.json     optional per-language string table
-    <id>.png              optional authored picture (the map's minimap.pcx)
+    <id>.strings.json     the strings document: one record per text id, in each language it is written in
+    <id>.briefing.json    the briefing document: the mission-window pages by cutscene id
+    <id>.asset-<asset>.png  a picture: the menu picture (the map's minimap.pcx) or a briefing page's
+    <id>.asset-<asset>.ogg  a briefing recording, Ogg Opus
     <id>.map.png          optional minimap rasterized from the terrain
-    <id>.voice-<lang>-NNNN.wav  optional spoken briefing line; its maps-index row lists each one
   bobs/                   atlases and colour LUTs: atlases.json holds every stem's manifest (the
                           sheet it cuts from, and a frame geometry the recolours of a bob set share,
                           its fields delta-coded as `decodeAtlasFrames` in packages/data reads them).
@@ -162,22 +163,22 @@ Extracted rows may include a `source` object with:
 Not every schema carries provenance yet. The decoder is the authoritative mapping from source keys to
 IR fields. Keep that mapping small, testable, and supported by source evidence from the owned files.
 
-A map's `.meta.json` sidecar, which the pipeline writes for every converted map, carries the map's
-own `provenance { kind, folder }`: `kind` is `user` for a `UserMaps` folder, `mod` for the mod's own
-maps (`maps/community/` and `extras/`), `catalog` for a map installed from the catalogue, and
-`unknown` for anything else, a loose `Data/maps` folder included; `folder` is the map's folder
-relative to its source root, never an installation path. Only `mod`, `user` and `catalog` maps may be
-sent to another player, so a sidecar without provenance counts as `unknown`. The sidecar also carries the `[misc_maptype]` header: `mapTypes`, the
-distinct `CLEAN_MAP_TYPE_*` codes of its `maptype` lines (absent when the header declares no valid
-one), `multiplayerOnly` for `mapmultiplayeronly`, and `campaign` for the `mapcampaignid` pair a
-sub-mission is found by (`docs/formats/MISSIONS.md`); the served `/maps-index` carries all three,
-so a `StartSubMission` finds its map without reading every sidecar. Which menu lists a map from
-these is the menu's rule (`map-select-model.ts`).
+A map's `maps-index.json` row carries its `provenance { kind, folder }`: `kind` is `user` for a
+`UserMaps` folder, `mod` for the mod's own maps (`maps/community/` and `extras/`), `catalog` for a map
+installed from the catalogue, and `unknown` for anything else, a loose `Data/maps` folder included;
+`folder` is the map's folder relative to its source root, never an installation path. Only `mod`,
+`user` and `catalog` maps may be sent to another player, so a row without provenance counts as
+`unknown`. The row also carries the `[misc_maptype]` header: `mapTypes`, the distinct
+`CLEAN_MAP_TYPE_*` codes of its `maptype` lines (absent when the header declares no valid one),
+`multiplayerOnly` for `mapmultiplayeronly`, and `campaign` for the `mapcampaignid` pair a sub-mission
+is found by (`docs/formats/MISSIONS.md`), so a `StartSubMission` finds its map without reading every
+document. Which menu lists a map from these is the menu's rule (`map-select-model.ts`). The meta
+document holds the same header as the map format's `listing` (`docs/design/map-editor/FORMAT.md`).
 
-The map's `name` and `description` (sidecar and `/maps-index`) and each roster seat's `name` (script
-sidecar and `/maps-index`) are `{ <lang>: text }` records with one entry per `text/<lang>/` table that
-carries the string. The app reads them in the player's language and falls back through the other
-shipped languages.
+The map's title and description (meta document `title` and `description`, `/maps-index` `name` and
+`description`) and each roster seat's `name` (script sidecar and `/maps-index`) are `{ <lang>: text }`
+records with one entry per `text/<lang>/` table that carries the string. The app reads them in the
+player's language and falls back through the other shipped languages.
 
 ## Layering
 

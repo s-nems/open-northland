@@ -1,12 +1,19 @@
-import { MapBriefing, MapMeta, MapScript, MapStrings, type TerrainMapFile } from '@open-northland/data';
+import { MapScript, type TerrainMapFile } from '@open-northland/data';
 import {
+  BriefingDocument,
   type DecodedTerrain,
+  type DocumentSchema,
   decodeTerrain,
   groundTable,
+  type Header,
   lowerTerrain,
+  type MapDocumentKind,
   type MaterialTable,
+  MetaDocument,
   mapConversionView,
   materialTable,
+  placedDocument,
+  StringsDocument,
   TerrainDocument,
 } from '@open-northland/data/map-format';
 import { diag } from '../../diag/index.js';
@@ -85,65 +92,61 @@ export async function loadTerrainMap(
   }
 }
 
-/**
- * A decoded map's meta sidecar, or null when it is absent or malformed (the map then plays no music
- * and the mission book has no map name or menu description to fall back on).
- */
-export async function loadMapMeta(
-  id: string,
-  fetchImpl: ContentFetch = contentFetch,
-): Promise<MapMeta | null> {
-  const safe = safeMapId(id);
-  if (safe === null) return null;
-  try {
-    const res = await fetchImpl(`/maps/${safe}.meta.json`);
-    if (!res.ok) return null;
-    return MapMeta.parse(await res.json());
-  } catch (err) {
-    // Otherwise a corrupt sidecar is indistinguishable from a map that authored nothing.
-    diag.warn('content', `loadMapMeta: malformed /maps/${safe}.meta.json (${String(err)})`);
-    return null;
-  }
-}
+/** The suffix each document of a map besides its terrain and script is served under. */
+const TEXT_DOCUMENT_SUFFIXES = {
+  meta: '.meta.json',
+  strings: '.strings.json',
+  briefing: '.briefing.json',
+} as const satisfies Partial<Record<MapDocumentKind, string>>;
 
 /**
- * A decoded map's briefing sidecar: the mission-window pages per language and cutscene id. A 404 is
- * normal absence (a map without briefings) and returns null silently; a malformed file warns.
+ * One of a map's documents as `schema` parses it, or null when it is absent, malformed, or placed by
+ * its header in another map; all but absence warn. The map then plays without it: no music, no
+ * names or pages.
  */
-export async function loadMapBriefing(
+async function loadTextDocument<Doc extends { readonly header: Header }>(
   id: string,
-  fetchImpl: ContentFetch = contentFetch,
-): Promise<MapBriefing | null> {
+  document: keyof typeof TEXT_DOCUMENT_SUFFIXES,
+  schema: DocumentSchema<Doc>,
+  fetchImpl: ContentFetch,
+): Promise<Doc | null> {
   const safe = safeMapId(id);
   if (safe === null) return null;
+  const path = `/maps/${safe}${TEXT_DOCUMENT_SUFFIXES[document]}`;
   try {
-    const res = await fetchImpl(`/maps/${safe}.briefing.json`);
+    const res = await fetchImpl(path);
     if (!res.ok) return null;
-    return MapBriefing.parse(await res.json());
+    const read = placedDocument(schema, await res.json(), { document, map: safe, subMap: null });
+    if (read.ok) return read.document;
+    diag.warn('content', `malformed ${path} (${read.problem})`);
   } catch (err) {
-    diag.warn('content', `loadMapBriefing: malformed /maps/${safe}.briefing.json (${String(err)})`);
-    return null;
+    diag.warn('content', `unreadable ${path} (${String(err)})`);
   }
+  return null;
 }
 
-/**
- * A decoded map's own string table per language: the tribute descriptions, human names and info lines
- * its script points at by id. A 404 is normal absence and returns null silently; a malformed file warns.
- */
-export async function loadMapStrings(
+/** A map's meta document: its title, listing, music and assets. */
+export function loadMapMeta(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
-): Promise<MapStrings | null> {
-  const safe = safeMapId(id);
-  if (safe === null) return null;
-  try {
-    const res = await fetchImpl(`/maps/${safe}.strings.json`);
-    if (!res.ok) return null;
-    return MapStrings.parse(await res.json());
-  } catch (err) {
-    diag.warn('content', `loadMapStrings: malformed /maps/${safe}.strings.json (${String(err)})`);
-    return null;
-  }
+): Promise<MetaDocument | null> {
+  return loadTextDocument(id, 'meta', MetaDocument, fetchImpl);
+}
+
+/** A map's briefing document: the mission-window pages its script opens. */
+export function loadMapBriefing(
+  id: string,
+  fetchImpl: ContentFetch = contentFetch,
+): Promise<BriefingDocument | null> {
+  return loadTextDocument(id, 'briefing', BriefingDocument, fetchImpl);
+}
+
+/** A map's strings document: the texts its script and meta name by id. */
+export function loadMapStrings(
+  id: string,
+  fetchImpl: ContentFetch = contentFetch,
+): Promise<StringsDocument | null> {
+  return loadTextDocument(id, 'strings', StringsDocument, fetchImpl);
 }
 
 /**

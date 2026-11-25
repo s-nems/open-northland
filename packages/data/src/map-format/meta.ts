@@ -9,8 +9,9 @@ import { AssetId, CampaignPair, FolderId, MapId, SubMapId } from './ids.js';
 import { mapText } from './strings.js';
 import { MAX_NAME_CHARS } from './values.js';
 
-const MAX_TITLE_CHARS = 256;
-const MAX_DESCRIPTION_CHARS = 4096;
+/** The longest title and description the format holds, in characters. */
+export const MAX_TITLE_CHARS = 256;
+export const MAX_DESCRIPTION_CHARS = 4096;
 const MAX_AUTHOR_CHARS = 64;
 const IntendedText = z.string().max(MAX_NAME_CHARS);
 /** The most sub-maps one map joins; the content maps hold at most a handful. */
@@ -38,11 +39,22 @@ const Origin = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['editor', 'generator']), copyOf: MapId.optional() }),
 ]);
 
+/** The menu lists a map can show in. */
+export const LISTING_TYPES = [
+  'campaign',
+  'singlePlayer',
+  'demo',
+  'multiplayer',
+  'userSinglePlayer',
+  'userMultiplayer',
+] as const;
+export type ListingType = (typeof LISTING_TYPES)[number];
+/** The lists of maps a network plays. */
+const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', 'userMultiplayer']);
+
 const Listing = z.strictObject({
   /** The menu lists that show the map. */
-  types: z.array(
-    z.enum(['campaign', 'singlePlayer', 'demo', 'multiplayer', 'userSinglePlayer', 'userMultiplayer']),
-  ),
+  types: z.array(z.enum(LISTING_TYPES)),
   multiplayerOnly: z.literal(true).optional(),
   music: MusicType.optional(),
   /** A converted campaign map's place in its campaign. */
@@ -111,3 +123,8 @@ export const FrozenMeta = boundedLists(
   }),
 );
 export type FrozenMeta = z.infer<typeof FrozenMeta>;
+
+/** Whether a map shows in a list of maps a network plays. */
+export function listedForMultiplayer(types: readonly ListingType[]): boolean {
+  return types.some((type) => MULTIPLAYER_LISTINGS.has(type));
+}

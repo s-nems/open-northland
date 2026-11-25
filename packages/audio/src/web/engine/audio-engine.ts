@@ -184,6 +184,14 @@ interface LayerGains {
   readonly filters: readonly BiquadFilterNode[];
 }
 
+/** A narration line asked for and not speaking yet, with what settles its request. */
+interface PendingNarration {
+  readonly clip: Uint8Array;
+  fromS: number;
+  paused: boolean;
+  readonly settle: (spoken: boolean) => void;
+}
+
 /** A started world one-shot's nodes, kept so a steal can fade and stop it. */
 interface StoppableShot {
   readonly source: AudioBufferSourceNode;
@@ -234,9 +242,10 @@ export class WebAudioEngine {
   private music: MusicPlayer | null = null;
   private weather: WeatherSoundscape | null = null;
   private narration: Narration | null = null;
-  /** A narration asked for before a gesture started the context; it starts once audio is live, held
-   *  paused if the player paused it meanwhile. */
-  private pendingNarration: { wav: Uint8Array; fromS: number; paused: boolean } | null = null;
+  /** A narration asked for and not speaking yet: before a gesture started the context, or while its
+   *  clip decodes. It starts once audio is live and the clip decoded, held paused if the player paused
+   *  it meanwhile. */
+  private pendingNarration: PendingNarration | null = null;
   /** The narration tempo, kept here so a setter before the context exists still lands. */
   private narrationRate: NarrationRate = 1;
   /** The graphics "Weather" switch, kept here so a setter before the context exists still lands. */
@@ -478,15 +487,19 @@ export class WebAudioEngine {
     playing.source.stop(ctx.currentTime + CLICK_FREE_RAMP_S);
   }
 
-  /** Speak the `wav` on the `ui` bus as `cue` says, cutting the narration still speaking. Before a
-   *  gesture has started audio it waits for that gesture; muted or closed, it stays silent. False when
-   *  the live context refused the clip: it does not decode, or the context cannot hold it. */
-  playNarration(wav: Uint8Array, { fromS = 0, paused = false }: NarrationCue = {}): boolean {
-    this.pendingNarration = null;
-    if (this.canPlay()) return this.narration?.play(wav, { fromS, paused }) ?? true;
+  /** Speak `clip` on the `ui` bus as `cue` says, cutting the narration still speaking. It waits for a
+   *  gesture to start audio and for the context to decode it; muted or closed, it stays silent. Settles
+   *  false when the live context refused the clip: it does not decode, or the context cannot hold it;
+   *  true once it speaks or another line or a stop takes its place. */
+  playNarration(clip: Uint8Array, { fromS = 0, paused = false }: NarrationCue = {}): Promise<boolean> {
+    this.dropPendingNarration();
     this.narration?.stop();
-    if (this.narrationAvailable) this.pendingNarration = { wav, fromS, paused };
-    return true;
+    if (!this.narrationAvailable) return Promise.resolve(true);
+    const spoken = new Promise<boolean>((settle) => {
+      this.pendingNarration = { clip, fromS, paused, settle };
+    });
+    this.assertNarration();
+    return spoken;
   }
 
   /** Narration can speak: sound is on and the engine not closed. */
@@ -542,17 +555,28 @@ export class WebAudioEngine {
     return this.voiceDuck.hold(this.ctx, MUSIC_SILENT_DB, MUSIC_SILENCE_HOLD_S);
   }
 
-  /** Fade out the narration still speaking, or drop the one still waiting for audio to start. */
+  /** Fade out the narration still speaking, or drop the one still waiting to start. */
   stopNarration(): void {
-    this.pendingNarration = null;
+    this.dropPendingNarration();
     this.narration?.stop();
   }
 
+  private dropPendingNarration(): void {
+    this.pendingNarration?.settle(true);
+    this.pendingNarration = null;
+  }
+
+  /** Start the pending narration once audio is live and its clip decoded, as it stands then. */
   private assertNarration(): void {
     const pending = this.pendingNarration;
-    if (pending === null || !this.canPlay()) return;
-    this.pendingNarration = null;
-    this.narration?.play(pending.wav, { fromS: pending.fromS, paused: pending.paused });
+    const narration = this.narration;
+    if (pending === null || narration === null || !this.canPlay()) return;
+    void narration.decode(pending.clip).then((buffer) => {
+      if (this.pendingNarration !== pending || !this.canPlay()) return;
+      this.pendingNarration = null;
+      if (buffer !== null) narration.play(buffer, { fromS: pending.fromS, paused: pending.paused });
+      pending.settle(buffer !== null);
+    });
   }
 
   /** Fire one-shots outside a frame decision - a GUI cue answering an input event right away. */

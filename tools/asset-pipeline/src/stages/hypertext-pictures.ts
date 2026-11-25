@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { IncludeResolver, PictureResolver } from '@open-northland/formats/hypertext';
-import { collectPagePictures } from '@open-northland/map-import';
+import { collectPagePictures, type EncodedPicture } from '@open-northland/map-import';
 import { writeFileWithParents } from '../files.js';
 import { HYPERTEXT_PICTURES_DIR } from './gui/paths.js';
 
@@ -9,11 +9,8 @@ import { HYPERTEXT_PICTURES_DIR } from './gui/paths.js';
 export type PictureLookup = (name: string) => Promise<string | undefined>;
 
 /** Writes converted page pictures into `content/gui/hypertext/`. */
-export async function writePagePictures(
-  outDir: string,
-  files: ReadonlyMap<string, Uint8Array>,
-): Promise<void> {
-  for (const [file, png] of files)
+async function writePagePictures(outDir: string, files: ReadonlyMap<string, EncodedPicture>): Promise<void> {
+  for (const [file, { png }] of files)
     await writeFileWithParents(join(outDir, HYPERTEXT_PICTURES_DIR, file), png);
 }
 

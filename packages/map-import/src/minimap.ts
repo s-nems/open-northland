@@ -1,5 +1,6 @@
 import { decodePcx, expandToRgba } from '@open-northland/formats/pcx';
 import { encodePng } from '@open-northland/formats/png';
+import type { EncodedPicture } from './pictures.js';
 
 /**
  * The shipped minimaps' filler is palette index 0, not one RGB. Source basis: observed across every
@@ -34,7 +35,7 @@ function isColourKey(palette: Uint8Array, index: number): boolean {
 export async function minimapToPng(
   bytes: Uint8Array,
   maxPixels = Number.POSITIVE_INFINITY,
-): Promise<Uint8Array> {
+): Promise<EncodedPicture> {
   const image = decodePcx(bytes, maxPixels);
   const { width, height, pixels, palette } = image;
 
@@ -73,7 +74,7 @@ export async function minimapToPng(
     const srcStart = ((y + minY) * width + minX) * 4;
     cropped.set(rgba.subarray(srcStart, srcStart + w * 4), y * w * 4);
   }
-  return encodePng({ width: w, height: h, rgba: cropped });
+  return { png: await encodePng({ width: w, height: h, rgba: cropped }), width: w, height: h };
 }
 
 function keyBorderConnectedFiller(

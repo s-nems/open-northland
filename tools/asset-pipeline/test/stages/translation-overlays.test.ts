@@ -6,14 +6,13 @@ import {
   type CampaignOverlay,
   type FiledObjectTableOverlay,
   type Language,
-  MapBriefing,
   type MapOverlay,
-  MapStrings,
   mapOverlayDatKey,
   type ObjectTableOverlay,
   OVERLAY_VERSION,
   objectTableSourceDigest,
 } from '@open-northland/data';
+import { BriefingDocument, StringsDocument } from '@open-northland/data/map-format';
 import { parseBriefingBlocks } from '@open-northland/formats/hypertext';
 import { mapSourceTextDigest } from '@open-northland/map-import';
 import type { TranslationOverlays } from '@open-northland/translations';
@@ -107,13 +106,9 @@ describe('base maps stage', () => {
     const done = await convertMapDatTree(roots, temp.out, TERRAIN_TABLES);
 
     const strings = async (id: string) =>
-      MapStrings.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`)));
-    expect(await strings('fjord')).toEqual({
-      pol: { '0': 'Fjord' },
-      eng: { '0': 'Fjord' },
-      chs: { '0': '峡湾' },
-    });
-    expect(await strings('loose')).toEqual({ pol: { '0': 'Luzna' }, chs: { '0': '峡湾' } });
+      StringsDocument.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`))).texts;
+    expect(await strings('fjord')).toEqual({ t0: { pol: 'Fjord', eng: 'Fjord', chs: '峡湾' } });
+    expect(await strings('loose')).toEqual({ t0: { pol: 'Luzna', chs: '峡湾' } });
     expect(done.find((map) => map.id === 'loose')?.overlays).toEqual([
       { lang: 'eng', status: 'refused' },
       { lang: 'chs', status: 'applied', stale: true },
@@ -183,12 +178,14 @@ describe('base maps stage, an edit of a community map', () => {
 
     corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
-    const strings = MapStrings.parse(await readJson(join(temp.out, 'maps', 'samouczek.strings.json')));
-    expect(strings).toEqual({ pol: { '0': 'Samouczek', '1': 'Zbuduj farme.' } });
-    const briefing = MapBriefing.parse(await readJson(join(temp.out, 'maps', 'samouczek.briefing.json')));
-    const text = (briefing.texts.pol?.['0'] ?? []).flatMap((block) =>
-      block.kind === 'text' ? [block.text] : [],
+    const strings = StringsDocument.parse(await readJson(join(temp.out, 'maps', 'samouczek.strings.json')));
+    expect(strings.texts).toEqual({ t0: { pol: 'Samouczek' }, t1: { pol: 'Zbuduj farme.' } });
+    const briefing = BriefingDocument.parse(
+      await readJson(join(temp.out, 'maps', 'samouczek.briefing.json')),
     );
+    const [converted] = briefing.pages;
+    const blocks = converted !== undefined && 'converted' in converted ? converted.converted.pol : undefined;
+    const text = (blocks ?? []).flatMap((block) => (block.kind === 'text' ? [block.text] : []));
     expect(text).toEqual(['Samouczek\nZbuduj farme.']);
   });
 });
@@ -489,10 +486,10 @@ describe('campaigns stage', () => {
       'chs:applied',
       'cht:applied',
     ]);
-    const strings = MapStrings.parse(
+    const strings = StringsDocument.parse(
       await readJson(join(temp.out, 'maps', `${campaignMapId(CAMPAIGN, MAPS[0])}.strings.json`)),
     );
-    expect(strings).toEqual({ pol: { '0': 'Etap 1' }, chs: { '0': '第一阶段' }, cht: { '0': '第一階段' } });
+    expect(strings.texts).toEqual({ t0: { pol: 'Etap 1', chs: '第一阶段', cht: '第一階段' } });
     expect(warnings()).toEqual(
       expect.arrayContaining([
         expect.stringContaining('translation overlay eng refused'),

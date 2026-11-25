@@ -6,6 +6,7 @@ import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
 import { plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
+import { testOpus } from './support/opus.js';
 
 type MapImport = typeof import('../src/index.js');
 
@@ -67,15 +68,20 @@ describe('map-import in a browser', () => {
     const warnings: string[] = [];
     const { maps } = await mapImport.convertMapTree(tree, {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'catalog',
       onWarning: (message) => warnings.push(message),
     });
     expect(warnings).toEqual([]);
     expect(maps.map((m) => m.id)).toEqual(['wyspa']);
     // The window's typed arrays come from its own realm, so compare plain numbers.
-    expect(Array.from(maps[0]?.picture?.subarray(1, 4) ?? [])).toEqual(
-      Array.from(new TextEncoder().encode('PNG')),
-    );
+    const [map] = maps;
+    const menuPicture = map?.documents.meta.picture;
+    expect(
+      Array.from(
+        (menuPicture === undefined ? undefined : map?.assets.get(menuPicture)?.bytes.subarray(1, 4)) ?? [],
+      ),
+    ).toEqual(Array.from(new TextEncoder().encode('PNG')));
     expect(maps[0]?.meta.name).toEqual({ pol: 'Wyspa' });
   });
 });

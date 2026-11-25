@@ -4,13 +4,15 @@ import {
   type NarrationState,
   type SoundDriver,
 } from '@open-northland/audio';
-import type { BriefingVoice } from '@open-northland/data';
+import { type BriefingVoice, briefingVoiceKey, isLanguage } from '@open-northland/data';
+import type { AssetId, BriefingDocument } from '@open-northland/data/map-format';
 import { diag } from '../../diag/log.js';
 import type { ContentFetch } from '../url.js';
-import { mapFilePath, voiceFileSuffix } from './files.js';
+import { assetFileSuffix, mapFilePath } from './files.js';
 import { findMapSource, type MapSource } from './sources.js';
 
-/** A map's briefing clips: which it ships, and each one's wav bytes, or null when it ships none. */
+/** A map's briefing recordings: which clips it holds, and each one's encoded bytes, or null when it
+ *  holds none. */
 export interface BriefingVoiceLoader {
   has(voice: BriefingVoice): boolean;
   load(voice: BriefingVoice): Promise<Uint8Array | null>;
@@ -31,35 +33,53 @@ export type NarrationSink = Pick<
 
 const SILENT: BriefingVoiceLoader = { has: () => false, load: async () => null };
 
-/** `mapId`'s briefing voices: only the clips its listing declares, so a map that ships none asks for
- *  nothing. A map awaiting a rebuild or download has none. */
+/** `mapId`'s briefing recordings, the ones its pages list. A map awaiting a rebuild or download has
+ *  none. */
 export async function mapBriefingVoices(
   mapId: string | null,
+  briefing: BriefingDocument | null,
   find: (mapId: string) => Promise<MapSource | null> = findMapSource,
 ): Promise<BriefingVoiceLoader> {
-  if (mapId === null) return SILENT;
+  if (mapId === null || briefing === null) return SILENT;
   const source = await find(mapId);
   if (source === null || source.stale) return SILENT;
-  return declaredVoices(source.entry.id, source.entry.voices ?? [], source.fetch);
+  return recordedVoices(source.entry.id, voiceRecordings(briefing), source.fetch);
 }
 
-/** Loads the `declared` clips through `files`, each at most once per world. */
-function declaredVoices(
+/** The recording each clip a converted page speaks plays, by `briefingVoiceKey`. A converted map
+ *  numbers its clips per language across the map, as its source's `sfx/<lang>/` folder does, so one
+ *  table serves every page. */
+function voiceRecordings(briefing: BriefingDocument): ReadonlyMap<string, AssetId> {
+  const recordings = new Map<string, AssetId>();
+  for (const page of briefing.pages) {
+    if (!('voices' in page)) continue;
+    for (const [lang, clips] of Object.entries(page.voices ?? {})) {
+      if (!isLanguage(lang)) continue;
+      for (const [clip, asset] of Object.entries(clips)) {
+        const key = briefingVoiceKey({ lang, id: Number(clip) });
+        if (!recordings.has(key)) recordings.set(key, asset);
+      }
+    }
+  }
+  return recordings;
+}
+
+/** Loads the `recordings` through `files`, each at most once per world. */
+function recordedVoices(
   mapId: string,
-  declared: readonly string[],
+  recordings: ReadonlyMap<string, AssetId>,
   files: ContentFetch,
 ): BriefingVoiceLoader {
-  const listed = new Set(declared);
-  const clips = new Map<string, Promise<Uint8Array | null>>();
+  const clips = new Map<AssetId, Promise<Uint8Array | null>>();
   return {
-    has: (voice) => listed.has(voiceFileSuffix(voice)),
+    has: (voice) => recordings.has(briefingVoiceKey(voice)),
     load(voice) {
-      const suffix = voiceFileSuffix(voice);
-      if (!listed.has(suffix)) return Promise.resolve(null);
-      let clip = clips.get(suffix);
+      const asset = recordings.get(briefingVoiceKey(voice));
+      if (asset === undefined) return Promise.resolve(null);
+      let clip = clips.get(asset);
       if (clip === undefined) {
-        clip = loadClip(mapFilePath(mapId, suffix), files);
-        clips.set(suffix, clip);
+        clip = loadClip(mapFilePath(mapId, assetFileSuffix({ id: asset, type: 'audio/ogg' })), files);
+        clips.set(asset, clip);
       }
       return clip;
     },
@@ -83,7 +103,7 @@ const sameVoice = (a: BriefingVoice, b: BriefingVoice): boolean => a.lang === b.
 /** The clip the player stands on: its bytes once loaded, and a pause pressed while it still loads. */
 interface Line {
   readonly voice: BriefingVoice;
-  wav: Uint8Array | null;
+  clip: Uint8Array | null;
   pauseOnLoad: boolean;
 }
 
@@ -102,32 +122,37 @@ export function briefingVoicePlayer(
   const refused = new Set<string>();
 
   const refuse = (line: Line): void => {
-    refused.add(voiceFileSuffix(line.voice));
+    refused.add(briefingVoiceKey(line.voice));
     if (current === line) current = null;
   };
-  const narrate = (line: Line, wav: Uint8Array, paused: boolean): void => {
-    if (!sink.narrate(wav, { paused })) refuse(line);
+  const narrate = (line: Line, clip: Uint8Array, paused: boolean): void => {
+    void sink.narrate(clip, { paused }).then(
+      (spoken) => {
+        if (!spoken) refuse(line);
+      },
+      () => refuse(line),
+    );
   };
 
   const start = (voice: BriefingVoice): void => {
     const mine = ++turn;
     sink.stopNarration();
-    if (refused.has(voiceFileSuffix(voice))) {
+    if (refused.has(briefingVoiceKey(voice))) {
       current = null;
       return;
     }
-    const line: Line = { voice, wav: null, pauseOnLoad: false };
+    const line: Line = { voice, clip: null, pauseOnLoad: false };
     current = line;
     void voices
       .load(voice)
-      .then((wav) => {
+      .then((clip) => {
         if (mine !== turn) return;
-        if (wav === null) {
+        if (clip === null) {
           refuse(line);
           return;
         }
-        line.wav = wav;
-        narrate(line, wav, line.pauseOnLoad);
+        line.clip = clip;
+        narrate(line, clip, line.pauseOnLoad);
       })
       .catch((error: unknown) => {
         refuse(line);
@@ -139,7 +164,7 @@ export function briefingVoicePlayer(
     has: (voice: BriefingVoice): boolean => voices.has(voice),
     /** Sound is on and `voice`'s clip has not failed to load or play. */
     available: (voice: BriefingVoice): boolean =>
-      sink.narrationAvailable() && !refused.has(voiceFileSuffix(voice)),
+      sink.narrationAvailable() && !refused.has(briefingVoiceKey(voice)),
     play: start,
     stop(): void {
       turn++;
@@ -151,17 +176,17 @@ export function briefingVoicePlayer(
         start(voice);
         return;
       }
-      if (current.wav === null) {
+      if (current.clip === null) {
         current.pauseOnLoad = !current.pauseOnLoad;
         return;
       }
       const { status } = sink.narrationState();
       if (status === 'playing' || status === 'waiting') sink.pauseNarration();
-      else if (status === 'idle') narrate(current, current.wav, false);
+      else if (status === 'idle') narrate(current, current.clip, false);
       else sink.resumeNarration();
     },
     seek(voice: BriefingVoice, atS: number): void {
-      if (current !== null && sameVoice(current.voice, voice) && current.wav !== null)
+      if (current !== null && sameVoice(current.voice, voice) && current.clip !== null)
         sink.seekNarration(atS);
     },
     rate: (): NarrationRate => tempo,
@@ -173,7 +198,7 @@ export function briefingVoicePlayer(
     },
     state(): NarrationState & { readonly voice: BriefingVoice | null } {
       if (current === null) return { voice: null, ...NARRATION_IDLE };
-      if (current.wav === null)
+      if (current.clip === null)
         return {
           voice: current.voice,
           status: current.pauseOnLoad ? 'paused' : 'waiting',

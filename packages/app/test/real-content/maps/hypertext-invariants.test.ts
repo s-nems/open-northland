@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type HypertextBlock, HypertextBook, MapBriefing } from '@open-northland/data';
+import { type HypertextBlock, HypertextBook } from '@open-northland/data';
+import { BriefingDocument, convertedPictureAsset } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
 
 /**
- * Cross-file invariants for the decoded hypertext the mission window renders: the briefing sidecars
+ * Cross-file invariants for the decoded hypertext the mission window renders: the briefing documents
  * and the history books parse, carry no empty page, name only pictures the same run emitted, and link
  * only to pages of their own book; a map picture names a node of its own map's half-cell lattice. The
  * decoder's line, underscore and picture heuristics are proved against synthetic pages elsewhere; this
@@ -43,6 +44,15 @@ function pictureFile(file: string): string {
   return resolve(contentDir(), 'gui', 'hypertext', file);
 }
 
+/** Every converted page of a briefing document in each language it holds, as `[where, blocks]`. */
+function convertedPages(raw: unknown): (readonly [string, readonly HypertextBlock[]])[] {
+  return BriefingDocument.parse(raw).pages.flatMap((page) =>
+    'converted' in page
+      ? Object.entries(page.converted).map(([lang, blocks]) => [`${lang}/${page.id}`, blocks] as const)
+      : [],
+  );
+}
+
 function textOf(block: HypertextBlock): string | null {
   return block.kind === 'text' ? block.text : null;
 }
@@ -53,24 +63,22 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
     const files = readdirSync(dir).filter((f) => f.endsWith('.briefing.json'));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
-      const briefing = MapBriefing.parse(JSON.parse(readFileSync(resolve(dir, file), 'utf8')));
-      for (const [lang, pages] of Object.entries(briefing.texts)) {
-        for (const [id, blocks] of Object.entries(pages)) {
-          const where = `${file} ${lang}/${id}`;
-          expect(blocks.length, where).toBeGreaterThan(0);
-          // `saga-campaign_04_04_sub1` pages 500 and 600, which its script plays when a hero dies, include
-          // `briefings.txt` sections 500 and 600 the file lacks (it holds 100 and 200), so only their
-          // camera callback is left, in the original German as in every translation.
-          expect(
-            callbackOnly(blocks) ||
-              blocks.some(
-                (b) => (textOf(b) ?? '').trim() !== '' || b.kind === 'picture' || b.kind === 'icons',
-              ),
-            where,
-          ).toBe(true);
-          for (const block of blocks) {
-            if (block.kind === 'picture') expect(existsSync(pictureFile(block.file)), where).toBe(true);
-          }
+      const mapId = file.replace('.briefing.json', '');
+      for (const [page, blocks] of convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')))) {
+        const where = `${file} ${page}`;
+        expect(blocks.length, where).toBeGreaterThan(0);
+        // `saga-campaign_04_04_sub1` pages 500 and 600, which its script plays when a hero dies, include
+        // `briefings.txt` sections 500 and 600 the file lacks (it holds 100 and 200), so only their
+        // camera callback is left, in the original German as in every translation.
+        expect(
+          callbackOnly(blocks) ||
+            blocks.some((b) => (textOf(b) ?? '').trim() !== '' || b.kind === 'picture' || b.kind === 'icons'),
+          where,
+        ).toBe(true);
+        for (const block of blocks) {
+          if (block.kind !== 'picture') continue;
+          const asset = resolve(dir, `${mapId}.asset-${convertedPictureAsset(block.file)}.png`);
+          expect(existsSync(asset), where).toBe(true);
         }
       }
     }
@@ -82,24 +90,22 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
     let pastCellGrid = 0;
     const offMapSeen = new Set<string>();
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.briefing.json'))) {
-      const briefing = MapBriefing.parse(JSON.parse(readFileSync(resolve(dir, file), 'utf8')));
+      const pages = convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')));
       const map = JSON.parse(readFileSync(resolve(dir, file.replace('.briefing.json', '.json')), 'utf8'));
       const { width, height } = map as { width: number; height: number };
       const offMap = AUTHORED_OFF_MAP_NODES.get(file) ?? [];
-      for (const pages of Object.values(briefing.texts)) {
-        for (const blocks of Object.values(pages)) {
-          for (const block of blocks) {
-            if (block.kind !== 'icons') continue;
-            for (const [kind, hx, hy] of block.icons) {
-              if (kind !== ICON_MAP_AT_NODE) continue;
-              pictures++;
-              if (hx >= width || hy >= height) pastCellGrid++;
-              if (offMap.some(([x, y]) => x === hx && y === hy)) {
-                offMapSeen.add(`${file} (${hx}, ${hy})`);
-                continue;
-              }
-              expect(hx < 2 * width && hy < 2 * height, `${file} node (${hx}, ${hy})`).toBe(true);
+      for (const [, blocks] of pages) {
+        for (const block of blocks) {
+          if (block.kind !== 'icons') continue;
+          for (const [kind, hx, hy] of block.icons) {
+            if (kind !== ICON_MAP_AT_NODE) continue;
+            pictures++;
+            if (hx >= width || hy >= height) pastCellGrid++;
+            if (offMap.some(([x, y]) => x === hx && y === hy)) {
+              offMapSeen.add(`${file} (${hx}, ${hy})`);
+              continue;
             }
+            expect(hx < 2 * width && hy < 2 * height, `${file} node (${hx}, ${hy})`).toBe(true);
           }
         }
       }

@@ -8,10 +8,9 @@ describe('worldNamesOf', () => {
       id: 'twierdza',
       name: { pol: 'Twierdza na wzgórzu', eng: 'Hilltop Fortress' },
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
     },
-    { id: 'nameless', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false },
+    { id: 'nameless', fingerprint: TINY_FINGERPRINT, minimap: false },
   ]);
 
   it('joins map ids to index display names and passes unknown or nameless ids through', () => {
@@ -28,7 +27,6 @@ describe('worldNamesOf', () => {
           id: 'twierdza',
           name: { pol: 'Twierdza', eng: 'Fortress' },
           fingerprint: TINY_FINGERPRINT,
-          picture: false,
           minimap: false,
         },
       ],

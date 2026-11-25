@@ -121,7 +121,7 @@ describe('catalogue maps the game already ships', () => {
   const [map] = downloadable.maps;
   if (map === undefined) throw new Error('fixture');
   const shippedRow = (fingerprint: string) => {
-    const shipped = shippedMaps([{ id: map.folder, fingerprint, picture: false, minimap: false }]);
+    const shipped = shippedMaps([{ id: map.folder, fingerprint, minimap: false }]);
     const row = catalogueRows(entries.map(catalogBrowseEntry), [], IR_VERSION, shipped).find(
       (candidate) => candidate.entry.id === id,
     );
@@ -184,7 +184,6 @@ function importedMap(n: number, sub = false): InstalledMapRecord {
       id: mapId,
       fingerprint: TINY_FINGERPRINT,
       name: { pol: `Mapa ${n}` },
-      picture: false,
       minimap: false,
       provenance: { kind: 'user', folder: mapId },
       mapTypes: [MAP_TYPE.SINGLE_PLAYER_FREE],

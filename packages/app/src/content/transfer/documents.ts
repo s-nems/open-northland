@@ -1,5 +1,16 @@
-import { MapBriefing, MapMeta, MapScript, MapStrings, mapDocumentsFingerprint } from '@open-northland/data';
-import { decodeTerrain, MAX_MAP_DOCUMENT_BYTES, TerrainDocument } from '@open-northland/data/map-format';
+import { MapScript, mapDocumentsFingerprint } from '@open-northland/data';
+import {
+  BriefingDocument,
+  type DocumentSchema,
+  decodeTerrain,
+  type Header,
+  MAX_MAP_DOCUMENT_BYTES,
+  type MapDocumentKind,
+  MetaDocument,
+  placedDocument,
+  StringsDocument,
+  TerrainDocument,
+} from '@open-northland/data/map-format';
 import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
 import { type ContentFetch, contentFetch } from '../url.js';
 
@@ -26,9 +37,9 @@ interface Documents extends MapTextDocuments {
 interface ParsedDocuments {
   readonly map: TerrainDocument;
   readonly script: ReturnType<typeof MapScript.parse> | null;
-  readonly strings: MapStrings | null;
-  readonly briefing: MapBriefing | null;
-  readonly meta: MapMeta | null;
+  readonly strings: StringsDocument | null;
+  readonly briefing: BriefingDocument | null;
+  readonly meta: MetaDocument | null;
 }
 interface Retained {
   readonly raw: Documents;
@@ -43,6 +54,18 @@ export function isMapId(mapId: string): boolean {
 
 export function validMapId(mapId: string): void {
   if (!isMapId(mapId)) throw new Error('Invalid lobby map id');
+}
+
+/** `raw` as map `mapId`'s `kind` document; throws when it is not one. */
+function placed<Doc extends { readonly header: Header }>(
+  mapId: string,
+  kind: MapDocumentKind,
+  schema: DocumentSchema<Doc>,
+  raw: unknown,
+): Doc {
+  const read = placedDocument(schema, raw, { document: kind, map: mapId, subMap: null });
+  if (!read.ok) throw new Error(`The ${kind} document is not this map's: ${read.problem}`);
+  return read.document;
 }
 
 /** Frozen through, so no reader of a shared parse can change what the next one boots from. */
@@ -77,9 +100,9 @@ export function verifyMapDocuments(
   const parsed = deepFreeze({
     map: terrain,
     script: raw.script === null ? null : MapScript.parse(raw.script),
-    strings: raw.strings === null ? null : MapStrings.parse(raw.strings),
-    briefing: raw.briefing === null ? null : MapBriefing.parse(raw.briefing),
-    meta: raw.meta === null ? null : MapMeta.parse(raw.meta),
+    strings: raw.strings === null ? null : placed(mapId, 'strings', StringsDocument, raw.strings),
+    briefing: raw.briefing === null ? null : placed(mapId, 'briefing', BriefingDocument, raw.briefing),
+    meta: raw.meta === null ? null : placed(mapId, 'meta', MetaDocument, raw.meta),
   });
   const handle = Object.freeze({
     mapId,
@@ -146,11 +169,18 @@ export async function loadVerifiedMapDocuments(
     ),
   );
   if (map === null) return null;
-  // A local text document that is not its schema's plays as absent, as a single-player boot reads it.
+  // A local text document that is not this map's as its schema reads it plays as absent, as a
+  // single-player boot reads it.
+  const own = <Doc extends { readonly header: Header }>(
+    kind: MapDocumentKind,
+    schema: DocumentSchema<Doc>,
+    value: unknown,
+  ): unknown =>
+    placedDocument(schema, value, { document: kind, map: mapId, subMap: null }).ok ? value : null;
   const words = {
-    strings: MapStrings.safeParse(strings).success ? strings : null,
-    briefing: MapBriefing.safeParse(briefing).success ? briefing : null,
-    meta: MapMeta.safeParse(meta).success ? meta : null,
+    strings: own('strings', StringsDocument, strings),
+    briefing: own('briefing', BriefingDocument, briefing),
+    meta: own('meta', MetaDocument, meta),
   };
   return verifyMapDocuments(mapId, map, script, words);
 }

@@ -24,10 +24,10 @@ import {
 } from '@open-northland/map-import';
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { writeFileWithParents } from '../files.js';
+import { pipelineOpus } from '../opus.js';
 import { readSourceFile, type SourceRoots } from '../roots.js';
 import { correctMapStrings } from '../string-corrections.js';
 import { MAPS_DIR } from './content-tree.js';
-import { writePagePictures } from './hypertext-pictures.js';
 import { type MapDatConversion, mapOverlaySource, summarizeConversion } from './maps/index.js';
 
 /** Served at `/campaigns/<id>/`, the root `campaigns-index.json` names its pictures and films under. */
@@ -97,6 +97,7 @@ async function convertCampaignMap(
     id: campaignMapId(campaign.id, map.id),
     provenance: 'mod',
     limits: NO_IMPORT_LIMITS,
+    opus: pipelineOpus,
     ...(roots.corrections === undefined
       ? {}
       : {
@@ -231,7 +232,6 @@ async function convertCampaign(
     );
     for (const [name, data] of mapFiles(converted))
       await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
-    await writePagePictures(outDir, converted.pictures);
     maps.push(converted);
   }
   const asset = (file: string): Promise<string> => publish(packRoot, outDir, campaign.id, file);

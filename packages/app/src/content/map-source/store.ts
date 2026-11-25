@@ -7,7 +7,7 @@ import {
 } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 import type { ContentFetch } from '../url.js';
-import { type MapFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
+import { assetFileSuffix, type MapFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
 import {
   type InstallableMap,
   type InstalledMapRecord,
@@ -60,8 +60,6 @@ export interface InstalledMapStoreOptions {
   /** Bytes the store may hold before evicting whole entries; null keeps everything. */
   readonly budget: number | null;
 }
-
-const PICTURE: MapFileSuffix = '.png';
 
 function rawMapId(raw: unknown): string | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -229,16 +227,18 @@ export function createInstalledMapStore(
       });
     },
     pictureUrl(record) {
-      if (!record.suffixes.includes(PICTURE)) return Promise.resolve(null);
+      const id = record.index.picture;
+      const picture = id === undefined ? null : assetFileSuffix({ id, type: 'image/png' });
+      if (picture === null || !record.suffixes.includes(picture)) return Promise.resolve(null);
       const key = `${record.mapId}:${record.revision}`;
       let url = pictures.get(key);
       if (url === undefined) {
         url = storage
-          .readFile(record.mapId, PICTURE)
+          .readFile(record.mapId, picture)
           .then((bytes) =>
             bytes === null
               ? null
-              : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mapFileContentType(PICTURE) })),
+              : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mapFileContentType(picture) })),
           );
         pictures.set(key, url);
       }

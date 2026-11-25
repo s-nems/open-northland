@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { decodeWav } from '@open-northland/formats/audio/wav';
+import { describe, expect, it } from 'vitest';
 import {
   CLICK_FREE_RAMP_S,
   VOICE_DUCK_DIP_S,
@@ -39,12 +40,26 @@ function clip(seconds: number, rate = RATE): Uint8Array {
   return bytes;
 }
 
-/** A context that refuses a buffer at the clips' rate, as a browser does past its limits; the engine's
- *  own buffers at the context rate still build. */
-class RefusingContext extends FakeContext {
-  override createBuffer(channels: number, length: number, sampleRate: number) {
-    if (sampleRate === RATE) throw new DOMException('unsupported buffer', 'NotSupportedError');
-    return super.createBuffer(channels, length, sampleRate);
+/** A context that decodes the test's wav clips as a browser decodes a recording, and refuses any
+ *  other bytes; it counts what it was asked to decode. */
+class DecodingContext extends FakeContext {
+  decodes = 0;
+  override async decodeAudioData(bytes: ArrayBuffer): Promise<AudioBuffer> {
+    this.decodes++;
+    const clip = decodeWav(new Uint8Array(bytes));
+    const buffer = this.createBuffer(clip.channels.length, clip.channels[0]?.length ?? 0, clip.sampleRate);
+    clip.channels.forEach((samples, channel) => {
+      buffer.getChannelData(channel).set(samples);
+    });
+    return buffer as unknown as AudioBuffer;
+  }
+}
+
+/** A context that cannot hold any clip, as a browser does past its limits. */
+class RefusingContext extends DecodingContext {
+  override async decodeAudioData(bytes: ArrayBuffer): Promise<AudioBuffer> {
+    this.decodes++;
+    throw new DOMException(`unsupported clip of ${bytes.byteLength} bytes`, 'EncodingError');
   }
 }
 
@@ -54,17 +69,19 @@ function lastLift(ctx: FakeContext): number | undefined {
   return voiceDuck.gain.events.filter((event) => event.kind === 'set' && event.value === DUCKED).at(-1)?.time;
 }
 
-async function running(ctx = new FakeContext()): Promise<{ engine: WebAudioEngine; ctx: FakeContext }> {
+async function running(
+  ctx = new DecodingContext(),
+): Promise<{ engine: WebAudioEngine; ctx: DecodingContext }> {
   const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
   await engine.resume();
   return { engine, ctx };
 }
 
 describe('narration', () => {
-  it('speaks the clip on the ui bus and dips the music for its length', async () => {
+  it('speaks the clip on the ui bus once decoded and dips the music for its length', async () => {
     const { engine, ctx } = await running();
     const { buses, duck } = mixerGraph(ctx);
-    engine.playNarration(clip(3));
+    expect(await engine.playNarration(clip(3))).toBe(true);
     const source = ctx.sources.at(-1);
     if (source === undefined) throw new Error('no narration source');
     expect(source.started).toBe(true);
@@ -79,21 +96,33 @@ describe('narration', () => {
 
   it('cuts the line still speaking when the next starts or a stop comes', async () => {
     const { engine, ctx } = await running();
-    engine.playNarration(clip(3));
+    await engine.playNarration(clip(3));
     const first = ctx.sources.at(-1);
-    engine.playNarration(clip(2));
+    const next = engine.playNarration(clip(2));
     expect(first?.stoppedAt).toBe(CLICK_FREE_RAMP_S);
+    await next;
     const second = ctx.sources.at(-1);
     engine.stopNarration();
     expect(second?.stoppedAt).toBe(CLICK_FREE_RAMP_S);
   });
 
-  it('stays silent for bytes that are no wav, and says it refused them', async () => {
+  it('speaks only the last of two lines asked for while the first still decodes', async () => {
     const { engine, ctx } = await running();
     const before = ctx.sources.length;
-    expect(engine.playNarration(new Uint8Array([1, 2, 3]))).toBe(false);
+    const first = engine.playNarration(clip(3));
+    const second = engine.playNarration(clip(2));
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(ctx.sources.slice(before).map((source) => (source.buffer as AudioBuffer).duration)).toEqual([2]);
+  });
+
+  it('stays silent for bytes the context does not decode, and says it refused them', async () => {
+    const { engine, ctx } = await running();
+    const before = ctx.sources.length;
+    expect(await engine.playNarration(new Uint8Array([1, 2, 3]))).toBe(false);
     expect(ctx.sources.length).toBe(before);
-    expect(engine.playNarration(clip(1))).toBe(true);
+    expect(engine.narrationState().status).toBe('idle');
+    expect(await engine.playNarration(clip(1))).toBe(true);
   });
 
   it('stays silent while muted, and reports narration unavailable until sound returns', async () => {
@@ -102,58 +131,55 @@ describe('narration', () => {
     engine.setEnabled(false);
     expect(engine.narrationAvailable).toBe(false);
     const before = ctx.sources.length;
-    expect(engine.playNarration(clip(1))).toBe(true);
+    expect(await engine.playNarration(clip(1))).toBe(true);
     expect(ctx.sources.length).toBe(before);
     engine.setEnabled(true);
     expect(engine.narrationAvailable).toBe(true);
   });
 
   it('decodes each clip once, a refused one included', async () => {
-    const atClipRate = (spy: { mock: { calls: [number, number, number][] } }): number =>
-      spy.mock.calls.filter(([, , rate]) => rate === RATE).length;
     const { engine, ctx } = await running();
-    const built = vi.spyOn(ctx, 'createBuffer');
-    const wav = clip(2);
-    engine.playNarration(wav);
-    engine.playNarration(clip(1));
-    engine.playNarration(wav);
-    expect(atClipRate(built)).toBe(2);
+    const recording = clip(2);
+    await engine.playNarration(recording);
+    await engine.playNarration(clip(1));
+    await engine.playNarration(recording);
+    expect(ctx.decodes).toBe(2);
     expect(ctx.sources.at(-1)?.buffer).toBe(ctx.sources.at(-3)?.buffer);
 
-    const refusing = new RefusingContext();
-    const { engine: refused } = await running(refusing);
-    const asked = vi.spyOn(refusing, 'createBuffer');
-    expect(refused.playNarration(wav)).toBe(false);
-    expect(refused.playNarration(wav)).toBe(false);
-    expect(atClipRate(asked)).toBe(1);
+    const { engine: refused, ctx: refusing } = await running(new RefusingContext());
+    expect(await refused.playNarration(recording)).toBe(false);
+    expect(await refused.playNarration(recording)).toBe(false);
+    expect(refusing.decodes).toBe(1);
   });
 
   it('starts a line held paused when the cue asks', async () => {
     const { engine, ctx } = await running();
     const before = ctx.sources.length;
-    engine.playNarration(clip(3), { paused: true });
+    await engine.playNarration(clip(3), { paused: true });
     expect(ctx.sources).toHaveLength(before);
     expect(engine.narrationState()).toEqual({ status: 'paused', positionS: 0, durationS: 3 });
   });
 
   it('waits for the gesture that starts audio, unless a stop comes first', async () => {
-    const ctx = new FakeContext();
+    const ctx = new DecodingContext();
     const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
-    engine.playNarration(clip(1));
+    const spoken = engine.playNarration(clip(1));
     await engine.resume();
+    expect(await spoken).toBe(true);
     expect(ctx.sources.filter((source) => source.started)).toHaveLength(1);
 
-    const later = new FakeContext();
+    const later = new DecodingContext();
     const stopped = new WebAudioEngine({ createContext: () => later as unknown as AudioContext });
-    stopped.playNarration(clip(1));
+    const dropped = stopped.playNarration(clip(1));
     stopped.stopNarration();
+    expect(await dropped).toBe(true);
     await stopped.resume();
     expect(later.sources.filter((source) => source.started)).toHaveLength(0);
   });
 
   it('lifts the music when a stop cuts the line, not at the end of the clip', async () => {
     const { engine, ctx } = await running();
-    engine.playNarration(clip(45));
+    await engine.playNarration(clip(45));
     expect(lastLift(ctx)).toBe(45);
     const STOP_AT_S = 2;
     ctx.currentTime = STOP_AT_S;
@@ -163,39 +189,31 @@ describe('narration', () => {
 
   it('keeps one dip across page turns, ending with the line still speaking', async () => {
     const { engine, ctx } = await running();
-    engine.playNarration(clip(45));
+    await engine.playNarration(clip(45));
     ctx.currentTime = 1;
-    engine.playNarration(clip(3));
+    await engine.playNarration(clip(3));
     expect(lastLift(ctx)).toBe(1 + 3);
   });
 
   it('never lifts before the dip has landed', async () => {
     const { engine, ctx } = await running();
-    engine.playNarration(clip(45));
+    await engine.playNarration(clip(45));
     engine.stopNarration();
     expect(lastLift(ctx)).toBe(VOICE_DUCK_DIP_S);
   });
 
   it('stays silent for a clip the context cannot hold, now or once audio starts', async () => {
-    const refusing = new RefusingContext();
-    const { engine } = await running(refusing);
+    const { engine, ctx: refusing } = await running(new RefusingContext());
     const before = refusing.sources.length;
-    expect(() => engine.playNarration(clip(1))).not.toThrow();
+    expect(await engine.playNarration(clip(1))).toBe(false);
     expect(refusing.sources).toHaveLength(before);
 
     const pending = new RefusingContext();
     const waiting = new WebAudioEngine({ createContext: () => pending as unknown as AudioContext });
-    waiting.playNarration(clip(1));
+    const spoken = waiting.playNarration(clip(1));
     await waiting.resume();
+    expect(await spoken).toBe(false);
     expect(pending.sources.filter((source) => source.started)).toHaveLength(0);
-  });
-
-  it('stays silent for a rate no context holds', async () => {
-    const { engine, ctx } = await running();
-    const before = ctx.sources.length;
-    const ABSURD_RATE = 1_000_000;
-    engine.playNarration(clip(1, ABSURD_RATE));
-    expect(ctx.sources).toHaveLength(before);
   });
 
   describe('transport', () => {
@@ -205,17 +223,19 @@ describe('narration', () => {
       return source;
     };
 
-    it('reports the line playing as the context clock runs', async () => {
+    it('waits while the clip decodes, then reports the line playing as the context clock runs', async () => {
       const { engine, ctx } = await running();
       expect(engine.narrationState()).toEqual({ status: 'idle', positionS: 0, durationS: 0 });
-      engine.playNarration(clip(4));
+      const spoken = engine.playNarration(clip(4));
+      expect(engine.narrationState()).toEqual({ status: 'waiting', positionS: 0, durationS: 0 });
+      await spoken;
       ctx.currentTime = 1.5;
       expect(engine.narrationState()).toEqual({ status: 'playing', positionS: 1.5, durationS: 4 });
     });
 
     it('pauses at the position reached and resumes from it', async () => {
       const { engine, ctx } = await running();
-      engine.playNarration(clip(4));
+      await engine.playNarration(clip(4));
       const first = lastSource(ctx);
       ctx.currentTime = 1;
       engine.pauseNarration();
@@ -232,7 +252,7 @@ describe('narration', () => {
 
     it('seeks a playing line by restarting it at the offset, a paused one without sound', async () => {
       const { engine, ctx } = await running();
-      engine.playNarration(clip(4));
+      await engine.playNarration(clip(4));
       const first = lastSource(ctx);
       engine.seekNarration(2.5);
       expect(first.stoppedAt).toBe(CLICK_FREE_RAMP_S);
@@ -248,7 +268,7 @@ describe('narration', () => {
 
     it('ends at the clip`s length and starts over on resume', async () => {
       const { engine, ctx } = await running();
-      engine.playNarration(clip(2));
+      await engine.playNarration(clip(2));
       lastSource(ctx).onended?.();
       expect(engine.narrationState()).toEqual({ status: 'ended', positionS: 2, durationS: 2 });
       engine.resumeNarration();
@@ -258,19 +278,20 @@ describe('narration', () => {
 
     it('starts from the asked offset and stops to idle', async () => {
       const { engine, ctx } = await running();
-      engine.playNarration(clip(3), { fromS: 1 });
+      await engine.playNarration(clip(3), { fromS: 1 });
       expect(lastSource(ctx).startOffset).toBe(1);
       engine.stopNarration();
       expect(engine.narrationState().status).toBe('idle');
     });
 
-    it('keeps a line paused before audio started paused once it starts', async () => {
-      const ctx = new FakeContext();
+    it('keeps a line paused while it waits, paused once it starts', async () => {
+      const ctx = new DecodingContext();
       const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
-      engine.playNarration(clip(3));
+      const spoken = engine.playNarration(clip(3));
       expect(engine.narrationState().status).toBe('waiting');
       engine.pauseNarration();
       await engine.resume();
+      await spoken;
       expect(ctx.sources.filter((source) => source.started)).toHaveLength(0);
       expect(engine.narrationState()).toEqual({ status: 'paused', positionS: 0, durationS: 3 });
       engine.resumeNarration();
@@ -279,7 +300,7 @@ describe('narration', () => {
 
     it('goes on from where it stands at a new tempo, on a clip stretched to its length', async () => {
       const { engine, ctx } = await running();
-      engine.playNarration(clip(4));
+      await engine.playNarration(clip(4));
       ctx.currentTime = 1;
       engine.setNarrationRate(2);
       const fast = lastSource(ctx);
@@ -293,11 +314,11 @@ describe('narration', () => {
     });
 
     it('takes a tempo set before audio started', async () => {
-      const ctx = new FakeContext();
+      const ctx = new DecodingContext();
       const engine = new WebAudioEngine({ createContext: () => ctx as unknown as AudioContext });
       engine.setNarrationRate(1.5);
       await engine.resume();
-      engine.playNarration(clip(3));
+      await engine.playNarration(clip(3));
       expect((lastSource(ctx).buffer as AudioBuffer).duration).toBeCloseTo(2, 2);
     });
   });

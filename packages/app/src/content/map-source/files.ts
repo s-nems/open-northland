@@ -1,47 +1,29 @@
-import {
-  BRIEFING_VOICE_SUFFIX,
-  type BriefingVoice,
-  briefingVoiceSuffix,
-  briefingVoices,
-  type MapBriefing,
-} from '@open-northland/data';
+import { type Asset, assetOfSuffix, assetSuffix } from '@open-northland/data/map-format';
 import type { ContentFetch } from '../url.js';
 
-/** The sidecars a converted map ships under `/maps/<id><suffix>`: terrain, the four optional JSON
- *  sidecars and the authored picture. The pipeline's `.map.png` minimap is not among them, since a
- *  catalogue map has none. */
-export const MAP_FILE_SUFFIXES = [
+/** The documents a converted map ships under `/maps/<id><suffix>`: terrain, script, strings,
+ *  briefing and meta. The pipeline's `.map.png` minimap is not among them, since a catalogue map has
+ *  none. */
+export const MAP_DOCUMENT_SUFFIXES = [
   '.json',
   '.meta.json',
   '.script.json',
   '.strings.json',
   '.briefing.json',
-  '.png',
 ] as const;
-export type MapFileSuffix =
-  | (typeof MAP_FILE_SUFFIXES)[number]
-  | `.pictures-${string}.png`
-  | `.voice-${string}.wav`;
-const BRIEFING_PICTURE_SUFFIX = /^\.pictures-[0-9a-f]{16}\.png$/;
+export type MapFileSuffix = (typeof MAP_DOCUMENT_SUFFIXES)[number] | `.asset-${string}`;
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
   return (
     typeof value === 'string' &&
-    (MAP_FILE_SUFFIXES.some((suffix) => suffix === value) ||
-      BRIEFING_PICTURE_SUFFIX.test(value) ||
-      BRIEFING_VOICE_SUFFIX.test(value))
+    (MAP_DOCUMENT_SUFFIXES.some((suffix) => suffix === value) || assetOfSuffix(value) !== null)
   );
 }
 
-/** The stored suffix of one briefing voice. */
-export function voiceFileSuffix(voice: BriefingVoice): MapFileSuffix {
-  const suffix = briefingVoiceSuffix(voice);
-  if (!isMapFileSuffix(suffix)) throw new Error(`Invalid briefing voice ${suffix}`);
+/** The stored suffix of one asset. */
+export function assetFileSuffix(asset: Pick<Asset, 'id' | 'type'>): MapFileSuffix {
+  const suffix = assetSuffix(asset);
+  if (!isMapFileSuffix(suffix)) throw new Error(`Invalid asset ${suffix}`);
   return suffix;
-}
-
-/** The voice files any language's pages speak; a map may ship none of them. */
-export function briefingVoiceSuffixes(briefing: MapBriefing): MapFileSuffix[] {
-  return briefingVoices(briefing).map(voiceFileSuffix);
 }
 
 /** Where the app reads a map's files, whichever store actually holds them. */
@@ -51,15 +33,11 @@ export function mapFilePath(mapId: string, suffix: MapFileSuffix): string {
   return `${MAPS_PATH}${mapId}${suffix}`;
 }
 
-const PICTURE_SUFFIX: MapFileSuffix = '.png';
-const WAV_EXTENSION = '.wav';
 const JSON_TYPE = 'application/json';
-const PNG_TYPE = 'image/png';
-const WAV_TYPE = 'audio/wav';
 
+/** The media type a stored file is served as: its asset type, or JSON for a document. */
 export function mapFileContentType(suffix: MapFileSuffix): string {
-  if (suffix.endsWith(PICTURE_SUFFIX)) return PNG_TYPE;
-  return suffix.endsWith(WAV_EXTENSION) ? WAV_TYPE : JSON_TYPE;
+  return assetOfSuffix(suffix)?.type ?? JSON_TYPE;
 }
 
 /** Reads one stored file of a map, or null when the map has none with that suffix. */
@@ -81,19 +59,4 @@ export function storedMapFetch(mapId: string, read: StoredMapFileReader): Conten
       headers: { 'content-type': mapFileContentType(suffix), 'content-length': String(bytes.byteLength) },
     });
   };
-}
-
-/** The converted picture files referenced by any language, without repeated downloads. */
-export function briefingPictureSuffixes(briefing: MapBriefing): MapFileSuffix[] {
-  const suffixes = new Set<MapFileSuffix>();
-  for (const pages of Object.values(briefing.texts)) {
-    for (const blocks of Object.values(pages)) {
-      for (const block of blocks) {
-        if (block.kind !== 'picture') continue;
-        const suffix = `.pictures-${block.file}`;
-        if (isMapFileSuffix(suffix)) suffixes.add(suffix);
-      }
-    }
-  }
-  return [...suffixes];
 }

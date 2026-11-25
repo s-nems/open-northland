@@ -33,7 +33,7 @@ try {
     provenance: await import('../../tools/asset-pipeline/dist/stages/maps/provenance.js'),
     overlays: await import('../../tools/asset-pipeline/dist/stages/maps/overlays.js'),
     minimap: await import('../../tools/asset-pipeline/dist/stages/maps/synth-minimap.js'),
-    pictures: await import('../../tools/asset-pipeline/dist/stages/hypertext-pictures.js'),
+    opus: await import('../../tools/asset-pipeline/dist/opus.js'),
   };
   mapImport = await import('../../packages/map-import/dist/index.js');
   mapFormat = await import('../../packages/data/dist/map-format/index.js');
@@ -164,6 +164,7 @@ console.log(
 const map = await mapImport.convertMapFolder(tree, key, {
   provenance: pipeline.provenance.mapProvenanceKind,
   limits: mapImport.NO_IMPORT_LIMITS,
+  opus: pipeline.opus.pipelineOpus,
   correctCifLines: corrections.correctCifLines,
   correctObjects: corrections.correctObjects,
   shippedFile: corrections.shipped,
@@ -209,14 +210,13 @@ for (const [name, data] of emitted) {
   await writeFile(target, after);
   changed.push(existed ? name : `${name} (new)`);
 }
-// A sidecar the new conversion no longer emits (a picture, a voice, a briefing) would stay served.
+// A file the new conversion no longer emits (a minimap, a picture, a recording) would stay served.
 const removed = (await readdir(join(content, MAPS_DIR))).filter(
   (name) =>
-    (mapImport.mapFileNames(map.id).includes(name) || name.startsWith(`${map.id}.voice`)) &&
+    (mapImport.mapFileNames(map.id).includes(name) || name.startsWith(`${map.id}.asset-`)) &&
     !emitted.has(name),
 );
 for (const name of removed) await rm(join(content, MAPS_DIR, name));
-await pipeline.pictures.writePagePictures(content, map.pictures);
 
 const indexPath = join(content, MAPS_INDEX_FILE);
 const index = JSON.parse(await readFile(indexPath, 'utf8'));

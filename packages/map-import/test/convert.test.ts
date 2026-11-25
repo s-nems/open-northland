@@ -4,7 +4,7 @@ import {
   mapDocumentsFingerprint,
   mapLobbySlots,
 } from '@open-northland/data';
-import { decodeTerrain } from '@open-northland/data/map-format';
+import { decodeTerrain, MetaDocument, writeMapDocument } from '@open-northland/data/map-format';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
 import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
 import { encodePcx } from '@open-northland/formats/pcx';
@@ -22,6 +22,7 @@ import type { MapDatTerrainFile } from '../src/terrain/index.js';
 import { treeFromFolder } from '../src/tree.js';
 import { latin1, treeOf } from './support/folder.js';
 import { liftableMapDat, mapDat, plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
+import { testOpus } from './support/opus.js';
 
 async function failure(promise: Promise<unknown>): Promise<{ kind: MapImportFailure; message: string }> {
   try {
@@ -42,6 +43,7 @@ describe('convertMapTree', () => {
       const result = await failure(
         convertMapTree(tree, {
           terrainTables: TERRAIN_TABLES,
+          opus: testOpus,
           provenance: 'user',
           limits: { ...DEFAULT_IMPORT_LIMITS, cifDecodeUnits: 2 * CIF_SLOT_DECODE_UNITS },
         }),
@@ -64,6 +66,7 @@ describe('convertMapTree', () => {
       await failure(
         convertMapTree(tree, {
           terrainTables: TERRAIN_TABLES,
+          opus: testOpus,
           provenance: 'catalog',
           limits: { ...DEFAULT_IMPORT_LIMITS, cifDecodeUnits: units, totalCifDecodeUnits: units * 2 - 1 },
         }),
@@ -73,6 +76,7 @@ describe('convertMapTree', () => {
       (
         await convertMapTree(tree, {
           terrainTables: TERRAIN_TABLES,
+          opus: testOpus,
           provenance: 'catalog',
           limits: { ...DEFAULT_IMPORT_LIMITS, cifDecodeUnits: units, totalCifDecodeUnits: units * 2 },
         })
@@ -90,6 +94,7 @@ describe('convertMapTree', () => {
       'Kampania/changelog.txt': 'stray',
     });
     const { maps, skipped } = await convertMapTree(tree, {
+      opus: testOpus,
       terrainTables: TERRAIN_TABLES,
       provenance: 'catalog',
     });
@@ -113,10 +118,10 @@ describe('convertMapTree', () => {
       id: 'glowna_sub1',
       campaign: { campaignId: 0, missionId: 7 },
       name: { pol: 'Wyprawa' },
-      picture: false,
       minimap: false,
     });
-    expect(sub?.strings).toEqual({ pol: { 0: 'Wyprawa', 1: 'Opis' } });
+    expect(sub?.index.picture).toBeUndefined();
+    expect(sub?.documents.strings.texts).toEqual({ t0: { pol: 'Wyprawa' }, t1: { pol: 'Opis' } });
   });
 
   it('fingerprints one map the same under two folder paths, as the served documents hash', async () => {
@@ -124,11 +129,13 @@ describe('convertMapTree', () => {
     const [first] = (
       await convertMapTree(treeOf(under('maps/community/Wyspa', files)), {
         terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
         provenance: 'mod',
       })
     ).maps;
     const [second] = (
       await convertMapTree(treeOf(under('Wyspa', files)), {
+        opus: testOpus,
         terrainTables: TERRAIN_TABLES,
         provenance: 'catalog',
       })
@@ -150,6 +157,7 @@ describe('convertMapTree', () => {
     const tree = treeOf(plaintextMap('Wyspa'));
     const { maps } = await convertMapTree(tree, {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: () => 'user',
       rootName: 'Wyspa Egejska',
     });
@@ -160,14 +168,22 @@ describe('convertMapTree', () => {
   it('converts the map of a .c2m nested in a zip under the export name', async () => {
     const c2m = encodeC2m({ 'map.dat': mapDat(), 'map.cif': new Uint8Array(3) });
     const tree = await openZip(zipSync({ 'TGC_English.c2m': c2m }));
-    const { maps } = await convertMapTree(tree, { terrainTables: TERRAIN_TABLES, provenance: 'catalog' });
+    const { maps } = await convertMapTree(tree, {
+      terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
+      provenance: 'catalog',
+    });
     expect(maps.map((m) => m.id)).toEqual(['tgc_english']);
   });
 
   it('fails a tree without map.dat as no-map', async () => {
     const tree = treeOf({ 'Map/map.ini': '[misc_maptype]\nmaptype 1\n' });
     expect(
-      (await failure(convertMapTree(tree, { terrainTables: TERRAIN_TABLES, provenance: 'catalog' }))).kind,
+      (
+        await failure(
+          convertMapTree(tree, { terrainTables: TERRAIN_TABLES, opus: testOpus, provenance: 'catalog' }),
+        )
+      ).kind,
     ).toBe('no-map');
   });
 
@@ -177,6 +193,7 @@ describe('convertMapTree', () => {
       treeOf({ ...broken, ...under('Good', plaintextMap('G')) }),
       {
         terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
         provenance: 'catalog',
       },
     );
@@ -185,7 +202,11 @@ describe('convertMapTree', () => {
       { folder: 'Broken', message: expect.stringMatching(/^Broken\/map\.dat: mapdat:/) },
     ]);
     const all = await failure(
-      convertMapTree(treeOf(broken), { terrainTables: TERRAIN_TABLES, provenance: 'catalog' }),
+      convertMapTree(treeOf(broken), {
+        terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
+        provenance: 'catalog',
+      }),
     );
     expect(all.kind).toBe('decode-failed');
     expect(all.message).toMatch(/mapdat:/);
@@ -199,7 +220,7 @@ describe('convertMapTree', () => {
     ]);
     const tree = treeOf({ 'Huge/map.dat': huge, ...under('Good', plaintextMap('G')) });
     const result = await failure(
-      convertMapTree(tree, { terrainTables: TERRAIN_TABLES, provenance: 'catalog' }),
+      convertMapTree(tree, { terrainTables: TERRAIN_TABLES, opus: testOpus, provenance: 'catalog' }),
     );
     expect(result.kind).toBe('too-large');
     expect(result.message).toMatch(/^Huge\/map\.dat: mapdat: lsiz/);
@@ -213,6 +234,7 @@ describe('convertMapTree', () => {
     const over = await failure(
       convertMapTree(tree, {
         terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
         provenance: 'catalog',
         limits: limits(pixels.length - 1),
       }),
@@ -220,10 +242,14 @@ describe('convertMapTree', () => {
     expect(over.kind).toBe('too-large');
     const within = await convertMapTree(tree, {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'catalog',
       limits: limits(pixels.length),
     });
-    expect(within.maps[0]?.picture).toBeDefined();
+    const [map] = within.maps;
+    const menuPicture = map?.documents.meta.picture;
+    expect(menuPicture === undefined ? undefined : map?.assets.get(menuPicture)?.type).toBe('image/png');
+    expect(map?.index.picture).toBe(menuPicture);
   });
 
   it('bounds retained campaign cells before decoding the map that exceeds the remaining budget', async () => {
@@ -233,6 +259,7 @@ describe('convertMapTree', () => {
     const result = await failure(
       convertMapTree(tree, {
         terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
         provenance: 'catalog',
         limits,
         onProgress: (p) => progress.push(p),
@@ -242,6 +269,7 @@ describe('convertMapTree', () => {
     expect(progress.filter((p) => p.folder === 'B').map((p) => p.stage)).toEqual(['terrain']);
     const within = await convertMapTree(tree, {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'catalog',
       limits: { ...limits, totalCells: 4 },
     });
@@ -254,6 +282,7 @@ describe('convertMapTree', () => {
     const tree = treeOf(under('M', { ...plaintextMap('M'), 'minimap/minimap.pcx': latin1('broken') }));
     await convertMapTree(tree, {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'catalog',
       onProgress: (p) => progress.push(p),
       onWarning,
@@ -278,6 +307,7 @@ describe('convertMapTree', () => {
     const tree = treeOf(under('M', plaintextMap('M')));
     const minimap = vi.fn(async () => Uint8Array.of(9));
     const map = await convertMapFolder(tree, 'm', {
+      opus: testOpus,
       terrainTables: TERRAIN_TABLES,
       provenance: 'mod',
       minimap,
@@ -295,6 +325,7 @@ describe('convertMapTree', () => {
     const files = { 'map.dat': liftableMapDat(), [MAP_ADDITIONS_FILE]: JSON.stringify(felled) };
     const map = await convertMapFolder(treeOf(files), '', {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'mod',
       id: 'felled',
     });
@@ -308,6 +339,7 @@ describe('convertMapTree', () => {
   it('renames a converted map together with its index row and its terrain document', async () => {
     const files = { 'map.dat': liftableMapDat() };
     const map = await convertMapFolder(treeOf(files), '', {
+      opus: testOpus,
       terrainTables: TERRAIN_TABLES,
       provenance: 'mod',
     });
@@ -322,7 +354,11 @@ describe('convertMapTree', () => {
 
   it('fails a map the terrain lift cannot take, or whose document the loader would refuse', async () => {
     const convert = (dat: Uint8Array) =>
-      convertMapFolder(treeOf({ 'map.dat': dat }), '', { terrainTables: TERRAIN_TABLES, provenance: 'mod' });
+      convertMapFolder(treeOf({ 'map.dat': dat }), '', {
+        terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
+        provenance: 'mod',
+      });
     await expect(convert(buildMapDat(2, 1, [2, 2, 5, 5, 2, 2, 5, 5]))).rejects.toMatchObject({
       kind: 'decode-failed',
       message: expect.stringMatching(/no ground lanes/),
@@ -340,6 +376,7 @@ describe('mapFiles', () => {
   it('names each document after the map id, compact JSON with a trailing newline', async () => {
     const { maps } = await convertMapTree(treeOf(under('Arena', plaintextMap('Arena'))), {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'catalog',
     });
     const [map] = maps;
@@ -350,11 +387,13 @@ describe('mapFiles', () => {
       'arena.strings.json',
       'arena.meta.json',
       'arena.script.json',
+      'arena.briefing.json',
     ]);
-    expect(files.get('arena.meta.json')).toBe(`${JSON.stringify(map.meta)}\n`);
+    expect(files.get('arena.meta.json')).toBe(writeMapDocument(MetaDocument, map.documents.meta));
+    expect(files.get('arena.script.json')).toBe(`${JSON.stringify(map.script)}\n`);
   });
 
-  it('keeps the briefing voices the pages speak and the folder ships, per language', async () => {
+  it('converts the briefing voices the pages speak and the folder ships to recordings, per language', async () => {
     const wav = pcmWav(PCM_16_BIT, [0, 0]);
     const tree = treeOf({
       ...plaintextMap('Voiced'),
@@ -370,17 +409,26 @@ describe('mapFiles', () => {
     const warnings: string[] = [];
     const map = await convertMapFolder(tree, '', {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'user',
       rootName: 'Voiced',
       onWarning: (message) => warnings.push(message),
     });
-    expect([...map.voices.keys()]).toEqual(['.voice-pol-0001.wav']);
-    expect(map.index.voices).toEqual(['.voice-pol-0001.wav']);
-    expect(mapFiles(map).get('voiced.voice-pol-0001.wav')).toBe(wav);
+    const [page] = map.documents.briefing.pages;
+    const recording = page !== undefined && 'voices' in page ? page.voices?.pol?.['1'] : undefined;
+    expect(page !== undefined && 'voices' in page ? page.voices : undefined).toEqual({
+      pol: { '1': recording },
+    });
+    expect(map.documents.meta.assets).toEqual([
+      { id: recording, type: 'audio/ogg', bytes: expect.any(Number) },
+    ]);
+    expect(map.index.narration).toEqual(['pol']);
+    const ogg = mapFiles(map).get(`voiced.asset-${recording}.ogg`);
+    expect(ogg instanceof Uint8Array && new TextDecoder().decode(ogg.subarray(0, 4))).toBe('OggS');
     expect(warnings).toEqual([expect.stringContaining('sfx/eng/0003.wav is not a wav')]);
   });
 
-  it('leaves out a voice the narration could not decode or that holds no sound', async () => {
+  it('leaves out a voice that does not decode or holds no sound', async () => {
     const tree = treeOf({
       ...plaintextMap('Voiced'),
       'mission.inc': '[MissionData]\ndebuginfo "Briefing"\nresult "PlayCutscene" 0 1\n',
@@ -394,11 +442,15 @@ describe('mapFiles', () => {
     const warnings: string[] = [];
     const map = await convertMapFolder(tree, '', {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'user',
       rootName: 'Voiced',
       onWarning: (message) => warnings.push(message),
     });
-    expect(map.index.voices).toEqual(['.voice-pol-0003.wav']);
+    const [page] = map.documents.briefing.pages;
+    expect(
+      Object.keys((page !== undefined && 'voices' in page ? page.voices?.pol : undefined) ?? {}),
+    ).toEqual(['3']);
     expect(warnings).toEqual([
       expect.stringContaining('sfx/pol/0001.wav is not a playable wav'),
       expect.stringContaining('sfx/pol/0002.wav holds no sound'),
@@ -464,6 +516,7 @@ it('reports expanding briefing includes as too-large before retaining a map', as
       await failure(
         convertMapTree(tree, {
           terrainTables: TERRAIN_TABLES,
+          opus: testOpus,
           provenance: 'user',
           hypertextBudget: { remaining: 16 * 1024 * 1024 },
         }),
@@ -484,6 +537,7 @@ it('shares the briefing expansion allowance across maps in a pack', async () => 
     (
       await failure(
         convertMapTree(tree, {
+          opus: testOpus,
           terrainTables: TERRAIN_TABLES,
           provenance: 'user',
           hypertextBudget: { remaining: 12 },
@@ -495,6 +549,7 @@ it('shares the briefing expansion allowance across maps in a pack', async () => 
     (
       await convertMapTree(tree, {
         terrainTables: TERRAIN_TABLES,
+        opus: testOpus,
         provenance: 'user',
         hypertextBudget: { remaining: 16 },
       })
@@ -511,12 +566,18 @@ it('keeps untrusted briefing limits while explicitly trusted folder and pack con
   };
   const tree = treeOf({ ...under('a', files), ...under('b', files), ...under('c', files) });
   for (const provenance of ['catalog', 'user', 'mod'] as const) {
-    expect((await failure(convertMapTree(tree, { terrainTables: TERRAIN_TABLES, provenance }))).kind).toBe(
-      'too-large',
-    );
+    expect(
+      (await failure(convertMapTree(tree, { terrainTables: TERRAIN_TABLES, opus: testOpus, provenance })))
+        .kind,
+    ).toBe('too-large');
   }
-  const trusted = { terrainTables: TERRAIN_TABLES, provenance: 'mod' as const, limits: NO_IMPORT_LIMITS };
-  expect((await convertMapFolder(tree, 'a', trusted)).briefing).toBeDefined();
+  const trusted = {
+    terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
+    provenance: 'mod' as const,
+    limits: NO_IMPORT_LIMITS,
+  };
+  expect((await convertMapFolder(tree, 'a', trusted)).documents.briefing.pages).toHaveLength(1);
   expect((await convertMapTree(tree, trusted)).maps).toHaveLength(3);
 });
 
@@ -525,11 +586,12 @@ it('serves the authored units in the script, an otherwise empty one when no scri
   const scripted = await convertMapFolder(
     treeOf({ ...plaintextMap('Wyspa'), 'staticobjects.inc': units }),
     '',
-    { terrainTables: TERRAIN_TABLES, provenance: 'user' },
+    { terrainTables: TERRAIN_TABLES, opus: testOpus, provenance: 'user' },
   );
   expect(scripted.script?.entities?.humans).toHaveLength(1);
   const unscripted = await convertMapFolder(treeOf({ 'map.dat': mapDat(), 'staticobjects.inc': units }), '', {
     terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
     provenance: 'user',
   });
   const { script } = unscripted;
@@ -556,6 +618,7 @@ it('corrects map CIF by source folder path even when the published campaign id i
   });
   const converted = await convertMapFolder(tree, 'campaign/stage', {
     terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
     provenance: 'mod',
     id: 'published-stage',
     correctCifLines: hook,
@@ -574,6 +637,7 @@ it('propagates a CIF correction refusal instead of silently dropping optional ma
   await expect(
     convertMapFolder(tree, '', {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'mod',
       correctCifLines: () => {
         throw new Error('source correction refused');
@@ -590,6 +654,7 @@ it('names a root map CIF without the display root name or a leading slash', asyn
   const files: string[] = [];
   await convertMapFolder(tree, '', {
     terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
     provenance: 'user',
     rootName: 'Display name',
     id: 'published',
@@ -613,6 +678,7 @@ it('corrects the decoded landscape objects by the map.dat tree path before the t
   });
   const converted = await convertMapFolder(tree, 'campaign/stage', {
     terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
     provenance: 'mod',
     id: 'published-stage',
     correctObjects: hook,
@@ -629,6 +695,7 @@ it('corrects the decoded landscape objects by the map.dat tree path before the t
   await expect(
     convertMapFolder(tree, 'campaign/stage', {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'mod',
       correctObjects: () => {
         throw new Error('source correction refused');

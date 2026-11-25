@@ -409,7 +409,6 @@ export function mockCatalogue(options: MockCatalogueOptions) {
         index: {
           id: mapId,
           fingerprint,
-          picture: false,
           minimap: false,
           players: seats(map.players),
           ...campaign,

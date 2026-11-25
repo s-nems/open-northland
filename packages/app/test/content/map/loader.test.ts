@@ -6,6 +6,8 @@ import {
   loadMapStrings,
   loadTerrainMap,
 } from '../../../src/content/map/loader.js';
+import { briefingDocument, metaDocument, stringsDocument } from '../../support/catalog-maps.js';
+import { EMPTY_SNAPSHOT } from '../../support/snapshot.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -64,28 +66,30 @@ describe('loadTerrainMap', () => {
 });
 
 describe('loadMapMeta and loadMapBriefing', () => {
-  it('reads the meta sidecar fields and derives nothing from a 404', async () => {
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse({ name: { pol: 'Wody Nilu' }, description: { pol: 'Opis' }, musicType: 18, bogus: 1 }),
-    );
-    expect(await loadMapMeta('wody_nilu', fetchImpl as unknown as typeof fetch)).toEqual({
-      name: { pol: 'Wody Nilu' },
-      description: { pol: 'Opis' },
-      musicType: 18,
+  it('reads the meta document, and nothing from a 404, an unsafe id or another map`s document', async () => {
+    const meta = metaDocument('wody_nilu', {
+      title: { pol: 'Wody Nilu' },
+      listing: { types: [], music: 18 },
     });
+    const fetchImpl = vi.fn(async () => jsonResponse(meta));
+    expect(await loadMapMeta('wody_nilu', fetchImpl as unknown as typeof fetch)).toEqual(meta);
     const missing = vi.fn(async () => jsonResponse(null, false, 404));
     expect(await loadMapMeta('wody_nilu', missing as unknown as typeof fetch)).toBeNull();
     expect(await loadMapMeta('../etc', fetchImpl as unknown as typeof fetch)).toBeNull();
+    expect(await loadMapMeta('inna_mapa', fetchImpl as unknown as typeof fetch)).toBeNull();
+    const unknown = vi.fn(async () => jsonResponse({ ...meta, bogus: 1 }));
+    expect(await loadMapMeta('wody_nilu', unknown as unknown as typeof fetch)).toBeNull();
   });
 
-  it('validates the briefing sidecar and degrades a malformed one to null', async () => {
-    const good = { texts: { pol: { '500': [{ kind: 'text', style: 'title', text: 'BURZA' }] } } };
+  it('validates the briefing document and degrades a malformed one to null', async () => {
+    const good = briefingDocument('burza_piaskowa', [
+      { id: 'pg500', label: 'BURZA', converted: { pol: [{ kind: 'text', style: 'title', text: 'BURZA' }] } },
+    ]);
     const fetchImpl = vi.fn(async (_url: string) => jsonResponse(good));
     expect(await loadMapBriefing('burza_piaskowa', fetchImpl as unknown as typeof fetch)).toEqual(good);
     expect(fetchImpl.mock.calls[0]?.[0]).toContain('/maps/burza_piaskowa.briefing.json');
-    const malformed = vi.fn(async () =>
-      jsonResponse({ texts: { pol: { '500': [{ kind: 'text', style: 'bold', text: 'x' }] } } }),
-    );
+    const unlabelled = { ...good, pages: good.pages.map((page) => ({ ...page, label: '' })) };
+    const malformed = vi.fn(async () => jsonResponse(unlabelled));
     expect(await loadMapBriefing('burza_piaskowa', malformed as unknown as typeof fetch)).toBeNull();
     const missing = vi.fn(async () => jsonResponse(null, false, 404));
     expect(await loadMapBriefing('burza_piaskowa', missing as unknown as typeof fetch)).toBeNull();
@@ -97,10 +101,12 @@ describe('loadMapStrings', () => {
     vi.restoreAllMocks();
   });
 
-  it('fetches /maps/<id>.strings.json and validates the per-language tables', async () => {
-    const tables = { pol: { '930': 'Drewno dla sąsiada' }, eng: { '930': 'Timber for the neighbour' } };
-    const fetchImpl = vi.fn(async () => jsonResponse(tables));
-    expect(await loadMapStrings('cn_1', fetchImpl as unknown as typeof fetch)).toEqual(tables);
+  it('fetches /maps/<id>.strings.json and validates its texts', async () => {
+    const strings = stringsDocument('cn_1', {
+      t930: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' },
+    });
+    const fetchImpl = vi.fn(async () => jsonResponse(strings));
+    expect(await loadMapStrings('cn_1', fetchImpl as unknown as typeof fetch)).toEqual(strings);
     expect(fetchImpl).toHaveBeenCalledWith('/maps/cn_1.strings.json');
   });
 
@@ -114,7 +120,9 @@ describe('loadMapStrings', () => {
     expect(
       await loadMapStrings(
         'cn_1',
-        vi.fn(async () => jsonResponse({ pol: ['not a table'] })) as unknown as typeof fetch,
+        vi.fn(async () =>
+          jsonResponse(stringsDocument('cn_1', { t1: { pol: '' } })),
+        ) as unknown as typeof fetch,
       ),
     ).toBeNull();
     const fetchImpl = vi.fn();

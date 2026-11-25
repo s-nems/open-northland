@@ -4,10 +4,10 @@ import {
   type MapModules,
   type MapScript,
   type MapSiege,
-  MapStrings,
   MISSION_BEHAVIOUR,
   mapLobbySlots,
 } from '@open-northland/data';
+import { StringsDocument } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   components,
@@ -40,8 +40,8 @@ function script(): MapScript {
   return found;
 }
 
-function realMapStrings(): MapStrings {
-  return MapStrings.parse(
+function realMapStrings(): StringsDocument {
+  return StringsDocument.parse(
     JSON.parse(readFileSync(resolve(contentDir(), `maps/${MAP_ID}.strings.json`), 'utf8')),
   );
 }
@@ -747,6 +747,6 @@ describe.runIf(shipped())('a Ragnarök attack', () => {
     expect(goods.get(eq.armor?.goodType ?? -1)).toBe('armor_plate');
     const amulets = eq.misc.flatMap((slot) => (slot === null ? [] : [goods.get(slot.goodType)]));
     expect(amulets.sort()).toEqual(['amulet_crithit', 'amulet_defense', 'amulet_strength']);
-    expect(realMapStrings().pol?.[String(lord.nameStringId)]).toBe('Lord Uzurpator');
+    expect(realMapStrings().texts[`t${lord.nameStringId}`]?.pol).toBe('Lord Uzurpator');
   }, 300_000);
 });

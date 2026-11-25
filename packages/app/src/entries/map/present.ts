@@ -243,7 +243,7 @@ export async function presentMapWorld(
     markShown = () => resolve(true);
   });
   const pictures = await mapBriefingPictures(mapId, world.briefing);
-  const missionVoices = await mapBriefingVoices(mapId);
+  const missionVoices = await mapBriefingVoices(mapId, world.briefing);
   const campaign =
     runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
   const view = await startGameView({
@@ -352,12 +352,12 @@ export async function presentMapWorld(
     worldSeed: hosted.seed,
     saveEntrySearch: formatSearch(sessionSearch(session, script === null ? [] : mapLobbySlots(script))),
     introAtStart: runtime.introAtStart && host.missions === undefined,
-    musicType: meta?.musicType ?? null,
+    musicType: meta?.listing.music ?? null,
     // The mode mark names the rules a siege plays by; another mode tells nothing the goal slip does not.
     modeName:
       script?.modules?.siege === undefined
         ? null
-        : (localizedMapText(meta?.mode?.name, currentLocale()) ?? null),
+        : (localizedMapText(meta?.listing.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, currentLocale(), id),

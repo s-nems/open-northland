@@ -52,7 +52,6 @@ beforeEach(() => {
     {
       id: 'child',
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       campaign: { campaignId: 0, missionId: 91 },
     },
@@ -97,8 +96,8 @@ describe('map sub-mission worlds', () => {
     );
     const pair = { campaignId: 0, missionId: 91 };
     vi.mocked(mapsIndex.loadMapList).mockResolvedValue([
-      { id: 'child', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false, campaign: pair },
-      { id: 'twin', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false, campaign: pair },
+      { id: 'child', fingerprint: TINY_FINGERPRINT, minimap: false, campaign: pair },
+      { id: 'twin', fingerprint: TINY_FINGERPRINT, minimap: false, campaign: pair },
     ]);
     await expect(load({ kind: 'start', campaignId: 0, mapId: 91, mission: 0 }, parent)).rejects.toThrow(
       'found 2',

@@ -17,7 +17,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@evan/opus": "1.0.3",
     "@open-northland/data": "*",
+    "@open-northland/formats": "*",
     "@open-northland/map-import": "*",
     "@open-northland/translations": "*",
     "node-unrar-js": "2.0.2"

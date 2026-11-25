@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMapsIndex } from '../../../src/content/map/maps-index.js';
-import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import { MENU_PICTURE, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 /**
  * The menu reads `maps-index.json` through the shared schema. The pipeline that wrote the listing is
@@ -14,7 +14,7 @@ describe('parseMapsIndex', () => {
     provenance: { kind: 'mod', folder: 'maps/community/arena' },
     name: { pol: 'Arena', eng: 'Arena' },
     description: { eng: 'Two against two.' },
-    picture: true,
+    picture: MENU_PICTURE,
     minimap: true,
     players: [
       {
@@ -47,7 +47,7 @@ describe('parseMapsIndex', () => {
   };
 
   it('keeps a well-formed listing, optional fields included', () => {
-    const listing = [arena, { id: 'bare', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false }];
+    const listing = [arena, { id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false }];
     expect(parseMapsIndex(listing)).toEqual(listing);
   });
 

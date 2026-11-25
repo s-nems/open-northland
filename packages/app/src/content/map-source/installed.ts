@@ -4,7 +4,7 @@ import { isMapId } from '../transfer/documents.js';
 import { isMapFileSuffix, type MapFileSuffix } from './files.js';
 
 /** The stored record layout; a reader accepts exactly this version and drops every other record. */
-export const INSTALLED_MAP_RECORD_VERSION = 3;
+export const INSTALLED_MAP_RECORD_VERSION = 4;
 
 /** The web budget includes retained sources. Only catalogue downloads are evictable; local maps
  *  stay until removed. The desktop keeps its files on disk without an aggregate budget. */

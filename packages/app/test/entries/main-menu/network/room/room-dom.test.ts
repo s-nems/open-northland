@@ -12,7 +12,7 @@ import {
 } from '../../../../../src/entries/main-menu/network/room/index.js';
 import { formatClockTime, formatMessage, messages } from '../../../../../src/i18n/index.js';
 import { nickColor } from '../../../../../src/net/nick-color.js';
-import { TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
+import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../support/catalog-maps.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];
 afterEach(() => {
@@ -218,7 +218,6 @@ describe('room guidance and chat', () => {
     const stale = mapItem({
       id: 'test',
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       players: slots.map((slot) => ({ ...slot, hidden: false })),
     });
@@ -235,7 +234,6 @@ describe('room guidance and chat', () => {
     const map = mapItem({
       id: 'test',
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       players: [0, 1, 2].map((player) => ({
         player,
@@ -292,7 +290,6 @@ describe('room guidance and chat', () => {
     const map = mapItem({
       id: 'test',
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
       players: [0, 1, 2, 3].map((player) => ({
@@ -354,7 +351,6 @@ describe('room guidance and chat', () => {
     const map = mapItem({
       id: 'test',
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       players: [
         {
@@ -409,14 +405,14 @@ describe('room guidance and chat', () => {
     item = mapItem({
       id: 'test',
       fingerprint: TINY_FINGERPRINT,
-      picture: true,
+      picture: MENU_PICTURE,
       minimap: true,
       mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
     });
     room.update(view, true);
     expect(card?.hidden).toBe(false);
     const image = card?.querySelector<HTMLImageElement>('img');
-    expect(image?.getAttribute('src')).toBe('/maps/test.png');
+    expect(image?.getAttribute('src')).toBe(`/maps/test.asset-${MENU_PICTURE}.png`);
     const mapButton = [...(card?.querySelectorAll('button') ?? [])].find(
       (button) => button.textContent === messages().mainMenu.mapSelect.previewViews.map,
     );

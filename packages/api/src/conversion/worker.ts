@@ -1,7 +1,7 @@
 import { isMarkedAsUntransferable, parentPort, workerData } from 'node:worker_threads';
 import { MapImportError } from '@open-northland/map-import';
 import { errorMessage } from '../log.js';
-import { convertArchive, loadUnrarWasm } from './convert.js';
+import { catalogueOpus, convertArchive, loadUnrarWasm } from './convert.js';
 import type { ConversionJob, ConversionReply } from './worker-protocol.js';
 
 const port = parentPort;
@@ -10,6 +10,7 @@ const job = workerData as ConversionJob;
 try {
   const conversion = await convertArchive(job.bytes, job.entryId, {
     unrarWasm: loadUnrarWasm(),
+    opus: catalogueOpus,
     mapOverlays: job.mapOverlays,
     view: job.view,
     onWarning: (message) => port.postMessage({ kind: 'warning', message } satisfies ConversionReply),

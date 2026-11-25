@@ -30,7 +30,7 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
       name: mapId.slice(0, MAX_ROOM_NAME_LENGTH),
       world: { kind: 'map', mapId },
       seed: seedParam(params) ?? drawSessionSeed(),
-      rules: withMapOreYield(sessionRuleOverrides(params), meta?.roomDefaults),
+      rules: withMapOreYield(sessionRuleOverrides(params), meta?.listing.roomDefaults),
       speed: floatParam(params, 'speed', DEFAULT_SESSION_SPEED),
     },
     seats: (script === null ? [] : mapLobbySlots(script)).map((slot) => ({

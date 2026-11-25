@@ -25,7 +25,7 @@ export interface MapSource {
   readonly stale: boolean;
   /** Serves the map's `/maps/<id><suffix>` paths. */
   readonly fetch: ContentFetch;
-  /** Where the authored picture shows from, when not `/maps/<id>.png`. */
+  /** Where an installed map's menu picture shows from: its own store. */
   readonly pictureUrl?: string;
 }
 

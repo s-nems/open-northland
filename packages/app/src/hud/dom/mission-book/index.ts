@@ -1,5 +1,5 @@
 import type { UiCue } from '@open-northland/audio';
-import { callbackVoice, type HypertextBook } from '@open-northland/data';
+import { briefingVoiceKey, callbackVoice, type HypertextBook } from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
@@ -110,9 +110,9 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
   /** The original's one-shot flag: one callback centres the view per opening of the window, a page
    *  delivered to the open window included; one that finds nobody stamped spends it too. */
   let viewCentred = false;
-  /** The chapter a script delivered and the clips it has spoken since, by `lang:id`: its narration
-   *  starts on its own once, where a book the reader opened only shows the player. Null while nothing
-   *  awaits speaking. */
+  /** The chapter a script delivered and the clips it has spoken since, by `briefingVoiceKey`: its
+   *  narration starts on its own once, where a book the reader opened only shows the player. Null
+   *  while nothing awaits speaking. */
   let delivery: { readonly chapter: number; readonly spoken: Set<string> } | null = null;
   let answersKey = deps.answersVersion();
   /** Counts openings and closes, so a beam opening still waiting for its answer yields to them. */
@@ -141,7 +141,7 @@ export function createMissionBook(deps: MissionBookDeps, parts: MissionBookParts
     if (shown === null || delivery === null || shown.chapter !== delivery.chapter) return;
     const voice = callbackVoice(shown.lang, shown.args);
     if (voice === null) return;
-    const key = `${voice.lang}:${voice.id}`;
+    const key = briefingVoiceKey(voice);
     if (delivery.spoken.has(key)) return;
     delivery.spoken.add(key);
     deps.voice?.play(voice);

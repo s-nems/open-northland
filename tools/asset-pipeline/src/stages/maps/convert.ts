@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAP_ADDITIONS_FILE, type MapMeta, type MapScript } from '@open-northland/data';
+import { type Language, MAP_ADDITIONS_FILE, type MapMeta, type MapScript } from '@open-northland/data';
+import type { AssetId } from '@open-northland/data/map-format';
 import {
   type ConvertedMap,
   convertMapFolder,
@@ -18,10 +19,10 @@ import {
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
+import { pipelineOpus } from '../../opus.js';
 import { collectSourceFiles, readSourceFile, type SourceRoots } from '../../roots.js';
 import { correctMapStrings } from '../../string-corrections.js';
 import { MAPS_DIR } from '../content-tree.js';
-import { writePagePictures } from '../hypertext-pictures.js';
 import { mapOverlaySource } from './overlays.js';
 import { mapProvenanceKind, takesSourceLanguageOverlays } from './provenance.js';
 
@@ -35,19 +36,19 @@ export interface MapDatConversion {
   readonly height: number;
   /** The terrain JSON's path relative to `outDir`. */
   readonly output: string;
-  /** Whether the authored `minimap.pcx` picture was decoded into `maps/<id>.png`. */
-  readonly picture: boolean;
+  /** The asset the authored `minimap.pcx` picture was converted to, the map's menu picture. */
+  readonly picture: AssetId | undefined;
   /** Whether a terrain minimap was rasterized from the decoded cells into `maps/<id>.map.png`. */
   readonly minimap: boolean;
-  /** The suffixes of the briefing voices written as `maps/<id><suffix>`. */
-  readonly voices: readonly string[];
-  /** The emitted `maps/<id>.meta.json`. */
+  /** The languages the briefing's recordings speak. */
+  readonly narration: readonly Language[];
+  /** What the folder's header says for the menu. */
   readonly meta: MapMeta;
   /** The emitted `maps/<id>.script.json`, when the map ships a decodable script. */
   readonly script?: MapScript;
-  /** Whether a `maps/<id>.briefing.json` mission-window text sidecar was emitted. */
+  /** Whether the map's briefing holds a page. */
   readonly briefing: boolean;
-  /** Whether a `maps/<id>.strings.json` per-language string table was emitted. */
+  /** Whether the map's strings hold a text. */
   readonly strings: boolean;
   /** The `[StaticObjects]` verbs the decoder skipped because it does not know them, sorted. */
   readonly unknownStaticVerbs: readonly string[];
@@ -76,13 +77,13 @@ export function summarizeConversion(map: ConvertedMap): MapDatConversion {
     width: map.terrainDocument.width,
     height: map.terrainDocument.height,
     output: `${MAPS_DIR}/${map.id}.json`,
-    picture: map.picture !== undefined,
+    picture: map.documents.meta.picture,
     minimap: map.minimap !== undefined,
-    voices: [...map.voices.keys()],
+    narration: map.index.narration ?? [],
     meta: map.meta,
     ...(map.script === undefined ? {} : { script: map.script }),
-    briefing: map.briefing !== undefined,
-    strings: map.strings !== undefined,
+    briefing: map.documents.briefing.pages.length > 0,
+    strings: Object.keys(map.documents.strings.texts).length > 0,
     unknownStaticVerbs: map.unknownStaticVerbs,
     datDigest: map.datDigest,
     overlays: map.overlays,
@@ -105,8 +106,8 @@ export async function readBaseMapTree(
 }
 
 /**
- * Converts every map folder under the mod root into `<outDir>/maps/<id>.*` and its briefing pictures
- * into `gui/hypertext/`, in path-sorted order so a re-run is reproducible. The map files are read
+ * Converts every map folder under the mod root into `<outDir>/maps/<id>.*`, its pictures and
+ * recordings among them, in path-sorted order so a re-run is reproducible. The map files are read
  * through the corrections, their decoded strings through the map-string corrections, then the
  * translation overlays; a source-language overlay applies to a community map only. Two folders with
  * one slug write one id, last write wins, sidecars included. A `map.dat` that fails to decode is
@@ -135,6 +136,7 @@ export async function convertMapDatTree(
         {
           provenance: mapProvenanceKind,
           limits: NO_IMPORT_LIMITS,
+          opus: pipelineOpus,
           ...(roots.corrections === undefined
             ? {}
             : {
@@ -161,7 +163,6 @@ export async function convertMapDatTree(
     // A same-id twin converted earlier this run may have emitted files this one lacks.
     for (const name of mapFileNames(map.id)) await rm(join(outDir, MAPS_DIR, name), { force: true });
     for (const [name, data] of mapFiles(map)) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
-    await writePagePictures(outDir, map.pictures);
     done.push(summarizeConversion(map));
   }
   return done;

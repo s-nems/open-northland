@@ -10,6 +10,7 @@ import {
   readVerifiedMapDocuments,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
+import { briefingDocument, metaDocument, stringsDocument } from '../../support/catalog-maps.js';
 import { decodedTerrain, tinyTerrainDocument } from '../../support/world-maps.js';
 
 const MAP = tinyTerrainDocument();
@@ -29,9 +30,11 @@ const envelope = (change: Record<string, unknown> = {}) => ({
   ...change,
 });
 const WORDS = {
-  strings: { pol: { '7': 'Wyspa' } },
-  briefing: { texts: { pol: { '0': [{ kind: 'blank', lines: 1 }] } } },
-  meta: { name: { pol: 'Wyspa' } },
+  strings: stringsDocument('island', { t7: { pol: 'Wyspa' } }),
+  briefing: briefingDocument('island', [
+    { id: 'pg0', label: 'Strona 0', converted: { pol: [{ kind: 'blank', lines: 1 }] } },
+  ]),
+  meta: metaDocument('island', { title: { pol: 'Wyspa' } }),
 };
 /** A run of text gzip cannot shrink, so its envelope stays as large as the text. */
 function incompressibleText(length: number): string {
@@ -136,11 +139,12 @@ describe('verified map documents and bounded transfer', () => {
     ).rejects.toThrow();
     await expect(loadVerifiedMapDocuments('island', async () => new Response('{broken'))).rejects.toThrow();
   });
-  it('plays a local text document that is not its schema as absent', async () => {
+  it('plays a local text document that is not this map`s as its schema reads it as absent', async () => {
     const files: Record<string, unknown> = {
       '/maps/island.json': MAP,
       '/maps/island.script.json': { players: [] },
       '/maps/island.strings.json': { pol: 'not a table' },
+      '/maps/island.briefing.json': briefingDocument('other_island'),
       '/maps/island.meta.json': WORDS.meta,
     };
     const local = await loadVerifiedMapDocuments('island', async (path) =>

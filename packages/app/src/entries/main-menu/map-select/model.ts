@@ -7,7 +7,8 @@ import type {
   MapTextLanguage,
   OriginalGame,
 } from '@open-northland/data';
-import { isMultiplayerMapType, MAP_TYPE, narratedLanguages } from '@open-northland/data';
+import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
+import { assetFileSuffix, mapFilePath } from '../../../content/map-source/files.js';
 import { catalogEntryThumbnailUrl, type MapSource } from '../../../content/map-source/index.js';
 import { contentUrl } from '../../../content/url.js';
 import {
@@ -78,10 +79,10 @@ export interface MapSelectItem {
   readonly tutorialStep?: number;
   /** The description and the language it reads in, which decides whether it translates. */
   readonly description?: LocalizedMapString;
-  /** The authored illustration `/maps/<id>.png` exists, or `pictureUrl` names another picture. */
+  /** The map has a picture, which `pictureUrl` names. */
   readonly picture: boolean;
-  /** Where the picture shows from when not `/maps/<id>.png`: an installed map's own store, or the
-   *  catalogue's screenshot for a catalogue map without an authored picture. */
+  /** Where the picture shows from: the map's served menu picture, an installed map's own store, or
+   *  the catalogue's screenshot for a catalogue map without an authored picture. */
   readonly pictureUrl?: string;
   /** The terrain minimap `/maps/<id>.map.png` exists. */
   readonly minimap: boolean;
@@ -129,9 +130,16 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     fixedColors: entry.fixedColors === true,
     ...(tutorialStep !== undefined ? { tutorialStep } : {}),
     ...(description !== undefined ? { description } : {}),
-    picture: entry.picture,
+    picture: entry.picture !== undefined,
+    ...(entry.picture === undefined
+      ? {}
+      : {
+          pictureUrl: contentUrl(
+            mapFilePath(entry.id, assetFileSuffix({ id: entry.picture, type: 'image/png' })),
+          ),
+        }),
     minimap: entry.minimap,
-    narration: narratedLanguages(entry.voices),
+    narration: entry.narration ?? [],
     provenance: entry.provenance?.kind ?? 'unknown',
     ...(mode === undefined ? {} : { mode }),
     ...(entry.game === undefined || entry.provenance?.kind !== 'mod' ? {} : { game: entry.game }),
@@ -233,10 +241,10 @@ export function defaultMapPreview(item: MapSelectItem): MapPreviewView | null {
   return mapPreviewViews(item)[0] ?? null;
 }
 
+/** The preview's URL; a map shows the picture `pictureUrl` names, else its terrain minimap. */
 export function mapPreviewUrl(item: Pick<MapSelectItem, 'id' | 'pictureUrl'>, view: MapPreviewView): string {
   if (view === 'picture' && item.pictureUrl !== undefined) return item.pictureUrl;
-  const stem = `/maps/${encodeURIComponent(item.id)}`;
-  return contentUrl(view === 'picture' ? `${stem}.png` : `${stem}.map.png`);
+  return contentUrl(`/maps/${encodeURIComponent(item.id)}.map.png`);
 }
 
 /** Survives leaving the screen, so a lobby round trip re-enters with the same filter and selection. */

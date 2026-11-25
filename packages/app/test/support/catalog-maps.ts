@@ -1,5 +1,11 @@
 import { type CatalogEntry, catalogBrowseEntry, mapDocumentsFingerprint } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import {
+  type BriefingDocument,
+  MAP_FORMAT_VERSION,
+  type MetaDocument,
+  type StringsDocument,
+} from '@open-northland/data/map-format';
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
 import { isMapFileSuffix } from '../../src/content/map-source/files.js';
@@ -10,6 +16,49 @@ import { tinyTerrainDocument } from './world-maps.js';
 export const TINY_MAP = tinyTerrainDocument();
 export const TINY_FINGERPRINT = mapDocumentsFingerprint({ map: TINY_MAP, script: null });
 export const API = 'https://api.test';
+/** An asset id a listing row names its menu picture by. */
+export const MENU_PICTURE = '0123456789abcdef';
+
+const CONVERTED = { release: 'original', at: '1970-01-01T00:00:00Z' } as const;
+
+/** The meta document of a converted map titled by its id, with `fields` over it. */
+export function metaDocument(mapId: string, fields: Partial<MetaDocument> = {}): MetaDocument {
+  return {
+    header: { document: 'meta', format: MAP_FORMAT_VERSION, map: mapId },
+    identity: { id: mapId, revision: 1, created: CONVERTED, saved: CONVERTED },
+    title: { pol: mapId },
+    language: 'pol',
+    kind: 'scenario',
+    ending: { choice: 'ownRules' },
+    checkedAgainst: { pack: '0'.repeat(64) },
+    origin: { kind: 'original' },
+    listing: { types: [] },
+    subMaps: [],
+    assets: [],
+    intended: [],
+    ...fields,
+  };
+}
+
+/** The strings document of a map holding `texts`. */
+export function stringsDocument(mapId: string, texts: StringsDocument['texts'] = {}): StringsDocument {
+  return { header: { document: 'strings', format: MAP_FORMAT_VERSION, map: mapId }, texts };
+}
+
+/** The briefing document of a map holding `pages`. */
+export function briefingDocument(mapId: string, pages: BriefingDocument['pages'] = []): BriefingDocument {
+  return { header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: mapId }, pages };
+}
+
+/** The documents of a map with nothing in them, as the catalogue serves them. */
+function emptyDocuments(mapId: string): Record<string, unknown> {
+  return {
+    [`${mapId}.json`]: TINY_MAP,
+    [`${mapId}.meta.json`]: metaDocument(mapId),
+    [`${mapId}.strings.json`]: stringsDocument(mapId),
+    [`${mapId}.briefing.json`]: briefingDocument(mapId),
+  };
+}
 
 /** A converted catalogue entry over `mapIds`, each map the tiny map unless `fingerprint` says otherwise. */
 export function catalogEntry(
@@ -44,7 +93,6 @@ export function catalogEntry(
         index: {
           id: mapId,
           fingerprint: TINY_FINGERPRINT,
-          picture: false,
           minimap: false,
           ...(i === 0 ? {} : { campaign: { campaignId: 7, missionId: i } }),
         },
@@ -54,7 +102,8 @@ export function catalogEntry(
   };
 }
 
-/** The catalogue server for `entries`: each map's terrain, and 404 for every optional sidecar. */
+/** The catalogue server for `entries`: each map's tiny terrain and empty text documents, `files` over
+ *  them by file name (bytes served raw, anything else as JSON), and 404 for the rest. */
 export function catalogServer(
   entries: readonly CatalogEntry[],
   files: Record<string, unknown> = {},
@@ -67,15 +116,17 @@ export function catalogServer(
     if (entry !== undefined) return Response.json(entry);
     const sidecar = url.pathname.match(/^\/v1\/content\/(\d+)\/maps\/(.+)$/);
     if (sidecar !== null) {
-      const [, version, file] = sidecar;
-      if (Object.hasOwn(files, `${file}`)) return Response.json(files[`${file}`]);
-      const known = entries.some(
-        (item) =>
-          item.conversion?.verdict === 'ok' &&
-          String(item.conversion.irVersion) === version &&
-          item.conversion.maps.some((map) => file === `${map.mapId}.json`),
+      const [, version, file = ''] = sidecar;
+      const served = entries.flatMap((item) =>
+        item.conversion?.verdict === 'ok' && String(item.conversion.irVersion) === version
+          ? item.conversion.maps.map((map) => emptyDocuments(map.mapId))
+          : [],
       );
-      if (known) return Response.json(TINY_MAP);
+      const body = Object.hasOwn(files, file)
+        ? files[file]
+        : served.find((documents) => Object.hasOwn(documents, file))?.[file];
+      if (body instanceof Uint8Array) return new Response(new Uint8Array(body));
+      if (body !== undefined) return Response.json(body);
     }
     return new Response(null, { status: 404 });
   };

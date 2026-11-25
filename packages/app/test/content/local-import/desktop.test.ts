@@ -5,6 +5,7 @@ import { zipSync } from 'fflate';
 import { expect, it } from 'vitest';
 import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
+import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
 import { localInputFromDesktop, localInputToDesktop } from '../../../src/content/local-import/desktop.js';
 import { reconvertLocalMap } from '../../../src/content/local-import/install.js';
@@ -32,7 +33,11 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
       ]),
     );
     const input = { kind: 'archive' as const, name: 'desktop.zip', file: new Blob([zipSync(files)]) };
-    const prepared = await prepareLocalImport(input, { view: CONVERSION_VIEW, installedAt: 1 });
+    const prepared = await prepareLocalImport(input, {
+      view: CONVERSION_VIEW,
+      opus: testOpus,
+      installedAt: 1,
+    });
     await store.install(prepared.source.record.entryId, prepared.maps, prepared.source);
     const retained = await store.readSource(prepared.source.record.entryId);
     expect(retained?.record).toEqual(prepared.source.record);
@@ -40,7 +45,7 @@ it('round-trips the web source contract through desktop storage and rebuilds wit
     const rebuilt = await reconvertLocalMap(prepared.source.record.entryId, {
       store,
       view: CONVERSION_VIEW,
-      convert: async (request) => prepareLocalImport(request.input, request),
+      convert: async (request) => prepareLocalImport(request.input, { ...request, opus: testOpus }),
       now: () => 2,
     });
     expect(rebuilt.maps.map((map) => map.record.mapId)).toEqual(prepared.maps.map((map) => map.record.mapId));

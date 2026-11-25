@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { BRIEFING_VOICE_SUFFIX } from './briefing.js';
+import { LANGUAGES } from '../../languages.js';
+import { AssetId } from '../../map-format/ids.js';
 import { MapMeta } from './meta.js';
 import { MapProvenance } from './provenance.js';
 import { MapPlayerSlot } from './script.js';
@@ -46,13 +47,13 @@ export const MapsIndexEntry = z.strictObject({
   campaign: MapMeta.shape.campaign,
   name: MapMeta.shape.name,
   description: MapMeta.shape.description,
-  /** Whether the authored picture `maps/<id>.png` exists. */
-  picture: z.boolean(),
+  /** The menu picture's asset, served as `maps/<id>.asset-<picture>.png`; absent without one. */
+  picture: AssetId.optional(),
   /** Whether the terrain minimap `maps/<id>.map.png` exists. */
   minimap: z.boolean(),
-  /** The `briefingVoiceSuffix` of each spoken briefing line the map ships as `maps/<id><suffix>`.
-   *  Absent when it ships none, as most maps whose pages name a clip do. */
-  voices: z.array(z.string().regex(BRIEFING_VOICE_SUFFIX)).optional(),
+  /** The languages the briefing's recordings speak, in registry order. Absent when it has none, as
+   *  most maps whose pages name a clip do. */
+  narration: z.array(z.enum(LANGUAGES)).optional(),
   /** Absent when the map ships no decodable roster. */
   players: z.array(MapsIndexPlayerSlot).optional(),
   /** The roster's start relations that are not neutral, by pair. Absent when every pair is neutral. */

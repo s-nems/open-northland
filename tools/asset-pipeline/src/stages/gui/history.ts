@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   type BookOverlay,
@@ -19,7 +19,7 @@ import { errorMessage } from '../../errors.js';
 import { findPathCaseInsensitive, type SourceRoots } from '../../roots.js';
 import { writeJsonFile } from '../content-tree.js';
 import { resolvePagePictures } from '../hypertext-pictures.js';
-import { GUI_CONTENT_DIR, GUI_LANGS } from './paths.js';
+import { GUI_CONTENT_DIR, GUI_LANGS, HYPERTEXT_PICTURES_DIR } from './paths.js';
 
 /** The mod ships the mission window's history book here, opened on `index.hlt`. */
 const HISTORY_DIR = ['Data', 'text', '<lang>', 'hypertext', 'history'] as const;
@@ -46,8 +46,9 @@ export function historyDir(roots: SourceRoots, lang: string): Promise<string | u
 }
 
 /**
- * Renders each language's history book into `content/gui/history/<lang>.json`. A language without the
- * folder, or whose folder lacks the start page, emits nothing. An overlay language with a history
+ * Renders each language's history book into `content/gui/history/<lang>.json`, its pictures into
+ * `gui/hypertext/`, which it rebuilds from scratch. A language without the folder, or whose folder
+ * lacks the start page, emits nothing. An overlay language with a history
  * overlay and no shipped book renders the pages of the overlay's basis language, else of the first language that has the
  * book, with each included block taken from the overlay when it has the file and label.
  */
@@ -56,6 +57,7 @@ export async function convertGuiHistory(
   outDir: string,
   langs: readonly string[] = GUI_LANGS,
 ): Promise<GuiHistoryResult[]> {
+  await rm(join(outDir, HYPERTEXT_PICTURES_DIR), { recursive: true, force: true });
   const done: GuiHistoryResult[] = [];
   for (const lang of langs) {
     const dir = await historyDir(roots, lang);

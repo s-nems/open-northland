@@ -978,7 +978,7 @@ is a UI approximation based on the readable opening-briefing pattern; it does no
 execution or `IsMissionDone`. Later activated chapters and conditional goals retain their script
 status. A visible overall objective replaces the generic skirmish goal text.
 The app-side page format is
-documented with the `.briefing.json` sidecar schema in `packages/data`.
+documented with the `.briefing.json` briefing document schema in `packages/data/src/map-format/`.
 
 The markers (`SetGuiMarker`, the area and import markers) and weather squares are retained in a lazy
 `MissionPresentation` singleton and restored into the view before its first frame. GUI slots replace

@@ -1,6 +1,12 @@
-export { type Asset, assetIdOf } from './assets.js';
+export { ASSET_MAX_BYTES, Asset, assetIdOf, MapAssets } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
-export { BriefingDocument, type Page, type PageBlock } from './briefing.js';
+export {
+  BriefingDocument,
+  convertedPictureAsset,
+  convertedPictureFile,
+  type Page,
+  type PageBlock,
+} from './briefing.js';
 export { writeMapDocument } from './canonical.js';
 export { type AiCondition, type AiTask, type ComputerSeat, computerReferences } from './computer.js';
 export * from './content-names.js';
@@ -9,10 +15,13 @@ export * from './derive/index.js';
 export * from './files.js';
 export {
   type DocumentPlace,
+  type DocumentSchema,
   Header,
   headerMismatch,
   MAP_DOCUMENTS,
   type MapDocumentKind,
+  type PlacedDocument,
+  placedDocument,
 } from './header.js';
 export * from './ids.js';
 export * from './lanes.js';
@@ -34,11 +43,19 @@ export {
 } from './lines.js';
 export { lowerTerrain } from './lower.js';
 export * from './materials.js';
-export { FrozenMeta, MetaDocument } from './meta.js';
+export {
+  FrozenMeta,
+  type ListingType,
+  listedForMultiplayer,
+  MAX_DESCRIPTION_CHARS,
+  MAX_TITLE_CHARS,
+  MetaDocument,
+} from './meta.js';
 export { type Folder, type Group, type Place, type Rule, ScriptDocument, type Unit } from './script.js';
-export { StringsDocument } from './strings.js';
+export { StringsDocument, textLanguages } from './strings.js';
 export { TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
+export { assetRefusals } from './validate/assets.js';
 export type {
   FindingPath,
   MapRefusal,

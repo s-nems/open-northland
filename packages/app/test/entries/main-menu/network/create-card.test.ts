@@ -13,7 +13,7 @@ it('locks the room with the trimmed password and leaves a blank one out', async 
   const create = vi.fn(async (_choice: CreateChoice) => undefined);
   const card = createRoomCard({ create, pickMap: vi.fn(), pickSave: vi.fn() });
   document.body.append(card.element);
-  card.setMap(mapItem({ id: 'forest', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false }));
+  card.setMap(mapItem({ id: 'forest', fingerprint: TINY_FINGERPRINT, minimap: false }));
   const password = card.element.querySelector<HTMLInputElement>('input[type="password"]');
   if (password === null) throw new Error('no password field');
   // A saved login filled in here would lock the room unseen.
@@ -64,7 +64,7 @@ it('creates the room on the chosen mode, and on the plain map again after anothe
   const create = vi.fn(async (_choice: CreateChoice) => undefined);
   const card = createRoomCard({ create, pickMap: vi.fn(), pickSave: vi.fn() });
   document.body.append(card.element);
-  const entry = { fingerprint: TINY_FINGERPRINT, picture: false, minimap: false };
+  const entry = { fingerprint: TINY_FINGERPRINT, minimap: false };
   const mode = mapItem(
     { ...entry, id: 'fortress_ragnarok', mode: { of: 'fortress', name: { eng: 'Ragnarök' } } },
     'eng',

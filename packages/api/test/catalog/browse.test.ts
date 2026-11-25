@@ -15,7 +15,6 @@ it('serves browse facts and searchable descriptions while retaining full indexes
     index: {
       id: 'cn-pack',
       fingerprint: 'a'.repeat(64),
-      picture: false,
       minimap: false,
       description: { eng: 'Long installation description' },
       players: [false, true].map((hidden, player) => ({

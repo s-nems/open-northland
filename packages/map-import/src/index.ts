@@ -39,7 +39,7 @@ export {
   readMapSourceText,
   selectMapOverlay,
 } from './overlays.js';
-export { collectPagePictures, type PagePictures } from './pictures.js';
+export { collectPagePictures, type EncodedPicture, type PagePictures } from './pictures.js';
 export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
 export { liftTerrain, type TerrainTables, terrainTables } from './terrain/lift.js';
 export { applyMapObjectEdits, sameMapObject } from './terrain/object-edits.js';

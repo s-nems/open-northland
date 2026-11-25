@@ -10,18 +10,23 @@ import {
   storedMapFetch,
 } from '../../../src/content/map-source/index.js';
 import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
-import { memoryInstalledStorage, TINY_FINGERPRINT, TINY_MAP } from '../../support/catalog-maps.js';
+import {
+  MENU_PICTURE,
+  memoryInstalledStorage,
+  TINY_FINGERPRINT,
+  TINY_MAP,
+} from '../../support/catalog-maps.js';
 
 const IR = 9;
 const shipped: MapsIndexEntry[] = [
   {
     id: 'wyspa',
     fingerprint: TINY_FINGERPRINT,
-    picture: true,
+    picture: MENU_PICTURE,
     minimap: true,
     provenance: { kind: 'mod', folder: 'maps/wyspa' },
   },
-  { id: 'cn-clash', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false },
+  { id: 'cn-clash', fingerprint: TINY_FINGERPRINT, minimap: false },
 ];
 const page: typeof fetch = async () => new Response(null, { status: 404 });
 
@@ -42,7 +47,6 @@ function record(
     index: {
       id: mapId,
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       provenance: { kind: 'catalog', folder: entryId },
       ...extra,
@@ -169,7 +173,7 @@ describe('the map source layer', () => {
     ]);
     const withShipped = [
       ...shipped,
-      { id: 'base-2', fingerprint: TINY_FINGERPRINT, picture: false, minimap: false, ...campaign },
+      { id: 'base-2', fingerprint: TINY_FINGERPRINT, minimap: false, ...campaign },
     ];
     const registry = createMapSourceRegistry({
       shipped: async () => withShipped,

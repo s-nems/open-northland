@@ -9,3 +9,14 @@ export function toInt16(channel: Float32Array): Int16Array {
     out[i] = Math.max(-INT16_SCALE, Math.min(INT16_MAX, Math.round((channel[i] ?? 0) * INT16_SCALE)));
   return out;
 }
+
+/** The channels mixed down to one, each weighted equally. */
+export function mixToMono(channels: readonly Float32Array[]): Float32Array {
+  const [first] = channels;
+  if (first === undefined) return new Float32Array(0);
+  if (channels.length === 1) return first;
+  const mono = new Float32Array(first.length);
+  for (const channel of channels)
+    for (let i = 0; i < mono.length; i++) mono[i] = (mono[i] ?? 0) + (channel[i] ?? 0) / channels.length;
+  return mono;
+}

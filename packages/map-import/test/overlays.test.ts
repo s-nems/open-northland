@@ -4,16 +4,17 @@ import {
   jsonFingerprint,
   type Language,
   MAP_OVERLAY_BASIS_PREFIX_LENGTH,
-  type MapBriefing,
   type MapOverlay,
   OVERLAY_VERSION,
 } from '@open-northland/data';
+import { textLanguages } from '@open-northland/data/map-format';
 import { describe, expect, it, vi } from 'vitest';
-import { type ConvertOptions, convertMapFolder } from '../src/convert.js';
+import { type ConvertedMap, type ConvertOptions, convertMapFolder } from '../src/convert.js';
 import { isMapTextFile } from '../src/layout.js';
 import { mapSourceTextDigest, readMapSourceText } from '../src/overlays.js';
 import { treeOf } from './support/folder.js';
 import { mapDat, plaintextMap, TERRAIN_TABLES } from './support/maps.js';
+import { testOpus } from './support/opus.js';
 
 /**
  * Translation overlays applied by `convertMapFolder`: a map's strings by id and its briefing blocks by
@@ -34,11 +35,22 @@ function briefedMap(extra: Record<string, string | Uint8Array> = {}): ReturnType
   });
 }
 
-/** The text of one rendered briefing page, its lines joined by line breaks. */
-function pageText(briefing: MapBriefing | undefined, lang: Language): string {
-  return (briefing?.texts[lang]?.['0'] ?? [])
+/** The text of the map's briefing page 0 in `lang`, its lines joined by line breaks. */
+function pageText(map: ConvertedMap, lang: Language): string {
+  const page = map.documents.briefing.pages.find((candidate) => candidate.id === 'pg0');
+  return ((page !== undefined && 'converted' in page ? page.converted[lang] : undefined) ?? [])
     .flatMap((block) => (block.kind === 'text' ? [block.text] : []))
     .join('\n');
+}
+
+/** The map's strings in `lang`, by string id. */
+function stringsIn(map: ConvertedMap, lang: Language): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(map.documents.strings.texts).flatMap(([id, text]) => {
+      const value = text[lang];
+      return value === undefined ? [] : [[id.slice(1), value]];
+    }),
+  );
 }
 
 const POLISH_DIGEST = (async () => {
@@ -70,6 +82,7 @@ async function convert(
   const mapOverlays = vi.fn((_digest: string) => overlays);
   const options: ConvertOptions = {
     terrainTables: TERRAIN_TABLES,
+    opus: testOpus,
     provenance: 'mod',
     rootName: 'Wyprawa',
     overlays: { mapOverlays, allowSourceLanguages },
@@ -126,10 +139,10 @@ describe('convertMapFolder with translation overlays', () => {
     expect(mapOverlays).toHaveBeenCalledOnce();
     expect(mapOverlays).toHaveBeenCalledWith(bytesToHex(sha256(mapDat())));
     expect(map.datDigest).toBe(bytesToHex(sha256(mapDat())));
-    expect(map.strings?.chs).toEqual({ '0': '北行' });
+    expect(stringsIn(map, 'chs')).toEqual({ '0': '北行' });
     expect(map.meta.name).toEqual({ pol: 'Wyprawa', chs: '北行' });
-    expect(pageText(map.briefing, 'chs')).toBe('Na polnoc\n船在等待');
-    expect(pageText(map.briefing, 'pol')).toBe('Na polnoc\nStatki czekaja');
+    expect(pageText(map, 'chs')).toBe('Na polnoc\n船在等待');
+    expect(pageText(map, 'pol')).toBe('Na polnoc\nStatki czekaja');
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: false }]);
     expect(warnings).toEqual([]);
   });
@@ -144,7 +157,7 @@ describe('convertMapFolder with translation overlays', () => {
       briefings: { title: '北方' },
     });
     const { map } = await convert(tree, new Map([['cht', [cht]]]));
-    expect(pageText(map.briefing, 'cht')).toBe('北方\nStatki czekaja');
+    expect(pageText(map, 'cht')).toBe('北方\nStatki czekaja');
     expect(map.overlays).toEqual([{ lang: 'cht', status: 'applied', stale: false }]);
   });
 
@@ -152,7 +165,7 @@ describe('convertMapFolder with translation overlays', () => {
     const tree = briefedMap({ 'text/eng/strings.ini': '[text]\nstring "Voyage"\n' });
     const eng = await overlay({ strings: { '0': 'North' } });
     const { map, warnings } = await convert(tree, new Map([['eng', [eng]]]));
-    expect(map.strings?.eng).toEqual({ '0': 'Voyage' });
+    expect(stringsIn(map, 'eng')).toEqual({ '0': 'Voyage' });
     expect(map.overlays).toEqual([{ lang: 'eng', status: 'redundant' }]);
     expect(warnings).toEqual([expect.stringContaining('translation overlay eng redundant')]);
   });
@@ -163,7 +176,7 @@ describe('convertMapFolder with translation overlays', () => {
       briefings: { body: 'Statki juz czekaja' },
     });
     const refused = await convert(briefedMap(), new Map([['pol', [pol]]]), false);
-    expect(refused.map.strings?.pol).toEqual({ '0': 'Wyprawa', '1': 'Opis' });
+    expect(stringsIn(refused.map, 'pol')).toEqual({ '0': 'Wyprawa', '1': 'Opis' });
     expect(refused.map.overlays).toEqual([{ lang: 'pol', status: 'refused' }]);
     expect(refused.warnings).toEqual([expect.stringContaining('translation overlay pol refused')]);
 
@@ -178,15 +191,15 @@ describe('convertMapFolder with translation overlays', () => {
       briefings: { body: 'Statki juz czekaja' },
     });
     const { map } = await convert(briefedMap(), new Map([['pol', [pol]]]));
-    expect(map.strings?.pol).toEqual({ '0': 'Wyprawa na polnoc', '1': 'Opis' });
+    expect(stringsIn(map, 'pol')).toEqual({ '0': 'Wyprawa na polnoc', '1': 'Opis' });
     expect(map.meta.description).toEqual({ pol: 'Opis' });
-    expect(pageText(map.briefing, 'pol')).toBe('Na polnoc\nStatki juz czekaja');
+    expect(pageText(map, 'pol')).toBe('Na polnoc\nStatki juz czekaja');
   });
 
   it('applies an overlay written against other source text and reports its basis stale', async () => {
     const chs = await overlay({ basis: { lang: 'pol', digest: '0'.repeat(64) }, strings: { '1': '说明' } });
     const { map, warnings } = await convert(briefedMap(), new Map([['chs', [chs]]]));
-    expect(map.strings?.chs).toEqual({ '1': '说明' });
+    expect(stringsIn(map, 'chs')).toEqual({ '1': '说明' });
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: true }]);
     expect(warnings).toEqual([expect.stringContaining('translation overlay chs stale')]);
   });
@@ -195,12 +208,12 @@ describe('convertMapFolder with translation overlays', () => {
     const chs = await overlay({ strings: { '0': '北行', '1': '说明' } });
     const edit = await overlay({ strings: { '1': '新说明' } });
     const { map, warnings } = await convert(briefedMap(), new Map([['chs', [{ ...chs, edit }]]]));
-    expect(map.strings?.chs).toEqual({ '0': '北行', '1': '新说明' });
+    expect(stringsIn(map, 'chs')).toEqual({ '0': '北行', '1': '新说明' });
     expect(warnings).toEqual([]);
 
     const stale = { ...edit, basis: { lang: 'pol', digest: '0'.repeat(64) } } as const;
     const leftOut = await convert(briefedMap(), new Map([['chs', [{ ...chs, edit: stale }]]]));
-    expect(leftOut.map.strings?.chs).toEqual({ '0': '北行', '1': '说明' });
+    expect(stringsIn(leftOut.map, 'chs')).toEqual({ '0': '北行', '1': '说明' });
     expect(leftOut.warnings).toEqual([
       expect.stringContaining('translation overlay chs edit left out: its pol basis text changed'),
     ]);
@@ -221,8 +234,8 @@ describe('convertMapFolder with translation overlays', () => {
 
     const { map } = await convert(corrected, new Map([['chs', [chs]]]), false, fixes);
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: false }]);
-    expect(map.strings?.pol).toEqual({ '0': 'Wyprawa', '1': 'Opis poprawiony' });
-    expect(pageText(map.briefing, 'pol')).toBe('Na poludnie\nStatki czekaja');
+    expect(stringsIn(map, 'pol')).toEqual({ '0': 'Wyprawa', '1': 'Opis poprawiony' });
+    expect(pageText(map, 'pol')).toBe('Na poludnie\nStatki czekaja');
 
     const unaware = await convert(corrected, new Map([['chs', [chs]]]), false);
     expect(unaware.map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: true }]);
@@ -231,7 +244,7 @@ describe('convertMapFolder with translation overlays', () => {
   it('records no outcome for a map without overlays', async () => {
     const { map } = await convert(briefedMap(), new Map());
     expect(map.overlays).toEqual([]);
-    expect(Object.keys(map.strings ?? {})).toEqual(['pol']);
+    expect(textLanguages(map.documents.strings)).toEqual(['pol']);
   });
 });
 
@@ -262,7 +275,7 @@ describe('convertMapFolder with copies of one map.dat that ship other text', () 
     const other = await convert(second, overlays);
 
     expect(first.map.datDigest).toBe(other.map.datDigest);
-    expect([first.map.strings?.chs, other.map.strings?.chs]).toEqual([
+    expect([stringsIn(first.map, 'chs'), stringsIn(other.map, 'chs')]).toEqual([
       { '0': '北行' },
       { '0': '第二次北行' },
     ]);
@@ -281,7 +294,10 @@ describe('convertMapFolder with copies of one map.dat that ship other text', () 
     const first = await convert(briefedMap(), overlays);
     const other = await convert(copy('Druga wyprawa'), overlays);
 
-    expect([first.map.strings?.chs, other.map.strings?.chs]).toEqual([{ '0': '北行' }, { '0': '北行' }]);
+    expect([stringsIn(first.map, 'chs'), stringsIn(other.map, 'chs')]).toEqual([
+      { '0': '北行' },
+      { '0': '北行' },
+    ]);
     expect(first.map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: false }]);
     expect(other.map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: true }]);
     expect(other.warnings).toEqual([expect.stringContaining('translation overlay chs stale')]);
@@ -301,7 +317,7 @@ describe('convertMapFolder with copies of one map.dat that ship other text', () 
 
     const { map, warnings } = await convert(copy('Trzecia wyprawa'), overlays);
 
-    expect(map.strings?.chs).toBeUndefined();
+    expect(textLanguages(map.documents.strings)).not.toContain('chs');
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'ambiguous', candidates: bases }]);
     expect(warnings).toEqual([
       expect.stringContaining(
@@ -319,7 +335,7 @@ describe('convertMapFolder with an edit whose basis text changed', () => {
       strings: { '0': 'Wyprawa na polnoc' },
     });
     const { map, warnings } = await convert(briefedMap(), new Map([['pol', [pol]]]));
-    expect(map.strings?.pol).toEqual({ '0': 'Wyprawa', '1': 'Opis' });
+    expect(stringsIn(map, 'pol')).toEqual({ '0': 'Wyprawa', '1': 'Opis' });
     expect(map.overlays).toEqual([{ lang: 'pol', status: 'outdated' }]);
     expect(warnings).toEqual([expect.stringContaining('translation overlay pol left out: the edit')]);
   });

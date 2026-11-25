@@ -1,6 +1,7 @@
-import { jsonFingerprint, mapStringLanguages } from '@open-northland/data';
+import { jsonFingerprint } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import type { MapConversionView } from '@open-northland/data/map-format';
+import { type MapConversionView, textLanguages } from '@open-northland/data/map-format';
+import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type ConvertProgress,
   convertMapTree,
@@ -13,7 +14,7 @@ import {
   terrainTables,
   treeFromFolder,
 } from '@open-northland/map-import';
-import { isMapFileSuffix, MAP_FILE_SUFFIXES, type MapFileSuffix } from '../map-source/files.js';
+import { isMapFileSuffix, type MapFileSuffix } from '../map-source/files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap } from '../map-source/installed.js';
 import { checkedLocalInput, type LocalMapInput, localInputBytes } from './input.js';
 import { LOCAL_SOURCE_VERSION, type LocalSourceRecord, type RetainedLocalSource } from './source.js';
@@ -31,6 +32,8 @@ export interface PreparedLocalImport {
 
 export interface LocalConversionOptions {
   readonly unrarWasm?: OpenOptions['unrarWasm'];
+  /** The encoder a map's recordings convert with, asked for only once a map holds one. */
+  readonly opus: () => Promise<OggOpusEncoder>;
   readonly onProgress?: (progress: LocalImportProgress) => void;
   readonly previous?: LocalSourceRecord;
   readonly knownSources?: readonly LocalSourceRecord[];
@@ -87,6 +90,7 @@ export async function prepareLocalImport(
   const converted = await convertMapTree(tree, {
     provenance: 'user',
     terrainTables: terrainTables(options.view),
+    opus: options.opus,
     rootName: input.kind === 'archive' ? sourceName.replace(/\.[^.]+$/, '') || 'map' : sourceName,
     onProgress: (conversion) => progress({ phase: 'converting', conversion }),
     onWarning: (message) => warnings.push(message),
@@ -116,20 +120,10 @@ export async function prepareLocalImport(
     const renamed = renamedMap(map, mapId);
     const { index } = renamed;
     const files = new Map<MapFileSuffix, Uint8Array>();
-    const emitted = mapFiles(renamed);
-    for (const suffix of MAP_FILE_SUFFIXES) {
-      const file = emitted.get(`${mapId}${suffix}`);
-      if (file !== undefined)
-        files.set(suffix, typeof file === 'string' ? new TextEncoder().encode(file) : file);
-    }
-    for (const [name, bytes] of map.pictures) {
-      const suffix = `.pictures-${name}`;
-      if (!isMapFileSuffix(suffix)) throw new Error('Invalid briefing picture name');
-      files.set(suffix, bytes);
-    }
-    for (const [suffix, bytes] of map.voices) {
-      if (!isMapFileSuffix(suffix)) throw new Error('Invalid briefing voice name');
-      files.set(suffix, bytes);
+    for (const [name, file] of mapFiles(renamed)) {
+      const suffix = name.slice(mapId.length);
+      if (!isMapFileSuffix(suffix)) throw new Error(`Invalid map file ${name}`);
+      files.set(suffix, typeof file === 'string' ? new TextEncoder().encode(file) : file);
     }
     return {
       record: {
@@ -139,7 +133,7 @@ export async function prepareLocalImport(
         entryId,
         fingerprint: index.fingerprint,
         irVersion: options.irVersion ?? IR_VERSION,
-        languages: mapStringLanguages(map.strings),
+        languages: textLanguages(renamed.documents.strings),
         index,
         installedAt: options.installedAt,
         size: [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0),

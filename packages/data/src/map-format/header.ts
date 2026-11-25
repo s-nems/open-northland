@@ -47,3 +47,25 @@ export function headerMismatch(header: Header, expected: DocumentPlace): HeaderM
   if (subMap !== expected.subMap) return { field: 'subMap', expected: expected.subMap, found: subMap };
   return null;
 }
+
+/** A document read on its own: as its schema parses it when its header places it where it was read,
+ *  otherwise what is wrong with it. */
+export type PlacedDocument<Doc> =
+  | { readonly ok: true; readonly document: Doc }
+  | { readonly ok: false; readonly problem: string };
+
+/** The schema a document of one kind parses by. */
+export type DocumentSchema<Doc> = z.ZodType<Doc>;
+
+/** `raw` read as the document `place` names, by `schema`. */
+export function placedDocument<Doc extends { readonly header: Header }>(
+  schema: DocumentSchema<Doc>,
+  raw: unknown,
+  place: DocumentPlace,
+): PlacedDocument<Doc> {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) return { ok: false, problem: z.prettifyError(parsed.error) };
+  const misplaced = headerMismatch(parsed.data.header, place);
+  if (misplaced === null) return { ok: true, document: parsed.data };
+  return { ok: false, problem: `its header names ${misplaced.field} ${misplaced.found ?? 'none'}` };
+}

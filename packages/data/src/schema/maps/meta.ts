@@ -33,9 +33,9 @@ export const MapMode = z.strictObject({
 });
 export type MapMode = z.infer<typeof MapMode>;
 
-/** A map's metadata sidecar: optional strings, music and menu listing, and the provenance the
- *  pipeline always writes (a hand-edited sidecar without it counts as unknown). Not strict, so a
- *  newer sidecar with an extra field still loads. */
+/** What a converter reads off an original map folder for the menu: its name, description, music and
+ *  listing, and where the folder came from. The listing row takes these fields; the map's served meta
+ *  is the format's meta document. */
 export const MapMeta = z.object({
   provenance: MapProvenance.optional(),
   campaign: z.object({ campaignId: z.number().int(), missionId: z.number().int() }).optional(),

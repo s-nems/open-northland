@@ -29,7 +29,7 @@ const page = (...names: string[]): string =>
   names.map((name) => `<picture:$local$\\graphics\\${name}>`).join('\n');
 
 describe('resolvePagePictures', () => {
-  it('emits a picture under its source digest, keying index 0 to nothing', async () => {
+  it('emits a picture under the digest of its PNG, keying index 0 to nothing', async () => {
     const { path: out } = await makeTempDir('hypertext-pictures');
     const { path: src } = await makeTempDir('hypertext-pictures-src');
     await writeFileWithParents(join(src, 'keyed.pcx'), KEYED_PCX);
@@ -42,9 +42,11 @@ describe('resolvePagePictures', () => {
       'test',
     );
 
-    const digest = createHash('sha256').update(KEYED_PCX).digest('hex').slice(0, 16);
+    const [file = ''] = await readdir(join(out, HYPERTEXT_PICTURES_DIR));
+    const bytes = await readFile(join(out, HYPERTEXT_PICTURES_DIR, file));
+    const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
     expect(picture('keyed.pcx')).toEqual({ kind: 'picture', file: `${digest}.png`, width: 3, height: 2 });
-    const png = await decodePng(await readFile(join(out, HYPERTEXT_PICTURES_DIR, `${digest}.png`)));
+    const png = await decodePng(bytes);
     const alpha = [...png.rgba.filter((_, i) => i % 4 === 3)];
     expect(alpha).toEqual([0, 0, 0, 255, 255, 255]);
   });

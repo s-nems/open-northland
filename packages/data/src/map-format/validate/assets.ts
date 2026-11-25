@@ -1,5 +1,5 @@
-import { assetIdOf, assetTypeOf } from '../assets.js';
-import type { MapAssetFile, MapDocuments } from '../files.js';
+import { type Asset, assetIdOf, assetTypeOf } from '../assets.js';
+import type { MapAssetFile } from '../files.js';
 import { type FindingDocument, Findings, type MapRefusal, refusal } from './findings.js';
 
 const META: FindingDocument = { document: 'meta', subMap: null };
@@ -10,11 +10,11 @@ const META: FindingDocument = { document: 'meta', subMap: null };
  * a file of that type does. Unlisted files are ignored.
  */
 export function assetRefusals(
-  map: MapDocuments,
+  assets: readonly Asset[],
   files: ReadonlyMap<string, MapAssetFile>,
 ): Findings<MapRefusal> {
   const refusals = new Findings<MapRefusal>();
-  for (const [index, listed] of map.meta.assets.entries()) {
+  for (const [index, listed] of assets.entries()) {
     const path = ['assets', index];
     const asset = listed.id;
     const file = files.get(asset);

@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../../../formats/test/fixtures/c2m.js';
 import { rampPalette } from '../../../../formats/test/fixtures/palette.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
+import { testOpus } from '../../../../map-import/test/support/opus.js';
 import { prepareLocalImport } from '../../../src/content/local-import/convert.js';
 import { checkedLocalInput, type LocalMapInput } from '../../../src/content/local-import/input.js';
 import { installLocalMap, reconvertLocalMap } from '../../../src/content/local-import/install.js';
@@ -36,7 +37,7 @@ function input(name = 'Pierwsza'): LocalMapInput {
 }
 const convert = (
   request: Parameters<typeof import('../../../src/content/local-import/client.js').convertLocalMap>[0],
-) => prepareLocalImport(request.input, request);
+) => prepareLocalImport(request.input, { ...request, opus: testOpus });
 
 describe('local conversion and retained sources', () => {
   it('imports synthetic ZIP, editor export and folder with user provenance', async () => {
@@ -54,7 +55,11 @@ describe('local conversion and retained sources', () => {
       },
     ];
     for (const source of inputs) {
-      const result = await prepareLocalImport(source, { view: CONVERSION_VIEW, installedAt: 1 });
+      const result = await prepareLocalImport(source, {
+        view: CONVERSION_VIEW,
+        opus: testOpus,
+        installedAt: 1,
+      });
       expect(result.maps).toHaveLength(1);
       expect(result.maps[0]?.record.index.provenance?.kind).toBe('user');
       expect(result.maps[0]?.record.languages).toEqual(['pol']);
@@ -142,6 +147,7 @@ describe('local conversion and retained sources', () => {
     if (retained === null) throw new Error('Missing retained source');
     const rebuilt = await prepareLocalImport(retained.input, {
       view: CONVERSION_VIEW,
+      opus: testOpus,
       previous: retained.record,
       installedAt: 3,
     });
@@ -150,7 +156,11 @@ describe('local conversion and retained sources', () => {
 
   it('counts retained bytes, protects local entries and preserves the old pack on failure', async () => {
     const backing = memoryInstalledStorage();
-    const prepared = await prepareLocalImport(input(), { view: CONVERSION_VIEW, installedAt: 1 });
+    const prepared = await prepareLocalImport(input(), {
+      view: CONVERSION_VIEW,
+      opus: testOpus,
+      installedAt: 1,
+    });
     const cost = prepared.source.record.size + prepared.maps.reduce((sum, map) => sum + map.record.size, 0);
     const store = createInstalledMapStore(backing.storage, { budget: cost });
     await store.install(prepared.source.record.entryId, prepared.maps, prepared.source);
@@ -181,7 +191,7 @@ describe('local conversion and retained sources', () => {
       store.install('catalog', [{ record: catalog, files: firstMap.files }]),
     ).rejects.toBeInstanceOf(MapStorageFullError);
   });
-  it('keeps and serves decoded briefing pictures and spoken lines with the generated files', async () => {
+  it('keeps and serves the converted pictures and recordings with the generated files', async () => {
     const files = bytes();
     files['mission.inc'] = new TextEncoder().encode('[MissionData]\nresult "PlayCutscene" 0 1\n');
     files['text/pol/briefings/briefings.txt'] = new TextEncoder().encode(
@@ -190,7 +200,7 @@ describe('local conversion and retained sources', () => {
     files['text/pol/briefings/0000.hlt'] = new TextEncoder().encode(
       '<onscreencallback:2000,1,0>\n<picture:$local$\\graphics\\map.pcx>',
     );
-    // Two silent samples of mono 8-bit PCM at 22050 Hz, which the narration decodes.
+    // Two silent samples of mono 8-bit PCM at 22050 Hz, which convert to a recording.
     files['sfx/pol/0001.wav'] = Uint8Array.from(
       'RIFF&\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x22\x56\0\0\0\0\0\0\x01\0\x08\0data\x02\0\0\0\x80\x80',
       (c) => c.charCodeAt(0),
@@ -209,21 +219,25 @@ describe('local conversion and retained sources', () => {
     );
     const [map] = prepared.maps;
     if (map === undefined) throw new Error('Missing pictured map');
-    const suffix = map.record.suffixes.find((suffix) => suffix.startsWith('.pictures-'));
-    expect(suffix).toBeDefined();
-    const response = await store.fetchFor(map.record)(`/maps/${map.record.mapId}${suffix}`);
+    const picture = map.record.suffixes.find((suffix) => suffix.endsWith('.png'));
+    const response = await store.fetchFor(map.record)(`/maps/${map.record.mapId}${picture}`);
     expect(response.headers.get('content-type')).toBe('image/png');
     expect(new Uint8Array(await response.arrayBuffer()).slice(1, 4)).toEqual(new TextEncoder().encode('PNG'));
-    const voice = await store.fetchFor(map.record)(`/maps/${map.record.mapId}.voice-pol-0001.wav`);
-    expect(voice.headers.get('content-type')).toBe('audio/wav');
-    expect(map.record.index.voices).toEqual(['.voice-pol-0001.wav']);
+    const recording = map.record.suffixes.find((suffix) => suffix.endsWith('.ogg'));
+    const voice = await store.fetchFor(map.record)(`/maps/${map.record.mapId}${recording}`);
+    expect(voice.headers.get('content-type')).toBe('audio/ogg');
+    expect(map.record.index.narration).toEqual(['pol']);
     expect(map.record.size).toBe([...map.files.values()].reduce((sum, data) => sum + data.byteLength, 0));
     await store.remove(map.record.entryId);
     expect(backing.files.size).toBe(0);
   });
 
   it('uses the retained source identity after decoder changes, including a renamed archive', async () => {
-    const first = await prepareLocalImport(input(), { view: CONVERSION_VIEW, installedAt: 1 });
+    const first = await prepareLocalImport(input(), {
+      view: CONVERSION_VIEW,
+      opus: testOpus,
+      installedAt: 1,
+    });
     const entryId = 'user-previous-decoder';
     const previous = {
       ...first.source.record,
@@ -233,6 +247,7 @@ describe('local conversion and retained sources', () => {
     const renamed = { ...input(), name: 'renamed.zip' };
     const result = await prepareLocalImport(renamed, {
       view: CONVERSION_VIEW,
+      opus: testOpus,
       installedAt: 2,
       knownSources: [previous],
     });
@@ -240,6 +255,7 @@ describe('local conversion and retained sources', () => {
     expect(result.source.record.maps).toEqual(previous.maps);
     const again = await prepareLocalImport(result.source.input, {
       view: CONVERSION_VIEW,
+      opus: testOpus,
       installedAt: 3,
       previous: result.source.record,
     });
@@ -248,7 +264,11 @@ describe('local conversion and retained sources', () => {
 
   it('serializes budget decisions made by two stores sharing storage', async () => {
     const backing = memoryInstalledStorage();
-    const prepared = await prepareLocalImport(input(), { view: CONVERSION_VIEW, installedAt: 1 });
+    const prepared = await prepareLocalImport(input(), {
+      view: CONVERSION_VIEW,
+      opus: testOpus,
+      installedAt: 1,
+    });
     const [map] = prepared.maps;
     if (map === undefined) throw new Error('Missing fixture');
     const cost = prepared.source.record.size + map.record.size;
@@ -369,9 +389,7 @@ describe('local conversion and retained sources', () => {
     const readSource = vi.spyOn(store, 'readSource').mockImplementation(() => new Promise(() => {}));
     const registry = createMapSourceRegistry({
       store: () => store,
-      shipped: async () => [
-        { id: 'healthy', fingerprint: record.fingerprint, picture: false, minimap: false },
-      ],
+      shipped: async () => [{ id: 'healthy', fingerprint: record.fingerprint, minimap: false }],
       irVersion: IR_VERSION,
     });
     const maps = await registry.sources();

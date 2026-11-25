@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LANGUAGES, type Language } from '../languages.js';
 import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
@@ -22,3 +23,9 @@ export const StringsDocument = boundedLists(
   }),
 );
 export type StringsDocument = z.infer<typeof StringsDocument>;
+
+/** The languages any text of `strings` is written in, in registry order. */
+export function textLanguages(strings: StringsDocument): Language[] {
+  const written = new Set(Object.values(strings.texts).flatMap((text) => Object.keys(text)));
+  return LANGUAGES.filter((language) => written.has(language));
+}

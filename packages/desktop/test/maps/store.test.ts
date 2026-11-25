@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDesktopMapStore } from '../../src/maps/store.js';
 
+/** A menu picture named by its asset id, as the app's store names one. */
+const PICTURE = '.asset-0123456789abcdef.png';
+
 const pack = (mapId: string, text: string) => ({
   record: { mapId, revision: randomUUID() },
   files: [['.json', new TextEncoder().encode(text)]] as const,
@@ -23,7 +26,7 @@ describe('desktop installed packs', () => {
     await store.commit([], [first]);
     const snapshot = await store.readMap('cn-a');
     expect(await store.readFile('cn-a', '.json')).toEqual(first.files[0][1]);
-    expect(await store.readFile('cn-a', '.png')).toBeNull();
+    expect(await store.readFile('cn-a', PICTURE)).toBeNull();
     expect(() => store.readFile('cn-a', '/../escape')).toThrow(/suffix/);
     const second = pack('cn-a', 'new');
     const other = pack('cn-b', 'other');
@@ -42,11 +45,11 @@ describe('desktop installed packs', () => {
     const store = createDesktopMapStore(root);
     const map = pack('cn-a', 'terrain');
     const png = new Uint8Array([137, 80, 78, 71]);
-    await store.commit([], [{ ...map, files: [...map.files, ['.png', png]] }]);
+    await store.commit([], [{ ...map, files: [...map.files, [PICTURE, png]] }]);
     const [folder] = await readdir(join(root, 'files'));
     if (folder === undefined) throw new Error('Missing installed generation');
     await rm(join(root, 'files', folder, 'cn-a.json'));
-    expect(await store.readFile('cn-a', '.png')).toEqual(png);
+    expect(await store.readFile('cn-a', PICTURE)).toEqual(png);
     await expect(store.readMap('cn-a')).rejects.toThrow();
   });
 
@@ -132,7 +135,7 @@ it('discards obsolete catalogue-only manifests but refuses damaged current sourc
     const map = pack('catalogue-reinstall', 'terrain');
     await store.commit([], [map]);
     expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
-    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 2, maps: [] }));
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 3, maps: [] }));
     await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
   } finally {
     await rm(root, { recursive: true, force: true });

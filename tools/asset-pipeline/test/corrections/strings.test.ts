@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { StringsDocument } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
@@ -235,7 +236,18 @@ describe('map string corrections', () => {
     await writeFile(file, JSON.stringify(entries));
     const corrections = await loadMapStringCorrections(file);
     await convertMapDatTree({ data: temp.game, mapStringCorrections: corrections }, temp.out, TERRAIN_TABLES);
-    const strings = JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.strings.json`), 'utf8'));
+    const { texts } = StringsDocument.parse(
+      JSON.parse(await readFile(join(temp.out, `maps/${MAP_ID}.strings.json`), 'utf8')),
+    );
+    // Each language's texts by string id, as the folder's tables held them.
+    const strings: Record<string, Record<string, string>> = {};
+    for (const [id, text] of Object.entries(texts)) {
+      for (const [lang, value] of Object.entries(text)) {
+        const table = strings[lang] ?? {};
+        table[id.slice(1)] = value;
+        strings[lang] = table;
+      }
+    }
     return { strings, corrections };
   };
 

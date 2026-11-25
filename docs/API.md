@@ -104,8 +104,9 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 
-Map suffixes: `.json`, `.meta.json`, `.strings.json`, `.script.json`, `.briefing.json`, `.png` and
-`.pictures-<16hex>.png`. Schemas live in `packages/data`.
+Map suffixes: `.json`, `.meta.json`, `.strings.json`, `.script.json`, `.briefing.json`, and
+`.asset-<16hex>.png` and `.asset-<16hex>.ogg` for the pictures and recordings the meta document lists.
+Schemas live in `packages/data`.
 
 HTTP behavior:
 

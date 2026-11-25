@@ -22,7 +22,6 @@ function record(mapId: string, entryId: string, installedAt: number, size: numbe
     index: {
       id: mapId,
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       provenance: { kind: 'catalog', folder: entryId },
     },

@@ -19,7 +19,7 @@ describe('localized map text', () => {
     dir.write(`text/${lang}/briefings/briefings.txt`, `[blockstart:${raw}]\n${raw}\n[blockend:${raw}]`);
     dir.write(`text/${lang}/briefings/0500.hlt`, `<include:$local$\\briefings.txt,${raw},1>\n${raw}`);
     const resolved = await resolveMapBriefing(dir.folder, [500]);
-    expect(resolved?.briefing.texts[lang]?.['500']).toEqual([
+    expect(resolved?.pages[lang]?.['500']).toEqual([
       { kind: 'text', style: 'body', text: `${text}\n${text}` },
     ]);
   });

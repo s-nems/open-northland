@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MapMeta } from '@open-northland/data';
+import { MetaDocument } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TERRAIN_TABLES } from '../../../../packages/map-import/test/support/maps.js';
@@ -111,9 +111,9 @@ describe('convertCampaignStage', () => {
     const id = campaignMapId(CAMPAIGN, MAP);
     expect(result.maps.map((map) => map.id)).toEqual([id]);
 
-    const meta = MapMeta.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
-    expect(meta.name).toEqual({ pol: 'Pierwsza wyprawa', eng: 'First voyage' });
-    expect(meta.campaign).toEqual({ campaignId: CAMPAIGN_SLOT, missionId: MISSION_SLOT });
+    const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
+    expect(meta.title).toEqual({ pol: 'Pierwsza wyprawa', eng: 'First voyage' });
+    expect(meta.listing.campaign).toEqual({ campaign: CAMPAIGN_SLOT, mission: MISSION_SLOT });
 
     const [campaign] = result.index.campaigns;
     expect(campaign).toMatchObject({
@@ -156,8 +156,8 @@ describe('convertCampaignStage', () => {
     await convertCampaignStage(roots, pack, [source()], out, new Set(), TERRAIN_TABLES);
 
     const id = campaignMapId(CAMPAIGN, MAP);
-    const meta = MapMeta.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
-    expect(meta.name).toEqual({ pol: 'Druga wyprawa', eng: 'First voyage' });
+    const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
+    expect(meta.title).toEqual({ pol: 'Druga wyprawa', eng: 'First voyage' });
     expect(() => roots.corrections.assertApplied()).not.toThrow();
   });
 

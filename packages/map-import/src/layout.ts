@@ -43,11 +43,18 @@ const HLT_PAGE_DIGITS = 4;
 const HLT_EXTENSION = '.hlt';
 /** A briefing's spoken lines, `sfx/<lang>/NNNN.wav` beside `text/`. */
 export const VOICE_DIR = 'sfx';
-const VOICE_FILE = /^\d{4,}\.wav$/;
+const VOICE_FILE_DIGITS = 4;
+const VOICE_EXTENSION = '.wav';
+const VOICE_FILE = new RegExp(`^\\d{${VOICE_FILE_DIGITS},}\\${VOICE_EXTENSION}$`);
 
 /** The `NNNN.hlt` page file name of one cutscene id. */
 export function hltPageFile(id: number): string {
   return `${String(id).padStart(HLT_PAGE_DIGITS, '0')}${HLT_EXTENSION}`;
+}
+
+/** The `NNNN.wav` file name of one clip inside `sfx/<lang>/`. */
+export function voiceClipFile(clip: number): string {
+  return `${String(clip).padStart(VOICE_FILE_DIGITS, '0')}${VOICE_EXTENSION}`;
 }
 
 const MAP_FOLDER_FILES: ReadonlySet<string> = new Set([

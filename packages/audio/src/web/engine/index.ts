@@ -34,7 +34,6 @@ export {
   type NarrationRate,
   type NarrationState,
   type NarrationStatus,
-  narratable,
 } from './narration.js';
 export { CLICK_FREE_RAMP_S } from './ramps.js';
 export {

@@ -31,7 +31,7 @@ import {
   PROLIFIC_AUTHOR_MIN_MAPS,
   queryRows,
 } from '../../../../src/entries/main-menu/catalogue/query.js';
-import { catalogEntry, TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
+import { catalogEntry, MENU_PICTURE, TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 import { seats } from '../../../support/mock-catalogue-api.js';
 
 const catalogueRow = (
@@ -71,7 +71,6 @@ function installed(
     index: {
       id: mapId,
       fingerprint: TINY_FINGERPRINT,
-      picture: false,
       minimap: false,
       provenance: { kind: 'catalog', folder: entryId },
     },
@@ -233,7 +232,7 @@ describe('catalogue rows against the shipped maps', () => {
   const shippedRow = (id: string, fingerprint = TINY_FINGERPRINT) => ({
     id,
     fingerprint,
-    picture: true,
+    picture: MENU_PICTURE,
     minimap: true,
     name: { pol: id.toUpperCase() },
   });

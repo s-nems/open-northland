@@ -1,13 +1,12 @@
 import {
-  type MapBriefing,
   type MapMeta,
   type MapProvenance,
   MapScript,
-  MapStrings,
   type MapsIndexEntry,
   mapDocumentsFingerprint,
 } from '@open-northland/data';
-import type { TerrainDocument } from '@open-northland/data/map-format';
+import type { AssetId, MapAssetFile, TerrainDocument } from '@open-northland/data/map-format';
+import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type CifDecodeBudget,
   type CifDecodeLimits,
@@ -24,8 +23,9 @@ import {
 } from '@open-northland/formats/ini';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { additionsMeta, readMapAdditions, scriptWithModules, terrainWithObjectEdits } from './additions.js';
-import { cutsceneIdsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
+import { cutsceneIdsOf, narratedLanguages, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
 import { sha256Hex } from './digest.js';
+import { type ConvertedDocuments, liftMapDocuments } from './documents.js';
 import { errorMessage, MapImportError } from './errors.js';
 import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { findMapFolders, mapIdFromFolderName } from './folders.js';
@@ -40,11 +40,12 @@ import {
   overlayStringTables,
   planMapOverlays,
 } from './overlays.js';
+import type { EncodedPicture } from './pictures.js';
 import { resolveMapScript } from './script.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
 import { liftTerrain, type TerrainTables } from './terrain/lift.js';
 import type { MapTree } from './tree.js';
-import { resolveBriefingVoices } from './voices.js';
+import { convertBriefingVoices } from './voices.js';
 
 export type MapProvenanceKind = MapProvenance['kind'];
 
@@ -103,6 +104,8 @@ export interface ConvertOptions {
   ) => MapDatTerrainFile['objects'];
   /** The content tables the terrain lift reads, built once from the conversion view (`terrainTables`). */
   readonly terrainTables: TerrainTables;
+  /** The encoder a map's recordings convert with, asked for only once a map holds one. */
+  readonly opus: () => Promise<OggOpusEncoder>;
   readonly onProgress?: (progress: ConvertProgress) => void;
   /** Recoverable problems: an unreadable optional file or layer, which the map then goes without. */
   readonly onWarning?: (message: string) => void;
@@ -128,22 +131,16 @@ export interface ConvertedMap {
   readonly folder: string;
   /** `maps/<id>.json`. */
   readonly terrainDocument: TerrainDocument;
-  /** `maps/<id>.meta.json`. */
+  /** What the folder's header says for the menu, which its listing row reads. */
   readonly meta: MapMeta;
-  /** `maps/<id>.strings.json`, when the folder ships a string table. */
-  readonly strings?: MapStrings;
   /** `maps/<id>.script.json`, when the map ships a decodable script; it carries the authored units. */
   readonly script?: MapScript;
-  /** `maps/<id>.briefing.json`, when a mission result opens a page the folder ships. */
-  readonly briefing?: MapBriefing;
-  /** `maps/<id>.png`, the authored menu picture. */
-  readonly picture?: Uint8Array;
+  /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
+  readonly documents: ConvertedDocuments;
+  /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name. */
+  readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
   /** `maps/<id>.map.png`, the minimap rasterized from the terrain. */
   readonly minimap?: Uint8Array;
-  /** The briefing pages' pictures by file name, served from `gui/hypertext/`. */
-  readonly pictures: ReadonlyMap<string, Uint8Array>;
-  /** `maps/<id><suffix>`: the briefing's spoken lines the folder ships, by `briefingVoiceSuffix`. */
-  readonly voices: ReadonlyMap<string, Uint8Array>;
   /** The map's `maps-index.json` row. */
   readonly index: MapsIndexEntry;
   /** The `[StaticObjects]` verbs the decoder skipped because it does not know them, sorted. */
@@ -154,14 +151,20 @@ export interface ConvertedMap {
   readonly overlays: readonly MapOverlayOutcome[];
 }
 
-/** `map` under the id `id`: its index row and its terrain document's header take the id too. */
+/** `map` under the id `id`: its index row and its documents' headers take the id too. */
 export function renamedMap(map: ConvertedMap, id: string): ConvertedMap {
   const { terrainDocument } = map;
+  const { meta, strings, briefing } = map.documents;
   return {
     ...map,
     id,
     index: { ...map.index, id },
     terrainDocument: { ...terrainDocument, header: { ...terrainDocument.header, map: id } },
+    documents: {
+      meta: { ...meta, header: { ...meta.header, map: id }, identity: { ...meta.identity, id } },
+      strings: { ...strings, header: { ...strings.header, map: id } },
+      briefing: { ...briefing, header: { ...briefing.header, map: id } },
+    },
   };
 }
 
@@ -334,14 +337,12 @@ export async function convertMapFolder(
     folder.warn(`unknown [StaticObjects] verb(s) skipped: ${unknownStaticVerbs.join(', ')}`);
   }
 
-  const strings = Object.keys(stringTables).length > 0 ? MapStrings.parse(stringTables) : undefined;
-
   report('meta');
   const provenance: MapProvenance = {
     kind: typeof options.provenance === 'function' ? options.provenance(folder.path) : options.provenance,
     folder: folder.path,
   };
-  const meta: MapMeta = {
+  const meta = {
     ...resolveMapMeta(folder, cifSections, stringTables),
     ...(additions === undefined ? {} : additionsMeta(folder, additions, stringTables)),
     provenance,
@@ -366,27 +367,29 @@ export async function convertMapFolder(
     options.hypertextBudget?.remaining ?? Number.POSITIVE_INFINITY,
   );
   const pageBudget = { remaining: availableCharacters };
+  const cutscenes = script === undefined ? [] : cutsceneIdsOf(script);
   let resolved: ResolvedBriefing | undefined;
   try {
-    resolved =
-      script === undefined
-        ? undefined
-        : await resolveMapBriefing(
-            folder,
-            cutsceneIdsOf(script),
-            limits.picturePixels,
-            pageBudget,
-            overlays.applied,
-          );
+    resolved = await resolveMapBriefing(
+      folder,
+      cutscenes,
+      limits.picturePixels,
+      pageBudget,
+      overlays.applied,
+    );
   } catch (err) {
     throw limitFailure(err, folder.rel);
   }
 
   if (options.hypertextBudget !== undefined && Number.isFinite(availableCharacters))
     options.hypertextBudget.remaining -= availableCharacters - pageBudget.remaining;
+  const recordings =
+    resolved === undefined
+      ? new Map<string, Uint8Array>()
+      : await convertBriefingVoices(folder, resolved.pages, options.opus);
 
   report('picture');
-  let picture: Uint8Array | undefined;
+  let picture: EncodedPicture | undefined;
   const picturePcx = folder.read(PICTURE_PATH);
   if (picturePcx !== undefined) {
     try {
@@ -407,28 +410,37 @@ export async function convertMapFolder(
     }
   }
 
-  const voices =
-    resolved === undefined ? new Map<string, Uint8Array>() : resolveBriefingVoices(folder, resolved.briefing);
+  const { documents, assets } = liftMapDocuments(
+    {
+      mapId: id,
+      meta,
+      provenance,
+      script,
+      tables: stringTables,
+      cutscenes,
+      briefing: resolved,
+      recordings,
+      picture,
+    },
+    folder,
+  );
   return {
     id,
     folder: folder.path,
     terrainDocument,
     meta,
-    ...(strings === undefined ? {} : { strings }),
     ...(script === undefined ? {} : { script }),
-    ...(resolved === undefined ? {} : { briefing: resolved.briefing }),
-    ...(picture === undefined ? {} : { picture }),
+    documents,
+    assets,
     ...(minimap === undefined ? {} : { minimap }),
-    pictures: resolved?.pictures ?? new Map(),
-    voices,
     index: mapsIndexEntry({
       id,
       fingerprint: servedFingerprint(terrainDocument, script),
       meta,
       ...(script === undefined ? {} : { script }),
-      picture: picture !== undefined,
+      picture: documents.meta.picture,
       minimap: minimap !== undefined,
-      voices: [...voices.keys()],
+      narration: narratedLanguages(documents.briefing),
     }),
     unknownStaticVerbs,
     datDigest,

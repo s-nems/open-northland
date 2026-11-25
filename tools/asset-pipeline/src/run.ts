@@ -21,7 +21,6 @@ import { CAMPAIGNS_DIR, convertCampaignStage } from './stages/campaigns.js';
 import { BOBS_DIR, BobAtlasCatalog, MAPS_DIR, SOUNDS_DIR, TEXTURES_DIR } from './stages/content-tree.js';
 import { convertGoodsStage } from './stages/goods/index.js';
 import { convertGuiStage } from './stages/gui/index.js';
-import { HYPERTEXT_PICTURES_DIR } from './stages/gui/paths.js';
 import { writeIr } from './stages/ir/index.js';
 import { loadVehicleGraphicsBindings } from './stages/ir/vehicle-graphics.js';
 import { BOBS_INDEX_FILE, CAMPAIGNS_INDEX_FILE, MAPS_INDEX_FILE, writeListings } from './stages/listings.js';
@@ -136,9 +135,6 @@ export async function runPipeline(args: Args): Promise<void> {
       `, ${vehicleColors.indexed.length} indexed vehicle atlas(es) over ${vehicleColors.luts.length} palette family LUT(s)`,
   );
 
-  // The history book and every map briefing write content-addressed pictures here, so the reset
-  // belongs to the run: neither stage owns the directory alone.
-  await rm(join(args.out, HYPERTEXT_PICTURES_DIR), { recursive: true, force: true });
   const gui = await convertGuiStage(roots, args.out, bobAtlases);
   console.log(
     `[pipeline] gui: ${gui.atlases} atlas(es) (${gui.frames} frames), ${gui.palettes}-palette LUT, ` +
@@ -208,8 +204,8 @@ export async function runPipeline(args: Args): Promise<void> {
   const stringTables = terrains.filter((t) => t.strings).length;
   console.log(
     `[pipeline] map.dat -> terrain: ${terrains.length} map grid(s) ` +
-      `(${totalCells} cells total, ${mapPictures} picture(s), ${minimaps} minimap(s), ${scripts} script sidecar(s), ${stringTables} string ` +
-      `table(s), ${briefings} briefing sidecar(s)) into ${join(args.out, MAPS_DIR)}`,
+      `(${totalCells} cells total, ${mapPictures} picture(s), ${minimaps} minimap(s), ${scripts} script sidecar(s), ` +
+      `${stringTables} with texts, ${briefings} with briefing pages) into ${join(args.out, MAPS_DIR)}`,
   );
 
   // After the base maps: that stage resets `maps/`, and a campaign map must not reuse a base map's id.

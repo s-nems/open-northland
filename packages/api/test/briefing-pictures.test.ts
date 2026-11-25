@@ -1,9 +1,9 @@
 import { rm } from 'node:fs/promises';
-import { CatalogEntry, MapBriefing } from '@open-northland/data';
+import { CatalogEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { assetSuffix, MetaDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { expect, it } from 'vitest';
-import { briefingPictureSuffixes } from '../../app/src/content/map-source/files.js';
 import { installCatalogEntry } from '../../app/src/content/map-source/install.js';
 import { createInstalledMapStore } from '../../app/src/content/map-source/store.js';
 import { memoryInstalledStorage } from '../../app/test/support/catalog-maps.js';
@@ -21,14 +21,13 @@ import {
   zipOf,
 } from './support/conversion-fixture.js';
 
-/** Two silent samples of mono 8-bit PCM at 22050 Hz: a clip the conversion keeps, since the narration
- *  decodes it, and the store serves as `audio/wav`. */
+/** Two silent samples of mono 8-bit PCM at 22050 Hz: a clip the conversion turns into a recording. */
 const WAV = Uint8Array.from(
   'RIFF&\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x22\x56\0\0\0\0\0\0\x01\0\x08\0data\x02\0\0\0\x80\x80',
   (c) => c.charCodeAt(0),
 );
 
-it('converts, serves and installs briefing pictures and voices for offline use, scoped to their map', async () => {
+it('converts, serves and installs briefing pictures and recordings for offline use, scoped to their map', async () => {
   const dir = await temporaryDir();
   const entryId = 'cn-briefing';
   const mapId = `${entryId}-island`;
@@ -64,10 +63,11 @@ it('converts, serves and installs briefing pictures and voices for offline use, 
     server.publish(snapshot);
     const entry = CatalogEntry.parse(await (await fetch(`${api}/v1/maps/${entryId}`)).json());
     const base = `${api}/v1/content/${IR_VERSION}/maps/${mapId}`;
-    const briefing = MapBriefing.parse(await (await fetch(`${base}.briefing.json`)).json());
-    const [suffix] = briefingPictureSuffixes(briefing);
-    expect(suffix).toMatch(/^\.pictures-[a-f0-9]{16}\.png$/);
-    if (suffix === undefined) throw new Error('missing picture');
+    const meta = MetaDocument.parse(await (await fetch(`${base}.meta.json`)).json());
+    const picture = meta.assets.find((asset) => asset.type === 'image/png');
+    const recording = meta.assets.find((asset) => asset.type === 'audio/ogg');
+    if (picture === undefined || recording === undefined) throw new Error('missing assets');
+    const suffix = assetSuffix(picture);
     const response = await fetch(base + suffix);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/png');
@@ -81,24 +81,24 @@ it('converts, serves and installs briefing pictures and voices for offline use, 
     expect(head.headers.get('content-length')).toBe(String(png.byteLength));
     expect((await head.arrayBuffer()).byteLength).toBe(0);
     expect((await fetch(`${api}/v1/content/${IR_VERSION}/maps/cn-other${suffix}`)).status).toBe(404);
-    expect((await fetch(`${base}.pictures-invalid.png`)).status).toBe(404);
-    const voice = await fetch(`${base}.voice-pol-0001.wav`);
-    expect(voice.headers.get('content-type')).toBe('audio/wav');
-    expect(new Uint8Array(await voice.arrayBuffer())).toEqual(WAV);
+    expect((await fetch(`${base}.asset-invalid.png`)).status).toBe(404);
+    const voice = await fetch(base + assetSuffix(recording));
+    expect(voice.headers.get('content-type')).toBe('audio/ogg');
+    expect((await voice.arrayBuffer()).byteLength).toBe(recording.bytes);
     const memory = memoryInstalledStorage();
     const installed = createInstalledMapStore(memory.storage, { budget: null });
     const records = await installCatalogEntry(entry, { api, store: installed });
     const record = records[0];
     if (record === undefined) throw new Error('missing installed record');
     expect(record.suffixes).toContain(suffix);
-    expect(record.suffixes).toContain('.voice-pol-0001.wav');
+    expect(record.suffixes).toContain(assetSuffix(recording));
     // Reload the persisted store without consulting the API.
     const reloaded = createInstalledMapStore(memory.storage, { budget: null });
     const offline = await reloaded.fetchFor(record)(`/maps/${mapId}${suffix}`);
     expect(offline.headers.get('content-type')).toBe('image/png');
     expect(new Uint8Array(await offline.arrayBuffer())).toEqual(png);
-    const offlineVoice = await reloaded.fetchFor(record)(`/maps/${mapId}.voice-pol-0001.wav`);
-    expect(offlineVoice.headers.get('content-type')).toBe('audio/wav');
+    const offlineVoice = await reloaded.fetchFor(record)(`/maps/${mapId}${assetSuffix(recording)}`);
+    expect(offlineVoice.headers.get('content-type')).toBe('audio/ogg');
   } finally {
     await server.close();
     await conversion.service.stop();

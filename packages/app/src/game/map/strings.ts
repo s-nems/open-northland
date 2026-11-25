@@ -1,14 +1,5 @@
-import { type MapStrings, type MapText, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
-
-/** A map's name, description or seat name in `lang`, else in the first shipped language that has it. */
-export function localizedMapText(text: MapText | undefined, lang: MapTextLanguage): string | undefined {
-  if (text === undefined) return undefined;
-  for (const code of textReadingOrder(lang)) {
-    const value = text[code];
-    if (value !== undefined) return value;
-  }
-  return undefined;
-}
+import { type MapText, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
+import type { StringsDocument } from '@open-northland/data/map-format';
 
 /** The value {@link localizedMapText} answers, with the language it read in. */
 export interface LocalizedMapString {
@@ -17,26 +8,40 @@ export interface LocalizedMapString {
   readonly lang: MapTextLanguage | null;
 }
 
-/** {@link localizedMapText} with the language the winning table reads in, for foreign-text handling. */
-export function localizedMapTextWithLang(
+/** `text` in the first language of `order` that has it; `lang` is the reader's own language. */
+function readText(
   text: MapText | undefined,
   lang: MapTextLanguage,
+  order: readonly MapTextLanguage[],
 ): LocalizedMapString | undefined {
   if (text === undefined) return undefined;
-  for (const code of textReadingOrder(lang)) {
+  for (const code of order) {
     const value = text[code];
     if (value !== undefined) return { text: value, lang: code === lang ? null : code };
   }
   return undefined;
 }
 
+/** A map's name, description or seat name in `lang`, else in the first shipped language that has it. */
+export function localizedMapText(text: MapText | undefined, lang: MapTextLanguage): string | undefined {
+  return localizedMapTextWithLang(text, lang)?.text;
+}
+
+/** {@link localizedMapText} with the language the text reads in, for foreign-text handling. */
+export function localizedMapTextWithLang(
+  text: MapText | undefined,
+  lang: MapTextLanguage,
+): LocalizedMapString | undefined {
+  return readText(text, lang, textReadingOrder(lang));
+}
+
 /**
  * A map's own strings by id (`CreateTribute`'s description, `SetHumanName`, the info lines), read in
  * {@link textReadingOrder}: `lang` first, then the languages its readers fall back to. Undefined for an
- * id no table carries.
+ * id no language carries.
  */
 export function mapStringLookup(
-  strings: MapStrings | null,
+  strings: StringsDocument | null,
   lang: MapTextLanguage,
 ): (stringId: number) => string | undefined {
   const lookup = mapStringLookupWithLang(strings, lang);
@@ -45,24 +50,9 @@ export function mapStringLookup(
 
 /** {@link mapStringLookup} with the language each string read in, for foreign-text handling. */
 export function mapStringLookupWithLang(
-  strings: MapStrings | null,
+  strings: StringsDocument | null,
   lang: MapTextLanguage,
 ): (stringId: number) => LocalizedMapString | undefined {
-  if (strings === null) return () => undefined;
-  const tables: {
-    readonly table: Readonly<Record<string, string>>;
-    readonly foreign: MapTextLanguage | null;
-  }[] = [];
-  for (const code of textReadingOrder(lang)) {
-    const table = strings[code];
-    if (table !== undefined) tables.push({ table, foreign: code === lang ? null : code });
-  }
-  return (stringId) => {
-    const key = String(stringId);
-    for (const { table, foreign } of tables) {
-      const text = table[key];
-      if (text !== undefined) return { text, lang: foreign };
-    }
-    return undefined;
-  };
+  const order = textReadingOrder(lang);
+  return (stringId) => readText(strings?.texts[`t${stringId}`], lang, order);
 }

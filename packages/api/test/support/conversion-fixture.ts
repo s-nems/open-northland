@@ -15,7 +15,7 @@ import {
 } from '../../../map-import/test/support/maps.js';
 import type { CatalogSnapshot } from '../../src/catalog/snapshot.js';
 import type { SyncedCatalog } from '../../src/catalog/sync.js';
-import { convertArchive, loadUnrarWasm } from '../../src/conversion/convert.js';
+import { catalogueOpus, convertArchive, loadUnrarWasm } from '../../src/conversion/convert.js';
 import type { DownloadLimits } from '../../src/conversion/download.js';
 import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
 import { ConversionService } from '../../src/conversion/service.js';
@@ -148,6 +148,7 @@ export async function harness(
             convert: (bytes, entryId, mapOverlays, onWarning) =>
               convertArchive(bytes, entryId, {
                 unrarWasm: UNRAR_WASM,
+                opus: catalogueOpus,
                 mapOverlays,
                 view: CONVERSION_VIEW,
                 onWarning,

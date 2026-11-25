@@ -1,10 +1,12 @@
 import {
+  type Language,
   type MapMeta,
   type MapScript,
   type MapsIndexEntry,
   mapLobbySlots,
   mapSeatRelations,
 } from '@open-northland/data';
+import type { AssetId } from '@open-northland/data/map-format';
 
 /** What a `maps-index.json` row is built from. */
 export interface MapsIndexSource {
@@ -13,12 +15,12 @@ export interface MapsIndexSource {
   readonly fingerprint: string;
   readonly meta: MapMeta;
   readonly script?: MapScript;
-  /** Whether the authored picture `maps/<id>.png` exists. */
-  readonly picture: boolean;
+  /** The menu picture's asset. */
+  readonly picture: AssetId | undefined;
   /** Whether the rasterized minimap `maps/<id>.map.png` exists. */
   readonly minimap: boolean;
-  /** The suffixes of the briefing voices written as `maps/<id><suffix>`. */
-  readonly voices: readonly string[];
+  /** The languages the briefing's recordings speak. */
+  readonly narration: readonly Language[];
 }
 
 /** One map's `maps-index.json` row, the menu's view of it without loading the map. */
@@ -44,9 +46,9 @@ export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
     ...(campaign === undefined ? {} : { campaign }),
     ...(name === undefined ? {} : { name }),
     ...(description === undefined ? {} : { description }),
-    picture: map.picture,
+    ...(map.picture === undefined ? {} : { picture: map.picture }),
     minimap: map.minimap,
-    ...(map.voices.length > 0 ? { voices: [...map.voices] } : {}),
+    ...(map.narration.length > 0 ? { narration: [...map.narration] } : {}),
     ...(players.length > 0 ? { players } : {}),
     ...(relations.length > 0 ? { relations } : {}),
     ...(map.script?.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),

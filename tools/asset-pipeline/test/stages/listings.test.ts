@@ -48,6 +48,7 @@ async function outputWith(
 
 /** A fingerprint the listing copies through; its value is the map stage's business. */
 const FINGERPRINT = mapDocumentsFingerprint({ map: null, script: null });
+const MENU_PICTURE = '0123456789abcdef';
 
 function converted(id: string, extra: Partial<MapDatConversion> = {}): MapDatConversion {
   return {
@@ -56,9 +57,9 @@ function converted(id: string, extra: Partial<MapDatConversion> = {}): MapDatCon
     width: 2,
     height: 2,
     output: `maps/${id}.json`,
-    picture: false,
+    picture: undefined,
     minimap: false,
-    voices: [],
+    narration: [],
     meta: { provenance: { kind: 'mod', folder: `maps/community/${id}` } },
     briefing: false,
     strings: false,
@@ -81,9 +82,9 @@ describe('mapsIndexEntries', () => {
   it('joins each map with its sidecars and reads the lobby seats off the script', () => {
     const entries = mapsIndexEntries([
       converted('arena', {
-        picture: true,
+        picture: MENU_PICTURE,
         minimap: true,
-        voices: ['.voice-pol-0001.wav'],
+        narration: ['pol'],
         meta: {
           provenance: { kind: 'mod', folder: 'maps/community/arena' },
           name: { pol: 'Arena', eng: 'Arena' },
@@ -102,9 +103,9 @@ describe('mapsIndexEntries', () => {
         provenance: { kind: 'mod', folder: 'maps/community/arena' },
         name: { pol: 'Arena', eng: 'Arena' },
         description: { pol: 'Dwoch na dwoch.', eng: 'Two against two.' },
-        picture: true,
+        picture: MENU_PICTURE,
         minimap: true,
-        voices: ['.voice-pol-0001.wav'],
+        narration: ['pol'],
         players: [
           {
             player: 0,
@@ -140,7 +141,7 @@ describe('mapsIndexEntries', () => {
 
   it('lists a bare map by id alone and leaves out an empty roster', () => {
     const bare = mapsIndexEntries([converted('bare', { meta: {}, script: MapScript.parse({}) })]);
-    expect(bare).toEqual([{ id: 'bare', fingerprint: FINGERPRINT, picture: false, minimap: false }]);
+    expect(bare).toEqual([{ id: 'bare', fingerprint: FINGERPRINT, minimap: false }]);
   });
 
   it('sorts by id and lets the last conversion of a repeated id win, like its files did', () => {

@@ -13,7 +13,6 @@ function source(id: string, mapType: number): MapSource {
   const entry: MapsIndexEntry = {
     id,
     fingerprint: TINY_FINGERPRINT,
-    picture: false,
     minimap: false,
     mapTypes: [mapType],
     players: [

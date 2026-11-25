@@ -1,8 +1,10 @@
+import type { HypertextBlock } from '@open-northland/data';
+import { assetIdOf } from '@open-northland/data/map-format';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
-import { cutsceneIdsOf, resolveMapBriefing } from '../src/briefing.js';
+import { briefingDocument, cutsceneIdsOf, resolveMapBriefing } from '../src/briefing.js';
 import { type TestFolder, testFolder } from './support/folder.js';
 
 /**
@@ -73,22 +75,20 @@ describe('resolveMapBriefing', () => {
     });
     const resolved = await resolveMapBriefing(dir.folder, [0, 500, 777]);
     expect(resolved?.pictures.size).toBe(0);
-    expect(resolved?.briefing).toEqual({
-      texts: {
-        pol: {
-          '0': [{ kind: 'text', style: 'title', text: 'PROLOG' }],
-          '500': [
-            { kind: 'blank', lines: 1 },
-            { kind: 'text', style: 'title', text: 'TYTUL', align: 'center' },
-            { kind: 'blank', lines: 1 },
-            { kind: 'text', style: 'body', text: 'Tresc', align: 'center' },
-          ],
-        },
+    expect(resolved?.pages).toEqual({
+      pol: {
+        '0': [{ kind: 'text', style: 'title', text: 'PROLOG' }],
+        '500': [
+          { kind: 'blank', lines: 1 },
+          { kind: 'text', style: 'title', text: 'TYTUL', align: 'center' },
+          { kind: 'blank', lines: 1 },
+          { kind: 'text', style: 'body', text: 'Tresc', align: 'center' },
+        ],
       },
     });
   });
 
-  it('emits each named picture once and points both languages at the same file', async () => {
+  it('emits each named picture once, named by its asset, and points both languages at it', async () => {
     const dir = testFolder();
     const block = '[blockstart:500]\nOpis\n<picture:$local$\\graphics\\Map.pcx>\n[blockend:500]\n';
     for (const lang of ['pol', 'eng']) {
@@ -99,11 +99,12 @@ describe('resolveMapBriefing', () => {
       );
     }
     const resolved = await resolveMapBriefing(dir.folder, [500]);
-    const briefing = resolved?.briefing;
-    const pictures = [...(resolved?.pictures.keys() ?? [])];
-    const [pol, eng] = [briefing?.texts.pol?.['500']?.[1], briefing?.texts.eng?.['500']?.[1]];
-    expect(pictures).toHaveLength(1);
-    expect(pol).toEqual({ kind: 'picture', file: pictures[0], width: 3, height: 2 });
+    const pages = resolved?.pages;
+    const [[file, picture] = []] = resolved?.pictures ?? [];
+    const [pol, eng] = [pages?.pol?.['500']?.[1], pages?.eng?.['500']?.[1]];
+    expect(resolved?.pictures.size).toBe(1);
+    expect(file).toBe(`${assetIdOf(picture?.png ?? new Uint8Array())}.png`);
+    expect(pol).toEqual({ kind: 'picture', file, width: 3, height: 2 });
     expect(eng).toEqual(pol);
   });
 
@@ -126,5 +127,54 @@ describe('resolveMapBriefing', () => {
     expect(await resolveMapBriefing(dir.folder, [500])).toBeUndefined();
     writeBriefings(dir, 'pol', { 'briefings.txt': '[blockstart:500]\nx\n[blockend:500]\n' });
     expect(await resolveMapBriefing(dir.folder, [500])).toBeUndefined();
+  });
+});
+
+describe('briefingDocument', () => {
+  const title = (text: string): HypertextBlock => ({ kind: 'text', style: 'title', text });
+  const say = (clip: number): HypertextBlock => ({ kind: 'callback', args: [2000, clip, 0] });
+  const RECORDING = 'aaaaaaaaaaaaaaaa';
+
+  it('labels a page with its first title line, unique in the document, else by its number', () => {
+    const document = briefingDocument(
+      'wyspa',
+      [0, 1, 2, 3],
+      {
+        eng: { '1': [title('Ignored')] },
+        pol: {
+          '0': [title('\n  Prolog \nDalej')],
+          '1': [title('Prolog')],
+          '2': [{ kind: 'blank', lines: 1 }],
+        },
+      },
+      () => undefined,
+    );
+    expect(document.pages.map((page) => page.label)).toEqual([
+      'Prolog',
+      'Prolog (2)',
+      'Strona 2',
+      'Strona 3',
+    ]);
+  });
+
+  it('keeps a page no language renders, with no language, and the recordings each language speaks', () => {
+    const document = briefingDocument(
+      'wyspa',
+      [5, 9],
+      { pol: { '5': [say(1), say(2)] }, eng: { '5': [say(1)] } },
+      (voice) => (voice.lang === 'pol' && voice.id === 2 ? undefined : RECORDING),
+    );
+    expect(document).toEqual({
+      header: { document: 'briefing', format: 1, map: 'wyspa' },
+      pages: [
+        {
+          id: 'pg5',
+          label: 'Strona 5',
+          converted: { pol: [say(1), say(2)], eng: [say(1)] },
+          voices: { pol: { '1': RECORDING }, eng: { '1': RECORDING } },
+        },
+        { id: 'pg9', label: 'Strona 9', converted: {} },
+      ],
+    });
   });
 });

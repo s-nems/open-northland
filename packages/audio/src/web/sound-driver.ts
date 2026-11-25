@@ -354,10 +354,10 @@ export class SoundDriver {
     this.engine.fire(this.decide([shot], this.engine.clock));
   }
 
-  /** Speak a briefing page's narration as `cue` says, cutting the one still speaking; false when the
-   *  clip is refused (see {@link WebAudioEngine.playNarration}). */
-  narrate(wav: Uint8Array, cue: NarrationCue = {}): boolean {
-    return this.engine.playNarration(wav, cue);
+  /** Speak a briefing page's narration as `cue` says, cutting the one still speaking; settles false
+   *  when the clip is refused (see {@link WebAudioEngine.playNarration}). */
+  narrate(clip: Uint8Array, cue: NarrationCue = {}): Promise<boolean> {
+    return this.engine.playNarration(clip, cue);
   }
 
   /** Narration can speak: sound is on. */

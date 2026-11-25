@@ -2,7 +2,7 @@ export { catalogMapId, catalogPageUrl, classifyFile, normalizeRecords } from './
 export { catalogSnapshot, parseCatalog } from './catalog/snapshot.js';
 export { CatalogSync, type SyncedCatalog, syncCatalog } from './catalog/sync.js';
 export { apiConfigFromEnvironment, parseSyncInterval } from './config.js';
-export { convertArchive, loadUnrarWasm } from './conversion/convert.js';
+export { catalogueOpus, convertArchive, loadUnrarWasm } from './conversion/convert.js';
 export { ConversionService } from './conversion/service.js';
 export { ConversionStore } from './conversion/store.js';
 export type { ContentSource } from './http/sources.js';

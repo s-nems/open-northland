@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  type Language,
   MAP_TEXT_LANGUAGES,
   MAP_TYPE,
   type MapsIndexEntry,
@@ -18,43 +19,40 @@ import { mapItem, sceneItem } from '../../../../src/entries/main-menu/map-select
 import { LOCALE_CODES, messages, setActiveLocale } from '../../../../src/i18n/index.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
-function entry(voices?: readonly string[]): MapsIndexEntry {
+function entry(narration?: readonly Language[]): MapsIndexEntry {
   return {
     id: 'straznicy',
     name: { pol: 'Strażnicy' },
     fingerprint: TINY_FINGERPRINT,
-    picture: false,
     minimap: false,
-    ...(voices === undefined ? {} : { voices: [...voices] }),
+    ...(narration === undefined ? {} : { narration: [...narration] }),
   };
 }
 
 beforeEach(() => setActiveLocale('pol'));
 
 describe('narrated briefing mark', () => {
-  it('marks only a map that ships briefing voices', () => {
+  it('marks only a map whose briefing holds recordings', () => {
     expect(mapItem(entry()).narration).toEqual([]);
     expect(narratorBadge(mapItem(entry()))).toBeNull();
     expect(narratorBadge(sceneItem('scene', 'Scene', 'summary'))).toBeNull();
-    const badge = narratorBadge(mapItem(entry(['.voice-pol-0001.wav', '.voice-pol-0002.wav'])));
+    const badge = narratorBadge(mapItem(entry(['pol'])));
     expect(badge?.getAttribute('role')).toBe('img');
     expect(badge?.getAttribute('aria-label')).toBe('Odprawa z narratorem: polski');
     expect(badge?.title).toBe('Odprawa z narratorem: polski');
   });
 
   it('names every narrated language, also when the interface language is not among them', () => {
-    const all = mapItem(
-      entry(['.voice-rus-0001.wav', '.voice-ger-0001.wav', '.voice-eng-0001.wav', '.voice-pol-0001.wav']),
-    );
+    const all = mapItem(entry(['pol', 'eng', 'ger', 'rus']));
     expect(narrationLabel(all)).toBe('Odprawa z narratorem: polski, angielski, niemiecki, rosyjski');
     setActiveLocale('eng');
-    expect(narrationLabel(mapItem(entry(['.voice-pol-0001.wav'])))).toBe('Narrated briefing: Polish');
+    expect(narrationLabel(mapItem(entry(['pol'])))).toBe('Narrated briefing: Polish');
   });
 
   it('shows the narration line on the details card only for a narrated map', () => {
     const card = createMapDetailsCard();
     const line = (): HTMLElement | null => card.root.querySelector('.main-menu__map-narration');
-    card.show(mapItem(entry(['.voice-pol-0001.wav'])));
+    card.show(mapItem(entry(['pol'])));
     expect(line()?.hidden).toBe(false);
     expect(line()?.textContent).toBe('Odprawa z narratorem: polski');
     card.show(mapItem(entry()));

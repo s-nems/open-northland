@@ -1,16 +1,26 @@
 import {
+  type BriefingVoice,
+  callbackVoice,
   decodeMissionResult,
   type HypertextBlock,
   type Language,
   MAP_TEXT_LANGUAGES,
-  type MapBriefing,
   type MapOverlay,
   type MapScript,
 } from '@open-northland/data';
 import {
+  Asset,
+  type AssetId,
+  type BriefingDocument,
+  MAP_FORMAT_VERSION,
+  MAX_LABEL_CHARS,
+  type Page,
+} from '@open-northland/data/map-format';
+import {
   DEFAULT_HYPERTEXT_CHARACTERS,
   type HypertextBudget,
   type IncludeResolver,
+  type PictureResolver,
   parseBriefingBlocks,
   renderHypertext,
 } from '@open-northland/formats/hypertext';
@@ -23,7 +33,7 @@ import {
   hltPageFile,
   STRING_TABLE_DIR,
 } from './layout.js';
-import { collectPagePictures } from './pictures.js';
+import { collectPagePictures, type EncodedPicture, pictureAsset } from './pictures.js';
 import { decodeMapText } from './text.js';
 
 /** The cutscene ids the map's mission results play, ascending and deduplicated. Results decode as the
@@ -39,14 +49,17 @@ export function cutsceneIdsOf(script: Pick<MapScript, 'missions'>): number[] {
   return [...ids].sort((a, b) => a - b);
 }
 
+/** A briefing's pages as the mission window renders them, per language, by cutscene id. */
+export type RenderedPages = Partial<Record<Language, Readonly<Record<string, HypertextBlock[]>>>>;
+
 /** A map's mission-window pages and the pictures they show, by emitted file name. */
 export interface ResolvedBriefing {
-  readonly briefing: MapBriefing;
-  readonly pictures: ReadonlyMap<string, Uint8Array>;
+  readonly pages: RenderedPages;
+  readonly pictures: ReadonlyMap<string, EncodedPicture>;
 }
 
 /**
- * Resolves one map folder's briefing sidecar: every cutscene id in `ids` rendered per language from
+ * Resolves one map folder's briefing pages: every cutscene id in `ids` rendered per language from
  * `<folder>/text/<lang>/briefings/`, with the pictures those pages name. A language folder without
  * the file is skipped, an unreadable page warns and is skipped, and a map resolving no page at all
  * yields undefined. A picture over `maxPixels` throws the decoder's `DecodeLimitError`.
@@ -63,14 +76,14 @@ export async function resolveMapBriefing(
   overlays: ReadonlyMap<Language, MapOverlay> = new Map(),
 ): Promise<ResolvedBriefing | undefined> {
   if (ids.length === 0) return undefined;
-  const texts: Record<string, Record<string, HypertextBlock[]>> = {};
-  const pictures = new Map<string, Uint8Array>();
+  const pages: Partial<Record<Language, Record<string, HypertextBlock[]>>> = {};
+  const pictures = new Map<string, EncodedPicture>();
   for (const lang of MAP_TEXT_LANGUAGES) {
     const overlay = overlays.get(lang);
     const overlaid = overlay !== undefined && Object.keys(overlay.briefings).length > 0 ? overlay : undefined;
     const pagesLang = overlaid === undefined ? lang : pagesLanguage(folder, overlaid.basis.lang);
     if (pagesLang === undefined) continue;
-    const pages = await renderLanguage(
+    const rendered = await renderLanguage(
       folder,
       pagesLang,
       ids,
@@ -79,9 +92,9 @@ export async function resolveMapBriefing(
       budget,
       overlaid?.briefings,
     );
-    if (pages !== undefined) texts[lang] = pages;
+    if (rendered !== undefined) pages[lang] = rendered;
   }
-  return Object.keys(texts).length === 0 ? undefined : { briefing: { texts }, pictures };
+  return Object.keys(pages).length === 0 ? undefined : { pages, pictures };
 }
 
 /** `preferred` when the folder ships its `briefings.txt`, else the first language that does. */
@@ -102,7 +115,7 @@ async function renderLanguage(
   folder: MapFolder,
   lang: string,
   ids: readonly number[],
-  pictures: Map<string, Uint8Array>,
+  pictures: Map<string, EncodedPicture>,
   maxPixels: number,
   budget?: HypertextBudget,
   overlay?: Readonly<Record<string, string>>,
@@ -123,7 +136,7 @@ async function renderLanguage(
     const page = readPage(folder, lang, id);
     if (page !== undefined) texts.set(id, page);
   }
-  const { picture, files } = await collectPagePictures(
+  const collected = await collectPagePictures(
     (name) => folder.read([...dir, HYPERTEXT_GRAPHICS_DIR, name]),
     texts.values(),
     include,
@@ -131,7 +144,14 @@ async function renderLanguage(
     maxPixels,
     budget,
   );
-  for (const [file, png] of files) pictures.set(file, png);
+  for (const [file, encoded] of collected.files) {
+    if (Asset.safeParse(pictureAsset(encoded)).success) pictures.set(file, encoded);
+    else folder.warn(`picture ${file} is over a map picture's caps; its page shows none`);
+  }
+  const picture: PictureResolver = (name) => {
+    const found = collected.picture(name);
+    return found !== undefined && pictures.has(found.file) ? found : undefined;
+  };
   const pages: Record<string, HypertextBlock[]> = {};
   for (const [id, page] of texts) {
     const blocksOfPage = renderHypertext(page, {
@@ -155,4 +175,81 @@ function readPage(folder: MapFolder, lang: string, id: number): string | undefin
     folder.warn(`text/${lang}/${BRIEFINGS_DIR}/${file} unreadable: ${errorMessage(err)}`);
     return undefined;
   }
+}
+
+/** The label of a page that shows no title, followed by its cutscene id. */
+const UNTITLED_PAGE = 'Strona';
+/** The first repeat of a label gets this number, the next one more. */
+const FIRST_REPEAT = 2;
+
+/**
+ * The briefing document of the pages `ids` names, in that order: each page converted as `pages`
+ * renders it per language, with the recording `recordingOf` gives each clip its callbacks speak. A
+ * page no language renders stays, with no language, so a script that opens it still finds it.
+ */
+export function briefingDocument(
+  mapId: string,
+  ids: readonly number[],
+  pages: RenderedPages,
+  recordingOf: (voice: BriefingVoice) => AssetId | undefined,
+): BriefingDocument {
+  const labels = new Set<string>();
+  return {
+    header: { document: 'briefing', format: MAP_FORMAT_VERSION, map: mapId },
+    pages: ids.map((id): Page => {
+      const converted: Partial<Record<Language, HypertextBlock[]>> = {};
+      const voices: Partial<Record<Language, Record<string, AssetId>>> = {};
+      for (const lang of MAP_TEXT_LANGUAGES) {
+        const blocks = pages[lang]?.[String(id)];
+        if (blocks === undefined) continue;
+        converted[lang] = blocks;
+        for (const block of blocks) {
+          const voice = block.kind === 'callback' ? callbackVoice(lang, block.args) : null;
+          const recording = voice === null ? undefined : recordingOf(voice);
+          if (voice === null || recording === undefined) continue;
+          voices[lang] = { ...voices[lang], [String(voice.id)]: recording };
+        }
+      }
+      const label = uniqueLabel(firstTitleLine(converted) ?? `${UNTITLED_PAGE} ${id}`, labels);
+      return {
+        id: `pg${id}`,
+        label,
+        converted,
+        ...(Object.keys(voices).length === 0 ? {} : { voices }),
+      };
+    }),
+  };
+}
+
+/** The first line a title paragraph of the page shows, in the first language it is written in. */
+function firstTitleLine(converted: Partial<Record<Language, readonly HypertextBlock[]>>): string | undefined {
+  const blocks = MAP_TEXT_LANGUAGES.map((lang) => converted[lang]).find((page) => page !== undefined);
+  for (const block of blocks ?? []) {
+    if (block.kind !== 'text' || block.style !== 'title') continue;
+    const line = block.text
+      .split('\n')
+      .map((text) => text.trim())
+      .find((text) => text !== '');
+    if (line !== undefined) return line.slice(0, MAX_LABEL_CHARS);
+  }
+  return undefined;
+}
+
+/** `label`, or with ` (2)`, ` (3)` once a page already took it; the taken labels grow by the answer. */
+function uniqueLabel(label: string, taken: Set<string>): string {
+  let unique = label;
+  for (let repeat = FIRST_REPEAT; taken.has(unique); repeat++) {
+    const suffix = ` (${repeat})`;
+    unique = `${label.slice(0, MAX_LABEL_CHARS - suffix.length)}${suffix}`;
+  }
+  taken.add(unique);
+  return unique;
+}
+
+/** The languages the briefing's recordings speak, in registry order. */
+export function narratedLanguages(briefing: BriefingDocument): Language[] {
+  const spoken = new Set(
+    briefing.pages.flatMap((page) => ('voices' in page ? Object.keys(page.voices ?? {}) : [])),
+  );
+  return MAP_TEXT_LANGUAGES.filter((lang) => spoken.has(lang));
 }

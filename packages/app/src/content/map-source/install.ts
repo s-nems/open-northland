@@ -1,13 +1,19 @@
-import { narratable } from '@open-northland/audio';
-import {
-  type CatalogEntry,
-  MapBriefing,
-  MapMeta,
-  MapStrings,
-  type MapsIndexEntry,
-} from '@open-northland/data';
+import type { CatalogEntry, MapsIndexEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import {
+  ASSET_MAX_BYTES,
+  type Asset,
+  assetRefusals,
+  BriefingDocument,
+  type DocumentSchema,
+  type Header,
+  MAX_MAP_DOCUMENT_BYTES,
+  type MapAssetFile,
+  type MapDocumentKind,
+  MetaDocument,
+  placedDocument,
+  StringsDocument,
+} from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import {
   loadVerifiedMapDocuments,
@@ -21,36 +27,32 @@ import {
   convertedMaps,
   fetchCatalogEntry,
 } from './api.js';
-import {
-  briefingPictureSuffixes,
-  briefingVoiceSuffixes,
-  MAP_FILE_SUFFIXES,
-  type MapFileSuffix,
-} from './files.js';
+import { assetFileSuffix, MAP_DOCUMENT_SUFFIXES, type MapFileSuffix } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
 import { boundedMapPicture } from './picture.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
-/** A map's authored picture is a menu illustration; anything near this size is not one. */
-export const MAX_MAP_PICTURE_BYTES = 16 * 1024 * 1024;
-/** One map may contain many pages; their images share a bounded download budget. */
-const MAX_BRIEFING_PICTURES_BYTES = 64 * 1024 * 1024;
-/** One spoken briefing line; the longest the original campaigns ship runs about 105 s in 2.3 MB. */
-export const MAX_BRIEFING_VOICE_BYTES = 16 * 1024 * 1024;
-/** A map's spoken lines share one download budget. */
-export const MAX_BRIEFING_VOICES_BYTES = 128 * 1024 * 1024;
 /** Bounds one in-memory installation, including all maps and their pictures. */
 const MAX_CATALOG_INSTALL_BYTES = 512 * 1024 * 1024;
 
 const TERRAIN: MapFileSuffix = '.json';
 const SCRIPT: MapFileSuffix = '.script.json';
-const PICTURE: MapFileSuffix = '.png';
-const VOICE_EXTENSION = '.wav';
+const META: MapFileSuffix = '.meta.json';
 const HTTP_NOT_FOUND = 404;
 
-/** A plain sidecar or the terrain, a briefing picture the pages require, or a voice a map may lack:
- *  a listed voice the server lacks, or one the narration would refuse, is installed without it. */
-type SidecarKind = 'document' | 'picture' | 'voice';
+/** A document a map's own schema checks before it is stored. */
+interface CheckedDocument {
+  readonly document: MapDocumentKind;
+  readonly schema: DocumentSchema<{ readonly header: Header }>;
+}
+
+/** The documents checked by their schemas, by suffix; the terrain and script are checked by their
+ *  fingerprint. */
+const CHECKED_DOCUMENTS: ReadonlyMap<MapFileSuffix, CheckedDocument> = new Map([
+  ['.meta.json', { document: 'meta', schema: MetaDocument }],
+  ['.strings.json', { document: 'strings', schema: StringsDocument }],
+  ['.briefing.json', { document: 'briefing', schema: BriefingDocument }],
+]);
 
 export type CatalogInstallFailure = 'notConverted' | 'otherVersion' | 'download' | 'verify';
 
@@ -116,37 +118,34 @@ function json(bytes: Uint8Array, url: string): unknown {
   }
 }
 
-/** Checks one sidecar the way the loaders will read it, so a stored map never fails at boot. */
-function checkSidecar(suffix: MapFileSuffix, bytes: Uint8Array, url: string): void {
-  if (suffix.endsWith(PICTURE)) {
-    if (!boundedMapPicture(bytes)) throw new CatalogInstallError('verify', `${url} is not a PNG`);
-    return;
-  }
-  // A voice is a wav the caller keeps only when the narration would play it.
-  if (suffix.endsWith(VOICE_EXTENSION)) return;
-  const value = json(bytes, url);
-  const parsed =
-    suffix === '.meta.json'
-      ? MapMeta.safeParse(value)
-      : suffix === '.strings.json'
-        ? MapStrings.safeParse(value)
-        : suffix === '.briefing.json'
-          ? MapBriefing.safeParse(value)
-          : null;
-  if (parsed !== null && !parsed.success)
+/** Checks one document the way the loaders will read it, so a stored map never fails at boot. */
+function checkDocument(mapId: string, suffix: MapFileSuffix, bytes: Uint8Array, url: string): void {
+  const checked = CHECKED_DOCUMENTS.get(suffix);
+  if (checked === undefined) return;
+  const place = { document: checked.document, map: mapId, subMap: null };
+  if (!placedDocument(checked.schema, json(bytes, url), place).ok)
     throw new CatalogInstallError('verify', `${url} does not match this build`);
 }
 
-/** The catalogue map's listing row as the game lists it: its own id, the catalogue provenance and
- *  the voices actually stored, so a clip that never plays shows neither a player nor a narration mark. */
-function installedIndex(
-  entry: CatalogEntry,
+/** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
+ *  and every picture's dimensions before a browser decodes it. */
+function checkAssets(
   mapId: string,
-  index: MapsIndexEntry,
-  voices: readonly MapFileSuffix[],
-): MapsIndexEntry {
+  assets: readonly Asset[],
+  files: ReadonlyMap<string, MapAssetFile>,
+): void {
+  const refused = assetRefusals(assets, files);
+  if (!refused.empty) throw new CatalogInstallError('verify', `${mapId} assets do not match their listing`);
+  for (const { type, bytes } of files.values()) {
+    if (type === 'image/png' && !boundedMapPicture(bytes))
+      throw new CatalogInstallError('verify', `${mapId} holds a picture that is not a bounded PNG`);
+  }
+}
+
+/** The catalogue map's listing row as the game lists it: its own id and the catalogue provenance. */
+function installedIndex(entry: CatalogEntry, mapId: string, index: MapsIndexEntry): MapsIndexEntry {
   const folder = index.provenance?.folder ?? entry.id;
-  return { ...index, id: mapId, provenance: { kind: 'catalog', folder }, voices: [...voices] };
+  return { ...index, id: mapId, provenance: { kind: 'catalog', folder } };
 }
 
 /**
@@ -166,7 +165,7 @@ export async function installCatalogEntry(
   if (entry.conversion.irVersion !== irVersion)
     throw new CatalogInstallError('otherVersion', `${entry.id} was converted for another game version`);
   const maps = convertedMaps(entry);
-  let total = maps.length * MAP_FILE_SUFFIXES.length;
+  let total = maps.length * MAP_DOCUMENT_SUFFIXES.length;
   let done = 0;
   let downloadedBytes = 0;
   options.onProgress?.({ done, total });
@@ -178,11 +177,8 @@ export async function installCatalogEntry(
     const signal = catalogRequestSignal(
       options.signal === undefined ? download.signal : AbortSignal.any([download.signal, options.signal]),
     );
-    let pictures: MapFileSuffix[] = [];
-    let voices: MapFileSuffix[] = [];
-    let pictureBytes = 0;
-    let voiceBytes = 0;
-    const fetchSidecar = async (suffix: MapFileSuffix, kind: SidecarKind = 'document'): Promise<void> => {
+    let assets: readonly Asset[] = [];
+    const fetchFile = async (suffix: MapFileSuffix, cap: number): Promise<void> => {
       const url = catalogSidecarUrl(options.api, irVersion, map.mapId, suffix);
       let response: Response;
       try {
@@ -190,42 +186,20 @@ export async function installCatalogEntry(
       } catch (error) {
         throw new CatalogInstallError('download', `${url}: ${String(error)}`);
       }
-      if (response.status === HTTP_NOT_FOUND && suffix !== TERRAIN && kind !== 'picture') {
+      if (response.status === HTTP_NOT_FOUND && suffix === SCRIPT) {
         await response.body?.cancel();
       } else {
         if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
-        const bytes = await readCapped(
-          response,
-          kind === 'voice'
-            ? MAX_BRIEFING_VOICE_BYTES
-            : suffix.endsWith(PICTURE)
-              ? MAX_MAP_PICTURE_BYTES
-              : MAX_MAP_DOCUMENT_BYTES,
-          url,
-        );
+        const bytes = await readCapped(response, cap, url);
         downloadedBytes += bytes.byteLength;
         if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
           throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
-        checkSidecar(suffix, bytes, url);
-        if (kind === 'picture') {
-          pictureBytes += bytes.byteLength;
-          if (pictureBytes > MAX_BRIEFING_PICTURES_BYTES)
-            throw new CatalogInstallError('download', `${map.mapId} briefing pictures exceed the size limit`);
+        checkDocument(map.mapId, suffix, bytes, url);
+        if (suffix === META) {
+          assets = MetaDocument.parse(json(bytes, url)).assets;
+          total += assets.length;
         }
-        if (kind === 'voice') {
-          voiceBytes += bytes.byteLength;
-          if (voiceBytes > MAX_BRIEFING_VOICES_BYTES)
-            throw new CatalogInstallError('download', `${map.mapId} briefing voices exceed the size limit`);
-        }
-        if (suffix === '.briefing.json') {
-          const briefing = MapBriefing.parse(json(bytes, url));
-          pictures = briefingPictureSuffixes(briefing);
-          // The listing names the clips the conversion kept; the pages bound which names may be asked.
-          const kept = new Set<string>(map.index.voices ?? []);
-          voices = briefingVoiceSuffixes(briefing).filter((voice) => kept.has(voice));
-          total += pictures.length + voices.length;
-        }
-        if (kind !== 'voice' || narratable(bytes)) files.set(suffix, bytes);
+        files.set(suffix, bytes);
       }
       if (!signal.aborted) {
         done++;
@@ -233,21 +207,23 @@ export async function installCatalogEntry(
       }
     };
     try {
-      await Promise.all(MAP_FILE_SUFFIXES.map((suffix) => fetchSidecar(suffix)));
-      // Page documents supply the allowlist; never fetch authored URLs or paths.
-      for (const suffix of pictures) {
+      await Promise.all(MAP_DOCUMENT_SUFFIXES.map((suffix) => fetchFile(suffix, MAX_MAP_DOCUMENT_BYTES)));
+      // The meta document supplies the allowlist; never fetch authored URLs or paths.
+      for (const asset of assets) {
         signal.throwIfAborted();
-        await fetchSidecar(suffix, 'picture');
-      }
-      for (const suffix of voices) {
-        signal.throwIfAborted();
-        await fetchSidecar(suffix, 'voice');
+        await fetchFile(assetFileSuffix(asset), ASSET_MAX_BYTES[asset.type]);
       }
     } catch (error) {
       // Failed installs must not leave sibling requests reporting progress into a later retry.
       download.abort();
       throw error;
     }
+    const assetFiles = new Map<string, MapAssetFile>();
+    for (const asset of assets) {
+      const bytes = files.get(assetFileSuffix(asset));
+      if (bytes !== undefined) assetFiles.set(asset.id, { type: asset.type, bytes });
+    }
+    checkAssets(map.mapId, assets, assetFiles);
     const terrain = files.get(TERRAIN);
     if (terrain === undefined) throw new CatalogInstallError('download', `${map.mapId} has no terrain`);
     const script = files.get(SCRIPT);
@@ -264,7 +240,6 @@ export async function installCatalogEntry(
     }
     if (fingerprint !== map.fingerprint)
       throw new CatalogInstallError('verify', `${map.mapId} does not match the catalogue's fingerprint`);
-    const suffixes = [...MAP_FILE_SUFFIXES, ...pictures, ...voices].filter((suffix) => files.has(suffix));
     installable.push({
       record: {
         version: INSTALLED_MAP_RECORD_VERSION,
@@ -274,15 +249,10 @@ export async function installCatalogEntry(
         fingerprint,
         irVersion,
         languages: map.languages,
-        index: installedIndex(
-          entry,
-          map.mapId,
-          map.index,
-          voices.filter((suffix) => files.has(suffix)),
-        ),
+        index: installedIndex(entry, map.mapId, map.index),
         installedAt,
         size: [...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0),
-        suffixes,
+        suffixes: [...files.keys()],
       },
       files,
     });

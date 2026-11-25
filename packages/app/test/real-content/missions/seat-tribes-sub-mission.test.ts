@@ -57,7 +57,12 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     vi.spyOn(mapIndex, 'loadMapList').mockResolvedValue([
-      { id: CHILD, fingerprint: TINY_FINGERPRINT, picture: true, minimap: true, campaign: CHILD_CAMPAIGN },
+      {
+        id: CHILD,
+        fingerprint: TINY_FINGERPRINT,
+        minimap: true,
+        campaign: CHILD_CAMPAIGN,
+      },
     ]);
     vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id) =>
       decodeTerrainDocument(JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${id}.json`), 'utf8'))),

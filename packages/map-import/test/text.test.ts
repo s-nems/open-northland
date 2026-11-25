@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../formats/test/fixtures/cif.js';
 import { resolveMapBriefing } from '../src/briefing.js';
 import { loadMapStringTables, resolveMapMeta } from '../src/meta.js';
-import { decodeMapText } from '../src/text.js';
+import { decodeMapText, liftStrings } from '../src/text.js';
 import { testFolder } from './support/folder.js';
 
 const latinBytes = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
@@ -46,7 +46,7 @@ describe('map text encodings', () => {
     dir.write(`text/${lang}/briefings/0500.hlt`, utf8(`<include:$local$\\briefings.txt,500,1>\n${text}`));
     expect(resolveMapMeta(dir.folder, undefined)?.name?.[lang]).toBe(text);
     const briefing = await resolveMapBriefing(dir.folder, [500]);
-    const blocks = briefing?.briefing.texts[lang]?.['500'];
+    const blocks = briefing?.pages[lang]?.['500'];
     expect(
       blocks
         ?.filter((block) => block.kind === 'text')
@@ -67,13 +67,27 @@ describe('map text encodings', () => {
     );
     const briefing = await resolveMapBriefing(dir.folder, [500]);
     expect(
-      briefing?.briefing.texts.ger?.['500']
-        ?.filter((block) => block.kind === 'text')
-        .map((block) => block.text),
+      briefing?.pages.ger?.['500']?.filter((block) => block.kind === 'text').map((block) => block.text),
     ).toEqual(['Łódź\nWOLNOŚĆ']);
   });
 
   it('falls back as a whole file when a legacy byte sequence is not valid UTF-8', () => {
     expect(decodeMapText(latinBytes('Bj\xf6rn i \xb3\xf3d\x9f'), 'ger')).toBe('Björn i łódź');
+  });
+});
+
+describe('liftStrings', () => {
+  it('writes one record per string id with each language that carries it', () => {
+    const warnings: string[] = [];
+    const strings = liftStrings(
+      'wyspa',
+      { pol: { 0: 'Wyspa', 1: '', 7: 'Opis' }, eng: { 0: 'Island', 1: '' }, ger: { [-1]: 'Fehler' } },
+      (message) => warnings.push(message),
+    );
+    expect(strings).toEqual({
+      header: { document: 'strings', format: 1, map: 'wyspa' },
+      texts: { t0: { pol: 'Wyspa', eng: 'Island' }, t1: {}, t7: { pol: 'Opis' } },
+    });
+    expect(warnings).toEqual(['string id(s) no text id can name skipped: -1']);
   });
 });

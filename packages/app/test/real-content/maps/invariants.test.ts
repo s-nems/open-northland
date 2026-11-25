@@ -4,10 +4,10 @@ import {
   footprintCellDx,
   fullStateBlockAreaCells,
   type LandscapeBlockArea,
-  MapMeta,
   MapScript,
   type TerrainMapFile,
 } from '@open-northland/data';
+import { MetaDocument } from '@open-northland/data/map-format';
 import { buildTerrainGraph, components, findPath, type NodeId, systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
@@ -102,15 +102,15 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('decoded map invariants', (
     expect(withMultiplayerTable).toBeGreaterThan(30);
   });
 
-  it('every meta sidecar passes the MapMeta schema and most maps carry a maptype', () => {
+  it('every meta document passes its schema and most maps carry a maptype', () => {
     const files = readdirSync(mapsDir())
       .filter((f) => f.endsWith('.meta.json'))
       .sort();
     expect(files.length).toBeGreaterThan(100);
     let typed = 0;
     for (const f of files) {
-      const meta = MapMeta.parse(JSON.parse(readFileSync(resolve(mapsDir(), f), 'utf8')));
-      if (meta.mapTypes !== undefined) typed++;
+      const meta = MetaDocument.parse(JSON.parse(readFileSync(resolve(mapsDir(), f), 'utf8')));
+      if (meta.listing.types.length > 0) typed++;
     }
     // Every corpus map declares a maptype; a run emitting none means the header reader silently
     // broke, which would list every map in every menu.

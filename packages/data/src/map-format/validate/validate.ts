@@ -98,7 +98,7 @@ function* refusingStages(
     ['references', () => referenceRefusals(map, scopes)],
     ['contentNames', () => contentNameRefusals(map, scopes, index)],
     ['fit', () => fitRefusals(scopes)],
-    ['assets', () => (assets === null ? new Findings() : assetRefusals(map, assets))],
+    ['assets', () => (assets === null ? new Findings() : assetRefusals(map.meta.assets, assets))],
     ['playable', () => playableRefusals(map.main)],
   ];
   for (const [stage, check] of stages) {

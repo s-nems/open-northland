@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { CATALOG_MAP_ID, type CatalogConvertedMap, mapStringLanguages } from '@open-northland/data';
-import type { MapConversionView } from '@open-northland/data/map-format';
+import { CATALOG_MAP_ID, type CatalogConvertedMap } from '@open-northland/data';
+import { type MapConversionView, textLanguages } from '@open-northland/data/map-format';
+import { loadOggOpusEncoder, type OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { convertMapTree, mapFiles, openArchive, renamedMap, terrainTables } from '@open-northland/map-import';
 import { CATALOGUE_IMPORT_LIMITS } from './limits.js';
 import { type CatalogMapOverlays, catalogOverlaySource } from './overlays.js';
 
 const UNRAR_WASM_PATH = 'node-unrar-js/esm/js/unrar.wasm';
+/** The libopus WebAssembly build every encoder of the game runs, Node and browser alike. */
+const OPUS_WASM_PATH = '@evan/opus/wasm/simd.wasm';
 /** The first repeat of a map id inside one entry gets this suffix, the next one more. */
 const FIRST_REPEAT = 2;
 
@@ -14,6 +17,14 @@ const FIRST_REPEAT = 2;
 export function loadUnrarWasm(): ArrayBuffer {
   const bytes = readFileSync(createRequire(import.meta.url).resolve(UNRAR_WASM_PATH));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+}
+
+let opus: Promise<OggOpusEncoder> | undefined;
+
+/** The Ogg Opus encoder a map's recordings convert with, instantiated on the first call. */
+export function catalogueOpus(): Promise<OggOpusEncoder> {
+  opus ??= loadOggOpusEncoder(readFileSync(createRequire(import.meta.url).resolve(OPUS_WASM_PATH)));
+  return opus;
 }
 
 export interface ArchiveConversion {
@@ -26,6 +37,7 @@ export interface ArchiveConversion {
 
 export interface ConvertArchiveOptions {
   readonly unrarWasm: ArrayBuffer;
+  readonly opus: () => Promise<OggOpusEncoder>;
   readonly mapOverlays: CatalogMapOverlays;
   /** The content rows the maps are lifted with (`readConversionView`). */
   readonly view: MapConversionView;
@@ -62,6 +74,7 @@ export async function convertArchive(
   const { maps: converted, skipped } = await convertMapTree(tree, {
     provenance: 'catalog',
     terrainTables: terrainTables(options.view),
+    opus: options.opus,
     overlays: catalogOverlaySource(options.mapOverlays),
     onWarning,
   });
@@ -77,12 +90,11 @@ export async function convertArchive(
       mapId,
       folder: map.id,
       fingerprint: renamed.index.fingerprint,
-      languages: mapStringLanguages(renamed.strings),
+      languages: textLanguages(renamed.documents.strings),
       cells: { width: renamed.terrainDocument.width, height: renamed.terrainDocument.height },
       index: renamed.index,
     });
     for (const [name, file] of own) files.set(name, utf8(file));
-    for (const [name, png] of map.pictures) files.set(`${mapId}.pictures-${name}`, png);
   }
   return { maps, files, datDigests: [...new Set(converted.map((map) => map.datDigest))] };
 }

@@ -1,5 +1,6 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { MetaDocument, StringsDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
@@ -140,14 +141,22 @@ describe('convertMapDatTree', () => {
 
   /** Raw single-byte string → bytes (for CP1250 fixtures written verbatim to disk). */
   const rawBytes = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff);
+  /** The meta document the stage served for map `id`. */
+  const metaOf = async (id: string): Promise<MetaDocument> =>
+    MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
 
   it('emits provenance metadata even without text, picture or minimap', async () => {
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    expect(done.find((d) => d.id === 'forteca')).toMatchObject({ picture: false, minimap: false });
-    expect(JSON.parse(await readFile(join(out, 'maps', 'forteca.meta.json'), 'utf8'))).toEqual({
-      provenance: { kind: 'mod', folder: 'maps/community/forteca' },
+    expect(done.find((d) => d.id === 'forteca')).toMatchObject({ picture: undefined, minimap: false });
+    const meta = await metaOf('forteca');
+    expect(meta).toMatchObject({
+      title: { pol: 'forteca' },
+      origin: { kind: 'original', folder: 'maps/community/forteca' },
     });
-    await expect(readFile(join(out, 'maps', 'forteca.png'))).rejects.toThrow();
+    expect(meta.description).toBeUndefined();
+    expect((await readdir(join(out, 'maps'))).filter((file) => file.startsWith('forteca.asset-'))).toEqual(
+      [],
+    );
     await expect(readFile(join(out, 'maps', 'forteca.map.png'))).rejects.toThrow();
   });
 
@@ -165,10 +174,11 @@ describe('convertMapDatTree', () => {
       encodePcx({ width: 2, height: 1, pixels: Uint8Array.from([1, 2]), palette: rampPalette() }),
     );
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    expect(done.find((d) => d.id === 'tutorial_002')).toMatchObject({ picture: true, minimap: false });
+    const picture = done.find((d) => d.id === 'tutorial_002')?.picture;
+    expect(picture).toBeDefined();
     const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
-    expect(meta).toMatchObject({ name: { pol: 'BŁĘKIT' }, description: { pol: 'Opis mapy' } });
-    const png = await decodePng(await readFile(join(out, 'maps', 'tutorial_002.png')));
+    expect(meta).toMatchObject({ title: { pol: 'BŁĘKIT' }, description: { pol: 'Opis mapy' }, picture });
+    const png = await decodePng(await readFile(join(out, 'maps', `tutorial_002.asset-${picture}.png`)));
     expect({ width: png.width, height: png.height }).toEqual({ width: 2, height: 1 });
   });
 
@@ -181,14 +191,19 @@ describe('convertMapDatTree', () => {
     );
     const synthesized = Uint8Array.of(7, 7, 7);
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES, async () => synthesized);
-    expect(done.map(({ id, picture, minimap }) => ({ id, picture, minimap }))).toEqual([
-      { id: 'forteca', picture: false, minimap: true },
-      { id: 'tutorial_002', picture: true, minimap: true },
-    ]);
+    expect(done.map(({ id, picture, minimap }) => ({ id, picture: picture !== undefined, minimap }))).toEqual(
+      [
+        { id: 'forteca', picture: false, minimap: true },
+        { id: 'tutorial_002', picture: true, minimap: true },
+      ],
+    );
     expect(new Uint8Array(await readFile(join(out, 'maps', 'forteca.map.png')))).toEqual(synthesized);
     expect(new Uint8Array(await readFile(join(out, 'maps', 'tutorial_002.map.png')))).toEqual(synthesized);
-    await expect(readFile(join(out, 'maps', 'forteca.png'))).rejects.toThrow();
-    const picture = await decodePng(await readFile(join(out, 'maps', 'tutorial_002.png')));
+    expect((await readdir(join(out, 'maps'))).filter((file) => file.startsWith('forteca.asset-'))).toEqual(
+      [],
+    );
+    const asset = done.find((d) => d.id === 'tutorial_002')?.picture;
+    const picture = await decodePng(await readFile(join(out, 'maps', `tutorial_002.asset-${asset}.png`)));
     expect({ width: picture.width, height: picture.height }).toEqual({ width: 2, height: 1 });
   });
 
@@ -217,9 +232,9 @@ describe('convertMapDatTree', () => {
       );
     }
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
+    const meta = await metaOf('tutorial_002');
     expect(meta).toMatchObject({
-      name: { pol: 'Samotnia', eng: 'Hermitage' },
+      title: { pol: 'Samotnia', eng: 'Hermitage' },
       description: { pol: 'Desc pol', eng: 'Desc eng' },
     });
   });
@@ -243,8 +258,8 @@ describe('convertMapDatTree', () => {
       rawBytes('[text]\nstringn 99 "Samotnia"\nstringn 98 "Opis"\n'),
     );
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
-    expect(meta).toMatchObject({ name: { pol: 'Samotnia' }, description: { pol: 'Opis' } });
+    const meta = await metaOf('tutorial_002');
+    expect(meta).toMatchObject({ title: { pol: 'Samotnia' }, description: { pol: 'Opis' } });
   });
 
   it('falls back to the encrypted strings.cif when no strings.ini exists (re-decoded to CP1250)', async () => {
@@ -260,8 +275,8 @@ describe('convertMapDatTree', () => {
       ]),
     );
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
-    expect(meta).toMatchObject({ name: { pol: 'Błękit' }, description: { pol: 'Opis' } });
+    const meta = await metaOf('tutorial_002');
+    expect(meta).toMatchObject({ title: { pol: 'Błękit' }, description: { pol: 'Opis' } });
   });
 
   it('prefers the readable strings.ini over a sibling strings.cif (golden rule 4)', async () => {
@@ -276,8 +291,8 @@ describe('convertMapDatTree', () => {
       ]),
     );
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
-    expect(meta).toMatchObject({ name: { pol: 'Readable' } });
+    const meta = await metaOf('tutorial_002');
+    expect(meta).toMatchObject({ title: { pol: 'Readable' } });
   });
 
   it('resolves the string ids from a readable misc.inc header before the encrypted map.cif', async () => {
@@ -305,8 +320,8 @@ describe('convertMapDatTree', () => {
       rawBytes('[text]\nstringn 0 "Zero"\nstringn 1 "Jeden"\nstringn 99 "Wlasciwa"\nstringn 98 "Opis99"\n'),
     );
     await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
-    const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
-    expect(meta).toMatchObject({ name: { pol: 'Wlasciwa' }, description: { pol: 'Opis99' } });
+    const meta = await metaOf('tutorial_002');
+    expect(meta).toMatchObject({ title: { pol: 'Wlasciwa' }, description: { pol: 'Opis99' } });
   });
 
   it('removes stale metadata strings when a re-run no longer finds strings', async () => {
@@ -318,12 +333,10 @@ describe('convertMapDatTree', () => {
     await rm(join(dir, 'text'), { recursive: true, force: true });
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(done.find((d) => d.id === 'tutorial_002')).toBeDefined();
-    expect(JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'))).toEqual({
-      provenance: { kind: 'mod', folder: 'maps/community/tutorial_002' },
-    });
+    expect((await metaOf('tutorial_002')).title).toEqual({ pol: 'tutorial_002' });
   });
 
-  it('emits the strings sidecar per shipped language, and clears it when the text folder goes', async () => {
+  it('emits the strings document per text id, and empties it when the text folder goes', async () => {
     const dir = join(game, 'maps/community', 'tutorial_002');
     await mkdir(join(dir, 'text', 'pol'), { recursive: true });
     await mkdir(join(dir, 'text', 'eng'), { recursive: true });
@@ -337,15 +350,18 @@ describe('convertMapDatTree', () => {
     );
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(done.find((d) => d.id === 'tutorial_002')).toMatchObject({ strings: true });
-    const strings = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.strings.json'), 'utf8'));
-    expect(strings).toEqual({
-      pol: { 0: 'Nazwa', 12: 'Zaplac danine' },
-      eng: { 0: 'Name', 12: 'Pay the tribute' },
+    const texts = async () =>
+      StringsDocument.parse(
+        JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.strings.json'), 'utf8')),
+      ).texts;
+    expect(await texts()).toEqual({
+      t0: { pol: 'Nazwa', eng: 'Name' },
+      t12: { pol: 'Zaplac danine', eng: 'Pay the tribute' },
     });
     await rm(join(dir, 'text'), { recursive: true, force: true });
     const rerun = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(rerun.find((d) => d.id === 'tutorial_002')).toMatchObject({ strings: false });
-    await expect(readFile(join(out, 'maps', 'tutorial_002.strings.json'))).rejects.toThrow();
+    expect(await texts()).toEqual({});
   });
 
   it('clears a same-id twin sidecar within one run so last-write-wins covers sidecars too', async () => {
@@ -357,8 +373,9 @@ describe('convertMapDatTree', () => {
     await writeFile(join(twin, 'text', 'pol', 'strings.ini'), rawBytes('[text]\nstringn 0 "Nazwa"\n'));
     const done = await convertMapDatTree({ data: game }, out, TERRAIN_TABLES);
     expect(done.map((d) => d.id)).toEqual(['forteca', 'tutorial_002', 'tutorial_002']);
-    expect(JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'))).toEqual({
-      provenance: { kind: 'mod', folder: 'maps/community/tutorial_002' },
+    expect((await metaOf('tutorial_002')).origin).toEqual({
+      kind: 'original',
+      folder: 'maps/community/tutorial_002',
     });
   });
 });

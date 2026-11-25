@@ -8,6 +8,7 @@ import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
 import { mapDat, plaintextMap, TERRAIN_TABLES, under } from './support/maps.js';
 import { encodeNsis2, NSIS_VAR_TEMP, type NsisSetupFile } from './support/nsis.js';
+import { testOpus } from './support/opus.js';
 import { encodeTar } from './support/tar.js';
 
 const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values);
@@ -86,6 +87,7 @@ describe('openNsis', () => {
     );
     const conversion = await convertMapTree(await openNsis(encodeNsis2(files)), {
       terrainTables: TERRAIN_TABLES,
+      opus: testOpus,
       provenance: 'user',
     });
     expect(conversion.skipped).toEqual([]);

@@ -6,6 +6,18 @@ import { documentHeader } from './header.js';
 import { AssetId, Label, PageId, TextId } from './ids.js';
 
 const MAX_BLANK_LINES = 20;
+/** A converted page names its picture by file, the asset's id with this extension. */
+const PICTURE_FILE_EXTENSION = '.png';
+
+/** The file a converted page's picture block names asset `id` by. */
+export function convertedPictureFile(id: AssetId): string {
+  return `${id}${PICTURE_FILE_EXTENSION}`;
+}
+
+/** The asset a converted page's picture file names; a picture block's file always ends in `.png`. */
+export function convertedPictureAsset(file: string): string {
+  return file.slice(0, -PICTURE_FILE_EXTENSION.length);
+}
 
 /** The clip number of a converted page's voice callback `[2000, clip, 0]`, in decimal. */
 const ClipNumber = z.string().regex(/^(0|[1-9][0-9]*)$/);

@@ -1,4 +1,5 @@
-import type { MapBriefing } from '@open-northland/data';
+import type { HypertextBlock, Language } from '@open-northland/data';
+import type { BriefingDocument } from '@open-northland/data/map-format';
 import type { MissionStatus } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -63,18 +64,21 @@ describe('missionGoals', () => {
   });
 });
 
-describe('briefingPage and missionBrief', () => {
-  const briefing: MapBriefing = {
-    texts: {
-      pol: {
-        '500': [
-          { kind: 'text', style: 'title', text: 'BURZA PIASKOWA' },
-          { kind: 'text', style: 'body', text: 'Wikingowie rozpoczęli oblężenie.' },
-        ],
-      },
-      eng: { '500': [{ kind: 'text', style: 'body', text: 'The vikings laid siege.' }] },
-    },
+/** A briefing whose one converted page, cutscene 500, reads `converted`. */
+function briefingOf(converted: Partial<Record<Language, HypertextBlock[]>>): BriefingDocument {
+  return {
+    header: { document: 'briefing', format: 1, map: 'burza' },
+    pages: [{ id: 'pg500', label: 'BURZA PIASKOWA', converted }],
   };
+}
+
+describe('briefingPage and missionBrief', () => {
+  const POLISH: HypertextBlock[] = [
+    { kind: 'text', style: 'title', text: 'BURZA PIASKOWA' },
+    { kind: 'text', style: 'body', text: 'Wikingowie rozpoczęli oblężenie.' },
+  ];
+  const ENGLISH: HypertextBlock[] = [{ kind: 'text', style: 'body', text: 'The vikings laid siege.' }];
+  const briefing = briefingOf({ pol: POLISH, eng: ENGLISH });
 
   /** The first block of a page, when it is text: every fixture page here opens on a paragraph. */
   const firstText = (page: BriefingText | null): string | undefined => {
@@ -97,23 +101,32 @@ describe('briefingPage and missionBrief', () => {
     expect(briefingPage(null, 'pol', 500)).toBeNull();
   });
 
-  it('reads German and Russian pages before considering other languages', () => {
-    const translated: MapBriefing = {
-      texts: {
-        ...briefing.texts,
-        ger: { '500': [{ kind: 'text', style: 'body', text: 'Fixture DE' }] },
-        rus: { '500': [{ kind: 'text', style: 'body', text: 'Fixture RU' }] },
-      },
+  it('shows no page a briefing holds in no language, nor one made in the editor', () => {
+    expect(briefingPage(briefingOf({}), 'pol', 500)).toBeNull();
+    const layout: BriefingDocument = {
+      ...briefing,
+      pages: [{ id: 'pg500', label: 'Plan', layout: [{ kind: 'title', text: 't1' }] }],
     };
+    expect(briefingPage(layout, 'pol', 500)).toBeNull();
+  });
+
+  it('reads German and Russian pages before considering other languages', () => {
+    const russian: HypertextBlock[] = [{ kind: 'text', style: 'body', text: 'Fixture RU' }];
+    const translated = briefingOf({
+      pol: POLISH,
+      eng: ENGLISH,
+      ger: [{ kind: 'text', style: 'body', text: 'Fixture DE' }],
+      rus: russian,
+    });
     expect(firstText(briefingPage(translated, 'ger', 500))).toBe('Fixture DE');
     expect(firstText(briefingPage(translated, 'rus', 500))).toBe('Fixture RU');
-    expect(briefingPage({ texts: { rus: translated.texts.rus ?? {} } }, 'eng', 500)?.lang).toBe('rus');
+    expect(briefingPage(briefingOf({ rus: russian }), 'eng', 500)?.lang).toBe('rus');
   });
 
   it('carries the page as authored, else the map name over its menu description', () => {
     expect(missionPage(source(null), 500)).toEqual({
       title: '',
-      blocks: briefing.texts.pol?.['500'],
+      blocks: POLISH,
       lang: 'pol',
     });
     expect(missionPage(source(null), null)).toEqual({
@@ -192,8 +205,8 @@ describe('briefingPage and missionBrief', () => {
 });
 
 describe('mapBriefFallback', () => {
-  it('reads the menu name and description in the player language, else a shipped one', () => {
-    const meta = { name: { pol: 'Burza Piaskowa', eng: 'Sandstorm' }, description: { pol: 'Opis z menu.' } };
+  it('reads the title and description in the player language, else a shipped one', () => {
+    const meta = { title: { pol: 'Burza Piaskowa', eng: 'Sandstorm' }, description: { pol: 'Opis z menu.' } };
     expect(mapBriefFallback(meta, 'eng')).toEqual({
       title: 'Sandstorm',
       description: 'Opis z menu.',

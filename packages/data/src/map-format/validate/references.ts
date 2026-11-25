@@ -1,4 +1,5 @@
 import type { Asset } from '../assets.js';
+import { convertedPictureAsset } from '../briefing.js';
 import { computerReferences } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { LINE_TARGETS, type LineTarget, NAMED_FORMS, storedIn } from '../lines.js';
@@ -16,7 +17,6 @@ const UNIT_GROUPS: Readonly<Partial<Record<Unit['kind'], Group['kind']>>> = {
 };
 const PICTURE: Asset['type'] = 'image/png';
 const RECORDING: Asset['type'] = 'audio/ogg';
-const PICTURE_SUFFIX = '.png';
 
 /** Whether a slot that reads `expected` groups takes a group of `kind`: a slot reading animals also
  *  takes a `buildings` group, since the two share their numbers, and only warns. */
@@ -179,7 +179,7 @@ export function assetReferences(map: MapDocuments, scopes: readonly ValidatedSco
       for (const [language, blocks] of Object.entries(page.converted)) {
         for (const [blockAt, block] of blocks.entries()) {
           if (block.kind !== 'picture') continue;
-          const id = block.file.slice(0, -PICTURE_SUFFIX.length);
+          const id = convertedPictureAsset(block.file);
           references.push({ at, path: [...path, 'converted', language, blockAt, 'file'], id, type: PICTURE });
         }
       }

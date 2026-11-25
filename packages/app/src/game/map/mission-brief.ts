@@ -1,10 +1,5 @@
-import {
-  type HypertextBlock,
-  type MapBriefing,
-  type MapMeta,
-  type MapTextLanguage,
-  textReadingOrder,
-} from '@open-northland/data';
+import { type HypertextBlock, type MapTextLanguage, textReadingOrder } from '@open-northland/data';
+import type { BriefingDocument, MetaDocument } from '@open-northland/data/map-format';
 import {
   type MatchOutcome,
   type MissionScript,
@@ -99,14 +94,14 @@ export function briefingMatchObjectives(script: MissionScript | undefined): Read
   return objectives;
 }
 
-/** The map's menu name and description in `lang`, the task tab's text when no page is shipped, with
- *  the language they read in (null for the app's), so foreign fallback text is handled like pages. */
+/** The map's title and description in `lang`, the task tab's text when no page is shipped, with the
+ *  language they read in (null for the app's), so foreign fallback text is handled like pages. */
 export function mapBriefFallback(
-  meta: Pick<MapMeta, 'name' | 'description'> | null,
+  meta: Pick<MetaDocument, 'title' | 'description'> | null,
   lang: MapTextLanguage,
 ): MissionBriefSource['fallback'] {
   const description = localizedMapTextWithLang(meta?.description, lang);
-  const name = localizedMapTextWithLang(meta?.name, lang);
+  const name = localizedMapTextWithLang(meta?.title, lang);
   // The description is the body the task tab shows; its language decides, a lone name's otherwise.
   const read = description ?? name;
   return {
@@ -119,16 +114,18 @@ export function mapBriefFallback(
 /** A goal description starting with this is printed without it, in the window's emphasis colour. */
 export const GOAL_EMPHASIS_MARK = '@';
 
-/** The briefing page for `id` in `lang`, falling back through the authoring languages. */
+/** The converted briefing page for cutscene `id` in `lang`, falling back through the authoring
+ *  languages. A page made in the editor shows none: its layout is not rendered for the reader. */
 export function briefingPage(
-  briefing: MapBriefing | null,
+  briefing: BriefingDocument | null,
   lang: MapTextLanguage,
   id: number | null,
 ): BriefingText | null {
-  if (briefing === null || id === null) return null;
+  const page = id === null ? undefined : briefing?.pages.find((candidate) => candidate.id === `pg${id}`);
+  if (page === undefined || !('converted' in page)) return null;
   for (const candidate of textReadingOrder(lang)) {
-    const page = briefing.texts[candidate]?.[String(id)];
-    if (page !== undefined && page.length > 0) return { blocks: page, lang: candidate };
+    const blocks = page.converted[candidate];
+    if (blocks !== undefined && blocks.length > 0) return { blocks, lang: candidate };
   }
   return null;
 }
