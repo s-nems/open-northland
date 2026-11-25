@@ -781,6 +781,12 @@ four kinds, signals, tributes, units moved from terrain, typed AI tables, slugs,
 - From M1-04a: `contentJoins` and `AuthoredJoinRows` live in `packages/data/src/content-joins.ts`
   (`@open-northland/data`). Their rows join `MapConversionView` and `mapConversionView` in
   `packages/data/src/map-format/conversion-view.ts`, narrowed to the fields the joins read.
+- From M2-05b: a converted building or person of the script's player 20 (FORMAT.md `seat: 'wild'`)
+  has no owner in the world the editor draws: the sim keeps owners 0 to 15 (`MAX_PLAYERS`), and the
+  world build's authored placements (`app/src/game/world/authored-placements.ts`) leave a player past
+  them without `Owner`, so „Właściciele” gives it no pennant and the hex line names no owner. If the
+  editor is to show it, this lift carries `seat: 'wild'` onto the unit, and M1-06b's lowering keeps it
+  on the entity in a form the snapshot carries; M5-01 decides how the view shows it.
 
 #### M1-06b Lowering and the world build switched (medium)
 Goal: the world build lowers v1 to today's program.
@@ -1594,6 +1600,11 @@ section (papers, map bans).
   and its `computer[]` entry through validation; UI.md states both as the design intends them.
   `start.papers` stores a building only, so a converted „Zezwolenie na naukę” or „na produkcję”
   cannot name its profession or good: report what the lift does with those rows.
+- From M2-05b: a converted building or person of the script's player 20 shows no owner in the view:
+  the world build leaves an owner past seat 15 out (`components.isValidPlayer`), so „Właściciele” draws
+  no pennant for it and the grey „20” pennant UI.md once named cannot occur. Showing „20 dzikie” in
+  the view needs M1-06a to carry `seat: 'wild'` onto the unit and the world build to keep it on the
+  entity; decide here whether the editor shows it and how.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its

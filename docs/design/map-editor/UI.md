@@ -180,36 +180,43 @@ session's last position and zoom.
 **View layers.** A hex is a node of the half-cell lattice, the same one „Pozycja” reads. On screen it
 is the node's diamond, half a cell wide and half a cell tall (34 x 38 px at 100 %), the shape the
 game's build preview gives a node. Every layer is a toggle of the view bar, kept for the session, and
-prints its rows in one legend under the bar while it is on. „Chodzenie i budowa” and „Okolice startów”
-both colour the ground, so switching one on switches the other off; every other pair may be on
-together. Colours and sizes below are editor design values in `shell/`.
+prints its rows in one legend under the bar while it is on. The legend's title folds and opens it,
+kept for the session; until the author does, it starts folded in a map view narrower than 400 px. It
+takes the pointer only over its own box, and a screen reader hears its rows as they change.
+„Chodzenie i budowa” and „Okolice startów” both colour the ground, so switching one on switches the
+other off; every other pair may be on together. „Chodzenie i budowa” and „Zajęte hexy” draw over the
+sprites, translucent, so a forest or a building does not hide the states it causes and a tree still
+shows through the colour; „Wysokości” and „Rodzaje podłoża” draw under them. Colours and sizes below
+are editor design values in `layers/`.
 
 | Layer | Draws | Legend | When zoomed out |
 | --- | --- | --- | --- |
 | „Siatka” | the outline of every hex, a dark line at 45 %, 1 screen px wide and 2 px and more from 200 % | „Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.” | not drawn while a hex is under 12 px wide (below 35 % zoom at scale 1.0); the button stays pressed and the legend says from which zoom it shows, „Siatka pojawi się od powiększenia 35% (teraz 20%).” |
 | „Wysokości” | a wash from dark to light, from the map's lowest height to its highest; the height as a number in each cell | „Im jaśniej, tym wyżej: od 0 do 190.” | numbers from 150 %, and until then the legend says so as „Siatka” does |
 | „Zasoby złóż” | the amount beside every deposit and shoal | „liczba przy złożu: ile surowca w nim jest” | always |
-| „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 17 px (below 50 %) |
-| „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście”, „przerywana linia: tylko zajmuje hex” | not drawn under 12 px, as the grid |
+| „Chodzenie i budowa” | a wash over every hex by its state, see below | the four rows below | the colours stay at every zoom; the marks inside a hex leave under 12 px (below 35 %), as the grid |
+| „Zajęte hexy” | the outline of every hex an object takes, see below | „ciągła linia: obiekt blokuje przejście (drzewo, skała, złoże, budynek)”, „przerywana linia: tylko zajmuje hex (jednostka, drogowskaz albo miejsce przy budynku lub drzewie)” | not drawn under 12 px, as the grid |
 | „Właściciele” | a pennant in the owner's colour, with the owner's script number, over everything that has an owner, see below | „chorągiewka: właściciel, w środku numer gracza”, „bez chorągiewki: dzikie albo niczyje” | the pennant stays at every zoom; under 50 % it is a small flag without its number |
 | „Okolice startów” | a dashed ring in the player colour around each start, with the player number | „przerywana linia: okolica startu, w środku numer gracza” | always |
 | „Rodzaje podłoża” (V) | the ground kinds flat, without shading or tint, and a dot on every hand-picked cell | „kropka: pole poprawione ręcznie”; until hand-picked cells exist, „Podłoże płaskimi kolorami, bez cieni i barw.” | always |
 
 „Chodzenie i budowa” gives every hex one of four states. The three land states differ in lightness
-and in their mark as well as in hue, so they read without telling red from green:
+and in their mark as well as in hue, so they read without telling red from green, also under
+deuteranopia and protanopia:
 
 | State | Wash | Mark | Legend |
 | --- | --- | --- | --- |
-| walking and building | light green `#9be8a0` at 30 % | none | „zielony: chodzenie i budowa” |
-| walking only | amber `#f2c14e` at 45 % | one dark slash | „żółty z kreską: tylko chodzenie” |
-| no way through | dark red `#b3261e` at 60 % | a white cross | „czerwony z krzyżykiem: nie do przejścia” |
+| walking and building | green `#35c759` at 42 % | none | „zielony: chodzenie i budowa” |
+| walking only | yellow `#ffd21f` at 55 % | one dark slash | „żółty z kreską: tylko chodzenie, budynek tu nie stanie” |
+| no way through | red `#c4161c` at 68 % | a white cross | „czerwony z krzyżykiem: nie do przejścia” |
 | water | none, the water shows | none | „woda bez koloru: tylko statki” |
 
 The state is read from the editor world (PLAN.md M2-04b), never worked out a second time by the
 editor: a hex takes walking when a settler may stand on its node (the ground type's walking flag, no
 water, no landscape object or building blocking it), and building when the ground type's building flag
 is set and no footprint blocks or keeps the hex. Building means a building may cover the hex, not that
-a given building fits: that takes every hex of its footprint. Slope is not a source: the simulation
+a given building fits: that takes every hex of its footprint. An object's body on water keeps its
+blocking: the hex is no way through. Slope is not a source: the simulation
 reads no height when it decides walking or building, and steepness is the „Wysokości” layer. The game's build
 preview dims what a building cannot stand on and leaves the rest clear; the editor colours all three
 states because the layer is switched on to read them, and keeps the preview's refusal red.
@@ -217,8 +224,11 @@ states because the layer is switched on to read them, and keeps the preview's re
 „Zajęte hexy” outlines the footprints the view does not draw by default: every hex a landscape
 object, a building or a unit takes, in the pale `#fff4d0` of the game's build preview over a dark
 line. A solid outline with a faint dark fill is a hex that blocks walking (the body of a tree, a
-rock, a deposit, a building, a signpost). A dashed outline is a hex that is only taken: the ground a
-building keeps free around itself, and the hex a person, an animal or a vehicle stands on. It is a
+rock, a deposit, a building, a wall). A dashed outline is a hex that is only taken: the ground a
+building keeps free around itself and the ground its upgrades grow over, the build margin of a tree,
+a rock or a deposit, and the hex a person, an animal, a vehicle or a signpost stands on. Settlers walk
+through a signpost, and a building placed over one pushes it aside, so its hex stays walking and
+building. It is a
 layer of its own, not a part of „Chodzenie i budowa”: that one answers what a hex allows, this one
 which object is the reason and how far it reaches, and the two read well together.
 
@@ -227,23 +237,28 @@ over a player's animal, the signs by a building's door, the crew flag of a tower
 is built once and never stepped, so it has none of them, and an owned sheep looks like a wild one.
 The layer draws one mark instead of the three: a pennant on a short pole, 13 x 11 px on screen at
 every zoom, filled with the owner's lobby colour inside a dark outline, the owner's script number in
-it. It stands over every animal, building, person, vehicle and signpost of a seat and over every
-owned wall and gate. A wild animal and a wall or gate that is „niczyje” get none, so the absence of a
-pennant is the statement. A converted building or person of the script's player 20 gets a grey
-pennant with „20”. The colour is never the only sign: the number is in the pennant, and under 50 %
+it; a flag darker than a luminance of 0.4 takes a light outline and number (`#fff6de`), so a black
+player's pennant shows on a dark map. It stands over every animal, building, person, vehicle and
+signpost of a seat and over every owned wall and gate. A wild animal and a wall or gate that is
+„niczyje” get none, so the absence of a pennant is the statement. The world keeps owners 0 to 15 only,
+so a converted building or person of the script's player 20 has no owner in the view and no pennant.
+The colour is never the only sign: the number is in the pennant, and under 50 %
 zoom, where the number leaves, the hex line still names the owner. Off by default, since a map
 should first look as it does in a match; kept for the session like every layer and the same in every
 stage. Things of a closed seat are not in the view (section 5), so they get no pennant. The layer
-reads owners from the editor world's snapshot and, for walls and gates, from the terrain document's
-owner lanes, and draws by what the screen shows.
+reads owners from the editor world's snapshot, where the map's walls and gates stand as entities too,
+and draws by what the screen shows.
 
 The hex line follows „Pozycja” in the status bar at all times, whatever layers are on: what stands on
 the hex under the cursor, or else its ground, then its state in the legend's words. „Pozycja: 224,
 264 (hexy) · Łąka · chodzenie i budowa”; „· Skała · tylko chodzenie”; „· Dąb · nie do przejścia”;
-„· Koszary, gracz 1 (żółty) · nie do przejścia”; „· przy: Koszary, gracz 1 (żółty) · tylko
-chodzenie” on ground a building keeps; „· Miecznik, gracz 1 (żółty) · chodzenie i budowa”, since a
-unit moves on; „· Droga, Łąka · chodzenie i budowa”; „· Głęboka woda · woda, tylko statki”. While any
-of the three hex layers is on, the hex under the cursor gets a white outline.
+„· Koszary, gracz 1 (żółty) · nie do przejścia”; „· Warsztat ciesielski, poziom 4, gracz 1 (żółty) ·
+nie do przejścia” for a building of a level chain; „· przy: Koszary, gracz 1 (żółty) · tylko chodzenie”
+on ground a building keeps, and „· przy: Drzewo · tylko chodzenie” in the build margin of a tree, a rock
+or a deposit; „· Miecznik, gracz 1 (żółty) · chodzenie i budowa”, since a unit moves on; „· Drogowskaz,
+gracz 1 (żółty) · chodzenie i budowa”, since a building pushes it aside; „· Droga, Łąka · chodzenie i
+budowa”; „· Głęboka woda · woda, tylko statki”. While „Siatka”, „Chodzenie i budowa” or „Zajęte hexy”
+is on, the hex under the cursor gets a white outline, drawn over the sprites.
 
 **Map pane of a wide stage.** Toggle with the header button „Pokaż mapę” / „Schowaj mapę” or M; drag
 the splitter, arrows resize it by 40 px, double click or Enter hides the pane, and after Enter the focus
