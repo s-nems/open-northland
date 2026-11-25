@@ -1,7 +1,31 @@
-export type SubMapId = `s${number}`;
+import type {
+  AreaId,
+  FolderId,
+  GroupId,
+  PageId,
+  PointId,
+  RuleId,
+  SignalId,
+  SquareId,
+  SubMapId,
+  TextId,
+  TributeId,
+  UnitId,
+} from '@open-northland/data/map-format';
 
 /** A rule, folder, place, group, unit, tribute, signal, text or page id of FORMAT.md "Identifiers". */
-export type SubjectId = `${'r' | 'f' | 'p' | 'a' | 'sq' | 'g' | 'u' | 'tr' | 'sg' | 't' | 'pg'}${number}`;
+type SubjectId =
+  | RuleId
+  | FolderId
+  | PointId
+  | AreaId
+  | SquareId
+  | GroupId
+  | UnitId
+  | TributeId
+  | SignalId
+  | TextId
+  | PageId;
 
 /** What a problem is about: the place it jumps to and, with its check id, the key of an intended mark. */
 export interface ProblemSubject {

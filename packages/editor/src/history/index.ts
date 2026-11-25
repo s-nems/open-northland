@@ -4,6 +4,5 @@ export {
   type History,
   type HistoryLimits,
   type StepInfo,
-  type SubMapId,
 } from './history.js';
 export { type LaneArray, type LaneDiff, type LaneRecorder, recordLanes } from './lane-diff.js';

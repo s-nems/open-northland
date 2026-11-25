@@ -10,4 +10,4 @@ export {
   type ProblemRow,
   type ProblemSection,
 } from './report.js';
-export { type ProblemSubject, type SubjectId, type SubMapId, subjectKey } from './subject.js';
+export { type ProblemSubject, subjectKey } from './subject.js';

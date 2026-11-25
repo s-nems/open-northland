@@ -1,7 +1,5 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import type { CatalogueText, StageId } from '../model/index.js';
-
-/** A sub-map id as FORMAT.md "Identifiers" forms it. */
-export type SubMapId = `s${number}`;
 
 /**
  * One edit of the map. It is already in effect when it is recorded: the history calls `revert` to

@@ -1,5 +1,6 @@
+import type { SubMapId } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { type Change, createHistory, type SubMapId } from '../../src/history/history.js';
+import { type Change, createHistory } from '../../src/history/history.js';
 import type { StageId } from '../../src/model/index.js';
 
 const UNLIMITED = { maxSteps: Number.MAX_SAFE_INTEGER, maxBytes: Number.MAX_SAFE_INTEGER };
