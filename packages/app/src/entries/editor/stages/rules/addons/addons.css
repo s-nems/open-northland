@@ -239,6 +239,11 @@
 .on-hud .editor-addon__point .editor-addon__number {
   width: 60px;
 }
+/* „Wskaż na mapie” beside a point's fields, a glyph its tooltip names. */
+.on-hud .editor-addon__pick {
+  min-width: var(--editor-min-target);
+  padding: 0 6px;
+}
 .on-hud .editor-addon__select {
   flex: 1;
   min-width: 0;

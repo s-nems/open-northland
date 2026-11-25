@@ -140,7 +140,7 @@ describe('the map of the Dodatki tab', () => {
       'Na brzegu 1.1 1,0',
       'Dokąd maszeruje 2 5,3',
     ]);
-    click(buttonNamed('Wskaż na mapie'));
+    click(document.querySelector('button[aria-label="Wskaż na mapie"]') as HTMLButtonElement);
     expect(map.armed()?.purpose).toBe('Wskaż na mapie: Punkt twierdzy');
     map.click(9, 7);
     expect(model.main.script.modules.siege?.stronghold).toMatchObject({ x: 9, y: 7 });
