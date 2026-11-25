@@ -41,6 +41,11 @@ export type TextId = z.infer<typeof TextId>;
 export const PageId = numberedId('pg');
 export type PageId = z.infer<typeof PageId>;
 
+const MAX_LABEL_CHARS = 256;
+
+/** The name an author gives a page, rule, place or other thing of the map, which the player never sees. */
+export const Label = z.string().min(1).max(MAX_LABEL_CHARS);
+
 /** The first 16 lowercase hex digits of the SHA-256 of the asset's stored bytes. */
 export const AssetId = z.string().regex(/^[0-9a-f]{16}$/);
 export type AssetId = z.infer<typeof AssetId>;

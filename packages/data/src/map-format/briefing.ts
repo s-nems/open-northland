@@ -2,10 +2,8 @@ import { z } from 'zod';
 import { HypertextAlign, HypertextBlock } from '../schema/gui/hypertext.js';
 import { holdsEntries, languageRecord, numberedRecord } from './canonical.js';
 import { documentHeader } from './header.js';
-import { AssetId, PageId, TextId } from './ids.js';
+import { AssetId, Label, PageId, TextId } from './ids.js';
 
-/** A page's label is the name the author and the rules see; the player never sees it. */
-const MAX_LABEL_CHARS = 256;
 const MAX_BLANK_LINES = 20;
 
 /** The clip number of a converted page's voice callback `[2000, clip, 0]`, in decimal. */
@@ -23,7 +21,8 @@ const PageBlock = z.discriminatedUnion('kind', [
 ]);
 export type PageBlock = z.infer<typeof PageBlock>;
 
-const pageName = { id: PageId, label: z.string().min(1).max(MAX_LABEL_CHARS) };
+/** A page's label is the name the author and the rules see; the player never sees it. */
+const pageName = { id: PageId, label: Label };
 
 /** A page made in the editor: one layout, its texts translated in the strings document. */
 const LayoutPage = z.strictObject({ ...pageName, layout: z.array(PageBlock) });
