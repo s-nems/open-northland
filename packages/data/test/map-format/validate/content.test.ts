@@ -5,7 +5,6 @@ import { computerSeat } from '../computer-seat.js';
 import {
   draft,
   filesOf,
-  meta,
   NAMES,
   originalMeta,
   PACK,

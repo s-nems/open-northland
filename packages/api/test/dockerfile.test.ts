@@ -13,7 +13,10 @@ function loopWords(dockerfile: string, name: string): string[] {
 }
 
 const dependenciesOf = (packageJson: string): string[] =>
-  Object.keys((JSON.parse(readFileSync(`${ROOT}${packageJson}`, 'utf8')) as { dependencies?: object }).dependencies ?? {});
+  Object.keys(
+    (JSON.parse(readFileSync(`${ROOT}${packageJson}`, 'utf8')) as { dependencies?: object }).dependencies ??
+      {},
+  );
 
 it('copies every runtime dependency the API reaches into its image', () => {
   const dockerfile = readFileSync(`${ROOT}packages/api/Dockerfile`, 'utf8');
