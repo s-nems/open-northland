@@ -1620,6 +1620,8 @@ map of a size up to 1000 x 1000 and one ground.
   lost triangle of the cells beside the new edge through `upkeep.patternChanged`, so an edge node
   that lost a triangle drops its roughness exception, then call `groundChanged` for that strip, so
   a `shade` exception equal to the 0 the shading rule gives at the edge leaves the lane.
+- From M6-06a: the siege's points are inline nodes the fit stage holds to the lattice: a resize moves
+  them with the map and a crop lists the ones it cuts off.
 
 - From M3-01b: a blank map of one material holds no transition (`NO_OVERLAY` in the four lanes and
   an empty `transitions` dictionary), which is what the rule gives ground of one kind. The rule lays
@@ -1779,6 +1781,9 @@ unit id, trade agreements of a building group, deleting a seat with what it owns
   most 60 offers a map. A unit's fields no control edits (home and workplace, crew place,
   experience, behaviour, gathered good, load) travel with it through move, copy and paste, and show
   as the read-only line „Z mapy: …”; a converted unit of player 20 shows the chip „20 dzikie”.
+- From M6-06a: the siege names seats (stronghold, each target and its raider) and the format's fit
+  stage refuses a module that names a seat the map lacks (`assertMapModulesFitMap`): deleting such a
+  seat takes it out of the siege or switches the siege off, and the dialog says so.
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
@@ -1899,6 +1904,9 @@ Goal: the opened rule, its state row, sentence, Warunki and Skutki, and the pick
   `addShortcut` with its shortcut's blank first line; a blank pair reads as the shortcut. „Powiel” is
   `duplicateRule(script, id)`: the copy follows the rule, takes the next free id, keeps its name,
   settings and goal text, and its lines that name the rule itself name the copy.
+- From M6-06a: a text the editor writes into the map's texts goes through `writeText` and
+  `newTextId` (`rules/script/texts.ts`), committed with the script as one step by `commitTextEdit`;
+  the goal text and a text slot can use them.
 
 #### M6-04 Slot pickers and map picks (medium)
 Goal: every slot kind's picker, places and groups created from the slot, typed values drawn on the
@@ -1917,6 +1925,11 @@ map as typed. Produces the point, area, square and group marks.
   the second (the seats the other way round, or the same names). „Zamień punkt, obszar albo grupę”
   over a bulk selection is `replaceInRules`, which takes only a place or a group of the kind it
   replaces.
+- From M6-06a: the siege form's points (the keep, the porters' flag, each target's march point and
+  sea landings) are typed `x`, `y` fields (`addons/fields.ts` `pointControl`) bounded by the map's
+  lattice; „Wskaż na mapie” for them, and drawing them on the map while the form is open, come with
+  the map picks. The `mm:ss` field that also takes seconds is `addons/clock.ts`; move it to the shell
+  when the time picker reuses it.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
@@ -1949,6 +1962,16 @@ Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 
 #### M6-06b Dodatki: the other forms and sub-map list (medium)
 Goal: the five other add-on forms and the „Mapy podrzędne” list.
 - Verify: the M1-09 fixture's modules round-trip; preview.
+- From M6-06a: the tab is `stages/rules/addons/tab.ts`: six rows with their state, the five forms
+  this package builds stand in its `elsewhere` card. The siege's model (`rules/modules/`) is the
+  pattern: an edit of the module returns a `SiegeEdit` with `refused` and a step under
+  `rules.addons.<module>.steps`; a form keeps what an add-on held for the session when it is switched
+  off. The controls of `addons/fields.ts` show a `Siege`: give them the module's value as a type
+  parameter when the second form reads another module. A hero's name and a gear step's notice are
+  texts of the map: `writeText` and `newTextId` (`rules/script/texts.ts`) with `commitTextEdit`, as
+  `setSiegeNotice` writes. „Tryb tej mapy” lives in the meta document: a meta edit commits as
+  `commitEndingEdit` does. The module bounds come from `MAP_SIEGE_BOUNDS` in
+  `map-modules/schema.ts`; add the other modules' beside it.
 
 #### M6-07 Tribute and signal forms (small)
 Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES.md section 4.
@@ -1969,6 +1992,9 @@ the rules and the player rows.
   preview.
 - From the design gaps: the missing count also takes sub-map titles and the name and detail of
   „Tryb tej mapy”; a converted seat's short name is a row of „Nieużywane” (UI.md section 7).
+- From M6-06a: the siege's notices are texts of the map (`setSiegeNotice`); „Teksty reguł” lists them
+  too, with a kind of text of their own in „Gdzie”, and an emptied notice leaves its text to
+  „Nieużywane”.
 
 #### M7-02 Briefing pages (medium)
 Goal: pages made in the editor with one layout and translated texts, previewed through the game's
@@ -2074,6 +2100,10 @@ check with its stable id.
   hold a `MissionWon` line. `written: 'outdated'` (the rule names other players than the map has) and
   `waiting` can each be a row of their own. A check on the second line of a shortcut lands on the
   row's first line: `actionRowOf(actions, line).index`.
+- From M6-06a: candidate siege rows: an attack with ships while no target has a landing or the
+  landings part is off, a trade of the mix or the garrison that does not fight (the game spawns only
+  fighters), a target or raider seat that is closed, and a keep building the stronghold seat's
+  tribe cannot raise.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
