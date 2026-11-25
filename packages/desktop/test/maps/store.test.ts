@@ -123,7 +123,7 @@ it('commits source and map generations atomically, guards stale rebuilds, and su
   }
 });
 
-it('reads a manifest of another version as empty and installs again, but refuses a damaged current one', async () => {
+it('reads an older manifest as empty and installs again, but refuses a newer or damaged one', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
     for (const version of [1, 2]) {
@@ -139,6 +139,18 @@ it('reads a manifest of another version as empty and installs again, but refuses
     }
     await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 3, maps: [] }));
     await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
+    for (const version of [4, '2', null]) {
+      await writeFile(join(root, 'installed.json'), JSON.stringify({ version, maps: [], sources: [] }));
+      await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);
+    }
+    // A newer build's files survive this build trying to install beside them.
+    const newer = randomUUID();
+    await mkdir(join(root, 'files', newer), { recursive: true });
+    await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 4, maps: [], sources: [] }));
+    await expect(createDesktopMapStore(root).commit([], [pack('later', 'terrain')])).rejects.toThrow(
+      /manifest/,
+    );
+    expect(await readdir(join(root, 'files'))).toContain(newer);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

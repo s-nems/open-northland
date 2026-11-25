@@ -95,10 +95,11 @@ async function manifest(root: string): Promise<Manifest> {
     throw error;
   }
   const data = object(JSON.parse(text));
-  // Another version names files this build does not read: its maps and retained sources install
-  // again, and the next commit cleans their files away.
-  if (data.version !== MANIFEST_VERSION) return { maps: [], sources: [] };
-  if (!Array.isArray(data.maps) || !Array.isArray(data.sources))
+  // An older version names files this build does not read: its catalogue maps install again, a
+  // player's local maps must be imported again, and the next commit cleans the old files away. A
+  // newer version belongs to a newer build, whose files this one must not touch.
+  if (typeof data.version === 'number' && data.version < MANIFEST_VERSION) return { maps: [], sources: [] };
+  if (data.version !== MANIFEST_VERSION || !Array.isArray(data.maps) || !Array.isArray(data.sources))
     throw new Error('Invalid installed-map manifest');
   const maps = data.maps.map((raw: unknown) => {
     const map = object(raw);
