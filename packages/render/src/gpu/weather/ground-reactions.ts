@@ -15,7 +15,7 @@ import {
   type WeatherActivity,
   WISP_SLOTS,
 } from './ground-budget.js';
-import type { GroundMask } from './ground-mask.js';
+import { GROUND_MASK_FULL_LIFT, type GroundMask } from './ground-mask.js';
 import { MAP_EDGE_GLSL, NODES_PER_CELL } from './weather-reach.js';
 
 /**
@@ -67,7 +67,6 @@ const VERTEX = `#version 300 es
   uniform vec2 uWind;
   uniform vec2 uFieldScale;
   uniform vec2 uGroundTexel;
-  uniform float uMaxLift;
   // Map size in half-cell nodes.
   uniform vec2 uMapNodes;
   uniform sampler2D uFieldTex;
@@ -120,7 +119,7 @@ const VERTEX = `#version 300 es
     vec2 drawn = uView.xy + mod(spot - mod(uView.xy, uView.zw), uView.zw);
     // The drawn spot shows the ground whose unlifted row lies its lift further down the screen.
     float y = drawn.y;
-    for (int i = 0; i < 2; i++) y = drawn.y + groundAt(vec2(drawn.x, y)).g * uMaxLift;
+    for (int i = 0; i < 2; i++) y = drawn.y + groundAt(vec2(drawn.x, y)).g * ${f(GROUND_MASK_FULL_LIFT)};
     vec2 ground = groundAt(vec2(drawn.x, y));
     vec3 field = textureLod(uFieldTex, vec2(drawn.x, y) * uFieldScale, 0.0).rgb;
     float roll = hash(id, cycle * 3u + 3u);
@@ -265,7 +264,6 @@ type ReactionUniforms = UniformGroup & {
     readonly uWind: Float32Array;
     readonly uFieldScale: Float32Array;
     readonly uGroundTexel: Float32Array;
-    uMaxLift: number;
     readonly uMapNodes: Float32Array;
   };
 };
@@ -309,7 +307,6 @@ export class GroundReactions {
       uWind: { value: new Float32Array(2), type: 'vec2<f32>' },
       uFieldScale: { value: new Float32Array(2), type: 'vec2<f32>' },
       uGroundTexel: { value: new Float32Array(2), type: 'vec2<f32>' },
-      uMaxLift: { value: 0, type: 'f32' },
       uMapNodes: { value: new Float32Array(2), type: 'vec2<f32>' },
     }) as ReactionUniforms;
     this.fieldTex = blankTexture('rgba8unorm');
@@ -364,7 +361,6 @@ export class GroundReactions {
     const u = this.uniforms.uniforms;
     u.uGroundTexel[0] = 1 / mask.texWidth;
     u.uGroundTexel[1] = 1 / Math.max(1, mask.height);
-    u.uMaxLift = mask.maxLift;
     u.uMapNodes[0] = mask.width * NODES_PER_CELL;
     u.uMapNodes[1] = mask.height * NODES_PER_CELL;
     this.uniforms.update();
