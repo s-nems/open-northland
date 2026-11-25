@@ -13,7 +13,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../i18n/index.js';
 import { nodeBounds } from '../../../view/picking.js';
 import { EDITOR_ZOOM_RANGE } from '../view/camera.js';
 import { SHELL_GLYPH } from './glyphs.js';
-import { type ProblemSummary, paintMark } from './marks.js';
+import { BLOCKING_SIGN, type ProblemSummary, paintMark } from './marks.js';
 import { createMouseLine } from './mouse-line.js';
 import { type CursorPosition, createPositionReadout } from './position.js';
 import { writeRich } from './rich-text.js';
@@ -24,8 +24,6 @@ interface MapSize {
   readonly height: number;
 }
 
-/** What the summary's seal shows while something blocks play. */
-const BLOCKING_SIGN = '!';
 /** The readout shows whole percent; a zoom stands at a bound of the range once the readout shows it. */
 const PERCENT = 100;
 

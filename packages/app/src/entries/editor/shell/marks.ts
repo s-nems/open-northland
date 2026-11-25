@@ -11,6 +11,9 @@ import { formatMessage, type PluralForms, pluralForm } from '../../../i18n/index
  */
 export type MarkState = 'empty' | 'started' | 'warnings' | 'blocking' | 'notBuilt';
 
+/** What a round seal shows when it stands for what blocks play rather than counts it. */
+export const BLOCKING_SIGN = '!';
+
 /** The map's problem rows, or null while no check runs on it. */
 export type Problems = readonly ProblemRow[] | null;
 
