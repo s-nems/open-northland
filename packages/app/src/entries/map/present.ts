@@ -378,8 +378,9 @@ export async function presentMapWorld(
       withSubMapParam(sessionSearch(session, script === null ? [] : mapLobbySlots(script)), subMapId),
     ),
     introAtStart: runtime.introAtStart && host.missions === undefined,
-    // A sub-map plays its own music, and names itself by its title, not the map's mode. The mode mark
-    // names the rules a siege plays by; another mode tells nothing the goal slip does not.
+    // A sub-map plays its own music, and names itself by its title and description, not the map's
+    // mode. The mode mark names the rules a siege plays by; another mode tells nothing the goal slip
+    // does not.
     musicType: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
     modeName:
       subMap !== null || script?.modules?.siege === undefined
@@ -388,7 +389,7 @@ export async function presentMapWorld(
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, pageSources, currentLocale(), id),
-      fallback: mapBriefFallback(subMap === null ? meta : { title: subMap.title }, currentLocale()),
+      fallback: mapBriefFallback(subMap ?? meta, currentLocale()),
       skirmishGoal:
         !isSpectator(session) && hasEliminationGoal(hosted.matchRules, localPlayer)
           ? messages().hud.skirmishGoal

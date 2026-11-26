@@ -1217,10 +1217,11 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   and the store deletes those files in the same step; adding one writes its four documents in `files`
   and lists them in the record.
 - From M1-07b: the shipped maps now hold their sub-maps (72 on 33 maps), so „Kopia mapy z gry” of
-  such a map has sub-maps; the view (`entries/editor/view/scene.ts`) draws the main map only and
-  lowers its script with the meta. The validator refuses a sub-map that starts itself or a loop of
-  sub-maps (`references.subMapStartsItself`, `references.subMapCycle`); a sub-map may start another
-  that leads on. A sub-map has no description: the mission book of a sub-map shows its title.
+  such a map has sub-maps; the model loader (`entries/editor/view/scene.ts`) reads every listed
+  sub-map and the view draws the main map. The validator refuses a sub-map that starts itself or a
+  loop of sub-maps (`references.subMapStartsItself`, `references.subMapCycle`); a sub-map may start
+  another that leads on. A sub-map has a title and an optional description in `meta.subMaps`, which
+  the mission book shows; the editor edits both (59 of the 72 shipped sub-maps have a description).
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor

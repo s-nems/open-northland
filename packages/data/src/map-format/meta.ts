@@ -111,7 +111,14 @@ export const MetaDocument = boundedLists(
       picture: AssetId.optional(),
       /** In the order the lowered sub-map pairs number them from 1. */
       subMaps: z
-        .array(z.strictObject({ id: SubMapId, title: Title, music: MusicType.optional() }))
+        .array(
+          z.strictObject({
+            id: SubMapId,
+            title: Title,
+            description: Description.optional(),
+            music: MusicType.optional(),
+          }),
+        )
         .max(MAX_SUB_MAPS),
       assets: MapAssets,
       /** Warnings the author marked as intended: the editor's check id and `<scope>/<id>` of its subject. */

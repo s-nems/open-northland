@@ -766,7 +766,7 @@ interface MetaDocument {
     readonly roomDefaults?: { readonly oreYield?: 2 | 3 | 5 };
   };
   readonly picture?: AssetId;                       // the menu picture
-  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText; readonly music?: number }[];   // title as `title`; music as `listing.music`, 0..38
+  readonly subMaps: readonly { readonly id: SubMapId; readonly title: MapText; readonly description?: MapText; readonly music?: number }[];   // title and description as `title` and `description`; music as `listing.music`, 0..38
   readonly assets: readonly Asset[];
   readonly intended: readonly { readonly check: string; readonly subject: string }[];
 }
@@ -784,8 +784,8 @@ type Instant = string;                               // UTC, YYYY-MM-DDTHH:MM:SS
   this either way, so no reader meets a placeholder stamp.
 - Every `MapText` in any document holds at least one language, and no value is an empty string; an
   emptied translation is removed. The one exception is a record of the strings document, which may
-  hold no language ("Strings document"). A `title`, `description`, sub-map title or mode text missing
-  in `language` warns, as a strings record does.
+  hold no language ("Strings document"). A `title`, `description`, sub-map title or description or
+  mode text missing in `language` warns, as a strings record does.
 - A language added to `LANGUAGES` bumps `MAP_FORMAT_VERSION`: a record keyed by language is strict and
   refuses a key it does not know.
 - `language` of a new map is the editor's interface language; a converted map takes the first source
@@ -1265,8 +1265,8 @@ form everywhere; no reader finishes a conversion another one started.
   (its listing types are `campaign` alone, which no menu lists), it belongs to the map's own group
   (a base map to a base map, a campaign map to a map of its campaign) and is no stage of the
   campaign screen, and the joined map's assets still fit a map's caps. Its four documents are
-  converted by the same code, its title and music move to `meta.subMaps`, its pages' assets join
-  `meta.assets`, and its menu picture and description are not kept. Otherwise the target stays a
+  converted by the same code, its title, description and music move to `meta.subMaps`, its pages'
+  assets join `meta.assets`, and its menu picture is not kept, since no menu lists it. Otherwise the target stays a
   separate map and the line keeps the `{ campaign, mission }` form. In the current corpus all 72
   targets join: each is named by one parent and none starts a sub-mission of its own.
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same

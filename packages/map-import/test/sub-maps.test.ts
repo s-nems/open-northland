@@ -121,7 +121,7 @@ describe('joinSubMaps', () => {
     const [valley] = maps;
     if (valley === undefined) throw new Error('no joined map');
     expect(valley.documents.meta.subMaps).toEqual([
-      { id: 's1', title: { pol: 'Jaskinia' }, music: CAVE_MUSIC },
+      { id: 's1', title: { pol: 'Jaskinia' }, description: { pol: 'Opis' }, music: CAVE_MUSIC },
     ]);
     const cave = valley.subMaps.get('s1');
     expect(cave?.scriptDocument.header).toEqual({

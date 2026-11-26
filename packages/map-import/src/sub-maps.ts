@@ -173,8 +173,13 @@ function joinedMap(
       strings: { ...documents.strings, header: header(documents.strings.header) },
       briefing: { ...documents.briefing, header: header(documents.briefing.header) },
     });
-    const { music } = documents.meta.listing;
-    listing.push({ id, title: documents.meta.title, ...(music === undefined ? {} : { music }) });
+    const { title, description, listing: own } = documents.meta;
+    listing.push({
+      id,
+      title,
+      ...(description === undefined ? {} : { description }),
+      ...(own.music === undefined ? {} : { music: own.music }),
+    });
   }
   const { provenance } = parent.index;
   if (provenance === undefined) throw new Error(`${parent.id}: a converted map's row names its provenance`);

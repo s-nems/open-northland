@@ -48,7 +48,10 @@ export function mapWarnings(
   text(['description'], meta.description);
   text(['listing', 'mode', 'name'], meta.listing.mode?.name);
   text(['listing', 'mode', 'detail'], meta.listing.mode?.detail);
-  for (const [at, subMap] of meta.subMaps.entries()) text(['subMaps', at, 'title'], subMap.title);
+  for (const [at, subMap] of meta.subMaps.entries()) {
+    text(['subMaps', at, 'title'], subMap.title);
+    text(['subMaps', at, 'description'], subMap.description);
+  }
 
   const referenced = new Set(assetReferences(map, scopes).map((reference) => reference.id));
   for (const [at, asset] of meta.assets.entries()) {
