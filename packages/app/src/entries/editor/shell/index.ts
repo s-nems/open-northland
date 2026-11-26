@@ -18,6 +18,7 @@ import type { Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
+import { GROUND_WASH_PARTNER, type ViewLayerId } from '../layers/catalogue.js';
 import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
@@ -76,6 +77,8 @@ const OPENING_STAGE: StageId = 'terrain';
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
 const FIT_MARGIN = 1.2;
+/** The layer the Gracze stage switches on, „Okolice startów”. */
+const STARTS_LAYER: ViewLayerId = 'starts';
 
 export interface EditorShellDeps {
   readonly root: HudDomRoot;
@@ -589,15 +592,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   /** The ground layer on before the Gracze stage switched „Okolice startów” on, which leaving it gives
    *  back. */
-  let groundBeforePlayers: 'walk' | 'starts' | null = null;
+  let groundBeforePlayers: ViewLayerId | undefined;
   const enterPlayers = (entering: boolean): void => {
     if (entering) {
-      groundBeforePlayers = viewBar.isOn('walk') ? 'walk' : viewBar.isOn('starts') ? 'starts' : null;
-      viewBar.set('starts', true);
+      const washes = [STARTS_LAYER, GROUND_WASH_PARTNER[STARTS_LAYER]];
+      groundBeforePlayers = washes.find((layer) => layer !== undefined && viewBar.isOn(layer));
+      viewBar.set(STARTS_LAYER, true);
       return;
     }
-    viewBar.set('starts', groundBeforePlayers === 'starts');
-    if (groundBeforePlayers === 'walk') viewBar.set('walk', true);
+    viewBar.set(STARTS_LAYER, groundBeforePlayers === STARTS_LAYER);
+    if (groundBeforePlayers !== undefined) viewBar.set(groundBeforePlayers, true);
   };
 
   function openStage(next: StageId): void {
