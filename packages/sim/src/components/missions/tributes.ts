@@ -1,9 +1,6 @@
-import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
+import { MISSION_TRIBUTE_GOODS, MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import type { DeepReadonly, World } from '../../ecs/world.js';
 import { defineWorldSingleton } from '../../ecs/world-singleton.js';
-
-/** The most distinct goods one slot demands (byte-level); a further kind is dropped. */
-const TRIBUTE_DEMAND_KINDS = 5;
 
 export interface TributeDemand {
   good: number;
@@ -56,7 +53,7 @@ export function createTribute(
 export type TributeDemandOutcome = 'added' | 'closed' | 'full';
 
 /** Ask for `amount` more of `good` on an open slot, which becomes unpaid: an existing demand for the
- *  good grows, and a new good takes a demand while the slot has fewer than {@link TRIBUTE_DEMAND_KINDS}.
+ *  good grows, and a new good takes a demand while the slot has fewer than {@link MISSION_TRIBUTE_GOODS}.
  *  A dropped kind leaves the slot as it was, paid flag included. */
 export function addTributeDemand(
   world: World,
@@ -66,7 +63,7 @@ export function addTributeDemand(
 ): TributeDemandOutcome {
   const held = tributeSlot(world, slot);
   if (held === undefined || !held.active) return 'closed';
-  if (!held.demands.some((d) => d.good === good) && held.demands.length >= TRIBUTE_DEMAND_KINDS) {
+  if (!held.demands.some((d) => d.good === good) && held.demands.length >= MISSION_TRIBUTE_GOODS) {
     return 'full';
   }
   tributes.write(world, (table) => {

@@ -1,5 +1,7 @@
 /** The tribute table's slot count (byte-level). */
 export const MISSION_TRIBUTE_SLOTS = 40;
+/** The most distinct goods one tribute slot demands (byte-level); a further kind is dropped. */
+export const MISSION_TRIBUTE_GOODS = 5;
 /** Lines per player on the on-screen info display (reading). */
 export const MISSION_INFO_LINES = 5;
 /** The GUI marker slots the original keeps (reading). */
