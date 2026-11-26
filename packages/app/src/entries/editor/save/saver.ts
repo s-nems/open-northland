@@ -26,7 +26,8 @@ export interface MapSaverDeps {
   /** A new store revision, a UUID. */
   readonly revision: () => string;
   /** The undo history's state (`History.state`): undone back to the one of the last save, the map
-   *  reads saved. Without it every change since that save counts. */
+   *  reads saved, so the model changes through that history alone. Without it every change since
+   *  that save counts. */
   readonly historyState?: () => object;
   /** The title a copy of a map titled `title` takes in the library. */
   readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title']>;

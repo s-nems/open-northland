@@ -54,19 +54,30 @@ const saveState = () => {
   };
 };
 
-/** Renames the map and raises its middle cell through the model, as two steps an author makes; answers
- *  the new title and the cell. */
+/** Renames the map and raises its middle cell as two steps of the history, as an author's edits are;
+ *  answers the new title and the cell. */
 const editMap = ({ suffix, height }) => {
-  const { model } = window.__opennorthlandEditor;
+  const { model, history } = window.__opennorthlandEditor;
   const language = model.meta.language;
   const title = `${model.meta.title[language] ?? Object.values(model.meta.title)[0]}${suffix}`;
-  model.setMeta({ ...model.meta, title: { ...model.meta.title, [language]: title } }, ['texts']);
+  const before = model.meta;
+  const after = { ...before, title: { ...before.title, [language]: title } };
+  model.setMeta(after, ['texts']);
+  history.record({
+    stage: 'texts',
+    subMap: null,
+    name: { key: 'texts.steps.mapName', params: {} },
+    bytes: 0,
+    apply: () => model.setMeta(after, ['texts']),
+    revert: () => model.setMeta(before, ['texts']),
+  });
   const { width, height: rows } = model.main.terrain;
   const col = Math.floor(width / 2);
   const row = Math.floor(rows / 2);
   const edit = model.editTerrain(null);
   edit.set('elevation', row * width + col, height);
-  edit.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
+  const raised = edit.finish({ name: { key: 'terrain.steps.raise', params: {} }, stage: 'terrain' });
+  if (raised !== null) history.record(raised);
   return { title, col, row };
 };
 
@@ -179,7 +190,8 @@ export async function passSave(pass) {
 
   // A later save writes over the copy at once.
   const again = await page.evaluate(editMap, { suffix: CHANGED_SUFFIX, height: RAISED_TO - 1 });
-  if ((await page.evaluate(saveState)).shown !== 'unsaved') fail('save: an edit does not show as unsaved');
+  const shownUnsaved = () => document.querySelector('.editor-save')?.dataset.state === 'unsaved';
+  if (!(await holdsSoon(page, shownUnsaved))) fail('save: an edit does not show as unsaved');
   await page.keyboard.press('Control+s');
   if (!(await holdsSoon(page, savedNow))) fail('save: the second save does not end');
   const [rewritten] = await page.evaluate(libraryRecords, DATABASE);
