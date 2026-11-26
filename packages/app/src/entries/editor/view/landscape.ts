@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
 import type { CellBox, MapObjectSprite } from '@open-northland/render';
-import type { LoadedMapObjects, MapObjectsData } from '../../../content/object-gfx/objects.js';
+import type { MapObjectLoader, MapObjectsData } from '../../../content/object-gfx/objects.js';
 import { diag } from '../../../diag/index.js';
 
 /** The renderer's layer of landscape objects, as the editor writes it. */
@@ -52,7 +52,7 @@ export interface DrawnLandscape {
 export function createDrawnLandscape(
   terrain: EditorTerrain,
   surface: LandscapeSurface,
-  loader: (objects: MapObjectsData) => Promise<LoadedMapObjects>,
+  loader: MapObjectLoader,
 ): DrawnLandscape {
   const { lanes, names } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;

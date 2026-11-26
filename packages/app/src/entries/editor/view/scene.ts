@@ -29,7 +29,7 @@ import { presentationPack } from '../../../presentation/pack.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
 import type { BootProgress } from '../../../view/boot/progress.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
-import { drawGroundWaves, mapObjectLoader } from '../../../view/map-objects/landscape.js';
+import { drawGroundWaves, landscapeObjectLoader } from '../../../view/map-objects/landscape.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
@@ -232,7 +232,7 @@ export async function buildMapScene(
     const landscape = createDrawnLandscape(
       terrain,
       renderer,
-      mapObjectLoader(app, renderer, ir, elevation, pack),
+      landscapeObjectLoader(app, renderer, ir, elevation, pack),
     );
     try {
       const objects = await landscape.load();

@@ -6,8 +6,9 @@ import type { ContentIr } from '../../content/ir/rows.js';
 import { loadGroundWaves } from '../../content/map/ground-waves.js';
 import {
   type LoadedMapObjects,
-  loadMapObjects,
+  type MapObjectLoader,
   type MapObjectsData,
+  mapObjectLoader,
 } from '../../content/object-gfx/objects.js';
 import { diag } from '../../diag/index.js';
 import type { PresentationPack } from '../../presentation/pack.js';
@@ -25,19 +26,17 @@ const NO_LANDSCAPE: DrawnLandscape = { staticObjects: undefined, groundWaves: ne
 /**
  * The loader of a map's landscape objects: the presentation pack's, else the original art graded by
  * `embr` accented by elevation hillshade, shared with the ground so an object cannot disagree with the
- * ground under it.
+ * ground under it. The original art's loader keeps each object type it resolved for the lists after.
  */
-export function mapObjectLoader(
+export function landscapeObjectLoader(
   app: Application,
   renderer: WorldRenderer,
   ir: ContentIr,
   elevation: ElevationField,
   pack: PresentationPack | null,
-): (objects: MapObjectsData) => Promise<LoadedMapObjects> {
-  return (objects) =>
-    pack
-      ? pack.mapObjects(app.renderer, objects, ir, elevation)
-      : loadMapObjects(objects, ir, elevation, renderer.brightnessField());
+): MapObjectLoader {
+  if (pack !== null) return (objects) => pack.mapObjects(app.renderer, objects, ir, elevation);
+  return mapObjectLoader(ir, elevation, renderer.brightnessField());
 }
 
 /** The ambient swarms of a map's authored `entities`. They are original art, so a presentation pack's
@@ -84,7 +83,7 @@ export async function drawMapLandscape(
   let staticObjects: LoadedMapObjects | undefined;
   let groundWaves: ReadonlyMap<number, GroundWave> = new Map();
   try {
-    const loaded = await mapObjectLoader(app, renderer, ir, elevation, pack)(map.objects);
+    const loaded = await landscapeObjectLoader(app, renderer, ir, elevation, pack)(map.objects);
     renderer.setMapObjects(loaded.sprites);
     // Assigned only after the layer accepted the sprites: static refs against an empty layer would
     // leave every virgin node invisible until first touch.
