@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { hasRealIr } from '../helpers.js';
 import { realMapScript } from '../real-map-world.js';
 
-/** Every corpus map that ships `[misc_multiplayer_goals]`, plain or packed, with the rows it authors. */
+/** Every corpus map that ships `[misc_multiplayer_goals]`, plain or packed, with the rows it authors.
+ *  A section without a row lowers as no table, which plays the same. */
 const CORPUS_TABLES: Readonly<Record<string, readonly string[]>> = {
   battle_for_the_four_hills_multiplayer: ['wonByMission'],
   ciezka_wspolpraca: ['wonByMission'],
@@ -23,7 +24,7 @@ describe.runIf(hasRealIr())('multiplayer goal tables', () => {
   it('decodes each corpus table', () => {
     for (const [mapId, kinds] of Object.entries(CORPUS_TABLES)) {
       expect(
-        realMapScript(mapId)?.multiplayerGoals?.map((goal) => goal.kind),
+        (realMapScript(mapId)?.multiplayerGoals ?? []).map((goal) => goal.kind),
         mapId,
       ).toEqual(kinds);
     }
