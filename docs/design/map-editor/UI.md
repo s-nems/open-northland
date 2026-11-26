@@ -663,9 +663,10 @@ bans, offers and plan, and rules keep naming it; choosing another control brings
   pokój nie może go otworzyć. Ma na mapie: 27 budynków i ludzi. Nic z tego nie powstaje w grze, więc
   widok mapy też tego nie pokazuje. Start, zestaw, stosunki i reguły zostają zapisane i wracają, gdy
   go otworzysz.” with „Otwórz gracza (Komputer)”, which names and restores the control the player
-  had. Closing writes `type: 'none'` and leaves the seat's lobby row and plan in place, so after the
-  map is reopened the button reads the control from them: „AI mapy” with a plan, „Wybiera pokój”
-  with a lobby row that offers a person, otherwise „Komputer”.
+  had. Closing writes `type: 'none'` and leaves the seat's lobby row and plan in place; reopening
+  gives back only the type, the one the player had when closed this session or else the computer's,
+  and the button reads the control that type makes with the kept row and plan (FORMAT.md "Seats and
+  the lobby").
   „Przestaw na mapie” and „Postaw start” are disabled with the tooltip „Najpierw otwórz gracza:
   zamkniętego nie widać na mapie”; kit, people, buildings, stock, papers, bans and offers stay
   editable, since they are data.

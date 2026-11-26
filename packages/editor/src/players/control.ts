@@ -56,10 +56,10 @@ export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
 }
 
 /**
- * The control a seat reads as, by the first row of FORMAT.md's order that it matches: closed; reserved
- * for the computer, with a plan or without one; a person's seat with no lobby row or a row that offers
- * only a person; any other seat a person may take. A seat that is none of these (not closed, no person
- * may take it, the machine not allowed) stays idle, as the lobby leaves it.
+ * The control a seat reads as, by the first row of FORMAT.md's order that it matches: closed; idle (no
+ * person may take it and the machine is not allowed, so the lobby leaves it idle); reserved for the
+ * computer, with a plan or without one; a person's seat with no lobby row or a row that offers only a
+ * person; any other seat a person may take.
  */
 export function seatControl(script: ScriptDocument, entry: SeatEntry): SeatControl {
   if (entry.type === 'none') return 'closed';
@@ -208,9 +208,9 @@ export function setControl(
 
 /**
  * `script` with closed `seat` played again as `type`: the type alone changes, so the lobby row and the
- * plan it kept while closed decide its control as they did (UI.md "Zamknięty gracz"). A person's seat
- * given back on a scenario turns the other person's seat over to the computer, as „Człowiek” does. The
- * same script for a seat that is not closed.
+ * plan it kept while closed decide its control as they did (UI.md "Zamknięty gracz"). A seat that reads
+ * as a person once given back, whatever its type, turns a scenario's other person over to the computer,
+ * as „Człowiek” does. The same script for a seat that is not closed.
  */
 export function reopenSeat(
   script: ScriptDocument,
@@ -222,7 +222,9 @@ export function reopenSeat(
   const unchanged: ControlChange = { script, removedPlan: null, demoted: [] };
   if (entry?.type !== 'none') return unchanged;
   const next = withType(script, seat, type);
-  if (kind === 'skirmish' || type !== 'human') return { ...unchanged, script: next };
+  const reopened = next.seats.find((row) => row.seat === seat);
+  if (kind === 'skirmish' || reopened === undefined || seatControl(next, reopened) !== 'human')
+    return { ...unchanged, script: next };
   return { ...demoteOtherPersons(script, next, seat), removedPlan: null };
 }
 

@@ -175,7 +175,6 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     const change = reopenSeat(view.script, view.kind, seat, beforeClosing.get(seat) ?? 'computer');
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    beforeClosing.delete(seat);
     if (change.demoted.length > 0) ctx.toast(demotedWords(change.demoted).join(' '), undo);
     else {
       // In place of the toast that said it was closed.

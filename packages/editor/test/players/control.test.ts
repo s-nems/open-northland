@@ -165,6 +165,19 @@ describe('setControl', () => {
     ]);
   });
 
+  it('a seat that reads as a person once given back turns the other person over, whatever its type', () => {
+    const script = playersScript({
+      seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'none' })],
+      lobby: { offers: [{ seat: 1, allowed: ['human'] }], hidden: [], fixedColours: false, unparsed: [] },
+    });
+    const change = reopenSeat(script, 'scenario', 1, 'computer');
+    expect(change.demoted).toEqual([0]);
+    expect(change.script.seats.map((entry) => seatControl(change.script, entry))).toEqual([
+      'computer',
+      'human',
+    ]);
+  });
+
   it('a scenario keeps one person: the former person goes to the computer and keeps its plan', () => {
     const script = twoSeats({ computer: [heldPlan(0)] });
     const change = setControl(script, 'scenario', 1, 'human');

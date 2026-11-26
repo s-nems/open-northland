@@ -424,9 +424,11 @@ the game's lobby then shows for the seat:
 | Zamknięte | both | `type: 'none'` | absent |
 
 A converted map's combinations (10 in the corpus) load unchanged; the editor shows each by the
-row it matches first in this order: Zamknięte; AI mapy (reserved, with a `computer[]` entry);
-Komputer (reserved, without one); Człowiek (a person may take it and it has no lobby row, or its row
-offers only `human`); Wybiera pokój (any other seat a person may take).
+row it matches first in this order: Zamknięte; Bezczynny (not closed, no person may take it and the
+computer is not allowed: the lobby leaves it idle; the editor reads it and never writes it); AI mapy
+(reserved, with a `computer[]` entry); Komputer (reserved, without one); Człowiek (a person may take
+it and it has no lobby row, or its row offers only `human`); Wybiera pokój (any other seat a person
+may take).
 
 ```ts
 type MatchGoal =
