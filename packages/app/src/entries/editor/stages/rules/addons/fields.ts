@@ -15,7 +15,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText, readClock } from '../../../shell/clock.js';
 import { KEY_ATTRIBUTE } from '../../../shell/control-key.js';
-import { createNote, type Note } from '../../../shell/note.js';
+import type { Note } from '../../../shell/note.js';
 
 /**
  * A control of an add-on form: it shows a value of the module, and writes the author's change as one
