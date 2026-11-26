@@ -369,6 +369,14 @@ export type TypedResult = TypedLines<typeof MISSION_RESULTS>;
 /** A script line outside the goal and result grammar, kept verbatim. */
 export const UnparsedLine = z.strictObject({ key: z.string(), values: z.array(z.string()) });
 
+/**
+ * Where a row kept as a line stands in the list its section makes, where the game reads that list's
+ * order: `at` typed rows of the list stand before it. Absent, the line stands after them all.
+ */
+export const keptPosition = { at: Count.optional() };
+/** A line of a list whose order the game reads, kept with its place in it. */
+export const PlacedLine = UnparsedLine.extend(keptPosition);
+
 /** A line kept as written: its tokens, the opcode name first. The game decodes it as it does today. */
 export const RawLine = z.strictObject({ op: z.literal('raw'), tokens: z.array(z.string()).min(1) });
 export type RawLine = z.infer<typeof RawLine>;

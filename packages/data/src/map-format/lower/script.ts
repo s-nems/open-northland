@@ -55,6 +55,46 @@ const REQUIRE_KEY = 'successfullif';
 /** The action a repeating rule ends on, naming the rule itself. */
 const REPEAT_OPCODE = 'ActivateMission';
 
+/** The sections whose rows the game reads in order, so a row kept as a line stands at its place. */
+const PAPERS_SECTION = 'specialitems';
+const PERMISSIONS_SECTION = 'allowedthings';
+const WEATHER_SECTION = 'misc_weather';
+const GOALS_SECTION = 'misc_multiplayer_goals';
+const TRADES_SECTION = 'misc_tradeagreement';
+const ORDERED_SECTIONS: ReadonlySet<string> = new Set([
+  PAPERS_SECTION,
+  PERMISSIONS_SECTION,
+  WEATHER_SECTION,
+  GOALS_SECTION,
+  TRADES_SECTION,
+]);
+
+/** A row kept as a line, with its place among the typed rows of its list when it has one. */
+interface Placed {
+  readonly at?: number | undefined;
+}
+
+/**
+ * Walks a list in the order the source held it: each typed row to `place`, and each line of `kept`
+ * to `read` before the typed row its `at` counts up to. A line without a place, or past the list's
+ * end, comes after the typed rows.
+ */
+function inSourceOrder<Row, Line extends Placed>(
+  typed: readonly Row[],
+  kept: readonly Line[],
+  place: (row: Row, index: number) => void,
+  read: (line: Line) => void,
+): void {
+  const placed = kept.filter((line) => line.at !== undefined).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  let next = 0;
+  for (const [index, row] of typed.entries()) {
+    for (; next < placed.length && (placed[next]?.at ?? 0) <= index; next++) read(placed[next] as Line);
+    place(row, index);
+  }
+  for (const line of placed.slice(next)) read(line);
+  for (const line of kept) if (line.at === undefined) read(line);
+}
+
 /** The roster type of a seat's control: the game calls the computer `ai`. */
 function playerType(control: SeatEntry['type']): PlayerType {
   return control === 'computer' ? 'ai' : control;
@@ -71,7 +111,10 @@ function lowerRoster(
   names: LoweringNames,
   texts: StringsDocument['texts'] | undefined,
   rows: ScriptRows,
+  /** The lines kept of `section`, each with its place in the section's list. */
+  keptOf: (section: string) => readonly RawSection[],
 ): void {
+  const read = (line: RawSection): void => readKeptLine(rows, line);
   const seatLine = (key: string, ...values: number[]): void => {
     rows.misc.push({ section: SEAT_LINE_SECTION, key, values: values.map(String) });
   };
@@ -110,41 +153,65 @@ function lowerRoster(
       other: [],
     };
   }
-  if (document.goals !== undefined) {
-    rows.multiplayerGoals = document.goals.map((goal, index) =>
-      goal.kind !== 'goods'
-        ? goal
-        : {
-            kind: 'goods',
-            goods: goal.goods.map(({ good, amount }, at) => ({
-              good: names.good(good, `goals.${index}.goods.${at}.good`),
-              amount,
-            })),
-          },
-    );
-  }
+  const { goals } = document;
+  if (goals !== undefined) rows.multiplayerGoals = [];
+  inSourceOrder(
+    goals ?? [],
+    keptOf(GOALS_SECTION),
+    (goal, index) => {
+      rows.multiplayerGoals?.push(
+        goal.kind !== 'goods'
+          ? goal
+          : {
+              kind: 'goods',
+              goods: goal.goods.map(({ good, amount }, at) => ({
+                good: names.good(good, `goals.${index}.goods.${at}.good`),
+                amount,
+              })),
+            },
+      );
+    },
+    read,
+  );
 
   const { papers, permissions, weather } = document.start;
-  for (const [index, { seat, kind, house }] of papers.entries()) {
-    const param = house === undefined ? 0 : names.houseType(house, `start.papers.${index}.house`);
-    rows.specialItems.push({ player: seat, kind, param });
-  }
-  for (const [index, row] of permissions.entries()) {
-    const where = `start.permissions.${index}`;
-    const typeOf = row.kind === 'job' ? names.job : row.kind === 'house' ? names.houseType : names.good;
-    rows.permissions.push({
-      player: row.seat,
-      tribe: names.seatTribe(row.tribe, `${where}.tribe`),
-      kind: row.kind,
-      typeId: typeOf(row.name, `${where}.name`),
-      allowed: row.allowed,
-    });
-  }
-  for (const rectangle of weather) rows.weather.push(rectangle);
+  inSourceOrder(
+    papers,
+    keptOf(PAPERS_SECTION),
+    ({ seat, kind, house }, index) => {
+      const param = house === undefined ? 0 : names.houseType(house, `start.papers.${index}.house`);
+      rows.specialItems.push({ player: seat, kind, param });
+    },
+    read,
+  );
+  inSourceOrder(
+    permissions,
+    keptOf(PERMISSIONS_SECTION),
+    (row, index) => {
+      const where = `start.permissions.${index}`;
+      const typeOf = row.kind === 'job' ? names.job : row.kind === 'house' ? names.houseType : names.good;
+      rows.permissions.push({
+        player: row.seat,
+        tribe: names.seatTribe(row.tribe, `${where}.tribe`),
+        kind: row.kind,
+        typeId: typeOf(row.name, `${where}.name`),
+        allowed: row.allowed,
+      });
+    },
+    read,
+  );
+  inSourceOrder(weather, keptOf(WEATHER_SECTION), (rectangle) => rows.weather.push(rectangle), read);
 }
 
-/** The names, palettes and trades the groups carry, as the rows of their sections. */
-function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
+/** The names, palettes and trades the groups carry, as the rows of their sections; `keptTrades` are
+ *  the trades kept as lines, which stand at their place among the groups' trades. */
+function lowerGroupRows(
+  groups: readonly Group[],
+  names: LoweringNames,
+  rows: ScriptRows,
+  keptTrades: readonly RawSection[],
+): void {
+  const trades: MapScript['tradeAgreements'] = [];
   for (const [index, group] of groups.entries()) {
     if (group.kind === 'people') {
       if (group.name !== undefined)
@@ -153,7 +220,7 @@ function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: Sc
     } else if (group.kind === 'buildings') {
       for (const [at, trade] of (group.trades ?? []).entries()) {
         const where = `groups.${index}.trades.${at}`;
-        rows.tradeAgreements.push({
+        trades.push({
           missionId: group.number,
           giveGood: names.good(trade.give, `${where}.give`),
           giveAmount: trade.giveAmount,
@@ -163,6 +230,12 @@ function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: Sc
       }
     }
   }
+  inSourceOrder(
+    trades,
+    keptTrades,
+    (trade) => rows.tradeAgreements.push(trade),
+    (line) => readKeptLine(rows, line),
+  );
 }
 
 /** A skipped rule: one that does nothing, so every other rule keeps its index. */
@@ -198,13 +271,11 @@ function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): 
   };
 }
 
-/** Reads the rows kept as lines back into `rows`, each as the original's reader reads its section; a
- *  line of a section that is none of the script's stays a line. */
-function foldKeptLines(rows: ScriptRows, lines: readonly RawSection[]): void {
-  for (const { section, key, values } of lines) {
-    const line: MapSectionLine = { section, key, values: [...values] };
-    if (!foldScriptSection(rows, section, [line], decimalCode)) rows.misc.push(line);
-  }
+/** Reads a row kept as a line back into `rows` as the original's reader reads its section; a line of
+ *  a section that is none of the script's stays a line. */
+function readKeptLine(rows: ScriptRows, { section, key, values }: Omit<RawSection, 'at'>): void {
+  const line: MapSectionLine = { section, key, values: [...values] };
+  if (!foldScriptSection(rows, section, [line], decimalCode)) rows.misc.push(line);
 }
 
 /**
@@ -225,8 +296,12 @@ export function lowerScript(
 ): LoweredScript {
   const names = loweringNames(content);
   const rows = emptyScriptRows();
-  lowerRoster(document, names, surroundings.texts, rows);
-  lowerGroupRows(document.groups, names, rows);
+  const placed = new Set(
+    document.unparsed.filter((line) => line.at !== undefined && ORDERED_SECTIONS.has(line.section)),
+  );
+  const keptOf = (section: string) => [...placed].filter((line) => line.section === section);
+  lowerRoster(document, names, surroundings.texts, rows, keptOf);
+  lowerGroupRows(document.groups, names, rows, keptOf(TRADES_SECTION));
 
   const rules = document.folders.flatMap((folder) => folder.rules);
   const groups = byId(document.groups, 'groups');
@@ -241,16 +316,19 @@ export function lowerScript(
   const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
 
   for (const [index, seat] of document.computer.entries()) {
-    rows.ai.push(lowerComputerSeat(scope, names, seat, `computer.${index}`));
-  }
-  if (document.lobby !== undefined) foldKeptLines(rows, document.lobby.unparsed);
-  foldKeptLines(rows, document.unparsed);
-  for (const seat of document.computer) {
-    foldKeptLines(
-      rows,
-      seat.unparsed.map((line) => ({ section: AI_SECTION, ...line })),
+    // The seat's tasks run in their order, so a task kept as a line is read at its place.
+    const { tasks, ...program } = lowerComputerSeat(scope, names, seat, `computer.${index}`);
+    const row = { ...program, tasks: [] as typeof tasks };
+    rows.ai.push(row);
+    inSourceOrder(
+      tasks,
+      seat.unparsed,
+      (task) => row.tasks.push(task),
+      ({ key, values }) => readKeptLine(rows, { section: AI_SECTION, key, values }),
     );
   }
+  for (const line of document.lobby?.unparsed ?? []) readKeptLine(rows, line);
+  for (const line of document.unparsed) if (!placed.has(line)) readKeptLine(rows, line);
 
   const modules = lowerModules(document.modules);
   const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;

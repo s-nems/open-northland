@@ -90,11 +90,11 @@ describe('roster', () => {
     // What the typed form cannot hold keeps its numbers, and a retired trade's id is not rewritten:
     // the permission names no trade the content has, as in the game.
     expect(document.unparsed).toEqual([
-      { section: 'misc_multiplayer_goals', key: 'goalwonwhengoods', values: ['99', '5'] },
-      { section: 'misc_multiplayer_goals', key: 'goalwonwheninhabitants', values: ['0', '0'] },
-      { section: 'specialitems', key: 'add', values: ['1', '3', '999'] },
-      { section: 'allowedthings', key: 'forbidjob', values: ['0', '1', '36'] },
-      { section: 'misc_weather', key: 'setrainrectangle', values: ['0', '0', '4', '4', '20000'] },
+      { section: 'misc_multiplayer_goals', key: 'goalwonwhengoods', values: ['99', '5'], at: 3 },
+      { section: 'misc_multiplayer_goals', key: 'goalwonwheninhabitants', values: ['0', '0'], at: 3 },
+      { section: 'specialitems', key: 'add', values: ['1', '3', '999'], at: 2 },
+      { section: 'allowedthings', key: 'forbidjob', values: ['0', '1', '36'], at: 3 },
+      { section: 'misc_weather', key: 'setrainrectangle', values: ['0', '0', '4', '4', '20000'], at: 1 },
       { section: 'misc_startpositions', key: 'startposition', values: ['0', '12', '14'] },
     ]);
   });

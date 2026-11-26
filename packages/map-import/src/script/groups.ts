@@ -54,8 +54,9 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): RawSect
     section: string,
     key: string,
     values: readonly (number | string)[],
+    at?: number,
   ) => {
-    kept.push({ section, key, values: values.map(String) });
+    kept.push({ section, key, values: values.map(String), ...(at === undefined ? {} : { at }) });
     tally.unparsed(reason);
   };
   /** The group of `number` a row of `kind` lies on, or the reason no such group can be. */
@@ -100,25 +101,34 @@ export function liftGroupRows(context: GroupContext, script: GroupRows): RawSect
     }
   }
 
-  const trades = byNumber<{ readonly row: Trade; readonly source: readonly number[] }>();
+  // A trade is kept with its place among the typed trades, whose order the game reads.
+  type TradeRow = { readonly source: readonly number[]; readonly reason?: UnparsedReason };
+  const sourceRows: TradeRow[] = [];
+  const trades = byNumber<Trade>();
   for (const { missionId, giveGood, giveAmount, takeGood, takeAmount } of script.tradeAgreements) {
     const source = [missionId, giveGood, giveAmount, takeGood, takeAmount];
     const give = names.good.typed(giveGood)?.slug;
     const take = names.good.typed(takeGood)?.slug;
-    if (give === undefined || take === undefined) {
-      keep('nameWithoutRecord', 'misc_tradeagreement', 'tradeagreement', source);
-    } else if (!isAmount(giveAmount) || !isAmount(takeAmount)) {
-      keep('valueOutOfRange', 'misc_tradeagreement', 'tradeagreement', source);
-    } else trades.add(missionId, { row: { give, giveAmount, take, takeAmount }, source }, 'the trades');
+    if (give === undefined || take === undefined) sourceRows.push({ source, reason: 'nameWithoutRecord' });
+    else if (!isAmount(giveAmount) || !isAmount(takeAmount))
+      sourceRows.push({ source, reason: 'valueOutOfRange' });
+    else {
+      trades.add(missionId, { give, giveAmount, take, takeAmount }, 'the trades');
+      sourceRows.push({ source });
+    }
   }
-  for (const [missionId, rows] of trades.lists) {
+  const groupless = new Map<number, UnparsedReason>();
+  for (const [missionId, list] of trades.lists) {
     const group = groupOf('buildings', missionId);
     if ('id' in group) {
-      const list = rows.map(({ row }) => row);
       registry.amendGroup(group.id, (held) => (held.kind === 'buildings' ? { ...held, trades: list } : held));
-    } else {
-      for (const { source } of rows) keep(group.reason, 'misc_tradeagreement', 'tradeagreement', source);
-    }
+    } else groupless.set(missionId, group.reason);
+  }
+  let typed = 0;
+  for (const { source, reason: refused } of sourceRows) {
+    const reason = refused ?? groupless.get(source[0] ?? 0);
+    if (reason === undefined) typed++;
+    else keep(reason, 'misc_tradeagreement', 'tradeagreement', source, typed);
   }
   return kept;
 }

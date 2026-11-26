@@ -173,8 +173,8 @@ describe('units', () => {
     expect([...lifted.texts]).toEqual(['t100']);
     // A trade the typed form cannot hold keeps its numbers, in the source's order.
     expect(lifted.document.unparsed).toEqual([
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '1', '0', '2', '1'] },
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '99', '4', '2', '1'] },
+      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '1', '0', '2', '1'], at: 1 },
+      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['12', '99', '4', '2', '1'], at: 1 },
     ]);
     expect(lifted.report.dropped).toEqual({ repeatedRow: 1 });
     expect(lifted.report.unparsed).toEqual({ valueOutOfRange: 1, nameWithoutRecord: 1 });
@@ -190,7 +190,7 @@ describe('units', () => {
     expect(lifted.document.unparsed).toEqual([
       { section: 'misc_humannames', key: 'setname', values: ['0', '5'] },
       { section: 'misc_humangraphics', key: 'setpalette', values: ['7', long] },
-      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['5', '1', '4', '2', '1'] },
+      { section: 'misc_tradeagreement', key: 'tradeagreement', values: ['5', '1', '4', '2', '1'], at: 0 },
     ]);
     expect(lifted.report.unparsed).toEqual({ valueOutOfRange: 2, groupOfOtherKind: 1 });
   });

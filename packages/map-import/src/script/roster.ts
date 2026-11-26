@@ -82,6 +82,8 @@ type Keep = (
   section: string,
   key: string,
   values: readonly (number | string)[],
+  /** How many typed rows of the row's list stand before it, where the game reads the list's order. */
+  at?: number,
 ) => void;
 
 /**
@@ -94,8 +96,8 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   const { names, tally } = context;
   const kept: RawSection[] = [];
   const unread: RawSection[] = [];
-  const keep: Keep = (reason, section, key, values) => {
-    kept.push({ section, key, values: values.map(String) });
+  const keep: Keep = (reason, section, key, values, at) => {
+    kept.push({ section, key, values: values.map(String), ...(at === undefined ? {} : { at }) });
     tally.unparsed(reason);
   };
 
@@ -170,11 +172,18 @@ function liftGoals(
       const numbers = goal.goods.flatMap(({ good, amount }) => [good, amount]);
       if (typed.length === goods.length) goals.push({ kind: 'goods', goods: typed });
       else if (goods.some(({ good }) => good === undefined))
-        keep('nameWithoutRecord', GOALS_SECTION, GOODS_GOAL_KEY, numbers);
-      else keep('valueOutOfRange', GOALS_SECTION, GOODS_GOAL_KEY, numbers);
+        keep('nameWithoutRecord', GOALS_SECTION, GOODS_GOAL_KEY, numbers, goals.length);
+      else keep('valueOutOfRange', GOALS_SECTION, GOODS_GOAL_KEY, numbers, goals.length);
     } else if (goal.kind === 'inhabitants') {
       if (isAmount(goal.count)) goals.push(goal);
-      else keep('valueOutOfRange', GOALS_SECTION, INHABITANTS_GOAL_KEY, [goal.count, goal.soldiers ? 1 : 0]);
+      else
+        keep(
+          'valueOutOfRange',
+          GOALS_SECTION,
+          INHABITANTS_GOAL_KEY,
+          [goal.count, goal.soldiers ? 1 : 0],
+          goals.length,
+        );
     } else goals.push(goal);
   }
   return goals;
@@ -188,9 +197,10 @@ function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDoc
     const house = param === 0 ? undefined : names.houseType.typed(param)?.slug;
     const fits = Number.isInteger(kind) && kind >= 1 && kind <= MAP_SPECIAL_ITEM_KIND_COUNT;
     const row = [player, kind, param];
-    if (!isSeat(player)) keep('seatPastSeats', 'specialitems', 'add', row);
-    else if (param !== 0 && house === undefined) keep('nameWithoutRecord', 'specialitems', 'add', row);
-    else if (!fits) keep('valueOutOfRange', 'specialitems', 'add', row);
+    if (!isSeat(player)) keep('seatPastSeats', 'specialitems', 'add', row, papers.length);
+    else if (param !== 0 && house === undefined)
+      keep('nameWithoutRecord', 'specialitems', 'add', row, papers.length);
+    else if (!fits) keep('valueOutOfRange', 'specialitems', 'add', row, papers.length);
     else papers.push({ seat: player, kind, ...(house === undefined ? {} : { house }) });
   }
 
@@ -201,9 +211,9 @@ function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDoc
     const name = table.typed(typeId)?.slug;
     const key = `${allowed ? 'allow' : 'forbid'}${kind}`;
     const row = [player, tribe, typeId];
-    if (!isSeat(player)) keep('seatPastSeats', 'allowedthings', key, row);
+    if (!isSeat(player)) keep('seatPastSeats', 'allowedthings', key, row, permissions.length);
     else if (tribeSlug === undefined || name === undefined)
-      keep('nameWithoutRecord', 'allowedthings', key, row);
+      keep('nameWithoutRecord', 'allowedthings', key, row, permissions.length);
     else permissions.push({ seat: player, tribe: tribeSlug, kind, name, allowed });
   }
 
@@ -217,7 +227,14 @@ function liftStart(names: ScriptNames, script: MapScript, keep: Keep): ScriptDoc
       density >= 0 &&
       density <= MAP_WEATHER_DENSITY_FULL;
     if (fits) weather.push(row);
-    else keep('valueOutOfRange', 'misc_weather', `set${row.weather}rectangle`, [...corners, density]);
+    else
+      keep(
+        'valueOutOfRange',
+        'misc_weather',
+        `set${row.weather}rectangle`,
+        [...corners, density],
+        weather.length,
+      );
   }
   withinCap(papers.length, MAX_LIST_ENTRIES, 'the starting papers');
   withinCap(permissions.length, MAX_LONG_LIST_ENTRIES, 'the permissions');

@@ -353,7 +353,7 @@ interface ScriptDocument {
 }
 type Seat = number;                              // 0..15
 type Stance = 'friend' | 'neutral' | 'enemy';
-interface RawSection { readonly section: string; readonly key: string; readonly values: readonly string[] }
+interface RawSection { readonly section: string; readonly key: string; readonly values: readonly string[]; readonly at?: number }
 ```
 
 `label` fields here are editor-only author names; the player never sees them. A `label` is 1..256
@@ -562,7 +562,10 @@ type Line = TypedLine | { readonly op: 'raw'; readonly tokens: readonly string[]
 - **Skip**: the world build lowers a skipped rule to an empty rule (inactive, invisible, no lines), so
   every other rule keeps its index and every line naming it meets a rule that does nothing.
 - **Raw line**: `tokens` are the values as written, `tokens[0]` the opcode name; the game decodes them
-  as it does today and the editor shows them as text with a warning. A line is raw when its opcode is
+  with the mission decoder and joins their names as written, and the editor shows them as text with
+  a warning. The importer writes one thing into them: a raw `SetHuman` or `SetHumanX` names the
+  tribe and trade the content plays its settler as, since the world build no longer rewrites a
+  spawned unit. A line is raw when its opcode is
   unknown (34 corpus lines), a content name in it does not resolve (none in the corpus), a player
   token reads as an integer other than a seat or 20 (34 lines), a rule reference points past the
   script (2 lines), a `stance` token is neither a state name nor a code 1..3 (28 lines), a building
@@ -674,7 +677,7 @@ interface ComputerSeat {
   readonly defaultPosition?: AreaId | null; // `AI_SoldiersDefaultPosition`
   readonly conditions: readonly AiCondition[];
   readonly tasks: readonly AiTask[];
-  readonly unparsed: readonly { readonly key: string; readonly values: readonly string[] }[];  // AI lines not decoded, kept instead of dropped
+  readonly unparsed: readonly { readonly key: string; readonly values: readonly string[]; readonly at?: number }[];  // AI lines the typed form cannot hold, kept instead of dropped
 }
 type AiRef = number | 'always' | 'never';   // a condition slot 0..99, or the loader's 100000 and 100001
 type AiCondition = { readonly slot: number; readonly kind: string; readonly label?: string } & (  // kind: one of those below
@@ -1131,7 +1134,9 @@ form everywhere; no reader finishes a conversion another one started.
   missing tokens as 0 and surplus tokens dropped, as the decoder reads them; `ExploreArea` with any
   zero (403 lines) becomes `'wholeMap'`; an `onConditions` mode or condition reference the game never
   holds imports as `'never'` (none in the corpus); a second condition line for a slot already
-  declared is dropped, since the game keeps the first (12 lines on 2 maps); a `not` condition keeps
+  declared is dropped, since the game keeps the first (12 lines on 2 maps), unless it is an
+  `OnExternal` line, whose raised flag the game reads from every line and which is kept in the
+  seat's `unparsed`; a `not` condition keeps
   its first slot and an `either` its first two (1 line); placements the world build skips today
   (unresolved names, outside the map, a second building on an anchor) are dropped with an import
   note; the `attach` slot column, which nothing reads, is dropped; a repeated `diplomacy` row with
@@ -1163,14 +1168,23 @@ form everywhere; no reader finishes a conversion another one started.
   A row that was decoded is written
   with its section's lower-cased name, the key the original reads and its numbers as decimal tokens
   in the source's order, so lowering parses it back into the row; a line that was never decoded
-  keeps its tokens as written. A rule keeps what its header cannot hold in its own
+  keeps its tokens as written. Where the game reads the order of a list, a kept row carries its
+  place: `at` is the number of typed rows of its list that stood before it in the source, and
+  lowering reads it back there. That holds for the papers, permissions, weather rectangles, match
+  goals and trades of the script and for a computer seat's tasks; a row without `at` is read after
+  the typed rows. Trades lower in the order of their groups, so a kept trade stands among them by
+  its count and the order of trades of different groups is the groups' order, not the source's
+  (the corpus's trades change order on 20 maps; the sim keeps at most 60 and no corpus map has
+  more). A rule keeps what its header cannot hold in its own
   `unparsed`: a `debuginfo` longer than a label, a `description` that is no text id.
 - **Computer rows the typed form cannot hold** stay in the seat's `unparsed` as the line the original
   reads, key and tokens, with times in the authored minutes and seconds: a condition, task, limit or
   default position with a value outside its stored field, or naming a tribe, trade or house type no
   slug stands for (two type ids that share one slug, as the trades 50 to 53 do). The game runs such
-  a row, so lowering decodes the seat's `unparsed` lines as the original's loader does and appends
-  what decodes to the seat's conditions and tasks. The program of a seat above 15 is kept whole the
+  a row, so lowering decodes the seat's `unparsed` lines as the original's loader does: a task at
+  its place among the seat's tasks (`at`), which run in order, anything else after the typed rows.
+  A kept `CreateCreatures` line names the tribe and trade the content plays its settler as, a
+  retired trade's id as its replacement. The program of a seat above 15 is kept whole the
   same way in the script's `unparsed` under `aidata`. An undecoded `[AIData]` line of a seat with a
   program goes to that seat's `unparsed`, any other to the script's. None in the corpus.
 - **Lines nothing reads past a cap**: an `unparsed` list holds every row the game reads and then the

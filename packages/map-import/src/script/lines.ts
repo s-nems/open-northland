@@ -3,6 +3,7 @@ import {
   decodeMissionResult,
   type MapScriptLine,
   MISSION_PARAMS,
+  MISSION_RESULTS,
   type MissionDecodeWarning,
   type MissionNameRef,
   type MissionParamKind,
@@ -221,6 +222,46 @@ function spawnedUnit(context: LineContext, draft: LineDraft, op: string, decoded
   return played;
 }
 
+/** Where the tokens of parameter `kind` of result row `op` start in its line. */
+function tokenAt(op: string, kind: MissionParamKind): number | undefined {
+  const row = MISSION_RESULTS.find(([name]) => name === op);
+  if (row === undefined) return undefined;
+  let at = 1;
+  for (const param of row.slice(1) as MissionParamKind[]) {
+    if (param === kind) return at;
+    at += MISSION_PARAMS[param].tokens;
+  }
+  return undefined;
+}
+
+/**
+ * The tokens of a line kept raw. A spawn line names the tribe and trade the content plays its
+ * settler as, as a typed one stores them, since the world build joins a raw line's names as written;
+ * any other line, and a spawn line whose names join to nothing, keeps its tokens.
+ */
+function playedTokens(context: LineContext, key: LineKey, line: MapScriptLine): readonly string[] {
+  if (key !== 'result') return line.values;
+  const decoded: Decoded = decodeMissionResult(line);
+  const op = String(decoded.opcode);
+  const draft: LineDraft = { texts: [], changes: [] };
+  let played: ReturnType<typeof spawnedUnit>;
+  try {
+    played = spawnedUnit(context, draft, op, decoded);
+  } catch (error) {
+    if (!(error instanceof Unstorable)) throw error;
+    return line.values;
+  }
+  const tribeAt = tokenAt(op, 'tribeName');
+  const jobAt = tokenAt(op, 'jobName');
+  if (played === undefined || draft.changes.length === 0 || tribeAt === undefined || jobAt === undefined)
+    return line.values;
+  for (const change of draft.changes) context.tally.changed(change);
+  const tokens = [...line.values];
+  tokens[tribeAt] = played.tribe;
+  tokens[jobAt] = played.job;
+  return tokens;
+}
+
 function typedLine(
   context: LineContext,
   draft: LineDraft,
@@ -262,6 +303,8 @@ export function liftLine(context: LineContext, key: LineKey, line: MapScriptLine
     if (!(error instanceof Unstorable)) throw error;
     context.tally.raw(error.reason);
     // A line without tokens names no opcode; the format's raw line holds at least one token.
-    return { op: 'raw', tokens: line.values.length === 0 ? [''] : cutTokens(line.values, context.tally) };
+    const tokens =
+      line.values.length === 0 ? [''] : cutTokens(playedTokens(context, key, line), context.tally);
+    return { op: 'raw', tokens };
   }
 }

@@ -30,6 +30,8 @@ export type UnparsedReason =
   | 'pairOfOneSeat'
   /** A trade on the number of an animals group. */
   | 'groupOfOtherKind'
+  /** A second `OnExternal` line for a slot of a computer seat: the game reads its raised flag. */
+  | 'externalOfRepeatedSlot'
   /** A rule's `debuginfo` longer than a label. */
   | 'labelTooLong'
   /** A rule header value the rule's fields cannot hold. */

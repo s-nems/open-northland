@@ -69,18 +69,28 @@ describe('a lifted script, lowered', () => {
     expect(lines(mission?.results ?? [])).toEqual(lines(source?.results ?? []));
   });
 
-  it('runs a computer row the typed form could not hold, and a rule that never held never holds', () => {
+  it('runs the rows the typed form could not hold at their place, in the order the game read them', () => {
     const ini =
       '[playerdata]\nplayer 0 1 1 0\n' +
-      '[AIData]\nAI_SetCondition_OnTime 0 1 3\nAI_MainTask_CreateCreatures 0 5 1 1 51 4 4 0 2 1\n' +
-      'AI_MainTask_Defend 0 1 1 4 4 3 1 2\n' +
+      '[AIData]\nAI_SetCondition_OnTime 0 1 3\nAI_MainTask_SelfDestroyPlayer 0 1\n' +
+      'AI_MainTask_CreateCreatures 0 5 1 1 51 4 4 0 2 1\nAI_MainTask_Defend 0 1 1 4 4 3 1 2\n' +
+      'AI_MainTask_CreateCreatures 0 5 1 3 31 4 4 4294967296 1 0\n' +
+      '[misc_weather]\nsetrainrectangle 1 2 9 8 500\nsetsnowrectangle 0 0 4 4 90000\nsetrainrectangle 1 1 2 2 10\n' +
+      '[specialItems]\nadd 0 3 77\nadd 0 1\n' +
+      '[allowedthings]\nforbidjob 0 1 8\nforbidgood 0 1 99\nallowhouse 0 1 3\n' +
+      '[misc_tradeagreement]\ntradeagreement 5 1 2 2 1\ntradeagreement 5 9 1 1 1\ntradeagreement 5 2 1 1 1\n' +
       ruleOf('successfullif 7', 'goal "TimeGone" 5');
     const { script: source } = scriptOf(ini);
     const { script } = relowered(ini);
-    // The trader 51 has no slug of its own, so its task was kept as its line and reads back last.
     expect(script.ai[0]?.conditions).toEqual(source.ai[0]?.conditions);
-    expect(script.ai[0]?.tasks).toEqual(expect.arrayContaining(source.ai[0]?.tasks ?? []));
-    expect(script.ai[0]?.tasks).toHaveLength(2);
+    // The trader 51 has no slug of its own and the last task a number no group holds: both were
+    // kept as lines, the last as the dragon the game plays a Byzantine wooden spearman as.
+    const [first, trader, defend, spearman] = source.ai[0]?.tasks ?? [];
+    expect(script.ai[0]?.tasks).toEqual([first, trader, defend, { ...spearman, tribe: 42, job: 30 }]);
+    expect(script.weather).toEqual(source.weather);
+    expect(script.specialItems).toEqual(source.specialItems);
+    expect(script.permissions).toEqual(source.permissions);
+    expect(script.tradeAgreements).toEqual(source.tradeAgreements);
     expect(script.missions[0]).toMatchObject({ successfullIf: 0 });
     expect(lines(script.missions[0]?.goals ?? [])).toEqual(['goal TimeGone 5', 'goal TimeGone 2147483647']);
   });

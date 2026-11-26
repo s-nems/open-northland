@@ -167,6 +167,20 @@ describe('raw lines', () => {
     expect([places, groups, signals, tributes]).toEqual([[], [], [], []]);
   });
 
+  it('names the settler of a spawn line kept raw as the content plays it', () => {
+    const lifted = liftIni(
+      ruleOf(
+        'result "SetHumanX" 77 "Byzantine" "soldier_spear_wooden" 6 4 201 0 8',
+        'result "SetHumanX" 77 "viking" 31 6 4 201 0 8',
+      ),
+    );
+    expect(lifted.document.folders[0]?.rules[0]?.actions).toEqual([
+      { op: 'raw', tokens: ['SetHumanX', '77', 'dragon', 'soldier_unarmed', '6', '4', '201', '0', '8'] },
+      { op: 'raw', tokens: ['SetHumanX', '77', 'viking', '31', '6', '4', '201', '0', '8'] },
+    ]);
+    expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+  });
+
   it('keeps a building slot raw where its number is an animals group of placed animals', () => {
     const lifted = liftIni(
       `[StaticObjects]\nsetanimal 20 "cattle" "adult" 4 4 5 0\n${ruleOf('goal "HousesDied" 5', 'goal "AnimalsDied" 5')}`,

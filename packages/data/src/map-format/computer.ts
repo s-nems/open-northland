@@ -7,7 +7,7 @@ import {
 } from '../schema/maps/script.js';
 import { setOf } from './canonical.js';
 import { AreaId, GroupId, Label, PointId, Seat, seatOr } from './ids.js';
-import { UnparsedLine } from './lines.js';
+import { PlacedLine } from './lines.js';
 import { ContentName, Count, Stance } from './values.js';
 
 /** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
@@ -175,8 +175,9 @@ export const ComputerSeat = z.strictObject({
   defaultPosition: AiArea.optional(),
   conditions: z.array(AiCondition),
   tasks: z.array(AiTask),
-  /** AI lines no reader decodes, kept instead of dropped. */
-  unparsed: z.array(UnparsedLine),
+  /** AI lines the typed form cannot hold, kept instead of dropped; a task's stands at its place among
+   *  the tasks. */
+  unparsed: z.array(PlacedLine),
 });
 export type ComputerSeat = z.infer<typeof ComputerSeat>;
 export type AiCondition = z.infer<typeof AiCondition>;

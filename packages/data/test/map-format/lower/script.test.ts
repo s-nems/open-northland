@@ -443,6 +443,48 @@ describe('lowerScript, computer seats', () => {
   });
 });
 
+describe('lowerScript, kept rows of ordered lists', () => {
+  it('puts a row kept as a line back where it stood among the typed rows', () => {
+    const rectangle = (hx: number) => ({
+      weather: 'rain',
+      min: { hx, hy: 0 },
+      max: { hx, hy: 1 },
+      density: 5,
+    });
+    const kept = (hx: number, at?: number) => ({
+      section: 'misc_weather',
+      key: 'setsnowrectangle',
+      values: [String(hx), '0', String(hx), '1', '90000'],
+      ...(at === undefined ? {} : { at }),
+    });
+    const document = script({
+      start: { papers: [], permissions: [], weather: [rectangle(1), rectangle(2)] },
+      // The lines stand out of order, one past the end of the list and one without a place.
+      unparsed: [kept(50, 9), kept(30, 1), kept(40), kept(10, 0), kept(11, 0)],
+      computer: [
+        {
+          seat: 1,
+          allDisabled: false,
+          computerDisabled: false,
+          disabledModules: [],
+          conditions: [],
+          tasks: [
+            { kind: 'selfDestroyPlayer', condition: 1 },
+            { kind: 'selfDestroyPlayer', condition: 2 },
+          ],
+          unparsed: [
+            { key: 'AI_MainTask_SelfDestroyPlayer', values: ['1', '7'], at: 1 },
+            { key: 'AI_MainTask_SelfDestroyPlayer', values: ['1', '9'] },
+          ],
+        },
+      ],
+    });
+    const { weather, ai } = lowered(document).script;
+    expect(weather.map((row) => row.min.hx)).toEqual([10, 11, 1, 30, 2, 50, 40]);
+    expect(ai[0]?.tasks.map((task) => task.condition)).toEqual([1, 7, 2, 9]);
+  });
+});
+
 describe('lowerScript, units', () => {
   it('lowers units to placements of each kind, links as the nodes of the units they name', () => {
     const document = script({

@@ -55,6 +55,9 @@ export interface ScriptNames {
   /** The tribe and trade a settler placed or spawned as `tribe` and `job` plays as; throws
    *  {@link Unstorable} where no slug names one of them. */
   unit(tribe: NamedRecord, job: NamedRecord): UnitNames;
+  /** The type ids a settler made as tribe `tribe` and trade `job` plays as, a retired trade as its
+   *  replacement: what a line kept as numbers holds in their place. */
+  playedIds(tribe: number, job: number): { readonly tribe: number; readonly job: number };
 }
 
 /** The names of `rows`, built once for every map a conversion lifts. */
@@ -97,6 +100,7 @@ export function scriptNames(rows: ConversionJoinRows): ScriptNames {
       const played = joins.unit(authoredTribe.typeId, authoredJob.typeId);
       return { tribe: faithful(tribe.typed(played.tribe)).slug, job: faithful(job.typed(played.job)).slug };
     },
+    playedIds: (authoredTribe, authoredJob) => joins.unit(authoredTribe, joins.jobId(authoredJob)),
   };
 }
 

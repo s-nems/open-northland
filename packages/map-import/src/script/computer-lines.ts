@@ -5,6 +5,8 @@ import { ScriptRefused } from './report.js';
 export interface ComputerLine {
   readonly key: string;
   readonly values: string[];
+  /** How many typed tasks of the seat stand before the line, for a task's. */
+  readonly at?: number;
 }
 
 /** Ticks per authored minute and per authored second, the loader's conversions of an `OnTime` and an

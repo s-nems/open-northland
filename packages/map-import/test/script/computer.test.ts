@@ -140,10 +140,15 @@ describe('computer seats', () => {
             key: 'AI_SetCondition_OnHouseInRange',
             values: ['1', '2', '0', '4', '4', '2', '0', '0', '999', '0'],
           },
-          { key: 'AI_MainTask_Attack', values: ['1', '1', '0', '4', '4', '2', '0', '0', '4', '4', '9'] },
+          {
+            key: 'AI_MainTask_Attack',
+            values: ['1', '1', '0', '4', '4', '2', '0', '0', '4', '4', '9'],
+            at: 0,
+          },
           {
             key: 'AI_MainTask_CreateCreatures',
             values: ['1', '1', '0', '77', '31', '4', '4', '0', '1', '0'],
+            at: 0,
           },
           { key: 'AI_UnitLimit', values: ['1', '-4'] },
         ],
@@ -172,10 +177,41 @@ describe('computer seats', () => {
   });
 });
 
-it('counts no change of a row that ends up kept as its line', () => {
-  // The spawned unit is one the content plays as another, and its group number no group holds.
+it('counts the changes of a row kept as its line only as the line holds them', () => {
+  // The spawned unit is one the content plays as another, and its group number no group holds: the
+  // line names the unit as played, and the row's other changes of form do not count.
   const lifted = liftIni(ai('AI_Disable 3', 'AI_MainTask_CreateCreatures 3 1 250 3 31 16 17 4294967296 5 1'));
   expect(lifted.document.computer[0]?.tasks).toEqual([]);
   expect(lifted.document.computer[0]?.unparsed).toHaveLength(1);
-  expect(lifted.report.changed).toEqual({});
+  expect(lifted.report.changed).toEqual({ legacyUnit: 1 });
+});
+
+describe('kept computer lines', () => {
+  it('keeps a task with its place among the tasks, a created creature as the game plays it', () => {
+    const lifted = liftIni(
+      ai(
+        'AI_MainTask_SelfDestroyPlayer 1 100000',
+        // The group number is past what a group holds, so the dragon's line is kept.
+        'AI_MainTask_CreateCreatures 1 1 100000 3 31 4 4 4294967296 1 0',
+        'AI_MainTask_SelfDestroyPlayer 1 100001',
+      ),
+    );
+    expect(lifted.document.computer[0]?.tasks).toHaveLength(2);
+    expect(lifted.document.computer[0]?.unparsed).toEqual([
+      {
+        key: 'AI_MainTask_CreateCreatures',
+        values: ['1', '1', '100000', '42', '30', '4', '4', '4294967296', '1', '0'],
+        at: 1,
+      },
+    ]);
+  });
+
+  it('keeps a second OnExternal line of a slot, whose raised flag the game reads', () => {
+    const lifted = liftIni(ai('AI_SetCondition_OnExternal 1 3 0', 'AI_SetCondition_OnExternal 1 3 1'));
+    expect(lifted.document.computer[0]?.conditions).toEqual([{ slot: 3, kind: 'onExternal', raised: false }]);
+    expect(lifted.document.computer[0]?.unparsed).toEqual([
+      { key: 'AI_SetCondition_OnExternal', values: ['1', '3', '1'] },
+    ]);
+    expect(lifted.report.unparsed).toEqual({ externalOfRepeatedSlot: 1 });
+  });
 });

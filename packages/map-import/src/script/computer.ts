@@ -83,7 +83,14 @@ export function liftComputer(
   ai: readonly MapAiSeat[],
   lines: ReadonlySet<MapSectionLine>,
 ): { readonly computer: ComputerSeat[]; readonly kept: RawSection[] } {
-  const { registry, tally } = context;
+  const { names, registry, tally } = context;
+  /** `task` as its line holds it: a created creature as the tribe and trade the game plays it as. */
+  const played = (task: MapAiTask): MapAiTask => {
+    if (task.kind !== 'createCreatures') return task;
+    const unit = names.playedIds(task.tribe, task.job);
+    if (unit.tribe !== task.tribe || unit.job !== task.job) tally.changed('legacyUnit');
+    return { ...task, ...unit };
+  };
   const seats = new Map<number, ComputerSeat>();
   const kept: RawSection[] = [];
   for (const seat of ai) {
@@ -92,7 +99,7 @@ export function liftComputer(
       continue;
     }
     if (!isSeat(seat.player)) {
-      const program = seatLines(seat);
+      const program = seatLines({ ...seat, tasks: seat.tasks.map(played) });
       kept.push(...program.map((line) => ({ section: AI_SECTION, ...line })));
       tally.unparsed('seatPastSeats', program.length);
       continue;
@@ -125,7 +132,11 @@ export function liftComputer(
     const slots = new Set<number>();
     const conditions = seat.conditions.flatMap((condition) => {
       if (slots.has(condition.slot)) {
-        tally.dropped('repeatedConditionSlot');
+        // The game reads the raised flag of every `OnExternal` line, a repeated slot's too.
+        if (condition.kind === 'onExternal') {
+          refused.push(conditionLine(player, condition));
+          tally.unparsed('externalOfRepeatedSlot');
+        } else tally.dropped('repeatedConditionSlot');
         return [];
       }
       slots.add(condition.slot);
@@ -134,12 +145,17 @@ export function liftComputer(
         () => conditionLine(player, condition),
       );
     });
-    const tasks = seat.tasks.flatMap((task) =>
-      row(
-        (note) => liftTask(context, note, task),
-        () => taskLine(player, task),
-      ),
-    );
+    // A task the typed form cannot hold is kept with its place among the tasks, whose order the
+    // game reads.
+    const tasks: AiTask[] = [];
+    for (const task of seat.tasks) {
+      tasks.push(
+        ...row(
+          (note) => liftTask(context, note, task),
+          () => ({ ...taskLine(player, played(task)), at: tasks.length }),
+        ),
+      );
+    }
     withinCap(tasks.length, MAX_LIST_ENTRIES, `the tasks of computer seat ${player}`);
     const position = seat.defaultPosition;
     const defaultPosition =

@@ -28,7 +28,7 @@ import {
   TributeId,
   UnitId,
 } from './ids.js';
-import { GoalLine, ResultLine, UnparsedLine } from './lines.js';
+import { GoalLine, keptPosition, ResultLine, UnparsedLine } from './lines.js';
 import { Amount, ContentName, Count, Mask, Stance } from './values.js';
 
 /** A placed building's place on its chain, counted from 0. */
@@ -58,7 +58,12 @@ const bySeat = (row: { readonly seat: number }) => row.seat;
 
 /** A half-cell node of the lattice. */
 const node = { hx: z.number().int(), hy: z.number().int() };
-const RawSection = z.strictObject({ section: z.string(), key: z.string(), values: z.array(z.string()) });
+const RawSection = z.strictObject({
+  section: z.string(),
+  key: z.string(),
+  values: z.array(z.string()),
+  ...keptPosition,
+});
 /** Who plays a seat: a person, the computer, or nobody. */
 const SeatControl = z.enum(['human', 'computer', 'none']);
 const TributeSlot = z
