@@ -1278,9 +1278,9 @@ where it misses its target.
   the script change what the world shows (seats, units, families, start, and add-ons such as the
   heroes that stand on the map), then skip the rebuild for a change of rules or texts alone.
 - From M7-04: a joiner checks a room map's files on the main thread, behind the verify notice: with
-  24 MiB of files the decode takes about 1.2 s in one task, 0.43 s of it SHA-256 in JavaScript
+  24 MiB of files the decode takes about 1.0 s in one task, 0.44 s of it SHA-256 in JavaScript
   (`assetIdOf`, `@noble/hashes`), which WebCrypto does in 13 ms (headless Chromium 159, Apple M2 Pro,
-  load about 20). An asynchronous `assetRefusals` in `packages/data/src/map-format/validate/` hashing
+  load about 35). An asynchronous `assetRefusals` in `packages/data/src/map-format/validate/` hashing
   through `crypto.subtle` would cut it; the catalogue install and the room delivery share the check
   (`content/map-source/asset-check.ts`).
 

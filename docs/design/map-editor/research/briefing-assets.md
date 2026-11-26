@@ -138,33 +138,36 @@ as today's version 3 envelope) plus 16.0 MiB of real assets (113: the corpus's h
 ## Room envelope with 24 MiB of assets
 
 The envelope version 7 the game sends (`packages/app/src/content/transfer/`), measured through its own
-encoder and decoder. Documents of the largest map (`wielka_kolonizacja_iii_1_0`, its five v1
-documents) and 129 assets: its menu picture and 128 corpus recordings at 32 kbit/s, 25,156,421 bytes,
-9,403 under the 24 MiB cap. Chromium 159 headless through Playwright, muted, on the reference machine;
-one-minute load average 18 to 25 from other work. Times are medians of 5 runs.
+writer and reader: a header, the documents as JSON, then the files as binary. Documents of the largest
+map (`wielka_kolonizacja_iii_1_0`, its five v1 documents) and 129 assets: its menu picture and 128
+corpus recordings at 32 kbit/s, 25,156,421 bytes, 9,403 under the 24 MiB cap. Chromium 159 headless
+through Playwright, muted, on the reference machine; one-minute load average 23 to 47 from other work.
+Times are medians of 5 runs unless listed one by one.
 
 | What | Measured |
 | --- | --- |
-| Inflated JSON | 39,875,294 B (38.03 MiB) |
-| Gzip | 26,392,192 B (25.17 MiB): 6.83 MiB under `MAX_BLOB_BYTES` |
-| On the wire (base64) | 35,189,592 B (33.56 MiB): under `MAX_BLOB_MESSAGE_BYTES` (42.7 MiB) |
-| Sender: read the files from the store, write and compress | 1,183 ms, longest main-thread task 782 ms |
-| Joiner: decode and check | 1,193 ms in one main-thread task, behind the verify notice |
-| of it: inflate, `JSON.parse`, base64 of the gzip and the files | 144 ms, 9 ms, 12 ms |
-| of it: the checks of the 129 files | 559 ms, 426 ms of it SHA-256 in JavaScript (`@noble/hashes`); WebCrypto hashes the same in 13 ms |
-| Over a local relay, two pages: join to the verified map kept | 4.0, 4.3 and 4.5 s |
-| Joiner's JavaScript heap | peak 400 to 406 MiB, about 165 MiB before the delivery |
-| The editor's „Pokój” measure of the same, in a worker | 1.2 s, no main-thread task over 50 ms |
+| Inflated envelope | 31,487,572 B (30.03 MiB); 8.4 MB less than with the files as base64 in the JSON |
+| Gzip | 26,284,075 B (25.07 MiB): 6.93 MiB under `MAX_BLOB_BYTES` |
+| On the wire (base64) | 35,045,436 B (33.42 MiB): under `MAX_BLOB_MESSAGE_BYTES` (42.7 MiB) |
+| Sender: check, write and compress, in the worker | 1.2 s, no main-thread task over 50 ms |
+| The same on the page's thread, for comparison | 1,833 ms, longest task 1,121 ms |
+| Joiner: decode and check | 993 ms in one main-thread task, behind the verify notice |
+| of it: inflate, `JSON.parse` of the documents, base64 and file slices | 69 ms, 7 ms, 13 ms |
+| of it: the checks of the 129 files | 605 ms, 439 ms of it SHA-256 in JavaScript (`@noble/hashes`); WebCrypto hashes the same in 13 ms |
+| Over a local relay, two pages: join to the verified map kept | 4.8, 4.9 and 5.2 s |
+| Joiner's JavaScript heap | peak 367 to 410 MiB, about 160 MiB before the delivery |
+| The editor's „Pokój” measure of the same, in the worker | 1.4 s, no main-thread task over 50 ms |
 
 - The gzip is the documents' gzip plus the assets' raw size, as the 16 MiB measure found: the
-  computed 26.4 MiB was 1.2 MiB high, since today's v1 documents gzip smaller than the version 3
-  envelope's.
-- At 10 Mbit/s the joiner receives the 35.2 MB in about 28 s, at 50 Mbit/s in about 5.6 s (computed
-  from the wire size). The relay keeps the text of a deposited map (a player's own) for the room's
-  life, so one room holds up to one blob text of `MAX_BLOB_BYTES`, about 42.7 MiB, as before.
+  computed 26.4 MiB was 1.3 MiB high, since today's v1 documents gzip smaller than the version 3
+  envelope's. Base64 inside the JSON had cost 0.1 MiB of gzip and 8.4 MB of inflated text.
+- At 10 Mbit/s the joiner receives the 35.0 MB in about 28 s, at 50 Mbit/s in about 5.6 s (computed
+  from the wire size); the creator's upload of its one deposit takes as long at the same rate. The
+  relay keeps the text of a deposited map for the room's life, so one room holds up to one blob text
+  of `MAX_BLOB_BYTES`, about 42.7 MiB, as before.
 - The receiver's bounds are in [NETWORK.md](../../../NETWORK.md) "Maps": an envelope inflates to at
-  most 100,684,800 bytes, and the room map cache keeps four transfer texts of the relay's blob cap,
-  about 170.7 MiB.
+  most 92,285,964 bytes and the JSON parser sees at most the documents' bound; the room map cache
+  keeps four transfer texts.
 
 ## Upload formats in Chromium
 

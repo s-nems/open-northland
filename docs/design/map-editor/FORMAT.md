@@ -909,8 +909,8 @@ interface Asset {
   documents without assets and the joiner plays without pictures and recordings: the book draws
   neither, never a broken image. The editor shows the map's compressed size against the limit. Assets
   travel as binary after the documents, and gzip cannot shrink them, so the gzip is the documents'
-  gzip plus the assets' raw size: the largest corpus map's documents with 24 MiB of assets make about
-  25 MiB of gzip, inside the limit; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to
+  gzip plus the assets' raw size: the largest corpus map's documents with 24 MiB of assets measured
+  25.07 MiB of gzip, inside the limit with 6.9 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to
   about 29.9 MiB (computed) ([research/briefing-assets.md](research/briefing-assets.md)).
 - A delivered asset passes the checks an installed one passes before it is stored or shown; its id,
   the start of its SHA-256, is how the joiner knows it is the file the host's meta document lists, and
@@ -1480,7 +1480,7 @@ Each names the spike that settles it (PLAN.md M0) and the default an implementer
   near the caps (largest 151 KiB, 593 px) and no recording exceeds 1.5 MiB at 32 kbit/s (longest 263 s,
   1,026 KiB); the side cap drops from 2048 to 1024 px, which a photograph needs to fit 2 MiB as PNG
   (1.47 MiB at 1024 px, 2.23 at 1280, 5.23 at 2048). The envelope with 16 MiB of assets and the
-  largest map's documents measured 18.19 MiB of gzip, with 24 MiB 25.17 MiB, inside the 32 MiB relay
+  largest map's documents measured 18.19 MiB of gzip, with 24 MiB 25.07 MiB, inside the 32 MiB relay
   limit; receiving it takes the inflate bound and room map cache of "Engine work" item 15. The lane-set part is closed by
   M0-S6 ([lane-encoding.md](research/lane-encoding.md), "Library writes at size"): a synthetic
   1000 x 1000 map with 1.66 million objects has a 24.55 MB terrain and a 26.07 MB pack, within the 64 MiB
