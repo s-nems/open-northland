@@ -5,9 +5,28 @@ import type { ScriptIndex } from '@open-northland/editor/rules';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import type { StartGhost, StartMark } from '../../marks/starts.js';
+import type { MapPick } from '../../shell/armed.js';
 import type { ToastAction } from '../../shell/toast.js';
+import type { HexNames } from '../../view/hex-names.js';
+import type { UnitPreview } from '../../view/unit-preview.js';
 import type { PlayerChoices } from './choices.js';
+import type { StartWorld } from './start-ground.js';
 import type { PlayersView } from './view.js';
+
+/** What the stage does on the map: its armed pick, the starts' marks and the ghost of the one being
+ *  placed, and the units shown before the world has them. */
+export interface PlayersMap {
+  arm(pick: MapPick): void;
+  cancel(): void;
+  /** The editor world the view draws now, and what names its things. */
+  world(): StartWorld & { readonly hexNames: HexNames };
+  starts(marks: readonly StartMark[]): void;
+  ghost(ghost: StartGhost | null): void;
+  readonly units: UnitPreview;
+  /** A player's colour on the map. */
+  ownerColour(player: number): number;
+}
 
 /** What the parts of the Players stage read and do. */
 export interface PlayersContext {
@@ -33,6 +52,7 @@ export interface PlayersContext {
   centreOn(hx: number, hy: number): void;
   /** Open rule `rule` in Reguły, leaving the way back here. */
   openRule(rule: RuleId): void;
+  readonly map: PlayersMap;
 }
 
 /** A quiet line of words that says what a part does. */

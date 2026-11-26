@@ -1,7 +1,15 @@
-import type { ContentSet } from '@open-northland/data';
-import type { BanKind, HeadquartersTest } from '@open-northland/editor/players';
+import { buildingFootprintFor, type ContentSet } from '@open-northland/data';
+import {
+  type BanKind,
+  type BuildingGround,
+  type HeadquartersTest,
+  type HouseOf,
+  offsetNode,
+  type StartNode,
+} from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { systems } from '@open-northland/sim';
+import { JOB_BABY_FEMALE, JOB_HEROINE_BOW } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { compareLabels } from '../../../../i18n/index.js';
 
@@ -23,6 +31,20 @@ export interface PlayerChoices {
   /** The buildings a paper of a player of `tribe` may put up, by name. */
   buildingsOf(tribe: string): readonly NamedSlug[];
   readonly isHeadquarters: HeadquartersTest;
+  /** The house records a start's buildings stand as for each tribe. */
+  readonly houses: HouseOf;
+  /** The building of house record `house` at `level` and the tribe the record is of; undefined for a
+   *  record the content lacks. */
+  houseType(house: string, level: number): HouseType | undefined;
+  /** The house record `tribe` puts building `slug` up as, at the building's first level. */
+  houseOfType(slug: string, tribe: string): HouseRecord | undefined;
+  /** The ground the building of record `house` at `level` takes with its anchor at `at`, as the game's
+   *  placement reads its footprint; null for one without a footprint. */
+  footprint(house: string, level: number, at: StartNode): BuildingGround | null;
+  /** What a person may be, by name: a life stage, a trade, a soldier class or a hero. */
+  readonly people: readonly NamedSlug[];
+  /** Every good, by name. */
+  readonly goods: readonly NamedSlug[];
   /** A tribe, profession, building or good as the game names it; undefined for one the content lacks. */
   name(kind: NamedKind, slug: string): string | undefined;
   /** An attitude as the game names it. */
@@ -31,6 +53,23 @@ export interface PlayerChoices {
 
 /** The kinds of content name the stage shows. */
 export type NamedKind = 'tribe' | 'job' | 'houseType' | 'good';
+
+/** A house record and the level a placed building of it stands at. */
+export interface HouseRecord {
+  readonly house: string;
+  readonly level: number;
+}
+
+/** The building a house record is of: its slug and type, and the record's tribe by type. */
+export interface HouseType {
+  readonly building: string;
+  readonly typeId: number;
+  readonly tribe: number;
+}
+
+/** The jobs a person holds, from the first life stage to the last hero (`jobtypes.ini` 1 to 47); the
+ *  jobs after them are animals' and vehicles'. */
+const isPersonJob = (typeId: number): boolean => typeId >= JOB_BABY_FEMALE && typeId <= JOB_HEROINE_BOW;
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
 
@@ -97,19 +136,68 @@ export function playerChoices(
     return held;
   };
 
-  const headquarters = new Set(
-    content.buildings.filter((row) => row.id === systems.HEADQUARTERS_BUILDING_ID).map((row) => row.typeId),
-  );
-  const headquarterHouses = new Set(
-    content.buildingBobs.flatMap(({ editName, level, typeId }) =>
-      editName !== undefined && headquarters.has(typeId) ? [`${editName}\u0000${level}`] : [],
-    ),
-  );
+  const buildings = new Map(content.buildings.map((row) => [row.typeId, row]));
+  const buildingBySlug = new Map(content.buildings.map((row) => [row.id, row]));
+  const recordKey = (house: string, level: number) => `${house}\u0000${level}`;
+  /** Each record's building and tribe, and each tribe's first record of a building at a level. */
+  const types = new Map<string, HouseType>();
+  const records = new Map<string, HouseRecord>();
+  for (const { editName, level, typeId, tribeId } of content.buildingBobs) {
+    const building = buildings.get(typeId);
+    if (editName === undefined || building === undefined) continue;
+    const key = recordKey(editName, level);
+    if (!types.has(key)) types.set(key, { building: building.id, typeId, tribe: tribeId });
+    const placed = `${tribeId}\u0000${typeId}\u0000${level}`;
+    if (!records.has(placed)) records.set(placed, { house: editName, level });
+  }
+  const recordOf = (typeId: number, tribe: string, level: number): HouseRecord | undefined => {
+    const tribeId = tribes.get(tribe)?.typeId;
+    return tribeId === undefined ? undefined : records.get(`${tribeId}\u0000${typeId}\u0000${level}`);
+  };
+  const houseOfType = (slug: string, tribe: string): HouseRecord | undefined => {
+    const building = buildingBySlug.get(slug);
+    if (building === undefined) return undefined;
+    const tribeId = tribes.get(tribe)?.typeId;
+    const levels = content.buildingBobs
+      .filter((row) => row.typeId === building.typeId && row.tribeId === tribeId)
+      .map((row) => row.level);
+    return levels.length === 0 ? undefined : recordOf(building.typeId, tribe, Math.min(...levels));
+  };
+  const houseType = (house: string, level: number) => types.get(recordKey(house, level));
+  const isHeadquarters: HeadquartersTest = (house, level) =>
+    houseType(house, level)?.building === systems.HEADQUARTERS_BUILDING_ID;
   return {
     tribes: named('tribe', systems.playableTribes(content)),
     bansOf,
     buildingsOf: (slug) => bansOf(slug).house,
-    isHeadquarters: (house, level) => headquarterHouses.has(`${house}\u0000${level}`),
+    isHeadquarters,
+    houses: {
+      headquarters: (tribe) => houseOfType(systems.HEADQUARTERS_BUILDING_ID, tribe),
+      forTribe(house, level, tribe) {
+        const type = houseType(house, level);
+        return type === undefined ? undefined : recordOf(type.typeId, tribe, level);
+      },
+    },
+    houseType,
+    houseOfType,
+    footprint(house, level, at) {
+      const type = houseType(house, level);
+      const building = type === undefined ? undefined : buildings.get(type.typeId);
+      const footprint =
+        building === undefined || type === undefined
+          ? undefined
+          : buildingFootprintFor(building, type.tribe, house);
+      if (footprint === undefined) return null;
+      return {
+        kept: footprint.reserved.map((cell) => offsetNode(at, cell)),
+        walls: footprint.familyBody.map((cell) => offsetNode(at, cell)),
+      };
+    },
+    people: named(
+      'job',
+      content.jobs.filter((job) => isPersonJob(job.typeId)),
+    ),
+    goods: named('good', content.goods),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),
     stance: names.stance,
   };

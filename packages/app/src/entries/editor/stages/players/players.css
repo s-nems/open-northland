@@ -157,6 +157,17 @@
   color: var(--muted);
   font-size: 13px;
 }
+.on-hud .editor-seat__place {
+  flex-shrink: 0;
+  min-height: var(--editor-min-target);
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.on-hud :is(.editor-seat__place, .editor-players__position .on-button)[aria-pressed="true"] {
+  box-shadow: inset 0 2px 5px #0009;
+  filter: brightness(1.15);
+}
 /* Tribe, control and team side by side: a button too narrow for its words cuts them, while the list
    shows them whole. The colour beside the name shows as a swatch. */
 .on-hud .editor-seat__selects {
@@ -549,4 +560,68 @@
 }
 .on-hud .editor-players__setting .editor-players__label {
   margin: 0;
+}
+
+/* The start of the selected player: where it stands, then its kit and what it holds. */
+.on-hud .editor-players__start {
+  margin-top: 8px;
+}
+.on-hud .editor-players__position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .editor-players__start .on-segmented {
+  display: flex;
+}
+.on-hud .editor-players__start .on-segmented > button {
+  flex: 1;
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-players__copy {
+  width: 100%;
+  min-height: var(--editor-min-target);
+}
+
+/* A count's stepper: minus, the number, plus, with what the map said under it. */
+.on-hud .editor-stepper__holder {
+  display: grid;
+  flex-shrink: 0;
+  justify-items: end;
+}
+.on-hud .editor-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.on-hud .editor-stepper__button {
+  display: grid;
+  place-items: center;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#2a3a33, #1d2a25);
+  color: var(--text-hi);
+}
+.on-hud .editor-stepper__button:disabled {
+  border-style: dashed;
+  color: var(--muted);
+}
+.on-hud .editor-stepper__field {
+  width: 4.2em;
+  min-height: var(--editor-min-target);
+  padding: 2px 6px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: linear-gradient(#1b2823, #22322c);
+  box-shadow: inset 0 2px 4px #0008;
+  color: var(--text-hi);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }

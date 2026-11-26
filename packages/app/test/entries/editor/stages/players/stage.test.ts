@@ -4,10 +4,14 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type LoweringRows, lowerScript, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { NODE_FACT, type NodeFactsAnswer } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
+import type { StartGhost } from '../../../../../src/entries/editor/marks/starts.js';
+import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
+import type { PlayersMap } from '../../../../../src/entries/editor/stages/players/context.js';
 import {
   createPlayersStage,
   type PlayersStage,
@@ -22,13 +26,32 @@ const ROWS: LoweringRows = {
   ],
 };
 const NAMES: Readonly<Record<string, string>> = { viking: 'Wiking', frank: 'Frank' };
+/** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
+const HQ = 'hq';
 const CHOICES: PlayerChoices = {
   tribes: ['viking', 'frank'].map((slug) => ({ slug, name: NAMES[slug] ?? slug })),
   bansOf: () => ({ job: [], house: [], good: [] }),
   buildingsOf: () => [],
-  isHeadquarters: () => false,
+  isHeadquarters: (house) => house === HQ,
+  houses: { headquarters: () => ({ house: HQ, level: 0 }), forTribe: (house, level) => ({ house, level }) },
+  houseType: (house) => (house === HQ ? { building: 'headquarters', typeId: 1, tribe: 1 } : undefined),
+  houseOfType: () => undefined,
+  footprint: (_house, _level, at) => ({ kept: [at], walls: [at] }),
+  people: [{ slug: 'woman', name: 'Kobieta' }],
+  goods: [{ slug: 'wood', name: 'Drewno' }],
   name: (_, slug) => NAMES[slug],
   stance: (stance) => stance,
+};
+/** The fixture's world: a 200 x 200 lattice open everywhere, with nothing on it. */
+const WORLD_NODES = 200;
+const OPEN = NODE_FACT.walk | NODE_FACT.build | NODE_FACT.zone;
+const HEXES: NodeFactsAnswer = {
+  width: WORLD_NODES,
+  height: WORLD_NODES,
+  facts: new Uint8Array(WORLD_NODES * WORLD_NODES).fill(OPEN),
+  taken: new Uint32Array(0),
+  takerEntities: new Int32Array(0),
+  takerLandscapes: new Int32Array(0),
 };
 
 interface Opened {
@@ -38,6 +61,10 @@ interface Opened {
   readonly stage: PlayersStage;
   /** The toasts the stage showed, each with its action's label. */
   readonly toasts: { readonly text: string; readonly action: string | undefined }[];
+  /** The map's picks the stage armed, the last one armed now while `armed` holds. */
+  readonly picks: MapPick[];
+  readonly armed: { current: MapPick | null };
+  readonly ghosts: (StartGhost | null)[];
 }
 
 async function open(
@@ -50,6 +77,30 @@ async function open(
   const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
   const history = createHistory();
   const toasts: { text: string; action: string | undefined }[] = [];
+  const picks: MapPick[] = [];
+  const armed: { current: MapPick | null } = { current: null };
+  const ghosts: (StartGhost | null)[] = [];
+  const onMap: PlayersMap = {
+    arm(pick) {
+      armed.current?.cancelled();
+      armed.current = pick;
+      picks.push(pick);
+    },
+    cancel() {
+      const ending = armed.current;
+      armed.current = null;
+      ending?.cancelled();
+    },
+    world: () => ({
+      hexes: HEXES,
+      snapshot: { tick: 0, entities: [], events: [] },
+      hexNames: { thing: () => null, ground: () => 'Łąka', ownerColour: () => 'czerwony' },
+    }),
+    starts: () => {},
+    ghost: (ghost) => ghosts.push(ghost),
+    units: { hover: () => {}, hold: () => {}, frame: () => {}, dispose: () => {} },
+    ownerColour: () => 0xff0000,
+  };
   const stage = createPlayersStage({
     words,
     model,
@@ -60,9 +111,11 @@ async function open(
     openRule: () => {},
     centreOn: () => {},
     undo: () => history.undo(),
+    map: onMap,
+    scale: () => 1,
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, toasts };
+  return { words, model, history, stage, toasts, picks, armed, ghosts };
 }
 
 const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -177,7 +230,7 @@ describe('the Players stage', () => {
       text: 'Nikt nie może zająć tego gracza. Gra nim komputer gry, a lobby pokazuje go jako „AI mapy”.',
     });
     // What the stage cannot do yet stands in its own card, not in the count line.
-    expect(document.querySelector('.editor-stage__note')?.textContent).toContain('Stawianie startów');
+    expect(document.querySelector('.editor-stage__note')?.textContent).toContain('Usuwanie gracza');
   });
 
   it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {
@@ -257,6 +310,100 @@ describe('the Players stage', () => {
     await drawn();
     expect(document.querySelector('[data-seat="0"] .editor-players__notice')?.textContent).toBe(
       '1 zakaz mapy przeszedł na plemię Frank.',
+    );
+  });
+
+  it('„Postaw start” follows the cursor, places the kit as one step, walks on, and refuses a start too near another', async () => {
+    const { model, history, armed, ghosts, toasts, words } = await open(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
+      'scenario',
+    );
+    click(control('seat.0.place') as Element);
+    expect(armed.current?.purpose).toBe('Postaw start: gracz 0 (niebieski). Kliknij miejsce na mapie.');
+    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe('stawia start: gracz 0 (niebieski)');
+    expect(ghosts.at(-1)).toMatchObject({ label: 'Start: 0 niebieski · 50, 50', refused: false });
+    armed.current?.picked({ col: 50, row: 50 }, 0);
+    await drawn();
+    expect(model.main.script.units[0]).toMatchObject({
+      kind: 'building',
+      house: HQ,
+      hx: 50,
+      hy: 50,
+      seat: 0,
+    });
+    expect(history.nextUndo?.name).toEqual({ key: 'players.steps.start', params: { seat: 0 } });
+    // The next player without a start is armed at once.
+    expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
+    const reason = 'za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów';
+    expect(armed.current?.hovering?.({ col: 60, row: 50 })).toBe(`nie postawi tu startu: ${reason}`);
+    expect(ghosts.at(-1)).toMatchObject({ label: `Nie tutaj: ${reason}`, refused: true });
+    const units = model.main.script.units.length;
+    armed.current?.picked({ col: 60, row: 50 }, 0);
+    expect(toasts.at(-1)?.text).toBe(`Tu nie da się postawić startu: ${reason}.`);
+    expect(model.main.script.units).toHaveLength(units);
+    armed.current?.picked({ col: 150, row: 150 }, 0);
+    await drawn();
+    expect(armed.current).toBeNull();
+    expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
+  });
+
+  it("„Przestaw” moves a start's units together by the start's offset as one step", async () => {
+    const units = [
+      { id: 'u1', kind: 'person', hx: 40, hy: 40, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
+    ];
+    const { model, history, armed } = await open({ seats: [seatRow(0, 'blue')], units }, 'scenario');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(shown('start.place')).toBe('Przestaw na mapie');
+    click(control('start.place') as Element);
+    armed.current?.picked({ col: 60, row: 42 }, 0);
+    await drawn();
+    expect(model.main.script.units.map(({ hx, hy }) => [hx, hy])).toEqual([
+      [60, 42],
+      [61, 43],
+    ]);
+    expect(history.nextUndo?.name).toEqual({ key: 'players.steps.moveStart', params: { seat: 0 } });
+  });
+
+  it('people and stock step by count, a typed count past the top takes the top and says so, and a kit replaces them', async () => {
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
+    const { model } = await open({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-players__start .editor-note')?.textContent).toBe(
+      'Zestaw zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
+    );
+    pick('start.people.add', 'Kobieta');
+    await drawn();
+    const count = control('start.people.woman.count') as HTMLInputElement;
+    count.value = '150';
+    count.dispatchEvent(new Event('change'));
+    await drawn();
+    const women = () => model.main.script.units.filter((unit) => unit.kind === 'person').length;
+    expect(women()).toBe(99);
+    expect(control('start.people.woman.count')?.closest('.editor-stepper__holder')?.textContent).toContain(
+      'Najwyżej 99.',
+    );
+    pick('start.stock.add', 'Drewno');
+    await drawn();
+    const more = control('start.stock.wood.more') as HTMLElement;
+    more.focus();
+    click(more);
+    await drawn();
+    const stock = () => model.main.script.units.find((unit) => unit.id === 'u1');
+    expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 10 }] });
+    // The keyboard stays on the stepper it pressed.
+    expect(document.activeElement).toBe(control('start.stock.wood.more'));
+    const modest = [...document.querySelectorAll('[data-key="start.kit"] button')].find(
+      (option) => option.textContent === 'Skromny',
+    );
+    click(modest as Element);
+    await drawn();
+    expect(women()).toBe(10);
+    expect(stock()).toMatchObject({ id: 'u1', hx: 100, hy: 100 });
+    expect(document.querySelector('[data-key="start.kit"] [aria-pressed="true"]')?.textContent).toBe(
+      'Skromny',
     );
   });
 });

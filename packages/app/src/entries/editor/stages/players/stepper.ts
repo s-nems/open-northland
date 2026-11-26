@@ -1,0 +1,88 @@
+import { GLYPH } from '../../../../hud/dom/icons.js';
+import { button, element, setTip } from '../../../../hud/dom/parts/dom.js';
+import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { createNote } from '../../shell/note.js';
+
+/** A count's bounds and the step its buttons move it by. */
+export interface StepperRange {
+  readonly max: number;
+  readonly step: number;
+}
+
+/** What a stepper names and does: its row's key and name, and the count it asks for. */
+export interface StepperSpec {
+  readonly key: string;
+  readonly name: string;
+  readonly range: StepperRange;
+  readonly value: number;
+  readonly enabled: boolean;
+  /** What the last edit here said, kept until the next one; empty for nothing. */
+  readonly said: string;
+  /** Ask for `count`, `note` said beside the field once it is taken; the words of why the map refused
+   *  it, or null. */
+  readonly set: (count: number, note: string) => string | null;
+}
+
+/**
+ * A count's stepper (UI.md „Ludzie”, „Zapasy”): minus, the number as a field, plus. A button steps by the
+ * range's step; a typed number commits on Enter or when the focus leaves, one past a bound takes the
+ * bound and says so beside the field, and Esc puts back the count the map holds. What the map refuses
+ * is said there too, until the next count it takes.
+ */
+export function createStepper(words: EditorMessages['players']['start'], spec: StepperSpec): HTMLElement {
+  const root = element('span', 'editor-stepper');
+  const note = createNote();
+  const { range, value } = spec;
+  const less = button('editor-stepper__button', GLYPH.minus);
+  const more = button('editor-stepper__button', GLYPH.plus);
+  const field = quietTextField(element('input', 'editor-stepper__field'));
+  field.type = 'text';
+  field.inputMode = 'numeric';
+  field.value = String(value);
+  field.defaultValue = String(value);
+  field.setAttribute('aria-label', spec.name);
+  less.setAttribute(KEY_ATTRIBUTE, `${spec.key}.less`);
+  more.setAttribute(KEY_ATTRIBUTE, `${spec.key}.more`);
+  field.setAttribute(KEY_ATTRIBUTE, `${spec.key}.count`);
+  const lessLabel = formatMessage(words.less, { name: spec.name });
+  const moreLabel = formatMessage(words.more, { name: spec.name });
+  less.setAttribute('aria-label', lessLabel);
+  more.setAttribute('aria-label', moreLabel);
+  setTip(less, lessLabel);
+  setTip(more, moreLabel);
+  less.disabled = !spec.enabled || value <= 0;
+  more.disabled = !spec.enabled || value >= range.max;
+  field.disabled = !spec.enabled;
+  if (spec.said !== '') note.say(spec.said);
+  const ask = (count: number, said: string): void => {
+    const refused = spec.set(count, said);
+    if (refused !== null) note.say(refused);
+  };
+  less.addEventListener('click', () => ask(Math.max(0, value - range.step), ''));
+  more.addEventListener('click', () => ask(Math.min(range.max, value + range.step), ''));
+  field.addEventListener('change', () => {
+    const typed = field.value.trim();
+    const count = /^\d+$/.test(typed) ? Number(typed) : Number.NaN;
+    if (Number.isNaN(count)) {
+      field.value = field.defaultValue;
+      note.say(words.notCount);
+      return;
+    }
+    const bounded = Math.min(range.max, count);
+    ask(bounded, bounded === count ? '' : formatMessage(words.atMost, { max: range.max }));
+  });
+  field.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || field.value === field.defaultValue) return;
+    event.stopPropagation();
+    field.value = field.defaultValue;
+    field.select();
+  });
+  root.append(less, field, more);
+  const holder = element('span', 'editor-stepper__holder');
+  holder.append(root, note.element);
+  note.clearsOnLeaving(holder);
+  return holder;
+}

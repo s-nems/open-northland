@@ -2,6 +2,8 @@ import { hexDistanceBetween } from '@open-northland/sim';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import { isTypingTarget } from '../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { setCanvasCursor } from '../../../view/cursors/element.js';
+import type { CursorState } from '../../../view/cursors/model.js';
 import type { Tile } from '../../../view/picking.js';
 
 const LEFT_BUTTON = 0;
@@ -25,10 +27,6 @@ interface PickAnswers {
   /** The pick goes on through undo and redo, which step back and forth through what it made, as member
    *  picking does; any other pick ends before them. */
   readonly continuous?: boolean;
-  /** The node under the pointer while the pick is armed, null over the interface or out of the window:
-   *  what a tool's ghost follows. Past the map's edge `at` is the node the pointer would be on and
-   *  `offMap` is set. Arming hands it the pointer's last node at once. */
-  readonly hovering?: (at: Tile | null, offMap: boolean) => void;
   /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
   readonly cancelled: () => void;
 }
@@ -49,6 +47,12 @@ export interface BannerPick extends PickAnswers {
   readonly enter?: (at: Tile) => void;
   /** The map pane stays open after the pick ends, as the author picked from a list beside it. */
   readonly keepsPane?: boolean;
+  /** The node under the pointer, null over the interface or out of the window, past the map's edge the
+   *  node it would be on with `offMap` set: what the left button does there, in place of `mouse`, or
+   *  null for `mouse`. Arming hands it the pointer's last node at once. */
+  readonly hovering?: (at: Tile | null, offMap: boolean) => string | null;
+  /** The cursor over the map while it is armed; the map's own without one. */
+  readonly cursor?: CursorState;
 }
 
 /** A stage's tool, armed while the author keeps it chosen (UI.md "Tools"): no banner, no gold edge, no
@@ -56,6 +60,8 @@ export interface BannerPick extends PickAnswers {
  *  it is. */
 export interface ToolPick extends PickAnswers {
   readonly tool: true;
+  /** The node under the pointer, as a banner pick's: what the tool's ghost follows. */
+  readonly hovering?: (at: Tile | null, offMap: boolean) => void;
 }
 
 /** What the next click on the map means while it is armed. */
@@ -80,6 +86,8 @@ export interface ArmedMapDeps {
   /** The map was armed with the left button's hint, or disarmed with null, the pane kept open after it
    *  when `keepPane`. A stage's tool arms neither: it tells the status bar itself. */
   readonly armed: (mouse: string | null, keepPane: boolean) => void;
+  /** The left button's hint changed while a banner pick stays armed. */
+  readonly hint: (mouse: string) => void;
 }
 
 export interface ArmedMap {
@@ -94,6 +102,8 @@ export interface ArmedMap {
   /** The node under the pointer, or past the map's edge the node it would be on with `offMap` set; null
    *  over the interface: the armed pick follows it. */
   hover(at: Tile | null, offMap: boolean): void;
+  /** What the map holds changed under the pointer: the armed pick hovers its node again. */
+  refresh(): void;
   dispose(): void;
 }
 
@@ -133,14 +143,27 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     readonly focused: Element | null;
   } | null = null;
 
+  /** The armed pick hovers the pointer's last node: a banner pick's answer is the left button's hint. */
+  const hover = (): void => {
+    const at = last?.at ?? null;
+    const offMap = last?.offMap ?? false;
+    if (pick === null) return;
+    if (pick.tool === true) {
+      pick.hovering?.(at, offMap);
+      return;
+    }
+    if (pick.hovering !== undefined) deps.hint(pick.hovering(at, offMap) ?? pick.mouse);
+  };
   const end = (): void => {
-    const keepPane = pick !== null && pick.tool !== true && pick.keepsPane === true;
-    const tool = pick?.tool === true;
+    const ending = pick;
     pick = null;
     pressed = null;
     banner.hidden = true;
     delete deps.view.dataset.armed;
-    if (!tool) deps.armed(null, keepPane);
+    // A tool arms neither the banner, the cursor nor the status bar, so it ends none of them.
+    if (ending === null || ending.tool === true) return;
+    if (ending.cursor !== undefined) setCanvasCursor(deps.canvas, 'pick', null);
+    deps.armed(null, ending.keepsPane === true);
   };
   const cancel = (): void => {
     const ending = pick;
@@ -242,14 +265,18 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     arm(next) {
       cancel();
       pick = next;
-      if (last !== null) next.hovering?.(last.at, last.offMap);
-      if (next.tool === true) return;
+      if (next.tool === true) {
+        if (last !== null) next.hovering?.(last.at, last.offMap);
+        return;
+      }
       write(text, next.purpose);
       setTip(text, next.detail ?? '');
       write(cancelButton, next.end ?? deps.words.armedCancel);
       banner.hidden = false;
       deps.view.dataset.armed = '';
       deps.armed(next.mouse, false);
+      if (next.cursor !== undefined) setCanvasCursor(deps.canvas, 'pick', next.cursor);
+      if (last !== null) hover();
       // The keyboard waits on the banner, whose Esc and Enter answer the pick, never on a control the
       // armed layout hides.
       cancelButton.focus({ preventScroll: true });
@@ -258,9 +285,12 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     release: end,
     current: () => (pick === null ? null : { close: cancel, continuous: pick.continuous === true }),
     hover(at, offMap) {
+      if (last !== null && last.offMap === offMap && last.at?.col === at?.col && last.at?.row === at?.row)
+        return;
       last = { at, offMap };
-      pick?.hovering?.(at, offMap);
+      hover();
     },
+    refresh: hover,
     dispose() {
       lifetime.abort();
       banner.remove();

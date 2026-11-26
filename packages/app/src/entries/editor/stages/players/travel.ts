@@ -7,6 +7,7 @@ import { BOTH_KEY, lockKey } from './grid.js';
 import { ADD_PAPER_KEY } from './papers.js';
 import { COLOURS_KEY, ORE_KEY } from './room.js';
 import type { RowControl } from './seat-row.js';
+import { START_KEYS } from './start-block.js';
 
 /** Where an undo or redo of a Players step shows: the tab and the control to focus. */
 export type TravelTarget =
@@ -37,6 +38,13 @@ const DETAIL_STEPS: Readonly<Partial<Record<PlayerStep, string>>> = {
   paper: ADD_PAPER_KEY,
   ban: ADD_BAN_KEY,
   unban: ADD_BAN_KEY,
+  start: START_KEYS.place,
+  moveStart: START_KEYS.place,
+  kit: START_KEYS.kit,
+  people: START_KEYS.people,
+  stock: START_KEYS.stock,
+  buildings: START_KEYS.buildings,
+  copyStart: START_KEYS.copy,
 };
 
 /**

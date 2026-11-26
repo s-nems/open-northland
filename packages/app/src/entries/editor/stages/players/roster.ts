@@ -21,6 +21,7 @@ import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import type { PlayersContext } from './context.js';
 import { createSeatDetail } from './detail.js';
+import type { StartPlacing } from './placing.js';
 import { controlName, createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';
 
@@ -33,6 +34,8 @@ const COUNT_KEY_PREFIX = 'roster.count.';
 export interface RosterTab {
   readonly element: HTMLElement;
   show(view: PlayersView): void;
+  /** The selected player, whose start is ringed on the map; null for none. */
+  selected(): Seat | null;
   /** Select `seat` and hand the keyboard to `control` of its row, or to `key` in its detail. */
   reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void;
   /** Hand the keyboard to the tab's first control: a count of the question, or the first row. */
@@ -45,7 +48,12 @@ export interface RosterTab {
  * „Dodaj gracza”, the count of players a person may take that cannot start, and the selected player's
  * start detail.
  */
-export function createRosterTab(ctx: PlayersContext): RosterTab {
+export function createRosterTab(
+  ctx: PlayersContext,
+  placing: StartPlacing,
+  scale: () => number,
+  selectionChanged: () => void,
+): RosterTab {
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;
   const root = element('div', 'editor-players__roster');
@@ -78,10 +86,10 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   write(full, own.addFull);
   foot.append(add, full);
   const countLine = element('p', 'editor-note editor-players__countline');
-  // Placing starts, kits and deleting a player come later: the stage says so where they will stand.
+  // Deleting a player comes later: the stage says so where it will stand.
   const building = notBuiltCard(ctx.words.shell.notBuiltTitle, own.notBuilt).card;
   const roomNote = element('p', 'editor-note');
-  const detail = createSeatDetail(ctx, {
+  const detail = createSeatDetail(ctx, placing, scale, {
     reopen(seat) {
       reopen(seat);
       // The note and its button go with the closed state: the keyboard moves to the control it set.
@@ -103,12 +111,18 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
       if (selected !== seat) {
         selected = seat;
         show(ctx.read());
+        selectionChanged();
       }
       if (how.reveal) detail.element.scrollIntoView({ block: 'nearest' });
       const start = ctx.read().holdings.get(seat)?.start;
       if (how.centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
     },
     control: (seat: Seat, control: WrittenControl) => changeControl(seat, control),
+    place(seat: Seat) {
+      if (placing.armed() === seat) ctx.map.cancel();
+      else placing.arm(seat);
+    },
+    armed: () => placing.armed(),
     name(seat: Seat, typed: string): string | null {
       const edit = setSeatName(ctx.model, seat, typed);
       if (edit.refused !== null) return ctx.words.shell.noFreeId;
@@ -124,7 +138,10 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     const step =
       count === 1 ? playerStep('addPlayer', { seat: first ?? 0 }) : playerStep('addPlayers', { count });
     ctx.commit(scriptEdit(step, view.script, next));
-    if (first !== undefined) reveal(first, { row: 'name' });
+    if (first === undefined) return;
+    reveal(first, { row: 'name' });
+    // The new player's start waits for a click on the map (UI.md "Empty state", „Dodaj gracza”).
+    placing.arm(first);
   }
 
   /** Who plays `seat` changes as one undo step; the toast says what else the change did. */
@@ -193,6 +210,7 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   function reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void {
     selected = seat;
     show(ctx.read());
+    selectionChanged();
     const key = 'row' in focus ? rowKey(seat, focus.row) : focus.key;
     const target = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`);
     target?.scrollIntoView({ block: 'nearest' });
@@ -285,6 +303,7 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   return {
     element: root,
     show,
+    selected: () => selected,
     reveal,
     focusFirst() {
       const empty = ctx.read().script.seats.length === 0;

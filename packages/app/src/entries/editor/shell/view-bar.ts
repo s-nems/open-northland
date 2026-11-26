@@ -4,6 +4,7 @@ import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
   AMOUNTS_FROM_ZOOM,
   GRID_FROM_ZOOM,
+  GROUND_WASH_PARTNER,
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_MARKS_FROM_ZOOM,
   HEX_WASH,
@@ -39,6 +40,9 @@ export interface ViewBar {
   /** One row per layer that is on. */
   readonly legend: HTMLElement;
   toggle(layer: ViewLayerId): void;
+  /** Switch `layer` on or off, as its toggle does. */
+  set(layer: ViewLayerId, on: boolean): void;
+  isOn(layer: ViewLayerId): boolean;
   /** The view's zoom, which a legend names while its layer waits for a closer one. */
   setZoom(scale: number): void;
   dispose(): void;
@@ -177,8 +181,11 @@ export function createViewBar(
     );
     setHidden(legend, rows.length === 0);
   };
-  const toggleLayer = (layer: ViewLayerId): void => {
-    const next = !on.has(layer);
+  const setLayer = (layer: ViewLayerId, next: boolean): void => {
+    if (on.has(layer) === next) return;
+    // Two layers that colour the ground take turns.
+    const partner = GROUND_WASH_PARTNER[layer];
+    if (next && partner !== undefined) setLayer(partner, false);
     if (next) on.add(layer);
     else on.delete(layer);
     const toggle = toggles[VIEW_LAYERS.indexOf(layer)];
@@ -186,12 +193,15 @@ export function createViewBar(
     showLegend();
     onLayer(layer, next);
   };
+  const toggleLayer = (layer: ViewLayerId): void => setLayer(layer, !on.has(layer));
   showLegend();
   showFold();
   return {
     element: dock,
     legend,
     toggle: toggleLayer,
+    set: setLayer,
+    isOn: (layer) => on.has(layer),
     setZoom(next) {
       scale = next;
       showLegend();

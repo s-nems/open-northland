@@ -137,6 +137,10 @@ export const shell = {
       tip: 'Ein Wimpel mit der Nummer des Besitzers über allem, was einem Spieler gehört. Die Nummern erscheinen ab {zoom} Zoom',
       later: 'Die Nummern erscheinen ab {zoom} Zoom (jetzt {now}).',
     },
+    starts: {
+      name: 'Startumgebung',
+      tip: 'Ein gestrichelter Ring in der Farbe des Spielers um jeden Start, mit der Nummer des Spielers: das Land rund um den Start',
+    },
     flat: {
       name: 'Untergrundarten',
       tip: 'Eine flache Ansicht: nur die Arten des Untergrunds, ohne Schatten und Tönung',
@@ -165,6 +169,7 @@ export const shell = {
     owner: 'Wimpel: der Besitzer, darin die Nummer des Spielers',
     nobody: 'ohne Wimpel: wild oder herrenlos',
     tinted: 'Rhombus in der Farbe der Tönung: Das Feld ist getönt',
+    ring: 'gestrichelte Linie: Umgebung eines Starts, innen die Nummer des Spielers',
   },
   hexStates: {
     build: 'Gehen und Bauen',

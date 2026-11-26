@@ -133,6 +133,10 @@ export const shell = {
       tip: "A pennant with the owner's number over everything a player owns. The numbers show from {zoom} zoom",
       later: 'The numbers show from {zoom} zoom (now {now}).',
     },
+    starts: {
+      name: 'Start surroundings',
+      tip: "A dashed ring in the player's colour round each start, with the player's number: the ground a start has round it",
+    },
     flat: {
       name: 'Ground kinds',
       tip: 'A flat view: the kinds of ground alone, without shading or tint',
@@ -160,6 +164,7 @@ export const shell = {
     owner: "pennant: the owner, the player's number inside",
     nobody: "no pennant: wild or nobody's",
     tinted: "diamond in the tint's colour: the field is tinted",
+    ring: "dashed line: a start's surroundings, the player's number inside",
   },
   hexStates: {
     build: 'walking and building',

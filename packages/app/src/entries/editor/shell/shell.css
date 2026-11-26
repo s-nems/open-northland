@@ -464,6 +464,18 @@
 .on-hud .editor-legend__row[data-sign="amounts"] .editor-legend__sign::after {
   content: "5";
 }
+/* „Okolice startów”: a dashed ring in a player's colour, its number inside. */
+.on-hud .editor-legend__row[data-sign="ring"] .editor-legend__sign {
+  border: 2px dashed #e6d33e;
+  border-radius: 50%;
+  color: var(--text-hi);
+  font: 700 9px / 10px var(--font-body);
+  font-style: normal;
+  text-align: center;
+}
+.on-hud .editor-legend__row[data-sign="ring"] .editor-legend__sign::after {
+  content: "1";
+}
 
 /* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */
 .on-hud .editor-minimap-wrap {

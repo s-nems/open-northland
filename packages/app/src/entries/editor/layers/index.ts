@@ -21,12 +21,13 @@ import {
 } from './catalogue.js';
 import { type CellGrid, type CellRange, cellsOfNodes } from './cells.js';
 import { createFlatLayer, type FlatColours } from './flat.js';
-import { drawGrid, GRID_THICK_FROM_ZOOM } from './grid.js';
+import { drawGrid, GRID_THICK_FROM_ZOOM, nodeCentre } from './grid.js';
 import { createHeightsLayer, type HeightRange, heightRange } from './heights.js';
 import { createHoverOutline } from './hover.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from './range.js';
+import { createSurroundingsLayer, type WorldStart } from './surroundings.js';
 import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
 
@@ -35,7 +36,7 @@ const DRAWN_MARGIN = 0.25;
 /** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid', 'amounts'];
-const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
+const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners', 'starts'];
 const TINT_PARTS: readonly LayerPart[] = ['tints'];
 
 /** The flat layer lies under the other layers of the ground. */
@@ -55,7 +56,8 @@ type LayerPart =
   | 'walk'
   | 'marks'
   | 'occupied'
-  | 'owners';
+  | 'owners'
+  | 'starts';
 const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   grid: ['grid'],
   heights: ['wash', 'numbers'],
@@ -64,6 +66,7 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   walk: ['walk', 'marks'],
   occupied: ['occupied'],
   owners: ['owners'],
+  starts: ['starts'],
   flat: ['flat'],
 };
 
@@ -117,6 +120,8 @@ export interface ViewLayersDeps {
   readonly amounts: AmountSource;
   /** The map's tints, the lane the model edits, and the game's colour table, null until it is read. */
   readonly tints: { readonly lane: Uint8Array; readonly table: () => readonly number[] | null };
+  /** The starts of the world as it now stands. */
+  readonly starts: () => readonly WorldStart[];
 }
 
 /**
@@ -151,6 +156,7 @@ export function createViewLayers({
   ownerColour,
   amounts,
   tints,
+  starts,
 }: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
@@ -168,7 +174,8 @@ export function createViewLayers({
   const walk = createWalkLayer(cells, elevation, hexes);
   const occupied = createOccupiedLayer(cells, hexes);
   const hovered = createHoverOutline(cells);
-  root.addChild(flat.container, heights.wash, grid, heights.numbers);
+  const surroundings = createSurroundingsLayer((hx, hy) => nodeCentre(hx, hy, cells));
+  root.addChild(flat.container, heights.wash, surroundings.wash, grid, heights.numbers);
   renderer.addViewOverlay(root);
   // Over the sprites, translucent: a forest or a building no longer hides the states it causes, a
   // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
@@ -183,6 +190,7 @@ export function createViewLayers({
     occupied.container,
     owners.container,
     amountNumbers.container,
+    surroundings.marks,
     hovered.container,
   );
   renderer.addViewMarks(overSprites);
@@ -239,6 +247,13 @@ export function createViewLayers({
     if (taken) keep('occupied', visible, (range) => occupied.draw(range));
     owners.container.visible = on.has('owners');
     if (on.has('owners')) keep('owners', visible, (range) => owners.draw(range));
+    surroundings.wash.visible = on.has('starts');
+    surroundings.marks.visible = on.has('starts');
+    // A few starts at most, drawn whole: again when the world changes or the zoom sizes the lines anew.
+    if (on.has('starts') && (!drawn.has('starts') || scale !== sizedFor)) {
+      surroundings.draw(starts(), scale);
+      drawn.set('starts', { x0: 0, x1: nodes.width - 1, y0: 0, y1: nodes.height - 1 });
+    }
     if (scale !== sizedFor) {
       sizedFor = scale;
       owners.rescale(scale, scale >= OWNER_NUMBERS_FROM_ZOOM);
@@ -294,6 +309,7 @@ export function createViewLayers({
       owners.dispose();
       amountNumbers.dispose();
       tinted.dispose();
+      surroundings.dispose();
       hovered.dispose();
       overSprites.destroy();
       grid.destroy();

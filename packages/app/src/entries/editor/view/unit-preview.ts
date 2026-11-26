@@ -1,0 +1,159 @@
+import type { TerrainEntities } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import type { ElevationField, PlacementGhost, Viewport, WorldRenderer } from '@open-northland/render';
+import type { GhostPlotAt } from '../../../view/placement/ghost-plot.js';
+import type { CellGrid } from '../layers/cells.js';
+import { createMarksLayer, type MemberMark } from '../marks/layer.js';
+import type { ShownWorld } from './drawn-world.js';
+
+type Unit = ScriptDocument['units'][number];
+
+/**
+ * Units the map shows before the world the view draws has them (UI.md "Placing a start", PLAN.md M2-08):
+ * those the next click would place, and those an edit placed while the world that has them still
+ * builds. The first building shows as its ghost, the others as a mark on their node in their owner's
+ * colour, round for a person or an animal, square for the rest.
+ */
+export interface UnitPreview {
+  /** Show `units` where a click would place them, their first building red where `refused`; null shows
+   *  none. */
+  hover(units: readonly Unit[] | null, refused: boolean): void;
+  /** Hold `units`, which the edit just made put on their nodes, until a world the view draws has each of
+   *  them, or the documents no longer do. */
+  hold(units: readonly Unit[]): void;
+  /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
+  frame(view: Viewport, scale: number): void;
+  dispose(): void;
+}
+
+export interface UnitPreviewDeps {
+  readonly renderer: Pick<WorldRenderer, 'updatePlacementGhost' | 'addViewMarks'>;
+  /** The worlds the view draws, each told once it is shown. */
+  readonly world: { listen(listener: (shown: Pick<ShownWorld, 'entities'>) => void): () => void };
+  /** The documents' units as they stand. */
+  readonly units: () => readonly Unit[];
+  readonly cells: CellGrid;
+  readonly elevation: ElevationField;
+  /** A house record's building type and the tribe the record is of. */
+  readonly houseType: (
+    house: string,
+    level: number,
+  ) => { readonly typeId: number; readonly tribe: number } | undefined;
+  readonly plotAt: GhostPlotAt;
+  readonly ownerColour: (player: number) => number;
+}
+
+/** A unit of the wild has no owner's colour. An editor design value: the marks' parchment. */
+const WILD_COLOUR = 0xf6ecd4;
+
+/** How a world's lowered units name a placed unit: its kind, its node and what it is. */
+function placedKey(kind: Unit['kind'], hx: number, hy: number, what: string): string {
+  return `${kind}:${hx},${hy}:${what}`;
+}
+
+function unitKey(unit: Unit): string {
+  switch (unit.kind) {
+    case 'building':
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.house);
+    case 'person':
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.job);
+    case 'vehicle':
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.vehicle);
+    case 'animal':
+      return placedKey(unit.kind, unit.hx, unit.hy, unit.species);
+    case 'signpost':
+      return placedKey(unit.kind, unit.hx, unit.hy, '');
+  }
+}
+
+/** What the world built from `entities` holds, as {@link unitKey} names it. */
+function worldKeys(entities: TerrainEntities): ReadonlySet<string> {
+  return new Set([
+    ...entities.buildings.map((row) => placedKey('building', row.hx, row.hy, row.name)),
+    ...entities.humans.map((row) => placedKey('person', row.hx, row.hy, row.role)),
+    ...entities.vehicles.map((row) => placedKey('vehicle', row.hx, row.hy, row.type)),
+    ...entities.animals.map((row) => placedKey('animal', row.hx, row.hy, row.species)),
+    ...entities.guides.map((row) => placedKey('signpost', row.hx, row.hy, '')),
+  ]);
+}
+
+export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
+  const marks = createMarksLayer(deps.cells, deps.elevation);
+  deps.renderer.addViewMarks(marks.container);
+  let hovered: readonly Unit[] = [];
+  let refused = false;
+  let held: readonly Unit[] = [];
+
+  const ghostOf = (unit: Unit, red: boolean): PlacementGhost | null => {
+    if (unit.kind !== 'building') return null;
+    const type = deps.houseType(unit.house, unit.level);
+    if (type === undefined) return null;
+    const plot = deps.plotAt(type.typeId, type.tribe, unit.hx, unit.hy, unit.house);
+    return {
+      kind: 'building',
+      col: unit.hx,
+      row: unit.hy,
+      buildingType: type.typeId,
+      tribe: type.tribe,
+      record: unit.house,
+      ...(plot === undefined ? {} : { plot }),
+      ...(red ? { refused: true } : {}),
+    };
+  };
+
+  const draw = (): void => {
+    const heldBuilding = [...held].reverse().find((unit) => unit.kind === 'building');
+    const hoverBuilding = hovered.find((unit) => unit.kind === 'building');
+    const ghosted = heldBuilding ?? hoverBuilding;
+    const ghost = ghosted === undefined ? null : ghostOf(ghosted, ghosted === hoverBuilding && refused);
+    deps.renderer.updatePlacementGhost(ghost);
+    const marked = [...held, ...(refused ? [] : hovered)].filter(
+      (unit) => ghost === null || unit !== ghosted,
+    );
+    marks.show({
+      places: [],
+      members: marked.map(
+        (unit): MemberMark => ({
+          hx: unit.hx,
+          hy: unit.hy,
+          round: unit.kind === 'person' || unit.kind === 'animal',
+          colour: unit.seat === 'wild' ? WILD_COLOUR : deps.ownerColour(unit.seat),
+          label: null,
+          lit: false,
+        }),
+      ),
+    });
+  };
+
+  const release = (shown: Pick<ShownWorld, 'entities'>): void => {
+    if (held.length === 0) return;
+    // A world drawn without its units holds none of them, and never will until the documents change.
+    const inWorld = shown.entities === null ? null : worldKeys(shown.entities);
+    const standing = (unit: Unit) => `${unit.id}@${unit.hx},${unit.hy}`;
+    const placed = new Set(deps.units().map(standing));
+    held =
+      inWorld === null
+        ? []
+        : held.filter((unit) => placed.has(standing(unit)) && !inWorld.has(unitKey(unit)));
+    draw();
+  };
+  const stop = deps.world.listen(release);
+
+  return {
+    hover(units, red) {
+      hovered = units ?? [];
+      refused = red;
+      draw();
+    },
+    hold(units) {
+      held = [...held, ...units];
+      draw();
+    },
+    frame: (view, scale) => marks.frame(view, scale),
+    dispose() {
+      stop();
+      deps.renderer.updatePlacementGhost(null);
+      marks.dispose();
+    },
+  };
+}

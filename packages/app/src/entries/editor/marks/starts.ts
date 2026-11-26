@@ -1,0 +1,211 @@
+import { BitmapText, Container, Graphics } from 'pixi.js';
+import { seatInk } from '../shell/seat-ink.js';
+import { dashedOutline, hexagonCorners, type NodeWorld } from './hexagon.js';
+
+/** A start on the map, the Players stage's own mark (UI.md "Gracze"): its node, its player's colour and
+ *  number, its name; a closed player's is hollow. The selected one shows the ground it covers. */
+export interface StartMark {
+  readonly hx: number;
+  readonly hy: number;
+  readonly seat: number;
+  readonly colour: number;
+  readonly label: string;
+  readonly closed: boolean;
+  readonly selected: boolean;
+  /** The hexes the start covers and the ring round it that should stay buildable. */
+  readonly footprint: number;
+  readonly ring: number;
+}
+
+/** The start a click would place (UI.md "Placing a start"): its ground in the player's colour and its
+ *  name, or red with a cross and the reason where it may not stand. */
+export interface StartGhost {
+  readonly hx: number;
+  readonly hy: number;
+  readonly colour: number;
+  readonly footprint: number;
+  readonly ring: number;
+  readonly label: string;
+  readonly refused: boolean;
+}
+
+/** The marks' look in screen px. Editor design values after the mockup's starts. */
+const GOLD = 0xffe9a8;
+const INK = 0x14110c;
+const PARCHMENT = 0xf6ecd4;
+const REFUSED = 0xff8f7a;
+const REFUSED_FILL = 0xb3261e;
+const REFUSED_TEXT = 0xffd2c8;
+const LABEL_TEXT = 0xfff6de;
+const LABEL_BACK = 0x0f1512;
+const CLOSED_FILL_ALPHA = 0.6;
+const LABEL_BACK_ALPHA = 0.94;
+const START_RADIUS_PX = 11;
+const OUTLINE_PX = 2;
+const SELECTED_RING_PX = 1.5;
+/** A closed start's dashed circle, drawn as a polygon of this many sides. */
+const CLOSED_RING_SIDES = 16;
+const SELECTED_OUTLINE_PX = 3;
+const INK_PX = 2;
+const RING_FILL_ALPHA = 0.13;
+const FOOTPRINT_FILL_ALPHA = 0.6;
+const DASH_PX = 8;
+const GAP_PX = 5;
+const CLOSED_DASH_PX = 4;
+const CLOSED_GAP_PX = 3;
+const CROSS_ARM_PX = 9;
+const CROSS_PX = 3;
+const LABEL_FONT = 'Alegreya Sans, sans-serif';
+const LABEL_PX = 13;
+const LABEL_PAD_X_PX = 6;
+const LABEL_PAD_Y_PX = 3;
+const LABEL_GAP_PX = 22;
+/** A start's name shows from this zoom; the selected start's and the ghost's always. */
+const LABEL_FROM_ZOOM = 0.6;
+const HALF = 0.5;
+
+export interface StartMarks {
+  readonly container: Container;
+  show(starts: readonly StartMark[]): void;
+  ghost(ghost: StartGhost | null): void;
+  /** Draw for the view's zoom `scale`. */
+  frame(scale: number): void;
+  setShown(shown: boolean): void;
+  dispose(): void;
+}
+
+/**
+ * The starts on the map and the ghost of the one being placed, over every sprite, their lines and names
+ * the same size on screen at every zoom: each start a disc in its player's colour with the number, the
+ * selected one ringed in gold with its ground; a closed player's hollow and dashed.
+ */
+export function createStartMarks(world: NodeWorld): StartMarks {
+  const container = new Container();
+  const shapes = new Graphics();
+  const labels = new Container();
+  container.addChild(shapes, labels);
+  const pool: { readonly box: Container; readonly back: Graphics; readonly text: BitmapText }[] = [];
+  let used = 0;
+  let starts: readonly StartMark[] = [];
+  let shown: StartGhost | null = null;
+  let scale = 1;
+
+  const label = (x: number, y: number, words: string, fill: number, back: boolean): void => {
+    let made = pool[used];
+    if (made === undefined) {
+      const text = new BitmapText({
+        text: '',
+        style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: 0xffffff },
+      });
+      text.anchor.set(HALF);
+      made = { box: new Container(), back: new Graphics(), text };
+      made.box.addChild(made.back, made.text);
+      labels.addChild(made.box);
+      pool.push(made);
+    }
+    used += 1;
+    made.box.visible = true;
+    made.box.position.set(x, y);
+    made.box.scale.set(1 / scale);
+    made.text.text = words;
+    made.text.tint = fill;
+    made.back.clear();
+    if (back) {
+      const w = made.text.width + 2 * LABEL_PAD_X_PX;
+      const h = made.text.height + 2 * LABEL_PAD_Y_PX;
+      made.back.rect(-w / 2, -h / 2, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
+    }
+  };
+
+  const outline = (points: readonly number[], colour: number, width: number, dash: boolean): void => {
+    const line = (graphics: Graphics) =>
+      dash ? dashedOutline(graphics, points, DASH_PX / scale, GAP_PX / scale) : graphics.poly([...points]);
+    line(shapes).stroke({ color: INK, width: (width + INK_PX) / scale });
+    line(shapes).stroke({ color: colour, width: width / scale });
+  };
+
+  const draw = (): void => {
+    shapes.clear();
+    for (const each of pool) each.box.visible = false;
+    used = 0;
+    for (const start of starts) {
+      const at = world(start.hx, start.hy);
+      if (start.selected && !start.closed) {
+        outline(hexagonCorners(world, start.hx, start.hy, start.ring), GOLD, SELECTED_RING_PX, true);
+        outline(hexagonCorners(world, start.hx, start.hy, start.footprint), GOLD, OUTLINE_PX, false);
+      }
+      const radius = START_RADIUS_PX / scale;
+      if (start.closed) {
+        shapes.circle(at.x, at.y, radius).fill({ color: LABEL_BACK, alpha: CLOSED_FILL_ALPHA });
+        const ring = Array.from({ length: 2 * CLOSED_RING_SIDES }, (_, index) => {
+          const angle = (Math.PI * 2 * Math.floor(index / 2)) / CLOSED_RING_SIDES;
+          return index % 2 === 0 ? at.x + radius * Math.cos(angle) : at.y + radius * Math.sin(angle);
+        });
+        dashedOutline(shapes, ring, CLOSED_DASH_PX / scale, CLOSED_GAP_PX / scale).stroke({
+          color: start.selected ? GOLD : PARCHMENT,
+          width: OUTLINE_PX / scale,
+        });
+      } else {
+        shapes
+          .circle(at.x, at.y, radius)
+          .fill(start.colour)
+          .stroke({
+            color: start.selected ? GOLD : INK,
+            width: (start.selected ? SELECTED_OUTLINE_PX : OUTLINE_PX) / scale,
+          });
+      }
+      label(at.x, at.y, String(start.seat), start.closed ? PARCHMENT : seatInk(start.colour), false);
+      if (start.selected || scale >= LABEL_FROM_ZOOM)
+        label(at.x, at.y + LABEL_GAP_PX / scale, start.label, LABEL_TEXT, true);
+    }
+    if (shown !== null) {
+      const { hx, hy, refused, colour } = shown;
+      const ring = hexagonCorners(world, hx, hy, shown.ring);
+      shapes.poly(ring).fill({ color: refused ? REFUSED : colour, alpha: RING_FILL_ALPHA });
+      outline(ring, refused ? REFUSED : colour, OUTLINE_PX, true);
+      const footprint = hexagonCorners(world, hx, hy, shown.footprint);
+      shapes.poly(footprint).fill({ color: refused ? REFUSED_FILL : colour, alpha: FOOTPRINT_FILL_ALPHA });
+      outline(footprint, refused ? REFUSED : GOLD, OUTLINE_PX, false);
+      const at = world(hx, hy);
+      if (refused) {
+        const arm = CROSS_ARM_PX / scale;
+        for (const [width, color] of [
+          [CROSS_PX + INK_PX, INK],
+          [CROSS_PX, 0xffffff],
+        ] as const) {
+          shapes
+            .moveTo(at.x - arm, at.y - arm)
+            .lineTo(at.x + arm, at.y + arm)
+            .moveTo(at.x + arm, at.y - arm)
+            .lineTo(at.x - arm, at.y + arm)
+            .stroke({ color, width: width / scale });
+        }
+      }
+      const bottom = Math.max(...ring.filter((_, index) => index % 2 === 1));
+      label(at.x, bottom + LABEL_GAP_PX / scale, shown.label, refused ? REFUSED_TEXT : LABEL_TEXT, true);
+    }
+  };
+
+  return {
+    container,
+    show(next) {
+      starts = next;
+      draw();
+    },
+    ghost(next) {
+      shown = next;
+      draw();
+    },
+    frame(next) {
+      if (next === scale) return;
+      scale = next;
+      draw();
+    },
+    setShown(next) {
+      container.visible = next;
+    },
+    dispose() {
+      container.destroy({ children: true });
+    },
+  };
+}

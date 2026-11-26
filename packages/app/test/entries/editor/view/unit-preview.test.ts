@@ -1,0 +1,71 @@
+import type { TerrainEntities } from '@open-northland/data';
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import { makeElevationField, type PlacementGhost } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
+import type { ShownWorld } from '../../../../src/entries/editor/view/drawn-world.js';
+import { createUnitPreview } from '../../../../src/entries/editor/view/unit-preview.js';
+
+type Unit = ScriptDocument['units'][number];
+
+const SIZE = 10;
+const HQ: Unit = { id: 'u1', kind: 'building', hx: 4, hy: 4, seat: 0, house: 'hq', level: 0 };
+const WOMAN: Unit = { id: 'u2', kind: 'person', hx: 6, hy: 4, seat: 0, tribe: 'viking', job: 'woman' };
+const NONE: TerrainEntities = {
+  buildings: [],
+  humans: [],
+  animals: [],
+  vehicles: [],
+  guides: [],
+  familyLinks: [],
+};
+const WITH_HQ: TerrainEntities = { ...NONE, buildings: [{ name: 'hq', level: 0, player: 0, hx: 4, hy: 4 }] };
+
+/** A preview whose renderer keeps the ghost it was given and whose world shows what the test says. */
+function previewed(documents: { units: readonly Unit[] }) {
+  const ghosts: (PlacementGhost | null)[] = [];
+  let listener: (shown: Pick<ShownWorld, 'entities'>) => void = () => {};
+  const preview = createUnitPreview({
+    renderer: { updatePlacementGhost: (ghost) => ghosts.push(ghost), addViewMarks: () => {} },
+    world: {
+      listen: (next) => {
+        listener = next;
+        return () => {};
+      },
+    },
+    units: () => documents.units,
+    cells: { width: SIZE, height: SIZE, liftAt: () => 0 },
+    elevation: makeElevationField(new Array(SIZE * SIZE).fill(0), SIZE, SIZE),
+    houseType: () => ({ typeId: 1, tribe: 1 }),
+    plotAt: () => undefined,
+    ownerColour: () => 0xff0000,
+  });
+  const show = (entities: TerrainEntities | null) => listener({ entities });
+  return { preview, ghosts, show };
+}
+
+describe('the units shown before the world has them', () => {
+  it('a placed building keeps its ghost until a world that has it is shown, or the documents lose it', () => {
+    const documents = { units: [HQ, WOMAN] };
+    const { preview, ghosts, show } = previewed(documents);
+    preview.hold([HQ, WOMAN]);
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4, row: 4, record: 'hq' });
+    // A world built before the edit holds none of them.
+    show(NONE);
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4, row: 4 });
+    show(WITH_HQ);
+    expect(ghosts.at(-1)).toBeNull();
+    preview.hold([HQ]);
+    // An undo took the building away before its world was built.
+    documents.units = [];
+    show(NONE);
+    expect(ghosts.at(-1)).toBeNull();
+  });
+
+  it('a hovered start shows its headquarters red where it may not stand, and nothing once the cursor leaves', () => {
+    const { preview, ghosts } = previewed({ units: [] });
+    preview.hover([HQ], true);
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', refused: true });
+    preview.hover(null, false);
+    expect(ghosts.at(-1)).toBeNull();
+  });
+});

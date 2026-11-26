@@ -22,6 +22,7 @@ async function armedMap(grabs = false) {
       hints.push(mouse);
       kept.push(keepPane);
     },
+    hint: (mouse) => hints.push(mouse),
   });
   const pointer = (type: string, col: number, row: number, button = 0, altKey = false) =>
     canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button, altKey, bubbles: true }));
@@ -50,6 +51,27 @@ function pick(drag: MapPick['drag'], stays = false) {
 afterEach(() => document.body.replaceChildren());
 
 describe('the armed map', () => {
+  it('a pick that hovers says what the left button does over the node under the cursor, until it ends', async () => {
+    const { map, hints, pointer } = await armedMap();
+    const hovered: (Tile | null)[] = [];
+    const spot = pick(null);
+    map.hover({ col: 3, row: 4 });
+    map.arm({
+      ...spot.spec,
+      hovering: (at) => {
+        hovered.push(at);
+        return at?.col === 9 ? 'nie tutaj' : null;
+      },
+    });
+    map.hover({ col: 9, row: 4 });
+    map.hover({ col: 9, row: 4 });
+    pointer('pointerdown', 9, 4);
+    pointer('pointerup', 9, 4);
+    // Armed over a node, the pick hovers it at once; the same node twice is told once.
+    expect(hovered).toEqual([{ col: 3, row: 4 }, { col: 9, row: 4 }, null]);
+    expect(hints).toEqual(['wskazuje punkt', 'wskazuje punkt', 'nie tutaj', null]);
+  });
+
   it('names its purpose in the banner and the status bar until the pick lands', async () => {
     const { view, map, hints, pointer } = await armedMap();
     const area = pick('range');

@@ -134,6 +134,10 @@ export const shell = {
       tip: 'Chorągiewka z numerem właściciela nad wszystkim, co należy do gracza. Numery widać od powiększenia {zoom}',
       later: 'Numery pojawią się od powiększenia {zoom} (teraz {now}).',
     },
+    starts: {
+      name: 'Okolice startów',
+      tip: 'Przerywany pierścień w kolorze gracza wokół każdego startu, z numerem gracza: ziemia, którą start ma wokół siebie',
+    },
     flat: {
       name: 'Rodzaje podłoża',
       tip: 'Płaski widok: same rodzaje podłoża, bez cieni i barw',
@@ -162,6 +166,7 @@ export const shell = {
     owner: 'chorągiewka: właściciel, w środku numer gracza',
     nobody: 'bez chorągiewki: dzikie albo niczyje',
     tinted: 'romb w kolorze barwy: pole jest zabarwione',
+    ring: 'przerywana linia: okolica startu, w środku numer gracza',
   },
   hexStates: {
     build: 'chodzenie i budowa',

@@ -21,7 +21,9 @@ import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { NodeRange } from '../layers/range.js';
+import type { WorldStart } from '../layers/surroundings.js';
 import { createMarksLayer } from '../marks/layer.js';
+import { createStartMarks } from '../marks/starts.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
@@ -38,6 +40,7 @@ import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
+import type { UnitPreview } from '../view/unit-preview.js';
 import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
@@ -109,6 +112,8 @@ export interface EditorShellDeps {
   readonly problems: MapProblems | null;
   /** The editor world as the view now shows it. */
   readonly world: () => ShellWorld;
+  /** The units the map shows before the world the view draws has them. */
+  readonly units: UnitPreview;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
   /** The node under a client point of the map, or null off the map or over the interface. */
@@ -123,6 +128,8 @@ export interface ShellWorld {
   readonly snapshot: WorldSnapshot;
   readonly hexes: NodeFactsAnswer;
   readonly hexNames: HexNames;
+  /** The starts of the players in the match, which „Okolice startów” rings. */
+  readonly starts: readonly WorldStart[];
 }
 
 /** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
@@ -248,6 +255,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       },
     },
   });
+  // The players' starts and the ghost of the one being placed, shown on the Gracze stage alone.
+  const startMarks = createStartMarks((hx, hy) => marks.worldOf(hx, hy));
+  deps.renderer.addViewMarks(startMarks.container);
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
   const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
@@ -418,6 +428,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.centreOn(at.x, at.y);
     },
     undo: () => travel('undo'),
+    scale: () => root.currentScale(),
+    map: {
+      arm: (pick) => armed.arm(pick),
+      cancel: () => armed.cancel(),
+      world: () => deps.world(),
+      starts: (shown) => startMarks.show(shown),
+      ghost: (ghost) => startMarks.ghost(ghost),
+      units: deps.units,
+      ownerColour: deps.ownerColour,
+    },
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
@@ -450,7 +470,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** Set when the uncovered part of the view moved, which a symmetric move does without a camera move. */
   let viewMoved = true;
   /** The rules' marks show on the Reguły stage while its map shows, and cost nothing otherwise. */
-  const showMarks = (): void => marks.setShown(stage === 'rules' && mapShown);
+  const showMarks = (): void => {
+    marks.setShown(stage === 'rules' && mapShown);
+    startMarks.setShown(stage === 'players' && mapShown);
+  };
   const showPane = (state: PaneState): void => {
     panels.setPane(state);
     mapShown = state !== 'closed';
@@ -488,6 +511,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       showMouse();
       terrain.armedChanged();
     },
+    hint(mouse) {
+      armedMouse = mouse;
+      showMouse();
+    },
   });
   camera.setEdgeHold(frame.dragging);
 
@@ -518,6 +545,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     world: () => deps.world().snapshot,
     ownerColour: deps.ownerColour,
     amounts: (range, visit) => objects.amounts(range, visit),
+    starts: () => deps.world().starts,
     tints: { lane: deps.model.main.terrain.lanes.tints, table: () => tintTable },
   });
   // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
@@ -555,12 +583,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     popover.toggle();
   };
 
+  /** The ground layer on before the Gracze stage switched „Okolice startów” on, which leaving it gives
+   *  back. */
+  let groundBeforePlayers: 'walk' | 'starts' | null = null;
+  const enterPlayers = (entering: boolean): void => {
+    if (entering) {
+      groundBeforePlayers = viewBar.isOn('walk') ? 'walk' : viewBar.isOn('starts') ? 'starts' : null;
+      viewBar.set('starts', true);
+      return;
+    }
+    viewBar.set('starts', groundBeforePlayers === 'starts');
+    if (groundBeforePlayers === 'walk') viewBar.set('walk', true);
+  };
+
   function openStage(next: StageId): void {
     for (const popover of popovers) popover.close();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
     // A pick waits for a click of the stage that armed it.
     if (next !== stage) armed.cancel();
+    if (next !== stage && (next === 'players' || stage === 'players')) enterPlayers(next === 'players');
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
     stage = next;
@@ -714,6 +756,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     worldShown() {
       status.setWorldStale(false);
       layers.changed('world');
+      armed.refresh();
     },
     mapShown: () => mapShown,
     afterFrame() {
@@ -727,6 +770,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         layers.frame(shown, scale);
         marks.frame(shown, scale);
         ghost.frame(shown, scale);
+        startMarks.frame(scale);
+        deps.units.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
@@ -764,6 +809,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       viewBar.dispose();
       layers.dispose();
       marks.dispose();
+      startMarks.dispose();
       status.dispose();
       toasts.dispose();
       frame.dispose();

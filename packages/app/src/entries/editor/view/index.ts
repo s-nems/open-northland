@@ -1,5 +1,7 @@
+import { buildingFootprintFor } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import { seatHoldings } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
@@ -18,6 +20,7 @@ import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { menuSearch } from '../../../view/params.js';
 import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from '../../../view/picking.js';
+import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
@@ -36,6 +39,7 @@ import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
 import { buildMapScene, loadMapModel, type MapScene } from './scene.js';
+import { createUnitPreview } from './unit-preview.js';
 
 interface ClientPoint {
   readonly x: number;
@@ -151,10 +155,37 @@ function mountMapView(
   const ruleContent = contentNames(scene.content, scene.uiString);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
-  const shellWorldOf = (shown: ShownWorld): ShellWorld => ({
-    snapshot: shown.world.snapshot,
-    hexes: shown.world.hexes,
-    hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
+  const choices = playerChoices(scene.content, ruleContent);
+  const shellWorldOf = (shown: ShownWorld): ShellWorld => {
+    const { script } = model.main;
+    const open = new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat])));
+    return {
+      snapshot: shown.world.snapshot,
+      hexes: shown.world.hexes,
+      hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
+      // A closed player is not in the match, so its start is not either.
+      starts: [...seatHoldings(script.units, choices.isHeadquarters)].flatMap(([seat, { start }]) =>
+        open.has(seat) ? [{ seat, hx: start.hx, hy: start.hy, colour: scene.ownerColour(seat) }] : [],
+      ),
+    };
+  };
+  const buildings = new Map(scene.content.buildings.map((row) => [row.typeId, row]));
+  const units = createUnitPreview({
+    renderer,
+    world,
+    units: () => model.main.script.units,
+    cells: {
+      width: terrainGrid.width,
+      height: terrainGrid.height,
+      liftAt: (col, row) => elevation.liftAt(col, row),
+    },
+    elevation,
+    houseType: choices.houseType,
+    plotAt: makeGhostPlotAt((typeId, tribe, record) => {
+      const building = buildings.get(typeId);
+      return building === undefined ? undefined : buildingFootprintFor(building, tribe, record);
+    }),
+    ownerColour: scene.ownerColour,
   });
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
   let shellWorld = shellWorldOf(world.shown());
@@ -192,10 +223,11 @@ function mountMapView(
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
     objects,
-    playerChoices: playerChoices(scene.content, ruleContent),
+    playerChoices: choices,
     // No check runs on the model yet.
     problems: null,
     world: () => shellWorld,
+    units,
     ownerColour: scene.ownerColour,
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });
@@ -285,6 +317,7 @@ function mountMapView(
         loop.stop();
         debug.remove();
         stopWorld();
+        units.dispose();
         bridge.dispose();
         scene.worldHost.dispose();
         world.dispose();

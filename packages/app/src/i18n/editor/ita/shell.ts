@@ -135,6 +135,10 @@ export const shell = {
       tip: 'Una bandierina con il numero del proprietario sopra tutto ciò che appartiene a un giocatore. I numeri si vedono da {zoom} di ingrandimento',
       later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
     },
+    starts: {
+      name: 'Dintorni delle partenze',
+      tip: 'Un anello tratteggiato nel colore del giocatore attorno a ogni partenza, con il numero del giocatore: il terreno che la partenza ha intorno',
+    },
     flat: {
       name: 'Tipi di suolo',
       tip: 'Una vista piatta: solo i tipi di suolo, senza ombre né tinte',
@@ -163,6 +167,7 @@ export const shell = {
     owner: 'bandierina: il proprietario, dentro il numero del giocatore',
     nobody: 'senza bandierina: selvatico o di nessuno',
     tinted: 'rombo nel colore della tinta: la casella è tinta',
+    ring: 'linea tratteggiata: dintorni di una partenza, dentro il numero del giocatore',
   },
   hexStates: {
     build: 'passaggio e costruzione',

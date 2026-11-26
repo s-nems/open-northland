@@ -10,9 +10,19 @@ export const VIEW_LAYERS = [
   'walk',
   'occupied',
   'owners',
+  'starts',
   'flat',
 ] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
+
+/** The layers that colour the ground, of which one is on at a time: switching one on switches its
+ *  partner off. */
+export const GROUND_WASH_PARTNER: Readonly<Partial<Record<ViewLayerId, ViewLayerId>>> = {
+  walk: 'starts',
+  starts: 'walk',
+};
+/** „Okolice startów” rings the ground this many hexes round each start. An editor design value. */
+export const START_SURROUNDINGS_HEXES = 30;
 
 /** The layers that read single hexes: while one is on, the hex under the cursor is outlined. */
 export const HEX_LAYERS: ReadonlySet<ViewLayerId> = new Set(['grid', 'walk', 'occupied']);
@@ -45,6 +55,7 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   walk: ['build', 'walk', 'blocked', 'water'],
   occupied: ['blocks', 'holds'],
   owners: ['owner', 'nobody'],
+  starts: ['ring'],
   flat: ['flat'],
 };
 

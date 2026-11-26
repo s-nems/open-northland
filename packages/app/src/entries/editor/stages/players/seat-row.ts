@@ -35,7 +35,7 @@ import { contentName, type PlayersView, typedName } from './view.js';
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The controls of a row the keyboard can be handed to. */
-export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team';
+export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team' | 'place';
 
 /** The key of a row's control. */
 export const rowKey = (seat: Seat, control: RowControl): string => `seat.${seat}.${control}`;
@@ -50,6 +50,10 @@ export interface SeatRow {
  *  start), change who plays it, name it. Naming says why the map refused the name, or null. */
 export interface SeatRowEvents {
   select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }): void;
+  /** Arm „Postaw start” for the player, or disarm it while it is armed. */
+  place(seat: Seat): void;
+  /** The seat whose start the map is armed for, or null. */
+  armed(): Seat | null;
   control(seat: Seat, control: WrittenControl): void;
   name(seat: Seat, typed: string): string | null;
 }
@@ -144,6 +148,9 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   const start = button('editor-seat__start');
   start.addEventListener('click', () => events.select(seat, { reveal: true, centre: true }));
   const noStart = element('span', 'editor-seat__nostart');
+  const place = button('on-button on-button--primary editor-seat__place');
+  place.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'place'));
+  place.addEventListener('click', () => events.place(seat));
 
   const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
     const picked = MAP_PLAYER_COLORS.find((each) => each === id);
@@ -160,7 +167,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   });
   const team = createTeamPick(ctx, seat, rowKey(seat, 'team'));
   colour.root.classList.add('editor-seat__colour');
-  head.append(number, name, colour.root, start, noStart);
+  head.append(number, name, colour.root, start, noStart, place);
   const selects = element('div', 'editor-seat__selects');
   selects.append(tribe.root, control.root, team.element);
   const notice = noticeLine();
@@ -233,8 +240,13 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
 
       const held = view.holdings.get(seat);
       setHidden(start, held === undefined);
-      setHidden(noStart, held !== undefined);
+      // A closed player is placed only once it is open.
+      setHidden(noStart, held !== undefined || !closed);
+      setHidden(place, held !== undefined || closed);
       write(noStart, own.row.noStart);
+      const armed = events.armed() === seat;
+      write(place, armed ? own.start.armed : own.start.place);
+      setAttribute(place, 'aria-pressed', String(armed));
       if (held !== undefined) {
         const at = { x: held.start.hx, y: held.start.hy };
         start.innerHTML = closed ? '' : GLYPH.check;

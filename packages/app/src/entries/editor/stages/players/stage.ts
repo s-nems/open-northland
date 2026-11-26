@@ -1,7 +1,7 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import { commitPlayersEdit } from '@open-northland/editor/players';
+import { commitPlayersEdit, KITS } from '@open-northland/editor/players';
 import { readEnding, scriptIndex } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -10,13 +10,14 @@ import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js'
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { PlayerChoices } from './choices.js';
-import type { PlayersContext } from './context.js';
+import type { PlayersContext, PlayersMap } from './context.js';
+import { createStartPlacing } from './placing.js';
 import { createRoomTab } from './room.js';
 import { createRosterTab } from './roster.js';
 import { teamNotice } from './team-pick.js';
 import { createTeamsTab } from './teams.js';
 import { travelTarget } from './travel.js';
-import { createViewReader } from './view.js';
+import { createViewReader, type PlayersView, seatName } from './view.js';
 import './players.css';
 
 const PLAYERS_TABS = ['roster', 'teams', 'room'] as const;
@@ -39,6 +40,9 @@ export interface PlayersStageDeps {
   readonly centreOn: (hx: number, hy: number) => void;
   /** Undo the last step, as Ctrl + Z does. */
   readonly undo: () => void;
+  readonly map: PlayersMap;
+  /** The editor's interface scale, which a dialog takes. */
+  readonly scale: () => number;
 }
 
 /** The Gracze stage. */
@@ -88,6 +92,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     undo: deps.undo,
     toast: deps.toast,
     centreOn: deps.centreOn,
+    map: deps.map,
     openRule(rule) {
       const key = focusedKey(panels[tab]);
       left = key === null ? null : { tab, key };
@@ -116,7 +121,8 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     notices.clear();
     render();
   });
-  const roster = createRosterTab(ctx);
+  const placing = createStartPlacing(ctx, { changed: () => render() });
+  const roster = createRosterTab(ctx, placing, deps.scale, () => showStarts(read()));
   const teams = createTeamsTab(ctx);
   const room = createRoomTab(ctx);
   const panels: Record<PlayersTab, HTMLElement> = {
@@ -139,9 +145,37 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     write(endingChoice, shown);
     tabs.update(tab, { roster: null, teams: null, room: null });
     for (const id of PLAYERS_TABS) setHidden(panels[id], id !== tab);
+    showStarts(view);
     if (tab === 'roster') roster.show(view);
     else if (tab === 'teams') teams.show(view);
     else room.show(view);
+  }
+
+  /** Each player's start on the map, the selected one ringed with its ground. */
+  function showStarts(view: PlayersView): void {
+    const selected = roster.selected();
+    deps.map.starts(
+      [...view.holdings].flatMap(([seat, { start }]) => {
+        const entry = view.script.seats.find((row) => row.seat === seat);
+        if (entry === undefined) return [];
+        const closed = entry.type === 'none';
+        const kit = KITS[placing.kitOf(view, seat)];
+        const player = formatMessage(own.chip, { seat, name: seatName(view, entry) });
+        return [
+          {
+            hx: start.hx,
+            hy: start.hy,
+            seat,
+            colour: deps.map.ownerColour(seat),
+            label: formatMessage(closed ? own.startMarkClosed : own.startMark, { player }),
+            closed,
+            selected: seat === selected,
+            footprint: kit.footprint,
+            ring: kit.ring,
+          },
+        ];
+      }),
+    );
   }
 
   // The stage follows the documents in place, an undo or redo of any stage's step included; the

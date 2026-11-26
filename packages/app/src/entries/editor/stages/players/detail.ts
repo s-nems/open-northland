@@ -15,7 +15,9 @@ import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createBansBlock } from './bans.js';
 import { noteLine, type PlayersContext, switchRow } from './context.js';
 import { createPapersBlock } from './papers.js';
+import type { StartPlacing } from './placing.js';
 import { controlName } from './seat-row.js';
+import { createStartBlock } from './start-block.js';
 import { type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -35,10 +37,16 @@ export interface SeatDetail {
 
 /**
  * The start detail of the selected player (UI.md "Start detail"): for a closed player first the note
- * that says what it holds and „Otwórz gracza”, then its papers, its map bans and „Dla wprawnych”, which
- * opens by itself while one of its switches is on.
+ * that says what it holds and „Otwórz gracza”, then its start with its kit, people, buildings and
+ * stock, its papers, its map bans, the copy of its start to the others and „Dla wprawnych”, which opens
+ * by itself while one of its switches is on.
  */
-export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Seat): void }): SeatDetail {
+export function createSeatDetail(
+  ctx: PlayersContext,
+  placing: StartPlacing,
+  scale: () => number,
+  events: { reopen(seat: Seat): void },
+): SeatDetail {
   const own = ctx.words.players.detail;
   const root = element('section', 'editor-players__detail');
   const heading = element('h3', 'on-section editor-players__heading');
@@ -52,6 +60,7 @@ export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Sea
   const open = button('on-button');
   open.setAttribute(KEY_ATTRIBUTE, OPEN_KEY);
   closed.append(closedText, open);
+  const start = createStartBlock(ctx, placing, scale);
   const papers = createPapersBlock(ctx);
   const bans = createBansBlock(ctx);
 
@@ -81,7 +90,7 @@ export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Sea
   });
   write(neverDies.note, own.advanced.neverDiesNote);
   advanced.append(summary, neverDies.row, hidden.row);
-  root.append(heading, pick, closed, papers.element, bans.element, advanced);
+  root.append(heading, pick, closed, start.element, papers.element, bans.element, start.copy, advanced);
 
   let shown: SeatEntry | null = null;
   open.addEventListener('click', () => {
@@ -95,7 +104,7 @@ export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Sea
     element: root,
     show(view, entry, reopenAs) {
       shown = entry;
-      const parts = [closed, papers.element, bans.element, advanced];
+      const parts = [closed, start.element, papers.element, bans.element, start.copy, advanced];
       setHidden(heading, entry === null);
       setHidden(pick, entry !== null || view.script.seats.length === 0);
       for (const part of parts) setHidden(part, entry === null);
@@ -117,6 +126,7 @@ export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Sea
         const control = controlName(ctx, reopenedControl(view.script, seat, reopenAs));
         write(open, formatMessage(own.closed.open, { control }));
       }
+      start.show(view, entry);
       papers.show(view, entry);
       bans.show(view, entry);
 
