@@ -28,25 +28,26 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   platform's from the tarball `package-lock.json` pins. A
   packaged build holds the cursor; development and scripted runs do so only with
   `ON_DESKTOP_CURSOR_CONFINE=1`, so a test window never takes the cursor of whoever shares the machine.
-- Serve the app and generated content through `app://` as read-only static files. Installed maps
-  use the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those
-  bytes. The shell owns both installed records and immutable file generations in the profile's
-  `maps/` directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack
-  once every file it names and the folders holding them are flushed, and the manifest's folder is
-  flushed after it (not on Windows, which opens no folder for that); a write may keep a stored map's unchanged files from its live
-  generation, hard-linked where the file system allows and copied where it does not. The manifest's
-  rename is tried a few times while another process briefly holds the file, as Windows antivirus
-  scans do. Failed writes
-  preserve the previous manifest and remove what they staged. A full disk is answered as `full`, and a
-  write against a revision the stored map has left as `changed`, rather than as errors, since an IPC
-  rejection keeps only its message. Reads and commits share one queue; cleanup follows publication.
-  The first read removes a partial manifest a crash left and, under a manifest of this version, every
-  generation it does not name; an older version's generations stay until this build's first commit.
-  The store's tests fail each disk change in turn, as a refusal and as a crash, but a missing flush
-  passes them: the flushes are kept by review. Original input paths are metadata; retained bytes use
-  numeric file slots in immutable generations. Native picks enforce shared import limits before
-  reading and refuse symlinks. The app owns the record schema; the shell validates IPC shapes, paths,
-  revisions and per-request sizes. There is no aggregate desktop storage budget.
+- Serve the app and generated content through `app://` as read-only static files. Installed maps use
+  the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those bytes.
+  The shell owns both installed records and immutable file generations in the profile's `maps/`
+  directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack once
+  every file it names and the folders holding them are flushed, and the manifest's folder is flushed
+  after it (not on Windows, which opens no folder for that, nor where the file system refuses one).
+  A write may keep a stored map's unchanged files from its live generation, hard-linked where the
+  file system allows and copied where it does not. The manifest's rename is tried a few times while
+  another process briefly holds the file, as Windows antivirus scans do. Failed writes preserve the
+  previous manifest and remove what they staged. A full disk is answered as `full`, and a write
+  against a revision the stored map has left as `changed`, rather than as errors, since an IPC
+  rejection keeps only its message. Reads and commits share one queue; cleanup follows publication
+  and finishes before the queue moves on. The first read removes a partial manifest a crash left
+  and, under a manifest of this version, every generation it does not name; an older version's
+  generations stay until this build's first commit. Each commit removes a partial manifest still
+  there. The store's tests fail each disk change in turn, as a refusal and as a crash, but a missing
+  flush passes them: the flushes are kept by review. Original input paths are metadata; retained
+  bytes use numeric file slots in immutable generations. Native picks enforce shared import limits
+  before reading and refuse symlinks. The app owns the record schema; the shell validates IPC
+  shapes, paths, revisions and per-request sizes. There is no aggregate desktop storage budget.
 - The shell writes only window state, `original-game.json`, installed-map storage, recorded
   faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
   remain in the page's IndexedDB.
