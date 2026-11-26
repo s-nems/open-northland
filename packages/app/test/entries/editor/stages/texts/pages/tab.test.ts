@@ -460,14 +460,21 @@ describe('the slots of a page`s files', () => {
   });
 
   it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {
-    const map = documents();
-    const pages = map.main.briefing.pages.map((page) =>
+    const { model } = await openWithUploads();
+    // A recording whose bytes the session holds, named as the page's picture.
+    const held = model.assetFiles.put({ type: 'audio/ogg', bytes: new Uint8Array([5, 5]) });
+    model.setMeta(
+      { ...model.meta, assets: [...model.meta.assets, { id: held, type: 'audio/ogg', bytes: 2 }] },
+      ['assets'],
+    );
+    const briefing = model.main.briefing;
+    const pages = briefing.pages.map((page) =>
       page.id === 'pg1' && 'layout' in page
         ? {
             ...page,
             layout: page.layout.map((block) =>
               block.kind === 'picture'
-                ? { ...block, asset: VOICE_EN }
+                ? { ...block, asset: held }
                 : block.kind === 'voice'
                   ? { ...block, assets: { pol: 'ffffffffffffffff', eng: PICTURE } }
                   : block,
@@ -475,8 +482,10 @@ describe('the slots of a page`s files', () => {
           }
         : page,
     );
-    await openWithUploads({ ...map, main: { ...map.main, briefing: { ...map.main.briefing, pages } } });
+    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
+    await settled();
     expect(pictureSlot().querySelector('.editor-files__thumb')?.textContent).toBe('bez podglądu');
+    expect(pictureSlot().querySelector('img')?.hidden).toBe(true);
     for (const name of ['Polski', 'English']) {
       const play = voiceSlot(name).querySelector('.editor-files__slotplay');
       expect(play?.getAttribute('aria-disabled')).toBe('true');
