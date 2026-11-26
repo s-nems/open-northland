@@ -377,7 +377,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | done |
 | M6-08 | „Miejsca” and „Grupy” tabs | medium | M6-04, M6-07 | - | no | done |
 | M6-09 | Goal text, „Przesuń czasy” and sound preview in the rules stage | small | M6-04, M7-01 | - | no | done |
-| M6-10 | Rules stage on real maps | medium | M2-09, M4-01 | - | no | todo |
+| M6-10 | Rules stage on real maps | medium | M2-09, M4-01 | - | no | done |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
@@ -795,40 +795,6 @@ match-end setting. Produces the recipe pictures.
   `MissionFailed` and no row counts goods or people, also beside a row waiting for a verdict),
   `ownRules` elsewhere unless its first row counts goods or people. Over the corpus `readEnding`
   reads `ownRules` on 28 skirmishes and `eliminate` on 17.
-
-#### M6-10 Rules stage on real maps (medium)
-Goal: an author can read and change the rules of a converted map with hundreds of rules and
-places. Each point below was found by working on real maps (a campaign map with 125 rules, maps
-with 526 rules, 347 points and 108 areas); verify each on such maps and add it to the browser
-pass of the editor.
-- „Miejsca”: one scrolling list with a search instead of a three-row box per section; the
-  coordinates are the title of a place without a name; hiding the map gives the list the room.
-- Slot popovers: the list takes the popover's height (29 groups showed in two rows); hovering an
-  entry marks it on the map; groups in numeric order.
-- A rule row's tooltip is its full sentence, as UI.md says.
-- Following a rule to its place and back: opening a rule brings its marks into view or says they
-  are out of sight; the „Używa” link leaves a trail back to the rule; an undone coordinate edit
-  moves the map back.
-- How the game ends: „Zmień w Regułach” from the players stage opens the rules that end the game
-  (a filter for win and loss rules, the ending line). Verify the reading on a map with several
-  win rules that the players stage reads as „Ostatni na mapie”, and fix the one that is wrong.
-- Folders: rename and delete; a new folder takes focus for its name; moving rules says that
-  their numbers changed.
-- Search: phrase match („gracz 3” must not hit every rule with a 3), and the hit is shown.
-- Names instead of raw values: object labels from the objects stage's names for „postaw obiekt
-  ...”; a unit or a name for bare numbers (tint, intensity, a tribute's number, a group's
-  number) where the content has one; an unnamed player reads with its number and colour so equal
-  colours stay apart, in sentences, add-on forms and the status bar; a tribute without a name is
-  titled by what it pays.
-- A rule shown in the mission goals with an empty goal text is marked and says what the player
-  sees. Find what a leading „@” in a goal text does in the game and show or explain it.
-- The „+ zamień” chip names what it switches to and does not change a line on one stray click
-  without saying so.
-- Small: an empty slot's ring must not cover the letter before it; one focus rule after undo for
-  slots and switches; no two equal entries in „Które używają”; the selected row never half
-  hidden under the sticky folder header; a slot's accessible name says what it is, not only its
-  value.
-- Verify: standard gates; the editor pass on the default maps; shots at 1366 and 1920.
 
 ## M7 Texts and files
 
