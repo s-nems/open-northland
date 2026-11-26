@@ -13,7 +13,7 @@ import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { createNote, type Note } from '../addons/fields.js';
 
 /** Design px of a row, a name over a line of detail. An editor design value. */
-const THING_ROW_PX = 44;
+const THING_ROW_PX = 48;
 /** Rows drawn beyond each edge of a list's view, in design px, so a scroll shows no gap before the next
  *  draw. */
 const DRAWN_MARGIN_PX = 160;

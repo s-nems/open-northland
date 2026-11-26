@@ -48,6 +48,8 @@ export interface PlaceFormDeps {
   readonly marks: RuleMarks;
   /** A place as running text names it: „„Plaża””, or where it lies without a name. */
   readonly name: (place: Place) => string;
+  /** A place as its mark labels it: its name, or where it lies without one. */
+  readonly label: (place: Place) => string;
 }
 
 export interface PlaceForm {
@@ -160,7 +162,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   function preview(): void {
     if (shown === null) return;
     const at = typed(shown);
-    deps.marks.preview(previewOf(shown.kind, { col: at.hx, row: at.hy }, at.size ?? 0, deps.name(shown)));
+    deps.marks.preview(previewOf(shown.kind, { col: at.hx, row: at.hy }, at.size ?? 0, deps.label(shown)));
   }
 
   /** „Wskaż na mapie od nowa”: a click moves the place, a drag from its new centre sets its size too. */
@@ -175,7 +177,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       detail: own.repickTips[kind],
       mouse: words.slots.mice[kind],
       drag: DRAGS[kind],
-      dragging: (at, dragged) => deps.marks.preview(previewOf(kind, at, sized(dragged), deps.name(place))),
+      dragging: (at, dragged) => deps.marks.preview(previewOf(kind, at, sized(dragged), deps.label(place))),
       dropped: () => deps.marks.preview(null),
       picked: (at, dragged) => {
         deps.marks.preview(null);

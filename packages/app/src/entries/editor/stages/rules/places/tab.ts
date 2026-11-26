@@ -115,6 +115,7 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
       map: deps.map,
       marks: deps.marks,
       name: nameOf,
+      label: (place) => place.label ?? placeWhere(place, { reading, words: words.rules }),
     });
     detail.append(intro, form.element);
     const pickDeps: MapPickDeps = {
