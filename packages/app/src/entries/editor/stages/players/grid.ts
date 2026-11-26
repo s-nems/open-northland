@@ -43,6 +43,8 @@ export interface RelationsGrid {
 export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   const own = ctx.words.players.teams;
   const root = element('div', 'editor-players__relations');
+  // Holds the keyboard while a pair it was on is drawn anew without that control.
+  root.tabIndex = -1;
   const scroll = element('div', 'editor-players__gridbox');
   const table = element('table', 'editor-players__grid');
   table.setAttribute('aria-label', own.gridLabel);

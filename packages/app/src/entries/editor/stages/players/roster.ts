@@ -202,15 +202,13 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
    *  the players in the match beside the closed ones. */
   function countText(view: PlayersView): string {
     const tag = bcp47Tag();
-    const missing = view.script.seats.filter(
-      (entry) => seatEligibility(view.script, entry).claimable && !view.holdings.has(entry.seat),
-    ).length;
+    const persons = view.script.seats.filter((entry) => seatEligibility(view.script, entry).claimable);
+    const missing = persons.filter((entry) => !view.holdings.has(entry.seat)).length;
     const closed = view.script.seats.filter((entry) => entry.type === 'none').length;
-    const parts = [
-      missing === 0
-        ? own.count.started
-        : formatMessage(pluralForm(missing, own.count.missing, tag), { count: missing }),
-    ];
+    const parts: string[] = [];
+    if (missing > 0)
+      parts.push(formatMessage(pluralForm(missing, own.count.missing, tag), { count: missing }));
+    else if (persons.length > 0) parts.push(own.count.started);
     if (closed > 0) {
       const playing = view.script.seats.length - closed;
       parts.push(formatMessage(pluralForm(playing, own.count.inGame, tag), { count: playing, closed }));

@@ -90,6 +90,8 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
   };
 
   const root = element('div', 'editor-players');
+  // Holds the keyboard where the control it returns to is gone.
+  root.tabIndex = -1;
   const ending = element('p', 'editor-players__ending');
   const endingText = element('span', '');
   const endingChoice = element('b', '');
@@ -170,7 +172,7 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
       if (left === null) return;
       tab = left.tab;
       render();
-      focusKey(panels[tab], left.key, panels[tab]);
+      focusKey(panels[tab], left.key, root);
       left = null;
     },
     dispose: unlisten,
