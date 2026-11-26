@@ -334,22 +334,28 @@ describe('the „Pliki” tab', () => {
   });
 
   it('measures the documents alone while a listed file is missing, and says so', async () => {
-    const { answers } = await open();
+    // The files each measure covered.
+    const measured: number[] = [];
+    const { answers } = await open(false, {
+      ...IN_THREAD_ENVELOPES,
+      measure: (mapId, documents, files) => {
+        measured.push(files.size);
+        return IN_THREAD_ENVELOPES.measure(mapId, documents, files);
+      },
+    });
     click(tabNamed('Pliki'));
     const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
     const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
-    expect(note()?.textContent).toBe(
-      'Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.',
-    );
-    // The room would send no file, so a mebibyte more changes nothing it sends.
+    expect(note()?.textContent).toBe('Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.');
+    // The room would send no file, so a held recording added beside the missing ones is not measured.
     answers.set(
       'lektor.ogg',
       Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise(MIB) } }),
     );
     drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
-    await vi.waitFor(() => expect(names()).toContain('lektor.ogg'));
-    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+    await vi.waitFor(() => expect(measured.length).toBeGreaterThan(1));
+    expect(measured).toEqual(measured.map(() => 0));
   });
 
   it('says the size could not be measured when the measure fails before any ended', async () => {
