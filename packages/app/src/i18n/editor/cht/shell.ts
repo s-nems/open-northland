@@ -159,6 +159,7 @@ export const shell = {
     heights: '越亮越高：從{low}到{high}。',
     amounts: '礦藏旁的數字：其中有多少資源',
     flat: '以平塗顏色顯示地面，不帶陰影和色調。',
+    picked: '圓點：手動修正的格子',
     build: '綠色：可通行可建造',
     walk: '帶斜線的黃色：只能通行，這裡不能建房',
     blocked: '帶叉的紅色：無法通過',

@@ -490,6 +490,12 @@
 .on-hud .editor-legend__row[data-sign="flat"] .editor-legend__sign {
   background: linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);
 }
+/* „Rodzaje podłoża”'s dot on a hand-fixed cell, light in a dark rim over the flat ground. */
+.on-hud .editor-legend__row[data-sign="picked"] .editor-legend__sign {
+  background:
+    radial-gradient(circle, #fff6de 0 3px, #14110c 3px 4.5px, transparent 4.5px),
+    linear-gradient(90deg, #6f9a48 50%, #d6c184 50%);
+}
 /* „Chodzenie i budowa”: the washes the view bar sets from the layer, over a ground shade, with the
    layer's marks; water shows as itself. */
 .on-hud

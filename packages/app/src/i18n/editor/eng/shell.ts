@@ -163,6 +163,7 @@ export const shell = {
     heights: 'The lighter, the higher: from {low} to {high}.',
     amounts: 'number beside a deposit: how much it holds',
     flat: 'The ground in flat colours, without shading or tint.',
+    picked: 'dot: a cell fixed by hand',
     build: 'green: walking and building',
     walk: 'yellow with a slash: walking only, no building can stand here',
     blocked: 'red with a cross: no way through',

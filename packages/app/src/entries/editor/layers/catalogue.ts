@@ -57,6 +57,9 @@ export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> =
   flat: ['flat'],
 };
 
+/** „Rodzaje podłoża”'s rows once a cell of the map was fixed by hand, in place of its own. */
+export const HAND_FIXED_ROWS: readonly LegendSign[] = ['picked'];
+
 /** A colour as `0xRRGGBB` with its opacity. */
 export interface Wash {
   readonly colour: number;

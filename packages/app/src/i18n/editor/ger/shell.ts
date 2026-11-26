@@ -166,6 +166,7 @@ export const shell = {
     heights: 'Je heller, desto höher: von {low} bis {high}.',
     amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Untergrund in flachen Farben, ohne Schatten und Tönung.',
+    picked: 'Punkt: ein von Hand korrigiertes Feld',
     build: 'grün: Gehen und Bauen',
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',
     blocked: 'rot mit Kreuz: kein Durchkommen',

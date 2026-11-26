@@ -165,6 +165,7 @@ export const shell = {
     heights: 'Più chiaro, più alto: da {low} a {high}.',
     amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
+    picked: 'punto: una casella ritoccata a mano',
     build: 'verde: passaggio e costruzione',
     walk: 'giallo con una barra: solo passaggio, qui non può sorgere un edificio',
     blocked: 'rosso con una croce: non si passa',

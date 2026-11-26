@@ -164,6 +164,7 @@ export const shell = {
     heights: 'Im jaśniej, tym wyżej: od {low} do {high}.',
     amounts: 'liczba przy złożu: ile surowca w nim jest',
     flat: 'Podłoże płaskimi kolorami, bez cieni i barw.',
+    picked: 'kropka: pole poprawione ręcznie',
     build: 'zielony: chodzenie i budowa',
     walk: 'żółty z kreską: tylko chodzenie, budynek tu nie stanie',
     blocked: 'czerwony z krzyżykiem: nie do przejścia',

@@ -49,6 +49,8 @@ export interface ViewBar {
   setZoom(scale: number): void;
   /** The rows of what the open stage draws on the map itself, after the layers' rows; none to clear. */
   setStageRows(signs: readonly LegendSign[]): void;
+  /** `layer`'s legend rows in place of its own; null gives its own back. */
+  setLayerRows(layer: ViewLayerId, signs: readonly LegendSign[] | null): void;
   dispose(): void;
 }
 
@@ -112,6 +114,8 @@ export function createViewBar(
     owners: { from: OWNER_NUMBERS_FROM_ZOOM, later: words.layers.owners.later },
   };
   const on = new Set<ViewLayerId>();
+  /** The layers whose legend rows stand in place of their own. */
+  const rowsInstead = new Map<ViewLayerId, readonly LegendSign[]>();
   let scale = 1;
   /** The legend's rows as last drawn; null before the first draw. */
   let shownLegend: string | null = null;
@@ -148,12 +152,12 @@ export function createViewBar(
   /** A layer's legend rows, and while the layer waits for a closer zoom, a note from which zoom it draws:
    *  a row without a sign. */
   const legendOf = (layer: ViewLayerId): { readonly sign: string | null; readonly text: string }[] => {
-    const rows: { readonly sign: string | null; readonly text: string }[] = LEGEND_ROWS[layer].map(
-      (sign) => ({
-        sign,
-        text: formatMessage(words.legend[sign], { low: heights.low, high: heights.high }),
-      }),
-    );
+    const rows: { readonly sign: string | null; readonly text: string }[] = (
+      rowsInstead.get(layer) ?? LEGEND_ROWS[layer]
+    ).map((sign) => ({
+      sign,
+      text: formatMessage(words.legend[sign], { low: heights.low, high: heights.high }),
+    }));
     const wait = waits[layer];
     if (wait === undefined || scale >= wait.from) return rows;
     const zooms = { zoom: percent.format(wait.from), now: percent.format(scale) };
@@ -219,6 +223,11 @@ export function createViewBar(
     },
     setStageRows(signs) {
       stageRows = signs;
+      showLegend();
+    },
+    setLayerRows(layer, signs) {
+      if (signs === null) rowsInstead.delete(layer);
+      else rowsInstead.set(layer, signs);
       showLegend();
     },
     dispose: () => observer.disconnect(),

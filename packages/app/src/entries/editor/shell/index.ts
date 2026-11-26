@@ -19,11 +19,17 @@ import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
-import { GROUND_WASH_PARTNER, type LegendSign, type ViewLayerId } from '../layers/catalogue.js';
+import {
+  GROUND_WASH_PARTNER,
+  HAND_FIXED_ROWS,
+  type LegendSign,
+  type ViewLayerId,
+} from '../layers/catalogue.js';
 import type { GridCell } from '../layers/cells.js';
 import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
+import { anyFixedByHand } from '../layers/picks.js';
 import type { NodeRange } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
 import type { WorldBox } from '../marks/hexagon.js';
@@ -667,14 +673,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     amounts: (range, visit) => objects.amounts(range, visit),
     starts: () => deps.world().starts,
     tints: { lane: deps.model.main.terrain.lanes.tints, table: () => tintTable },
+    handFixed: deps.model.main.terrain.lanes,
   });
   // „Barwy” follows the tints as a stroke paints them, once the game's table is read.
   void deps.tintTable.then((table) => {
     tintTable = table;
     layers.changed('tints');
   });
-  const stopTints = deps.model.listen((change) => {
-    if (change.subMap === null && change.kind === 'cells' && change.lane === 'tints') layers.changed('tints');
+  /** Whether a cell of the map is fixed by hand, which „Rodzaje podłoża”'s legend says; null until it is
+   *  read again after a change. */
+  let handFixed: boolean | null = null;
+  const stopMarkedLanes = deps.model.listen((change) => {
+    if (change.subMap !== null || change.kind !== 'cells') return;
+    if (change.lane === 'tints') layers.changed('tints');
+    if (change.lane === 'picks' || change.lane === 'shade') {
+      layers.changed('picks');
+      handFixed = null;
+    }
   });
   deps.renderer.addViewMarks(ghost.container);
   deps.renderer.addViewMarks(objectMarks.container);
@@ -937,6 +952,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         weatherOutline.frame(shown, scale);
       }
       roadMarks.frame(camera.uncoveredView());
+      if (handFixed === null) {
+        handFixed = anyFixedByHand(deps.model.main.terrain.lanes);
+        viewBar.setLayerRows('flat', handFixed ? HAND_FIXED_ROWS : null);
+      }
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
@@ -957,7 +976,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       weatherOutline.dispose();
       cellOutline.dispose();
       roadMarks.dispose();
-      stopTints();
+      stopMarkedLanes();
       rules.dispose();
       texts.dispose();
       objects.dispose();

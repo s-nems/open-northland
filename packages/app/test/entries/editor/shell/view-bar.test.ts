@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   GRID_FROM_ZOOM,
+  HAND_FIXED_ROWS,
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_MARKS_FROM_ZOOM,
 } from '../../../../src/entries/editor/layers/catalogue.js';
@@ -91,6 +92,18 @@ describe('the view bar', () => {
     expect(bar.legend.querySelector('[data-sign="gapRing"]')?.textContent).toContain('36 hexes');
     bar.setStageRows([]);
     expect(rows()).toEqual(['ring']);
+  });
+
+  it('explains „Rodzaje podłoża”’s dot in place of its own row once a cell is fixed by hand, and back', async () => {
+    const { bar } = await viewBar();
+    bar.toggle('flat');
+    const rows = () => [...bar.legend.querySelectorAll('li')].map((row) => row.dataset.sign ?? null);
+    expect(rows()).toEqual(['flat']);
+    bar.setLayerRows('flat', HAND_FIXED_ROWS);
+    expect(rows()).toEqual(['picked']);
+    expect(bar.legend.textContent).toContain('dot: a cell fixed by hand');
+    bar.setLayerRows('flat', null);
+    expect(rows()).toEqual(['flat']);
   });
 
   it("folds the legend in a narrow view until the author opens it, then keeps the author's choice", async () => {

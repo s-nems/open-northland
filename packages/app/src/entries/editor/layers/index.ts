@@ -26,6 +26,7 @@ import { createHeightsLayer, type HeightRange, heightRange } from './heights.js'
 import { createHoverOutline } from './hover.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
+import { createPicksLayer, type HandFixedLanes } from './picks.js';
 import {
   grownRange,
   NODE_STEP_X,
@@ -44,9 +45,10 @@ import { createWalkLayer } from './walk.js';
 const DRAWN_MARGIN = 0.25;
 /** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
  *  world. */
-const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid', 'amounts'];
+const GROUND_PARTS: readonly LayerPart[] = ['flat', 'picks', 'wash', 'numbers', 'grid', 'amounts'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners', 'starts'];
 const TINT_PARTS: readonly LayerPart[] = ['tints'];
+const PICKS_PARTS: readonly LayerPart[] = ['picks'];
 
 /** The flat layer lies under the other layers of the ground. */
 const FLAT_CHILD_INDEX = 0;
@@ -57,6 +59,7 @@ const UNREAD_GROUND = 0x808080;
 /** What a layer draws, each kept over its own part of the map. */
 type LayerPart =
   | 'flat'
+  | 'picks'
   | 'wash'
   | 'numbers'
   | 'grid'
@@ -76,7 +79,7 @@ const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   occupied: ['occupied'],
   owners: ['owners'],
   starts: ['starts'],
-  flat: ['flat'],
+  flat: ['flat', 'picks'],
 };
 
 /**
@@ -131,6 +134,8 @@ export interface ViewLayersDeps {
   readonly tints: { readonly lane: Uint8Array; readonly table: () => readonly number[] | null };
   /** The starts of the world as it now stands. */
   readonly starts: () => readonly WorldStart[];
+  /** The lanes the model edits that say which cells were fixed by hand. */
+  readonly handFixed: HandFixedLanes;
 }
 
 /**
@@ -149,9 +154,9 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground, the world or the tints changed: the layers that draw it are drawn again where the
-   *  view shows them. The ground's layers take their flat colours anew. */
-  changed(what: 'ground' | 'world' | 'tints'): void;
+  /** The ground, the world, the tints or the cells fixed by hand changed: the layers that draw it are
+   *  drawn again where the view shows them. The ground's layers take their flat colours anew. */
+  changed(what: 'ground' | 'world' | 'tints' | 'picks'): void;
   /** The map's objects changed inside `box`: what the layers draw of them there is drawn again. */
   objectsChanged(box: NodeRange): void;
   dispose(): void;
@@ -168,6 +173,7 @@ export function createViewLayers({
   amounts,
   tints,
   starts,
+  handFixed,
 }: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
@@ -198,9 +204,11 @@ export function createViewLayers({
   const owners = createOwnersLayer(world, elevation, ownerColour);
   const amountNumbers = createAmountsLayer(amounts, elevation);
   const tinted = createTintsLayer(cells, tints.lane, tints.table);
+  const picked = createPicksLayer(cells, handFixed);
   const overSprites = new Container();
   overSprites.addChild(
     tinted.container,
+    picked.container,
     walk.wash,
     walk.marks,
     occupied.container,
@@ -234,7 +242,13 @@ export function createViewLayers({
   const redraw = (view: Viewport, scale: number): void => {
     const visible = visibleNodes(view, elevation.maxLift, nodes);
     flat.container.visible = on.has('flat');
-    if (on.has('flat')) keep('flat', visible, (range) => flat.draw(cellsOf(range)));
+    picked.container.visible = on.has('flat');
+    if (on.has('flat')) {
+      keep('flat', visible, (range) => flat.draw(cellsOf(range)));
+      // The dots keep their size on screen, so the zoom draws them anew.
+      if (scale !== sizedFor) drawn.delete('picks');
+      keep('picks', visible, (range) => picked.draw(cellsOf(range), scale));
+    }
     heights.wash.visible = on.has('heights');
     if (on.has('heights')) keep('wash', visible, (range) => heights.drawWash(cellsOf(range)));
     const numbered = on.has('heights') && scale >= HEIGHT_NUMBERS_FROM_ZOOM;
@@ -312,7 +326,14 @@ export function createViewLayers({
         flat = createFlatLayer(cells, colours);
         root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      const parts = what === 'ground' ? GROUND_PARTS : what === 'world' ? WORLD_PARTS : TINT_PARTS;
+      const parts =
+        what === 'ground'
+          ? GROUND_PARTS
+          : what === 'world'
+            ? WORLD_PARTS
+            : what === 'tints'
+              ? TINT_PARTS
+              : PICKS_PARTS;
       for (const part of parts) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
     },
@@ -326,6 +347,7 @@ export function createViewLayers({
       owners.dispose();
       amountNumbers.dispose();
       tinted.dispose();
+      picked.dispose();
       surroundings.dispose();
       hovered.dispose();
       overSprites.destroy();

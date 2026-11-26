@@ -26,6 +26,7 @@ function layers() {
     amounts: (range) => asked.push(range),
     tints: { lane: new Uint8Array(CELLS * CELLS), table: () => null },
     starts: () => [],
+    handFixed: { picks: new Uint8Array(CELLS * CELLS), shade: new Uint16Array(CELLS * CELLS).fill(0xffff) },
   });
   return { view, asked };
 }
