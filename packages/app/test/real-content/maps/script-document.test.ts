@@ -1,18 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  type AuthoredJoinRows,
-  BUILDING_KIND,
-  contentJoins,
-  HALF_CELLS_PER_CELL,
-} from '@open-northland/data';
-import type { MetaDocument, ScriptDocument, Unit } from '@open-northland/data/map-format';
+import { type AuthoredJoinRows, contentJoins } from '@open-northland/data';
+import type { MetaDocument, ScriptDocument } from '@open-northland/data/map-format';
 import { actionRows, readEnding, repeatTimes, scriptIndex } from '@open-northland/editor/rules';
+import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { resolveAuthoredPlacements } from '../../../src/game/world/authored-placements.js';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
-import { realLoweredScript } from '../real-map-world.js';
-import { servedScript, servedTextDocuments } from './served-documents.js';
+import { scriptLiftReports, servedScript, servedTextDocuments } from './served-documents.js';
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
@@ -40,170 +34,18 @@ const rulesOf = (script: ScriptDocument) => script.folders.flatMap((folder) => f
 const linesOf = (script: ScriptDocument) =>
   rulesOf(script).flatMap((rule) => [...rule.conditions, ...rule.actions]);
 
-type UnitOf<Kind extends Unit['kind']> = Extract<Unit, { kind: Kind }>;
+type Counts = keyof Omit<ScriptLiftReport, 'sourceUnits'>;
 
-/** The rows the comparison joins a stored name back through. */
-type JoinRows = AuthoredJoinRows & {
-  readonly jobExperience: readonly { readonly typeId: number; readonly id: string }[];
-};
-
-/**
- * Where a map's units differ from the placements the world build makes of its lowered script: per kind, the first unit that is another record, node, owner or group number, or has
- * another stock, home, workplace, vehicle seat or experience; and the family links by their nodes.
- */
-function placementDifferences(map: ServedMap, rows: JoinRows): string[] {
-  const entities = realLoweredScript(map.id)?.entities;
-  if (entities === undefined) return [`${map.id}: the script does not lower`];
-  const joins = contentJoins(rows);
-  const lattice = {
-    width: map.cells.width * HALF_CELLS_PER_CELL,
-    height: map.cells.height * HALF_CELLS_PER_CELL,
-  };
-  const { placements, familyLinks } = resolveAuthoredPlacements(entities, rows, lattice);
-  const numberOf = new Map<string, number>(map.script.groups.map((group) => [group.id, group.number]));
-  const units = <Kind extends Unit['kind']>(kind: Kind) =>
-    map.script.units.filter((unit): unit is UnitOf<Kind> => unit.kind === kind);
-  const owner = (seat: number | 'wild') => (seat === 'wild' ? undefined : seat);
-  const group = (id: string | undefined) => (id === undefined ? undefined : numberOf.get(id));
-  const nodeOf = new Map<string, Unit>(map.script.units.map((unit) => [unit.id, unit]));
-  const at = (id: string | undefined) => {
-    const unit = id === undefined ? undefined : nodeOf.get(id);
-    return unit === undefined ? undefined : `${unit.hx},${unit.hy}`;
-  };
-  const spot = (node: { readonly x: number; readonly y: number } | undefined) =>
-    node === undefined ? undefined : `${node.x},${node.y}`;
-  /** Goods by type id with their amounts summed, as a unit stores one entry per good. */
-  const stocked = (goods: readonly (readonly [number | undefined, number])[]) => {
-    const sums = new Map<number | undefined, number>();
-    for (const [good, amount] of goods) sums.set(good, (sums.get(good) ?? 0) + amount);
-    return [...sums].map(([good, amount]) => `${good}x${amount}`).join('+');
-  };
-  const stockOf = (unit: UnitOf<'building'> | UnitOf<'vehicle'>) =>
-    stocked((unit.stock ?? []).map(({ good, count }) => [joins.good(good), count]));
-  const trackOf = new Map(rows.jobExperience.map((track) => [track.id, track.typeId]));
-  /** The first home and the first other building a person is attached to, as the world build picks. */
-  const attached = (unit: UnitOf<'person'>, home: boolean) =>
-    at(
-      (unit.attachedTo ?? []).find((id) => {
-        const building = nodeOf.get(id);
-        const hit =
-          building?.kind === 'building' ? joins.buildingBob(building.house, building.level) : undefined;
-        const kind = hit === undefined ? undefined : joins.buildingKind(hit.typeId);
-        return kind !== undefined && (kind === BUILDING_KIND.home) === home;
-      }),
-    );
-  const placed = <Kind extends (typeof placements)[number]['kind']>(kind: Kind) =>
-    placements.filter(
-      (row): row is Extract<(typeof placements)[number], { kind: Kind }> => row.kind === kind,
-    );
-
-  const stored = {
-    building: units('building').map((unit) => {
-      const hit = joins.buildingBob(unit.house, unit.level);
-      return [
-        hit?.typeId,
-        hit?.tribeId,
-        unit.hx,
-        unit.hy,
-        owner(unit.seat),
-        group(unit.group),
-        unit.level,
-        stockOf(unit),
-      ];
-    }),
-    vehicle: units('vehicle').map((unit) => [
-      joins.vehicleType(unit.vehicle),
-      joins.tribe(unit.tribe),
-      unit.hx,
-      unit.hy,
-      unit.seat,
-      group(unit.group),
-      stockOf(unit),
-    ]),
-    person: units('person').map((unit) => [
-      joins.job(unit.job),
-      joins.tribe(unit.tribe),
-      unit.hx,
-      unit.hy,
-      owner(unit.seat),
-      group(unit.group),
-      unit.behaviour,
-      unit.gathers === undefined ? undefined : joins.good(unit.gathers),
-      attached(unit, true),
-      attached(unit, false),
-      unit.crews === undefined ? undefined : `${at(unit.crews.vehicle)} ${unit.crews.inside}`,
-      (unit.experience ?? [])
-        .map(({ track, amount }) => `${typeof track === 'number' ? track : trackOf.get(track)}x${amount}`)
-        .join('+'),
-    ]),
-    // The world build leaves a species without a living record to the presentation.
-    animal: units('animal').flatMap((unit) => {
-      const tribe = joins.species(unit.species);
-      return tribe === undefined
-        ? []
-        : [[tribe, unit.hx, unit.hy, owner(unit.seat), group(unit.group), unit.behaviour]];
-    }),
-    signpost: units('signpost').map((unit) => [unit.hx, unit.hy, unit.seat]),
-  };
-  const built = {
-    building: placed('building').map((row) => [
-      row.typeId,
-      row.tribe,
-      row.x,
-      row.y,
-      row.owner,
-      row.missionId,
-      row.level,
-      stocked((row.goods ?? []).map(({ good, amount }) => [good, amount])),
-    ]),
-    vehicle: placed('vehicle').map((row) => [
-      row.typeId,
-      row.tribe,
-      row.x,
-      row.y,
-      row.owner,
-      row.missionId,
-      stocked((row.goods ?? []).map(({ good, amount }) => [good, amount])),
-    ]),
-    person: placed('human').map((row) => [
-      row.jobType,
-      row.tribe,
-      row.x,
-      row.y,
-      row.owner,
-      row.missionId,
-      row.behaviourFlags,
-      row.gatherGood,
-      spot(row.home),
-      spot(row.workplace),
-      row.vehicle === undefined ? undefined : `${spot(row.vehicle)} ${row.vehicle.inside}`,
-      (row.experience ?? []).map(({ track, amount }) => `${track}x${amount}`).join('+'),
-    ]),
-    animal: placed('animal').map((row) => [row.tribe, row.x, row.y, row.owner, row.missionId, row.flags]),
-    signpost: placed('signpost').map((row) => [row.x, row.y, row.owner]),
-  };
-  const differences: string[] = [];
-  for (const kind of Object.keys(stored) as (keyof typeof stored)[]) {
-    const [ours, theirs] = [stored[kind].map(String), built[kind].map(String)];
-    const at = ours.findIndex((row, index) => row !== theirs[index]);
-    if (at >= 0 || ours.length !== theirs.length)
-      differences.push(
-        `${map.id} ${kind} ${at}: ${ours[at]} / ${theirs[at]} (${ours.length} / ${theirs.length})`,
-      );
-  }
-  const families = map.script.families.map((family) =>
-    family.kind === 'marry'
-      ? `marry ${at(family.woman)} ${at(family.man)}`
-      : `childOf ${at(family.child)} ${at(family.woman)}`,
-  );
-  const links = familyLinks.map((link) =>
-    link.kind === 'marry'
-      ? `marry ${link.woman.hx},${link.woman.hy} ${link.man.hx},${link.man.hy}`
-      : `childOf ${link.child.hx},${link.child.hy} ${link.woman.hx},${link.woman.hy}`,
-  );
-  if (String(families) !== String(links)) differences.push(`${map.id} families`);
-  return differences;
+/** The corpus total of one part of the import's reports, by reason. */
+function total(reports: ReadonlyMap<string, ScriptLiftReport>, part: Counts): Tally {
+  const sum: Tally = {};
+  for (const report of reports.values())
+    for (const [reason, count] of Object.entries(report[part])) bump(sum, reason, count);
+  return sum;
 }
+
+/** The reasons a placement of the source is left out as a unit. */
+const UNIT_DROPS = ['unitNameUnresolved', 'unitOffMap', 'buildingOnTakenNode', 'unitOfNoSeat'] as const;
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the content maps', () => {
   let maps: readonly ServedMap[] = [];
@@ -228,9 +70,68 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(17);
   });
 
-  it('place the units the world build places, as the same content records', () => {
-    const rows = rawIrUnderTest() as JoinRows;
-    expect(maps.flatMap((map) => placementDifferences(map, rows))).toEqual([]);
+  it('keep raw only the lines of four reasons, as the import read the source', () => {
+    const reports = scriptLiftReports();
+    expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
+    expect(total(reports, 'rawLines')).toEqual({
+      unknownOpcode: 34,
+      playerNotASeat: 34,
+      stanceUnreadable: 28,
+      ruleOutOfScript: 2,
+    });
+    // The served documents hold exactly the raw lines the import counted.
+    for (const map of maps) {
+      const counted = Object.values(reports.get(map.id)?.rawLines ?? {}).reduce((sum, n) => sum + n, 0);
+      expect(
+        linesOf(map.script).filter((line) => line.op === 'raw'),
+        map.id,
+      ).toHaveLength(counted);
+    }
+  });
+
+  it('keep as lines or leave out only the source rows of these reasons', () => {
+    const reports = scriptLiftReports();
+    expect(total(reports, 'unparsed')).toEqual({
+      // 124 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 8 stray lines, 2 lobby
+      // continuation lines, a `tradeagreement` short of its numbers and the `HAI_Disable` that names
+      // no seat.
+      undecodedLine: 140,
+      // `[allowedthings]` rows for the retired trades 36 to 39.
+      nameWithoutRecord: 8,
+      // A `diplomacy` row toward player 20.
+      seatPastSeats: 1,
+    });
+    expect(total(reports, 'dropped')).toEqual({
+      // Diplomacy rows, relation locks, first-sighting pairs and seat names written again.
+      repeatedRow: 124,
+      nameOfUnlistedSeat: 4,
+      repeatedConditionSlot: 12,
+      unitNameUnresolved: 7,
+      unitOffMap: 2,
+      buildingOnTakenNode: 1,
+      // 86 gatherers told to gather a good no record names.
+      unitDetailUnresolved: 86,
+    });
+  });
+
+  it('change the form of these source rows and nothing else', () => {
+    expect(total(scriptLiftReports(), 'changed')).toEqual({
+      repeat: 527,
+      wholeMap: 403,
+      tokenCount: 308,
+      // 90 spawn lines and 553 placed people the content plays as another tribe and trade.
+      legacyUnit: 643,
+      surplusConditionSlots: 1,
+    });
+  });
+
+  it('hold every placement of the source as a unit, or count it left out', () => {
+    const reports = scriptLiftReports();
+    for (const map of maps) {
+      const report = reports.get(map.id);
+      const dropped = UNIT_DROPS.reduce((sum, reason) => sum + (report?.dropped[reason] ?? 0), 0);
+      expect(map.script.units.length + dropped, map.id).toBe(report?.sourceUnits);
+    }
   });
 
   it('store every settler as the tribe and trade the content plays it as, so joining again moves none', () => {

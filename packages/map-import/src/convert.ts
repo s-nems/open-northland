@@ -43,7 +43,7 @@ import {
 } from './overlays.js';
 import type { EncodedPicture } from './pictures.js';
 import { type LiftedScript, liftScript } from './script/lift.js';
-import { liftWarnings } from './script/report.js';
+import { liftWarnings, type ScriptLiftReport } from './script/report.js';
 import { resolveMapScript } from './script/resolve.js';
 import type { ConversionTables } from './tables.js';
 import { type MapDatTerrainFile, mapDatRoads, mapDatToTerrain } from './terrain/index.js';
@@ -142,6 +142,8 @@ export interface ConvertedMap {
   readonly script?: MapScript;
   /** `maps/<id>.script.json`: the script and the authored units. */
   readonly scriptDocument: ScriptDocument;
+  /** What the lift of the folder's script kept raw, kept as lines, left out and changed. */
+  readonly scriptReport: ScriptLiftReport;
   /** `maps/<id>.meta.json`, `.strings.json` and `.briefing.json`. */
   readonly documents: ConvertedDocuments;
   /** `maps/<id>.asset-<assetId>.png` and `.ogg`: the pictures and recordings the documents name. */
@@ -462,6 +464,7 @@ export async function convertMapFolder(
     meta,
     ...(script === undefined ? {} : { script }),
     scriptDocument: lifted.document,
+    scriptReport: lifted.report,
     documents,
     assets,
     ...(minimap === undefined ? {} : { minimap }),

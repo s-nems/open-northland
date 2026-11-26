@@ -91,5 +91,7 @@ export function liftScript(
     const [issue] = parsed.error.issues;
     throw new ScriptRefused(`${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`);
   }
-  return { document: parsed.data, texts: named, report: tally.report() };
+  const { buildings = [], humans = [], animals = [], vehicles = [], guides = [] } = entities ?? {};
+  const sourceUnits = buildings.length + humans.length + animals.length + vehicles.length + guides.length;
+  return { document: parsed.data, texts: named, report: tally.report(sourceUnits) };
 }

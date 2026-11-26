@@ -14,6 +14,8 @@ content/
                           start relations, listing header
   bobs-index.json         the viewable atlases, for the icon gallery
   campaigns-index.json    the campaigns the data pack carries; empty when it carries none
+  maps-script-report.json what the import kept raw, kept as lines, left out and changed in each map's
+                          script, by map id; the content checks read it, the game does not
   map-conversion-view/
     <irVersion>.json      the content rows a map import lifts a map with; the catalogue API reads it
                           at the same path under its data directory

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { decodeMissionGoal, decodeMissionResult, type MissionDecodeWarning } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
+import { scriptLiftReports } from '../maps/served-documents.js';
 import { realLoweredScripts } from '../real-map-world.js';
 
 /**
@@ -35,7 +36,6 @@ const CORPUS_MISSPELLINGS = new Set([
 interface Decoded {
   readonly lines: number;
   readonly unknown: Map<string, number>;
-  readonly tokenCounts: number;
 }
 
 let decoded: Decoded | undefined;
@@ -49,10 +49,8 @@ function decodeCorpus(): Decoded {
 function decodeEveryLine(): Decoded {
   const unknown = new Map<string, number>();
   let lines = 0;
-  let tokenCounts = 0;
   const warn = (w: MissionDecodeWarning): void => {
     if (w.reason === 'unknownOpcode') unknown.set(w.opcode, (unknown.get(w.opcode) ?? 0) + 1);
-    else tokenCounts++;
   };
   for (const [, { script }] of realLoweredScripts()) {
     for (const mission of script.missions) {
@@ -66,7 +64,7 @@ function decodeEveryLine(): Decoded {
       }
     }
   }
-  return { lines, unknown, tokenCounts };
+  return { lines, unknown };
 }
 
 describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
@@ -81,12 +79,14 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
       expect(unknownLines / lines).toBeLessThan(0.005);
     });
 
-    it('reads the declared token count on all but a fraction of the corpus lines', () => {
+    it('reads the declared token count on all but a fraction of the source lines', () => {
       // A mistyped arity in the tables would put thousands of lines on the wrong parameters; the real
       // corpus only strays on the shapes MISSIONS.md records (a `SetHuman` with a token to spare,
-      // an `AddGoodsToMapArea` without its trailing player).
-      const { lines, tokenCounts } = decodeCorpus();
-      expect(tokenCounts / lines).toBeLessThan(0.02);
+      // an `AddGoodsToMapArea` without its trailing player). The import counted them over the source.
+      let strays = 0;
+      for (const report of scriptLiftReports().values()) strays += report.changed.tokenCount ?? 0;
+      expect(strays).toBeGreaterThan(0);
+      expect(strays / decodeCorpus().lines).toBeLessThan(0.02);
     });
 
     it(

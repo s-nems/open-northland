@@ -89,6 +89,8 @@ export type ChangeKind =
 
 /** How the lift of one script went: what it kept raw, kept verbatim, left out and changed, by reason. */
 export interface ScriptLiftReport {
+  /** How many placements the source holds; each became a unit or was left out as a unit. */
+  readonly sourceUnits: number;
   readonly rawLines: Readonly<Partial<Record<RawLineReason, number>>>;
   readonly unparsed: Readonly<Partial<Record<UnparsedReason, number>>>;
   readonly dropped: Readonly<Partial<Record<DropReason, number>>>;
@@ -141,8 +143,9 @@ export class LiftTally {
     if (count > 0) this.changedRows[kind] = (this.changedRows[kind] ?? 0) + count;
   }
 
-  report(): ScriptLiftReport {
+  report(sourceUnits: number): ScriptLiftReport {
     return {
+      sourceUnits,
       rawLines: { ...this.rawLines },
       unparsed: { ...this.unparsedRows },
       dropped: { ...this.droppedRows },

@@ -7,7 +7,8 @@ import {
   ScriptDocument,
   StringsDocument,
 } from '@open-northland/data/map-format';
-import { mapsDir } from '../helpers.js';
+import type { ScriptLiftReport } from '@open-northland/map-import';
+import { contentDir, mapsDir } from '../helpers.js';
 
 /** A served document of map `id` as its file holds it. */
 function servedText(id: string, suffix: string): string {
@@ -33,4 +34,11 @@ export function servedTextDocuments(id: string) {
     strings: StringsDocument.parse(JSON.parse(texts.strings)),
     briefing: BriefingDocument.parse(JSON.parse(texts.briefing)),
   };
+}
+
+/** What the content build's import made of each map's script, by map id: the report it wrote over
+ *  the source, which no served document shows. */
+export function scriptLiftReports(): ReadonlyMap<string, ScriptLiftReport> {
+  const path = resolve(contentDir(), 'maps-script-report.json');
+  return new Map(Object.entries(JSON.parse(readFileSync(path, 'utf8')) as Record<string, ScriptLiftReport>));
 }

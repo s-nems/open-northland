@@ -15,6 +15,7 @@ import {
   mapAdditionsGame,
   mapFiles,
   NO_IMPORT_LIMITS,
+  type ScriptLiftReport,
   treeFromFolder,
 } from '@open-northland/map-import';
 import { writeFileWithParents } from '../../files.js';
@@ -45,6 +46,8 @@ export interface MapDatConversion {
   readonly meta: MapMeta;
   /** The folder's script as its sections decode, when the map ships a decodable one. */
   readonly script?: MapScript;
+  /** What the lift of the map's script kept raw, kept as lines, left out and changed. */
+  readonly scriptReport: ScriptLiftReport;
   /** Whether the map's briefing holds a page. */
   readonly briefing: boolean;
   /** Whether the map's strings hold a text. */
@@ -81,6 +84,7 @@ export function summarizeConversion(map: ConvertedMap): MapDatConversion {
     narration: map.index.narration ?? [],
     meta: map.meta,
     ...(map.script === undefined ? {} : { script: map.script }),
+    scriptReport: map.scriptReport,
     briefing: map.documents.briefing.pages.length > 0,
     strings: Object.keys(map.documents.strings.texts).length > 0,
     unknownStaticVerbs: map.unknownStaticVerbs,
