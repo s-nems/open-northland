@@ -83,6 +83,22 @@ describe('the entries of a slot list', () => {
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
   });
 
+  it('tells two sub-maps of one title apart by their place in the list', async () => {
+    const from = await source();
+    const titles: Readonly<Record<string, string>> = { s1: 'Jaskinia', s2: 'Jaskinia', s3: 'Wieża' };
+    const reading = { ...from.reading, names: { ...from.reading.names, subMap: (id: string) => titles[id] } };
+    const listed = slotChoices(
+      { kind: 'map', separate: false, min: 0, max: 0 },
+      { list: 'actions', line: blankResult('StartSubMission') },
+      { ...from, reading, subMaps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] },
+    );
+    expect(listed).toEqual([
+      { label: 'Jaskinia', detail: 'mapa podrzędna 1', value: 's1' },
+      { label: 'Jaskinia', detail: 'mapa podrzędna 2', value: 's2' },
+      { label: 'Wieża', value: 's3' },
+    ]);
+  });
+
   it('names a tribute by its name or what it asks, a signal by its name, the number beside it', async () => {
     const from = await source();
     const line = { list: 'actions', line: blankResult('SetHumanX') } as const;

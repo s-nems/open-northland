@@ -133,6 +133,24 @@ function houses(source: ChoiceSource, slot: SlotLine): SlotChoice[] {
   }));
 }
 
+/** The sub-maps by title; two of one title are told apart by their place in the map's list. */
+function subMaps(source: ChoiceSource): SlotChoice[] {
+  const titled = source.subMaps.map(({ id }, at) => ({
+    id,
+    at,
+    label: source.reading.names.subMap(id) ?? id,
+  }));
+  const counts = new Map<string, number>();
+  for (const { label } of titled) counts.set(label, (counts.get(label) ?? 0) + 1);
+  return titled.map(({ id, at, label }) => ({
+    label,
+    ...((counts.get(label) ?? 0) > 1
+      ? { detail: formatMessage(source.words.slots.subMapNumber, { number: at + 1 }) }
+      : {}),
+    value: id,
+  }));
+}
+
 /** Signals by name, the number the game knows each by beside it. */
 function numbered(
   rows: readonly { readonly id: string; readonly slot: number; readonly label?: string | undefined }[],
@@ -206,9 +224,7 @@ export function slotChoices(
     case 'signal':
       return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
     case 'map':
-      return pick.separate
-        ? null
-        : source.subMaps.map(({ id }) => ({ label: reading.names.subMap(id) ?? id, value: id }));
+      return pick.separate ? null : subMaps(source);
     case 'sound':
       return choices.sounds.map(({ id, name }) => ({
         label: name,
