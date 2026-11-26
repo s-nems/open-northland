@@ -43,7 +43,9 @@ export function unitEditSummary(times) {
  * editor plan's target for its page-thread time, and the drag's frame intervals to the plan's p95. The
  * drag goes back and forth across `spanPx` of the view at zoom `zoom`. A row that `keeps` its stroke
  * leaves it for the rows after it: the wide ground stroke lays land under the height and water rows,
- * so they measure the same ground whatever the map holds there.
+ * so they measure the same ground whatever the map holds there. A `diagonal` row drags from corner to
+ * corner of the view instead, so its stroke's box is as large as a stroke's gets and its end pays
+ * what is done over that box.
  */
 export const STROKE = {
   stamps: 30,
@@ -58,6 +60,7 @@ export const STROKE = {
     { name: 'height, radius 5', key: 'r', size: 11, keeps: false },
     { name: 'height, radius 12', key: 'r', size: 25, keeps: false },
     { name: 'water, radius 5', key: 'w', size: 11, keeps: false },
+    { name: 'height, radius 5, long diagonal', key: 'r', size: 11, keeps: false, diagonal: true },
   ],
 };
 
@@ -85,6 +88,14 @@ export function strokePath(start, spacing, zoom, stamps, spanPx) {
     points.push({ x, y });
   }
   return points;
+}
+
+/** The client points of a drag from `from` to `to` in `stamps` even steps, the end among them. */
+export function diagonalPath(from, to, stamps) {
+  return Array.from({ length: stamps }, (_, step) => ({
+    x: from.x + ((to.x - from.x) * (step + 1)) / stamps,
+    y: from.y + ((to.y - from.y) * (step + 1)) / stamps,
+  }));
 }
 
 /** A stroke row's numbers: the stamps a second the drag gave, and the p50, p95 and worst of the

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  diagonalPath,
   mirrorTerrain,
   mirrorUnits,
   parseMapSize,
@@ -168,4 +169,12 @@ test('the parts of a run are all of them unless some are named, in their order',
   assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes']);
   assert.deepEqual(parseParts('strokes, windows'), ['windows', 'strokes']);
   assert.throws(() => parseParts('stamps'), /ON_BENCH_EDITOR_PARTS/);
+});
+
+test('a diagonal path ends on its far corner in even steps', () => {
+  assert.deepEqual(diagonalPath({ x: 0, y: 0 }, { x: 90, y: 30 }, 3), [
+    { x: 30, y: 10 },
+    { x: 60, y: 20 },
+    { x: 90, y: 30 },
+  ]);
 });

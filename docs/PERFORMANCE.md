@@ -468,7 +468,9 @@ radius 5 (11 cells), and „Podłoże” and „Podnieś” with the widest brus
 row presses its tool's key, sets the brush with `[` and `]`, and drags the mouse back and forth over
 the middle of the map, one stamp a step, 30 stamps in two seconds. A stroke is undone before the
 next row, but for the wide ground stroke: it stays, so the height and water rows drag over land of
-one ground whatever the map holds there. A stamp is timed on the page thread twice: from its pointer event to the end of that
+one ground whatever the map holds there. The last row drags „Podnieś” from corner to corner of the
+view, so the stroke's box is as large as a stroke's gets: its end shows the cost of what is done
+over that box. A stamp is timed on the page thread twice: from its pointer event to the end of that
 task's region redraw ("stamp"), and on to the next task, which the frame's render comes before
 ("with frame"). The first stamp of a stroke, which makes the edit's buffers, is given apart.
 `report.md` gives per row the stamps a second the drag delivered, the stamp's median, 95th

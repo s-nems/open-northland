@@ -15,6 +15,7 @@ import {
 } from '../../browser/session.mjs';
 import { repoRoot } from '../../content/dir.mjs';
 import {
+  diagonalPath,
   intervalQuantiles,
   mirrorTerrain,
   mirrorUnits,
@@ -44,6 +45,9 @@ const WARM_MS = 5000;
 /** A 650 x 650 map opens in seconds; a loaded machine can take far longer. */
 const OPEN_TIMEOUT_MS = 180000;
 const MS_PER_SECOND = 1000;
+/** A diagonal stroke keeps this far from the view's edges, clear of the bars over them and of the
+ *  band that scrolls the view. */
+const VIEW_MARGIN_PX = 140;
 
 const metadata = {
   startedAt: new Date().toISOString(),
@@ -291,10 +295,16 @@ async function measureStrokes(page) {
     { timeout: OPEN_TIMEOUT_MS },
   );
   await page.waitForTimeout(WARM_MS);
-  const view = await page.evaluate(() => {
+  const { view, corners } = await page.evaluate((margin) => {
     const box = document.querySelector('.editor-view').getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 3 };
-  });
+    return {
+      view: { x: box.left + box.width / 2, y: box.top + box.height / 3 },
+      corners: {
+        from: { x: box.left + margin, y: box.top + margin },
+        to: { x: box.right - margin, y: box.bottom - margin },
+      },
+    };
+  }, VIEW_MARGIN_PX);
   const reports = [];
   for (const row of STROKE.rows) {
     await page.keyboard.press(row.key);
@@ -311,8 +321,11 @@ async function measureStrokes(page) {
     await page.evaluate(() => document.activeElement?.blur());
     for (let press = 0; press < 20; press++) await page.keyboard.press('[');
     for (let press = 0; press < steps; press++) await page.keyboard.press(']');
-    const path = strokePath(view, spacing, STROKE.zoom, STROKE.stamps - 1, STROKE.spanPx);
-    await page.mouse.move(view.x, view.y);
+    const start = row.diagonal ? corners.from : view;
+    const path = row.diagonal
+      ? diagonalPath(corners.from, corners.to, STROKE.stamps - 1)
+      : strokePath(view, spacing, STROKE.zoom, STROKE.stamps - 1, STROKE.spanPx);
+    await page.mouse.move(start.x, start.y);
     await page.waitForTimeout(MS_PER_SECOND);
     const loadAtStart = machineLoad();
     await page.evaluate(() => {
