@@ -9,6 +9,7 @@ import {
   hexEdgeNeighbourX,
   hexEdgeNeighbourY,
   type MapFishSwarm,
+  MapsIndex,
 } from '@open-northland/data';
 import { MetaDocument } from '@open-northland/data/map-format';
 import {
@@ -21,7 +22,7 @@ import {
 import { MAP_DAT_FILE } from '@open-northland/map-import';
 import { hexDistanceBetween, systems } from '@open-northland/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { hasRealIr, mapIds, mapOfStem, mapsDir, servedTerrain } from '../helpers.js';
+import { contentDir, hasRealIr, mapIds, mapOfStem, mapsDir, servedStem, servedTerrain } from '../helpers.js';
 
 /**
  * The continents the loader computes against the `lmco` lane and the fish table of each map's
@@ -38,9 +39,9 @@ const CAMPAIGN_MAPS_DIR = 'maps';
 
 /** Lowering every map and reading its source; a hang guard sized for a contended machine. */
 const CORPUS_TIMEOUT_MS = 600_000;
-/** The fewest main maps whose continents split the nodes as `lmco` does, and the least share of
- *  nodes the rest agree on. */
-const SAME_PARTITION_MAPS = 94;
+/** The fewest maps and sub-maps whose continents split the nodes as `lmco` does, and the least share
+ *  of nodes the rest agree on. */
+const SAME_PARTITION_MAPS = 151;
 const PARTITION_FLOOR = 0.9897;
 /**
  * The maps whose fishing changes when a swarm takes the continent at its node instead of the number
@@ -54,6 +55,7 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   wielka_kolonizacja_ii_1_1: 46,
   'wonder-campaign_03_06': 36,
   straznicypolnocy: 35,
+  'saracen_2.sub-s1': 26,
   boso_przez_swiat: 18,
   'wonder-campaign_03_07': 17,
   saracen_2: 16,
@@ -61,6 +63,7 @@ const FISHABLE_AT_LOAD: Readonly<Record<string, number>> = {
   w_oku_niepewnosci: 11,
   piracka_utopia_1_0: 10,
   kraina_tysisca_jezior_1_1: 6,
+  'kraina_starych_bohaterow.sub-s1': 4,
   wybrzeze_czarow: 3,
   przekleta_dolina: 2,
   lowcypustyni2: 1,
@@ -93,12 +96,27 @@ interface StoredContinents {
   readonly fish: readonly MapFishSwarm[];
 }
 
-function storedContinents(root: string, id: string): StoredContinents {
-  const { origin } = MetaDocument.parse(
-    JSON.parse(readFileSync(resolve(mapsDir(), `${id}.meta.json`), 'utf8')),
+/** The source folder of each served map and sub-map: a map's meta records its own, and the listing
+ *  row of a map that joined sub-maps records theirs. */
+function sourceFolders(stems: readonly string[]): ReadonlyMap<string, string> {
+  const index = MapsIndex.parse(JSON.parse(readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8')));
+  const folders = new Map(
+    index.flatMap((entry) =>
+      (entry.joined?.subMaps ?? []).map(({ id, folder }) => [servedStem(entry.id, id), folder] as const),
+    ),
   );
-  const folder = origin.kind === 'original' ? origin.folder : undefined;
-  if (folder === undefined) throw new Error(`${id}: its meta records no source folder`);
+  for (const stem of stems) {
+    if (mapOfStem(stem) !== stem) continue;
+    const { origin } = MetaDocument.parse(
+      JSON.parse(readFileSync(resolve(mapsDir(), `${stem}.meta.json`), 'utf8')),
+    );
+    if (origin.kind === 'original' && origin.folder !== undefined) folders.set(stem, origin.folder);
+  }
+  return folders;
+}
+
+function storedContinents(root: string, id: string, folder: string | undefined): StoredContinents {
+  if (folder === undefined) throw new Error(`${id}: no source folder recorded`);
   const map = decodeMapDat(readFileSync(sourceMapDat(root, folder)));
   const size = decodeMapSize(map);
   const lane = findChunk(map, 'lmco');
@@ -206,8 +224,8 @@ interface MapContinents {
   readonly fish: FishOutcome;
 }
 
-function mapContinents(root: string, id: string): MapContinents {
-  const stored = storedContinents(root, id);
+function mapContinents(root: string, id: string, folder: string | undefined): MapContinents {
+  const stored = storedContinents(root, id, folder);
   const { width, height, lattice, continents } = servedTerrain(id);
   return {
     id,
@@ -222,10 +240,9 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()) && dataRoot !== undefined &&
   () => {
     let maps: readonly MapContinents[] = [];
     beforeAll(() => {
-      // A sub-map's meta is its map's, which records no source folder of the sub-map's own.
-      maps = mapIds()
-        .filter((id) => mapOfStem(id) === id)
-        .map((id) => mapContinents(dataRoot ?? '', id));
+      const stems = mapIds();
+      const folders = sourceFolders(stems);
+      maps = stems.map((id) => mapContinents(dataRoot ?? '', id, folders.get(id)));
     }, CORPUS_TIMEOUT_MS);
 
     it('split the nodes as the stored continents do on nearly every map', () => {
