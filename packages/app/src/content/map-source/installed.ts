@@ -13,8 +13,8 @@ export const MAX_INSTALLED_MAP_BYTES = 512 * 1024 * 1024;
 /** What a stored map's documents were made from: an original map, converted for one content version
  *  and rebuilt from its archive or downloaded again for another, or the editor, whose documents are
  *  the map itself and are kept without an archive. */
-export const INSTALLED_MAP_SOURCES = ['original', 'editor'] as const;
-export type InstalledMapSource = (typeof INSTALLED_MAP_SOURCES)[number];
+const INSTALLED_MAP_SOURCES = ['original', 'editor'] as const;
+type InstalledMapSource = (typeof INSTALLED_MAP_SOURCES)[number];
 
 /** One installed catalogue or user map: its listing row and what it was made from and for. */
 export interface InstalledMapRecord {
