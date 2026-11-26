@@ -477,7 +477,7 @@ describe('the slots of a page`s files', () => {
   it('plays a slot`s recording, empties the slot when „Pliki” removes its file, and leads there from „Gdzie używany”', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-    const { answers } = await openWithUploads();
+    const { answers, stage } = await openWithUploads();
     const play = () => voiceSlot('English').querySelector<HTMLButtonElement>('.editor-files__slotplay');
     expect(play()?.getAttribute('aria-disabled')).toBe('true');
     answers.set('lektor.wav', Promise.resolve(recording(40)));
@@ -498,6 +498,14 @@ describe('the slots of a page`s files', () => {
     await ticks();
     expect(chosen(voiceSlot('English'))).toBe('drugi.wav · 1 KiB');
     pickIn(voiceSlot('English'), 'lektor.wav');
+    expect(play()?.textContent).toBe('Odtwórz');
+    // Nothing plays on out of view: another tab or another stage stops it.
+    click(play() as Element);
+    click(tabNamed('Mapa'));
+    click(tabNamed('Odprawy'));
+    expect(play()?.textContent).toBe('Odtwórz');
+    click(play() as Element);
+    stage.left();
     expect(play()?.textContent).toBe('Odtwórz');
 
     click(tabNamed('Pliki'));

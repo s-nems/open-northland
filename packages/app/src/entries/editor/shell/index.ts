@@ -287,6 +287,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     for (const popover of popovers) popover.close();
     // A pick waits for a click of the stage that armed it.
     if (next !== stage) armed.cancel();
+    if (next !== 'texts') texts.left();
     stage = next;
     showMarks();
     frame.setStage(next);

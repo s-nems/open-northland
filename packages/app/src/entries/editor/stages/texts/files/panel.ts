@@ -73,6 +73,8 @@ export interface FilesPanel {
   readonly pages: PageFiles;
   /** An undo or redo changed the map: the slots' refusals go. */
   travelled(): void;
+  /** The tab or the stage that played a recording went out of view: it stops. */
+  silence(): void;
   dispose(): void;
 }
 
@@ -275,6 +277,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       return dialog;
     },
     travelled: () => session.dismissSlots(),
+    silence: () => media.stop(),
     pages: {
       context,
       media,

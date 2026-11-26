@@ -89,6 +89,8 @@ export interface TextsStage {
   /** An undo or redo of a step of this stage just changed the map: a page it changed opens in
    *  „Odprawy”. */
   travelled(): void;
+  /** Another stage opened: no recording plays on out of view. */
+  left(): void;
   dispose(): void;
 }
 
@@ -108,6 +110,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       openPopover: () => undefined,
       returned: () => {},
       travelled: () => {},
+      left: () => {},
       dispose: () => deps.uploads.dispose(),
     };
   }
@@ -124,6 +127,8 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   const stale = createStaleMarks();
 
   let tab: TextsTab = 'map';
+  /** The tab last drawn, whose recording stops when another one opens. */
+  let drawnTab: TextsTab = tab;
   let filter: TableFilter = 'rules';
   /** The second column, a view choice of the session. */
   let beside: Language | null = null;
@@ -543,6 +548,8 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   }
 
   function render(): void {
+    if (tab !== drawnTab) files.silence();
+    drawnTab = tab;
     const others = optional();
     if (beside !== null && !others.includes(beside)) beside = null;
     if (!besideChosen && beside === null) beside = others[0] ?? null;
@@ -617,6 +624,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       else pages.returned();
       left = null;
     },
+    left: () => files.silence(),
     travelled() {
       files.travelled();
       const change = pages.changed();
