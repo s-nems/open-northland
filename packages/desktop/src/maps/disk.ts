@@ -1,5 +1,32 @@
 import { constants } from 'node:fs';
 import { copyFile, link, mkdir, open, rename, rm } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+/** What Windows answers a rename over a file another process holds open for a moment, such as an
+ *  antivirus scan or the search indexer; elsewhere these codes do not pass on a retry. */
+const BUSY_RENAME_CODES: ReadonlySet<string> = new Set(['EPERM', 'EACCES', 'EBUSY']);
+/** How often a busy rename is tried, and the wait before each retry: a design value, under half a
+ *  second in all before the commit fails. */
+const RENAME_ATTEMPTS = 5;
+const RENAME_RETRY_MS = 100;
+
+/** `rename` tried again while the target is busy, at most `RENAME_ATTEMPTS` times. */
+export function retryingRename(
+  rename: (from: string, to: string) => Promise<void>,
+  wait: (ms: number) => Promise<unknown> = sleep,
+): (from: string, to: string) => Promise<void> {
+  return async (from, to) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await rename(from, to);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException | null)?.code;
+        if (attempt === RENAME_ATTEMPTS || code === undefined || !BUSY_RENAME_CODES.has(code)) throw error;
+        await wait(RENAME_RETRY_MS);
+      }
+    }
+  };
+}
 
 /**
  * The changes the installed-map store makes on disk, one call per step, so a test can fail any one of
@@ -14,7 +41,7 @@ export interface MapDisk {
   link(existing: string, path: string): Promise<void>;
   /** Copies the file at `existing` to a new file. */
   copy(existing: string, path: string): Promise<void>;
-  /** Moves a file over another, replacing it. */
+  /** Moves a file over another, replacing it; a target another process holds for a moment is waited for. */
   rename(from: string, to: string): Promise<void>;
   /** Flushes the names a folder holds to the device, so a new entry or a rename in it is kept. */
   flushFolder(path: string): Promise<void>;
@@ -50,7 +77,7 @@ export const nodeMapDisk: MapDisk = {
     // Windows flushes only a file opened for writing.
     await flush(path, 'r+');
   },
-  rename: (from, to) => rename(from, to),
+  rename: retryingRename(rename),
   async flushFolder(path) {
     // Windows opens no folder for flushing; NTFS journals the names itself.
     if (process.platform === 'win32') return;
