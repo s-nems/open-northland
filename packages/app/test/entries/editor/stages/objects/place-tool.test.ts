@@ -1,10 +1,12 @@
+// @vitest-environment jsdom
+
 import { groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import { createArmedMap, type MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { CatalogueEntry } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import type { GhostView } from '../../../../../src/entries/editor/stages/objects/ghost.js';
 import { createPlaceTool } from '../../../../../src/entries/editor/stages/objects/place-tool.js';
@@ -30,7 +32,8 @@ const TREE_NODE = { col: 2, row: 0 };
 const FREE_NODE = { col: 0, row: 0 };
 const BUILDING_NODE = { col: 4, row: 0 };
 
-async function armedTool() {
+/** The tool over the fixture, arming `arm` (by default a stand-in that keeps the pick). */
+async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
   const model = openMapModel(openedFixture().map);
@@ -47,6 +50,7 @@ async function armedTool() {
     ghosts: [] as (GhostView | null)[],
     took: [] as unknown[],
     pick: null as MapPick | null,
+    putDowns: 0,
   };
   const tool = createPlaceTool({
     words,
@@ -56,8 +60,9 @@ async function armedTool() {
     map: {
       arm: (pick) => {
         seen.pick = pick;
+        arm?.(pick);
       },
-      release: () => {},
+      release: () => release?.(),
       hint: (mouse) => seen.hints.push(mouse),
       ghost: (view) => seen.ghosts.push(view),
       buildingAt: (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row,
@@ -67,12 +72,19 @@ async function armedTool() {
     toast: () => {},
     placing: () => ({ entry, level: 4, owner: null }),
     took: (...taken) => seen.took.push(taken),
-    putDown: () => {},
+    putDown: () => {
+      seen.putDowns++;
+    },
   });
-  tool.arm();
-  const pick = seen.pick;
+  return { tool, model, history, seen };
+}
+
+async function armedTool() {
+  const opened = await toolOver();
+  opened.tool.arm();
+  const { pick } = opened.seen;
   if (pick === null) throw new Error('the tool armed nothing');
-  return { model, history, pick, seen };
+  return { ...opened, pick };
 }
 
 describe('the place tool', () => {
@@ -111,5 +123,41 @@ describe('the place tool', () => {
       ['wall 01', 100, 1],
     ]);
     expect(model.main.terrain.lanes.objectType[0]).toBe(NO_OBJECT);
+  });
+
+  it('stays armed with its ghost and its clicks when armed again on the shell’s armed map', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    canvas.setPointerCapture = () => {};
+    const shell = (await loadEditorMessages('pol')).shell;
+    const map = createArmedMap({
+      words: shell,
+      view,
+      canvas,
+      nodeAt: (x, y) => ({ col: x, row: y }),
+      spaceGrabs: () => false,
+      armed: () => {},
+      hint: () => {},
+    });
+    const { tool, model, seen } = await toolOver(
+      (pick) => map.arm(pick),
+      () => map.release(),
+    );
+    tool.arm();
+    tool.arm();
+    map.hover(FREE_NODE);
+    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1), seen.putDowns]).toEqual([
+      null,
+      'stawia: Skała',
+      0,
+    ]);
+    const press = (type: string) =>
+      canvas.dispatchEvent(
+        new MouseEvent(type, { clientX: FREE_NODE.col, clientY: FREE_NODE.row, button: 0 }),
+      );
+    press('pointerdown');
+    press('pointerup');
+    expect(model.main.terrain.lanes.objectType[0]).not.toBe(NO_OBJECT);
+    document.body.replaceChildren();
   });
 });

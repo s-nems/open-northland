@@ -78,7 +78,10 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   let armed = false;
   let hover: Tile | null = null;
+  /** The node of the object just placed, until the pointer leaves it or the history steps. */
   let placedAt: Tile | null = null;
+  /** Set while the tool's own placement changes the map. */
+  let ownEdit = false;
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
@@ -127,10 +130,21 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       stage: 'objects',
     } as const;
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    if (
-      placeLandscapeObject(model, deps.history, null, deps.grounds, placing.entry.kind, place, step) !== null
-    )
-      return;
+    ownEdit = true;
+    try {
+      const refused = placeLandscapeObject(
+        model,
+        deps.history,
+        null,
+        deps.grounds,
+        placing.entry.kind,
+        place,
+        step,
+      );
+      if (refused !== null) return;
+    } finally {
+      ownEdit = false;
+    }
     placedAt = at;
     draw();
   };
@@ -145,12 +159,20 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const owner = terrain.lanes.objectOwner[node] ?? NO_OWNER;
     deps.took(name, terrain.lanes.objectLevel[node] ?? 0, owner === NO_OWNER ? null : owner);
   };
+  // An undo or redo changes what stands where, and ends the hiding over the object just placed.
   const stop = model.listen((change) => {
-    if (change.kind === 'nodes' && change.subMap === null && change.lane === 'objectType') draw();
+    if (change.kind !== 'nodes' || change.subMap !== null || change.lane !== 'objectType') return;
+    if (!ownEdit) placedAt = null;
+    draw();
   });
 
   return {
     arm() {
+      // Armed already: arming again would cancel the tool's own pick and put it down.
+      if (armed) {
+        draw();
+        return;
+      }
       armed = true;
       placedAt = null;
       map.arm({
@@ -185,6 +207,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     },
     refresh: draw,
     dispose() {
+      armed = false;
       stop();
       map.ghost(null);
     },
