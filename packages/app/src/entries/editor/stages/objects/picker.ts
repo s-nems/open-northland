@@ -12,7 +12,7 @@ import {
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { type CatalogueEntry, defaultLevel, OTHER_GROUPS, searchCatalogue } from './catalogue.js';
@@ -62,7 +62,6 @@ export interface Picker {
  */
 export function createPicker(deps: PickerDeps): Picker {
   const { words, catalogue } = deps;
-  const locale = bcp47Tag();
   const root = element('div', 'editor-objects__picker');
   let category: ObjectCategory = 'trees';
   let showAll = false;
@@ -149,7 +148,7 @@ export function createPicker(deps: PickerDeps): Picker {
   /** What the tiles show now: the ranked hits of a search, else the category, „Inne” in its parts. */
   const groups = (): readonly TileGroup[] => {
     const query = search.input.value.trim();
-    if (query !== '') return [{ heading: null, entries: searchCatalogue(shownKinds(), query, locale) }];
+    if (query !== '') return [{ heading: null, entries: searchCatalogue(shownKinds(), query) }];
     const entries = shownKinds().filter((entry) => entry.kind.category === category);
     if (category !== 'other') return [{ heading: null, entries }];
     return OTHER_GROUPS.map((group) => ({

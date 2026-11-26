@@ -10,13 +10,14 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
-import { type CatalogueEntry, folded, type LevelField } from './catalogue.js';
+import type { CatalogueEntry, LevelField } from './catalogue.js';
 
 /** A player a placed wall may belong to: its script number, its lobby colour and its name. */
 export interface OwnerChoice {
@@ -58,7 +59,6 @@ interface LevelChoice {
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const { words } = deps;
-  const locale = bcp47Tag();
   const root = element('div', 'editor-objects__options');
   const ownerRow = element('div', 'editor-objects__field');
   const ownerLabel = element('span', 'editor-objects__caption');
@@ -126,10 +126,8 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   } | null = null;
   const showLevels = (): void => {
     if (shown === null) return;
-    const query = shown.entry.level.kind === 'chest' ? folded(chestSearch.input.value.trim(), locale) : '';
-    const matching = shown.choices.filter(
-      (choice) => query === '' || folded(choice.label, locale).includes(query),
-    );
+    const query = shown.entry.level.kind === 'chest' ? searchWords(chestSearch.input.value) : [];
+    const matching = shown.choices.filter((choice) => hasWords(choice.label, query));
     const entry = (choice: LevelChoice) => ({
       id: String(choice.level),
       label: choice.label,

@@ -242,7 +242,7 @@ describe('the objects catalogue', () => {
 
   it('finds kinds folded, by word starts and stems, by their names alone where any name matches', () => {
     const all = entries();
-    const names = (query: string) => searchCatalogue(all, query, 'pl').map((entry) => entry.kind.name);
+    const names = (query: string) => searchCatalogue(all, query).map((entry) => entry.kind.name);
     expect(names('BUK')).toEqual(['beech 01', 'beech 02', 'snow beech 01']);
     expect(names('zloto')).toEqual(['gold mine 01']);
     expect(names('skrzynie')).toEqual(['chest 01']);

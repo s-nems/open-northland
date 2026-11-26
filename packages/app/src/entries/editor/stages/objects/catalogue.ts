@@ -14,6 +14,7 @@ import {
   groundGoodByObjectName,
   harvestGoodByObjectName,
 } from '../../../../content/map/resources.js';
+import { foldText, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
 import { chestName, resourceName } from '../../../../view/unit-controls/action-hint/nature-name.js';
@@ -223,9 +224,9 @@ export function objectCatalogue(
     const category = words.categories[kind.category];
     const group = entry.group === null ? '' : words.groups[entry.group];
     const search = {
-      name: foldedWords(`${label} ${gameName ?? ''}`, locale),
-      graphic: foldedWords(kind.name, locale),
-      category: foldedWords(`${category.label} ${category.words} ${group}`, locale),
+      name: foldedWords(`${label} ${gameName ?? ''}`),
+      graphic: foldedWords(kind.name),
+      category: foldedWords(`${category.label} ${category.words} ${group}`),
     };
     return { ...entry, label, search };
   });
@@ -243,20 +244,11 @@ function rockSize(cells: number): RockSize {
   return cells <= SMALL_ROCK_CELLS ? 'small' : cells <= MEDIUM_ROCK_CELLS ? 'medium' : 'large';
 }
 
-/** The letters a fold reads as other letters: those Unicode does not decompose. */
-const FOLDED_LETTERS: Readonly<Record<string, string>> = { ł: 'l', ß: 'ss' };
-
-/** `text` in lower case without its diacritics, so „Złoto” and „zloto” read alike. */
-export function folded(text: string, locale: string): string {
-  return text
-    .toLocaleLowerCase(locale)
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[łß]/g, (letter) => FOLDED_LETTERS[letter] ?? letter);
-}
-
-function foldedWords(text: string, locale: string): string[] {
-  return folded(text, locale)
+/** The words of `text` as search compares them, a graphic's name split at its underscores too. Search
+ *  folds through the shared name search; it matches word starts and stems and ranks the parts, where
+ *  `hasWords` takes a word anywhere. */
+function foldedWords(text: string): string[] {
+  return foldText(text)
     .split(/[\s_,.()·-]+/)
     .filter((word) => word !== '');
 }
@@ -302,11 +294,8 @@ const WEIGHT_SCALE = 1000;
 export function searchCatalogue(
   entries: readonly CatalogueEntry[],
   query: string,
-  locale: string,
 ): readonly CatalogueEntry[] {
-  const words = folded(query, locale)
-    .split(/\s+/)
-    .filter((word) => word !== '');
+  const words = searchWords(query);
   const ranked: {
     readonly entry: CatalogueEntry;
     readonly rank: number;
