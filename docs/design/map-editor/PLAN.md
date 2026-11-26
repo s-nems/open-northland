@@ -1027,9 +1027,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   loop of sub-maps (`references.subMapStartsItself`, `references.subMapCycle`); a sub-map may start
   another that leads on. A sub-map has a title and an optional description in `meta.subMaps`, which
   the mission book shows; the editor edits both (59 of the 72 shipped sub-maps have a description).
-- From M6-10: the Reguły stage reads only the main map's script. The `StartSubMission` slot lists
-  the sub-maps by title, two of one title told apart by their place („mapa podrzędna 1”, `subMaps` in
-  `stages/rules/slots/entries.ts`); a sentence names a sub-map by its title alone.
+- From M6-10: the Reguły stage reads only the main map's script. A sub-map is named by its title,
+  two of one title told apart by their place („KOLOS (mapa podrzędna 1)”, `subMap` in
+  `stages/rules/names.ts`), in the sentence, the slot and its list alike.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor

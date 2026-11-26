@@ -4,6 +4,7 @@ import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import { type SeatCase, type SeatChip, seatChipOf, seatColourName, seatText } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
 
@@ -44,7 +45,7 @@ export function mapNames(
   index: ScriptIndex,
   content: ContentNames,
   language: MapTextLanguage,
-  words: EditorMessages['shell'],
+  words: EditorMessages,
 ): MapNames {
   const seats = keyed((seat: SeatEntry) => seat.seat);
   const places = keyed((place: ScriptDocument['places'][number]) => place.id as string);
@@ -67,7 +68,7 @@ export function mapNames(
     },
     seatText(number, grammar) {
       const entry = seat(number);
-      return seatText(words, number, entry && { name: authored(entry), colour: entry.colour }, grammar);
+      return seatText(words.shell, number, entry && { name: authored(entry), colour: entry.colour }, grammar);
     },
     seatTribe: (number) => seat(number)?.tribe,
     seatChip(number) {
@@ -90,8 +91,16 @@ export function mapNames(
     },
     page: (id) => scope.briefing.pages.find((page) => page.id === id)?.label,
     subMap(id) {
-      const found = meta().subMaps.find((subMap) => subMap.id === id);
-      return found === undefined ? undefined : localizedMapText(found.title, language);
+      const all = meta().subMaps;
+      const at = all.findIndex((subMap) => subMap.id === id);
+      const found = all[at];
+      const title = found === undefined ? undefined : localizedMapText(found.title, language);
+      if (title === undefined) return undefined;
+      // Two sub-maps of one title are told apart by their place in the map's list.
+      const shared = all.some(
+        (other) => other.id !== id && localizedMapText(other.title, language) === title,
+      );
+      return shared ? formatMessage(words.rules.slots.subMapApart, { title, number: at + 1 }) : title;
     },
     text,
   };

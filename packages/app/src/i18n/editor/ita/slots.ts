@@ -40,7 +40,7 @@ export const slots = {
   goToRule: 'Vai a questa regola',
   openPlace: 'Mostra nella scheda Luoghi',
   openGroup: 'Mostra nella scheda Gruppi',
-  subMapNumber: 'mappa secondaria {number}',
+  subMapApart: '{title} (mappa secondaria {number})',
   singlePlayer:
     'Le mappe secondarie si giocano solo in giocatore singolo. Un’altra mappa si indica con il numero della campagna e il suo numero.',
   pair: { campaign: 'Campagna', mission: 'Mappa' },

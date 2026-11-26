@@ -106,7 +106,7 @@ export function ruleReading(
     index,
     content,
     mapTextLanguage(currentLocale()),
-    words.shell,
+    words,
   );
   const context: SentenceContext = {
     vocabulary: words.rules.vocabulary,

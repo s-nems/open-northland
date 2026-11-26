@@ -40,7 +40,7 @@ export const slots = {
   goToRule: 'Przejdź do tej reguły',
   openPlace: 'Pokaż w zakładce Miejsca',
   openGroup: 'Pokaż w zakładce Grupy',
-  subMapNumber: 'mapa podrzędna {number}',
+  subMapApart: '{title} (mapa podrzędna {number})',
   singlePlayer:
     'Mapy podrzędne działają tylko w grze jednoosobowej. Inną mapę podaje się numerem kampanii i numerem mapy.',
   pair: { campaign: 'Kampania', mission: 'Mapa' },

@@ -40,7 +40,7 @@ export const slots = {
   goToRule: 'Zu dieser Regel',
   openPlace: 'Im Reiter Orte zeigen',
   openGroup: 'Im Reiter Gruppen zeigen',
-  subMapNumber: 'Unterkarte {number}',
+  subMapApart: '{title} (Unterkarte {number})',
   singlePlayer:
     'Unterkarten gibt es nur im Einzelspieler. Eine andere Karte wird mit der Nummer ihrer Kampagne und ihrer eigenen Nummer angegeben.',
   pair: { campaign: 'Kampagne', mission: 'Karte' },

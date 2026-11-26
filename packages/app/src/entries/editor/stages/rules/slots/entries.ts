@@ -133,22 +133,9 @@ function houses(source: ChoiceSource, slot: SlotLine): SlotChoice[] {
   }));
 }
 
-/** The sub-maps by title; two of one title are told apart by their place in the map's list. */
+/** The sub-maps by title, two of one title told apart as their names say them. */
 function subMaps(source: ChoiceSource): SlotChoice[] {
-  const titled = source.subMaps.map(({ id }, at) => ({
-    id,
-    at,
-    label: source.reading.names.subMap(id) ?? id,
-  }));
-  const counts = new Map<string, number>();
-  for (const { label } of titled) counts.set(label, (counts.get(label) ?? 0) + 1);
-  return titled.map(({ id, at, label }) => ({
-    label,
-    ...((counts.get(label) ?? 0) > 1
-      ? { detail: formatMessage(source.words.slots.subMapNumber, { number: at + 1 }) }
-      : {}),
-    value: id,
-  }));
+  return source.subMaps.map(({ id }) => ({ label: source.reading.names.subMap(id) ?? id, value: id }));
 }
 
 /** Signals by name, the number the game knows each by beside it. */

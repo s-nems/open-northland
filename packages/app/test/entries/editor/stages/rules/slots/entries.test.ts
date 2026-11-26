@@ -83,9 +83,9 @@ describe('the entries of a slot list', () => {
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
   });
 
-  it('tells two sub-maps of one title apart by their place in the list', async () => {
+  it('lists the sub-maps by the names that tell them apart', async () => {
     const from = await source();
-    const titles: Readonly<Record<string, string>> = { s1: 'Jaskinia', s2: 'Jaskinia', s3: 'Wieża' };
+    const titles: Readonly<Record<string, string>> = { s1: 'Jaskinia (1)', s2: 'Jaskinia (2)' };
     const reading = { ...from.reading, names: { ...from.reading.names, subMap: (id: string) => titles[id] } };
     const listed = slotChoices(
       { kind: 'map', separate: false, min: 0, max: 0 },
@@ -93,9 +93,9 @@ describe('the entries of a slot list', () => {
       { ...from, reading, subMaps: [{ id: 's1' }, { id: 's2' }, { id: 's3' }] },
     );
     expect(listed).toEqual([
-      { label: 'Jaskinia', detail: 'mapa podrzędna 1', value: 's1' },
-      { label: 'Jaskinia', detail: 'mapa podrzędna 2', value: 's2' },
-      { label: 'Wieża', value: 's3' },
+      { label: 'Jaskinia (1)', value: 's1' },
+      { label: 'Jaskinia (2)', value: 's2' },
+      { label: 's3', value: 's3' },
     ]);
   });
 
