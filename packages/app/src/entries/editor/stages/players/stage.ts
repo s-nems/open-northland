@@ -7,7 +7,6 @@ import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { PlayerChoices } from './choices.js';
@@ -27,8 +26,8 @@ type PlayersTab = (typeof PLAYERS_TABS)[number];
 
 export interface PlayersStageDeps {
   readonly words: EditorMessages;
-  /** The open map; null while the editor reads no documents of a map it opens. */
-  readonly model: MapModel | null;
+  /** The open map. */
+  readonly model: MapModel;
   readonly history: History;
   readonly choices: PlayerChoices;
   readonly toast: (text: string, action?: ToastAction) => void;
@@ -58,21 +57,10 @@ export interface PlayersStage {
 /**
  * The Gracze stage (UI.md "Gracze"): the line „Jak kończy się gra” with the way to Reguły, then the tabs
  * „Gracze i starty”, „Drużyny i stosunki” and „Ustawienia pokoju”. Every edit is one undo step through
- * the players model, and the stage follows the documents the model holds, an undo included. A map the
- * editor reads no documents of yet says so.
+ * the players model, and the stage follows the documents the model holds, an undo included.
  */
 export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
-  const { words, model } = deps;
-  if (model === null) {
-    const body = element('div', 'editor-stage__body');
-    body.append(notBuiltCard(words.shell.notBuiltTitle, words.players.unavailable).card);
-    return { element: body, travelled: () => {}, openSeat: () => {}, returned: () => {}, dispose: () => {} };
-  }
-  return createPlayersWorkspace(deps, model);
-}
-
-function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): PlayersStage {
-  const { words, history } = deps;
+  const { words, history, model } = deps;
   const own = words.players;
   const read = createViewReader(model, deps.choices);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */

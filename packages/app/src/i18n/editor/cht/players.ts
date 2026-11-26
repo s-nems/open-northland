@@ -6,7 +6,6 @@ const counted = (form: string) => ({ one: form, few: form, many: form });
 export const players = {
   name: '玩家',
   summary: '誰來玩，用什麼，從哪裡開始。',
-  unavailable: '編輯器還不能讀取這張地圖的玩家：這部分仍在製作中。你已經可以檢視地圖。',
   notBuilt:
     '放置起點、配置、起點的人員、建築和儲備以及刪除玩家仍在製作中。目前玩家從地圖上已有的總部或第一個單位處開始。',
   seat: '玩家 {seat}（{name}）',

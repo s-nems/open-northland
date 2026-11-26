@@ -6,8 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const players = {
   name: 'Giocatori',
   summary: 'Chi gioca, con che cosa e dove comincia.',
-  unavailable:
-    "L'editor non legge ancora i giocatori di questa mappa: questa parte è ancora in costruzione. La mappa puoi già guardarla.",
   notBuilt:
     "Il posizionamento delle partenze, le dotazioni, le persone, gli edifici e le scorte di una partenza e l'eliminazione di un giocatore sono ancora in costruzione. Per ora un giocatore parte dove la mappa ha già il suo quartier generale o la sua prima unità.",
   seat: 'giocatore {seat} ({name})',

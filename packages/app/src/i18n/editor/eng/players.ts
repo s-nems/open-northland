@@ -6,8 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const players = {
   name: 'Players',
   summary: 'Who plays, with what, and where they start.',
-  unavailable:
-    "The editor does not read this map's players yet: that part is still being built. You can already look at the map.",
   /** A player in running text, by number and by the name the author gave it or its lobby colour. */
   notBuilt:
     'Placing starts, the kits, the people, buildings and stock of a start, and deleting a player are still being built. For now a player starts where the map already has its headquarters or its first unit.',

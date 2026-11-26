@@ -5,7 +5,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const players = {
   name: 'Gracze',
   summary: 'Kto gra, czym i gdzie zaczyna.',
-  unavailable: 'Edytor nie czyta jeszcze graczy tej mapy: ta część jest w budowie. Mapę możesz już oglądać.',
   notBuilt:
     'Stawianie startów, zestawy, ludzie, budynki i zapasy startu oraz usuwanie gracza dopiero powstają. Na razie gracz zaczyna tam, gdzie mapa ma już jego kwaterę główną albo pierwszą jednostkę.',
   seat: 'gracz {seat} ({name})',
