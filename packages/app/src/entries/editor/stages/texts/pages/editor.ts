@@ -17,7 +17,7 @@ import { showStored } from '../../../shell/stored-text.js';
 import { createFieldPair, type FieldPair, type PairView, textField } from '../field-pair.js';
 import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
 import type { FileWordsContext } from '../files/words.js';
-import type { ConvertedRow, ConvertedView } from './converted.js';
+import type { ConvertedView, ParagraphCell } from './converted.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -237,15 +237,20 @@ export function createPageEditor(
   const absent = note('');
   converted.append(callout, paragraphs, absent, replace, note(own.replaceNote));
 
-  /** A paragraph's fields by its style and its place among the paragraphs of that style, kept while
+  /** A paragraph's fields with the cells they show now, none while the page shows no such paragraph. */
+  interface ParagraphFields {
+    readonly pair: FieldPair;
+    cells: readonly ParagraphCell[];
+  }
+  /** Each paragraph's fields by its style and its place among the paragraphs of that style, kept while
    *  the editor lives so a redraw keeps the keyboard and what was typed. */
-  const paragraphFields = new Map<string, { readonly pair: FieldPair; row: ConvertedRow | null }>();
-  const paragraphOf = (style: 'title' | 'body', number: number) => {
+  const paragraphFields = new Map<string, ParagraphFields>();
+  const paragraphOf = (style: 'title' | 'body', number: number): ParagraphFields => {
     const key = `${style}/${number}`;
     const known = paragraphFields.get(key);
     if (known !== undefined) return known;
-    const made: { readonly pair: FieldPair; row: ConvertedRow | null } = {
-      row: null,
+    const made: ParagraphFields = {
+      cells: [],
       pair: createFieldPair({
         words,
         names,
@@ -254,8 +259,7 @@ export function createPageEditor(
         rows: PARAGRAPH_ROWS,
         max: null,
         commit(language, value) {
-          const cells = made.row?.kind === 'paragraph' ? made.row.cells : [];
-          const cell = cells.find((each) => each.language === language);
+          const cell = made.cells.find((each) => each.language === language);
           if (cell !== undefined) events.paragraph(language, cell.block, value);
         },
       }),
@@ -266,7 +270,7 @@ export function createPageEditor(
   };
   const showConverted = (view: ConvertedView): void => {
     const counts = { title: 0, body: 0 };
-    for (const held of paragraphFields.values()) held.row = null;
+    for (const held of paragraphFields.values()) held.cells = [];
     const nodes = view.rows.map((row): HTMLElement => {
       if (row.kind === 'mark') {
         const mark = element('p', 'editor-pages__between');
@@ -274,18 +278,15 @@ export function createPageEditor(
         return mark;
       }
       const held = paragraphOf(row.style, ++counts[row.style]);
-      held.row = row;
+      held.cells = row.cells;
       const [first, second] = row.cells;
-      const texts = Object.fromEntries(row.cells.map((cell) => [cell.language, cell.text]));
-      if (first !== undefined) {
-        held.pair.show({
-          required: first.language,
-          beside: second?.language ?? null,
-          words: texts,
-          stale: null,
-          hidden: row.cells.some((cell) => hasHiddenCharacters(cell.text, { lineBreaks: true })),
-        });
-      }
+      held.pair.show({
+        required: first.language,
+        beside: second?.language ?? null,
+        words: Object.fromEntries(row.cells.map((cell) => [cell.language, cell.text])),
+        stale: null,
+        hidden: row.cells.some((cell) => hasHiddenCharacters(cell.text, { lineBreaks: true })),
+      });
       return held.pair.root;
     });
     setChildren(paragraphs, nodes);
@@ -360,8 +361,7 @@ export function createPageEditor(
       (part === 'title' ? title : body).focus(language);
     },
     focusParagraph(language, block) {
-      for (const { pair, row } of paragraphFields.values()) {
-        const cells = row?.kind === 'paragraph' ? row.cells : [];
+      for (const { pair, cells } of paragraphFields.values()) {
         if (!cells.some((cell) => cell.language === language && cell.block === block)) continue;
         pair.focus(language);
         return true;

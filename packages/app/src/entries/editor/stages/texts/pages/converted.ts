@@ -19,7 +19,7 @@ export type ConvertedRow =
       /** The style of the first cell's paragraph. */
       readonly style: 'title' | 'body';
       /** The paragraph in the first shown language that holds it, then in the other one. */
-      readonly cells: readonly ParagraphCell[];
+      readonly cells: readonly [ParagraphCell] | readonly [ParagraphCell, ParagraphCell];
     }
   | { readonly kind: 'mark'; readonly mark: ConvertedMark };
 
@@ -62,8 +62,8 @@ export function convertedView(
   for (const [at, block] of blocks.entries()) {
     if (block.kind === 'text') {
       const pair = paired[paragraphs++];
-      const cells = [{ language: lead, block: at, text: block.text }, ...(pair === undefined ? [] : [pair])];
-      rows.push({ kind: 'paragraph', style: block.style, cells });
+      const cell = { language: lead, block: at, text: block.text };
+      rows.push({ kind: 'paragraph', style: block.style, cells: pair === undefined ? [cell] : [cell, pair] });
       continue;
     }
     const mark = markOf(block);
