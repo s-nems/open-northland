@@ -63,6 +63,16 @@ describe('teams', () => {
         ],
       ),
     ).toEqual({ formed: [[0, 3]], broken: [], renumbered: true });
+    // A team that took a player in grew; the team that player left broke up.
+    expect(
+      teamChange(
+        [
+          [0, 2],
+          [1, 3],
+        ],
+        [[0, 2, 3]],
+      ),
+    ).toEqual({ formed: [[0, 2, 3]], broken: [[1, 3]], renumbered: false });
   });
 
   it('a skirmish writes hostile between players of different teams', () => {

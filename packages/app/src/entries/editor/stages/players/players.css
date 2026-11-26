@@ -227,6 +227,11 @@
 .on-hud .editor-players__foot .editor-note {
   margin: 0;
 }
+/* An option's detail (what the lobby shows, a record's key) reads quieter than its name. */
+.on-hud .editor-players .on-res-select-option-detail {
+  color: var(--muted);
+  font-weight: normal;
+}
 /* What the last edit at a control did, or who plays the selected player. */
 .on-hud .editor-players__notice,
 .on-hud .editor-seat__says {

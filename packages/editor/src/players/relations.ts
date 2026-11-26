@@ -160,8 +160,9 @@ export function setLock(
   return { ...script, relationLocks };
 }
 
-/** What a change of the relations did to the teams: the teams it made, the teams it broke up, and
- *  whether a team that stayed took another number. */
+/** What a change of the relations did to the teams: the teams it made, the teams it broke up (a team
+ *  whose members all stand in one team after, grown or not, did not break up), and whether a team that
+ *  stayed took another number. */
 export interface TeamChange {
   readonly formed: readonly (readonly Seat[])[];
   readonly broken: readonly (readonly Seat[])[];
@@ -178,7 +179,9 @@ export function teamChange(
   const kept = new Set(after.map(key));
   return {
     formed: after.filter((team) => !held.has(key(team))),
-    broken: before.filter((team) => !kept.has(key(team))),
+    broken: before.filter(
+      (team) => !kept.has(key(team)) && !after.some((grown) => team.every((seat) => grown.includes(seat))),
+    ),
     renumbered: after.some((team, at) => {
       const was = held.get(key(team));
       return was !== undefined && was !== at;
