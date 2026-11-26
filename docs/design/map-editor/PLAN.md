@@ -1232,6 +1232,15 @@ UI.md "First screen, library, dialogs").
   (raw script lines, names without a slug, dropped lines, missing texts or pictures) into rows of the
   problem model (M8-01) and into the „Mapa wczytana” list. „Wczytaj z pliku” tells an editor zip
   (M8-05) from an original archive by its content, not its name.
+- From M1-07b: only the pipeline joins sub-mission maps into their parents (`joinSubMaps`,
+  `packages/map-import/src/sub-maps.ts`); the local import (`content/local-import/convert.ts`) and the
+  catalogue API (`packages/api/src/conversion/convert.ts`) still store them as separate maps, which
+  play through their `{ campaign, mission }` pairs. Joining there is a call of
+  `joinSubMaps(maps, { poolOf: () => maps, joinable: () => true, tables })` before `renamedMap`; the
+  stores, the catalogue install and its fingerprint check already take sub-maps. Two things to settle
+  first: `prepareLocalImport` refuses a retained source whose folder list changed, and a joined
+  conversion lists fewer maps than one made before; the API keeps a stored conversion under its IR and
+  format key, so an entry converted before stays unjoined until it is converted again.
 - From M0-S7: the importer leaves a converted map's pictures as they are, since it also runs where
   no image decoder exists, and a picture over the side limit refuses the whole map at load. This
   entrance runs in the browser, so it downscales such a picture with the upload path's conversion

@@ -1102,10 +1102,12 @@ the holder of the map library can tell.
   holds records no cell draws); the editor model appends a name and its undo takes it off
   (`TerrainNames`, `packages/editor/src/model/terrain.ts`). A save without a terrain edit therefore
   keeps the fingerprint.
-- Listings, installed records and the catalogue use the rules fingerprint. The room handshake
-  (`verifyMapDocuments`), a room's catalogue announcement and the room map cache use the room
-  fingerprint. The two differ only for a map with sub-maps, so a reader that compares a listing row
-  with a room copy compares the rules fingerprint of the whole copy, never a room fingerprint.
+- Listings, installed records, the catalogue and a room's announcement of a catalogue map use the
+  rules fingerprint: the catalogue install hashes the downloaded copy with its sub-maps and keeps that
+  value in the installed record. The room handshake (`verifyMapDocuments`), a room copy's check
+  against its creator's report (`decodeMapTransfer`) and the room map cache use the room
+  fingerprint. The two differ only for a map with sub-maps, and no reader compares one with the
+  other.
 - A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
   today's `mapFingerprint` and program fingerprints; restore refuses a map whose rules fingerprint
   differs. That covers the heights and roughness the sim's `mapFingerprint` misses
