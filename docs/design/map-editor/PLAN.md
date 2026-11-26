@@ -493,6 +493,11 @@ Goal: select, copy, paste, move, mirror and half turn a region with its terrain,
   the script's `start.weather`, inline node rectangles edited through `withWeatherArea`,
   `withWeatherAreaAt` and `withoutWeatherArea` (`@open-northland/editor/terrain`); whether a region
   takes the areas inside it along is this package's to decide.
+- From M3-04: a region carries the `picks` cell lane and the `shade` exceptions with the four
+  transition lanes. The bake skips a cell in `picks`, so a pasted picked cell keeps the overlays it came
+  with. A mirror or a turn moves a cell's corners, and a pair names corners (`coveredCorners`,
+  `stages/terrain/cell-corners.ts`): a turned picked cell needs its pairs mapped, or it leaves `picks`
+  for the bake to rewrite. `cellFixAt(...).automatic` says whether a cell differs from the rule.
 
 #### M3-05b Quarter turn and paste between maps (medium)
 Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
