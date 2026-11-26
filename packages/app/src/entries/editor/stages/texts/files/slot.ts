@@ -18,8 +18,11 @@ import type { FileWordsContext } from './words.js';
 /** The select's choice of no file. */
 const NONE = 'none';
 
-/** What a slot holds: a picture or a recording. */
-export type SlotKind = 'picture' | 'recording';
+/** What a slot holds: a picture, or a recording, which its one control plays, pauses and resumes
+ *  through `toggle` as the mission book's narration row does. */
+export type SlotSpec =
+  | { readonly kind: 'picture' }
+  | { readonly kind: 'recording'; readonly toggle: (id: AssetId) => void };
 
 /** One file the slot offers. */
 export interface SlotChoice {
@@ -37,7 +40,7 @@ export interface FileSlotView {
   readonly converting: boolean;
   /** Why the slot's last upload was refused. */
   readonly refusals: readonly string[];
-  /** The chosen recording plays. */
+  /** The chosen recording sounds now. */
   readonly playing: boolean;
 }
 
@@ -45,9 +48,6 @@ export interface FileSlotEvents {
   pick(id: AssetId | null): void;
   upload(file: File): void;
   dismiss(): void;
-  /** Plays the chosen recording, or stops it. */
-  play(id: AssetId): void;
-  stop(): void;
 }
 
 export interface FileSlot {
@@ -61,17 +61,18 @@ export interface FileSlot {
 
 /**
  * A file slot (UI.md "File slot"): a thumbnail, or a sound glyph for a recording, a select of the map's
- * files of its kind with their sizes, „Odtwórz” for a chosen recording, and „Dodaj plik”, which uploads
- * a file and puts it in the slot in one step; while it converts the thumbnail says so, and a refusal
- * shows under the slot.
+ * files of its kind with their sizes, „Odtwórz” and „Pauza” for a chosen recording, and „Dodaj plik”,
+ * which uploads a file and puts it in the slot in one step; while it converts the thumbnail says so,
+ * and a refusal shows under the slot.
  */
 export function createFileSlot(
   context: () => FileWordsContext,
-  kind: SlotKind,
+  spec: SlotSpec,
   label: string,
   events: FileSlotEvents,
 ): FileSlot {
   const { words } = context();
+  const { kind } = spec;
   const noFile = () => (kind === 'picture' ? context().words.slot.none : context().words.slot.noRecording);
   const wrapper = element('div', 'editor-files__slotbox');
   const root = element('div', 'editor-files__slot');
@@ -94,9 +95,7 @@ export function createFileSlot(
   const play = button('on-button editor-files__slotplay');
   play.addEventListener('click', () => {
     const chosen = shown?.chosen ?? null;
-    if (chosen === null || isDisabled(play)) return;
-    if (shown?.playing === true) events.stop();
-    else events.play(chosen);
+    if (chosen !== null && !isDisabled(play) && spec.kind === 'recording') spec.toggle(chosen);
   });
   const input = element('input', '');
   input.type = 'file';
@@ -150,7 +149,7 @@ export function createFileSlot(
             : current.slot.unavailable,
       );
       thumb.dataset.converting = String(view.converting);
-      write(play, view.playing ? current.stop : current.play);
+      write(play, view.playing ? current.pause : current.play);
       const silent = view.chosen === null || view.url === null;
       setDisabled(play, silent);
       setTip(play, view.chosen !== null && view.url === null ? current.noBytes : '');

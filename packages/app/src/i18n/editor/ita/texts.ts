@@ -214,6 +214,7 @@ export const texts = {
     preview: 'Anteprima',
     previewClose: "Chiudi l'anteprima",
     play: 'Riproduci',
+    pause: 'Pausa',
     stop: 'Ferma',
     replace: 'Sostituisci',
     replaceTip: 'Scegli un file che prenda il posto di questo ovunque sia usato',

@@ -223,6 +223,7 @@ export const texts = {
     preview: 'Podgląd',
     previewClose: 'Zamknij podgląd',
     play: 'Odtwórz',
+    pause: 'Pauza',
     stop: 'Zatrzymaj',
     replace: 'Zastąp',
     replaceTip: 'Wybierz plik, który zajmie miejsce tego wszędzie, gdzie jest używany',

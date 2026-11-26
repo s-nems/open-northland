@@ -220,6 +220,7 @@ export const texts = {
     preview: 'Preview',
     previewClose: 'Close the preview',
     play: 'Play',
+    pause: 'Pause',
     stop: 'Stop',
     replace: 'Replace',
     replaceTip: 'Pick a file that takes the place of this one everywhere it is used',

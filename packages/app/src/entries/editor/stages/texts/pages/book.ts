@@ -190,9 +190,10 @@ function previewVoice(
       line = null;
     },
     toggle(voice) {
-      if (!sameVoice(speaking(), voice)) play(voice);
-      else if (media.state().status === 'paused') media.resume();
-      else media.pause();
+      const asset = assetOf(voice);
+      if (asset === undefined) return;
+      line = voice;
+      media.toggle(asset);
       follow();
     },
     seek(voice, atS) {

@@ -194,6 +194,7 @@ export const texts = {
     preview: '預覽',
     previewClose: '關閉預覽',
     play: '播放',
+    pause: '暫停',
     stop: '停止',
     replace: '替換',
     replaceTip: '選擇一個檔案，在所有使用此檔案的地方替換它',

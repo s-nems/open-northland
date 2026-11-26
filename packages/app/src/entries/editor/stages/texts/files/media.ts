@@ -13,6 +13,8 @@ export interface FileMedia {
   pause(): void;
   /** Plays the held recording on from where it stands. */
   resume(): void;
+  /** Plays `id` from its start, or holds or resumes it when it is the current recording. */
+  toggle(id: AssetId): void;
   /** Moves the current recording to `atS` seconds into it. */
   seek(atS: number): void;
   stop(): void;
@@ -62,33 +64,42 @@ export function createFileMedia(files: AssetFiles, changed: () => void): FileMed
     });
   };
 
+  const play = (id: AssetId): void => {
+    stop();
+    const source = url(id);
+    if (source === null) return;
+    const player = new Audio(source);
+    player.playbackRate = rate;
+    player.addEventListener('ended', () => {
+      if (audio === player) stop();
+    });
+    sound(player);
+    audio = player;
+    current = id;
+    changed();
+  };
+  const pause = (): void => {
+    if (audio === null || held) return;
+    audio.pause();
+    held = true;
+    changed();
+  };
+  const resume = (): void => {
+    if (audio === null || !held) return;
+    held = false;
+    sound(audio);
+    changed();
+  };
+
   return {
     url,
-    play(id) {
-      stop();
-      const source = url(id);
-      if (source === null) return;
-      const player = new Audio(source);
-      player.playbackRate = rate;
-      player.addEventListener('ended', () => {
-        if (audio === player) stop();
-      });
-      sound(player);
-      audio = player;
-      current = id;
-      changed();
-    },
-    pause() {
-      if (audio === null || held) return;
-      audio.pause();
-      held = true;
-      changed();
-    },
-    resume() {
-      if (audio === null || !held) return;
-      held = false;
-      sound(audio);
-      changed();
+    play,
+    pause,
+    resume,
+    toggle(id) {
+      if (current !== id) play(id);
+      else if (held) resume();
+      else pause();
     },
     seek(atS) {
       if (audio === null) return;

@@ -61,8 +61,8 @@ export interface PageFileEvents {
   pick(language: Language | null, id: AssetId | null): void;
   upload(language: Language | null, file: File): void;
   dismiss(language: Language | null): void;
-  play(id: AssetId): void;
-  stop(): void;
+  /** Plays a recording from its start, or holds or resumes the one that plays. */
+  toggle(id: AssetId): void;
 }
 
 export interface PageEditorEvents {
@@ -178,10 +178,8 @@ export function createPageEditor(
     pick: (id: AssetId | null) => events.files.pick(language, id),
     upload: (file: File) => events.files.upload(language, file),
     dismiss: () => events.files.dismiss(language),
-    play: (id: AssetId) => events.files.play(id),
-    stop: () => events.files.stop(),
   });
-  const picture = createFileSlot(files, 'picture', own.picture, slotEvents(null));
+  const picture = createFileSlot(files, { kind: 'picture' }, own.picture, slotEvents(null));
   const voices = element('div', 'editor-pages__voices');
   /** Each language's recording slot, kept while the editor lives so a redraw keeps the keyboard. */
   const voiceSlots = new Map<Language, { readonly row: HTMLElement; readonly slot: FileSlot }>();
@@ -192,7 +190,12 @@ export function createPageEditor(
     const tag = element('span', 'editor-texts__tag');
     write(tag, names[language]);
     const label = formatMessage(own.voiceIn, { language: names[language] });
-    const slot = createFileSlot(files, 'recording', label, slotEvents(language));
+    const slot = createFileSlot(
+      files,
+      { kind: 'recording', toggle: (id) => events.files.toggle(id) },
+      label,
+      slotEvents(language),
+    );
     row.append(tag, slot.element);
     const made = { row, slot };
     voiceSlots.set(language, made);

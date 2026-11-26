@@ -435,7 +435,7 @@ describe('the slots of a page`s files', () => {
     upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
     await ticks();
     click(play() as Element);
-    expect(play()?.textContent).toBe('Zatrzymaj');
+    expect(play()?.textContent).toBe('Pauza');
     click(play() as Element);
     expect(play()?.textContent).toBe('Odtwórz');
 
@@ -481,11 +481,11 @@ describe('the slots of a page`s files', () => {
     await frame();
     expect([play.mock.calls.length, row()?.dataset.state]).toEqual([1, 'playing']);
     // The slot that holds the recording plays it too.
-    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Zatrzymaj');
+    expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Pauza');
     click(row()?.querySelector('[data-voice-toggle]') as Element);
     await frame();
     expect(row()?.dataset.state).toBe('paused');
-    // A held recording sounds nowhere: the slot offers to play it again.
+    // The slot holds and resumes the one recording the book holds.
     expect(voiceSlot('Polski').querySelector('.editor-files__slotplay')?.textContent).toBe('Odtwórz');
   });
 

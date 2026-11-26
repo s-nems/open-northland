@@ -204,8 +204,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         deps.files.dismiss();
         editor.focusFile(language);
       },
-      play: (id) => deps.files.media.play(id),
-      stop: () => deps.files.media.stop(),
+      toggle: (id) => deps.files.media.toggle(id),
     },
   });
   const book = createPageBook(

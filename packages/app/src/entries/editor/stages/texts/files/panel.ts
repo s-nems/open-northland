@@ -160,15 +160,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       } else deps.openPage({ kind: 'page', subMap: use.subMap, page: use.page, language: use.language });
     },
   });
-  const slot = createFileSlot(context, 'picture', words.map.picture, {
+  const slot = createFileSlot(context, { kind: 'picture' }, words.map.picture, {
     pick: (id) => commit(setMapPicture(model, id, pickName(MAP_PICTURE, id))),
     upload: (file) => session.upload([file], MAP_PICTURE),
     dismiss() {
       session.dismiss();
       slot.focus();
     },
-    play: (id) => media.play(id),
-    stop: () => media.stop(),
   });
 
   function nameOf(asset: Asset): string {
