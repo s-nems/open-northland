@@ -3,12 +3,13 @@ import { resolve } from 'node:path';
 import { MapsIndex } from '@open-northland/data';
 import { assetRefusals, assetSuffix, type MapAssetFile, MetaDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { boundedMapRecording } from '../../../src/content/map-source/recording.js';
 import { contentDir, hasRealIr } from '../helpers.js';
 
 /**
  * Every shipped map's pictures and recordings: its meta document lists them within the format's caps
- * (its schema refuses a file, a count or a total past them), and each file is served as listed, as a
- * map's asset stage checks it at install.
+ * (its schema refuses a file, a count or a total past them), each file is served as listed, as a
+ * map's asset stage checks it at install, and every recording passes the install's length bound.
  */
 describe.runIf(hasRealIr())('shipped map assets', () => {
   it('lists each map`s assets within the caps and serves each file as listed', () => {
@@ -27,7 +28,11 @@ describe.runIf(hasRealIr())('shipped map assets', () => {
         ]),
       );
       expect(assetRefusals(meta.assets, files).listed, id).toEqual([]);
-      recordings += meta.assets.filter((asset) => asset.type === 'audio/ogg').length;
+      for (const { type, bytes } of files.values()) {
+        if (type !== 'audio/ogg') continue;
+        expect(boundedMapRecording(bytes), id).toBe(true);
+        recordings++;
+      }
     }
     expect(recordings).toBeGreaterThan(0);
   });

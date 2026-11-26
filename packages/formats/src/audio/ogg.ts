@@ -107,7 +107,57 @@ const CRC_TABLE = (() => {
 /** Ogg's page CRC-32: polynomial 0x04c11db7, most significant bit first, initial value and final XOR
  *  zero, over the page with its CRC field zeroed. */
 export function oggCrc(bytes: Uint8Array): number {
-  let crc = 0;
+  return crcOver(0, bytes);
+}
+
+function crcOver(start: number, bytes: Uint8Array): number {
+  let crc = start;
   for (const byte of bytes) crc = ((crc << 8) ^ (CRC_TABLE[(crc >>> 24) ^ byte] ?? 0)) >>> 0;
   return crc;
+}
+
+/** One page as a reader sees it: whether it continues a packet of the page before, its lacing values
+ *  (a value under 255 ends a packet) and the body they divide. */
+export interface OggPageView {
+  readonly continued: boolean;
+  readonly lacing: Uint8Array;
+  readonly body: Uint8Array;
+}
+
+const CRC_BYTES = 4;
+const STREAM_VERSION = 0;
+const VERSION_OFFSET = 4;
+const FLAGS_OFFSET = 5;
+
+/**
+ * Hands each page of `bytes` to `visit` in order, and answers whether `bytes` is nothing but whole
+ * pages of one logical stream, each of version 0 with its checksum right; it stops at the first
+ * page that is not, or when `visit` answers false. A decoder skips what a reader so strict refuses,
+ * so a file it accepts holds no packet the reader did not see.
+ */
+export function readOggPages(bytes: Uint8Array, visit: (page: OggPageView) => boolean): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let serial: number | null = null;
+  let at = 0;
+  while (at < bytes.length) {
+    if (at + HEADER_BYTES > bytes.length || !CAPTURE.every((byte, i) => bytes[at + i] === byte)) return false;
+    if (bytes[at + VERSION_OFFSET] !== STREAM_VERSION) return false;
+    const pageSerial = view.getUint32(at + SERIAL_OFFSET, true);
+    if (serial !== null && pageSerial !== serial) return false;
+    serial = pageSerial;
+    const segments = bytes[at + SEGMENT_COUNT_OFFSET] ?? 0;
+    const bodyAt = at + HEADER_BYTES + segments;
+    if (bodyAt > bytes.length) return false;
+    const lacing = bytes.subarray(at + HEADER_BYTES, bodyAt);
+    const end = bodyAt + lacing.reduce((sum, length) => sum + length, 0);
+    if (end > bytes.length) return false;
+    let crc = crcOver(0, bytes.subarray(at, at + CRC_OFFSET));
+    crc = crcOver(crc, new Uint8Array(CRC_BYTES));
+    crc = crcOver(crc, bytes.subarray(at + CRC_OFFSET + CRC_BYTES, end));
+    if (crc !== view.getUint32(at + CRC_OFFSET, true)) return false;
+    const continued = ((bytes[at + FLAGS_OFFSET] ?? 0) & FLAG_CONTINUED) !== 0;
+    if (!visit({ continued, lacing, body: bytes.subarray(bodyAt, end) })) return false;
+    at = end;
+  }
+  return serial !== null;
 }

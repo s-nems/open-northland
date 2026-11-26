@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { oggCrc, oggStream } from '../../src/audio/ogg.js';
-import { oggOpus } from '../../src/audio/ogg-opus.js';
+import { isOggOpus, oggOpus, oggOpusSeconds } from '../../src/audio/ogg-opus.js';
 
 interface Page {
   readonly flags: number;
@@ -125,5 +125,71 @@ describe('oggOpus', () => {
   it('rejects packets that end before the stated samples and unsupported channel counts', () => {
     expect(() => oggOpus({ ...base, samples: 2000 })).toThrow(/end before/);
     expect(() => oggOpus({ ...base, channelCount: 3 })).toThrow(/channels/);
+  });
+});
+
+describe('oggOpusSeconds', () => {
+  const RATE = 48_000;
+  const PRE_SKIP = 312;
+  /** A 20 ms CELT packet of one frame (configuration 31, code 0). */
+  const CELT_20MS = 0xf8;
+  /** The same configuration with code 3: its second byte counts the frames. */
+  const CELT_20MS_FRAMES = 0xfb;
+  const stream = (packets: readonly Uint8Array[], samples: number, packetSamples = 960) =>
+    oggOpus({
+      channelCount: 1,
+      inputSampleRate: RATE,
+      preSkip: PRE_SKIP,
+      packetSamples,
+      samples,
+      packets,
+      serial: 7,
+      vendor: 'test',
+    });
+  const packets = (count: number, ...bytes: number[]) =>
+    Array.from({ length: count }, () => Uint8Array.from(bytes));
+
+  it('counts every packet’s frames, less the pre-skip, in a reference file and one of its own', () => {
+    const reference = Uint8Array.from(atob(REFERENCE_OGG_OPUS), (char) => char.charCodeAt(0));
+    // Its last page laces two 20 ms packets.
+    expect(oggOpusSeconds(reference)).toBeCloseTo((2 * 960 - PRE_SKIP) / RATE, 9);
+    expect(oggOpusSeconds(stream(packets(50, CELT_20MS, 1, 2), 50 * 960 - PRE_SKIP))).toBe(
+      (50 * 960 - PRE_SKIP) / RATE,
+    );
+    expect(oggOpusSeconds(stream(packets(2, CELT_20MS_FRAMES, 6), 2 * 5760 - PRE_SKIP, 5760))).toBe(
+      (2 * 5760 - PRE_SKIP) / RATE,
+    );
+  });
+
+  it('reads the packets, never the granule a file may set: two hours of 1-byte packets under a 10 s granule', () => {
+    const twoHours = (2 * 3600 * RATE) / 960;
+    expect(oggOpusSeconds(stream(packets(twoHours, CELT_20MS), 10 * RATE))).toBe(
+      (twoHours * 960 - PRE_SKIP) / RATE,
+    );
+  });
+
+  it('answers null for a cut page, a wrong checksum, an empty or over-long packet and no OpusHead', () => {
+    const honest = stream(packets(3, CELT_20MS, 1), 3 * 960 - PRE_SKIP);
+    const flipped = honest.slice();
+    flipped[flipped.length - 1] = (flipped[flipped.length - 1] ?? 0) ^ 1;
+    const noHead = oggStream(1, [
+      { data: packet(19), granule: 0, flush: true },
+      { data: packet(8), granule: 0 },
+    ]);
+    expect([isOggOpus(honest), isOggOpus(honest.slice(0, -1)), isOggOpus(noHead)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    for (const bytes of [
+      honest.slice(0, -1),
+      flipped,
+      stream([new Uint8Array(), ...packets(1, CELT_20MS)], 960 - PRE_SKIP),
+      stream(packets(1, CELT_20MS_FRAMES, 7), 960 - PRE_SKIP),
+      noHead,
+      new Uint8Array([1, 2, 3]),
+    ]) {
+      expect(oggOpusSeconds(bytes)).toBeNull();
+    }
   });
 });

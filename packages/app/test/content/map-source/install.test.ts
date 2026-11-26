@@ -22,6 +22,7 @@ import {
   stringsDocument,
   TINY_FINGERPRINT,
 } from '../../support/catalog-maps.js';
+import { silentOggOpus } from '../../support/ogg-opus.js';
 
 const PNG = await encodePng({ width: 1, height: 1, rgba: new Uint8Array([0, 0, 0, 255]) });
 
@@ -44,8 +45,10 @@ function streamed(size: number): Response {
   );
 }
 
-/** Bytes a recording asset may hold: the Ogg capture pattern, then anything. */
-const RECORDING = new TextEncoder().encode('OggS recording');
+/** A recording asset: two seconds of Ogg Opus. */
+const RECORDING = silentOggOpus(2);
+/** Two hours of 1-byte packets under granules that claim two seconds. */
+const LYING_RECORDING = silentOggOpus(2 * 3600, 2);
 const pictureAsset = {
   id: assetIdOf(PNG),
   type: 'image/png',
@@ -257,6 +260,19 @@ describe('installing a catalogue entry', () => {
       /size limit/,
     );
     expect(records.size).toBe(0);
+
+    const lying = { ...recordingAsset, id: assetIdOf(LYING_RECORDING), bytes: LYING_RECORDING.length };
+    const lyingMeta = { 'cn-voiced.meta.json': metaDocument('cn-voiced', { assets: [lying] }) };
+    const lyingFile = { [`cn-voiced.asset-${lying.id}.ogg`]: LYING_RECORDING };
+    const { store: third, records: none } = store();
+    await expect(
+      installCatalogEntry(entry, {
+        api: API,
+        store: third,
+        fetchImpl: catalogServer([entry], { ...lyingMeta, ...lyingFile }),
+      }),
+    ).rejects.toThrow(/not a bounded Ogg Opus/);
+    expect(none.size).toBe(0);
   });
 
   it("fetches a room's announced map only when the server has that exact conversion", async () => {

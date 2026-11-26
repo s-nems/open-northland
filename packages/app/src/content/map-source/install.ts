@@ -28,6 +28,7 @@ import {
 import { assetFileSuffix, DOCUMENT_SUFFIXES, type MapFileSuffix } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';
 import { boundedMapPicture } from './picture.js';
+import { boundedMapRecording } from './recording.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
 /** Bounds one in-memory installation, including all maps and their pictures. */
@@ -119,7 +120,8 @@ function checkedDocument<K extends TextDocumentKind>(
 }
 
 /** Checks the downloaded assets against the meta document that lists them, as a map's asset stage does,
- *  and every picture's dimensions before a browser decodes it. */
+ *  every picture's dimensions before a browser decodes it, and every recording's length before the
+ *  narration decodes it whole. */
 function checkAssets(
   mapId: string,
   assets: readonly Asset[],
@@ -130,6 +132,8 @@ function checkAssets(
   for (const { type, bytes } of files.values()) {
     if (type === 'image/png' && !boundedMapPicture(bytes))
       throw new CatalogInstallError('verify', `${mapId} holds a picture that is not a bounded PNG`);
+    if (type === 'audio/ogg' && !boundedMapRecording(bytes))
+      throw new CatalogInstallError('verify', `${mapId} holds a recording that is not a bounded Ogg Opus`);
   }
 }
 
