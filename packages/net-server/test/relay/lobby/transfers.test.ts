@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { MAP_ASK_LAPSE_MS } from '../../../src/relay/lobby/transfers.js';
 import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
 import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
 
@@ -225,7 +226,19 @@ describe('the kept map', () => {
     expect(a.of('blob')).toEqual([]);
   });
 
-  it('serves the waiting members a deposit, and asks anew for a member once the one it asked for left', () => {
+  it('serves every member still waiting when the copy lands, though the one it asked for left', () => {
+    const { a, b, introduce } = mapLobby();
+    const c = introduce(TOKEN_C, 'Cezary');
+    c.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
+    b.send({ kind: 'requestMap' });
+    c.send({ kind: 'requestMap' });
+    b.send({ kind: 'leaveRoom' });
+    a.send(deliverTo('Ania', mapText('first')));
+    expect(c.of('blob').map((blob) => blob.bytes)).toEqual([mapText('first')]);
+    expect(b.of('blob')).toEqual([]);
+  });
+
+  it('asks the creator again for a member once the one it asked for left', () => {
     const { a, b, introduce, advance } = mapLobby();
     const c = introduce(TOKEN_C, 'Cezary');
     c.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
@@ -235,9 +248,19 @@ describe('the kept map', () => {
     advance(TRANSFER_REQUEST_COOLDOWN_MS);
     c.send({ kind: 'requestMap' });
     expect(a.of('mapRequest').map((request) => request.from)).toEqual(['Bartek', 'Cezary']);
-    a.send(deliverTo('Ania', mapText('first')));
-    expect(c.of('blob').map((blob) => blob.bytes)).toEqual([mapText('first')]);
-    expect(b.of('blob')).toEqual([]);
+  });
+
+  it('asks the creator again once its ask lapsed with nothing arriving, not while its copy arrives', () => {
+    const { a, b, relay, advance } = mapLobby();
+    b.send({ kind: 'requestMap' });
+    relay.receiving(a.handle, 1);
+    advance(MAP_ASK_LAPSE_MS);
+    b.send({ kind: 'requestMap' });
+    expect(a.of('mapRequest')).toHaveLength(1);
+    relay.receiving(a.handle, 0);
+    advance(TRANSFER_REQUEST_COOLDOWN_MS);
+    b.send({ kind: 'requestMap' });
+    expect(a.of('mapRequest')).toHaveLength(2);
   });
 
   it('drops the waiting members when the creator reports another map, and asks it again', () => {
@@ -247,6 +270,17 @@ describe('the kept map', () => {
     advance(TRANSFER_REQUEST_COOLDOWN_MS);
     b.send({ kind: 'requestMap' });
     expect(a.of('mapRequest')).toHaveLength(2);
+  });
+
+  it('sends the kept map to a member whose connection was replaced while it read a large message', () => {
+    const { a, b, relay, introduce, advance } = mapLobby();
+    a.send(deliverTo('Ania', mapText('first')));
+    relay.sending(b.handle, true);
+    const again = introduce(TOKEN_B, 'Bartek');
+    expect(b.closed()).toBe('replaced');
+    advance(TRANSFER_REQUEST_COOLDOWN_MS);
+    again.send({ kind: 'requestMap' });
+    expect(again.of('blob').map((blob) => blob.bytes)).toEqual([mapText('first')]);
   });
 
   it('sends a member the kept map again only once it has read the message it is still reading', () => {

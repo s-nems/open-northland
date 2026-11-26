@@ -562,6 +562,8 @@ export class Relay {
     if (room !== undefined && member !== null) {
       client.room = room;
       client.member = member;
+      // What the old connection was still sending dies with it.
+      member.downloading = false;
       member.linkMeasured = false;
       member.jitterMs = 0;
       room.reconnect(member, this.now());

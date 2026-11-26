@@ -579,10 +579,12 @@ text another creator sent, or one the creator's report has moved past, is not se
 lobby while it is the creator's current copy, and after Start to any member, such as one that returns
 without the map. Otherwise, in the lobby, it hands the connected creator one `mapRequest { from }` and
 keeps every member who asks meanwhile waiting; the copy the creator then delivers or deposits goes to each
-of them. That ask stands while the creator, the map fingerprint it reports, the room's world and the
-member it was made for stay; otherwise the next request asks the creator again. After Start a request is
-refused with `mapNotKept`. Map replacement after Start is refused. A member the relay is still sending a
-large message is refused with `retryTooSoon` rather than sent the map again. The relay answers one
+of them still in the room. The waiting members are dropped when the creator, the map fingerprint it
+reports or the room's world changes. The creator is asked again by the next request once the member it
+was asked for has left, or once `MAP_ASK_LAPSE_MS` (30 s) passed with nothing of a copy arriving from it.
+After Start a request is refused with `mapNotKept`. Map replacement after Start is refused. A member the
+relay is still sending a large message on its current connection is refused with `retryTooSoon` rather
+than sent the map again; a connection that replaces it starts with nothing in flight. The relay answers one
 member's map request, and separately its initial-save request, at most once per
 `TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification. A member in the
 lobby without the map asks again while it has not come, first after `TRANSFER_REQUEST_COOLDOWN_MS` and
@@ -833,6 +835,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
 | `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. |
+| `MAP_ASK_LAPSE_MS` [server] | 30 s | How long the creator has to start sending the copy it was asked for before the next request asks it again. |
 | `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
 | `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 92,285,964 bytes of inflated map envelope. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |

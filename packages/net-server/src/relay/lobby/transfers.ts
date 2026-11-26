@@ -17,14 +17,21 @@ interface KeptMap {
   readonly fingerprint: string | null;
 }
 
-/** The one `mapRequest` the relay has handed the creator while it holds no copy of its map, and the
+/** How long the creator has to start sending the copy it was asked for before the next member who asks
+ *  asks it again: a creator that dropped the request, or whose write failed, is not waited for longer.
+ *  A relay design value, about the worst case of a creator writing a map at the cap. */
+export const MAP_ASK_LAPSE_MS = 30_000;
+
+/** The `mapRequest` the relay has handed the creator while it holds no copy of its map, and the
  *  members waiting for that copy. It counts while the creator, its reported map and the room's world
- *  are the ones it was made for, and the member it was made for is still in the room. */
+ *  are the ones it was made for; the creator is asked again only once the member it was asked for has
+ *  left, or the ask lapsed with nothing arriving from the creator. */
 interface MapAsk {
   readonly creator: Member;
   readonly fingerprint: string | null;
   readonly world: string;
-  readonly askedFor: Member;
+  askedFor: Member;
+  askedAt: number;
   readonly waiting: Set<Member>;
 }
 
@@ -142,47 +149,51 @@ export class LobbyTransfers {
     if (kept !== null) {
       this.deliver(member, kept.message);
     } else if (creator !== null) {
-      this.waitForCopy(creator, member);
+      this.waitForCopy(creator, member, now);
     }
     return null;
   }
 
   /** `member` waits for the creator's copy, and the creator is asked for it unless an ask stands. */
-  private waitForCopy(creator: Member, member: Member): void {
-    const standing = this.standingAsk();
-    if (standing !== null) {
-      standing.waiting.add(member);
-      return;
+  private waitForCopy(creator: Member, member: Member, now: number): void {
+    const ask = this.currentAsk();
+    if (ask === null) {
+      this.ask = {
+        creator,
+        fingerprint: creator.compatibility?.map ?? null,
+        world: JSON.stringify(this.settings().world),
+        askedFor: member,
+        askedAt: now,
+        waiting: new Set([member]),
+      };
+    } else {
+      ask.waiting.add(member);
+      const lapsed = now - ask.askedAt >= MAP_ASK_LAPSE_MS && creator.receivingBytes === 0;
+      if (this.present(ask.askedFor) && !lapsed) return;
+      ask.askedFor = member;
+      ask.askedAt = now;
     }
-    this.ask = {
-      creator,
-      fingerprint: creator.compatibility?.map ?? null,
-      world: JSON.stringify(this.settings().world),
-      askedFor: member,
-      waiting: new Set([member]),
-    };
     this.deliver(creator, { kind: 'mapRequest', from: member.nick });
   }
 
-  /** The ask that still counts, dropping one made for another creator, map or world, or for a member
-   *  who has left. */
-  private standingAsk(): MapAsk | null {
+  /** The ask that still counts, dropping one made for another creator, map or world. */
+  private currentAsk(): MapAsk | null {
     const ask = this.ask;
     const creator = this.creator();
     if (
       ask !== null &&
       (ask.creator !== creator ||
         ask.fingerprint !== (creator.compatibility?.map ?? null) ||
-        ask.world !== JSON.stringify(this.settings().world) ||
-        !this.present(ask.askedFor))
+        ask.world !== JSON.stringify(this.settings().world))
     )
       this.ask = null;
     return this.ask;
   }
 
-  /** The members waiting for the creator's copy get the copy it just sent, but the one it was sent to. */
+  /** Every member still waiting for the creator's copy gets the copy it just sent, but the one it was
+   *  sent to. */
   private serveWaiting(sentTo: string | null): void {
-    const ask = this.standingAsk();
+    const ask = this.currentAsk();
     const kept = this.kept;
     this.ask = null;
     if (ask === null || kept === null) return;
