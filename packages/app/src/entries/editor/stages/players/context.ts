@@ -3,11 +3,14 @@ import type { MapModel } from '@open-northland/editor/model';
 import type { PlayersEdit } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
-import { element, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
 import type { StartGhost, StartMark } from '../../marks/starts.js';
 import type { MapPick } from '../../shell/armed.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { shownMapText } from '../../shell/map-text.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { HexNames } from '../../view/hex-names.js';
 import type { UnitPreview } from '../../view/unit-preview.js';
@@ -67,6 +70,24 @@ export function countedLabel(text: string, count?: number): HTMLElement {
   write(counted, String(count));
   title.append(' ', counted);
   return title;
+}
+
+/** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */
+export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLElement {
+  const own = ctx.words.players.bans;
+  const found = ctx.rules.rule(rule);
+  const number = (found?.run ?? 0) + 1;
+  const label = found?.rule.label;
+  const link = button('editor-players__link editor-players__rule');
+  link.setAttribute(KEY_ATTRIBUTE, key);
+  write(
+    link,
+    label === undefined
+      ? formatMessage(own.ruleNumber, { number })
+      : formatMessage(own.rule, { number, label: shownMapText(label) }),
+  );
+  link.addEventListener('click', () => ctx.openRule(rule));
+  return link;
 }
 
 /** A quiet line of words that says what a part does. */

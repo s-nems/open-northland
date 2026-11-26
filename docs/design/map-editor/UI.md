@@ -712,6 +712,14 @@ headquarters, which decides whether the game loads the map.)
   that start at a headquarters with its people round it; the table names each source map. The kit is not stored: on
   reload the editor shows the kit whose units the start matches, else no segment and „Zestaw zmieniony
   ręcznie”. Any manual change shows the same note; the footprint keeps the size of the last chosen kit.
+  A start that holds buildings besides the headquarters, or reads „Zestaw zmieniony ręcznie”, is
+  replaced only after „Zastąpić start zestawem?” names its buildings and people („Start ma 6 budynków
+  poza kwaterą główną i 19 osób.”); one undo step either way.
+- Rules whose conditions count or find the player's units without a group (a group field set to
+  „bez grupy” on a line for this player or for none) count a start's units, so a line under the kit
+  says so with their count and links the first with the trail back: „3 reguły liczą jednostki tego
+  gracza bez grupy, więc zmiana startu zmienia to, co liczą. Pierwsza z nich: #12 …”. The removal of
+  the headquarters and the kit's question repeat the line.
 - Placing a kit puts its headquarters on the clicked node and its people in rings round it: each on the
   nearest free node that can hold it, searching outward ring by ring, so the kits of two starts 36 hexes
   apart never mix. Every unit of the map that stays keeps its ground, those of a closed player included.
@@ -724,8 +732,9 @@ headquarters, which decides whether the game loads the map.)
   (minus, number field, plus; people 0 to 99 in steps of 1, stock 0 to 999 in steps of 5; 0 removes
   the row) and a select „Dodaj zawód…” / „Dodaj towar…” that lists what is not there yet.
 - „Budynki”: a list, the first entry „Kwatera główna” („w środku startu”); every entry has a remove
-  button, and removing the headquarters asks first, naming the groups it leaves empty and the lines
-  that name it, then leaves the player without a start; „Dodaj budynek…” adds one (the same building
+  button, and removing the headquarters asks first, naming the goods of its stock that go („126
+  towarów z magazynu kwatery znika.”), the groups it leaves empty and the lines that name it, then
+  leaves the player without a start; „Dodaj budynek…” adds one (the same building
   may be added twice).
 - „Papiery” (FORMAT.md `start.papers`, the game's word for them): the papers the player holds from
   the first tick, a list in the order the game hands them out, at most 100 a player. A row is the
@@ -752,10 +761,12 @@ headquarters, which decides whether the game loads the map.)
   the same tribe, and links to them. A tribe change moves the bans to the new tribe, and a line beside
   the tribe says how many moved and how many rules, naming the old tribe, no longer lift them. Undo
   names „zakaz mapy: gracz 0”, „zdjęcie zakazu mapy: gracz 0”.
-- „Skopiuj start innym graczom”: copies the start's people, buildings and stock and the player's papers
-  and bans to every other player, round that player's headquarters, never the position and never trade
-  offers; a player without a headquarters takes the papers and bans alone. One undo step, one toast with
-  the count.
+- „Skopiuj start innym graczom”: replaces every other player's start people, buildings and stock with
+  a copy of this start, round that player's headquarters, and gives the player's papers and bans; never
+  the position and never trade offers; a player without a headquarters takes the papers and bans alone.
+  When another player has a start, „Zastąpić starty innych graczy?” lists each one with what goes
+  („gracz 1 (czerwony): 3 budynki poza kwaterą główną i 12 osób.”). One undo step; the toast counts the
+  players who took a kit apart from those who took the papers and bans alone.
 - „Oferty handlowe” (FORMAT.md `trades` of a buildings group; the game's word in the trade window):
   the format knows no agreement between two players. An offer belongs to a building: a merchant who
   comes there gives N of one good and gets M of another, and the game lets every player trade there

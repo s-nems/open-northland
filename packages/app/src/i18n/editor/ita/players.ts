@@ -311,11 +311,12 @@ export const players = {
     askKeep: 'Annulla',
     copy: 'Copia la partenza agli altri giocatori',
     copyNote:
-      'Copia persone, edifici, scorte, documenti e divieti della mappa. I posti delle partenze sulla mappa e le offerte commerciali restano dove sono.',
-    copied:
-      'Partenza ({player}) copiata agli altri giocatori: {count}. I posti sulla mappa non sono cambiati.',
-    copiedUnplaced:
-      'Giocatori senza partenza che hanno avuto solo i documenti e i divieti della mappa: {count}.',
+      'Sostituisce persone, edifici e scorte delle partenze degli altri giocatori con una copia di questa partenza e dà loro gli stessi documenti e divieti della mappa. I posti delle partenze sulla mappa e le offerte commerciali restano dove sono.',
+    copied: '{player}: partenza copiata. I posti delle partenze sulla mappa non sono cambiati.',
+    copiedUnplaced: counted(
+      'Solo i documenti e i divieti della mappa sono andati a {count} giocatore senza quartier generale.',
+      'Solo i documenti e i divieti della mappa sono andati a {count} giocatori senza quartier generale.',
+    ),
     copiedSkipped: 'Edifici tralasciati perché la tribù di un altro giocatore non li ha: {count}.',
     noHeadquarters:
       "Il giocatore non ha un quartier generale, quindi non c'è una partenza da spostare né una dotazione da cambiare.",
@@ -324,6 +325,29 @@ export const players = {
     outside: counted(
       "{count} unità del giocatore fuori dalla partenza resta dov'è: le modifiche alla partenza non la spostano, non la sostituiscono e non la copiano.",
       '{count} unità del giocatore fuori dalla partenza restano dove sono: le modifiche alla partenza non le spostano, non le sostituiscono e non le copiano.',
+    ),
+    kitAskTitle: 'Sostituire la partenza con la dotazione?',
+    kitAskText:
+      'La partenza ha {buildings} oltre al quartier generale e {people}. La dotazione «{kit}» li sostituisce con le sue persone, i suoi edifici e le sue scorte.',
+    kitAskReplace: 'Sostituisci con la dotazione',
+    buildingsCount: counted('{count} edificio', '{count} edifici'),
+    peopleCount: counted('{count} persona', '{count} persone'),
+    counters: counted(
+      '{count} regola conta unità di questo giocatore senza gruppo, quindi cambiare la partenza cambia ciò che conta.',
+      '{count} regole contano unità di questo giocatore senza gruppo, quindi cambiare la partenza cambia ciò che contano.',
+    ),
+    countersFirst: 'La prima:',
+    stockGoes: counted(
+      '{count} merce del magazzino del quartier generale sparisce.',
+      '{count} merci del magazzino del quartier generale spariscono.',
+    ),
+    copyAskTitle: 'Sostituire le partenze degli altri giocatori?',
+    copyAskText: 'La copia sostituisce persone, edifici e scorte di queste partenze:',
+    copyAskSeat: '{player}: {buildings} oltre al quartier generale e {people}.',
+    copyAskReplace: 'Sostituisci le partenze',
+    copiedGiven: counted(
+      'Persone, edifici e scorte sono andati a {count} giocatore.',
+      'Persone, edifici e scorte sono andati a {count} giocatori.',
     ),
     askLinks: counted(
       'Sparisce {count} legame con esso: casa, lavoro, equipaggio o famiglia.',

@@ -16,6 +16,7 @@ import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js'
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
+import { askFirst, countersLine, startCounts } from './start-asks.js';
 import { createStartLists, LIST_KEYS } from './start-lists.js';
 import { type PlayersView, seatText } from './view.js';
 
@@ -28,6 +29,8 @@ export const START_KEYS = {
   ...LIST_KEYS,
   copy: 'start.copy',
 } as const;
+/** The key of the link to the first rule that counts the player's units without a group. */
+const COUNTERS_KEY = 'start.counters.rule';
 
 /** The start part of a player's detail: where it starts, its kit, people, buildings and stock, and the
  *  copy of all of it to the other players. */
@@ -104,16 +107,39 @@ export function createStartBlock(
     const matched = start === undefined ? null : kitOf(start);
     const lit: KitId | null = start === undefined ? placing.kitOf(view, seat) : matched;
     const kitNote = createNote();
+    const giveKit = (kit: KitId): void => {
+      const change = setKit(ctx.read().script, seat, kit, ground(seat), isHeadquarters);
+      const refused =
+        change === null ? refusals.noHeadquarters : placing.commit(ctx.read(), change, ['kit', { seat }]);
+      if (refused !== null) kitNote.say(refused);
+    };
     const kits = createSegmented(KIT_IDS, own.kitLabel, (kit) => {
       placing.chose(seat, kit);
       if (start === undefined) {
         show(ctx.read(), entry, true);
         return;
       }
-      const change = setKit(ctx.read().script, seat, kit, ground(seat), isHeadquarters);
-      const refused =
-        change === null ? refusals.noHeadquarters : placing.commit(ctx.read(), change, ['kit', { seat }]);
-      if (refused !== null) kitNote.say(refused);
+      // A start the author built or changed is replaced only once they say so.
+      const counts = startCounts(ctx, start);
+      if (counts.other === 0 && matched !== null) {
+        giveKit(kit);
+        return;
+      }
+      const from = kits.element.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${START_KEYS.kit}.${kit}"]`);
+      askFirst(ctx, scale(), {
+        title: own.kitAskTitle,
+        subtitle: seatText(ctx.words.players, view, seat, true),
+        lines: [
+          noteLine(formatMessage(own.kitAskText, { ...counts, kit: own.kits[kit].name })),
+          ...countersLine(ctx, view, seat, null),
+        ],
+        confirm: own.kitAskReplace,
+        run: () => giveKit(kit),
+        back: () => {
+          show(ctx.read(), entry, true);
+          focusKey(root, `${START_KEYS.kit}.${matched ?? kit}`, from ?? root);
+        },
+      });
     });
     const kitOption = (kit: KitId) => ({ label: own.kits[kit].name, tooltip: own.kits[kit].note });
     kits.update({ modest: kitOption('modest'), usual: kitOption('usual'), rich: kitOption('rich') }, lit);
@@ -132,6 +158,7 @@ export function createStartBlock(
             : `${own.kits[matched].note} ${own.kitSize}`,
       ),
     );
+    if (start !== undefined) nodes.push(...countersLine(ctx, view, seat, COUNTERS_KEY));
 
     nodes.push(...lists.draw(view, entry));
     root.replaceChildren(...nodes);
@@ -146,6 +173,35 @@ export function createStartBlock(
     const copyNote = createNote();
     copy.addEventListener('click', () => {
       const now = ctx.read();
+      const targets = now.script.seats.flatMap((other) => {
+        const held = other.seat === seat ? undefined : now.starts.get(other.seat);
+        return held === undefined ? [] : [{ seat: other.seat, start: held }];
+      });
+      if (targets.length === 0) {
+        copyStartNow();
+        return;
+      }
+      askFirst(ctx, scale(), {
+        title: own.copyAskTitle,
+        subtitle: seatText(ctx.words.players, now, seat, true),
+        lines: [
+          noteLine(own.copyAskText),
+          ...targets.map((target) =>
+            noteLine(
+              formatMessage(own.copyAskSeat, {
+                player: seatText(ctx.words.players, now, target.seat),
+                ...startCounts(ctx, target.start),
+              }),
+            ),
+          ),
+        ],
+        confirm: own.copyAskReplace,
+        run: copyStartNow,
+        back: () => focusKey(copyRoot, START_KEYS.copy, copyRoot),
+      });
+    });
+    function copyStartNow(): void {
+      const now = ctx.read();
       const change = copyStart(now.script, seat, ctx.choices.houses, ground, isHeadquarters);
       if ('refused' in change) {
         copyNote.say(change.refused === 'noFreeId' ? ctx.words.shell.noFreeId : refusals.noRoom);
@@ -153,13 +209,16 @@ export function createStartBlock(
       }
       ctx.commit(startEdit(playerStep('copyStart', { seat }), now.script, change.script));
       ctx.map.units.hold(change.placed);
-      const player = seatText(ctx.words.players, now, seat);
-      const parts = [formatMessage(own.copied, { player, count: others })];
-      if (change.unplaced.length > 0)
-        parts.push(formatMessage(own.copiedUnplaced, { count: change.unplaced.length }));
+      const tag = bcp47Tag();
+      const given = others - change.unplaced.length;
+      const parts = [formatMessage(own.copied, { player: seatText(ctx.words.players, now, seat) })];
+      if (given > 0) parts.push(formatMessage(pluralForm(given, own.copiedGiven, tag), { count: given }));
+      const unplaced = change.unplaced.length;
+      if (unplaced > 0)
+        parts.push(formatMessage(pluralForm(unplaced, own.copiedUnplaced, tag), { count: unplaced }));
       if (change.skipped > 0) parts.push(formatMessage(own.copiedSkipped, { count: change.skipped }));
       ctx.toast(parts.join(' '));
-    });
+    }
     copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote), ...outside());
   }
 

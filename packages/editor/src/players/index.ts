@@ -94,5 +94,6 @@ export {
   removalEffects,
   type StartChange,
   type StartRefusal,
+  untaggedCounters,
   withoutUnits,
 } from './units.js';

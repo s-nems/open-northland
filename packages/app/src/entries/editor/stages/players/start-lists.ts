@@ -13,13 +13,13 @@ import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { openEditorDialog } from '../../shell/dialog.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
+import { askFirst, countersLine } from './start-asks.js';
 import { createStepper, type StepperRange } from './stepper.js';
 import { contentName, type PlayersView, seatText } from './view.js';
 
@@ -36,8 +36,6 @@ export const LIST_KEYS = {
  *  values. */
 const PEOPLE: StepperRange = { max: 99, step: 1 };
 const STOCK: StepperRange = { max: 999, step: 5 };
-/** The width of the dialog that asks before the headquarters goes, in design px. */
-const ASK_WIDTH = 460;
 /** A good's icon before its name in „Zapasy”, in design px. An editor design value. */
 const GOOD_ICON_PX = 22;
 
@@ -226,8 +224,8 @@ export function createStartLists(
     return nodes;
   }
 
-  /** Ask before the headquarters `id` of `seat` goes, saying what goes with it: the groups it leaves
-   *  without a member and the lines that name it. */
+  /** Ask before the headquarters `id` of `seat` goes, saying what goes with it: its stock, the groups it
+   *  leaves without a member, the lines that name it and the rules that count what it was. */
   function askHeadquarters(
     view: PlayersView,
     seat: Seat,
@@ -235,40 +233,41 @@ export function createStartLists(
     gone: () => void,
     from: HTMLElement,
   ): void {
-    const dialog = openEditorDialog({
+    const effects = removalEffects(view.script, new Set([id]));
+    const tag = bcp47Tag();
+    const goods = view.starts.get(seat)?.headquarters.stock?.reduce((sum, row) => sum + row.count, 0) ?? 0;
+    askFirst(ctx, scale(), {
       title: own.askTitle,
       subtitle: seatText(ctx.words.players, view, seat, true),
-      width: ASK_WIDTH,
-      scale: scale(),
-      closeLabel: messages().hud.shell.close,
-      closed: () => {
+      lines: [
+        noteLine(own.askText),
+        ...(goods === 0
+          ? []
+          : [noteLine(formatMessage(pluralForm(goods, own.stockGoes, tag), { count: goods }))]),
+        ...effects.emptied.map((group) =>
+          noteLine(
+            formatMessage(own.askGroup, {
+              group:
+                group.label === undefined
+                  ? formatMessage(own.groupNumber, { number: group.number })
+                  : shownMapText(group.label),
+            }),
+          ),
+        ),
+        ...(effects.links === 0
+          ? []
+          : [
+              noteLine(formatMessage(pluralForm(effects.links, own.askLinks, tag), { count: effects.links })),
+            ]),
+        ...countersLine(ctx, view, seat, null),
+      ],
+      confirm: own.askRemove,
+      run: gone,
+      back: () => {
         if (from.isConnected) from.focus();
         else focusKey(home(), LIST_KEYS.buildings, home());
       },
-      actions: {
-        cancel: own.askKeep,
-        primary: { label: own.askRemove, run: gone },
-        startOn: 'cancel',
-      },
     });
-    const effects = removalEffects(view.script, new Set([id]));
-    const tag = bcp47Tag();
-    dialog.body.append(
-      noteLine(own.askText),
-      ...effects.emptied.map((group) =>
-        noteLine(
-          formatMessage(own.askGroup, {
-            group:
-              group.label === undefined
-                ? formatMessage(own.groupNumber, { number: group.number })
-                : shownMapText(group.label),
-          }),
-        ),
-      ),
-      ...(effects.links === 0
-        ? []
-        : [noteLine(formatMessage(pluralForm(effects.links, own.askLinks, tag), { count: effects.links }))]),
-    );
   }
 
   /** A list's row: the thing's name, a good's after its icon, and its control. */

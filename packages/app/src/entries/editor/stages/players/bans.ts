@@ -13,9 +13,8 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { shownMapText } from '../../shell/map-text.js';
 import type { NamedKind } from './choices.js';
-import { noteLine, type PlayersContext } from './context.js';
+import { noteLine, type PlayersContext, ruleLink } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -187,27 +186,11 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     line.append(formatMessage(pluralForm(rules.length, own.lifting, tag), { count: rules.length }), ' ');
     for (const [at, rule] of rules.slice(0, SHOWN_RULES).entries()) {
       if (at > 0) line.append(own.joiner);
-      line.append(ruleLink(rule));
+      line.append(ruleLink(ctx, rule, `bans.rule.${rule}`));
     }
     const rest = rules.length - SHOWN_RULES;
     if (rest > 0) line.append(formatMessage(pluralForm(rest, own.more, tag), { count: rest }));
     return line;
-  }
-
-  function ruleLink(rule: RuleId): HTMLElement {
-    const found = index.rule(rule);
-    const number = (found?.run ?? 0) + 1;
-    const label = found?.rule.label;
-    const link = button('editor-players__link editor-players__rule');
-    link.setAttribute(KEY_ATTRIBUTE, `bans.rule.${rule}`);
-    write(
-      link,
-      label === undefined
-        ? formatMessage(own.ruleNumber, { number })
-        : formatMessage(own.rule, { number, label: shownMapText(label) }),
-    );
-    link.addEventListener('click', () => ctx.openRule(rule));
-    return link;
   }
 
   return {

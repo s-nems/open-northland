@@ -301,9 +301,13 @@ export const players = {
     askKeep: 'Anuluj',
     copy: 'Skopiuj start innym graczom',
     copyNote:
-      'Kopiuje ludzi, budynki, zapasy, papiery i zakazy mapy. Miejsca startów na mapie i oferty handlowe zostają tam, gdzie są.',
-    copied: 'Skopiowano start ({player}) pozostałym graczom: {count}. Miejsca na mapie się nie zmieniły.',
-    copiedUnplaced: 'Gracze bez miejsca startu dostali tylko papiery i zakazy mapy: {count}.',
+      'Zastępuje ludzi, budynki i zapasy startów innych graczy kopią tego startu i daje im te same papiery i zakazy mapy. Miejsca startów na mapie i oferty handlowe zostają tam, gdzie są.',
+    copied: '{player}: start skopiowany. Miejsca startów na mapie się nie zmieniły.',
+    copiedUnplaced: forms(
+      'Tylko papiery i zakazy mapy trafiły do {count} gracza bez kwatery głównej.',
+      'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
+      'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
+    ),
     copiedSkipped: 'Pominięte budynki, których nie ma plemię innego gracza: {count}.',
     noHeadquarters:
       'Gracz nie ma kwatery głównej, więc nie ma startu do przestawienia ani zestawu do wymiany.',
@@ -313,6 +317,32 @@ export const players = {
       '{count} jednostka gracza poza startem zostaje na miejscu: start jej nie przenosi, nie wymienia ani nie kopiuje.',
       '{count} jednostki gracza poza startem zostają na miejscu: start ich nie przenosi, nie wymienia ani nie kopiuje.',
       '{count} jednostek gracza poza startem zostaje na miejscu: start ich nie przenosi, nie wymienia ani nie kopiuje.',
+    ),
+    kitAskTitle: 'Zastąpić start zestawem?',
+    kitAskText:
+      'Start ma {buildings} poza kwaterą główną i {people}. Zestaw „{kit}” zastąpi je swoimi ludźmi, budynkami i zapasami.',
+    kitAskReplace: 'Zastąp zestawem',
+    buildingsCount: forms('{count} budynek', '{count} budynki', '{count} budynków'),
+    peopleCount: forms('{count} osobę', '{count} osoby', '{count} osób'),
+    counters: forms(
+      '{count} reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.',
+      '{count} reguły liczą jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co liczą.',
+      '{count} reguł liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co liczą.',
+    ),
+    countersFirst: 'Pierwsza z nich:',
+    stockGoes: forms(
+      '{count} towar z magazynu kwatery znika.',
+      '{count} towary z magazynu kwatery znikają.',
+      '{count} towarów z magazynu kwatery znika.',
+    ),
+    copyAskTitle: 'Zastąpić starty innych graczy?',
+    copyAskText: 'Kopia zastąpi ludzi, budynki i zapasy tych startów:',
+    copyAskSeat: '{player}: {buildings} poza kwaterą główną i {people}.',
+    copyAskReplace: 'Zastąp starty',
+    copiedGiven: forms(
+      'Ludzie, budynki i zapasy trafiły do {count} gracza.',
+      'Ludzie, budynki i zapasy trafiły do {count} graczy.',
+      'Ludzie, budynki i zapasy trafiły do {count} graczy.',
     ),
     askLinks: forms(
       'Znika {count} powiązanie z nią: dom, praca, załoga albo rodzina.',

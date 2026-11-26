@@ -299,10 +299,12 @@ export const players = {
     askKeep: 'Cancel',
     copy: 'Copy the start to the other players',
     copyNote:
-      'Copies the people, buildings, stock, papers and map bans. The places of the starts on the map and the trade offers stay where they are.',
-    copied:
-      'Copied the start ({player}) to the other players: {count}. The places on the map did not change.',
-    copiedUnplaced: 'Players without a start got only the papers and the map bans: {count}.',
+      "Replaces the people, buildings and stock of the other players' starts with a copy of this start and gives them the same papers and map bans. The places of the starts on the map and the trade offers stay where they are.",
+    copied: '{player}: start copied. The places of the starts on the map did not change.',
+    copiedUnplaced: counted(
+      'Only the papers and the map bans went to {count} player without a headquarters.',
+      'Only the papers and the map bans went to {count} players without a headquarters.',
+    ),
     copiedSkipped: "Buildings left out because another player's tribe lacks them: {count}.",
     noHeadquarters: 'The player has no headquarters, so there is no start to move and no kit to change.',
     askGroup: 'The group "{group}" is left empty.',
@@ -310,6 +312,29 @@ export const players = {
     outside: counted(
       "{count} unit of the player outside the start stays where it is: the start's edits do not move, replace or copy it.",
       "{count} units of the player outside the start stay where they are: the start's edits do not move, replace or copy them.",
+    ),
+    kitAskTitle: 'Replace the start with the kit?',
+    kitAskText:
+      'The start has {buildings} besides the headquarters and {people}. The kit "{kit}" replaces them with its own people, buildings and stock.',
+    kitAskReplace: 'Replace with the kit',
+    buildingsCount: counted('{count} building', '{count} buildings'),
+    peopleCount: counted('{count} person', '{count} people'),
+    counters: counted(
+      '{count} rule counts units of this player that no group holds, so changing the start changes what it counts.',
+      '{count} rules count units of this player that no group holds, so changing the start changes what they count.',
+    ),
+    countersFirst: 'The first of them:',
+    stockGoes: counted(
+      "{count} good in the headquarters' store goes.",
+      "{count} goods in the headquarters' store go.",
+    ),
+    copyAskTitle: "Replace the other players' starts?",
+    copyAskText: 'The copy replaces the people, buildings and stock of these starts:',
+    copyAskSeat: '{player}: {buildings} besides the headquarters and {people}.',
+    copyAskReplace: 'Replace the starts',
+    copiedGiven: counted(
+      'People, buildings and stock went to {count} player.',
+      'People, buildings and stock went to {count} players.',
     ),
     askLinks: counted(
       '{count} link to it goes: a home, a workplace, a crew or a family.',

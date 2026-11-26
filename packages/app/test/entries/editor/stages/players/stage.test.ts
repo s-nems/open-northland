@@ -143,6 +143,14 @@ const drawn = () => Promise.resolve();
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
+  // jsdom has no modal dialogs: the asking dialogs open and close as the browser's do.
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -388,6 +396,64 @@ describe('the Players stage', () => {
     expect(countLine()).toContain(words.players.count.started);
   });
 
+  it("a copy over another player's start asks first with its counts, and the toast counts kits and papers apart", async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'building', hx: 150, hy: 150, seat: 1, house: HQ, level: 0 },
+      { id: 'u3', kind: 'person', hx: 152, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
+      { id: 'u4', kind: 'person', hx: 154, hy: 150, seat: 1, tribe: 'viking', job: 'woman' },
+    ];
+    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'yellow')];
+    const { model, toasts } = await open({ seats, units }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    click(control('start.copy') as Element);
+    const asked = document.querySelector('.editor-dialog');
+    expect(asked?.textContent).toContain('gracz 1 (czerwony): 0 budynków poza kwaterą główną i 2 osoby.');
+    expect(model.main.script.units).toHaveLength(units.length);
+    click(asked?.querySelector('.on-button--primary') as Element);
+    await drawn();
+    expect(model.main.script.units.filter((unit) => unit.seat === 1)).toHaveLength(1);
+    expect(toasts.at(-1)?.text).toBe(
+      'gracz 0 (niebieski): start skopiowany. Miejsca startów na mapie się nie zmieniły. ' +
+        'Ludzie, budynki i zapasy trafiły do 1 gracza. ' +
+        'Tylko papiery i zakazy mapy trafiły do 1 gracza bez kwatery głównej.',
+    );
+  });
+
+  it('the headquarters removal tells the stock that goes and the rules that count the start, linked beside the kit', async () => {
+    const stock = [
+      { good: 'wood', count: 100 },
+      { good: 'stone', count: 26 },
+    ];
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0, stock }];
+    const counting = { op: 'BuildHouses', player: 0, houseType: 'house', amount: 3, buildings: 'untagged' };
+    const rule = {
+      id: 'r1',
+      active: true,
+      visible: false,
+      require: 'all',
+      conditions: [counting],
+      actions: [],
+    };
+    const { model } = await open(
+      { seats: [seatRow(0, 'blue')], units, folders: [{ id: 'f1', rules: [rule] }] },
+      'skirmish',
+    );
+    click(control('seat.0.number') as Element);
+    await drawn();
+    const counters =
+      '1 reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.';
+    expect(control('start.counters.rule')?.closest('p')?.textContent).toContain(counters);
+    click(control('start.buildings.0.remove') as Element);
+    const asked = document.querySelector('.editor-dialog');
+    expect(asked?.textContent).toContain('126 towarów z magazynu kwatery znika.');
+    expect(asked?.textContent).toContain(counters);
+    click(asked?.querySelector('.on-button--primary') as Element);
+    await drawn();
+    expect(model.main.script.units).toHaveLength(0);
+  });
+
   it("„Przestaw” moves a start's units together by its headquarters' offset as one step", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
@@ -439,6 +505,12 @@ describe('the Players stage', () => {
     const modest = control('start.kit.modest') as HTMLElement;
     modest.focus();
     click(modest);
+    await drawn();
+    // A start changed by hand is replaced only once the author says so, told what goes.
+    const asked = document.querySelector('.editor-dialog');
+    expect(asked?.textContent).toContain('Start ma 0 budynków poza kwaterą główną i 99 osób.');
+    expect(women()).toBe(99);
+    click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();
     expect(document.activeElement).toBe(control('start.kit.modest'));
     expect(women()).toBe(10);

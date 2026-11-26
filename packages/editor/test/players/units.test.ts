@@ -1,6 +1,6 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { removalEffects, replaceUnits, withoutUnits } from '../../src/players/units.js';
+import { removalEffects, replaceUnits, untaggedCounters, withoutUnits } from '../../src/players/units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
@@ -112,5 +112,37 @@ describe('units of a seat', () => {
       refused: 'taken',
       by: theirs,
     });
+  });
+
+  it("finds the rules that count or find a seat's units without a group", () => {
+    const rule = (id: string, conditions: readonly unknown[]) => ({
+      id,
+      active: true,
+      visible: false,
+      require: 'all',
+      conditions,
+      actions: [],
+    });
+    const houses = (player: number, buildings: string) => ({
+      op: 'BuildHouses',
+      player,
+      houseType: 'house',
+      amount: 3,
+      buildings,
+    });
+    const script = scriptOf([], {
+      folders: [
+        {
+          id: 'f1',
+          rules: [
+            rule('r1', [houses(0, 'untagged')]),
+            rule('r2', [houses(1, 'untagged')]),
+            rule('r3', [houses(0, 'g1')]),
+            rule('r4', [{ op: 'FindPosByHumans', people: 'untagged', area: 'a1' }]),
+          ],
+        },
+      ],
+    });
+    expect(untaggedCounters(script, 0)).toEqual(['r1', 'r4']);
   });
 });

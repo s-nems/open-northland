@@ -308,10 +308,12 @@ export const players = {
     askKeep: 'Abbrechen',
     copy: 'Start den anderen Spielern kopieren',
     copyNote:
-      'Kopiert Leute, Gebäude, Vorräte, Briefe und Kartenverbote. Die Plätze der Starts auf der Karte und die Handelsangebote bleiben, wo sie sind.',
-    copied:
-      'Start ({player}) den anderen Spielern kopiert: {count}. Die Plätze auf der Karte blieben gleich.',
-    copiedUnplaced: 'Spieler ohne Start bekamen nur die Briefe und Kartenverbote: {count}.',
+      'Ersetzt Leute, Gebäude und Vorräte der Starts der anderen Spieler durch eine Kopie dieses Starts und gibt ihnen dieselben Briefe und Kartenverbote. Die Plätze der Starts auf der Karte und die Handelsangebote bleiben, wo sie sind.',
+    copied: '{player}: Start kopiert. Die Plätze der Starts auf der Karte blieben gleich.',
+    copiedUnplaced: counted(
+      'Nur die Briefe und Kartenverbote gingen an {count} Spieler ohne Hauptquartier.',
+      'Nur die Briefe und Kartenverbote gingen an {count} Spieler ohne Hauptquartier.',
+    ),
     copiedSkipped: 'Ausgelassene Gebäude, die der Stamm eines anderen Spielers nicht hat: {count}.',
     noHeadquarters:
       'Der Spieler hat kein Hauptquartier, also gibt es keinen Start zum Versetzen und keine Ausstattung zum Wechseln.',
@@ -320,6 +322,29 @@ export const players = {
     outside: counted(
       '{count} Einheit des Spielers außerhalb des Starts bleibt, wo sie ist: die Änderungen am Start versetzen, ersetzen oder kopieren sie nicht.',
       '{count} Einheiten des Spielers außerhalb des Starts bleiben, wo sie sind: die Änderungen am Start versetzen, ersetzen oder kopieren sie nicht.',
+    ),
+    kitAskTitle: 'Start durch die Ausstattung ersetzen?',
+    kitAskText:
+      'Der Start hat {buildings} neben dem Hauptquartier und {people}. Die Ausstattung „{kit}“ ersetzt sie durch ihre eigenen Leute, Gebäude und Vorräte.',
+    kitAskReplace: 'Durch die Ausstattung ersetzen',
+    buildingsCount: counted('{count} Gebäude', '{count} Gebäude'),
+    peopleCount: counted('{count} Person', '{count} Personen'),
+    counters: counted(
+      '{count} Regel zählt Einheiten dieses Spielers ohne Gruppe, also ändert eine Änderung am Start, was sie zählt.',
+      '{count} Regeln zählen Einheiten dieses Spielers ohne Gruppe, also ändert eine Änderung am Start, was sie zählen.',
+    ),
+    countersFirst: 'Die erste davon:',
+    stockGoes: counted(
+      '{count} Ware aus dem Lager des Hauptquartiers verschwindet.',
+      '{count} Waren aus dem Lager des Hauptquartiers verschwinden.',
+    ),
+    copyAskTitle: 'Die Starts der anderen Spieler ersetzen?',
+    copyAskText: 'Die Kopie ersetzt Leute, Gebäude und Vorräte dieser Starts:',
+    copyAskSeat: '{player}: {buildings} neben dem Hauptquartier und {people}.',
+    copyAskReplace: 'Starts ersetzen',
+    copiedGiven: counted(
+      'Leute, Gebäude und Vorräte gingen an {count} Spieler.',
+      'Leute, Gebäude und Vorräte gingen an {count} Spieler.',
     ),
     askLinks: counted(
       '{count} Verbindung zu ihm fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
