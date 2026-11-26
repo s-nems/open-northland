@@ -323,7 +323,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | done |
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | done |
-| M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
+| M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | done |
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | done |
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | done |
@@ -485,38 +485,6 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   (`documents.ts`, the handle every comparer reads) and the room cache key
   (`<mapId>:<fingerprint>:<origin>`, `cache.ts`). If the listing fingerprint gains `subMaps`, every one
   of them must hash the same, or no joined catalogue map installs and no room matches.
-
-#### M1-08b Per-document writes in the map stores (medium)
-Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
-reaches the page as a reason it can name.
-- Scope: `packages/app/src/content/map-source/store.ts` and `storage.ts`: a store operation that
-  replaces named documents of one stored map and its record in one transaction, without the
-  delete-all of `dropInTxn` before the write; `packages/desktop/src/maps/store.ts`: the same as one
-  commit, a new generation folder with the changed files written, every unchanged file hard-linked
-  from the live generation, each written file flushed with `fsync` before the manifest rename, one live
-  generation kept; the IPC for it in `packages/desktop/src/maps/channels.ts`, `src/preload.ts`,
-  `src/window/create.ts` and `packages/app/src/view/platform/desktop-bridge.ts`, both sides in one
-  commit. Assets are immutable and never rewritten by an autosave: a write names them only when they
-  are added. A full disk or quota reaches the page as one recognisable error on both platforms:
-  `QuotaExceededError` and `MapStorageFullError` on web, and on desktop a typed failure the app maps to
-  the same error, since an IPC rejection keeps only its message and `ENOSPC` arrives today as a plain
-  `Error` that `localImportMessage` (`packages/app/src/entries/main-menu/catalogue/local-import.ts`)
-  reads as a generic failure. The record and manifest versions bump with their fixtures if their
-  layouts change. Not: the editor's save (M2-07), the save states (M9-01).
-- From the recording decision: [lane-encoding.md](research/lane-encoding.md) measured writes and
-  quota with 16 MiB of assets; a write timing taken here uses 24 MiB, the map cap.
-- From M0-S6, worth carrying into the tests: a stored map survives a refused write whole, checked
-  against a store whose space is really used up (a small disk image for the desktop store and for a
-  browser profile, since the DevTools quota override has no effect in Chromium 158).
-- Verify: standard gates, `npm run test:desktop`, `npm run test:content`; unit tests in
-  `packages/app/test/content/map-source/store.test.ts` and `packages/desktop/test/maps/store.test.ts`
-  that a one-document write leaves the other files byte-equal and a refused write leaves the stored
-  map whole.
-
-- From M1-08: the installed record is version 5 (it names `mapFormat`) and the desktop manifest
-  version 4 (`.sub-*` suffixes). A manifest of an older version reads as empty, so the desktop drops
-  its retained local-import sources with it and the player imports those maps again; the web store
-  drops the old records but keeps the local sources, which rebuild. A bump here does the same.
 
 #### M1-09 v1 fixture and remaining format contracts (small)
 Goal: the first fixture of the migration chain and the contract text that goes with it.
