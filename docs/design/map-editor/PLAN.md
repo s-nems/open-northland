@@ -936,9 +936,12 @@ including failure.
   the library all the same. A refused write (`MapStorageFullError`, `InstalledMapChangedError` or
   another failure) leaves the stored map wholly the previous one, so a retry repeats the same write;
   `fullStoreText` (`entries/main-menu/catalogue/local-import.ts`) is the text a full store shows today.
-- From M2-07: a copy keeps the original map's title (`packages/editor/src/io/copy.ts`
-  `copyAsEditorMap`), so the library can hold two maps of one name; naming a copy belongs here.
-  An editor map is removed from the catalogue's installed list only after a question that names it.
+- From M2-07: a copy takes „{nazwa} (kopia)” at its first save and a further copy of that name the
+  next free number (`entries/editor/save/copy-name.ts`, the words in `mapCatalogue.copyName`).
+  Left for the owner here: whether the first save asks for a name; „Zapisz do pliku” and „Otwórz
+  Moje mapy” in the failure popover; whether removing an editor map lives only in „Moje mapy” (the
+  catalogue's installed list removes one today, after a question that names it); grouping the copies
+  of a campaign and showing which map a copy was made from (`meta.origin.copyOf`).
 
 From the design audit: the map name in the top bar is an inline field (UI.md, top bar); library cards have the bin kept 30 days with „Przywróć” in the toast, „Powiel”, „Zagraj” and the two orders (UI.md, library); a card has no rename, the name is edited in the top bar and in the texts stage. This package removes `shell.libraryNotBuilt`.
 
@@ -970,6 +973,8 @@ back in the pause menu to the same stage.
 - From M7-05: an editor page's picture and recording, set in its slots, show and play in the match's
   book once the documents and the files of `model.assetFiles` reach it: the book reads both by asset
   id, as the match probe of the M7-05 report shows on a rewritten shipped map.
+- From M2-07: the game offers no way back to the editor from a match on an editor map yet; the way
+  back belongs here.
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
