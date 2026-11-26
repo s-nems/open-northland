@@ -95,6 +95,7 @@ export {
   type Folder,
   type Group,
   LAST_FIGHT_TRACK,
+  LOCK_LINE_KEYS,
   NO_GOAL_TEXT,
   type Place,
   type RawSection,

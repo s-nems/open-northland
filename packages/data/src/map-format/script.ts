@@ -46,6 +46,13 @@ export const SEAT_LINE_KEYS = {
 } as const;
 /** The `[playermisc]` line of a `noFirstSeenMessage` lock. */
 export const FIRST_SEEN_KEY = 'noseenfirstmessage';
+/** The `[playermisc]` line each lock of a pair is read from and lowers to. */
+export const LOCK_LINE_KEYS = {
+  notChangeable: 'relationnotchangeable',
+  hide: 'relationhide',
+  hideDetails: 'relationhidedetails',
+  noFirstSeenMessage: FIRST_SEEN_KEY,
+} as const;
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
 export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
 

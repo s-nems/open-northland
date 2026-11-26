@@ -8,6 +8,7 @@ import {
 } from '@open-northland/data';
 import {
   FIRST_SEEN_KEY,
+  LOCK_LINE_KEYS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type RawSection,
@@ -47,12 +48,6 @@ const SEAT_CONTROLS = { none: 'none', human: 'human', ai: 'computer' } as const 
   PlayerType,
   SeatControl
 >;
-/** The `[playermisc]` key of each lock a relation row of the script makes. */
-const LOCK_KEYS = {
-  notChangeable: 'relationnotchangeable',
-  hide: 'relationhide',
-  hideDetails: 'relationhidedetails',
-} as const;
 /** The seat lines the game reads from `misc` today. */
 const GAME_READ_KEYS: ReadonlySet<string> = new Set([SEAT_LINE_KEYS.name, SEAT_LINE_KEYS.neverDies]);
 /** The seat field each `[playermisc]` name line and flag line sets. */
@@ -122,7 +117,7 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
     else if (locks.has(`${kind}:${a}:${b}`)) tally.dropped('repeatedRow');
     else locks.set(`${kind}:${a}:${b}`, { kind, a, b });
   };
-  for (const { kind, a, b } of script.relationFlags) lock(kind, LOCK_KEYS[kind], a, b);
+  for (const { kind, a, b } of script.relationFlags) lock(kind, LOCK_LINE_KEYS[kind], a, b);
 
   for (const line of script.misc) {
     const left = seatLine(context, line, seats, lock);
