@@ -1,7 +1,9 @@
 import { MapsIndex } from '@open-northland/data';
+import { decodeTerrain } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
+import { mapsIndexEntry } from '../src/index-entry.js';
 import { treeOf } from './support/folder.js';
 import { CONVERSION_VIEW, mapDat, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
@@ -19,6 +21,8 @@ const ARENA = {
   'text/pol/strings.ini': '[text]\nstring "Arena"\nstring "Dwóch na dwóch."\nstring "Ragnar"\n',
 };
 const OPTIONS = { tables: TABLES, opus: testOpus, provenance: 'mod', rootName: 'arena' } as const;
+/** An asset id the meta names its menu picture by and a page its recording by. */
+const ASSET = '0123456789abcdef';
 
 describe('mapsIndexEntry', () => {
   it("lists a converted map off its documents, its seats as the game's lobby reads them", async () => {
@@ -41,6 +45,41 @@ describe('mapsIndexEntry', () => {
       multiplayerOnly: true,
     });
     expect(MapsIndex.parse([index])).toEqual([index]);
+  });
+
+  it('lists the menu picture, the narrated languages, the campaign place, the mode and the room defaults', async () => {
+    const map = await convertMapFolder(treeOf(ARENA), '', OPTIONS);
+    const { meta, strings, briefing } = map.documents;
+    const mode = { of: 'arena_base', name: { pol: 'Ragnarok' }, detail: { pol: 'Bogowie walczą.' } };
+    const roomDefaults = { oreYield: 3 } as const;
+    const listing = { ...meta.listing, campaign: { campaign: 2, mission: 5 }, mode, roomDefaults };
+    const voiced = {
+      id: 'pg1' as const,
+      label: 'Strona 1',
+      converted: {},
+      voices: { eng: { 1: ASSET }, pol: { 1: ASSET } },
+    };
+    const row = mapsIndexEntry({
+      provenance: { kind: 'mod', folder: 'arena' },
+      terrain: decodeTerrain(map.terrainDocument),
+      script: map.scriptDocument,
+      documents: {
+        strings,
+        meta: { ...meta, picture: ASSET, listing },
+        briefing: { ...briefing, pages: [voiced] },
+      },
+      content: TABLES.lowering,
+      minimap: true,
+    });
+    expect(row).toMatchObject({
+      picture: ASSET,
+      minimap: true,
+      narration: ['pol', 'eng'],
+      campaign: { campaignId: 2, missionId: 5 },
+      mode,
+      roomDefaults,
+    });
+    expect(MapsIndex.parse([row])).toEqual([row]);
   });
 
   it('refuses a map whose script the content cannot lower, as the game would', async () => {
