@@ -14,9 +14,16 @@ import { node } from '../dom.js';
 import { importMenu } from './import-menu.js';
 import { isImportedMainMap } from './model.js';
 
+/** The text of a store with no room left, which every refusal of a map for want of space shows; null
+ *  for any other failure. */
+export function fullStoreText(error: unknown): string | null {
+  return error instanceof MapStorageFullError ? messages().mapCatalogue.localImport.full : null;
+}
+
 export function localImportMessage(error: unknown): { text: string; full: boolean } {
   const text = messages().mapCatalogue.localImport;
-  if (error instanceof MapStorageFullError) return { text: text.full, full: true };
+  const full = fullStoreText(error);
+  if (full !== null) return { text: full, full: true };
   if (error instanceof LocalImportError || error instanceof MapImportError) {
     const failure = error instanceof LocalImportError ? error.failure : error.kind;
     const lines = {

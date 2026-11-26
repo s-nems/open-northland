@@ -7,7 +7,7 @@ import {
   pickedFolder,
 } from '../../../src/content/local-import/picker.js';
 import { MapStorageFullError } from '../../../src/content/map-source/installed.js';
-import { localImportMessage } from '../../../src/entries/main-menu/catalogue/local-import.js';
+import { fullStoreText, localImportMessage } from '../../../src/entries/main-menu/catalogue/local-import.js';
 import { messages } from '../../../src/i18n/index.js';
 
 function picked(path: string): File {
@@ -70,5 +70,8 @@ describe('local map input', () => {
     const text = messages().mapCatalogue.localImport;
     expect(localImportMessage(new LocalImportError('no-map', 'decoder details')).text).toBe(text.noMap);
     expect(localImportMessage(new MapStorageFullError())).toEqual({ text: text.full, full: true });
+    // A catalogue download a full store refuses shows the same text.
+    expect(fullStoreText(new MapStorageFullError())).toBe(text.full);
+    expect(fullStoreText(new Error('a download failure'))).toBeNull();
   });
 });

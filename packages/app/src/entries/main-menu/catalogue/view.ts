@@ -26,7 +26,7 @@ import { catalogueDetail } from './detail.js';
 import { catalogueEntryDetails } from './entry-details.js';
 import { catalogueFilters } from './filters.js';
 import { installedPane } from './installed.js';
-import { localImportControls } from './local-import.js';
+import { fullStoreText, localImportControls } from './local-import.js';
 import {
   type CatalogueRow,
   catalogueRows,
@@ -411,7 +411,7 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
         });
       })
       .catch((error: unknown) => {
-        if (!scope.signal.aborted) failures.set(id, errorText(error));
+        if (!scope.signal.aborted) failures.set(id, fullStoreText(error) ?? errorText(error));
       })
       .finally(() => {
         downloads.delete(id);
