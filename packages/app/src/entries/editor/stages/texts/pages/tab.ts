@@ -202,8 +202,6 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       besidePreview = !besidePreview;
       placePreview();
       editor.focusPreview();
-      // Once the new layout stands, the book is set at the size its box has now.
-      requestAnimationFrame(() => book.resized());
     },
     converted: {
       replace,

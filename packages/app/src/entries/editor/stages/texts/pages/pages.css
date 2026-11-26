@@ -283,8 +283,8 @@
    stays in it, off the notes. */
 .on-hud .editor-pages__book {
   position: relative;
-  width: 100%;
-  max-height: calc(100cqh - 96px);
+  /* As wide as its column, or as the column's height lets a spread of this shape be. */
+  width: min(100%, (100cqh - 96px) * 990 / 620);
   aspect-ratio: 990 / 620;
   margin: 6px 0;
   overflow: hidden;

@@ -1062,7 +1062,7 @@ list left (300 px, 250 px under 1500 px wide) and detail right; the other tabs a
 | Control | Label | Behaviour |
 | --- | --- | --- |
 | Required language | „Polski wymagany” | Not a button. The required language cannot be removed or changed in the first version. |
-| Language chip | „English 10 brakuje” or „English ✓ komplet” | The language's own name as the game's settings list it. The count is the number of missing texts, the same number as the Check row and the „Tylko brakujące” list. Click opens „Teksty reguł” with „Tylko brakujące” on for that language; a second click turns the filter off. |
+| Language chip | „English 10 brakuje” or „English ✓ komplet” | The language's own name as the game's settings list it. The count is the number of missing texts, the same number as the Check row and the „Tylko brakujące” list, plus the paragraphs of converted briefing pages emptied in the language. Click opens „Teksty reguł” with „Tylko brakujące” on for that language; a second click turns the filter off. The chips are one tab stop: the arrows, Home and End walk them and Delete removes the one the keyboard is on. |
 | Remove (x on the chip) | tooltip „Usuń język” | With nothing translated it removes at once. Otherwise a dialog: „Zniknie 39 przetłumaczonych tekstów i przypisanie 1 nagrania lektora (pliki zostają w zakładce Pliki)”, buttons „Anuluj”, „Usuń język”. One undo step. |
 | Add | „Dodaj język” | Popover listing the game's languages not yet in the map. The new language starts empty and becomes the second column. The format stores no language list: a language is part of the map once one text carries it, so an added language without any text lasts only for the editor session. Disabled when all are added. |
 | Second column | „Pokaż obok:” select | „tylko Polski” or one optional language. Decides the second column in every tab. A view choice for the editor session, not an undo step and not stored in the map. |
@@ -1155,10 +1155,13 @@ this table edit the same record.
   then one row per page: name, state („strona edytora”, „brakuje tłumaczenia: English”, „z
   przekonwertowanej mapy”) and the number of rules that show it („bez reguł”). A converted page whose
   label the conversion made up, the number of a page without a title („Strona 70”) or a title repeated
-  with „(2)”, reads with the first rule that shows it: „Strona 70 (reguła #19 „Bakshish_seenWar”)”,
-  with „i inne” when more rules do. The addition is shown only, never stored, and goes once the author
-  names the page; „Pliki” names the page the same way. A name takes two lines of the list and stands
-  whole in the row's tip.
+  with „(2)”, shows the first rule that shows it on a line of its own under the name: „reguła #19
+  „Bakshish_seenWar””, with „i inne” when more rules do. The line is shown only, never stored, and goes
+  once the author names the page; „Pliki” names the page „Strona 70 (reguła #19 „Bakshish_seenWar”)”,
+  and a sub-map's page after the sub-map's title.
+- „Szukaj stron” above the rows lists the pages whose name, rules or words in the two shown languages
+  hold every typed word, with „Pasuje 4 z 68 stron.”; the open page stays open. The search of „Teksty
+  reguł” says in its tip that the text of briefing pages is searched here.
 - Page editor, one layout for every page made in the editor: page name in the header (the page's
   `label`, how rules pick the page; the player never sees it; required and unique, so a new page is
   „Strona 1”, „Strona 2” and so on; a rename travels to every rule), „Tytuł (najwyżej
@@ -1168,25 +1171,60 @@ this table edit the same record.
   right, the book's narration row playing the recording, and under the book „Lektor czyta tę stronę
   po polsku.” when a recording is set in the language the page reads in, or „Gracz czyta tę stronę po
   angielsku bez lektora.” when the page has recordings only in other languages. A PL / EN switch picks
-  the preview language; a missing translation falls back to Polish, as in the game.
+  the preview language; a missing translation falls back to Polish, as in the game. Beside a form
+  longer than the column the preview stays in view. Where the window is too narrow for the list, the
+  form and the book side by side (1366 px), „Podgląd obok” beside the page's name shows the book
+  beside the form in place of the list, and the list again on a second press; the keyboard stays on
+  the button. A view choice of the session.
 - „Używają jej reguły”: links to each rule at its „pokaż odprawę” slot, with a trail back. With none:
   „Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy.”
 - „Usuń”: at once when no rule shows the page; otherwise a dialog lists the rules, whose slots become
   empty and appear in Sprawdzenie under „Blokuje grę”.
-- A page of a converted map keeps its own layout, and its words are the author's: under a note that
-  says so, each of its paragraphs is a field of its own, „Tytuł” for one set as a title and „Akapit 1”,
-  „Akapit 2” for the others, with the second language's paragraph of the same place beside it, and a
-  line between them where the page shows a picture, a view of the map or starts a recording. A field
-  writes that paragraph alone, trimmed, in one undo step („tekst odprawy”, in another language
-  „tłumaczenie tekstu”); the page's blocks, pictures, views, colours, alignment and recordings stay as
-  they are. An emptied paragraph stays in the page without text. A shown language the page holds no
-  blocks in gets a line saying so and no fields. The page's name is editable as any page's. The preview
-  is marked approximate.
-- „Zastąp stroną edytora” gives a converted page the editor's layout (title, text, first picture and
-  each language's first recording kept). It asks first: the dialog says what stays, lists what this
-  page loses by count (views of the map, further pictures, further recordings, coloured paragraphs,
-  aligned paragraphs, links to other pages) or that it loses nothing but its layout, opens on
-  „Anuluj”, and its primary button is „Zastąp stronę”. One undo step.
+- A page of a converted map keeps its own layout, and its words are the author's. Under a note that
+  says so:
+  - Each paragraph is a field of its own, „Tytuł” („Tytuł 2” for a further heading) or „Akapit 1”,
+    „Akapit 2”, numbered within its language; the caption with the language is the field's accessible
+    name. A field writes that paragraph alone, trimmed, in one undo step („tekst odprawy”, in another
+    language „tłumaczenie tekstu”); the page's blocks, pictures, views, colours, alignment and
+    recordings stay as they are.
+  - The second language's paragraph stands beside one only where the page's own blocks say it is the
+    same paragraph: between two blocks both languages hold (a picture, a view, a callback, empty
+    lines), where both hold as many paragraphs of the same styles. In any other stretch the second
+    language's paragraphs follow the first one's, each alone under its own caption. The editor never
+    shows a pairing the page does not support.
+  - Between the paragraphs a line says what the page does there: „Obraz 2 z 6” with the picture
+    small, „Nagranie lektora: {nazwa pliku}”, „Widok mapy”, „Widok gry przesuwa się na pole x 40,
+    y 60” (or on the people, vehicles or buildings of a group). A picture's and a recording's line
+    has „Pokaż w Plikach”, which opens „Pliki” with the keyboard on that file's row; the row's „Gdzie
+    używany” leads back, since a trail leaves on its own stage.
+  - One paragraph is one block: a text with an empty line inside is refused with a line under the
+    field („Akapit nie może mieć pustej linii w środku…”), the field takes its former text, and the
+    line goes with the next text the field takes. A single line break stays, as the page holds them.
+  - An emptied paragraph stays in the page without text; the field says „pusty akapit: gracz nic tu
+    nie zobaczy”, the book passes over it without changing the gaps around it, and the language's
+    chip counts it as missing, so it never reads „komplet”. A chip that misses only such paragraphs
+    opens the first of them.
+  - A shown language the page holds no blocks in gets a line at the top: „English: tej strony nie ma
+    w tym języku. Gracz zobaczy ją w języku Polski.” with „Zacznij tłumaczenie z układu: Polski”,
+    which in one undo step („początek tłumaczenia strony: English”) copies the blocks of the language
+    the player gets, with their layout, pictures, views and the places of their recordings, and
+    empties the paragraphs; the keyboard lands on the first of them.
+  - A page of eight paragraphs or more has „Szukaj w akapitach tej strony”: it shows the paragraphs
+    that hold every typed word in either shown language, with „Pasuje 4 z 47 akapitów.”, and nothing
+    between them.
+  - The keyboard in a paragraph turns the book to the spread that shows it, in that paragraph's
+    language. Esc puts the stored text back; Esc in a field that holds nothing typed leaves it for
+    the page's row, or for „Podgląd obok” while the list is away.
+  - The page's name is editable as any page's. The preview says it is approximate only on a page
+    that shows a view of the map, which the editor's book does not draw.
+- „Zastąp stroną edytora” gives a converted page the editor's layout. It asks first: the dialog names
+  what stays and only what this page holds of it („Zostaną: tytuł, tekst i pierwszy obraz.”), then
+  lists what the page loses, each by its count: views of the map, moves of the game view, further
+  pictures (a picture shown again counted again), further recordings, further headings (which become
+  plain text), coloured paragraphs, centred, justified and right-aligned paragraphs („47
+  wyśrodkowanych akapitów stanie przy lewej krawędzi”), links to other pages; or that it loses
+  nothing but its layout. It opens on „Anuluj”, and its primary button is „Zastąp stronę”. One undo
+  step.
 - Empty state: Potyczka says a skirmish needs no briefing; Scenariusz explains what a briefing is and
   what the two buttons do.
 
@@ -1221,10 +1259,16 @@ this table edit the same record.
   pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
   „Nagranie „wstep.wav” po konwersji ma 1,8 MiB, limit to 1,5 MiB (około 6,5 minuty). Skróć je albo
   podziel.”; „Plik nie mieści się w limicie mapy: 23,8 MiB zajęte, ten ma 0,6 MiB, limit 24,0 MiB.”
-- A file's name: the name it was uploaded under this session; else, since the map stores no file
-  names, where it is used first: „obraz mapy”, „{strona}: obraz”, „{strona}: nagranie (Polski)”, with
-  „obraz 2 z 6” where the page shows several pictures or plays several recordings in that language;
-  else its kind and its number among the map's files („obraz nr 12”). Never its hash.
+- A file's name, since the map stores no file names: where it is used first, „obraz mapy”,
+  „{strona}: obraz”, „{strona}: nagranie (Polski)”, with „obraz 2 z 6” where the page shows several
+  pictures or plays several recordings in that language (recordings in the order the page plays
+  them), so a place keeps its name when another file takes it; else the name it was uploaded under
+  this session; else its kind and its number among the map's files („obraz nr 12”). Never its hash.
+  A row named by its place shows the name the file was uploaded under as a second line. A picture's
+  row shows the picture small once the row is in view.
+- A file added on „Pliki” takes the keyboard on its row, scrolled into view. An undo or redo of a
+  step of the list (a file added, removed, put in another's place) stays on „Pliki” with the
+  keyboard on the row of the file that came, or on the row in the place of one that went.
 - File table: name with a kind glyph, kind, size (a recording also shows its size before conversion),
   „Gdzie używany” as links to the tab and page, then „Podgląd” or „Odtwórz” (unavailable, with the
   reason, for a file the editor holds no bytes of), „Zastąp” (keeps every use; the row says

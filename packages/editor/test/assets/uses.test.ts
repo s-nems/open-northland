@@ -47,9 +47,14 @@ describe('the uses of a file', () => {
               label: each.label,
               converted: {
                 pol: [picture(VOICE_PL), picture(PICTURE), picture(VOICE_PL)],
-                eng: [picture(PICTURE), picture(VOICE_EN)],
+                eng: [
+                  picture(PICTURE),
+                  { kind: 'callback', args: [2000, 2, 0] },
+                  picture(VOICE_EN),
+                  { kind: 'callback', args: [2000, 1, 0] },
+                ],
               },
-              voices: { eng: { '1': VOICE_EN, '2': VOICE_PL } },
+              voices: { eng: { '1': VOICE_EN, '2': VOICE_PL, '9': PICTURE } },
             },
     );
     model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
@@ -63,6 +68,11 @@ describe('the uses of a file', () => {
       [[2, 3]],
       [[3, 3]],
     ]);
-    expect([VOICE_EN, VOICE_PL].map((id) => placed(id, 'eng'))).toEqual([[[1, 2]], [[2, 2]]]);
+    // The page plays clip 2 before clip 1; clip 9, which no callback speaks, comes last.
+    expect([VOICE_PL, VOICE_EN, PICTURE].map((id) => placed(id, 'eng'))).toEqual([
+      [[1, 3]],
+      [[2, 3]],
+      [[3, 3]],
+    ]);
   });
 });

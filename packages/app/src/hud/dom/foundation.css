@@ -5889,6 +5889,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   column-gap: 60px;
   column-fill: auto;
   font: 400 14px / 1.5 var(--font-body);
+  /* A word longer than a line breaks inside the page and never prints over the facing leaf. */
+  overflow-wrap: break-word;
 }
 .on-hud .on-book__window--blank .on-book__flow {
   visibility: hidden;

@@ -291,7 +291,7 @@ export const texts = {
     },
     columns: { name: 'File', kind: 'Kind', size: 'Size', uses: 'Used in' },
     kinds: { picture: 'picture', recording: 'recording' },
-    /** A file the map stores without a name, by the start of its id. */
+    /** A file nothing uses and no upload of this session named, by its place among the map's files. */
     unnamed: { picture: 'picture no. {number}', recording: 'recording no. {number}' },
     named: {
       mapPicture: 'map picture',
