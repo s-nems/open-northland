@@ -55,23 +55,25 @@ const saveState = () => {
   };
 };
 
-/** Renames the map and raises its middle cell as two steps of the history, as an author's edits are;
- *  answers the new title and the cell. */
+/** Renames the map by `suffix`, when one is given, and raises its middle cell, each a step of the
+ *  history as an author's edits are; answers the title and the cell. */
 const editMap = ({ suffix, height }) => {
   const { model, history } = window.__opennorthlandEditor;
   const language = model.meta.language;
   const title = `${model.meta.title[language] ?? Object.values(model.meta.title)[0]}${suffix}`;
-  const before = model.meta;
-  const after = { ...before, title: { ...before.title, [language]: title } };
-  model.setMeta(after, ['texts']);
-  history.record({
-    stage: 'texts',
-    subMap: null,
-    name: { key: 'texts.steps.mapName', params: {} },
-    bytes: 0,
-    apply: () => model.setMeta(after, ['texts']),
-    revert: () => model.setMeta(before, ['texts']),
-  });
+  if (suffix !== '') {
+    const before = model.meta;
+    const after = { ...before, title: { ...before.title, [language]: title } };
+    model.setMeta(after, ['texts']);
+    history.record({
+      stage: 'texts',
+      subMap: null,
+      name: { key: 'texts.steps.mapName', params: {} },
+      bytes: 0,
+      apply: () => model.setMeta(after, ['texts']),
+      revert: () => model.setMeta(before, ['texts']),
+    });
+  }
   const { width, height: rows } = model.main.terrain;
   const col = Math.floor(width / 2);
   const row = Math.floor(rows / 2);
@@ -167,7 +169,8 @@ export async function passSave(pass) {
     fail(`save: a game map does not open as a copy the library lacks (${JSON.stringify(before)})`);
   if ((await page.evaluate(libraryRecords, DATABASE)).length > 0)
     fail('save: the library is not empty at the start');
-  await page.evaluate(editMap, { suffix: CHANGED_SUFFIX, height: RAISED_TO });
+  // Not renamed: the copy keeps the game map's title, so its first save gives it a copy name.
+  await page.evaluate(editMap, { suffix: '', height: RAISED_TO });
 
   // The first Ctrl+S of a copy says what the save will do and stores nothing yet.
   await page.keyboard.press('Control+s');
@@ -183,8 +186,7 @@ export async function passSave(pass) {
   const saved = await page.evaluate(saveState);
   // The first save names the copy as one: the top bar and the toast say the new name.
   const named = await page.evaluate(shownTitle);
-  const edited = `${before.title}${CHANGED_SUFFIX}`;
-  if (named.title === null || named.title === edited || !named.title.startsWith(edited))
+  if (named.title === null || named.title === before.title || !named.title.startsWith(before.title ?? ''))
     fail(`save: the first save does not name the map a copy (${JSON.stringify(named)})`);
   else if (named.bar !== named.title || !named.toast.includes(named.title))
     fail(`save: the top bar and the toast do not name the copy (${JSON.stringify(named)})`);
@@ -314,7 +316,8 @@ async function passHeldCopy(page, { fail, shot, removed, height }) {
       raised: model.main.terrain.lanes.elevation[middle],
     };
   });
-  if (!copy.stored || copy.raised !== height || JSON.stringify(copy.title) === JSON.stringify(before))
+  // The title the pass gave the map is the author's own, so the copy keeps it.
+  if (!copy.stored || copy.raised !== height || JSON.stringify(copy.title) !== JSON.stringify(before))
     fail(`save: the opened copy is not the stored map with the last edit (${JSON.stringify(copy)})`);
   await shot('save-as-new-opened');
 }

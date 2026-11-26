@@ -130,7 +130,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         desktopPort: () => null,
         stamp: () => SAVED,
         revision: storeRevision,
-        copyTitle: async (title) => title,
+        copyTitle: async () => null,
       });
       expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY.id });
 

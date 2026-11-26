@@ -6,7 +6,7 @@ import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
+import { loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
@@ -238,15 +238,12 @@ function mountMapView(
     stamp: saveStamp,
     revision: () => crypto.randomUUID(),
     history,
-    // A library the page cannot read leaves the first copy name.
+    // Against every map the game lists, its own and the library's; lists the page cannot read name none.
     copyTitle: async (title) => {
-      const records =
-        (await installedMapStore()
-          ?.list()
-          .catch(() => [])) ?? [];
+      const listed = await loadMapSources().catch(() => []);
       return copyTitle(
         title,
-        records.flatMap((record) => record.index.name ?? []),
+        listed.flatMap((source) => source.entry.name ?? []),
       );
     },
   });

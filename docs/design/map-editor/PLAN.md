@@ -934,8 +934,9 @@ including failure.
   the library all the same. A refused write (`MapStorageFullError`, `InstalledMapChangedError` or
   another failure) leaves the stored map wholly the previous one, so a retry repeats the same write;
   `fullStoreText` (`entries/main-menu/catalogue/local-import.ts`) is the text a full store shows today.
-- From M2-07: a copy takes „{nazwa} (kopia)” at its first save and a further copy of that name the
-  next free number (`entries/editor/save/copy-name.ts`, the words in `mapCatalogue.copyName`).
+- From M2-07: a copy whose title a listed map carries in every language takes „{nazwa} (kopia)” at
+  its first save and a further copy of that name the next free number; a copy renamed in any language
+  keeps its name (`entries/editor/save/copy-name.ts`, the words in `mapCatalogue.copyName`).
   Left for the owner here: whether the first save asks for a name; „Zapisz do pliku” and „Otwórz
   Moje mapy” in the failure popover; whether removing an editor map lives only in „Moje mapy” (the
   catalogue's installed list removes one today, after a question that names it); grouping the copies

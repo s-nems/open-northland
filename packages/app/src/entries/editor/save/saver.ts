@@ -32,8 +32,8 @@ export interface MapSaverDeps {
   /** The undo history every change of the model goes through, the copy's name too: undone back to
    *  its state at the last save, the map reads saved. Without it every change since that save counts. */
   readonly history?: History;
-  /** The title a copy of a map titled `title` takes in the library. */
-  readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title']>;
+  /** The title a copy of a map titled `title` takes among the listed maps; null keeps the title. */
+  readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title'] | null>;
 }
 
 /** What the top bar's save state shows. */
@@ -228,11 +228,12 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** Whether the open map has its name in the library: a copy takes its copy name at its first save. */
   let named = deps.stored;
   /** `copy` under its copy name; for the open copy's first save, its copy name put in the model as a
-   *  step of the history. */
+   *  step of the history. A title no listed map carries stays, and takes no step. */
   const nameCopy = async (copy: CopyStamp | undefined): Promise<CopyStamp | undefined> => {
-    if (copy !== undefined) return { ...copy, title: await deps.copyTitle(model.meta.title) };
-    named = true;
     const title = await deps.copyTitle(model.meta.title);
+    if (copy !== undefined) return title === null ? copy : { ...copy, title };
+    named = true;
+    if (title === null) return undefined;
     const next = { ...model.meta, title };
     if (deps.history === undefined) model.setMeta(next, ['texts']);
     else

@@ -114,14 +114,14 @@ export function directLink(
 }
 
 /** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given and
- *  names a copy as `copyTitle` does, by default under the map's own title. */
+ *  names a copy as `copyTitle` does, by default keeping the map's own title. */
 export function saverOf(
   model: MapModel,
   stored: boolean,
   connect: () => SaveLink,
   {
     history,
-    copyTitle = async (title) => title,
+    copyTitle = async () => null,
   }: Partial<Pick<MapSaverDeps, 'copyTitle'>> & {
     readonly history?: History;
   } = {},

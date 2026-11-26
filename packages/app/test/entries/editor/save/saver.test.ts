@@ -119,16 +119,19 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, OTHER_ID)).meta.identity.id).toBe(OTHER_ID);
   });
 
-  it('names a copy at its first save, and a further copy of the same name with the next number', async () => {
+  /** Copy names against the game's own map, which the copy was made of, and the library's maps. */
+  const listedNames = (storage: InstalledMapStorage) => async (title: MetaDocument['title']) =>
+    copyTitle(title, [
+      { pol: 'Dolina' },
+      ...(await createInstalledMapStore(storage, { budget: null }).list()).flatMap(
+        (record) => record.index.name ?? [],
+      ),
+    ]);
+
+  it("names a game map's copy at its first save, and a new map saved from it with the next number", async () => {
     const { storage, open } = watchedStorage();
-    const library = createInstalledMapStore(storage, { budget: null });
-    const named = async (title: MetaDocument['title']) =>
-      copyTitle(
-        title,
-        (await library.list()).flatMap((record) => record.index.name ?? []),
-      );
     const model = copiedModel();
-    const saver = saverOf(model, false, () => directLink(open), { copyTitle: named });
+    const saver = saverOf(model, false, () => directLink(open), { copyTitle: listedNames(storage) });
     expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID, title: { pol: 'Dolina (kopia)' } });
     expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Dolina (kopia)' });
@@ -136,11 +139,36 @@ describe('saving the open map into the web library', () => {
     await saver.save();
     expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
 
+    // „Zapisz jako nową mapę” of the stored map, whose title the library lists.
     expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toMatchObject({
       title: { pol: 'Dolina (kopia 2)' },
     });
     expect((await storedMap(storage, OTHER_ID)).meta.title).toEqual({ pol: 'Dolina (kopia 2)' });
     expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
+  });
+
+  it('keeps the name the author gave a copy before its first save, without a step of its own', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), { history, copyTitle: listedNames(storage) });
+    commitDocumentEdit(model, history, {
+      stage: 'texts',
+      subMap: null,
+      step: { key: 'texts.steps.mapName', params: {} },
+      swaps: [
+        {
+          document: 'meta',
+          base: model.meta,
+          next: { ...model.meta, title: { pol: 'Moja dolina' } },
+          parts: ['texts'],
+        },
+      ],
+    });
+    expect(await saver.save()).toMatchObject({ saved: true, title: { pol: 'Moja dolina' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Moja dolina' });
+    history.undo();
+    expect([model.meta.title, history.nextUndo]).toEqual([{ pol: 'Dolina' }, null]);
   });
 
   it('writes nothing and keeps the revision for an edit undone before the save', async () => {

@@ -41,11 +41,12 @@ function copyName(language: Language, name: string, number: number): string {
 }
 
 /**
- * The title a copy of a map titled `title` takes: each language's own copy name, the first copy
- * unnumbered and a further one under the lowest number no title in `taken` carries in any of the
- * title's languages.
+ * The title a copy of a map titled `title` takes among the titles of the listed maps (`taken`), or
+ * null when no listed map carries it in every one of its languages, so a name the author gave the
+ * copy in any language stays. A copy name is each language's own, the first copy unnumbered and a
+ * further one under the lowest number no listed map carries in any language.
  */
-export function copyTitle(title: Title, taken: readonly Title[]): Title {
+export function copyTitle(title: Title, taken: readonly Title[]): Title | null {
   const languages = LANGUAGES.filter((language) => title[language] !== undefined);
   const key = (language: Language, name: string): string => `${language}:${name}`;
   const used = new Set(
@@ -56,6 +57,8 @@ export function copyTitle(title: Title, taken: readonly Title[]): Title {
       }),
     ),
   );
+  const carried = taken.some((names) => languages.every((language) => names[language] === title[language]));
+  if (!carried) return null;
   const named = (number: number): [Language, string][] =>
     languages.map((language) => [
       language,
