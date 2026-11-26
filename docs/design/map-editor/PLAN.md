@@ -1899,6 +1899,11 @@ stores (FORMAT.md "Computer seats"), times in mm:ss.
   place picked on the map and named, as one step with the field. `slotPick` reads a rule line's
   field; a computer task's field needs its own small table into the same picks. New signals take
   `addSignal` (lowest free slot 0..99 among the signals).
+- From M6-07: the signal form (`stages/rules/signals/signal-form.ts`) lists the computer conditions
+  that wait for a signal (`signalWaits` in `signals/links.ts`: `onExternal` at the signal's slot) as
+  plain lines, each saying „nadany na starcie” and whether a rule the game plays sends it to that
+  seat, under the note `rules.signals.waitsLater`; make each line a link into the plan and drop the
+  note once the plan exists.
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
@@ -2093,6 +2098,11 @@ match-end setting. Produces the recipe pictures.
 - From M7-02: „Odprawa na start” in the list of the Odprawy tab (`stages/texts/pages/list.ts`) is
   disabled with the tip `rules.list.recipesNotBuilt`; it opens „Gotowe reguły” in Reguły with a trail
   back (UI.md "Tab „Odprawy”"). A recipe that shows a page writes it with `addPage`.
+- From M6-07: „Sklep” opens and prices its tribute with `addTributeOpening(script, strings, language,
+  opening, place, label)` (`rules/script/tributes.ts`): one rule, on at start, with `CreateTribute`
+  and one `AddTributeGoods` per good, at most `MISSION_TRIBUTE_GOODS`, the description written as a
+  new text; commit it with `commitScriptAndTextsEdit`. A form whose values are a draft for the session
+  until one button writes them is `stages/rules/signals/opening.ts`, built on the add-on controls.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
@@ -2360,6 +2370,10 @@ check with its stable id.
   ma na mapie”), and a mode of a map the game does not list.
 - From M7-03: unused files and the map's file budget come from `assetUses` and `assetBudget`
   (`@open-northland/editor/assets`); their rows land on the tab „Pliki” of Teksty i pliki.
+- From M6-07: candidate rows for tributes and signals: rules wait for or withdraw a tribute that no
+  rule opens (the tribute form says `rules.signals.neverOpened`), a computer condition waits for a
+  signal no rule the game plays sends to its seat, and an opening line asks for more than
+  `MISSION_TRIBUTE_GOODS` goods of one tribute (the game drops the rest).
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
