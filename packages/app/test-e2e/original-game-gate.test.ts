@@ -1,16 +1,14 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { libraryHead } from '../../ownership/test/support/memory-reader.js';
+import { startAppDevServer } from './dev-server.js';
 
 /** The browser build's original-game gate, in Chromium over the app's dev server. */
 
-const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SETTINGS_KEY = 'open-northland.settings';
 /** The dev server checks only when the URL asks; a release build always does. */
 const MENU_QUERY = '?lang=eng&sound=off&fullscreen=off&originalGameCheck';
@@ -22,36 +20,8 @@ let browser: Browser | undefined;
 let origin = '';
 let folders = '';
 
-/** A port the OS just handed out, so the server never takes the primary checkout's default one. */
-function freePort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const probe = createNetServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const address = probe.address();
-      probe.close(() =>
-        typeof address === 'object' && address !== null
-          ? resolvePort(address.port)
-          : reject(new Error('the port probe reported no TCP port')),
-      );
-    });
-  });
-}
-
 beforeAll(async () => {
-  const { createServer } = await import('vite');
-  // localhost can resolve to another checkout's listener on the same port.
-  server = await createServer({
-    root: APP_ROOT,
-    server: { host: '127.0.0.1', port: await freePort(), strictPort: true, open: false },
-    logLevel: 'warn',
-  });
-  await server.listen();
-  const address = server.httpServer?.address();
-  if (address === null || address === undefined || typeof address === 'string') {
-    throw new Error('the app dev server reported no TCP port');
-  }
-  origin = `http://127.0.0.1:${address.port}`;
+  ({ server, origin } = await startAppDevServer());
   browser = await chromium.launch({ args: ['--mute-audio'] });
   folders = await mkdtemp(join(tmpdir(), 'northland-gate-'));
 });
