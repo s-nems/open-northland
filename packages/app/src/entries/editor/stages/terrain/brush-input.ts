@@ -209,7 +209,7 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
   canvas.addEventListener(
     'lostpointercapture',
     (event) => {
-      if (open?.pointer !== event.pointerId) return;
+      if (open === null || open.pointer !== event.pointerId) return;
       if ((event.buttons & LEFT_HELD) === 0) end(null);
       else open.released = true;
     },

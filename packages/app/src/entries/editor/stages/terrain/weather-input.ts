@@ -7,7 +7,7 @@ const LEFT_HELD = 1;
 const RIGHT_HELD = 2;
 
 /** A side of a rectangle of nodes, by the corner field it moves. */
-export type RectSide = 'x0' | 'x1' | 'y0' | 'y1';
+type RectSide = 'x0' | 'x1' | 'y0' | 'y1';
 
 /** The cursor over a side: one that moves along the rows, or across them. */
 const SIDE_CURSOR: Readonly<Record<RectSide, string>> = {
@@ -18,7 +18,7 @@ const SIDE_CURSOR: Readonly<Record<RectSide, string>> = {
 };
 
 /** The rectangle from node `a` to node `b`, whichever corners they are. */
-export function rectBetween(a: Tile, b: Tile): NodeRect {
+function rectBetween(a: Tile, b: Tile): NodeRect {
   return {
     x0: Math.min(a.col, b.col),
     y0: Math.min(a.row, b.row),
@@ -28,7 +28,7 @@ export function rectBetween(a: Tile, b: Tile): NodeRect {
 }
 
 /** The side of `rect` node `at` lies on, within `reach` nodes of it and along it; the nearest. */
-export function sideAt(rect: NodeRect, at: Tile, reach: number): RectSide | null {
+function sideAt(rect: NodeRect, at: Tile, reach: number): RectSide | null {
   const within = (value: number, from: number, to: number) => value >= from - reach && value <= to + reach;
   if (!within(at.col, rect.x0, rect.x1) || !within(at.row, rect.y0, rect.y1)) return null;
   const sides: readonly (readonly [RectSide, number])[] = [
@@ -44,7 +44,7 @@ export function sideAt(rect: NodeRect, at: Tile, reach: number): RectSide | null
 }
 
 /** `rect` with `side` moved to node `at`, never past the opposite side. */
-export function movedSide(rect: NodeRect, side: RectSide, at: Tile): NodeRect {
+function movedSide(rect: NodeRect, side: RectSide, at: Tile): NodeRect {
   switch (side) {
     case 'x0':
       return { ...rect, x0: Math.min(at.col, rect.x1) };
@@ -57,20 +57,22 @@ export function movedSide(rect: NodeRect, side: RectSide, at: Tile): NodeRect {
   }
 }
 
-/** The index of the last of `rects` that holds node `at`, the one drawn over the others, or null. */
-export function rectAt(rects: readonly NodeRect[], at: Tile): number | null {
-  for (let index = rects.length - 1; index >= 0; index--) {
-    const rect = rects[index];
-    if (
-      rect !== undefined &&
-      at.col >= rect.x0 &&
-      at.col <= rect.x1 &&
-      at.row >= rect.y0 &&
-      at.row <= rect.y1
-    )
-      return index;
-  }
-  return null;
+const sizeOf = ({ x0, y0, x1, y1 }: NodeRect): number => (x1 - x0 + 1) * (y1 - y0 + 1);
+
+/**
+ * The area a click on node `at` selects when `selected` is selected: the smallest of the areas that
+ * hold the node, or, while one of them is selected, the next larger, round to the smallest again; so a
+ * repeated click on one spot reaches an area under a later, larger one. Null on free ground.
+ */
+function clickedArea(rects: readonly NodeRect[], at: Tile, selected: number | null): number | null {
+  const under = rects
+    .map((rect, index) => ({ rect, index }))
+    .filter(({ rect }) => at.col >= rect.x0 && at.col <= rect.x1 && at.row >= rect.y0 && at.row <= rect.y1)
+    .sort((a, b) => sizeOf(a.rect) - sizeOf(b.rect) || a.index - b.index)
+    .map(({ index }) => index);
+  if (under.length === 0) return null;
+  const current = selected === null ? -1 : under.indexOf(selected);
+  return under[(current + 1) % under.length] ?? null;
 }
 
 export interface WeatherInputDeps {
@@ -88,21 +90,25 @@ export interface WeatherInputDeps {
   readonly made: (rect: NodeRect, index: number | null) => void;
   /** The frame a drag shows now, null once it ends. */
   readonly dragging: (rect: NodeRect | null) => void;
+  /** A drag was taken back with Esc or the right button. */
+  readonly cancelled: () => void;
 }
 
 export interface WeatherInput {
   /** Ends a drag the pointer still holds, as leaving the tool does. */
   end(): void;
+  /** Takes back a drag the pointer still holds, as a change of the areas under it does. */
+  cancel(): void;
   dispose(): void;
 }
 
 /**
  * The left button on the map as „Obszar pogody” (UI.md "Teren"): a drag makes an area, over the
- * others too since areas may overlap, a click on an area selects it, and a drag from an edge of the
- * selected one moves that edge.
- * The release ends a drag, and so does a release the canvas never hears of; Esc and the right button
- * take it back, and with no drag let the selection go. The camera keeps the wheel, the middle button
- * and a Space grab.
+ * others too since areas may overlap, a click selects the smallest area under it and a click again the
+ * next, and a drag from an edge of the selected one moves that edge. The release ends a drag, and so
+ * does a release the canvas never hears of; Esc and the right button take it back, and with no drag
+ * let the selection go. The camera keeps the wheel, the middle button and a Space grab: a drag waits
+ * while another button is held or the capture is gone with the left button still down.
  */
 export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
   const { canvas } = deps;
@@ -113,11 +119,12 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     readonly from: Tile;
     /** The selected area whose side moves, or null for a new area. */
     readonly edge: { readonly index: number; readonly side: RectSide; readonly rect: NodeRect } | null;
-    /** The area a click there selects, null on free ground. */
-    readonly hit: number | null;
     rect: NodeRect;
     moved: boolean;
+    /** The canvas lost the pointer's capture while the left button stayed down. */
+    released: boolean;
   } | null = null;
+  let cursor = '';
 
   const end = (keep: boolean): void => {
     const ending = drag;
@@ -125,13 +132,9 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     drag = null;
     deps.dragging(null);
     if (!keep) return;
-    if (ending.edge !== null) {
-      if (ending.moved) deps.made(ending.rect, ending.edge.index);
-      return;
-    }
-    // A click selects the area under it, and on free ground lets the selection go.
-    if (ending.moved) deps.made(ending.rect, null);
-    else deps.select(ending.hit);
+    // A press that did not move is a click, on an edge too.
+    if (!ending.moved) deps.select(clickedArea(deps.areas(), ending.from, deps.selected()));
+    else deps.made(ending.rect, ending.edge === null ? null : ending.edge.index);
   };
   const edgeUnder = (at: Tile) => {
     const index = deps.selected();
@@ -139,6 +142,11 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     if (index === null || rect === undefined) return null;
     const side = sideAt(rect, at, deps.edgeReach());
     return side === null ? null : { index, side, rect };
+  };
+  const showCursor = (next: string): void => {
+    if (next === cursor) return;
+    cursor = next;
+    canvas.style.cursor = next;
   };
 
   canvas.addEventListener(
@@ -152,9 +160,9 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
         pointer: event.pointerId,
         from: at,
         edge,
-        hit: edge === null ? rectAt(deps.areas(), at) : null,
         rect: edge?.rect ?? rectBetween(at, at),
         moved: false,
+        released: false,
       };
       canvas.setPointerCapture(event.pointerId);
       deps.dragging(edge === null ? null : edge.rect);
@@ -167,13 +175,22 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
       if (drag === null) {
         const at = deps.draws() ? deps.nodeAt(event.clientX, event.clientY) : null;
         const edge = at === null ? null : edgeUnder(at);
-        const cursor = edge === null ? '' : SIDE_CURSOR[edge.side];
-        if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+        showCursor(edge === null ? '' : SIDE_CURSOR[edge.side]);
         return;
       }
       if (drag.pointer !== event.pointerId) return;
-      if ((event.buttons & RIGHT_HELD) !== 0) return end(false);
+      if ((event.buttons & RIGHT_HELD) !== 0) {
+        end(false);
+        deps.cancelled();
+        return;
+      }
       if ((event.buttons & LEFT_HELD) === 0) return end(true);
+      // Another button with the left moves the view: the frame waits where it stands.
+      if (event.buttons !== LEFT_HELD) return;
+      if (drag.released) {
+        drag.released = false;
+        retake(drag.pointer);
+      }
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
       const rect =
@@ -198,21 +215,29 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     },
     { signal },
   );
-  for (const type of ['pointercancel', 'lostpointercapture'] as const) {
-    canvas.addEventListener(
-      type,
-      (event) => {
-        if (drag?.pointer === event.pointerId) end(true);
-      },
-      { signal },
-    );
-  }
+  canvas.addEventListener(
+    'pointercancel',
+    (event) => {
+      if (drag?.pointer === event.pointerId) end(true);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'lostpointercapture',
+    (event) => {
+      if (drag === null || drag.pointer !== event.pointerId) return;
+      if ((event.buttons & LEFT_HELD) === 0) end(true);
+      else drag.released = true;
+    },
+    { signal },
+  );
   window.addEventListener('blur', () => end(true), { signal });
   /** Esc and the right button take a drag back, and with none let the selection go. */
   const cancel = (event: Event): void => {
     if (drag !== null) {
       event.preventDefault();
       end(false);
+      deps.cancelled();
       return;
     }
     if (!deps.draws() || deps.selected() === null) return;
@@ -228,11 +253,21 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     { signal, capture: true },
   );
 
+  /** Take the pointer's capture back for the canvas, unless the pointer is gone meanwhile. */
+  function retake(pointer: number): void {
+    try {
+      canvas.setPointerCapture(pointer);
+    } catch {
+      // A pointer no longer active has nothing to capture; its drag ends on the next move.
+    }
+  }
+
   return {
     end: () => end(true),
+    cancel: () => end(false),
     dispose() {
       end(false);
-      canvas.style.cursor = '';
+      showCursor('');
       lifetime.abort();
     },
   };

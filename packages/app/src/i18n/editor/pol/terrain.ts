@@ -196,6 +196,7 @@ export const terrain = {
     remove: 'Usuń',
     removeLabel: 'Usuń obszar pogody: {area}',
     note: 'Z tą pogodą mapa zaczyna grę. Obszary mogą na siebie zachodzić. Pogodę, która zmienia się w trakcie gry, ustawia reguła „ustaw pogodę w kwadracie”.',
+    dragCancelled: 'Przeciąganie anulowane: żaden obszar się nie zmienił.',
   },
   steps: {
     ground: 'malowanie podłoża ({ground})',

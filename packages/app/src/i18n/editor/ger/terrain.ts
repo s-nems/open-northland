@@ -197,6 +197,7 @@ export const terrain = {
     remove: 'Entfernen',
     removeLabel: 'Wettergebiet entfernen: {area}',
     note: 'Mit diesem Wetter beginnt die Karte das Spiel. Gebiete dürfen sich überlappen. Wetter, das sich im Spiel ändert, setzt die Regel „setze das Wetter im Quadrat“.',
+    dragCancelled: 'Ziehen abgebrochen: Kein Gebiet hat sich geändert.',
   },
   steps: {
     ground: 'Malen von Untergrund ({ground})',

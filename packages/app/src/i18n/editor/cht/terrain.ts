@@ -195,6 +195,7 @@ export const terrain = {
     remove: '移除',
     removeLabel: '移除天氣區域：{area}',
     note: '地圖以此天氣開始遊戲。區域可以重疊。遊戲中變化的天氣由規則「設定方形區域的天氣」設定。',
+    dragCancelled: '已取消拖曳：沒有區域改變。',
   },
   steps: {
     ground: '繪製地面（{ground}）',

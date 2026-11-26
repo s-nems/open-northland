@@ -503,4 +503,89 @@ describe('the Terrain stage', () => {
       '1 pole drogi leży pod drzewem albo skałą: gra położy je dopiero, gdy pole będzie wolne.',
     ]);
   });
+
+  describe('weather areas', () => {
+    const area = (x0: number, y0: number, x1: number, y1: number, density = 5000) => ({
+      weather: 'rain' as const,
+      min: { hx: x0, hy: y0 },
+      max: { hx: x1, hy: y1 },
+      density,
+    });
+    /** The stage on „Obszar pogody” over a map that starts with `areas`. */
+    const withAreas = async (areas: ReturnType<typeof area>[]) => {
+      const opened = await stage();
+      const { script } = opened.model.main;
+      opened.model.setDocument(null, 'script', { ...script, start: { ...script.start, weather: areas } }, [
+        'terrain',
+      ]);
+      opened.key('p');
+      return opened;
+    };
+    const click = (
+      atNode: (type: string, hx: number, hy: number, init?: MouseEventInit) => void,
+      hx: number,
+      hy: number,
+    ) => {
+      atNode('pointerdown', hx, hy);
+      atNode('pointerup', hx, hy);
+    };
+    const lit = (view: { element: HTMLElement }) =>
+      [...view.element.querySelectorAll('.editor-weather__area')].map((row) =>
+        row.getAttribute('aria-pressed'),
+      );
+
+    it('keeps the selected area selected when one before it goes, and lights no other', async () => {
+      const { view, atNode } = await withAreas([area(2, 2, 4, 4), area(8, 2, 10, 4), area(14, 2, 16, 4)]);
+      click(atNode, 9, 3);
+      expect(lit(view)).toEqual(['false', 'true', 'false']);
+      view.element.querySelector<HTMLElement>('.editor-weather [data-remove]')?.click();
+      expect(lit(view)).toEqual(['true', 'false']);
+    });
+
+    it('takes back an edge drag the list changed under, and moves no other area', async () => {
+      const { model, history, atNode } = await withAreas([area(2, 2, 6, 6)]);
+      atNode('pointerdown', 9, 9);
+      atNode('pointermove', 12, 12);
+      atNode('pointerup', 12, 12);
+      click(atNode, 4, 4);
+      atNode('pointerdown', 6, 4);
+      atNode('pointermove', 9, 4);
+      history.undo();
+      atNode('pointermove', 10, 4);
+      atNode('pointerup', 10, 4);
+      expect(model.main.script.start.weather).toEqual([area(2, 2, 6, 6)]);
+    });
+
+    it('shows a selected imported density as it is, and leaves the next area its own', async () => {
+      const { view, model, key, atNode } = await withAreas([area(2, 2, 6, 6, 35)]);
+      click(atNode, 4, 4);
+      expect(view.element.querySelector('.editor-weather output')?.textContent).toBe('0,35');
+      key('Escape');
+      atNode('pointerdown', 9, 9);
+      atNode('pointermove', 12, 12);
+      atNode('pointerup', 12, 12);
+      expect(model.main.script.start.weather[1]?.density).toBe(5000);
+    });
+
+    it('reaches an area under a later, larger one with a click again on the same spot', async () => {
+      const { view, atNode } = await withAreas([area(4, 4, 6, 6), area(2, 2, 12, 12)]);
+      click(atNode, 5, 5);
+      expect(lit(view)).toEqual(['true', 'false']);
+      click(atNode, 5, 5);
+      expect(lit(view)).toEqual(['false', 'true']);
+      click(atNode, 5, 5);
+      expect(lit(view)).toEqual(['true', 'false']);
+    });
+
+    it('waits through a pan the camera takes in the middle of a drag, and draws the whole area', async () => {
+      const { model, atNode } = await withAreas([]);
+      atNode('pointerdown', 2, 2);
+      atNode('pointermove', 4, 4);
+      atNode('lostpointercapture', 4, 4, { buttons: 5 });
+      atNode('pointermove', 20, 20, { buttons: 5 });
+      atNode('pointermove', 8, 6);
+      atNode('pointerup', 8, 6);
+      expect(model.main.script.start.weather).toEqual([area(2, 2, 8, 6)]);
+    });
+  });
 });

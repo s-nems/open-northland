@@ -10,14 +10,18 @@ import { walkStripWithArrows } from './strip-keys.js';
 /** The fraction digits a stored density keeps on screen, as „Natężenie” counts it. */
 const DENSITY_DIGITS = 2;
 
+/** A stored density as „Natężenie” counts it, with the fraction an imported one may hold. */
+function densityText(stored: number): string {
+  return new Intl.NumberFormat(bcp47Tag(), { maximumFractionDigits: DENSITY_DIGITS }).format(
+    stored / DENSITY_STEP,
+  );
+}
+
 /** An area as its row names it: its kind, its density as „Natężenie” counts it and its corners. */
 export function weatherAreaText(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
-  const density = new Intl.NumberFormat(bcp47Tag(), { maximumFractionDigits: DENSITY_DIGITS }).format(
-    area.density / DENSITY_STEP,
-  );
   return formatMessage(words.area, {
     kind: words.kinds[area.weather],
-    density,
+    density: densityText(area.density),
     x0: area.min.hx,
     y0: area.min.hy,
     x1: area.max.hx,
@@ -37,7 +41,8 @@ export interface WeatherPanelEvents {
 
 export interface WeatherPanel {
   readonly element: HTMLElement;
-  /** The map's areas, `selected` lit, and the kind and density the tool holds. */
+  /** The map's areas, `selected` lit, and the kind and stored density the controls show: the selected
+   *  area's, or the next new area's. */
   show(areas: readonly WeatherArea[], selected: number | null, kind: WeatherKind, density: number): void;
 }
 
@@ -83,7 +88,7 @@ export function createWeatherPanel(
     show(areas, selected, chosen, value) {
       kind.update(kinds, chosen);
       syncKindKeys();
-      density.show(value);
+      density.show(Math.round(value / DENSITY_STEP), densityText(value));
       write(state, selected === null ? own.idle : own.selected);
       // A row under the keyboard keeps it, or hands it to its neighbour when it left.
       const held = document.activeElement;

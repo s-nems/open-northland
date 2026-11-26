@@ -42,6 +42,17 @@ export function grownRange(range: NodeRange, share: number, nodes: NodeGrid): No
   };
 }
 
+/** The box of the nodes of `a`, none when null, and of `b`. */
+export function joinedRange(a: NodeRange | null, b: NodeRange): NodeRange {
+  if (a === null) return b;
+  return {
+    x0: Math.min(a.x0, b.x0),
+    x1: Math.max(a.x1, b.x1),
+    y0: Math.min(a.y0, b.y0),
+    y1: Math.max(a.y1, b.y1),
+  };
+}
+
 export function rangeCovers(outer: NodeRange, inner: NodeRange): boolean {
   return outer.x0 <= inner.x0 && outer.x1 >= inner.x1 && outer.y0 <= inner.y0 && outer.y1 >= inner.y1;
 }

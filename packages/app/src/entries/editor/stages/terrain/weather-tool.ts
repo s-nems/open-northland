@@ -12,7 +12,7 @@ import {
 import type { WeatherKind } from '@open-northland/render/data';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import { NODE_STEP_X, type NodeRange } from '../../layers/range.js';
+import { joinedRange, NODE_STEP_X, type NodeRange } from '../../layers/range.js';
 import { createWeatherInput } from './weather-input.js';
 import type { NodeRect, WeatherOutlineView } from './weather-outline.js';
 import { createWeatherPanel, weatherAreaText } from './weather-panel.js';
@@ -43,6 +43,8 @@ export interface WeatherToolDeps {
   readonly draws: () => boolean;
   /** A row the keyboard held left the list: the keyboard goes to the tool's tile. */
   readonly leave: () => void;
+  /** Say a passing note by the status bar. */
+  readonly say: (text: string) => void;
 }
 
 /** „Obszar pogody” (UI.md "Teren"): its options, the map's areas and the drags that make them. */
@@ -64,8 +66,12 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   const { model, history, map } = deps;
   const words = deps.words.weather;
   const areas = (): readonly WeatherArea[] => model.main.script.start.weather;
-  let kind: WeatherKind = 'rain';
-  let density: number = WEATHER_DENSITY.initial;
+  /** The kind and stored density the next new area takes; selecting an area leaves them. */
+  let next: { kind: WeatherKind; density: number } = {
+    kind: 'rain',
+    density: WEATHER_DENSITY.initial * DENSITY_STEP,
+  };
+  /** The selected area, followed by its object through a change of the list. */
   let selected: number | null = null;
   let shown = false;
   let drag: NodeRect | null = null;
@@ -74,7 +80,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
 
   const step = (key: 'weatherAdded' | 'weatherChanged' | 'weatherRemoved') => ({
     key: `terrain.steps.${key}`,
-    params: key === 'weatherAdded' ? { kind: words.kinds[kind] } : {},
+    params: key === 'weatherAdded' ? { kind: words.kinds[next.kind] } : {},
   });
   const commit = (
     edit: Parameters<typeof commitWeather>[2],
@@ -84,26 +90,28 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     // What the author just did shows; only an undo or redo brings an area into view.
     changed = null;
   };
+  const selectedArea = (): WeatherArea | undefined => (selected === null ? undefined : areas()[selected]);
   /** The selected area with `patch`, as one step. */
   const changeSelected = (patch: Partial<WeatherArea>): void => {
     const at = selected;
-    const area = at === null ? undefined : areas()[at];
+    const area = selectedArea();
     if (at === null || area === undefined) return;
-    const next = { ...area, ...patch };
-    if (sameArea(next, area)) return;
-    commit((script) => withWeatherAreaAt(script, model.main.terrain, at, next), 'weatherChanged');
+    const changedArea = { ...area, ...patch };
+    if (sameArea(changedArea, area)) return;
+    commit((script) => withWeatherAreaAt(script, model.main.terrain, at, changedArea), 'weatherChanged');
   };
 
+  // The controls edit the selected area, and with none the next one.
   const panel = createWeatherPanel(deps.words, {
-    kind(next) {
-      kind = next;
-      changeSelected({ weather: next });
+    kind(kind) {
+      if (selectedArea() === undefined) next = { ...next, kind };
+      else changeSelected({ weather: kind });
       draw();
     },
     density(value, done) {
-      density = value;
-      if (done) changeSelected({ density: value * DENSITY_STEP });
-      draw();
+      if (selectedArea() === undefined) next = { ...next, density: value * DENSITY_STEP };
+      else if (done) changeSelected({ density: value * DENSITY_STEP });
+      if (selectedArea() === undefined || done) draw();
     },
     select: (index) => select(index, true),
     remove(index) {
@@ -129,18 +137,15 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     );
   };
   const draw = (): void => {
-    panel.show(areas(), selected, kind, density);
+    const area = selectedArea();
+    panel.show(areas(), selected, area?.weather ?? next.kind, area?.density ?? next.density);
     drawMap();
   };
-  /** Select the area at `index`, whose kind and density the options take; `reveal` brings it into view. */
+  /** Select the area at `index`; `reveal` brings it into view. */
   function select(index: number | null, reveal = false): void {
     const area = index === null ? undefined : areas()[index];
     selected = area === undefined ? null : index;
-    if (area !== undefined) {
-      kind = area.weather;
-      density = Math.round(area.density / DENSITY_STEP);
-      if (reveal) map.reveal(rangeOf(rectOf(area)));
-    }
+    if (area !== undefined && reveal) map.reveal(rangeOf(rectOf(area)));
     draw();
   }
 
@@ -149,32 +154,20 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     if (change.kind !== 'document' || change.document !== 'script' || change.subMap !== null) return;
     const now = areas();
     if (now === seen) return;
-    let box: NodeRange | null = null;
-    for (let index = 0; index < Math.max(now.length, seen.length); index++) {
-      const before = seen[index];
-      const after = now[index];
-      if (sameArea(before, after)) continue;
-      for (const area of [before, after]) {
-        if (area === undefined) continue;
-        const { x0, y0, x1, y1 } = rectOf(area);
-        box =
-          box === null
-            ? { x0, y0, x1, y1 }
-            : {
-                x0: Math.min(box.x0, x0),
-                y0: Math.min(box.y0, y0),
-                x1: Math.max(box.x1, x1),
-                y1: Math.max(box.y1, y1),
-              };
-      }
-    }
-    // A new area at the end is the one the author made, and is the one selected.
+    // A drag made on the list before it changed would land on another area.
+    input.cancel();
+    changed = changedBox(seen, now);
+    const before = selected === null ? undefined : seen[selected];
     if (now.length === seen.length + 1 && now.slice(0, seen.length).every((area, at) => area === seen[at]))
+      // A new area at the end is the one the author made, and is the one selected.
       selected = now.length - 1;
+    else if (before !== undefined) {
+      const found = now.indexOf(before);
+      // The selected area stays selected where it moved to, and where it changed in place.
+      selected = found >= 0 ? found : now.length === seen.length ? selected : null;
+    }
     seen = now;
-    changed = box;
-    if (selected !== null && selected >= now.length) selected = null;
-    select(selected);
+    draw();
   });
 
   const input = createWeatherInput({
@@ -189,7 +182,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     made(rect, index) {
       const corners = { min: { hx: rect.x0, hy: rect.y0 }, max: { hx: rect.x1, hy: rect.y1 } };
       if (index === null) {
-        const area: WeatherArea = { weather: kind, ...corners, density: density * DENSITY_STEP };
+        const area: WeatherArea = { weather: next.kind, ...corners, density: next.density };
         commit((script) => withWeatherArea(script, model.main.terrain, area), 'weatherAdded');
       } else {
         selected = index;
@@ -200,15 +193,16 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       drag = rect;
       drawMap();
     },
+    cancelled: () => deps.say(words.dragCancelled),
   });
 
   draw();
   return {
     panel: panel.element,
-    setShown(next) {
-      if (next === shown) return;
-      shown = next;
-      if (!next) input.end();
+    setShown(nextShown) {
+      if (nextShown === shown) return;
+      shown = nextShown;
+      if (!nextShown) input.end();
       drawMap();
     },
     travelled() {
@@ -222,4 +216,16 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       map.show(null);
     },
   };
+}
+
+/** The nodes of the areas that differ between two lists, by place; null when none does. */
+function changedBox(before: readonly WeatherArea[], after: readonly WeatherArea[]): NodeRange | null {
+  let box: NodeRange | null = null;
+  for (let index = 0; index < Math.max(before.length, after.length); index++) {
+    if (sameArea(before[index], after[index])) continue;
+    for (const area of [before[index], after[index]]) {
+      if (area !== undefined) box = joinedRange(box, rangeOf(rectOf(area)));
+    }
+  }
+  return box;
 }

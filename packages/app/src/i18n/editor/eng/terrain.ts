@@ -194,6 +194,7 @@ export const terrain = {
     remove: 'Remove',
     removeLabel: 'Remove the weather area: {area}',
     note: 'The map starts the game with this weather. Areas may overlap. Weather that changes during the game is set by the rule "set the weather in square".',
+    dragCancelled: 'Drag cancelled: no area changed.',
   },
   steps: {
     ground: 'painting ground ({ground})',

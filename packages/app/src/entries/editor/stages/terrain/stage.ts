@@ -20,7 +20,7 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import type { NodeRange } from '../../layers/range.js';
+import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
@@ -130,16 +130,6 @@ const LARGER_CODE = 'BracketRight';
 /** The ground a tint swatch is multiplied over when the map's pages give none: the meadow's. */
 const TINT_SAMPLE_GROUND = 'meadow green';
 const FALLBACK_TINT_SAMPLE = 0x6f9a48;
-
-function joinedRange(a: NodeRange | null, b: NodeRange): NodeRange {
-  if (a === null) return b;
-  return {
-    x0: Math.min(a.x0, b.x0),
-    x1: Math.max(a.x1, b.x1),
-    y0: Math.min(a.y0, b.y0),
-    y1: Math.max(a.y1, b.y1),
-  };
-}
 
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const { model, history, rules, map } = deps;
@@ -291,6 +281,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
     leave: () => tools.focus(options.tool),
+    say: (text) => say(text),
   });
 
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [
