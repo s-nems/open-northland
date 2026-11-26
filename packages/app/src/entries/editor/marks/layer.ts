@@ -1,5 +1,5 @@
 import { type ElevationField, type Viewport, WashMesh } from '@open-northland/render';
-import { BitmapText, Container, Graphics } from 'pixi.js';
+import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { nodeBounds } from '../../../view/picking.js';
 import type { CellGrid } from '../layers/cells.js';
 import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../layers/grid.js';
@@ -181,7 +181,8 @@ function createDrawing(
   const ink = new WashMesh();
   const lines = new WashMesh();
   const litLines = new WashMesh();
-  const meshes = [fill, litFill, ink, lines, litLines];
+  const washes = [fill, litFill];
+  const outlines = [ink, lines, litLines];
   fill.host.tint = PARCHMENT;
   fill.host.alpha = FILL_ALPHA;
   litFill.host.tint = GOLD;
@@ -190,15 +191,20 @@ function createDrawing(
   ink.host.alpha = INK_ALPHA;
   lines.host.tint = PARCHMENT;
   litLines.host.tint = GOLD;
-  // Every member's dot in one drawing, in world px sized for the zoom; a badge only for a name.
-  const dots = new Graphics();
+  const dots = new Container();
   const badges = new Container();
-  container.addChild(...meshes.map((mesh) => mesh.host), dots, badges);
+  container.addChild(...[...washes, ...outlines].map((mesh) => mesh.host), dots, badges);
   const pool: Badge[] = [];
   let used = 0;
+  // Every member's dot shares the drawing of its shape, colour and light, in screen px.
+  const dotPool: Graphics[] = [];
+  let dotsUsed = 0;
+  const shapes = new Map<string, GraphicsContext>();
   let marks: MapMarks = NO_MARKS;
   /** Set when the marks changed since they were last drawn. */
   let stale = true;
+  /** The washes depend on the nodes drawn over only; the outlines, dots and badges on the zoom too. */
+  let washed: NodeRange | null = null;
   let drawn: Drawn | null = null;
   const corners = new Float32Array(2 * DIAMOND_CORNERS);
 
@@ -245,25 +251,47 @@ function createDrawing(
     return made;
   };
 
-  /**
-   * Wash the nodes of `runs` that `range` holds and outline the edges toward the nodes they leave out.
-   * A node whose rows above and below reach past it on both sides has all four neighbours covered, so
-   * only the nodes near a run's ends are looked at for an edge.
-   */
-  const drawCover = (runs: readonly NodeRun[], range: NodeRange, scale: number, lit: boolean): void => {
-    const byRow = new Map(runs.map((run) => [run.hy, run]));
+  const shapeOf = (member: MemberMark): GraphicsContext => {
+    const key = `${member.round}:${member.colour}:${member.lit}`;
+    const known = shapes.get(key);
+    if (known !== undefined) return known;
+    const made = new GraphicsContext();
+    if (member.round) made.circle(0, 0, MEMBER_RADIUS_PX);
+    else made.rect(-MEMBER_RADIUS_PX, -MEMBER_RADIUS_PX, 2 * MEMBER_RADIUS_PX, 2 * MEMBER_RADIUS_PX);
+    made
+      .fill(member.colour)
+      .stroke({ color: member.lit ? GOLD : INK, width: member.lit ? LIT_OUTLINE_PX : OUTLINE_PX });
+    shapes.set(key, made);
+    return made;
+  };
+
+  const placeDot = (member: MemberMark, scale: number): void => {
+    let dot = dotPool[dotsUsed];
+    if (dot === undefined) {
+      dot = new Graphics();
+      dots.addChild(dot);
+      dotPool.push(dot);
+    }
+    dotsUsed += 1;
+    dot.context = shapeOf(member);
+    const at = worldOf(member.hx, member.hy);
+    dot.position.set(at.x, at.y);
+    dot.scale.set(1 / scale);
+    dot.visible = true;
+  };
+
+  const runsOf = (place: PlaceMark): readonly NodeRun[] => {
+    const centre = { hx: place.hx, hy: place.hy };
+    return place.kind === 'area'
+      ? areaRuns(centre, place.size, nodes)
+      : squareRuns(centre, place.size, nodes);
+  };
+
+  /** Wash the nodes of `runs` that `range` holds. */
+  const washCover = (runs: readonly NodeRun[], range: NodeRange, lit: boolean): void => {
     const wash = lit ? litFill : fill;
-    const edge = lit ? litLines : lines;
-    const half = (lit ? LIT_LINE_HALF_PX : LINE_HALF_PX) / scale;
-    const inkHalf = INK_HALF_PX / scale;
     for (const run of runs) {
       if (run.hy < range.y0 || run.hy > range.y1) continue;
-      const above = byRow.get(run.hy - 1);
-      const below = byRow.get(run.hy + 1);
-      const innerFrom =
-        above === undefined || below === undefined ? Infinity : Math.max(above.from, below.from) + 1;
-      const innerTo =
-        above === undefined || below === undefined ? -Infinity : Math.min(above.to, below.to) - 1;
       for (let hx = Math.max(run.from, range.x0); hx <= Math.min(run.to, range.x1); hx++) {
         nodeDiamond(hx, run.hy, cells, corners);
         wash.shape.quad(
@@ -276,33 +304,74 @@ function createDrawing(
           corners[6] ?? 0,
           corners[7] ?? 0,
         );
-        if (hx > run.from && hx < run.to && hx >= innerFrom && hx <= innerTo) continue;
-        const lattice = 2 * hx + (run.hy & 1);
-        let side = 0;
-        eachDiamondEdge(corners, (x0, y0, x1, y1) => {
-          const [di, dj] = ACROSS[side] ?? [0, 0];
-          side += 1;
-          const ny = run.hy + dj;
-          const nx = (lattice + di - (ny & 1)) / 2;
-          if (covers(byRow, nx, ny)) return;
-          lineQuad(ink, x0, y0, x1, y1, inkHalf);
-          lineQuad(edge, x0, y0, x1, y1, half);
-        });
       }
     }
   };
 
-  const draw = (range: NodeRange | null, scale: number): void => {
-    for (const mesh of meshes) mesh.shape.clear();
+  /**
+   * Outline the edges of the nodes of `runs` that `range` holds toward the nodes they leave out. A node's
+   * diagonal neighbours lie one node either side of it in the rows above and below, so a node those
+   * rows reach past on both sides has none left out, and only the nodes near a run's ends are looked at.
+   */
+  const outlineCover = (runs: readonly NodeRun[], range: NodeRange, scale: number, lit: boolean): void => {
+    const byRow = new Map(runs.map((run) => [run.hy, run]));
+    const edge = lit ? litLines : lines;
+    const half = (lit ? LIT_LINE_HALF_PX : LINE_HALF_PX) / scale;
+    const inkHalf = INK_HALF_PX / scale;
+    const outline = (hx: number, hy: number): void => {
+      nodeDiamond(hx, hy, cells, corners);
+      const lattice = 2 * hx + (hy & 1);
+      let side = 0;
+      eachDiamondEdge(corners, (x0, y0, x1, y1) => {
+        const [di, dj] = ACROSS[side] ?? [0, 0];
+        side += 1;
+        const ny = hy + dj;
+        const nx = (lattice + di - (ny & 1)) / 2;
+        if (covers(byRow, nx, ny)) return;
+        lineQuad(ink, x0, y0, x1, y1, inkHalf);
+        lineQuad(edge, x0, y0, x1, y1, half);
+      });
+    };
+    const span = (from: number, to: number, hy: number): void => {
+      for (let hx = Math.max(from, range.x0); hx <= Math.min(to, range.x1); hx++) outline(hx, hy);
+    };
+    for (const run of runs) {
+      if (run.hy < range.y0 || run.hy > range.y1) continue;
+      const above = byRow.get(run.hy - 1);
+      const below = byRow.get(run.hy + 1);
+      const inner =
+        above === undefined || below === undefined
+          ? null
+          : {
+              from: Math.max(above.from, below.from, run.from) + 1,
+              to: Math.min(above.to, below.to, run.to) - 1,
+            };
+      if (inner === null || inner.from > inner.to) span(run.from, run.to, run.hy);
+      else {
+        span(run.from, inner.from - 1, run.hy);
+        span(inner.to + 1, run.to, run.hy);
+      }
+    }
+  };
+
+  const wash = (range: NodeRange | null): void => {
+    for (const mesh of washes) mesh.shape.clear();
+    if (range !== null) {
+      for (const place of marks.places)
+        if (place.kind !== 'point') washCover(runsOf(place), range, place.lit);
+    }
+    for (const mesh of washes) mesh.commit();
+    washed = range;
+  };
+
+  const outlineAndDot = (range: NodeRange | null, scale: number): void => {
+    for (const mesh of outlines) mesh.shape.clear();
     for (const each of pool) each.container.visible = false;
     used = 0;
+    for (const dot of dotPool) dot.visible = false;
+    dotsUsed = 0;
     for (const place of marks.places) {
-      if (range !== null && place.kind !== 'point') {
-        const centre = { hx: place.hx, hy: place.hy };
-        const runs =
-          place.kind === 'area' ? areaRuns(centre, place.size, nodes) : squareRuns(centre, place.size, nodes);
-        drawCover(runs, range, scale, place.lit);
-      }
+      if (range !== null && place.kind !== 'point') outlineCover(runsOf(place), range, scale, place.lit);
       const made = placeBadge(place.hx, place.hy, scale, place.label, place.lit);
       made.shape
         .clear()
@@ -310,8 +379,6 @@ function createDrawing(
         .fill(place.lit ? GOLD : PARCHMENT)
         .stroke({ color: INK, width: OUTLINE_PX });
     }
-    dots.clear();
-    const radius = MEMBER_RADIUS_PX / scale;
     for (const member of marks.members) {
       const inside =
         range !== null &&
@@ -320,21 +387,12 @@ function createDrawing(
         member.hy >= range.y0 &&
         member.hy <= range.y1;
       if (!inside) continue;
-      const at = worldOf(member.hx, member.hy);
-      if (member.round) dots.circle(at.x, at.y, radius);
-      else dots.rect(at.x - radius, at.y - radius, 2 * radius, 2 * radius);
-      dots
-        .fill(member.colour)
-        .stroke({
-          color: member.lit ? GOLD : INK,
-          width: (member.lit ? LIT_OUTLINE_PX : OUTLINE_PX) / scale,
-        });
+      placeDot(member, scale);
       if (member.label !== null)
         placeBadge(member.hx, member.hy, scale, member.label, member.lit).shape.clear();
     }
-    for (const mesh of meshes) mesh.commit();
+    for (const mesh of outlines) mesh.commit();
     drawn = { range, scale };
-    stale = false;
   };
 
   return {
@@ -345,15 +403,16 @@ function createDrawing(
       stale = true;
     },
     update(range, visible, scale) {
-      const holds =
-        drawn !== null &&
-        drawn.scale === scale &&
-        (visible === null || (drawn.range !== null && rangeCovers(drawn.range, visible)));
-      if (!stale && holds) return;
-      draw(range, scale);
+      const covered = (held: NodeRange | null): boolean =>
+        visible === null || (held !== null && rangeCovers(held, visible));
+      const washHolds = !stale && drawn !== null && covered(washed);
+      if (!washHolds) wash(range);
+      if (!washHolds || drawn?.scale !== scale) outlineAndDot(washed, scale);
+      stale = false;
     },
     destroy() {
-      for (const mesh of meshes) mesh.destroy();
+      for (const mesh of [...washes, ...outlines]) mesh.destroy();
+      for (const shape of shapes.values()) shape.destroy();
       container.destroy({ children: true });
     },
   };
