@@ -2,7 +2,7 @@ import { type ElevationField, type Viewport, WashMesh } from '@open-northland/re
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import { nodeBounds } from '../../../view/picking.js';
 import type { CellGrid } from '../layers/cells.js';
-import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../layers/grid.js';
+import { DIAMOND_CORNERS, eachDiamondEdge, nodeCentre, nodeDiamond } from '../layers/grid.js';
 import { lineQuad } from '../layers/lines.js';
 import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from '../layers/range.js';
 import { areaRuns, covers, type NodeRun, squareRuns } from './coverage.js';
@@ -123,11 +123,8 @@ export interface MarksLayer {
  */
 export function createMarksLayer(cells: CellGrid, elevation: ElevationField): MarksLayer {
   const nodes: NodeGrid = nodeBounds(cells);
-  const corners = new Float32Array(2 * DIAMOND_CORNERS);
-  const worldOf = (hx: number, hy: number): { x: number; y: number } => {
-    nodeDiamond(hx, hy, cells, corners);
-    return { x: corners[0] ?? 0, y: ((corners[1] ?? 0) + (corners[5] ?? 0)) / 2 };
-  };
+  const worldOf = (hx: number, hy: number): { readonly x: number; readonly y: number } =>
+    nodeCentre(hx, hy, cells);
   const drawing = (): Drawing => createDrawing(cells, nodes, worldOf);
   const base = drawing();
   const preview = drawing();
@@ -175,7 +172,7 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
 function createDrawing(
   cells: CellGrid,
   nodes: NodeGrid,
-  worldOf: (hx: number, hy: number) => { x: number; y: number },
+  worldOf: (hx: number, hy: number) => { readonly x: number; readonly y: number },
 ): Drawing {
   const container = new Container();
   const fill = new WashMesh();

@@ -60,6 +60,18 @@ export function nodeDiamond(hx: number, hy: number, cells: CellGrid, out: Float3
   writeLatticePoint(out, 6, i - 1, hy, cells, nodes);
 }
 
+const centreCorners = new Float32Array(2 * DIAMOND_CORNERS);
+
+/** Where node `(hx, hy)` stands in world px: its diamond's middle, lifted with it. */
+export function nodeCentre(
+  hx: number,
+  hy: number,
+  cells: CellGrid,
+): { readonly x: number; readonly y: number } {
+  nodeDiamond(hx, hy, cells, centreCorners);
+  return { x: centreCorners[0] ?? 0, y: ((centreCorners[1] ?? 0) + (centreCorners[5] ?? 0)) / 2 };
+}
+
 /** The four edges of a diamond's corners, each handed to `edge` from one corner to the next. */
 export function eachDiamondEdge(
   corners: Float32Array,
