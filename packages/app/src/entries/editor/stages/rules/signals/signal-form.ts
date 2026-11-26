@@ -1,0 +1,131 @@
+import type { RuleId, ScriptDocument, SignalId } from '@open-northland/data/map-format';
+import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
+import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import type { RuleReading } from '../reading.js';
+import { createThingHead } from './head.js';
+import { rulesNaming, SIGNAL_ROLES, signalLines, signalWaits, type ThingLine } from './links.js';
+import { createUsesView, SHOWN_LINES } from './uses.js';
+
+type Signal = ScriptDocument['signals'][number];
+
+export interface SignalFormDeps {
+  readonly words: EditorMessages['rules'];
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  readonly script: () => ScriptDocument;
+  readonly rename: (id: SignalId, typed: string) => LabelRefusal | null;
+  readonly delete: (id: SignalId) => void;
+  readonly open: (line: ThingLine) => void;
+  readonly showAll: (signal: Signal) => void;
+}
+
+export interface SignalForm {
+  readonly element: HTMLElement;
+  show(signal: Signal): void;
+  focusName(): void;
+  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
+  focusRule(rule: RuleId): boolean;
+}
+
+/**
+ * A signal's form (RULES.md section 4 "Tributes and signals"): its name and number, what a signal does,
+ * the lines of the rules that send it and withdraw it, each a link, and the conditions of the computers'
+ * plans that wait for it, each saying whether it holds from the start and whether a rule the game plays
+ * sends the signal to that seat.
+ */
+export function createSignalForm(deps: SignalFormDeps): SignalForm {
+  const { words, reading, index } = deps;
+  const own = words.signals;
+  const { values } = words.vocabulary;
+  const root = element('article', 'editor-thing');
+  root.tabIndex = -1;
+  let shown: Signal | null = null;
+  const head = createThingHead({
+    label: own.signalName,
+    nameTip: own.nameTip,
+    unnamed: words.slots.signalUnnamed,
+    slotWords: words.slots.slot,
+    slotTip: own.signalSlotTip,
+    deleteLabel: own.delete,
+    taken: words.slots.taken,
+    rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
+    delete: () => {
+      if (shown !== null) deps.delete(shown.id);
+    },
+    home: () => root,
+  });
+  const lead = element('p', 'editor-note editor-thing__lead');
+  write(lead, own.signalLead);
+  const uses = createUsesView({
+    words,
+    reading,
+    open: deps.open,
+    showAll: () => {
+      if (shown !== null) deps.showAll(shown);
+    },
+    home: () => root,
+  });
+  const waits = element('section', 'editor-thing__waits');
+  const waitsHeading = element('h4', 'on-section');
+  write(waitsHeading, own.waits);
+  const waitList = element('ul', 'editor-thing__list');
+  const noWaits = element('p', 'editor-note');
+  write(noWaits, own.noWaits);
+  const later = element('p', 'editor-note editor-addon__hint');
+  write(later, own.waitsLater);
+  waits.append(waitsHeading, waitList, noWaits, later);
+  root.append(head.element, lead, uses.element, waits);
+
+  const seatText = (seat: number): string =>
+    formatMessage(values.seat, { number: seat, name: reading.names.seatName(seat) ?? '' });
+
+  return {
+    element: root,
+    show(signal) {
+      shown = signal;
+      head.show(signal);
+      const { lines, sentTo } = signalLines(index, signal.id);
+      uses.show(
+        SIGNAL_ROLES.map((role) => ({ title: own.signalRoles[role], lines: lines.get(role) ?? [] })),
+        rulesNaming(index, signal.id),
+        own.unusedSignal,
+      );
+      const waiting = signalWaits(deps.script(), signal.slot);
+      const rest = element('li', 'editor-note');
+      write(rest, formatMessage(words.list.delete.andMore, { count: waiting.length - SHOWN_LINES }));
+      waitList.replaceChildren(
+        ...waiting.slice(0, SHOWN_LINES).map((wait) => {
+          const item = element('li', 'editor-thing__use');
+          const where = { seat: seatText(wait.seat), slot: signal.slot };
+          const line = element('span', '');
+          write(
+            line,
+            wait.label === undefined
+              ? formatMessage(own.wait, where)
+              : formatMessage(own.waitNamed, {
+                  ...where,
+                  name: formatMessage(values.quoted, { text: wait.label }),
+                }),
+          );
+          item.append(line);
+          const asides = [
+            ...(wait.raised ? [own.raisedAtStart] : []),
+            ...(sentTo.has(wait.seat) ? [] : [own.notSent]),
+          ];
+          if (asides.length > 0) {
+            const aside = element('small', '');
+            write(aside, asides.join(values.list));
+            item.append(aside);
+          }
+          return item;
+        }),
+        ...(waiting.length > SHOWN_LINES ? [rest] : []),
+      );
+      setHidden(noWaits, waiting.length > 0);
+    },
+    focusName: () => head.focusName(),
+    focusRule: (rule) => uses.focusRule(rule),
+  };
+}

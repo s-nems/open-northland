@@ -1,4 +1,4 @@
-import type { PageId, RuleId } from '@open-northland/data/map-format';
+import type { PageId, RuleId, TributeId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
@@ -73,6 +73,8 @@ export interface RuleColumnDeps {
   readonly openStage: (stage: StageId) => void;
   /** Open briefing page `page` in Teksty i pliki, with the trail back to the slot `back` refocuses. */
   readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open tribute `id`'s form, made from a slot whose line waits for it or withdraws it. */
+  readonly openTribute: (id: TributeId) => void;
   readonly map: GuardedMap;
   /** What the map shows of the open rule. */
   readonly marks: RuleMarks;
@@ -129,6 +131,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     select: deps.select,
     openStage: deps.openStage,
     openPage: deps.openPage,
+    openTribute: deps.openTribute,
     toast: deps.toast,
     map: deps.map,
     marks: deps.marks,

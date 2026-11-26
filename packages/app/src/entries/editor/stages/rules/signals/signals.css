@@ -1,0 +1,146 @@
+/* The Trybuty i sygnały tab: the two lists on the left, the chosen one's form on the right. Sizes are
+   design px of the HUD plane and editor design values. */
+.on-hud .editor-signals {
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-signals__section + .editor-signals__section {
+  margin-top: 14px;
+}
+.on-hud .editor-signals__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.on-hud .editor-signals__list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-signals__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-bottom-color: #ffffff12;
+  background: none;
+  color: var(--text-hi);
+  text-align: left;
+}
+.on-hud .editor-signals__row:hover {
+  background: #fff1;
+}
+.on-hud .editor-signals__row[aria-current="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+}
+.on-hud .editor-signals__row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-signals__row small {
+  grid-area: 2 / 1;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.on-hud .editor-signals__state {
+  grid-area: 1 / 2 / span 2;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.on-hud :is(.editor-signals, .editor-signals__detail, .editor-thing, .editor-thing *)[hidden] {
+  display: none;
+}
+
+/* ---------- the form ---------- */
+/* Room under the last row for a toast, which shows over the bottom of the column. */
+.on-hud .editor-signals__detail {
+  max-width: 900px;
+  padding-bottom: 64px;
+}
+.on-hud .editor-thing:focus {
+  outline: none;
+}
+.on-hud .editor-thing__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.on-hud .editor-thing__name {
+  font: 700 20px var(--font-title);
+}
+.on-hud .editor-thing__slot {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.on-hud .editor-thing__lead {
+  margin: 6px 0 4px;
+}
+.on-hud .editor-thing__warning {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--warning);
+  background: #0003;
+  color: var(--text-hi);
+}
+.on-hud :is(.editor-thing__uses, .editor-thing__waits, .editor-thing__opening) {
+  margin-top: 14px;
+}
+.on-hud .editor-thing__caption {
+  margin: 10px 0 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.on-hud .editor-thing__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-thing__use {
+  display: grid;
+  gap: 1px;
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+.on-hud .editor-thing__use small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.on-hud .editor-thing__link {
+  justify-self: start;
+  min-height: var(--editor-min-target);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.on-hud .editor-thing__link:hover {
+  color: var(--text-hi);
+}
+.on-hud .editor-thing__opening .editor-addon__grid,
+.on-hud .editor-thing__opening > .editor-addon__field,
+.on-hud .editor-thing__opening > .editor-addon__rows {
+  margin-top: 8px;
+}
+.on-hud .editor-thing__opening .editor-addon__table {
+  width: auto;
+}
+.on-hud .editor-thing__missing {
+  margin: 10px 0 6px;
+}

@@ -1,0 +1,108 @@
+import type { RuleId } from '@open-northland/data/map-format';
+import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import type { RuleReading } from '../reading.js';
+import type { ThingLine } from './links.js';
+
+/** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
+ *  liście” shows all of. */
+export const SHOWN_LINES = 20;
+
+/** The lines that do one thing with a tribute or a signal, under their heading. */
+export interface LineGroup {
+  readonly title: string;
+  readonly lines: readonly ThingLine[];
+}
+
+export interface UsesDeps {
+  readonly words: EditorMessages['rules'];
+  readonly reading: RuleReading;
+  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
+  readonly open: (line: ThingLine) => void;
+  /** Show on the Reguły tab every rule that names the thing shown. */
+  readonly showAll: () => void;
+  /** Where the keyboard goes when the link it was on goes and no link is left. */
+  readonly home: () => HTMLElement;
+}
+
+export interface UsesView {
+  readonly element: HTMLElement;
+  /** Show `groups`, each group's lines in run order; `count` rules name the thing, and `none` says so
+   *  while none does. */
+  show(groups: readonly LineGroup[], count: number, none: string): void;
+  /** Put the keyboard on the first link to rule `rule`; whether one is listed. */
+  focusRule(rule: RuleId): boolean;
+}
+
+/**
+ * „Używają go reguły” of a tribute or a signal: a button that shows them all on the rule list, then per
+ * group a link `#n „name”` for each line, which opens its rule at that line, with the line's sentence
+ * under it. A group lists {@link SHOWN_LINES} lines and counts the rest. The keyboard stays on the link
+ * to the rule it was on when the lines are drawn again.
+ */
+export function createUsesView(deps: UsesDeps): UsesView {
+  const { words, reading } = deps;
+  const own = words.signals;
+  const root = element('section', 'editor-thing__uses');
+  const heading = element('h4', 'on-section');
+  write(heading, own.usedBy);
+  const all = button('on-button');
+  all.addEventListener('click', () => deps.showAll());
+  const none = element('p', 'editor-note');
+  const groups = element('div', 'editor-thing__groups');
+  root.append(heading, all, none, groups);
+
+  const link = (line: ThingLine): HTMLElement => {
+    const item = element('li', 'editor-thing__use');
+    const open = button('editor-thing__link');
+    open.dataset.rule = line.rule;
+    const title = reading.title(line.rule);
+    write(open, line.skipped ? formatMessage(words.opened.skippedRule, { rule: title }) : title);
+    open.addEventListener('click', () => deps.open(line));
+    const sentence = element('small', '');
+    write(sentence, reading.lineText(line) ?? '');
+    item.append(open, sentence);
+    return item;
+  };
+  const group = ({ title, lines }: LineGroup): HTMLElement => {
+    const block = element('div', 'editor-thing__group');
+    const caption = element('h5', 'editor-thing__caption');
+    write(caption, title);
+    const list = element('ul', 'editor-thing__list');
+    list.append(...lines.slice(0, SHOWN_LINES).map(link));
+    if (lines.length > SHOWN_LINES) {
+      const rest = element('li', 'editor-note');
+      write(rest, formatMessage(words.list.delete.andMore, { count: lines.length - SHOWN_LINES }));
+      list.append(rest);
+    }
+    block.append(caption, list);
+    return block;
+  };
+  const linkTo = (rule: string): HTMLElement | null =>
+    [...groups.querySelectorAll<HTMLElement>('.editor-thing__link')].find(
+      (each) => each.dataset.rule === rule,
+    ) ?? null;
+
+  return {
+    element: root,
+    show(shown, count, empty) {
+      const focused = document.activeElement;
+      const on =
+        focused instanceof HTMLElement && groups.contains(focused) ? focused.dataset.rule : undefined;
+      write(all, formatMessage(own.showUsers, { count }));
+      setHidden(all, count === 0);
+      write(none, empty);
+      setHidden(none, count > 0);
+      groups.replaceChildren(...shown.filter((each) => each.lines.length > 0).map(group));
+      if (on === undefined) return;
+      const back = linkTo(on) ?? (count > 0 ? all : deps.home());
+      back.focus({ preventScroll: true });
+    },
+    focusRule(rule) {
+      const found = linkTo(rule);
+      found?.focus();
+      return found !== null;
+    },
+  };
+}

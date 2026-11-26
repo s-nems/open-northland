@@ -1,5 +1,11 @@
 import { MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
-import { type PageId, type RuleId, storedIn, type TextId } from '@open-northland/data/map-format';
+import {
+  type PageId,
+  type RuleId,
+  storedIn,
+  type TextId,
+  type TributeId,
+} from '@open-northland/data/map-format';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   filledSlot,
@@ -52,6 +58,8 @@ export interface SlotMenuDeps {
   /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
    *  keyboard back. */
   readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open tribute `id`'s form. */
+  readonly openTribute: (id: TributeId) => void;
   readonly toast: (text: string) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;

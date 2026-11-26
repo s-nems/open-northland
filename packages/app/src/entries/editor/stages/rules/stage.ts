@@ -1,4 +1,5 @@
 import {
+  type Folder,
   type FolderId,
   type PageId,
   type Rule,
@@ -54,6 +55,7 @@ import {
 } from './query.js';
 import { ruleReading } from './reading.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
+import { createSignalsTab } from './signals/tab.js';
 import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
@@ -213,6 +215,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     switchedOnByOthers,
     openStage: deps.openStage,
     openPage: deps.openPage,
+    openTribute: (id) => signalsTab.open(id),
   });
   // The right column shows the opened rule, or the chosen add-on on the Dodatki tab.
   const right = element('div', 'editor-rules__right');
@@ -243,8 +246,37 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       },
     },
   });
-  left.append(tabs.element, rulesPanel, otherPanel, addons.list);
-  right.append(addons.detail);
+  const signalsTab = createSignalsTab({
+    words,
+    model,
+    reading,
+    index,
+    goods: deps.choices.goods,
+    commit,
+    commitText,
+    toast: deps.toast,
+    scale: deps.scale,
+    reveal() {
+      tab = 'signals';
+      drawTabs();
+    },
+    openLine(line) {
+      tab = 'rules';
+      selectRule(line.rule);
+      opened.focusLine(line.list, line.index);
+    },
+    showUsers(candidate) {
+      clearQuery();
+      uses = candidate;
+      tab = 'rules';
+      render();
+      ruleList.focus();
+    },
+    folder: () => openFolder()?.id,
+    folderName: (folder, at) => folderName(folder.label, at),
+  });
+  left.append(tabs.element, rulesPanel, otherPanel, addons.list, signalsTab.list);
+  right.append(addons.detail, signalsTab.detail);
 
   const tools = createRuleToolbar(list, () => onSearch());
   const bulk = createBulkBar({
@@ -424,7 +456,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   }
   function drawTabs(): void {
     map.check();
-    marks.showForm(tab === 'addons' ? addonPoints : null);
+    // A tribute's or a signal's form names no place.
+    marks.showForm(tab === 'addons' ? addonPoints : tab === 'signals' ? [] : null);
     const current = script();
     tabs.update(tab, {
       rules: rules().length,
@@ -434,10 +467,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       addons: null,
     });
     setHidden(rulesPanel, tab !== 'rules');
-    setHidden(otherPanel, tab === 'rules' || tab === 'addons');
+    setHidden(otherPanel, tab !== 'places' && tab !== 'groups');
     setHidden(addons.list, tab !== 'addons');
-    setHidden(opened.element, tab === 'addons');
+    setHidden(opened.element, tab === 'addons' || tab === 'signals');
     setHidden(addons.detail, tab !== 'addons');
+    setHidden(signalsTab.list, tab !== 'signals');
+    setHidden(signalsTab.detail, tab !== 'signals');
+    signalsTab.show(tab === 'signals');
   }
 
   // ---------- the author's actions ----------
@@ -485,18 +521,22 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       .map((rule) => rule.id)
       .filter((each) => picked.has(each));
   }
-  /** A new rule after the open one in its folder, else at the end of the last open folder. */
-  function addNewRule(): void {
-    const current = script();
+  /** The folder a new rule goes into: the open rule's, else the last open folder, else the last. */
+  function openFolder(): Folder | undefined {
+    const { folders } = script();
     const open =
       selected === null
         ? undefined
-        : current.folders.find((folder) => folder.rules.some((rule) => rule.id === selected));
-    const unfolded = current.folders.filter((each) => !folded.has(each.id));
-    const folder = open ?? unfolded.at(-1) ?? current.folders.at(-1);
+        : folders.find((folder) => folder.rules.some((rule) => rule.id === selected));
+    return open ?? folders.filter((each) => !folded.has(each.id)).at(-1) ?? folders.at(-1);
+  }
+  /** A new rule after the open one in its folder, else at the end of the last open folder. */
+  function addNewRule(): void {
+    const current = script();
+    const folder = openFolder();
     if (folder === undefined) return;
-    const at =
-      open === undefined ? folder.rules.length : folder.rules.findIndex((rule) => rule.id === selected) + 1;
+    const after = folder.rules.findIndex((rule) => rule.id === selected);
+    const at = after < 0 ? folder.rules.length : after + 1;
     const edit = addRule(current, { folder: folder.id, at });
     // What a search or a filter would hide shows.
     clearQuery();
@@ -651,14 +691,17 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (line !== undefined) opened.focusLine(line.list, line.index);
     },
     travelled() {
-      const changed = tab === 'rules' ? changedRule(prior, latest) : null;
-      if (changed === null || index.rule(changed.id) === undefined) return;
+      const changed = changedRule(prior, latest);
+      if (signalsTab.travelled(prior, latest, tab === 'signals', changed?.id ?? null)) return;
+      if (tab !== 'rules' || changed === null || index.rule(changed.id) === undefined) return;
       if (selected !== changed.id) selectRule(changed.id);
       if (changed.line === null) opened.focusName();
       else opened.focusLine(changed.line.list, changed.line.at);
     },
     openPopover() {
       if (dialog !== null) return dialog;
+      const signalDialog = signalsTab.dialog();
+      if (signalDialog !== null) return signalDialog;
       const picker = opened.picker();
       if (picker !== null) return picker;
       if (filterPopover.open) return filterPopover;

@@ -1,0 +1,342 @@
+// @vitest-environment jsdom
+
+import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { SHOWN_LINES } from '../../../../../../src/entries/editor/stages/rules/signals/uses.js';
+import {
+  buttonNamed,
+  click,
+  key,
+  NO_CHOICES,
+  openRulesStage,
+  ruleRow,
+  rulesOf,
+  stubRulesLayout,
+} from '../../../../../support/rules-stage.js';
+
+const GOODS = {
+  ...NO_CHOICES,
+  goods: [
+    { slug: 'gold', name: 'Złoto' },
+    { slug: 'wood', name: 'Drewno' },
+  ],
+};
+
+/** The fixture with the tribute named „Okup”, a second tribute „Myto” no rule names, and r5 waiting
+ *  for the payment of „Okup”. */
+function tributes(): ScriptDocument {
+  const base = rulesScript();
+  return ScriptSchema.parse({
+    ...base,
+    tributes: [
+      { id: 'tr1', slot: 0, label: 'Okup' },
+      { id: 'tr2', slot: 1, label: 'Myto' },
+    ],
+    folders: base.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) =>
+        rule.id === 'r5'
+          ? { ...rule, conditions: [...rule.conditions, { op: 'PayTribute', tribute: 'tr1' }] }
+          : rule,
+      ),
+    })),
+  });
+}
+
+/** Opens the stage's tab whose words start with `name`. */
+function showTab(name: string): void {
+  const tab = [...document.querySelectorAll('.on-tab')].find((each) => each.textContent?.startsWith(name));
+  if (tab === undefined) throw new Error(`no tab ${name}`);
+  click(tab);
+}
+
+async function openTab(script: ScriptDocument = tributes()) {
+  const opened = await openRulesStage(script, GOODS);
+  showTab('Trybuty i sygnały');
+  return opened;
+}
+
+const rows = () =>
+  [...document.querySelectorAll('.editor-signals__row')].map((row) =>
+    [...row.children].map((part) => part.textContent),
+  );
+const row = (name: string) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('.editor-signals__row')].find(
+    (each) => each.querySelector('b')?.textContent === name,
+  );
+  if (found === undefined) throw new Error(`no row ${name}`);
+  return found;
+};
+const form = () => {
+  const found = document.querySelector<HTMLElement>('.editor-signals__detail > .editor-thing:not([hidden])');
+  if (found === null) throw new Error('no form shown');
+  return found;
+};
+const nameField = () => form().querySelector<HTMLInputElement>('.editor-thing__name') as HTMLInputElement;
+const deleteButton = () =>
+  form().querySelector<HTMLButtonElement>('.editor-thing__head .on-button') as Element;
+const slot = (name: string) =>
+  document.querySelector<HTMLButtonElement>(`[data-focus="${name}"]`) as HTMLButtonElement;
+const keyed = <Node extends HTMLElement = HTMLElement>(name: string) =>
+  form().querySelector<Node>(`[data-key="${name}"]`) as Node;
+const links = () =>
+  [...form().querySelectorAll('.editor-thing__group')].map((group) => [
+    group.querySelector('h5')?.textContent,
+    ...[...group.querySelectorAll('.editor-thing__link')].map((link) => link.textContent),
+  ]);
+const notes = () =>
+  [...form().querySelectorAll<HTMLElement>('.editor-addon__note')]
+    .filter((note) => !note.hidden)
+    .map((note) => note.textContent);
+/** Types `text` into `field` and keeps it with Enter. */
+const rename = (field: HTMLInputElement, text: string) => {
+  field.value = text;
+  field.dispatchEvent(new Event('input'));
+  key(field, { key: 'Enter' });
+};
+/** Picks the entry of dropdown `name` whose label starts with `label`. */
+function pick(name: string, label: string): void {
+  const option = [...form().querySelectorAll(`[data-key="${name}"] ~ [role="listbox"] [role="option"]`)].find(
+    (node) => node.textContent?.startsWith(label),
+  );
+  if (option === undefined) throw new Error(`no choice ${label} in ${name}`);
+  click(option);
+}
+
+beforeEach(stubRulesLayout);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe('the Trybuty i sygnały tab', () => {
+  it('lists the tributes and the signals by name, number and the rules that use them', async () => {
+    await openTab();
+    expect(rows()).toEqual([
+      ['Okup', 'nr 0', '2 reguły'],
+      ['Myto', 'nr 1', 'bez reguł'],
+      ['Atak', 'nr 3', '1 reguła'],
+    ]);
+    expect(row('Okup').getAttribute('aria-current')).toBe('true');
+    expect(nameField().value).toBe('Okup');
+    click(row('Atak'));
+    expect(nameField().value).toBe('Atak');
+    expect(nameField().getAttribute('aria-label')).toBe('Nazwa sygnału');
+  });
+
+  it('adds a tribute under the next free name, its name selected, as one undo step', async () => {
+    const { model, history, stage } = await openTab();
+    click(buttonNamed('Dodaj'));
+    expect(model.main.script.tributes.at(-1)).toEqual({ id: 'tr3', slot: 2, label: 'Trybut 3' });
+    expect(document.activeElement).toBe(nameField());
+    expect(history.nextUndo?.name.key).toBe('rules.steps.newTribute');
+    history.undo();
+    stage.travelled();
+    expect(rows()).toHaveLength(3);
+    expect(document.activeElement).toBe(row('Okup'));
+    history.redo();
+    stage.travelled();
+    expect([document.activeElement, nameField().value]).toEqual([nameField(), 'Trybut 3']);
+  });
+
+  it('renames a tribute in one step and refuses a name another tribute has, saying so beside the field', async () => {
+    const { model, history } = await openTab();
+    rename(nameField(), 'Okup dla Franków');
+    expect(model.main.script.tributes[0]?.label).toBe('Okup dla Franków');
+    expect(history.nextUndo?.name.key).toBe('rules.steps.tributeLabel');
+    const renamed = model.main.script;
+    rename(nameField(), 'Myto');
+    expect([nameField().value, notes()]).toEqual(['Okup dla Franków', ['Taka nazwa już jest.']]);
+    rename(nameField(), '  ');
+    expect(nameField().value).toBe('Okup dla Franków');
+    rename(nameField(), 'Okup dla Franków');
+    expect(model.main.script).toBe(renamed);
+  });
+
+  it('links each line that opens, prices, awaits or withdraws the tribute to its rule', async () => {
+    await openTab();
+    expect(links()).toEqual([
+      ['Otwierają go', '#2'],
+      ['Czekają na zapłatę', '#5'],
+    ]);
+    expect(form().querySelector('.editor-thing__use small')?.textContent).toContain('otwórz trybut „Okup”');
+    click(form().querySelector('.editor-thing__link') as Element);
+    expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
+    expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^actions:0:/);
+  });
+
+  it('says a tribute that rules wait for but none opens never shows', async () => {
+    const script = tributes();
+    await openTab({
+      ...script,
+      folders: script.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r2'
+            ? { ...rule, actions: rule.actions.filter((line) => line.op !== 'CreateTribute') }
+            : rule,
+        ),
+      })),
+    });
+    const warning = form().querySelector<HTMLElement>('.editor-thing__warning');
+    expect(warning?.hidden).toBe(false);
+    click(row('Myto'));
+    expect(warning?.hidden).toBe(true);
+    expect(form().textContent).toContain('Żadna reguła nie używa tego trybutu.');
+  });
+
+  it('writes the opening rule once every part is filled in, at the end of the chosen folder', async () => {
+    const { model, history, toasts } = await openTab();
+    click(row('Myto'));
+    const add = keyed<HTMLButtonElement>('opening.add');
+    expect(add.getAttribute('aria-disabled')).toBe('true');
+    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
+      'Brakuje: płaci gracz, u gracza, opis, towar.',
+    );
+    pick('opening.payer', '0');
+    pick('opening.receiver', '0');
+    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe('Brakuje: opis, towar.');
+    const text = keyed<HTMLInputElement>('opening.text');
+    text.value = 'Opłata za most';
+    text.dispatchEvent(new Event('input'));
+    pick('opening.goods.add', 'Drewno');
+    expect(document.activeElement).toBe(keyed('opening.goods.0.amount'));
+    const amount = keyed<HTMLInputElement>('opening.goods.0.amount');
+    amount.value = '40';
+    amount.dispatchEvent(new Event('change'));
+    expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
+      'Gracz nie może płacić trybutu samemu sobie.',
+    );
+    pick('opening.receiver', '2');
+    pick('opening.folder', 'Koniec');
+    expect(add.getAttribute('aria-disabled')).toBeNull();
+    click(add);
+    const rule = model.main.script.folders[1]?.rules.at(-1);
+    expect(rule).toMatchObject({
+      label: 'Otwórz trybut „Myto”',
+      active: true,
+      conditions: [],
+      actions: [
+        { op: 'CreateTribute', tribute: 'tr2', player: 0, otherPlayer: 2 },
+        { op: 'AddTributeGoods', tribute: 'tr2', good: 'wood', amount: 40 },
+      ],
+    });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.openTribute');
+    expect(toasts.at(-1)).toBe('Dodano regułę #6 „Otwórz trybut „Myto”” w folderze „Koniec”.');
+    expect(document.activeElement?.textContent).toBe('#6 „Otwórz trybut „Myto””');
+    expect(keyed<HTMLInputElement>('opening.text').value).toBe('');
+  });
+
+  it('caps the goods at five, keeping the pick out of reach while full', async () => {
+    const choices = {
+      ...NO_CHOICES,
+      goods: Array.from({ length: 6 }, (_, n) => ({ slug: `g${n}`, name: `Towar ${n}` })),
+    };
+    await openRulesStage(tributes(), choices);
+    showTab('Trybuty i sygnały');
+    for (let n = 0; n < 5; n++) pick('opening.goods.add', `Towar ${n}`);
+    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(true);
+    expect(form().textContent).toContain('Trybut prosi najwyżej o 5 towarów.');
+    click(keyed('opening.goods.4.remove'));
+    expect(document.activeElement).toBe(keyed('opening.goods.3.remove'));
+    expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(false);
+  });
+
+  it('asks before deleting a tribute rules use, and empties their lines in one step', async () => {
+    const { model, history, toasts } = await openTab();
+    click(deleteButton());
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.textContent).toContain('Usunąć trybut „Okup”?');
+    expect([...(dialog?.querySelectorAll('li') ?? [])].map((item) => item.textContent?.slice(0, 2))).toEqual([
+      '#2',
+      '#5',
+    ]);
+    click(buttonNamed('Usuń trybut'));
+    expect(model.main.script.tributes.map((each) => each.id)).toEqual(['tr2']);
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ op: 'CreateTribute', tribute: null });
+    expect(toasts.at(-1)).toBe('Usunięto trybut „Okup”.');
+    expect(document.activeElement).toBe(row('Myto'));
+    click(deleteButton());
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(model.main.script.tributes).toEqual([]);
+    expect(document.activeElement?.textContent).toBe('Dodaj');
+    history.undo();
+    history.undo();
+    expect(model.main.script.tributes.map((each) => each.id)).toEqual(['tr1', 'tr2']);
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ tribute: 'tr1' });
+  });
+
+  it("shows a signal's senders and the computers that wait for it, and whether a rule reaches them", async () => {
+    const script = tributes();
+    const computer = script.computer[0];
+    if (computer === undefined) throw new Error('no computer');
+    await openTab({
+      ...script,
+      computer: [
+        computer,
+        { ...computer, seat: 2, conditions: [{ slot: 3, kind: 'onExternal', label: 'Brama', raised: true }] },
+      ],
+    });
+    click(row('Atak'));
+    expect(links()).toEqual([['Nadają go', '#2']]);
+    expect([...form().querySelectorAll('.editor-thing__waits li')].map((item) => item.textContent)).toEqual([
+      'gracz 1 (czerwony), warunek nr 3',
+      'gracz 2 (żółty), warunek nr 3 „Brama”nadany na starcie, żadna reguła nie nadaje go temu graczowi',
+    ]);
+  });
+
+  it('shows every rule that names it on the list', async () => {
+    await openTab();
+    click(buttonNamed('Pokaż te reguły na liście (2)'));
+    const numbers = [...document.querySelectorAll('.editor-rules__row .editor-rules__number')];
+    expect(numbers.map((number) => number.textContent)).toEqual(['2', '5']);
+    expect(document.activeElement?.closest('.editor-rules__view, .editor-rules__list')).not.toBeNull();
+  });
+
+  it('opens a tribute made in a slot that waits for it, and leaves one made in the line that opens it', async () => {
+    const { model } = await openRulesStage(tributes(), GOODS);
+    const name = (text: string) => {
+      const field = document.querySelector<HTMLInputElement>('dialog input') as HTMLInputElement;
+      rename(field, text);
+    };
+    click(ruleRow(5));
+    click(slot('conditions:2:slot:tribute'));
+    click(buttonNamed('Nowy trybut'));
+    name('Danina');
+    expect(model.main.script.tributes.at(-1)).toMatchObject({ id: 'tr3', label: 'Danina' });
+    expect(rulesOf(model)[4]?.conditions[2]).toEqual({ op: 'PayTribute', tribute: 'tr3' });
+    expect(nameField().value).toBe('Danina');
+    expect(document.activeElement).toBe(keyed('opening.payer'));
+
+    showTab('Reguły');
+    click(ruleRow(2));
+    click(slot('actions:0:slot:tribute'));
+    click(buttonNamed('Nowy trybut'));
+    name('Myto 2');
+    expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ tribute: 'tr4' });
+    expect(document.activeElement).toBe(slot('actions:0:slot:tribute'));
+  });
+
+  it('counts the lines past those a group lists, and reads a hostile name as text', async () => {
+    const base = tributes();
+    const many = Array.from({ length: SHOWN_LINES + 3 }, () => ({ op: 'ClearTribute', tribute: 'tr1' }));
+    await openTab(
+      ScriptSchema.parse({
+        ...base,
+        tributes: [{ id: 'tr1', slot: 0, label: '__proto__' }],
+        folders: base.folders.map((folder) => ({
+          ...folder,
+          rules: folder.rules.map((rule) => (rule.id === 'r1' ? { ...rule, actions: many } : rule)),
+        })),
+      }),
+    );
+    expect(rows()[0]?.[0]).toBe('__proto__');
+    const withdraws = [...form().querySelectorAll('.editor-thing__group')].find(
+      (group) => group.querySelector('h5')?.textContent === 'Wycofują go',
+    );
+    expect(withdraws?.querySelectorAll('.editor-thing__link')).toHaveLength(SHOWN_LINES);
+    expect(withdraws?.textContent).toContain('i jeszcze 3');
+  });
+});

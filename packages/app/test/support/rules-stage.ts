@@ -127,8 +127,11 @@ export interface OpenedStage {
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
- *  „Koniec” r4, r5, or over `script`. */
-export async function openRulesStage(script: ScriptDocument = rulesScript()): Promise<OpenedStage> {
+ *  „Koniec” r4, r5, or over `script`, offering `choices` from the content. */
+export async function openRulesStage(
+  script: ScriptDocument = rulesScript(),
+  choices: ContentChoices = NO_CHOICES,
+): Promise<OpenedStage> {
   const words = await loadEditorMessages('pol');
   const { model } = openWithScript(script);
   const history = createHistory();
@@ -140,7 +143,7 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
     model,
     history,
     content: STORED_NAMES,
-    choices: NO_CHOICES,
+    choices,
     maps: [],
     frame: () => document.body,
     scale: () => 1,

@@ -1,4 +1,4 @@
-import type { Group, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { Group, RuleId, ScriptDocument, TributeId } from '@open-northland/data/map-format';
 import {
   addGroup,
   addPlace,
@@ -33,6 +33,10 @@ interface NameTexts {
 
 /** A new thing made, or none: a tribute or a signal with every slot taken. */
 type Made = ScriptEdit & { readonly id: string | null };
+
+/** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
+ *  keyboard there; one made in any other line opens its form (RULES.md section 4). */
+const BUILDS_TRIBUTE: ReadonlySet<string> = new Set(['CreateTribute', 'AddTributeGoods']);
 
 /** The ways a slot's popover leads on from its list: what makes a new thing for the slot, picks one on
  *  the map, or opens the stage or rule that holds it. */
@@ -83,14 +87,19 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   };
   const next = (list: readonly unknown[]) => list.length + 1;
 
-  /** Name a new thing in a dialog, then make it and set it in the slot as one step. */
+  /** Name a new thing in a dialog, then make it and set it in the slot as one step; `made` hears of
+   *  the thing and answers whether it took the keyboard elsewhere. */
   function askName(
     editing: SlotEditing,
     texts: NameTexts,
     rows: readonly { readonly id: string; readonly label?: string | undefined }[],
     make: (script: ScriptDocument, name: string) => Made,
     refused?: string,
+    made?: (id: string) => boolean,
   ): void {
+    // The dialog says it closed after its button ran, in a browser; the keyboard the button sent on
+    // stays there.
+    let handedOn = false;
     editing.leaveFor(() => {
       dialog = openNameDialog({
         ...texts,
@@ -101,16 +110,17 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         closeLabel: messages().hud.shell.close,
         scale: deps.scale(),
         named: (name) => {
-          const made = make(scope.script, name);
-          if (made.id === null) {
+          const edit = make(scope.script, name);
+          if (edit.id === null) {
             if (refused !== undefined) deps.toast(refused);
             return;
           }
-          editing.put({ [editing.target.field]: made.id }, made);
+          editing.put({ [editing.target.field]: edit.id }, edit);
+          handedOn = made?.(edit.id) ?? false;
         },
         closed: () => {
           dialog = null;
-          editing.target.refocus();
+          if (!handedOn) editing.target.refocus();
         },
       });
     });
@@ -189,9 +199,14 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
       case 'tribute': {
         const proposed = formatMessage(slots.tributeProposed, { number: next(scope.script.tributes) });
         const texts = { title: slots.newTribute, proposed, confirm: slots.addTribute };
+        const opens = !BUILDS_TRIBUTE.has(editing.slot.line.op);
+        const made = (id: string): boolean => {
+          if (opens) deps.openTribute(id as TributeId);
+          return opens;
+        };
         return [
           wide(slots.newTribute, () =>
-            askName(editing, texts, scope.script.tributes, addTribute, slots.noFreeTribute),
+            askName(editing, texts, scope.script.tributes, addTribute, slots.noFreeTribute, made),
           ),
         ];
       }
