@@ -201,13 +201,20 @@ export const terrain = {
     noPick: 'Im Spiel gibt es eine Straße, also gibt es nichts zu übernehmen.',
     skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
     waiting: {
-      one: '{count} Straßenfeld liegt unter einem Baum oder Felsen: Das Spiel legt es erst, wenn das Feld frei ist.',
-      few: '{count} Straßenfelder liegen unter Bäumen oder Felsen: Das Spiel legt sie erst, wenn die Felder frei sind.',
-      many: '{count} Straßenfelder liegen unter Bäumen oder Felsen: Das Spiel legt sie erst, wenn die Felder frei sind.',
+      one: '{count} Straßenfeld wartet, bis das Feld frei ist: {blockers}.',
+      few: '{count} Straßenfelder warten, bis die Felder frei sind: {blockers}.',
+      many: '{count} Straßenfelder warten, bis die Felder frei sind: {blockers}.',
     },
-    legendLaid: 'Heller Rhombus: Hier legt das Spiel die Straße.',
-    legendWaiting:
-      'Rotes Feld mit Kreuz: Die Straße wartet unter einem Baum, einem Felsen oder am Kartenrand.',
+    legendLaid: 'Heller Punkt: Hier legt das Spiel die Straße.',
+    legendWaiting: 'Rotes Feld mit Kreuz: Die Straße wartet, bis das Feld frei ist ({blockers}).',
+    blockers: {
+      plant: 'Bäume und Pflanzen',
+      deposit: 'Vorkommen',
+      building: 'Gebäude',
+      other: 'andere Hindernisse und der Kartenrand',
+    },
+    blockerCount: '{blocker} ({count})',
+    blockerJoint: ', ',
   },
   weather: {
     kind: 'Wetter',

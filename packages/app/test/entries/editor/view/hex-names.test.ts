@@ -13,6 +13,7 @@ const SIGNPOST = 2;
 const HEAP = 4;
 const TREE = 3;
 const BEECH = 5;
+const STONE = 6;
 const ROCK = 690;
 const FLOWERS = 700;
 /** The Obiekty stage's names of two graphics: a beech a resource node stands as, and flowers. */
@@ -33,11 +34,28 @@ const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
 
 async function editorNames() {
   const words = await loadEditorMessages('pol');
-  const content = sandboxContent();
+  // Wood grows and stone is mined, as the content's gathering rows say.
+  const gathering = (bioLandscape: boolean) => ({
+    bioLandscape,
+    yieldPerNode: 0,
+    depositSize: 0,
+    depositLevels: 0,
+  });
+  const sandbox = sandboxContent();
+  const content = {
+    ...sandbox,
+    goods: sandbox.goods.map((good) =>
+      good.id === 'wood' || good.id === 'stone'
+        ? { ...good, gathering: gathering(good.id === 'wood') }
+        : good,
+    ),
+  };
   // A building of an upgrade chain, standing a level up from its first.
   const house = content.buildings.find((row) => row.upgradeTarget !== undefined);
   const wood = content.goods.find((good) => good.id === 'wood');
-  if (house === undefined || wood === undefined) throw new Error('the sandbox has a house and wood');
+  const stone = content.goods.find((good) => good.id === 'stone');
+  if (house === undefined || wood === undefined || stone === undefined)
+    throw new Error('the sandbox has a house, wood and stone');
   const world = {
     tick: 0,
     events: [],
@@ -59,6 +77,7 @@ async function editorNames() {
       resourceGoods: new Map([
         [TREE, wood.typeId],
         [BEECH, wood.typeId],
+        [STONE, stone.typeId],
       ]),
       resourceGraphics: new Map([[BEECH, BEECH]]),
       graphicLabel: (index) => GRAPHIC_LABELS.get(index) ?? null,
@@ -85,6 +104,15 @@ describe('the hex names', () => {
     expect(names.thing({ kind: 'landscape', typeId: ROCK })?.name).toBe(words.shell.hexLine.landscape);
     // A kind the line does not name leaves the hex to its ground.
     expect(names.thing({ kind: 'entity', id: HEAP })).toBeNull();
+  });
+
+  it('tells a growing resource from a mined one, a building from any other thing', async () => {
+    const { names } = await editorNames();
+    expect(names.kind({ kind: 'entity', id: TREE })).toBe('plant');
+    expect(names.kind({ kind: 'entity', id: STONE })).toBe('deposit');
+    expect(names.kind({ kind: 'entity', id: HOUSE })).toBe('building');
+    expect(names.kind({ kind: 'entity', id: SIGNPOST })).toBe('other');
+    expect(names.kind({ kind: 'landscape', typeId: ROCK })).toBe('other');
   });
 
   it("names a seat's lobby colour in running text, the colour of its slot off the roster", async () => {

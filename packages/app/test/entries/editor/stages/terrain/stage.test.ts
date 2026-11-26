@@ -86,7 +86,7 @@ async function stage() {
         seen.roads = shown;
       },
       // The game lays no road on the rock at the cell (10, 2), as under a tree.
-      laysRoad: ({ col, row }) => Math.abs(col - 20) > 1 || Math.abs(row - 4) > 1,
+      roadBlocker: ({ col, row }) => (Math.abs(col - 20) > 1 || Math.abs(row - 4) > 1 ? null : 'plant'),
       weather: () => {},
       setMouse: (mouse) => {
         seen.mouse = mouse;
@@ -524,9 +524,7 @@ describe('the Terrain stage', () => {
     atNode('pointerdown', 20, 4);
     atNode('pointerup', 20, 4);
     expect(terrain.lanes.roads[4 * 2 * WIDTH + 20]).toBe(1);
-    expect(seen.said).toEqual([
-      '1 pole drogi leży pod drzewem albo skałą: gra położy je dopiero, gdy pole będzie wolne.',
-    ]);
+    expect(seen.said).toEqual(['1 pole drogi czeka, aż pole się zwolni: drzewa i rośliny (1).']);
   });
 
   describe('weather areas', () => {

@@ -42,6 +42,7 @@ import {
 import { brushOutlineShape, type OutlineCentre, type OutlineShape } from './outline.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from './path.js';
+import { type RoadBlocker, roadBlockersText } from './road-blockers.js';
 import { createSlider } from './slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
@@ -77,8 +78,9 @@ export interface TerrainMap {
   outlineNodes(nodes: readonly OutlineCentre[]): void;
   /** Whether the road's nodes are marked on the map. */
   roads(shown: boolean): void;
-  /** Whether the game lays a road on a node: the shown world lets a walker stand there. */
-  laysRoad(node: Tile): boolean;
+  /** What keeps the game from laying a road on a node in the shown world; null where a walker may
+   *  stand, so the road lies. */
+  roadBlocker(node: Tile): RoadBlocker | null;
   /** Draw the weather areas over the map; null draws none. */
   weather(view: WeatherOutlineView | null): void;
   /** What the tool does now, or null once the stage is left. */
@@ -232,7 +234,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const roadLegend = element('ul', 'editor-terrain__legend');
   for (const [look, text] of [
     ['laid', words.road.legendLaid],
-    ['waiting', words.road.legendWaiting],
+    ['waiting', formatMessage(words.road.legendWaiting, { blockers: roadBlockersText(words.road, null) })],
   ] as const) {
     const line = element('li', `editor-terrain__legend-${look}`);
     write(line, text);
@@ -517,13 +519,21 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
    *  nodes it laid under a tree, a rock or the map's frame, which wait until they are free. */
   const sayRoadLeft = (ended: RoadStroke): void => {
     const nodeWidth = HALF_CELLS_PER_CELL * terrain.width;
-    const waiting = ended.laid.filter(
-      (node) => !map.laysRoad({ col: node % nodeWidth, row: Math.floor(node / nodeWidth) }),
-    ).length;
+    const blockers = new Map<RoadBlocker, number>();
+    for (const node of ended.laid) {
+      const blocker = map.roadBlocker({ col: node % nodeWidth, row: Math.floor(node / nodeWidth) });
+      if (blocker !== null) blockers.set(blocker, (blockers.get(blocker) ?? 0) + 1);
+    }
+    const waiting = [...blockers.values()].reduce((sum, count) => sum + count, 0);
     const parts = [
       ...(ended.skipped > 0 ? [words.road.skipped] : []),
       ...(waiting > 0
-        ? [formatMessage(pluralForm(waiting, words.road.waiting, bcp47Tag()), { count: waiting })]
+        ? [
+            formatMessage(pluralForm(waiting, words.road.waiting, bcp47Tag()), {
+              count: waiting,
+              blockers: roadBlockersText(words.road, blockers),
+            }),
+          ]
         : []),
     ];
     if (parts.length > 0) say(parts.join(' '));

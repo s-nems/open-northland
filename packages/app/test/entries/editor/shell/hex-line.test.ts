@@ -17,6 +17,7 @@ const NAMES: HexNames = {
     if (taker.id === TREE) return { name: 'Drzewo', owner: null };
     return taker.id === SWORDSMAN ? { name: 'Miecznik', owner: 1 } : null;
   },
+  kind: () => 'other',
   ground: (_hx, hy) => (hy === 0 ? 'Głęboka woda' : 'Łąka'),
   material: (_hx, hy) => (hy === 0 ? 'water 2x2' : 'meadow green'),
   ownerColour: () => 'żółty',

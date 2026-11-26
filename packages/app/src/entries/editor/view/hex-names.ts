@@ -27,7 +27,11 @@ import {
   creatureName,
   resourceName,
 } from '../../../view/unit-controls/action-hint/nature-name.js';
+import { contentLookups } from '../../../view/unit-controls/right-click/context.js';
 import type { HexTaker } from '../layers/hexes.js';
+
+/** What a thing that takes a hex is: a tree or another plant, a deposit, a building, or anything else. */
+export type ThingKind = 'plant' | 'deposit' | 'building' | 'other';
 
 /** A thing that takes a hex, named as the game names it. */
 export interface NamedThing {
@@ -39,6 +43,8 @@ export interface NamedThing {
 /** What the hex line names: the things of the editor world and the map's ground. */
 export interface HexNames {
   thing(taker: HexTaker): NamedThing | null;
+  /** What the thing is: a resource by its good, a living or farmed one a plant, another a deposit. */
+  kind(taker: HexTaker): ThingKind;
   /** The ground node `(hx, hy)` shows; null on a map without ground lanes. */
   ground(hx: number, hy: number): string | null;
   /** The content's name of the material that ground is, which a tool paints by. */
@@ -112,6 +118,16 @@ export function createHexNames({
       const thing = entityById(world, taker.id);
       const name = thing === undefined ? null : entityName(thing);
       return thing === undefined || name === null ? null : { name, owner: ownerPlayerOf(thing) ?? null };
+    },
+    kind(taker) {
+      if (taker.kind === 'landscape') return 'other';
+      const good = resourceGoods.get(taker.id);
+      if (good !== undefined) {
+        const row = contentLookups(content).goods.get(good);
+        return row?.gathering?.bioLandscape === true || row?.farming !== undefined ? 'plant' : 'deposit';
+      }
+      const thing = entityById(world, taker.id);
+      return thing !== undefined && (isBuilding(thing) || isPalisade(thing)) ? 'building' : 'other';
     },
     ground(hx, hy) {
       const material = materialAt(hx, hy);

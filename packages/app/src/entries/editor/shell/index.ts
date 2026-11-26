@@ -231,9 +231,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       outlineNodes: (nodes) => brushOutline.showNodes(nodes),
       weather: (view) => weatherOutline.show(view),
       roads: (shown) => roadMarks.setShown(shown),
-      laysRoad(node) {
-        const { hexes } = deps.world();
-        return laysRoad(hexes.facts[node.row * hexes.width + node.col] ?? 0);
+      roadBlocker(node) {
+        const { hexes, hexNames } = deps.world();
+        if (laysRoad(hexes.facts[node.row * hexes.width + node.col] ?? 0)) return null;
+        const taker = hexAt(hexes, node.col, node.row)?.taker ?? null;
+        return taker === null ? 'other' : hexNames.kind(taker);
       },
       setMouse(mouse) {
         toolMouse = mouse;

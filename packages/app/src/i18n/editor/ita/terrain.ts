@@ -201,13 +201,20 @@ export const terrain = {
     noPick: "Nel gioco c'è una sola strada, quindi non c'è nulla da prendere.",
     skipped: 'Una parte della pennellata è stata saltata: acqua o roccia.',
     waiting: {
-      one: '{count} casella di strada sta sotto un albero o una roccia: il gioco la posa solo quando la casella sarà libera.',
-      few: '{count} caselle di strada stanno sotto alberi o rocce: il gioco le posa solo quando le caselle saranno libere.',
-      many: '{count} caselle di strada stanno sotto alberi o rocce: il gioco le posa solo quando le caselle saranno libere.',
+      one: '{count} casella di strada aspetta che la casella si liberi: {blockers}.',
+      few: '{count} caselle di strada aspettano che le caselle si liberino: {blockers}.',
+      many: '{count} caselle di strada aspettano che le caselle si liberino: {blockers}.',
     },
-    legendLaid: 'Rombo chiaro: qui il gioco posa la strada.',
-    legendWaiting:
-      'Casella rossa con una croce: la strada aspetta sotto un albero, una roccia o sul bordo della mappa.',
+    legendLaid: 'Punto chiaro: qui il gioco posa la strada.',
+    legendWaiting: 'Casella rossa con una croce: la strada aspetta che la casella si liberi ({blockers}).',
+    blockers: {
+      plant: 'alberi e piante',
+      deposit: 'giacimenti',
+      building: 'edifici',
+      other: 'altri ostacoli e il bordo della mappa',
+    },
+    blockerCount: '{blocker} ({count})',
+    blockerJoint: ', ',
   },
   weather: {
     kind: 'Meteo',
