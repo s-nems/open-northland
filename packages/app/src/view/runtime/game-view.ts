@@ -1106,6 +1106,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         if (!sharedClock) driver.setPaused(false);
       },
       teardown: teardownWorld,
+      finish: () => finishScript(),
     });
     const forwardEvents = createWorldEventHandler({
       forward: (events) => deps.onEvents?.(events),

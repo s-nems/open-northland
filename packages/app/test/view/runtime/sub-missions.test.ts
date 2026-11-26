@@ -58,6 +58,9 @@ describe('createSubMissions', () => {
     document.body.replaceChildren();
   });
 
+  // An end hands over to the parent save; a world with none finishes its mission instead (below).
+  const parent = save({ mapId: 'saga', entry: '?map=saga' });
+
   it.each<SubMissionTransition>([
     { kind: 'start', mission: 1, campaignId: 4, mapId: 2 },
     { kind: 'end', mission: 1 },
@@ -75,15 +78,44 @@ describe('createSubMissions', () => {
         trace.push('record');
       },
       worldToken: 'saga',
+      subMapId: null,
+      ...(transition.kind === 'end' ? { parent } : {}),
       params: new URLSearchParams('map=saga'),
       prepare: async (_transition, current) => current,
       pause: () => undefined,
       resume: () => undefined,
       teardown: () => trace.push('teardown'),
+      finish: () => trace.push('finish'),
     });
 
     subMissions.onEvents([{ kind: 'missionSubMission', transition }]);
 
     await vi.waitFor(() => expect(trace).toEqual(['record', 'stage', 'teardown']));
+  });
+
+  it('ends the mission when a sub-map with no parent save ends, with nothing to hand over to', () => {
+    const deps = {
+      host: { exportSave: vi.fn() },
+      hudScale: () => 1,
+      recordOnLeave: vi.fn(),
+      worldToken: 'saga-campaign_04_05',
+      subMapId: 's1',
+      params: new URLSearchParams('map=saga-campaign_04_05&subMap=s1'),
+      prepare: vi.fn(),
+      pause: vi.fn(),
+      resume: vi.fn(),
+      teardown: vi.fn(),
+      finish: vi.fn(),
+    };
+    const subMissions = createSubMissions(deps);
+    const end = { kind: 'missionSubMission', transition: { kind: 'end', mission: 2 } } as const;
+    expect(subMissions.onEvents([end])).toBe(true);
+    expect(subMissions.onEvents([end])).toBe(true);
+    expect(deps.finish).toHaveBeenCalledOnce();
+    expect(
+      [deps.prepare, deps.pause, deps.host.exportSave, deps.recordOnLeave].map(
+        (spy) => spy.mock.calls.length,
+      ),
+    ).toEqual([0, 0, 0, 0]);
   });
 });

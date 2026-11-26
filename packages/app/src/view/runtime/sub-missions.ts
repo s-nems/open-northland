@@ -84,6 +84,9 @@ export interface SubMissionDeps {
   readonly pause: () => void;
   readonly resume: () => void;
   readonly teardown: () => void;
+  /** Ends the mission as the end of its script does, for an end with no parent save to return to,
+   *  as a sub-map opened by its own link has. */
+  readonly finish: () => void;
 }
 
 export function createSubMissions(deps: SubMissionDeps): {
@@ -96,6 +99,10 @@ export function createSubMissions(deps: SubMissionDeps): {
     if (event === undefined) return false;
     if (busy) return true;
     busy = true;
+    if (event.transition.kind === 'end' && deps.parent === undefined) {
+      deps.finish();
+      return true;
+    }
     deps.pause();
     let leaving = false;
     const run = async (): Promise<void> => {
