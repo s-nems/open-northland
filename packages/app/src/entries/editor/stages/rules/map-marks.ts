@@ -26,6 +26,65 @@ export interface RulesMap {
   ownerColour(player: number): number;
 }
 
+/** The map as the stage's picks use it: a pick lasts while the rule, the tab and the script it was armed
+ *  for stay, unless the pick made the change itself. */
+export interface GuardedMap extends RulesMap {
+  /** Run `change`, an edit the armed pick makes, which keeps it armed. */
+  own(change: () => void): void;
+  /** Cancel the armed pick once what it was armed for changed. */
+  check(): void;
+}
+
+/**
+ * `map` with its picks bound to `context` (the open rule, the tab, the script): a pick armed for one
+ * rule's line never lands in another rule, in a line that moved, or in a group an undo took away.
+ */
+export function guardPicks(map: RulesMap, context: () => readonly unknown[]): GuardedMap {
+  let armedFor: readonly unknown[] | null = null;
+  let owning = false;
+  const same = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+    a.length === b.length && a.every((each, at) => each === b[at]);
+  const cancel = (): void => {
+    armedFor = null;
+    map.cancel();
+  };
+  return {
+    show: (marks) => map.show(marks),
+    ownerColour: (player) => map.ownerColour(player),
+    arm(pick) {
+      map.arm({
+        ...pick,
+        picked(at, size) {
+          if (!pick.stays) armedFor = null;
+          pick.picked(at, size);
+        },
+        cancelled() {
+          armedFor = null;
+          pick.cancelled();
+        },
+      });
+      armedFor = context();
+    },
+    cancel,
+    release() {
+      armedFor = null;
+      map.release();
+    },
+    own(change) {
+      owning = true;
+      try {
+        change();
+      } finally {
+        owning = false;
+        if (armedFor !== null) armedFor = context();
+      }
+    },
+    check() {
+      if (armedFor !== null && !owning && !same(armedFor, context())) cancel();
+    },
+  };
+}
+
 /** The unit kinds a dot marks round; the others are squares. */
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
 

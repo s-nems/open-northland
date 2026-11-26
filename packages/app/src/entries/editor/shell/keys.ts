@@ -55,9 +55,11 @@ export function shellKeyOf(event: KeyboardEvent): ShellKey | null {
   return null;
 }
 
-/** What the shell's keys do. A popover open takes every key but help and Esc. */
+/** What the shell's keys do. A popover open takes every key but help and Esc; an armed map gives way
+ *  to Esc, which cancels it, and to undo and redo, which cancel it before they step. */
 export interface ShellKeyActions {
   readonly openPopover: () => { close(): void } | undefined;
+  readonly armed: () => { close(): void } | null;
   readonly help: () => void;
   readonly travel: (direction: 'undo' | 'redo') => void;
   readonly walk: (direction: 1 | -1) => void;
@@ -71,14 +73,16 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions): 
   if (key === null) return;
   const open = actions.openPopover();
   if (key === 'escape') {
-    open?.close();
+    (open ?? actions.armed())?.close();
     return;
   }
   event.preventDefault();
   if (key === 'help') actions.help();
   else if (open !== undefined) return;
-  else if (key === 'undo' || key === 'redo') actions.travel(key);
-  else if (key === 'nextProblem' || key === 'previousProblem') actions.walk(key === 'nextProblem' ? 1 : -1);
+  else if (key === 'undo' || key === 'redo') {
+    actions.armed()?.close();
+    actions.travel(key);
+  } else if (key === 'nextProblem' || key === 'previousProblem') actions.walk(key === 'nextProblem' ? 1 : -1);
   else if (key === 'flatView') actions.flatView();
   else actions.mapPane();
 }

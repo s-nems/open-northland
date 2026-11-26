@@ -20,19 +20,16 @@ import { bcp47Tag } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../addons/choices.js';
-import type { RuleMarks, RulesMap } from '../map-marks.js';
+import type { GuardedMap, RuleMarks } from '../map-marks.js';
 import type { RuleReading } from '../reading.js';
 import { type ChoiceEntry, choiceList } from './choice-list.js';
-import type { SlotEditing, SlotTarget } from './editing.js';
+import type { Pending, SlotEditing, SlotTarget } from './editing.js';
 import { type SlotChoice, slotChoices } from './entries.js';
 import { maskChecklist, typedText, wordRow } from './inputs.js';
 import { createSlotMakers } from './makers.js';
 import { typedPart } from './typed.js';
 import './slots.css';
 
-/** Info lines read 1 to 5 from the top. */
-const INFO_LINES = 5;
-const STANCES = ['friend', 'neutral', 'enemy'] as const;
 /** The keys that lead from the panel into its first control. */
 const INTO_KEYS: ReadonlySet<string> = new Set(['ArrowDown', 'Home']);
 
@@ -50,7 +47,7 @@ export interface SlotMenuDeps {
   readonly select: (id: RuleId) => void;
   readonly openStage: (stage: StageId) => void;
   readonly toast: (text: string) => void;
-  readonly map: RulesMap;
+  readonly map: GuardedMap;
   readonly marks: RuleMarks;
   /** The map's lattice, which bounds a typed position. */
   readonly nodes: NodeGrid;
@@ -61,6 +58,8 @@ export interface SlotMenuDeps {
 /** The popovers of the opened rule's slots, one open at a time. */
 export interface SlotMenus {
   open(target: SlotTarget): void;
+  /** Close a slot's popover, as when another rule opens. */
+  close(): void;
   /** The popover or dialog of a slot while one is open, which takes the keys. */
   current(): { close(): void } | null;
   dispose(): void;
@@ -79,26 +78,34 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
   const scope = model.main;
   const makers = createSlotMakers(deps);
   let popover: Popover | null = null;
+  /** The value typed into the open popover, which leaving it takes. */
+  let pending: Pending | null = null;
+  /** Set while the author leaves the popover: an edit made then keeps the keyboard where it went. */
+  let leaving = false;
 
-  /** The target's line as the script holds it now, or null once it is gone. */
+  /** The target's line as the script holds it now, or null once it is gone or another line stands at
+   *  its index. */
   const found = (target: SlotTarget): SlotLine | null => {
     const line = deps.index.rule(target.rule)?.rule[target.list][target.index];
-    if (line === undefined || line.op === 'raw') return null;
+    if (line === undefined || line.op === 'raw' || line.op !== target.op) return null;
     // The line stands in the list it was read from.
     return { list: target.list, line } as SlotLine;
   };
   const closeMenu = (): void => {
-    popover?.close();
+    // A popover the author is leaving hands the keyboard back to nobody.
+    if (!leaving) popover?.close();
     popover?.dispose();
     popover = null;
+    pending = null;
   };
-  /** Commit the edit `change` makes of the target's line as it is now, then give the slot the keyboard. */
+  /** Commit the edit `change` makes of the target's line as it is now, then give the slot the keyboard
+   *  unless the author is leaving for another control. */
   const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit): void => {
     closeMenu();
     const now = found(target);
     if (now === null) return;
     deps.commit(change(now));
-    target.refocus();
+    if (!leaving) target.refocus();
   };
   const editingOf = (target: SlotTarget, slot: SlotLine): SlotEditing => ({
     target,
@@ -118,7 +125,26 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       closeMenu();
       go();
     },
+    leave() {
+      closeMenu();
+      target.refocus();
+    },
+    typing(value) {
+      pending = value;
+    },
   });
+  /** The author left the popover: a value typed into it is taken, and one it refuses keeps the popover
+   *  open with its reason said. Whether the popover may close. */
+  const left = (): boolean => {
+    const typed = pending;
+    if (typed === null || !typed.changed()) return true;
+    leaving = true;
+    try {
+      return typed.take();
+    } finally {
+      leaving = false;
+    }
+  };
 
   /** The text slot's line names a text reading `typed`, written into the map's texts in the same step. */
   function writeText(target: SlotTarget, named: TextId | null, typed: string): void {
@@ -129,7 +155,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const line = filledSlot(now, { [target.field]: written.text }, names);
     const changed = setLine(scope.script, target.rule, target.index, line);
     deps.commitText({ ...changed, baseStrings: scope.strings, records: written.records });
-    target.refocus();
+    if (!leaving) target.refocus();
   }
 
   /** The list of a list kind, its chosen entry the one the slot holds. */
@@ -175,7 +201,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
           tag: bcp47Tag(language).toUpperCase(),
           done: slots.typed.done,
           take: (typedText) => writeText(target, named, typedText),
+          leave: editing.leave,
         });
+        editing.typing(text.pending);
         const line = element('p', 'editor-note');
         write(line, slots.textNote);
         parts.push(text.element, line);
@@ -184,7 +212,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       case 'stance':
         parts.push(
           wordRow(
-            STANCES.map((stance) => ({
+            pick.stances.map((stance) => ({
               label: names.stance(stance),
               chosen: value === stance,
               pick: put(stance),
@@ -196,7 +224,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       case 'infoLine':
         parts.push(
           wordRow(
-            Array.from({ length: INFO_LINES }, (_, line) => ({
+            Array.from({ length: pick.lines }, (_, line) => ({
               label: String(line + 1),
               chosen: value === line,
               pick: put(line),
@@ -222,8 +250,9 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
               : [],
             presetsLabel: slots.presets,
             done: slots.typed.done,
+            signed: pick.signed,
             take: (mask) => editing.put({ [target.field]: mask }),
-          }).element,
+          }),
         );
         break;
       }
@@ -254,6 +283,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       const opened = createPopover(deps.frame(), target.anchor, 'editor-slot-menu', title, {
         host: target.host,
         within: deps.area,
+        leaving: left,
         hidden: () => deps.marks.preview(null),
       });
       popover = opened;
@@ -275,6 +305,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       field?.focus();
       field?.select();
     },
+    close: closeMenu,
     current: () => makers.dialog() ?? (popover?.open === true ? popover : null),
     dispose() {
       makers.dialog()?.close();

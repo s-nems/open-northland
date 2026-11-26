@@ -69,10 +69,11 @@ describe('shellKeyOf', () => {
 });
 
 describe('handleShellKey', () => {
-  /** The shell's actions as a log, with a popover that may be open. */
-  function shell(popoverOpen: boolean) {
+  /** The shell's actions as a log, with a popover that may be open and a map that may be armed. */
+  function shell(popoverOpen: boolean, mapArmed = false) {
     const done: string[] = [];
     let open = popoverOpen;
+    let armed = mapArmed;
     const actions: ShellKeyActions = {
       openPopover: () => {
         if (!open) return undefined;
@@ -83,6 +84,15 @@ describe('handleShellKey', () => {
           },
         };
       },
+      armed: () =>
+        armed
+          ? {
+              close: () => {
+                armed = false;
+                done.push('disarm');
+              },
+            }
+          : null,
       help: () => done.push('help'),
       travel: (direction) => done.push(direction),
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
@@ -113,6 +123,16 @@ describe('handleShellKey', () => {
     press({ key: 'Escape', code: 'Escape' });
     press({ key: 'F8', code: 'F8' });
     expect(done).toEqual(['help', 'close', 'next']);
+  });
+
+  it('cancels an armed map with Esc after the popover, and undoes through it in one press', () => {
+    const { done, press } = shell(true, true);
+    press({ key: 'Escape', code: 'Escape' });
+    press({ ctrlKey: true, key: 'z', code: 'KeyZ' });
+    expect(done).toEqual(['close', 'disarm', 'undo']);
+    const armed = shell(false, true);
+    armed.press({ key: 'Escape', code: 'Escape' });
+    expect(armed.done).toEqual(['disarm']);
   });
 });
 

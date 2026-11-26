@@ -46,6 +46,7 @@ export const rules = {
     newTribute: '新建貢品',
     newSignal: '新建訊號',
     joinGroup: '加入群組',
+    leaveGroup: '移出群組',
     duplicateRule: '複製規則',
     duplicateFolder: '複製資料夾',
     moveRules: '將規則移入資料夾（{count}）',

@@ -126,6 +126,110 @@ describe('the map of the opened rule', () => {
   });
 });
 
+/** The fixture with person `u3` in a people group of its own, „Zwiad”. */
+function scouting() {
+  const script = rulesScript();
+  return {
+    ...script,
+    groups: [...script.groups, { id: 'g3' as const, kind: 'people' as const, number: 7, label: 'Zwiad' }],
+    units: script.units.map((unit) => (unit.id === 'u3' ? { ...unit, group: 'g3' as const } : unit)),
+  };
+}
+const primaryButton = () => document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
+const armArea = () => {
+  click(control('conditions:0:slot:area'));
+  click(buttonNamed('Wskaż na mapie nowy obszar'));
+};
+
+describe('a pick armed for a slot', () => {
+  it('names the slot in its short banner, the sentence in its tooltip', async () => {
+    const { map } = await openRulesStage();
+    click(ruleRow(2));
+    armArea();
+    expect(map.armed()?.purpose).toBe('Wskaż na mapie: obszar');
+    expect(map.armed()?.detail).toContain('ktoś z grupy „Bjarni” jest w obszarze „Wioska”');
+  });
+
+  it('ends when another rule opens, when the script changes and when an undo takes its group away', async () => {
+    const { model, history, map } = await openRulesStage();
+    click(ruleRow(2));
+    armArea();
+    click(ruleRow(3));
+    expect(map.armed()).toBeNull();
+    click(ruleRow(2));
+    armArea();
+    click(control('actions:2:remove'));
+    expect(map.armed()).toBeNull();
+    click(ruleRow(3));
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Nowa grupa'));
+    key(dialogInputs()[0] as HTMLInputElement, { key: 'Enter' });
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
+    expect(map.armed()).not.toBeNull();
+    history.undo();
+    expect(model.main.script.groups).toHaveLength(2);
+    expect(map.armed()).toBeNull();
+  });
+
+  it('refuses a position off the map, a size it cannot take and a name taken, the preview kept', async () => {
+    const { map } = await openRulesStage();
+    click(ruleRow(2));
+    armArea();
+    // The fixture's lattice is 6 by 4 nodes.
+    map.click(3, 2, 4);
+    const [x, y, range, name] = dialogInputs();
+    type(x, 'abc');
+    expect(primaryButton()?.disabled).toBe(true);
+    expect(x?.closest('label')?.textContent).toContain('Wpisz liczbę całkowitą.');
+    type(x, '5');
+    type(y, '99999');
+    expect(y?.closest('label')?.textContent).toContain('Najwięcej 3.');
+    expect(map.marks()?.places.at(-1)).toMatchObject({ hx: 5, hy: 2 });
+    type(y, '1');
+    type(range, '0');
+    expect(range?.closest('label')?.textContent).toContain('Najmniej 1.');
+    type(range, '5');
+    expect(primaryButton()?.disabled).toBe(false);
+    type(name, 'Wioska');
+    expect(name?.closest('label')?.textContent).toContain('Taka nazwa już jest.');
+    expect(primaryButton()?.disabled).toBe(true);
+  });
+
+  it('goes back to the armed map when the naming dialog is left, and a second Esc ends it', async () => {
+    const { model, map } = await openRulesStage();
+    click(ruleRow(2));
+    armArea();
+    map.click(3, 4);
+    click(buttonNamed('Anuluj'));
+    expect(map.armed()).not.toBeNull();
+    map.click(5, 6);
+    expect(dialogInputs()[0]?.value).toBe('5');
+    click(buttonNamed('Anuluj'));
+    map.cancel();
+    expect(map.armed()).toBeNull();
+    expect(model.main.script.places).toHaveLength(4);
+  });
+});
+
+describe('members picked on the map', () => {
+  it('takes a placement from another group saying so, and a member clicked again leaves', async () => {
+    const { model, history, map, toasts } = await openRulesStage(scouting());
+    click(ruleRow(3));
+    click(control('actions:0:slot:people'));
+    click(buttonNamed('Wskaż na mapie, kto należy do grupy'));
+    expect(map.armed()?.end).toBe('Zakończ');
+    map.click(6, 6);
+    expect(model.main.script.units[2]).toMatchObject({ id: 'u3', group: 'g1' });
+    expect(toasts.at(-1)).toBe('Przeniesiono z grupy „Zwiad”.');
+    map.click(6, 6);
+    expect(model.main.script.units[2]).not.toHaveProperty('group');
+    expect(toasts.at(-1)).toBe('Usunięto z grupy „Bjarni”.');
+    expect(history.nextUndo?.name.key).toBe('rules.steps.leaveGroup');
+    expect(map.armed()).not.toBeNull();
+  });
+});
+
 describe('the map of the Dodatki tab', () => {
   it('draws the siege points while the tab shows, and writes the point picked for a field', async () => {
     const { model, map } = await openRulesStage(siegeScript());

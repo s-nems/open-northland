@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/sim';
-import { button, element, write } from '../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 
@@ -12,8 +12,12 @@ const SPACE_CODE = 'Space';
  * that size: the range in hexes of an area, or the half side of a square in nodes either way.
  */
 export interface MapPick {
-  /** The banner's words: what the click is for. */
+  /** The banner's words: what the click is for, in one short line. */
   readonly purpose: string;
+  /** The banner's tooltip, which may say it at length. */
+  readonly detail?: string;
+  /** The banner's button, „Anuluj” unless the pick ends rather than cancels, as „Zakończ”. */
+  readonly end?: string;
   /** What the left button does while the map is armed, for the status bar. */
   readonly mouse: string;
   readonly drag: 'range' | 'half' | null;
@@ -163,6 +167,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       cancel();
       pick = next;
       write(text, next.purpose);
+      setTip(text, next.detail ?? '');
+      write(cancelButton, next.end ?? deps.words.armedCancel);
       banner.hidden = false;
       deps.view.dataset.armed = '';
       deps.armed(next.mouse);

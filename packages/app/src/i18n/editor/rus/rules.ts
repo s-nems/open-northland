@@ -63,6 +63,7 @@ export const rules = {
     newTribute: 'новая дань',
     newSignal: 'новый сигнал',
     joinGroup: 'добавление в группу',
+    leaveGroup: 'удаление из группы',
     duplicateRule: 'копирование правила',
     duplicateFolder: 'копирование папки',
     moveRules: 'перемещение правил в папку ({count})',

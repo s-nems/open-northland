@@ -8,6 +8,8 @@ export interface SlotTarget {
   readonly list: LineList;
   /** The line's index; an action row's first line. */
   readonly index: number;
+  /** The line's opcode, which the line found at the index again must have. */
+  readonly op: string;
   readonly field: string;
   readonly anchor: HTMLButtonElement;
   /** Where the popover stands in the page, away from the line, whose list takes keys of its own. */
@@ -31,4 +33,16 @@ export interface SlotEditing {
   put(values: Readonly<Record<string, unknown>>, made?: ScriptEdit): void;
   /** Close the popover, then do `go`. */
   leaveFor(go: () => void): void;
+  /** Close the popover and give the slot back the keyboard. */
+  leave(): void;
+  /** A value typed into the popover, which the author may leave without confirming. */
+  typing(pending: Pending): void;
+}
+
+/** A typed value of a popover, taken when the author leaves it if it holds one. */
+export interface Pending {
+  /** Whether the author typed over what the slot holds. */
+  changed(): boolean;
+  /** Take the value; false while the field refuses it, its note saying why. */
+  take(): boolean;
 }

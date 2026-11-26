@@ -63,6 +63,7 @@ export const rules = {
     newTribute: 'nowy trybut',
     newSignal: 'nowy sygnał',
     joinGroup: 'dodanie do grupy',
+    leaveGroup: 'usunięcie z grupy',
     duplicateRule: 'powielenie reguły',
     duplicateFolder: 'powielenie folderu',
     moveRules: 'przeniesienie reguł do folderu ({count})',

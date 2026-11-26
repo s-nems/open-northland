@@ -46,6 +46,7 @@ export const rules = {
     newTribute: '新建贡品',
     newSignal: '新建信号',
     joinGroup: '加入群组',
+    leaveGroup: '移出群组',
     duplicateRule: '复制规则',
     duplicateFolder: '复制文件夹',
     moveRules: '将规则移入文件夹（{count}）',

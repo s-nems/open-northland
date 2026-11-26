@@ -180,3 +180,15 @@ export function joinGroup(script: ScriptDocument, unit: UnitId, group: GroupId):
   const units = script.units.map((each, index) => (index === at ? joined : each));
   return edit(script, { ...script, units }, 'joinGroup', MEMBERS);
 }
+
+/** The script with placed unit `unit` in no group. */
+export function leaveGroup(script: ScriptDocument, unit: UnitId): ScriptEdit {
+  const at = script.units.findIndex((each) => each.id === unit);
+  const placed = script.units[at];
+  if (placed === undefined) throw new Error(`rules: the script has no unit ${unit}`);
+  if (!('group' in placed) || placed.group === undefined) return edit(script, script, 'leaveGroup', MEMBERS);
+  const { group: _, ...left } = placed;
+  // The unit keeps its kind; only its group goes.
+  const units = script.units.map((each, index) => (index === at ? (left as Unit) : each));
+  return edit(script, { ...script, units }, 'leaveGroup', MEMBERS);
+}

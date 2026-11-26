@@ -311,12 +311,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   }
 
   const keys: ShellKeyActions = {
-    openPopover: () =>
-      popovers.find((popover) => popover.open) ??
-      rules.openPopover() ??
-      texts.openPopover() ??
-      armed.current() ??
-      undefined,
+    openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover() ?? texts.openPopover(),
+    armed: () => armed.current(),
     help: () => toggle(help),
     travel,
     walk: (direction) => check.step(direction),

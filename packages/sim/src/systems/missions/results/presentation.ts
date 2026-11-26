@@ -1,4 +1,8 @@
-import { MAP_WEATHER_DENSITY_FULL, MISSION_GUI_MARKERS } from '@open-northland/data';
+import {
+  MAP_WEATHER_DENSITY_FULL,
+  MISSION_GUI_MARKERS,
+  MISSION_WEATHER_DENSITY_SCALE,
+} from '@open-northland/data';
 import { deliverMissionBriefing, nameHuman } from '../../../components/index.js';
 import { retainMissionPresentation } from '../../../components/missions/presentation.js';
 import type { SimEvent } from '../../../core/events.js';
@@ -6,9 +10,6 @@ import { type HalfCellNode, hexagonRing } from '../../../nav/halfcell.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { scriptedHumans } from '../targets.js';
-
-/** The script writes weather density in hundredths of the full scale (reading). */
-const WEATHER_DENSITY_SCALE = 100;
 
 /** Open the briefing page and end the pass after this mission; with the replay flag the page is also
  *  what the mission window opens on from now on. */
@@ -113,7 +114,7 @@ export function setScriptedWeather(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'SetWeather' }>,
 ): void {
-  const density = Math.min(MAP_WEATHER_DENSITY_FULL, Math.max(0, op.amount * WEATHER_DENSITY_SCALE));
+  const density = Math.min(MAP_WEATHER_DENSITY_FULL, Math.max(0, op.amount * MISSION_WEATHER_DENSITY_SCALE));
   emitPersistent(pass, {
     kind: 'missionWeather',
     weather: op.flag ? 'snow' : 'rain',

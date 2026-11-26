@@ -43,7 +43,8 @@ export const slots = {
   soundId: 'nr {id}',
   textNote: 'Tłumaczenia dodasz w etapie Teksty i pliki.',
   presets: 'Gotowe zestawy',
-  timeNote: 'Minuty i sekundy, na przykład 10:00. Same sekundy (600) też działają.',
+  timeNote:
+    'Minuty i sekundy, na przykład 10:00. Same sekundy (600) też działają. 0 to od razu, przy najbliższym sprawdzeniu reguł.',
   rangeNote: 'W hexach, tak jak liczą reguły i „Pozycja”. Od 0 do {max}.',
   picks: {
     point: 'Wskaż na mapie nowy punkt',
@@ -51,12 +52,19 @@ export const slots = {
     square: 'Wskaż na mapie nowy kwadrat',
   },
   banners: {
-    point: 'Wskaż punkt dla: {sentence}',
-    area: 'Kliknij środek obszaru i przeciągnij, żeby ustawić zasięg, dla: {sentence}',
-    square: 'Kliknij środek kwadratu i przeciągnij, żeby ustawić pół boku, dla: {sentence}',
+    place: 'Wskaż na mapie: {slot}',
     members: 'Klikaj na mapie, kogo dodać do grupy {group}. Esc kończy.',
     formPoint: 'Wskaż na mapie: {point}',
   },
+  bannerTips: {
+    point: 'Wskaż punkt dla: {sentence}',
+    area: 'Kliknij środek obszaru i przeciągnij, żeby ustawić zasięg, dla: {sentence}',
+    square: 'Kliknij środek kwadratu i przeciągnij, żeby ustawić pół boku, dla: {sentence}',
+  },
+  endPick: 'Zakończ',
+  taken: 'Taka nazwa już jest.',
+  movedFrom: 'Przeniesiono z grupy {group}.',
+  removedFrom: 'Usunięto z grupy {group}.',
   mice: {
     point: 'wskazuje punkt',
     area: 'wskazuje środek obszaru, przeciągnięcie ustawia zasięg',
@@ -78,7 +86,9 @@ export const slots = {
   typed: {
     done: 'Gotowe',
     bounds: 'Od {min} do {max}.',
-    clamped: 'Wpisano najbliższą dozwoloną wartość: {value}. Naciśnij Gotowe jeszcze raz, żeby ją zostawić.',
-    unread: 'To pole nie przyjmie takiej wartości.',
+    notWhole: 'Wpisz liczbę całkowitą.',
+    notTime: 'Wpisz czas jako mm:ss albo h:mm:ss, albo w sekundach.',
+    below: 'Najmniej {min}.',
+    above: 'Najwięcej {max}.',
   },
 } as const satisfies EditorMessages['rules']['slots'];

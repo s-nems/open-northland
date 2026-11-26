@@ -41,7 +41,8 @@ export const slots = {
   soundId: 'no. {id}',
   textNote: 'Translations are added in the Texts and files stage.',
   presets: 'Ready sets',
-  timeNote: 'Minutes and seconds, for example 10:00. Plain seconds (600) work too.',
+  timeNote:
+    'Minutes and seconds, for example 10:00. Plain seconds (600) work too. 0 is at once, at the next check of the rules.',
   rangeNote: 'In hexes, as the rules and "Position" count them. From 0 to {max}.',
   picks: {
     point: 'Pick a new point on the map',
@@ -49,12 +50,19 @@ export const slots = {
     square: 'Pick a new square on the map',
   },
   banners: {
-    point: 'Click a point for: {sentence}',
-    area: 'Click the middle of the area and drag to set its range, for: {sentence}',
-    square: 'Click the middle of the square and drag to set its half side, for: {sentence}',
+    place: 'Pick on the map: {slot}',
     members: 'Click who joins the group {group}. Esc ends it.',
     formPoint: 'Pick on the map: {point}',
   },
+  bannerTips: {
+    point: 'Click a point for: {sentence}',
+    area: 'Click the middle of the area and drag to set its range, for: {sentence}',
+    square: 'Click the middle of the square and drag to set its half side, for: {sentence}',
+  },
+  endPick: 'Finish',
+  taken: 'This name is already taken.',
+  movedFrom: 'Moved from the group {group}.',
+  removedFrom: 'Taken out of the group {group}.',
   mice: {
     point: 'picks a point',
     area: 'picks the middle of an area, a drag sets the range',
@@ -76,7 +84,9 @@ export const slots = {
   typed: {
     done: 'Done',
     bounds: 'From {min} to {max}.',
-    clamped: 'Taken at the nearest allowed value, {value}. Press Done again to keep it.',
-    unread: 'This is not a value this field takes.',
+    notWhole: 'Type a whole number.',
+    notTime: 'Type the time as mm:ss or h:mm:ss, or as seconds.',
+    below: 'At least {min}.',
+    above: 'At most {max}.',
   },
 } as const;

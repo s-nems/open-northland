@@ -4,3 +4,6 @@ export const MISSION_TRIBUTE_SLOTS = 40;
 export const MISSION_INFO_LINES = 5;
 /** The GUI marker slots the original keeps (reading). */
 export const MISSION_GUI_MARKERS = 10;
+/** A script's weather density counts hundredths of the full density: the game multiplies it by this
+ *  and clamps it to the full density (reading). */
+export const MISSION_WEATHER_DENSITY_SCALE = 100;

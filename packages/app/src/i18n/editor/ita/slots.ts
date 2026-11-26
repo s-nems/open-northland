@@ -43,7 +43,8 @@ export const slots = {
   soundId: 'n. {id}',
   textNote: 'Le traduzioni si aggiungono nella fase «Testi e file».',
   presets: 'Insiemi pronti',
-  timeNote: 'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600).',
+  timeNote:
+    'Minuti e secondi, per esempio 10:00. Vanno bene anche i soli secondi (600). 0 vuol dire subito, al prossimo controllo delle regole.',
   rangeNote: 'In esagoni, come li contano le regole e «Posizione». Da 0 a {max}.',
   picks: {
     point: 'Indica sulla mappa un nuovo punto',
@@ -51,12 +52,19 @@ export const slots = {
     square: 'Indica sulla mappa un nuovo quadrato',
   },
   banners: {
-    point: 'Indica un punto per: {sentence}',
-    area: 'Fai clic al centro dell’area e trascina per impostare il raggio, per: {sentence}',
-    square: 'Fai clic al centro del quadrato e trascina per impostare il mezzo lato, per: {sentence}',
+    place: 'Indica sulla mappa: {slot}',
     members: 'Fai clic su chi entra nel gruppo {group}. Esc termina.',
     formPoint: 'Indica sulla mappa: {point}',
   },
+  bannerTips: {
+    point: 'Indica un punto per: {sentence}',
+    area: 'Fai clic al centro dell’area e trascina per impostare il raggio, per: {sentence}',
+    square: 'Fai clic al centro del quadrato e trascina per impostare il mezzo lato, per: {sentence}',
+  },
+  endPick: 'Termina',
+  taken: 'Questo nome c’è già.',
+  movedFrom: 'Spostato dal gruppo {group}.',
+  removedFrom: 'Tolto dal gruppo {group}.',
   mice: {
     point: 'indica un punto',
     area: 'indica il centro di un’area, trascinando imposti il raggio',
@@ -82,7 +90,9 @@ export const slots = {
   typed: {
     done: 'Fatto',
     bounds: 'Da {min} a {max}.',
-    clamped: 'È stato inserito il valore ammesso più vicino: {value}. Premi Fatto di nuovo per tenerlo.',
-    unread: 'Questo campo non accetta un valore così.',
+    notWhole: 'Scrivi un numero intero.',
+    notTime: 'Scrivi il tempo come mm:ss o h:mm:ss, oppure in secondi.',
+    below: 'Almeno {min}.',
+    above: 'Al massimo {max}.',
   },
 } as const satisfies EditorMessages['rules']['slots'];

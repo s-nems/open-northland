@@ -4,7 +4,7 @@ import { MapDiplomacy } from '../schema/maps/script.js';
 /** The game reads a script number as a 32-bit integer: signed, or unsigned for a mask. */
 export const INT32_MIN = -(2 ** 31);
 export const INT32_MAX = 2 ** 31 - 1;
-const UINT32_MAX = 2 ** 32 - 1;
+export const UINT32_MAX = 2 ** 32 - 1;
 
 export const Int32 = z.number().int().min(INT32_MIN).max(INT32_MAX);
 /** A count, range, time or amount from 0. */

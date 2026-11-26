@@ -43,7 +43,8 @@ export const slots = {
   soundId: 'Nr. {id}',
   textNote: 'Übersetzungen fügst du im Schritt „Texte und Dateien“ hinzu.',
   presets: 'Fertige Sätze',
-  timeNote: 'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch.',
+  timeNote:
+    'Minuten und Sekunden, zum Beispiel 10:00. Reine Sekunden (600) gehen auch. 0 heißt sofort, bei der nächsten Prüfung der Regeln.',
   rangeNote: 'In Hexfeldern, wie die Regeln und „Position“ zählen. Von 0 bis {max}.',
   picks: {
     point: 'Neuen Punkt auf der Karte zeigen',
@@ -51,12 +52,19 @@ export const slots = {
     square: 'Neues Quadrat auf der Karte zeigen',
   },
   banners: {
-    point: 'Einen Punkt zeigen für: {sentence}',
-    area: 'Die Mitte des Gebiets klicken und ziehen, um die Reichweite zu setzen, für: {sentence}',
-    square: 'Die Mitte des Quadrats klicken und ziehen, um die halbe Seite zu setzen, für: {sentence}',
+    place: 'Auf der Karte zeigen: {slot}',
     members: 'Klicke, wer zur Gruppe {group} kommt. Esc beendet es.',
     formPoint: 'Auf der Karte zeigen: {point}',
   },
+  bannerTips: {
+    point: 'Einen Punkt zeigen für: {sentence}',
+    area: 'Die Mitte des Gebiets klicken und ziehen, um die Reichweite zu setzen, für: {sentence}',
+    square: 'Die Mitte des Quadrats klicken und ziehen, um die halbe Seite zu setzen, für: {sentence}',
+  },
+  endPick: 'Beenden',
+  taken: 'Diesen Namen gibt es schon.',
+  movedFrom: 'Aus der Gruppe {group} verschoben.',
+  removedFrom: 'Aus der Gruppe {group} genommen.',
   mice: {
     point: 'zeigt einen Punkt',
     area: 'zeigt die Mitte eines Gebiets, Ziehen setzt die Reichweite',
@@ -78,8 +86,9 @@ export const slots = {
   typed: {
     done: 'Fertig',
     bounds: 'Von {min} bis {max}.',
-    clamped:
-      'Der nächste erlaubte Wert wurde eingetragen: {value}. Noch einmal Fertig drücken, um ihn zu behalten.',
-    unread: 'Diesen Wert nimmt das Feld nicht an.',
+    notWhole: 'Gib eine ganze Zahl ein.',
+    notTime: 'Gib die Zeit als mm:ss oder h:mm:ss ein, oder in Sekunden.',
+    below: 'Mindestens {min}.',
+    above: 'Höchstens {max}.',
   },
 } as const satisfies EditorMessages['rules']['slots'];

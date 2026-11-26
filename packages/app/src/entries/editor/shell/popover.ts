@@ -24,6 +24,8 @@ export interface Popover {
 export interface PopoverPlace {
   readonly host?: HTMLElement;
   readonly within?: () => HTMLElement;
+  /** The focus is leaving the popover for elsewhere; false keeps it open. */
+  readonly leaving?: () => boolean;
   readonly hidden?: () => void;
 }
 
@@ -75,6 +77,7 @@ export function createPopover(
   body.addEventListener('focusout', (event) => {
     const to = event.relatedTarget;
     if (to instanceof Node && (body.contains(to) || anchor.contains(to))) return;
+    if (where.leaving?.() === false) return;
     hide();
   });
   const close = (): void => {

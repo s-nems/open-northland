@@ -2,88 +2,126 @@ import { button, element, setAttribute, write } from '../../../../../hud/dom/par
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { clockText, readClock } from '../../../shell/clock.js';
+import type { Pending } from './editing.js';
 
 const ENTER = 'Enter';
-const WHOLE = /^\s*\d+\s*$/;
+const TAB = 'Tab';
+const WHOLE = /^\s*-?\d+\s*$/;
 
-/** The words of a typed value: its confirming button, its bounds and what a value it cannot take
- *  makes it say. */
+/** The words of a typed value: its confirming button, its bounds, and why a value is refused. */
 export interface TypedWords {
   readonly done: string;
   /** `{min}` to `{max}`. */
   readonly bounds: string;
-  /** A value past a bound, taken at `{value}`. */
-  readonly clamped: string;
-  readonly unread: string;
+  readonly notWhole: string;
+  readonly notTime: string;
+  /** `{min}`. */
+  readonly below: string;
+  /** `{max}`. */
+  readonly above: string;
 }
 
-/** A whole number from `min` to `max`, or a match time. */
-export interface TypedSpec {
-  readonly label: string;
-  readonly value: number | null;
+/** The bounds of a typed value and whether it reads as a match time. */
+export interface TypedBounds {
   readonly min: number;
   readonly max: number;
   readonly clock: boolean;
+}
+
+/** What a typed text holds: a value inside its bounds, or why it is refused. */
+export type Typed = { readonly value: number } | { readonly refused: string };
+
+/** How a value of `bounds` shows: as a match time or a whole number. */
+export const shownValue = (bounds: TypedBounds, value: number): string =>
+  bounds.clock ? clockText(value) : String(value);
+
+/** What `text` holds as a whole number, or a time as `mm:ss`, `h:mm:ss` or plain seconds, inside
+ *  `bounds`; the refusal names the reason. */
+export function readTyped(text: string, bounds: TypedBounds, words: TypedWords): Typed {
+  const read = bounds.clock ? readClock(text) : WHOLE.test(text) ? Number(text) : null;
+  if (read === null) return { refused: bounds.clock ? words.notTime : words.notWhole };
+  if (read < bounds.min)
+    return { refused: formatMessage(words.below, { min: shownValue(bounds, bounds.min) }) };
+  if (read > bounds.max)
+    return { refused: formatMessage(words.above, { max: shownValue(bounds, bounds.max) }) };
+  return { value: read };
+}
+
+/** A whole number from `min` to `max`, or a match time. */
+export interface TypedSpec extends TypedBounds {
+  readonly label: string;
+  readonly value: number | null;
   readonly words: TypedWords;
   /** What the note under the field says in place of the bounds. */
   readonly hint?: string;
-  /** Called while the author types, with what the field reads now; null for what it cannot read. */
+  /** Called while the author types, with what the field reads now; null for what it refuses. */
   readonly typing?: (value: number | null) => void;
   readonly done: (value: number) => void;
+  /** Tab on a field the author left as it was: back to where the popover came from. */
+  readonly leave?: () => void;
+}
+
+/** A typed value's field and how its popover reads it when the author leaves it. */
+export interface TypedField {
+  readonly element: HTMLElement;
+  readonly input: HTMLInputElement;
+  /** The value the field holds, or null while it refuses it, the note saying why. */
+  read(): number | null;
+  /** Whether the author typed over what the slot holds. */
+  changed(): boolean;
+  /** Take the value; false while the field refuses it. */
+  take(): boolean;
 }
 
 /**
- * A typed number or time and its „Gotowe” (UI.md "Opened rule"): Enter or the button take it, a value
- * past a bound takes the bound and says so before it is taken, and what the field cannot read says
- * that instead. A time reads `mm:ss`, `h:mm:ss` or plain seconds.
+ * A typed number or time and its „Gotowe” (UI.md "Opened rule"): Enter, the button or Tab take it; a
+ * value it refuses stays in the field with the reason in the note. Tab on a field left as it was goes
+ * back where the popover came from. A time reads `mm:ss`, `h:mm:ss` or plain seconds.
  */
-export function typedValue(spec: TypedSpec): {
-  readonly element: HTMLElement;
-  readonly input: HTMLInputElement;
-} {
+export function typedValue(spec: TypedSpec): TypedField {
   const root = element('div', 'editor-slot-menu__typed');
   const line = element('div', 'editor-slot-menu__entry');
   const input = quietTextField(element('input', 'editor-slot-menu__input'));
   input.type = 'text';
   input.inputMode = spec.clock ? 'text' : 'numeric';
   input.setAttribute('aria-label', spec.label);
-  const shown = (value: number) => (spec.clock ? clockText(value) : String(value));
-  input.value = spec.value === null ? '' : shown(spec.value);
+  const held = spec.value === null ? '' : shownValue(spec, spec.value);
+  input.value = held;
   const ok = button('on-button on-button--primary');
   write(ok, spec.words.done);
   line.append(input, ok);
   const note = element('p', 'editor-note');
   note.setAttribute('role', 'status');
-  write(note, spec.hint ?? formatMessage(spec.words.bounds, { min: shown(spec.min), max: shown(spec.max) }));
+  const hint =
+    spec.hint ??
+    formatMessage(spec.words.bounds, { min: shownValue(spec, spec.min), max: shownValue(spec, spec.max) });
+  write(note, hint);
   root.append(line, note);
 
   const read = (): number | null => {
-    const text = input.value;
-    return spec.clock ? readClock(text) : WHOLE.test(text) ? Number(text) : null;
+    const typed = readTyped(input.value, spec, spec.words);
+    setAttribute(input, 'aria-invalid', String('refused' in typed));
+    write(note, 'refused' in typed ? typed.refused : hint);
+    return 'refused' in typed ? null : typed.value;
   };
   input.addEventListener('input', () => spec.typing?.(read()));
-  const take = (): void => {
-    const typed = read();
-    if (typed === null) {
-      write(note, spec.words.unread);
-      return;
-    }
-    const value = Math.min(spec.max, Math.max(spec.min, typed));
-    if (value !== typed) {
-      input.value = shown(value);
-      write(note, formatMessage(spec.words.clamped, { value: shown(value) }));
-      spec.typing?.(value);
-      return;
-    }
-    spec.done(value);
+  const take = (): boolean => {
+    const value = read();
+    if (value !== null) spec.done(value);
+    return value !== null;
   };
   input.addEventListener('keydown', (event) => {
-    if (event.key !== ENTER) return;
-    event.preventDefault();
-    take();
+    if (event.key === ENTER) {
+      event.preventDefault();
+      take();
+    } else if (event.key === TAB && !event.shiftKey && spec.leave !== undefined) {
+      event.preventDefault();
+      if (input.value !== held) take();
+      else spec.leave();
+    }
   });
-  ok.addEventListener('click', take);
-  return { element: root, input };
+  ok.addEventListener('click', () => take());
+  return { element: root, input, read, changed: () => input.value !== held, take };
 }
 
 /** A line of the map's text in its language, the language's tag beside it. */
@@ -93,12 +131,12 @@ export interface TextSpec {
   readonly tag: string;
   readonly done: string;
   readonly take: (text: string) => void;
+  /** Tab on a field the author left as it was: back to where the popover came from. */
+  readonly leave: () => void;
 }
 
-export function typedText(spec: TextSpec): {
-  readonly element: HTMLElement;
-  readonly input: HTMLInputElement;
-} {
+/** A line of the map's text: Enter, the button or Tab take it, as a text the slot then names. */
+export function typedText(spec: TextSpec): { readonly element: HTMLElement; readonly pending: Pending } {
   const line = element('div', 'editor-slot-menu__entry');
   const tag = element('span', 'editor-slot-menu__tag');
   write(tag, spec.tag);
@@ -109,13 +147,23 @@ export function typedText(spec: TextSpec): {
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
   line.append(tag, input, ok);
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== ENTER) return;
-    event.preventDefault();
+  const changed = (): boolean => input.value !== spec.text;
+  const take = (): boolean => {
     spec.take(input.value);
+    return true;
+  };
+  input.addEventListener('keydown', (event) => {
+    if (event.key === ENTER) {
+      event.preventDefault();
+      take();
+    } else if (event.key === TAB && !event.shiftKey) {
+      event.preventDefault();
+      if (changed()) take();
+      else spec.leave();
+    }
   });
-  ok.addEventListener('click', () => spec.take(input.value));
-  return { element: line, input };
+  ok.addEventListener('click', take);
+  return { element: line, pending: { changed, take } };
 }
 
 /** One of a few words, pressed when the slot holds it. */
@@ -154,13 +202,13 @@ export interface MaskSpec {
   readonly presets: readonly { readonly mask: number; readonly label: string }[];
   readonly presetsLabel: string;
   readonly done: string;
+  /** Whether the field stores the mask as a signed number, which a mask with its top bit set reads
+   *  as negative. */
+  readonly signed: boolean;
   readonly take: (mask: number) => void;
 }
 
-export function maskChecklist(spec: MaskSpec): {
-  readonly element: HTMLElement;
-  readonly first: HTMLElement | null;
-} {
+export function maskChecklist(spec: MaskSpec): HTMLElement {
   const root = element('div', 'editor-slot-menu__mask');
   let mask = spec.value >>> 0;
   const boxes = spec.bits.map(({ flag, label }) => {
@@ -203,7 +251,7 @@ export function maskChecklist(spec: MaskSpec): {
   list.append(...boxes.map((each) => each.row));
   const ok = button('on-button on-button--primary');
   write(ok, spec.done);
-  ok.addEventListener('click', () => spec.take(mask));
+  ok.addEventListener('click', () => spec.take(spec.signed ? mask | 0 : mask));
   root.append(list, ok);
-  return { element: root, first: boxes[0]?.box ?? null };
+  return root;
 }

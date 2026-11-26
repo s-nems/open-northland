@@ -49,6 +49,7 @@ export const rules = {
     newTribute: 'new tribute',
     newSignal: 'new signal',
     joinGroup: 'adding to a group',
+    leaveGroup: 'taking out of a group',
     duplicateRule: 'duplicating a rule',
     duplicateFolder: 'duplicating a folder',
     moveRules: 'moving rules to a folder ({count})',

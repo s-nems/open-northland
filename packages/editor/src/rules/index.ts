@@ -190,6 +190,7 @@ export {
   type GroupKind,
   holds,
   joinGroup,
+  leaveGroup,
   type NewPlace,
   type NewSlotThing,
   type NewThing,
@@ -234,7 +235,7 @@ export {
 export type { CountForms, RuleVocabulary } from './sentences/vocabulary.js';
 export {
   filledSlot,
-  type NumberPick,
+  RANGE_MAX,
   restingSlot,
   type SeatTribes,
   type SlotLine,

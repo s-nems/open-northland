@@ -34,7 +34,7 @@ import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
-import { createRuleMarks, type RulesMap } from './map-marks.js';
+import { createRuleMarks, guardPicks, type RulesMap } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
 import {
   isFiltering,
@@ -159,8 +159,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const left = element('div', 'editor-rules__left');
   /** The points of the add-on form that shows, which the map draws while the Dodatki tab is open. */
   let addonPoints: readonly PlaceMark[] = [];
+  // A pick ends as soon as the open rule, the tab or the script it was armed for changes.
+  const map = guardPicks(deps.map, () => [selected, tab, script()]);
   const marks = createRuleMarks({
-    map: deps.map,
+    map,
     index,
     names: reading.names,
     script,
@@ -172,7 +174,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     model,
     reading,
     index,
-    map: deps.map,
+    map,
     marks,
     area: () => right,
     commit,
@@ -216,7 +218,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     toast: deps.toast,
     openPlayers: () => deps.openStage('players'),
     map: {
-      pick: (label, write) => pickFormPoint(deps.map, words.rules.slots, label, write),
+      pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
       show(points) {
         addonPoints = points.map(({ label, point }) => ({
           kind: 'point',
@@ -410,6 +412,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     );
   }
   function drawTabs(): void {
+    map.check();
     marks.showForm(tab === 'addons' ? addonPoints : null);
     const current = script();
     tabs.update(tab, {

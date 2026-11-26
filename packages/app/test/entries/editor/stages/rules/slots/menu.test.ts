@@ -59,6 +59,17 @@ function spawning() {
   return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
 }
 
+/** The fixture's first rule with `actions` added to its own. */
+function withActions(...added: readonly Record<string, unknown>[]) {
+  const script = rulesScript();
+  const [start, end] = script.folders;
+  if (start === undefined || end === undefined) throw new Error('no folders');
+  const [r1, ...rest] = start.rules;
+  if (r1 === undefined) throw new Error('no rule');
+  const actions = [...r1.actions, ...added] as typeof r1.actions;
+  return { ...script, folders: [{ ...start, rules: [{ ...r1, actions }, ...rest] }, end] };
+}
+
 beforeEach(stubRulesLayout);
 afterEach(() => {
   vi.restoreAllMocks();
@@ -108,7 +119,7 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ people: 'g1' });
   });
 
-  it('takes a time as minutes and seconds, and a count past its bound only once the author sees it', async () => {
+  it('takes a time as minutes and seconds, and refuses a count past its bound saying why', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(3));
     click(control('conditions:1:slot:seconds'));
@@ -119,9 +130,10 @@ describe('a slot of the opened rule', () => {
     const amount = menu()?.querySelector('input');
     typeInto(amount, '99999999999');
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
-    expect(menu()?.querySelector('[role="status"]')?.textContent).toContain('2147483647');
-    key(amount as HTMLInputElement, { key: 'Enter' });
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 2147483647 });
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Najwięcej 2147483647.');
+    typeInto(amount, 'dużo');
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ amount: 4 });
   });
 
   it('writes a text slot into the map texts in its language, in the same step as the line', async () => {
@@ -157,5 +169,46 @@ describe('a slot of the opened rule', () => {
     expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
     click(entry('Wioska'));
     expect(rulesOf(model)[0]?.actions[1]).toEqual({ op: 'ExploreArea', player: 0, area: 'a1' });
+  });
+
+  it('keeps a chest mask the field stores signed, every kind on included', async () => {
+    const { model } = await openRulesStage(withActions({ op: 'SetRandomChestOnRandomPos', chestKinds: -1 }));
+    click(ruleRow(1));
+    click(control('actions:3:slot:chestKinds'));
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: -1 });
+    click(control('actions:3:slot:chestKinds'));
+    click(menu()?.querySelector<HTMLInputElement>('input[type="checkbox"]') as HTMLInputElement);
+    click(buttonNamed('Gotowe'));
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'SetRandomChestOnRandomPos', chestKinds: -2 });
+  });
+
+  it("refuses a separate map's pair while either number is not one", async () => {
+    const { model } = await openRulesStage(withActions({ op: 'AllowMap', map: null }));
+    click(ruleRow(1));
+    click(control('actions:3:slot:map'));
+    const [campaign, mission] = [...(menu()?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+    if (campaign === undefined || mission === undefined) throw new Error('no pair');
+    campaign.value = 'abc';
+    typeInto(mission, '3');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'AllowMap', map: null });
+    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
+    typeInto(campaign, '2');
+    expect(rulesOf(model)[0]?.actions[3]).toEqual({ op: 'AllowMap', map: { campaign: 2, mission: 3 } });
+  });
+
+  it('takes a value typed when the author leaves the popover, and stays open on one it refuses', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    const field = menu()?.querySelector<HTMLInputElement>('input');
+    if (field === undefined || field === null) throw new Error('no field');
+    field.value = 'później';
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(menu()).not.toBeNull();
+    field.value = '2:00';
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(menu()).toBeNull();
+    expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 120 });
   });
 });

@@ -1,4 +1,4 @@
-import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { Group, RuleId, ScriptDocument } from '@open-northland/data/map-format';
 import {
   addGroup,
   addPlace,
@@ -6,6 +6,7 @@ import {
   addTribute,
   goalSentence,
   joinGroup,
+  leaveGroup,
   type NewPlace,
   resultSentence,
   type ScriptEdit,
@@ -62,6 +63,9 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   const slots = words.rules.slots;
   const scope = deps.model.main;
   let dialog: { close(): void } | null = null;
+  /** Whether a thing of a list has the name already. */
+  const named = (rows: readonly { readonly label?: string | undefined }[], name: string): boolean =>
+    rows.some((row) => row.label === name);
   const pickDeps: MapPickDeps = {
     words: slots,
     map: deps.map,
@@ -69,6 +73,14 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     nodes: deps.nodes,
     scale: deps.scale,
     closeLabel: messages().hud.shell.close,
+    taken: (kind, name) =>
+      named(
+        scope.script.places.filter((place) => place.kind === kind),
+        name,
+      ),
+    dialog: (open) => {
+      dialog = open;
+    },
   };
   const next = (list: readonly unknown[]) => list.length + 1;
 
@@ -76,6 +88,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   function askName(
     editing: SlotEditing,
     texts: NameTexts,
+    rows: readonly { readonly label?: string | undefined }[],
     make: (script: ScriptDocument, name: string) => Made,
     refused?: string,
   ): void {
@@ -84,6 +97,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         ...texts,
         label: slots.nameLabel,
         cancel: slots.cancel,
+        taken: (name) => named(rows, name),
+        words: { ...slots.typed, taken: slots.taken },
         closeLabel: messages().hud.shell.close,
         scale: deps.scale(),
         named: (name) => {
@@ -131,7 +146,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           const added = addPlace(scope.script, spot, name);
           editing.put({ [target.field]: added.id }, added);
         };
-        const run = () => pickPlace(pickDeps, place, sentenceOf(editing), proposed, made, target.refocus);
+        const texts = { slot: target.noun, sentence: sentenceOf(editing), proposed };
+        const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
         return [wide(slots.picks[place], () => editing.leaveFor(run), true)];
       }
       case 'group': {
@@ -142,32 +158,50 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           askName(
             editing,
             { title: slots.newGroup, subtitle: slots.groupSubtitle, proposed, confirm: slots.addGroup },
+            scope.script.groups.filter((each) => each.kind === group),
             (script, name) => addGroup(script, group, name),
           ),
         );
         if (held === undefined) return [newGroup, note(slots.groupHint)];
         const label = formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(held) });
+        const quoted = (other: Group): string =>
+          formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });
+        // Each click is an edit the pick makes, which keeps the map armed.
         const members = () =>
-          pickMembers(
-            pickDeps,
-            held,
-            label,
-            () => scope.script,
-            (unit) => deps.commit(joinGroup(scope.script, unit, held.id)),
-            () => deps.toast(slots.noMember),
-            target.refocus,
-          );
+          pickMembers(pickDeps, held, label, () => scope.script, {
+            join(unit) {
+              const placed = scope.script.units.find((each) => each.id === unit);
+              const from = placed !== undefined && 'group' in placed ? placed.group : undefined;
+              deps.map.own(() => deps.commit(joinGroup(scope.script, unit, held.id)));
+              const left = from === undefined ? undefined : reading.names.group(from);
+              if (left !== undefined) deps.toast(formatMessage(slots.movedFrom, { group: quoted(left) }));
+            },
+            leave(unit) {
+              deps.map.own(() => deps.commit(leaveGroup(scope.script, unit)));
+              deps.toast(formatMessage(slots.removedFrom, { group: label }));
+            },
+            missed: () => deps.toast(slots.noMember),
+            ended: target.refocus,
+          });
         return [wide(slots.pickMembers, () => editing.leaveFor(members)), newGroup, note(slots.groupHint)];
       }
       case 'tribute': {
         const proposed = formatMessage(slots.tributeProposed, { number: next(scope.script.tributes) });
         const texts = { title: slots.newTribute, proposed, confirm: slots.addTribute };
-        return [wide(slots.newTribute, () => askName(editing, texts, addTribute, slots.noFreeTribute))];
+        return [
+          wide(slots.newTribute, () =>
+            askName(editing, texts, scope.script.tributes, addTribute, slots.noFreeTribute),
+          ),
+        ];
       }
       case 'signal': {
         const proposed = formatMessage(slots.signalProposed, { number: next(scope.script.signals) });
         const texts = { title: slots.newSignal, proposed, confirm: slots.addSignal };
-        return [wide(slots.newSignal, () => askName(editing, texts, addSignal, slots.noFreeSignal))];
+        return [
+          wide(slots.newSignal, () =>
+            askName(editing, texts, scope.script.signals, addSignal, slots.noFreeSignal),
+          ),
+        ];
       }
       case 'page':
         return [wide(slots.newPage, () => editing.leaveFor(() => deps.openStage('texts')))];

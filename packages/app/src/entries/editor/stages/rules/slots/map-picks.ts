@@ -1,8 +1,12 @@
 import type { Group, ScriptDocument, Unit, UnitId } from '@open-northland/data/map-format';
-import { holds, type ModuleNode, type NewPlace, type PlaceKind } from '@open-northland/editor/rules';
+import {
+  holds,
+  type ModuleNode,
+  type NewPlace,
+  type PlaceKind,
+  RANGE_MAX,
+} from '@open-northland/editor/rules';
 import { hexDistanceBetween } from '@open-northland/sim';
-import { element, write } from '../../../../../hud/dom/parts/dom.js';
-import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Tile } from '../../../../../view/picking.js';
@@ -21,9 +25,9 @@ const DRAGS = { point: null, area: 'range', square: 'half' } as const satisfies 
   PlaceKind,
   'range' | 'half' | null
 >;
-const WHOLE = /^\s*\d+\s*$/;
-/** The ranges and half sides the editor offers, in hexes (FORMAT.md "Places"). An editor design value. */
-export const RANGE_MAX = 2047;
+/** A new area or square covers at least the hexes round its centre: at 0 an area of `ExploreArea`
+ *  reveals the whole map. An editor design value. */
+const MIN_SIZE = 1;
 
 export interface MapPickDeps {
   readonly words: EditorMessages['rules']['slots'];
@@ -33,6 +37,10 @@ export interface MapPickDeps {
   readonly nodes: NodeGrid;
   readonly scale: () => number;
   readonly closeLabel: string;
+  /** Whether a place of `kind` has the name already. */
+  readonly taken: (kind: PlaceKind, name: string) => boolean;
+  /** The dialog a pick opened, or null once it closed. */
+  readonly dialog: (open: { close(): void } | null) => void;
 }
 
 /** A place where `at` is, of `size`, as its mark shows it while it is picked or typed. */
@@ -54,37 +62,43 @@ export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId
 
 /**
  * „Wskaż na mapie nowy punkt”, „nowy obszar”, „nowy kwadrat” (UI.md "Opened rule"): the map arms for
- * the sentence `purpose` names; a click sets the centre and a drag the range or the half side, a plain
- * click giving {@link CLICKED_SIZE}; then a dialog names the place, its position and size typed again
- * if need be and drawn as typed. `made` makes it; `ended` follows once the dialog closed or the pick
- * was cancelled.
+ * slot `slot` of the sentence `purpose`; a click sets the centre and a drag the range or the half side,
+ * a plain click giving {@link CLICKED_SIZE}; then a dialog names the place, its position and size typed
+ * again if need be and drawn as typed. The map stays armed while the dialog is open, and Esc there goes
+ * back to the armed map. `made` makes the place; `ended` follows once the pick ended either way.
  */
 export function pickPlace(
   deps: MapPickDeps,
   kind: PlaceKind,
-  purpose: string,
-  proposed: string,
+  texts: PlaceTexts,
   made: (place: NewPlace, name: string) => void,
   ended: () => void,
 ): void {
   const { words, marks } = deps;
   let naming = false;
-  // The map stays armed, its pane open, while the dialog names the place and draws what is typed.
-  const named = (): void => {
-    deps.map.release();
-    ended();
-  };
   deps.map.arm({
-    purpose: formatMessage(words.banners[kind], { sentence: purpose }),
+    purpose: formatMessage(words.banners.place, { slot: texts.slot }),
+    detail: formatMessage(words.bannerTips[kind], { sentence: texts.sentence }),
     mouse: words.mice[kind],
     drag: DRAGS[kind],
     dragging: (at, size) => {
-      if (!naming) marks.preview(previewOf(kind, at, Math.max(1, size), proposed));
+      if (!naming) marks.preview(previewOf(kind, at, Math.max(MIN_SIZE, size), texts.proposed));
     },
     picked: (at, size) => {
       if (naming) return;
       naming = true;
-      nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : size, proposed, made, named);
+      nameNewPlace(deps, kind, at, size === 0 ? CLICKED_SIZE : Math.max(MIN_SIZE, size), texts.proposed, {
+        named: (place, name) => {
+          // The pick is done before the place is made, which changes the script it was armed for.
+          deps.map.release();
+          made(place, name);
+          ended();
+        },
+        left: () => {
+          naming = false;
+          marks.preview(null);
+        },
+      });
     },
     stays: true,
     cancelled: () => {
@@ -94,44 +108,39 @@ export function pickPlace(
   });
 }
 
+/** What a place pick says: the slot it fills, the sentence of its line and the name it proposes. */
+export interface PlaceTexts {
+  readonly slot: string;
+  readonly sentence: string;
+  readonly proposed: string;
+}
+
 function nameNewPlace(
   deps: MapPickDeps,
   kind: PlaceKind,
   at: Tile,
   size: number,
   proposed: string,
-  made: (place: NewPlace, name: string) => void,
-  ended: () => void,
+  outcome: { named(place: NewPlace, name: string): void; left(): void },
 ): void {
   const { words, marks, nodes } = deps;
   const numbers = { x: at.col, y: at.row, size };
-  const bounds = { x: nodes.width - 1, y: nodes.height - 1, size: RANGE_MAX };
   const show = (): void =>
     marks.preview(previewOf(kind, { col: numbers.x, row: numbers.y }, numbers.size, proposed));
-  const field = (name: 'x' | 'y' | 'size', label: string): HTMLElement => {
-    const row = element('label', 'editor-name-dialog__number');
-    const caption = element('span', '');
-    write(caption, label);
-    const input = quietTextField(element('input', 'editor-slot-menu__input'));
-    input.type = 'text';
-    input.inputMode = 'numeric';
-    input.value = String(numbers[name]);
-    input.addEventListener('input', () => {
-      if (!WHOLE.test(input.value)) return;
-      numbers[name] = Math.min(bounds[name], Number(input.value));
+  const field = (name: 'x' | 'y' | 'size', label: string, max: number, min = 0) => ({
+    label,
+    value: numbers[name],
+    bounds: { min, max, clock: false },
+    changed: (value: number) => {
+      numbers[name] = value;
       show();
-    });
-    row.append(caption, input);
-    return row;
-  };
-  const position = element('div', 'editor-name-dialog__numbers');
-  position.append(field('x', words.fields.x), field('y', words.fields.y));
-  if (kind !== 'point') position.append(field('size', words.fields[kind]));
-  const hint = element('p', 'editor-note');
-  write(hint, words.fields.hint);
+    },
+  });
+  const fields = [field('x', words.fields.x, nodes.width - 1), field('y', words.fields.y, nodes.height - 1)];
+  if (kind !== 'point') fields.push(field('size', words.fields[kind], RANGE_MAX, MIN_SIZE));
   show();
   let named = false;
-  openNameDialog({
+  const dialog = openNameDialog({
     title: words.nameTitles[kind],
     label: words.nameLabel,
     proposed,
@@ -139,12 +148,15 @@ function nameNewPlace(
     cancel: words.cancel,
     closeLabel: deps.closeLabel,
     scale: deps.scale(),
-    parts: [position, hint],
+    numbers: fields,
+    hint: words.fields.hint,
+    taken: (name) => deps.taken(kind, name),
+    words: { ...words.typed, taken: words.taken },
     named: (name) => {
       named = true;
       marks.preview(null);
       const { x: hx, y: hy, size: typed } = numbers;
-      made(
+      outcome.named(
         kind === 'point'
           ? { kind, hx, hy }
           : kind === 'area'
@@ -154,58 +166,77 @@ function nameNewPlace(
       );
     },
     closed: () => {
-      if (!named) marks.preview(null);
-      ended();
+      deps.dialog(null);
+      if (!named) outcome.left();
     },
   });
+  deps.dialog(dialog);
+}
+
+/** What a member pick does with the placement clicked. */
+export interface MemberOutcome {
+  /** Put `unit`, of the group's kind and not in it, into the group. */
+  join(unit: UnitId): void;
+  /** Take `unit`, a member, out of the group. */
+  leave(unit: UnitId): void;
+  /** A click by no placement the group can take. */
+  missed(): void;
+  ended(): void;
 }
 
 /**
- * „Wskaż na mapie” of a group (RULES.md section 4): the map stays armed until Esc, its members lit, and
- * each click puts the nearest placement of the group's kind into it; a click by none says so.
+ * „Wskaż na mapie” of a group (RULES.md section 4): the map stays armed until „Zakończ” or Esc, its
+ * members lit; a click puts the nearest placement of the group's kind into it, or takes it out again
+ * when it is a member already.
  */
 export function pickMembers(
   deps: MapPickDeps,
   group: Group,
   label: string,
   script: () => ScriptDocument,
-  join: (unit: UnitId) => void,
-  missed: () => void,
-  ended: () => void,
+  outcome: MemberOutcome,
 ): void {
   const { words, marks } = deps;
   marks.lightGroup(group.id);
   deps.map.arm({
     purpose: formatMessage(words.banners.members, { group: label }),
     mouse: words.mice.members,
+    end: words.endPick,
     drag: null,
     picked: (at) => {
-      const unit = memberAt(script().units, group, at);
-      if (unit === null) missed();
-      else join(unit);
+      const units = script().units;
+      const unit = memberAt(units, group, at);
+      if (unit === null) outcome.missed();
+      else if (units.some((each) => each.id === unit && 'group' in each && each.group === group.id))
+        outcome.leave(unit);
+      else outcome.join(unit);
     },
     stays: true,
     cancelled: () => {
       marks.lightGroup(null);
-      ended();
+      outcome.ended();
     },
   });
 }
 
-/** „Wskaż na mapie” of a form's point: the map arms for the point `label` names, and the node clicked
- *  is written at once. */
+/** „Wskaż na mapie” of a form's point: the map arms for the point `label` names, the node clicked is
+ *  written at once, and `back` gives the keyboard back to the button either way. */
 export function pickFormPoint(
   map: RulesMap,
   words: MapPickDeps['words'],
   label: string,
   write: (point: ModuleNode) => void,
+  back: () => void,
 ): void {
   map.arm({
     purpose: formatMessage(words.banners.formPoint, { point: label }),
     mouse: words.mice.point,
     drag: null,
-    picked: (at) => write({ x: at.col, y: at.row }),
+    picked: (at) => {
+      write({ x: at.col, y: at.row });
+      back();
+    },
     stays: false,
-    cancelled: () => {},
+    cancelled: back,
   });
 }

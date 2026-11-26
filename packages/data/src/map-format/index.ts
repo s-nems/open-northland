@@ -89,5 +89,5 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export { Amount, ContentName, INT32_MAX, INT32_MIN } from './values.js';
+export { Amount, ContentName, INT32_MAX, INT32_MIN, Stance, UINT32_MAX } from './values.js';
 export * from './version.js';

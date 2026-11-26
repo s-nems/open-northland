@@ -132,10 +132,13 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
         lineKey(line.list, line.index, `slot:${field}`),
         lineKey(line.list, line.index, `chip:${field}`),
       ];
+      const held = current()?.[line.list][line.index];
+      if (held === undefined) return;
       deps.openSlot({
         rule: id,
         list: line.list,
         index: line.index,
+        op: held.op,
         field,
         anchor,
         host: root,

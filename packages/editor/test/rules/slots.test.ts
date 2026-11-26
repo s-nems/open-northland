@@ -21,7 +21,15 @@ describe('what a slot takes', () => {
     expect(slotPick(condition(blankGoal('Population')), 'amount')).toMatchObject({ kind: 'number', min: 1 });
     expect(slotPick(action(blankResult('AddGoodsToAnyStock')), 'amount')).toMatchObject({ min: 0 });
     expect(slotPick(action(blankResult('SetHouseExtensionLevel')), 'level')).toMatchObject({ fromOne: true });
-    expect(slotPick(action(blankResult('SetLandscape')), 'level')).toEqual({ kind: 'size' });
+    expect(slotPick(action(blankResult('SetLandscape')), 'level')).toMatchObject({ kind: 'size', min: 0 });
+    expect(slotPick(action(blankResult('SetWeather')), 'density')).toMatchObject({
+      kind: 'number',
+      max: 100,
+    });
+    expect(slotPick(action(blankResult('SetRandomChestOnRandomPos')), 'chestKinds')).toEqual({
+      kind: 'chests',
+      signed: true,
+    });
     expect(slotPick(action(blankResult('SetGuiMarker')), 'marker')).toMatchObject({ min: 0, max: 9 });
   });
 
@@ -41,7 +49,10 @@ describe('what a slot takes', () => {
       kind: 'seat',
       form: 'every',
     });
-    expect(slotPick(action(blankResult('SetAnimal')), 'behaviour')).toEqual({ kind: 'animalTraits' });
+    expect(slotPick(action(blankResult('SetAnimal')), 'behaviour')).toMatchObject({
+      kind: 'number',
+      max: 2 ** 32 - 1,
+    });
     expect(() => slotPick(action(blankResult('PlayCutscene')), 'replay')).toThrow('flag');
   });
 });

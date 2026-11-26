@@ -1,19 +1,12 @@
 import { storedIn } from '@open-northland/data/map-format';
-import type { SlotLine, SlotPick } from '@open-northland/editor/rules';
+import type { Bounds, SlotLine, SlotPick } from '@open-northland/editor/rules';
 import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import type { SlotEditing } from './editing.js';
 import { typedValue } from './inputs.js';
-import { RANGE_MAX } from './map-picks.js';
 import type { SlotMenuDeps } from './menu.js';
 
-/** The largest number a script field holds, and the largest mask. */
-const INT32_MAX = 2 ** 31 - 1;
-const UINT32_MAX = 2 ** 32 - 1;
-/** The vertex colour table's entries a tint names (RULES.md section 4). */
-const TINT_MIN = 1;
-const TINT_MAX = 255;
 /** A separate map's pair of numbers, as the field stores them. */
 const PAIR_FIELDS = ['campaign', 'mission'] as const;
 
@@ -56,48 +49,50 @@ export function typedPart(deps: TypedDeps, editing: SlotEditing, pick: SlotPick)
   const { target, slot, value } = editing;
   const slots = deps.words.rules.slots;
   const held = typeof value === 'number' ? value : null;
-  const spec = (min: number, max: number, { clock = false, shift = 0, hint, typing }: TypedLook = {}) =>
-    typedValue({
+  const spec = (bounds: Bounds, { clock = false, shift = 0, hint, typing }: TypedLook = {}) => {
+    const field = typedValue({
       label: target.noun,
       value: held === null ? null : held + shift,
-      min: min + shift,
-      max: max + shift,
+      min: bounds.min + shift,
+      max: bounds.max + shift,
       clock,
       words: slots.typed,
       ...(hint === undefined ? {} : { hint }),
       ...(typing === undefined ? {} : { typing }),
       done: (typed) => editing.put({ [target.field]: typed - shift }),
-    }).element;
+      leave: editing.leave,
+    });
+    editing.typing(field);
+    return field;
+  };
   switch (pick.kind) {
     case 'number':
-      return spec(pick.min, pick.max, { shift: pick.fromOne ? 1 : 0 });
+      return spec(pick, { shift: pick.fromOne ? 1 : 0 }).element;
     case 'size': {
       const graphic = storedIn(slot.line, 'landscape');
-      const largest = deps.choices.landscapes.find((each) => each.slug === graphic)?.largest ?? INT32_MAX;
-      return spec(0, largest);
+      const largest = deps.choices.landscapes.find((each) => each.slug === graphic)?.largest ?? pick.max;
+      return spec({ min: pick.min, max: Math.min(pick.max, largest) }).element;
     }
     case 'range': {
       const ring = (range: number | null): void => deps.marks.preview(ringOf(deps, slot, range));
       ring(held);
-      return spec(0, RANGE_MAX, { hint: formatMessage(slots.rangeNote, { max: RANGE_MAX }), typing: ring });
+      return spec(pick, { hint: formatMessage(slots.rangeNote, { max: pick.max }), typing: ring }).element;
     }
     case 'time':
-      return spec(0, INT32_MAX, { clock: true, hint: slots.timeNote });
+      return spec(pick, { clock: true, hint: slots.timeNote }).element;
     case 'tint':
-      return spec(TINT_MIN, TINT_MAX);
-    case 'animalTraits':
-      return spec(0, UINT32_MAX);
     case 'sound':
-      return spec(0, INT32_MAX);
+      return spec(pick).element;
     case 'map':
-      return pairPart(deps, editing);
+      return pairPart(deps, editing, pick);
     default:
       return null;
   }
 }
 
-/** A separate map's two numbers, its campaign and its own; „Gotowe” in either takes both. */
-function pairPart(deps: TypedDeps, editing: SlotEditing): HTMLElement {
+/** A separate map's two numbers, its campaign and its own; „Gotowe” in either takes both, and either
+ *  field refusing its value refuses the pair. */
+function pairPart(deps: TypedDeps, editing: SlotEditing, bounds: Bounds): HTMLElement {
   const slots = deps.words.rules.slots;
   const { value, target } = editing;
   const pair = (name: (typeof PAIR_FIELDS)[number]): unknown =>
@@ -110,19 +105,22 @@ function pairPart(deps: TypedDeps, editing: SlotEditing): HTMLElement {
     const typed = typedValue({
       label: slots.pair[name],
       value: typeof number === 'number' ? number : null,
-      min: 0,
-      max: INT32_MAX,
+      ...bounds,
       clock: false,
       words: slots.typed,
       done: () => take(),
+      leave: editing.leave,
     });
     root.append(caption, typed.element);
-    return typed.input;
+    return typed;
   });
-  const take = (): void => {
-    if (fields.some((input) => input.value.trim() === '')) return;
-    const [campaign, mission] = fields.map((input) => Number(input.value));
+  const take = (): boolean => {
+    const [campaign, mission] = fields.map((field) => field.read());
+    if (campaign === undefined || mission === undefined || campaign === null || mission === null)
+      return false;
     editing.put({ [target.field]: { campaign, mission } });
+    return true;
   };
+  editing.typing({ changed: () => fields.some((field) => field.changed()), take });
   return root;
 }

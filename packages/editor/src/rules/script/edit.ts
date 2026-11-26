@@ -51,6 +51,7 @@ export type RuleStep =
   | 'newTribute'
   | 'newSignal'
   | 'joinGroup'
+  | 'leaveGroup'
   | 'duplicateRule'
   | 'duplicateFolder'
   | 'moveRules'
