@@ -119,9 +119,14 @@ export function startRefusal(
   if (kept.some(({ hx, hy }) => ground.water(hx, hy))) return { kind: 'water' };
   const building = start.kind === 'building';
   // A building without a footprint stands anywhere on the map, as the placement takes it.
+  // The hovered node first, which the hex line reads: its refusal never contradicts the line.
+  const anchorShut = !ground.keeps(anchor.hx, anchor.hy) || !ground.walls(anchor.hx, anchor.hy);
   const shut =
     shape !== null
-      ? (shape.kept.find(({ hx, hy }) => !ground.keeps(hx, hy)) ??
+      ? ((anchorShut && shape.walls.some(({ hx, hy }) => hx === anchor.hx && hy === anchor.hy)
+          ? anchor
+          : undefined) ??
+        shape.kept.find(({ hx, hy }) => !ground.keeps(hx, hy)) ??
         shape.walls.find(({ hx, hy }) => !ground.walls(hx, hy)))
       : building || ground.stands(anchor.hx, anchor.hy)
         ? undefined

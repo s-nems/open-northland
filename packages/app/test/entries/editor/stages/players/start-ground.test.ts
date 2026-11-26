@@ -75,6 +75,10 @@ describe('where a start may stand', () => {
     ]);
     const ground = startGround(world, FOOTPRINT, null);
     const at = (hx: number, hy: number) => startRefusal(ground, world, HQ, { hx, hy }, []);
+    const atOn = (set: Parameters<typeof worldOf>[0], hx: number, hy: number) => {
+      const other = worldOf(set);
+      return startRefusal(startGround(other, FOOTPRINT, null), other, HQ, { hx, hy }, []);
+    };
     expect(at(0, 4)).toEqual({ kind: 'edge' });
     expect(at(10, 10)).toEqual({ kind: 'water' });
     expect(at(20, 10)).toEqual({
@@ -85,6 +89,21 @@ describe('where a start may stand', () => {
     // The hex line reads the anchor, so ground past it says which part of the building it is.
     expect(at(30, 10)).toEqual({ kind: 'ground', part: 'margin', at: { hx: 31, hy: 10 }, building: true });
     expect(at(31, 10)).toEqual({ kind: 'ground', part: 'anchor', at: { hx: 31, hy: 10 }, building: true });
+    // Where the margin and the hovered node both fail, the hovered node speaks, as the hex line does.
+    expect(at(32, 10)).toMatchObject({ part: 'margin', at: { hx: 31, hy: 10 } });
+    expect(
+      atOn(
+        [
+          { hx: 31, hy: 12, facts: NODE_FACT.walk },
+          { hx: 32, hy: 12, facts: NODE_FACT.walk },
+        ],
+        32,
+        12,
+      ),
+    ).toMatchObject({
+      part: 'anchor',
+      at: { hx: 32, hy: 12 },
+    });
     expect(at(20, 30)).toBeNull();
     const near = startRefusal(ground, world, HQ, { hx: 20, hy: 30 }, [{ seat: 1, hx: 20, hy: 2 }]);
     expect(near).toEqual({ kind: 'gap', seat: 1 });
