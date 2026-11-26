@@ -249,19 +249,33 @@ function aiInFormatOrder(seats: readonly AiSeat[]): AiSeat[] {
   });
 }
 
+/** The key a saved map's entries stand under. */
+const SAVED_MAP_KEY = '$map';
+/** The key the `TradeAgreements` component holds its rows under. */
+const TRADE_ROWS_KEY = 'agreements';
+/** The key of the number the command queue gives its next command. */
+const COMMAND_COUNT_KEY = 'nextSequence';
+
 /**
- * The built world's whole state with its trade agreements by the number of their house, the rows of
- * one house in their order. The format holds a trade on its group, so agreements of different houses
- * lower in the groups' order; a house reads only its own, and the sim keeps the first 60 of a map,
- * which no corpus map passes.
+ * The built world's whole state as a save holds it, with two orders and one count taken out. The
+ * count is the number the next command takes: a row a script writes twice, such as a `diplomacy` row
+ * of one stance, costs a setup command each time and is stored once. A saved map's entries
+ * stand by their key, as the state hash reads a map, since a save keeps the order they were set in.
+ * The trade agreements stand by the number of their house, the rows of one house in their order:
+ * the format holds a trade on its group, so agreements of different houses lower in the groups'
+ * order. A house reads only its own, and the sim keeps the first 60 of a map, which no corpus map
+ * passes.
  */
 function worldState(sim: Simulation, mapId: string): unknown {
   const { header: _header, ...state } = exportSaveGame(sim, { mapId });
-  return JSON.parse(JSON.stringify(state), (key, value) =>
-    key === 'TradeAgreements' && Array.isArray(value?.agreements)
-      ? { ...value, agreements: ordered(value.agreements as { missionId: number }[], (row) => row.missionId) }
-      : value,
-  );
+  return JSON.parse(JSON.stringify(state), (key, value) => {
+    if (key === SAVED_MAP_KEY && Array.isArray(value))
+      return ordered(value as [unknown, unknown][], ([entry]) => JSON.stringify(entry));
+    if (key === COMMAND_COUNT_KEY) return undefined;
+    if (key === TRADE_ROWS_KEY && Array.isArray(value))
+      return ordered(value as { missionId: number }[], (row) => row.missionId);
+    return value;
+  });
 }
 
 /** A resolved line as the format stores it: an `ExploreArea` with a zero in its point or range

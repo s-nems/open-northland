@@ -1235,17 +1235,23 @@ form everywhere; no reader finishes a conversion another one started.
   and none starts a sub-mission of its own.
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
   world inputs as today's. Measured on the 179 content maps with M1-02's comparison at the switch of
-  the script: every seam of every map equal, the lobby rows, each rule's header and every decoded
-  line, the computer rows, the modules, the placements by kind, the scene lanes, the map
-  fingerprint and the built world's state hash. The comparison reads both sides in the format's
-  order, since the format stores sets sorted and a group's rows on the group: pairs of `diplomacy`
-  and relation rows ascending and once, names, palettes and trades by their number, permissions by
-  what they name, computer seats ascending with the first condition of a slot, an absent cap as 0,
-  and a whole-map `ExploreArea` as three zeros (14 lines on 5 maps write other numbers beside a
-  zero). Without that, 170 maps differed in the order or form of such rows alone, 22 of them in the built
-  world's state hash through the stored order of trades (20 maps) and permissions (2), which no
-  rule reads. The terrain switch before it changed the continent labels of 89 maps and the built
-  world of the 54 where a fish swarm's label changes (U3). Roads are not part of the fingerprint.
+  the script, each world built from the script as it is: every seam of every map equal, the lobby
+  rows, each rule's header and every decoded line, the computer rows, the modules, the placements
+  by kind, the scene lanes, the map fingerprint and the built world's state. The seams that hash
+  rows read both sides in the format's order, since the format stores sets sorted and a group's rows
+  on the group: pairs of `diplomacy` and relation rows ascending and once, names, palettes and
+  trades by their number, computer seats ascending with the first condition of a slot and every
+  `OnExternal` line, an absent cap as 0, and a whole-map `ExploreArea` as three zeros (14 lines on
+  5 maps write other numbers beside a zero). The state is compared as a save holds it, with three
+  things taken out. Trade agreements stand by the number of their house: the sim stores them in the
+  order they were registered, indexes them by that order and keeps the first 60, and they lower in
+  the order of their groups, which differs from the source's on 20 maps; a house reads only the
+  agreements of its own number, in their order, and no corpus map has more than 57. A saved map's
+  entries stand by key, as the state hash reads them. The number of the next command is left out:
+  a `diplomacy` row written twice with one stance costs a setup command each time and is stored
+  once (5 rows on 3 maps). The terrain switch before it changed the continent labels of 89 maps and
+  the built world of the 54 where a fish swarm's label changes (U3). Roads are not part of the
+  fingerprint.
 
 ## Migration
 
