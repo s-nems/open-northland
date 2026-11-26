@@ -1,4 +1,4 @@
-import { type CatalogEntry, catalogBrowseEntry, mapDocumentsFingerprint } from '@open-northland/data';
+import { type CatalogEntry, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import {
   type BriefingDocument,
@@ -11,11 +11,12 @@ import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
 import { isMapFileSuffix } from '../../src/content/map-source/files.js';
 import type { InstallableMap, InstalledMapStorage } from '../../src/content/map-source/index.js';
-import { tinyTerrainDocument } from './world-maps.js';
+import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 /** A one-cell map's terrain document as served, which the loaders and `verifyMapDocuments` accept. */
 export const TINY_MAP = tinyTerrainDocument();
-export const TINY_FINGERPRINT = mapDocumentsFingerprint({ map: TINY_MAP, script: null });
+
+export const TINY_FINGERPRINT = servedFingerprint(TINY_MAP, null);
 export const API = 'https://api.test';
 /** An asset id a listing row names its menu picture by. */
 export const MENU_PICTURE = '0123456789abcdef';

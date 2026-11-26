@@ -33,7 +33,7 @@ Which package owns what:
 
 | Package | Owns for this path |
 | --- | --- |
-| `data` | document schemas, `mapDocumentsFingerprint`, `mapLobbySlots`, `assertMapModulesFitMap`, IR row schemas |
+| `data` | document schemas, `mapRulesFingerprint`, `mapLobbySlots`, `assertMapModulesFitMap`, IR row schemas |
 | `sim` | `Simulation`, `halfCellMapFromCells`, `restoreSimulation`, landscape placements, snapshot indexes |
 | `render` | `terrainMapToScene`, elevation and brightness fields, `WorldRenderer`, terrain texture types, atlas loading |
 | `map-import` | archive conversion, `mapsIndexEntry` (`index-entry.ts:25`), `mapFiles` (`files.ts:26`), minimap |
@@ -169,8 +169,8 @@ Identity and listing:
 - A map id is one token `^[a-z0-9_-]{1,128}$` (`app/content/transfer/documents.ts`, `isMapId`). A local
   import gets `entryId = user-<hash of its maps' fingerprints>` and map ids `<entryId>-<rank>`
   (`app/content/local-import/convert.ts:89-100`); a reconversion keeps them.
-- The fingerprint is `mapDocumentsFingerprint` of terrain and script only, provenance stripped
-  (`packages/data/src/fingerprint/json.ts:54`); text, pictures and voices are outside it. Saves check the
+- The fingerprint is `mapRulesFingerprint` of terrain and script only, headers, labels, materials and
+  picks stripped (`packages/data/src/map-format/fingerprint.ts`); text, pictures and voices are outside it. Saves check the
   sim's own `mapFingerprint` of the navigated grid (`packages/sim/src/simulation.ts:285`).
 - `mergeMapSources` (`app/content/map-source/sources.ts:43`) joins the shipped index with installed records;
   a shipped id wins. A record whose `irVersion` differs from the build is stale (`sources.ts:61`) and the
@@ -451,7 +451,7 @@ All four come from served content through modules of the table above, with no ma
 
 - Terrain and landscape object redraw, per map and per stamp: measured in
   [terrain-redraw.md](terrain-redraw.md).
-- `JSON.stringify`, `mapDocumentsFingerprint`, gzip and the IndexedDB and desktop commit of a full pack.
+- `JSON.stringify`, `mapRulesFingerprint`, gzip and the IndexedDB and desktop commit of a full pack.
 - Frame time of the editor view at full zoom-out on 650 x 650, with weather on.
 
 ## Open questions for the owner

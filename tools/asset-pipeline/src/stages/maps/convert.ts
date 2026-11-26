@@ -30,7 +30,7 @@ import { mapProvenanceKind, takesSourceLanguageOverlays } from './provenance.js'
 export interface MapDatConversion {
   /** The map's slug id, the same key as its `map.cif` `MapInfo`. */
   readonly id: string;
-  /** The terrain and script documents' `mapDocumentsFingerprint`. */
+  /** The terrain and script documents' `mapRulesFingerprint`. */
   readonly fingerprint: string;
   readonly width: number;
   readonly height: number;

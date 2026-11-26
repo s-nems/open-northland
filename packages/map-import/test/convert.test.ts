@@ -1,8 +1,10 @@
-import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION, mapDocumentsFingerprint } from '@open-northland/data';
+import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION } from '@open-northland/data';
 import {
   decodeTerrain,
   MetaDocument,
+  mapRulesFingerprint,
   ScriptDocument,
+  TerrainDocument,
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
@@ -149,7 +151,10 @@ describe('convertMapTree', () => {
       return file === undefined ? null : JSON.parse(String(file));
     };
     expect(first.index.fingerprint).toBe(
-      mapDocumentsFingerprint({ map: read('wyspa.json'), script: read('wyspa.script.json') }),
+      mapRulesFingerprint({
+        terrain: decodeTerrain(TerrainDocument.parse(read('wyspa.json'))),
+        script: ScriptDocument.parse(read('wyspa.script.json')),
+      }),
     );
   });
 

@@ -1,9 +1,12 @@
 import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import {
   type DecodedTerrain,
+  decodeTerrain,
   encodeTerrain,
   MAP_FORMAT_VERSION,
-  type TerrainDocument,
+  mapRulesFingerprint,
+  ScriptDocument,
+  TerrainDocument,
 } from '@open-northland/data/map-format';
 import { halfCellMapFromCells, type TerrainMap } from '@open-northland/sim';
 import { GRASS } from '../../src/catalog/buildings.js';
@@ -82,6 +85,14 @@ export function tinyTerrainDocument(elevation = 0): TerrainDocument {
   return JSON.parse(
     JSON.stringify(encodeTerrain(decodedTerrain(1, 1, { elevation: Uint8Array.of(elevation) }))),
   );
+}
+
+/** The rules fingerprint of a map's terrain and script documents as its files serve them. */
+export function servedFingerprint(terrain: unknown, script: unknown): string {
+  return mapRulesFingerprint({
+    terrain: decodeTerrain(TerrainDocument.parse(terrain)),
+    script: script === null ? null : ScriptDocument.parse(script),
+  });
 }
 
 /** The authored map's terrain document, as a map's files serve it. */

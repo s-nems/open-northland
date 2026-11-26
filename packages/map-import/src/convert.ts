@@ -4,9 +4,15 @@ import {
   type MapProvenance,
   type MapScript,
   type MapsIndexEntry,
-  mapDocumentsFingerprint,
 } from '@open-northland/data';
-import type { AssetId, MapAssetFile, ScriptDocument, TerrainDocument } from '@open-northland/data/map-format';
+import {
+  type AssetId,
+  decodeTerrain,
+  type MapAssetFile,
+  mapRulesFingerprint,
+  type ScriptDocument,
+  type TerrainDocument,
+} from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import {
   type CifDecodeBudget,
@@ -270,9 +276,9 @@ function liftFolderScript(
   return lifted;
 }
 
-/** The fingerprint of the documents as `mapFiles` writes them: through JSON, which drops `undefined`. */
+/** The rules fingerprint of the lifted documents, which a reader of the served files takes alike. */
 function servedFingerprint(terrain: TerrainDocument, script: ScriptDocument): string {
-  return mapDocumentsFingerprint(JSON.parse(JSON.stringify({ map: terrain, script })));
+  return mapRulesFingerprint({ terrain: decodeTerrain(terrain), script });
 }
 
 /** A decoder's refusal of an over-limit header as the import's `too-large`; anything else unchanged. */

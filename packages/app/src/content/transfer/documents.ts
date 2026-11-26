@@ -1,4 +1,3 @@
-import { mapDocumentsFingerprint } from '@open-northland/data';
 import {
   type BriefingDocument,
   decodeTerrain,
@@ -7,6 +6,7 @@ import {
   MAP_DOCUMENTS,
   MAX_MAP_DOCUMENT_BYTES,
   type MetaDocument,
+  mapRulesFingerprint,
   placedDocument,
   placedTextDocument,
   ScriptDocument,
@@ -87,8 +87,8 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Own the exact raw documents whose fingerprint was verified, including unknown script fields, and
- *  the map's text beside them. Throws on a text document that is not its schema's. */
+/** Own the exact raw documents whose rules fingerprint was taken, and the map's text beside them.
+ *  Throws on a document that is not its schema's. */
 export function verifyMapDocuments(
   mapId: string,
   map: unknown,
@@ -107,7 +107,7 @@ export function verifyMapDocuments(
   const raw: Documents = JSON.parse(text);
   const terrain = TerrainDocument.parse(raw.map);
   // A lane the format refuses fails the handle here rather than the boot that reads it.
-  decodeTerrain(terrain);
+  const lanes = decodeTerrain(terrain);
   const parsed = deepFreeze({
     map: terrain,
     script: placedScript(mapId, raw.script),
@@ -117,7 +117,7 @@ export function verifyMapDocuments(
   });
   const handle = Object.freeze({
     mapId,
-    fingerprint: mapDocumentsFingerprint({ map: raw.map, script: raw.script }),
+    fingerprint: mapRulesFingerprint({ terrain: lanes, script: parsed.script }),
   });
   retained.set(handle, { raw, parsed });
   return handle;

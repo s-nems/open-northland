@@ -22,12 +22,11 @@ import {
   type MapsIndexEntry,
   type MapsIndexPlayerSlot,
   type MapTextLanguage,
-  mapDocumentsFingerprint,
   RELEASE_FEED_SCHEMA_VERSION,
   type ReleaseFeed,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { tinyTerrainDocument } from './world-maps.js';
+import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;
 const SIDECARS = ['.json', '.meta.json', '.script.json', '.strings.json', '.briefing.json', '.png'];
@@ -399,7 +398,7 @@ export function mockCatalogue(options: MockCatalogueOptions) {
     const campaign = index === 0 ? {} : { campaign: { campaignId: MOCK_CAMPAIGN_ID, missionId: index + 1 } };
     if (options.contentDir === null) {
       sources.set(mapId, { shippedId: null, revision });
-      const fingerprint = mapDocumentsFingerprint({ map: tinyTerrain(revision), script: null });
+      const fingerprint = servedFingerprint(tinyTerrain(revision), null);
       return {
         mapId,
         folder: mapId,
@@ -423,7 +422,7 @@ export function mockCatalogue(options: MockCatalogueOptions) {
     const scriptFile = join(options.contentDir, 'maps', `${copy.row.id}.script.json`);
     const script: unknown = existsSync(scriptFile) ? JSON.parse(readFileSync(scriptFile, 'utf8')) : null;
     const { campaign: _shippedCampaign, ...row } = copy.row;
-    const fingerprint = mapDocumentsFingerprint({ map: terrain, script });
+    const fingerprint = servedFingerprint(terrain, script);
     return {
       mapId,
       folder: mapId,

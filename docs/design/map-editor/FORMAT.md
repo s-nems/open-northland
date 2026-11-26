@@ -1070,16 +1070,15 @@ the holder of the map library can tell.
 
 ## Fingerprints and saves
 
-- The **rules fingerprint** replaces `mapDocumentsFingerprint`
-  (`packages/data/src/fingerprint/json.ts:54`): SHA-256 (`jsonFingerprint`) of the terrain and script
+- The **rules fingerprint** (`mapRulesFingerprint`, `packages/data/src/map-format/fingerprint.ts`):
+  SHA-256 (`jsonFingerprint`) of the terrain and script
   documents of the map and of every sub-map, keyed by sub-map id, in the current version. Before
   hashing, headers are removed (a copy under a new identity matches its original), lanes are
   re-encoded at their narrowest width, an all-zero `tints` lane is removed, and so are the editor-only
   fields: every `label`, `materials` and `picks`. Strings,
   briefing, meta and assets stay out, so two players with the same rules and different translations
   play together. Assets are checked by their own hashes.
-- Listings, installed records, the room handshake and the catalogue use the rules fingerprint where
-  they use the document fingerprint today.
+- Listings, installed records, the room handshake and the catalogue use the rules fingerprint.
 - A save header records `mapId`, `subMapId` (null on the main map) and `mapRulesFingerprint` beside
   today's `mapFingerprint` and program fingerprints; restore refuses a map whose rules fingerprint
   differs. That covers the heights and roughness the sim's `mapFingerprint` misses

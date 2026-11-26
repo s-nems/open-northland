@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { bytesToBase64, mapDocumentsFingerprint } from '@open-northland/data';
+import { bytesToBase64 } from '@open-northland/data';
 import { encodeTerrain, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
@@ -61,7 +61,7 @@ describe('verified map documents and bounded transfer', () => {
   it('preserves the exact map/script identity and parsed boot inputs', async () => {
     const source = handle();
     const received = await decodeMapTransfer(await encodeMapTransfer(source, origin), expected());
-    expect(received.fingerprint).toBe(mapDocumentsFingerprint({ map: MAP, script: SCRIPT }));
+    expect(received.fingerprint).toBe(source.fingerprint);
     expect(readVerifiedMapDocuments(received)).toEqual(readVerifiedMapDocuments(source));
     expect(() => readVerifiedMapDocuments(received, 'different')).toThrow();
   });

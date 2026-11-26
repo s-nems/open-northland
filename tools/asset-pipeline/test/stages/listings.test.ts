@@ -8,7 +8,6 @@ import {
   encodeAtlasGeometry,
   MapScript,
   MapsIndex,
-  mapDocumentsFingerprint,
 } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeFileWithParents } from '../../src/files.js';
@@ -47,8 +46,10 @@ async function outputWith(
   for (const sheet of sheets) await writeFileWithParents(join(out, 'bobs', sheet), Uint8Array.of(1));
 }
 
+/** The hex digits of a SHA-256. */
+const SHA256_HEX_DIGITS = 64;
 /** A fingerprint the listing copies through; its value is the map stage's business. */
-const FINGERPRINT = mapDocumentsFingerprint({ map: null, script: null });
+const FINGERPRINT = 'f'.repeat(SHA256_HEX_DIGITS);
 const MENU_PICTURE = '0123456789abcdef';
 /** The lift report of a map without a script. */
 const NO_REPORT = { sourceUnits: 0, rawLines: {}, unparsed: {}, dropped: {}, changed: {} };

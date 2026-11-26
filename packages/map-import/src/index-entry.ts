@@ -11,7 +11,7 @@ import type { AssetId } from '@open-northland/data/map-format';
 /** What a `maps-index.json` row is built from. */
 export interface MapsIndexSource {
   readonly id: string;
-  /** The `mapDocumentsFingerprint` of the terrain and script documents as served. */
+  /** The `mapRulesFingerprint` of the terrain and script documents. */
   readonly fingerprint: string;
   readonly meta: MapMeta;
   readonly script?: MapScript;
