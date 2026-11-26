@@ -837,9 +837,11 @@ history.
   world's rebuild run when `history.end()` settles the bridge. The legend of „Wysokości” keeps the
   range the map opened with, and the shore waves do not follow, as M3-02b says. Measured through the
   bridge, model writes included, from a stamp to the next task, headless Chromium 159 on an Apple M2
-  Pro at a load of 10 to 16 on 10 cores, medians of 30 stamps in forest: on 650 x 650 a radius-5
-  height stamp 1.5 ms and a radius-16 one 10.2 ms, a radius-5 ground stamp 3.0 ms and a radius-16 one
-  4.4 ms; on `magiczny_las` 2.2, 29.7, 1.7 and 3.8 ms. A stroke's end costs the main thread 28 to 33 ms
+  Pro at a load of 4 to 6 on 10 cores, medians of 30 stamps in forest: on 650 x 650 a radius-5
+  height stamp 3.1 ms and a radius-16 one 11.1 ms, a radius-5 ground stamp 3.7 ms and a radius-16 one
+  6.0 ms; on `magiczny_las` 4.6, 22.3, 4.0 and 7.7 ms. A stamp places again every object whose walk
+  footprint can lie on the changed ground, up to the content's widest footprint from its node
+  (`walkFootprintReach`), which is most of a small stamp's cost in forest. A stroke's end costs the main thread 28 to 33 ms
   on 650 x 650 (56 to 90 ms on 1000 x 1000, taken before the object loader kept its types): the
   minimap's scene and the buildings' tone are made over every cell. The world drawn after a terrain
   stroke arrives 1.7 to 2.1 s later on 650 x 650 and 0.4 s on `magiczny_las`; until then the hex
