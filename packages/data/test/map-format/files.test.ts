@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isMapFileSuffix, SUB_MAP_DOCUMENTS, subMapDocumentSuffix } from '../../src/map-format/files.js';
+import {
+  isMapFileSuffix,
+  SUB_MAP_DOCUMENTS,
+  subMapDocumentOfSuffix,
+  subMapDocumentSuffix,
+} from '../../src/map-format/files.js';
 
 describe('map file suffixes', () => {
   it('names the documents of the map, of each sub-map and its assets', () => {
@@ -18,6 +23,18 @@ describe('map file suffixes', () => {
       '.asset-0123456789abcdef.ogg',
     ]) {
       expect(isMapFileSuffix(suffix), suffix).toBe(true);
+    }
+  });
+
+  it('reads the sub-map and its document back from a suffix, and nothing from any other', () => {
+    for (const kind of SUB_MAP_DOCUMENTS) {
+      expect(subMapDocumentOfSuffix(subMapDocumentSuffix('s12', kind))).toEqual({
+        subMap: 's12',
+        document: kind,
+      });
+    }
+    for (const suffix of ['.json', '.sub-s01.json', '.sub-x1.script.json', '.sub-s1.meta.json', '.sub-s1']) {
+      expect(subMapDocumentOfSuffix(suffix), suffix).toBeNull();
     }
   });
 

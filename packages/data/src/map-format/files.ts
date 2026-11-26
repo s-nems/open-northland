@@ -108,12 +108,14 @@ export function subMapDocumentSuffix(subMap: SubMapId, kind: SubMapDocumentKind)
 }
 const SUB_MAP_SUFFIX = /^\.sub-([^.]+)(\..+)$/;
 
-function isSubMapDocumentSuffix(suffix: string): boolean {
-  const [, subMap, document] = SUB_MAP_SUFFIX.exec(suffix) ?? [];
-  return (
-    SubMapId.safeParse(subMap).success &&
-    SUB_MAP_DOCUMENTS.some((kind) => MAP_DOCUMENT_SUFFIXES[kind] === document)
-  );
+/** The sub-map and its document a file suffix names, or null for any other suffix. */
+export function subMapDocumentOfSuffix(
+  suffix: string,
+): { readonly subMap: SubMapId; readonly document: SubMapDocumentKind } | null {
+  const [, subMap, rest] = SUB_MAP_SUFFIX.exec(suffix) ?? [];
+  const id = SubMapId.safeParse(subMap);
+  const document = SUB_MAP_DOCUMENTS.find((kind) => MAP_DOCUMENT_SUFFIXES[kind] === rest);
+  return id.success && document !== undefined ? { subMap: id.data, document } : null;
 }
 
 /** What follows the map id in the name of one file of a map: a document of the map or of one of
@@ -125,6 +127,8 @@ const DOCUMENT_SUFFIX_LIST: readonly string[] = Object.values(MAP_DOCUMENT_SUFFI
 export function isMapFileSuffix(value: unknown): value is MapFileSuffix {
   return (
     typeof value === 'string' &&
-    (DOCUMENT_SUFFIX_LIST.includes(value) || isSubMapDocumentSuffix(value) || assetOfSuffix(value) !== null)
+    (DOCUMENT_SUFFIX_LIST.includes(value) ||
+      subMapDocumentOfSuffix(value) !== null ||
+      assetOfSuffix(value) !== null)
   );
 }

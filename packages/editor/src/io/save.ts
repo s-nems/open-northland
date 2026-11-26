@@ -13,7 +13,8 @@ import {
   ScriptNotLowered,
   SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
-  type SubMapId,
+  SubMapId,
+  subMapDocumentOfSuffix,
   subMapDocumentSuffix,
   textLanguages,
 } from '@open-northland/data/map-format';
@@ -113,7 +114,7 @@ export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredMa
   const documents: { [Kind in MapDocumentKind]?: string } = {};
   const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
   for (const [suffix, text] of texts) {
-    const place = DOCUMENT_OF_SUFFIX.get(suffix) ?? subMapDocumentOf(suffix);
+    const place = DOCUMENT_OF_SUFFIX.get(suffix) ?? subMapDocumentOfSuffix(suffix);
     if (place === null) continue;
     if (place.subMap === null) documents[place.document] = text;
     else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
@@ -133,7 +134,7 @@ function documentSuffixes(stored: StoredMap): MapFileSuffix[] {
     ),
     ...[...stored.subMaps].flatMap(([subMap, texts]) =>
       SUB_MAP_DOCUMENTS.filter((kind) => texts[kind] !== undefined).map((kind) =>
-        subMapDocumentSuffix(subMap as SubMapId, kind),
+        subMapDocumentSuffix(SubMapId.parse(subMap), kind),
       ),
     ),
   ];
@@ -142,14 +143,6 @@ function documentSuffixes(stored: StoredMap): MapFileSuffix[] {
 const DOCUMENT_OF_SUFFIX: ReadonlyMap<string, DocumentRef> = new Map(
   MAP_DOCUMENTS.map((document) => [MAP_DOCUMENT_SUFFIXES[document], { subMap: null, document }]),
 );
-const SUB_MAP_SUFFIX = /^\.sub-([^.]+)(\..+)$/;
-
-/** The sub-map document a stored suffix names; null for any other file. */
-function subMapDocumentOf(suffix: MapFileSuffix): DocumentRef | null {
-  const [, subMap, rest] = SUB_MAP_SUFFIX.exec(suffix) ?? [];
-  const document = SUB_MAP_DOCUMENTS.find((kind) => MAP_DOCUMENT_SUFFIXES[kind] === rest);
-  return subMap === undefined || document === undefined ? null : { subMap: subMap as SubMapId, document };
-}
 
 /** The rules fingerprint of the map as the model holds it, its sub-maps in the meta document's
  *  order, which numbers them: a pass over every terrain. */
