@@ -578,11 +578,13 @@ The relay answers one member's map request, and separately its initial-save requ
 map request refused with `retryTooSoon` once after it.
 
 A map's bytes are the clients' contract: gzip of the JSON envelope
-`{ version: 3, mapId, map, script, strings, briefing, meta }`, so `MAX_BLOB_BYTES` bounds the compressed
+`{ version: 6, mapId, map, script, strings, briefing, meta }`, so `MAX_BLOB_BYTES` bounds the compressed
 map. The fingerprint covers `map` and `script`; `strings`, `briefing` and `meta` are the map's words,
 checked against their schemas and `null` when the map has none, so a member who already holds the map
-under the same fingerprint keeps the words of their own copy. A receiver refuses anything but a gzip stream and stops
-inflating past `MAX_MAP_DOCUMENT_BYTES` plus the envelope's keys. A client keeps the custom maps it
+under the same fingerprint keeps the words of their own copy. The envelope never carries a sub-map's
+documents. A receiver refuses anything but a gzip stream and stops inflating past `MAX_ENVELOPE_BYTES`:
+`MAX_MAP_DOCUMENT_BYTES`, the envelope's keys, and the base64 of `MAX_MAP_ASSET_BYTES` with an entry
+for each of `MAX_MAP_ASSETS`. A client keeps the custom maps it
 verified in browser storage, up to `MAX_CACHED_MAPS` maps and `MAX_CACHED_MAP_BYTES` of encoded transfer
 text (a delivered map is stored as the text it arrived in), and validates a copy again against its
 fingerprint and permitted origin before playing it; base and unknown origins are never served from that
@@ -795,7 +797,8 @@ Each value verified against its constant; the owning package is in brackets.
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
-| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app], `MAX_MAP_DOCUMENT_BYTES` [data] | 4, 64 MiB, 64 MiB | Verified custom maps in browser storage; an inflated map envelope. |
+| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app] | 4, 144 MiB | Verified custom maps in browser storage. |
+| `MAX_ENVELOPE_BYTES` [app], `MAX_MAP_DOCUMENT_BYTES` [data] | about 96 MiB, 64 MiB | An inflated map envelope; the documents in it. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |

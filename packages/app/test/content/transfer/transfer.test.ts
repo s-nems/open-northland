@@ -42,6 +42,18 @@ const WORDS = {
   ]),
   meta: metaDocument('island', { title: { pol: 'Wyspa' } }),
 };
+/** The envelope's JSON padded with whitespace between its tokens to `length` bytes. */
+function paddedEnvelope(length: number): string {
+  const text = JSON.stringify(envelope());
+  return `{${' '.repeat(length - text.length)}${text.slice(1)}`;
+}
+/** The most text a received envelope inflates to, computed by hand: the 64 MiB document cap, 1 KiB of
+ *  the envelope's own keys, the 32 MiB base64 of the 24 MiB asset cap and 64 bytes for each of 512 assets. */
+const ENVELOPE_INFLATE_BOUND = 100_697_088;
+/** Where a gzip member's trailer declares its inflated size (RFC 1952 ISIZE), from its end. */
+const GZIP_ISIZE_FROM_END = 4;
+/** How far past the bound a lying member inflates, more than the last chunks the trailer check sees. */
+const LIE_PAST_BOUND_BYTES = 1024 * 1024;
 /** A run of text gzip cannot shrink, so its envelope stays as large as the text. */
 function incompressibleText(length: number): string {
   const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -101,9 +113,15 @@ describe('verified map documents and bounded transfer', () => {
     ).rejects.toThrow();
     await expect(decodeMapTransfer(blob, { ...expected(), mapId: 'other' })).rejects.toThrow();
     await expect(decodeMapTransfer(blob, { ...expected(), fingerprint: 'wrong' })).rejects.toThrow();
+    await expect(decodeMapTransfer(blob, { ...expected(), fingerprint: 'e'.repeat(64) })).rejects.toThrow(
+      /fingerprint/,
+    );
     for (const value of [
       null,
       envelope({ version: 4 }),
+      envelope({ version: 7 }),
+      envelope({ version: '6' }),
+      envelope({ subMaps: {} }),
       envelope({ map: { width: 1, height: 1, typeIds: [0] } }),
       envelope({ script: { players: 'bad' } }),
       envelope({ extra: true }),
@@ -126,6 +144,16 @@ describe('verified map documents and bounded transfer', () => {
     const fetchImpl: typeof fetch = async () =>
       new Response('{}', { headers: { 'content-length': String(MAX_MAP_DOCUMENT_BYTES + 1) } });
     await expect(loadVerifiedMapDocuments('island', fetchImpl)).rejects.toThrow(/limit/);
+  });
+  it('inflates an envelope up to its bound and never a byte past it, whatever its trailer declares', async () => {
+    const atBound = bytesToBase64(gzipSync(paddedEnvelope(ENVELOPE_INFLATE_BOUND)));
+    await expect(decodeMapTransfer(atBound, expected())).resolves.toMatchObject({ mapId: 'island' });
+    const past = bytesToBase64(gzipSync(paddedEnvelope(ENVELOPE_INFLATE_BOUND + 1)));
+    await expect(decodeMapTransfer(past, expected())).rejects.toThrow(/inflates past/);
+    const lying = gzipSync(Buffer.alloc(ENVELOPE_INFLATE_BOUND + LIE_PAST_BOUND_BYTES));
+    const trailer = new DataView(lying.buffer, lying.byteOffset, lying.byteLength);
+    trailer.setUint32(lying.byteLength - GZIP_ISIZE_FROM_END, 1, true);
+    await expect(decodeMapTransfer(bytesToBase64(lying), expected())).rejects.toThrow(/inflates past/);
   });
   it('can retain a large local document while refusing its relay envelope', async () => {
     const script = scriptDocument('island', {
