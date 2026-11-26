@@ -1,9 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type MapScript, mapLobbySlots, PLACEMENT_STRIDE, type TerrainEntities } from '@open-northland/data';
+import {
+  HALF_CELLS_PER_CELL,
+  type MapScript,
+  mapLobbySlots,
+  PLACEMENT_STRIDE,
+  type TerrainEntities,
+} from '@open-northland/data';
 import { transitionRef } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
 import { type BrushTool, beginBrushStroke, brushFootprint } from '@open-northland/editor/terrain';
 import {
   type MapObjectSprite,
@@ -66,6 +73,7 @@ const SAMPLE_MAPS = [
 /** Building each sample's worlds; a hang guard sized for a contended machine. */
 const SAMPLE_TIMEOUT_MS = 600_000;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
+const PLACE = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 /** The side of the square of cells the synthetic stroke edits. */
 const STROKE_CELLS = 11;
 /** The brush every tool paints with, and how far apart the tools' strokes lie, in cells. */
@@ -205,7 +213,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it.each(SAMPLE_MAPS)(
-    '%s: follows a unit edit, a stroke, its undo and redo, the brushes and an object edit as the edited map loads',
+    '%s: follows a unit edit, a stroke, its undo and redo, the brushes, an object edit and placements as the edited map loads',
     async (mapId) => {
       const { ir, model } = await openSample(mapId);
       const terrain = model.main.terrain;
@@ -333,6 +341,31 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       moved.set('objectLevel', to, objectLevel[from] ?? 0);
       moved.set('objectType', from, NO_OBJECT);
       moved.finish(STEP);
+      await expectAsLoaded();
+
+      // Placements through the Objects stage's command, each one undo step: a tree of a kind the map
+      // holds none of, and a wall of seat 0, each on the first node from the map's middle it takes.
+      const history = createHistory();
+      const kinds = [...landscapeKinds(merge.content).values()];
+      const absent = (kind: LandscapeKind) => !terrain.names.objects.includes(kind.name);
+      const tree = kinds.find((kind) => kind.category === 'trees' && absent(kind));
+      const wall = kinds.find((kind) => kind.ownable);
+      if (tree === undefined || wall === undefined) throw new Error('the content has no tree or wall');
+      const nodeWidth = width * HALF_CELLS_PER_CELL;
+      const place = (kind: LandscapeKind, owner: number | null): void => {
+        const middle = Math.floor(objectType.length / 2);
+        for (let node = middle; node < objectType.length; node++) {
+          const at = { hx: node % nodeWidth, hy: Math.floor(node / nodeWidth), level: kind.highest, owner };
+          const refused = placeLandscapeObject(model, history, null, mapGroundTable(ir), kind, at, PLACE);
+          if (refused === null) return;
+        }
+        throw new Error(`no node past the middle of ${mapId} takes ${kind.name}`);
+      };
+      place(tree, null);
+      place(wall, 0);
+      await expectAsLoaded();
+      history.undo();
+      history.undo();
       await expectAsLoaded();
     },
     SAMPLE_TIMEOUT_MS,
