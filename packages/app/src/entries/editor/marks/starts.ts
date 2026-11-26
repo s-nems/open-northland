@@ -1,5 +1,5 @@
 import { MIN_START_GAP_HEXES } from '@open-northland/editor/players';
-import { BitmapText, Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { seatInk } from '../shell/seat-ink.js';
 import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
 
@@ -73,6 +73,8 @@ const LABEL_GAP_PX = 22;
 /** The ghost's label stands this far right of and below the pointer, and this far inside the view. */
 const GHOST_LABEL_OFFSET_PX = 18;
 const GHOST_LABEL_MARGIN_PX = 8;
+/** The view bar and the armed banner under it, at the top of the view: 64 px down, about 46 px tall. */
+const ARMED_TOP_PX = 112;
 /** A start's name shows from this zoom; the selected start's and the ghost's always. */
 const LABEL_FROM_ZOOM = 0.6;
 const HALF = 0.5;
@@ -97,7 +99,9 @@ export function createStartMarks(world: NodeWorld): StartMarks {
   const shapes = new Graphics();
   const labels = new Container();
   container.addChild(shapes, labels);
-  const pool: { readonly box: Container; readonly back: Graphics; readonly text: BitmapText }[] = [];
+  // Canvas text, not a bitmap font: the bitmap font every editor label shares lost the space after a
+  // digit in these names. A start's labels are few.
+  const pool: { readonly box: Container; readonly back: Graphics; readonly text: Text }[] = [];
   let used = 0;
   let starts: readonly StartMark[] = [];
   let shown: StartGhost | null = null;
@@ -114,7 +118,7 @@ export function createStartMarks(world: NodeWorld): StartMarks {
   ): { readonly width: number; readonly height: number; readonly box: Container } => {
     let made = pool[used];
     if (made === undefined) {
-      const text = new BitmapText({
+      const text = new Text({
         text: '',
         style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: 0xffffff },
       });
@@ -238,7 +242,9 @@ export function createStartMarks(world: NodeWorld): StartMarks {
       if (view !== null) {
         const margin = GHOST_LABEL_MARGIN_PX / scale;
         x = Math.min(Math.max(x, view.minX + halfW + margin), view.maxX - halfW - margin);
-        y = Math.min(Math.max(y, view.minY + halfH + margin), view.maxY - halfH - margin);
+        // The view bar and the armed banner hold the top of the view while a start is placed.
+        const top = view.minY + ARMED_TOP_PX / scale;
+        y = Math.min(Math.max(y, top + halfH + margin), view.maxY - halfH - margin);
       }
       made.box.position.set(x, y);
       labels.setChildIndex(made.box, labels.children.length - 1);
