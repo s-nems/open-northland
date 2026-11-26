@@ -14,6 +14,7 @@ import {
   type MapAssetFile,
   type MapFileSuffix,
   type MapFiles,
+  mapRulesFingerprint,
   type PlacedDocument,
   placedDocument,
   placedTextDocument,
@@ -33,6 +34,7 @@ import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
 import { readBodyCapped } from '../net.js';
 import {
   loadVerifiedMapDocuments,
+  readVerifiedMapDocuments,
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from '../transfer/documents.js';
@@ -54,8 +56,8 @@ const MAX_CATALOG_INSTALL_BYTES = 512 * 1024 * 1024;
 
 const HTTP_NOT_FOUND = 404;
 
-/** The documents checked by their schemas, by suffix; the terrain and script are checked by their
- *  fingerprint. */
+/** The documents checked by their schemas, by suffix; the terrains and scripts are checked by the
+ *  rules fingerprint. */
 const CHECKED_DOCUMENTS: ReadonlyMap<MapFileSuffix, TextDocumentKind> = new Map(
   TEXT_DOCUMENT_KINDS.map((kind) => [MAP_DOCUMENT_SUFFIXES[kind], kind]),
 );
@@ -146,6 +148,21 @@ function checkSubMapDocument(
 ): void {
   const read = placedSubMapDocument(kind, json(bytes, url), { document: kind, map: mapId, subMap });
   if (!read.ok) throw new CatalogInstallError('verify', `${url} does not match this build`);
+}
+
+/** The rules of sub-map `subMap` as the downloaded files hold them, which `checkSubMapDocument`
+ *  checked. */
+function downloadedSubMap(files: ReadonlyMap<MapFileSuffix, Uint8Array>, mapId: string, subMap: SubMapId) {
+  const read = (kind: 'terrain' | 'script'): unknown => {
+    const bytes = files.get(subMapDocumentSuffix(subMap, kind));
+    if (bytes === undefined) throw new Error(`sub-map ${subMap} has no ${kind}`);
+    return json(bytes, mapId);
+  };
+  return {
+    id: subMap,
+    terrain: decodeTerrain(TerrainDocument.parse(read('terrain'))),
+    script: ScriptDocument.parse(read('script')),
+  };
 }
 
 /** The documents downloaded for one map, as the format's size stage reads them. */
@@ -314,11 +331,17 @@ export async function installCatalogEntry(
     await options.beforeVerify?.();
     let fingerprint: string;
     try {
-      fingerprint = verifyMapDocuments(
+      const verified = verifyMapDocuments(
         map.mapId,
         json(terrain, map.mapId),
         script === undefined ? null : json(script, map.mapId),
-      ).fingerprint;
+      );
+      // The catalogue lists the map by its rules and its sub-maps', by id in their listed order.
+      const main = readVerifiedMapDocuments(verified);
+      fingerprint = mapRulesFingerprint(
+        { terrain: decodeTerrain(main.map), script: main.script },
+        subMaps.map((subMap) => downloadedSubMap(files, map.mapId, subMap)),
+      );
     } catch (error) {
       throw new CatalogInstallError('verify', `${map.mapId}: ${String(error)}`);
     }
@@ -381,8 +404,8 @@ export async function installAnnouncedCatalogMap(
     ...(services.signal === undefined ? {} : { signal: services.signal }),
     ...(services.beforeVerify === undefined ? {} : { beforeVerify: services.beforeVerify }),
   });
+  // The announcement names the conversion by the rules fingerprint the catalogue lists it by.
   const record = records.find((item) => item.mapId === announced.mapId);
-  if (record === undefined) return null;
-  const documents = await loadVerifiedMapDocuments(announced.mapId, store.fetchFor(record));
-  return documents?.fingerprint === announced.fingerprint ? documents : null;
+  if (record?.fingerprint !== announced.fingerprint) return null;
+  return loadVerifiedMapDocuments(announced.mapId, store.fetchFor(record));
 }

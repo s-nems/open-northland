@@ -5,7 +5,15 @@ import {
   type MapTextLanguage,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { ASSET_MAX_BYTES, assetIdOf, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import {
+  ASSET_MAX_BYTES,
+  assetIdOf,
+  decodeTerrain,
+  MAX_MAP_DOCUMENT_BYTES,
+  mapRulesFingerprint,
+  ScriptDocument,
+  TerrainDocument,
+} from '@open-northland/data/map-format';
 import { encodePng } from '@open-northland/formats/png';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -18,6 +26,7 @@ import {
   installAnnouncedCatalogMap,
   installCatalogEntry,
 } from '../../../src/content/map-source/index.js';
+import { verifyMapDocuments } from '../../../src/content/transfer/index.js';
 import {
   API,
   briefingDocument,
@@ -85,6 +94,27 @@ function subMapFiles(mapId: string, strings = stringsDocument(mapId)): Record<st
     [`${mapId}.sub-s1.strings.json`]: inSubMap(strings),
     [`${mapId}.sub-s1.briefing.json`]: inSubMap(briefingDocument(mapId)),
   };
+}
+
+/** The rules fingerprint the catalogue lists map `mapId` by when it holds the {@link subMapFiles}:
+ *  the tiny terrain without a script, and its sub-map `s1`. */
+function withSubMapFingerprint(mapId: string): string {
+  const tiny = decodeTerrain(TerrainDocument.parse(TINY_MAP));
+  return mapRulesFingerprint({ terrain: tiny, script: null }, [
+    { id: 's1', terrain: tiny, script: ScriptDocument.parse(scriptDocument(mapId)) },
+  ]);
+}
+
+/** A converted catalogue entry of one map that lists the map by `fingerprint`. */
+function listedEntry(mapId: string, fingerprint: string) {
+  const entry = catalogEntry(mapId);
+  if (entry.conversion?.verdict !== 'ok') throw new Error('fixture');
+  const maps = entry.conversion.maps.map((map) => ({
+    ...map,
+    fingerprint,
+    index: { ...map.index, fingerprint },
+  }));
+  return { ...entry, conversion: { ...entry.conversion, maps } };
 }
 
 function store() {
@@ -234,7 +264,7 @@ describe('installing a catalogue entry', () => {
   });
 
   it('stores the four documents of every sub-map the meta document lists, each placed in its sub-map', async () => {
-    const entry = catalogEntry('cn-deep');
+    const entry = listedEntry('cn-deep', withSubMapFingerprint('cn-deep'));
     const listed = LISTED_SUB_MAP;
     const meta = { 'cn-deep.meta.json': metaDocument('cn-deep', { subMaps: [{ id: 's1', ...listed }] }) };
     const subMap = subMapFiles('cn-deep');
@@ -254,6 +284,7 @@ describe('installing a catalogue entry', () => {
       '.sub-s1.briefing.json',
     ];
     expect(record?.suffixes.filter((suffix) => suffix.startsWith('.sub-'))).toEqual(subMapSuffixes);
+    expect(record?.fingerprint).toBe(withSubMapFingerprint('cn-deep'));
     expect(files.has('cn-deep.sub-s1.briefing.json')).toBe(true);
     expect(progress).toHaveBeenLastCalledWith({ done: 9, total: 9 });
 
@@ -296,8 +327,31 @@ describe('installing a catalogue entry', () => {
     expect(records.size).toBe(1);
   });
 
+  it('checks a map with a sub-map against the fingerprint of the whole copy, as the catalogue lists it', async () => {
+    const files = {
+      'cn-deep.meta.json': metaDocument('cn-deep', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] }),
+      ...subMapFiles('cn-deep'),
+    };
+    const install = (fingerprint: string, served: Record<string, unknown> = files) => {
+      const entry = listedEntry('cn-deep', fingerprint);
+      return installCatalogEntry(entry, {
+        api: API,
+        store: store().store,
+        fetchImpl: catalogServer([entry], served),
+      });
+    };
+    await expect(install(withSubMapFingerprint('cn-deep'))).resolves.toHaveLength(1);
+    await expect(install(TINY_FINGERPRINT)).rejects.toThrow(/fingerprint/);
+    const otherCave = inSubMap(
+      scriptDocument('cn-deep', { places: [{ id: 'p1', kind: 'point', hx: 0, hy: 0 }] }),
+    );
+    await expect(
+      install(withSubMapFingerprint('cn-deep'), { ...files, 'cn-deep.sub-s1.script.json': otherCave }),
+    ).rejects.toThrow(/fingerprint/);
+  });
+
   it("refuses a map whose documents, its sub-maps' included, pass the format's cap together", async () => {
-    const entry = catalogEntry('cn-big');
+    const entry = listedEntry('cn-big', withSubMapFingerprint('cn-big'));
     const meta = metaDocument('cn-big', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
     // Two halves, each far under the cap on one file, so only the cap on all of them refuses.
     const half = 'x'.repeat(MAX_MAP_DOCUMENT_BYTES / 2);
@@ -432,5 +486,25 @@ describe('installing a catalogue entry', () => {
       ),
     ).toBeNull();
     expect(await installAnnouncedCatalogMap(announced, { ...services, store: null })).toBeNull();
+  });
+
+  it("installs a room's announced map with a sub-map by the catalogue's fingerprint, for the room to match", async () => {
+    const fingerprint = withSubMapFingerprint('cn-deep');
+    const entry = listedEntry('cn-deep', fingerprint);
+    const meta = metaDocument('cn-deep', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
+    const fetchImpl = catalogServer([entry], { 'cn-deep.meta.json': meta, ...subMapFiles('cn-deep') });
+    const announced = { entryId: 'cn-deep', mapId: 'cn-deep', fingerprint, irVersion: IR_VERSION };
+    const installed = await installAnnouncedCatalogMap(announced, {
+      api: API,
+      fetchImpl,
+      store: store().store,
+    });
+    const room = verifyMapDocuments('cn-deep', TINY_MAP, null, {
+      strings: null,
+      briefing: null,
+      meta,
+    }).fingerprint;
+    expect(installed?.fingerprint).toBe(room);
+    expect(room).not.toBe(fingerprint);
   });
 });

@@ -20,7 +20,7 @@ export type RoomMapOrigin = 'mod' | 'user' | 'catalog';
 export interface CatalogMapAnnouncement {
   readonly entryId: string;
   readonly mapId: string;
-  /** The map's `roomRulesFingerprint`, as every room names a map. */
+  /** The map's `mapRulesFingerprint`, as the catalogue lists the conversion. */
   readonly fingerprint: string;
   /** The content version the map was converted for. */
   readonly irVersion: number;

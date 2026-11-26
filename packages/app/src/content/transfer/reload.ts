@@ -47,10 +47,11 @@ export async function loadRoomMapDocuments(
     (await (services.cached ?? loadPersistedMap)(mapId, { fingerprint, origin }))?.handle ?? null;
   if (cached !== null) return cached;
   const announced = room.settings.catalogMap;
-  if (announced !== undefined && announced.fingerprint === fingerprint) {
+  if (announced !== undefined) {
     try {
+      // The catalogue names its conversion by the rules fingerprint, the room by the room's.
       const installed = await (services.catalog ?? installAnnouncedCatalogMap)(announced);
-      if (installed !== null) return installed;
+      if (installed?.fingerprint === fingerprint) return installed;
     } catch (error) {
       diag.warn('content', 'catalogue server could not deliver the room map', { error: String(error) });
     }

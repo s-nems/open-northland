@@ -102,7 +102,8 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
           catalogMap: {
             entryId: catalog.entryId,
             mapId,
-            fingerprint: local.fingerprint,
+            // The catalogue lists the conversion by its rules fingerprint, which the record keeps.
+            fingerprint: catalog.fingerprint,
             irVersion: catalog.irVersion,
           },
         }
