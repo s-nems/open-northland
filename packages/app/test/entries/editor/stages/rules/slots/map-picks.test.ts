@@ -64,12 +64,12 @@ describe('the map of the opened rule', () => {
     click(buttonNamed('Wskaż na mapie nowy obszar'));
     expect(map.armed()?.drag).toBe('range');
     map.armed()?.dragging?.({ col: 30, row: 40 }, 4);
-    expect(map.marks()?.places.at(-1)).toMatchObject({ hx: 30, hy: 40, size: 4, lit: true });
+    expect(map.previewed()).toMatchObject({ hx: 30, hy: 40, size: 4, lit: true });
     map.click(30, 40, 4);
     const [x, y, range, name] = dialogInputs();
     expect([x?.value, y?.value, range?.value, name?.value]).toEqual(['30', '40', '4', 'Obszar 3']);
     type(range, '6');
-    expect(map.marks()?.places.at(-1)).toMatchObject({ size: 6 });
+    expect(map.previewed()).toMatchObject({ size: 6 });
     type(name, 'Przełęcz');
     key(name as HTMLInputElement, { key: 'Enter' });
     expect(model.main.script.places.at(-1)).toEqual({
@@ -83,6 +83,8 @@ describe('the map of the opened rule', () => {
     expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a3' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.newArea');
     expect(map.marks()?.places.map((place) => place.label)).toEqual(['Przełęcz']);
+    expect(map.previewed()).toBeNull();
+    expect(map.revealed()).toEqual([[30, 40]]);
     history.undo();
     expect(model.main.script.places.map((place) => place.id)).toEqual(['p1', 'a1', 'a2', 'sq1']);
     expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a1' });
@@ -97,7 +99,7 @@ describe('the map of the opened rule', () => {
     expect(dialogInputs()[2]?.value).toBe('10');
     click(buttonNamed('Anuluj'));
     expect(model.main.script.places).toHaveLength(4);
-    expect(map.marks()?.places.every((place) => !place.lit)).toBe(true);
+    expect(map.previewed()).toBeNull();
   });
 
   it('puts the placements clicked into the group while the map stays armed, and says when none stands there', async () => {
@@ -120,9 +122,9 @@ describe('the map of the opened rule', () => {
     const { map } = await openRulesStage(measuring());
     click(ruleRow(1));
     click(control('conditions:0:slot:range'));
-    expect(map.marks()?.places.at(-1)).toMatchObject({ kind: 'area', hx: 2, hy: 2, size: 5, lit: true });
+    expect(map.previewed()).toMatchObject({ kind: 'area', hx: 2, hy: 2, size: 5, lit: true });
     type(document.querySelector<HTMLInputElement>('.editor-slot-menu input') ?? undefined, '8');
-    expect(map.marks()?.places.at(-1)).toMatchObject({ size: 8, label: '8 hexów' });
+    expect(map.previewed()).toMatchObject({ size: 8, label: '8 hexów' });
   });
 });
 
@@ -185,7 +187,7 @@ describe('a pick armed for a slot', () => {
     type(x, '5');
     type(y, '99999');
     expect(y?.closest('label')?.textContent).toContain('Najwięcej 3.');
-    expect(map.marks()?.places.at(-1)).toMatchObject({ hx: 5, hy: 2 });
+    expect(map.previewed()).toMatchObject({ hx: 5, hy: 2 });
     type(y, '1');
     type(range, '0');
     expect(range?.closest('label')?.textContent).toContain('Najmniej 1.');

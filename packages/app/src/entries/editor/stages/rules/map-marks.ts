@@ -1,8 +1,10 @@
 import {
+  type Group,
   NAMED_SEAT_PLAYER,
   type Place,
   type RuleId,
   type ScriptDocument,
+  type Unit,
 } from '@open-northland/data/map-format';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -17,6 +19,10 @@ import { usedThings } from './opened/links.js';
 export interface RulesMap {
   /** Show `marks` in place of the ones shown before. */
   show(marks: MapMarks): void;
+  /** Draw `mark`, a place picked or typed now, apart from the others; null for none. */
+  preview(mark: PlaceMark | null): void;
+  /** Bring node `(hx, hy)` into view where the map does not show it. */
+  reveal(hx: number, hy: number): void;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
   /** End the armed pick as cancelled. */
@@ -51,6 +57,8 @@ export function guardPicks(map: RulesMap, context: () => readonly unknown[]): Gu
   };
   return {
     show: (marks) => map.show(marks),
+    preview: (mark) => map.preview(mark),
+    reveal: (hx, hy) => map.reveal(hx, hy),
     ownerColour: (player) => map.ownerColour(player),
     arm(pick) {
       map.arm({
@@ -117,69 +125,74 @@ export interface RuleMarks {
   showForm(points: readonly FormPoint[] | null): void;
 }
 
+/** The placed units of each group, read again only when the units change. */
+function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<string, readonly Unit[]> {
+  let held: ScriptDocument['units'] | undefined;
+  let byGroup = new Map<string, Unit[]>();
+  return (units) => {
+    if (units === held) return byGroup;
+    held = units;
+    byGroup = new Map();
+    for (const unit of units) {
+      if (!('group' in unit) || unit.group === undefined) continue;
+      const members = byGroup.get(unit.group) ?? [];
+      members.push(unit);
+      byGroup.set(unit.group, members);
+    }
+    return byGroup;
+  };
+}
+
 /**
  * The open rule's places and the placed members of its groups on the map (UI.md "Opened rule": a
  * selected rule draws its places at once, labelled with their names), and what a pick or a typed value
- * shows while it is made.
+ * shows while it is made, which the map draws apart. The marks are made again only when the rule, the
+ * script, the lit group or the form's points changed.
  */
 export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let rule: RuleId | null = null;
-  let previewed: PlaceMark | null = null;
   let lit: string | null = null;
   let form: readonly PlaceMark[] | null = null;
+  let drawnFrom: readonly unknown[] = [];
+  const membersOf = membersByGroup();
+  const groupName = (group: Group): string =>
+    group.label ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
 
-  const membersOf = (groups: ReadonlyMap<string, string>): MemberMark[] => {
-    const members: MemberMark[] = [];
-    const labelled = new Set<string>();
-    for (const unit of deps.script().units) {
-      if (!('group' in unit) || unit.group === undefined) continue;
-      const label = groups.get(unit.group);
-      if (label === undefined) continue;
-      const first = !labelled.has(unit.group);
-      labelled.add(unit.group);
-      members.push({
+  const members = (groups: readonly Group[]): MemberMark[] => {
+    const byGroup = membersOf(deps.script().units);
+    return groups.flatMap((group) =>
+      (byGroup.get(group.id) ?? []).map((unit, at) => ({
         hx: unit.hx,
         hy: unit.hy,
         round: ROUND_KINDS.has(unit.kind),
         colour: deps.map.ownerColour(unit.seat === 'wild' ? NAMED_SEAT_PLAYER : unit.seat),
-        label: first ? label : null,
-        lit: unit.group === lit,
-      });
-    }
-    return members;
+        label: at === 0 ? groupName(group) : null,
+        lit: group.id === lit,
+      })),
+    );
   };
 
   const draw = (): void => {
+    const from = [rule, deps.script(), lit, form];
+    if (from.every((each, at) => each === drawnFrom[at])) return;
+    drawnFrom = from;
     if (form !== null) {
-      const shown = previewed === null ? form : [...form, previewed];
-      deps.map.show(shown.length === 0 ? NO_MARKS : { places: shown, members: [] });
+      deps.map.show(form.length === 0 ? NO_MARKS : { places: form, members: [] });
       return;
     }
     const places: PlaceMark[] = [];
-    const groups = new Map<string, string>();
-    for (const thing of rule === null || deps.index.rule(rule) === undefined
-      ? []
-      : usedThings(deps.index, deps.names, rule)) {
-      if (thing.kind === 'place') {
+    const groups: Group[] = [];
+    const things =
+      rule === null || deps.index.rule(rule) === undefined ? [] : usedThings(deps.index, deps.names, rule);
+    for (const thing of things) {
+      if (thing.kind === 'place')
         places.push(placeMark(thing.place, thing.place.label ?? deps.where(thing.place), false));
-      } else {
-        const { group } = thing;
-        groups.set(
-          group.id,
-          group.label ?? formatMessage(deps.words.slots.groupNumber, { number: group.number }),
-        );
-      }
+      else groups.push(thing.group);
     }
     const litGroup = lit === null ? undefined : deps.names.group(lit);
-    if (litGroup !== undefined && !groups.has(litGroup.id)) {
-      groups.set(
-        litGroup.id,
-        litGroup.label ?? formatMessage(deps.words.slots.groupNumber, { number: litGroup.number }),
-      );
-    }
-    const shown = previewed === null ? places : [...places, previewed];
-    const members = membersOf(groups);
-    deps.map.show(shown.length === 0 && members.length === 0 ? NO_MARKS : { places: shown, members });
+    if (litGroup !== undefined && !groups.includes(litGroup)) groups.push(litGroup);
+    const shown = groups.length === 0 ? [] : members(groups);
+    deps.map.show(places.length === 0 && shown.length === 0 ? NO_MARKS : { places, members: shown });
   };
 
   return {
@@ -187,10 +200,7 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       rule = id;
       draw();
     },
-    preview(mark) {
-      previewed = mark;
-      draw();
-    },
+    preview: (mark) => deps.map.preview(mark),
     lightGroup(id) {
       lit = id;
       draw();

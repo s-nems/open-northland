@@ -148,6 +148,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     scale: () => root.currentScale(),
     map: {
       show: (shown) => marks.show(shown),
+      preview: (mark) => marks.preview(mark),
+      reveal(hx, hy) {
+        const at = marks.worldOf(hx, hy);
+        const view = camera.uncoveredView();
+        const inside = at.x >= view.minX && at.x <= view.maxX && at.y >= view.minY && at.y <= view.maxY;
+        if (!inside) camera.centreOn(at.x, at.y);
+      },
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
       release: () => armed.release(),
@@ -199,9 +206,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   /** Set when the uncovered part of the view moved, which a symmetric move does without a camera move. */
   let viewMoved = true;
+  /** The rules' marks show on the Reguły stage while its map shows, and cost nothing otherwise. */
+  const showMarks = (): void => marks.setShown(stage === 'rules' && mapShown);
   const showPane = (state: PaneState): void => {
     panels.setPane(state);
     mapShown = state !== 'closed';
+    showMarks();
     // A hidden map neither moves nor answers the mouse.
     camera.setSuspended(!mapShown);
     status.setMapShown(mapShown);
@@ -275,8 +285,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     for (const popover of popovers) popover.close();
     // A pick waits for a click of the stage that armed it.
     if (next !== stage) armed.cancel();
-    marks.container.visible = next === 'rules';
     stage = next;
+    showMarks();
     frame.setStage(next);
     panels.show(next);
     showProblems();

@@ -52,7 +52,7 @@ const LIT_FILL_ALPHA = 0.22;
 const INK_ALPHA = 0.55;
 const POINT_HALF_W_PX = 6;
 const POINT_HALF_H_PX = 7;
-const MEMBER_RADIUS_PX = 5;
+const MEMBER_RADIUS_PX = 6;
 const OUTLINE_PX = 1.5;
 const LIT_OUTLINE_PX = 3;
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
@@ -73,11 +73,6 @@ const ACROSS: readonly (readonly [number, number])[] = [
   [-1, -1],
 ];
 
-interface Drawn {
-  readonly range: NodeRange;
-  readonly scale: number;
-}
-
 /** A mark's own drawing at its node, in screen px: a shape, and its name over it. */
 interface Badge {
   readonly container: Container;
@@ -86,11 +81,34 @@ interface Badge {
   readonly text: BitmapText;
 }
 
+/** Where a drawing stands in the view: the nodes drawn over and the zoom its lines are sized for. */
+interface Drawn {
+  readonly range: NodeRange | null;
+  readonly scale: number;
+}
+
+/** One set of marks with its own meshes and badges, drawn again only when it changes or the view
+ *  leaves what it covers. */
+interface Drawing {
+  readonly container: Container;
+  set(marks: MapMarks): void;
+  /** Draw for `range` at `scale` unless the marks and the drawn range already hold. */
+  update(range: NodeRange | null, visible: NodeRange | null, scale: number): void;
+  destroy(): void;
+}
+
 export interface MarksLayer {
   readonly container: Container;
+  /** The open rule's marks. */
   show(marks: MapMarks): void;
+  /** A place picked or typed now, drawn apart so it moves without the rest; null for none. */
+  preview(mark: PlaceMark | null): void;
   /** After the view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. */
   frame(view: Viewport, scale: number): void;
+  /** Whether the marks show: while they do not, nothing is drawn until they do again. */
+  setShown(shown: boolean): void;
+  /** Where node `(hx, hy)` stands in world px, as its mark is drawn. */
+  worldOf(hx: number, hy: number): { readonly x: number; readonly y: number };
   dispose(): void;
 }
 
@@ -98,16 +116,72 @@ export interface MarksLayer {
  * The rules' marks over the map: an area's covered hexes and a square's nodes washed and outlined along
  * their edge, each place's centre a diamond with its name, each group member a dot in its owner's colour.
  * Lines and badges keep their screen size at every zoom; a wash is drawn only over the part of the map
- * the view shows, plus a margin.
+ * the view shows, plus a margin, and an outline only along the nodes at the edge of what a place
+ * covers. The preview has a drawing of its own, so a drag redraws only it.
  */
 export function createMarksLayer(cells: CellGrid, elevation: ElevationField): MarksLayer {
   const nodes: NodeGrid = nodeBounds(cells);
+  const corners = new Float32Array(2 * DIAMOND_CORNERS);
+  const worldOf = (hx: number, hy: number): { x: number; y: number } => {
+    nodeDiamond(hx, hy, cells, corners);
+    return { x: corners[0] ?? 0, y: ((corners[1] ?? 0) + (corners[5] ?? 0)) / 2 };
+  };
+  const drawing = (): Drawing => createDrawing(cells, nodes, worldOf);
+  const base = drawing();
+  const preview = drawing();
+  const container = new Container();
+  container.addChild(base.container, preview.container);
+  let shown = true;
+  let view: { readonly view: Viewport; readonly scale: number } | null = null;
+
+  const update = (): void => {
+    if (!shown || view === null) return;
+    const visible = visibleNodes(view.view, elevation.maxLift, nodes);
+    const range = visible === null ? null : grownRange(visible, DRAWN_MARGIN, nodes);
+    base.update(range, visible, view.scale);
+    preview.update(range, visible, view.scale);
+  };
+
+  return {
+    container,
+    show(marks) {
+      base.set(marks);
+      update();
+    },
+    preview(mark) {
+      preview.set(mark === null ? NO_MARKS : { places: [mark], members: [] });
+      update();
+    },
+    frame(next, scale) {
+      view = { view: next, scale };
+      update();
+    },
+    setShown(next) {
+      shown = next;
+      container.visible = next;
+      update();
+    },
+    worldOf,
+    dispose() {
+      base.destroy();
+      preview.destroy();
+      container.destroy({ children: true });
+    },
+  };
+}
+
+function createDrawing(
+  cells: CellGrid,
+  nodes: NodeGrid,
+  worldOf: (hx: number, hy: number) => { x: number; y: number },
+): Drawing {
   const container = new Container();
   const fill = new WashMesh();
   const litFill = new WashMesh();
   const ink = new WashMesh();
   const lines = new WashMesh();
   const litLines = new WashMesh();
+  const meshes = [fill, litFill, ink, lines, litLines];
   fill.host.tint = PARCHMENT;
   fill.host.alpha = FILL_ALPHA;
   litFill.host.tint = GOLD;
@@ -116,12 +190,15 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
   ink.host.alpha = INK_ALPHA;
   lines.host.tint = PARCHMENT;
   litLines.host.tint = GOLD;
+  // Every member's dot in one drawing, in world px sized for the zoom; a badge only for a name.
+  const dots = new Graphics();
   const badges = new Container();
-  container.addChild(fill.host, litFill.host, ink.host, lines.host, litLines.host, badges);
+  container.addChild(...meshes.map((mesh) => mesh.host), dots, badges);
   const pool: Badge[] = [];
   let used = 0;
   let marks: MapMarks = NO_MARKS;
-  let view: { readonly view: Viewport; readonly scale: number } | null = null;
+  /** Set when the marks changed since they were last drawn. */
+  let stale = true;
   let drawn: Drawn | null = null;
   const corners = new Float32Array(2 * DIAMOND_CORNERS);
 
@@ -148,15 +225,9 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
     return made;
   };
 
-  /** The node's centre in world px, lifted as the ground lifts it. */
-  const centreOf = (hx: number, hy: number): { x: number; y: number } => {
-    nodeDiamond(hx, hy, cells, corners);
-    return { x: corners[0] ?? 0, y: ((corners[1] ?? 0) + (corners[5] ?? 0)) / 2 };
-  };
-
   const placeBadge = (hx: number, hy: number, scale: number, label: string | null, lit: boolean) => {
     const made = badge();
-    const at = centreOf(hx, hy);
+    const at = worldOf(hx, hy);
     made.container.position.set(at.x, at.y);
     made.container.scale.set(1 / scale);
     made.text.text = label ?? '';
@@ -174,7 +245,11 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
     return made;
   };
 
-  /** Wash and outline the nodes of `runs` that `range` holds. */
+  /**
+   * Wash the nodes of `runs` that `range` holds and outline the edges toward the nodes they leave out.
+   * A node whose rows above and below reach past it on both sides has all four neighbours covered, so
+   * only the nodes near a run's ends are looked at for an edge.
+   */
   const drawCover = (runs: readonly NodeRun[], range: NodeRange, scale: number, lit: boolean): void => {
     const byRow = new Map(runs.map((run) => [run.hy, run]));
     const wash = lit ? litFill : fill;
@@ -183,6 +258,12 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
     const inkHalf = INK_HALF_PX / scale;
     for (const run of runs) {
       if (run.hy < range.y0 || run.hy > range.y1) continue;
+      const above = byRow.get(run.hy - 1);
+      const below = byRow.get(run.hy + 1);
+      const innerFrom =
+        above === undefined || below === undefined ? Infinity : Math.max(above.from, below.from) + 1;
+      const innerTo =
+        above === undefined || below === undefined ? -Infinity : Math.min(above.to, below.to) - 1;
       for (let hx = Math.max(run.from, range.x0); hx <= Math.min(run.to, range.x1); hx++) {
         nodeDiamond(hx, run.hy, cells, corners);
         wash.shape.quad(
@@ -195,6 +276,7 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
           corners[6] ?? 0,
           corners[7] ?? 0,
         );
+        if (hx > run.from && hx < run.to && hx >= innerFrom && hx <= innerTo) continue;
         const lattice = 2 * hx + (run.hy & 1);
         let side = 0;
         eachDiamondEdge(corners, (x0, y0, x1, y1) => {
@@ -210,13 +292,10 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
     }
   };
 
-  const redraw = (shown: Viewport, scale: number): void => {
-    for (const mesh of [fill, litFill, ink, lines, litLines]) mesh.shape.clear();
+  const draw = (range: NodeRange | null, scale: number): void => {
+    for (const mesh of meshes) mesh.shape.clear();
     for (const each of pool) each.container.visible = false;
     used = 0;
-    const visible = visibleNodes(shown, elevation.maxLift, nodes);
-    const range = visible === null ? null : grownRange(visible, DRAWN_MARGIN, nodes);
-    drawn = range === null ? null : { range, scale };
     for (const place of marks.places) {
       if (range !== null && place.kind !== 'point') {
         const centre = { hx: place.hx, hy: place.hy };
@@ -231,33 +310,50 @@ export function createMarksLayer(cells: CellGrid, elevation: ElevationField): Ma
         .fill(place.lit ? GOLD : PARCHMENT)
         .stroke({ color: INK, width: OUTLINE_PX });
     }
+    dots.clear();
+    const radius = MEMBER_RADIUS_PX / scale;
     for (const member of marks.members) {
-      const made = placeBadge(member.hx, member.hy, scale, member.label, member.lit);
-      made.shape.clear();
-      if (member.round) made.shape.circle(0, 0, MEMBER_RADIUS_PX);
-      else made.shape.rect(-MEMBER_RADIUS_PX, -MEMBER_RADIUS_PX, 2 * MEMBER_RADIUS_PX, 2 * MEMBER_RADIUS_PX);
-      made.shape
+      const inside =
+        range !== null &&
+        member.hx >= range.x0 &&
+        member.hx <= range.x1 &&
+        member.hy >= range.y0 &&
+        member.hy <= range.y1;
+      if (!inside) continue;
+      const at = worldOf(member.hx, member.hy);
+      if (member.round) dots.circle(at.x, at.y, radius);
+      else dots.rect(at.x - radius, at.y - radius, 2 * radius, 2 * radius);
+      dots
         .fill(member.colour)
-        .stroke({ color: member.lit ? GOLD : INK, width: member.lit ? LIT_OUTLINE_PX : OUTLINE_PX });
+        .stroke({
+          color: member.lit ? GOLD : INK,
+          width: (member.lit ? LIT_OUTLINE_PX : OUTLINE_PX) / scale,
+        });
+      if (member.label !== null)
+        placeBadge(member.hx, member.hy, scale, member.label, member.lit).shape.clear();
     }
-    for (const mesh of [fill, litFill, ink, lines, litLines]) mesh.commit();
+    for (const mesh of meshes) mesh.commit();
+    drawn = { range, scale };
+    stale = false;
   };
 
   return {
     container,
-    show(next) {
+    set(next) {
+      if (next === marks) return;
       marks = next;
-      if (view !== null) redraw(view.view, view.scale);
+      stale = true;
     },
-    frame(shown, scale) {
-      view = { view: shown, scale };
-      const visible = visibleNodes(shown, elevation.maxLift, nodes);
-      const still =
-        drawn !== null && drawn.scale === scale && visible !== null && rangeCovers(drawn.range, visible);
-      if (!still) redraw(shown, scale);
+    update(range, visible, scale) {
+      const holds =
+        drawn !== null &&
+        drawn.scale === scale &&
+        (visible === null || (drawn.range !== null && rangeCovers(drawn.range, visible)));
+      if (!stale && holds) return;
+      draw(range, scale);
     },
-    dispose() {
-      for (const mesh of [fill, litFill, ink, lines, litLines]) mesh.destroy();
+    destroy() {
+      for (const mesh of meshes) mesh.destroy();
       container.destroy({ children: true });
     },
   };

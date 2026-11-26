@@ -3,7 +3,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
-import type { MapMarks } from '../../src/entries/editor/marks/layer.js';
+import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
 import type { MapPick } from '../../src/entries/editor/shell/armed.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
@@ -65,6 +65,8 @@ export function stubRulesLayout(): void {
 /** A map that keeps what the stage last showed and armed, so a test can pick on it. */
 export interface FakeMap extends RulesMap {
   readonly marks: () => MapMarks | null;
+  readonly previewed: () => PlaceMark | null;
+  readonly revealed: () => readonly (readonly [number, number])[];
   readonly armed: () => MapPick | null;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
@@ -73,10 +75,18 @@ export interface FakeMap extends RulesMap {
 /** Owners in their seat's number, so a mark's colour tells its owner. */
 export function fakeMap(): FakeMap {
   let marks: MapMarks | null = null;
+  let previewed: PlaceMark | null = null;
+  const revealed: (readonly [number, number])[] = [];
   let armed: MapPick | null = null;
   return {
     show: (next) => {
       marks = next;
+    },
+    preview: (mark) => {
+      previewed = mark;
+    },
+    reveal: (hx, hy) => {
+      revealed.push([hx, hy]);
     },
     arm: (pick) => {
       armed?.cancelled();
@@ -92,6 +102,8 @@ export function fakeMap(): FakeMap {
     },
     ownerColour: (player) => player,
     marks: () => marks,
+    previewed: () => previewed,
+    revealed: () => revealed,
     armed: () => armed,
     click(col, row, size = 0) {
       const landing = armed;

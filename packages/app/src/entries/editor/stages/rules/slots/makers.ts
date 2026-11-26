@@ -145,6 +145,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const made = (spot: NewPlace, name: string): void => {
           const added = addPlace(scope.script, spot, name);
           editing.put({ [target.field]: added.id }, added);
+          // A place made off the part of the map in view is brought into it.
+          deps.map.reveal(spot.hx, spot.hy);
         };
         const texts = { slot: target.noun, sentence: sentenceOf(editing), proposed };
         const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
