@@ -151,7 +151,7 @@ export function deletePage(map: MapContent, subMap: SubMapId | null, id: PageId)
 }
 
 /** A label's ` (2)`, ` (3)` that tells it from an equal one, as `uniqueLabel` writes it. */
-const REPEAT_SUFFIX = / \((\d+)\)$/u;
+const REPEAT_SUFFIX = / \(\d+\)$/u;
 
 /**
  * Whether the label of `page` is one the conversion made up: the number of a page that shows no title,
