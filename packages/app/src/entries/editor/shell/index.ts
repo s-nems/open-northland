@@ -676,6 +676,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   showMapName(model.meta);
   openStage(OPENING_STAGE);
+  // The keyboard starts in the open stage, never on the page.
+  panels.focusFirst(OPENING_STAGE);
 
   let shownCamera: Camera | null = null;
   let shownUndo: StepInfo | null | undefined;

@@ -11,7 +11,13 @@ export interface StagePanels {
   setPane(state: PaneState): void;
   /** Hand the keyboard to the open wide stage's map button. */
   focusPaneButton(stage: StageId): void;
+  /** Hand the keyboard to the first control of `stage` a Tab reaches, without the ring a key gives it,
+   *  so the arrows go on panning the map until a key walks there. */
+  focusFirst(stage: StageId): void;
 }
+
+/** The controls a Tab stops at. */
+const TAB_STOPS = 'button, input, select, textarea, [tabindex]';
 
 /** What a built stage puts in its panel: its body, and controls of its own in its header. */
 export interface StageContent {
@@ -102,6 +108,14 @@ export function createStagePanels(
     },
     focusPaneButton(stage) {
       paneButtons.get(stage)?.toggle.focus();
+    },
+    focusFirst(stage) {
+      const section = sections.find((one) => one.stage === stage)?.section;
+      const first = [...(section?.querySelectorAll<HTMLElement>(TAB_STOPS) ?? [])].find(
+        (control) =>
+          control.tabIndex >= 0 && !control.matches(':disabled') && control.closest('[hidden]') === null,
+      );
+      first?.focus({ preventScroll: true, focusVisible: false });
     },
   };
 }
