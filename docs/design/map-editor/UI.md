@@ -957,8 +957,11 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   „wył. na starcie”, „pominięta” (dashed), a warning count in a square.
 - Folders are one level, sticky headers with a count and a warning count, in run order. A heading's
   pen (F2) puts its name in a field, its bin (Delete) removes the folder after a dialog while it holds
-  rules, which join the folder before it so no number changes. „Nowy folder” puts the keyboard in the
-  new folder's name; moving rules to a folder says the numbers they take.
+  rules, which join the folder before it (the first folder's rules join the one after it) so no
+  number changes; the only folder stays. Removing the folder the ending was written into keeps its
+  rules as the author's own. Undo of a rename or a removal shows the folder's heading and puts the
+  keyboard on it. „Nowy folder” puts the keyboard in the new folder's name; moving rules to a folder
+  says the numbers they take.
 - Search matches names, sentences, goal texts, notes, script names and `#n` as one phrase, a number at
   its start only from a number's first digit („gracz 3” finds „gracz 3” and „gracz 30”, not „13”); each
   row shows where it matched, the phrase marked. `#41` alone opens exactly that rule, a bare number
