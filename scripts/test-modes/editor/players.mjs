@@ -1,29 +1,71 @@
 // The Gracze stage's part of the editor pass: a row per player of the map, the pointer over the map
 // beside the panel, the other tabs, and a player's new name and control, a new player's start placed
 // and the start moved, each undone and redone.
-import { boxOf, frames, pointOfNode, positionAt } from './page.mjs';
+import { boxOf, frames, pointOfNode, positionAt, zoomScale } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
 const PLAYERS_TABS = ['roster', 'teams', 'room'];
 /** A player's row; a missing seat number stands as a gap row between them. */
 const PLAYER_ROW = '.editor-seat:not(.editor-seat--gap)';
 /** What lies over the map, where a click places nothing. */
-const OVER_MAP = ['.editor-minimap-wrap', '.editor-viewbar', '.editor-toasts', '.editor-players'];
-/** The points of the map a new start is tried on, a grid of the view; the zoom steps out first so the
- *  grid spans more than a start's gap to the others. */
-const START_GRID = { columns: 7, rows: 5 };
-const ZOOM_OUT_STEPS = 3;
-/** Where the moved start is tried, in nodes off its headquarters: the nearest first. */
-const MOVES = [
-  [8, 0],
-  [-8, 0],
-  [0, 8],
-  [0, -8],
-  [8, 8],
-  [-8, -8],
-  [12, 4],
-  [-12, -4],
+const OVER_MAP = [
+  '.editor-minimap-wrap',
+  '.editor-viewbar',
+  '.editor-legend',
+  '.editor-armed',
+  '.editor-toasts',
+  '.editor-players',
 ];
+const ZOOM_OUT_STEPS = 3;
+/** Screen px between neighbouring nodes at zoom 1 (page.mjs). */
+const NODE_STEP_PX = { x: 34, y: 19 };
+/** A new start is looked for over a grid of the view, hovered point by point until the left button's
+ *  hint says a click places it rather than why not; then over the views the minimap jumps to, round
+ *  the map's places with room for a start's gap, those nearest the buildings first, which stand on land
+ *  where the farthest is often open sea. */
+const SCAN_GRID = { columns: 16, rows: 10 };
+const OPEN_PLACES_TRIED = 6;
+const OPEN_PLACE_STEP_CELLS = 12;
+const OPEN_PLACE_MARGIN_CELLS = 12;
+const OPEN_PLACE_ROOM_HEXES = 40;
+/** Where the moved start is tried, in nodes off its headquarters: rings outward in eight directions. */
+const MOVE_RINGS = [4, 6, 8, 10, 12];
+const MOVE_DIRECTIONS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+];
+
+/** The nodes of a coarse grid of the map's cells, `margin` cells in from its edge and at least `room`
+ *  hexes from every building, the least roomy first; each with its share of the map across and down for
+ *  the minimap. */
+const openPlaces = ({ step, margin, room }) => {
+  const { model } = window.__opennorthlandEditor;
+  const { width, height } = model.main.terrain;
+  const buildings = model.main.script.units.filter((unit) => unit.kind === 'building');
+  // Hexes between two nodes of the half-cell lattice, whose odd rows stand half a node east.
+  const hexes = (a, b) => {
+    const dy = Math.abs(a.hy - b.hy);
+    return dy + Math.max(0, Math.abs(a.hx - b.hx) - dy / 2);
+  };
+  const places = [];
+  for (let row = margin; row < height - margin; row += step) {
+    for (let col = margin; col < width - margin; col += step) {
+      const node = { hx: 2 * col + (row & 1), hy: 2 * row };
+      const space = Math.min(Infinity, ...buildings.map((building) => hexes(building, node)));
+      if (space >= room) places.push({ space, across: (col + 0.5) / width, down: (row + 0.5) / height });
+    }
+  }
+  return places.sort((a, b) => a.space - b.space);
+};
+
+/** What the status bar says the left button does. */
+const leftHint = () => document.querySelector('.editor-mouse .editor-mouse__hint')?.textContent ?? '';
 
 /** The node of player `seat`'s headquarters, its first building, in the map; null without one. */
 const headquartersOf = (seat) => {
@@ -130,24 +172,23 @@ export async function passPlayers(pass) {
   await keyboardStays(page, fail, 'players: the trail led back from Reguły');
 }
 
-/** Whether `(x, y)` lies over the map and under none of what covers it. */
-async function overMap(page, x, y) {
+/** Hover `points` in turn, and click each where the left button's hint reads `ready`, until player
+ *  `seat`'s headquarters stands anew: its node, or null when no point takes it. A point under what
+ *  covers the map is skipped. */
+async function clickUntilStands(page, seat, ready, points) {
+  const covers = [];
   for (const selector of OVER_MAP) {
     const box = await boxOf(page, selector);
-    if (box !== null && x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height)
-      return false;
+    if (box !== null) covers.push(box);
   }
-  return true;
-}
-
-/** Click `points` in turn until player `seat`'s headquarters stands where one was clicked: that node, or
- *  null when every click was refused. */
-async function clickUntilStands(page, seat, points) {
+  const covered = ({ x, y }) =>
+    covers.some((box) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height);
   for (const point of points) {
-    if (point === null || !(await overMap(page, point.x, point.y))) continue;
+    if (covered(point)) continue;
+    await page.mouse.move(point.x, point.y);
+    await frames(page, 1);
+    if ((await page.evaluate(leftHint)) !== ready) continue;
     const before = await page.evaluate(headquartersOf, seat);
-    const node = await positionAt(page, point.x, point.y);
-    if (typeof node === 'string') continue;
     await page.mouse.click(point.x, point.y);
     await frames(page);
     const now = await page.evaluate(headquartersOf, seat);
@@ -156,8 +197,17 @@ async function clickUntilStands(page, seat, points) {
   return null;
 }
 
-/** „Dodaj gracza”, then the new player's start placed on the first open ground of the view with its kit
- *  as one step, then moved by „Przestaw” as one step, each read in the map and undone and redone. */
+/** The screen points `offsets` nodes off `centre` at the view's zoom. */
+async function pointsRound(page, centre, offsets) {
+  const scale = await zoomScale(page);
+  return offsets.map(([dx, dy]) => ({
+    x: centre.x + dx * NODE_STEP_PX.x * scale,
+    y: centre.y + dy * NODE_STEP_PX.y * scale,
+  }));
+}
+
+/** „Dodaj gracza”, then the new player's start placed on open ground with its kit as one step, then
+ *  moved by „Przestaw” as one step, each read in the map and undone and redone. */
 async function passStart(pass) {
   const { page, fail, shot } = pass;
   const add = page.locator('[data-key="roster.add"]');
@@ -173,33 +223,48 @@ async function passStart(pass) {
   }
   const zoom = page.locator('.editor-zoom .on-medallion');
   for (let step = 0; step < ZOOM_OUT_STEPS; step++) await zoom.first().click();
-  // „Dodaj gracza” arms the new player's start already.
+  // „Dodaj gracza” arms the new player's start already; off the map the hint says what a click does.
   const place = page.locator(`[data-key="seat.${seat}.place"]`);
   if ((await place.getAttribute('aria-pressed')) !== 'true') await place.click();
+  const ready = await page.evaluate(leftHint);
   const view = await boxOf(page, '.editor-view');
   const grid = [];
-  for (let row = 1; row <= START_GRID.rows; row++) {
-    for (let column = 1; column <= START_GRID.columns; column++) {
+  for (let row = 1; row <= SCAN_GRID.rows; row++) {
+    for (let column = 1; column <= SCAN_GRID.columns; column++) {
       grid.push({
-        x: view.x + (view.width * column) / (START_GRID.columns + 1),
-        y: view.y + (view.height * row) / (START_GRID.rows + 1),
+        x: view.x + (view.width * column) / (SCAN_GRID.columns + 1),
+        y: view.y + (view.height * row) / (SCAN_GRID.rows + 1),
       });
     }
   }
-  const placed = await clickUntilStands(page, seat, grid);
+  const places = await page.evaluate(openPlaces, {
+    step: OPEN_PLACE_STEP_CELLS,
+    margin: OPEN_PLACE_MARGIN_CELLS,
+    room: OPEN_PLACE_ROOM_HEXES,
+  });
+  let placed = await clickUntilStands(page, seat, ready, grid);
+  for (const open of places.slice(0, OPEN_PLACES_TRIED)) {
+    if (placed !== null) break;
+    const minimap = await boxOf(page, '.editor-minimap__map');
+    if (minimap === null) break;
+    await page.mouse.click(minimap.x + open.across * minimap.width, minimap.y + open.down * minimap.height);
+    await frames(page);
+    placed = await clickUntilStands(page, seat, ready, grid);
+  }
   // Another player without a start would take the next click.
   await page.keyboard.press('Escape');
   if (placed === null) {
-    fail(`players: no ground of the view takes player ${seat}'s start`);
+    fail(`players: no ground the views show takes player ${seat}'s start`);
   } else {
     await shot('players-start');
     await undoRedo(pass, 'players: a start', 'players', startStands, { seat, at: placed, from: null });
     await page.locator(`.editor-seat[data-seat="${seat}"] .editor-seat__start`).click();
     await page.locator('[data-key="start.place"]').click();
-    const points = [];
-    for (const [dx, dy] of MOVES)
-      points.push(await pointOfNode(page, view, { hx: placed.hx + dx, hy: placed.hy + dy }));
-    const moved = await clickUntilStands(page, seat, points);
+    const moving = await page.evaluate(leftHint);
+    const at = await pointOfNode(page, view, placed);
+    const moves = MOVE_RINGS.flatMap((ring) => MOVE_DIRECTIONS.map(([dx, dy]) => [dx * ring, dy * ring]));
+    const moved =
+      at === null ? null : await clickUntilStands(page, seat, moving, await pointsRound(page, at, moves));
     if (moved === null) fail(`players: player ${seat}'s start moves nowhere near it`);
     else {
       await shot('players-start-moved');
