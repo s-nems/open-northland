@@ -1,0 +1,111 @@
+import type { ScriptDocument } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
+import { openMapModel } from '../../src/model/index.js';
+import { seatControl } from '../../src/players/control.js';
+import { commitPlayersEdit } from '../../src/players/edit.js';
+import { stanceOf } from '../../src/players/relations.js';
+import {
+  addSeats,
+  hiddenInMenu,
+  SEAT_LIMIT,
+  setColour,
+  setHiddenInMenu,
+  setSeatName,
+  setTribe,
+} from '../../src/players/seats.js';
+import { openedFixture } from '../fixtures/map.js';
+import { playersScript, seatRow } from '../fixtures/players.js';
+
+const controls = (script: ScriptDocument) => script.seats.map((entry) => seatControl(script, entry));
+
+describe('addSeats', () => {
+  it('fills the lowest free numbers in free lobby colours, hostile toward every player', () => {
+    const script = playersScript({ seats: [seatRow(1, 'blue', { type: 'human' })] });
+    const next = addSeats(script, 'scenario', 2);
+    expect(next.seats.map(({ seat, colour, tribe }) => ({ seat, colour, tribe }))).toEqual([
+      { seat: 0, colour: 'red', tribe: 'viking' },
+      { seat: 1, colour: 'blue', tribe: 'viking' },
+      { seat: 2, colour: 'yellow', tribe: 'viking' },
+    ]);
+    expect([stanceOf(next, 0, 1), stanceOf(next, 1, 0), stanceOf(next, 2, 0)]).toEqual([
+      'enemy',
+      'enemy',
+      'enemy',
+    ]);
+    // The map has its person, so the new players are the computer's.
+    expect(controls(next)).toEqual(['computer', 'human', 'computer']);
+  });
+
+  it('a skirmish leaves each new player to the room; a scenario gives its first to a person', () => {
+    expect(controls(addSeats(playersScript(), 'skirmish', 2))).toEqual(['room', 'room']);
+    expect(controls(addSeats(playersScript(), 'scenario', 3))).toEqual(['human', 'computer', 'computer']);
+  });
+
+  it('stops at the sixteenth seat, and a colour worn by every other seat goes to the one fewest wear', () => {
+    const full = addSeats(playersScript(), 'skirmish', SEAT_LIMIT + 2);
+    expect(full.seats.map((entry) => entry.seat)).toEqual(
+      Array.from({ length: SEAT_LIMIT }, (_, seat) => seat),
+    );
+    expect(full.seats[10]?.colour).toBe('blue');
+    expect(addSeats(full, 'skirmish', 1)).toBe(full);
+  });
+});
+
+describe('seat settings', () => {
+  it('a colour another player wears swaps the two', () => {
+    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
+    expect(setColour(script, 0, 'red').seats.map((entry) => entry.colour)).toEqual(['red', 'blue']);
+  });
+
+  it('a new tribe takes the seat bans written for its former tribe and leaves the others', () => {
+    const ban = (tribe: string, name: string) => ({ seat: 0, tribe, kind: 'house', name, allowed: false });
+    const script = playersScript({
+      seats: [seatRow(0, 'blue')],
+      start: { papers: [], permissions: [ban('viking', 'barracks'), ban('frank', 'tower')], weather: [] },
+    });
+    expect(setTribe(script, 0, 'saracen').start.permissions.map((row) => row.tribe)).toEqual([
+      'saracen',
+      'frank',
+    ]);
+  });
+
+  it('hiding a seat sets its flag and, on a map with a lobby table, the table hides it too', () => {
+    const lobby = { offers: [], hidden: [3], fixedColours: false, unparsed: [] };
+    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(3, 'red')], lobby });
+    const hidden = setHiddenInMenu(script, 0, true);
+    expect(hidden.seats[0]?.hideInMenu).toBe(true);
+    expect(hidden.lobby?.hidden).toEqual([0, 3]);
+    // Shown again by either: the flag and the table both let it go.
+    expect(hiddenInMenu(script, 3)).toBe(true);
+    const shown = setHiddenInMenu(script, 3, false);
+    expect([hiddenInMenu(shown, 3), shown.lobby?.hidden]).toEqual([false, []]);
+  });
+});
+
+describe('setSeatName', () => {
+  it('writes a named seat its text, gives an unnamed one a new text, and refuses once ids ran out', () => {
+    const model = openMapModel(openedFixture().map);
+    const named = setSeatName(model, 0, '  Osada Eryka ');
+    const [script, records] = named.swaps;
+    expect(script?.document === 'script' ? script.next.seats[0]?.name : null).toBe('t2');
+    expect(records?.document === 'textRecords' ? records.records.get('t2')?.after : null).toEqual({
+      pol: 'Osada Eryka',
+    });
+    expect(setSeatName(model, 0, '   ').swaps).toEqual([]);
+
+    const history = createHistory();
+    commitPlayersEdit(model, history, named);
+    expect(history.nextUndo?.stage).toBe('players');
+    const renamed = setSeatName(model, 0, 'Osada Olafa');
+    expect(renamed.swaps.map((swap) => swap.document)).toEqual(['textRecords']);
+    commitPlayersEdit(model, history, renamed);
+    expect(model.main.strings.texts.t2).toEqual({ pol: 'Osada Olafa' });
+
+    const full = {
+      ...model,
+      main: { ...model.main, strings: { ...model.main.strings, texts: { t999999999: {} } } },
+    };
+    expect(setSeatName(full, 1, 'Osada').refused).toBe('noFreeId');
+  });
+});

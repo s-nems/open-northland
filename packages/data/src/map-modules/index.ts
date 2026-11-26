@@ -6,6 +6,7 @@ export {
   MapObject,
   MapObjectEdit,
   MapRoomDefaults,
+  ORE_YIELD_FACTORS,
   ORIGINAL_GAMES,
   OriginalGame,
 } from './additions.js';

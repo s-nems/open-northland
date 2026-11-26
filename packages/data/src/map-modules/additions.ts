@@ -11,7 +11,7 @@ export const MAP_ADDITIONS_VERSION = 1;
 const MAX_FOLDER_NAME = 128;
 const stringId = z.number().int().nonnegative();
 /** The session's resource yield factors (`RESOURCE_YIELD_FACTORS` in the lockstep package). */
-const ORE_YIELD_FACTORS = [2, 3, 5] as const;
+export const ORE_YIELD_FACTORS = [2, 3, 5] as const;
 
 /** The most landscape object edits one file may list. */
 const MAX_OBJECT_EDITS = 1000;
