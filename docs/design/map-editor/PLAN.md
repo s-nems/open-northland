@@ -1085,6 +1085,8 @@ start (UI.md section 4).
 - Verify: a unit test that a person placed for a seat is a unit of that seat; preview.
 - From the design gaps: a building's properties carry „Oferty handlowe”, the same rows as the start
   detail; the foot of the stage says what the view hides of closed seats (UI.md section 4).
+- From M6-08: a selected unit's „Grupy” links open the group's form in Reguły through
+  `RulesStage.openGroup(id)` (`stages/rules/stage.ts`), as the Texts stage's „Gdzie” does.
 
 #### M5-03 Computer plan tab (medium)
 Goal: the per-seat conditions and tasks in sentence form, named conditions over the slots the format
@@ -1107,8 +1109,12 @@ stores (FORMAT.md "Computer seats"), times in mm:ss.
 - From M6-07: the signal form (`stages/rules/signals/signal-form.ts`) lists the computer conditions
   that wait for a signal (`signalWaits` in `signals/links.ts`: `onExternal` at the signal's slot) as
   plain lines, each saying „nadany na starcie” and whether a rule the game plays sends it to that
-  seat, under the note `rules.signals.waitsLater`; make each line a link into the plan and drop the
+  seat, under the note `rules.things.computerLater`; make each line a link into the plan and drop the
   note once the plan exists.
+- From M6-08: the place and group forms (`stages/rules/places/form.ts`, `groups/form.ts`) name the
+  computer seats whose plan uses the thing (`computerUsers`, `computerSeats` in
+  `stages/rules/things/lines.ts`) in one plain line under the same note, and deleting the thing says
+  the plan loses it; make those links too.
 
 #### M5-04 Start comparison (medium)
 Goal: per start, buildable space, trees, stone, deposits, fish and walking distance to rivals.
@@ -1157,6 +1163,10 @@ match-end setting. Produces the recipe pictures.
 - From M7-02: „Odprawa na start” in the list of the Odprawy tab (`stages/texts/pages/list.ts`) is
   disabled with the tip `rules.list.recipesNotBuilt`; it opens „Gotowe reguły” in Reguły with a trail
   back (UI.md "Tab „Odprawy”"). A recipe that shows a page writes it with `addPage`.
+- From M6-08: `pickPlace` takes its banner as `{ purpose, detail, proposed }`, so a recipe's field
+  words its own; what the map shows while a tab other than the rule list is open is
+  `RuleMarks.showTab` (`TabMarks`), and a recipe's form adds its kind there. Places and groups a recipe
+  makes show at once in „Miejsca” and „Grupy”.
 - From M6-07: „Sklep” opens and prices its tribute with `addTributeOpening(script, strings, language,
   opening, place, label)` (`rules/script/tributes.ts`): one rule, on at start, with `CreateTribute`
   and one `AddTributeGoods` per good, at most `MISSION_TRIBUTE_GOODS`, the description written as a
