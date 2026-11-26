@@ -562,14 +562,16 @@ the server cannot deliver it. The origin is advisory: clients must validate sour
 identity, payload schema and the expected map fingerprint.
 
 A `map` the creator addresses to itself is a deposit: the relay keeps it and forwards it to nobody. The
-creator uploads the room's map at most once for each copy of it it loads, always as a deposit: a `user` or
-`mod` origin map once the lobby settles on it, so a member returning to the started game without the map
-is served even when every guest already had it, and a catalogue map or a map the page's own maps index
-lists only at the first `mapRequest`, addressed to the member who asked. Requests that reach it while
-that upload is under way, or after it, get nothing more, and a copy the relay already keeps from this room
-is not sent again, also when the player checks the files again; one the relay refused for a member who
-had left (`noRecipient`), or a write that failed, goes again at the next request. So a creator never has
-more than one map in flight and never passes the relay's traffic budget with maps: a map at `MAX_BLOB_BYTES` is about 42.7 MiB on the wire against a `BYTE_BURST` of two
+creator uploads the room's map once for each copy of it it loads: a `user` or `mod` origin map as a
+deposit once the lobby settles on it, so a member returning to the started game without the map is served
+even when every guest already had it, and a catalogue map or a map the page's own maps index lists at the
+first `mapRequest`, addressed to the member who asked. Requests that reach it while that upload is under
+way, or after it, get nothing more, and a copy the relay already keeps from this room is not sent again,
+also when the player checks the files again. A copy the relay refused because the member it was addressed
+to had left (`noRecipient`) goes up again at once as a deposit, which the relay cannot refuse, and a write
+that failed goes again at the next request. So a creator uploads a map at most twice in a room, never has
+two in flight, and never passes the relay's traffic budget with maps: a map at `MAX_BLOB_BYTES` is about
+42.7 MiB on the wire against a `BYTE_BURST` of two
 of them refilled at 1 MiB/s. While the deposit uploads, the creator's other lobby messages, Start
 included, wait behind it on its socket: at 10 Mbit/s about 28 s for a map with 24 MiB of files (computed
 from the measured wire size). The relay keeps the latest map text the creator delivered
@@ -584,9 +586,11 @@ keeps every member who asks meanwhile waiting; the copy the creator then deliver
 of them still in the room. The waiting members are dropped when the creator, the map fingerprint it
 reports or the room's world changes. The creator is asked again by the next request once the member it
 was asked for has left, or once `MAP_ASK_LAPSE_MS` (30 s) passed with nothing of a copy arriving from it.
-After Start a request is refused with `mapNotKept`. Map replacement after Start is refused. A member the
-relay is still sending a large message on its current connection is refused with `retryTooSoon` rather
-than sent the map again; a connection that replaces it starts with nothing in flight. The relay answers one
+After Start a request is refused with `mapNotKept`, and the waiting members are dropped. Map replacement
+after Start is refused. The relay marks a member while its transport still sends the member's current
+connection a message in parts, until the client has answered every control ping of it; a `requestMap`
+that finds a kept copy for a member so marked is refused with `retryTooSoon` rather than sent the map
+again, and a connection that takes the member over starts unmarked. The relay answers one
 member's map request, and separately its initial-save request, at most once per
 `TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification. A member in the
 lobby without the map never has more than two asks out that could each bring a copy, the two copies the

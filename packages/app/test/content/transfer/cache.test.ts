@@ -45,7 +45,7 @@ it('revalidates durable envelopes after recreating the cache and isolates finger
   entry.meta = { ...entry.meta, origin: 'base' as 'user' };
   expect(await cache.read('island')).toBeNull();
 });
-it('deletes an entry of another envelope version or whose text is not its record`s when it first meets it', async () => {
+it('deletes an entry of another envelope version or whose text is not the one its record describes when it first meets it', async () => {
   const { store, entries } = storage();
   const map = handle();
   await createMapCache(store, () => 1).write(map, 'user');
