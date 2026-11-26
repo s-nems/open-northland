@@ -376,8 +376,9 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
-| M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | todo |
+| M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | done |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
+| M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | todo |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
@@ -2206,6 +2207,25 @@ from S7.
   In a match an editor page's picture and recordings already resolve by asset id
   (`lowerPage`, `editorPageClips` in `data/map-format/lower-page.ts`; `mapBriefingPictures`,
   `mapBriefingVoices`), so a voice uploaded here plays in a match.
+
+#### M7-05 Picture and recording slots on a briefing page (small)
+
+The briefing page editor shows its picture and its recordings read-only. This package lets the
+author set them from the page.
+
+- Model: `setPagePicture` and `setPageVoice` in `packages/editor/src/texts/pages.ts`, written through
+  `layoutOf` with `BRIEFING_PARTS`, as the undo steps „obraz odprawy” and „nagranie lektora” in every
+  language. An upload from a page slot is one `DocumentEdit`: the meta swap of `addAsset` and the
+  briefing swap together.
+- Slot: `stages/texts/files/slot.ts` gains the recording kind, with the list of the map's recordings
+  and „Odtwórz” from `files/media.ts`. The page editor (`pages/editor.ts`) uses it in place of the
+  notes `pictureLater` and `voiceNote`; the files panel hands it its upload session.
+- Preview: `pages/book.ts` receives the files' addresses and a player, so the book draws the picture
+  and plays the recording; the notes `pictureNotShown` and `voiceShown` go.
+- A refusal from a page slot stands beside the slot, as on the map picture slot.
+
+Verify: a picture and a recording set from a page show in the preview and, by the match probe of
+M7-02, in the game's book; each is one undo step; removing the file in „Pliki” empties the slot.
 
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
