@@ -5,8 +5,11 @@ import {
   addPlace,
   addSignal,
   addTribute,
+  emptyGroup,
+  groupMembers,
   joinGroup,
-  setSlotThingLabel,
+  setPlaceSpot,
+  setThingLabel,
 } from '../../../src/rules/script/things.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -93,20 +96,91 @@ describe('new things of the script', () => {
 
   it('names a tribute or a signal, refusing a name another of its kind has', () => {
     const script = addTribute(rulesScript(), 'Myto').script;
-    const named = setSlotThingLabel(script, 'tr1', 'Okup');
+    const named = setThingLabel(script, 'tr1', 'Okup');
     expect(named).toMatchObject({ refused: null, step: { key: 'rules.steps.tributeLabel' } });
     expect(named.script.tributes).toEqual([
       { id: 'tr1', slot: 0, label: 'Okup' },
       { id: 'tr2', slot: 1, label: 'Myto' },
     ]);
     expect(named.script.signals).toBe(script.signals);
-    const taken = setSlotThingLabel(script, 'tr1', 'Myto');
+    const taken = setThingLabel(script, 'tr1', 'Myto');
     expect(taken).toMatchObject({ refused: 'taken' });
     expect(taken.script).toBe(script);
     // A signal may share a tribute's name: each kind has its own list.
-    expect(setSlotThingLabel(script, 'sg1', 'Myto')).toMatchObject({ refused: null });
-    expect(setSlotThingLabel(script, 'sg1', 'Atak').script).toBe(script);
-    expect(setSlotThingLabel(script, 'sg1', '').script.signals).toEqual([{ id: 'sg1', slot: 3 }]);
-    expect(() => setSlotThingLabel(script, 'tr9', 'Okup')).toThrow(Error);
+    expect(setThingLabel(script, 'sg1', 'Myto')).toMatchObject({ refused: null });
+    expect(setThingLabel(script, 'sg1', 'Atak').script).toBe(script);
+    expect(setThingLabel(script, 'sg1', '').script.signals).toEqual([{ id: 'sg1', slot: 3 }]);
+    expect(() => setThingLabel(script, 'tr9', 'Okup')).toThrow(Error);
+  });
+
+  it('names a place or a group, refusing a name another of its own kind has', () => {
+    const script = rulesScript();
+    const point = setThingLabel(script, 'p1', 'Brod');
+    expect(point).toMatchObject({ refused: null, step: { key: 'rules.steps.placeLabel' } });
+    expect(point.script.places[0]).toEqual({ id: 'p1', kind: 'point', hx: 10, hy: 12, label: 'Brod' });
+    expect(point.script.groups).toBe(script.groups);
+    // An area may share a point's name; another area may not.
+    expect(setThingLabel(script, 'a2', 'Plaża').refused).toBeNull();
+    expect(setThingLabel(script, 'a2', 'Wioska')).toMatchObject({ refused: 'taken', script });
+    const group = setThingLabel(script, 'g2', 'Bjarni');
+    expect(group).toMatchObject({ refused: null, step: { key: 'rules.steps.groupLabel' } });
+    expect(group.script.groups[1]).toEqual({ id: 'g2', kind: 'buildings', number: 300, label: 'Bjarni' });
+    const people = addGroup(script, 'people', 'Fala').script;
+    expect(setThingLabel(people, 'g3', 'Bjarni')).toMatchObject({ refused: 'taken' });
+    expect(setThingLabel(script, 'g1', '').script.groups[0]).toEqual({
+      id: 'g1',
+      kind: 'people',
+      number: 200,
+    });
+  });
+
+  it('moves a place and sizes an area or a square, naming the step by what changed', () => {
+    const script = rulesScript();
+    const moved = setPlaceSpot(script, 'a1', { hx: 7, hy: 8 });
+    expect(moved.script.places[1]).toEqual({
+      id: 'a1',
+      kind: 'area',
+      hx: 7,
+      hy: 8,
+      range: 5,
+      label: 'Wioska',
+    });
+    expect(moved.step.key).toBe('rules.steps.moveArea');
+    expect(moved.script.folders).toBe(script.folders);
+    const sized = setPlaceSpot(script, 'sq1', { hx: 40, hy: 42, size: 9 });
+    expect(sized.script.places[3]).toEqual({ id: 'sq1', kind: 'square', hx: 40, hy: 42, half: 9 });
+    expect(sized.step.key).toBe('rules.steps.squareHalf');
+    expect(setPlaceSpot(script, 'a1', { hx: 20, hy: 22, size: 6 }).step.key).toBe('rules.steps.areaRange');
+    expect(setPlaceSpot(script, 'p1', { hx: 1, hy: 2, size: 4 }).script.places[0]).toEqual({
+      id: 'p1',
+      kind: 'point',
+      hx: 1,
+      hy: 2,
+      label: 'Plaża',
+    });
+    expect(setPlaceSpot(script, 'a1', { hx: 20, hy: 22, size: 5 }).script).toBe(script);
+    expect(canonicalScript(sized.script)).toStrictEqual(sized.script);
+    expect(() => setPlaceSpot(script, 'a1', { hx: 1.5, hy: 2 })).toThrow(RangeError);
+    expect(() => setPlaceSpot(script, 'a1', { hx: 1, hy: 2, size: -1 })).toThrow(RangeError);
+  });
+
+  it('takes every placed member out of a group and keeps the rest', () => {
+    const script = joinGroup(rulesScript(), 'u3', 'g1').script;
+    const emptied = emptyGroup(script, 'g1');
+    expect(emptied.step.key).toBe('rules.steps.emptyGroup');
+    expect(emptied.parts).toContain('units');
+    expect(emptied.script.units.map((unit) => ('group' in unit ? unit.group : undefined))).toEqual([
+      undefined,
+      'g2',
+      undefined,
+    ]);
+    expect(emptied.script.groups).toBe(script.groups);
+    expect(emptyGroup(emptied.script, 'g1').script).toBe(emptied.script);
+    expect(
+      [...groupMembers(script.units)].map(([group, units]) => [group, units.map((unit) => unit.id)]),
+    ).toEqual([
+      ['g1', ['u1', 'u3']],
+      ['g2', ['u2']],
+    ]);
   });
 });

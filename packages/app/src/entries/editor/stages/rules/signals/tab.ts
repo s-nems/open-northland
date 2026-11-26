@@ -20,7 +20,7 @@ import {
   type ListedLine,
   type ScriptEdit,
   type ScriptIndex,
-  setSlotThingLabel,
+  setThingLabel,
   type TextScriptEdit,
   type TributeOpening,
 } from '@open-northland/editor/rules';
@@ -283,7 +283,7 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
   detail.append(intro, tributes.element, signals.element);
 
   function rename(id: ThingId, typed: string) {
-    const edit = setSlotThingLabel(script(), id, typed);
+    const edit = setThingLabel(script(), id, typed);
     if (edit.refused === null) deps.commit(edit);
     return edit.refused;
   }

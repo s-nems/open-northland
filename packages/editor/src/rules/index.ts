@@ -190,6 +190,8 @@ export {
   addPlace,
   addSignal,
   addTribute,
+  emptyGroup,
+  groupMembers,
   hasFreeSlot,
   holds,
   joinGroup,
@@ -199,7 +201,10 @@ export {
   type NewPlace,
   type NewThing,
   type PlaceKind,
-  setSlotThingLabel,
+  type PlaceSpot,
+  placeSize,
+  setPlaceSpot,
+  setThingLabel,
   type ThingRefusal,
 } from './script/things.js';
 export { addTributeOpening, type TributeOpening } from './script/tributes.js';

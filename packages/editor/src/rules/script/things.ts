@@ -16,8 +16,9 @@ import {
 } from '@open-northland/data/map-format';
 import type { ModelPart } from '../../model/index.js';
 import { freeId } from '../../model/index.js';
+import type { ScriptThing } from './delete.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
-import { inserted, storedLabel } from './rules.js';
+import { inserted, rewritten, storedLabel } from './rules.js';
 
 type Unnamed<Row> = Row extends unknown ? Omit<Row, 'id' | 'label'> : never;
 
@@ -187,45 +188,112 @@ export function addSignal(script: ScriptDocument, label: string | undefined): Ne
 }
 
 /** `rows` with row `id` named `label`, or null when no row is `id`; an empty label leaves it unnamed,
- *  and a name another row has is refused. */
+ *  and a name another row of its kind (`kin`) has is refused. */
 function renamed<Row extends { readonly id: string; readonly label?: string | undefined }>(
   rows: Row[],
   id: string,
   label: string,
+  kin: (row: Row, other: Row) => boolean,
 ): Row[] | LabelRefusal | null {
   const at = rows.findIndex((row) => row.id === id);
   const row = rows[at];
   if (row === undefined) return null;
   const name = storedLabel(label);
   if (row.label === name) return rows;
-  if (name !== undefined && labelTaken(rows, name, id)) return 'taken';
+  if (
+    name !== undefined &&
+    labelTaken(
+      rows.filter((other) => kin(row, other)),
+      name,
+      id,
+    )
+  )
+    return 'taken';
   const { label: _, ...unnamed } = row;
   // Only the optional name changes, so the row stays of its own shape.
   const next = (name === undefined ? unnamed : { ...unnamed, label: name }) as Row;
   return rows.map((each, index) => (index === at ? next : each));
 }
 
+const sameKind = (row: { readonly kind: string }, other: { readonly kind: string }): boolean =>
+  row.kind === other.kind;
+const anyRow = (): boolean => true;
+
 /**
- * Tribute or signal `id` named `label`; an empty label leaves it unnamed. A name another tribute, or
- * another signal, has already is refused, as the dialog that names a new one refuses it, and the script
- * stays as it was.
+ * Place, group, tribute or signal `id` named `label`; an empty label leaves it unnamed. A name another
+ * of its kind has already is refused (a place or a group among those of its own kind, a tribute among
+ * the tributes, a signal among the signals), as the dialog that names a new one refuses it, and the
+ * script stays as it was.
  */
-export function setSlotThingLabel(
+export function setThingLabel(
   script: ScriptDocument,
-  id: TributeId | SignalId,
+  id: ScriptThing,
   label: string,
 ): ScriptEdit & { readonly refused: LabelRefusal | null } {
-  const tributes = renamed(script.tributes, id, label);
-  if (tributes !== null) {
-    if (tributes === 'taken') return { ...edit(script, script, 'tributeLabel'), refused: 'taken' };
-    const next = tributes === script.tributes ? script : { ...script, tributes };
-    return { ...edit(script, next, 'tributeLabel'), refused: null };
+  const lists = [
+    ['places', 'placeLabel', renamed(script.places, id, label, sameKind)],
+    ['groups', 'groupLabel', renamed(script.groups, id, label, sameKind)],
+    ['tributes', 'tributeLabel', renamed(script.tributes, id, label, anyRow)],
+    ['signals', 'signalLabel', renamed(script.signals, id, label, anyRow)],
+  ] as const;
+  for (const [list, step, rows] of lists) {
+    if (rows === null) continue;
+    if (rows === 'taken') return { ...edit(script, script, step), refused: 'taken' };
+    const next = rows === script[list] ? script : { ...script, [list]: rows };
+    return { ...edit(script, next, step), refused: null };
   }
-  const signals = renamed(script.signals, id, label);
-  if (signals === null) throw new Error(`rules: the script has no tribute or signal ${id}`);
-  if (signals === 'taken') return { ...edit(script, script, 'signalLabel'), refused: 'taken' };
-  const next = signals === script.signals ? script : { ...script, signals };
-  return { ...edit(script, next, 'signalLabel'), refused: null };
+  throw new Error(`rules: the script has no place, group, tribute or signal ${id}`);
+}
+
+/** Where a place lies: its node and, for an area or a square, its size in hexes. */
+export interface PlaceSpot {
+  readonly hx: number;
+  readonly hy: number;
+  /** An area's range or a square's half side; a point has none. */
+  readonly size?: number;
+}
+
+const MOVE_STEP = { point: 'movePoint', area: 'moveArea', square: 'moveSquare' } as const satisfies Record<
+  PlaceKind,
+  RuleStep
+>;
+const SIZE_STEP = { area: 'areaRange', square: 'squareHalf' } as const satisfies Record<
+  Exclude<PlaceKind, 'point'>,
+  RuleStep
+>;
+
+/** The size place `place` reaches, 0 for a point. */
+export function placeSize(place: Place): number {
+  return place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
+}
+
+/**
+ * Place `id` at `spot`: its node and, for an area or a square, its size when `spot` gives one. The step
+ * names a move when the node changes, else the new size; the script stays as it was when neither does.
+ * Every rule that names the place follows it.
+ */
+export function setPlaceSpot(
+  script: ScriptDocument,
+  id: PointId | AreaId | SquareId,
+  spot: PlaceSpot,
+): ScriptEdit {
+  const at = script.places.findIndex((place) => place.id === id);
+  const place = script.places[at];
+  if (place === undefined) throw new Error(`rules: the script has no place ${id}`);
+  const { hx, hy, size = placeSize(place) } = spot;
+  if (![hx, hy, size].every(Number.isInteger) || size < 0)
+    throw new RangeError(`rules: no place at ${hx}, ${hy} of size ${size}`);
+  const moved = hx !== place.hx || hy !== place.hy;
+  const step = moved || place.kind === 'point' ? MOVE_STEP[place.kind] : SIZE_STEP[place.kind];
+  if (!moved && size === placeSize(place)) return edit(script, script, step);
+  const next: Place =
+    place.kind === 'point'
+      ? { ...place, hx, hy }
+      : place.kind === 'area'
+        ? { ...place, hx, hy, range: size }
+        : { ...place, hx, hy, half: size };
+  const places = script.places.map((each, index) => (index === at ? next : each));
+  return edit(script, { ...script, places }, step);
 }
 
 /** Whether placed unit `unit` is of the kind group `group` holds. */
@@ -258,4 +326,30 @@ export function leaveGroup(script: ScriptDocument, unit: UnitId): ScriptEdit {
   // The unit keeps its kind; only its group goes.
   const units = script.units.map((each, index) => (index === at ? (left as Unit) : each));
   return edit(script, { ...script, units }, 'leaveGroup', MEMBERS);
+}
+
+/** The script with every placed unit of group `id` in no group; a rule that puts people into the group
+ *  still does. */
+export function emptyGroup(script: ScriptDocument, id: GroupId): ScriptEdit {
+  if (!script.groups.some((group) => group.id === id))
+    throw new Error(`rules: the script has no group ${id}`);
+  const units = rewritten(script.units, (unit) => {
+    if (!('group' in unit) || unit.group !== id) return unit;
+    const { group: _, ...left } = unit;
+    // The unit keeps its kind; only its group goes.
+    return left as Unit;
+  });
+  return edit(script, units === script.units ? script : { ...script, units }, 'emptyGroup', MEMBERS);
+}
+
+/** The placed units of each group, in placement order. */
+export function groupMembers(units: readonly Unit[]): ReadonlyMap<GroupId, readonly Unit[]> {
+  const members = new Map<GroupId, Unit[]>();
+  for (const unit of units) {
+    if (!('group' in unit) || unit.group === undefined) continue;
+    const held = members.get(unit.group);
+    if (held === undefined) members.set(unit.group, [unit]);
+    else held.push(unit);
+  }
+  return members;
 }
