@@ -360,7 +360,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
 | M5-D | Players stage sign-off | small | - | UI.md, mockup files | yes | done |
 | M5-01 | Roster, relations, lobby and start settings | medium | M5-D, M2-03, M2-05, M1-06b | - | no | done |
-| M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | todo |
+| M5-02a | Starts and kits | medium | M5-01, M2-04b, M2-08, S3 | - | no | done |
 | M5-02b | Units, families, deleting a seat | medium | M5-02a | - | no | todo |
 | M5-02c | Buildings and people in the Objects stage | small | M5-02b, M4-01 | - | no | todo |
 | M5-03 | Computer plan tab | medium | M5-01, M6-02, M6-04 | - | no | todo |
@@ -382,7 +382,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | done |
-| M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
+| M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | done |
 | M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | done |
 | M7-06 | Texts and files on real maps | medium | M2-09 | - | no | done |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
@@ -663,46 +663,6 @@ the shell rule that a click on a thing opens its stage (the 12 px rule); SPEC.md
 Verify: each move, paste and delete is one undo step; a pasted object off the map is refused with
 its reason; the hit test on a 1000 x 1000 map with dense scenery is measured.
 
-#### M5-02a Starts and kits (medium)
-Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
-kit; kits always place a headquarters.
-- Scope: `packages/editor/src/players/kits.ts` (the kit table from shipped multiplayer maps, UI.md
-  "Start detail"; footprint radii, rings and `MIN_START_GAP_HEXES` as editor design values), placement
-  and „Przestaw”, „Skopiuj start innym graczom”. Placing or moving a start is one edit for the whole
-  kit, so the view rebuilds once (M2-08); while the author drags it, the headquarters shows as the
-  building ghost and the kit's other units as node markers.
-- Verify: unit tests that a placed kit's units sit at their offsets or the nearest free node, that a
-  start closer than the gap is refused, and that „Przestaw” moves a people-only start's units together; the saved map's starts play in `?map=`.
-- From M6-04: „Postaw start” arms the map through `shell/armed.ts` (`MapPick` with `drag: null`,
-  `stays` for arming the next player); a start's mark can join `marks/layer.ts` as a `PlaceMark` of
-  kind `point` or a mark of its own beside it.
-- From M2-08: a unit edit is one `model.setDocument(null, 'script', ...)` inside a history step. At the
-  step's end the bridge posts the lowered script to the world's worker, which builds the world again
-  on the collision terrain and the terrain graph it kept, and `DrawnWorld.show`
-  (`entries/editor/view/drawn-world.ts`) puts it in place of the one drawn: the snapshot, the authored
-  building bodies, the landscape objects under the buildings, the weather areas, the tints, the
-  ambient swarms, the hex layers and the hex line. Edits made while a world builds are answered by
-  one build of the newest documents. From the edit to the frame that draws the rebuilt world,
-  medians of six moves of one building, headless Chromium 159 on an Apple M2 Pro at a load of 7 to
-  10 on 10 cores: `magiczny_las` 236 ms, `lowcypustyni2` 139 ms, `wielka_kolonizacja_iii_1_0` 474 ms,
-  650 x 650 mirrored 801 ms (776 ms headed in `bench:editor`, its load gate not met), 1000 x 1000
-  mirrored 1,776 ms. The 300 ms target is missed on the large maps: the worker's build is 760 of the
-  801 ms, spent spawning the map's harvestables from its 600,000 objects and not in the caches the
-  second sim seam names, so that seam was not built; the main thread holds no task over 50 ms. The sprite sheet holds the tribes
-  the opened map fields, so a unit of another tribe draws without its art until the map is opened
-  again. Documents that build no world leave the drawn one and warn.
-- From M2-08, in this package's scope: the feedback between a unit edit and the rebuilt world. The
-  stage that makes the edit holds a building ghost (`updatePlacementGhost`) for a building or a
-  signpost, and a node marker (`updatePlacementOverlay`) for a settler, an animal, a vehicle and a
-  deleted unit, from the edit until `DrawnWorld.listen` answers with the world that has it. The stage
-  knows the unit's type, tribe and node, so nothing is lowered for it. M5-02b and M5-02c need the
-  same hold for their units, buildings and people: build it once, where all three reach it.
-- From M2-09: the Players stage takes the opened model with no null variant. The live pass's
-  `scripts/test-modes/editor/players.mjs` counts the players and renames one and changes its control;
-  the starts and kits add their checks there.
-
-From the design audit: this package also builds the view layer „Okolice startów” and switches it on when the Players stage is entered (UI.md, view layers and the Players stage).
-
 #### M5-02b Units, families, deleting a seat (medium)
 Goal: buildings with level and stock, settlers, vehicles, signposts and families as units, links by
 unit id, trade agreements of a building group, deleting a seat with what it owns.
@@ -862,46 +822,6 @@ pass of the editor.
 - Verify: standard gates; the editor pass on the default maps; shots at 1366 and 1920.
 
 ## M7 Texts and files
-
-#### M7-04 A room sends the map's files (medium)
-Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
-(`packages/net-protocol/src/limits.ts:52`).
-- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 6 to 7 with its
-  fixture. The relay keeps the creator's map text for the room's life
-  (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
-  assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
-  37 MB (30 s at 10 Mbit/s), both computed.
-- From the recording decision: re-measure the envelope of
-  [briefing-assets.md](research/briefing-assets.md) with 24 MiB of assets (gzip, wire size, the
-  joiner's decode) in place of the computed numbers above.
-- Verify: `npm run test:slow`, `ON_RELAY_PARITY=on npm run test:content`; a two-browser room in a
-  preview.
-- From M0-S7: its envelope builder that packs a map's documents with real assets as base64 in the
-  JSON and reports the gzip, wire and inflated sizes against the bounds.
-- From M7-03: „Pliki” has no room bar yet (UI.md „Pokój: … po kompresji”): this package adds it under
-  the files' budget (`stages/texts/files/tab.ts`) with the envelope's gzip size against the relay
-  limit. The bytes come from `model.assetFiles`.
-- Raised bounds (FORMAT.md "Engine work" item 15): the inflate bound of a received envelope from
-  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 24 MiB of assets (32 MiB) and
-  their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES` (`cache-store.ts`)
-  from 64 to 144 MiB, a proposal: one envelope with 24 MiB of assets is about 35.2 MiB of stored text
-  (computed), so 128 MiB holds three and the four maps `MAX_CACHED_MAPS` keeps need 144 MiB.
-  `MAX_BLOB_BYTES` and the relay's message bound stay: an envelope with 24 MiB of assets is about
-  26.4 MiB of gzip (computed).
-- From the recording decision: the bounds above are computed from the 16 MiB measurement of
-  [briefing-assets.md](research/briefing-assets.md); the unit test builds its envelope with 24 MiB of
-  assets.
-- From M1-08: the envelope stays version 6 (M1-08 changed no key) and its inflate bound is the
-  documents' alone, `MAX_INFLATED_MAP_ENVELOPE_BYTES` = `MAX_MAP_DOCUMENT_BYTES` + 1 KiB
-  (`codec.ts`), since a closed key list without assets makes any room above that filler a peer
-  makes the receiver inflate and parse. The commit that adds the `assets` key bumps the envelope 6 to
-  7 and, in the same commit, adds the asset term to the inflate bound, with each asset entry's size
-  derived from the entry layout it writes (about 59 bytes beside the base64, estimated), and raises
-  the cache. Compute the cache from the relay cap, not from the 26.4 MiB estimate: 144 MiB holds four
-  envelopes of 26.4 MiB of gzip, but a blob at `MAX_BLOB_BYTES` is about 42.7 MiB of stored text.
-  `packages/app/test/content/transfer/transfer.test.ts` holds the exact-bound test (decodes at the
-  bound, refused one byte past, a lying gzip ISIZE refused) with the bound written out by hand
-  (`ENVELOPE_INFLATE_BOUND`); it pads the envelope's JSON with whitespace and moves with the bound.
 
 #### M8-02 Game-side refusals and drafts (medium)
 Goal: the game refuses a map naming content the pack lacks, with the names; lists a newer-format map
