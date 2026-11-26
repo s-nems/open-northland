@@ -68,8 +68,10 @@
 }
 
 /* A stage's row of tabs (shell/tab-row.ts). */
+/* A column too narrow for its tabs takes them on a second line, never under the column beside it. */
 .on-hud .editor-tabs {
   display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
   gap: 3px;
   padding: 8px 12px 0;
