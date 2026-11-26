@@ -490,6 +490,15 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   (`SUB_MAP_CAMPAIGN_ID`, the sub-map's place in `meta.subMaps` from 1), and nothing in the app reads
   that campaign number yet: the transition would look the pair up among the campaign's maps and
   throw "expected one map, found 0". This package resolves it inside the current map.
+- From M1-07a: `mapRulesFingerprint` (`packages/data/src/map-format/fingerprint.ts`) hashes the main
+  map's `{ terrain, script }`; joined sub-maps enter it as a `subMaps` key by sub-map id, present
+  only when the map has one, so a map without sub-maps keeps its fingerprint. Its callers are
+  `mapsIndexEntry` and `verifyMapDocuments`; a room sends no sub-map documents, so decide what the
+  handshake hashes. The order of `meta.subMaps` sets the lowered sub-map numbering
+  (`SUB_MAP_CAMPAIGN_ID` pairs) yet stays outside the hash, since meta is: reordering the sub-maps
+  changes what plays under an equal fingerprint unless their order joins the hash. The listing
+  lowers with `meta.subMaps`; the pipeline's `mapsIndexEntries` copies `MapDatConversion.index`, and
+  the campaign stage reads the mission slot through `missionOf` (`documents.meta.listing.campaign`).
 
 #### M1-08 Transfer and map stores on v1 (medium)
 Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
@@ -525,6 +534,17 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   lowcypustyni2, and the boot lowers it again; handing the lowered terrain on needs a cache keyed by
   the handle and the IR. The local import's request (`LocalImportRequest`) carries the view, which
   the main menu fetches from `/map-conversion-view/<irVersion>.json`.
+- From M1-07a: the API keys its stored conversions and the content path by IR version and map
+  format (`converted/<ir>-<format>/`, `/v1/content/<ir>/<format>/maps/`), but the catalogue verdict
+  (`CatalogConversion`, `serverStatus` in `entries/main-menu/catalogue/model.ts`) and the installed
+  record (`InstalledMapRecord`) gate on `irVersion` alone, and `CatalogConversion` takes no new
+  field, since released clients parse browse entries strictly. Before any `MAP_FORMAT_VERSION` bump
+  without an `IR_VERSION` bump, the API sends the map format in a response header beside
+  `CATALOG_GAME_VERSION_HEADER` and the client folds it into `serverStatus`, together with the
+  installed record's format; until then a format bump also bumps `IR_VERSION`. The listing row's
+  `provenance` is the converter's input (`MapsIndexSource.provenance`), not a document field. An
+  installed record and a room cache entry keep the fingerprint the old function wrote: the record
+  reads as an update once the API converts again, the cache entry misses.
 
 #### M1-08b Per-document writes in the map stores (medium)
 Goal: an autosave writes only the documents that changed, on web and desktop, and a full store
