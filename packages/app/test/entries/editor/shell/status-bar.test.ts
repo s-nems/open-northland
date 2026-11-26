@@ -143,6 +143,14 @@ describe('the status bar', () => {
     };
     roomAfter(3);
     expect(said()).toEqual(['paints ground', 'picks the ground']);
+    // The same hints again leave the line's nodes as they are, so nothing reads them out again.
+    const before = [...line.querySelectorAll('.editor-mouse__hint')];
+    bar.setMouse('paints ground', [
+      { inputs: [{ key: 'Alt' }, { joint: '+' }, { mouse: 'left' }], does: 'picks the ground' },
+      { inputs: [{ key: '[' }, { joint: '/' }, { key: ']' }], does: 'brush size' },
+    ]);
+    expect([...line.querySelectorAll('.editor-mouse__hint')]).toEqual(before);
+    expect(said()).toEqual(['paints ground', 'picks the ground']);
     bar.setMouse(null, []);
     roomAfter(0);
     expect(said()).toEqual(['nothing yet (tools being built)', 'moves the view', 'zooms']);

@@ -181,8 +181,10 @@ export function createStatusBar(
       showZoom();
     },
     setMouse(left, tool) {
-      mouse.setLeft(left);
-      toolHints = mouse.setTool(tool);
+      const said = mouse.setLeft(left);
+      const hints = mouse.setTool(tool);
+      if (!said && hints === toolHints) return;
+      toolHints = hints;
       fit();
     },
     dispose: () => observer.disconnect(),

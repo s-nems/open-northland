@@ -51,9 +51,10 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   readonly left: HTMLElement;
   /** The hints that hold whatever the stage, in their order. */
   readonly constants: readonly HTMLElement[];
-  /** What the left button does now; null for nothing. */
-  setLeft(does: string | null): void;
-  /** The hints of the stage's tool, which stand after the left button's; returns them in their order. */
+  /** What the left button does now, null for nothing; whether that changed the line. */
+  setLeft(does: string | null): boolean;
+  /** The hints of the stage's tool, which stand after the left button's; returns them in their order,
+   *  the very nodes of the call before where the hints are the same. */
   setTool(hints: readonly ToolHint[]): readonly HTMLElement[];
 } {
   const line = element('p', 'editor-mouse');
@@ -70,14 +71,17 @@ export function createMouseLine(words: EditorMessages['shell']['mouse']): {
   const constants = constantHints(words).map((hint) => hintNode(hint).node);
   line.append(left.node, ...constants);
   let tool: readonly HTMLElement[] = [];
+  let toolKey = '[]';
   return {
     element: line,
     left: left.node,
     constants,
-    setLeft(does) {
-      write(left.does, does ?? words.nothing);
-    },
+    setLeft: (does) => write(left.does, does ?? words.nothing),
     setTool(hints) {
+      // The line is read out as it changes, so the same hints leave it untouched.
+      const key = JSON.stringify(hints);
+      if (key === toolKey) return tool;
+      toolKey = key;
       for (const node of tool) node.remove();
       tool = hints.map((hint) => hintNode(hint).node);
       left.node.after(...tool);
