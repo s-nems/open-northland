@@ -53,6 +53,7 @@ import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { fillHelp, menuButton } from './help.js';
 import { type CellTint, hexLineText } from './hex-line.js';
+import { createEditorHold } from './hold.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
 import { shownMapText } from './map-text.js';
@@ -653,6 +654,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   frame.view.append(viewBar.element, minimap.element);
   showMinimapStarts();
   const toasts = createToasts(frame.element);
+  const hold = createEditorHold([frame.element, deps.canvas]);
 
   const save = createSaveState({
     words: shell.save,
@@ -665,6 +667,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toggle: (popover) => toggle(popover),
     copyStamp: deps.copyStamp,
     onOpen: deps.onOpen,
+    hold: (held) => hold.set(held),
   });
   // The way out asks first while the map holds changes no save stored.
   const leave = (): void => save.leaveAfterAsking(deps.onLeave);
@@ -792,6 +795,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       if (mapShown) viewBar.toggle('flat');
     },
     mapPane: () => frame.togglePane(),
+    held: () => hold.held,
   };
   const typing = watchFieldTyping(window, lifetime.signal);
   // Typing a field has not committed is an edit no save holds yet.

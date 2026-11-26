@@ -1,8 +1,9 @@
 // The save's part of the editor pass: the map the pass edited is a copy of the game's, so the first
 // save says so before it stores it and names the copy, typing a field has not committed counts as
 // unsaved, later saves write over the copy, the copy opens again from the library, the game lists it
-// and plays it with the edit in it, and a save after it left the library says so. The copy leaves the
-// library at the end, so the game's maps stay untouched and the next run starts as this one did.
+// and plays it with the edit in it, a save after it left the library says so, and its save as a new
+// map holds the editor until the new map opens. The copies leave the library at the end, so the game's
+// maps stay untouched and the next run starts as this one did.
 import { frames } from './page.mjs';
 import { PLAYERS_TABS } from './players.mjs';
 import { CHANGED_SUFFIX, holdsSoon } from './steps.mjs';
@@ -237,7 +238,7 @@ export async function passSave(pass) {
   if (offered.join('|') !== 'Zapisz jako nową mapę')
     fail(`save: a removed map offers more than a save as a new map (${offered.join(', ')})`);
   await shot('save-removed');
-  await page.keyboard.press('Escape');
+  await passHeldCopy(page, { fail, shot, removed: saved.mapId, height: RAISED_TO - 2 });
 
   // The copy leaves the library, so a second run starts as this one did.
   const left = await page.evaluate(
@@ -252,6 +253,70 @@ export async function passSave(pass) {
   );
   if (!left || (await page.evaluate(libraryRecords, DATABASE)).length > 0)
     fail('save: the saved copy could not be removed from the library');
+}
+
+/** Presses „Zapisz jako nową mapę” and, in the same task, reads the held editor and presses Ctrl+Z,
+ *  which must not reach the map; answers what it found. */
+const pressSaveAsNew = () => {
+  const editor = window.__opennorthlandEditor;
+  const press = [...document.querySelectorAll('.editor-savestate__actions button')].find(
+    (button) => button.textContent === 'Zapisz jako nową mapę',
+  );
+  const generation = editor.model.generation;
+  press?.click();
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }),
+  );
+  return {
+    pressed: press !== undefined,
+    held:
+      document.querySelector('.editor-frame')?.hasAttribute('inert') === true &&
+      document.querySelector('#game')?.hasAttribute('inert') === true,
+    label: document.querySelector('.editor-save')?.textContent ?? '',
+    untouched: editor.model.generation === generation,
+  };
+};
+
+/** While the copy saves the editor holds still and an undo reaches nothing; the copy then opens in
+ *  its place with the last edit in it. */
+async function passHeldCopy(page, { fail, shot, removed, height }) {
+  const before = await page.evaluate(() => window.__opennorthlandEditor.model.meta.title);
+  const during = await page.evaluate(pressSaveAsNew);
+  if (!during.pressed) fail('save: „Zapisz jako nową mapę” is not offered');
+  else if (!during.held || !during.label.includes('Zapisuję kopię') || !during.untouched)
+    fail(`save: the editor is not held while the copy saves (${JSON.stringify(during)})`);
+  const opened = await page
+    .waitForFunction(
+      (gone) => {
+        const editor = window.__opennorthlandEditor;
+        if (editor === undefined || document.querySelector('.boot-card') !== null) return false;
+        const id = new URLSearchParams(window.location.search).get('editor');
+        return id !== gone && editor.saver.mapId === id;
+      },
+      removed,
+      { timeout: OPEN_TIMEOUT_MS },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!opened) {
+    fail('save: the copy saved as a new map does not open');
+    return;
+  }
+  const copy = await page.evaluate(() => {
+    const { model, saver } = window.__opennorthlandEditor;
+    const { width, height: rows } = model.main.terrain;
+    const middle = Math.floor(rows / 2) * width + Math.floor(width / 2);
+    return {
+      title: model.meta.title,
+      stored: saver.stored,
+      raised: model.main.terrain.lanes.elevation[middle],
+    };
+  });
+  if (!copy.stored || copy.raised !== height || JSON.stringify(copy.title) === JSON.stringify(before))
+    fail(`save: the opened copy is not the stored map with the last edit (${JSON.stringify(copy)})`);
+  await shot('save-as-new-opened');
 }
 
 /** The game's New Game list names the saved map, a match on it shows the raised cell, and its first

@@ -101,12 +101,18 @@ export interface ShellKeyActions {
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
   readonly mapPane: () => void;
+  /** Whether the editor is held still, as while a copy saves: then no key of the shell answers. */
+  readonly held: () => boolean;
 }
 
 /** Answer a keydown on the window as the shell's keys say (UI.md "Keyboard"). */
 export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, typing: FieldTyping): void {
   const key = shellKeyOf(event, typing);
   if (key === null) return;
+  if (actions.held()) {
+    event.preventDefault();
+    return;
+  }
   const open = actions.openPopover();
   if (key === 'escape') {
     // A control that answered Esc itself, as a search field emptying its text, keeps it.

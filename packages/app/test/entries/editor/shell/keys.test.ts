@@ -117,7 +117,7 @@ describe('shellKeyOf', () => {
 
 describe('handleShellKey', () => {
   /** The shell's actions as a log, with a popover that may be open and a map that may be armed. */
-  function shell(popoverOpen: boolean, mapArmed = false, continuous = false) {
+  function shell(popoverOpen: boolean, mapArmed = false, continuous = false, held = false) {
     const done: string[] = [];
     let open = popoverOpen;
     let armed = mapArmed;
@@ -147,6 +147,7 @@ describe('handleShellKey', () => {
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
       mapPane: () => done.push('pane'),
+      held: () => held,
     };
     const press = (init: KeyboardEventInit, answered = false): boolean => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
@@ -156,6 +157,18 @@ describe('handleShellKey', () => {
     };
     return { done, press };
   }
+
+  it('answers no key while the editor is held, and keeps each from the page', () => {
+    const { done, press } = shell(false, false, false, true);
+    const keys = [
+      { ctrlKey: true, key: 'z', code: 'KeyZ' },
+      { ctrlKey: true, key: 's', code: 'KeyS' },
+      { key: 'F1', code: 'F1' },
+      { key: 'm', code: 'KeyM' },
+    ];
+    expect(keys.map((key) => press(key))).toEqual([true, true, true, true]);
+    expect(done).toEqual([]);
+  });
 
   it('walks the problems with F8 and Shift + F8 and takes them from the page', () => {
     const { done, press } = shell(false);

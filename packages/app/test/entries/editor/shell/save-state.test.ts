@@ -96,6 +96,7 @@ function mounted(saver: MapSaver) {
   const control = frame.appendChild(document.createElement('button'));
   const toasts: string[] = [];
   const opened: string[] = [];
+  const holds: boolean[] = [];
   const state = createSaveState({
     words,
     control,
@@ -107,6 +108,7 @@ function mounted(saver: MapSaver) {
     toggle: (popover) => popover.toggle(),
     copyStamp: () => COPY,
     onOpen: (mapId) => opened.push(mapId),
+    hold: (held) => holds.push(held),
   });
   /** Presses the button named `label`, the one inside `within` where the page holds two. */
   const press = (label: string, within = 'body'): void => {
@@ -117,7 +119,7 @@ function mounted(saver: MapSaver) {
     found.click();
   };
   const dialogText = (): string => document.querySelector('dialog')?.textContent ?? '';
-  return { state, control, toasts, opened, press, dialogText };
+  return { state, control, toasts, opened, holds, press, dialogText };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -251,6 +253,41 @@ describe('the save state of the top bar', () => {
     press('Zapisz i wyjdź');
     await settled();
     expect([left, toasts.length]).toEqual([[], 1]);
+  });
+
+  it("holds the editor from a copy's save until it opens the copy, and starts no second copy", async () => {
+    const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'changed' } });
+    let store: (outcome: SaveOutcome) => void = () => undefined;
+    saver.saveCopy = () => {
+      calls.copies++;
+      return new Promise((resolve) => {
+        store = resolve;
+      });
+    };
+    const { state, press, opened, holds, control } = mounted(saver);
+    state.popover.toggle();
+    press('Zapisz jako nową mapę');
+    expect([holds, control.textContent]).toEqual([[true], 'Zapisuję kopię…']);
+    press('Zapisz jako nową mapę');
+    expect(calls.copies).toBe(1);
+    await settled();
+    expect(opened).toEqual([]);
+    store({ saved: true, mapId: COPY.id, title: { pol: 'Dolina (kopia)' } });
+    await settled();
+    expect([opened, holds]).toEqual([[COPY.id], [true]]);
+  });
+
+  it('lets go of the editor when the copy is refused, and shows why', async () => {
+    const failure = { kind: 'failed', message: 'x' } as const;
+    const { saver, calls, turn } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'changed' } });
+    calls.next = { saved: false, failure };
+    const { state, press, opened, holds, control } = mounted(saver);
+    state.leaveAfterAsking(() => opened.push('left'));
+    press('Zapisz jako nową mapę i wyjdź');
+    await settled();
+    turn({ failure });
+    expect([opened, holds, state.popover.open]).toEqual([[], [true, false], true]);
+    expect(control.textContent).toBe('Nie zapisano');
   });
 
   it('opens the new map after a map saved elsewhere was saved as one, and the stored one only after asking', async () => {

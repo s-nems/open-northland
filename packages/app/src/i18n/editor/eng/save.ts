@@ -4,6 +4,7 @@ export const save = {
     copy: 'Copy, not saved',
     unsaved: 'Unsaved changes',
     saving: 'Saving…',
+    savingCopy: 'Saving the copy…',
     saved: 'Saved',
     failed: 'Not saved',
   },

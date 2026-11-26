@@ -4,6 +4,7 @@ export const save = {
     copy: '副本，尚未儲存',
     unsaved: '有未儲存的變更',
     saving: '正在儲存…',
+    savingCopy: '正在儲存副本…',
     saved: '已儲存',
     failed: '未儲存',
   },

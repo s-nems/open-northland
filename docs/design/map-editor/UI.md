@@ -151,7 +151,9 @@ author can delete some, and „Spróbuj ponownie” (primary). Any other failure
 zapisać mapy.” with the same lines and buttons, its technical text folded under „Szczegóły”. A map
 saved in another window since says that „Moje mapy” now holds that window's version and offers
 „Zapisz jako nową mapę” and „Wczytaj zapisaną wersję”; a map removed since says so and offers
-„Zapisz jako nową mapę” alone. Neither claims a last save is intact.
+„Zapisz jako nową mapę” alone. Neither claims a last save is intact. While such a copy saves the
+editor holds still: the map and the panels take no input, the save state says „Zapisuję kopię…”, and
+the copy opens once it is stored; a refused copy lets the editor go with its cause in the popover.
 
 - How it shows: the save state turns into a round red seal with an exclamation mark and the bold
   words „Nie zapisano”; its tooltip gives the time of the last save. One toast says „Nie udało się

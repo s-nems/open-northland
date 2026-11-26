@@ -41,6 +41,8 @@ export interface SaveStateDeps {
   readonly copyStamp: () => CopyStamp | null;
   /** Opens map `mapId` in the editor in place of this one. */
   readonly onOpen: (mapId: string) => void;
+  /** Holds the editor still, its map and panels taking no input, or lets it go. */
+  readonly hold: (held: boolean) => void;
 }
 
 /** The top bar's save state (UI.md "Shell"): what the library holds of the open map, the save itself,
@@ -82,15 +84,30 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const wasStored = saver.stored;
     return finish(await saver.save(), wasStored);
   };
-  /** Saves the map as a new one and opens that one, where the stored map may not be written. */
+  /** Whether a copy saves now, which holds the editor until the copy opens. */
+  let copying = false;
+  /** Saves the map as a new one and goes on to `then` with it, where the stored map may not be
+   *  written. The editor is held from the copy's read of the map to `then`, so no edit falls between
+   *  them; a refused copy lets it go and shows why. */
   const saveAsNew = async (then: (mapId: string) => void): Promise<void> => {
+    if (copying) return;
     const stamp = deps.copyStamp();
     if (stamp === null) {
       deps.toast(words.noDataPack);
       return;
     }
+    copying = true;
+    deps.hold(true);
+    show();
     const outcome = await saver.saveCopy(stamp);
-    if (finish(outcome, false) && outcome.saved) then(outcome.mapId);
+    if (finish(outcome, false) && outcome.saved) {
+      then(outcome.mapId);
+      return;
+    }
+    copying = false;
+    deps.hold(false);
+    show();
+    if (!popover.open) deps.toggle(popover);
   };
   const askToOpenStored = (): void => {
     const dialog = openEditorDialog({
@@ -119,8 +136,8 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     const view = saveView(saver, deps.copyOf, words, tag);
     control.dataset.state = view.mark;
     mark.innerHTML = MARK_GLYPH[view.mark];
-    write(label, view.label);
-    setTip(control, view.tip);
+    write(label, copying ? words.state.savingCopy : view.label);
+    setTip(control, copying ? words.state.savingCopy : view.tip);
     const [first, ...rest] = view.lines;
     const lead = paragraph(first ?? '');
     lead.classList.add('editor-savestate__lead');
