@@ -429,6 +429,8 @@ local port. It checks:
 - menu map previews and both sprite URL spellings;
 - save, relaunch and load with the same tick and state hash;
 - that development starts windowed on both a fresh profile and a profile remembering fullscreen;
+- that the editor saves a copy of a game map through the shell's port, opens it again after a
+  relaunch, writes a later save over it into one generation folder, and that a match plays it;
 - a second launch, which finds no original game and opens on the gate screen: a store link goes to
   the system browser, and picks answered through a stubbed folder dialog show the failure line, then
   open the menu and record the install;
