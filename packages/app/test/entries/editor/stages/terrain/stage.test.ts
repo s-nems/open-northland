@@ -199,7 +199,10 @@ describe('the Terrain stage', () => {
     const { view, key } = await stage();
     key('t');
     const field = view.element.querySelector<HTMLInputElement>('.editor-number');
-    const note = (): string => view.element.querySelector('.editor-terrain__refusal')?.textContent ?? '';
+    const note = (): string => {
+      const line = view.element.querySelector<HTMLElement>('.editor-fieldnote');
+      return line === null || line.hidden ? '' : (line.textContent ?? '');
+    };
     const type = (text: string): void => {
       if (field === null) throw new Error('the stage has no height field');
       field.value = text;

@@ -174,35 +174,31 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The brush's outline, over every sprite.
   const brushOutline = createBrushOutline(cells);
   deps.renderer.addViewMarks(brushOutline.container);
-  // The tools edit the map's model: without one the stage says it is not built.
-  const terrain =
-    deps.model === null
-      ? null
-      : createTerrainStage({
-          words,
-          model: deps.model,
-          history,
-          rules: deps.groundRules,
-          swatches: deps.groundSwatches,
-          busy: () => keys.openPopover() !== undefined,
-          say: (text) => toasts.show(text),
-          map: {
-            canvas: deps.canvas,
-            nodeAt: deps.nodeAt,
-            spaceGrabs: () => camera.spaceGrabs(),
-            armed: () => armed.current() !== null,
-            outline: (at, brush) => brushOutline.show(at, brush),
-            setMouse(mouse) {
-              toolMouse = mouse;
-              showMouse();
-            },
-            arm: (pick) => armed.arm(pick),
-            materialAt: (node) => deps.world().hexNames.material(node.col, node.row),
-            reveal(box) {
-              if (!meetsView(box)) fitNodes(box);
-            },
-          },
-        });
+  const terrain = createTerrainStage({
+    words,
+    model: deps.model,
+    history,
+    rules: deps.groundRules,
+    swatches: deps.groundSwatches,
+    busy: () => keys.openPopover() !== undefined,
+    say: (text) => toasts.show(text),
+    map: {
+      canvas: deps.canvas,
+      nodeAt: deps.nodeAt,
+      spaceGrabs: () => camera.spaceGrabs(),
+      armed: () => armed.current() !== null,
+      outline: (at, brush) => brushOutline.show(at, brush),
+      setMouse(mouse) {
+        toolMouse = mouse;
+        showMouse();
+      },
+      arm: (pick) => armed.arm(pick),
+      materialAt: (node) => deps.world().hexNames.material(node.col, node.row),
+      reveal(box) {
+        if (!meetsView(box)) fitNodes(box);
+      },
+    },
+  });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
   const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
@@ -343,7 +339,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
-    ...(terrain === null ? {} : { terrain: { body: terrain.element } }),
+    terrain: { body: terrain.element },
     players: { body: players.element },
     rules: { body: rules.element, head: rules.head },
     texts: { body: texts.element },
@@ -407,7 +403,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       frame.setArmed(mouse !== null, keepPane);
       armedMouse = mouse;
       showMouse();
-      terrain?.armedChanged();
+      terrain.armedChanged();
     },
   });
   camera.setEdgeHold(frame.dragging);
@@ -464,7 +460,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
     stage = next;
-    terrain?.shown(next === 'terrain');
+    terrain.shown(next === 'terrain');
     showMarks();
     frame.setStage(next);
     panels.show(next);
@@ -510,7 +506,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         on: step.stage,
       };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
-    if (step.stage === 'terrain') terrain?.travelled();
+    if (step.stage === 'terrain') terrain.travelled();
     if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled();
@@ -569,7 +565,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
-      terrain?.hover(node);
+      terrain.hover(node);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell));
@@ -617,7 +613,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       camera.setEdgeHold(null);
       for (const popover of popovers) popover.dispose();
       check.dispose();
-      terrain?.dispose();
+      terrain.dispose();
       brushOutline.dispose();
       rules.dispose();
       texts.dispose();

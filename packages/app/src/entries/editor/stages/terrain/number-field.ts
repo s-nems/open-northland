@@ -1,5 +1,6 @@
-import { element, setHidden, setTip, setValue, write } from '../../../../hud/dom/parts/dom.js';
+import { element, setHidden, setTip, setValue } from '../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { createNote } from '../../shell/note.js';
 
 export interface NumberField {
   /** The field and, on a line of its own, what it says of a value it refused. */
@@ -30,12 +31,11 @@ export function createNumberField(
   input.step = '1';
   input.setAttribute('aria-label', label);
   setTip(input, tip);
-  const note = element('p', 'editor-terrain__refusal');
-  note.setAttribute('role', 'status');
+  const note = createNote(true);
   let held = range.least;
   const say = (text: string | null): void => {
-    write(note, text ?? '');
-    note.classList.toggle('editor-terrain__refusal--said', text !== null);
+    if (text === null) setHidden(note.element, true);
+    else note.say(text);
   };
   const commit = (): void => {
     const typed = WHOLE.test(input.value) ? Number(input.value) : null;
@@ -51,10 +51,9 @@ export function createNumberField(
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') commit();
   });
-  setHidden(note, false);
   return {
     input,
-    note,
+    note: note.element,
     show(value) {
       if (value !== held) say(null);
       held = value;

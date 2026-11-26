@@ -85,20 +85,6 @@
   font: 700 14px var(--font-caps);
   letter-spacing: 0.06em;
 }
-/* What a field refused keeps its line while silent, so saying it shifts nothing. */
-.on-hud .editor-terrain__refusal {
-  min-height: calc(1.35em + 8px);
-  margin: 0;
-  padding: 4px 8px;
-  border-left: 3px solid transparent;
-  color: var(--text-hi);
-  font-size: 13px;
-  line-height: 1.35;
-}
-.on-hud .editor-terrain__refusal--said {
-  border-left-color: var(--warning);
-  background: #0003;
-}
 .on-hud .editor-terrain__section {
   display: grid;
   flex-shrink: 0;
