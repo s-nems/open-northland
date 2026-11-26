@@ -420,7 +420,7 @@
 /* The grid scrolls in its own box, so its column and row headers stay in view over the cells. */
 .on-hud .editor-players__gridbox {
   max-width: 100%;
-  max-height: min(420px, 55vh);
+  max-height: min(420px, 40vh);
   margin: 8px 0 4px;
   overflow: auto;
   container-type: inline-size;
