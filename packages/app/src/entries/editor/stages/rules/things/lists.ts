@@ -128,6 +128,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   scroller.append(lines);
   const missed = element('p', 'editor-note');
   write(missed, words.noMatch);
+  missed.hidden = true;
   root.append(tools, notes, scroller, missed);
 
   let shownKinds: ReadonlyMap<Kind, ShownKind> | null = null;
