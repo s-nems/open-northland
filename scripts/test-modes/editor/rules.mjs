@@ -1,0 +1,120 @@
+// The Reguły stage's part of the editor pass: the rule list, the other tabs, every add-on form, a
+// rule's mark on its place, and a rule's new name undone and redone.
+import { boxOf, frames, markPixelsNear, pointOfNode, positionAt } from './page.mjs';
+import { CHANGED_SUFFIX, holdsSoon, SETTLE_FRAMES, undoRedo } from './steps.mjs';
+
+const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'addons'];
+/** How far from its node a mark's diamond is looked for, and the least of its pixels that counts. */
+const MARK_RADIUS_PX = 12;
+const MIN_MARK_PIXELS = 6;
+
+/** Whether the map holds rule `id` named `label`, as `want` says, and the rule's open name field shows
+ *  the name the map holds. */
+export const ruleNamed = ({ id, label, want }) => {
+  const held = window.__opennorthlandEditor.model.main.script.folders
+    .flatMap((folder) => folder.rules)
+    .find((rule) => rule.id === id)?.label;
+  const field = [...document.querySelectorAll('.editor-rule__name')].find(
+    (node) => node.offsetParent !== null,
+  );
+  return (held === label) === want && field?.value === held;
+};
+
+export async function passRules(pass) {
+  const { page, result, fail, shot, stageTab, innerTab, facts } = pass;
+  const openedAt = Date.now();
+  await stageTab('rules').click();
+  await page.locator('.editor-rules__row').first().waitFor();
+  result.stageMs.rules = Date.now() - openedAt;
+  const listed = (await page.locator('.editor-rules__summary').textContent()) ?? '';
+  if (!listed.startsWith(String(facts.rules)))
+    fail(`rules: the list says „${listed}” of ${facts.rules} rules`);
+  await shot('rules');
+
+  // The map pane shows the marks; a narrow window opens with it hidden.
+  if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
+  const pane = await boxOf(page, '.editor-view');
+  if (pane === null) {
+    fail('rules: the map pane does not open');
+    return;
+  }
+  const at = await positionAt(page, pane.x + pane.width / 2, pane.y + pane.height / 2);
+  if (typeof at === 'string') fail(`rules: „Pozycja” reads „${at}” over the map pane`);
+
+  // The other tabs list what the map holds; the first group and signal chosen show on the map.
+  const groups = await page.locator('.editor-rules .editor-tabs .on-tab .on-tab__count').nth(2).textContent();
+  if (Number(groups) !== facts.groups) fail(`rules: „Grupy” counts ${groups} of ${facts.groups}`);
+  for (const tab of ['groups', 'signals']) {
+    await innerTab('.editor-rules', RULES_TABS, tab).click();
+    const first = page.locator('.editor-things__row:visible').first();
+    if ((await first.count()) > 0) await first.click();
+    await frames(page);
+    await shot(`rules-${tab}`);
+  }
+  await passAddons(pass);
+  await passRuleMarks(pass, pane);
+}
+
+/** Every add-on of „Dodatki” opens its form. */
+async function passAddons({ page, fail, shot, innerTab }) {
+  await innerTab('.editor-rules', RULES_TABS, 'addons').click();
+  const rows = page.locator('.editor-addons__row');
+  const count = await rows.count();
+  if (count === 0) fail('rules: „Dodatki” lists no add-on');
+  for (let index = 0; index < count; index++) {
+    await rows.nth(index).click();
+    await frames(page);
+    const form = ((await page.locator('.editor-addons__detail').textContent()) ?? '').trim();
+    if (form === '') fail(`rules: add-on ${index + 1} of „Dodatki” opens no form`);
+    await shot(`rules-addon-${index + 1}`);
+  }
+}
+
+/** A place chosen in „Miejsca” comes into view; the rule that names it, opened, draws its mark on that
+ *  node; and the rule's new name is one step. */
+async function passRuleMarks(pass, pane) {
+  const { page, fail, shot, innerTab, facts } = pass;
+  const marked = facts.marked;
+  if (marked === null) return;
+  await innerTab('.editor-rules', RULES_TABS, 'places').click();
+  const placeRow = page.locator(`.editor-things__row[data-id="${marked.place.id}"]`);
+  const scroller = page.locator('.editor-things__scroll:visible').first();
+  // The list draws the rows in view; it scrolls until the place's row is drawn.
+  while ((await placeRow.count()) === 0) {
+    const moved = await scroller.evaluate((node) => {
+      const top = node.scrollTop;
+      node.scrollBy(0, node.clientHeight / 2);
+      return node.scrollTop !== top;
+    });
+    await frames(page, 1);
+    if (!moved) break;
+  }
+  await placeRow.click();
+  await frames(page, SETTLE_FRAMES);
+  await innerTab('.editor-rules', RULES_TABS, 'rules').click();
+  await frames(page, SETTLE_FRAMES);
+  const before = await page.screenshot({ clip: pane });
+  const search = page.locator('.editor-rules input[type="search"]');
+  await search.fill(`#${marked.number}`);
+  await page.locator(`.editor-rules__row[data-rule="${marked.id}"]`).click();
+  const name = page.locator('.editor-rule__name:visible');
+  await name.waitFor();
+  await frames(page, SETTLE_FRAMES);
+  const after = await page.screenshot({ clip: pane });
+  await shot('rules-opened');
+  const node = { hx: marked.place.hx, hy: marked.place.hy };
+  const point = await pointOfNode(page, pane, node);
+  if (point === null)
+    fail(`rules: place ${marked.place.id} at ${node.hx}, ${node.hy} is not under the map pane`);
+  else if ((await markPixelsNear(page, before, after, pane, point, MARK_RADIUS_PX)) < MIN_MARK_PIXELS)
+    fail(`rules: rule #${marked.number} draws no mark at its place ${marked.place.id}`);
+
+  const original = await name.inputValue();
+  pass.renamed = { id: marked.id, label: `${original}${CHANGED_SUFFIX}`, original };
+  await name.fill(pass.renamed.label);
+  await name.press('Enter');
+  if (!(await holdsSoon(page, ruleNamed, { ...pass.renamed, want: true })))
+    fail('rules: the typed rule name does not reach the map');
+  await undoRedo(pass, 'rules: the rule name', 'rules', ruleNamed, pass.renamed);
+  await search.fill('');
+}

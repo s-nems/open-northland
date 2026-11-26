@@ -356,7 +356,8 @@ time each stage took to open, and leaves a screenshot of every step and `report.
 `--shots` (default `bench-out/editor-pass/`). It needs local content, so it never runs in CI.
 
 `--maps` takes a comma list; the default is a campaign map with a long script and many files, a
-multiplayer map with places, groups and tributes, a map with add-ons, and the largest map.
+multiplayer map with places, groups and tributes, a map with add-ons, and the largest map. Each
+stage's part of the pass is a module of its own beside `scripts/test-modes/editor/pass.mjs`.
 
 ## Sim worker host
 
