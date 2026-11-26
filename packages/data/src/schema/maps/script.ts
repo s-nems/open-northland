@@ -88,6 +88,13 @@ export const MapRelationFlag = z.strictObject({
 });
 export type MapRelationFlag = z.infer<typeof MapRelationFlag>;
 
+/** The `[playermisc]` line each relation flag is read from and written as. */
+export const MAP_RELATION_FLAG_KEYS = {
+  notChangeable: 'relationnotchangeable',
+  hide: 'relationhide',
+  hideDetails: 'relationhidedetails',
+} as const satisfies Readonly<Record<MapRelationFlag['kind'], string>>;
+
 /** One raw script line kept lossless: its key/opcode and the raw value tokens, file order preserved. */
 export const MapScriptLine = z.strictObject({
   key: z.string(),

@@ -103,6 +103,7 @@ export {
   type Rule,
   ScriptDocument,
   SEAT_LINE_KEYS,
+  SEAT_PLAYER_TYPES,
   Unit,
 } from './script.js';
 export { clipText, StringsDocument, textLanguages } from './strings.js';

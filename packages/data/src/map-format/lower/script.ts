@@ -18,6 +18,7 @@ import {
   type Rule,
   type ScriptDocument,
   SEAT_LINE_KEYS,
+  SEAT_PLAYER_TYPES,
 } from '../script.js';
 import type { StringsDocument } from '../strings.js';
 import { lowerComputerSeat } from './computer.js';
@@ -41,9 +42,6 @@ export interface LoweredScript {
   /** The authored placements, each kind in the order of the document's units. */
   readonly entities: TerrainEntities;
 }
-
-type SeatEntry = ScriptDocument['seats'][number];
-type PlayerType = MapScript['players'][number]['type'];
 
 /** The script sections whose lines the lowering writes. */
 const SEAT_LINE_SECTION = 'playermisc';
@@ -95,11 +93,6 @@ function inSourceOrder<Row, Line extends Placed>(
   for (const line of kept) if (line.at === undefined) read(line);
 }
 
-/** The roster type of a seat's control: the game calls the computer `ai`. */
-function playerType(control: SeatEntry['type']): PlayerType {
-  return control === 'computer' ? 'ai' : control;
-}
-
 /** A text of the strings document as a map text; undefined for a record without a language. */
 function textOf(texts: StringsDocument['texts'] | undefined, id: string): MapText | undefined {
   const text = texts?.[id as keyof StringsDocument['texts']];
@@ -125,7 +118,7 @@ function lowerRoster(
     const name = entry.name === undefined ? undefined : textOf(texts, entry.name);
     rows.players.push({
       player: seat,
-      type: playerType(entry.type),
+      type: SEAT_PLAYER_TYPES[entry.type],
       tribeId: names.seatTribe(entry.tribe, `seats.${index}.tribe`),
       colorId: MAP_PLAYER_COLORS.indexOf(entry.colour),
       ...(name === undefined ? {} : { name }),
@@ -146,7 +139,7 @@ function lowerRoster(
     rows.multiplayer = {
       slotOptions: lobby.offers.map(({ seat, allowed }) => ({
         player: seat,
-        allowed: allowed.map(playerType),
+        allowed: allowed.map((control) => SEAT_PLAYER_TYPES[control]),
       })),
       hiddenSlots: [...lobby.hidden],
       ...(lobby.fixedColours ? { fixedColors: true } : {}),

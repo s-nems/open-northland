@@ -2,9 +2,11 @@ import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
   MAP_PLAYER_COLOR_COUNT,
+  MAP_RELATION_FLAG_KEYS,
   MAP_SPECIAL_ITEM_KIND_COUNT,
   type MapAiSeat,
   type MapMultiplayerGoal,
+  MapRelationFlag,
   type MapScript,
   type MapScriptLine,
 } from '../schema/maps/script.js';
@@ -124,17 +126,16 @@ function diplomacyRow(p: ScriptLine, code: TokenCode): MapScript['diplomacy'][nu
   return { from, to, state };
 }
 
-const RELATION_FLAG_KINDS: Readonly<Record<string, MapScript['relationFlags'][number]['kind']>> = {
-  relationnotchangeable: 'notChangeable',
-  relationhide: 'hide',
-  relationhidedetails: 'hideDetails',
-};
+/** Each relation flag by the line it is read from. */
+const RELATION_FLAG_KINDS: ReadonlyMap<string, MapRelationFlag['kind']> = new Map(
+  MapRelationFlag.shape.kind.options.map((kind) => [MAP_RELATION_FLAG_KEYS[kind], kind]),
+);
 
 /** A `[playermisc]` `relation* <a> <b>` line to a row, or undefined for any other line or a malformed
  *  one. A missing second slot reads 0, as the loader's integer read returns 0 at the end of the line
  *  in the original: the corpus's five single-slot `relationhide` lines pair with player 0. */
 function relationFlagRow(p: ScriptLine): MapScript['relationFlags'][number] | undefined {
-  const kind = ownEntry(RELATION_FLAG_KINDS, p.key);
+  const kind = RELATION_FLAG_KINDS.get(p.key);
   const [aRaw, bRaw] = p.values;
   const a = safeInt(aRaw);
   const b = bRaw === undefined ? 0 : safeInt(bRaw);

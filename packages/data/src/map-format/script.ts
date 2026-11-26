@@ -5,8 +5,10 @@ import {
   MAP_GOAL_GOODS_MAX,
   MAP_MULTIPLAYER_GOALS_MAX,
   MAP_PLAYER_COLORS,
+  MAP_RELATION_FLAG_KEYS,
   MAP_SPECIAL_ITEM_KIND_COUNT,
   MAP_WEATHER_DENSITY_FULL,
+  type MapPlayerSlot,
   MapWeatherRectangle,
 } from '../schema/maps/script.js';
 import { boundedLists, MAX_LONG_LIST_ENTRIES } from './bounded.js';
@@ -47,12 +49,7 @@ export const SEAT_LINE_KEYS = {
 /** The `[playermisc]` line of a `noFirstSeenMessage` lock. */
 export const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** The `[playermisc]` line each lock of a pair is read from and lowers to. */
-export const LOCK_LINE_KEYS = {
-  notChangeable: 'relationnotchangeable',
-  hide: 'relationhide',
-  hideDetails: 'relationhidedetails',
-  noFirstSeenMessage: FIRST_SEEN_KEY,
-} as const;
+export const LOCK_LINE_KEYS = { ...MAP_RELATION_FLAG_KEYS, noFirstSeenMessage: FIRST_SEEN_KEY } as const;
 /** How many of a rule's conditions must hold, by its `successfullif` code. */
 export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
 
@@ -73,6 +70,12 @@ const RawSection = z.strictObject({
 });
 /** Who plays a seat: a person, the computer, or nobody. */
 const SeatControl = z.enum(['human', 'computer', 'none']);
+/** The roster's player type of each seat control and lobby choice: the game calls the computer `ai`. */
+export const SEAT_PLAYER_TYPES = {
+  human: 'human',
+  computer: 'ai',
+  none: 'none',
+} as const satisfies Readonly<Record<z.infer<typeof SeatControl>, MapPlayerSlot['type']>>;
 const TributeSlot = z
   .number()
   .int()
