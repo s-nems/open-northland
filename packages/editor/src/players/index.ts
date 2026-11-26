@@ -12,6 +12,7 @@ export {
   setControl,
   type WrittenControl,
 } from './control.js';
+export { type CopyChange, copyStart } from './copy-start.js';
 export {
   commitPlayersEdit,
   metaSwap,
@@ -78,25 +79,25 @@ export {
 } from './start.js';
 export {
   addBuilding,
-  type CopyChange,
-  copyStart,
   type HouseOf,
   kitOf,
   kitUnits,
   moveStart,
-  type NewUnit,
   placeStart,
+  setKit,
+  setPeople,
+  setStock,
+  startUnitOf,
+  stockHolder,
+} from './start-units.js';
+export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
+export {
+  type NewUnit,
   replaceUnits,
   type StartChange,
   type StartRefusal,
   seatUnits,
-  setKit,
-  setPeople,
-  setStock,
   shapeOf,
-  startUnitOf,
-  stockHolder,
   type WantedUnit,
   withoutUnits,
-} from './start-units.js';
-export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
+} from './units.js';

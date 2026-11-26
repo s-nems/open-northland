@@ -3,16 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { KITS } from '../../src/players/kits.js';
 import { offsetNode } from '../../src/players/placing.js';
 import {
-  copyStart,
   type HouseOf,
   kitOf,
   moveStart,
   placeStart,
-  replaceUnits,
   setKit,
   setPeople,
   setStock,
-  withoutUnits,
 } from '../../src/players/start-units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
@@ -133,93 +130,6 @@ describe("a start's kit and contents", () => {
       'wheat',
       'holy_oil',
       'iron',
-    ]);
-  });
-
-  it('a unit leaves with the family links, homes, workplaces and crews that name it', () => {
-    const units: Unit[] = [
-      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'home', level: 0 },
-      { id: 'u2', kind: 'vehicle', hx: 9, hy: 9, seat: 0, tribe: 'viking', vehicle: 'ship_small' },
-      { id: 'u3', kind: 'person', hx: 6, hy: 6, seat: 0, tribe: 'viking', job: 'woman', attachedTo: ['u1'] },
-      {
-        id: 'u4',
-        kind: 'person',
-        hx: 7,
-        hy: 7,
-        seat: 0,
-        tribe: 'viking',
-        job: 'civilist',
-        crews: { vehicle: 'u2', inside: true },
-      },
-    ];
-    const script = scriptOf(units, { families: [{ kind: 'marry', woman: 'u3', man: 'u4' }] });
-    const left = withoutUnits(script, new Set(['u1', 'u2', 'u3']));
-    expect(left.units).toEqual([
-      { id: 'u4', kind: 'person', hx: 7, hy: 7, seat: 0, tribe: 'viking', job: 'civilist' },
-    ]);
-    expect(left.families).toEqual([]);
-  });
-
-  it('a unit that finds no node refuses the whole edit', () => {
-    const tiny = testGround(2, 1);
-    const wanted = Array.from({ length: 3 }, () => ({
-      unit: { kind: 'person' as const, seat: 0, tribe: 'viking', job: 'woman' },
-      at: { hx: 0, hy: 0 },
-    }));
-    expect(replaceUnits(scriptOf([]), 0, new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
-  });
-});
-
-describe('copying a start', () => {
-  it('gives every other seat the people, buildings, stock, papers and bans round its own start', () => {
-    const placed = placedScript(placeStart(scriptOf([]), 0, 'modest', houses, ANCHOR, ground));
-    const other: Unit = {
-      id: 'u500',
-      kind: 'building',
-      hx: 40,
-      hy: 40,
-      seat: 1,
-      house: 'frank hq',
-      level: 0,
-    };
-    const barracks: Unit = {
-      id: 'u501',
-      kind: 'building',
-      hx: 110,
-      hy: 100,
-      seat: 0,
-      house: 'barracks',
-      level: 0,
-    };
-    const script: ScriptDocument = {
-      ...placed,
-      units: [...placed.units, barracks, other],
-      seats: [...placed.seats, seatRow(2, 'green')] as ScriptDocument['seats'],
-      start: {
-        ...placed.start,
-        papers: [{ seat: 0, kind: 2 }],
-        permissions: [{ seat: 0, tribe: 'viking', kind: 'job', name: 'scout', allowed: false }],
-      },
-    };
-    const change = copyStart(script, 0, houses, () => ground, isHeadquarters);
-    if ('refused' in change) throw new Error('the start copies');
-    expect(change.unplaced).toEqual([2]);
-    // The frank tribe raises no barracks.
-    expect(change.skipped).toBe(1);
-    const frank = change.script.units.filter((unit) => unit.seat === 1);
-    expect(frank.filter((unit) => unit.kind === 'person')).toHaveLength(KITS.modest.people.length);
-    expect(frank.every((unit) => unit.kind !== 'person' || unit.tribe === 'frank')).toBe(true);
-    const headquarters = frank.find((unit) => unit.id === 'u500');
-    expect(headquarters?.kind === 'building' && headquarters.stock).toEqual(KITS.modest.stock);
-    expect(change.script.start.papers).toEqual([
-      { seat: 0, kind: 2 },
-      { seat: 1, kind: 2 },
-      { seat: 2, kind: 2 },
-    ]);
-    expect(change.script.start.permissions.map((row) => [row.seat, row.tribe])).toEqual([
-      [0, 'viking'],
-      [1, 'frank'],
-      [2, 'viking'],
     ]);
   });
 });
