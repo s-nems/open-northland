@@ -560,11 +560,16 @@ describe('the Terrain stage', () => {
       const { view, model, key, atNode } = await withAreas([area(2, 2, 6, 6, 35)]);
       click(atNode, 4, 4);
       expect(view.element.querySelector('.editor-weather output')?.textContent).toBe('0,35');
+      // A kind given to the selected area is that area's alone.
+      [...view.element.querySelectorAll<HTMLElement>('.editor-weather .on-segmented button')]
+        .find((option) => option.textContent === 'Śnieg')
+        ?.click();
+      expect(model.main.script.start.weather[0]?.weather).toBe('snow');
       key('Escape');
       atNode('pointerdown', 9, 9);
       atNode('pointermove', 12, 12);
       atNode('pointerup', 12, 12);
-      expect(model.main.script.start.weather[1]?.density).toBe(5000);
+      expect(model.main.script.start.weather[1]).toMatchObject({ weather: 'rain', density: 5000 });
     });
 
     it('reaches an area under a later, larger one with a click again on the same spot', async () => {
