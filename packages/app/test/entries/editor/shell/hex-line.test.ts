@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Hex } from '../../../../src/entries/editor/layers/hexes.js';
-import { hexLineText } from '../../../../src/entries/editor/shell/hex-line.js';
+import { type CellTint, hexLineText } from '../../../../src/entries/editor/shell/hex-line.js';
 import type { HexNames } from '../../../../src/entries/editor/view/hex-names.js';
 import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 
@@ -28,8 +28,8 @@ function hex(state: Hex['state'], take: Hex['take'], id: number | null, road = f
 
 describe('the hex line', () => {
   it('says what stands on the hex with its owner, else its ground, then what it allows', async () => {
-    const words = (await loadEditorMessages('pol')).shell;
-    const line = (of: Hex, at = AT, tint = 0) => {
+    const words = await loadEditorMessages('pol');
+    const line = (of: Hex, at = AT, tint: CellTint = { entry: 0, colour: 0x808080 }) => {
       const { what, state } = hexLineText(of, at, NAMES, words, tint);
       return `${what}${state}`;
     };
@@ -40,6 +40,12 @@ describe('the hex line', () => {
     expect(line(hex('build', 'holds', SWORDSMAN))).toBe(' · Miecznik, gracz 1 (żółty) · chodzenie i budowa');
     expect(line(hex('build', null, null, true))).toBe(' · Droga, Łąka · chodzenie i budowa');
     expect(line(hex('water', null, null), { col: 3, row: 0 })).toBe(' · Głęboka woda · woda, tylko statki');
-    expect(line(hex('build', null, null), AT, 37)).toBe(' · Łąka, barwa 37 · chodzenie i budowa');
+    // A tint by number until the table is read, then as the palette names it.
+    expect(line(hex('build', null, null), AT, { entry: 37, colour: null })).toBe(
+      ' · Łąka, barwa 37 · chodzenie i budowa',
+    );
+    expect(line(hex('build', null, null), AT, { entry: 37, colour: 0x404040 })).toBe(
+      ' · Łąka, ciemniejsza (barwa 37) · chodzenie i budowa',
+    );
   });
 });

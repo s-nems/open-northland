@@ -3,7 +3,14 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
 import type { Tile } from '../../../view/picking.js';
 import type { Hex } from '../layers/hexes.js';
+import { tintName } from '../stages/terrain/tint-palette.js';
 import type { HexNames, NamedThing } from '../view/hex-names.js';
+
+/** The tint of a hex's cell: its entry, and its colour once the game's table is read. */
+export interface CellTint {
+  readonly entry: number;
+  readonly colour: number | null;
+}
 
 /** The hex line's two parts, each after its separator: what the hex holds, and what it allows. */
 export interface HexLine {
@@ -14,24 +21,31 @@ export interface HexLine {
 
 /**
  * The hex line after „Pozycja” (UI.md "View layers"): what stands on the hex, or else its ground, and
- * the tint of its cell where it has one, then what the hex allows in the legend's words, each after the
- * separator. A thing with an owner names it; a hex a thing keeps free lies beside it.
+ * the tint of its cell where it has one, named as the palette names it once the table is read, then what
+ * the hex allows in the legend's words, each after the separator. A thing with an owner names it; a hex
+ * a thing keeps free lies beside it.
  */
 export function hexLineText(
   hex: Hex,
   at: Tile,
   names: HexNames,
-  words: EditorMessages['shell'],
-  tint: number,
+  words: EditorMessages,
+  tint: CellTint,
 ): HexLine {
-  const { separator } = words.hexLine;
+  const { shell } = words;
+  const { separator } = shell.hexLine;
   const thing = hex.taker === null ? null : names.thing(hex.taker);
-  const named = thing === null ? groundText(hex, at, names, words) : thingText(hex, thing, names, words);
-  const tinted = tint === NO_TINT ? null : formatMessage(words.hexLine.tint, { entry: tint });
-  const what = [named, tinted].filter((part) => part !== null).join(words.hexLine.joint);
+  const named = thing === null ? groundText(hex, at, names, shell) : thingText(hex, thing, names, shell);
+  const tinted =
+    tint.entry === NO_TINT
+      ? null
+      : tint.colour === null
+        ? formatMessage(shell.hexLine.tint, { entry: tint.entry })
+        : tintName(words.terrain.tint, tint.colour, tint.entry);
+  const what = [named, tinted].filter((part) => part !== null).join(shell.hexLine.joint);
   return {
     what: what === '' ? '' : `${separator}${what}`,
-    state: `${separator}${words.hexStates[hex.state]}`,
+    state: `${separator}${shell.hexStates[hex.state]}`,
   };
 }
 

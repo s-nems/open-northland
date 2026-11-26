@@ -1,7 +1,7 @@
 import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
-import type { GroundRules } from '@open-northland/editor/terrain';
+import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
 import { workerEnvelopes } from '../../../content/transfer/index.js';
@@ -42,7 +42,7 @@ import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { fillHelp, menuButton } from './help.js';
-import { hexLineText } from './hex-line.js';
+import { type CellTint, hexLineText } from './hex-line.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
 import type { PaneState } from './layout.js';
 import { shownMapText } from './map-text.js';
@@ -179,12 +179,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     width: deps.terrain.width,
     height: deps.terrain.height,
     liftAt: (col: number, row: number) => deps.elevation.liftAt(col, row),
-  };
-  /** The tint of the cell whose vertex lies nearest a node. */
-  const tintAt = (node: Tile): number => {
-    const { terrain } = deps.model.main;
-    const at = vertexOfNode(node.col, node.row, terrain.width, terrain.height);
-    return terrain.lanes.tints[at.row * terrain.width + at.column] ?? 0;
   };
   // The rules' places and group members, over every sprite, shown on the Reguły stage alone.
   const marks = createMarksLayer(cells, deps.elevation);
@@ -506,6 +500,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     return flatOf.flat;
   };
   let tintTable: readonly number[] | null = null;
+  /** The tint of the cell whose vertex lies nearest a node. */
+  const tintAt = (node: Tile): CellTint => {
+    const { terrain } = deps.model.main;
+    const at = vertexOfNode(node.col, node.row, terrain.width, terrain.height);
+    const entry = terrain.lanes.tints[at.row * terrain.width + at.column] ?? NO_TINT;
+    return { entry, colour: tintTable === null ? null : (tintTable[entry] ?? null) };
+  };
   const layers = createViewLayers({
     renderer: deps.renderer,
     terrain: deps.terrain,
@@ -695,7 +696,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(
-        node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell, tintAt(node)),
+        node === null || hex === null ? null : hexLineText(hex, node, hexNames, words, tintAt(node)),
       );
     },
     groundDrawn() {

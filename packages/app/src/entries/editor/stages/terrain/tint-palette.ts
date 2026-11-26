@@ -88,6 +88,11 @@ function tintEffectText(words: TintWords, { light, hue }: TintEffect): string {
     : formatMessage(words.effect, { light: words.light[light], hue: words.hues[hue] });
 }
 
+/** A tint as the palette names it: what table colour `colour` does, and its entry `entry`. */
+export function tintName(words: TintWords, colour: number, entry: number): string {
+  return formatMessage(words.swatch, { effect: tintEffectText(words, tintEffect(colour)), entry });
+}
+
 /**
  * The entries the palette offers (UI.md "Teren", „Barwa”): one per colour of entries 1 to 255 other
  * than the neutral colour of entry 0, each the lowest entry of its colour, by their group and, in a
@@ -178,8 +183,7 @@ export function createTintPalette(
   let sample: TintSample = { colour: 0, ground: '' };
   let chosen = NO_TINT;
   let recent: readonly number[] = [];
-  const labelOf = (entry: number): string =>
-    formatMessage(own.swatch, { effect: tintEffectText(own, tintEffect(colours[entry] ?? 0)), entry });
+  const labelOf = (entry: number): string => tintName(own, colours[entry] ?? 0, entry);
   const paint = (swatch: HTMLElement): void => {
     const entry = Number(swatch.dataset.tint);
     const chip = swatch.firstElementChild;
