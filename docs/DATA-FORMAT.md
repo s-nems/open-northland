@@ -20,7 +20,7 @@ content/
   maps/
     <id>.json             the map's terrain document
     <id>.meta.json        the meta document: title, listing, origin and the assets the map holds
-    <id>.script.json      optional player, mission and authored-unit data
+    <id>.script.json      the script document: seats, rules, computer programs and authored units
     <id>.strings.json     the strings document: one record per text id, in each language it is written in
     <id>.briefing.json    the briefing document: the mission-window pages by cutscene id
     <id>.asset-<asset>.png  a picture: the menu picture (the map's minimap.pcx) or a briefing page's
@@ -176,7 +176,7 @@ document. Which menu lists a map from these is the menu's rule (`map-select-mode
 document holds the same header as the map format's `listing` (`docs/design/map-editor/FORMAT.md`).
 
 The map's title and description (meta document `title` and `description`, `/maps-index` `name` and
-`description`) and each roster seat's `name` (script sidecar and `/maps-index`) are `{ <lang>: text }`
+`description`) and each roster seat's `name` (the strings document's text the script names, and `/maps-index`) are `{ <lang>: text }`
 records with one entry per `text/<lang>/` table that carries the string. The app reads them in the
 player's language and falls back through the other shipped languages.
 
@@ -195,9 +195,10 @@ Map terrain is stored separately from `ir.json` because each map is loaded on de
 `/maps/<id>.json` is its v1 terrain document (`TerrainDocument` in `@open-northland/data/map-format`,
 [FORMAT.md](design/map-editor/FORMAT.md) "Terrain document"), decoded with `decodeTerrain` and
 lowered with `lowerTerrain`, which computes its continents, shade and roughness over the content's
-ground rows. Optional sidecars provide menu, lobby, and mission information. A script sidecar carries
-the authored units (`entities`) and may carry `permissions` rows from `[allowedthings]`, scoped by
-player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
+ground rows. A map's `/maps/<id>.script.json` is its v1 script document (`ScriptDocument`, FORMAT.md
+"Script document"), which `lowerScript` lowers over the content to the script and authored units the
+world build reads. It carries the authored units and may carry `permissions` rows from
+`[allowedthings]`, scoped by player, tribe and job/house/good type. The tribe catalog's optional `permissions` lists supply the
 initial allow tables; a synthetic catalog without them is unrestricted. Runtime overrides are saved
 with the world.
 

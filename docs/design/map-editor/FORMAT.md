@@ -968,6 +968,12 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    `name` and `shortName` a `MapText` from the strings document (none for an empty record), a
    `noFirstSeenMessage` lock a `noseenfirstmessage` line. Permissions, papers, match goals,
    trades and computer seats turn slugs into the codes today's schema holds.
+   The lines a document keeps unparsed are read back after the typed rows of their section, by the
+   reader the importer read the original's sections with (`packages/data/src/script-lines/`): a row
+   that was decoded makes its row again, a computer seat's line joins its program, and a line no
+   row is made of becomes a `misc` line of its section. A rule's `unparsed` gives back the
+   `debuginfo` and `description` its fields could not hold; its `successfullif` is not lowered,
+   since the rule holds a condition in its place.
 5. **Terrain**: decode the lanes, compute continents, brightness and roughness, apply the exceptions,
    label each fish swarm with the continent at its node. Lay the `roads` nodes a walker can stand
    on into the sim's road network before the first tick ("Engine work" item 20); any other node stays
@@ -977,6 +983,10 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    callback whose clip is numbered on from the largest clip any converted page names, page by page in
    document order and in block order within a page (`editorPageClips`), so the map's one table of
    recordings by language and clip serves every page.
+
+Lowering refuses a document with a reason and the path of the value (`ScriptNotLowered`): an empty
+field, an id that names nothing, an id used twice, a name the content has no record for. The game
+then plays the map without its script, as it plays a map whose script file does not parse.
 
 A map made in the editor or the generator whose typed names include one the running data pack lacks
 is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`. A converted
@@ -1209,12 +1219,18 @@ form everywhere; no reader finishes a conversion another one started.
   `{ campaign, mission }` form. In the current corpus all 72 targets join: each is named by one parent
   and none starts a sub-mission of its own.
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
-  world inputs as today's: the same resolved mission program except sub-map pairs and whole-map
-  `ExploreArea` coordinates, the same authored placements, and the same sim `mapFingerprint` with its
-  continent labels left out. Measured on the 179 content maps with M1-02's comparison: the labels
-  differ on 89 maps, the 88 whose computed continent ids differ from `lmco` and `niezwykla_wyprawa`,
-  where only a fish swarm's stored number differs from the lane at its node; the built world's state
-  differs on the 54 maps where a swarm's label changes (U3). Roads are not part of that fingerprint.
+  world inputs as today's. Measured on the 179 content maps with M1-02's comparison at the switch of
+  the script: every seam of every map equal, the lobby rows, each rule's header and every decoded
+  line, the computer rows, the modules, the placements by kind, the scene lanes, the map
+  fingerprint and the built world's state hash. The comparison reads both sides in the format's
+  order, since the format stores sets sorted and a group's rows on the group: pairs of `diplomacy`
+  and relation rows ascending and once, names, palettes and trades by their number, permissions by
+  what they name, computer seats ascending with the first condition of a slot, an absent cap as 0,
+  and a whole-map `ExploreArea` as three zeros (14 lines on 5 maps write other numbers beside a
+  zero). Without that, 170 maps differed in the order or form of such rows alone, 22 of them in the built
+  world's state hash through the stored order of trades (20 maps) and permissions (2), which no
+  rule reads. The terrain switch before it changed the continent labels of 89 maps and the built
+  world of the 54 where a fish swarm's label changes (U3). Roads are not part of the fingerprint.
 
 ## Migration
 
@@ -1266,7 +1282,7 @@ Replacement for the root `AGENTS.md` section "Persisted state":
 4. **Lowering** to today's in-memory shapes, and dropping `typeIds` from `TerrainMapFile`
    (`packages/data/src/schema/maps/terrain/file.ts:27`) and its readers: the no-content path in
    `packages/app/src/entries/map/world.ts:153`, the render fallback without ground, the demo world.
-   `packages/data/src/map-format/lower.ts`, `packages/data/src/schema/maps/`. Large.
+   `packages/data/src/map-format/lower/`, `packages/data/src/schema/maps/`. Large.
 5. **Validation** in the stated order with refusal reasons and warnings, the content-name check over a
    narrow IR view (`MapContentNames`, `content-names.ts`); `packages/data/src/map-format/validate/`.
    Medium.

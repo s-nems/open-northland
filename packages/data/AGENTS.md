@@ -31,7 +31,7 @@
 - `src/map-modules/`: the rules a map adds to its script (siege, gear schedule, heroes, death drops,
   demobilized start), each module versioned on its own, naming content by slug and text by map string
   id; the schema of a map folder's `opennorthland.json` (modules, mode, room defaults); and the check
-  that modules fit a map and its content. Imported modules sit in `MapScript.modules`, under `IR_VERSION`.
+  that modules fit a map and its content. A lowered script holds them in `MapScript.modules`.
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
   `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the
@@ -44,9 +44,12 @@
   failing: a new long list states its length there and in FORMAT.md. `validate/` is the loader's
   check of a map's files, a file per stage or stage group, with the reason and warning ids in
   `findings.ts`; it never throws, and it reads content only through the names view of
-  `content-names.ts`. `lower.ts` lowers a terrain document to the game's in-memory terrain
-  (`TerrainMapFile` in `src/schema/maps/terrain/`), and `lower-page.ts` an editor's briefing page to
-  the hypertext blocks the mission book reads.
+  `content-names.ts`. `lower/` lowers the documents to what the world build reads: a terrain
+  document to the game's in-memory terrain (`TerrainMapFile` in `src/schema/maps/terrain/`), a
+  script document to the script and authored units (`MapScript`, `TerrainEntities`), names joined
+  through the content joins and kept lines read back through `src/script-lines/`. It refuses with
+  `ScriptNotLowered`, a reason and a path, and never with a raw error. `lower-page.ts` lowers an editor's briefing page to the
+  hypertext blocks the mission book reads.
 - `src/` root: lookups and pure helpers over parsed content, the content joins a map's names resolve
   through, and the base64 byte pair that map lanes and the network codecs share.
 

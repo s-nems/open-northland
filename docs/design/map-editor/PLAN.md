@@ -899,6 +899,15 @@ format changes.
   carry `map-conversion-view/100.json`; an API with the file of another shape converts nothing and
   serves the rest. The listing row still reads the legacy script (`mapsIndexEntry`, `mapLobbySlots`):
   the lifted `seats`, `lobby` and `relations` hold the same facts by seat, `computer` for `ai`.
+- From M1-06b: the listing row still reads the legacy script: `ConvertedMap.script` is kept in the
+  converter only for `mapsIndexEntry`, and nothing serves it. The game computes lobby rows from the
+  lowered script (`mapLobbySlots(lowerMapScript(document, ir, { strings, meta }).script)`), so every
+  lobby path waits for the IR: the boot makes its session after the content is in, and a room's
+  seats (`roomAssets`, `entries/main-menu/network/assets.ts`) arrive after `loadIr`. A listing that
+  reads `seats`, `lobby` and `relations` off the document needs no content but the seat's tribe id.
+  `mapDocumentsFingerprint` hashes the served script document without its header, so a label or a
+  place name changes it until the rules fingerprint leaves the editor-only fields out. `IR_VERSION`
+  is 101: the API's deployment carries `map-conversion-view/101.json`.
 
 #### M1-07b Sub-maps joined and resolved (medium)
 Goal: sub-maps join their parent at import and play through the sub-map pair.
@@ -987,6 +996,13 @@ Goal: the first fixture of the migration chain and the contract text that goes w
   package's index removed, unless another caller uses that export by then.
 - Verify: `npm run check:docs`; the fixture test reads the fixture and compares the canonical
   re-encoding byte for byte.
+- From M1-06b: the baseline test holds named normalisations (`inFormatOrder`, `storedLine`), since
+  the format stores sets and group rows in its own order; with them every one of the 179 maps
+  compared equal on every seam, and the dump was recorded over the base tip with the same test. The
+  fixture should hold what lowering reads back: an `unparsed` row of a typed section (`playerdata`
+  `player` of a seat above 15), a computer seat's `unparsed` line, a rule with a header line in its
+  `unparsed`, a `repeat`, a `skip` and a raw line (`packages/data/test/map-format/lower/script.test.ts`
+  shows each lowered).
 
 #### M1-10 Road seeding (medium)
 Goal: the painted roads the format keeps (`roads`) seed the sim's road network at world build, so
@@ -1338,6 +1354,14 @@ Goal: an edit to the model reaches the screen without a full reload.
   the elevation box grown two rows up, then take the `shade` lane where it is not
   `NO_SHADE_EXCEPTION`. The world worker gets a terrain as `decodedTerrainOf(scope.terrain)` cloned
   (51 / 129 ms a scope on 650 / 1000), or the lanes cloned and converted in the worker.
+- From M1-06b: `lowerScript(document, rows, { texts, subMaps })`
+  (`packages/data/src/map-format/lower/script.ts`) gives `{ script, entities }`; the app's
+  `lowerMapScript(document, ir, { strings, meta })` (`content/map/loader.ts`) wraps it and the
+  editor's scene calls it once the IR is in (`entries/editor/view/scene.ts`), passing `entities`
+  to `EditorWorldInputs`. Lowering is whole-document: no part of it lowers one unit or one rule.
+  A document with an empty field, an id that names nothing or a name the content lacks throws
+  `ScriptNotLowered` (`reason`, `where`), which `lowerMapScript` turns into null and a warning, so
+  a draft draws as a map without a script until the bridge decides what a draft shows.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.
@@ -1725,6 +1749,9 @@ Goal: „Barwa”, „Droga” and „Obszar pogody” of UI.md section 3, all t
   layer keeps the map's scenery on the document's road nodes (`StaticLayerObjects.roads`, 1,136
   objects stand on painted roads in the corpus, mostly grass and ferns); a road built in the match
   clears its node's scenery as before.
+- From M1-06b: `start.weather` lowers to the script's weather rows unchanged, and `SetWeather` to
+  `hx hy half snow density` of its square place. `lowerTerrain` moved to
+  `packages/data/src/map-format/lower/terrain.ts` unchanged.
 
 #### M3-08 Selection fills and height noise (small)
 Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” and „Nierówności”.
@@ -1842,6 +1869,13 @@ section (papers, map bans).
   lines, which the game does not read); 8 computer programs belong to seats the roster lacks, and
   stay in `computer` without a seat row. A `[multiplayer]` `playerfixcolors` lifts to
   `lobby.fixedColours` (3 maps true, 42 false).
+- From M1-06b: a unit of `seat: 'wild'` lowers to script player 20, which the world build gives
+  no owner, so nothing in the snapshot tells a wild building or person from an unowned one: the
+  view reads `'wild'` off the document's unit. A seat lowers to a roster row by its tribe's type id
+  (a civilization or monster the content joins, else the map does not lower), `computer` as `ai`,
+  its `name` as the strings document's text at lowering, so a renamed seat shows after the script
+  is lowered again. Seats, relations and locks lower in the document's order, which is ascending;
+  a relation or lock the document cannot hold as a pair lowers from `unparsed` after them.
 
 #### M5-02a Starts and kits (medium)
 Goal: a seat's start (its headquarters, or its first unit when it has none) placed and moved with its
@@ -2104,6 +2138,12 @@ match-end setting. Produces the recipe pictures.
   and one `AddTributeGoods` per good, at most `MISSION_TRIBUTE_GOODS`, the description written as a
   new text; commit it with `commitScriptAndTextsEdit`. A form whose values are a draft for the session
   until one button writes them is `stages/rules/signals/opening.ts`, built on the add-on controls.
+- From M1-06b: `goals` lower to the match's goal table with goods as type ids, and a document
+  without `goals` to no table; the `lobby`'s presence alone makes the lowered script a multiplayer
+  one that plays by that table (`mapScriptWorld`). `repeat` lowers to a last `ActivateMission` of
+  the rule's own index, `skip` to a rule that does nothing and keeps the next rule's index, and
+  `require` to its `successfullif` code; a `MissionWon` or `MissionFailed` is found in the lowered
+  program as before.
 
 #### M6-06a Dodatki: the siege form (medium)
 Goal: the „Oblężenie” form of UI.md "Dodatki" (fields in RULES.md section 7) with its timeline.
