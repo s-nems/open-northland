@@ -42,7 +42,7 @@ import { createStageTabs } from './stage-tabs.js';
 import { createStatusBar } from './status-bar.js';
 import { createToasts } from './toast.js';
 import { createTopBar } from './top-bar.js';
-import { createTrail } from './trail.js';
+import { createTrail, type TrailEntry } from './trail.js';
 import { createViewBar } from './view-bar.js';
 import './shell.css';
 
@@ -306,7 +306,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     trail.stageOpened(next);
   }
 
-  /** Undo or redo one step; a step of another stage opens that stage and leaves the way back. */
+  /** The trail an undo or redo left on the stage it opened, which a further step of that stage renames. */
+  let travelled: { readonly entry: TrailEntry; readonly on: StageId } | null = null;
+  /** Undo or redo one step; a step of another stage opens that stage and leaves the way back, and a
+   *  step on the stage that trail leads from says what it did there. */
   function travel(direction: 'undo' | 'redo'): void {
     // Nothing to step to, or a step still being made, which a history refuses to undo.
     if ((direction === 'undo' ? history.nextUndo : history.nextRedo) === null) return;
@@ -314,13 +317,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const step: StepInfo | null = direction === 'undo' ? history.undo() : history.redo();
     if (step === null) return;
     const where = stageName(step.stage);
+    const said = formatMessage(direction === 'undo' ? shell.trailUndone : shell.trailRedone, {
+      stage: where,
+    });
     if (step.stage !== from) {
       openStage(step.stage);
-      trail.show(
-        formatMessage(direction === 'undo' ? shell.trailUndone : shell.trailRedone, { stage: where }),
-        from,
-      );
-    }
+      travelled = { entry: trail.show(said, from), on: step.stage };
+    } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled();
     // The stage is named only where the step took the author to it.
