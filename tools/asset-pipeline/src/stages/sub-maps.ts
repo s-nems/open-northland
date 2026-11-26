@@ -1,18 +1,11 @@
 import {
   type ConversionTables,
   type ConvertedMap,
+  type JoinedSubMaps,
   joinSubMaps,
-  type SubMapPlace,
 } from '@open-northland/map-import';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
 import { writeMapTree } from './maps/index.js';
-
-export interface ShippedMaps {
-  /** Every shipped map the content tree serves, base maps first, the joined targets left out. */
-  readonly maps: readonly ConvertedMap[];
-  /** Each joined target's place, by its id. */
-  readonly joined: ReadonlyMap<string, SubMapPlace>;
-}
 
 /**
  * Joins the shipped maps' sub-mission targets into the maps that start them. A pair resolves among
@@ -24,7 +17,7 @@ function joinShippedSubMaps(
   base: readonly ConvertedMap[],
   campaigns: readonly ConvertedCampaign[],
   tables: ConversionTables,
-): ShippedMaps {
+): JoinedSubMaps {
   const campaignOf = new Map(campaigns.flatMap((campaign) => campaign.maps.map((map) => [map, campaign])));
   const shipped = [...base, ...campaigns.flatMap((campaign) => campaign.maps)];
   return joinSubMaps(shipped, {
@@ -41,13 +34,13 @@ function joinShippedSubMaps(
   });
 }
 
-/** Joins the shipped sub-maps and writes every shipped map into `<outDir>/maps/`. */
+/** Joins the shipped sub-maps and writes every shipped map into `<outDir>/maps/`, base maps first. */
 export async function writeShippedMaps(
   outDir: string,
   base: readonly ConvertedMap[],
   campaigns: readonly ConvertedCampaign[],
   tables: ConversionTables,
-): Promise<ShippedMaps> {
+): Promise<JoinedSubMaps> {
   const shipped = joinShippedSubMaps(base, campaigns, tables);
   await writeMapTree(outDir, shipped.maps);
   return shipped;
