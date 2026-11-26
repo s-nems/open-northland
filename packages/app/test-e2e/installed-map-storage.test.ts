@@ -71,6 +71,7 @@ function record(
 ): InstalledMapRecord {
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
+    source: 'original',
     revision: `00000000-0000-0000-0000-${String(revision).padStart(12, '0')}`,
     mapId,
     entryId: mapId,

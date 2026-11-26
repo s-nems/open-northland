@@ -331,6 +331,7 @@ export async function installCatalogEntry(
     installable.push({
       record: {
         version: INSTALLED_MAP_RECORD_VERSION,
+        source: 'original',
         revision: crypto.randomUUID(),
         mapId: map.mapId,
         entryId: entry.id,

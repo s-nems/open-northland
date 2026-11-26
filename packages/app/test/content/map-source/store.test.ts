@@ -28,6 +28,7 @@ const BUDGET = 100;
 function record(mapId: string, entryId: string, installedAt: number, size: number): InstalledMapRecord {
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
+    source: 'original',
     revision: '00000000-0000-0000-0000-000000000001',
     mapId,
     entryId,
@@ -45,6 +46,15 @@ function record(mapId: string, entryId: string, installedAt: number, size: numbe
     size,
     suffixes: ['.json'],
   };
+}
+/** A player's own map: one the editor saved, or one converted from a file. */
+function userRecord(
+  mapId: string,
+  entryId: string,
+  source: InstalledMapRecord['source'],
+): InstalledMapRecord {
+  const base = record(mapId, entryId, 1, 1);
+  return { ...base, source, index: { ...base.index, provenance: { kind: 'user', folder: mapId } } };
 }
 const files = (size: number) => new Map([['.json' as const, new Uint8Array(size)]]);
 const install = (item: InstalledMapRecord) => ({ record: item, files: files(item.size) });
@@ -68,6 +78,12 @@ describe('installed map records', () => {
       installedRecord({ ...good, index: { ...good.index, provenance: { kind: 'mod', folder: 'x' } } }),
     ).toBeNull();
     expect(installedRecord({ ...good, index: { ...good.index, id: 'other' } })).toBeNull();
+    expect(installedRecord({ ...good, source: undefined })).toBeNull();
+    expect(installedRecord({ ...good, source: 'generator' })).toBeNull();
+    // The editor's maps are their author's own, never a catalogue download.
+    expect(installedRecord({ ...good, source: 'editor' })).toBeNull();
+    const authored = userRecord('mine', 'mine', 'editor');
+    expect(installedRecord(structuredClone(authored))).toEqual(authored);
   });
 });
 
@@ -110,6 +126,29 @@ describe('an installed map store', () => {
     await store.remove('pack');
     expect((await store.list()).map((item) => item.mapId)).toEqual(['big']);
     await expect(store.install('x', [install(record('y', 'y', 5, 1))])).rejects.toThrow(/one entry/);
+  });
+
+  it('stores an editor map without a retained source, and a converted local map only with one', async () => {
+    const { storage, records } = memoryInstalledStorage();
+    const store = createInstalledMapStore(storage, { budget: BUDGET });
+    await store.install('mine', [install(userRecord('mine', 'mine', 'editor'))]);
+    expect([...records.keys()]).toEqual(['mine']);
+    expect(await store.sources()).toEqual([]);
+
+    await expect(
+      store.install('user-a', [install(userRecord('user-a-1', 'user-a', 'original'))]),
+    ).rejects.toThrow(/require their source/);
+    await expect(
+      store.install('mixed', [
+        install(userRecord('mixed-1', 'mixed', 'editor')),
+        install(userRecord('mixed-2', 'mixed', 'original')),
+      ]),
+    ).rejects.toThrow(/require their source/);
+    // A user's map is never evicted to make room for a download.
+    await expect(store.install('big', [install(record('big', 'big', 2, BUDGET))])).rejects.toThrow(
+      MapStorageFullError,
+    );
+    expect([...records.keys()]).toEqual(['mine']);
   });
 
   it('drops a record it cannot read with its files on the next install', async () => {

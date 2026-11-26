@@ -58,7 +58,8 @@ export interface InstalledMapStore {
   list(): Promise<readonly InstalledMapRecord[]>;
   sources(): Promise<readonly LocalSourceRecord[]>;
   readSource(entryId: string): Promise<RetainedLocalSource | null>;
-  /** Replaces one complete map pack and, for a local import, its retained input. */
+  /** Replaces one complete map pack and, for a local import, its retained input. An editor map is a
+   *  pack of its own without one. */
   install(
     entryId: string,
     maps: readonly InstallableMap[],
@@ -191,10 +192,18 @@ export function createInstalledMapStore(
           maps.some((map) => map.record.entryId !== entryId || installedRecord(map.record) === null)
         )
           throw new Error('Install must contain valid maps from one entry');
-        const user = maps.some((map) => map.record.index.provenance?.kind === 'user');
+        // A player's converted maps are rebuilt from their retained input; the editor's maps are
+        // their own source, and a catalogue pack is downloaded again.
+        const local = (map: InstallableMap): boolean =>
+          map.record.index.provenance?.kind === 'user' && map.record.source === 'original';
+        const [first] = maps;
         if (
-          user !== (source !== undefined) ||
-          maps.some((map) => (map.record.index.provenance?.kind === 'user') !== user)
+          maps.some(local) !== (source !== undefined) ||
+          maps.some(
+            (map) =>
+              map.record.source !== first?.record.source ||
+              map.record.index.provenance?.kind !== first.record.index.provenance?.kind,
+          )
         )
           throw new Error('Local maps require their source');
         if (

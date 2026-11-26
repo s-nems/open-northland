@@ -42,6 +42,7 @@ export async function installedMapFixture(content: string) {
   return {
     record: {
       version: INSTALLED_MAP_RECORD_VERSION,
+      source: 'original',
       revision: randomUUID(),
       mapId,
       entryId: mapId,

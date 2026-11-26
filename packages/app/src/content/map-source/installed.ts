@@ -4,21 +4,29 @@ import type { LocalSourceRecord } from '../local-import/source.js';
 import { isMapId } from '../transfer/documents.js';
 
 /** The stored record layout; a reader accepts exactly this version and drops every other record. */
-export const INSTALLED_MAP_RECORD_VERSION = 5;
+export const INSTALLED_MAP_RECORD_VERSION = 6;
 
 /** The web budget includes retained sources. Only catalogue downloads are evictable; local maps
  *  stay until removed. The desktop keeps its files on disk without an aggregate budget. */
 export const MAX_INSTALLED_MAP_BYTES = 512 * 1024 * 1024;
 
-/** One installed catalogue or user map: its listing row and what it was converted from and for. */
+/** What a stored map's documents were made from: an original map, converted for one content version
+ *  and rebuilt from its archive or downloaded again for another, or the editor, whose documents are
+ *  the map itself and are kept without an archive. */
+export const INSTALLED_MAP_SOURCES = ['original', 'editor'] as const;
+export type InstalledMapSource = (typeof INSTALLED_MAP_SOURCES)[number];
+
+/** One installed catalogue or user map: its listing row and what it was made from and for. */
 export interface InstalledMapRecord {
   readonly version: typeof INSTALLED_MAP_RECORD_VERSION;
+  readonly source: InstalledMapSource;
   /** Identifies this exact installation, including sidecars outside the playable fingerprint. */
   readonly revision: string;
   readonly mapId: string;
   readonly entryId: string;
   readonly fingerprint: string;
-  /** The content version the files were converted for; another build rebuilds from its source or downloads it again. */
+  /** The content version the files were converted for, or an editor map last saved under; another
+   *  build rebuilds a converted map from its source or downloads it again. */
   readonly irVersion: number;
   /** The `MAP_FORMAT_VERSION` the documents were written in, which another build treats as it treats
    *  another content version. */
@@ -35,13 +43,16 @@ export interface InstalledMapRecord {
   readonly suffixes: readonly MapFileSuffix[];
 }
 
-/** Whether an installed map was converted for content of `irVersion` in this build's map format, so
- *  this build plays it as stored. */
+/** Whether this build plays an installed map as stored: its documents are in this build's map
+ *  format and, for a converted map, were converted for content of `irVersion`. An editor map names
+ *  its content by slug, so a content rebuild never hides it. */
 export function convertedFor(
-  record: Pick<InstalledMapRecord, 'irVersion' | 'mapFormat'>,
+  record: Pick<InstalledMapRecord, 'source' | 'irVersion' | 'mapFormat'>,
   irVersion: number,
 ): boolean {
-  return record.irVersion === irVersion && record.mapFormat === MAP_FORMAT_VERSION;
+  return (
+    record.mapFormat === MAP_FORMAT_VERSION && (record.source === 'editor' || record.irVersion === irVersion)
+  );
 }
 
 /** One map's downloaded files, ready to store. */
@@ -55,6 +66,8 @@ const isCount = (value: unknown): value is number =>
 
 const isLanguageList = (value: unknown): value is MapTextLanguage[] =>
   Array.isArray(value) && value.every(isLanguage);
+const isSource = (value: unknown): value is InstalledMapSource =>
+  INSTALLED_MAP_SOURCES.some((source) => source === value);
 const isSuffixList = (value: unknown): value is MapFileSuffix[] =>
   Array.isArray(value) && value.every(isMapFileSuffix) && value.includes('.json');
 
@@ -64,6 +77,7 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
   const r = raw as Record<string, unknown>;
   if (
     r.version !== INSTALLED_MAP_RECORD_VERSION ||
+    !isSource(r.source) ||
     typeof r.revision !== 'string' ||
     !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(r.revision) ||
     typeof r.mapId !== 'string' ||
@@ -84,11 +98,14 @@ export function installedRecord(raw: unknown): InstalledMapRecord | null {
   if (
     !index.success ||
     index.data.id !== r.mapId ||
-    (index.data.provenance?.kind !== 'catalog' && index.data.provenance?.kind !== 'user')
+    (index.data.provenance?.kind !== 'catalog' && index.data.provenance?.kind !== 'user') ||
+    // The editor's maps are their author's own.
+    (r.source === 'editor' && index.data.provenance.kind !== 'user')
   )
     return null;
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
+    source: r.source,
     revision: r.revision,
     mapId: r.mapId,
     entryId: r.entryId,

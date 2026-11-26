@@ -179,6 +179,7 @@ function importedMap(n: number, sub = false): InstalledMapRecord {
   const mapId = `user-pack-${n}`;
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
+    source: 'original',
     revision: '00000000-0000-0000-0000-000000000001',
     mapId,
     entryId: 'user-pack',

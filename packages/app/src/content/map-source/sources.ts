@@ -22,6 +22,9 @@ export interface MapSource {
   readonly catalog?: InstalledMapRef;
   /** Present on an imported map; user maps travel through the relay, never an API reference. */
   readonly local?: InstalledMapRef;
+  /** Set on a map the editor saved: its stored documents are the map itself, which the editor opens
+   *  and saves over. */
+  readonly editor?: true;
   /** Converted for another content version or map format: must be rebuilt or downloaded before playing. */
   readonly stale: boolean;
   /** Serves the map's `/maps/<id><suffix>` paths. */
@@ -59,6 +62,7 @@ export function mergeMapSources(
         fingerprint: record.fingerprint,
         irVersion: record.irVersion,
       },
+      ...(record.source === 'editor' ? { editor: true } : {}),
       stale: !convertedFor(record, irVersion),
       fetch: files,
       ...(pictureUrl === null ? {} : { pictureUrl }),

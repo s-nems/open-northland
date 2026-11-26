@@ -39,6 +39,7 @@ function record(
 ): InstalledMapRecord {
   return {
     version: INSTALLED_MAP_RECORD_VERSION,
+    source: 'original',
     revision: '00000000-0000-0000-0000-000000000001',
     mapId,
     entryId,
@@ -100,6 +101,26 @@ describe('the map source layer', () => {
       ],
     );
     expect(sources[2]?.entry.provenance).toEqual({ kind: 'catalog', folder: 'cn-a' });
+  });
+
+  it('keeps an editor map playable across a content version change, as a user map', async () => {
+    const authored: InstalledMapRecord = {
+      ...record('0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b', IR - 1, {
+        provenance: { kind: 'user', folder: '0b5c1c0e-6a0f-4d43-9a39-0c1d2e3f4a5b' },
+      }),
+      source: 'editor',
+    };
+    const store = await storeWith([authored, record('cn-old', 'cn-old', IR - 1)]);
+    const registry = createMapSourceRegistry({ shipped: async () => [], store: () => store, irVersion: IR });
+
+    const [saved, converted] = await registry.sources();
+    expect(saved).toMatchObject({ editor: true, stale: false, local: { entryId: authored.entryId } });
+    expect(converted).toMatchObject({ stale: true });
+    expect(converted?.editor).toBeUndefined();
+    // Another map format is another matter: no build plays documents it cannot read.
+    const newer = await storeWith([{ ...authored, mapFormat: MAP_FORMAT_VERSION + 1 }]);
+    const later = createMapSourceRegistry({ shipped: async () => [], store: () => newer, irVersion: IR });
+    expect((await later.sources())[0]?.stale).toBe(true);
   });
 
   it('serves an installed map from its store and every other map from the page', async () => {
