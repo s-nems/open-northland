@@ -152,6 +152,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       pressed = null;
       if (!landing.stays) end();
       landing.picked(at, sizeOf(landing.drag, at, to));
+      // A pick that stays keeps the keyboard on its banner, which the press on the map took it from.
+      if (pick === landing) cancelButton.focus({ preventScroll: true });
     },
     { signal },
   );

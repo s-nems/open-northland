@@ -110,4 +110,14 @@ describe('the armed map', () => {
     expect(entered).toEqual([{ col: 60, row: 50 }]);
     expect([map.current(), kept]).toEqual([null, [false, true]]);
   });
+
+  it('gives the banner the keyboard back after each pick of a pick that stays', async () => {
+    const { view, map, pointer } = await armedMap();
+    map.arm(pick(null, true).spec);
+    const cancel = view.querySelector<HTMLButtonElement>('.editor-armed button');
+    (document.activeElement as HTMLElement | null)?.blur();
+    pointer('pointerdown', 3, 3);
+    pointer('pointerup', 3, 3);
+    expect(document.activeElement).toBe(cancel);
+  });
 });

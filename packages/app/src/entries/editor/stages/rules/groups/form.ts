@@ -43,7 +43,7 @@ export interface GroupForm {
   show(group: Group): void;
   focusName(): void;
   /** After an undo or redo took `was` to `group`: the keyboard on its name, or on „Wskaż na mapie” when
-   *  its members changed. */
+   *  its members changed and no pick goes on. */
   focusChanged(was: Group | undefined, group: Group): void;
   focusRule(rule: RuleId): boolean;
 }
@@ -168,7 +168,8 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     focusName: () => head.focusName(),
     focusChanged(was, group) {
       if (was === undefined || was.label !== group.label) head.focusName();
-      else pick.focus();
+      // A member pick that goes on keeps the keyboard on its banner.
+      else if (!picking) pick.focus();
     },
     focusRule: (rule) => uses.focusRule(rule),
   };

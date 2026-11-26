@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MemberMark } from '../../../../src/entries/editor/marks/layer.js';
 import { membersIn, rowsOf } from '../../../../src/entries/editor/marks/rows.js';
 
-const member = (hx: number, hy: number): MemberMark => ({ hx, hy, round: true, colour: 0, label: null, lit: false });
+const member = (hx: number, hy: number): MemberMark => ({
+  hx,
+  hy,
+  round: true,
+  colour: 0,
+  label: null,
+  lit: false,
+});
 
 describe('the member marks by row', () => {
   it('finds only the members inside a box of nodes', () => {
