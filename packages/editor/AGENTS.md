@@ -48,6 +48,18 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   model's lanes: it holds until the next edit, and a worker gets a structured clone, never a
   transfer.
 
+## Save
+
+- A map the game ships, the catalogue installed or a player converted is never written: the editor
+  opens it as a copy under a new id (`copyAsEditorMap`, `io/copy.ts`), an editor map of revision 1
+  that names the map it copies, and the store first hears of it at its first save.
+- `saveMap` (`io/save.ts`) is one save as a store takes it: every document the first time, later the
+  edited documents whose canonical text differs from the stored one, each asset once, the files the
+  map has afterwards and its row in the game's lists. It returns null when the store already holds
+  the map as it stands. The identity a save writes is the stored meta document's, never the model's.
+- The package neither encodes text nor writes a store: the app turns the documents into bytes and
+  writes them through its map store.
+
 ## Terrain
 
 - A ground stroke paints one material, and one `TerrainUpkeep` serves the whole terrain edit: every
@@ -110,4 +122,4 @@ is no root barrel, so a folder's owner never edits a shared file. Tests mirror `
 | `texts/` | the map's texts in every language: where each lives and what names it, missing translations, text edits, the removal of a language, briefing pages (`pages.ts`: a new page, a rename, a removal that empties the rule fields showing it, a paragraph of a converted page written in place with every other block kept, a translation of one started as a copy of another language's layout, the paragraphs left without words, what a converted page keeps and loses under the editor's layout, a converted page replaced by that layout, a page's picture and its recording in a language), and the write of one record (`records.ts`) the rules share |
 | `assets/` | the map's pictures and recordings: what uses each and its place among its page's files, adding, replacing and removing one with its uses, and the caps of the format's "Assets" |
 | `check/` | the problem model and its table of check ids |
-| `io/` | load and save of the map folder in canonical form, export |
+| `io/` | a save of the map as its store takes it (`save.ts`, over the document rule of `save-documents.ts`), and a map as a copy under a new id (`copy.ts`) |

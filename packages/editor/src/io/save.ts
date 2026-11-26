@@ -1,0 +1,169 @@
+import type { Language, MapsIndexEntry } from '@open-northland/data';
+import {
+  type AssetId,
+  assetSuffix,
+  isMapFileSuffix,
+  type LoweringRows,
+  MAP_DOCUMENT_SUFFIXES,
+  MAP_DOCUMENTS,
+  type MapAssetFile,
+  type MapDocumentKind,
+  type MapFileSuffix,
+  mapRulesFingerprint,
+  ScriptNotLowered,
+  SUB_MAP_DOCUMENTS,
+  type SubMapDocumentKind,
+  type SubMapId,
+  subMapDocumentSuffix,
+  textLanguages,
+} from '@open-northland/data/map-format';
+import {
+  draftMapsIndexRow,
+  type MapsIndexRowSource,
+  mapsIndexRow,
+} from '@open-northland/map-import/index-entry';
+import { type DocumentRef, decodedTerrainOf, type MapContent } from '../model/index.js';
+import { newMapDocuments, type SaveStamp, type StoredMap, saveDocuments } from './save-documents.js';
+
+/** A map as its store holds it between two saves. */
+export interface SavedMap {
+  readonly stored: StoredMap;
+  /** The suffixes of the asset files the store holds. */
+  readonly assets: ReadonlySet<MapFileSuffix>;
+  /** The rules fingerprint of the stored terrain and script. */
+  readonly fingerprint: string;
+}
+
+/** One save of a map, as a store takes it. */
+export interface MapSave {
+  /** The documents the save writes, in canonical form, by the suffix each is stored under. */
+  readonly documents: ReadonlyMap<MapFileSuffix, string>;
+  /** The assets it writes: those the meta document lists and the store lacks. */
+  readonly assets: ReadonlyMap<MapFileSuffix, Uint8Array>;
+  /** Every file the map has once the save is written; the store drops any other. */
+  readonly suffixes: readonly MapFileSuffix[];
+  /** The map once the save is written. */
+  readonly saved: SavedMap;
+  /** The map's row in the game's lists. */
+  readonly index: MapsIndexEntry;
+  /** The languages the map has texts in. */
+  readonly languages: readonly Language[];
+}
+
+export interface MapSaveDeps {
+  readonly stamp: SaveStamp;
+  /** The bytes of an asset the map lists, or undefined when nobody holds them. */
+  readonly assetFile: (id: AssetId) => MapAssetFile | undefined;
+  /** The content rows the game lowers the script through, which name the row's seats. */
+  readonly content: LoweringRows;
+}
+
+/**
+ * What saving `map` over `last` writes, or null when it changes nothing in the store. A map the
+ * store holds nothing of (`last` null) writes every document; any other writes the `edited`
+ * documents that differ from the stored ones (`saveDocuments`). An asset is written once, when the
+ * meta document lists it and the store lacks it, and leaves the store when the meta document lists
+ * it no more; a listed asset nobody holds the bytes of is left out, and the map opens without it.
+ * The rules fingerprint is read again only when a terrain or a script is written, since it costs a
+ * pass over the terrain. A script the content cannot lower still saves, listed without seats.
+ */
+export function saveMap(
+  map: MapContent,
+  edited: Iterable<DocumentRef>,
+  last: SavedMap | null,
+  deps: MapSaveDeps,
+): MapSave | null {
+  const { writes, stored } =
+    last === null ? newMapDocuments(map, deps.stamp) : saveDocuments(map, edited, last.stored, deps.stamp);
+  const kept = new Set<MapFileSuffix>();
+  const assets = new Map<MapFileSuffix, Uint8Array>();
+  for (const asset of map.meta.assets) {
+    const suffix = assetSuffix(asset);
+    if (!isMapFileSuffix(suffix)) throw new Error(`save: ${suffix} names no asset file`);
+    if (last?.assets.has(suffix) === true) kept.add(suffix);
+    else {
+      const bytes = deps.assetFile(asset.id)?.bytes;
+      if (bytes !== undefined) assets.set(suffix, bytes);
+    }
+  }
+  const dropped = last !== null && [...last.assets].some((suffix) => !kept.has(suffix));
+  if (writes.length === 0 && assets.size === 0 && !dropped) return null;
+  const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
+  const fingerprint = last === null || rules ? rulesFingerprint(map) : last.fingerprint;
+  const stays = new Set([...kept, ...assets.keys()]);
+  return {
+    documents: new Map(writes.map((write) => [documentSuffix(write), write.text])),
+    assets,
+    suffixes: [...documentSuffixes(stored), ...stays],
+    saved: { stored, assets: stays, fingerprint },
+    index: listingRow(map, fingerprint, deps.content),
+    languages: textLanguages(map.main.strings),
+  };
+}
+
+/** The documents of a stored map from their texts by suffix, as a store serves them; a suffix that
+ *  names no document is passed over. */
+export function storedMapOf(texts: ReadonlyMap<MapFileSuffix, string>): StoredMap {
+  const documents: { [Kind in MapDocumentKind]?: string } = {};
+  const subMaps = new Map<string, { [Kind in SubMapDocumentKind]?: string }>();
+  for (const [suffix, text] of texts) {
+    const place = DOCUMENT_OF_SUFFIX.get(suffix) ?? subMapDocumentOf(suffix);
+    if (place === null) continue;
+    if (place.subMap === null) documents[place.document] = text;
+    else subMaps.set(place.subMap, { ...subMaps.get(place.subMap), [place.document]: text });
+  }
+  return { documents, subMaps };
+}
+
+/** The suffix one document of a map is stored under. */
+function documentSuffix({ subMap, document }: DocumentRef): MapFileSuffix {
+  return subMap === null ? MAP_DOCUMENT_SUFFIXES[document] : subMapDocumentSuffix(subMap, document);
+}
+
+function documentSuffixes(stored: StoredMap): MapFileSuffix[] {
+  return [
+    ...MAP_DOCUMENTS.filter((kind) => stored.documents[kind] !== undefined).map(
+      (kind) => MAP_DOCUMENT_SUFFIXES[kind],
+    ),
+    ...[...stored.subMaps].flatMap(([subMap, texts]) =>
+      SUB_MAP_DOCUMENTS.filter((kind) => texts[kind] !== undefined).map((kind) =>
+        subMapDocumentSuffix(subMap as SubMapId, kind),
+      ),
+    ),
+  ];
+}
+
+const DOCUMENT_OF_SUFFIX: ReadonlyMap<string, DocumentRef> = new Map(
+  MAP_DOCUMENTS.map((document) => [MAP_DOCUMENT_SUFFIXES[document], { subMap: null, document }]),
+);
+const SUB_MAP_SUFFIX = /^\.sub-([^.]+)(\..+)$/;
+
+/** The sub-map document a stored suffix names; null for any other file. */
+function subMapDocumentOf(suffix: MapFileSuffix): DocumentRef | null {
+  const [, subMap, rest] = SUB_MAP_SUFFIX.exec(suffix) ?? [];
+  const document = SUB_MAP_DOCUMENTS.find((kind) => MAP_DOCUMENT_SUFFIXES[kind] === rest);
+  return subMap === undefined || document === undefined ? null : { subMap: subMap as SubMapId, document };
+}
+
+/** The rules fingerprint of the map as the model holds it, a pass over the terrain. */
+function rulesFingerprint(map: MapContent): string {
+  return mapRulesFingerprint({ terrain: decodedTerrainOf(map.main.terrain), script: map.main.script });
+}
+
+/** The map's row as the game lists a player's own map; a draft's when the content cannot lower its
+ *  script. No minimap is stored for it. */
+function listingRow(map: MapContent, fingerprint: string, content: LoweringRows): MapsIndexEntry {
+  const source: MapsIndexRowSource = {
+    provenance: { kind: 'user', folder: map.meta.identity.id },
+    script: map.main.script,
+    documents: { meta: map.meta, strings: map.main.strings, briefing: map.main.briefing },
+    content,
+    minimap: false,
+  };
+  try {
+    return mapsIndexRow(source, fingerprint);
+  } catch (error) {
+    if (!(error instanceof ScriptNotLowered)) throw error;
+    return draftMapsIndexRow(source, fingerprint);
+  }
+}

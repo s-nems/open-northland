@@ -6,6 +6,7 @@ import {
   MetaDocument,
   ScriptDocument,
   StringsDocument,
+  SUB_MAP_DOCUMENTS,
   type SubMapDocumentKind,
   TerrainDocument,
   writeMapDocument,
@@ -64,6 +65,22 @@ export function saveDocuments(
   const next = { ...identity, revision: identity.revision + 1, saved: stamp };
   writes.push({ subMap: null, document: 'meta', text: metaText(map, next) });
   return { writes, stored: storedAfter(stored, writes) };
+}
+
+/**
+ * What the first save of `map` writes, into a store that holds nothing of it: every document, the
+ * meta document with the map's own identity and `stamp` as its saved time.
+ */
+export function newMapDocuments(map: MapContent, stamp: SaveStamp): DocumentsSave {
+  const writes: DocumentWrite[] = [];
+  for (const { subMap } of [map.main, ...map.subMaps.values()]) {
+    for (const document of SUB_MAP_DOCUMENTS) {
+      writes.push({ subMap, document, text: scopeDocumentText(map, { subMap, document }) });
+    }
+  }
+  const text = metaText(map, { ...map.meta.identity, saved: stamp });
+  writes.push({ subMap: null, document: 'meta', text });
+  return { writes, stored: storedAfter({ documents: {}, subMaps: new Map() }, writes) };
 }
 
 type ScopeRef = Extract<DocumentRef, { readonly document: SubMapDocumentKind }>;

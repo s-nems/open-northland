@@ -1,0 +1,59 @@
+import type {
+  Header,
+  ListingType,
+  MapDocuments,
+  MapScope,
+  MetaDocument,
+} from '@open-northland/data/map-format';
+import type { SaveStamp } from './save-documents.js';
+
+/** What a copy is made with: its new id, the release and instant that make it, and the data pack
+ *  the running game checks its content names against. */
+export interface CopyStamp {
+  /** A lowercase UUID v4 (FORMAT.md "Identifiers"). */
+  readonly id: string;
+  readonly made: SaveStamp;
+  /** The SHA-256 of the data pack, 64 lowercase hex digits. */
+  readonly pack: string;
+}
+
+/** The menu lists an editor map of each kind shows in (FORMAT.md "Meta document"). */
+const LISTINGS_OF_KIND: Readonly<Record<MetaDocument['kind'], readonly ListingType[]>> = {
+  skirmish: ['userMultiplayer', 'userSinglePlayer'],
+  scenario: ['userSinglePlayer'],
+};
+
+/**
+ * `map` as a new editor map under `stamp.id`, the map it was copied from left as it is: every
+ * document names the new id, and the meta document starts an identity at revision 1 that says which
+ * map it copies. A converted original joins the lists its kind names and leaves its campaign, so
+ * the copy shows among the author's maps and never as a mission. The copy shares the map's lanes.
+ */
+export function copyAsEditorMap(map: MapDocuments, stamp: CopyStamp): MapDocuments {
+  const under = <Document extends { readonly header: Header }>(document: Document): Document => ({
+    ...document,
+    header: { ...document.header, map: stamp.id },
+  });
+  const scope = ({ terrain, script, strings, briefing }: MapScope): MapScope => ({
+    terrain: under(terrain),
+    script: under(script),
+    strings: under(strings),
+    briefing: under(briefing),
+  });
+  const { meta } = map;
+  const { campaign: _campaign, ...listing } = meta.listing;
+  return {
+    meta: {
+      ...under(meta),
+      identity: { id: stamp.id, revision: 1, created: stamp.made, saved: stamp.made },
+      checkedAgainst: { pack: stamp.pack },
+      origin: { kind: 'editor', copyOf: meta.identity.id },
+      listing:
+        meta.origin.kind === 'original'
+          ? { ...listing, types: [...LISTINGS_OF_KIND[meta.kind]] }
+          : meta.listing,
+    },
+    main: scope(map.main),
+    subMaps: new Map([...map.subMaps].map(([id, subMap]) => [id, scope(subMap)])),
+  };
+}

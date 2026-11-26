@@ -1,0 +1,150 @@
+import {
+  type Asset,
+  assetIdOf,
+  type MapFileSuffix,
+  MetaDocument,
+  validateMap,
+} from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { type MapSave, type SavedMap, saveMap, storedMapOf } from '../../src/io/save.js';
+import { type MapModel, openMapModel } from '../../src/model/index.js';
+import { CONTENT_NAMES, MAP_ID, openedFixture, SUB_MAP } from '../fixtures/map.js';
+import { filesOf, LOWERING } from './support.js';
+
+const STAMP = { release: '0.9.1', at: '2026-11-25T16:00:00Z' };
+const STROKE = { name: { key: 'heightStroke', params: {} }, stage: 'terrain' } as const;
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const DEPS = { stamp: STAMP, assetFile: () => undefined, content: LOWERING };
+const MAIN = ['.json', '.script.json', '.meta.json', '.strings.json', '.briefing.json'];
+const SUB = ['.json', '.script.json', '.strings.json', '.briefing.json'].map(
+  (suffix) => `.sub-${SUB_MAP}${suffix}`,
+);
+
+function saved(save: MapSave | null): MapSave {
+  if (save === null) throw new Error('the save wrote nothing');
+  return save;
+}
+
+/** The fixture's model and the map as a first save stores it. */
+function storedFixture(): { model: MapModel; first: MapSave } {
+  const model = openMapModel(openedFixture().map);
+  return { model, first: saved(saveMap(model, [], null, DEPS)) };
+}
+
+function raise(model: MapModel, subMap: typeof SUB_MAP | null, height: number): void {
+  const edit = model.editTerrain(subMap);
+  edit.set('elevation', 4, height);
+  edit.finish(STROKE);
+}
+
+function pictureOf(model: MapModel): Asset {
+  const id = model.assetFiles.put({ type: 'image/png', bytes: PNG });
+  return { id, type: 'image/png', bytes: PNG.byteLength, width: 1, height: 1 };
+}
+
+describe('saving a map', () => {
+  it('writes every document of the map and its sub-maps the first time, as the format reads them', () => {
+    const { model, first } = storedFixture();
+
+    expect([...first.documents.keys()].sort()).toEqual([...MAIN, ...SUB].sort());
+    expect([...first.suffixes].sort()).toEqual([...MAIN, ...SUB].sort());
+    expect(first.saved.stored).toEqual(storedMapOf(first.documents));
+    const read = validateMap(filesOf(first.documents), CONTENT_NAMES);
+    expect(read.ok).toBe(true);
+    // The store now holds what the model holds: saving again writes nothing.
+    expect(saveMap(model, model.edited(0), first.saved, DEPS)).toBeNull();
+    const identity = MetaDocument.parse(JSON.parse(first.documents.get('.meta.json') ?? '')).identity;
+    expect(identity).toEqual({ ...model.meta.identity, saved: STAMP });
+    expect(first.index).toMatchObject({ id: MAP_ID, name: { pol: 'Dolina' }, minimap: false });
+    expect(first.index.players?.map((seat) => seat.player)).toEqual([0, 1]);
+    expect(first.languages).toEqual(['pol']);
+  });
+
+  it("writes an edited sub-map document under the sub-map's own suffix and the meta at the next revision", () => {
+    const { model, first } = storedFixture();
+    const since = model.generation;
+    raise(model, SUB_MAP, 30);
+    const save = saved(saveMap(model, model.edited(since), first.saved, DEPS));
+
+    expect([...save.documents.keys()]).toEqual([`.sub-${SUB_MAP}.json`, '.meta.json']);
+    expect([...save.suffixes].sort()).toEqual([...first.suffixes].sort());
+    const revision = (text: string | undefined) =>
+      MetaDocument.parse(JSON.parse(text ?? '')).identity.revision;
+    expect(revision(save.documents.get('.meta.json'))).toBe(revision(first.documents.get('.meta.json')) + 1);
+    const read = validateMap(filesOf(new Map([...first.documents, ...save.documents])), CONTENT_NAMES);
+    expect(read.map?.subMaps.get(SUB_MAP)?.terrain.elevation[4]).toBe(30);
+  });
+
+  it('reads the rules fingerprint again for a terrain or script edit, and keeps it for any other', () => {
+    const { model, first } = storedFixture();
+    let since = model.generation;
+    model.setDocument(null, 'strings', { ...model.main.strings, texts: { t1: { pol: 'Żegnaj' } } }, [
+      'texts',
+    ]);
+    const texts = saved(saveMap(model, model.edited(since), first.saved, DEPS));
+    expect(texts.saved.fingerprint).toBe(first.saved.fingerprint);
+    expect(texts.index.fingerprint).toBe(first.index.fingerprint);
+
+    since = model.generation;
+    raise(model, null, 30);
+    const terrain = saved(saveMap(model, model.edited(since), texts.saved, DEPS));
+    expect(terrain.saved.fingerprint).not.toBe(first.saved.fingerprint);
+    expect(terrain.index.fingerprint).toBe(terrain.saved.fingerprint);
+  });
+
+  it('writes a listed asset once, keeps it on later saves and drops it when the map lists it no more', () => {
+    const { model, first } = storedFixture();
+    const picture = pictureOf(model);
+    const suffix = `.asset-${picture.id}.png` as MapFileSuffix;
+    const deps = { ...DEPS, assetFile: model.assetFiles.get };
+    let since = model.generation;
+    model.setMeta({ ...model.meta, assets: [picture] }, ['texts']);
+    const added = saved(saveMap(model, model.edited(since), first.saved, deps));
+    expect([...added.assets]).toEqual([[suffix, PNG]]);
+    expect(added.suffixes).toContain(suffix);
+
+    since = model.generation;
+    model.setMeta({ ...model.meta, title: { pol: 'Wąwóz' } }, ['texts']);
+    const renamed = saved(saveMap(model, model.edited(since), added.saved, deps));
+    expect(renamed.assets.size).toBe(0);
+    expect(renamed.suffixes).toContain(suffix);
+
+    since = model.generation;
+    model.setMeta({ ...model.meta, assets: [] }, ['texts']);
+    const removed = saved(saveMap(model, model.edited(since), renamed.saved, deps));
+    expect(removed.suffixes).not.toContain(suffix);
+    expect(removed.saved.assets.size).toBe(0);
+  });
+
+  it('leaves out a listed asset nobody holds the bytes of, and writes it once they are there', () => {
+    const { model, first } = storedFixture();
+    const picture: Asset = { ...pictureOf(model), id: assetIdOf(new Uint8Array([9])) };
+    const since = model.generation;
+    model.setMeta({ ...model.meta, assets: [picture] }, ['texts']);
+    const save = saved(saveMap(model, model.edited(since), first.saved, DEPS));
+    expect(save.assets.size).toBe(0);
+    expect(save.suffixes.some((suffix) => suffix.startsWith('.asset-'))).toBe(false);
+
+    const file = { type: 'image/png' as const, bytes: PNG };
+    const later = saved(saveMap(model, [], save.saved, { ...DEPS, assetFile: () => file }));
+    expect(later.documents.size).toBe(0);
+    expect([...later.assets.values()]).toEqual([PNG]);
+  });
+
+  it('saves a script the content cannot lower as a draft, listed without seats', () => {
+    const model = openMapModel(openedFixture().map);
+    const save = saved(saveMap(model, [], null, { ...DEPS, content: { tribes: [], jobs: [] } }));
+    expect(save.documents.size).toBe(MAIN.length + SUB.length);
+    expect(save.index.players).toBeUndefined();
+    expect(save.index.fingerprint).toBe(save.saved.fingerprint);
+  });
+
+  it('keeps a stored map it does not change as it is', () => {
+    const { model, first } = storedFixture();
+    const since = model.generation;
+    raise(model, null, 30);
+    raise(model, null, 40);
+    const last: SavedMap = first.saved;
+    expect(saveMap(model, model.edited(since), last, DEPS)).toBeNull();
+  });
+});
