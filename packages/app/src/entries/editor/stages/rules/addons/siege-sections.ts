@@ -231,7 +231,7 @@ function targetCard(ctx: SiegeFormContext, at: number, landings: number): HTMLEl
     words: words.tables.landings,
     caption: (siege) => {
       const seat = siege.attacks.targets[at]?.seat ?? 0;
-      return formatMessage(words.fields.landings, { seat, name: ctx.names.seatName(seat) ?? '' });
+      return formatMessage(words.fields.landings, { seat: ctx.names.seatText(seat, 'oblique') });
     },
     rows: landings,
     columns: [

@@ -121,7 +121,7 @@ export const addons = {
       endDeadPct: 'An attack ends once dead',
       endAfter: 'or after',
       attackNotice: 'Default attack notice',
-      landings: 'Sea landings against player {seat} ({name})',
+      landings: 'Sea landings against {seat}',
       guardBase: 'Guard at the start',
       guardStep: 'Growth per attack target',
       guardStepTime: 'Growth every',

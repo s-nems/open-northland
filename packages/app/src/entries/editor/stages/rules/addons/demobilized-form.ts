@@ -4,7 +4,7 @@ import { element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { Control } from './fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm } from './form.js';
-import { seatText, section } from './parts.js';
+import { section } from './parts.js';
 
 /** The module holds no field: its presence switches it on. */
 type Demobilized = NonNullable<ScriptDocument['modules']['demobilizedStart']>;
@@ -37,7 +37,7 @@ export function createDemobilizedForm(deps: AddonFormDeps): AddonForm {
             element: line,
             show() {
               const computer = ctx.script().seats.filter((entry) => entry.type === 'computer');
-              const seats = computer.map((entry) => seatText(ctx, entry.seat)).join(', ');
+              const seats = computer.map((entry) => ctx.names.seatText(entry.seat)).join(', ');
               write(
                 line,
                 computer.length === 0 ? words.noComputer : formatMessage(words.computerSeats, { seats }),

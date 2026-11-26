@@ -25,7 +25,7 @@ import type { ContentChoice } from './choices.js';
 import { type Control, field, numberControl, selectControl, switchControl, textControl } from './fields.js';
 import { type AddonForm, type AddonFormDeps, createAddonForm, type FormContext, shapeOf } from './form.js';
 import { goodsList } from './lists.js';
-import { choicesOf, grid, pointField, rangedLabel, seatText, section, textOf, typedTexts } from './parts.js';
+import { choicesOf, grid, pointField, rangedLabel, section, textOf, typedTexts } from './parts.js';
 import { afterRowDeleted } from './point-keys.js';
 import { tableButton } from './tables.js';
 
@@ -192,12 +192,12 @@ function heroCard(ctx: HeroContext, words: HeroWords, row: number): HTMLElement 
       choices: (heroes) => {
         const seats = ctx
           .script()
-          .seats.map((entry) => ({ id: String(entry.seat), label: seatText(ctx, entry.seat) }));
+          .seats.map((entry) => ({ id: String(entry.seat), label: ctx.names.seatText(entry.seat) }));
         // An imported hero may name a seat the map lacks; it shows as such until the author picks one.
         const own = heroes.placed[row]?.seat;
         return own === undefined || seats.some((seat) => seat.id === String(own))
           ? seats
-          : [...seats, { id: String(own), label: seatText(ctx, own) }];
+          : [...seats, { id: String(own), label: ctx.names.seatText(own) }];
       },
       write: (id) =>
         ctx.commit(setHeroCell(ctx.script(), { row, column: 'seat', value: Number(id) }), seatNote),

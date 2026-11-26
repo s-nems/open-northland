@@ -122,7 +122,7 @@ export const addons = {
       endDeadPct: 'Un attacco finisce quando sono caduti',
       endAfter: 'oppure dopo',
       attackNotice: 'Avviso di attacco abituale',
-      landings: 'Sbarchi contro il giocatore {seat} ({name})',
+      landings: 'Sbarchi contro {seat}',
       guardBase: "Guardia all'inizio",
       guardStep: 'Crescita per bersaglio',
       guardStepTime: 'Crescita ogni',

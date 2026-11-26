@@ -3,6 +3,7 @@ export const shell = {
   /** A new thing found no id of its kind left, as a hostile map can leave none. */
   noFreeId: "The map's numbers for this kind ran out: nothing new can be added.",
   seat: 'player {seat} ({name})',
+  seatOblique: 'player {seat} ({name})',
   missingSeat: 'not on the map',
   preview: {
     play: 'Play: {name}',

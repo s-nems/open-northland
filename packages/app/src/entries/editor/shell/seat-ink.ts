@@ -59,14 +59,18 @@ export interface SeatNaming {
   readonly colour: SeatColour;
 }
 
+/** How a seat's words bend: as the subject, or as a preposition takes them („Desanty na gracza 4”). */
+export type SeatCase = 'subject' | 'oblique';
+
 /** A seat in running text, as every part of the editor names it: „gracz 2 (Rhodes)” by its authored
  *  name, „gracz 8 (czarny)” by its lobby colour without one, so two seats of one colour stay apart, and
- *  „gracz 4 (nie ma na mapie)” for a seat the roster lacks (undefined). */
+ *  „gracz 4 (nie ma na mapie)” for a seat the roster lacks (undefined); oblique „gracza 4 (…)”. */
 export function seatText(
   words: EditorMessages['shell'],
   seat: number,
   naming: SeatNaming | undefined,
+  grammar: SeatCase = 'subject',
 ): string {
   const name = naming === undefined ? words.missingSeat : (naming.name ?? seatColourName(naming.colour));
-  return formatMessage(words.seat, { seat, name });
+  return formatMessage(grammar === 'subject' ? words.seat : words.seatOblique, { seat, name });
 }

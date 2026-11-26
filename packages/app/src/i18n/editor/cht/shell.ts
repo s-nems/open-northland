@@ -4,6 +4,7 @@ export const shell = {
   title: '地圖編輯器',
   noFreeId: '地圖上這類編號已用完：無法再新增新的。',
   seat: '玩家 {seat}（{name}）',
+  seatOblique: '玩家 {seat}（{name}）',
   missingSeat: '不在地圖上',
   preview: {
     play: '播放：{name}',

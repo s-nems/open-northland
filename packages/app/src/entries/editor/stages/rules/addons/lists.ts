@@ -8,7 +8,6 @@ import { createNote, type Note } from '../../../shell/note.js';
 import { type ContentChoice, repeatedNames } from './choices.js';
 import { type Control, field } from './fields.js';
 import type { FormContext } from './form.js';
-import { seatText } from './parts.js';
 
 // The lists of an add-on form: the seats it names, and the goods a grant or a hero holds.
 
@@ -65,7 +64,7 @@ export function seatToggles<Value, Refusal extends string>(
         const control = shown.get(seat);
         if (control === undefined) continue;
         const missing = !onMap.includes(seat);
-        write(control, seatText(ctx, seat));
+        write(control, ctx.names.seatText(seat));
         setAttribute(control, 'aria-pressed', String(listed.includes(seat)));
         setAttribute(control, 'data-missing', String(missing));
         control.disabled = !enabled;

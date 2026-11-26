@@ -48,14 +48,6 @@ export function rangedLabel(form: FormWords, label: string, { min, max }: Bounds
 export const choicesOf = (list: readonly ContentChoice[]): DropdownChoice<string>[] =>
   list.map((choice) => ({ id: choice.slug, label: choice.name }));
 
-/** A seat in running text: „gracz 2 (czerwony)”, or „gracz 4 (nie ma na mapie)” for one the map lacks. */
-export function seatText<Value, Refusal extends string>(
-  ctx: FormContext<Value, Refusal>,
-  seat: number,
-): string {
-  return ctx.names.seatText(seat);
-}
-
 /** A point of the map with the mark the form keeps on it until the author sets it. */
 export function pointField<Value, Refusal extends string>(
   ctx: FormContext<Value, Refusal>,

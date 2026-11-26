@@ -4,7 +4,7 @@ import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { type SeatChip, seatChipOf, seatColourName, seatText } from '../../shell/seat-ink.js';
+import { type SeatCase, type SeatChip, seatChipOf, seatColourName, seatText } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -13,8 +13,9 @@ type SeatEntry = ScriptDocument['seats'][number];
 export interface MapNames extends SentenceNames {
   /** Undefined for a seat the roster lacks. */
   seatChip(seat: number): SeatChip | undefined;
-  /** „gracz 8 (czarny)”, or „gracz 4 (nie ma na mapie)” for a seat the roster lacks (`seatText`). */
-  seatText(seat: number): string;
+  /** „gracz 8 (czarny)”, or „gracz 4 (nie ma na mapie)” for a seat the roster lacks, in `grammar`
+   *  (`seatText`). */
+  seatText(seat: number, grammar?: SeatCase): string;
 }
 
 /** One lookup per list of the script, made again only when that list is new. */
@@ -64,9 +65,9 @@ export function mapNames(
       const entry = seat(number);
       return entry === undefined ? undefined : (authored(entry) ?? seatColourName(entry.colour));
     },
-    seatText(number) {
+    seatText(number, grammar) {
       const entry = seat(number);
-      return seatText(words, number, entry && { name: authored(entry), colour: entry.colour });
+      return seatText(words, number, entry && { name: authored(entry), colour: entry.colour }, grammar);
     },
     seatTribe: (number) => seat(number)?.tribe,
     seatChip(number) {

@@ -34,6 +34,8 @@ describe("the map's names in a rule's sentence", () => {
       'gracz 1 (czerwony)',
       'gracz 7 (nie ma na mapie)',
     ]);
+    // After a preposition, as „Desanty na gracza 7” reads it.
+    expect(names.seatText(7, 'oblique')).toBe('gracza 7 (nie ma na mapie)');
     expect(names.seatTribe(2)).toBe('frank');
   });
 

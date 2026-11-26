@@ -26,15 +26,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import { createNote, type Note } from '../../../shell/note.js';
 import type { ContentChoice } from './choices.js';
 import { type Control, field, numberControl, selectControl } from './fields.js';
-import {
-  choicesOf,
-  noticeFields,
-  noticeLine,
-  pointField,
-  rangedLabel,
-  seatText,
-  typedTexts,
-} from './parts.js';
+import { choicesOf, noticeFields, noticeLine, pointField, rangedLabel, typedTexts } from './parts.js';
 import type { SiegeFormContext } from './siege-form.js';
 
 // The siege form's fields, each a control of one value of the siege committed as one edit.
@@ -124,7 +116,7 @@ export function seatField(ctx: SiegeFormContext, key: string, label: string, rol
           const swaps = seat !== own && other !== undefined;
           return {
             id: String(seat),
-            label: seatText(ctx, seat),
+            label: ctx.names.seatText(seat),
             ...(swaps ? { detail: formatMessage(words.swapWith, { role: roleText(ctx, other) }) } : {}),
           };
         });
@@ -138,9 +130,9 @@ export function seatField(ctx: SiegeFormContext, key: string, label: string, rol
         if (!ctx.commit(setSiegeSeat(ctx.script(), role, seat), note) || other === undefined) return;
         note.say(
           formatMessage(words.swapped, {
-            first: seatText(ctx, seat),
+            first: ctx.names.seatText(seat),
             firstRole: roleText(ctx, role),
-            second: seatText(ctx, old),
+            second: ctx.names.seatText(old),
             secondRole: roleText(ctx, other),
           }),
         );

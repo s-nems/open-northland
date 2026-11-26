@@ -4,6 +4,7 @@ export const shell = {
   title: 'Editor di mappe',
   noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
   seat: 'giocatore {seat} ({name})',
+  seatOblique: 'il giocatore {seat} ({name})',
   missingSeat: 'non sulla mappa',
   preview: {
     play: 'Riproduci: {name}',

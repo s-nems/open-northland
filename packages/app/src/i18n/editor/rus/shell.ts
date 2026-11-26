@@ -4,6 +4,7 @@ export const shell = {
   title: 'Редактор карт',
   noFreeId: 'Номера этого вида на карте закончились: ничего нового добавить нельзя.',
   seat: 'игрок {seat} ({name})',
+  seatOblique: 'игрока {seat} ({name})',
   missingSeat: 'нет на карте',
   preview: {
     play: 'Воспроизвести: {name}',

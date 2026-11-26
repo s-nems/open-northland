@@ -111,7 +111,7 @@ export const addons = {
       endDeadPct: 'Atak kończy się, gdy zginie',
       endAfter: 'albo po',
       attackNotice: 'Domyślny komunikat ataku',
-      landings: 'Desanty na gracza {seat} ({name})',
+      landings: 'Desanty na {seat}',
       guardBase: 'Straż na start',
       guardStep: 'Przyrost na cel ataku',
       guardStepTime: 'Przyrost co',

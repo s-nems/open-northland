@@ -116,7 +116,7 @@ export const addons = {
       endDeadPct: 'Атака заканчивается, когда погибнет',
       endAfter: 'или через',
       attackNotice: 'Обычное сообщение об атаке',
-      landings: 'Высадки против игрока {seat} ({name})',
+      landings: 'Высадки против {seat}',
       guardBase: 'Стража в начале',
       guardStep: 'Прирост на цель атаки',
       guardStepTime: 'Прирост каждые',

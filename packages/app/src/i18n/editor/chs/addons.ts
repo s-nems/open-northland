@@ -107,7 +107,7 @@ export const addons = {
       endDeadPct: '阵亡达到此比例时进攻结束',
       endAfter: '或在此时间后结束',
       attackNotice: '默认进攻通知',
-      landings: '针对玩家 {seat}（{name}）的登陆',
+      landings: '针对{seat}的登陆',
       guardBase: '开局守卫',
       guardStep: '每个进攻目标的增长',
       guardStepTime: '增长间隔',
