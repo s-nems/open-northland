@@ -202,4 +202,34 @@ describe('the place tool', () => {
     pick.cancelled();
     expect([seen.hints.at(-1), seen.putDowns]).toEqual([null, 1]);
   });
+
+  it('follows the pointer, not the node it left, when armed again after being put down', async () => {
+    const view = document.body.appendChild(document.createElement('div'));
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const shell = (await loadEditorMessages('pol')).shell;
+    const map = createArmedMap({
+      words: shell,
+      view,
+      canvas,
+      nodeAt: (x, y) => ({ col: x, row: y }),
+      spaceGrabs: () => false,
+      armed: () => {},
+    });
+    const { tool, seen } = await toolOver(
+      (pick) => map.arm(pick),
+      () => map.release(),
+    );
+    map.hover(TREE_NODE, false);
+    tool.arm();
+    expect(seen.ghosts.at(-1)?.hx).toBe(TREE_NODE.col);
+    tool.release();
+    map.hover(FREE_NODE, false);
+    tool.arm();
+    expect([seen.ghosts.at(-1)?.hx, seen.ghosts.at(-1)?.refusal]).toEqual([FREE_NODE.col, null]);
+    tool.release();
+    map.hover(null, false);
+    tool.arm();
+    expect(seen.ghosts.at(-1)).toBeNull();
+    document.body.replaceChildren();
+  });
 });

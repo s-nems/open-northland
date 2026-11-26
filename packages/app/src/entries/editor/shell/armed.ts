@@ -8,20 +8,10 @@ const LEFT_BUTTON = 0;
 /** The left button in a pointer event's `buttons`; any other bit is another button held. */
 const LEFT_HELD = 1;
 
-/**
- * What the next click on the map means while it is armed (UI.md "Toasts and the trail": the armed
- * banner). A press picks the node under the pointer; where `drag` names a size, the drag from it sets
- * that size: the range in hexes of an area, or the half side of a square in nodes either way.
- */
-export interface MapPick {
-  /** The banner's words: what the click is for, in one short line. */
-  readonly purpose: string;
-  /** The banner's tooltip, which may say it at length. */
-  readonly detail?: string;
-  /** The banner's button, „Anuluj” unless the pick ends rather than cancels, as „Zakończ”. */
-  readonly end?: string;
-  /** What the left button does while the map is armed, for the status bar. */
-  readonly mouse: string;
+/** What every pick of the map answers: a press picks the node under the pointer; where `drag` names a
+ *  size, the drag from it sets that size: the range in hexes of an area, or the half side of a square in
+ *  nodes either way. */
+interface PickAnswers {
   readonly drag: 'range' | 'half' | null;
   /** While the button is down: the node pressed and the size the drag gives so far. */
   readonly dragging?: (at: Tile, size: number) => void;
@@ -35,21 +25,41 @@ export interface MapPick {
   /** The pick goes on through undo and redo, which step back and forth through what it made, as member
    *  picking does; any other pick ends before them. */
   readonly continuous?: boolean;
+  /** The node under the pointer while the pick is armed, null over the interface or out of the window:
+   *  what a tool's ghost follows. Past the map's edge `at` is the node the pointer would be on and
+   *  `offMap` is set. Arming hands it the pointer's last node at once. */
+  readonly hovering?: (at: Tile | null, offMap: boolean) => void;
+  /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
+  readonly cancelled: () => void;
+}
+
+/** A pick the map shows a banner for (UI.md "Toasts and the trail": the armed banner). */
+export interface BannerPick extends PickAnswers {
+  readonly tool?: false;
+  /** The banner's words: what the click is for, in one short line. */
+  readonly purpose: string;
+  /** The banner's tooltip, which may say it at length. */
+  readonly detail?: string;
+  /** The banner's button, „Anuluj” unless the pick ends rather than cancels, as „Zakończ”. */
+  readonly end?: string;
+  /** What the left button does while the map is armed, for the status bar. */
+  readonly mouse: string;
   /** Enter on the banner picks node `at`, the one at the middle of the view, as a click there would:
    *  the way to pick by keyboard. */
   readonly enter?: (at: Tile) => void;
   /** The map pane stays open after the pick ends, as the author picked from a list beside it. */
   readonly keepsPane?: boolean;
-  /** A stage's tool, armed while the author keeps it chosen (UI.md "Tools"): no banner, no gold edge and
-   *  no change of layout, and the keyboard stays where it is. */
-  readonly tool?: boolean;
-  /** The node under the pointer while the pick is armed, null over the interface or out of the window:
-   *  what a tool's ghost follows. Past the map's edge `at` is the node the pointer would be on and
-   *  `offMap` is set. */
-  readonly hovering?: (at: Tile | null, offMap: boolean) => void;
-  /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
-  readonly cancelled: () => void;
 }
+
+/** A stage's tool, armed while the author keeps it chosen (UI.md "Tools"): no banner, no gold edge, no
+ *  change of layout and no word to the status bar, which the stage tells itself; the keyboard stays where
+ *  it is. */
+export interface ToolPick extends PickAnswers {
+  readonly tool: true;
+}
+
+/** What the next click on the map means while it is armed. */
+export type MapPick = BannerPick | ToolPick;
 
 /** A press on the map: whether Alt was held, and where on the page it landed. */
 export interface MapPress {
@@ -112,6 +122,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   deps.view.prepend(banner);
 
   let pick: MapPick | null = null;
+  /** The pointer's last node, which a pick armed while it stays still takes at once. */
+  let last: { readonly at: Tile | null; readonly offMap: boolean } | null = null;
   /** The press on the map: where, by which pointer, with Alt held or not, and the control that held the
    *  keyboard before it, which a press on the canvas takes the focus from. */
   let pressed: {
@@ -122,7 +134,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   } | null = null;
 
   const end = (): void => {
-    const keepPane = pick?.keepsPane === true;
+    const keepPane = pick !== null && pick.tool !== true && pick.keepsPane === true;
     const tool = pick?.tool === true;
     pick = null;
     pressed = null;
@@ -140,7 +152,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   // Enter on the banner picks the node at the middle of the view, where the pick takes it.
   cancelButton.addEventListener('keydown', (event) => {
     const picking = pick;
-    if (event.key !== 'Enter' || picking?.enter === undefined) return;
+    if (event.key !== 'Enter' || picking === null || picking.tool === true || picking.enter === undefined)
+      return;
     event.preventDefault();
     const box = deps.view.getBoundingClientRect();
     const at = deps.nodeAt(box.left + box.width / 2, box.top + box.height / 2);
@@ -229,6 +242,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     arm(next) {
       cancel();
       pick = next;
+      if (last !== null) next.hovering?.(last.at, last.offMap);
       if (next.tool === true) return;
       write(text, next.purpose);
       setTip(text, next.detail ?? '');
@@ -243,7 +257,10 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     cancel,
     release: end,
     current: () => (pick === null ? null : { close: cancel, continuous: pick.continuous === true }),
-    hover: (at, offMap) => pick?.hovering?.(at, offMap),
+    hover(at, offMap) {
+      last = { at, offMap };
+      pick?.hovering?.(at, offMap);
+    },
     dispose() {
       lifetime.abort();
       banner.remove();

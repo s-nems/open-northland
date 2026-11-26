@@ -227,8 +227,6 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       armed = true;
       placedAt = null;
       map.arm({
-        purpose: '',
-        mouse: formatMessage(words.mouse.places, { kind: deps.placing().entry.label }),
         drag: null,
         stays: true,
         continuous: true,
@@ -244,6 +242,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         },
         cancelled() {
           armed = false;
+          hover = null;
           map.ghost(null);
           map.setMouse(null);
           deps.putDown();
@@ -254,6 +253,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     release() {
       if (!armed) return;
       armed = false;
+      hover = null;
       map.ghost(null);
       map.setMouse(null);
       map.release();

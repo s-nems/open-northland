@@ -246,7 +246,8 @@ describe('the Terrain stage', () => {
     expect(view.element.querySelector('.editor-terrain__section output')?.textContent).toBe('25');
     key('t');
     view.element.querySelector<HTMLElement>('.editor-terrain__pick')?.click();
-    expect(seen.pick?.mouse).toBe('pobiera wysokość');
+    const pick = seen.pick;
+    expect(pick !== null && pick.tool !== true ? pick.mouse : null).toBe('pobiera wysokość');
     // An armed map takes the left button: the brush neither paints nor shows.
     click(7, 7);
     expect(terrain.lanes.elevation[7 * WIDTH + 7]).toBe(20);

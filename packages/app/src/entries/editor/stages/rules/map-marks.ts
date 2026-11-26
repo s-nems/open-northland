@@ -11,7 +11,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { NodeRange } from '../../layers/range.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
-import type { MapPick } from '../../shell/armed.js';
+import type { BannerPick, MapPick } from '../../shell/armed.js';
 import type { FormPoint } from './addons/form.js';
 import type { MapNames } from './names.js';
 import { usedThings } from './opened/links.js';
@@ -39,7 +39,7 @@ export interface RulesMap {
 
 /** A pick of the stage: `keeps` says whether it stays armed through a change of the script it did not
  *  make itself, an undo or a redo; without it, any such change ends it. */
-export interface GuardedPick extends MapPick {
+export interface GuardedPick extends BannerPick {
   readonly keeps?: () => boolean;
 }
 

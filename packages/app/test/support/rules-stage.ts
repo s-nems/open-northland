@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
 import type { NodeRange } from '../../src/entries/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
-import type { MapPick } from '../../src/entries/editor/shell/armed.js';
+import type { BannerPick } from '../../src/entries/editor/shell/armed.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
@@ -73,7 +73,7 @@ export interface FakeMap extends RulesMap {
   readonly revealed: () => readonly (readonly [number, number])[];
   /** Every box of nodes the stage asked the view to fit, in order. */
   readonly fitted: () => readonly NodeRange[];
-  readonly armed: () => MapPick | null;
+  readonly armed: () => BannerPick | null;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
 }
@@ -84,7 +84,7 @@ export function fakeMap(): FakeMap {
   let previewed: PlaceMark | null = null;
   const revealed: (readonly [number, number])[] = [];
   const fitted: NodeRange[] = [];
-  let armed: MapPick | null = null;
+  let armed: BannerPick | null = null;
   return {
     show: (next) => {
       marks = next;
@@ -100,6 +100,7 @@ export function fakeMap(): FakeMap {
     },
     arm: (pick) => {
       armed?.cancelled();
+      if (pick.tool === true) throw new Error('the rules stage arms only picks with a banner');
       armed = pick;
     },
     cancel: () => {

@@ -177,6 +177,14 @@ describe('the armed map', () => {
     expect(hints).toEqual([]);
   });
 
+  it('hands a pick armed under a still pointer the node the pointer is on', async () => {
+    const { map } = await armedMap();
+    const hovered: [Tile | null, boolean][] = [];
+    map.hover({ col: 3, row: 4 }, false);
+    map.arm({ ...pick(null, true).spec, tool: true, hovering: (at, offMap) => hovered.push([at, offMap]) });
+    expect(hovered).toEqual([[{ col: 3, row: 4 }, false]]);
+  });
+
   it('gives a tool no keyboard back to a text field after a click, so Space and the arrows move the view', async () => {
     const { map, pointer } = await armedMap();
     const search = document.body.appendChild(document.createElement('input'));
