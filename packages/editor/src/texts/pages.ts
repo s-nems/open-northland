@@ -20,7 +20,6 @@ import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
 type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
-type TextBlock = Extract<PageBlock, { readonly kind: 'title' | 'body' }>;
 type Voices = Readonly<Partial<Record<Language, AssetId>>>;
 
 /** A page the editor made, and the edit that adds it. */
@@ -47,41 +46,15 @@ function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, 
   return [title, nextId('t', [title])];
 }
 
-/** What the editor's one layout holds of a page: its first title and body, its first picture and the
- *  recordings of its first voice block. */
-interface Layout {
-  readonly title: TextBlock | undefined;
-  readonly body: TextBlock | undefined;
-  readonly picture: AssetId | undefined;
-  readonly voices: Voices;
-}
-
-const textBlock = (kind: TextBlock['kind'], text: TextId): TextBlock => ({ kind, text });
-
 /** The editor's one layout (FORMAT.md "Briefing document"): the title, the picture when set, the body,
  *  the voice when set. */
-function layoutOf({ title, picture, body, voices }: Layout): PageBlock[] {
+function layoutOf(title: TextId, body: TextId, picture: AssetId | undefined, voices: Voices): PageBlock[] {
   return [
-    ...(title === undefined ? [] : [title]),
+    { kind: 'title', text: title },
     ...(picture === undefined ? [] : [{ kind: 'picture', asset: picture } as const]),
-    ...(body === undefined ? [] : [body]),
+    { kind: 'body', text: body },
     ...(Object.keys(voices).length === 0 ? [] : [{ kind: 'voice', assets: voices } as const]),
   ];
-}
-
-/** What `page`'s blocks, in whatever order they stand, give the editor's one layout. */
-function readLayout(page: LayoutPage): Layout {
-  let title: TextBlock | undefined;
-  let body: TextBlock | undefined;
-  let picture: AssetId | undefined;
-  let voices: Voices | undefined;
-  for (const block of page.layout) {
-    if (block.kind === 'title') title ??= block;
-    else if (block.kind === 'body') body ??= block;
-    else if (block.kind === 'picture') picture ??= block.asset;
-    else if (block.kind === 'voice') voices ??= block.assets;
-  }
-  return { title, body, picture, voices: voices ?? {} };
 }
 
 /**
@@ -99,13 +72,7 @@ export function addPage(map: MapContent, subMap: SubMapId | null, label: (n: num
     briefing.pages.map((page) => page.id),
   );
   const [title, body] = pageTexts(strings);
-  const layout = layoutOf({
-    title: textBlock('title', title),
-    body: textBlock('body', body),
-    picture: undefined,
-    voices: {},
-  });
-  const page: LayoutPage = { id, label: label(n), layout };
+  const page: LayoutPage = { id, label: label(n), layout: layoutOf(title, body, undefined, {}) };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: {} }],
     [body, { before: undefined, after: {} }],
@@ -242,13 +209,7 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
     if (recording !== undefined) voices[language] = recording;
   }
   const [title, body] = pageTexts(strings);
-  const layout = layoutOf({
-    title: textBlock('title', title),
-    body: textBlock('body', body),
-    picture,
-    voices,
-  });
-  const made: LayoutPage = { id, label: page.label, layout };
+  const made: LayoutPage = { id, label: page.label, layout: layoutOf(title, body, picture, voices) };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: titleWords }],
     [body, { before: undefined, after: bodyWords }],
@@ -270,18 +231,23 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
   };
 }
 
-/** The picture an editor page shows and the recording it plays in each language, as the editor's one
- *  layout reads them; none for a converted page. */
+/** The picture an editor page shows and the recording it plays in each language: its first picture
+ *  block and its first voice block, wherever they stand; none for a converted page. */
 export function pageFiles(page: Page): { readonly picture: AssetId | undefined; readonly voices: Voices } {
-  if (!('layout' in page)) return { picture: undefined, voices: {} };
-  const { picture, voices } = readLayout(page);
-  return { picture, voices };
+  const layout = 'layout' in page ? page.layout : [];
+  const picture = layout.find((block) => block.kind === 'picture');
+  const voice = layout.find((block) => block.kind === 'voice');
+  return {
+    picture: picture?.kind === 'picture' ? picture.asset : undefined,
+    voices: voice?.kind === 'voice' ? voice.assets : {},
+  };
 }
 
 /**
  * The map with editor page `id` of scope `subMap` showing `picture`, one of the map's pictures, or none
- * for null, written in the editor's one layout; the step names the picture `name`. Null when the scope
- * holds no editor page `id`, as when it went while a file for it converted.
+ * for null: its first picture block takes the picture or leaves, and a page without one takes it after
+ * its first title. Every other block stays. The step names the picture `name`. Null when the scope holds
+ * no editor page `id`, as when it went while a file for it converted.
  */
 export function setPagePicture(
   map: MapContent,
@@ -290,16 +256,22 @@ export function setPagePicture(
   picture: AssetId | null,
   name: string,
 ): TextEdit | null {
-  return relaid(map, subMap, id, textStep('pagePicture', { name }), (layout) => ({
-    ...layout,
-    picture: picture ?? undefined,
-  }));
+  return relaid(map, subMap, id, textStep('pagePicture', { name }), (layout) => {
+    const at = layout.findIndex((block) => block.kind === 'picture');
+    const held = layout[at];
+    if (held?.kind === 'picture' && held.asset === picture) return layout;
+    const block: PageBlock[] = picture === null ? [] : [{ kind: 'picture', asset: picture }];
+    if (at >= 0) return [...layout.slice(0, at), ...block, ...layout.slice(at + 1)];
+    const after = layout.findIndex((each) => each.kind === 'title') + 1;
+    return block.length === 0 ? layout : [...layout.slice(0, after), ...block, ...layout.slice(after)];
+  });
 }
 
 /**
  * The map with editor page `id` of scope `subMap` playing `voice`, one of the map's recordings, in
- * `language`, or no recording there for null, written as {@link setPagePicture} writes; a page left
- * with no recording loses its voice block.
+ * `language`, or no recording there for null: its first voice block takes the recording and leaves
+ * when it holds none, and a page without one takes a voice block at its end. Every other block stays,
+ * as {@link setPagePicture} keeps them.
  */
 export function setPageVoice(
   map: MapContent,
@@ -309,10 +281,16 @@ export function setPageVoice(
   voice: AssetId | null,
   name: string,
 ): TextEdit | null {
-  return relaid(map, subMap, id, textStep('pageVoice', { name }), (layout) => ({
-    ...layout,
-    voices: withVoice(layout.voices, language, voice),
-  }));
+  return relaid(map, subMap, id, textStep('pageVoice', { name }), (layout) => {
+    const at = layout.findIndex((block) => block.kind === 'voice');
+    const held = layout[at];
+    const voices = held?.kind === 'voice' ? held.assets : {};
+    const assets = withVoice(voices, language, voice);
+    if (assets === voices) return layout;
+    const block: PageBlock[] = Object.keys(assets).length === 0 ? [] : [{ kind: 'voice', assets }];
+    if (at >= 0) return [...layout.slice(0, at), ...block, ...layout.slice(at + 1)];
+    return [...layout, ...block];
+  });
 }
 
 /** `voices` with `voice` in `language`, the languages in registry order, or without it for null;
@@ -327,23 +305,21 @@ function withVoice(voices: Voices, language: Language, voice: AssetId | null): V
   return next;
 }
 
-/** The edit that writes editor page `id` of scope `subMap` as `change` makes its layout, or keeps the
- *  briefing when the picture and the recordings stay; null without such a page. */
+/** The edit that writes editor page `id` of scope `subMap` with the blocks `change` makes of its
+ *  layout, which hands back the same blocks to keep the briefing; null without such a page. */
 function relaid(
   map: MapContent,
   subMap: SubMapId | null,
   id: PageId,
   step: TextEdit['step'],
-  change: (layout: Layout) => Layout,
+  change: (layout: readonly PageBlock[]) => readonly PageBlock[],
 ): TextEdit | null {
   const scope = subMap === null ? map.main : map.subMaps.get(subMap);
   const page = scope?.briefing.pages.find((each) => each.id === id);
   if (scope === undefined || page === undefined || !('layout' in page)) return null;
   const { briefing } = scope;
-  const held = readLayout(page);
-  const wanted = change(held);
-  const kept = wanted.picture === held.picture && wanted.voices === held.voices;
-  const next = kept ? briefing : withPage(briefing, id, { ...page, layout: layoutOf(wanted) });
+  const layout = change(page.layout);
+  const next = layout === page.layout ? briefing : withPage(briefing, id, { ...page, layout: [...layout] });
   return {
     step,
     subMap,
