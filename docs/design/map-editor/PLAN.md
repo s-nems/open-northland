@@ -338,7 +338,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
 | M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
 | M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | done |
-| M2-09 | The shell hands every stage the real map model | small | M2-08 | - | no | todo |
+| M2-09 | The shell hands every stage the real map model | small | M2-08 | - | no | done |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | done |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | done |
 | M3-01a | Materials and ground variants | medium | S1, M2-03, M1-04b, M1-11 | - | no | done |
@@ -589,32 +589,6 @@ the New Game list at once.
   stored files `meta.assets` lists, by id, so a save of an opened map finds them in the model.
 
 ## M3 Terrain
-
-#### M2-09 The shell hands every stage the real map model (small)
-
-Stages receive `model: null` and every landed stage was verified with a fixture model in a probe.
-This package opens the map named by `?editor=` as a `MapModel` (`openMapModel` over the served
-documents and their files), hands it to every stage and to the view through the bridge of M2-08,
-and removes the no-model variants and their strings (`rules.list.unavailable`,
-`texts.unavailable`).
-
-Verify, on three existing maps of different kinds (a campaign map with a long script, a
-multiplayer map, a map with add-ons): the rules list, an opened rule, the texts table, the
-briefing pages and the files open with the map's own content; a changed rule, text and file undo
-and redo; the map marks of an opened rule stand where the map has them; no console error.
-Record the pass as a probe under `scripts/` or the acceptance scenes, as TESTING.md says.
-
-From M2-08: the view already opens the model and draws from it. `loadMapModel(mapId, names)`
-(`entries/editor/view/scene.ts`) reads the five served documents of the main map through
-`validateMap` and opens what passes the shape stage, a map the game refuses included; it loads no
-asset file and no sub-map, so a map whose meta lists a sub-map does not open yet (no content map
-lists one). `openMapView` holds that model and still gives `mountEditorShell` `model: null`: this
-package passes the model and its asset files on. Keep the one `History` the view makes
-(`settlingHistory`, `view/bridge.ts`) for every stage: its `end()`, `undo()`, `redo()` and a `record()`
-outside a group tell the bridge an edit ended, which no stage does itself. The bridge draws the
-main map only (`subMap` null). A probe edits through `window.__opennorthlandEditor` (`model`,
-`history`, `idle()`), as `bench:editor`'s unit edit row does. A script the content cannot lower draws
-as a map without a script, and the loader warns of it at every rebuild.
 
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
