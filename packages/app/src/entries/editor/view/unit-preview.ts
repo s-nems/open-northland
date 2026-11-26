@@ -11,8 +11,8 @@ type Unit = ScriptDocument['units'][number];
 /**
  * Units the map shows before the world the view draws has them (UI.md "Placing a start", PLAN.md M2-08):
  * those the next click would place, and those an edit placed while the world that has them still
- * builds. The first building shows as its ghost, the others as a mark on their node in their owner's
- * colour, round for a person or an animal, square for the rest.
+ * builds. A building shows as its ghost, the hovered one before a held one, the others as a mark on
+ * their node in their owner's colour, round for a person or an animal, square for the rest.
  */
 export interface UnitPreview {
   /** Show `units` where a click would place them, their first building red where `refused`; null shows
@@ -104,7 +104,8 @@ export function createUnitPreview(deps: UnitPreviewDeps): UnitPreview {
   const draw = (): void => {
     const heldBuilding = [...held].reverse().find((unit) => unit.kind === 'building');
     const hoverBuilding = hovered.find((unit) => unit.kind === 'building');
-    const ghosted = heldBuilding ?? hoverBuilding;
+    // What a click would place shows as itself, red where refused; a held building waits as a mark.
+    const ghosted = hoverBuilding ?? heldBuilding;
     const ghost = ghosted === undefined ? null : ghostOf(ghosted, ghosted === hoverBuilding && refused);
     deps.renderer.updatePlacementGhost(ghost);
     const marked = [...held, ...(refused ? [] : hovered)].filter(

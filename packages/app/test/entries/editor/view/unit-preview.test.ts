@@ -61,11 +61,13 @@ describe('the units shown before the world has them', () => {
     expect(ghosts.at(-1)).toBeNull();
   });
 
-  it('a hovered start shows its headquarters red where it may not stand, and nothing once the cursor leaves', () => {
-    const { preview, ghosts } = previewed({ units: [] });
-    preview.hover([HQ], true);
-    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', refused: true });
+  it('a hovered start shows its headquarters red where it may not stand, over a held one, until the cursor leaves', () => {
+    const { preview, ghosts } = previewed({ units: [HQ] });
+    preview.hold([HQ]);
+    const next = { ...HQ, id: 'u9', hx: 8 } as const;
+    preview.hover([next], true);
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 8, refused: true });
     preview.hover(null, false);
-    expect(ghosts.at(-1)).toBeNull();
+    expect(ghosts.at(-1)).toMatchObject({ kind: 'building', col: 4 });
   });
 });
