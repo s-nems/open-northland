@@ -4,6 +4,7 @@ import {
   type BriefingDocument,
   convertedPictureAsset,
   editorPageClips,
+  type Page,
   type PageSources,
   type RuleId,
   type SubMapId,
@@ -356,14 +357,20 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     return use.skipped ? `${rule}${words.texts.map.metaJoiner}${words.texts.table.skipped}` : rule;
   }
 
+  /** The label of `page`, and after one the conversion made up the first of the rules `uses` that
+   *  show the page. */
+  function shownName(briefing: BriefingDocument, page: Page, uses: readonly PageUse[]): string {
+    const [first, ...others] = uses;
+    if (first === undefined || !hasMadeUpLabel(briefing, page)) return page.label;
+    const named = others.length === 0 ? own.usedBy : own.usedByMore;
+    return formatMessage(named, { label: page.label, rule: ruleText(first) });
+  }
+
   function nameOf({ subMap, id }: PagePlace): string {
     const scope = subMap === null ? model.main : model.subMaps.get(subMap);
     const held = scope?.briefing.pages.find((each) => each.id === id);
     if (scope === undefined || held === undefined) return '';
-    const [first, ...others] = hasMadeUpLabel(scope.briefing, held) ? pageUses(indexOf(scope), id) : [];
-    if (first === undefined) return held.label;
-    const named = others.length === 0 ? own.usedBy : own.usedByMore;
-    return formatMessage(named, { label: held.label, rule: ruleText(first) });
+    return shownName(scope.briefing, held, pageUses(indexOf(scope), id));
   }
 
   function pairView(subMap: SubMapId | null, text: TextId | undefined, lines: boolean): PairView | null {
@@ -480,7 +487,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const beside = deps.beside();
     return rows.map((row, at) => ({
       key: row.key,
-      label: nameOf(row),
+      label: shownName(scopeOf(model, row.subMap).briefing, row.page, row.uses),
       state: !row.made
         ? own.converted
         : row.missing && beside !== null
@@ -527,7 +534,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     reveal(place, part, language) {
       selected = pageKey(place);
       show();
-      editor.focusText(part, language);
+      // A converted page holds no title or text of the editor's layout: its row takes the keyboard.
+      if (current()?.made === true) editor.focusText(part, language);
+      else list.focusCurrent();
     },
     remember() {
       seen = seenPages(model);

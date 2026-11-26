@@ -159,7 +159,7 @@
   color: var(--text-hi);
   font: 700 17px var(--font-title);
 }
-.on-hud .editor-pages__name-field:not([readonly]):is(:hover, :focus) {
+.on-hud .editor-pages__name-field:is(:hover, :focus) {
   border-color: var(--bronze-lo);
   background: #0004;
 }
