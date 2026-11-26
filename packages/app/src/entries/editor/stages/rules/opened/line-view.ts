@@ -132,9 +132,13 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
     chip.addEventListener('click', () => actions.slot(view, field, chip, null, false));
     text.append(' ', chip);
   }
-  for (const { field, sentence } of view.flips) {
+  for (const { field, sentence, from, to } of view.flips) {
     const flip = control('editor-option editor-option--flip', `flip:${field}`);
-    write(flip, words.flip);
+    // The chip names what it switches to, „⇄ śnieg”, or what it takes away; the tip reads the whole line.
+    write(
+      flip,
+      to !== '' ? to : from !== '' ? formatMessage(words.flipWithout, { words: from }) : words.flip,
+    );
     setTip(flip, formatMessage(words.flipTip, { sentence: sentenceText(sentence, GAP) }));
     flip.addEventListener('click', () => actions.flip(view, field));
     text.append(' ', flip);

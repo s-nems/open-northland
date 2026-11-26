@@ -18,6 +18,7 @@ import {
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { HOME_ATTRIBUTE } from '../addons/fields.js';
 import { GAP } from '../reading.js';
@@ -154,6 +155,10 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       deps.commit(
         setLine(deps.script(), rule.id, line.index, filledSlot(slot, { [field]: !on }, reading.names)),
       );
+      // A press changes the line at once, so it says how the line reads now; Ctrl + Z takes it back.
+      const change = line.flips.find((flip) => flip.field === field);
+      if (change !== undefined)
+        deps.toast(formatMessage(opened.flipped, { sentence: sentenceText(change.sentence, GAP) }));
       focusKey(lineKey(line.list, line.index, `flip:${field}`));
     },
   };

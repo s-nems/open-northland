@@ -367,6 +367,8 @@ export const rules = {
     optionalTip: 'Una parte aggiuntiva, che può restare vuota. Fai clic per aggiungerla alla frase.',
     flip: 'inverti',
     flipTip: 'Inverti in: {sentence}',
+    flipped: 'Ora la riga dice: {sentence}. Ctrl + Z annulla.',
+    flipWithout: 'senza: {words}',
     unshownTip: 'Questo campo ora non compare nella frase. Fai clic per impostarlo.',
     objectives: 'Obiettivi della missione',
     showGoal: 'Mostra negli obiettivi della missione',

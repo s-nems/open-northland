@@ -362,6 +362,8 @@ export const rules = {
     optionalTip: 'An optional part, which may stay empty. Click to add it to the sentence.',
     flip: 'switch',
     flipTip: 'Switch to: {sentence}',
+    flipped: 'The line now reads: {sentence}. Ctrl + Z undoes it.',
+    flipWithout: 'without: {words}',
     unshownTip: 'This field does not stand in the sentence now. Click to set it.',
     objectives: 'Mission objectives',
     showGoal: 'Show in mission objectives',

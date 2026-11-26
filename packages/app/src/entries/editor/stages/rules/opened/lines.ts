@@ -21,8 +21,10 @@ import {
   type SentenceContext,
   type SentencePart,
   type Shortcut,
+  sentenceText,
   timeReadings,
 } from '@open-northland/editor/rules';
+import { GAP } from '../reading.js';
 import type { OptionalPart } from '../sentence-view.js';
 import { seatIn } from '../short.js';
 
@@ -53,10 +55,40 @@ export interface LineView {
   seat(field: string): number | undefined;
 }
 
-/** A flag of a line and the sentence the line reads once the flag is flipped. */
+/** A flag of a line, the sentence the line reads once the flag is flipped, and the words the flip
+ *  changes: those of the line now and those it takes. */
 export interface Flip {
   readonly field: string;
   readonly sentence: Sentence;
+  readonly from: string;
+  readonly to: string;
+}
+
+/** What a word of the changed words loses at its ends: punctuation and quotes. */
+const WORD_EDGES = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
+
+/**
+ * The words `after` changes of `before`, two readings of one line: what stands between the words both
+ * start with and the words both end with, in each, without the punctuation at its ends.
+ */
+export function changedWords(before: string, after: string): { readonly from: string; readonly to: string } {
+  const was = before.split(/\s+/);
+  const is = after.split(/\s+/);
+  let lead = 0;
+  while (lead < was.length && lead < is.length && was[lead] === is[lead]) lead++;
+  let tail = 0;
+  while (
+    tail < was.length - lead &&
+    tail < is.length - lead &&
+    was[was.length - 1 - tail] === is[is.length - 1 - tail]
+  )
+    tail++;
+  const middle = (words: readonly string[]): string =>
+    words
+      .slice(lead, words.length - tail)
+      .join(' ')
+      .replace(WORD_EDGES, '');
+  return { from: middle(was), to: middle(is) };
 }
 
 /** The fields of the slots `parts` holds, in order, the slots of an optional part left out among them. */
@@ -93,13 +125,15 @@ function flipsOf<Line extends TypedGoal | TypedResult>(
   fields: readonly LineField[],
   read: (line: Line) => Sentence,
 ): Flip[] {
-  return fields
-    .filter((field) => field.value === 'flag')
-    .map(({ name }) => {
-      // A flag of the line's own, flipped, keeps it a line of its opcode.
-      const flipped = { ...line, [name]: !flagOn(line, name) } as Line;
-      return { field: name, sentence: read(flipped) };
-    });
+  const flags = fields.filter((field) => field.value === 'flag');
+  if (flags.length === 0) return [];
+  const now = sentenceText(read(line), GAP);
+  return flags.map(({ name }) => {
+    // A flag of the line's own, flipped, keeps it a line of its opcode.
+    const flipped = { ...line, [name]: !flagOn(line, name) } as Line;
+    const sentence = read(flipped);
+    return { field: name, sentence, ...changedWords(now, sentenceText(sentence, GAP)) };
+  });
 }
 
 /** A slot of the opened rule the author has not filled, and the optional part it stands in. */

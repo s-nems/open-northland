@@ -366,6 +366,8 @@ export const rules = {
     optionalTip: 'Ein zusätzlicher Teil, der leer bleiben kann. Klicken, um ihn in den Satz aufzunehmen.',
     flip: 'umschalten',
     flipTip: 'Umschalten auf: {sentence}',
+    flipped: 'Die Zeile lautet jetzt: {sentence}. Strg + Z macht es rückgängig.',
+    flipWithout: 'ohne: {words}',
     unshownTip: 'Dieses Feld steht gerade nicht im Satz. Klicken, um es zu setzen.',
     objectives: 'Missionsziele',
     showGoal: 'In den Missionszielen zeigen',

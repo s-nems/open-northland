@@ -317,6 +317,8 @@ export const rules = {
     optionalTip: '附加部分，可以留空。点击即可加入句子。',
     flip: '切换',
     flipTip: '切换为：{sentence}',
+    flipped: '这一行现在是：{sentence}。Ctrl + Z 撤销。',
+    flipWithout: '去掉：{words}',
     unshownTip: '这个栏位现在不在句子里。点击即可设置。',
     objectives: '任务目标',
     showGoal: '在任务目标中显示',

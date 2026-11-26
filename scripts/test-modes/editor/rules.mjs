@@ -65,6 +65,7 @@ export async function passRules(pass) {
   await passAddons(pass);
   await passRuleMarks(pass, pane);
   await passGoals(pass);
+  await passFlip(pass);
 }
 
 /** Whether a tooltip on the page shows `text`. */
@@ -211,6 +212,43 @@ async function passGoals({ page, fail, shot }) {
       fail(`rules: rule #${number} does not explain ${what}`);
     await shot(`rules-goal-${number}`);
   }
+  await search.fill('');
+  await search.press('Escape');
+}
+
+/** The number of the first rule with a briefing page shown, whose line flips whether the book opens
+ *  on it, and that line's replay flag; null without one. */
+const briefingRule = () => {
+  const rules = window.__opennorthlandEditor.model.main.script.folders.flatMap((folder) => folder.rules);
+  for (const [at, rule] of rules.entries()) {
+    const line = rule.actions.findIndex((action) => action.op === 'PlayCutscene');
+    if (line >= 0) return { number: at + 1, id: rule.id, line, replay: rules[at].actions[line].replay };
+  }
+  return null;
+};
+/** Whether line `line` of rule `id` holds the replay flag `replay`. */
+const replayHolds = ({ id, line, replay }) =>
+  window.__opennorthlandEditor.model.main.script.folders
+    .flatMap((folder) => folder.rules)
+    .find((rule) => rule.id === id)?.actions[line]?.replay === replay;
+
+/** A flip chip names what it switches to, and its press says how the line reads now. */
+async function passFlip({ page, fail, shot }) {
+  const found = await page.evaluate(briefingRule);
+  if (found === null) return;
+  const search = page.locator('.editor-rules__tools input[type="search"]');
+  await search.fill(`#${found.number}`);
+  await page.locator('.editor-rules__row').first().click();
+  const chip = page.locator(`[data-focus="actions:${found.line}:flip:replay"]`);
+  const label = ((await chip.textContent()) ?? '').trim();
+  if (label === '' || label === 'zamień')
+    fail(`rules: the flip chip of rule #${found.number} reads „${label}”`);
+  await chip.click();
+  const toast = ((await page.locator('.editor-toast').last().textContent()) ?? '').trim();
+  if (!toast.startsWith('Linia czyta teraz')) fail(`rules: a flip says „${toast}”`);
+  await shot('rules-flip');
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, replayHolds, found))) fail('rules: undoing a flip leaves the line flipped');
   await search.fill('');
   await search.press('Escape');
 }

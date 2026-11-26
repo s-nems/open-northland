@@ -247,10 +247,16 @@ describe('a slot of the opened rule', () => {
   });
 
   it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
-    const { model } = await openRulesStage();
+    const { model, toasts } = await openRulesStage();
     click(ruleRow(1));
+    // The chip names the words the flip adds; a press says how the line reads now.
+    expect(control('actions:0:flip:replay').textContent).toBe('księga misji będzie się na niej otwierać');
     click(control('actions:0:flip:replay'));
     expect(rulesOf(model)[0]?.actions[0]).toEqual({ op: 'PlayCutscene', page: 'pg1', replay: true });
+    expect(toasts.at(-1)).toContain('Linia czyta teraz: pokaż odprawę');
+    expect(control('actions:0:flip:replay').textContent).toBe(
+      'bez: księga misji będzie się na niej otwierać',
+    );
     click(control('actions:1:chip:area'));
     expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
     click(entry('Wioska'));
