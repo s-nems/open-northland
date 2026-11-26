@@ -9,6 +9,8 @@ const MARK_RADIUS_PX = 12;
 const MIN_MARK_PIXELS = 6;
 /** The opened rule's slots the pass tries for one whose list has an entry chosen. */
 const SLOTS_TRIED = 8;
+/** The entries a slot's list keeps in view however short its room (slots.css). */
+const SLOT_LIST_ROWS = 5;
 
 /** Whether the map holds rule `id` named `label`, as `want` says, and the rule's open name field shows
  *  the name the map holds. */
@@ -106,6 +108,19 @@ async function passSearch({ page, fail, shot }) {
   await search.press('Escape');
 }
 
+/** The list of the slot popover open shows at least {@link SLOT_LIST_ROWS} of its entries. */
+async function slotListRoom({ page, fail, shot }) {
+  const open = '.editor-slot-menu:not([hidden])';
+  const count = await page.locator(`${open} .editor-choices__entry`).count();
+  const list = await boxOf(page, `${open} .editor-choices__list`);
+  const entry = await boxOf(page, `${open} .editor-choices__entry`);
+  if (list === null || entry === null) return;
+  const shown = Math.floor((list.height + 1) / entry.height);
+  if (shown < Math.min(count, SLOT_LIST_ROWS))
+    fail(`rules: a slot's list shows ${shown} of its ${count} entries`);
+  await shot('rules-slot-list');
+}
+
 /** Every add-on of „Dodatki” opens its form. */
 async function passAddons({ page, fail, shot, innerTab }) {
   await innerTab('.editor-rules', RULES_TABS, 'addons').click();
@@ -187,6 +202,7 @@ async function passRuleMarks(pass, pane) {
       await page.keyboard.press('Escape');
       continue;
     }
+    await slotListRoom(pass);
     await chosen.first().click();
     const next = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo?.name.key);
     if (next !== 'rules.steps.label') fail(`rules: choosing a slot's entry again made the step ${next}`);
