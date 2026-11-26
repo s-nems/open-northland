@@ -147,10 +147,11 @@ export interface OpenedStage {
   readonly map: FakeMap;
   /** The player of the game's sounds over the content's sound choices. */
   readonly sounds: GameSoundPlayer;
-  /** Every trail the stage left, its label and its way back. */
+  /** Every trail the stage left, its label, its way back and whether the stage took it away. */
   readonly trails: {
     readonly label: string;
     readonly back: { readonly label: string; readonly run: () => void };
+    left: boolean;
   }[];
 }
 
@@ -183,7 +184,15 @@ export async function openRulesStage(
     openText: (text) => opens.push(`text:${text}`),
     map,
     sounds,
-    trail: (label, back) => trails.push({ label, back }),
+    trail(label, back) {
+      const entry = { label, back, left: false };
+      trails.push(entry);
+      return {
+        leave() {
+          entry.left = true;
+        },
+      };
+    },
   });
   document.body.append(stage.element);
   stage.showProblems(null);

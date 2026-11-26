@@ -109,8 +109,12 @@ export interface RulesStageDeps {
   readonly map: RulesMap;
   /** The player of the game's sounds, which a sound slot's list plays through. */
   readonly sounds: GameSoundPlayer;
-  /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage. */
-  readonly trail: (label: string, back: { readonly label: string; readonly run: () => void }) => void;
+  /** Leave the trail `label` in the status bar, whose way back `back` runs inside this stage; what it
+   *  gives takes the trail away. */
+  readonly trail: (
+    label: string,
+    back: { readonly label: string; readonly run: () => void },
+  ) => { leave(): void };
 }
 
 /** The Reguły stage. */
@@ -321,12 +325,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   }
   /** Open what `go` opens from the open rule, a thing on another tab, leaving the trail back to the rule
    *  with the keyboard where the author left it. */
+  /** The rule a trail of this stage leads back to, while the author is on another tab. */
+  let trailedFrom: { readonly rule: RuleId; readonly entry: { leave(): void } } | null = null;
   function leaveRule(go: () => boolean): void {
     const rule = selected;
     const focused = document.activeElement;
     const left = focused instanceof HTMLElement && opened.element.contains(focused) ? focused : null;
     if (!go() || rule === null) return;
-    deps.trail(list.tabs[tab], {
+    const entry = deps.trail(list.tabs[tab], {
       label: formatMessage(words.shell.trailBack, { stage: reading.title(rule) }),
       run() {
         tab = 'rules';
@@ -335,6 +341,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         else opened.focusName();
       },
     });
+    trailedFrom = { rule, entry };
   }
   /** The Reguły tab showing only the rules that give a win or a defeat, the keyboard in the list. */
   function showVerdicts(): void {
@@ -570,6 +577,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     );
   }
   function drawTabs(): void {
+    // Back on the rule the trail leads to, however the author came, the trail has said its part.
+    if (trailedFrom !== null && tab === 'rules') {
+      if (selected === trailedFrom.rule) trailedFrom.entry.leave();
+      trailedFrom = null;
+    }
     map.check();
     marks.showTab(tabMarks());
     const current = script();
@@ -827,7 +839,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     render();
     // A tool of the selection the keyboard stood on went with it.
     const from = event.target;
-    if (!(from instanceof Element) || !from.isConnected || from.closest('[hidden]') !== null) ruleList.focus();
+    if (!(from instanceof Element) || !from.isConnected || from.closest('[hidden]') !== null)
+      ruleList.focus();
   });
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step

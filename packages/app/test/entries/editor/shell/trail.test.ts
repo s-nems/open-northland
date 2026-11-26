@@ -60,7 +60,10 @@ describe('the trail', () => {
     ]);
     next?.click();
     trail.element.querySelectorAll('button')[1]?.click();
-    expect([stepped, opened]).toEqual([['next from 3', 'back'], []]);
+    // Its way back leads within a stage, which no stage change reports: taken, it leaves.
+    expect([stepped, opened, shown()]).toEqual([['next from 3', 'back'], [], null]);
+    walk(4).leave();
+    expect(shown()).toBeNull();
     trail.show('Stage Objects opened', 'rules');
     expect([shown(), next?.hidden]).toEqual(['Stage Objects openedBack to: Rules', true]);
   });

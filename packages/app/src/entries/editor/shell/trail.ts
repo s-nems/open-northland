@@ -37,6 +37,8 @@ export interface TrailEntry {
   relabel(text: string, about?: string): void;
   /** Hand the keyboard to the label, which says where the author stands. */
   focus(): void;
+  /** Take the trail away, if the entry still holds it: the author is back where it leads. */
+  leave(): void;
 }
 
 /**
@@ -98,9 +100,15 @@ export function createTrail(
     steps.push(step);
     return step;
   };
+  // The way back of its own leads within a stage, which no stage change reports.
   back.addEventListener('click', () => {
-    if (goBack !== null) goBack();
-    else if (origin !== null) openStage(origin);
+    const run = goBack;
+    if (run === null) {
+      if (origin !== null) openStage(origin);
+      return;
+    }
+    clear();
+    run();
   });
   close.addEventListener('click', clear);
   clear();
@@ -133,6 +141,9 @@ export function createTrail(
         },
         focus() {
           if (holder === own) label.focus();
+        },
+        leave() {
+          if (holder === own) clear();
         },
       };
     },

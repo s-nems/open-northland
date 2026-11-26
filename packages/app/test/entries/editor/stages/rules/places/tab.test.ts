@@ -330,6 +330,10 @@ describe('the Miejsca tab', () => {
     click(slot as Element);
     click(buttonNamed('Pokaż w zakładce Miejsca'));
     expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
+    // Back on rule #3 by its tab, not the trail's way back, the trail has said its part.
+    expect(trails.at(-1)?.left).toBe(false);
+    showTab('Reguły');
+    expect(trails.at(-1)?.left).toBe(true);
   });
 
   it('adds a point by keyboard: Enter on the banner names one at the middle of the view', async () => {
