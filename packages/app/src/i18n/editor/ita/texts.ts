@@ -85,6 +85,7 @@ export const texts = {
     noRules: 'nessuna regola',
     name: 'Nome della pagina',
     nameTip: 'Il nome con cui scegli la pagina in una regola. Il giocatore non lo vede.',
+    nameEmpty: 'Il nome non può essere vuoto: la pagina tiene quello di prima.',
     renamed: "Un'altra pagina ha già questo nome, quindi questa si chiama «{label}».",
     delete: 'Elimina',
     deleteTip: 'Elimina questa pagina dalla mappa',

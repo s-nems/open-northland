@@ -86,6 +86,7 @@ export const texts = {
     noRules: 'keine Regel',
     name: 'Name der Seite',
     nameTip: 'Unter diesem Namen wählst du die Seite in einer Regel. Der Spieler sieht ihn nie.',
+    nameEmpty: 'Der Name darf nicht leer sein: Die Seite behält ihren alten.',
     renamed: 'Eine andere Seite hat diesen Namen schon, darum heißt diese „{label}“.',
     delete: 'Löschen',
     deleteTip: 'Diese Seite aus der Karte löschen',

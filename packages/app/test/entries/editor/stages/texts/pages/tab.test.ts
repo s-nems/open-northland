@@ -135,6 +135,9 @@ describe('the Odprawy tab', () => {
     expect(model.main.script).toBe(script);
     change(nameField() as HTMLInputElement, '  ');
     expect(current()).toBe('Stara strona (2)');
+    expect(document.querySelector('.editor-pages__namenote')?.textContent).toBe(
+      'Nazwa nie może być pusta: strona zostaje przy dawnej.',
+    );
   });
 
   it('deletes a page no rule shows at once, and asks first for one that rules show', async () => {

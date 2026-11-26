@@ -77,6 +77,7 @@ export const texts = {
     noRules: '没有规则',
     name: '页面名称',
     nameTip: '在规则中选择页面时用的名称。玩家看不到它。',
+    nameEmpty: '名称不能为空：页面保留原来的名称。',
     renamed: '已有页面使用这个名称，所以这一页叫“{label}”。',
     delete: '删除',
     deleteTip: '从地图中删除这一页',

@@ -96,15 +96,28 @@ export function createPageEditor(
   let shown: PageEditorView | null = null;
   const head = element('header', 'editor-pages__head');
   const mark = element('i', 'editor-pages__mark');
+  // Under the name, what it is for; after an emptied name, that a page needs one. A line rather than a
+  // tip, which would cover the title's language tag beneath.
+  const nameNote = note(own.nameTip);
+  nameNote.classList.add('editor-pages__namenote');
+  const sayName = (refused: boolean): void => {
+    write(nameNote, refused ? own.nameEmpty : own.nameTip);
+    nameNote.dataset.refused = String(refused);
+  };
   const { control: name } = textField(
     quietTextField(element('input', 'editor-pages__name-field editor-maptext')),
     words,
     OFFERED_LABEL_CHARS,
     () => shown?.label ?? '',
-    (value) => events.rename(value),
+    (value) => {
+      const refused = value.trim() === '';
+      sayName(refused);
+      if (!refused) events.rename(value);
+    },
   );
+  name.addEventListener('input', () => sayName(false));
   setAttribute(name, 'aria-label', own.name);
-  setTip(name, own.nameTip);
+  setAttribute(name, 'aria-description', own.nameTip);
   const remove = button('on-button');
   write(remove, own.delete);
   setTip(remove, own.deleteTip);
@@ -158,7 +171,7 @@ export function createPageEditor(
 
   const uses = element('ul', 'editor-pages__uses');
   const usesNone = note(own.usesNone);
-  root.append(head, made, converted, heading(own.uses), uses, usesNone);
+  root.append(head, nameNote, made, converted, heading(own.uses), uses, usesNone);
 
   /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
   const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
@@ -194,6 +207,7 @@ export function createPageEditor(
   return {
     element: root,
     show(view) {
+      if (shown?.label !== view.label) sayName(false);
       shown = view;
       showValue(name, view.label);
       name.readOnly = !view.editable;

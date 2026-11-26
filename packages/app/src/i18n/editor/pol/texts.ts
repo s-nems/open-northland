@@ -87,6 +87,7 @@ export const texts = {
     noRules: 'bez reguł',
     name: 'Nazwa strony',
     nameTip: 'Nazwa, po której wybierasz stronę w regule. Gracz jej nie widzi.',
+    nameEmpty: 'Nazwa nie może być pusta: strona zostaje przy dawnej.',
     renamed: 'Inna strona ma już tę nazwę, więc ta nazywa się „{label}”.',
     delete: 'Usuń',
     deleteTip: 'Usuń tę stronę z mapy',

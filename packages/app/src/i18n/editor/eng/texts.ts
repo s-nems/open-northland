@@ -92,6 +92,7 @@ export const texts = {
     noRules: 'no rules',
     name: 'Page name',
     nameTip: 'The name you pick the page by in a rule. The player never sees it.',
+    nameEmpty: 'The name cannot be empty: the page keeps its old one.',
     renamed: 'Another page already has that name, so this one is called "{label}".',
     delete: 'Delete',
     deleteTip: 'Delete this page from the map',

@@ -134,7 +134,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+}
+.on-hud .editor-pages__namenote {
+  margin: 2px 0 8px 30px;
+}
+.on-hud .editor-pages__namenote[data-refused="true"] {
+  color: #ffc9b8;
 }
 .on-hud .editor-pages__head .editor-pages__mark {
   flex: none;
@@ -144,7 +149,7 @@
   min-width: 0;
   min-height: var(--editor-min-target);
   padding: 4px 6px;
-  border: 1px solid transparent;
+  border: 1px solid #ffffff1f;
   border-radius: 3px;
   background: none;
   color: var(--text-hi);
@@ -212,11 +217,13 @@
   color: var(--text);
   text-decoration: none;
 }
+/* It starts below where the tips of the list's buttons fall, under and right of the pointer. */
 .on-hud .editor-pages__empty {
   display: grid;
   justify-items: start;
   gap: 10px;
   max-width: 640px;
+  margin-top: 56px;
 }
 
 /* ---------- the preview: the game's mission book in a box of its own size ---------- */
