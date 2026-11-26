@@ -959,9 +959,12 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   „Powtarza się co 3 s…”). Adding a time condition removes the pause with a toast; removing the last
   time condition puts the default pause back.
 - „Cele misji”: „Pokaż w celach misji” with one text in the required language, its tag „PL”, written in
-  place as one undo step with the rule („tekst w celach misji”); emptying it leaves the rule without a
-  text and the text to „Nieużywane”. A rule with a text leads to its row of „Teksty reguł” („Przetłumacz
-  w Tekstach”), where its other languages are written. „Notatka”: editor only.
+  place as one undo step with the rule („tekst w celach misji”); switching it on puts the keyboard in the
+  field. While it is off, a text the rule holds stays dimmed with „Gracz nie zobaczy tego tekstu, dopóki
+  „Pokaż w celach misji” jest wyłączone.” Emptying the text leaves the rule without one and says so: „Gracz
+  nie zobaczy już celu z tej reguły. Tekst z tłumaczeniami jest teraz w „Nieużywane” w Tekstach.” Under
+  the field „Inne języki wpiszesz w Tekstach.”, and once the rule has a text „Przetłumacz w Tekstach”,
+  which opens its row of „Teksty reguł”. „Notatka”: editor only.
 - A text other places name too (converted maps share one text between many rules) says so under its
   field, the objective's and a text slot's alike: „Ten tekst jest też w 2 innych miejscach: zmiana
   zmieni je wszystkie.” with „Użyj osobnego tekstu”, which gives this place a copy of its own with its

@@ -298,6 +298,9 @@ export const rules = {
     showGoalNote: '規則等待期間，玩家會在任務書中看到這段文字。',
     goalText: '目標文字（{language}）',
     goalPlaceholder: '玩家要做什麼，例如：在海灣邊建立定居點',
+    goalHidden: '「在任務目標中顯示」關閉時，玩家看不到這段文字。',
+    goalEmptied: '玩家將不再看到這條規則的目標。這段文字及其翻譯現在位於「文本」的「未使用」中。',
+    otherLanguages: '其他語言在「文本」中填寫。',
     links: '關聯',
     linkKinds: {
       on: '啟用它的規則：',
@@ -328,7 +331,6 @@ export const rules = {
     fillGroup: '{line}：',
     groupJoiner: ' · ',
     writeInTexts: '在「文本」中翻譯',
-    writeInTextsTip: '此文字在「文本和檔案」階段中的行，其他語言都在那裡',
     shared: {
       line: anyCount('這段文字還用於另外 {count} 處：修改會同時改變所有這些地方。'),
       own: '使用單獨的文字',

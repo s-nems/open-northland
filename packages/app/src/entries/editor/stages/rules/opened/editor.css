@@ -270,6 +270,10 @@
 .on-hud :is(.editor-rule__goaltext, .editor-rule__translate) {
   margin: 4px 0;
 }
+/* An objective's text the objectives do not show: dimmed until „Pokaż w celach misji” is on. */
+.on-hud .editor-rule__goaltext[data-idle="true"] .editor-addon__line {
+  opacity: 0.6;
+}
 .on-hud .editor-rule__links {
   margin: 4px 0;
   line-height: 1.5;

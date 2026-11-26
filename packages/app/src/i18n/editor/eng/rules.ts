@@ -329,6 +329,10 @@ export const rules = {
     showGoalNote: 'The player sees this text in the mission book while the rule waits.',
     goalText: 'Objective text ({language})',
     goalPlaceholder: 'What the player has to do, for example: Build a settlement by the bay',
+    goalHidden: 'The player will not see this text while “Show in mission objectives” is off.',
+    goalEmptied:
+      'The player sees no objective from this rule any more. The text and its translations are now under “Unused” in Texts.',
+    otherLanguages: 'Other languages are written in Texts.',
     links: 'Links',
     linkKinds: {
       on: 'Switched on by:',
@@ -359,7 +363,6 @@ export const rules = {
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
     writeInTexts: 'Translate in Texts',
-    writeInTextsTip: "This text's row in the Texts and files stage, where its other languages are",
     shared: {
       line: counted(
         'This text is also in {count} other place: a change changes both.',

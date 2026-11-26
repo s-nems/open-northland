@@ -11,7 +11,7 @@ import {
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../../game/map/strings.js';
-import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
@@ -62,7 +62,8 @@ export interface RulePart {
 /**
  * „Cele misji” (UI.md "Opened rule"): „Pokaż w celach misji” and, while it is on or the rule has a
  * text there, the objective's text in the map's required language, written with the rule as one undo
- * step; a text the map has no id left for is refused with a note under the field. A text other places
+ * step; a text the map has no id left for is refused with a note under the field, an emptied one says
+ * where it went, and a text the objectives do not show waits dimmed and says so. A text other places
  * name too says so under the field and offers this rule a copy of its own. A rule with a text leads to
  * its row in Teksty i pliki, where its translations are.
  */
@@ -71,17 +72,23 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   const row = element('label', 'editor-rule__switch editor-rule__goal');
   const text = element('span', '');
   write(text, opened.showGoal);
-  const note = element('small', 'editor-rule__sub');
-  write(note, opened.showGoalNote);
-  text.append(note);
+  const sub = element('small', 'editor-rule__sub');
+  write(sub, opened.showGoalNote);
+  text.append(sub);
   const visible = createSwitch(opened.showGoal, opened.showGoalTip, (on) => {
     const rule = current();
-    if (rule !== undefined) deps.commit(setRule(deps.script(), rule.id, { setting: 'visible', value: on }));
+    if (rule === undefined) return;
+    deps.commit(setRule(deps.script(), rule.id, { setting: 'visible', value: on }));
+    // Switched on, the objective's text is what the author writes next.
+    if (on) goal.element.focus();
   });
   visible.element.dataset.focus = VISIBLE_KEY;
   row.append(text, visible.element);
 
-  const refusal = createNote();
+  /** What the field says of the text: a refusal, or that an emptied text left the objectives. */
+  const note = createNote();
+  /** The rule whose text the author emptied, whose field stays while the rule is open. */
+  let emptied: RuleId | null = null;
   const label = formatMessage(opened.goalText, { language: bcp47Tag(deps.language()).toUpperCase() });
   const goal = textControl<Rule>({
     key: GOAL_KEY,
@@ -95,56 +102,71 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     },
     open: () => true,
     waits: '',
-    note: refusal,
+    note,
     emptied: null,
     write(typed) {
       const rule = current();
       if (rule === undefined) return;
       const edit = setGoalText(deps.script(), deps.strings(), rule.id, deps.language(), typed);
       if (edit.refused !== null) {
-        refusal.say(deps.words.shell.noFreeId);
+        note.say(deps.words.shell.noFreeId);
         return;
       }
-      setHidden(refusal.element, true);
+      const unlinked = rule.goalText !== undefined && typed.trim() === '';
+      if (unlinked) emptied = rule.id;
       deps.commitText(edit);
+      if (unlinked) note.say(opened.goalEmptied);
+      else setHidden(note.element, true);
     },
   });
   goal.element.dataset.focus = GOAL_KEY;
-  const goalField = field(label, goal.element, null, refusal).element;
+  const goalField = field(label, goal.element, null, note).element;
   goalField.classList.add('editor-rule__goaltext');
+  const unseen = element('p', 'editor-note');
+  write(unseen, opened.goalHidden);
   const shared = createSharedTextLine(opened.shared, () => {
     const rule = current();
     if (rule === undefined) return;
     const edit = ownText(deps.script(), deps.strings(), { rule: rule.id, at: 'goal' });
-    if (edit.refused !== null) refusal.say(deps.words.shell.noFreeId);
+    if (edit.refused !== null) note.say(deps.words.shell.noFreeId);
     else deps.commitText(edit);
     // The line goes with the shared text; the keyboard stays with the objective.
     goal.element.focus();
   });
-  goalField.append(shared.element);
+  goalField.append(unseen, shared.element);
 
   const toTexts = button('editor-link');
   toTexts.dataset.focus = TEXTS_KEY;
   write(toTexts, opened.writeInTexts);
-  setTip(toTexts, opened.writeInTextsTip);
   toTexts.addEventListener('click', () => {
     const shown = current()?.goalText;
     if (shown !== undefined) deps.openText(shown, () => toTexts.focus());
   });
-  const translations = element('p', 'editor-rule__translate');
-  translations.append(toTexts);
+  const translations = element('p', 'editor-note editor-rule__translate');
+  const others = element('span', '');
+  write(others, opened.otherLanguages);
+  translations.append(others, ' ', toTexts);
   let shownRule: RuleId | null = null;
   return {
     elements: [sectionHeading(opened.objectives), row, goalField, translations],
     update(rule) {
       visible.update(rule.visible, true);
-      // A refusal belongs to the rule it was said for.
-      if (rule.id !== shownRule) setHidden(refusal.element, true);
+      // A note belongs to the rule it was said for.
+      if (rule.id !== shownRule) {
+        setHidden(note.element, true);
+        emptied = null;
+      }
       shownRule = rule.id;
       goal.show(rule, true);
       shared.show(rule.goalText === undefined ? 0 : deps.reading.places(rule.goalText));
-      setHidden(goalField, !rule.visible && rule.goalText === undefined);
-      setHidden(translations, rule.goalText === undefined);
+      const held = rule.goalText !== undefined;
+      const asked = rule.visible || held || emptied === rule.id;
+      // A text the objectives do not show waits, dimmed, saying so.
+      goalField.dataset.idle = String(!rule.visible && held);
+      setHidden(unseen, rule.visible || !held);
+      setHidden(goalField, !asked);
+      setHidden(translations, !asked);
+      setHidden(toTexts, !held);
     },
   };
 }

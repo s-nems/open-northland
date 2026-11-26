@@ -307,8 +307,11 @@ describe('the opened rule', () => {
     click(ruleRow(2));
     expect(control('goalText')?.closest<HTMLElement>('.editor-addon__field')?.hidden).toBe(true);
     click(control('visible') as Element);
-    expect(control('goalTexts')?.closest('p')?.hidden).toBe(true);
+    // Switched on, the keyboard is in the new field; the way to the texts waits for a text.
     const field = control('goalText') as HTMLInputElement;
+    expect(document.activeElement).toBe(field);
+    expect(control('goalTexts')?.closest('p')?.textContent).toContain(words.rules.opened.otherLanguages);
+    expect(control('goalTexts')?.hidden).toBe(true);
     expect(field.closest('.editor-addon__field')?.textContent).toContain('Tekst celu (PL)');
     field.focus();
     field.value = ' Zbuduj osadę ';
@@ -370,6 +373,29 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[1]?.actions[0]).toMatchObject({ text: 't1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.ownText');
     expect([line()?.hidden, document.activeElement]).toEqual([true, control('goalText')]);
+  });
+
+  it('dims a text the objectives do not show, saying so, and says where an emptied text went', async () => {
+    const { model, words } = await openRulesStage();
+    click(ruleRow(4));
+    const field = control('goalText') as HTMLInputElement;
+    const box = field.closest<HTMLElement>('.editor-rule__goaltext');
+    const said = () =>
+      [...(box?.querySelectorAll<HTMLElement>('.editor-note, .editor-addon__note') ?? [])]
+        .filter((line) => !line.hidden)
+        .map((line) => line.textContent);
+    click(control('visible') as Element);
+    expect([box?.dataset.idle, said()[0]]).toEqual(['true', words.rules.opened.goalHidden]);
+    field.focus();
+    field.value = ' ';
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[3]?.goalText).toBeUndefined();
+    // The field stays with the keyboard in it, saying what the player sees now.
+    expect([box?.hidden, document.activeElement, said()]).toEqual([
+      false,
+      field,
+      [words.rules.opened.goalEmptied],
+    ]);
   });
 
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {

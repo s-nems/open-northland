@@ -298,6 +298,9 @@ export const rules = {
     showGoalNote: '规则等待期间，玩家会在任务书中看到这段文字。',
     goalText: '目标文字（{language}）',
     goalPlaceholder: '玩家要做什么，例如：在海湾边建立定居点',
+    goalHidden: '“在任务目标中显示”关闭时，玩家看不到这段文字。',
+    goalEmptied: '玩家将不再看到这条规则的目标。这段文字及其翻译现在位于“文本”的“未使用”中。',
+    otherLanguages: '其他语言在“文本”中填写。',
     links: '关联',
     linkKinds: {
       on: '启用它的规则：',
@@ -328,7 +331,6 @@ export const rules = {
     fillGroup: '{line}：',
     groupJoiner: ' · ',
     writeInTexts: '在“文本”中翻译',
-    writeInTextsTip: '此文字在“文本和文件”阶段中的行，其他语言都在那里',
     shared: {
       line: anyCount('这段文字还用于另外 {count} 处：修改会同时改变所有这些地方。'),
       own: '使用单独的文字',

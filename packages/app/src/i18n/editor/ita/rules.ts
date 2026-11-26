@@ -332,6 +332,11 @@ export const rules = {
     showGoalNote: 'Il giocatore vede questo testo nel libro della missione finché la regola aspetta.',
     goalText: "Testo dell'obiettivo ({language})",
     goalPlaceholder: 'Cosa deve fare il giocatore, per esempio: Costruisci un insediamento sulla baia',
+    goalHidden:
+      'Il giocatore non vedrà questo testo finché «Mostra negli obiettivi della missione» è spento.',
+    goalEmptied:
+      'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in Testi.',
+    otherLanguages: 'Le altre lingue si scrivono in Testi.',
     links: 'Collegamenti',
     linkKinds: {
       on: 'La attivano:',
@@ -363,7 +368,6 @@ export const rules = {
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
     writeInTexts: 'Traduci in Testi',
-    writeInTextsTip: 'La riga di questo testo nella fase Testi e file, dove sono le sue altre lingue',
     shared: {
       line: counted(
         'Questo testo è anche in {count} altro punto: una modifica li cambia entrambi.',
