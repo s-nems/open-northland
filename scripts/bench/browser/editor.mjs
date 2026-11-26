@@ -320,14 +320,20 @@ async function measureStrokes(page) {
     await page.keyboard.press(row.key);
     // The sixth ground of the palette, one the middle of a map seldom holds already.
     if (row.key === 'b') await page.locator('.editor-palette__groups .editor-swatch').nth(5).click();
-    const { spacing, steps } = await page.evaluate(async (size) => {
-      const { stampSpacing } = await import('/src/entries/editor/stages/terrain/path.ts');
-      const { steppedSize } = await import('/src/entries/editor/stages/terrain/options.ts');
-      const smallest = steppedSize(0, -1);
-      let steps = 0;
-      for (let at = smallest; at < size; at = steppedSize(at, 1)) steps++;
-      return { spacing: stampSpacing(size), steps, smallest };
-    }, row.size);
+    if (row.swatch !== undefined)
+      await page.locator('.editor-tints__grid .editor-swatch').nth(row.swatch).click();
+    // A road's width counts nodes from one, a brush's size cells in its steps.
+    const { spacing, steps } =
+      row.roadWidth !== undefined
+        ? { spacing: 1, steps: row.roadWidth - 1 }
+        : await page.evaluate(async (size) => {
+            const { stampSpacing } = await import('/src/entries/editor/stages/terrain/path.ts');
+            const { steppedSize } = await import('/src/entries/editor/stages/terrain/options.ts');
+            const step = (at, direction) => steppedSize({ tool: 'ground', size: at }, direction).size;
+            let steps = 0;
+            for (let at = step(0, -1); at < size; at = step(at, 1)) steps++;
+            return { spacing: stampSpacing(size), steps };
+          }, row.size ?? 1);
     await page.evaluate(() => document.activeElement?.blur());
     for (let press = 0; press < 20; press++) await page.keyboard.press('[');
     for (let press = 0; press < steps; press++) await page.keyboard.press(']');
@@ -355,7 +361,7 @@ async function measureStrokes(page) {
       let startedAt = 0;
       let ending = false;
       const stopModel = model.listen((change) => {
-        if (change.kind === 'cells') stamped = true;
+        if (change.kind !== 'names') stamped = true;
       });
       const channel = new MessageChannel();
       channel.port1.onmessage = () => {
@@ -427,7 +433,7 @@ async function measureStrokes(page) {
     const stamp = strokeSummary(probe.stampMs, dragMs);
     const report = {
       name: row.name,
-      size: row.size,
+      size: row.size ?? row.roadWidth ?? null,
       spacing,
       stamp,
       withFrame: strokeSummary(probe.withFrameMs, dragMs),
@@ -435,7 +441,10 @@ async function measureStrokes(page) {
       endTaskMs: probe.endTaskMs,
       endToIdleMs,
       longTasks: { count: probe.longTasks.length, maxMs: Math.max(0, ...probe.longTasks) },
-      valid: !probe.hidden && stamp.stamps > 1 && !overloaded(loadAtStart, loadAtEnd),
+      valid:
+        !probe.hidden &&
+        (row.area === true ? probe.endTaskMs !== null : stamp.stamps > 1) &&
+        !overloaded(loadAtStart, loadAtEnd),
       loadAtStart,
       loadAtEnd,
     };

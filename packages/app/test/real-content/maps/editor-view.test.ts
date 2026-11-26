@@ -7,11 +7,25 @@ import {
   PLACEMENT_STRIDE,
   type TerrainEntities,
 } from '@open-northland/data';
-import { transitionRef } from '@open-northland/data/map-format';
+import {
+  encodeTerrain,
+  ScriptDocument,
+  TerrainDocument,
+  transitionRef,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
-import { type BrushTool, beginBrushStroke, brushFootprint } from '@open-northland/editor/terrain';
+import {
+  type BrushTool,
+  beginBrushStroke,
+  beginRoadStroke,
+  brushFootprint,
+  commitWeather,
+  roadFootprint,
+  withWeatherArea,
+} from '@open-northland/editor/terrain';
 import {
   type MapObjectSprite,
   makeBrightnessField,
@@ -21,6 +35,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
+  decodeTerrainDocument,
   lowerMapScript,
   lowerMapTerrain,
   mapContentNamesOf,
@@ -31,7 +46,9 @@ import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
 import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
 import { groundRulesOf, loadMapModel } from '../../../src/entries/editor/view/scene.js';
+import { buildEditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
+import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest, servedTerrain } from '../helpers.js';
@@ -79,6 +96,12 @@ const STROKE_CELLS = 11;
 /** The brush every tool paints with, and how far apart the tools' strokes lie, in cells. */
 const BRUSH = { size: 7, shape: 'circle' } as const;
 const BRUSH_STROKES_APART = 5;
+/** The tint, the road and the weather area the tools' test lays at the map's middle. */
+const TINT_ENTRY = 37;
+const ROAD_WIDTH_NODES = 3;
+const ROAD_NODES = 12;
+const WEATHER_NODES = 20;
+const WEATHER_DENSITY = 4000;
 
 interface Sample {
   readonly ir: ContentIr;
@@ -368,6 +391,89 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       placements.undo();
       placements.undo();
       await expectAsLoaded();
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+
+  it.each(SAMPLE_MAPS)(
+    '%s: plays a tint, a road and a weather area as the edited documents load, and undoes them byte for byte',
+    async (mapId) => {
+      const { ir, model } = await openSample(mapId);
+      const terrain = model.main.terrain;
+      const { merge } = await loadContentUnderTest();
+      const content = { ir, content: merge.content };
+      const texts = () => ({
+        terrain: writeMapDocument(TerrainDocument, encodeTerrain(decodedTerrainOf(terrain))),
+        script: writeMapDocument(ScriptDocument, model.main.script),
+      });
+      const original = texts();
+      const lowered = () =>
+        lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+      // The view's world: the whole terrain once, then what each edit changed, as its worker gets them.
+      const outbox = createTerrainOutbox(model);
+      const build = createEditorWorldBuilder(content);
+      const posted = () => {
+        const post = outbox.take();
+        return build({ terrain: post === null ? null : structuredClone(post), ...lowered() });
+      };
+      posted();
+
+      const rules = groundRulesOf(ir);
+      const history = createHistory();
+      const { width, height } = terrain;
+      const column = Math.floor(width / 2);
+      const row = Math.floor(height / 2);
+      const tint = beginBrushStroke(
+        model,
+        history,
+        rules,
+        { kind: 'tint', entry: TINT_ENTRY, landOnly: true },
+        { protectHandPicked: true },
+        STEP.name,
+      );
+      const brush = brushFootprint(BRUSH, width, height);
+      tint.stamp(brush.stamp(column, row));
+      tint.stamp(brush.stamp(column + 1, row + 1));
+      tint.end();
+      const road = beginRoadStroke(model, history, rules, 'lay', STEP.name);
+      const nodes = roadFootprint(ROAD_WIDTH_NODES, width, height);
+      for (let step = 0; step < ROAD_NODES; step++)
+        road.stamp(nodes.stamp(2 * column - step, 2 * row + step));
+      road.end();
+      const area = {
+        weather: 'snow' as const,
+        min: { hx: 2 * column - WEATHER_NODES, hy: 2 * row - WEATHER_NODES },
+        max: { hx: 2 * column + WEATHER_NODES, hy: 2 * row + WEATHER_NODES },
+        density: WEATHER_DENSITY,
+      };
+      commitWeather(model, history, (script) => withWeatherArea(script, terrain, area), STEP.name);
+      const edited = texts();
+      expect(edited.terrain).not.toBe(original.terrain);
+      expect(edited.script).not.toBe(original.script);
+
+      // A full load of the edited documents, as the game reads their text.
+      const map = lowerMapTerrain(decodeTerrainDocument(JSON.parse(edited.terrain)), ir);
+      const script = lowerMapScript(ScriptDocument.parse(JSON.parse(edited.script)), ir, {
+        strings: model.main.strings,
+        meta: model.meta,
+      });
+      const loaded = buildEditorWorld({ map, ...script, ir, content: merge.content }).world;
+      const shown = posted();
+      expect(shown).toEqual(loaded);
+      // The tint lane the scene lights the ground by, the road the walk graph holds and the weather
+      // the mission starts with.
+      expect(Array.from(loaded.landscapeEdits.tints)).toEqual(Array.from(terrain.lanes.tints));
+      expect(loaded.landscapeEdits.tints).toContain(TINT_ENTRY);
+      const laid = loaded.snapshot.entities.flatMap((entity) => {
+        const shard = entity.components.RoadShard as { readonly nodes?: readonly number[] } | undefined;
+        return shard?.nodes ?? [];
+      });
+      expect(laid.length).toBeGreaterThan(0);
+      expect(laid.every((node) => terrain.lanes.roads[node] === 1)).toBe(true);
+      expect(script.script?.weather).toContainEqual(area);
+
+      while (history.undo() !== null);
+      expect(texts()).toEqual(original);
     },
     SAMPLE_TIMEOUT_MS,
   );

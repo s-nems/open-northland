@@ -1,6 +1,6 @@
-// The Teren stage's part of the editor pass: a brush armed, a stroke of ground and one of height each
-// undone and redone in the model, Space grabbing the view after a slider was touched, and the keyboard
-// kept off the page body.
+// The Teren stage's part of the editor pass: a brush armed, a stroke of ground, of height, of tint and
+// of road and a weather area drawn, each undone and redone in the model, Space grabbing the view after a
+// slider was touched, and the keyboard kept off the page body.
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -9,6 +9,16 @@ const DRAG_PX = { x: 90, y: 30 };
 const DRAG_STEPS = 6;
 /** The grounds tried in turn until one changes the ground under the stroke: places in the palette. */
 const GROUND_TRIES = [5, 0, 12];
+/** The tint the pass paints with: a place in the tint palette. */
+const TINT_SWATCH = 40;
+/** Where a road stroke starts, as shares of the view, tried in turn until one lays road on land. */
+const ROAD_TRIES = [
+  { x: 0.5, y: 0.5 },
+  { x: 0.3, y: 0.3 },
+  { x: 0.7, y: 0.7 },
+];
+/** A weather area's corners as shares of the view. */
+const AREA_CORNERS = { from: { x: 0.35, y: 0.3 }, to: { x: 0.6, y: 0.6 } };
 
 /** A hash of a terrain lane as the model holds it. */
 const laneHash = (lane) => {
@@ -25,6 +35,11 @@ const laneIs = ({ lane, after, want }) => {
   for (let at = 0; at < values.length; at++) hash = (Math.imul(hash, 31) + values[at]) | 0;
   return (hash === after) === want;
 };
+
+/** Whether the map holds `after` weather areas, as `want` says. Self-contained: it runs in the page. */
+const areasAre = ({ after, want }) =>
+  (window.__opennorthlandEditor.model.main.script.start.weather.length === after) === want;
+const areaCount = () => window.__opennorthlandEditor.model.main.script.start.weather.length;
 
 const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
@@ -78,6 +93,59 @@ export async function passBrushes(pass) {
     await shot('terrain-height');
     await undoRedo(pass, 'terrain: a height stroke', 'terrain', laneIs, { lane: 'elevation', after: raised });
   }
+
+  // A stroke of „Barwa” with a swatch of the table.
+  await page.keyboard.press('c');
+  if ((await pressed()) !== 'tint') fail('terrain: the letter C does not arm „Barwa”');
+  const tints = await page.evaluate(laneHash, 'tints');
+  await page.locator('.editor-tints__grid .editor-swatch').nth(TINT_SWATCH).click();
+  await drag(page, centre);
+  const tinted = await page.evaluate(laneHash, 'tints');
+  if (tinted === tints) fail('terrain: a stroke of „Barwa” changed no tint');
+  else {
+    await keyboardStays(page, fail, 'terrain: a tint stroke');
+    await shot('terrain-tint');
+    await undoRedo(pass, 'terrain: a tint stroke', 'terrain', laneIs, { lane: 'tints', after: tinted });
+  }
+
+  // A stroke of „Droga”, where a place of the view holds land.
+  await page.keyboard.press('a');
+  if ((await pressed()) !== 'road') fail('terrain: the letter A does not arm „Droga”');
+  const roads = await page.evaluate(laneHash, 'roads');
+  let laid = roads;
+  for (const share of ROAD_TRIES) {
+    await drag(page, { x: view.x + view.width * share.x, y: view.y + view.height * share.y });
+    laid = await page.evaluate(laneHash, 'roads');
+    if (laid !== roads) break;
+  }
+  if (laid === roads) fail('terrain: a stroke of „Droga” laid no road');
+  else {
+    await keyboardStays(page, fail, 'terrain: a road stroke');
+    await idle(page);
+    await shot('terrain-road');
+    await undoRedo(pass, 'terrain: a road stroke', 'terrain', laneIs, { lane: 'roads', after: laid });
+  }
+
+  // A weather area drawn with „Obszar pogody”.
+  await page.keyboard.press('p');
+  if ((await pressed()) !== 'weather') fail('terrain: the letter P does not arm „Obszar pogody”');
+  const areas = await page.evaluate(areaCount);
+  const corner = (share) => ({ x: view.x + view.width * share.x, y: view.y + view.height * share.y });
+  const from = corner(AREA_CORNERS.from);
+  const to = corner(AREA_CORNERS.to);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: DRAG_STEPS });
+  await page.mouse.up();
+  await frames(page);
+  if ((await page.evaluate(areaCount)) !== areas + 1) fail('terrain: a drag of „Obszar pogody” made no area');
+  else {
+    await keyboardStays(page, fail, 'terrain: a weather area');
+    await idle(page);
+    await shot('terrain-weather');
+    await undoRedo(pass, 'terrain: a weather area', 'terrain', areasAre, { after: areas + 1 });
+  }
+  await page.keyboard.press('b');
 
   // Space + drag after a slider was touched grabs the view and paints nothing.
   const slider = page.locator('.editor-slider input:visible').first();

@@ -39,13 +39,14 @@ export function unitEditSummary(times) {
 
 /**
  * The stroke rows: a drag of `stamps` stamps over `dragMs` at the map's middle, a tool by its key and a
- * brush width in cells, the widths of radius 5 and of the widest brush. A stamp is held to the map
- * editor plan's target for its page-thread time, and the drag's frame intervals to the plan's p95. The
- * drag goes back and forth across `spanPx` of the view at zoom `zoom`. A row that `keeps` its stroke
- * leaves it for the rows after it: the wide ground stroke lays land under the height and water rows,
- * so they measure the same ground whatever the map holds there. A `diagonal` row drags from corner to
- * corner of the view instead, so its stroke's box is as large as a stroke's gets and its end pays
- * what is done over that box.
+ * brush width in cells, the widths of radius 5 and of the widest brush; „Droga” by its width in nodes,
+ * the widest. A stamp is held to the map editor plan's target for its page-thread time, and the drag's
+ * frame intervals to the plan's p95. The drag goes back and forth across `spanPx` of the view at zoom
+ * `zoom`. A row that `keeps` its stroke leaves it for the rows after it: the wide ground stroke lays
+ * land under the height and water rows, so they measure the same ground whatever the map holds there.
+ * A `diagonal` row drags from corner to corner of the view instead, so its stroke's box is as large as
+ * a stroke's gets and its end pays what is done over that box. A `swatch` row picks that place of the
+ * tint palette first. The `area` row drags a weather area, which changes the map once, at its end.
  */
 export const STROKE = {
   stamps: 30,
@@ -61,6 +62,10 @@ export const STROKE = {
     { name: 'height, radius 12', key: 'r', size: 25, keeps: false },
     { name: 'water, radius 5', key: 'w', size: 11, keeps: false },
     { name: 'height, radius 5, long diagonal', key: 'r', size: 11, keeps: false, diagonal: true },
+    { name: 'tint, radius 5', key: 'c', size: 11, keeps: false, swatch: 40 },
+    { name: 'tint, radius 12', key: 'c', size: 25, keeps: false, swatch: 40 },
+    { name: 'road, width 3', key: 'a', roadWidth: 3, keeps: false },
+    { name: 'weather area', key: 'p', keeps: false, area: true, diagonal: true },
   ],
 };
 
