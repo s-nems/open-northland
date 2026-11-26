@@ -953,10 +953,16 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   +1”. A player is a colour chip with the number and no name. Every catalogue entry has a short
   sentence; the full sentence is the row's tooltip. From 1800 px a row has two lines: name and tags,
   then the full sentence. Target: 12 rule rows visible at 1366 x 768 with the ending line folded.
-- Tags: repeat glyph, „cel”, „wył. na starcie”, „pominięta” (dashed), a warning count in a square.
-- Folders are one level, sticky headers with a count and a warning count, in run order.
-- Search matches names, sentences, goal texts, notes, script names and `#n`; `#41` alone opens exactly
-  that rule, a bare number also matches texts.
+- Tags: repeat glyph, „cel”, „cel bez tekstu” (warning edge: the player sees nothing of the rule),
+  „wył. na starcie”, „pominięta” (dashed), a warning count in a square.
+- Folders are one level, sticky headers with a count and a warning count, in run order. A heading's
+  pen (F2) puts its name in a field, its bin (Delete) removes the folder after a dialog while it holds
+  rules, which join the folder before it so no number changes. „Nowy folder” puts the keyboard in the
+  new folder's name; moving rules to a folder says the numbers they take.
+- Search matches names, sentences, goal texts, notes, script names and `#n` as one phrase, a number at
+  its start only from a number's first digit („gracz 3” finds „gracz 3” and „gracz 30”, not „13”); each
+  row shows where it matched, the phrase marked. `#41` alone opens exactly that rule, a bare number
+  also matches texts.
 - „Filtry” is a popover: toggles „Włączone na starcie”, „Wyłączone na starcie”, „Powtarzane”, „Cele
   misji”, „Z uwagami”, „Pominięte”, „Nieużywane”, and „Które używają”, a search-as-you-type field over
   players, points, areas and groups. The button shows the count of active filters.
@@ -1039,14 +1045,17 @@ Entries the game does not run are absent; the foot says how many.
 
 ### Points, areas, groups, recipes
 
-- „Miejsca”: „Dodaj punkt”, „Dodaj obszar”, „Dodaj kwadrat”, lists with position, range or half side
-  and „14 reguł” or „bez reguł”. Detail: name, x, y and range in hexes (drawn while typed), „Wskaż na mapie od nowa”, „Usuń”
+- „Miejsca”, „Grupy” and „Trybuty i sygnały” are each one scrolling list of their kinds under
+  headings, a search over names and details and the add buttons over it. „Miejsca”: „Dodaj punkt”,
+  „Dodaj obszar”, „Dodaj kwadrat”, rows with position, range or half side, a place without a name
+  titled by where it lies, and „14 reguł” or „bez reguł”. Detail: name, x, y and range in hexes (drawn while typed), „Wskaż na mapie od nowa”, „Usuń”
   (a dialog lists the users), and „Używają go reguły”: a button „Pokaż te reguły na liście (14)” that
   filters the rule list, then one link per rule with the sentence fragment that names the place.
 - „Grupy”: people, buildings, vehicles, animals, each a list. A group with nobody on the map reads
   „pusta na starcie, zapełniają ją reguły”. „Wskaż na mapie” arms member picking until Esc; „Usuń wszystkich z grupy”;
   the script number sits under „Dla wprawnych”.
-- „Trybuty i sygnały”: two lists, each with „Dodaj” and „14 reguł” or „bez reguł”. A tribute's detail
+- „Trybuty i sygnały”: two lists, each with „Dodaj” and „14 reguł” or „bez reguł”; a tribute without a
+  name is titled by the goods its lines ask. A tribute's detail
   is its name and the form of RULES.md section 4 "Tributes and signals"; a signal's detail is its name,
   the rules that send it and the computer conditions that wait for it, as links.
 - „Gotowe reguły”: „Odprawa na start”, „Fale ataków”, „Cel z nagrodą” (nine more planned). A form, a

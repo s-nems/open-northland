@@ -786,6 +786,14 @@ match-end setting. Produces the recipe pictures.
   the rule's own index, `skip` to a rule that does nothing and keeps the next rule's index, and
   `require` to its `successfullif` code; a `MissionWon` or `MissionFailed` is found in the lowered
   program as before.
+- From M6-10: the ending line stands over the Reguły tabs (`stages/rules/ending-line.ts`): the choice
+  as the Gracze stage words it, and under „Własne reguły” the count of rules that declare a win or a
+  defeat with „Pokaż je”, which turns on the filter „Wygrana i porażka” (`declaresVerdict` in
+  `stages/rules/query.ts`); replace the choice's text with the select, keep the rest. „Zmień w
+  Regułach” calls `RulesStage.showEnding`. The importer now reads a skirmish whose rules name
+  `MissionWon` or `MissionFailed` without a goods or inhabitants row as `ownRules`, as the game adds
+  no last-one-standing row then: over the corpus `readEnding` reads `ownRules` on 29 skirmishes (11
+  by their table, 18 by their rules) and `eliminate` on 16.
 
 #### M6-10 Rules stage on real maps (medium)
 Goal: an author can read and change the rules of a converted map with hundreds of rules and

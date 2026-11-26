@@ -349,21 +349,26 @@ checkout through the editor on real maps, one fresh headless Chromium page per m
 would. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
-after a kind found by search was placed, and places nothing, takes the wall's kind and owner back with Alt + click and has a click of a tree on
-water refused without a step, rests the pointer on a rule's row until its sentence shows as the
-tooltip, opens every add-on form, chooses a place
-in „Miejsca” and finds the mark of a rule that names it on that node of the map, renames a player and
-changes its control, renames the rule, writes a text of the table with End, typing and Enter and
-checks the next cell stays in view, writes a paragraph of a converted briefing page and checks the
-page keeps every other block, picture and view of the map through the edit, its undo and its redo,
-uploads a picture, undoes and redoes each (after Esc in a cell too), chooses a slot's entry again and
-checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the trail's way back, and undoes back
-across stages to the rule's name. A map fails on any check
-that does not hold, the keyboard falling to the page body, or an error the page logs. It prints when
-each loading step began, the open time and the time each stage took to open, and leaves a screenshot
-of every step and `report.json` under `--shots` (default `bench-out/editor-pass/`). A map that makes
-no end within six minutes stops the run with the partial report and the step it stopped at. It
-needs local content, so it never runs in CI.
+after a kind found by search was placed, and places nothing, takes the wall's kind and owner back with
+Alt + click and has a click of a tree on water refused without a step, rests the pointer on a rule's
+row until its sentence shows as the tooltip, searches a „gracz n” phrase and checks every row it
+leaves marks it, names a new folder and undoes it, checks the ending line's „Pokaż je” lists the rules
+that give a win or a defeat, opens every add-on form, checks „Miejsca” takes the column and its search
+finds a place by where it lies, finds the mark of a rule that names that place on its node of the map,
+renames a player and changes its control, renames the rule, checks a slot's list keeps five entries in
+view and a slot is named by what it is, follows the rule's „Używa:” link and the trail back to it,
+opens a rule shown in the mission objectives without a text and one whose text starts with „@” and
+checks each says what the player sees, flips a line's flag by its named chip and undoes it, writes a
+text of the table with End, typing and Enter and checks the next cell stays in view, writes a
+paragraph of a converted briefing page and checks the page keeps every other block, picture and view
+of the map through the edit, its undo and its redo, uploads a picture, undoes and redoes each (after
+Esc in a cell too), chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w
+Regułach” and the trail's way back, and undoes back across stages to the rule's name. A map fails on
+any check that does not hold, the keyboard falling to the page body, or an error the page logs. It
+prints when each loading step began, the open time and the time each stage took to open, and leaves a
+screenshot of every step and `report.json` under `--shots` (default `bench-out/editor-pass/`). A map
+that makes no end within six minutes stops the run with the partial report and the step it stopped
+at. It needs local content, so it never runs in CI.
 
 `--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
 files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the
