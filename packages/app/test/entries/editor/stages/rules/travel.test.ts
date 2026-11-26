@@ -1,0 +1,94 @@
+import type { RuleId } from '@open-northland/data/map-format';
+import { createHistory } from '@open-northland/editor/history';
+import {
+  addLine,
+  commitScriptAndTextsEdit,
+  commitScriptEdit,
+  scriptIndex,
+  setGoalText,
+  setRule,
+} from '@open-northland/editor/rules';
+import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
+import { describe, expect, it } from 'vitest';
+import { openWithScript, rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
+import { changedByStep, createStepWatch } from '../../../../../src/entries/editor/stages/rules/travel.js';
+
+/** The fixture's rules with a watch on every change of the main map's documents, and what the last
+ *  step changed as an undo or redo leaves it. */
+function watched() {
+  const { model } = openWithScript(rulesScript());
+  const history = createHistory();
+  const scope = model.main;
+  const index = scriptIndex(scope);
+  const watch = createStepWatch(scope, history);
+  model.listen((change) => {
+    if (change.kind === 'document' && change.subMap === null) watch.heard();
+  });
+  const changed = () => changedByStep(watch.before(), scope, index);
+  const rename = (rule: RuleId, label: string) =>
+    commitScriptEdit(model, history, null, setRule(scope.script, rule, { setting: 'label', value: label }));
+  const goal = (rule: RuleId, text: string) =>
+    commitScriptAndTextsEdit(
+      model,
+      history,
+      null,
+      setGoalText(scope.script, scope.strings, rule, 'pol', text),
+    );
+  return { model, history, scope, changed, rename, goal };
+}
+
+describe('what an undo or redo of the last step changed in the rules', () => {
+  it('names the rule and the line or objective of the step undone or redone, not an older one', () => {
+    const { model, history, scope, changed, rename, goal } = watched();
+    goal('r2', 'Zbuduj osadę');
+    rename('r1', 'Start');
+    commitScriptEdit(
+      model,
+      history,
+      null,
+      addLine(scope.script, 'r3', { list: 'actions', line: { op: 'MissionWon', player: 0 } }),
+    );
+    // A text-only step: r2 keeps its text id, its record changes.
+    goal('r2', 'Zbuduj gród');
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+    history.redo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+    history.undo();
+    history.undo();
+    // The line that went names the line before it.
+    expect(changed()).toEqual({ id: 'r3', focus: { list: 'actions', at: 1 } });
+    history.undo();
+    expect(changed()).toEqual({ id: 'r1', focus: null });
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+  });
+
+  it('reads a step of another stage, and a history a new edit cut after an undo', () => {
+    const { model, history, changed, rename } = watched();
+    // „Teksty reguł” writes t1, which r2's tribute line names first.
+    const entry = mapTexts(model).entryOf({ kind: 'record', subMap: null, text: 't1' });
+    if (entry === undefined) throw new Error('no text t1');
+    commitTextEdit(model, history, setText(model, entry, 'eng', 'Welcome'));
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: { list: 'actions', at: 0 } });
+    rename('r1', 'Start');
+    history.undo();
+    rename('r5', 'Pogoda');
+    history.undo();
+    expect(changed()).toEqual({ id: 'r5', focus: null });
+    // The map's name names no rule.
+    const title = mapTexts(model).entryOf({ kind: 'title' });
+    if (title === undefined) throw new Error('no title');
+    commitTextEdit(model, history, setText(model, title, 'pol', 'Fiord'));
+    history.undo();
+    expect(changed()).toBeNull();
+  });
+
+  it('puts the keyboard on „Pokaż w celach misji” for a step that switched it', () => {
+    const { model, history, scope, changed } = watched();
+    commitScriptEdit(model, history, null, setRule(scope.script, 'r2', { setting: 'visible', value: true }));
+    history.undo();
+    expect(changed()).toEqual({ id: 'r2', focus: 'visible' });
+  });
+});
