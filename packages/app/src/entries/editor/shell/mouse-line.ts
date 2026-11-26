@@ -11,6 +11,13 @@ export interface ToolHint {
   readonly does: string;
 }
 
+/** What a stage's tool does with the mouse and the keys, for the status bar. */
+export interface ToolMouse {
+  /** What the left button does. */
+  readonly left: string;
+  readonly keys: readonly ToolHint[];
+}
+
 /** The hints that hold whatever the stage: moving the view and zooming. */
 function constantHints(words: EditorMessages['shell']['mouse']): readonly ToolHint[] {
   return [

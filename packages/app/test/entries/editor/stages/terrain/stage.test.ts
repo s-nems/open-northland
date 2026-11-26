@@ -12,11 +12,9 @@ import {
 } from '../../../../../../editor/test/support/ground.js';
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
 import type { Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
-import {
-  createTerrainStage,
-  type ToolMouse,
-} from '../../../../../src/entries/editor/stages/terrain/stage.js';
+import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy } from '../../../../support/keyboard-focus.js';
 

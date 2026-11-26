@@ -29,7 +29,7 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
-import { createTerrainStage, type ToolMouse } from '../stages/terrain/stage.js';
+import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
@@ -44,6 +44,7 @@ import type { PaneState } from './layout.js';
 import { shownMapText } from './map-text.js';
 import { problemSummary, type StageMark, stageMark } from './marks.js';
 import { createEditorMinimap } from './minimap.js';
+import type { ToolMouse } from './mouse-line.js';
 import { createStagePanels } from './panels.js';
 import { createPopover, type Popover } from './popover.js';
 import type { CursorPosition } from './position.js';

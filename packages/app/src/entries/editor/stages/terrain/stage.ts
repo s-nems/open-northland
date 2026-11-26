@@ -20,7 +20,7 @@ import type { Tile } from '../../../../view/picking.js';
 import type { NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
-import type { ToolHint } from '../../shell/mouse-line.js';
+import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { joinedBox } from '../../view/ground-colours.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { createBrushInput } from './brush-input.js';
@@ -49,13 +49,6 @@ import {
   TOOL_PICKS,
 } from './tools.js';
 import './terrain.css';
-
-/** What the stage's tool does with the mouse and the keys, for the status bar. */
-export interface ToolMouse {
-  /** What the left button does. */
-  readonly left: string;
-  readonly keys: readonly ToolHint[];
-}
 
 /** What the stage asks of the map view. */
 export interface TerrainMap {
