@@ -11,6 +11,9 @@ const CHOSEN_TILE = '.editor-objects__tile[aria-selected="true"]';
 /** The part of the view the pass looks for a node in, as fractions of its box: clear of the view bar
  *  above and the minimap below on the right. */
 const SCAN = { left: 0.12, right: 0.7, top: 0.18, bottom: 0.8, columns: 14, rows: 10 };
+/** How far and in how many moves the Space grab drags the view, in px. */
+const SPACE_DRAG_PX = { x: 160, y: 90 };
+const SPACE_DRAG_STEPS = 6;
 /** A minimap pixel reads as water when its blue passes its red by this much and its green at all. */
 const WATER_BLUE_OVER_RED = 40;
 /** Minimap pixels the look for water steps by. */
@@ -142,6 +145,30 @@ export async function passObjects(pass) {
   const tree = await placeChosen(pass, view, words, 'tree');
   await shot('objects-tree');
   if (tree !== null) await undoRedo(pass, 'objects: a tree', 'objects', objectHeld, { ...tree, owner: null });
+
+  // Space + drag over the map moves the view and places nothing, with a catalogue tile holding the keyboard.
+  await page.locator(CHOSEN_TILE).focus();
+  const centre = { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+  const before = await positionAt(page, centre.x, centre.y);
+  await page.evaluate(() => {
+    window.__editorPassStep = window.__opennorthlandEditor.history.nextUndo;
+  });
+  await page.keyboard.down('Space');
+  await page.mouse.down();
+  await page.mouse.move(centre.x + SPACE_DRAG_PX.x, centre.y + SPACE_DRAG_PX.y, { steps: SPACE_DRAG_STEPS });
+  await page.mouse.up();
+  await page.keyboard.up('Space');
+  const after = await positionAt(page, centre.x, centre.y);
+  if (
+    typeof before !== 'string' &&
+    typeof after !== 'string' &&
+    before.hx === after.hx &&
+    before.hy === after.hy
+  )
+    fail('objects: Space + drag with a tile holding the keyboard does not move the view');
+  if (!(await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo === window.__editorPassStep)))
+    fail('objects: Space + drag placed an object');
+  await keyboardStays(page, fail, 'objects: Space + drag');
 
   // A wall of the map's first player.
   await page.locator('.editor-objects__chip', { hasText: words.other }).click();
