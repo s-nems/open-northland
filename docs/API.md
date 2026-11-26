@@ -100,7 +100,7 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
 | `/v1/maps/<id>/file` | Original archive as an attachment, or 404 |
-| `/v1/content/<irVersion>/<mapFormat>/maps/<mapId><suffix>` | Converted map file; another IR version or map format version returns 404 and names the served ones |
+| `/v1/content/<irVersion>/<mapFormat>/maps/<mapId><suffix>` | Converted map file; a request for another IR version or map format version answers 404 |
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 
