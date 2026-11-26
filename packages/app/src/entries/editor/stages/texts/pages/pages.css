@@ -280,6 +280,11 @@
   overflow: hidden;
   isolation: isolate;
 }
+/* In the preview alone a word longer than a line breaks inside its page, so what the author types
+   stays readable; the game's book sets such a word as it always did. */
+.on-hud .editor-pages__book .on-book__flow {
+  overflow-wrap: break-word;
+}
 /* The tabs, the close medallion and the knot that reads as a grip belong to a match's window. */
 .on-hud .editor-pages__book :is(.on-book__tabs, .on-book__close, .on-book__trim) {
   display: none;
