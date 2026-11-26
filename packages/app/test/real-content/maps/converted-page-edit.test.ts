@@ -1,7 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type HypertextBlock, HypertextBook, LANGUAGES, type Language } from '@open-northland/data';
-import { BriefingDocument, type PageId, writeMapDocument } from '@open-northland/data/map-format';
+import {
+  BriefingDocument,
+  type MapScope,
+  type PageId,
+  ScriptDocument,
+  StringsDocument,
+  type SubMapId,
+  writeMapDocument,
+} from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { commitTextEdit, setConvertedText } from '@open-northland/editor/texts';
@@ -41,11 +49,15 @@ const TYPED = 'Poprawka';
 /** Decoding a map's terrain for its model; a hang guard sized for a contended machine. */
 const SAMPLE_TIMEOUT_MS = 120_000;
 
-function served(id: string): { readonly model: MapModel; readonly briefing: string } {
+function served(
+  id: string,
+  subMap?: MapScope & { readonly subMap: SubMapId },
+): { readonly model: MapModel; readonly briefing: string } {
   const { texts, meta, strings, briefing } = servedTextDocuments(id);
   const terrain = decodeTerrainDocument(JSON.parse(readFileSync(resolve(mapsDir(), `${id}.json`), 'utf8')));
   const main = { terrain, script: servedScript(id).document, strings, briefing };
-  return { model: openMapModel({ meta, main, subMaps: new Map() }), briefing: texts.briefing };
+  const subMaps = new Map<SubMapId, MapScope>(subMap === undefined ? [] : [[subMap.subMap, subMap]]);
+  return { model: openMapModel({ meta, main, subMaps }), briefing: texts.briefing };
 }
 
 const written = (model: MapModel): string => writeMapDocument(BriefingDocument, model.main.briefing);
@@ -153,6 +165,40 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
       }
     }
     expect(views).toBeGreaterThan(0);
+  });
+
+  it('writes a paragraph of a sub-map`s page into that sub-map`s briefing, and undo gives its file back byte for byte', () => {
+    const map = 'saga-campaign_04_05';
+    const subMap = 's1';
+    const read = (suffix: string) =>
+      readFileSync(resolve(mapsDir(), `${map}.sub-${subMap}${suffix}`), 'utf8');
+    const stored = read('.briefing.json');
+    const { model } = served(map, {
+      subMap,
+      terrain: decodeTerrainDocument(JSON.parse(read('.json'))),
+      script: ScriptDocument.parse(JSON.parse(read('.script.json'))),
+      strings: StringsDocument.parse(JSON.parse(read('.strings.json'))),
+      briefing: BriefingDocument.parse(JSON.parse(stored)),
+    });
+    const sub = () => model.subMaps.get(subMap)?.briefing ?? model.main.briefing;
+    const main = model.main.briefing;
+    const [page] = sub().pages;
+    if (page === undefined || !('converted' in page)) throw new Error('the sub-map has a converted page');
+    const blocks = page.converted.pol ?? [];
+    const at = blocks.findIndex((block) => block.kind === 'text' && WORD.test(block.text));
+    const paragraph = blocks[at];
+    if (paragraph?.kind !== 'text') throw new Error('the page holds a paragraph');
+    const history = createHistory();
+    const edit = setConvertedText(model, subMap, page.id, 'pol', at, paragraph.text.replace(WORD, TYPED));
+    if (edit === null || typeof edit === 'string') throw new Error('the page takes no text');
+    commitTextEdit(model, history, edit);
+    expect(model.main.briefing).toBe(main);
+    expect(writeMapDocument(BriefingDocument, sub())).not.toBe(stored);
+    expect(sub().pages[0]).toMatchObject({
+      converted: { pol: { [at]: { text: expect.stringContaining(TYPED) } } },
+    });
+    history.undo();
+    expect(writeMapDocument(BriefingDocument, sub())).toBe(stored);
   });
 
   it.each(SAMPLES)(

@@ -303,6 +303,31 @@ describe('a paragraph of a converted page', () => {
     expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === before)).toBe(true);
   });
 
+  it('writes a sub-map`s page into that sub-map`s briefing alone, and undo gives its document back byte for byte', () => {
+    const { model, history } = opened();
+    const sub = model.subMaps.get(SUB_MAP);
+    if (sub === undefined) throw new Error('the fixture has a sub-map');
+    const converted: Page = {
+      id: 'pg7',
+      label: 'Jaskinia',
+      converted: { pol: [paragraph('body', 'Ciemno.')] },
+    };
+    model.setDocument(SUB_MAP, 'briefing', { ...sub.briefing, pages: [...sub.briefing.pages, converted] }, [
+      'texts',
+    ]);
+    const main = model.main.briefing;
+    const stored = () => writeMapDocument(BriefingDocument, model.subMaps.get(SUB_MAP)?.briefing ?? main);
+    const before = stored();
+    commitTextEdit(model, history, made(setConvertedText(model, SUB_MAP, 'pg7', 'pol', 0, 'Jasno.')));
+    expect(model.main.briefing).toBe(main);
+    expect(model.subMaps.get(SUB_MAP)?.briefing.pages.at(-1)).toMatchObject({
+      converted: { pol: [{ text: 'Jasno.' }] },
+    });
+    expect(history.nextUndo?.subMap).toBe(SUB_MAP);
+    history.undo();
+    expect(stored()).toBe(before);
+  });
+
   it('refuses a text with an empty line inside, which would read as two paragraphs of one block', () => {
     const { model } = opened();
     withConverted(model, page);

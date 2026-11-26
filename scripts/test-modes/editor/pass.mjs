@@ -51,7 +51,11 @@ function readMap(margin) {
     cells: { width: model.main.terrain.width, height: model.main.terrain.height },
     marked,
     groups: script.groups.length,
-    pages: model.main.briefing.pages.length,
+    // „Odprawy” lists the main map's pages, then each sub-map's under its title.
+    pages: [model.main, ...model.subMaps.values()].reduce(
+      (count, scope) => count + scope.briefing.pages.length,
+      0,
+    ),
     assets: assets.length,
     held: assets.filter((asset) => model.assetFiles.get(asset.id) !== undefined).length,
     picture: assets.find((asset) => asset.type === 'image/png')?.id ?? null,
