@@ -158,6 +158,8 @@ export const rules = {
       repeatPause: 'Powtarzaj, {pause}',
       goal: 'cel',
       goalTip: 'Widać ją w celach misji',
+      goalEmpty: 'cel bez tekstu',
+      goalEmptyTip: 'Pokazana w celach misji bez tekstu: gracz nie zobaczy z niej nic w księdze misji',
       offAtStart: 'wył. na starcie',
       offAtStartTip: 'Wyłączona na starcie: czeka, aż inna reguła ją włączy',
       skipped: 'pominięta',
@@ -392,6 +394,9 @@ export const rules = {
     goalText: 'Tekst celu ({language})',
     goalPlaceholder: 'Co gracz ma zrobić, na przykład: Zbuduj osadę nad zatoką',
     goalHidden: 'Gracz nie zobaczy tego tekstu, dopóki „Pokaż w celach misji” jest wyłączone.',
+    goalMissing: 'Bez tekstu gracz nie zobaczy tego celu: księga misji pomija regułę, która nie ma tekstu.',
+    goalEmphasis:
+      'Tekst zaczyna się od „@”: gra wypisze go bez tego znaku, w kolorze wyróżnienia księgi misji.',
     goalEmptied:
       'Gracz nie zobaczy już celu z tej reguły. Tekst z tłumaczeniami jest teraz w „Nieużywane” w Tekstach.',
     otherLanguages: 'Inne języki wpiszesz w Tekstach.',

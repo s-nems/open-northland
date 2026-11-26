@@ -57,6 +57,8 @@ export interface RuleRowView {
   /** The repeat glyph's tooltip; null for a rule that fires once. */
   readonly repeat: string | null;
   readonly goal: boolean;
+  /** Shown in the mission objectives with no text, which the player then does not see. */
+  readonly goalEmpty: boolean;
   readonly offAtStart: boolean;
   readonly skipped: boolean;
   readonly warnings: number;
@@ -235,10 +237,11 @@ export function createRuleList(
     node.append(hit.before, marked(hit.match), hit.after);
     return node;
   };
-  const tagView = (text: string, tip: string, dashed = false): HTMLElement => {
+  /** A tag; `dashed` for a rule the game leaves out, `warn` for one the player will miss. */
+  const tagView = (text: string, tip: string, look: 'dashed' | 'warn' | null = null): HTMLElement => {
     const node = element(
       'span',
-      dashed ? 'editor-rules__tag editor-rules__tag--dashed' : 'editor-rules__tag',
+      look === null ? 'editor-rules__tag' : `editor-rules__tag editor-rules__tag--${look}`,
     );
     write(node, text);
     setTip(node, tip);
@@ -269,9 +272,10 @@ export function createRuleList(
       setTip(glyph, view.repeat);
       tags.append(glyph);
     }
-    if (view.goal) tags.append(tagView(words.tags.goal, words.tags.goalTip));
+    if (view.goalEmpty) tags.append(tagView(words.tags.goalEmpty, words.tags.goalEmptyTip, 'warn'));
+    else if (view.goal) tags.append(tagView(words.tags.goal, words.tags.goalTip));
     if (view.offAtStart) tags.append(tagView(words.tags.offAtStart, words.tags.offAtStartTip));
-    if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, true));
+    if (view.skipped) tags.append(tagView(words.tags.skipped, words.tags.skippedTip, 'dashed'));
     if (view.warnings > 0) {
       const tip = formatMessage(pluralForm(view.warnings, words.tags.warnings, tag), {
         count: view.warnings,

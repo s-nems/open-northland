@@ -143,6 +143,8 @@ export const rules = {
       repeatPause: 'Wiederholen, {pause}',
       goal: 'Ziel',
       goalTip: 'Steht in den Missionszielen',
+      goalEmpty: 'Ziel ohne Text',
+      goalEmptyTip: 'In den Missionszielen ohne Text gezeigt: Der Spieler sieht davon nichts im Missionsbuch',
       offAtStart: 'zu Beginn aus',
       offAtStartTip: 'Zu Beginn ausgeschaltet: wartet, bis eine andere Regel sie einschaltet',
       skipped: 'ausgelassen',
@@ -372,6 +374,10 @@ export const rules = {
     goalText: 'Zieltext ({language})',
     goalPlaceholder: 'Was der Spieler tun soll, zum Beispiel: Baue eine Siedlung an der Bucht',
     goalHidden: 'Der Spieler sieht diesen Text nicht, solange „In den Missionszielen zeigen“ aus ist.',
+    goalMissing:
+      'Ohne Text sieht der Spieler dieses Ziel nicht: Das Missionsbuch lässt eine Regel ohne Text aus.',
+    goalEmphasis:
+      'Der Text beginnt mit „@”: Das Spiel schreibt ihn ohne das Zeichen, in der Hervorhebungsfarbe des Missionsbuchs.',
     goalEmptied:
       'Der Spieler sieht kein Ziel dieser Regel mehr. Der Text steht mit seinen Übersetzungen jetzt unter „Unbenutzt“ in Texte.',
     otherLanguages: 'Andere Sprachen schreibst du in Texte.',

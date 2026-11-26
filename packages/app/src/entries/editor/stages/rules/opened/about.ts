@@ -10,6 +10,7 @@ import {
   setRule,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import { GOAL_EMPHASIS_MARK } from '../../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../../game/map/strings.js';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
@@ -125,6 +126,12 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   goalField.classList.add('editor-rule__goaltext');
   const unseen = element('p', 'editor-note');
   write(unseen, opened.goalHidden);
+  // What the player sees: nothing of a rule shown without a text, and a text led by the emphasis mark
+  // without the mark, in the book's accent ink.
+  const missing = element('p', 'editor-rule__goalwarning');
+  write(missing, opened.goalMissing);
+  const emphasis = element('p', 'editor-note');
+  write(emphasis, opened.goalEmphasis);
   const shared = createSharedTextLine(opened.shared, () => {
     const rule = current();
     if (rule === undefined) return;
@@ -134,7 +141,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     // The line goes with the shared text; the keyboard stays with the objective.
     goal.element.focus();
   });
-  goalField.append(unseen, shared.element);
+  goalField.append(missing, emphasis, unseen, shared.element);
 
   const toTexts = button('editor-link');
   toTexts.dataset.focus = TEXTS_KEY;
@@ -165,6 +172,11 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       // A text the objectives do not show waits, dimmed, saying so.
       goalField.dataset.idle = String(!rule.visible && held);
       setHidden(unseen, rule.visible || !held);
+      const read = deps.reading.goal(rule).trim();
+      const blank = rule.visible && read === '';
+      goalField.dataset.missing = String(blank);
+      setHidden(missing, !blank);
+      setHidden(emphasis, !read.startsWith(GOAL_EMPHASIS_MARK));
       setHidden(goalField, !asked);
       setHidden(translations, !asked);
       setHidden(toTexts, !held);

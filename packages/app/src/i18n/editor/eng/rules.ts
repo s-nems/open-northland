@@ -144,6 +144,9 @@ export const rules = {
       repeatPause: 'Repeat, {pause}',
       goal: 'goal',
       goalTip: 'Shown in the mission objectives',
+      goalEmpty: 'goal without text',
+      goalEmptyTip:
+        'Shown in the mission objectives without a text: the player sees nothing of it in the mission book',
       offAtStart: 'off at start',
       offAtStartTip: 'Switched off at the start: it waits for another rule to switch it on',
       skipped: 'left out',
@@ -367,6 +370,10 @@ export const rules = {
     goalText: 'Objective text ({language})',
     goalPlaceholder: 'What the player has to do, for example: Build a settlement by the bay',
     goalHidden: 'The player will not see this text while “Show in mission objectives” is off.',
+    goalMissing:
+      'Without a text the player does not see this objective: the mission book leaves out a rule that has none.',
+    goalEmphasis:
+      "The text starts with „@”: the game prints it without the sign, in the mission book's emphasis colour.",
     goalEmptied:
       'The player sees no objective from this rule any more. The text and its translations are now under “Unused” in Texts.',
     otherLanguages: 'Other languages are written in Texts.',

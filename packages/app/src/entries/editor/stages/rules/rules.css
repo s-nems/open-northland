@@ -375,6 +375,10 @@
 .on-hud .editor-rules__tag--dashed {
   border-style: dashed;
 }
+.on-hud .editor-rules__tag--warn {
+  border-color: var(--warning);
+  color: var(--text-hi);
+}
 /* On a map without rules the list is only as tall as its folders, with the card under them. */
 .on-hud .editor-rules__view[data-fit="true"] {
   flex: 0 1 var(--editor-rules-height);

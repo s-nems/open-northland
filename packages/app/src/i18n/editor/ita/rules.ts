@@ -142,6 +142,9 @@ export const rules = {
       repeatPause: 'Ripeti, {pause}',
       goal: 'obiettivo',
       goalTip: 'Si vede negli obiettivi della missione',
+      goalEmpty: 'obiettivo senza testo',
+      goalEmptyTip:
+        'Mostrata negli obiettivi della missione senza testo: il giocatore non ne vede nulla nel libro della missione',
       offAtStart: "spenta all'inizio",
       offAtStartTip: "Spenta all'inizio: aspetta che un'altra regola la attivi",
       skipped: 'esclusa',
@@ -373,6 +376,10 @@ export const rules = {
     goalPlaceholder: 'Cosa deve fare il giocatore, per esempio: Costruisci un insediamento sulla baia',
     goalHidden:
       'Il giocatore non vedrà questo testo finché «Mostra negli obiettivi della missione» è spento.',
+    goalMissing:
+      'Senza testo il giocatore non vede questo obiettivo: il libro della missione salta una regola senza testo.',
+    goalEmphasis:
+      'Il testo inizia con „@”: il gioco lo scrive senza il segno, nel colore di risalto del libro della missione.',
     goalEmptied:
       'Il giocatore non vede più alcun obiettivo da questa regola. Il testo con le sue traduzioni ora è in «Inutilizzati» in Testi.',
     otherLanguages: 'Le altre lingue si scrivono in Testi.',

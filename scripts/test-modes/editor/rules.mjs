@@ -64,6 +64,7 @@ export async function passRules(pass) {
   }
   await passAddons(pass);
   await passRuleMarks(pass, pane);
+  await passGoals(pass);
 }
 
 /** Whether a tooltip on the page shows `text`. */
@@ -178,6 +179,40 @@ async function passEnding({ page, fail, shot }) {
   if (!listed.includes(` ${verdicts} `)) fail(`rules: „Pokaż je” lists „${listed}” of ${verdicts} rules`);
   await shot('rules-ending');
   await page.locator('.editor-rules__countactions .editor-rules__link:visible').last().click();
+}
+
+/** The numbers of the first rule shown in the mission objectives without a text and of the first whose
+ *  text starts with „@”, null for none. */
+const goalRules = () => {
+  const { model } = window.__opennorthlandEditor;
+  const rules = model.main.script.folders.flatMap((folder) => folder.rules);
+  const text = (rule) =>
+    rule.goalText === undefined ? '' : (model.main.strings.texts[rule.goalText]?.[model.meta.language] ?? '');
+  const number = (found) => (found < 0 ? null : found + 1);
+  return {
+    blank: number(rules.findIndex((rule) => rule.visible && rule.goalText === undefined)),
+    marked: number(rules.findIndex((rule) => text(rule).trim().startsWith('@'))),
+  };
+};
+
+/** A rule shown in the mission objectives without a text says the player sees nothing of it, and one
+ *  whose text starts with „@” says how the game prints it. */
+async function passGoals({ page, fail, shot }) {
+  const { blank, marked } = await page.evaluate(goalRules);
+  const search = page.locator('.editor-rules__tools input[type="search"]');
+  for (const [number, selector, what] of [
+    [blank, '.editor-rule__goalwarning', 'an objective without a text'],
+    [marked, '.editor-rule__goaltext .editor-note:has-text("@")', 'an objective text led by „@”'],
+  ]) {
+    if (number === null) continue;
+    await search.fill(`#${number}`);
+    await page.locator('.editor-rules__row').first().click();
+    if ((await page.locator(`${selector}:visible`).count()) === 0)
+      fail(`rules: rule #${number} does not explain ${what}`);
+    await shot(`rules-goal-${number}`);
+  }
+  await search.fill('');
+  await search.press('Escape');
 }
 
 /** Every add-on of „Dodatki” opens its form. */

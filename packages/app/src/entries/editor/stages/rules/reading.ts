@@ -76,6 +76,8 @@ export interface RuleReading {
   pause(rule: Rule): string | null;
   /** The words the search finds `rule` by, folded. */
   search(rule: Rule): string;
+  /** The text the player reads of `rule` in the mission objectives; empty for none. */
+  goal(rule: Rule): string;
   row(id: RuleId, marks: RowMarks): RuleRowView;
   /** „#12 „Fala 2””, or „#12” for a rule without a name. */
   title(id: RuleId): string;
@@ -172,6 +174,7 @@ export function ruleReading(
     sentence: (rule) => texts(rule).plain,
     pause: pauseOf,
     search: (rule) => texts(rule).search,
+    goal: (rule) => texts(rule).fields.goal,
     row(id, { phrase, ...marks }) {
       const found = index.rule(id);
       if (found === undefined) throw new Error(`rules: the list shows a rule ${id} the script lacks`);
@@ -186,6 +189,7 @@ export function ruleReading(
         hit: phrase === '' ? null : hitIn(text.fields, phrase),
         repeat: repeatTip(rule),
         goal: rule.visible,
+        goalEmpty: rule.visible && text.fields.goal.trim() === '',
         offAtStart: !rule.active,
         skipped: rule.skip === true,
         ...marks,

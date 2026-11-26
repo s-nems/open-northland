@@ -331,6 +331,12 @@ describe('the opened rule', () => {
     // Switched on, the keyboard is in the new field; the way to the texts waits for a text.
     const field = control('goalText') as HTMLInputElement;
     expect(document.activeElement).toBe(field);
+    // Without a text the player sees nothing of the rule: the row and the field say so.
+    const warning = () => document.querySelector<HTMLElement>('.editor-rule__goalwarning');
+    expect([warning()?.hidden, ruleRow(2).querySelector('.editor-rules__tag--warn')?.textContent]).toEqual([
+      false,
+      words.rules.list.tags.goalEmpty,
+    ]);
     expect(control('goalTexts')?.closest('p')?.textContent).toContain(words.rules.opened.otherLanguages);
     expect(control('goalTexts')?.hidden).toBe(true);
     expect(field.closest('.editor-addon__field')?.textContent).toContain('Tekst celu (PL)');
@@ -340,6 +346,17 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[1]?.goalText).toBe('t2');
     expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
+    expect(warning()?.hidden).toBe(true);
+    // A text led by „@” the game prints without it, in the book's accent ink, which the field says.
+    const emphasis = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-rule__goaltext .editor-note')].find(
+        (note) => note.textContent === words.rules.opened.goalEmphasis,
+      );
+    expect(emphasis()?.hidden).toBe(true);
+    field.value = '@Zbuduj osadę';
+    key(field, { key: 'Enter' });
+    expect(emphasis()?.hidden).toBe(false);
+    history.undo();
     // The field stays the one the keyboard is in.
     expect(document.activeElement).toBe(field);
     click(buttonNamed(words.rules.opened.writeInTexts));
