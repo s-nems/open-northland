@@ -1,9 +1,9 @@
 import type { Seat } from '@open-northland/data/map-format';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
-import { dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
+import { type DropdownChoice, dropdownControl } from '../../../../../hud/dom/parts/dropdown.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { ContentChoice } from './choices.js';
+import { type ContentChoice, repeatedNames } from './choices.js';
 import { type Control, createNote, field, KEY_ATTRIBUTE, type Note } from './fields.js';
 import type { FormContext } from './form.js';
 import { seatText } from './parts.js';
@@ -75,6 +75,30 @@ export function seatToggles<Value, Refusal extends string>(
 }
 
 /**
+ * A pick's entries for the goods of `choices` that `held` lacks, after the disabled `placeholder` it
+ * shows: each by name, a name two goods share with the good's own name beside it, and with the detail
+ * `detail` gives it.
+ */
+export function goodsToAdd<Choice extends ContentChoice>(
+  choices: readonly Choice[],
+  held: readonly string[],
+  placeholder: string,
+  detail: (choice: Choice) => string | undefined = () => undefined,
+): DropdownChoice<string>[] {
+  const repeated = repeatedNames(choices);
+  const listed = new Set(held);
+  return [
+    { id: '', label: placeholder, disabled: true },
+    ...choices
+      .filter((choice) => !listed.has(choice.slug))
+      .map((choice) => {
+        const aside = detail(choice) ?? (repeated.has(choice.name) ? choice.slug : undefined);
+        return { id: choice.slug, label: choice.name, ...(aside === undefined ? {} : { detail: aside }) };
+      }),
+  ];
+}
+
+/**
  * The goods `read` lists as tags, each with its delete button, and a pick of the goods of `choices` it
  * does not list yet. A good the content lacks shows as it is stored. The focus stays in the list when a
  * tag goes: on the tag that took its place, or on the pick.
@@ -112,13 +136,10 @@ export function goodsList<Value, Refusal extends string>(
   pickField.append(pick.root);
   root.append(tags, pickField);
   let held: readonly string[] | null = null;
-  const placeholder = { id: '', label: form.goods.add, disabled: true };
   // The goods to pick fill the list when the author reaches for it, so a form of many grants holds one
   // list of goods, not one per grant.
   const fill = () => {
-    const goods = held ?? [];
-    const free = options.choices.filter((choice) => !goods.includes(choice.slug));
-    pick.setEntries([placeholder, ...free.map((choice) => ({ id: choice.slug, label: choice.name }))]);
+    pick.setEntries(goodsToAdd(options.choices, held ?? [], form.goods.add));
     pick.setActive('');
   };
   pick.button.addEventListener('pointerdown', fill);
@@ -160,7 +181,7 @@ export function goodsList<Value, Refusal extends string>(
       }
       if (pickField.contains(document.activeElement)) fill();
       else {
-        pick.setEntries([placeholder]);
+        pick.setEntries(goodsToAdd([], [], form.goods.add));
         pick.setActive('');
       }
       pick.setDisabled(!enabled);

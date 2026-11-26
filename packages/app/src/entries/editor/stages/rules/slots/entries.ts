@@ -7,7 +7,7 @@ import {
 import type { SlotLine, SlotPick } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { ContentChoice, ContentChoices } from '../addons/choices.js';
+import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
 
 /** An entry of a slot's list: its words, the value it writes and the further fields it writes with
@@ -36,11 +36,10 @@ const LEVEL_FIELD = 'level';
 
 /** A content list by name; a name two entries share shows the entry's own name in the content beside it. */
 function content(list: readonly ContentChoice[]): SlotChoice[] {
-  const named = new Map<string, number>();
-  for (const { name } of list) named.set(name, (named.get(name) ?? 0) + 1);
+  const repeated = repeatedNames(list);
   return list.map(({ slug, name }) => ({
     label: name,
-    ...((named.get(name) ?? 0) > 1 ? { detail: slug } : {}),
+    ...(repeated.has(name) ? { detail: slug } : {}),
     value: slug,
   }));
 }

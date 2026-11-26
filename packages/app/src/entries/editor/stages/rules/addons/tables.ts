@@ -77,6 +77,24 @@ export interface TableColumn<Value> {
   cell(key: string, row: number, note: Note): Control<Value>;
 }
 
+/** The heading row of a table whose rows end with their delete button: a cell per column, marked as the
+ *  column marks it, then an empty one over the buttons. */
+export function tableHead(
+  columns: readonly { readonly label: string; readonly mark?: (node: HTMLElement) => void }[],
+): HTMLTableSectionElement {
+  const head = element('tr', '');
+  for (const column of columns) {
+    const cell = element('th', '');
+    write(cell, column.label);
+    column.mark?.(cell);
+    head.append(cell);
+  }
+  head.append(element('th', ''));
+  const thead = element('thead', '');
+  thead.append(head);
+  return thead;
+}
+
 /** A table of rows, each with a note under it and its delete button last, and the add button under
  *  them; `button` makes both, for row `row` or, null, for the add. */
 export function rowsTable<Value, Refusal extends string>(
@@ -101,16 +119,7 @@ export function rowsTable<Value, Refusal extends string>(
     },
   });
   const grid = element('table', 'editor-addon__table');
-  const head = element('tr', '');
-  for (const column of columns) {
-    const cell = element('th', '');
-    write(cell, column.label);
-    column.mark?.(cell);
-    head.append(cell);
-  }
-  head.append(element('th', ''));
-  const thead = element('thead', '');
-  thead.append(head);
+  const thead = tableHead(columns);
   const tbody = element('tbody', '');
   const rowKey = (row: number) => `${key}.${row}`;
   for (let row = 0; row < options.rows; row++) {

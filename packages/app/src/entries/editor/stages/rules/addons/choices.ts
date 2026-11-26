@@ -57,6 +57,17 @@ export interface ContentChoices {
   readonly sounds: readonly SoundChoice[];
 }
 
+/** The names two entries of `list` share, which a list tells apart by each entry's own name. */
+export function repeatedNames(list: readonly ContentChoice[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { name } of list) {
+    if (seen.has(name)) repeated.add(name);
+    seen.add(name);
+  }
+  return repeated;
+}
+
 /** The jobs `jobtypes.ini` gives an animal for its age, young then grown. */
 const ANIMAL_AGES: readonly string[] = ['baby_animal', 'adult_animal'];
 

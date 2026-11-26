@@ -31,7 +31,9 @@ import {
   numberControl,
   selectControl,
 } from '../addons/fields.js';
+import { goodsToAdd } from '../addons/lists.js';
 import { typedTexts } from '../addons/parts.js';
+import { tableHead } from '../addons/tables.js';
 import type { MapNames } from '../names.js';
 
 /** Editor design value: a good added asks for one, as amount fields start at 1 (RULES.md section 3). */
@@ -158,15 +160,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   write(goodsCaption, formatMessage(own.goods, { count: MISSION_TRIBUTE_GOODS }));
   const goodsBody = element('tbody', '');
   const goodsTable = element('table', 'editor-addon__table');
-  const goodsHead = element('tr', '');
-  for (const label of [own.good, own.amount, '']) {
-    const cell = element('th', '');
-    write(cell, label);
-    goodsHead.append(cell);
-  }
-  const thead = element('thead', '');
-  thead.append(goodsHead);
-  goodsTable.append(thead, goodsBody);
+  goodsTable.append(tableHead([{ label: own.good }, { label: own.amount }]), goodsBody);
   const pick = dropdownControl<string>({
     label: form.goods.add,
     className: 'on-res-select',
@@ -330,13 +324,13 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     goodsBody.replaceChildren(...rows);
     setHidden(goodsTable, rows.length === 0);
     const room = draft.goods.length < MISSION_TRIBUTE_GOODS;
-    const taken = new Set(draft.goods.map((each) => each.good));
-    pick.setEntries([
-      { id: NO_CHOICE, label: form.goods.add, disabled: true },
-      ...deps.goods
-        .filter((each) => !taken.has(each.slug))
-        .map((each) => ({ id: each.slug, label: each.name })),
-    ]);
+    pick.setEntries(
+      goodsToAdd(
+        deps.goods,
+        draft.goods.map((each) => each.good),
+        form.goods.add,
+      ),
+    );
     pick.setActive(NO_CHOICE);
     setHidden(pickField, !room);
     setHidden(full, room);
