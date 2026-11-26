@@ -2221,7 +2221,8 @@ author set them from the page.
   and „Odtwórz” from `files/media.ts`. The page editor (`pages/editor.ts`) uses it in place of the
   notes `pictureLater` and `voiceNote`; the files panel hands it its upload session.
 - Preview: `pages/book.ts` receives the files' addresses and a player, so the book draws the picture
-  and plays the recording; the notes `pictureNotShown` and `voiceShown` go.
+  and plays the recording; the note `pictureNotShown` goes and `voiceShown` names the language the
+  narrator reads in (UI.md „lektor czyta ten tekst”).
 - A refusal from a page slot stands beside the slot, as on the map picture slot.
 
 Verify: a picture and a recording set from a page show in the preview and, by the match probe of

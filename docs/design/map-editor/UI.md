@@ -1121,8 +1121,10 @@ this table edit the same record.
   60 znaków)”, „Tekst”, „Obraz” (file slot), „Nagranie lektora” (one file slot per shown language).
   Title and text show the second language beside the first.
 - Preview „Tak wygląda w księdze misji” on the game's mission book art: title and picture left, text
-  right, „lektor czyta ten tekst” when a recording is set. A PL / EN switch picks the preview
-  language; a missing translation falls back to Polish, as in the game.
+  right, the book's narration row playing the recording, and under the book „Lektor czyta tę stronę
+  po polsku.” when a recording is set in the language the page reads in, or „Gracz czyta tę stronę po
+  angielsku bez lektora.” when the page has recordings only in other languages. A PL / EN switch picks
+  the preview language; a missing translation falls back to Polish, as in the game.
 - „Używają jej reguły”: links to each rule at its „pokaż odprawę” slot, with a trail back. With none:
   „Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy.”
 - „Usuń”: at once when no rule shows the page; otherwise a dialog lists the rules, whose slots become
@@ -1170,9 +1172,13 @@ this table edit the same record.
 - A file nothing uses has a gold edge and the tag „nieużywany” with „a liczy się do limitu”; a line
   under the table offers „Usuń nieużywane”. Check shows one warning for all of them.
 - **File slot** (used by „Mapa” and „Odprawy”): a thumbnail or sound glyph, a select of the map's
-  files of that kind with sizes, „Odtwórz” for a chosen recording, and „Dodaj plik”, which uploads
-  and assigns in one undo step; while it converts the thumbnail says so, and a refused upload shows
-  its reason under the slot.
+  files of that kind with sizes, „Odtwórz” / „Pauza” for a chosen recording (the one player the
+  book's narration row also drives), and „Dodaj plik”, which uploads and assigns in one undo step;
+  while it converts the thumbnail says so. A refused upload shows its reason under the slot, naming
+  only the kind the slot takes, until that slot is set, its „Rozumiem”, its next upload, an undo or a
+  redo; each slot keeps its own. A slot that gives up a playing recording stops it, and so does
+  leaving the tab or the stage. A jump to a slot (undo, redo, „Gdzie używany”) outlines it for a
+  moment.
 
 ### States, keys, storage
 
