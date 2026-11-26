@@ -224,6 +224,9 @@ export function settlingHistory(history: History, settle: () => void): History {
       if (step !== null) settle();
       return step;
     },
+    get state() {
+      return history.state;
+    },
     get nextUndo() {
       return history.nextUndo;
     },

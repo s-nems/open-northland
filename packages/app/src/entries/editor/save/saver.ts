@@ -25,6 +25,9 @@ export interface MapSaverDeps {
   readonly stamp: () => SaveStamp;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
+  /** The undo history's state (`History.state`): undone back to the one of the last save, the map
+   *  reads saved. Without it every change since that save counts. */
+  readonly historyState?: () => object;
 }
 
 /** What the top bar's save state shows. */
@@ -71,8 +74,10 @@ interface AskedSave {
 export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const { model } = deps;
   const listeners = new Set<() => void>();
-  /** The model's change count the library holds, and the meta revision stored with it. */
+  /** The model's change count and the history's state the library holds, and the meta revision
+   *  stored with them. */
   let savedGeneration = model.generation;
+  let savedState = deps.historyState?.();
   let storedRevision: number | null = deps.stored ? model.meta.identity.revision : null;
   let savedAt = deps.stored ? (model.meta.identity.saved?.at ?? null) : null;
   /** The assets the library is known to hold: of a stored map, the listed ones it opened with. */
@@ -98,15 +103,23 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
    *  hold; known again once a save is answered. */
   let unanswered: readonly string[] = [];
 
-  const unsaved = (): boolean => model.generation > savedGeneration;
+  const unsaved = (): boolean =>
+    model.generation > savedGeneration && (savedState === undefined || deps.historyState?.() !== savedState);
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
   let wasUnsaved = unsaved();
+  let following = false;
+  // Read once the change is over: an undo moves the history's state only after its last change.
   const stopModel = model.listen(() => {
-    if (wasUnsaved) return;
-    wasUnsaved = true;
-    tell();
+    if (following) return;
+    following = true;
+    queueMicrotask(() => {
+      following = false;
+      if (unsaved() === wasUnsaved) return;
+      wasUnsaved = !wasUnsaved;
+      tell();
+    });
   });
 
   const connected = (): SaveLink => {
@@ -169,8 +182,12 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     }
     return files;
   };
-  /** One save of the model as it stood at change count `at`. */
-  const run = async (copy: CopyStamp | undefined, at: number): Promise<SaveOutcome> => {
+  /** One save of the model as it stood at change count `at` and history state `state`. */
+  const run = async (
+    copy: CopyStamp | undefined,
+    at: number,
+    state: object | undefined,
+  ): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const response = await ask({
       revision: deps.revision(),
@@ -185,6 +202,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     }
     if (copy === undefined) {
       savedGeneration = at;
+      savedState = state;
       wasUnsaved = unsaved();
       storedRevision = response.revision;
       storedAssets = new Set(response.assets);
@@ -202,7 +220,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       // A worker started now takes the map as it stands, before the changes are read.
       connected();
       at = model.generation;
-      return run(copy, at);
+      return run(copy, at, deps.historyState?.());
     };
     const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
       asked -= 1;

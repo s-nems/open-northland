@@ -131,6 +131,34 @@ describe('undo history', () => {
     expect(map.cells).toEqual([1, 0, 0]);
   });
 
+  it('names a state again after an undo back to it, never after a new step, and never one the limit dropped', () => {
+    const map = fakeMap(3);
+    const history = createHistory({ maxSteps: 2, maxBytes: UNLIMITED.maxBytes });
+    const opening = history.state;
+    history.record(map.write(0, 1));
+    const first = history.state;
+    history.record(map.write(1, 1));
+    expect(history.state).not.toBe(first);
+    history.undo();
+    expect(history.state).toBe(first);
+    history.redo();
+    history.undo();
+    history.undo();
+    expect(history.state).toBe(opening);
+
+    history.record(map.write(2, 1));
+    expect([history.state === first, history.state === opening]).toEqual([false, false]);
+    history.begin({ key: 'stroke', params: {} });
+    expect(history.state).not.toBe(first);
+    history.end();
+    // Past the step limit the opening state is out of reach: undoing all that is left reaches another.
+    history.record(map.write(0, 2));
+    history.record(map.write(1, 2));
+    history.undo();
+    history.undo();
+    expect(history.state).not.toBe(opening);
+  });
+
   it('keeps a step whose undo or redo throws, its map as it was', () => {
     const map = fakeMap(2);
     const history = createHistory(UNLIMITED);

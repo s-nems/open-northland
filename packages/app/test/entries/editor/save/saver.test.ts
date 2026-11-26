@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MapFileSuffix } from '@open-northland/data/map-format';
+import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -408,8 +409,38 @@ describe('saving the open map into the web library', () => {
     saver.listen(() => seen.push(saver.status));
     raise(model, 77);
     raise(model, 78);
+    await Promise.resolve();
     await saver.save();
     expect(seen).toEqual(['unsaved', 'saving', 'saved']);
+  });
+
+  it('reads saved after an undo back to the last save, and unsaved after its redo or an undo past it', async () => {
+    const { open } = watchedStorage();
+    const model = copiedModel();
+    const history = createHistory();
+    const saver = saverOf(model, false, () => directLink(open), history);
+    const seen: boolean[] = [];
+    saver.listen(() => seen.push(saver.unsaved));
+    const edit = (height: number): void => {
+      const change = raise(model, height);
+      if (change !== null) history.record(change);
+    };
+    edit(77);
+    await saver.save();
+    edit(78);
+    await Promise.resolve();
+    expect(saver.status).toBe('unsaved');
+
+    history.undo();
+    await Promise.resolve();
+    expect([saver.status, saver.unsaved, seen.at(-1)]).toEqual(['saved', false, false]);
+    history.redo();
+    await Promise.resolve();
+    expect([saver.status, seen.at(-1)]).toEqual(['unsaved', true]);
+    history.undo();
+    history.undo();
+    await Promise.resolve();
+    expect([saver.status, seen.at(-1)]).toEqual(['unsaved', true]);
   });
 });
 

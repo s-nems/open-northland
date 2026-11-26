@@ -48,6 +48,9 @@ export interface History {
   redo(): StepInfo | null;
   readonly nextUndo: StepInfo | null;
   readonly nextRedo: StepInfo | null;
+  /** Names the documents' state the history stands at: an undo and its redo give an earlier token
+   *  back, every other step and an open group a token of its own. */
+  readonly state: object;
 }
 
 interface Step {
@@ -71,11 +74,16 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
   const undone: Step[] = [];
   let open: OpenGroup | null = null;
   let doneBytes = 0;
+  /** The state before the oldest step kept: the opening one, or the one the oldest step that left
+   *  made. */
+  let before: object = {};
 
   const trim = (): void => {
     while (done.length > 1 && (done.length > limits.maxSteps || doneBytes > limits.maxBytes)) {
       const oldest = done.shift();
-      if (oldest !== undefined) doneBytes -= oldest.bytes;
+      if (oldest === undefined) continue;
+      doneBytes -= oldest.bytes;
+      before = oldest;
     }
   };
 
@@ -136,6 +144,9 @@ export function createHistory(limits: HistoryLimits = UNDO_LIMITS): History {
     },
     get nextRedo() {
       return open === null ? (undone[undone.length - 1]?.info ?? null) : null;
+    },
+    get state() {
+      return open ?? done[done.length - 1] ?? before;
     },
   };
 }

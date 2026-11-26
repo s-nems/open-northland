@@ -5,6 +5,7 @@ import {
   type MetaDocument,
   validateMap,
 } from '@open-northland/data/map-format';
+import type { History } from '@open-northland/editor/history';
 import { copyAsEditorMap, storedMapOf } from '@open-northland/editor/io';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { CONTENT_NAMES, openedFixture } from '../../../../../editor/test/fixtures/map.js';
@@ -104,8 +105,13 @@ export function directLink(
   };
 }
 
-/** A saver of `model` over `link`, stamping every save `SAVED`. */
-export function saverOf(model: MapModel, stored: boolean, connect: () => SaveLink): MapSaver {
+/** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given. */
+export function saverOf(
+  model: MapModel,
+  stored: boolean,
+  connect: () => SaveLink,
+  history?: History,
+): MapSaver {
   return createMapSaver({
     model,
     stored,
@@ -114,6 +120,7 @@ export function saverOf(model: MapModel, stored: boolean, connect: () => SaveLin
     desktopPort: () => null,
     stamp: () => SAVED,
     revision: storeRevision,
+    ...(history === undefined ? {} : { historyState: () => history.state }),
   });
 }
 
