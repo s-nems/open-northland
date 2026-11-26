@@ -120,6 +120,16 @@ describe('the Rules stage', () => {
     expect(buttonNamed('Filtry (1)')).toBeDefined();
   });
 
+  it('brings a row opened half under the stuck folder heading wholly into view', async () => {
+    await open();
+    const scroller = document.querySelector<HTMLElement>('.editor-rules__scroll') as HTMLElement;
+    // Rule 1's row starts under the heading, 34 px tall, and the view's top cuts it.
+    scroller.scrollTop = 50;
+    scroller.dispatchEvent(new Event('scroll'));
+    click(row(1));
+    expect(scroller.scrollTop).toBe(0);
+  });
+
   it('folds a folder by its heading, and every folder at once', async () => {
     await open();
     click(document.querySelector('.editor-rules__line--folder .editor-rules__folder') as Element);

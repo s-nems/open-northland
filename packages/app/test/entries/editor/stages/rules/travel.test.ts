@@ -6,6 +6,7 @@ import {
   commitScriptEdit,
   scriptIndex,
   setGoalText,
+  setLine,
   setRule,
 } from '@open-northland/editor/rules';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
@@ -60,11 +61,28 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     history.undo();
     history.undo();
     // The line that went names the line before it.
-    expect(changed()).toEqual({ id: 'r3', focus: { list: 'actions', at: 1 } });
+    expect(changed()).toEqual({ id: 'r3', focus: { list: 'actions', at: 1, field: null } });
     history.undo();
     expect(changed()).toEqual({ id: 'r1', focus: null });
     history.undo();
     expect(changed()).toEqual({ id: 'r2', focus: 'goalText' });
+  });
+
+  it('names the field of a line or the switch of the state row the step changed', () => {
+    const { model, history, scope, changed } = watched();
+    const line = scope.script.folders[0]?.rules[0]?.actions[0];
+    if (line?.op !== 'PlayCutscene') throw new Error('no briefing line');
+    commitScriptEdit(
+      model,
+      history,
+      null,
+      setLine(scope.script, 'r1', 0, { list: 'actions', line: { ...line, replay: true } }),
+    );
+    history.undo();
+    expect(changed()).toEqual({ id: 'r1', focus: { list: 'actions', at: 0, field: 'replay' } });
+    commitScriptEdit(model, history, null, setRule(scope.script, 'r1', { setting: 'skip', value: true }));
+    history.undo();
+    expect(changed()).toEqual({ id: 'r1', focus: 'skip' });
   });
 
   it('reads a step of another stage, and a history a new edit cut after an undo', () => {
@@ -74,7 +92,7 @@ describe('what an undo or redo of the last step changed in the rules', () => {
     if (entry === undefined) throw new Error('no text t1');
     commitTextEdit(model, history, setText(model, entry, 'eng', 'Welcome'));
     history.undo();
-    expect(changed()).toEqual({ id: 'r2', focus: { list: 'actions', at: 0 } });
+    expect(changed()).toEqual({ id: 'r2', focus: { list: 'actions', at: 0, field: null } });
     // Written last from r4's objective, the shared text opens there while r4 still names it.
     writtenFrom.set('t1', 'r4');
     history.redo();

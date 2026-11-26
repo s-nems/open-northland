@@ -25,7 +25,7 @@ import { GAP } from '../reading.js';
 import { optionalLabel } from '../sentence-view.js';
 import type { SlotTarget } from '../slots/editing.js';
 import { type AboutDeps, createLinks, createObjectives, sectionHeading } from './about.js';
-import { createRuleHead, type HeadDeps } from './head.js';
+import { createRuleHead, type HeadDeps, STATE_KEYS } from './head.js';
 import { createLineList, type LineActions, lineKey, slotNoun } from './line-view.js';
 import { actionLines, conditionLines, flagOn, type LineList, type LineView } from './lines.js';
 import { createRemarks, REQUIRE_FROM, type RemarksDeps } from './remarks.js';
@@ -61,7 +61,8 @@ export interface RuleEditor {
   /** Put the keyboard in the name field, its words selected. */
   focusName(): void;
   /** Put the keyboard on the first control of the line at `index` of `list`, and outline the line. */
-  focusLine(list: LineList, index: number): void;
+  /** Put the keyboard on line `index` of `list`, on the control of its `field` where it has one. */
+  focusLine(list: LineList, index: number, field?: string | null): void;
   /** Put the keyboard on the control with focus key `key` and outline its row; on the name while the
    *  rule shows no such control. */
   focusControl(key: string): void;
@@ -192,7 +193,7 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
       if (rule !== undefined) deps.commitPaced(setRequire(deps.script(), rule.id, choice), rule.id);
     },
   });
-  require.button.dataset.focus = 'require';
+  require.button.dataset.focus = STATE_KEYS.require;
   require.root.classList.add('editor-rule__require');
   conditionLead.append(conditionText, require.root);
   const conditionList = createLineList(lineDeps);
@@ -292,9 +293,13 @@ export function createRuleEditor(deps: RuleEditorDeps): RuleEditor {
   }
 
   /** The keyboard on the first control of line `at` of `list`, the line in view and outlined. */
-  function focusLine(list: LineList, at: number): void {
+  function focusLine(list: LineList, at: number, field: string | null = null): void {
     const line = withData('line', lineKey(list, at, 'line'));
-    const first = line?.querySelector<HTMLElement>('[data-focus]') ?? null;
+    // The control of the field that changed, a slot, a flip or a chip, else the line's first control.
+    const keys =
+      field === null ? [] : ['slot', 'flip', 'chip'].map((kind) => lineKey(list, at, `${kind}:${field}`));
+    const own = keys.map((key) => withData('focus', key)).find((found) => found !== null) ?? null;
+    const first = own ?? line?.querySelector<HTMLElement>('[data-focus]') ?? null;
     first?.focus({ preventScroll: true });
     line?.scrollIntoView({ block: 'nearest' });
     flash(line);

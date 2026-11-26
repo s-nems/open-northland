@@ -388,6 +388,7 @@ export const rules = {
     flipTip: 'Zamień na: {sentence}',
     flipped: 'Linia czyta teraz: {sentence}. Ctrl + Z cofa.',
     flipWithout: 'bez: {words}',
+    slotName: '{noun}: {value}',
     unshownTip: 'To pole nie stoi teraz w zdaniu. Kliknij, żeby je ustawić.',
     objectives: 'Cele misji',
     showGoal: 'Pokaż w celach misji',

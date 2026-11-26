@@ -90,6 +90,8 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[4]?.actions[2]).toEqual({ op: 'SendHuman', people: 'untagged', point: 'p1' });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
+    // A filled slot is named by what it is, not only by what it holds.
+    expect(control('actions:2:slot:point').getAttribute('aria-label')).toBe('punkt: „Plaża”');
   });
 
   it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {

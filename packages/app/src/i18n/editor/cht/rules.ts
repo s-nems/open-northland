@@ -319,6 +319,7 @@ export const rules = {
     flipTip: '切換為：{sentence}',
     flipped: '這一行現在是：{sentence}。Ctrl + Z 復原。',
     flipWithout: '去掉：{words}',
+    slotName: '{noun}：{value}',
     unshownTip: '這個欄位現在不在句子裡。點擊即可設定。',
     objectives: '任務目標',
     showGoal: '在任務目標中顯示',

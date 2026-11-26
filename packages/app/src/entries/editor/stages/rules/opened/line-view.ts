@@ -105,8 +105,12 @@ function drawLine(view: LineView, place: LinePlace, deps: LineDeps): DrawnLine {
       slot(part, within) {
         const slot = control('editor-slot', `slot:${part.field}`);
         slot.dataset.field = part.field;
+        const noun = slotNoun(words, part.field, within);
         if (part.text === null) slot.dataset.empty = '';
-        write(slot, part.text ?? slotNoun(words, part.field, within));
+        write(slot, part.text ?? noun);
+        // A filled slot is named by what it is as well as by what it holds: „grupa: 81”.
+        if (part.text !== null)
+          slot.setAttribute('aria-label', formatMessage(words.slotName, { noun, value: part.text }));
         const seat = view.seat(part.field);
         const chip = seat === undefined ? undefined : deps.seatChip(seat);
         if (chip !== undefined) {

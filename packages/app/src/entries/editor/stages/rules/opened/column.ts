@@ -101,7 +101,7 @@ export interface RuleColumn {
   /** Put the keyboard in the open rule's name. */
   focusName(): void;
   /** Put the keyboard on line `at` of the open rule's `list`. */
-  focusLine(list: LineList, at: number): void;
+  focusLine(list: LineList, at: number, field?: string | null): void;
   /** Put the keyboard on the open rule's control with focus key `key`, else on its name. */
   focusControl(key: string): void;
   /** The picker, or a slot's popover or dialog, while it is open. */
@@ -309,7 +309,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
       show(shown);
     },
     focusName: () => editor.focusName(),
-    focusLine: (list, at) => editor.focusLine(list, at),
+    focusLine: (list, at, field) => editor.focusLine(list, at, field),
     focusControl: (key) => editor.focusControl(key),
     picker: () => picker ?? slots.current(),
     dispose() {

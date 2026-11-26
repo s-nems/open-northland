@@ -1,18 +1,31 @@
-import type { RuleId, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
+import {
+  GOAL_FIELDS,
+  type GoalLine,
+  type LineField,
+  RESULT_FIELDS,
+  type ResultLine,
+  type RuleId,
+  type ScriptDocument,
+  type StringsDocument,
+  storedIn,
+} from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
 import { GOAL_KEY, VISIBLE_KEY } from './opened/about.js';
+import { STATE_KEYS, type StateKey } from './opened/head.js';
 import type { LineList } from './opened/lines.js';
 
 /** The main map's documents a rule reads, as they stood at one moment. */
 export type RuleDocuments = Pick<ScopeDocuments, 'script' | 'strings'>;
 
-/** Where the keyboard goes in a rule an undo or redo changed: a line of it, a control of „Cele misji”
- *  by its focus key, or, with null, its name. */
+/** Where the keyboard goes in a rule an undo or redo changed, the control that changed: a line of it,
+ *  on the field of it that changed where one did, a control of the state row or of „Cele misji” by its
+ *  focus key, or, with null, its name. */
 export type RuleFocus =
-  | { readonly list: LineList; readonly at: number }
+  | { readonly list: LineList; readonly at: number; readonly field: string | null }
   | typeof GOAL_KEY
-  | typeof VISIBLE_KEY;
+  | typeof VISIBLE_KEY
+  | StateKey;
 
 /** The rule an undo or redo changed and where in it. */
 export interface RuleChange {
@@ -64,17 +77,44 @@ function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | 
     const held = was.get(rule.id);
     if (held === rule) continue;
     for (const list of ['conditions', 'actions'] as const) {
-      const lines: readonly unknown[] = rule[list];
-      const earlier: readonly unknown[] = held?.[list] ?? [];
+      const lines: readonly (GoalLine | ResultLine)[] = rule[list];
+      const earlier: readonly (GoalLine | ResultLine)[] = held?.[list] ?? [];
       const at = lines.findIndex((line, n) => line !== earlier[n]);
       const changed = at >= 0 ? at : lines.length < earlier.length ? lines.length - 1 : -1;
-      if (changed >= 0) return { id: rule.id, focus: { list, at: changed } };
+      if (changed >= 0) {
+        const field = at >= 0 ? changedField(earlier[at], lines[at], list) : null;
+        return { id: rule.id, focus: { list, at: changed, field } };
+      }
     }
-    if (held !== undefined && held.goalText !== rule.goalText) return { id: rule.id, focus: GOAL_KEY };
-    if (held !== undefined && held.visible !== rule.visible) return { id: rule.id, focus: VISIBLE_KEY };
+    if (held === undefined) return { id: rule.id, focus: null };
+    if (held.goalText !== rule.goalText) return { id: rule.id, focus: GOAL_KEY };
+    if (held.visible !== rule.visible) return { id: rule.id, focus: VISIBLE_KEY };
+    if (held.active !== rule.active) return { id: rule.id, focus: STATE_KEYS.active };
+    if (held.skip !== rule.skip) return { id: rule.id, focus: STATE_KEYS.skip };
+    if (held.repeat !== rule.repeat)
+      return { id: rule.id, focus: rule.repeat === true ? STATE_KEYS.repeat : STATE_KEYS.once };
+    if (held.require !== rule.require) return { id: rule.id, focus: STATE_KEYS.require };
     return { id: rule.id, focus: null };
   }
   return null;
+}
+
+/** The first field line `now` holds otherwise than `was` did, two lines of one opcode in `list`; null
+ *  for a line it made or for lines of two opcodes. */
+function changedField(
+  was: GoalLine | ResultLine | undefined,
+  now: GoalLine | ResultLine | undefined,
+  list: LineList,
+): string | null {
+  if (was === undefined || now === undefined || was.op !== now.op || now.op === 'raw') return null;
+  const fields: readonly LineField[] =
+    list === 'conditions'
+      ? (GOAL_FIELDS[now.op as keyof typeof GOAL_FIELDS] ?? [])
+      : (RESULT_FIELDS[now.op as keyof typeof RESULT_FIELDS] ?? []);
+  const field = fields.find(
+    ({ name }) => JSON.stringify(storedIn(was, name)) !== JSON.stringify(storedIn(now, name)),
+  );
+  return field?.name ?? null;
 }
 
 /** The first rule that names a text whose record is not the object it was, or went, at the line or
@@ -93,7 +133,8 @@ function changedText(
     const from = writtenFrom(id);
     const uses = index.usesOf(id);
     for (const use of [...uses.filter((each) => 'rule' in each && each.rule === from), ...uses]) {
-      if (use.where === 'line') return { id: use.rule, focus: { list: use.list, at: use.index } };
+      if (use.where === 'line')
+        return { id: use.rule, focus: { list: use.list, at: use.index, field: null } };
       if (use.where === 'goalText') return { id: use.rule, focus: GOAL_KEY };
     }
   }

@@ -364,6 +364,7 @@ export const rules = {
     flipTip: 'Switch to: {sentence}',
     flipped: 'The line now reads: {sentence}. Ctrl + Z undoes it.',
     flipWithout: 'without: {words}',
+    slotName: '{noun}: {value}',
     unshownTip: 'This field does not stand in the sentence now. Click to set it.',
     objectives: 'Mission objectives',
     showGoal: 'Show in mission objectives',

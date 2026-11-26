@@ -368,6 +368,7 @@ export const rules = {
     flipTip: 'Umschalten auf: {sentence}',
     flipped: 'Die Zeile lautet jetzt: {sentence}. Strg + Z macht es rückgängig.',
     flipWithout: 'ohne: {words}',
+    slotName: '{noun}: {value}',
     unshownTip: 'Dieses Feld steht gerade nicht im Satz. Klicken, um es zu setzen.',
     objectives: 'Missionsziele',
     showGoal: 'In den Missionszielen zeigen',

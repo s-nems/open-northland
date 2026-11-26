@@ -335,6 +335,9 @@ async function passRuleMarks(pass, pane) {
       continue;
     }
     await slotListRoom(pass);
+    // A filled slot is named by what it is as well as by what it holds: „grupa: 81”.
+    const named = (await slots.nth(at).getAttribute('aria-label')) ?? '';
+    if (!named.includes(': ')) fail(`rules: a slot is named „${named}”, not by what it is`);
     await chosen.first().click();
     const next = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo?.name.key);
     if (next !== 'rules.steps.label') fail(`rules: choosing a slot's entry again made the step ${next}`);

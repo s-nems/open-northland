@@ -438,7 +438,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     frame: deps.frame,
     anchor: tools.filters,
     state: () => ({ filters, uses, warningsKnown: warnings !== null }),
-    candidates: () => useCandidates(script(), reading.names, words.rules.vocabulary.values),
+    candidates: () => useCandidates(script(), reading.names, reading.context),
     toggle(filter) {
       if (!filters.delete(filter)) filters.add(filter);
       const other = EXCLUSIVE[filter];
@@ -610,6 +610,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       }
     }
     render();
+    // A row opened half under the folder's stuck heading comes wholly into view.
+    if (pick === 'select') ruleList.reveal((item) => item.kind === 'rule' && item.rule === rule);
   }
   function toggleFolder(folder: FolderId, open?: boolean): void {
     if (filtering()) return;
@@ -871,7 +873,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       const { focus } = changed;
       if (focus === null) opened.focusName();
       else if (typeof focus === 'string') opened.focusControl(focus);
-      else opened.focusLine(focus.list, focus.at);
+      else opened.focusLine(focus.list, focus.at, focus.field);
     },
     openGroup: (id) => things.groups.open(id),
     openAddon(addon) {

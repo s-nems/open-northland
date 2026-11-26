@@ -369,6 +369,7 @@ export const rules = {
     flipTip: 'Inverti in: {sentence}',
     flipped: 'Ora la riga dice: {sentence}. Ctrl + Z annulla.',
     flipWithout: 'senza: {words}',
+    slotName: '{noun}: {value}',
     unshownTip: 'Questo campo ora non compare nella frase. Fai clic per impostarlo.',
     objectives: 'Obiettivi della missione',
     showGoal: 'Mostra negli obiettivi della missione',

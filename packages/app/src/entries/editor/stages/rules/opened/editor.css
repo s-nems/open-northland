@@ -197,6 +197,14 @@
   border-radius: 50%;
   background: var(--editor-seat, #999);
 }
+/* A slot or a chip stands among the sentence's words: its ring's light line runs inside its edge and its
+   dark line keeps within the space beside it, so the ring covers no letter of the words around it.
+   Editor design value. */
+.on-hud.editor :is(.editor-slot, .editor-option):focus-visible {
+  box-shadow:
+    inset 0 0 0 var(--editor-focus-ring-width) var(--editor-focus-ring),
+    0 0 0 3px var(--deep);
+}
 /* A required empty slot: a gold dashed box named by what it waits for. */
 .on-hud .editor-slot[data-empty] {
   border: 2px dashed var(--warning);

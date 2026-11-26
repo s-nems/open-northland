@@ -18,6 +18,15 @@ import { ARROWS } from './line-view.js';
 
 /** The focus key of the name field. */
 export const NAME_KEY = 'name';
+/** The focus keys of the state row's controls and of the select of how many conditions must hold. */
+export const STATE_KEYS = {
+  active: 'active',
+  once: 'repeat0',
+  repeat: 'repeat1',
+  skip: 'skip',
+  require: 'require',
+} as const;
+export type StateKey = (typeof STATE_KEYS)[keyof typeof STATE_KEYS];
 
 /** What the head of the opened rule changes and leads to. */
 export interface HeadDeps {
@@ -163,17 +172,18 @@ export function createRuleHead(
   const active = createSwitch(opened.active, opened.activeTip, (on) =>
     onRule((rule) => deps.commit(setRule(deps.script(), rule.id, { setting: 'active', value: on }))),
   );
-  active.element.dataset.focus = 'active';
+  active.element.dataset.focus = STATE_KEYS.active;
   const repeat = createSegmented(['once', 'repeat'] as const, opened.repeatLabel, (pick) =>
     onRule((rule) => deps.commitPaced(setRepeat(deps.script(), rule.id, pick === 'repeat'), rule.id)),
   );
   repeat.element.classList.add('editor-rule__repeat');
-  for (const [at, option] of [...repeat.element.querySelectorAll('button')].entries())
-    option.dataset.focus = `repeat${at}`;
+  const [once, again] = repeat.element.querySelectorAll('button');
+  if (once !== undefined) once.dataset.focus = STATE_KEYS.once;
+  if (again !== undefined) again.dataset.focus = STATE_KEYS.repeat;
   const skip = createSwitch(opened.skip, opened.skipTip, (on) =>
     onRule((rule) => deps.commit(setRule(deps.script(), rule.id, { setting: 'skip', value: on }))),
   );
-  skip.element.dataset.focus = 'skip';
+  skip.element.dataset.focus = STATE_KEYS.skip;
   row.append(labelled(opened.active, active.element), repeat.element, labelled(opened.skip, skip.element));
 
   // ---------- the sentence ----------

@@ -396,6 +396,7 @@ export const rules = {
     flipTip: 'Поменять на: {sentence}',
     flipped: 'Теперь строка гласит: {sentence}. Ctrl + Z отменяет.',
     flipWithout: 'без: {words}',
+    slotName: '{noun}: {value}',
     unshownTip: 'Этого поля сейчас нет в предложении. Нажмите, чтобы задать его.',
     objectives: 'Цели миссии',
     showGoal: 'Показать в целях миссии',
