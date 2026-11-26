@@ -1,6 +1,6 @@
 import { type Language, MAP_HEROES_BOUNDS, type MapCells } from '@open-northland/data';
 import type { ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
-import type { CatalogueText } from '../../model/index.js';
+import type { CatalogueText, IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import {
   assertNode,
@@ -236,6 +236,7 @@ export function deleteHeroGood(script: ScriptDocument, row: number, index: numbe
 /**
  * Hero `row`'s name reads `typed` in `language`, as `writtenLine` writes a line of the map's texts:
  * into the text he names, or a new one; an emptied name leaves him unnamed, his text to the Texts stage.
+ * A new name the map has no text id left for is refused, the hero as he was.
  */
 export function setHeroName(
   script: ScriptDocument,
@@ -243,7 +244,7 @@ export function setHeroName(
   row: number,
   language: Language,
   typed: string,
-): TextScriptEdit {
+): TextScriptEdit & { readonly refused: IdRefusal | null } {
   const heroes = moduleOf(script, 'heroes');
   const hero = rowAt(heroes.placed, row, 'heroes');
   const written = writtenLine(strings, hero.name, language, typed);
@@ -253,5 +254,10 @@ export function setHeroName(
     written.id === hero.name
       ? heroes
       : heroRows(heroes).put(heroes.placed.map((each, at) => (at === row ? named : each)));
-  return { ...heroesEdit(script, next, 'name', row), baseStrings: strings, records: written.records };
+  return {
+    ...heroesEdit(script, next, 'name', row),
+    baseStrings: strings,
+    records: written.records,
+    refused: written.refused,
+  };
 }

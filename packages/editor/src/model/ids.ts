@@ -12,15 +12,8 @@ export function freeId<const Prefix extends string>(
   return largest >= LARGEST_ID_NUMBER ? null : `${prefix}${largest + 1}`;
 }
 
-/** As {@link freeId}, for a caller whose ids cannot run out; throws once they have. */
-export function nextId<const Prefix extends string>(
-  prefix: Prefix,
-  taken: Iterable<string>,
-): `${Prefix}${number}` {
-  const id = freeId(prefix, taken);
-  if (id === null) throw new RangeError(`no ${prefix} id is left`);
-  return id;
-}
+/** Why the editor made nothing new: the ids of its kind ran out, as a hostile map can make them. */
+export type IdRefusal = 'noFreeId';
 
 /** The name an editor proposes for a new thing beside `rows`: `label(n)` for the first `n` from the count
  *  of `rows` plus one that no row is named, so a proposal is never a taken name. */

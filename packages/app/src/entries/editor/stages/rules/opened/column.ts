@@ -153,6 +153,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openSlot: (target) => slots.open(target),
     switchedOnByOthers: deps.switchedOnByOthers,
     openTexts: () => deps.openStage('texts'),
+    toast: deps.toast,
   });
   const column = element('div', 'editor-rules__opened');
   column.append(nothingOpen, editor.element);

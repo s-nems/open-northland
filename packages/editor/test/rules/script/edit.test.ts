@@ -94,6 +94,7 @@ describe('committing a script edit', () => {
     const { model } = openWithScript(rulesScript());
     const history = createHistory();
     const made = addPage(model, null, (n) => `Strona ${n}`);
+    if (made === null) throw new Error('no page made');
     const show = { op: 'PlayCutscene', page: made.page, replay: false } as const;
     const line = setLine(model.main.script, 'r1', 0, { list: 'actions', line: show });
     const before = { script: model.main.script, briefing: model.main.briefing };

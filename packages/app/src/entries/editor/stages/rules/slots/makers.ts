@@ -86,7 +86,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   };
   /** Why no new thing was made, in words; `full` says that every slot of its kind is taken. */
   const refusal = (refused: ThingRefusal | null, full = ''): string =>
-    refused === 'noFreeSlot' ? full : refused === 'listFull' ? slots.listFull : slots.noFreeId;
+    refused === 'noFreeSlot' ? full : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
 
   /** Name a new thing in a dialog, then make it and set it in the slot as one step; `made` hears of
    *  the thing and answers whether it took the keyboard elsewhere. */
@@ -236,7 +236,10 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           const made = addPage(deps.model, null, (number) =>
             formatMessage(words.texts.pages.newLabel, { number }),
           );
-          if (editing.putPage(made)) deps.openPage(made.page, target.refocus);
+          if (made === null) {
+            deps.toast(words.shell.noFreeId);
+            target.refocus();
+          } else if (editing.putPage(made)) deps.openPage(made.page, target.refocus);
         };
         return [wide(slots.newPage, () => editing.leaveFor(newPage))];
       }

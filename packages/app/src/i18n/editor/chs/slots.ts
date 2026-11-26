@@ -33,7 +33,6 @@ export const slots = {
   signalProposed: '信号 {number}',
   addSignal: '添加信号',
   noFreeSignal: '信号的 100 个位置都已占用。',
-  noFreeId: '地图上这类编号已用完：无法再添加新的。',
   listFull: '地图的这个列表已满：无法再添加新的。',
   nameLabel: '在规则中用来找到它的名称',
   cancel: '取消',

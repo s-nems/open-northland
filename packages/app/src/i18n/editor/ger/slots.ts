@@ -33,7 +33,6 @@ export const slots = {
   signalProposed: 'Signal {number}',
   addSignal: 'Signal hinzufügen',
   noFreeSignal: 'Alle 100 Plätze für Signale sind belegt.',
-  noFreeId: 'Die Nummern dieser Art sind auf der Karte aufgebraucht: Neues lässt sich nicht hinzufügen.',
   listFull: 'Diese Liste der Karte ist voll: Neues lässt sich nicht hinzufügen.',
   nameLabel: 'Name, unter dem du es in den Regeln findest',
   cancel: 'Abbrechen',

@@ -15,8 +15,7 @@ import {
   type TypedGoal,
   type TypedResult,
 } from '@open-northland/data/map-format';
-import type { ModelPart } from '../../model/index.js';
-import { nextId } from '../../model/index.js';
+import { freeId, type IdRefusal, type ModelPart } from '../../model/index.js';
 import { deleteFolder } from './delete.js';
 import { type MetaScriptEdit, ruleStep } from './edit.js';
 import { endingRows, endsMatch, rowsSetting, withGoals, withRows } from './goal-rows.js';
@@ -58,6 +57,8 @@ export type EndingEdit = MetaScriptEdit & {
   readonly removed: { readonly folder: FolderId | null; readonly rows: number };
   /** The choice waits for players, so the edit wrote no rule for it. */
   readonly waiting: boolean;
+  /** The rule a choice writes found no folder or rule id left, so the edit changed nothing. */
+  readonly refused: IdRefusal | null;
 };
 
 /** What the author decides about ending rules or goal table rows they changed: they stay, the rules
@@ -299,11 +300,17 @@ export function setEnding(
       id = folder.id;
     } else {
       // The new ids follow the ones in place, so none of the rules that go hands its id on.
-      id = nextId(
+      const fresh = freeId(
         'f',
         script.folders.map((one) => one.id),
       );
-      const rule = endingRule(nextId('r', ruleIds(script)), setting, players);
+      const ruleId = freeId('r', ruleIds(script));
+      if (fresh === null || ruleId === null) {
+        const removed = { folder: null, rows: 0 };
+        return { ...unchanged(meta, script), removed, waiting, refused: 'noFreeId' };
+      }
+      id = fresh;
+      const rule = endingRule(ruleId, setting, players);
       if (removes) {
         next = deleteFolder(next, folder.id);
         removed = folder.id;
@@ -340,7 +347,13 @@ export function setEnding(
     parts,
     removed: { folder: removed, rows: removedRows },
     waiting,
+    refused: null,
   };
+}
+
+/** The ending edit that leaves both documents as they are. */
+function unchanged(meta: MetaDocument, script: ScriptDocument): MetaScriptEdit {
+  return { base: script, script, baseMeta: meta, meta, step: ruleStep('ending'), parts: [] };
 }
 
 /** `item` named `label`, or unnamed for undefined. */

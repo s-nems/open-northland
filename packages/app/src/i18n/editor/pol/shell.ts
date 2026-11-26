@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const shell = {
   title: 'Edytor map',
+  noFreeId: 'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
   underConstruction: 'Edytor jest w budowie. Na razie nie da się tu jeszcze zmieniać map.',
   firstScreen: 'Tu pojawi się pierwszy ekran: „Pusta mapa” albo „Kopia mapy z gry”.',
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',

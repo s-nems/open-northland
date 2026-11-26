@@ -71,4 +71,20 @@ describe('a tribute opening rule', () => {
     expect(() => open({ ...OPENING, goods: twice })).toThrow(RangeError);
     expect(() => open({ ...OPENING, tribute: 'tr9' })).toThrow(Error);
   });
+
+  it('refuses the opening rule once the rule or text ids ran out, the documents as they were', () => {
+    const script = rulesScript();
+    const [start, ...rest] = script.folders;
+    if (start === undefined) throw new Error('no folders');
+    const lastRule = {
+      ...script,
+      folders: [{ ...start, rules: [...start.rules, { ...start.rules[0], id: 'r999999999' }] }, ...rest],
+    } as typeof script;
+    const noRule = addTributeOpening(lastRule, strings(), 'pol', OPENING, END_OF_START, undefined);
+    expect(noRule).toMatchObject({ rule: null, refused: 'noFreeId', script: lastRule });
+    const full = { ...strings(), texts: { ...strings().texts, t999999999: { pol: 'Ostatni' } } };
+    const noText = addTributeOpening(script, full, 'pol', OPENING, END_OF_START, undefined);
+    expect(noText).toMatchObject({ rule: null, refused: 'noFreeId', script });
+    expect(noText.records.size).toBe(0);
+  });
 });

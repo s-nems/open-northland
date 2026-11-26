@@ -137,6 +137,26 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ page: 'pg1' });
   });
 
+  it('makes no page and writes no slot text once the map has no text id left, saying so', async () => {
+    const { model, toasts, opens } = await openRulesStage(
+      withActions({ op: 'CreateTribute', tribute: 'tr1', player: 0, otherPlayer: 1, text: null }),
+    );
+    const strings = model.main.strings;
+    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    const pages = model.main.briefing.pages.length;
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    click(buttonNamed('Nowa strona odprawy'));
+    expect([model.main.briefing.pages.length, opens]).toEqual([pages, []]);
+    expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+    click(control('actions:3:slot:text'));
+    const before = model.main.script;
+    typeInto(menu()?.querySelector<HTMLInputElement>('input'), 'Nowy opis');
+    expect([toasts.length, model.main.script]).toEqual([2, before]);
+  });
+
   it('takes a time as minutes and seconds, and refuses a count past its bound saying why', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(3));

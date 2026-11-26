@@ -1,6 +1,6 @@
 import { type Language, MAP_GEAR_SCHEDULE_BOUNDS } from '@open-northland/data';
 import type { ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
-import type { CatalogueText } from '../../model/index.js';
+import type { CatalogueText, IdRefusal } from '../../model/index.js';
 import type { TextScriptEdit } from '../script/edit.js';
 import {
   assertSlug,
@@ -440,7 +440,7 @@ export function setGearNotice(
   language: Language,
   typed: string,
   kept?: ModuleNotice,
-): TextScriptEdit {
+): TextScriptEdit & { readonly refused: IdRefusal | null } {
   const gear = moduleOf(script, 'gearSchedule');
   const old = rowAt(gear.steps, step, 'steps');
   const written = writtenNotice(strings, old.notice, line, language, typed, kept);
@@ -449,5 +449,6 @@ export function setGearNotice(
     ...gearEdit(script, next, 'stepNotice', { n: step + 1 }),
     baseStrings: strings,
     records: written.records,
+    refused: written.refused,
   };
 }

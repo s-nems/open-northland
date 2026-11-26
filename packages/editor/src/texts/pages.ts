@@ -14,7 +14,7 @@ import {
   uniqueLabel,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
-import { freeLabel, type MapContent, nextId, scopeOf } from '../model/index.js';
+import { freeId, freeLabel, type MapContent, scopeOf } from '../model/index.js';
 import { clearPage } from '../rules/script/delete.js';
 import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
@@ -40,10 +40,12 @@ function withPage(briefing: BriefingDocument, id: PageId, next: Page | null): Br
   return { ...briefing, pages };
 }
 
-/** Two new texts of a scope's strings, the title's and the body's of one page. */
-function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, TextId] {
+/** Two new texts of a scope's strings, the title's and the body's of one page; null once the text ids
+ *  ran out. */
+function pageTexts(strings: Parameters<typeof newTextId>[0]): readonly [TextId, TextId] | null {
   const title = newTextId(strings);
-  return [title, nextId('t', [title])];
+  const body = title === null ? null : freeId('t', [title]);
+  return title === null || body === null ? null : [title, body];
 }
 
 /** The editor's one layout (FORMAT.md "Briefing document"): the title, the picture when set, the body,
@@ -59,16 +61,22 @@ function layoutOf(title: TextId, body: TextId, picture: AssetId | undefined, voi
 
 /**
  * The map with a new page of the editor's layout at the end of scope `subMap`'s briefing, its title and
- * body new empty texts. It is labelled `label(n)` for the first `n` from the scope's page count on that
- * no page of the scope holds, so a label stays unique.
+ * body new empty texts; null once the page or text ids ran out. It is labelled `label(n)` for the first
+ * `n` from the scope's page count on that no page of the scope holds, so a label stays unique.
  */
-export function addPage(map: MapContent, subMap: SubMapId | null, label: (n: number) => string): NewPage {
+export function addPage(
+  map: MapContent,
+  subMap: SubMapId | null,
+  label: (n: number) => string,
+): NewPage | null {
   const { briefing, strings } = scopeOf(map, subMap);
-  const id = nextId(
+  const id = freeId(
     'pg',
     briefing.pages.map((page) => page.id),
   );
-  const [title, body] = pageTexts(strings);
+  const texts = pageTexts(strings);
+  if (id === null || texts === null) return null;
+  const [title, body] = texts;
   const page: LayoutPage = {
     id,
     label: freeLabel(briefing.pages, label),
@@ -187,10 +195,10 @@ function readConverted(blocks: readonly HypertextBlock[]): ConvertedReading {
 /**
  * The map with converted page `id` of scope `subMap` made a page of the editor's layout, under its own
  * label: its title and text in each language it renders become two new texts, its first picture and
- * each language's first recording stay. What the layout holds no place for goes: further pictures and
- * recordings, views of the map, colours and alignment.
+ * each language's first recording stay; null once the text ids ran out. What the layout holds no place
+ * for goes: further pictures and recordings, views of the map, colours and alignment.
  */
-export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, id: PageId): TextEdit {
+export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, id: PageId): TextEdit | null {
   const { briefing, strings } = scopeOf(map, subMap);
   const page = pageOf(briefing, id);
   if (!('converted' in page)) throw new Error(`texts: page ${id} is no converted page`);
@@ -209,7 +217,9 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
     const recording = read.clip === undefined ? undefined : converted.voices?.[language]?.[String(read.clip)];
     if (recording !== undefined) voices[language] = recording;
   }
-  const [title, body] = pageTexts(strings);
+  const texts = pageTexts(strings);
+  if (texts === null) return null;
+  const [title, body] = texts;
   const made: LayoutPage = { id, label: page.label, layout: layoutOf(title, body, picture, voices) };
   const records = new Map<TextId, RecordChange>([
     [title, { before: undefined, after: titleWords }],

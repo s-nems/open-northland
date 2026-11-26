@@ -160,6 +160,7 @@ describe('rule lines', () => {
       { list: 'conditions', line: paid },
       'paidRule',
     );
+    if (edit.rule === null) throw new Error('no rule made');
     expect(ruleOf(edit.script, edit.rule)).toEqual({
       id: edit.rule,
       label: 'Po zapłacie',

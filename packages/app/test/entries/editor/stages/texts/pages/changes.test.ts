@@ -26,6 +26,7 @@ describe('the page a change touched', () => {
     const { model, history } = opened();
     let seen = seenPages(model);
     const made = addPage(model, SUB_MAP, (n) => `Strona ${n}`);
+    if (made === null) throw new Error('no page made');
     commitTextEdit(model, history, made.edit);
     expect(pageChange(seen, model)).toEqual({ place: { subMap: SUB_MAP, id: made.page } });
 

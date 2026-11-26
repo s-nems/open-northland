@@ -293,4 +293,17 @@ describe('how the match ends', () => {
       'another meta document',
     );
   });
+
+  it('refuses to write the ending rule once the rule ids ran out, both documents as they were', () => {
+    const script = rulesScript();
+    const [start, ...rest] = script.folders;
+    if (start === undefined) throw new Error('no folders');
+    const last = {
+      ...script,
+      folders: [{ ...start, rules: [...start.rules, { ...start.rules[0], id: 'r999999999' }] }, ...rest],
+    } as typeof script;
+    const meta = scenario();
+    const edit = setEnding(meta, last, { choice: 'eliminate' }, LABEL);
+    expect(edit).toMatchObject({ refused: 'noFreeId', script: last, meta });
+  });
 });

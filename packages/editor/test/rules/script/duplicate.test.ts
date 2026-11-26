@@ -47,4 +47,18 @@ describe('duplicating rules', () => {
     expect(repeating.step.key).toBe('rules.steps.duplicateRule');
     expect(canonicalScript(repeating.script)).toStrictEqual(repeating.script);
   });
+
+  it('refuses a copy once the rule or folder ids ran out', () => {
+    const script = rulesScript();
+    const [start, end] = script.folders;
+    if (start === undefined || end === undefined) throw new Error('no folders');
+    const last = {
+      ...script,
+      folders: [start, { ...end, rules: [...end.rules, { ...end.rules[0], id: 'r999999999' }] }],
+    } as typeof script;
+    const rule = duplicateRule(last, 'r1');
+    expect(rule).toMatchObject({ rule: null, refused: 'noFreeId' });
+    expect(rule.script).toBe(last);
+    expect(duplicateFolder(last, 'f1')).toMatchObject({ folder: null, refused: 'noFreeId' });
+  });
 });

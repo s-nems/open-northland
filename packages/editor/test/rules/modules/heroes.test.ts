@@ -89,4 +89,13 @@ describe('heroes', () => {
     const named = setHeroName(emptied.script, strings(), 0, 'pol', 'Ragnar');
     expect(heroesOf(named).placed[0]?.name).toBe('t2');
   });
+
+  it('refuses a new name once the map has no text id left, the hero as he was', () => {
+    const script = modulesScript();
+    const unnamed = setHeroName(script, strings(), 0, 'pol', ' ');
+    const texts = { ...strings(), texts: { ...strings().texts, t999999999: { pol: 'Ostatni' } } };
+    const refused = setHeroName(unnamed.script, texts, 0, 'pol', 'Ragnar');
+    expect(refused).toMatchObject({ refused: 'noFreeId', script: unnamed.script });
+    expect(refused.records.size).toBe(0);
+  });
 });

@@ -6,6 +6,7 @@ import type {
   StringsDocument,
   TributeId,
 } from '@open-northland/data/map-format';
+import type { IdRefusal } from '../../model/index.js';
 import { slotText } from '../slots.js';
 import { ruleStep, type TextScriptEdit } from './edit.js';
 import { addLine } from './lines.js';
@@ -34,7 +35,8 @@ export interface TributeOpening {
  * opens tribute `opening.tribute` and asks for its goods (RULES.md section 4): one `CreateTribute`, then
  * one `AddTributeGoods` per good, so the tribute is never open with nothing asked, which the game counts
  * as paid. The description is a new text of `strings` in `language`; a blank one leaves the line's text
- * unfilled. Refuses more goods than a tribute asks for, a good twice, and a tribute the script lacks.
+ * unfilled. Refused, the documents as they were, once the rule or text ids ran out. Throws for more
+ * goods than a tribute asks for, a good twice, and a tribute the script lacks.
  */
 export function addTributeOpening(
   script: ScriptDocument,
@@ -43,7 +45,7 @@ export function addTributeOpening(
   opening: TributeOpening,
   place: RulePlace,
   label: string | undefined,
-): TextScriptEdit & { readonly rule: RuleId } {
+): TextScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
   const { tribute, goods } = opening;
   if (!script.tributes.some((each) => each.id === tribute))
     throw new Error(`rules: the script has no tribute ${tribute}`);
@@ -52,8 +54,23 @@ export function addTributeOpening(
   if (new Set(goods.map((each) => each.good)).size < goods.length)
     throw new RangeError('rules: a tribute asks for each good once');
   const added = addRule(script, place);
+  const written = slotText(strings, null, language, opening.text);
+  const refused = added.refused ?? written.refused;
+  if (added.rule === null || refused !== null) {
+    const step = ruleStep('openTribute');
+    return {
+      base: script,
+      script,
+      step,
+      parts: added.parts,
+      baseStrings: strings,
+      records: new Map(),
+      rule: null,
+      refused,
+    };
+  }
   let next = setRule(added.script, added.rule, { setting: 'label', value: label }).script;
-  const { records, text } = slotText(strings, null, language, opening.text);
+  const { records, text } = written;
   const open = {
     op: 'CreateTribute',
     tribute,
@@ -74,5 +91,6 @@ export function addTributeOpening(
     baseStrings: strings,
     records,
     rule: added.rule,
+    refused: null,
   };
 }

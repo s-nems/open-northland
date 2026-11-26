@@ -24,7 +24,7 @@ export interface TributeFormDeps {
   readonly showAll: (tribute: Tribute) => void;
   readonly folder: () => FolderId | undefined;
   readonly folderName: (folder: Folder, at: number) => string;
-  readonly addOpening: (opening: TributeOpening, folder: FolderId) => RuleId;
+  readonly addOpening: (opening: TributeOpening, folder: FolderId) => RuleId | null;
   /** Add a rule that waits for the payment of `tribute`. */
   readonly addWaiting: (tribute: Tribute) => void;
 }

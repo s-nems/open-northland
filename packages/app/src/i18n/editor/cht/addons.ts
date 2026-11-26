@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { shell } from './shell.js';
 
 export const addons = {
   heading: '對局附加功能',
@@ -30,6 +31,7 @@ export const addons = {
     mode: { name: '本地圖的模式', note: '這張地圖是另一張地圖的一種模式：同樣的土地，不同的規則。' },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: '已開啟',
     off: '已關閉',
     offBar: '已關閉。下面是開啟時會寫入的內容。',

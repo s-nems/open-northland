@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { StringsDocument, SubMapId, TextId } from '@open-northland/data/map-format';
 import type { DocumentSwap, RecordChange } from '../history/index.js';
-import { nextId } from '../model/index.js';
+import { freeId } from '../model/index.js';
 
 /** A text in each language it is written in. */
 export type TextWords = Readonly<Partial<Record<Language, string>>>;
@@ -12,9 +12,9 @@ export const TEXT_PARTS = ['texts'] as const;
  *  check reads. */
 export const BRIEFING_PARTS = ['texts', 'assets'] as const;
 
-/** The id a new text of `strings` takes. */
-export function newTextId(strings: StringsDocument): TextId {
-  return nextId('t', Object.keys(strings.texts));
+/** The id a new text of `strings` takes; null once the text ids ran out. */
+export function newTextId(strings: StringsDocument): TextId | null {
+  return freeId('t', Object.keys(strings.texts));
 }
 
 /** `words` with `value` in `language`, trimmed, the languages in registry order; an empty value

@@ -29,6 +29,8 @@ export interface HeadDeps {
   readonly duplicated: (copy: RuleId, source: RuleId) => void;
   /** Ask about deleting rule `id`. */
   readonly delete: (id: RuleId) => void;
+  /** A passing note at the bottom of the window. */
+  readonly toast: (text: string) => void;
 }
 
 /** Where the rule stands in run order and in its folder. */
@@ -120,6 +122,10 @@ export function createRuleHead(
     'click',
     act((rule) => {
       const copy = duplicateRule(deps.script(), rule.id);
+      if (copy.rule === null) {
+        deps.toast(deps.words.shell.noFreeId);
+        return;
+      }
       const label =
         rule.label === undefined ? undefined : formatMessage(opened.copyName, { name: rule.label });
       // A name a copy cannot carry whole leaves the copy the source's name.

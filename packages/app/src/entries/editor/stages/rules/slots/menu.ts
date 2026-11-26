@@ -167,6 +167,11 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const now = found(target);
     if (now === null) return;
     const written = slotText(scope.strings, named, model.meta.language, typed);
+    if (written.refused !== null) {
+      deps.toast(words.shell.noFreeId);
+      if (!leaving) target.refocus();
+      return;
+    }
     const line = filledSlot(now, { [target.field]: written.text }, names);
     const changed = setLine(scope.script, target.rule, target.index, line);
     deps.commitText({ ...changed, baseStrings: scope.strings, records: written.records });

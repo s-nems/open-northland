@@ -77,8 +77,9 @@ export interface OpeningDeps {
   readonly folder: () => FolderId | undefined;
   /** How the rule list names folder `folder`, the `at`-th. */
   readonly folderName: (folder: Folder, at: number) => string;
-  /** Write tribute `opening.tribute`'s opening rule at the end of folder `folder`; the rule made. */
-  readonly add: (opening: TributeOpening, folder: FolderId) => RuleId;
+  /** Write tribute `opening.tribute`'s opening rule at the end of folder `folder`; the rule made, or
+   *  null when the map refused it. */
+  readonly add: (opening: TributeOpening, folder: FolderId) => RuleId | null;
   /** After rule `rule` was added. */
   readonly added: (rule: RuleId) => void;
   /** „#12 „Sklep otwarty””. */
@@ -286,7 +287,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       { tribute: id, payer: draft.payer, receiver: draft.receiver, text: draft.text, goods: draft.goods },
       folder,
     );
-    deps.added(rule);
+    if (rule !== null) deps.added(rule);
   }
 
   /** The goods the rows were drawn for, and the amount fields drawn. */

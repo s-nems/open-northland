@@ -9,8 +9,7 @@ import {
   type ScriptDocument,
   type TextId,
 } from '@open-northland/data/map-format';
-import type { CatalogueText } from '../../model/index.js';
-import { nextId } from '../../model/index.js';
+import { type CatalogueText, freeId, type IdRefusal } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 
 /** A place among the rules: a folder and the position in it. */
@@ -134,14 +133,19 @@ export function withRules(
   return folders.every((folder, at) => folder === script.folders[at]) ? script : { ...script, folders };
 }
 
-/** A new rule at `place`, with the next free rule id. */
-export function addRule(script: ScriptDocument, place: RulePlace): ScriptEdit & { readonly rule: RuleId } {
-  const rule = nextId('r', ruleIds(script));
+/** A new rule at `place`, with the next free rule id; refused, the script as it was, once the rule ids
+ *  ran out. */
+export function addRule(
+  script: ScriptDocument,
+  place: RulePlace,
+): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
+  const rule = freeId('r', ruleIds(script));
+  if (rule === null) return { ...ruleEdit(script, script, ruleStep('newRule')), rule, refused: 'noFreeId' };
   const next = withFolder(script, folderAt(script, place.folder), (folder) => ({
     ...folder,
     rules: inserted(folder.rules, place.at, newRule(rule), MAX_LONG_LIST_ENTRIES),
   }));
-  return { ...ruleEdit(script, next, ruleStep('newRule')), rule };
+  return { ...ruleEdit(script, next, ruleStep('newRule')), rule, refused: null };
 }
 
 /** Rule `id` taken out of its folder and put at `to`, the position counted without it. */
@@ -213,14 +217,20 @@ export function storedLabel(label: string | undefined): string | undefined {
   return label;
 }
 
-/** A new empty folder at `at` among the folders, with the next free folder id. */
-export function addFolder(script: ScriptDocument, at: number): ScriptEdit & { readonly folder: FolderId } {
-  const folder = nextId(
+/** A new empty folder at `at` among the folders, with the next free folder id; refused, the script as
+ *  it was, once the folder ids ran out. */
+export function addFolder(
+  script: ScriptDocument,
+  at: number,
+): ScriptEdit & { readonly folder: FolderId | null; readonly refused: IdRefusal | null } {
+  const folder = freeId(
     'f',
     script.folders.map((one) => one.id),
   );
+  const step = ruleStep('newFolder');
+  if (folder === null) return { ...ruleEdit(script, script, step), folder, refused: 'noFreeId' };
   const folders = inserted(script.folders, at, { id: folder, rules: [] }, MAX_LIST_ENTRIES);
-  return { ...ruleEdit(script, { ...script, folders }, ruleStep('newFolder')), folder };
+  return { ...ruleEdit(script, { ...script, folders }, step), folder, refused: null };
 }
 
 /** Folder `id` named `label`; an empty or undefined label leaves it unnamed. */

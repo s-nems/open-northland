@@ -12,6 +12,7 @@ import {
   type TypedGoal,
   type TypedResult,
 } from '@open-northland/data/map-format';
+import type { IdRefusal } from '../../model/index.js';
 import {
   type CatalogueEntry,
   GOAL_ROWS,
@@ -235,18 +236,20 @@ export function addShortcut(
 export type LinedRuleStep = 'paidRule' | 'sendingRule';
 
 /** The script with a new rule at `place` named `label`, on at the start, holding `added` alone; one step
- *  named `step`. */
+ *  named `step`, refused once the rule ids ran out. */
 export function addRuleWith(
   script: ScriptDocument,
   place: RulePlace,
   label: string | undefined,
   added: ListedLine,
   step: LinedRuleStep,
-): ScriptEdit & { readonly rule: RuleId } {
+): ScriptEdit & { readonly rule: RuleId | null; readonly refused: IdRefusal | null } {
   const made = addRule(script, place);
+  if (made.rule === null)
+    return { ...ruleEdit(script, script, ruleStep(step)), rule: null, refused: made.refused };
   const named = setRule(made.script, made.rule, { setting: 'label', value: label }).script;
   const lined = addLine(named, made.rule, added).script;
-  return { ...ruleEdit(script, lined, ruleStep(step)), rule: made.rule };
+  return { ...ruleEdit(script, lined, ruleStep(step)), rule: made.rule, refused: null };
 }
 
 /**

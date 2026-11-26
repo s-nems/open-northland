@@ -1,7 +1,7 @@
 import { HALF_CELLS_PER_CELL, type Language } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
+import type { IdRefusal, MapModel } from '@open-northland/editor/model';
 import {
   commitEndingEdit,
   commitScriptAndTextsEdit,
@@ -56,10 +56,11 @@ export interface FormMap {
   pick(label: string, write: (point: ModuleNode) => void, back: () => void): void;
 }
 
-/** An edit a form commits: of a module, of a module and the map's texts, or of the meta document. */
+/** An edit a form commits: of a module, of a module and the map's texts, refused once a new text found
+ *  no id left, or of the meta document. */
 export type FormEdit<Refusal extends string> =
   | ModuleEdit<Refusal>
-  | TextScriptEdit
+  | (TextScriptEdit & { readonly refused: IdRefusal | null })
   | (MetaScriptEdit & { readonly refused: Refusal | null });
 
 /** What a refusal's words are filled with, such as the longest a table may be. */
@@ -326,10 +327,11 @@ export function createAddonForm<Value, Refusal extends string>(
     committing = true;
     try {
       if ('baseStrings' in edit) {
-        commitScriptAndTextsEdit(model, history, null, edit);
-        return true;
-      }
-      if (edit.refused === null) {
+        if (edit.refused === null) {
+          commitScriptAndTextsEdit(model, history, null, edit);
+          return true;
+        }
+      } else if (edit.refused === null) {
         if ('baseMeta' in edit) commitEndingEdit(model, history, edit);
         else commitScriptEdit(model, history, null, edit);
         return true;
@@ -338,7 +340,9 @@ export function createAddonForm<Value, Refusal extends string>(
       committing = false;
     }
     render();
-    line.say(spec.refusal(edit.refused, params));
+    // Only a text edit is refused for an id it found none left of.
+    const why = 'baseStrings' in edit ? null : edit.refused;
+    line.say(why === null ? form.noFreeId : spec.refusal(why, params));
     return false;
   }
 

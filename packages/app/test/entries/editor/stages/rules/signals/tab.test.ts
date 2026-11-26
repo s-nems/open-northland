@@ -359,6 +359,45 @@ describe('the Trybuty i sygnały tab', () => {
     });
   });
 
+  it('refuses the opening rule once the rule or text ids ran out, saying so and keeping the form', async () => {
+    const fill = () => {
+      click(row('Myto'));
+      pick('opening.payer', '0');
+      pick('opening.receiver', '1');
+      const text = keyed<HTMLInputElement>('opening.text');
+      text.value = 'Myto';
+      text.dispatchEvent(new Event('input'));
+      pick('opening.goods.add', 'Złoto');
+    };
+    const base = tributes();
+    const lastRule = ScriptSchema.parse({
+      ...base,
+      folders: base.folders.map((folder, at) =>
+        at === 1 ? { ...folder, rules: [...folder.rules, { ...folder.rules[0], id: 'r999999999' }] } : folder,
+      ),
+    });
+    const { model, toasts } = await openTab(lastRule);
+    fill();
+    const before = model.main.script;
+    click(keyed('opening.add'));
+    expect([model.main.script, toasts.at(-1)]).toEqual([
+      before,
+      'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
+    ]);
+    expect(keyed<HTMLInputElement>('opening.text').value).toBe('Myto');
+
+    document.body.replaceChildren();
+    const texts = await openTab();
+    const strings = texts.model.main.strings;
+    texts.model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    fill();
+    click(keyed('opening.add'));
+    expect(texts.toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+    expect(rulesOf(texts.model)).toHaveLength(5);
+  });
+
   it('caps the goods at five, keeping the pick out of reach while full', async () => {
     const choices = {
       ...NO_CHOICES,

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { shell } from './shell.js';
 
 export const addons = {
   heading: 'Dodatki do rozgrywki',
@@ -30,6 +31,7 @@ export const addons = {
     mode: { name: 'Tryb tej mapy', note: 'Ta mapa jest trybem innej mapy: ta sama plansza, inne zasady.' },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: 'Włączone',
     off: 'Wyłączone',
     offBar: 'Wyłączone. Poniżej to, co zapisze włączenie.',

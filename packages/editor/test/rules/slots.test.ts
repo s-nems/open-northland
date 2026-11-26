@@ -97,6 +97,16 @@ describe('a text slot', () => {
     const written = slotText(strings, null, 'pol', 'Wieża');
     expect(written.text).toBe('t5');
     expect(written.records.get('t5')).toEqual({ before: undefined, after: { pol: 'Wieża' } });
-    expect(slotText(strings, 't4', 'pol', '   ')).toEqual({ records: new Map(), text: null });
+    expect(slotText(strings, 't4', 'pol', '   ')).toEqual({ records: new Map(), text: null, refused: null });
+  });
+
+  it('refuses a new text once the map has no text id left, the slot keeping what it names', () => {
+    const full = { ...strings, texts: { ...strings.texts, t999999999: { pol: 'Ostatni' } } };
+    expect(slotText(full, null, 'pol', 'Wieża')).toEqual({
+      records: new Map(),
+      text: null,
+      refused: 'noFreeId',
+    });
+    expect(slotText(full, 't4', 'pol', 'Wieża').refused).toBeNull();
   });
 });

@@ -119,4 +119,26 @@ describe('rule edits', () => {
     expect('label' in (unnamed.script.folders[0] ?? {})).toBe(false);
     expect(canonicalScript(unnamed.script)).toStrictEqual(unnamed.script);
   });
+
+  it('refuses a new rule or folder once their ids ran out, the script as it was', () => {
+    const script = rulesScript();
+    const last = {
+      ...script,
+      folders: script.folders.map((folder, at) =>
+        at === 0
+          ? {
+              ...folder,
+              id: 'f999999999' as const,
+              rules: [{ ...folder.rules[0], id: 'r999999999' as const }],
+            }
+          : folder,
+      ),
+    } as typeof script;
+    const rule = addRule(last, { folder: 'f2', at: 0 });
+    expect(rule).toMatchObject({ rule: null, refused: 'noFreeId' });
+    expect(rule.script).toBe(last);
+    const folder = addFolder(last, 0);
+    expect(folder).toMatchObject({ folder: null, refused: 'noFreeId' });
+    expect(folder.script).toBe(last);
+  });
 });

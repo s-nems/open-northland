@@ -8,6 +8,7 @@ import {
   click,
   control,
   input,
+  notes,
   openAddons,
   shownForm,
   switchOf,
@@ -47,6 +48,18 @@ describe('the heroes form', () => {
     expect(shownForm().querySelector('[data-row="heroes.0"] .editor-addon__hint')?.textContent).toBe(
       'Zwykła osoba ma 5000 pkt zdrowia.',
     );
+  });
+
+  it('refuses a new name once the map has no text id left, saying so beside the field', async () => {
+    const opened = await openAddons(modulesScript(), HEROES);
+    type('heroes.0.name', '');
+    const strings = opened.model.main.strings;
+    opened.model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    type('heroes.0.name', 'Ragnar');
+    expect(heroesOf(opened)?.placed[0]?.name).toBeUndefined();
+    expect(notes()).toEqual(['Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.']);
   });
 
   it('hands a new hero his first field with his point marked to set', async () => {

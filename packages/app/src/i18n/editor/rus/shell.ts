@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const shell = {
   title: 'Редактор карт',
+  noFreeId: 'Номера этого вида на карте закончились: ничего нового добавить нельзя.',
   underConstruction: 'Редактор ещё в разработке. Пока здесь нельзя изменить карту.',
   firstScreen: 'Здесь появится первый экран: пустая карта или копия карты из игры.',
   mapUnavailable: 'Не удалось открыть карту «{map}».',

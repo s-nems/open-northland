@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const shell = {
   title: '地图编辑器',
+  noFreeId: '地图上这类编号已用完：无法再添加新的。',
   underConstruction: '编辑器仍在制作中，目前还不能在这里修改地图。',
   firstScreen: '这里将显示第一个界面：空白地图，或游戏中地图的副本。',
   mapUnavailable: '无法打开地图“{map}”。',

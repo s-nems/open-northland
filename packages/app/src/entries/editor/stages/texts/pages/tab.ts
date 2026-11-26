@@ -167,7 +167,12 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     replace() {
       const row = current();
       if (row === undefined) return;
-      deps.commit(replaceConvertedPage(model, row.subMap, row.id));
+      const replaced = replaceConvertedPage(model, row.subMap, row.id);
+      if (replaced === null) {
+        deps.toast(words.shell.noFreeId);
+        return;
+      }
+      deps.commit(replaced);
       editor.focusText('title', required());
     },
     text(part, language, value) {
@@ -252,6 +257,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   function add(): void {
     const made = addPage(model, null, (number) => formatMessage(own.newLabel, { number }));
+    if (made === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
     selected = pageKey({ subMap: null, id: made.page });
     deps.commit(made.edit);
     editor.focusName();

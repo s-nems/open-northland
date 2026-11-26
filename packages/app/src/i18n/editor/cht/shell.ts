@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 
 export const shell = {
   title: '地圖編輯器',
+  noFreeId: '地圖上這類編號已用完：無法再新增新的。',
   underConstruction: '編輯器仍在製作中，目前還不能在這裡修改地圖。',
   firstScreen: '這裡將顯示第一個畫面：空白地圖，或遊戲中地圖的副本。',
   mapUnavailable: '無法開啟地圖「{map}」。',

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { shell } from './shell.js';
 
 export const addons = {
   heading: 'Aggiunte alla partita',
@@ -36,6 +37,7 @@ export const addons = {
     },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: 'Attivo',
     off: 'Disattivato',
     offBar: "Disattivato. Qui sotto c'è ciò che scriverà l'attivazione.",

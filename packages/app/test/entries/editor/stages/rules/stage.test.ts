@@ -148,6 +148,19 @@ describe('the Rules stage', () => {
     expect(numbers()).toHaveLength(5);
   });
 
+  it('refuses a new or copied rule once the rule ids ran out, saying so in a toast', async () => {
+    const { model, toasts } = await open(withRule('r5', { id: 'r999999999' }));
+    const before = model.main.script;
+    click(row(1));
+    click(document.querySelector('.editor-rules__tools .on-button--primary') as Element);
+    expect([model.main.script, toasts.at(-1)]).toEqual([
+      before,
+      'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
+    ]);
+    click(buttonNamed('Powiel'));
+    expect([model.main.script, toasts]).toEqual([before, [toasts[0], toasts[0]]]);
+  });
+
   it('selects a range with Shift and leaves the selection out of the game in one step', async () => {
     const { model, history, words } = await open();
     click(row(2));

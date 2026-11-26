@@ -290,7 +290,9 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
   function showAll(kind: Kind, thing: Thing): void {
     deps.showUsers({ referent: thing.id, kind, name: thing.label ?? kindWords[kind].unnamed });
   }
-  function addOpening(opening: TributeOpening, folder: FolderId): RuleId {
+  /** Write the opening rule of `opening.tribute`; the rule made, or null, said in a toast, once the rule
+   *  or text ids ran out. */
+  function addOpening(opening: TributeOpening, folder: FolderId): RuleId | null {
     const current = script();
     const at = current.folders.findIndex((each) => each.id === folder);
     const holder = current.folders[at];
@@ -301,6 +303,10 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     const named = label !== undefined && Label.safeParse(label).success ? label : undefined;
     const place = { folder, at: holder?.rules.length ?? 0 };
     const edit = addTributeOpening(current, scope.strings, model.meta.language, opening, place, named);
+    if (edit.rule === null) {
+      deps.toast(words.shell.noFreeId);
+      return null;
+    }
     deps.commitText(edit);
     const folderText =
       holder === undefined ? '' : formatMessage(values.quoted, { text: deps.folderName(holder, at) });
@@ -316,6 +322,10 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     if (folder === undefined) return;
     const named = Label.safeParse(label).success ? label : undefined;
     const edit = addRuleWith(current, { folder: folder.id, at: folder.rules.length }, named, line, step);
+    if (edit.rule === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
     deps.commit(edit);
     deps.openLine({ rule: edit.rule, list: line.list, index: 0, skipped: false });
   }
@@ -328,7 +338,7 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     const made = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed);
     if (made.id === null) {
       if (made.refused === 'noFreeSlot') note.say(kindWords[kind].full);
-      else deps.toast(made.refused === 'listFull' ? slots.listFull : slots.noFreeId);
+      else deps.toast(made.refused === 'listFull' ? slots.listFull : words.shell.noFreeId);
       return;
     }
     chosen = made.id;

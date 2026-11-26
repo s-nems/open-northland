@@ -84,10 +84,16 @@ const shownPages = (model: MapModel) =>
     .flatMap((rule) => rule.actions)
     .flatMap((line) => (line.op === 'PlayCutscene' ? [line.page] : []));
 
+/** What an edit made, which a map with ids left always makes. */
+function made<Made>(edit: Made | null): Made {
+  if (edit === null) throw new Error('nothing made');
+  return edit;
+}
+
 describe('a new briefing page', () => {
   it('takes the next label no page holds and two empty texts, in one undo step', () => {
     const { model, stored, history } = opened();
-    const first = addPage(model, null, label);
+    const first = made(addPage(model, null, label));
     commitTextEdit(model, history, first.edit);
     expect(first.page).toBe('pg3');
     expect(model.main.briefing.pages.at(-1)).toEqual({
@@ -102,7 +108,7 @@ describe('a new briefing page', () => {
     expect(valid(model, stored)).toBe(true);
 
     commitTextEdit(model, history, renamePage(model, null, 'pg1', 'Strona 4'));
-    commitTextEdit(model, history, addPage(model, null, label).edit);
+    commitTextEdit(model, history, made(addPage(model, null, label)).edit);
     expect(pageLabels(model)).toEqual(['Strona 4', 'Stara strona', 'Strona 3', 'Strona 5']);
 
     history.undo();
@@ -186,7 +192,7 @@ describe('replacing a converted page with an editor page', () => {
       ],
     };
     model.setDocument(null, 'briefing', converted, ['texts']);
-    commitTextEdit(model, history, replaceConvertedPage(model, null, 'pg2'));
+    commitTextEdit(model, history, made(replaceConvertedPage(model, null, 'pg2')));
     expect(model.main.briefing.pages[1]).toEqual({
       id: 'pg2',
       label: 'Stara strona',
@@ -205,6 +211,16 @@ describe('replacing a converted page with an editor page', () => {
     history.undo();
     expect(model.main.briefing.pages[1]).toEqual(converted.pages[1]);
     expect(model.main.strings.texts.t14).toBeUndefined();
+  });
+
+  it('makes no page once the page or text ids ran out', () => {
+    const { model } = opened();
+    const strings = model.main.strings;
+    model.setDocument(null, 'strings', { ...strings, texts: { ...strings.texts, t999999999: {} } }, [
+      'texts',
+    ]);
+    expect(addPage(model, null, label)).toBeNull();
+    expect(replaceConvertedPage(model, null, 'pg2')).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import type { GearStepName, HeroStepName, ModeStepName, SiegeStep } from '@open-northland/editor/rules';
+import { shell } from './shell.js';
 
 /** The Dodatki tab of the Rules stage: the add-ons a map switches on, their forms and the sub-maps. */
 export const addons = {
@@ -37,6 +38,7 @@ export const addons = {
     },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: 'On',
     off: 'Off',
     offBar: 'Off. Below is what switching it on writes.',

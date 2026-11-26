@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { shell } from './shell.js';
 
 export const addons = {
   heading: 'Дополнения к игре',
@@ -36,6 +37,7 @@ export const addons = {
     },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: 'Включено',
     off: 'Выключено',
     offBar: 'Выключено. Ниже то, что запишет включение.',

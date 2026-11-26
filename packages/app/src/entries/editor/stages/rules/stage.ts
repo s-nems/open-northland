@@ -538,6 +538,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     const after = folder.rules.findIndex((rule) => rule.id === selected);
     const at = after < 0 ? folder.rules.length : after + 1;
     const edit = addRule(current, { folder: folder.id, at });
+    if (edit.rule === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
     // What a search or a filter would hide shows.
     clearQuery();
     folded.delete(folder.id);
@@ -563,6 +567,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   function addNewFolder(): void {
     const current = script();
     const added = addFolder(current, current.folders.length);
+    if (added.folder === null) {
+      deps.toast(words.shell.noFreeId);
+      return;
+    }
     const label = formatMessage(list.folderName, { number: current.folders.length + 1 });
     const named = setFolderLabel(added.script, added.folder, label);
     clearQuery();

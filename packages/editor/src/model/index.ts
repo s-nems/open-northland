@@ -2,7 +2,7 @@ export type { NodeBox } from '@open-northland/data';
 export type { AssetFiles } from './asset-files.js';
 export { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 export type { ModelChange } from './changes.js';
-export { freeId, freeLabel, nextId } from './ids.js';
+export { freeId, freeLabel, type IdRefusal } from './ids.js';
 export {
   type DocumentRef,
   type EditedDocument,

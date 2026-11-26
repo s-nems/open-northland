@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { shell } from './shell.js';
 
 export const addons = {
   heading: 'Zusätze zum Spiel',
@@ -37,6 +38,7 @@ export const addons = {
     },
   },
   form: {
+    noFreeId: shell.noFreeId,
     on: 'An',
     off: 'Aus',
     offBar: 'Aus. Darunter steht, was das Einschalten schreibt.',
