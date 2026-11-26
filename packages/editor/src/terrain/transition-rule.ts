@@ -47,6 +47,8 @@ export interface TransitionRules {
   /** The record a layer of `kind` takes on a triangle of the cell `(column, row)`. Throws a
    *  RangeError for a kind without a record. */
   recordAt(kind: number, column: number, row: number, triangle: 'a' | 'b', layer: number): string;
+  /** The records the rule writes for `kind`, in the content's order; none for a kind without one. */
+  recordsOf(kind: number): readonly string[];
 }
 
 /**
@@ -124,6 +126,7 @@ export function transitionRules(
       if (name === undefined) throw new RangeError(`transition rules: kind ${kind} has no record`);
       return name;
     },
+    recordsOf: (kind) => recordsOf[kind] ?? [],
   };
 }
 

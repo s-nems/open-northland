@@ -1,5 +1,15 @@
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
-export { type BrushStroke, type BrushTool, beginBrushStroke } from './brush-stroke.js';
+export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
+export {
+  beginShadeStroke,
+  type Cell,
+  type CellFix,
+  cellFixAt,
+  pickTransition,
+  restoreAutomatic,
+  SHADE_RANGE,
+  type TransitionVariant,
+} from './cell-fix.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
 export { HEIGHT_RANGE, STRENGTHS, type Strength } from './height-stroke.js';

@@ -77,6 +77,11 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 - A cell in `picks` keeps its transitions under every stroke. With „Chroń ręcznie poprawione pola”
   off, a cell whose vertex the brush covers, whatever the brush changed there, and each of its six
   neighbours leave `picks`, take the rule's overlays and drop their `shade` exception.
+- „Popraw pole” edits one cell (`cell-fix.ts`): a variant, a pair of one of the two records of the
+  kind the rule lays over the cell, goes into layer 1 of both triangles and puts the cell in `picks`;
+  „Cień zbocza” is one step per run of shades, and a shade the rule gives leaves no exception;
+  „Przywróć dobór automatyczny” takes the cell out of `picks`, drops its `shade` exception and gives
+  it the rule's overlays in every layer, imported ones included.
 - A stroke rewrites a triangle's pattern only where the triangle's material, the lowest-priority one
   of its corners, changed between the map before the stroke and after it. Imported ground the rules
   do not give back stays until a stroke changes what it rests on.
