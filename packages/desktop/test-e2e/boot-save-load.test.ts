@@ -92,17 +92,12 @@ test('boots app://, lists map previews, and restores a save and the window mode 
   try {
     let page = await launch();
     const installed = await installedMapFixture(roots.contentRoot);
-    await page.evaluate(async ({ record, originalId }) => {
+    await page.evaluate(async ({ record, files }) => {
       const maps = window.desktop?.maps;
       if (maps === undefined) throw new Error('Installed-map bridge unavailable');
-      const files = await Promise.all(
-        record.suffixes.map(async (suffix): Promise<[string, Uint8Array]> => {
-          const response = await fetch(`/maps/${originalId}${suffix}`);
-          if (!response.ok) throw new Error('Missing installed-map sidecar');
-          return [suffix, new Uint8Array(await response.arrayBuffer())];
-        }),
-      );
-      await maps.commit([], [{ record, files }]);
+      const encoder = new TextEncoder();
+      const bytes = files.map(([suffix, text]): [string, Uint8Array] => [suffix, encoder.encode(text)]);
+      await maps.commit([], [{ record, files: bytes }]);
     }, installed);
     await access(join(profile, ORIGINAL_GAME_STATE_FILE));
     await waitForFullscreen(page, testFullscreen);
