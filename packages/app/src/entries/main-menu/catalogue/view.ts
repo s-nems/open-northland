@@ -358,7 +358,7 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
 
   /** Rows and every view over them again, after the catalogue or the installed maps changed. */
   function refreshAll(): void {
-    rows = entries === null ? [] : catalogueRows(entries, installed, IR_VERSION, shipped, serverFormat);
+    rows = entries === null ? [] : catalogueRows(entries, installed, IR_VERSION, serverFormat, shipped);
     filters.setRows(rows);
     render();
   }

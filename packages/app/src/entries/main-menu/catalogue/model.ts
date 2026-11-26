@@ -198,8 +198,8 @@ export function catalogueRow(
   entry: CatalogBrowseEntry,
   installed: readonly InstalledMapRecord[],
   irVersion: number,
+  serverFormat: number | null,
   shipped: ShippedMaps = NO_SHIPPED_MAPS,
-  serverFormat: number | null = null,
 ): CatalogueRow {
   const maps = entry.conversion?.verdict === 'ok' ? entry.conversion.maps : [];
   const current = installed.filter(
@@ -251,7 +251,8 @@ export function catalogueRow(
         playableIndex: index,
       };
   }
-  // Fingerprints compare only within one content version and map format, which `available` guarantees.
+  // Fingerprints compare only within one content version, which `available` guarantees, and within one
+  // map format when the server names it.
   const inGame = served === 'available' ? shippedState(maps, serverMain, shipped) : null;
   if (inGame?.status === 'inGame') {
     const { index } = inGame.shipped;
@@ -271,12 +272,12 @@ export function catalogueRows(
   entries: readonly CatalogBrowseEntry[],
   installed: readonly InstalledMapRecord[],
   irVersion: number,
+  serverFormat: number | null,
   shipped: ShippedMaps = NO_SHIPPED_MAPS,
-  serverFormat: number | null = null,
 ): readonly CatalogueRow[] {
   return entries
     .filter((entry) => !isMapless(entry))
-    .map((entry) => catalogueRow(entry, installed, irVersion, shipped, serverFormat));
+    .map((entry) => catalogueRow(entry, installed, irVersion, serverFormat, shipped));
 }
 
 /** Whether the row offers a download: a fresh install, an update, a re-download or the catalogue's

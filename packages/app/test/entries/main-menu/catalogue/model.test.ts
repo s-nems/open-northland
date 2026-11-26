@@ -104,12 +104,12 @@ function mapEntry(
 
 const ids = (rows: readonly CatalogueRow[]): string[] => rows.map((row) => row.entry.id);
 const rowsOf = (entries: readonly CatalogEntry[], records: readonly InstalledMapRecord[] = []) =>
-  entries.map((entry) => catalogueRow(entry, records, IR));
+  entries.map((entry) => catalogueRow(entry, records, IR, MAP_FORMAT_VERSION));
 
 describe('catalogue rows', () => {
   it("reads each entry's state from the server and the installed maps", () => {
     const status = (entry: CatalogEntry, records: InstalledMapRecord[] = []) =>
-      catalogueRow(entry, records, IR).status;
+      catalogueRow(entry, records, IR, MAP_FORMAT_VERSION).status;
     expect(
       status(
         catalogEntry('x', [], { file: { kind: 'external', url: 'https://x.test' }, conversion: undefined }),
@@ -152,7 +152,7 @@ describe('catalogue rows', () => {
 
   it("compares the map format the server names beside each conversion's content version", () => {
     const status = (serverFormat: number | null, records: InstalledMapRecord[] = []) =>
-      catalogueRow(converted('x'), records, IR, undefined, serverFormat).status;
+      catalogueRow(converted('x'), records, IR, serverFormat).status;
     expect(status(MAP_FORMAT_VERSION + 1)).toBe('gameTooOld');
     expect(status(MAP_FORMAT_VERSION - 1)).toBe('serverTooOld');
     expect(status(MAP_FORMAT_VERSION)).toBe('available');
@@ -168,7 +168,7 @@ describe('catalogue rows', () => {
       file: { kind: 'archive', bytes: KIB, path: '/v1/maps/cn-norway/file' },
       conversion: { verdict: 'failed', reason: 'no-map', message: 'm' },
     });
-    expect(ids(catalogueRows([converted('cn-a'), mapless], [], IR))).toEqual(['cn-a']);
+    expect(ids(catalogueRows([converted('cn-a'), mapless], [], IR, MAP_FORMAT_VERSION))).toEqual(['cn-a']);
   });
 
   it('shows a pack by its main map, counts the rest and joins their seats and languages', () => {
@@ -192,7 +192,7 @@ describe('catalogue rows', () => {
         ],
       },
     };
-    const row = catalogueRow(pack, [], IR);
+    const row = catalogueRow(pack, [], IR, MAP_FORMAT_VERSION);
     expect(row.mainMapId).toBe('cn-pack-2');
     expect(row.subMapCount).toBe(2);
     expect(row.playerCounts).toEqual([2, 4]);
@@ -207,6 +207,7 @@ describe('catalogue rows', () => {
       converted('two', ['a', 'b']),
       [installed('a', 'two'), installed('b', 'two')],
       IR,
+      MAP_FORMAT_VERSION,
     );
     expect(played.playableMapId).toBe('a');
   });
@@ -263,7 +264,7 @@ describe('catalogue rows against the shipped maps', () => {
     return { ...entry, conversion: { ...entry.conversion, maps } };
   };
   const row = (entry: CatalogEntry, records: InstalledMapRecord[] = []) =>
-    catalogueRow(entry, records, IR, shipped);
+    catalogueRow(entry, records, IR, MAP_FORMAT_VERSION, shipped);
 
   it('plays a map the game ships in the same version from the shipped copy', () => {
     const same = row(fromFolders('cn-wyspa', ['wyspa']));

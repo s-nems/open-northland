@@ -23,7 +23,7 @@ import { mockCatalogue } from '../../../support/mock-catalogue-api.js';
 
 const API = 'https://api.test';
 const entries = mockCatalogue({ irVersion: IR_VERSION, contentDir: null }).entries;
-const rows = catalogueRows(entries.map(catalogBrowseEntry), [], IR_VERSION);
+const rows = catalogueRows(entries.map(catalogBrowseEntry), [], IR_VERSION, MAP_FORMAT_VERSION);
 
 const ctx: CatalogueContext = {
   purpose: 'play',
@@ -123,9 +123,13 @@ describe('catalogue maps the game already ships', () => {
   if (map === undefined) throw new Error('fixture');
   const shippedRow = (fingerprint: string) => {
     const shipped = shippedMaps([{ id: map.folder, fingerprint, minimap: false }]);
-    const row = catalogueRows(entries.map(catalogBrowseEntry), [], IR_VERSION, shipped).find(
-      (candidate) => candidate.entry.id === id,
-    );
+    const row = catalogueRows(
+      entries.map(catalogBrowseEntry),
+      [],
+      IR_VERSION,
+      MAP_FORMAT_VERSION,
+      shipped,
+    ).find((candidate) => candidate.entry.id === id);
     if (row === undefined) throw new Error('fixture');
     return row;
   };
