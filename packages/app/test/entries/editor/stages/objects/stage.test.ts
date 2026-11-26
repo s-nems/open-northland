@@ -65,6 +65,7 @@ async function openedStage() {
     erasing: [] as (number[] | null)[],
     toasts: [] as string[],
     found: [] as ({ hx: number; hy: number } | null)[],
+    shoals: [] as (number | null)[],
     centred: [] as { hx: number; hy: number }[],
   };
   const stage = createObjectsStage({
@@ -86,6 +87,7 @@ async function openedStage() {
           alike: null,
           search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
         },
+        { thing: 'shoal', label: 'Ławica ryb', search: { name: ['ławica'], graphic: [], category: [] } },
       ],
       grounds: GROUNDS,
       sprite: async () => null,
@@ -115,6 +117,7 @@ async function openedStage() {
       marks: {
         erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
         found: (at) => seen.found.push(at),
+        shoals: (list) => seen.shoals.push(list === null ? null : list.length),
       },
       centreOn: (hx, hy) => seen.centred.push({ hx, hy }),
       scale: () => 1,
@@ -205,6 +208,27 @@ describe('the Objects stage', () => {
     model.setDocument(null, 'script', { ...script, units: herd(1 + MAX_LONG_LIST_ENTRIES, 5, 3) }, ['units']);
     stage.travelled();
     expect(seen.revealed.at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
+    stage.dispose();
+  });
+
+  it('marks every shoal while the shoal is chosen, and none once another kind is or the stage is left', async () => {
+    const { stage, model, seen } = await openedStage();
+    const chip = (label: string) =>
+      [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__chip')].find(
+        (button) => button.textContent === label,
+      );
+    chip('Ławice ryb')?.click();
+    // The fixture holds one shoal.
+    expect(seen.shoals.at(-1)).toBe(1);
+    const edit = model.editTerrain(null);
+    edit.addFish({ hx: 5, hy: 3, count: 2 });
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    expect(seen.shoals.at(-1)).toBe(2);
+    chip('Drzewa')?.click();
+    expect(seen.shoals.at(-1)).toBeNull();
+    chip('Ławice ryb')?.click();
+    stage.left();
+    expect(seen.shoals.at(-1)).toBeNull();
     stage.dispose();
   });
 

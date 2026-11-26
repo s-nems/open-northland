@@ -295,6 +295,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     eraseOptions.show(eraser);
     placeTool.refresh();
     eraseTool.refresh();
+    showShoals();
+  }
+  /** While „Postaw” places the shoal, every shoal shows with its fish: the world draws them only as fish
+   *  swimming, which a shoal of few fish hardly shows. */
+  function showShoals(): void {
+    const placing = open && tool === 'place' && chosen.thing === 'shoal';
+    deps.map.marks.shoals(placing ? model.main.terrain.fish : null);
   }
   function chooseTool(id: ToolId): void {
     tool = id;
@@ -340,6 +347,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
       foot.changed();
     }
+    if (change.kind === 'fish') showShoals();
   });
 
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
@@ -373,6 +381,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     opened() {
       open = true;
       foot.shown(true);
+      showShoals();
       if (tool === 'place') placeTool.arm();
       else if (tool === 'erase') eraseTool.refresh();
       else deps.map.setMouse(toolDown);
@@ -382,6 +391,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (!open) return;
       open = false;
       foot.shown(false);
+      showShoals();
       placeTool.release();
       eraseTool.refresh();
       deps.map.setMouse(null);
