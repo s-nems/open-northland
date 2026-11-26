@@ -297,7 +297,6 @@ describe('the Odprawy tab', () => {
 describe('the slots of a page`s files', () => {
   const PICTURE = '0123456789abcdef';
   const VOICE_PL = '1111111111111111';
-  const VOICE_EN = '2222222222222222';
   /** The picture's slot of the open page. */
   const pictureSlot = () => {
     const slot = document.querySelector<HTMLElement>('.editor-pages__made > .editor-files__slotbox');
