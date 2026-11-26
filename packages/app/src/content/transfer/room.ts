@@ -41,14 +41,19 @@ function isDepositedOrigin(kind: unknown): kind is (typeof DEPOSITED_ORIGINS)[nu
 }
 const SILENT_VERIFY_NOTICE: MapVerifyNotice = { show: async () => undefined, hide: () => undefined };
 const MS_PER_MINUTE = 60_000;
-/** How long a member waits for the room's map after its first ask before it gives up: a copy at the
- *  relay's cap takes about half a minute to upload and as long to download at 10 Mbit/s, and several
- *  times that on a slower line. An editor design value. */
+/** How long a member waits for the room's map after its first ask before it gives up. It allows a copy
+ *  at the relay's cap to go up and come down, each in half of it: at least about 2.4 Mbit/s each way.
+ *  An editor design value. */
 export const MAP_DELIVERY_PATIENCE_MINUTES = 5;
 export const MAP_DELIVERY_PATIENCE_MS = MAP_DELIVERY_PATIENCE_MINUTES * MS_PER_MINUTE;
-/** Each ask waits twice as long as the one before: an earlier copy may still be downloading, and the
- *  relay would send it again for every ask. */
-const ASK_BACKOFF = 2;
+/**
+ * When a member asks once more for a map that has not come: after a copy at the cap had time to come
+ * down at the slowest rate the patience allows. A relay that serves every ask may already be sending
+ * the first ask a copy, and it sends one for each ask while the last still downloads, so a member never
+ * has more than two asks out that could each bring a copy; two copies are what the relay's send limit
+ * holds for one member. Asks a refusal answered brought nothing and do not count.
+ */
+const TIMED_RE_ASK_MS = MAP_DELIVERY_PATIENCE_MS / 2;
 
 /** The creator's own copy of the room's map has a file that is damaged or missing, so the room sends
  *  the map without its files. */
@@ -101,14 +106,17 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   let decodingGeneration: number | null = null;
   let cacheFingerprint: string | null = null;
   let requested = false;
-  /** The next ask for a missing map, and when the first ask of this load went out. */
-  let askTimer: ReturnType<typeof setTimeout> | undefined;
-  let firstAskAt = 0;
-  /** Whether this load's documents went to the relay as the room's deposit: the creator's one upload
-   *  of the map, which the relay serves every member who asks. */
-  let deposited = false;
-  /** A member asked for the map before this load's documents were ready to deposit. */
-  let asked = false;
+  /** The asks a member still has to make for a missing map: the one timed re-ask, the give-up, and a
+   *  re-ask after a refusal. */
+  const askTimers = new Set<ReturnType<typeof setTimeout>>();
+  /** Whether this load's documents went to the relay: the creator's one upload of the map, which the
+   *  relay keeps and serves every member who asks. */
+  let uploaded = false;
+  /** The first member who asked for the map before this load's documents went up. */
+  let asker: string | null = null;
+  /** What the creator uploaded in this room: the map's fingerprint, and whether nothing was left out.
+   *  It outlives a load, so „Sprawdź pliki ponownie” sends no second copy the relay already keeps. */
+  let sent: { readonly roomId: string; readonly fingerprint: string; readonly whole: boolean } | null = null;
   /** Whether the room's map is in the page's own maps index. */
   let shipped = false;
   let disposed = false;
@@ -147,40 +155,42 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       return;
     }
     requested = true;
-    firstAskAt = performance.now();
-    ask(TRANSFER_REQUEST_COOLDOWN_MS);
-  }
-  /** Asks the relay for the map, and again after `wait` while it has not come, until the patience is
-   *  spent; then the member is told the map did not arrive. */
-  function ask(wait: number) {
     const active = generation;
     options.client.requestMap();
-    const left = firstAskAt + MAP_DELIVERY_PATIENCE_MS - performance.now();
-    askTimer = setTimeout(
-      () => {
-        askTimer = undefined;
-        if (disposed || generation !== active || documents !== null || decodingGeneration === active) return;
-        if (left <= wait) reportError(new MapNotDeliveredError());
-        else ask(wait * ASK_BACKOFF);
-      },
-      Math.min(wait, Math.max(0, left)),
-    );
+    later(TIMED_RE_ASK_MS, active, () => options.client.requestMap());
+    later(MAP_DELIVERY_PATIENCE_MS, active, () => reportError(new MapNotDeliveredError()));
+  }
+  /** Runs `step` after `wait` while load `active` still lacks the map and no copy of it is decoding. */
+  function later(wait: number, active: number, step: () => void) {
+    const timer = setTimeout(() => {
+      askTimers.delete(timer);
+      if (disposed || generation !== active || documents !== null || decodingGeneration === active) return;
+      step();
+    }, wait);
+    askTimers.add(timer);
   }
   function stopAsking() {
-    clearTimeout(askTimer);
-    askTimer = undefined;
+    for (const timer of askTimers) clearTimeout(timer);
+    askTimers.clear();
+  }
+  /** The relay refused an ask, so it brought no copy: one refused as too soon is made again after the
+   *  cooldown; any other waits for the room to change. */
+  function refusedAsk(code: string) {
+    if (code === 'retryTooSoon' && requested && documents === null)
+      later(TRANSFER_REQUEST_COOLDOWN_MS, generation, () => options.client.requestMap());
   }
   /**
-   * The creator's one upload of this load's documents: a deposit, addressed to itself, which the relay
-   * keeps and serves every member who asks for the map, also one who returns to the started game.
-   * A player's own map goes up once the lobby settles on it; a map every page or the catalogue server
-   * serves only once someone asks. However many ask while it uploads, nothing more is sent, so the
-   * creator never has more than one map in flight.
+   * The creator's one upload of this load's documents, which the relay keeps and serves every member
+   * who asks for the map, also one who returns to the started game. A player's own map goes up as a
+   * deposit, addressed to the creator itself, once the lobby settles on it; a map every page or the
+   * catalogue server serves goes to the first member who asks. However many ask while it uploads,
+   * nothing more is sent, so the creator never has more than one map in flight; a copy the relay
+   * already keeps from this room is not sent again.
    */
-  function deposit() {
+  function upload() {
     if (
-      deposited ||
-      (shipped && !asked) ||
+      uploaded ||
+      (shipped && asker === null) ||
       room?.state !== 'lobby' ||
       room.creator !== options.client.nick ||
       documents === null ||
@@ -193,30 +203,42 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       !isDeliverableMapOrigin(deliveryOrigin) ||
       deliveryOrigin !== room.settings.mapOrigin
     ) {
-      if (asked) reportError(new Error('Local map origin does not permit delivery'));
+      if (asker !== null) reportError(new Error('Local map origin does not permit delivery'));
       return;
     }
-    if (!asked && !isDepositedOrigin(deliveryOrigin)) return;
-    deposited = true;
+    if (asker === null && !isDepositedOrigin(deliveryOrigin)) return;
+    uploaded = true;
+    const roomId = room.id;
+    const fingerprint = documents.fingerprint;
+    if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.whole) return;
+    const to = room.members.some((member) => member.nick === asker && member.connected)
+      ? (asker ?? options.client.nick)
+      : options.client.nick;
     const encoded = documents;
     const active = generation;
     const current = () => !disposed && generation === active;
+    let whole = true;
     encodeMapTransfer(
       encoded,
       { kind: deliveryOrigin },
       {
         ...(options.envelopes === undefined ? {} : { envelopes: options.envelopes }),
         filesLeftOut: (reason) => {
+          whole = false;
           if (reason.kind === 'damaged' && current()) reportError(new MapFilesDamagedError(reason.problem));
         },
       },
     ).then(
       (bytes) => {
         if (!current() || documents !== encoded || room?.state !== 'lobby') return;
-        options.client.sendBlob({ type: 'map', to: options.client.nick, tick: null, bytes });
+        sent = { roomId, fingerprint, whole };
+        options.client.sendBlob({ type: 'map', to, tick: null, bytes });
       },
       (error: unknown) => {
-        if (current()) reportError(error);
+        if (!current()) return;
+        // A write that failed went nowhere: the next ask may try again.
+        uploaded = false;
+        reportError(error);
       },
     );
   }
@@ -231,8 +253,8 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     loaded = false;
     requested = false;
     stopAsking();
-    deposited = false;
-    asked = false;
+    uploaded = false;
+    asker = null;
     shipped = false;
     const mapId = room?.settings.world.kind === 'map' ? room.settings.world.mapId : null;
     if (mapId === null) return;
@@ -314,7 +336,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       loaded = true;
       options.onVerified(resolved);
       requestMissing();
-      deposit();
+      upload();
     } catch (error) {
       if (!disposed && generation === active) {
         abort?.abort();
@@ -336,8 +358,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       room = next;
       if (next === null) {
         // Leaving keeps the identity and the documents prepared for it: a reconnect re-enters the
-        // same room before any compatibility report exists to look the map up by.
+        // same room before any compatibility report exists to look the map up by. The relay keeps no copy
+        // of a member who left, so what was sent is forgotten.
         stopAsking();
+        sent = null;
         generation++;
         abort?.abort();
         documents = null;
@@ -362,7 +386,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         void load();
       } else {
         requestMissing();
-        deposit();
+        upload();
       }
     },
     observeBlob(message: ServerMessage) {
@@ -370,8 +394,18 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       try {
         if (message.kind === 'mapRequest') {
           if (room.creator !== options.client.nick) return;
-          asked = true;
-          deposit();
+          asker ??= message.from;
+          upload();
+          return;
+        }
+        if (message.kind === 'rejected') {
+          if (message.of === 'requestMap') refusedAsk(message.reason.code);
+          // The member the creator's copy was addressed to left before it arrived: the relay kept
+          // nothing, so the next ask uploads again.
+          if (message.of === 'blob' && message.reason.code === 'noRecipient') {
+            uploaded = false;
+            sent = null;
+          }
           return;
         }
         if (message.kind !== 'blob' || message.type !== 'map') return;

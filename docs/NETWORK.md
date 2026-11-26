@@ -565,9 +565,11 @@ A `map` the creator addresses to itself is a deposit: the relay keeps it and for
 creator uploads the room's map at most once for each copy of it it loads, always as a deposit: a `user` or
 `mod` origin map once the lobby settles on it, so a member returning to the started game without the map
 is served even when every guest already had it, and a catalogue map or a map the page's own maps index
-lists only at the first `mapRequest`. Requests that reach it while that upload is under way, or after it,
-get nothing more, so a creator never has more than one map in flight and never passes the relay's traffic
-budget with maps: a map at `MAX_BLOB_BYTES` is about 42.7 MiB on the wire against a `BYTE_BURST` of two
+lists only at the first `mapRequest`, addressed to the member who asked. Requests that reach it while
+that upload is under way, or after it, get nothing more, and a copy the relay already keeps from this room
+is not sent again, also when the player checks the files again; one the relay refused for a member who
+had left (`noRecipient`), or a write that failed, goes again at the next request. So a creator never has
+more than one map in flight and never passes the relay's traffic budget with maps: a map at `MAX_BLOB_BYTES` is about 42.7 MiB on the wire against a `BYTE_BURST` of two
 of them refilled at 1 MiB/s. While the deposit uploads, the creator's other lobby messages, Start
 included, wait behind it on its socket: at 10 Mbit/s about 28 s for a map with 24 MiB of files (computed
 from the measured wire size). The relay keeps the latest map text the creator delivered
@@ -587,10 +589,14 @@ relay is still sending a large message on its current connection is refused with
 than sent the map again; a connection that replaces it starts with nothing in flight. The relay answers one
 member's map request, and separately its initial-save request, at most once per
 `TRANSFER_REQUEST_COOLDOWN_MS`, to bound small-request/large-response amplification. A member in the
-lobby without the map asks again while it has not come, first after `TRANSFER_REQUEST_COOLDOWN_MS` and
-then after twice the last wait, until `MAP_DELIVERY_PATIENCE_MINUTES` (5) after its first ask, and then
-says the creator did not send the map; the growing wait keeps a relay that serves every request from
-sending one member a copy again while it still downloads the last. A client returning to a started game
+lobby without the map never has more than two asks out that could each bring a copy, the two copies the
+relay's send limit holds for it, since a relay without the waiting list serves a copy for every ask that
+passes the cooldown, also while the last still downloads. It asks when it finds the map missing, again
+after `TRANSFER_REQUEST_COOLDOWN_MS` when that ask was refused as too soon, and once more half of
+`MAP_DELIVERY_PATIENCE_MINUTES` (5) after its first ask, when a copy at the cap has come down even at the
+slowest rate the patience allows (about 2.4 Mbit/s); a change of the room's creator or of the map its
+creator reports starts the asking anew. At the end of the patience it says the creator did not send the
+map. A refused map request is the transfer's own: the lobby shows nothing for it. A client returning to a started game
 retries a map request refused with `retryTooSoon` once after it.
 
 A map's bytes are the clients' contract: gzip of the envelope version 7, so `MAX_BLOB_BYTES` bounds the
@@ -598,9 +604,10 @@ compressed map. Its integers are 32-bit little-endian: a 12-byte header of the A
 version and the byte length of the documents; the documents as the UTF-8 JSON
 `{ mapId, map, script, strings, briefing, meta }`; then each picture and recording `meta.assets` lists,
 in its order, as its id in 16 ASCII hex digits, its byte length and its bytes. No file passes through
-the JSON. The fingerprint covers `map` and `script`; `strings`, `briefing` and `meta` are the map's words,
-checked against their schemas and `null` when the map has none, so a member who already holds the map
-under the same fingerprint keeps the words and files of their own copy. No file follows the documents
+the JSON. The fingerprint covers the rules: `map`, `script` and whatever of `meta` the rules read. The rest of
+`meta`, `strings` and `briefing` are the map's words, checked against their schemas and `null` when the
+map has none, so a member who already holds the map under the same fingerprint keeps the words and files
+of their own copy. No file follows the documents
 when the map lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of
 the sender's own copy is missing or fails the checks every receiver runs; the sender then sends the
 documents alone, notes why in its diagnostics, and for a damaged copy tells its player in the lobby,

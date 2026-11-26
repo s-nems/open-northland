@@ -342,6 +342,8 @@ export function networkScreen(
     const message = event.message;
     assets?.observeMessage(message);
     if (mapRequest?.observe(message)) return;
+    // The room's map transfer asks again on a refused map request itself; the player sees nothing of it.
+    if (message.kind === 'rejected' && message.of === 'requestMap') return;
     switch (message.kind) {
       case 'welcome':
         notice('');

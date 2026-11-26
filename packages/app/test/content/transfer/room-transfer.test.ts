@@ -1,9 +1,11 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import type { RoomView } from '@open-northland/net-protocol';
+import { type RoomView, TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { expect, it, vi } from 'vitest';
 import {
   createRoomMapTransfer,
+  type EnvelopeWriter,
   encodeMapTransfer,
+  IN_THREAD_ENVELOPES,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
 import {
@@ -150,11 +152,11 @@ it('creator uploads one copy for every request, and only when the local catalog 
   expect(s.client.sendBlob).not.toHaveBeenCalled();
   for (const from of ['Guest', 'Guest2', 'Guest3', 'Guest4'])
     s.transfer.observeBlob({ kind: 'mapRequest', from });
-  // One deposit, which the relay serves everyone who asked; the others are not answered again.
+  // One copy, to the first who asked, which the relay keeps and serves the others.
   await vi.waitFor(() =>
     expect(s.client.sendBlob).toHaveBeenCalledWith({
       type: 'map',
-      to: 'Host',
+      to: 'Guest',
       tick: null,
       bytes: blob.bytes,
     }),
@@ -278,7 +280,7 @@ it('retrieves exact cached inputs in a running room without requesting another t
   transfer.dispose();
 });
 
-it('asks again for a map that did not come, each wait twice the last, and gives up with a reason', async () => {
+it('asks once more after a copy had time to come down, and gives up with a reason at the patience', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   try {
     const s = setup();
@@ -292,8 +294,8 @@ it('asks again for a map that did not come, each wait twice the last, and gives 
     await vi.waitFor(() => expect(asks).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(MAP_DELIVERY_PATIENCE_MS);
     const [first = 0] = asks;
-    // The waits double from the relay's 2 s cooldown; the member gives up at the patience's end.
-    expect(asks.map((at) => at - first)).toEqual([0, 2000, 6000, 14000, 30000, 62000, 126000, 254000]);
+    // Two asks that could each bring a copy: at the start and once a copy had half the patience.
+    expect(asks.map((at) => at - first)).toEqual([0, MAP_DELIVERY_PATIENCE_MS / 2]);
     expect(gaveUpAt === null ? null : gaveUpAt - first).toBe(MAP_DELIVERY_PATIENCE_MS);
     expect(s.onError).toHaveBeenCalledWith(expect.any(MapNotDeliveredError));
     s.transfer.dispose();
@@ -309,6 +311,71 @@ it('asks again for a map that did not come, each wait twice the last, and gives 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('asks again after the cooldown when an ask was refused as too soon, and not after another refusal', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  try {
+    const s = setup();
+    s.transfer.observe(room());
+    await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+    const refused = (code: 'retryTooSoon' | 'mapProviderAway') =>
+      s.transfer.observeBlob({ kind: 'rejected', of: 'requestMap', reason: { code } });
+    refused('mapProviderAway');
+    refused('retryTooSoon');
+    await vi.advanceTimersByTimeAsync(TRANSFER_REQUEST_COOLDOWN_MS);
+    expect(s.client.requestMap).toHaveBeenCalledTimes(2);
+    s.transfer.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('sends no second copy for „Sprawdź pliki ponownie”, but again once its copy found no one', async () => {
+  const s = setup(true, 'Host');
+  s.transfer.observe(room());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+  s.transfer.retry();
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2));
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(s.client.sendBlob).toHaveBeenCalledOnce();
+  s.transfer.observeBlob({ kind: 'rejected', of: 'blob', reason: { code: 'noRecipient', nick: 'Guest' } });
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(2));
+  s.transfer.dispose();
+});
+
+it('lets the creator upload again on the next request after its write failed', async () => {
+  let fail = true;
+  const envelopes: EnvelopeWriter = {
+    ...IN_THREAD_ENVELOPES,
+    write: (...args) => {
+      if (!fail) return IN_THREAD_ENVELOPES.write(...args);
+      fail = false;
+      return Promise.reject(new Error('worker gone'));
+    },
+  };
+  const client = { nick: 'Host', sendBlob: vi.fn(), requestMap: vi.fn() };
+  const onError = vi.fn();
+  const transfer = createRoomMapTransfer({
+    client,
+    onVerified: vi.fn(),
+    onError,
+    fetchImpl: transport(true),
+    cacheRead: async () => null,
+    cacheWrite: async () => undefined,
+    envelopes,
+  });
+  transfer.observe(room());
+  await vi.waitFor(() => expect(transfer.verified()).not.toBeNull());
+  transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+  transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(client.sendBlob).toHaveBeenCalledOnce());
+  transfer.dispose();
 });
 
 it('tells the creator when its own copy of the map has a damaged or missing file', async () => {
