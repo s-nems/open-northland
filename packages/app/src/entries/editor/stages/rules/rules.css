@@ -181,13 +181,10 @@
 
 /* ---------- a rule: one line up to 1800 px window width, two lines from there ---------- */
 .on-hud .editor-rules__row {
-  display: grid;
-  grid-template-columns: 30px fit-content(42%) minmax(0, 1fr) auto;
-  gap: 0 8px;
-  align-items: center;
+  display: block;
   width: 100%;
   height: var(--editor-rules-row);
-  padding: 0 10px 0 8px;
+  padding: 0;
   border: 0;
   border-bottom: 1px solid #ffffff12;
   background: none;
@@ -293,9 +290,14 @@
   flex: 0 1 var(--editor-rules-height);
 }
 /* The row's content carries its tooltip, so a pointer resting on it shows the sentence and a keyboard
-   focus on the row does not lay it over the next rows. */
+   focus on the row does not lay it over the next rows; it fills the row, so the tip layer finds it shown. */
 .on-hud .editor-rules__content {
-  display: contents;
+  display: grid;
+  grid-template-columns: 30px fit-content(42%) minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px 0 8px;
 }
 /* A seat in the short form: its number on its lobby colour, no name. */
 .on-hud .editor-rules__seat {
@@ -312,7 +314,7 @@
   font-style: normal;
   vertical-align: 1px;
 }
-.on-hud .editor-rules__view[data-lines="two"] .editor-rules__row {
+.on-hud .editor-rules__view[data-lines="two"] .editor-rules__content {
   grid-template: auto auto / 30px minmax(0, 1fr) auto;
   align-content: center;
 }

@@ -32,6 +32,7 @@ export async function passRules(pass) {
   if (!listed.startsWith(String(facts.rules)))
     fail(`rules: the list says „${listed}” of ${facts.rules} rules`);
   await shot('rules');
+  await passRowTip(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
   if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
@@ -55,6 +56,25 @@ export async function passRules(pass) {
   }
   await passAddons(pass);
   await passRuleMarks(pass, pane);
+}
+
+/** Whether a tooltip on the page shows `text`. */
+const tipShows = (text) =>
+  [...document.body.children].some((node) => node.textContent === text && node.checkVisibility());
+
+/** UI.md "Rule list": the pointer resting on a rule's row shows its whole sentence. */
+async function passRowTip({ page, fail }) {
+  const row = page.locator('.editor-rules__row').first();
+  const sentence = await row.getAttribute('aria-description');
+  const box = await row.boundingBox();
+  if (sentence === null || box === null) {
+    fail('rules: the first rule row has no sentence to show');
+    return;
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  if (!(await holdsSoon(page, tipShows, sentence)))
+    fail('rules: a rule row shows no tooltip with its sentence');
+  await page.mouse.move(box.x + box.width / 2, box.y - box.height);
 }
 
 /** Every add-on of „Dodatki” opens its form. */

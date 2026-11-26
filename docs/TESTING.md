@@ -350,7 +350,8 @@ would. On each map it reads the size line and „Pozycja” over the map, counts
 groups, briefing pages and files against the opened model, places a tree and a wall of the first
 player with „Postaw”, moves the view with Space + drag while a catalogue tile holds the keyboard and
 after a kind found by search was placed, and places nothing, takes the wall's kind and owner back with Alt + click and has a click of a tree on
-water refused without a step, opens every add-on form, chooses a place
+water refused without a step, rests the pointer on a rule's row until its sentence shows as the
+tooltip, opens every add-on form, chooses a place
 in „Miejsca” and finds the mark of a rule that names it on that node of the map, renames a player and
 changes its control, renames the rule, writes a text of the table with End, typing and Enter and
 checks the next cell stays in view, writes a paragraph of a converted briefing page and checks the
