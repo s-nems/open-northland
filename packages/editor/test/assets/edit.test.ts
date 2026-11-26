@@ -58,6 +58,18 @@ describe('adding a file', () => {
     commitDocumentEdit(model, history, repeat);
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN, first.id]);
     expect(history.nextUndo?.name.key).toBe('texts.steps.newFile');
+    // A listed picture put in the slot again becomes the menu picture and is still listed once.
+    commitDocumentEdit(
+      model,
+      history,
+      accepted(addAsset(model, stored(model, new Uint8Array([7]), 'image/png'), 'list')),
+    );
+    const known = stored(model, new Uint8Array([7]), 'image/png');
+    commitDocumentEdit(model, history, accepted(addAsset(model, known, 'mapPicture')));
+    expect(model.meta.picture).toBe(known.id);
+    expect(ids(model.meta).filter((id) => id === known.id)).toHaveLength(1);
+    history.undo();
+    history.undo();
     history.undo();
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
   });
