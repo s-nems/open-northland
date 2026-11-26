@@ -112,9 +112,9 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     leave: deps.leave,
   });
 
-  const draw = (): void => {
+  /** The areas on the map, which a drag redraws alone. */
+  const drawMap = (): void => {
     const list = areas();
-    panel.show(list, selected, kind, density);
     map.show(
       shown
         ? {
@@ -127,6 +127,10 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
           }
         : null,
     );
+  };
+  const draw = (): void => {
+    panel.show(areas(), selected, kind, density);
+    drawMap();
   };
   /** Select the area at `index`, whose kind and density the options take; `reveal` brings it into view. */
   function select(index: number | null, reveal = false): void {
@@ -194,7 +198,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     },
     dragging(rect) {
       drag = rect;
-      draw();
+      drawMap();
     },
   });
 
@@ -205,7 +209,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       if (next === shown) return;
       shown = next;
       if (!next) input.end();
-      draw();
+      drawMap();
     },
     travelled() {
       const box = changed;

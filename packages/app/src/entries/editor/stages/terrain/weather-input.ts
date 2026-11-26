@@ -167,7 +167,8 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
       if (drag === null) {
         const at = deps.draws() ? deps.nodeAt(event.clientX, event.clientY) : null;
         const edge = at === null ? null : edgeUnder(at);
-        canvas.style.cursor = edge === null ? '' : SIDE_CURSOR[edge.side];
+        const cursor = edge === null ? '' : SIDE_CURSOR[edge.side];
+        if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
         return;
       }
       if (drag.pointer !== event.pointerId) return;
