@@ -32,6 +32,7 @@ export * from './schema/news/news.js';
 export * from './schema/news/release-feed.js';
 export type { Validated } from './schema/news/validated.js';
 export * from './schema/report/report.js';
+export * from './script-lines/index.js';
 export * from './technology.js';
 
 import { validateCrossReferences } from './cross-references/validate.js';

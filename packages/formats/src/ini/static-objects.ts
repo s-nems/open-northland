@@ -1,5 +1,5 @@
+import { safeInt } from '@open-northland/data';
 import { BARE_QUOTE, type RuleSection } from './grammar.js';
-import { safeInt } from './props.js';
 
 /** The decoded `StaticObjects` placements of one map - the on-disk `entities` layer's shape. */
 export interface MapStaticObjects {

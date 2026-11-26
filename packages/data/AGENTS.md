@@ -25,6 +25,9 @@
 - `src/cross-references/`: the load-time dangling-reference check and its helpers.
 - `src/missions/`: mission goal and result decoding. `src/names/`: personal-name tables.
   `src/catalog/`: committed tables no source file supplies.
+- `src/script-lines/`: a map script's section lines read into rows (roster, lobby, goals, papers,
+  permissions, trades, weather, `[AIData]`), the one reader the extractor and the map format's
+  lowering share; a source says how it spells a number (`TokenCode`).
 - `src/map-modules/`: the rules a map adds to its script (siege, gear schedule, heroes, death drops,
   demobilized start), each module versioned on its own, naming content by slug and text by map string
   id; the schema of a map folder's `opennorthland.json` (modules, mode, room defaults); and the check
