@@ -134,6 +134,12 @@ export const rules = {
     },
     namingLine: '{rule}：{line}',
     hits: { goal: '任務目標：', script: '腳本中：' },
+    ending: {
+      label: '遊戲如何結束',
+      count: anyCount('{count} 條規則帶來勝利或失敗'),
+      none: '沒有規則帶來勝利或失敗。',
+      show: '顯示這些規則',
+    },
     filters: {
       title: '只顯示規則',
       toggles: {
@@ -141,6 +147,7 @@ export const rules = {
         off: { label: '開局時關閉', tip: '等待另一條規則啟用它們' },
         repeat: { label: '重複', tip: '觸發後會再次啟用自己' },
         goal: { label: '任務目標', tip: '在任務目標中顯示給玩家' },
+        ending: { label: '勝利與失敗', tip: '玩家獲勝或失敗的規則' },
         warnings: { label: '有提示', tip: '有來自「檢查」的提示' },
         skipped: { label: '已略過', tip: '留在編輯器裡，遊戲中沒有它們' },
         unused: { label: '未使用', tip: '開局時關閉，且沒有任何規則啟用它們' },

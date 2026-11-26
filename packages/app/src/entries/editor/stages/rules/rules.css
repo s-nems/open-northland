@@ -40,6 +40,28 @@
   display: none;
 }
 
+/* ---------- how the match ends, over the tabs ---------- */
+.on-hud .editor-rules__ending {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 0;
+  padding: 6px 12px 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.on-hud .editor-rules__ending-rules {
+  color: var(--muted);
+}
+.on-hud .editor-rules__ending-rules::before {
+  content: "· ";
+}
+.on-hud .editor-rules__ending :is(.editor-rules__ending-rules, .editor-rules__link)[hidden] {
+  display: none;
+}
+
 /* ---------- search, „Filtry” and the three buttons in one row, wrapping in a narrow column ---------- */
 .on-hud .editor-rules__tools {
   display: flex;

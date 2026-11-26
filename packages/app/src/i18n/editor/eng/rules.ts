@@ -141,6 +141,12 @@ export const rules = {
     },
     namingLine: '{rule}: {line}',
     hits: { goal: 'mission goal:', script: 'in the script:' },
+    ending: {
+      label: 'How the match ends',
+      count: counted('{count} rule gives a win or a defeat', '{count} rules give a win or a defeat'),
+      none: 'No rule gives a win or a defeat.',
+      show: 'Show them',
+    },
     filters: {
       title: 'Show only rules',
       toggles: {
@@ -148,6 +154,7 @@ export const rules = {
         off: { label: 'Switched off at start', tip: 'They wait for another rule to switch them on' },
         repeat: { label: 'Repeating', tip: 'After firing they switch themselves on again' },
         goal: { label: 'Mission objectives', tip: 'Shown to the player in the mission objectives' },
+        ending: { label: 'Win and defeat', tip: 'Rules in which a player wins or loses' },
         warnings: { label: 'With warnings', tip: 'With warnings from the Check' },
         skipped: { label: 'Left out', tip: 'They stay in the editor, the game does not have them' },
         unused: { label: 'Unused', tip: 'Switched off at the start and no rule switches them on' },

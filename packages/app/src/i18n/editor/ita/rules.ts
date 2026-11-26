@@ -140,6 +140,15 @@ export const rules = {
     },
     namingLine: '{rule}: {line}',
     hits: { goal: 'obiettivo:', script: 'nello script:' },
+    ending: {
+      label: 'Come finisce la partita',
+      count: counted(
+        '{count} regola dà una vittoria o una sconfitta',
+        '{count} regole danno una vittoria o una sconfitta',
+      ),
+      none: 'Nessuna regola dà una vittoria o una sconfitta.',
+      show: 'Mostrale',
+    },
     filters: {
       title: 'Mostra solo le regole',
       toggles: {
@@ -150,6 +159,7 @@ export const rules = {
           label: 'Obiettivi della missione',
           tip: 'Mostrate al giocatore negli obiettivi della missione',
         },
+        ending: { label: 'Vittoria e sconfitta', tip: 'Regole in cui un giocatore vince o perde' },
         warnings: { label: 'Con avvisi', tip: 'Con avvisi della Verifica' },
         skipped: { label: 'Escluse', tip: "Restano nell'editor, la partita non le ha" },
         unused: { label: 'Inutilizzate', tip: "Spente all'inizio e nessuna regola le attiva" },

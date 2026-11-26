@@ -79,6 +79,17 @@ describe('the Rules stage', () => {
     expect(numbers()).toHaveLength(5);
   });
 
+  it('says how the match ends over the tabs, and shows the rules that give a win or a defeat', async () => {
+    const { stage } = await open();
+    const ending = () => document.querySelector('.editor-rules__ending')?.textContent;
+    expect(ending()).toBe('Jak kończy się gra: Własne reguły1 reguła daje wygraną albo porażkęPokaż je');
+    click([...document.querySelectorAll('.editor-rules .on-tab')][1] as Element);
+    // Asked from the Gracze stage, the list shows those rules with the keyboard in it.
+    stage.showEnding();
+    expect([numbers(), summary()]).toEqual([['4'], 'Pasuje 1 z 5']);
+    expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
+  });
+
   it('opens the rule another stage names with the keyboard on the line it names', async () => {
     const { stage } = await open();
     stage.select('r4', { list: 'actions', index: 0 });

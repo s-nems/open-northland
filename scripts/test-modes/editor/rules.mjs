@@ -30,12 +30,16 @@ export async function passRules(pass) {
   await stageTab('rules').click();
   await page.locator('.editor-rules__row').first().waitFor();
   result.stageMs.rules = Date.now() - openedAt;
+  // „Zmień w Regułach” of the Gracze stage left the list filtered to the rules that end the match.
+  const clear = page.locator('.editor-rules__countactions .editor-rules__link:visible');
+  if ((await clear.count()) === 1) await clear.click();
   const listed = (await page.locator('.editor-rules__summary').textContent()) ?? '';
   if (!listed.startsWith(String(facts.rules)))
     fail(`rules: the list says „${listed}” of ${facts.rules} rules`);
   await shot('rules');
   await passRowTip(pass);
   await passSearch(pass);
+  await passEnding(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
   if ((await boxOf(page, '.editor-view')) === null) await page.keyboard.press('m');
@@ -119,6 +123,34 @@ async function slotListRoom({ page, fail, shot }) {
   if (shown < Math.min(count, SLOT_LIST_ROWS))
     fail(`rules: a slot's list shows ${shown} of its ${count} entries`);
   await shot('rules-slot-list');
+}
+
+/** How the map's match ends and how many of its rules give a win or a defeat. */
+const endingOf = () => {
+  const { model } = window.__opennorthlandEditor;
+  const verdicts = new Set(['MissionWon', 'MissionFailed']);
+  const rules = model.main.script.folders.flatMap((folder) => folder.rules);
+  return {
+    choice: model.meta.ending.choice,
+    verdicts: rules.filter((rule) => rule.actions.some((line) => verdicts.has(line.op))).length,
+  };
+};
+
+/** While the map's own rules end the match, the line over the tabs counts the rules that give a win or
+ *  a defeat and „Pokaż je” lists exactly those. */
+async function passEnding({ page, fail, shot }) {
+  const { choice, verdicts } = await page.evaluate(endingOf);
+  if (choice !== 'ownRules' || verdicts === 0) return;
+  const show = page.locator('.editor-rules__ending .editor-rules__link:visible');
+  if ((await show.count()) === 0) {
+    fail(`rules: the ending line offers no „Pokaż je” for the ${verdicts} rules that end the match`);
+    return;
+  }
+  await show.click();
+  const listed = (await page.locator('.editor-rules__summary').textContent()) ?? '';
+  if (!listed.includes(` ${verdicts} `)) fail(`rules: „Pokaż je” lists „${listed}” of ${verdicts} rules`);
+  await shot('rules-ending');
+  await page.locator('.editor-rules__countactions .editor-rules__link:visible').last().click();
 }
 
 /** Every add-on of „Dodatki” opens its form. */

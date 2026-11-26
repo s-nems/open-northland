@@ -75,6 +75,11 @@ describe('the rule list query', () => {
     expect(matchesQuery(query('', ['repeat']), facts(2))).toBe(false);
     expect(matchesQuery(query('', ['goal']), facts(2, { visible: true }))).toBe(true);
     expect(matchesQuery(query('', ['warnings']), facts(2, {}, { warnings: 1 }))).toBe(true);
+    const defeat = facts(2, { actions: [{ op: 'MissionFailed', player: 0 }] });
+    expect([
+      matchesQuery(query('', ['ending']), defeat),
+      matchesQuery(query('', ['ending']), facts(2)),
+    ]).toEqual([true, false]);
   });
 
   it('with „Które używają” keeps only the rules whose lines name the thing', () => {

@@ -134,6 +134,12 @@ export const rules = {
     },
     namingLine: '{rule}：{line}',
     hits: { goal: '任务目标：', script: '脚本中：' },
+    ending: {
+      label: '游戏如何结束',
+      count: anyCount('{count} 条规则带来胜利或失败'),
+      none: '没有规则带来胜利或失败。',
+      show: '显示这些规则',
+    },
     filters: {
       title: '只显示规则',
       toggles: {
@@ -141,6 +147,7 @@ export const rules = {
         off: { label: '开局时关闭', tip: '等待另一条规则启用它们' },
         repeat: { label: '重复', tip: '触发后会再次启用自己' },
         goal: { label: '任务目标', tip: '在任务目标中显示给玩家' },
+        ending: { label: '胜利与失败', tip: '玩家获胜或失败的规则' },
         warnings: { label: '有提示', tip: '有来自“检查”的提示' },
         skipped: { label: '已略过', tip: '留在编辑器里，游戏中没有它们' },
         unused: { label: '未使用', tip: '开局时关闭，且没有任何规则启用它们' },

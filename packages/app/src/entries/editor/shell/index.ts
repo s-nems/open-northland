@@ -469,7 +469,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text, action) => toasts.show(text, action),
     openEnding() {
       openStage('rules');
-      rules.focusList();
+      rules.showEnding();
       trailBack('players', words.players.ending.trail, () => players.returned());
     },
     openRule(rule) {

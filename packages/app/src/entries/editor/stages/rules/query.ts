@@ -3,8 +3,25 @@ import type { Referent } from '@open-northland/editor/rules';
 import { foldText } from '../../../../hud/dom/parts/name-search.js';
 
 /** The toggles of „Filtry” (UI.md "Rule list"), in the popover's order. */
-export const RULE_FILTERS = ['on', 'off', 'repeat', 'goal', 'warnings', 'skipped', 'unused'] as const;
+export const RULE_FILTERS = [
+  'on',
+  'off',
+  'repeat',
+  'goal',
+  'ending',
+  'warnings',
+  'skipped',
+  'unused',
+] as const;
 export type RuleFilter = (typeof RULE_FILTERS)[number];
+
+/** The actions that declare a player won or lost. */
+const VERDICTS: ReadonlySet<string> = new Set(['MissionWon', 'MissionFailed']);
+
+/** Whether `rule` declares a player won or lost: a rule that ends the game for a player. */
+export function declaresVerdict(rule: Rule): boolean {
+  return rule.actions.some((line) => VERDICTS.has(line.op));
+}
 
 /** What the search and the filters read of a rule. */
 export interface RuleFacts {
@@ -122,6 +139,8 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
       return rule.repeat === true;
     case 'goal':
       return rule.visible;
+    case 'ending':
+      return declaresVerdict(rule);
     case 'warnings':
       return facts.warnings > 0;
     case 'skipped':

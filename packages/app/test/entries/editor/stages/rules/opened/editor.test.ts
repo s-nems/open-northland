@@ -188,9 +188,9 @@ describe('the opened rule', () => {
     expect([opened()?.hidden, document.activeElement]).toEqual([false, name()]);
     stage.select('a1');
     expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
-    // Asked for the list, from another tab, the stage shows it with the keyboard in it.
+    // Asked how the match ends, from another tab, the stage shows the list with the keyboard in it.
     click([...document.querySelectorAll('.editor-rules .on-tab')][1] as Element);
-    stage.focusList();
+    stage.showEnding();
     expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
   });
 

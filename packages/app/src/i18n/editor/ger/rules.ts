@@ -141,6 +141,15 @@ export const rules = {
     },
     namingLine: '{rule}: {line}',
     hits: { goal: 'Missionsziel:', script: 'im Skript:' },
+    ending: {
+      label: 'Wie das Spiel endet',
+      count: counted(
+        '{count} Regel gibt einen Sieg oder eine Niederlage',
+        '{count} Regeln geben einen Sieg oder eine Niederlage',
+      ),
+      none: 'Keine Regel gibt einen Sieg oder eine Niederlage.',
+      show: 'Anzeigen',
+    },
     filters: {
       title: 'Nur Regeln zeigen',
       toggles: {
@@ -148,6 +157,7 @@ export const rules = {
         off: { label: 'Zu Beginn ausgeschaltet', tip: 'Sie warten, bis eine andere Regel sie einschaltet' },
         repeat: { label: 'Wiederholt', tip: 'Nach dem Auslösen schalten sie sich wieder ein' },
         goal: { label: 'Missionsziele', tip: 'Dem Spieler in den Missionszielen gezeigt' },
+        ending: { label: 'Sieg und Niederlage', tip: 'Regeln, in denen ein Spieler gewinnt oder verliert' },
         warnings: { label: 'Mit Hinweisen', tip: 'Mit Hinweisen aus der Prüfung' },
         skipped: { label: 'Ausgelassen', tip: 'Sie bleiben im Editor, das Spiel hat sie nicht' },
         unused: { label: 'Unbenutzt', tip: 'Zu Beginn ausgeschaltet, und keine Regel schaltet sie ein' },

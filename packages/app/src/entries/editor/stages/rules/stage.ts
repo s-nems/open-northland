@@ -20,6 +20,7 @@ import {
   deleteRules,
   moveRules,
   type ResultOp,
+  readEnding,
   replaceInRules,
   type ScriptEdit,
   scriptIndex,
@@ -44,6 +45,7 @@ import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
+import { createEndingLine } from './ending-line.js';
 import { createFilterPopover } from './filters.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
@@ -51,6 +53,7 @@ import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map
 import { createRuleColumn } from './opened/column.js';
 import type { LineList } from './opened/lines.js';
 import {
+  declaresVerdict,
   isFiltering,
   type ListQuery,
   matchesQuery,
@@ -119,8 +122,9 @@ export interface RulesStage {
   /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given, else
    *  on its name; any other id is left alone. */
   select(id: string, line?: { readonly list: LineList; readonly index: number }): void;
-  /** Show the rule list, the keyboard in it. */
-  focusList(): void;
+  /** Show how the match ends: the rule list, filtered to the rules that give a win or a defeat while
+   *  the map's own rules decide it, the keyboard in it. */
+  showEnding(): void;
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
@@ -293,7 +297,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),
   });
-  left.append(tabs.element, rulesPanel, addons.list, ...things.all.map(([, thingTab]) => thingTab.list));
+  const ending = createEndingLine({ words, model, showRules: showVerdicts });
+  left.append(
+    ending.element,
+    tabs.element,
+    rulesPanel,
+    addons.list,
+    ...things.all.map(([, thingTab]) => thingTab.list),
+  );
   right.append(addons.detail, ...things.all.map(([, thingTab]) => thingTab.detail));
   /** What the map shows while the tab open is not Reguły. */
   function tabMarks(): TabMarks | null {
@@ -322,6 +333,14 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         else opened.focusName();
       },
     });
+  }
+  /** The Reguły tab showing only the rules that give a win or a defeat, the keyboard in the list. */
+  function showVerdicts(): void {
+    clearQuery();
+    filters.add('ending');
+    tab = 'rules';
+    render();
+    ruleList.focus();
   }
   /** The Reguły tab showing only the rules that name `candidate`. */
   function showUsers(candidate: UseCandidate): void {
@@ -495,6 +514,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     tools.showFilters(filters.size + (uses === null ? 0 : 1));
     filterPopover.redraw();
     drawTabs();
+    ending.update();
     opened.show(selected);
     const order = rules().map((rule) => rule.id);
     const at = selected === null ? -1 : order.indexOf(selected);
@@ -799,7 +819,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       if (line !== undefined) opened.focusLine(line.list, line.index);
       else opened.focusName();
     },
-    focusList() {
+    showEnding() {
+      if (readEnding(model.meta, script()).choice === 'ownRules' && rules().some(declaresVerdict)) {
+        showVerdicts();
+        return;
+      }
       if (tab !== 'rules') {
         tab = 'rules';
         drawTabs();

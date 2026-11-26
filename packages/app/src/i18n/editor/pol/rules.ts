@@ -153,6 +153,16 @@ export const rules = {
     },
     namingLine: '{rule}: {line}',
     hits: { goal: 'cel misji:', script: 'w skrypcie:' },
+    ending: {
+      label: 'Jak kończy się gra',
+      count: forms(
+        '{count} reguła daje wygraną albo porażkę',
+        '{count} reguły dają wygraną albo porażkę',
+        '{count} reguł daje wygraną albo porażkę',
+      ),
+      none: 'Żadna reguła nie daje wygranej ani porażki.',
+      show: 'Pokaż je',
+    },
     filters: {
       title: 'Pokaż tylko reguły',
       toggles: {
@@ -160,6 +170,7 @@ export const rules = {
         off: { label: 'Wyłączone na starcie', tip: 'Czekają, aż włączy je inna reguła' },
         repeat: { label: 'Powtarzane', tip: 'Po zadziałaniu włączają się z powrotem' },
         goal: { label: 'Cele misji', tip: 'Pokazywane graczowi w celach misji' },
+        ending: { label: 'Wygrana i porażka', tip: 'Reguły, w których gracz wygrywa albo przegrywa' },
         warnings: { label: 'Z uwagami', tip: 'Z uwagami ze Sprawdzenia' },
         skipped: { label: 'Pominięte', tip: 'Zostają w edytorze, w grze ich nie ma' },
         unused: { label: 'Nieużywane', tip: 'Wyłączone na starcie i żadna reguła ich nie włącza' },
