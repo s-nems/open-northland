@@ -307,6 +307,13 @@ describe('the Miejsca tab', () => {
     click(ruleRow(3));
     // The rule opened brings the first thing its lines name into view: the member of its group.
     expect(map.fitted().at(-1)).toEqual({ x0: 2, x1: 2, y0: 2, y1: 2 });
+    // While the view shows one of its marks, opening it moves nothing.
+    map.showAll(true);
+    const fits = map.fitted().length;
+    click(ruleRow(1));
+    click(ruleRow(3));
+    expect(map.fitted()).toHaveLength(fits);
+    map.showAll(false);
     const link = [...document.querySelectorAll<HTMLElement>('.editor-rule__links .editor-link')].find(
       (each) => each.textContent === 'punkt „Plaża”',
     );

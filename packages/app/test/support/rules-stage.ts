@@ -73,6 +73,8 @@ export interface FakeMap extends RulesMap {
   readonly revealed: () => readonly (readonly [number, number])[];
   /** Every box of nodes the stage asked the view to fit, in order. */
   readonly fitted: () => readonly NodeRange[];
+  /** Make the view show every node, or none. */
+  showAll(on: boolean): void;
   readonly armed: () => BannerPick | null;
   /** A press on node `(col, row)` dragged `size` hexes, released, as the armed map takes it. */
   click(col: number, row: number, size?: number): void;
@@ -84,6 +86,8 @@ export function fakeMap(): FakeMap {
   let previewed: PlaceMark | null = null;
   const revealed: (readonly [number, number])[] = [];
   const fitted: NodeRange[] = [];
+  /** The fake view shows nothing until a test says it shows everything. */
+  let showsAll = false;
   let armed: BannerPick | null = null;
   return {
     show: (next) => {
@@ -97,6 +101,10 @@ export function fakeMap(): FakeMap {
     },
     fit: (box) => {
       fitted.push(box);
+    },
+    shows: () => showsAll,
+    showAll(on) {
+      showsAll = on;
     },
     arm: (pick) => {
       armed?.cancelled();

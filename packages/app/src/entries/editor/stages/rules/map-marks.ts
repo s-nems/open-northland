@@ -28,6 +28,8 @@ export interface RulesMap {
   /** Bring the nodes of `box` wholly into view where the map does not show them, zooming out as far as
    *  the view's range allows when they do not fit. */
   fit(box: NodeRange): void;
+  /** Whether the view shows any node of `box`. */
+  shows(box: NodeRange): boolean;
   /** Arm the map for `pick`, ending any pick armed before. */
   arm(pick: MapPick): void;
   /** End the armed pick as cancelled. */
@@ -79,6 +81,7 @@ export function guardPicks(
     preview: (mark) => map.preview(mark),
     reveal: (hx, hy) => map.reveal(hx, hy),
     fit: (box) => map.fit(box),
+    shows: (box) => map.shows(box),
     ownerColour: (player) => map.ownerColour(player),
     arm(pick) {
       const { enter } = pick;
@@ -180,7 +183,8 @@ export interface RuleMarksDeps {
 export interface RuleMarks {
   /** Show the places and groups of rule `id`, none for null. */
   showRule(id: RuleId | null): void;
-  /** Bring the first place or placed member rule `id` names into view, unless it shows already. */
+  /** Bring the first place or placed member rule `id` names into view, unless the view shows one of
+   *  them already. */
   frameRule(id: RuleId): void;
   /** Show `mark` lit beside them: a place being picked or typed, a range being typed; null for none. */
   preview(mark: PlaceMark | null): void;
@@ -323,14 +327,15 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     frameRule(id) {
       if (deps.index.rule(id) === undefined) return;
       const byGroup = membersOf(deps.script().units);
-      // The marks of a rule can lie all over the map: the first one its lines name stands for them.
-      for (const thing of usedThings(deps.index, deps.names, id)) {
-        const member = thing.kind === 'group' ? byGroup.get(thing.group.id)?.[0] : undefined;
-        if (thing.kind === 'place') deps.map.fit(placeBox(thing.place, deps.nodes));
-        else if (member !== undefined) deps.map.fit(nodeBox(member.hx, member.hy, deps.nodes));
-        else continue;
-        return;
-      }
+      const boxes = usedThings(deps.index, deps.names, id).flatMap((thing) =>
+        thing.kind === 'place'
+          ? [placeBox(thing.place, deps.nodes)]
+          : (byGroup.get(thing.group.id) ?? []).map((unit) => nodeBox(unit.hx, unit.hy, deps.nodes)),
+      );
+      // The marks of a rule can lie all over the map: one in view is enough, else the first its lines
+      // name stands for them.
+      const [first] = boxes;
+      if (first !== undefined && !boxes.some((box) => deps.map.shows(box))) deps.map.fit(first);
     },
     preview: (mark) => deps.map.preview(mark),
     lightGroup(id) {
