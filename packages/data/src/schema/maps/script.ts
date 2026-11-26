@@ -387,6 +387,10 @@ export const MapTradeAgreement = z.strictObject({
 });
 export type MapTradeAgreement = z.infer<typeof MapTradeAgreement>;
 
+/** The most trade agreements one map registers; the game drops the rows past it (reading: the merchant
+ *  array holds 60). */
+export const MAP_TRADE_AGREEMENTS_MAX = 60;
+
 /** How many `good amount` pairs one `goalwonwhengoods` row holds; the original reads no more. */
 export const MAP_GOAL_GOODS_MAX = 8;
 /** How many rows `[misc_multiplayer_goals]` holds: the original keeps twenty slots and fills the first

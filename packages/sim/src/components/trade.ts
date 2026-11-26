@@ -1,3 +1,4 @@
+import { MAP_TRADE_AGREEMENTS_MAX } from '@open-northland/data';
 import { type DeepReadonly, defineComponent, type Entity, type World } from '../ecs/world.js';
 import { defineWorldSingleton } from '../ecs/world-singleton.js';
 import { Building } from './economy/infrastructure.js';
@@ -6,9 +7,6 @@ import { MAX_PLAYERS, ownerOf } from './players/ownership.js';
 
 /** A trader's route holds two houses (reading: the original's merchant data has two house slots). */
 export const TRADE_ROUTE_HOUSES = 2;
-
-/** The most agreements one map registers (reading: the merchant array holds 60). */
-const TRADE_AGREEMENT_LIMIT = 60;
 
 /** The limit value that sets no limit: a mark whose `upTo` holds it fills the destination without a
  *  ceiling, one whose `keep` holds it leaves nothing behind. */
@@ -306,7 +304,7 @@ export function tradeAgreements(world: World): DeepReadonly<TradeAgreement[]> {
  *  row past the table's limit is dropped, as the original drops it. */
 export function addTradeAgreement(world: World, agreement: TradeAgreement): boolean {
   if (agreement.giveAmount <= 0 || agreement.takeAmount <= 0) return false;
-  if (agreementTable.read(world).agreements.length >= TRADE_AGREEMENT_LIMIT) return false;
+  if (agreementTable.read(world).agreements.length >= MAP_TRADE_AGREEMENTS_MAX) return false;
   agreementTable.write(world, (table) => {
     table.agreements.push({ ...agreement });
   });
