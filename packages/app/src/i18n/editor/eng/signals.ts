@@ -47,9 +47,11 @@ export const signals = {
   opening: {
     title: 'Add an opening rule',
     lead: 'A new rule, on at the start, opens this tribute and at once asks for its goods.',
-    payer: 'Paid by player',
-    receiver: 'Beside player',
-    receiverHint: 'In the diplomacy window the tribute stands beside this player, who gets nothing.',
+    payer: 'From player',
+    payerHint: 'This player pays the tribute.',
+    receiver: 'To player',
+    receiverHint:
+      "In the payer's diplomacy window the tribute stands beside this player, once the payer has met them and no lock hides the pair. This player gets nothing.",
     text: 'Description ({language})',
     textTip: 'The player reads it in the diplomacy window.',
     goods: 'Goods (at most {count})',
@@ -60,7 +62,7 @@ export const signals = {
     folder: 'Folder',
     choose: 'Choose',
     missing: 'Missing: {parts}.',
-    parts: { payer: 'paid by', receiver: 'beside player', text: 'description', goods: 'a good' },
+    parts: { payer: 'from player', receiver: 'to player', text: 'description', goods: 'a good' },
     joiner: ', ',
     sameSeat: 'A player cannot pay a tribute to themselves.',
     add: 'Add the opening rule',

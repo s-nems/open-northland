@@ -50,9 +50,11 @@ export const signals = {
   opening: {
     title: 'Eröffnungsregel hinzufügen',
     lead: 'Eine neue Regel, zu Beginn eingeschaltet, öffnet diesen Tribut und fordert sofort seine Waren.',
-    payer: 'Zahlt Spieler',
-    receiver: 'Bei Spieler',
-    receiverHint: 'Im Diplomatiefenster steht der Tribut bei diesem Spieler. Dieser Spieler bekommt nichts.',
+    payer: 'Von Spieler',
+    payerHint: 'Dieser Spieler zahlt den Tribut.',
+    receiver: 'Für Spieler',
+    receiverHint:
+      'Im Diplomatiefenster des Zahlenden steht der Tribut bei diesem Spieler, sobald der Zahlende ihn getroffen hat und keine Sperre das Paar verbirgt. Dieser Spieler bekommt nichts.',
     text: 'Beschreibung ({language})',
     textTip: 'Der Spieler liest sie im Diplomatiefenster.',
     goods: 'Waren (höchstens {count})',
@@ -63,7 +65,7 @@ export const signals = {
     folder: 'Ordner',
     choose: 'Wählen',
     missing: 'Es fehlt: {parts}.',
-    parts: { payer: 'zahlt Spieler', receiver: 'bei Spieler', text: 'Beschreibung', goods: 'eine Ware' },
+    parts: { payer: 'von Spieler', receiver: 'für Spieler', text: 'Beschreibung', goods: 'eine Ware' },
     joiner: ', ',
     sameSeat: 'Ein Spieler kann keinen Tribut an sich selbst zahlen.',
     add: 'Eröffnungsregel hinzufügen',

@@ -48,9 +48,11 @@ export const signals = {
   opening: {
     title: 'Dodaj regułę otwierającą',
     lead: 'Nowa reguła, włączona na starcie, otworzy ten trybut i od razu poprosi o jego towary.',
-    payer: 'Płaci gracz',
-    receiver: 'U gracza',
-    receiverHint: 'W oknie dyplomacji trybut stoi przy tym graczu. Ten gracz niczego nie dostaje.',
+    payer: 'Od gracza',
+    payerHint: 'Ten gracz płaci trybut.',
+    receiver: 'Dla gracza',
+    receiverHint:
+      'W oknie dyplomacji płacącego trybut stoi przy tym graczu, gdy płacący już go spotkał, a żadna blokada nie ukrywa ich pary. Ten gracz niczego nie dostaje.',
     text: 'Opis ({language})',
     textTip: 'Gracz czyta go w oknie dyplomacji.',
     goods: 'Towary (najwyżej {count})',
@@ -61,7 +63,7 @@ export const signals = {
     folder: 'Folder',
     choose: 'Wybierz',
     missing: 'Brakuje: {parts}.',
-    parts: { payer: 'płaci gracz', receiver: 'u gracza', text: 'opis', goods: 'towar' },
+    parts: { payer: 'od gracza', receiver: 'dla gracza', text: 'opis', goods: 'towar' },
     joiner: ', ',
     sameSeat: 'Gracz nie może płacić trybutu samemu sobie.',
     add: 'Dodaj regułę otwierającą',

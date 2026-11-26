@@ -44,9 +44,11 @@ export const signals = {
   opening: {
     title: '新增開啟規則',
     lead: '一條開局時啟用的新規則會開啟這個貢品，並立即索要它的貨物。',
-    payer: '支付的玩家',
-    receiver: '所在玩家',
-    receiverHint: '在外交視窗中，貢品顯示在這位玩家旁邊。這位玩家什麼也得不到。',
+    payer: '由玩家',
+    payerHint: '這位玩家繳納貢品。',
+    receiver: '向玩家',
+    receiverHint:
+      '在繳納者的外交視窗中，貢品顯示在這位玩家旁邊，前提是繳納者已遇到這位玩家，且沒有鎖定隱藏這對玩家。這位玩家什麼也得不到。',
     text: '描述（{language}）',
     textTip: '玩家在外交視窗中讀到它。',
     goods: '貨物（最多 {count} 種）',
@@ -57,7 +59,7 @@ export const signals = {
     folder: '資料夾',
     choose: '選擇',
     missing: '缺少：{parts}。',
-    parts: { payer: '支付的玩家', receiver: '所在玩家', text: '描述', goods: '貨物' },
+    parts: { payer: '由玩家', receiver: '向玩家', text: '描述', goods: '貨物' },
     joiner: '、',
     sameSeat: '玩家不能向自己支付貢品。',
     add: '新增開啟規則',

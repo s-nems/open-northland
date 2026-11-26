@@ -44,9 +44,11 @@ export const signals = {
   opening: {
     title: '添加开启规则',
     lead: '一条开局时启用的新规则会开启这个贡品，并立即索要它的货物。',
-    payer: '支付的玩家',
-    receiver: '所在玩家',
-    receiverHint: '在外交窗口中，贡品显示在这位玩家旁边。这位玩家什么也得不到。',
+    payer: '由玩家',
+    payerHint: '这位玩家缴纳贡品。',
+    receiver: '向玩家',
+    receiverHint:
+      '在缴纳者的外交窗口中，贡品显示在这位玩家旁边，前提是缴纳者已遇到这位玩家，且没有锁定隐藏这对玩家。这位玩家什么也得不到。',
     text: '描述（{language}）',
     textTip: '玩家在外交窗口中读到它。',
     goods: '货物（最多 {count} 种）',
@@ -57,7 +59,7 @@ export const signals = {
     folder: '文件夹',
     choose: '选择',
     missing: '缺少：{parts}。',
-    parts: { payer: '支付的玩家', receiver: '所在玩家', text: '描述', goods: '货物' },
+    parts: { payer: '由玩家', receiver: '向玩家', text: '描述', goods: '货物' },
     joiner: '、',
     sameSeat: '玩家不能向自己支付贡品。',
     add: '添加开启规则',

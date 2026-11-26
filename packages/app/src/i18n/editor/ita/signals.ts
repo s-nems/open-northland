@@ -49,10 +49,11 @@ export const signals = {
   opening: {
     title: 'Aggiungi una regola di apertura',
     lead: "Una nuova regola, attiva all'inizio, apre questo tributo e chiede subito le sue merci.",
-    payer: 'Paga il giocatore',
-    receiver: 'Presso il giocatore',
+    payer: 'Dal giocatore',
+    payerHint: 'Questo giocatore paga il tributo.',
+    receiver: 'Al giocatore',
     receiverHint:
-      'Nella finestra della diplomazia il tributo compare accanto a questo giocatore, che non riceve nulla.',
+      'Nella finestra della diplomazia di chi paga il tributo compare accanto a questo giocatore, una volta che chi paga lo ha incontrato e nessun blocco nasconde la coppia. Questo giocatore non riceve nulla.',
     text: 'Descrizione ({language})',
     textTip: 'Il giocatore la legge nella finestra della diplomazia.',
     goods: 'Merci (al massimo {count})',
@@ -63,7 +64,7 @@ export const signals = {
     folder: 'Cartella',
     choose: 'Scegli',
     missing: 'Manca: {parts}.',
-    parts: { payer: 'chi paga', receiver: 'presso chi', text: 'la descrizione', goods: 'una merce' },
+    parts: { payer: 'dal giocatore', receiver: 'al giocatore', text: 'la descrizione', goods: 'una merce' },
     joiner: ', ',
     sameSeat: 'Un giocatore non può pagare un tributo a sé stesso.',
     add: 'Aggiungi la regola di apertura',

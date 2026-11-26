@@ -196,7 +196,7 @@ describe('the Trybuty i sygnały tab', () => {
     const add = keyed<HTMLButtonElement>('opening.add');
     expect(add.getAttribute('aria-disabled')).toBe('true');
     expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
-      'Brakuje: płaci gracz, u gracza, opis, towar.',
+      'Brakuje: od gracza, dla gracza, opis, towar.',
     );
     pick('opening.payer', '0');
     pick('opening.receiver', '0');

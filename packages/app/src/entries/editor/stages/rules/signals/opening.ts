@@ -34,6 +34,7 @@ import {
 import { goodsToAdd } from '../addons/lists.js';
 import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
+import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
 
 /** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does (RULES.md
@@ -141,9 +142,8 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     ).element;
   const payer = seatField('payer', own.payer);
   const receiver = seatField('receiver', own.receiver);
-  const receiverHint = element('p', 'editor-note editor-addon__hint');
-  write(receiverHint, own.receiverHint);
-  receiver.append(receiverHint);
+  payer.append(noteLine(own.payerHint, 'editor-note editor-addon__hint'));
+  receiver.append(noteLine(own.receiverHint, 'editor-note editor-addon__hint'));
 
   const textLabel = formatMessage(own.text, { language: deps.languageTag });
   const text = quietTextField(element('input', 'editor-addon__input editor-addon__text'));
