@@ -50,13 +50,20 @@ export interface MapSaver {
   readonly failure: SaveFailure | null;
   /** The instant of the newest save the library holds, UTC; null for a map it holds nothing of. */
   readonly savedAt: string | null;
-  /** Saves the map; a save already under way is the one answered. */
+  /** Saves the map. A save of the same kind already asked for answers this one too while it carries
+   *  the model as it stands; otherwise this one runs after the saves before it. */
   save(): Promise<SaveOutcome>;
   /** Saves the map as it is open under a new identity and leaves the stored one alone. */
   saveCopy(copy: CopyStamp): Promise<SaveOutcome>;
   /** Calls `listener` whenever the status, `stored` or `failure` changed. */
   listen(listener: () => void): () => void;
   dispose(): void;
+}
+
+/** A save asked for: the model's change count it carries once started, null while it waits. */
+interface AskedSave {
+  readonly at: number | null;
+  readonly outcome: Promise<SaveOutcome>;
 }
 
 export function createMapSaver(deps: MapSaverDeps): MapSaver {
@@ -69,7 +76,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   /** The assets the library is known to hold; unknown until the first answer, so empty. */
   let storedAssets: ReadonlySet<AssetId> = new Set();
   let failure: SaveFailure | null = null;
-  let saving: Promise<SaveOutcome> | null = null;
+  /** The newest save of each kind not yet ended, which may answer the next one asked for. */
+  const newest: Record<'plain' | 'copy', AskedSave | null> = { plain: null, copy: null };
+  /** Saves asked for and not yet ended; each starts once the one before it ended. */
+  let asked = 0;
+  let queue: Promise<unknown> = Promise.resolve();
   let link: SaveLink | null = null;
   let nextId = 0;
   const pending = new Map<number, (response: SaveResponse) => void>();
@@ -134,10 +145,8 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     }
     return files;
   };
-  const run = async (copy: CopyStamp | undefined): Promise<SaveOutcome> => {
-    // A worker started now takes the map as it stands, before the changes are read.
-    connected();
-    const at = model.generation;
+  /** One save of the model as it stood at change count `at`. */
+  const run = async (copy: CopyStamp | undefined, at: number): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const response = await ask({
       changes: changesOf(model, model.edited(savedGeneration)),
@@ -160,14 +169,32 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     return { saved: true, mapId: response.mapId };
   };
   const start = (copy?: CopyStamp): Promise<SaveOutcome> => {
-    if (saving !== null) return saving;
-    const started = run(copy).finally(() => {
-      saving = null;
+    const kind = copy === undefined ? 'plain' : 'copy';
+    const last = newest[kind];
+    if (last !== null && (last.at === null || last.at === model.generation)) return last.outcome;
+    let at: number | null = null;
+    const begin = async (): Promise<SaveOutcome> => {
+      // A worker started now takes the map as it stands, before the changes are read.
+      connected();
+      at = model.generation;
+      return run(copy, at);
+    };
+    const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
+      asked -= 1;
+      if (newest[kind] === save) newest[kind] = null;
       tell();
     });
-    saving = started;
+    const save: AskedSave = {
+      get at() {
+        return at;
+      },
+      outcome,
+    };
+    newest[kind] = save;
+    asked += 1;
+    queue = outcome.catch(() => undefined);
     tell();
-    return started;
+    return outcome;
   };
 
   // Started with the editor, not with the first save: a build the host has since dropped could no
@@ -177,7 +204,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   return {
     mapId: model.meta.identity.id,
     get status() {
-      if (saving !== null) return 'saving';
+      if (asked > 0) return 'saving';
       if (failure !== null) return 'failed';
       return unsaved() ? 'unsaved' : 'saved';
     },

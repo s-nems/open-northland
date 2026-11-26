@@ -126,6 +126,39 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const stop = saver.listen(show);
   show();
 
+  const leaveAfterAsking = (leave: () => void): void => {
+    if (!saver.unsaved && saver.status !== 'saving') {
+      leave();
+      return;
+    }
+    const { failure } = saver;
+    const changed = failure?.kind === 'changed';
+    // A save that ended with changes left unsaved asks again rather than leave them behind.
+    const saveAndLeave = (): void => void save().then((saved) => saved && leaveAfterAsking(leave));
+    const dialog = openEditorDialog({
+      title: words.leave.title,
+      ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
+      width: DIALOG_WIDTH,
+      closeLabel: messages().hud.shell.close,
+      scale: deps.scale(),
+      closed: () => undefined,
+      actions: {
+        cancel: words.leave.stay,
+        choices: [{ label: words.leave.discard, run: leave }],
+        primary: changed
+          ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
+          : { label: words.leave.saveAndLeave, run: saveAndLeave },
+        startOn: 'cancel',
+      },
+    });
+    const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
+    dialog.body.append(
+      ...(saver.stored ? [] : [paragraph(words.leave.copy)]),
+      paragraph(words.leave.lose),
+      ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
+    );
+  };
+
   return {
     popover,
     shortcut() {
@@ -135,36 +168,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       if (plain || popover.open) void save();
       else deps.toggle(popover);
     },
-    leaveAfterAsking(leave) {
-      if (!saver.unsaved && saver.status !== 'saving') {
-        leave();
-        return;
-      }
-      const { failure } = saver;
-      const changed = failure?.kind === 'changed';
-      const dialog = openEditorDialog({
-        title: words.leave.title,
-        ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
-        width: DIALOG_WIDTH,
-        closeLabel: messages().hud.shell.close,
-        scale: deps.scale(),
-        closed: () => undefined,
-        actions: {
-          cancel: words.leave.stay,
-          choices: [{ label: words.leave.discard, run: leave }],
-          primary: changed
-            ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
-            : { label: words.leave.saveAndLeave, run: () => void save().then((saved) => saved && leave()) },
-          startOn: 'cancel',
-        },
-      });
-      const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
-      dialog.body.append(
-        ...(saver.stored ? [] : [paragraph(words.leave.copy)]),
-        paragraph(words.leave.lose),
-        ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
-      );
-    },
+    leaveAfterAsking,
     dispose() {
       stop();
       popover.dispose();

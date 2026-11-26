@@ -105,6 +105,38 @@ describe('saving the open map into the web library', () => {
     expect(second.files.get('.script.json')).toEqual(first.files.get('.script.json'));
   });
 
+  it('saves the edits made during a save after it, and answers a save asked for twice with one', async () => {
+    const { storage, commits, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    raise(model, 77);
+    const first = saver.save();
+    expect(saver.save()).toBe(first);
+    retitle(model, 'Wąwóz');
+    const second = saver.save();
+    expect(second).not.toBe(first);
+    expect(saver.save()).toBe(second);
+
+    expect(await first).toEqual({ saved: true, mapId: COPY_ID });
+    expect([saver.status, saver.unsaved]).toEqual(['saving', true]);
+    expect(await second).toEqual({ saved: true, mapId: COPY_ID });
+    expect([saver.status, saver.unsaved]).toEqual(['saved', false]);
+    expect(commits).toHaveLength(3);
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
+  });
+
+  it('makes a copy asked for during a plain save after it, never answering it with the plain one', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    const plain = saver.save();
+    const copy = saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK });
+    expect(await plain).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await copy).toEqual({ saved: true, mapId: OTHER_ID });
+    expect((await storedMap(storage, OTHER_ID)).meta.identity.id).toBe(OTHER_ID);
+  });
+
   it('writes nothing and keeps the revision for an edit undone before the save', async () => {
     const { storage, commits, open } = watchedStorage();
     const model = copiedModel();

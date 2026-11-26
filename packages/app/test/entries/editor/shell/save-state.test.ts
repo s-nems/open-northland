@@ -40,7 +40,13 @@ function saverIn(state: Partial<SaverState>) {
     savedAt: '2026-11-25T14:32:00Z',
     ...state,
   };
-  const calls = { saves: 0, copies: 0, next: { saved: true, mapId: MAP_ID } as SaveOutcome };
+  const calls = {
+    saves: 0,
+    copies: 0,
+    next: { saved: true, mapId: MAP_ID } as SaveOutcome,
+    /** Whether changes are left unsaved after a save that stored the map. */
+    unsavedAfter: false,
+  };
   const saver: MapSaver = {
     mapId: MAP_ID,
     get status() {
@@ -60,6 +66,7 @@ function saverIn(state: Partial<SaverState>) {
     },
     async save() {
       calls.saves++;
+      if (calls.next.saved) shown.unsaved = calls.unsavedAfter;
       return calls.next;
     },
     async saveCopy() {
@@ -176,6 +183,23 @@ describe('the save state of the top bar', () => {
     dirty.press('Zapisz i wyjdź');
     await settled();
     expect([left.at(-1), calls.saves]).toEqual(['saved', 1]);
+  });
+
+  it('asks again when the save before leaving left changes unsaved', async () => {
+    const left: string[] = [];
+    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
+    calls.unsavedAfter = true;
+    const { state, press, dialogText } = mounted(saver);
+    state.leaveAfterAsking(() => left.push('left'));
+    press('Zapisz i wyjdź');
+    await settled();
+    expect([left, calls.saves]).toEqual([[], 1]);
+    expect(dialogText()).toContain('Mapa nie jest zapisana');
+
+    calls.unsavedAfter = false;
+    press('Zapisz i wyjdź');
+    await settled();
+    expect([left, calls.saves]).toEqual([['left'], 2]);
   });
 
   it('stays in the editor when the save before leaving is refused', async () => {
