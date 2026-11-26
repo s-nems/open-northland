@@ -21,6 +21,7 @@ export const save = {
     disk: 'Not enough room on the disk for this map ({needs} MiB).',
     changed:
       'This map was saved somewhere else in the meantime, for example in another window. To overwrite nothing, the editor will not save your changes onto it.',
+    removed: 'The saved map was removed from "My maps" in the meantime, for example in another window.',
     failed: 'The map could not be saved.',
   },
   details: 'Details: {message}',

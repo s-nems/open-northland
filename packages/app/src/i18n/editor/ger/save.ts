@@ -22,6 +22,8 @@ export const save = {
     disk: 'Zu wenig Platz auf dem Datenträger für diese Karte ({needs} MiB).',
     changed:
       'Diese Karte wurde inzwischen woanders gespeichert, zum Beispiel in einem anderen Fenster. Damit nichts überschrieben wird, speichert der Editor deine Änderungen nicht darüber.',
+    removed:
+      'Die gespeicherte Karte wurde inzwischen aus „Meine Karten“ entfernt, zum Beispiel in einem anderen Fenster.',
     failed: 'Die Karte konnte nicht gespeichert werden.',
   },
   details: 'Einzelheiten: {message}',

@@ -80,4 +80,13 @@ describe('the save state as the author reads it', () => {
     expect(changed.actions).toEqual(['saveAsNew', 'openStored']);
     expect(changed.lines[0]).toContain('nie zapisze na niej twoich zmian');
   });
+
+  it('says a removed map is gone and offers only a save as a new map', () => {
+    const removed = failed({ kind: 'removed' });
+    expect(removed.actions).toEqual(['saveAsNew']);
+    expect(removed.lines).toEqual([
+      'Zapisaną mapę usunięto w międzyczasie z „Moich map”, na przykład w innym oknie.',
+      'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
+    ]);
+  });
 });

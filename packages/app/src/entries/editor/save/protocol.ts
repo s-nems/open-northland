@@ -34,7 +34,7 @@ export type PostedChange =
     };
 
 /** Why a save wrote nothing: the store has no room, the stored map is no longer the one the editor
- *  opened, or anything else went wrong. Either way the stored map is whole, as it was. */
+ *  opened or is gone, or anything else went wrong. Either way the stored map is as it was. */
 export type SaveFailure =
   | {
       /** The web build's own budget: the bytes the maps it never evicts take of it. */
@@ -46,6 +46,7 @@ export type SaveFailure =
     }
   | { readonly kind: 'full'; readonly where: 'browser' | 'disk'; readonly needs: number }
   | { readonly kind: 'changed' }
+  | { readonly kind: 'removed' }
   | { readonly kind: 'failed'; readonly message: string };
 
 export type SaveRequest =

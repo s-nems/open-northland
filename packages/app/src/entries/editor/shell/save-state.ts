@@ -132,7 +132,8 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       return;
     }
     const { failure } = saver;
-    const changed = failure?.kind === 'changed';
+    // A map stored as another's or gone leaves only by a save under a new identity.
+    const asNew = failure?.kind === 'changed' || failure?.kind === 'removed';
     // A save that ended with changes left unsaved asks again rather than leave them behind.
     const saveAndLeave = (): void => void save().then((saved) => saved && leaveAfterAsking(leave));
     const dialog = openEditorDialog({
@@ -145,7 +146,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       actions: {
         cancel: words.leave.stay,
         choices: [{ label: words.leave.discard, run: leave }],
-        primary: changed
+        primary: asNew
           ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
           : { label: words.leave.saveAndLeave, run: saveAndLeave },
         startOn: 'cancel',

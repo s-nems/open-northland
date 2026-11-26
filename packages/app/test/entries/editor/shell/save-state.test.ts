@@ -202,6 +202,19 @@ describe('the save state of the top bar', () => {
     expect([left, calls.saves]).toEqual([['left'], 2]);
   });
 
+  it('leaves a removed map only by a save as a new map', async () => {
+    const left: string[] = [];
+    const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'removed' } });
+    calls.next = { saved: true, mapId: COPY.id };
+    const { state, press, dialogText } = mounted(saver);
+    state.leaveAfterAsking(() => left.push('left'));
+    expect(dialogText()).toContain('Zapisaną mapę usunięto');
+    expect(dialogText()).not.toContain('Zapisz i wyjdź');
+    press('Zapisz jako nową mapę i wyjdź');
+    await settled();
+    expect([left, calls.copies, calls.saves]).toEqual([['left'], 1, 0]);
+  });
+
   it('stays in the editor when the save before leaving is refused', async () => {
     const left: string[] = [];
     const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true, stored: false, savedAt: null });

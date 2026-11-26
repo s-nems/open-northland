@@ -22,6 +22,8 @@ export const save = {
     disk: 'Spazio insufficiente sul disco per questa mappa ({needs} MiB).',
     changed:
       "Nel frattempo questa mappa è stata salvata altrove, per esempio in un'altra finestra. Per non sovrascrivere nulla, l'editor non salverà le tue modifiche su di essa.",
+    removed:
+      "Nel frattempo la mappa salvata è stata rimossa da «Le mie mappe», per esempio in un'altra finestra.",
     failed: 'Non è stato possibile salvare la mappa.',
   },
   details: 'Dettagli: {message}',

@@ -126,14 +126,22 @@ function metaRevision({ stored }: SavedMap): number | null {
   return meta === undefined ? null : MetaDocument.parse(JSON.parse(meta)).identity.revision;
 }
 
-/** The store's copy of the session's map. Throws `InstalledMapChangedError` when the store holds
- *  none, or one at another meta revision than `expected`, the one the page knows, that is not the
- *  page's own write: somebody else removed or wrote the map since. */
+/** The store's record of editor map `mapId`, or undefined. */
+async function storedRecord(
+  store: InstalledMapStore,
+  mapId: string,
+): Promise<InstalledMapRecord | undefined> {
+  return (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
+}
+
+/** The store's copy of the session's map. Refuses with `removed` when the store holds none, and
+ *  throws `InstalledMapChangedError` for one at another meta revision than `expected`, the one the
+ *  page knows, that is not the page's own write: somebody else wrote the map since. */
 async function readStored(session: Session, expected: number): Promise<Stored> {
   const { store } = session.save;
   const mapId = session.map.meta.identity.id;
-  const record = (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
-  if (record === undefined) throw new InstalledMapChangedError();
+  const record = await storedRecord(store, mapId);
+  if (record === undefined) throw new SaveRefused({ kind: 'removed' });
   const fetchFile = store.fetchFor(record);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();
@@ -198,6 +206,8 @@ async function write(
     if (last === null) await store.install(mapId, [{ record, files }]);
     else await store.update(record, files, last.record.revision);
   } catch (error) {
+    if (error instanceof InstalledMapChangedError && (await storedRecord(store, mapId)) === undefined)
+      throw new SaveRefused({ kind: 'removed' });
     throw new SaveRefused(storeFailure(error, session.save.fullOf, record.size));
   }
   return { record, saved: save.saved, sizes };

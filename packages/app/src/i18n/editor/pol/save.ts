@@ -22,6 +22,7 @@ export const save = {
     disk: 'Za mało miejsca na dysku na tę mapę ({needs} MiB).',
     changed:
       'Tę mapę zapisano w międzyczasie gdzie indziej, na przykład w innym oknie. Żeby niczego nie nadpisać, edytor nie zapisze na niej twoich zmian.',
+    removed: 'Zapisaną mapę usunięto w międzyczasie z „Moich map”, na przykład w innym oknie.',
     failed: 'Nie udało się zapisać mapy.',
   },
   details: 'Szczegóły: {message}',

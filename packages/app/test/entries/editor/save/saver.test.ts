@@ -305,13 +305,23 @@ describe('saving the open map into the web library', () => {
 
     const saver = saverOf(stale, true, () => directLink(open));
     retitle(stale, 'Moja');
-    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
     expect(await library.list()).toEqual([]);
     expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toEqual({
       saved: true,
       mapId: OTHER_ID,
     });
     expect((await library.list()).map((record) => record.mapId)).toEqual([OTHER_ID]);
+  });
+
+  it('says the map was removed when it leaves the library between two saves of this window', async () => {
+    const { storage, open } = watchedStorage();
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open));
+    await saver.save();
+    await createInstalledMapStore(storage, { budget: null }).remove(COPY_ID);
+    retitle(model, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
   });
 
   it('fails the save a dead worker held and saves through a new one, the map as it then stands', async () => {

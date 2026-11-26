@@ -21,6 +21,15 @@ export interface SaveView {
   readonly actions: readonly SaveAction[];
 }
 
+/** What a refused save offers: another try where the store may take it, and a way out that writes
+ *  over nothing where the stored map is another's or gone. */
+const REFUSED_ACTIONS: Readonly<Record<SaveFailure['kind'], readonly SaveAction[]>> = {
+  full: ['retry'],
+  failed: ['retry'],
+  changed: ['saveAsNew', 'openStored'],
+  removed: ['saveAsNew'],
+};
+
 const BYTES_PER_MIB = 1024 * 1024;
 /** The least size a cause names, so a small map never reads as needing nothing. */
 const LEAST_MIB = 0.1;
@@ -54,6 +63,8 @@ export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): 
         : formatMessage(words.cause[failure.where], { needs: mib(failure.needs, tag) });
     case 'changed':
       return words.cause.changed;
+    case 'removed':
+      return words.cause.removed;
     case 'failed':
       return words.cause.failed;
   }
@@ -80,10 +91,12 @@ export function saveView(
       lines: [
         saveCause(failure, words, tag),
         ...(failure.kind === 'failed' ? [formatMessage(words.details, { message: failure.message })] : []),
-        time === null ? words.notStoredYet : formatMessage(words.storedIntact, { time }),
+        ...(failure.kind === 'removed'
+          ? []
+          : [time === null ? words.notStoredYet : formatMessage(words.storedIntact, { time })]),
         words.changesKept,
       ],
-      actions: failure.kind === 'changed' ? ['saveAsNew', 'openStored'] : ['retry'],
+      actions: REFUSED_ACTIONS[failure.kind],
     };
   }
   switch (mark) {
