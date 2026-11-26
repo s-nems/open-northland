@@ -67,7 +67,10 @@ export interface InstalledMapStore {
   ): Promise<void>;
   remove(entryId: string): Promise<void>;
   /** Stores `record` over the stored map at revision `base`, writing `files` and keeping the other
-   *  files `record` lists, in one step. A stored asset is never written again. */
+   *  files `record` lists, in one step. A stored asset is never written again. The caller owns
+   *  `record.size`, the bytes of every file the record lists after the write, and the store does not
+   *  check it: the web budget counts it, so a size too small lets the store outgrow its budget and one
+   *  too large evicts downloads or refuses the write early. */
   update(
     record: InstalledMapRecord,
     files: ReadonlyMap<MapFileSuffix, Uint8Array>,
