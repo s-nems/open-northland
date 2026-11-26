@@ -17,8 +17,15 @@ export type MapId = z.infer<typeof MapId>;
 
 export const SubMapId = numberedId('s');
 export type SubMapId = z.infer<typeof SubMapId>;
-/** A separate map by the campaign and mission numbers its listing carries. */
-export const CampaignPair = z.strictObject({ campaign: Int32, mission: Int32 });
+/** The campaign number a lowered `StartSubMission` names a sub-map of its own map by, with the
+ *  sub-map's place in the map's list, counted from 1, as its mission number. */
+export const SUB_MAP_CAMPAIGN_ID = 2 ** 31 - 1;
+/** A separate map by the campaign and mission numbers its listing carries; the sub-map campaign
+ *  number is lowering's alone. */
+export const CampaignPair = z.strictObject({
+  campaign: Int32.refine((campaign) => campaign !== SUB_MAP_CAMPAIGN_ID, 'reserved for sub-maps'),
+  mission: Int32,
+});
 export const RuleId = numberedId('r');
 export type RuleId = z.infer<typeof RuleId>;
 export const FolderId = numberedId('f');
@@ -67,10 +74,6 @@ export const UNTAGGED_GROUP_NUMBER = 0;
 /** The mission object id `'keep'` stands for in a `BuildHumans` goal: the one id the goal leaves its
  *  matches' ids alone for (reading). */
 export const KEEP_GROUP_NUMBER = 12345;
-
-/** The campaign number a lowered `StartSubMission` names a sub-map of its own map by, with the
- *  sub-map's place in the map's list, counted from 1, as its mission number. */
-export const SUB_MAP_CAMPAIGN_ID = 2 ** 31 - 1;
 
 /** The number of a numbered id: `12` of `t12`. */
 export function idNumber(id: string): number {

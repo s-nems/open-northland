@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MapId, SquareId, SubMapId, TextId } from '../../src/map-format/ids.js';
+import {
+  CampaignPair,
+  MapId,
+  SquareId,
+  SUB_MAP_CAMPAIGN_ID,
+  SubMapId,
+  TextId,
+} from '../../src/map-format/ids.js';
 
 describe('identifiers', () => {
   it('reads a numbered id as its prefix and a number without leading zeros of at most 9 digits', () => {
@@ -18,5 +25,10 @@ describe('identifiers', () => {
     for (const id of ['', 'Magiczny_las', 'las.map', 'a'.repeat(129)]) {
       expect(MapId.safeParse(id).success).toBe(false);
     }
+  });
+
+  it('leaves the sub-map campaign number to lowering: no authored pair names it', () => {
+    expect(CampaignPair.safeParse({ campaign: SUB_MAP_CAMPAIGN_ID - 1, mission: 1 }).success).toBe(true);
+    expect(CampaignPair.safeParse({ campaign: SUB_MAP_CAMPAIGN_ID, mission: 1 }).success).toBe(false);
   });
 });

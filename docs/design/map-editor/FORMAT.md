@@ -965,7 +965,7 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    (`SUB_MAP_CAMPAIGN_ID` = 2147483647, the sub-map's 1-based position in `meta.subMaps`). The sim
    passes the pair through unchanged; the app's sub-mission loader resolves that campaign id inside the
    current map before it searches other maps. The `{ campaign, mission }` form lowers to its pair and
-   resolves as today.
+   resolves as today; its schema refuses the campaign number 2147483647, so only lowering names it.
 3. **Units** split by kind into `TerrainEntities` in stored order; unit references become anchor nodes,
    groups `missionId` numbers, group names, palettes and trades `humanNames`, `humanPalettes` and
    `tradeAgreements` rows.
