@@ -25,6 +25,7 @@ import {
 } from '../../../../i18n/index.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
+import { letterOf } from '../../shell/keys.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import { depositAmounts } from './amounts.js';
@@ -307,8 +308,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     (event) => {
       if (!open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isFieldKey(event))
         return;
-      const letter = event.key.toUpperCase();
-      const found = TOOLS.find(({ key }) => key === letter);
+      const letter = letterOf(event);
+      const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);
       if (found === undefined || !BUILT_TOOLS.has(found.id)) return;
       event.preventDefault();
       chooseTool(found.id);
