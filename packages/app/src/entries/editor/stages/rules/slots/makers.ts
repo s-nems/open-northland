@@ -9,8 +9,8 @@ import {
   labelTaken,
   leaveGroup,
   type NewPlace,
+  type NewThing,
   resultSentence,
-  type ScriptEdit,
   type SlotPick,
   sentenceText,
   type ThingRefusal,
@@ -31,9 +31,6 @@ interface NameTexts {
   readonly proposed: string;
   readonly confirm: string;
 }
-
-/** A new thing made, or why there is none. */
-type Made = ScriptEdit & { readonly id: string | null; readonly refused: ThingRefusal | null };
 
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
  *  keyboard there; one made in any other line opens its form (RULES.md section 4). */
@@ -93,13 +90,13 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
 
   /** Name a new thing in a dialog, then make it and set it in the slot as one step; `made` hears of
    *  the thing and answers whether it took the keyboard elsewhere. */
-  function askName(
+  function askName<Id extends string>(
     editing: SlotEditing,
     texts: NameTexts,
     rows: readonly { readonly id: string; readonly label?: string | undefined }[],
-    make: (script: ScriptDocument, name: string) => Made,
+    make: (script: ScriptDocument, name: string) => NewThing<Id>,
     full?: string,
-    made?: (id: string) => boolean,
+    made?: (id: Id) => boolean,
   ): void {
     // The dialog says it closed after its button ran, in a browser; the keyboard the button sent on
     // stays there.
@@ -208,8 +205,8 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const proposed = formatMessage(slots.tributeProposed, { number: next(scope.script.tributes) });
         const texts = { title: slots.newTribute, proposed, confirm: slots.addTribute };
         const opens = !BUILDS_TRIBUTE.has(editing.slot.line.op);
-        const made = (id: string): boolean => {
-          if (opens) deps.openTribute(id as TributeId);
+        const made = (id: TributeId): boolean => {
+          if (opens) deps.openTribute(id);
           return opens;
         };
         return [
