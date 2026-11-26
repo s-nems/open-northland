@@ -1,7 +1,7 @@
 import type { TerrainEntities, TerrainMapFile } from '@open-northland/data';
 import type { SpriteSheet } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
-import { authoredBuildingSheet } from '../../content/building-gfx/authored.js';
+import { authoredBuildingSheet, rebindableBuildingSheet } from '../../content/building-gfx/authored.js';
 import type { ContentIr } from '../../content/ir/rows.js';
 import type { GoodRef } from '../../content/settler-gfx/index.js';
 import { resolveSpriteSheet } from '../../content/sprite-sheet/index.js';
@@ -44,8 +44,41 @@ export function withAuthoredBuildingBodies(
   if (pack !== null || map === null || entities === undefined || ir === null) return sheet;
   const { placements } = resolveAuthoredPlacements(entities, ir, nodeBounds(map));
   const authored = authoredBuildingSheet(sheet, placements, snapshot, ir);
-  if (authored.skipped > 0) {
-    diag.warn('content', 'authored building bodies unavailable - falling back', { count: authored.skipped });
-  }
+  warnOfMissingBodies(authored.skipped);
   return authored.sheet;
+}
+
+function warnOfMissingBodies(skipped: number): void {
+  if (skipped > 0) {
+    diag.warn('content', 'authored building bodies unavailable - falling back', { count: skipped });
+  }
+}
+
+/** A world sheet whose authored building bodies follow each world the view is given. */
+export interface WorldBodySheet {
+  readonly sheet: SpriteSheet;
+  /** Join the bodies the map's authored `entities` give to the buildings of `snapshot`. */
+  bind(entities: TerrainEntities | undefined, snapshot: WorldSnapshot): void;
+}
+
+/**
+ * `sheet` for a view that draws one world of a map after another, as {@link withAuthoredBuildingBodies}
+ * dresses it for one: `mapSize` is the map's size in cells.
+ */
+export function worldBodySheet(
+  sheet: SpriteSheet,
+  pack: PresentationPack | null,
+  mapSize: { readonly width: number; readonly height: number },
+  ir: ContentIr,
+): WorldBodySheet {
+  if (pack !== null) return { sheet, bind: () => undefined };
+  const bodies = rebindableBuildingSheet(sheet, ir);
+  return {
+    sheet: bodies.sheet,
+    bind(entities, snapshot) {
+      const placements =
+        entities === undefined ? [] : resolveAuthoredPlacements(entities, ir, nodeBounds(mapSize)).placements;
+      warnOfMissingBodies(bodies.bind(placements, snapshot));
+    },
+  };
 }
