@@ -38,6 +38,8 @@ export interface ReplaceDialogDeps {
   readonly scale: number;
   readonly closeLabel: string;
   readonly replace: (from: Replaced, to: Replaced) => void;
+  /** How many fields replacing `from` with `to` would change, said before the author applies it. */
+  readonly count: (from: Replaced, to: Replaced) => string;
   readonly closed: () => void;
 }
 
@@ -123,6 +125,7 @@ export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | 
     onPick: (id) => {
       target = all.find((thing) => thing.id === id);
       to.setActive(id);
+      sayCount();
     },
   });
   const fromControl = dropdownControl<string>({
@@ -137,11 +140,23 @@ export function openReplaceDialog(deps: ReplaceDialogDeps): { close(): void } | 
       to.setEntries(choices(targets()));
       to.setActive(target?.id ?? '');
       dialog.primary.disabled = target === undefined;
+      sayCount();
     },
   });
   dialog.primary.disabled = target === undefined;
+  const counted = element('p', 'editor-note');
+  counted.setAttribute('aria-live', 'polite');
+  function sayCount(): void {
+    write(counted, target === undefined ? '' : deps.count(chosen.value, target.value));
+  }
+  sayCount();
   const note = element('p', 'editor-note');
   write(note, bulk.replaceNote);
-  dialog.body.append(field(bulk.replaceFrom, fromControl.root), field(bulk.replaceTo, to.root), note);
+  dialog.body.append(
+    field(bulk.replaceFrom, fromControl.root),
+    field(bulk.replaceTo, to.root),
+    counted,
+    note,
+  );
   return { close: dialog.close };
 }

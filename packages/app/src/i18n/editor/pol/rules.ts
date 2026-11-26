@@ -173,6 +173,12 @@ export const rules = {
       replaceTo: 'na',
       replaceConfirm: 'Zamień',
       replaceCancel: 'Anuluj',
+      willReplace: forms(
+        'Zmieni się {count} pole w zaznaczonych regułach.',
+        'Zmienią się {count} pola w zaznaczonych regułach.',
+        'Zmieni się {count} pól w zaznaczonych regułach.',
+      ),
+      replaced: forms('Zamieniono {count} pole.', 'Zamieniono {count} pola.', 'Zamieniono {count} pól.'),
       replaceNote:
         'Zmienią się tylko zaznaczone reguły; plan komputera i jednostki na mapie zostają przy swoim.',
       noSeats: 'Zaznaczone reguły nie nazywają żadnego gracza.',

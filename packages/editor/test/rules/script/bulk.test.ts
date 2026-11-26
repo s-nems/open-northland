@@ -39,6 +39,7 @@ describe('bulk edits', () => {
     expect(ruleOf(edit.script, 'r2').actions[0]).toMatchObject({ player: 2, otherPlayer: 1 });
     expect(ruleOf(edit.script, 'r4').actions[0]).toEqual({ op: 'MissionWon', player: 0 });
     expect(edit.step).toEqual({ key: 'rules.steps.replaceSeat', params: { count: 2 } });
+    expect(edit.replaced).toBe(2);
     expect(() => replaceInRules(rulesScript(), ['r1'], 0, 16)).toThrow('no seat');
   });
 

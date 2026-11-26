@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('a bulk replacement', () => {
   it('offers what the selection names and swaps it in the selected rules alone, for one of its kind', async () => {
-    const { model, history, words } = await openRulesStage();
+    const { model, history, words, toasts } = await openRulesStage();
     click(ruleRow(2), { ctrlKey: true });
     click(ruleRow(3), { ctrlKey: true });
     click(buttonNamed(words.rules.list.bulk.more));
@@ -43,8 +43,12 @@ describe('a bulk replacement', () => {
     expect(primary()?.disabled).toBe(true);
     pick(0, 'obszar „Wioska”');
     expect(labels(1)).toEqual(['obszar 30, 32 (zasięg 8 hexów)']);
+    expect(document.querySelector('dialog [aria-live]')?.textContent).toBe(
+      'Zmieni się 1 pole w zaznaczonych regułach.',
+    );
     click(primary() as HTMLButtonElement);
     expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a2' });
+    expect(toasts.at(-1)).toBe('Zamieniono 1 pole.');
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.replacePlace', params: { count: 2 } });
   });
 

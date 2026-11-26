@@ -153,6 +153,8 @@ export const rules = {
       replaceTo: '为',
       replaceConfirm: '替换',
       replaceCancel: '取消',
+      willReplace: anyCount('选中的规则中将修改 {count} 个字段。'),
+      replaced: anyCount('已替换 {count} 个字段。'),
       replaceNote: '只修改选中的规则；电脑计划和地图上的单位保持不变。',
       noSeats: '选中的规则没有提到任何玩家。',
       noPlaces: '选中的规则没有提到任何点、区域或群组。',

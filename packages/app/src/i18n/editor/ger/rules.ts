@@ -161,6 +161,11 @@ export const rules = {
       replaceTo: 'durch',
       replaceConfirm: 'Ersetzen',
       replaceCancel: 'Abbrechen',
+      willReplace: counted(
+        '{count} Feld in den markierten Regeln ändert sich.',
+        '{count} Felder in den markierten Regeln ändern sich.',
+      ),
+      replaced: counted('{count} Feld ersetzt.', '{count} Felder ersetzt.'),
       replaceNote:
         'Nur die markierten Regeln ändern sich; der Computerplan und die Einheiten auf der Karte bleiben, wie sie sind.',
       noSeats: 'Die markierten Regeln nennen keinen Spieler.',

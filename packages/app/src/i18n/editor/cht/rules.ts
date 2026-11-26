@@ -153,6 +153,8 @@ export const rules = {
       replaceTo: '為',
       replaceConfirm: '替換',
       replaceCancel: '取消',
+      willReplace: anyCount('選取的規則中將修改 {count} 個欄位。'),
+      replaced: anyCount('已替換 {count} 個欄位。'),
       replaceNote: '只修改選取的規則；電腦計畫和地圖上的單位保持不變。',
       noSeats: '選取的規則沒有提到任何玩家。',
       noPlaces: '選取的規則沒有提到任何點、區域或群組。',

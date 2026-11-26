@@ -81,26 +81,34 @@ function kindOf(script: ScriptDocument, referent: Replaced): string {
   return thing.kind;
 }
 
+/** A bulk replacement, and how many fields it made name the new referent. */
+export type Replacement = ScriptEdit & { readonly replaced: number };
+
 /**
  * Every field of the lines of rules `ids` that names `from` made to name `to`: a seat for a seat, or a
  * place or group for one of the same kind. A tribe left out beside a swapped seat takes the new seat's
- * tribe, as a slot edit gives it. Other rules, the computer seats and the units keep naming `from`.
+ * tribe, as a slot edit gives it, and is not counted. Other rules, the computer seats and the units keep
+ * naming `from`.
  */
 export function replaceInRules(
   script: ScriptDocument,
   ids: readonly RuleId[],
   from: Replaced,
   to: Replaced,
-): ScriptEdit {
+): Replacement {
   const kind = kindOf(script, from);
   if (kindOf(script, to) !== kind) throw new Error(`rules: ${from} and ${to} are not of one kind`);
   const step = ruleStep(kind === 'seat' ? 'replaceSeat' : 'replacePlace', counted(ids));
   if (from === to)
-    return ruleEdit(
-      script,
-      withRules(script, ids, (rule) => rule),
-      step,
-    );
+    return {
+      ...ruleEdit(
+        script,
+        withRules(script, ids, (rule) => rule),
+        step,
+      ),
+      replaced: 0,
+    };
+  let count = 0;
   const swap = (referent: unknown) => (referent === from ? to : undefined);
   const seatTribes = { seatTribe: (seat: number) => script.seats.find((each) => each.seat === seat)?.tribe };
   /** `slot` with its referents swapped, its fields written as a slot edit writes them, so a tribe left
@@ -113,6 +121,7 @@ export function replaceInRules(
         .filter(({ name }) => storedIn(replaced, name) !== storedIn(slot.line, name))
         .map(({ name }) => [name, storedIn(replaced, name)]),
     );
+    count += Object.keys(values).length;
     return filledSlot(slot, values, seatTribes).line;
   };
   const next = withRules(script, ids, (rule) => {
@@ -126,7 +135,7 @@ export function replaceInRules(
       ? rule
       : { ...rule, conditions, actions };
   });
-  return ruleEdit(script, next, step);
+  return { ...ruleEdit(script, next, step), replaced: count };
 }
 
 /** Times shifted, or why the script stayed as it was, and the rules that now repeat at another pace. */

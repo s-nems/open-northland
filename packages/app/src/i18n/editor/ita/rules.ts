@@ -163,6 +163,11 @@ export const rules = {
       replaceTo: 'con',
       replaceConfirm: 'Sostituisci',
       replaceCancel: 'Annulla',
+      willReplace: counted(
+        'Cambierà {count} campo nelle regole selezionate.',
+        'Cambieranno {count} campi nelle regole selezionate.',
+      ),
+      replaced: counted('Sostituito {count} campo.', 'Sostituiti {count} campi.'),
       replaceNote:
         'Cambiano solo le regole selezionate; il piano del computer e le unità sulla mappa restano come sono.',
       noSeats: 'Le regole selezionate non nominano alcun giocatore.',

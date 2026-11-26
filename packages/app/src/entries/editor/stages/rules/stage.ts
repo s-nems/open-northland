@@ -20,7 +20,7 @@ import {
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -536,6 +536,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     });
   }
 
+  const fieldCount = (forms: PluralForms, count: number): string =>
+    formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
   /** Swap what the selected rules name of `kind` for another, or say they name nothing of it. */
   function askToReplace(kind: ReplaceKind): void {
     const ids = pickedInRunOrder();
@@ -548,7 +550,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       context: reading.context,
       scale: deps.scale(),
       closeLabel: messages().hud.shell.close,
-      replace: (from, to) => commit(replaceInRules(script(), ids, from, to)),
+      count: (from, to) =>
+        fieldCount(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
+      replace(from, to) {
+        const edit = replaceInRules(script(), ids, from, to);
+        commit(edit);
+        deps.toast(fieldCount(list.bulk.replaced, edit.replaced));
+      },
       closed: () => {
         dialog = null;
       },

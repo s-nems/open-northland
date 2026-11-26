@@ -161,6 +161,11 @@ export const rules = {
       replaceTo: 'with',
       replaceConfirm: 'Replace',
       replaceCancel: 'Cancel',
+      willReplace: counted(
+        '{count} field in the selected rules will change.',
+        '{count} fields in the selected rules will change.',
+      ),
+      replaced: counted('Replaced {count} field.', 'Replaced {count} fields.'),
       replaceNote:
         'Only the selected rules change; the computer plan and the units on the map keep what they name.',
       noSeats: 'The selected rules name no player.',
