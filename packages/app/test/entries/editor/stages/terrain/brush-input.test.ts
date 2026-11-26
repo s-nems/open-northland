@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBrushInput } from '../../../../../src/entries/editor/stages/terrain/brush-input.js';
 import type { Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
 
 interface Options {
   readonly grabs?: boolean;
   readonly paints?: boolean;
-  readonly picks?: boolean;
+  readonly repeatMs?: number;
   readonly spacing?: number;
   readonly reachesPointer?: boolean;
 }
@@ -22,25 +22,25 @@ function brush(options: Options = {}) {
     vertexAt: (x, y) => (x < 0 ? null : { column: x, row: y }),
     spaceGrabs: () => options.grabs === true,
     paints: () => options.paints !== false,
-    pick(at: Vertex) {
-      if (options.picks !== true) return false;
-      told.push(`pick ${at.column},${at.row}`);
-      return true;
-    },
+    pick: (at: Vertex) => void told.push(`pick ${at.column},${at.row}`),
     begin() {
       told.push('begin');
       return {
-        stroke: { stamp: () => {}, end: () => told.push('end') },
+        stroke: { stamp: () => {}, end: () => told.push('end'), cancel: () => told.push('cancel') },
         stamp: (at) => told.push(`stamp ${at.column},${at.row}`),
         spacing: options.spacing ?? 1,
         reachesPointer: options.reachesPointer !== false,
+        repeatMs: options.repeatMs ?? null,
       };
     },
-    stroking: (on) => told.push(on ? 'stroking' : 'idle'),
+    stroking: (state) => told.push(state),
   });
+  /** A pointer event with the left button held, unless `init` says which buttons are. */
   const pointer = (type: string, column: number, row: number, init: MouseEventInit = {}) =>
-    canvas.dispatchEvent(new MouseEvent(type, { clientX: column, clientY: row, bubbles: true, ...init }));
-  return { input, told, pointer };
+    canvas.dispatchEvent(
+      new MouseEvent(type, { clientX: column, clientY: row, bubbles: true, buttons: 1, ...init }),
+    );
+  return { input, canvas, told, pointer };
 }
 
 afterEach(() => document.body.replaceChildren());
@@ -51,7 +51,7 @@ describe('the brush on the map', () => {
     pointer('pointerdown', 2, 3);
     pointer('pointermove', 4, 3);
     pointer('pointerup', 4, 3);
-    expect(told).toEqual(['begin', 'stroking', 'stamp 2,3', 'stamp 3,3', 'stamp 4,3', 'end', 'idle']);
+    expect(told).toEqual(['begin', 'began', 'stamp 2,3', 'stamp 3,3', 'stamp 4,3', 'end', 'ended']);
   });
 
   it('keeps a wide brush to its spacing and still reaches the vertex the pointer came up on', () => {
@@ -79,21 +79,82 @@ describe('the brush on the map', () => {
     const grabbed = brush({ grabs: true });
     grabbed.pointer('pointerdown', 2, 3);
     const middle = brush();
-    middle.pointer('pointerdown', 2, 3, { button: 1 });
+    middle.pointer('pointerdown', 2, 3, { button: 1, buttons: 4 });
     middle.pointer('pointerdown', -1, 3);
     const closed = brush({ paints: false });
     closed.pointer('pointerdown', 2, 3);
     expect([grabbed.told, middle.told, closed.told]).toEqual([[], [], []]);
   });
 
-  it('picks with Alt where the tool takes something from the map, and paints where it takes nothing', () => {
-    const picking = brush({ picks: true });
-    picking.pointer('pointerdown', 2, 3, { altKey: true });
-    picking.pointer('pointerup', 2, 3);
-    expect(picking.told).toEqual(['pick 2,3']);
-    const painting = brush();
-    painting.pointer('pointerdown', 2, 3, { altKey: true });
-    expect(painting.told).toEqual(['begin', 'stroking', 'stamp 2,3']);
+  it('picks with Alt and never paints with it', () => {
+    const { told, pointer } = brush();
+    pointer('pointerdown', 2, 3, { altKey: true });
+    pointer('pointerup', 2, 3, { altKey: true });
+    expect(told).toEqual(['pick 2,3']);
+  });
+
+  it('ends the stroke when the left button came up unheard: a move without it, a lost capture, a window left', () => {
+    // The middle button went down and the left came up: a move, never a `pointerup`.
+    const chorded = brush();
+    chorded.pointer('pointerdown', 2, 3);
+    chorded.pointer('pointermove', 3, 3, { buttons: 5 });
+    chorded.pointer('pointermove', 4, 3, { buttons: 4 });
+    chorded.pointer('pointermove', 6, 3, { buttons: 4 });
+    expect(chorded.told).toEqual(['begin', 'began', 'stamp 2,3', 'stamp 3,3', 'end', 'ended']);
+
+    const captured = brush();
+    captured.pointer('pointerdown', 2, 3);
+    captured.pointer('lostpointercapture', 2, 3);
+    captured.pointer('pointermove', 5, 3);
+    expect(captured.told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
+
+    const left = brush();
+    left.pointer('pointerdown', 2, 3);
+    window.dispatchEvent(new Event('blur'));
+    left.pointer('pointermove', 5, 3, { buttons: 0 });
+    expect(left.told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
+  });
+
+  it('cancels a stroke in progress on Esc and on the right button, and leaves Esc alone otherwise', () => {
+    const escaped = brush();
+    escaped.pointer('pointerdown', 2, 3);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    escaped.pointer('pointermove', 5, 3);
+    expect(escaped.told).toEqual(['begin', 'began', 'stamp 2,3', 'cancel', 'cancelled']);
+
+    const right = brush();
+    right.pointer('pointerdown', 2, 3);
+    right.pointer('pointermove', 3, 3, { buttons: 3 });
+    expect(right.told).toEqual(['begin', 'began', 'stamp 2,3', 'cancel', 'cancelled']);
+
+    const idle = brush();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    window.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+    expect(idle.told).toEqual([]);
+  });
+
+  it('repeats an adding tool under a held pointer at its rate, and not while the drag stamps', () => {
+    vi.useFakeTimers();
+    const { told, pointer } = brush({ repeatMs: 100, reachesPointer: false });
+    pointer('pointerdown', 2, 3);
+    vi.advanceTimersByTime(250);
+    pointer('pointermove', 3, 3);
+    vi.advanceTimersByTime(60);
+    pointer('pointerup', 3, 3);
+    vi.advanceTimersByTime(300);
+    // The press, two repeats in place, the drag's own stamp, and none within 100 ms of it.
+    expect(told).toEqual([
+      'begin',
+      'began',
+      'stamp 2,3',
+      'stamp 2,3',
+      'stamp 2,3',
+      'stamp 3,3',
+      'end',
+      'ended',
+    ]);
+    vi.useRealTimers();
   });
 
   it('ends a held stroke when the stage is left', () => {
@@ -101,6 +162,6 @@ describe('the brush on the map', () => {
     pointer('pointerdown', 2, 3);
     input.end();
     pointer('pointermove', 5, 3);
-    expect(told).toEqual(['begin', 'stroking', 'stamp 2,3', 'end', 'idle']);
+    expect(told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
   });
 });

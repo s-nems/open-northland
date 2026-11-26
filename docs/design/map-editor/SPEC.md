@@ -131,7 +131,9 @@ UI.md specifies the layouts, controls, keys and states.
 ### Terrain
 
 - Paint ground, raise, lower, smooth and set height, and paint water, with a brush of variable size.
-  Terrain has no separate eraser: painting the starting ground does the same.
+  Terrain has no separate eraser: painting the starting ground does the same. Water is a ground like
+  any other and its height is free, as on the game's own maps: the height tools move it, no height
+  turns it into land, and painted water lies flat at the height of the place where the stroke began.
 - Tint the ground per cell with a colour of the game's vertex colour table, or clear the tint, with
   the same brush. A switch keeps the tint off water.
 - Paint and remove roads on land. A painted road is a road of the match (see "Map format").

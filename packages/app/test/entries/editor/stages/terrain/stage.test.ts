@@ -46,7 +46,8 @@ async function stage() {
     outline: { at: Vertex | null; brush: Brush } | null;
     pick: MapPick | null;
     revealed: NodeRange[];
-  } = { mouse: null, outline: null, pick: null, revealed: [] };
+    said: string[];
+  } = { mouse: null, outline: null, pick: null, revealed: [], said: [] };
   const view = createTerrainStage({
     words,
     model,
@@ -54,6 +55,10 @@ async function stage() {
     rules: RULES,
     swatches: Promise.resolve(new Map()),
     busy: () => false,
+    say(text) {
+      seen.said.push(text);
+      return () => void seen.said.splice(seen.said.indexOf(text), 1);
+    },
     map: {
       canvas,
       nodeAt: (x, y) => ({ col: x, row: y }),
@@ -68,6 +73,8 @@ async function stage() {
       arm: (pick) => {
         seen.pick = pick;
       },
+      // The hex line names the vertex's own material on this map.
+      materialAt: () => null,
       reveal: (box) => seen.revealed.push(box),
     },
   });
@@ -75,7 +82,13 @@ async function stage() {
   view.shown(true);
   const pointer = (type: string, column: number, row: number, init: MouseEventInit = {}) =>
     canvas.dispatchEvent(
-      new MouseEvent(type, { clientX: 2 * column + (row & 1), clientY: 2 * row, bubbles: true, ...init }),
+      new MouseEvent(type, {
+        clientX: 2 * column + (row & 1),
+        clientY: 2 * row,
+        bubbles: true,
+        buttons: 1,
+        ...init,
+      }),
     );
   const click = (column: number, row: number, init: MouseEventInit = {}): void => {
     pointer('pointerdown', column, row, init);
@@ -85,10 +98,9 @@ async function stage() {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: pressed, bubbles: true, ...init }));
   const chosenTool = (): string | undefined =>
     view.element.querySelector<HTMLElement>('.editor-tool[aria-pressed="true"]')?.dataset.tool;
-  const refusal = (): string => view.element.querySelector('.editor-terrain__refusal')?.textContent ?? '';
   const stepName = (): string | null =>
     history.nextUndo === null ? null : editorText(words, history.nextUndo.name, 'pl');
-  return { view, terrain, history, seen, pointer, click, key, chosenTool, refusal, stepName };
+  return { view, terrain, history, seen, pointer, click, key, chosenTool, stepName };
 }
 
 afterEach(() => {
@@ -124,8 +136,8 @@ describe('the Terrain stage', () => {
     key('r');
     expect(chosenTool()).toBe('raise');
     expect(seen.mouse?.left).toBe('podnosi teren');
-    // A raise takes nothing from the map with Alt.
-    expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['rozmiar pędzla']);
+    // With Alt a relief tool takes the height „Ustaw wysokość” sets.
+    expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['pobiera wysokość', 'rozmiar pędzla']);
     key('w', { repeat: true });
     key('w', { ctrlKey: true });
     expect(chosenTool()).toBe('raise');
@@ -162,13 +174,63 @@ describe('the Terrain stage', () => {
     expect(history.nextUndo).toBeNull();
   });
 
-  it('says beside the options that no tool paints a ground, until the next choice', async () => {
-    const { click, key, refusal, chosenTool } = await stage();
+  it('says by the status bar that no tool paints a ground, until the next choice', async () => {
+    const { click, key, seen, chosenTool } = await stage();
     click(10, 2, { altKey: true });
-    expect(refusal()).toBe('Podłoża „mountain all” nie maluje żadne narzędzie, więc nic nie pobrano.');
+    expect(seen.said).toEqual(['Podłoża „mountain all” nie maluje żadne narzędzie, więc nic nie pobrano.']);
     expect(chosenTool()).toBe('ground');
     key(']');
-    expect(refusal()).toBe('');
+    expect(seen.said).toEqual([]);
+  });
+
+  it('takes with Alt the height for „Ustaw wysokość” under a relief tool, and never paints', async () => {
+    const { view, terrain, history, click, key } = await stage();
+    key('t');
+    click(2, 2);
+    key('r');
+    click(2, 2, { altKey: true });
+    expect(history.nextUndo?.name.key).toBe('terrain.steps.level');
+    expect(terrain.lanes.elevation[2 * WIDTH + 2]).toBe(50);
+    key('t');
+    expect(view.element.querySelector('.editor-terrain__height output')?.textContent).toBe('50');
+  });
+
+  it('takes an exact height typed beside the slider and refuses one outside 0 to 250 on its own line', async () => {
+    const { view, key } = await stage();
+    key('t');
+    const field = view.element.querySelector<HTMLInputElement>('.editor-number');
+    const note = (): string => view.element.querySelector('.editor-terrain__refusal')?.textContent ?? '';
+    const type = (text: string): void => {
+      if (field === null) throw new Error('the stage has no height field');
+      field.value = text;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    type('251');
+    expect(field?.value).toBe('50');
+    expect(note()).toBe('Wysokość to liczba całkowita od 0 do 250.');
+    type('137');
+    expect(note()).toBe('');
+    expect(view.element.querySelector('.editor-terrain__height output')?.textContent).toBe('137');
+  });
+
+  it('leaves no step for a stroke that changed nothing, and none for one cancelled with Esc', async () => {
+    const { terrain, history, seen, key, click, pointer } = await stage();
+    key('t');
+    click(4, 4);
+    history.undo();
+    // The ground already stands at 20.
+    const field = document.querySelector<HTMLInputElement>('.editor-number');
+    if (field === null) throw new Error('the stage has no height field');
+    field.value = '20';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    click(6, 6);
+    expect(history.nextUndo).toBeNull();
+    key('r');
+    pointer('pointerdown', 6, 6);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(terrain.lanes.elevation[6 * WIDTH + 6]).toBe(20);
+    expect(history.nextUndo).toBeNull();
+    expect(seen.said).toEqual(['Pociągnięcie anulowane: mapa jest taka jak przed nim.']);
   });
 
   it('takes the height under Alt + click and through „Pobierz z mapy”', async () => {
@@ -181,6 +243,7 @@ describe('the Terrain stage', () => {
     key('t');
     click(5, 5, { altKey: true });
     expect(view.element.querySelector('.editor-terrain__section output')?.textContent).toBe('25');
+    key('t');
     view.element.querySelector<HTMLElement>('.editor-terrain__pick')?.click();
     expect(seen.pick?.mouse).toBe('pobiera wysokość');
     // An armed map takes the left button: the brush neither paints nor shows.

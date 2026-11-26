@@ -39,12 +39,12 @@ export const terrain = {
   tools: {
     ground: {
       name: 'Untergrund',
-      tip: 'Malt den gewählten Untergrund',
+      tip: 'Malt den gewählten Untergrund, auch auf Wasser',
       mouse: 'malt Untergrund',
     },
     water: {
       name: 'Wasser',
-      tip: 'Malt Wasser. Das Ufer entsteht von selbst aus dem Untergrund neben dem Wasser',
+      tip: 'Malt Wasser, das flach auf der Höhe der Stelle liegt, an der der Strich beginnt. Das Ufer entsteht von selbst',
       mouse: 'malt Wasser',
     },
     select: {
@@ -57,22 +57,22 @@ export const terrain = {
     },
     raise: {
       name: 'Anheben',
-      tip: 'Hebt das Gelände unter dem Pinsel an',
+      tip: 'Hebt das Gelände unter dem Pinsel an. Wasser hebt sich mit und bleibt Wasser: Land malt „Untergrund“',
       mouse: 'hebt Gelände an',
     },
     lower: {
       name: 'Absenken',
-      tip: 'Senkt das Gelände unter dem Pinsel ab',
+      tip: 'Senkt das Gelände unter dem Pinsel ab. Wasser entsteht dabei nicht: Wasser malt „Wasser“',
       mouse: 'senkt Gelände ab',
     },
     smooth: {
       name: 'Glätten',
-      tip: 'Mildert scharfe Höhenunterschiede',
+      tip: 'Mildert scharfe Höhenunterschiede, auch unter Wasser',
       mouse: 'glättet Gelände',
     },
     level: {
       name: 'Höhe setzen',
-      tip: 'Setzt das Gelände unter dem Pinsel auf eine Höhe',
+      tip: 'Setzt das Gelände unter dem Pinsel auf eine Höhe, auch Wasser',
       mouse: 'setzt die Höhe',
     },
   },
@@ -98,11 +98,11 @@ export const terrain = {
     },
     swatchTip: '{ground} ({material})',
     noMatch: 'Kein Untergrund passt zu „{query}“.',
+    waterTool: 'Wasser malt das Werkzeug „Wasser“.',
   },
   waterKind: 'Art des Wassers',
   strength: 'Stärke',
   strengthTip: 'Wie stark ein Pinselabdruck die Höhe ändert',
-  raiseNote: 'Ein über 0 angehobener Grund wird zu Land.',
   height: 'Höhe',
   heightTip: 'Die Höhe, die der Pinsel setzt: von {min} bis {max}',
   pickHeight: 'Von der Karte nehmen',
@@ -121,7 +121,10 @@ export const terrain = {
     pickHeight: 'nimmt die Höhe',
     brushSize: 'Pinselgröße',
   },
-  unpaintable: 'Kein Werkzeug malt „{material}“, also wurde nichts übernommen.',
+  unpaintable: 'Kein Werkzeug malt „{ground}“, also wurde nichts übernommen.',
+  heightExact: 'Höhe als Zahl',
+  heightRefused: 'Die Höhe ist eine ganze Zahl von {min} bis {max}.',
+  strokeCancelled: 'Strich abgebrochen: Die Karte ist wie vor ihm.',
   steps: {
     ground: 'Malen von Untergrund ({ground})',
     water: 'Malen von Wasser ({water})',

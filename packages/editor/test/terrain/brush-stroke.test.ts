@@ -7,7 +7,7 @@ import { groundRules } from '../../src/terrain/ground-rules.js';
 import { bakedGround, GROUND_TRANSITIONS, GROUND_VIEW, openGround } from '../support/ground.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
-const OPTIONS = { protectHandPicked: true, dryGround: 'meadow green' };
+const OPTIONS = { protectHandPicked: true };
 const NAME = { key: 'stroke', params: {} };
 const WIDTH = 9;
 
@@ -60,12 +60,34 @@ describe('brush stroke', () => {
     expect(snapshot(terrain)).toEqual(after);
   });
 
-  it('floods the covered vertices to height 0 under „Woda” and leaves heights under „Podłoże”', () => {
+  it('levels „Woda” to the height under the pointer where the stroke began, and leaves heights under „Podłoże”', () => {
     const water = stroke({ kind: 'water', material: 'water shallow' });
+    // The stroke began on the vertex (4, 4), whose height the hill gives as 20 + (40 % 7).
+    const level = 20 + ((4 * WIDTH + 4) % 7);
     const covered = [4 * WIDTH + 4, 4 * WIDTH + 5, 3 * WIDTH + 4, 5 * WIDTH + 5];
-    expect(covered.map((cell) => water.terrain.lanes.elevation[cell])).toEqual([0, 0, 0, 0]);
+    expect(covered.map((cell) => water.terrain.lanes.elevation[cell])).toEqual([level, level, level, level]);
     const ground = stroke({ kind: 'ground', material: 'mud 2x2' });
     expect(Array.from(ground.terrain.lanes.elevation)).toEqual(ground.before.lanes.elevation);
+  });
+
+  it('takes everything back when it is cancelled, and leaves no step', () => {
+    const { model, terrain } = hill();
+    const history = createHistory();
+    const before = snapshot(terrain);
+    const footprint = brushFootprint({ size: 3, shape: 'circle' }, WIDTH, WIDTH);
+    const painting = beginBrushStroke(
+      model,
+      history,
+      RULES,
+      { kind: 'water', material: 'water shallow' },
+      OPTIONS,
+      NAME,
+    );
+    painting.stamp(footprint.stamp(4, 4));
+    painting.cancel();
+    expect(snapshot(terrain)).toEqual(before);
+    expect(history.nextUndo).toBeNull();
+    expect(history.nextRedo).toBeNull();
   });
 
   it('tells the listeners each stamp as it is written', () => {

@@ -39,12 +39,12 @@ export const terrain = {
   tools: {
     ground: {
       name: '地面',
-      tip: '繪製所選地面',
+      tip: '繪製所選地面，水上也可以',
       mouse: '繪製地面',
     },
     water: {
       name: '水域',
-      tip: '繪製水域。岸線由水邊的地面自動形成',
+      tip: '繪製平鋪的水域，高度取落筆處的高度。岸線自動形成',
       mouse: '繪製水域',
     },
     select: {
@@ -57,22 +57,22 @@ export const terrain = {
     },
     raise: {
       name: '抬高',
-      tip: '抬高畫筆下的地形',
+      tip: '抬高畫筆下的地形。水域隨之升高並仍是水域：陸地用「地面」繪製',
       mouse: '抬高地形',
     },
     lower: {
       name: '降低',
-      tip: '降低畫筆下的地形',
+      tip: '降低畫筆下的地形。不會生成水域：水域用「水域」繪製',
       mouse: '降低地形',
     },
     smooth: {
       name: '平滑',
-      tip: '緩和陡峭的高度差',
+      tip: '緩和陡峭的高度差，水下也一樣',
       mouse: '平滑地形',
     },
     level: {
       name: '設定高度',
-      tip: '把畫筆下的地形設為同一高度',
+      tip: '把畫筆下的地形設為同一高度，包括水域',
       mouse: '設定高度',
     },
   },
@@ -98,11 +98,11 @@ export const terrain = {
     },
     swatchTip: '{ground}（{material}）',
     noMatch: '沒有與「{query}」相符的地面。',
+    waterTool: '水域用「水域」工具繪製。',
   },
   waterKind: '水域種類',
   strength: '力度',
   strengthTip: '畫筆每次落下改變多少高度',
-  raiseNote: '抬高到 0 以上的水底會變成陸地。',
   height: '高度',
   heightTip: '畫筆設定的高度：{min} 到 {max}',
   pickHeight: '從地圖拾取',
@@ -120,7 +120,10 @@ export const terrain = {
     pickHeight: '拾取高度',
     brushSize: '畫筆大小',
   },
-  unpaintable: '沒有工具能繪製「{material}」，所以未拾取任何內容。',
+  unpaintable: '沒有工具能繪製「{ground}」，所以未拾取任何內容。',
+  heightExact: '高度數值',
+  heightRefused: '高度是 {min} 到 {max} 之間的整數。',
+  strokeCancelled: '已取消這一筆：地圖恢復到落筆前。',
   steps: {
     ground: '繪製地面（{ground}）',
     water: '繪製水域（{water}）',

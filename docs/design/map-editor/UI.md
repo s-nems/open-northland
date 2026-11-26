@@ -21,11 +21,11 @@ has none: a chip „2 czerwony”, running text „gracz 2 (czerwony)”.
 | Input | Does |
 | --- | --- |
 | Left button | uses the stage's tool: paints, places, selects, picks |
-| Right button, Esc | cancels what is in progress: a paste, a move, an armed pick, a selection. Never opens a menu |
-| Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say |
+| Right button, Esc | cancels what is in progress: a brush stroke (it is taken back and leaves no undo step), a paste, a move, an armed pick, a selection. Never opens a menu |
+| Middle button drag, Space + drag | pans the view by grabbing the map: the point under the cursor stays under it, whatever the game's drag settings say. With the cursor over the map Space grabs it whatever control holds the focus, except a text field |
 | Cursor at a screen edge | pans the view as in the game, by the player's edge scrolling setting |
 | Wheel, two fingers on a touchpad | zooms at the cursor, 20 % to 300 %, a step an event exactly as in a match |
-| Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind |
+| Alt + click | picks from the map what the tool paints: a ground, a height, a tint, an object kind. It never paints: with a relief tool it takes the height for „Ustaw wysokość” |
 | Click on the minimap, drag on it | moves the view there |
 
 A click with a painting or placing tool always paints or places. A click with a selecting pointer on a
@@ -379,15 +379,15 @@ terenu” („Podnieś”, „Obniż”, „Wygładź”, „Nierówności”, �
 
 | Tool (key) | Options, defaults and bounds | Left button |
 | --- | --- | --- |
-| „Podłoże” (B) | palette of 22 grounds (see States) with search, groups and an „Ostatnie” row of 6; brush size 1 to 25 (3); shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
-| „Woda” (W) | „Płytka” / „Głęboka”; same brush | writes the shallow or deep water material on each covered vertex and sets its height to 0 |
+| „Podłoże” (B) | palette of 22 grounds (see States) with search, groups that fold and an „Ostatnie” row of 6; brush width 1 to 25 cells in odd steps (3), since a brush sits on one vertex; shape „Koło” / „Kwadrat”; „Chroń ręcznie poprawione pola” on | paints the ground |
+| „Woda” (W) | „Płytka woda” / „Głęboka woda”; same brush | writes the shallow or deep water material on each covered vertex and levels it to the height the vertex under the pointer had when the stroke began, so the water lies flat at the level of the place and a stroke over existing sea moves no height |
 | „Barwa” (C) | one swatch per distinct colour of the game's vertex colour table (FORMAT.md `tints`): entries 1 to 255 hold 136 distinct values, one of them the neutral value of entry 0, so 135 swatches. A swatch is its colour multiplied over a ground sample, since the game multiplies the lit ground by it, stands for the lowest entry with that colour, and names the entry in its tooltip („Barwa 37”); the brush writes that entry. Alt + click on a cell with a repeated entry selects the swatch of its colour. An „Ostatnie” row of 6, and „Bez barwy” (entry 0), which clears; „Tylko ląd” off; same brush | writes the tint of each covered cell; with „Tylko ląd” on, water keeps its tint, as the rule „zabarw ląd” leaves it |
 | „Droga” (A) | „Droga” / „Usuń drogę”; width 1 to 3 nodes (1), an editor design value. The game has one road (FORMAT.md `roads`), so there is nothing to choose | lays the road on each covered land node and skips water, or removes the road there |
 | „Zaznacz” (S) | „Kopiuj” Ctrl+C, „Wklej” Ctrl+V, „Przenieś” D, „Odznacz” Esc; „Odbij w poziomie” X, „Odbij w pionie” Y, „Obróć o 180°” O, „Obróć o 90°” Shift+O; „Razem z obiektami” on; „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysokość…” (see States) | drags a screen rectangle; in paste and move a click drops the ghost |
 | „Popraw pole” (H) | 12 transition variants (the six corner masks of the two records the rule offers, FORMAT.md "Terrain document"), „Cień zbocza” 0 to 255 (127 is flat ground; the format's brightness, stored as a `shade` exception), „Przywróć dobór automatyczny” | chooses one cell |
-| „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. „Podnieś” says „Dno podniesione powyżej 0 staje się lądem.”: a water vertex raised above 0 takes the land material most of its neighbours have, or the map's starting ground when none has one. The steps 5, 10, 25 and the falloff are editor design values, named constants in `packages/editor/src/terrain/` | changes height within 0 to 250 |
-| „Nierówności” (N) | „Siła” 1 to 3 (1); same brush. One stamp moves every covered cell up or down by a seeded whole amount of at most 5, 10 or 25 units, with the falloff of „Podnieś”, inside the bounds of „Ustaw wysokość”; a water vertex stays at 0. The seed is drawn once per stroke and kept in its undo step, so redo repeats the stroke exactly; integers only | roughens the height |
-| „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50), „Pobierz z mapy” (arms a pick) | sets one height |
+| „Podnieś” (R), „Obniż” (F), „Wygładź” (G) | „Siła” 1 to 3 (1); same brush. One stamp raises or lowers the cell under the brush centre by 5, 10 or 25 units, and a covered cell at distance d from the centre by that amount times (1 - d / (r + 1)), rounded down, r the brush radius; „Wygładź” moves each cell a quarter, a half or all of the way to the mean of its six neighbours, rounded toward the cell's value. Water is a ground like any other: these tools move its height and it stays water, and no height turns water into land, which „Podłoże” paints; each tool's tooltip says so in one line. While the button is held a stamp repeats ten times a second, also under a still pointer, all in the one stroke. No tool writes above 250, and a vertex an imported map holds higher stays there until a tool lowers it. The steps 5, 10, 25, the falloff and the repeat rate are editor design values, named constants in `packages/editor/src/terrain/` and the stage | changes height within 0 to 250 |
+| „Nierówności” (N) | „Siła” 1 to 3 (1); same brush. One stamp moves every covered cell up or down by a seeded whole amount of at most 5, 10 or 25 units, with the falloff of „Podnieś”, inside the bounds of „Ustaw wysokość”, water as land. The seed is drawn once per stroke and kept in its undo step, so redo repeats the stroke exactly; integers only | roughens the height |
+| „Ustaw wysokość” (T) | „Wysokość” 0 to 250 in steps of 1 (50) on a slider with a number field beside it for an exact value, which refuses a value outside the range on a line of its own; „Pobierz z mapy” (arms a pick) | sets one height, water included |
 | „Obszar pogody” (P) | „Deszcz” / „Śnieg” / „Piasek”; „Natężenie” 0 to 100 (50), stored times 100 (FORMAT.md `start.weather`); the list of the map's weather areas, each with its kind, density and „Usuń” | drags a rectangle of nodes; a click on an area selects it and its edges drag |
 
 **States.** „Podłoże” paints a ground material per vertex (FORMAT.md "Terrain document"). A covered
@@ -403,7 +403,7 @@ pustynia i bruk” (`desertStone 3x3`, `desertStone oracle`, `desertStone underw
 the void). The two waters (`water shallow`, `water 2x2`) belong to „Woda”. Six materials are not
 offered: the old sets `mountain all`, `sand`, `water all`, `water bright` and the overlays `road all`,
 `house all`. A map that holds them keeps them, the hex line names them by their material name, and
-no tool paints with them: Alt + click on such ground picks nothing and says so. Paste is sticky until Esc or the
+no tool paints with them: Alt + click on such ground picks nothing and says so in a toast, naming the ground as the hex line does. Paste is sticky until Esc or the
 right button; move keeps the source until the drop; the
 ghost carries the content and a label („Wklejasz bez zmian. Kliknij, żeby wkleić”). With „Chroń ręcznie
 poprawione pola” on, a stroke leaves every hand-picked cell as it is, also when it paints next to it;

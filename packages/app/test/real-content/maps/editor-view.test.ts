@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type MapScript, mapLobbySlots, PLACEMENT_STRIDE, type TerrainEntities } from '@open-northland/data';
+import { transitionRef } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import { type BrushTool, beginBrushStroke, brushFootprint } from '@open-northland/editor/terrain';
@@ -113,17 +114,26 @@ async function matchStart(mapId: string, ir: ContentIr) {
   };
 }
 
-/** The lanes the renderer draws, as plain arrays. */
+/**
+ * The lanes the renderer draws with every index resolved through the scene's own dictionary, so two
+ * scenes compare by what they draw whatever order their dictionaries grew in.
+ */
 function drawnLanes(scene: ReturnType<typeof terrainMapToScene>) {
+  const patterns = scene.ground?.patterns ?? [];
+  const records = scene.transitions?.types ?? [];
+  const pattern = (lane: ArrayLike<number> | undefined) => Array.from(lane ?? [], (at) => patterns[at]);
+  const overlay = (lane: ArrayLike<number> | undefined) =>
+    Array.from(lane ?? [], (value) => {
+      const ref = transitionRef(value);
+      return ref === undefined ? null : `${records[ref.record]} ${ref.pair}`;
+    });
   return {
-    patterns: scene.ground?.patterns,
-    a: scene.ground?.a,
-    b: scene.ground?.b,
-    records: scene.transitions?.types,
-    a1: scene.transitions?.a1,
-    b1: scene.transitions?.b1,
-    a2: scene.transitions?.a2,
-    b2: scene.transitions?.b2,
+    a: pattern(scene.ground?.a),
+    b: pattern(scene.ground?.b),
+    a1: overlay(scene.transitions?.a1),
+    b1: overlay(scene.transitions?.b1),
+    a2: overlay(scene.transitions?.a2),
+    b2: overlay(scene.transitions?.b2),
     elevation: scene.elevation,
     brightness: scene.brightness,
   };
@@ -244,15 +254,8 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       /** The lanes and the objects the view holds against a lowering and a load of the map as it stands. */
       const expectAsLoaded = async (): Promise<void> => {
         await bridge.idle();
-        const whole = drawnLanes(terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir)));
-        const held = drawnLanes(ground.drawn);
-        // The scene keeps the names an undo took back at the end of its dictionaries, where no lane
-        // names them.
-        expect({
-          ...held,
-          patterns: held.patterns?.slice(0, whole.patterns?.length),
-          records: held.records?.slice(0, whole.records?.length),
-        }).toEqual(whole);
+        const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
+        expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
         const loaded = new Set<MapObjectSprite>();
         await createDrawnLandscape(terrain, layerOf(loaded), mapObjectLoader(ir, ...fields), 0).load();
         expect(placed(drawn)).toEqual(placed(loaded));
@@ -293,14 +296,20 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       ];
       const history = createHistory();
       const footprint = brushFootprint(BRUSH, width, height);
-      const options = { protectHandPicked: false, dryGround: painted[0]?.name ?? '' };
-      for (const [at, tool] of tools.entries()) {
-        const column = Math.min(width - 1, column0 + at * BRUSH_STROKES_APART);
+      const options = { protectHandPicked: false };
+      const strokeOf = (tool: BrushTool, column: number): void => {
         const brush = beginBrushStroke(model, history, rules, tool, options, STEP.name);
         brush.stamp(footprint.stamp(column, row0));
         brush.stamp(footprint.stamp(column, row0 + 1));
         brush.end();
-      }
+      };
+      for (const [at, tool] of tools.entries())
+        strokeOf(tool, Math.min(width - 1, column0 + at * BRUSH_STROKES_APART));
+      await expectAsLoaded();
+      // A ground undone and another painted in its place: the scene's dictionary and the map's now
+      // hold their names in different orders.
+      history.undo();
+      strokeOf({ kind: 'ground', material: painted[1]?.name ?? '' }, column0);
       await expectAsLoaded();
       while (history.undo() !== null);
       await expectAsLoaded();

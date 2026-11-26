@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { EditorTerrain, MapModel } from '../../src/model/index.js';
 import { type Brush, brushFootprint } from '../../src/terrain/brush.js';
 import { groundRules } from '../../src/terrain/ground-rules.js';
-import { type HeightTool, heightFalloff, heightStroke } from '../../src/terrain/height-stroke.js';
+import {
+  cappedHeight,
+  type HeightTool,
+  heightFalloff,
+  heightStroke,
+} from '../../src/terrain/height-stroke.js';
 import { terrainUpkeep } from '../../src/terrain/terrain-upkeep.js';
 import {
   bakedGround,
@@ -32,7 +37,7 @@ function stamp(model: MapModel, terrain: EditorTerrain, tool: HeightTool, brush:
   const edit = model.editTerrain(null);
   try {
     const upkeep = terrainUpkeep(terrain, edit, RULES, { protectHandPicked: true });
-    const stroke = heightStroke(terrain, edit, RULES, upkeep, tool, 'mud 2x2');
+    const stroke = heightStroke(terrain, edit, upkeep, tool);
     const footprint = brushFootprint(brush, terrain.width, terrain.height);
     stroke.stamp(footprint.stamp(centre % terrain.width, Math.floor(centre / terrain.width)));
     upkeep.settle();
@@ -136,43 +141,54 @@ describe('height stroke', () => {
     expect(() => stamp(model, terrain, { kind: 'level', height: 251 }, ONE)).toThrow(RangeError);
   });
 
-  /** A lake with a meadow shore down the west column. */
-  const lake = () =>
-    openGround(
-      bakedGround(
-        RULES,
-        WIDTH,
-        WIDTH,
-        Array.from({ length: WIDTH * WIDTH }, (_, cell) => (cell % WIDTH === 0 ? MEADOW : WATER)),
-      ),
-    );
-
-  it('leaves water at its height under every tool but a raise', () => {
-    for (const tool of [
-      { kind: 'level', height: 40 },
-      { kind: 'lower', strength: 1 },
-      { kind: 'smooth', strength: 3 },
+  it('moves water as it moves land, and leaves it water', () => {
+    // A lake with a meadow shore down the west column.
+    const cells = Array.from({ length: WIDTH * WIDTH }, (_, cell) => (cell % WIDTH === 0 ? MEADOW : WATER));
+    for (const [tool, centre] of [
+      [{ kind: 'level', height: 40 }, 40],
+      [{ kind: 'raise', strength: 1 }, 23],
+      [{ kind: 'lower', strength: 1 }, 13],
     ] as const) {
-      const { model, terrain } = lake();
+      const { model, terrain } = openGround({
+        ...bakedGround(RULES, WIDTH, WIDTH, cells),
+        elevation: flat(18),
+      });
+      const before = materials(terrain);
       stamp(model, terrain, tool, THREE);
-      expect(heights(terrain)).toEqual(flat(0));
-      expect(materials(terrain)[12]).toBe('water shallow');
+      expect(terrain.lanes.elevation[12]).toBe(centre);
+      expect(materials(terrain)).toEqual(before);
     }
   });
 
-  it('turns a raised bottom into the land beside it, from the shore inwards', () => {
-    const { model, terrain } = lake();
-    stamp(model, terrain, { kind: 'raise', strength: 1 }, THREE);
-    // 6, 11 and 16 lie beside the shore; 7, 12, 13 and 17 take the meadow from them.
-    const land = materials(terrain).flatMap((name, cell) => (name === 'meadow green' ? [cell] : []));
-    expect(land).toEqual([0, 5, 6, 7, 10, 11, 12, 13, 15, 16, 17, 20]);
-    expect(terrain.lanes.elevation[12]).toBe(5);
+  it('tells the upkeep nothing where a stamp changed no height', () => {
+    const { model, terrain } = meadow(flat(77));
+    const edit = model.editTerrain(null);
+    const told: string[] = [];
+    const stroke = heightStroke(
+      terrain,
+      edit,
+      {
+        covered: () => {},
+        patternChanged: () => {},
+        groundChanged: () => {},
+        elevationChanged: () => told.push('elevation'),
+        settle: () => {},
+      },
+      { kind: 'level', height: 77 },
+    );
+    stroke.stamp(brushFootprint(THREE, WIDTH, WIDTH).stamp(2, 2));
+    expect(told).toEqual([]);
+    expect(edit.finish(STEP)).toBeNull();
+  });
+});
+
+describe('the cap of the height tools', () => {
+  it('keeps a tool within 0 to 250', () => {
+    expect([cappedHeight(3, -2), cappedHeight(248, 253), cappedHeight(100, 105)]).toEqual([0, 250, 105]);
   });
 
-  it('turns a raised bottom far from land into the dry ground it was given', () => {
-    const { model, terrain } = lake();
-    stamp(model, terrain, { kind: 'raise', strength: 1 }, ONE, 13);
-    expect(materials(terrain)[13]).toBe('mud 2x2');
-    expect(materials(terrain).filter((name) => name === 'mud 2x2')).toHaveLength(1);
+  it('leaves a vertex an imported map holds above 250 where it is until a tool lowers it', () => {
+    // A raise never lowers it, a smoothing toward higher ground does not lift it, a lowering moves it.
+    expect([cappedHeight(253, 258), cappedHeight(253, 255), cappedHeight(255, 252)]).toEqual([253, 253, 252]);
   });
 });

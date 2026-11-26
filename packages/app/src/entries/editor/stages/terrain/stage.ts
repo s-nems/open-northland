@@ -1,5 +1,5 @@
 import type { History } from '@open-northland/editor/history';
-import type { EditorTerrain, MapModel } from '@open-northland/editor/model';
+import type { MapModel } from '@open-northland/editor/model';
 import {
   BRUSH_SIZE,
   type Brush,
@@ -23,6 +23,7 @@ import { letterOf } from '../../shell/keys.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
 import { joinedBox } from '../../view/ground-colours.js';
 import { createBrushInput } from './brush-input.js';
+import { createNumberField } from './number-field.js';
 import {
   brushOf,
   brushToolOf,
@@ -37,7 +38,14 @@ import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
 import { stampSpacing, type Vertex, vertexOfNode } from './path.js';
 import { createSlider } from './slider.js';
 import { createToolGrid } from './tool-grid.js';
-import { BRUSH_TOOLS, type BrushToolId, TOOL_LETTERS, TOOL_PICKS } from './tools.js';
+import {
+  ADDING_TOOLS,
+  BRUSH_TOOLS,
+  type BrushToolId,
+  STAMP_REPEAT_MS,
+  TOOL_LETTERS,
+  TOOL_PICKS,
+} from './tools.js';
 import './terrain.css';
 
 /** What the stage's tool does with the mouse and the keys, for the status bar. */
@@ -61,6 +69,8 @@ export interface TerrainMap {
   /** What the tool does now, or null once the stage is left. */
   setMouse(mouse: ToolMouse | null): void;
   arm(pick: MapPick): void;
+  /** The material the hex line names at a node, or null on a map it names no ground of. */
+  materialAt(node: Tile): string | null;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
 }
@@ -76,6 +86,8 @@ export interface TerrainStageDeps {
   readonly map: TerrainMap;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
+  /** Say a passing note by the status bar; the function returned takes it down while it still shows. */
+  readonly say: (text: string) => () => void;
 }
 
 /** The Terrain stage: its tools, their options and the brush on the map (UI.md "Teren"). */
@@ -99,27 +111,11 @@ const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
 const LARGER_CODE = 'BracketRight';
 
-/** The land material most vertices of `terrain` hold, which a bottom lifted far from land takes; the
- *  first ground of the palette on a map without land. */
-function commonLand(terrain: EditorTerrain, rules: GroundRules): string {
-  const counts = new Uint32Array(terrain.names.materials.length);
-  for (const material of terrain.lanes.materials) counts[material] = (counts[material] ?? 0) + 1;
-  let best: string | undefined;
-  let most = 0;
-  for (const [index, name] of terrain.names.materials.entries()) {
-    if (rules.materials[rules.rankOf(name)]?.kind !== 'land' || (counts[index] ?? 0) <= most) continue;
-    best = name;
-    most = counts[index] ?? 0;
-  }
-  return best ?? materialsOf(rules, 'ground')[0] ?? '';
-}
-
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const { model, history, rules, map } = deps;
   const words = deps.words.terrain;
   const { terrain } = model.main;
   const lifetime = new AbortController();
-  const dryGround = commonLand(terrain, rules);
   const waters = materialsOf(rules, 'water');
 
   const grounds = groupedGrounds(materialsOf(rules, 'ground')).flatMap((group) => group.materials);
@@ -138,8 +134,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   // ---------- the panel ----------
   const root = element('div', 'editor-stage__body editor-terrain');
   const tools = createToolGrid(words, (tool) => choose({ tool }));
-  const refusal = element('p', 'editor-terrain__refusal');
-  refusal.setAttribute('role', 'status');
+  const title = element('h3', 'editor-terrain__title');
+  /** Takes down the note of the last pick the map refused. */
+  let unsay: (() => void) | null = null;
   const palette = createGroundPalette(words, grounds, (ground) => choose({ ground }));
   void deps.swatches.then((colours) => palette.setColours(colours));
 
@@ -156,9 +153,6 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { least: STRENGTHS[0] ?? 1, most: STRENGTHS[STRENGTHS.length - 1] ?? 1, step: 1 },
     (value) => choose({ strength: STRENGTHS.find((known) => known === value) ?? options.strength }),
   );
-  const raiseNote = element('p', 'editor-note');
-  write(raiseNote, words.raiseNote);
-
   const heightTip = formatMessage(words.heightTip, { min: HEIGHT_RANGE.least, max: HEIGHT_RANGE.most });
   const height = createSlider(words.height, heightTip, { ...HEIGHT_RANGE, step: 1 }, (value) =>
     choose({ height: value }),
@@ -182,8 +176,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       cancelled: () => focusBack(pickHeight),
     }),
   );
+  const exactHeight = createNumberField(
+    words.heightExact,
+    heightTip,
+    HEIGHT_RANGE,
+    formatMessage(words.heightRefused, { min: HEIGHT_RANGE.least, max: HEIGHT_RANGE.most }),
+    (value) => choose({ height: value }),
+  );
+  const heightLine = element('div', 'editor-terrain__height');
+  heightLine.append(height.element, exactHeight.input);
   const heightBox = element('div', 'editor-terrain__section');
-  heightBox.append(height.element, pickHeight);
+  heightBox.append(heightLine, exactHeight.note, pickHeight);
 
   const size = createSlider(words.size, words.sizeTip, BRUSH_SIZE, (value) => choose({ size: value }));
   const shape = createSegmented(['circle', 'square'] as const, words.shape, (next) =>
@@ -197,29 +200,23 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
     { node: strength.element, tools: ['raise', 'lower', 'smooth'] },
-    { node: raiseNote, tools: ['raise'] },
     { node: heightBox, tools: ['level'] },
     { node: brushBox, tools: BRUSH_TOOLS },
   ];
-  root.append(tools.element, refusal, ...sections.map((section) => section.node));
+  root.append(tools.element, title, ...sections.map((section) => section.node));
 
   /** What the tool does with the mouse, as the status bar says it. */
   const mouseOf = (): ToolMouse => {
     const picks = TOOL_PICKS[options.tool];
-    const pick: ToolHint[] =
-      picks === null
-        ? []
-        : [
-            {
-              inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
-              does: picks === 'ground' ? words.mouse.pickGround : words.mouse.pickHeight,
-            },
-          ];
+    const pick: ToolHint = {
+      inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
+      does: picks === 'ground' ? words.mouse.pickGround : words.mouse.pickHeight,
+    };
     const brush: ToolHint = {
       inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
       does: words.mouse.brushSize,
     };
-    return { left: words.tools[options.tool].mouse, keys: [...pick, brush] };
+    return { left: words.tools[options.tool].mouse, keys: [pick, brush] };
   };
 
   const drawOutline = (): void => map.outline(open && !map.armed() ? hovered : null, brushOf(options));
@@ -227,6 +224,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const show = (): void => {
     const { tool } = options;
     tools.show(tool);
+    write(title, words.tools[tool].name);
     // A control that leaves with its tool hands the keyboard to the tool's tile.
     const held = document.activeElement;
     for (const section of sections) {
@@ -238,6 +236,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     waterKind.update(waterLabels, options.water);
     strength.show(options.strength);
     height.show(options.height);
+    exactHeight.show(options.height);
     size.show(options.size);
     shape.update({ circle: { label: words.circle }, square: { label: words.square } }, options.shape);
     protect.update(options.protect, true);
@@ -253,29 +252,29 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     options = { ...options, ...next };
     if (before.size !== options.size || before.shape !== options.shape)
       footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
-    refuse(null);
+    unsay?.();
+    unsay = null;
     show();
   }
-  function refuse(text: string | null): void {
-    write(refusal, text ?? '');
-    refusal.classList.toggle('editor-terrain__refusal--said', text !== null);
-  }
 
-  /** Alt + click: take from the vertex what the tool paints; false for a tool that takes nothing. */
-  const pick = (at: Vertex): boolean => {
-    const picks = TOOL_PICKS[options.tool];
-    if (picks === null) return false;
+  /** Alt + click: take from the vertex the ground the hex line names there, or its height. */
+  const pick = (at: Vertex): void => {
     const cell = at.row * terrain.width + at.column;
-    if (picks === 'height') {
+    if (TOOL_PICKS[options.tool] === 'height') {
       choose({ height: terrain.lanes.elevation[cell] ?? options.height });
-      return true;
+      return;
     }
-    const material = terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ?? '';
+    const material =
+      map.materialAt({ col: 2 * at.column + (at.row & 1), row: 2 * at.row }) ??
+      terrain.names.materials[terrain.lanes.materials[cell] ?? 0] ??
+      '';
     const paintedBy = rules.materials[rules.rankOf(material)]?.tool ?? null;
     if (paintedBy === 'ground') choose({ tool: 'ground', ground: material });
     else if (paintedBy === 'water') choose({ tool: 'water', water: material });
-    else refuse(formatMessage(words.unpaintable, { material: groundName(words, material) }));
-    return true;
+    else {
+      unsay?.();
+      unsay = deps.say(formatMessage(words.unpaintable, { ground: groundName(words, material) }));
+    }
   };
 
   const input = createBrushInput({
@@ -294,22 +293,24 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         history,
         rules,
         brushToolOf(options),
-        { protectHandPicked: options.protect, dryGround },
+        { protectHandPicked: options.protect },
         strokeName(options, words),
       );
       const stamps = footprint;
-      const adds = options.tool === 'raise' || options.tool === 'lower' || options.tool === 'smooth';
+      const adds = ADDING_TOOLS.has(options.tool);
       return {
         stroke,
         stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
         spacing: stampSpacing(options.size),
         reachesPointer: !adds,
+        repeatMs: adds ? STAMP_REPEAT_MS : null,
       };
     },
-    stroking(on) {
-      stroking = on;
-      if (on) return;
+    stroking(state) {
+      stroking = state === 'began';
+      if (stroking) return;
       changed = null;
+      if (state === 'cancelled') deps.say(words.strokeCancelled);
       show();
     },
   });

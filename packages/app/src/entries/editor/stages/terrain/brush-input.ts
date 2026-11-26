@@ -2,6 +2,9 @@ import type { BrushStroke } from '@open-northland/editor/terrain';
 import { stampsAlong, type Vertex } from './path.js';
 
 const LEFT_BUTTON = 0;
+/** The left and the right button in a pointer event's `buttons`. */
+const LEFT_HELD = 1;
+const RIGHT_HELD = 2;
 
 /** A stroke the pointer paints: its brush, and how its stamps follow a drag. */
 export interface OpenStroke {
@@ -13,6 +16,9 @@ export interface OpenStroke {
   /** Whether the stroke stamps where the pointer comes up, as a tool whose stamp adds nothing to
    *  itself does; a tool that adds with every stamp keeps to its spacing. */
   readonly reachesPointer: boolean;
+  /** A tool that adds with every stamp stamps again under a held pointer once this many ms passed
+   *  without a stamp; null for a tool that does not repeat. */
+  readonly repeatMs: number | null;
 }
 
 export interface BrushInputDeps {
@@ -23,12 +29,12 @@ export interface BrushInputDeps {
   readonly spaceGrabs: () => boolean;
   /** Whether the left button paints now: the stage is open and the map is not armed for a pick. */
   readonly paints: () => boolean;
-  /** Alt + click on a vertex; false where the tool takes nothing from the map, and the press paints. */
-  readonly pick: (at: Vertex) => boolean;
+  /** Alt + click on a vertex, which takes from the map and never paints. */
+  readonly pick: (at: Vertex) => void;
   /** Begins a stroke with the tool and options as they stand. */
   readonly begin: () => OpenStroke;
-  /** A stroke began or ended. */
-  readonly stroking: (on: boolean) => void;
+  /** A stroke began, or ended: kept as one undo step, or `cancelled` and taken back. */
+  readonly stroking: (state: 'began' | 'ended' | 'cancelled') => void;
 }
 
 export interface BrushInput {
@@ -39,28 +45,57 @@ export interface BrushInput {
 
 /**
  * The left button on the map as the brush: a press begins a stroke and stamps, a drag stamps along its
- * way, and the release ends the stroke, which is one undo step. The other buttons, the wheel and a
- * Space grab stay the camera's, also while a stroke is held.
+ * way, and the release ends the stroke, which is one undo step. A release the canvas never hears of
+ * ends it too: a move without the left button, a lost capture, a window that lost the focus. Esc and
+ * the right button cancel a stroke in progress. The wheel, the middle button and a Space grab stay the
+ * camera's, also while a stroke is held.
  */
 export function createBrushInput(deps: BrushInputDeps): BrushInput {
   const { canvas } = deps;
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  let open: (OpenStroke & { readonly pointer: number; last: Vertex }) | null = null;
+  let open:
+    | (OpenStroke & {
+        readonly pointer: number;
+        last: Vertex;
+        at: Vertex;
+        stampedAt: number;
+        timer: number | null;
+      })
+    | null = null;
 
-  const end = (at: Vertex | null): void => {
+  const stamp = (at: Vertex): void => {
+    if (open === null) return;
+    open.stamp(at);
+    open.last = at;
+    open.stampedAt = performance.now();
+  };
+  /** Ends the open stroke: kept, with a last stamp at `at` for a tool that reaches the pointer, or
+   *  cancelled. */
+  const end = (at: Vertex | null, cancel = false): void => {
     const ending = open;
     if (ending === null) return;
     open = null;
+    if (ending.timer !== null) window.clearInterval(ending.timer);
     try {
       const reached = at === null || (at.column === ending.last.column && at.row === ending.last.row);
-      if (ending.reachesPointer && at !== null && !reached) ending.stamp(at);
+      if (!cancel && ending.reachesPointer && at !== null && !reached) ending.stamp(at);
     } finally {
       try {
-        ending.stroke.end();
+        if (cancel) ending.stroke.cancel();
+        else ending.stroke.end();
       } finally {
-        deps.stroking(false);
+        deps.stroking(cancel ? 'cancelled' : 'ended');
       }
+    }
+  };
+  /** Run a stamping step of the open stroke; a stamp that throws ends the stroke with what it wrote. */
+  const guarded = (step: () => void): void => {
+    try {
+      step();
+    } catch (error) {
+      end(null);
+      throw error;
     }
   };
 
@@ -70,16 +105,23 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
       if (event.button !== LEFT_BUTTON || open !== null || !deps.paints() || deps.spaceGrabs()) return;
       const at = deps.vertexAt(event.clientX, event.clientY);
       if (at === null) return;
-      if (event.altKey && deps.pick(at)) return;
-      open = { ...deps.begin(), pointer: event.pointerId, last: at };
-      deps.stroking(true);
-      canvas.setPointerCapture(event.pointerId);
-      try {
-        open.stamp(at);
-      } catch (error) {
-        end(null);
-        throw error;
+      if (event.altKey) {
+        deps.pick(at);
+        return;
       }
+      const began = deps.begin();
+      const timer =
+        began.repeatMs === null
+          ? null
+          : window.setInterval(() => {
+              const held = open;
+              if (held === null || held.repeatMs === null) return;
+              if (performance.now() - held.stampedAt >= held.repeatMs) guarded(() => stamp(held.at));
+            }, began.repeatMs);
+      open = { ...began, pointer: event.pointerId, last: at, at, stampedAt: 0, timer };
+      deps.stroking('began');
+      canvas.setPointerCapture(event.pointerId);
+      guarded(() => stamp(at));
     },
     { signal },
   );
@@ -88,34 +130,61 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     'pointermove',
     (event) => {
       if (open === null || open.pointer !== event.pointerId) return;
+      if ((event.buttons & RIGHT_HELD) !== 0) {
+        end(null, true);
+        return;
+      }
+      // The left button came up while another was held: no `pointerup` tells of it.
+      if ((event.buttons & LEFT_HELD) === 0) {
+        end(null);
+        return;
+      }
       const to = deps.vertexAt(event.clientX, event.clientY);
       if (to === null) return;
-      try {
-        for (const at of stampsAlong(open.last, to, open.spacing)) {
-          open.stamp(at);
-          open.last = at;
-        }
-      } catch (error) {
-        end(null);
-        throw error;
-      }
+      open.at = to;
+      const { last, spacing } = open;
+      guarded(() => {
+        for (const at of stampsAlong(last, to, spacing)) stamp(at);
+      });
     },
     { signal },
   );
   canvas.addEventListener(
     'pointerup',
     (event) => {
-      if (open?.pointer === event.pointerId) end(deps.vertexAt(event.clientX, event.clientY));
+      if (open?.pointer === event.pointerId && event.button === LEFT_BUTTON)
+        end(deps.vertexAt(event.clientX, event.clientY));
     },
     { signal },
   );
-  // A press the browser took back, as a gesture of the system, keeps what it painted.
+  // A press the browser took back, a capture lost or a window left keeps what the stroke painted.
+  for (const type of ['pointercancel', 'lostpointercapture'] as const) {
+    canvas.addEventListener(
+      type,
+      (event) => {
+        if (open?.pointer === event.pointerId) end(null);
+      },
+      { signal },
+    );
+  }
+  window.addEventListener('blur', () => end(null), { signal });
   canvas.addEventListener(
-    'pointercancel',
+    'contextmenu',
     (event) => {
-      if (open?.pointer === event.pointerId) end(null);
+      if (open === null) return;
+      event.preventDefault();
+      end(null, true);
     },
     { signal },
+  );
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (open === null || event.key !== 'Escape') return;
+      event.preventDefault();
+      end(null, true);
+    },
+    { signal, capture: true },
   );
 
   return {

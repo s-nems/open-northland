@@ -39,12 +39,12 @@ export const terrain = {
   tools: {
     ground: {
       name: 'Podłoże',
-      tip: 'Maluje wybrane podłoże',
+      tip: 'Maluje wybrane podłoże, także na wodzie',
       mouse: 'maluje podłoże',
     },
     water: {
       name: 'Woda',
-      tip: 'Maluje wodę. Brzeg powstaje sam z podłoża obok wody',
+      tip: 'Maluje wodę leżącą płasko na wysokości miejsca, w którym zaczynasz pociągnięcie. Brzeg powstaje sam',
       mouse: 'maluje wodę',
     },
     select: {
@@ -57,22 +57,22 @@ export const terrain = {
     },
     raise: {
       name: 'Podnieś',
-      tip: 'Podnosi teren pod pędzlem',
+      tip: 'Podnosi teren pod pędzlem. Woda podnosi się razem z nim i zostaje wodą: ląd maluje „Podłoże”',
       mouse: 'podnosi teren',
     },
     lower: {
       name: 'Obniż',
-      tip: 'Obniża teren pod pędzlem',
+      tip: 'Obniża teren pod pędzlem. Wody nie tworzy: wodę maluje „Woda”',
       mouse: 'obniża teren',
     },
     smooth: {
       name: 'Wygładź',
-      tip: 'Łagodzi ostre różnice wysokości',
+      tip: 'Łagodzi ostre różnice wysokości, także pod wodą',
       mouse: 'wygładza teren',
     },
     level: {
       name: 'Ustaw wysokość',
-      tip: 'Ustawia teren pod pędzlem na jednej wysokości',
+      tip: 'Ustawia teren pod pędzlem na jednej wysokości, wodę też',
       mouse: 'ustawia wysokość',
     },
   },
@@ -98,11 +98,11 @@ export const terrain = {
     },
     swatchTip: '{ground} ({material})',
     noMatch: 'Żadne podłoże nie pasuje do „{query}”.',
+    waterTool: 'Wodę maluje narzędzie „Woda”.',
   },
   waterKind: 'Rodzaj wody',
   strength: 'Siła',
   strengthTip: 'Jak mocno jedno przyłożenie pędzla zmienia wysokość',
-  raiseNote: 'Dno podniesione powyżej 0 staje się lądem.',
   height: 'Wysokość',
   heightTip: 'Wysokość, którą ustawia pędzel: od {min} do {max}',
   pickHeight: 'Pobierz z mapy',
@@ -121,7 +121,10 @@ export const terrain = {
     pickHeight: 'pobiera wysokość',
     brushSize: 'rozmiar pędzla',
   },
-  unpaintable: 'Podłoża „{material}” nie maluje żadne narzędzie, więc nic nie pobrano.',
+  unpaintable: 'Podłoża „{ground}” nie maluje żadne narzędzie, więc nic nie pobrano.',
+  heightExact: 'Wysokość jako liczba',
+  heightRefused: 'Wysokość to liczba całkowita od {min} do {max}.',
+  strokeCancelled: 'Pociągnięcie anulowane: mapa jest taka jak przed nim.',
   steps: {
     ground: 'malowanie podłoża ({ground})',
     water: 'malowanie wody ({water})',

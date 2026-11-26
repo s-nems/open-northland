@@ -39,12 +39,12 @@ export const terrain = {
   tools: {
     ground: {
       name: 'Suolo',
-      tip: 'Dipinge il suolo scelto',
+      tip: "Dipinge il suolo scelto, anche sull'acqua",
       mouse: 'dipinge il suolo',
     },
     water: {
       name: 'Acqua',
-      tip: "Dipinge l'acqua. La riva nasce da sola dal suolo accanto all'acqua",
+      tip: "Dipinge acqua piana all'altezza del punto in cui inizia la pennellata. La riva nasce da sola",
       mouse: "dipinge l'acqua",
     },
     select: {
@@ -57,22 +57,22 @@ export const terrain = {
     },
     raise: {
       name: 'Alza',
-      tip: 'Alza il terreno sotto il pennello',
+      tip: "Alza il terreno sotto il pennello. L'acqua sale con lui e resta acqua: la terra si dipinge con «Suolo»",
       mouse: 'alza il terreno',
     },
     lower: {
       name: 'Abbassa',
-      tip: 'Abbassa il terreno sotto il pennello',
+      tip: "Abbassa il terreno sotto il pennello. Non crea acqua: l'acqua si dipinge con «Acqua»",
       mouse: 'abbassa il terreno',
     },
     smooth: {
       name: 'Leviga',
-      tip: 'Addolcisce i dislivelli bruschi',
+      tip: "Addolcisce i dislivelli bruschi, anche sott'acqua",
       mouse: 'leviga il terreno',
     },
     level: {
       name: 'Imposta altezza',
-      tip: "Porta il terreno sotto il pennello a un'unica altezza",
+      tip: "Porta il terreno sotto il pennello a un'unica altezza, acqua compresa",
       mouse: "imposta l'altezza",
     },
   },
@@ -98,11 +98,11 @@ export const terrain = {
     },
     swatchTip: '{ground} ({material})',
     noMatch: 'Nessun suolo corrisponde a «{query}».',
+    waterTool: "L'acqua si dipinge con lo strumento «Acqua».",
   },
   waterKind: "Tipo d'acqua",
   strength: 'Forza',
   strengthTip: "Quanto un colpo di pennello cambia l'altezza",
-  raiseNote: 'Un fondale alzato sopra 0 diventa terra.',
   height: 'Altezza',
   heightTip: "L'altezza che il pennello imposta: da {min} a {max}",
   pickHeight: 'Prendi dalla mappa',
@@ -121,7 +121,10 @@ export const terrain = {
     pickHeight: "prende l'altezza",
     brushSize: 'dimensione del pennello',
   },
-  unpaintable: 'Nessuno strumento dipinge «{material}», quindi non è stato preso nulla.',
+  unpaintable: 'Nessuno strumento dipinge «{ground}», quindi non è stato preso nulla.',
+  heightExact: 'Altezza come numero',
+  heightRefused: "L'altezza è un numero intero da {min} a {max}.",
+  strokeCancelled: 'Pennellata annullata: la mappa è come prima.',
   steps: {
     ground: 'pittura del suolo ({ground})',
     water: "pittura dell'acqua ({water})",

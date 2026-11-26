@@ -14,7 +14,8 @@ export interface ToastAction {
 /** A passing note at the bottom centre of the window, above the status bar; a new one replaces the
  *  old, so only one ever shows. It never carries a way to another place: that is the trail's. */
 export interface Toasts {
-  show(text: string, action?: ToastAction): void;
+  /** Shows a toast; the function returned takes it down while it still shows. */
+  show(text: string, action?: ToastAction): () => void;
   dispose(): void;
 }
 
@@ -47,6 +48,9 @@ export function createToasts(parent: HTMLElement): Toasts {
       }
       area.append(toast);
       timer = setTimeout(clear, action === undefined ? TOAST_MS : ACTION_TOAST_MS);
+      return () => {
+        if (toast.isConnected) clear();
+      };
     },
     dispose() {
       clear();

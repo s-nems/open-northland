@@ -182,6 +182,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
           rules: deps.groundRules,
           swatches: deps.groundSwatches,
           busy: () => keys.openPopover() !== undefined,
+          say: (text) => toasts.show(text),
           map: {
             canvas: deps.canvas,
             nodeAt: deps.nodeAt,
@@ -193,6 +194,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
               showMouse();
             },
             arm: (pick) => armed.arm(pick),
+            materialAt: (node) => deps.world().hexNames.material(node.col, node.row),
             reveal(box) {
               if (!meetsView(box)) fitNodes(box);
             },

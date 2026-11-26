@@ -15,8 +15,6 @@ export type BrushTool =
 export interface BrushStrokeOptions {
   /** „Chroń ręcznie poprawione pola” as it stands when the stroke begins. */
   readonly protectHandPicked: boolean;
-  /** The land material a lifted water bottom takes far from any land. */
-  readonly dryGround: string;
 }
 
 /** One stroke of a brush on the main map: one terrain edit and one undo step. */
@@ -25,12 +23,16 @@ export interface BrushStroke {
   stamp(stamp: BrushStamp): void;
   /** Ends the stroke, which leaves one undo step, or none when it changed nothing. */
   end(): void;
+  /** Ends the stroke and takes back everything it wrote: the map is as before it, and no step is left. */
+  cancel(): void;
 }
 
 /**
  * Begins a stroke of `tool` on the main map of `model`, as the step `name` of `history`. „Woda”
- * writes its material on the covered vertices as „Podłoże” does and sets their height to 0. Throws
- * what the tool refuses, a material the content lacks among it, and then leaves no step open.
+ * writes its material on the covered vertices as „Podłoże” does and levels them to the height the
+ * vertex under the brush's centre had when the stroke began, so water lies flat at the level of the
+ * place. Throws what the tool refuses, a material the content lacks among it, and then leaves no
+ * step open.
  */
 export function beginBrushStroke(
   model: MapModel,
@@ -44,15 +46,16 @@ export function beginBrushStroke(
   history.begin(name);
   let ended = false;
   let edit: TerrainEdit | null = null;
-  const finish = (settle: () => void): void => {
+  const finish = (settle: () => void, keep: boolean): void => {
     if (ended) return;
     ended = true;
     try {
       try {
-        settle();
+        if (keep) settle();
       } finally {
         const change = edit?.finish({ name, stage: 'terrain' }) ?? null;
-        if (change !== null) history.record(change);
+        if (change !== null && keep) history.record(change);
+        else change?.revert();
       }
     } finally {
       history.end();
@@ -67,14 +70,22 @@ export function beginBrushStroke(
     if (tool.kind === 'ground' || tool.kind === 'water') {
       const ground = groundStroke(terrain, open, rules, upkeep, { material: tool.material, spread: true });
       const floods = tool.kind === 'water';
+      /** The height the water lies at, read under the first stamp's centre before it writes. */
+      let level: number | null = null;
       write = (stamp) => {
+        level ??= elevation[stamp.cells[0] ?? 0] ?? 0;
         ground.paint(stamp.cells);
         if (!floods) return;
-        for (const cell of stamp.cells) if (elevation[cell] !== 0) open.set('elevation', cell, 0);
-        upkeep.elevationChanged(stamp.box);
+        let changed = false;
+        for (const cell of stamp.cells) {
+          if (elevation[cell] === level) continue;
+          open.set('elevation', cell, level);
+          changed = true;
+        }
+        if (changed) upkeep.elevationChanged(stamp.box);
       };
     } else {
-      const heights = heightStroke(terrain, open, rules, upkeep, tool, options.dryGround);
+      const heights = heightStroke(terrain, open, upkeep, tool);
       write = (stamp) => heights.stamp(stamp);
     }
     return {
@@ -83,10 +94,11 @@ export function beginBrushStroke(
         write(stamp);
         open.flush();
       },
-      end: () => finish(() => upkeep.settle()),
+      end: () => finish(() => upkeep.settle(), true),
+      cancel: () => finish(() => {}, false),
     };
   } catch (error) {
-    finish(() => {});
+    finish(() => {}, false);
     throw error;
   }
 }

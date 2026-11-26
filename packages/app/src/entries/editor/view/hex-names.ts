@@ -41,6 +41,8 @@ export interface HexNames {
   thing(taker: HexTaker): NamedThing | null;
   /** The ground node `(hx, hy)` shows; null on a map without ground lanes. */
   ground(hx: number, hy: number): string | null;
+  /** The content's name of the material that ground is, which a tool paints by. */
+  material(hx: number, hy: number): string | null;
   /** An owner's lobby colour as running text names it. */
   ownerColour(player: number): string;
 }
@@ -88,6 +90,10 @@ export function createHexNames({
     if (isWildlife(thing) && tribe !== undefined) return creatureName(content, tribe);
     return isSettler(thing) ? jobDisplayName(content, settlerJobType(thing)) : null;
   };
+  const materialAt = (hx: number, hy: number): string | null =>
+    ground === null
+      ? null
+      : (ground.materials.names[nodeMaterial(ground.patterns, ground.materials, hx, hy)] ?? null);
   return {
     thing(taker) {
       if (taker.kind === 'landscape') return { name: words.shell.hexLine.landscape, owner: null };
@@ -98,10 +104,10 @@ export function createHexNames({
       return thing === undefined || name === null ? null : { name, owner: ownerPlayerOf(thing) ?? null };
     },
     ground(hx, hy) {
-      if (ground === null) return null;
-      const material = ground.materials.names[nodeMaterial(ground.patterns, ground.materials, hx, hy)];
-      return material === undefined ? null : (grounds[material] ?? material);
+      const material = materialAt(hx, hy);
+      return material === null ? null : (grounds[material] ?? material);
     },
+    material: materialAt,
     ownerColour(player) {
       const colour = playerColour(script, player);
       return (messages().animation.playerColors[colour] ?? String(colour)).toLocaleLowerCase(tag);

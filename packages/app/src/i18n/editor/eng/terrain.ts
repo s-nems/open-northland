@@ -37,12 +37,12 @@ export const terrain = {
   tools: {
     ground: {
       name: 'Ground',
-      tip: 'Paints the chosen ground',
+      tip: 'Paints the chosen ground, on water too',
       mouse: 'paints ground',
     },
     water: {
       name: 'Water',
-      tip: 'Paints water. The shore forms by itself from the ground beside the water',
+      tip: 'Paints water lying flat at the height of the place where the stroke begins. The shore forms by itself',
       mouse: 'paints water',
     },
     select: {
@@ -55,22 +55,22 @@ export const terrain = {
     },
     raise: {
       name: 'Raise',
-      tip: 'Raises the terrain under the brush',
+      tip: 'Raises the terrain under the brush. Water rises with it and stays water: land is painted with "Ground"',
       mouse: 'raises terrain',
     },
     lower: {
       name: 'Lower',
-      tip: 'Lowers the terrain under the brush',
+      tip: 'Lowers the terrain under the brush. It makes no water: water is painted with "Water"',
       mouse: 'lowers terrain',
     },
     smooth: {
       name: 'Smooth',
-      tip: 'Softens sharp differences in height',
+      tip: 'Softens sharp differences in height, under water too',
       mouse: 'smooths terrain',
     },
     level: {
       name: 'Set height',
-      tip: 'Sets the terrain under the brush to one height',
+      tip: 'Sets the terrain under the brush to one height, water included',
       mouse: 'sets height',
     },
   },
@@ -96,11 +96,11 @@ export const terrain = {
     },
     swatchTip: '{ground} ({material})',
     noMatch: 'No ground matches "{query}".',
+    waterTool: 'Water is painted with the "Water" tool.',
   },
   waterKind: 'Kind of water',
   strength: 'Strength',
   strengthTip: 'How much one stamp of the brush changes the height',
-  raiseNote: 'A bottom raised above 0 becomes land.',
   height: 'Height',
   heightTip: 'The height the brush sets, from {min} to {max}',
   pickHeight: 'Pick from the map',
@@ -119,7 +119,10 @@ export const terrain = {
     pickHeight: 'picks the height',
     brushSize: 'brush size',
   },
-  unpaintable: 'No tool paints "{material}", so nothing was picked.',
+  unpaintable: 'No tool paints "{ground}", so nothing was picked.',
+  heightExact: 'Height as a number',
+  heightRefused: 'The height is a whole number from {min} to {max}.',
+  strokeCancelled: 'Stroke cancelled: the map is as it was before it.',
   steps: {
     ground: 'painting ground ({ground})',
     water: 'painting water ({water})',

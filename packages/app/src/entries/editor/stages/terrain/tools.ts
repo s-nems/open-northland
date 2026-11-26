@@ -38,12 +38,21 @@ export const TOOL_LETTERS: Readonly<Record<ToolId, string>> = {
   level: 't',
 };
 
-/** What Alt + click takes from the map for a tool (UI.md "Mouse"): what the tool paints. */
-export const TOOL_PICKS: Readonly<Record<BrushToolId, 'ground' | 'height' | null>> = {
+/** What Alt + click takes from the map for a tool (UI.md "Mouse"): the ground the painting tools
+ *  paint, and for the relief tools the height „Ustaw wysokość” sets. */
+export const TOOL_PICKS: Readonly<Record<BrushToolId, 'ground' | 'height'>> = {
   ground: 'ground',
   water: 'ground',
-  raise: null,
-  lower: null,
-  smooth: null,
+  raise: 'height',
+  lower: 'height',
+  smooth: 'height',
   level: 'height',
 };
+
+/** The tools whose every stamp adds to the one before, so a held pointer repeats them. */
+export const ADDING_TOOLS: ReadonlySet<BrushToolId> = new Set(['raise', 'lower', 'smooth']);
+
+/** A held adding tool stamps again this long after its last stamp: ten stamps a second, so the
+ *  lowest strength lifts the centre 50 units a second, slow enough to stop on a height. An editor
+ *  design value. */
+export const STAMP_REPEAT_MS = 100;
