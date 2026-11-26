@@ -20,16 +20,16 @@ export const objects = {
   categories: {
     label: '放置什麼',
     notBuilt: '{tip} 它們的工具還在製作中。',
-    trees: { label: '樹木', tip: '樹木、灌木、蘑菇和草藥。', words: '樹 樹木 森林 木頭 灌木 蘑菇 草藥 植物' },
+    trees: { label: '樹木', tip: '樹木、灌木、蘑菇和草藥。', words: '樹 樹木 森林 木頭 灌木 植物' },
     rocks: { label: '岩石', tip: '能採出石頭的岩石。', words: '岩石 石頭 採石場' },
-    deposits: { label: '礦藏', tip: '鐵、金和黏土的礦。', words: '礦藏 礦石 礦 資源 鐵 金 黏土' },
+    deposits: { label: '礦藏', tip: '鐵、金和黏土的礦。', words: '礦藏 礦石 礦 資源' },
     animals: { label: '動物', tip: '動物群。', words: '動物 獸群 獵物' },
     fish: { label: '魚群', tip: '水中的魚。', words: '魚 魚群 漁場' },
     effects: { label: '效果', tip: '霧、瀑布、岸邊的浪、火和煙。', words: '效果 霧 瀑布 浪 火 煙' },
     other: {
       label: '其他',
       tip: '寶箱、莊稼、裝飾、障礙、城牆和城門。',
-      words: '其他 寶箱 莊稼 田地 裝飾 障礙 城牆 城門 柵欄 貨物 堆',
+      words: '其他',
     },
     owned: {
       label: '建築和人',

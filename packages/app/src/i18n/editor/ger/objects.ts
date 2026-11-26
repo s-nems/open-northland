@@ -23,13 +23,13 @@ export const objects = {
     trees: {
       label: 'Bäume',
       tip: 'Bäume, Büsche, Pilze und Kräuter.',
-      words: 'baum wald holz busch strauch pilz kraut pflanze',
+      words: 'baum wald holz busch strauch pflanze',
     },
     rocks: { label: 'Felsen', tip: 'Felsen, die Stein geben.', words: 'fels felsen stein steinbruch' },
     deposits: {
       label: 'Vorkommen',
       tip: 'Minen für Eisen, Gold und Lehm.',
-      words: 'vorkommen erz mine rohstoff eisen gold lehm ton',
+      words: 'vorkommen erz mine rohstoff',
     },
     animals: { label: 'Tiere', tip: 'Tierherden.', words: 'tier herde wild' },
     fish: { label: 'Fischschwärme', tip: 'Fische im Wasser.', words: 'fisch fische schwarm fischgrund' },
@@ -41,7 +41,7 @@ export const objects = {
     other: {
       label: 'Andere',
       tip: 'Truhen, Getreide, Zierde, Sperren, Mauern und Tore.',
-      words: 'andere truhe getreide feld zierde sperre mauer tor palisade waren stapel',
+      words: 'andere',
     },
     owned: {
       label: 'Gebäude und Menschen',

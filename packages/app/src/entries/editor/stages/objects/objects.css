@@ -66,8 +66,10 @@
   font-size: 13px;
 }
 .on-hud.editor .editor-objects__recent-kind {
+  display: block;
   flex-shrink: 1;
   min-width: 0;
+  text-align: start;
   padding: 4px 7px;
   overflow: hidden;
   font-size: 12.5px;

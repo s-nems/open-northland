@@ -23,13 +23,13 @@ export const objects = {
     trees: {
       label: 'Drzewa',
       tip: 'Drzewa, krzaki, grzyby i zioła.',
-      words: 'drzewo las krzak krzew grzyb grzyby zioła roślina',
+      words: 'drzewo las krzak krzew roślina',
     },
     rocks: { label: 'Skały', tip: 'Skały, z których jest kamień.', words: 'skała kamień kamieniołom' },
     deposits: {
       label: 'Złoża',
       tip: 'Kopalnie żelaza, złota i gliny.',
-      words: 'złoże ruda kopalnia surowiec żelazo złoto glina',
+      words: 'złoże ruda kopalnia surowiec',
     },
     animals: { label: 'Zwierzęta', tip: 'Stada zwierząt.', words: 'zwierzę stado zwierzyna' },
     fish: { label: 'Ławice ryb', tip: 'Ryby w wodzie.', words: 'ryby ryba ławica łowisko' },
@@ -41,7 +41,7 @@ export const objects = {
     other: {
       label: 'Inne',
       tip: 'Skrzynie, zboże, ozdoby, blokady, mury i bramy.',
-      words: 'inne skrzynia zboże pole ozdoba blokada mur brama palisada towar stos',
+      words: 'inne',
     },
     owned: {
       label: 'Budynki i ludzie',

@@ -271,22 +271,27 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     showTools();
     if (open) placeTool.arm();
   }
+  /** A chip shows its category, whose first kind is chosen unless the chosen one is in it. */
   function chooseCategory(id: ObjectCategory): void {
     category = id;
     search.input.value = '';
     const firstOf = inCategory(id)[0];
-    if (firstOf !== undefined && chosen.kind.category !== id) choose(firstOf);
+    if (firstOf !== undefined && chosen.kind.category !== id) select(firstOf);
     else showCatalogue();
   }
-  /** Choose `entry` to place, which takes up the map for „Postaw” and leads „Ostatnie”. */
-  function choose(entry: CatalogueEntry): void {
+  /** Place `entry` from now on, with „Postaw” on the map. */
+  function select(entry: CatalogueEntry): void {
     chosen = entry;
-    recent = [entry, ...recent.filter((other) => other !== entry)].slice(0, RECENT_KINDS);
     if (search.input.value.trim() === '') category = entry.kind.category;
     showCatalogue();
     showRecent();
     showOptions();
     if (tool !== 'place') chooseTool('place');
+  }
+  /** The author chose `entry`, which also leads „Ostatnie” (UI.md "Catalogue"). */
+  function choose(entry: CatalogueEntry): void {
+    recent = [entry, ...recent.filter((other) => other !== entry)].slice(0, RECENT_KINDS);
+    select(entry);
   }
 
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.

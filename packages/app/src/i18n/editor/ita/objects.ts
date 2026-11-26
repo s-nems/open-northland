@@ -23,13 +23,13 @@ export const objects = {
     trees: {
       label: 'Alberi',
       tip: 'Alberi, cespugli, funghi ed erbe.',
-      words: 'albero bosco legno cespuglio fungo funghi erba pianta',
+      words: 'albero bosco legno cespuglio pianta',
     },
     rocks: { label: 'Rocce', tip: 'Rocce che danno pietra.', words: 'roccia pietra cava' },
     deposits: {
       label: 'Giacimenti',
       tip: 'Miniere di ferro, oro e argilla.',
-      words: 'giacimento minerale miniera risorsa ferro oro argilla',
+      words: 'giacimento minerale miniera risorsa',
     },
     animals: { label: 'Animali', tip: 'Branchi di animali.', words: 'animale branco selvaggina' },
     fish: { label: 'Banchi di pesci', tip: 'Pesci nell’acqua.', words: 'pesce pesci banco pesca' },
@@ -41,7 +41,7 @@ export const objects = {
     other: {
       label: 'Altro',
       tip: 'Forzieri, grano, decorazioni, blocchi, mura e porte.',
-      words: 'altro forziere grano campo decorazione blocco muro porta palizzata merci mucchio',
+      words: 'altro',
     },
     owned: {
       label: 'Edifici e persone',

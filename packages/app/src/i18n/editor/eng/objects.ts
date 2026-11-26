@@ -21,13 +21,13 @@ export const objects = {
     trees: {
       label: 'Trees',
       tip: 'Trees, bushes, mushrooms and herbs.',
-      words: 'tree forest wood bush mushroom herb plant',
+      words: 'tree forest wood bush plant',
     },
     rocks: { label: 'Rocks', tip: 'Rocks that give stone.', words: 'rock stone quarry' },
     deposits: {
       label: 'Deposits',
       tip: 'Mines of iron, gold and clay.',
-      words: 'deposit ore mine resource iron gold clay',
+      words: 'deposit ore mine resource',
     },
     animals: { label: 'Animals', tip: 'Herds of animals.', words: 'animal herd game' },
     fish: { label: 'Fish shoals', tip: 'Fish in the water.', words: 'fish shoal fishing' },
@@ -39,7 +39,7 @@ export const objects = {
     other: {
       label: 'Other',
       tip: 'Chests, crops, decor, blockers, walls and gates.',
-      words: 'other chest crop field decor blocker wall gate palisade goods pile',
+      words: 'other',
     },
     owned: {
       label: 'Buildings and people',

@@ -20,16 +20,16 @@ export const objects = {
   categories: {
     label: '放置什么',
     notBuilt: '{tip} 它们的工具还在制作中。',
-    trees: { label: '树木', tip: '树木、灌木、蘑菇和草药。', words: '树 树木 森林 木头 灌木 蘑菇 草药 植物' },
+    trees: { label: '树木', tip: '树木、灌木、蘑菇和草药。', words: '树 树木 森林 木头 灌木 植物' },
     rocks: { label: '岩石', tip: '能采出石头的岩石。', words: '岩石 石头 采石场' },
-    deposits: { label: '矿藏', tip: '铁、金和黏土的矿。', words: '矿藏 矿石 矿 资源 铁 金 黏土' },
+    deposits: { label: '矿藏', tip: '铁、金和黏土的矿。', words: '矿藏 矿石 矿 资源' },
     animals: { label: '动物', tip: '动物群。', words: '动物 兽群 猎物' },
     fish: { label: '鱼群', tip: '水中的鱼。', words: '鱼 鱼群 渔场' },
     effects: { label: '效果', tip: '雾、瀑布、岸边的浪、火和烟。', words: '效果 雾 瀑布 浪 火 烟' },
     other: {
       label: '其他',
       tip: '宝箱、庄稼、装饰、障碍、城墙和城门。',
-      words: '其他 宝箱 庄稼 田地 装饰 障碍 城墙 城门 栅栏 货物 堆',
+      words: '其他',
     },
     owned: {
       label: '建筑和人',
