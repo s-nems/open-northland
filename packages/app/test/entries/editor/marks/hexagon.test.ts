@@ -16,17 +16,21 @@ describe('a dashed outline', () => {
   const DASH = 10;
   const GAP = 5;
 
-  it('lays only the dashes inside a box, each where the whole outline lays it', () => {
+  it('lays only what of the dashes lies inside a box, each where the whole outline lays it', () => {
     const whole = dashesOf((target) => dashedOutline(target, square, DASH, GAP));
     const box = { minX: 20, maxX: 50, minY: -1, maxY: 1 };
     const shown = dashesOf((target) => dashedOutline(target, square, DASH, GAP, box));
-    // The top edge's dashes that touch x 20 to 50, and none of the other edges.
-    const top = [
+    // The top edge's dashes that touch x 20 to 50, cut to it, and none of the other edges.
+    expect(shown).toEqual([
+      [20, 0, 25, 0],
+      [30, 0, 40, 0],
+      [45, 0, 50, 0],
+    ]);
+    for (const dash of [
       [15, 0, 25, 0],
       [30, 0, 40, 0],
       [45, 0, 55, 0],
-    ];
-    expect(shown).toEqual(top);
-    for (const dash of top) expect(whole).toContainEqual(dash);
+    ])
+      expect(whole).toContainEqual(dash);
   });
 });

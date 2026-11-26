@@ -1,6 +1,12 @@
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { BitmapText, Container, Graphics } from 'pixi.js';
-import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from '../marks/hexagon.js';
+import {
+  clippedPolygon,
+  dashedOutline,
+  hexagonCorners,
+  type NodeWorld,
+  type WorldBox,
+} from '../marks/hexagon.js';
 import { seatInk } from '../shell/seat-ink.js';
 
 /** A start of the map as the view draws it: its player's number and colour and its node. */
@@ -47,7 +53,8 @@ interface Badge {
   readonly number: BitmapText;
 }
 
-export function createSurroundingsLayer(world: NodeWorld): SurroundingsLayer {
+/** `world` places the nodes; `map` is the box of the map's nodes, past which nothing is drawn. */
+export function createSurroundingsLayer(world: NodeWorld, map: WorldBox): SurroundingsLayer {
   const wash = new Graphics();
   const marks = new Container();
   const lines = new Graphics();
@@ -84,9 +91,17 @@ export function createSurroundingsLayer(world: NodeWorld): SurroundingsLayer {
         const top = Math.min(...ys);
         if (Math.max(...xs) < within.minX || Math.min(...xs) > within.maxX) continue;
         if (Math.max(...ys) < within.minY || top > within.maxY) continue;
-        wash.poly(ring).fill({ color: start.colour, alpha: WASH_ALPHA });
+        // The wash and the line both end at the map's edge.
+        const washed = clippedPolygon(ring, map);
+        if (washed.length > 0) wash.poly(washed).fill({ color: start.colour, alpha: WASH_ALPHA });
+        const box = {
+          minX: Math.max(within.minX, map.minX),
+          maxX: Math.min(within.maxX, map.maxX),
+          minY: Math.max(within.minY, map.minY),
+          maxY: Math.min(within.maxY, map.maxY),
+        };
         const dashes = (graphics: Graphics) =>
-          dashedOutline(graphics, ring, DASH_PX / scale, GAP_PX / scale, within);
+          dashedOutline(graphics, ring, DASH_PX / scale, GAP_PX / scale, box);
         dashes(lines).stroke({ color: INK, width: (LINE_PX + INK_PX) / scale });
         dashes(lines).stroke({ color: start.colour, width: LINE_PX / scale });
         const badge = badgeAt(used);

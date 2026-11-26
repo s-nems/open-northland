@@ -28,6 +28,36 @@ export interface WorldBox {
   readonly maxY: number;
 }
 
+/** The closed outline through `points` cut to `box`, `x, y` each: what of the shape lies inside it. */
+export function clippedPolygon(points: readonly number[], box: WorldBox): number[] {
+  const sides: readonly ((x: number, y: number) => number)[] = [
+    (x) => x - box.minX,
+    (x) => box.maxX - x,
+    (_, y) => y - box.minY,
+    (_, y) => box.maxY - y,
+  ];
+  let shape = [...points];
+  for (const inside of sides) {
+    const next: number[] = [];
+    const corners = shape.length / 2;
+    for (let at = 0; at < corners; at++) {
+      const x0 = shape[2 * at] ?? 0;
+      const y0 = shape[2 * at + 1] ?? 0;
+      const x1 = shape[(2 * at + 2) % shape.length] ?? 0;
+      const y1 = shape[(2 * at + 3) % shape.length] ?? 0;
+      const from = inside(x0, y0);
+      const to = inside(x1, y1);
+      if (from >= 0) next.push(x0, y0);
+      if (from >= 0 !== to >= 0) {
+        const share = from / (from - to);
+        next.push(x0 + (x1 - x0) * share, y0 + (y1 - y0) * share);
+      }
+    }
+    shape = next;
+  }
+  return shape;
+}
+
 /** The share of the segment from `(x0, y0)` to `(x1, y1)` inside `box`, as `[from, to]` of its length's
  *  share; null where it misses the box. */
 function clipped(x0: number, y0: number, x1: number, y1: number, box: WorldBox): [number, number] | null {
@@ -58,7 +88,8 @@ export interface DashTarget {
 }
 
 /** `graphics` with the closed outline through `points` laid as dashes `dash` long and `gap` apart, to be
- *  stroked; with `within`, only the dashes inside that box, each where the whole outline puts it. */
+ *  stroked; with `within`, only what of the dashes lies inside that box, each where the whole outline
+ *  puts it. */
 export function dashedOutline<Target extends DashTarget>(
   graphics: Target,
   points: readonly number[],
@@ -78,8 +109,11 @@ export function dashedOutline<Target extends DashTarget>(
       within === undefined ? [0, 1] : clipped(x0, y0, x1, y1, within);
     if (shown === null || length === 0) continue;
     const [first, last] = shown;
-    for (let from = Math.floor((first * length) / period) * period; from < last * length; from += period) {
-      const to = Math.min(length, from + dash);
+    for (let start = Math.floor((first * length) / period) * period; start < last * length; start += period) {
+      // A dash the box cuts is drawn to its edge alone.
+      const from = Math.max(start, first * length);
+      const to = Math.min(length, start + dash, last * length);
+      if (from >= to) continue;
       graphics.moveTo(x0 + ((x1 - x0) * from) / length, y0 + ((y1 - y0) * from) / length);
       graphics.lineTo(x0 + ((x1 - x0) * to) / length, y0 + ((y1 - y0) * to) / length);
     }

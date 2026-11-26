@@ -26,7 +26,16 @@ import { createHeightsLayer, type HeightRange, heightRange } from './heights.js'
 import { createHoverOutline } from './hover.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
-import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes, worldBoxOf } from './range.js';
+import {
+  grownRange,
+  NODE_STEP_X,
+  NODE_STEP_Y,
+  type NodeGrid,
+  type NodeRange,
+  rangeCovers,
+  visibleNodes,
+  worldBoxOf,
+} from './range.js';
 import { createSurroundingsLayer, type WorldStart } from './surroundings.js';
 import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
@@ -174,7 +183,12 @@ export function createViewLayers({
   const walk = createWalkLayer(cells, elevation, hexes);
   const occupied = createOccupiedLayer(cells, hexes);
   const hovered = createHoverOutline(cells);
-  const surroundings = createSurroundingsLayer((hx, hy) => nodeCentre(hx, hy, cells));
+  const surroundings = createSurroundingsLayer((hx, hy) => nodeCentre(hx, hy, cells), {
+    minX: 0,
+    maxX: (nodes.width - 1) * NODE_STEP_X,
+    minY: 0,
+    maxY: (nodes.height - 1) * NODE_STEP_Y,
+  });
   root.addChild(flat.container, heights.wash, surroundings.wash, grid, heights.numbers);
   renderer.addViewOverlay(root);
   // Over the sprites, translucent: a forest or a building no longer hides the states it causes, a
