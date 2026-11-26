@@ -173,13 +173,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     if (!leaving) target.refocus();
   }
 
-  /** The page slot's line names page `made`, which the same step makes. */
-  function writePage(target: SlotTarget, made: NewPage): void {
+  /** The page slot's line names page `made`, which the same step makes; whether the line was there. */
+  function writePage(target: SlotTarget, made: NewPage): boolean {
     closeMenu();
     const now = found(target);
-    if (now === null) return;
+    if (now === null) return false;
     const line = filledSlot(now, { [target.field]: made.page }, names);
     deps.commitPage(setLine(scope.script, target.rule, target.index, line), made.edit);
+    return true;
   }
 
   /** The list of a list kind, its chosen entry the one the slot holds. */

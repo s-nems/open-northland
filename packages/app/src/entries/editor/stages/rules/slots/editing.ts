@@ -33,8 +33,9 @@ export interface SlotEditing {
    *  whose step names the whole. */
   put(values: Readonly<Record<string, unknown>>, made?: ScriptEdit): void;
   /** Write page `made` into the slot as one undo step with the page and its texts, named as the page's
-   *  step is; the keyboard goes where the author goes next. */
-  putPage(made: NewPage): void;
+   *  step is; the keyboard goes where the author goes next. Whether it wrote: not once the slot's line
+   *  went. */
+  putPage(made: NewPage): boolean;
   /** Close the popover, then do `go`. */
   leaveFor(go: () => void): void;
   /** Close the popover and give the slot back the keyboard. */

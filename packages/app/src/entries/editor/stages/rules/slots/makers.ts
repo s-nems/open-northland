@@ -229,8 +229,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           const made = addPage(deps.model, null, (number) =>
             formatMessage(words.texts.pages.newLabel, { number }),
           );
-          editing.putPage(made);
-          deps.openPage(made.page, target.refocus);
+          if (editing.putPage(made)) deps.openPage(made.page, target.refocus);
         };
         return [wide(slots.newPage, () => editing.leaveFor(newPage))];
       }
