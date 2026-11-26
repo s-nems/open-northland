@@ -21,6 +21,7 @@ import type { NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
+import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { joinedBox } from '../../view/ground-colours.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { createBrushInput } from './brush-input.js';
@@ -319,18 +320,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
   });
 
-  // A press on the map takes the keyboard from the panel; once the button is up the panel holds it,
-  // never the page, so Tab goes on from the tools and the arrows still pan.
-  root.tabIndex = -1;
-  map.canvas.addEventListener(
-    'pointerup',
-    () => {
-      const held = document.activeElement;
-      if (open && !map.armed() && !deps.busy() && (held === null || held === document.body))
-        root.focus({ preventScroll: true });
-    },
-    { signal: lifetime.signal },
-  );
+  keepKeyboardOnPanel(map.canvas, root, () => open && !map.armed() && !deps.busy(), lifetime.signal);
 
   window.addEventListener(
     'keydown',
