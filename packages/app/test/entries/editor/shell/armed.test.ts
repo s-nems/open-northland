@@ -6,7 +6,7 @@ import { loadEditorMessages } from '../../../../src/i18n/editor/index.js';
 import type { Tile } from '../../../../src/view/picking.js';
 
 /** One client px a node, so a pointer's client point is the node it stands on. */
-async function armedMap() {
+async function armedMap(grabs = false) {
   const view = document.body.appendChild(document.createElement('div'));
   const canvas = document.body.appendChild(document.createElement('canvas'));
   canvas.setPointerCapture = () => {};
@@ -16,6 +16,7 @@ async function armedMap() {
     view,
     canvas,
     nodeAt: (x, y) => ({ col: x, row: y }),
+    spaceGrabs: () => grabs,
     armed: (mouse) => hints.push(mouse),
   });
   const pointer = (type: string, col: number, row: number, button = 0) =>
@@ -75,5 +76,20 @@ describe('the armed map', () => {
     canvas.dispatchEvent(contextMenu);
     expect(contextMenu.defaultPrevented).toBe(true);
     expect(map.current()).toBeNull();
+  });
+
+  it('picks nothing on a press the camera grabs with Space, and drops a press the browser takes back', async () => {
+    const grabbed = await armedMap(true);
+    const area = pick('range');
+    grabbed.map.arm(area.spec);
+    grabbed.pointer('pointerdown', 1, 1);
+    grabbed.pointer('pointerup', 2, 1);
+    expect(area.picked).toEqual([]);
+    const { map, pointer } = await armedMap();
+    const dropped = vi.fn();
+    map.arm({ ...pick('range').spec, dropped });
+    pointer('pointerdown', 1, 1);
+    pointer('pointercancel', 1, 1);
+    expect(dropped).toHaveBeenCalledOnce();
   });
 });

@@ -21,11 +21,11 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import type { PlaceMark } from '../../marks/layer.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
+import type { FormPoint } from './addons/form.js';
 import { createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
@@ -158,7 +158,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const root = element('div', 'editor-rules');
   const left = element('div', 'editor-rules__left');
   /** The points of the add-on form that shows, which the map draws while the Dodatki tab is open. */
-  let addonPoints: readonly PlaceMark[] = [];
+  let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab or the script it was armed for changes.
   const map = guardPicks(deps.map, () => [selected, tab, script()]);
   const marks = createRuleMarks({
@@ -220,14 +220,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     map: {
       pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
       show(points) {
-        addonPoints = points.map(({ label, point }) => ({
-          kind: 'point',
-          hx: point.x,
-          hy: point.y,
-          size: 0,
-          label,
-          lit: false,
-        }));
+        addonPoints = points;
         if (tab === 'addons') marks.showForm(addonPoints);
       },
     },

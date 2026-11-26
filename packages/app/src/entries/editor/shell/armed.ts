@@ -4,7 +4,6 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 
 const LEFT_BUTTON = 0;
-const SPACE_CODE = 'Space';
 
 /**
  * What the next click on the map means while it is armed (UI.md "Toasts and the trail": the armed
@@ -23,6 +22,8 @@ export interface MapPick {
   readonly drag: 'range' | 'half' | null;
   /** While the button is down: the node pressed and the size the drag gives so far. */
   readonly dragging?: (at: Tile, size: number) => void;
+  /** The press was taken back before the button came up: what `dragging` showed goes. */
+  readonly dropped?: () => void;
   /** The button came up: the node pressed and the size dragged, 0 for a click without a drag. */
   readonly picked: (at: Tile, size: number) => void;
   /** The map stays armed after a pick, until Esc, as member picking does. */
@@ -38,6 +39,8 @@ export interface ArmedMapDeps {
   readonly canvas: HTMLCanvasElement;
   /** The node under a client point of the map, or null off the map or over the interface. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  /** Whether a held Space gives the left button to grabbing the map, as the camera decides. */
+  readonly spaceGrabs: () => boolean;
   /** The map was armed with the left button's hint, or disarmed with null. */
   readonly armed: (mouse: string | null) => void;
 }
@@ -61,8 +64,8 @@ function sizeOf(drag: MapPick['drag'], from: Tile, to: Tile): number {
 }
 
 /**
- * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (Space
- * held leaves the press to the map's grab), and the right button, which cancels. One pick at a time:
+ * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (a press
+ * the camera takes for its Space grab picks nothing), and the right button, which cancels. One pick at a time:
  * arming again cancels the one before.
  */
 export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
@@ -79,7 +82,6 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
 
   let pick: MapPick | null = null;
   let pressed: { readonly at: Tile; readonly pointer: number } | null = null;
-  let spaceHeld = false;
 
   const end = (): void => {
     pick = null;
@@ -96,31 +98,10 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   };
   cancelButton.addEventListener('click', cancel);
 
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.code === SPACE_CODE) spaceHeld = true;
-    },
-    { signal },
-  );
-  window.addEventListener(
-    'keyup',
-    (event) => {
-      if (event.code === SPACE_CODE) spaceHeld = false;
-    },
-    { signal },
-  );
-  window.addEventListener(
-    'blur',
-    () => {
-      spaceHeld = false;
-    },
-    { signal },
-  );
   deps.canvas.addEventListener(
     'pointerdown',
     (event) => {
-      if (pick === null || event.button !== LEFT_BUTTON || spaceHeld) return;
+      if (pick === null || event.button !== LEFT_BUTTON || deps.spaceGrabs()) return;
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
       pressed = { at, pointer: event.pointerId };
@@ -149,6 +130,16 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       pressed = null;
       if (!landing.stays) end();
       landing.picked(at, sizeOf(landing.drag, at, to));
+    },
+    { signal },
+  );
+  // A press the browser took back, as a gesture of the system, picks nothing.
+  deps.canvas.addEventListener(
+    'pointercancel',
+    (event) => {
+      if (pick === null || pressed === null || pressed.pointer !== event.pointerId) return;
+      pressed = null;
+      pick.dropped?.();
     },
     { signal },
   );

@@ -84,6 +84,9 @@ export function pickPlace(
     dragging: (at, size) => {
       if (!naming) marks.preview(previewOf(kind, at, Math.max(MIN_SIZE, size), texts.proposed));
     },
+    dropped: () => {
+      if (!naming) marks.preview(null);
+    },
     picked: (at, size) => {
       if (naming) return;
       naming = true;

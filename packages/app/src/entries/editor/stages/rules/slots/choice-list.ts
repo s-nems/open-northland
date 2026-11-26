@@ -5,7 +5,7 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import { lineWalk } from '../../../shell/keys.js';
 
 /** A list offers its search from this many entries on (UI.md "Opened rule"). */
-export const SEARCH_FROM = 9;
+const SEARCH_FROM = 9;
 
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
  *  the slot holds it now. */

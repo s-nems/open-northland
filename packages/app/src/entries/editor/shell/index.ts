@@ -228,6 +228,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     view: frame.view,
     canvas: deps.canvas,
     nodeAt: deps.nodeAt,
+    spaceGrabs: () => camera.spaceGrabs(),
     armed(mouse) {
       frame.setArmed(mouse !== null);
       status.setLeftHint(mouse);

@@ -9,6 +9,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
 import type { MapPick } from '../../shell/armed.js';
+import type { FormPoint } from './addons/form.js';
 import type { MapNames } from './names.js';
 import { usedThings } from './opened/links.js';
 
@@ -89,7 +90,7 @@ export function guardPicks(map: RulesMap, context: () => readonly unknown[]): Gu
 const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
 
 /** A place as its mark shows it: its size, and its name or, without one, where it lies. */
-export function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
+function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
   const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
   return { kind: place.kind, hx: place.hx, hy: place.hy, size, label, lit };
 }
@@ -113,7 +114,7 @@ export interface RuleMarks {
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
   /** Show the points of the form that shows in place of the rule's, or with null the rule's again. */
-  showForm(points: readonly PlaceMark[] | null): void;
+  showForm(points: readonly FormPoint[] | null): void;
 }
 
 /**
@@ -195,7 +196,15 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       draw();
     },
     showForm(points) {
-      form = points;
+      form =
+        points?.map(({ label, point }) => ({
+          kind: 'point',
+          hx: point.x,
+          hy: point.y,
+          size: 0,
+          label,
+          lit: false,
+        })) ?? null;
       draw();
     },
   };

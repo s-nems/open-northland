@@ -107,6 +107,8 @@ export interface CameraController {
   setPointerGuard(guard: ((clientX: number, clientY: number) => boolean) | null): void;
   /** Hold edge scrolling while a HUD gesture steers the camera itself; `null` clears. */
   setEdgeHold(hold: (() => boolean) | null): void;
+  /** Whether a held Space gives the left button to grabbing the map now. */
+  spaceGrabs(): boolean;
   dispose(): void;
 }
 
@@ -458,6 +460,7 @@ export function createCameraController(
     setEdgeHold: (hold) => {
       edgeHold = hold;
     },
+    spaceGrabs: () => spaceHeld,
     update: (dtMs) => {
       if (suspended) return;
       const dt = Math.min(dtMs, MAX_PAN_STEP_MS);

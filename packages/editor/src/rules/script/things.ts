@@ -53,7 +53,7 @@ const RULES: readonly ModelPart[] = ['rules'];
 const MEMBERS: readonly ModelPart[] = ['units', 'rules'];
 
 /** Why a new tribute or signal was not made: every slot is taken. */
-export type ThingRefusal = 'noFreeSlot';
+type ThingRefusal = 'noFreeSlot';
 
 /** A new thing of the script and its id. */
 export type NewThing<Id> = ScriptEdit & { readonly id: Id };

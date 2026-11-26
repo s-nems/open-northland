@@ -21,7 +21,7 @@ export interface Popover {
 
 /** Where a popover stands beyond its control: the element it lives at the end of, the box it keeps
  *  inside, as a scrolled column's visible part (the frame by default), and what it tells once hidden. */
-export interface PopoverPlace {
+interface PopoverPlace {
   readonly host?: HTMLElement;
   readonly within?: () => HTMLElement;
   /** The focus is leaving the popover for elsewhere; false keeps it open. */

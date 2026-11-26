@@ -187,15 +187,11 @@ export {
   addPlace,
   addSignal,
   addTribute,
-  type GroupKind,
   holds,
   joinGroup,
   leaveGroup,
   type NewPlace,
-  type NewSlotThing,
-  type NewThing,
   type PlaceKind,
-  type ThingRefusal,
 } from './script/things.js';
 export {
   type IndexedRule,
@@ -237,7 +233,6 @@ export {
   filledSlot,
   RANGE_MAX,
   restingSlot,
-  type SeatTribes,
   type SlotLine,
   type SlotPick,
   slotPick,
