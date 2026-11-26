@@ -69,6 +69,13 @@ describe('line sentences', () => {
     const weather = { op: 'SetWeather', square: 'sq1', snow: true } as const;
     expect(result({ ...weather, density: -5 })).toContain('(clear)');
     expect(result({ ...weather, density: 50 })).toContain('(snow)');
+    // A density counts hundredths of the full one, past which the game clamps it.
+    expect([result({ ...weather, density: 50 }), result({ ...weather, density: 250 })]).toEqual([
+      expect.stringContaining('density=50%'),
+      expect.stringContaining('density=100%'),
+    ]);
+    const tint = { op: 'SetVertexColor', area: 'a1', tint: 53 } as const;
+    expect(result(tint)).toContain('tint=tint 53');
     const landscape = { op: 'SetLandscape', point: 'p1', landscape: 'stone', force: false } as const;
     expect(result({ ...landscape, level: -1 })).toBe(
       'SetLandscape point="Beach" landscape=landscape:stone level=largest (place)',
@@ -90,7 +97,7 @@ describe('line sentences', () => {
 
   it('names places, groups and rules by their label, and by their numbers without one', () => {
     expect(goal({ op: 'FindPosByHumans', people: 'g2', area: 'a1' })).toBe(
-      'FindPosByHumans people=60 area=120, 88 (range 3 hexes (few))',
+      'FindPosByHumans people=no. 60 area=120, 88 (range 3 hexes (few))',
     );
     expect(result({ op: 'ActivateMission', rule: 'r2' })).toBe('ActivateMission rule=#7');
     expect(goal({ op: 'HumansDied', people: 'untagged' })).toBe('HumansDied people=0 (no group)');

@@ -98,6 +98,12 @@ export interface RuleVocabulary {
     readonly largest: string;
     /** A rule without a name, by its run number. */
     readonly rule: string;
+    /** A group, tribute or signal without a name, by the `{number}` the script knows it by. */
+    readonly numbered: string;
+    /** A weather density, as the `{percent}` of the full density it gives. */
+    readonly density: string;
+    /** A tint, by its `{index}` in the palette of tints. */
+    readonly tint: string;
     readonly campaignMap: string;
     readonly noText: string;
     /** Between the items of a list of traits or chest kinds. */

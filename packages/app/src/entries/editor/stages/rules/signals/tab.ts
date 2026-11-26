@@ -30,7 +30,7 @@ import type { RuleReading } from '../reading.js';
 import type { ThingLine } from '../things/lines.js';
 import { createThingTab, listChange, refusalText, type ThingTab } from '../things/tab.js';
 import type { UseCandidate } from '../uses.js';
-import { signalWaits } from './links.js';
+import { askWords, signalWaits, tributeAsks } from './links.js';
 import { createSignalForm } from './signal-form.js';
 import { createTributeForm } from './tribute-form.js';
 import './signals.css';
@@ -84,6 +84,9 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
   const scope = model.main;
   const script = (): ScriptDocument => scope.script;
   const kindOf = (thing: Thing): Kind => (isTribute(thing) ? 'tribute' : 'signal');
+  /** A tribute without a name is titled by what it asks; null for a signal or a tribute that asks none. */
+  const titleOf = (thing: Thing): string | null =>
+    isTribute(thing) ? tributeAsks(index, thing.id, reading.names, askWords(words.rules)) : null;
 
   /** A tribute or a signal as running text names it: „„Okup””, or „nr 3” without a name. */
   const nameOf = (thing: Thing): string =>
@@ -223,7 +226,7 @@ export function createSignalsTab(deps: SignalsTabDeps): ThingTab<Thing> {
       sources: (of) => [of.tributes, of.signals],
       kindOf,
       row: (thing) => ({
-        name: thing.label ?? kindWords[kindOf(thing)].unnamed,
+        name: thing.label ?? titleOf(thing) ?? kindWords[kindOf(thing)].unnamed,
         detail: formatMessage(slots.slot, { slot: thing.slot }),
       }),
       // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.

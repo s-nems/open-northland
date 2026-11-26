@@ -7,6 +7,7 @@ export const signals = {
   signals: 'Sygnały',
   noTributes: 'Mapa nie ma jeszcze trybutów.',
   noSignals: 'Mapa nie ma jeszcze sygnałów.',
+  asks: '{amount} × {good}',
   introTitle: 'Trybuty i sygnały',
   intro:
     'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Wybierz jeden z listy albo dodaj nowy.',

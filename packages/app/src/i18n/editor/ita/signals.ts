@@ -8,6 +8,7 @@ export const signals = {
   signals: 'Segnali',
   noTributes: 'La mappa non ha ancora tributi.',
   noSignals: 'La mappa non ha ancora segnali.',
+  asks: '{amount} × {good}',
   introTitle: 'Tributi e segnali',
   intro:
     'Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un avviso per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dalla lista o aggiungine uno nuovo.',

@@ -1,4 +1,4 @@
-import type { TypedResult } from '@open-northland/data/map-format';
+import { ScriptDocument, type TypedResult } from '@open-northland/data/map-format';
 import { blankResult, scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { openWithScript, rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
@@ -13,12 +13,14 @@ const HOUSES = [
   { slug: 'frank hq', level: 1, tribe: 'frank', name: 'Zamek (poziom 2)' },
 ];
 
-async function source() {
+async function source(script = rulesScript()) {
   const words = await loadEditorMessages('pol');
-  const { model } = openWithScript(rulesScript());
-  const reading = ruleReading(model, scriptIndex(model.main), STORED_NAMES, words);
+  const { model } = openWithScript(script);
+  const index = scriptIndex(model.main);
+  const reading = ruleReading(model, index, STORED_NAMES, words);
   return {
     script: model.main.script,
+    index,
     pages: [],
     subMaps: [],
     choices: { ...NO_CHOICES, houses: HOUSES },
@@ -81,12 +83,26 @@ describe('the entries of a slot list', () => {
     expect(listed?.map((entry) => entry.value)).toEqual(['g6', 'g90', 'g200', 'untagged']);
   });
 
-  it('names a tribute or a signal first, the number the game knows it by beside it', async () => {
+  it('names a tribute by its name or what it asks, a signal by its name, the number beside it', async () => {
     const from = await source();
     const line = { list: 'actions', line: blankResult('SetHumanX') } as const;
     expect(slotChoices({ kind: 'tribute' }, line, from)).toEqual([
       { label: 'Trybut bez nazwy', detail: 'nr 0', value: 'tr1' },
     ]);
+    // Asked for goods, the tribute without a name is titled by them, each good once.
+    const base = rulesScript();
+    const asks = (good: string, amount: number) => ({ op: 'AddTributeGoods', tribute: 'tr1', good, amount });
+    const [first, ...rest] = base.folders;
+    const [rule, ...others] = first?.rules ?? [];
+    if (first === undefined || rule === undefined) throw new Error('no rule');
+    const actions = [...rule.actions, asks('wood', 20), asks('stone', 5), asks('wood', 9)];
+    const asking = ScriptDocument.parse({
+      ...base,
+      folders: [{ ...first, rules: [{ ...rule, actions }, ...others] }, ...rest],
+    });
+    expect(slotChoices({ kind: 'tribute' }, line, await source(asking))?.[0]?.label).toBe(
+      '20 × wood, 5 × stone',
+    );
     expect(slotChoices({ kind: 'signal' }, line, from)).toEqual([
       { label: 'Atak', detail: 'nr 3', value: 'sg1' },
     ]);

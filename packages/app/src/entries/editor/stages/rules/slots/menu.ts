@@ -251,6 +251,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const { slot, value, target } = editing;
     const source = {
       script: scope.script,
+      index: deps.index,
       pages: scope.briefing.pages,
       subMaps: model.meta.subMaps,
       choices: deps.choices,

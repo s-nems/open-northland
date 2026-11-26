@@ -4,11 +4,12 @@ import {
   type ScriptDocument,
   storedIn,
 } from '@open-northland/data/map-format';
-import type { SlotLine, SlotPick } from '@open-northland/editor/rules';
+import type { ScriptIndex, SlotLine, SlotPick } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { type ContentChoice, type ContentChoices, repeatedNames } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
+import { askWords, tributeAsks } from '../signals/links.js';
 
 /** An entry of a slot's list: its words, the value it writes and the further fields it writes with
  *  it, a building's level. */
@@ -21,9 +22,11 @@ export interface SlotChoice {
   readonly with?: Readonly<Record<string, unknown>>;
 }
 
-/** What a slot's list reads: the main map's script, its pages and sub-maps, and the content. */
+/** What a slot's list reads: the main map's script and its index, its pages and sub-maps, and the
+ *  content. */
 export interface ChoiceSource {
   readonly script: ScriptDocument;
+  readonly index: ScriptIndex;
   readonly pages: readonly { readonly id: string; readonly label: string }[];
   readonly subMaps: readonly { readonly id: string }[];
   readonly choices: ContentChoices;
@@ -130,7 +133,7 @@ function houses(source: ChoiceSource, slot: SlotLine): SlotChoice[] {
   }));
 }
 
-/** Tributes or signals by name, the number the game knows each by beside it. */
+/** Signals by name, the number the game knows each by beside it. */
 function numbered(
   rows: readonly { readonly id: string; readonly slot: number; readonly label?: string | undefined }[],
   unnamed: string,
@@ -177,7 +180,7 @@ export function slotChoices(
       return houses(source, slot);
     case 'landscape':
       return choices.landscapes.map(({ slug, largest }) => ({
-        label: slug,
+        label: reading.names.content('landscape', slug),
         detail: formatMessage(slots.sizes, { largest }),
         value: slug,
       }));
@@ -192,7 +195,14 @@ export function slotChoices(
     case 'page':
       return source.pages.map((page) => ({ label: page.label, value: page.id }));
     case 'tribute':
-      return numbered(source.script.tributes, slots.tributeUnnamed, slots.slot);
+      return source.script.tributes.map(({ id, slot, label }) => ({
+        label:
+          label ??
+          tributeAsks(source.index, id, reading.names, askWords(source.words)) ??
+          slots.tributeUnnamed,
+        detail: formatMessage(slots.slot, { slot }),
+        value: id,
+      }));
     case 'signal':
       return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
     case 'map':

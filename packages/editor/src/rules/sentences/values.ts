@@ -84,6 +84,8 @@ interface SlotStyle {
 }
 
 const SECONDS_PER_MINUTE = 60;
+/** The percent of the full weather density, which a larger density reads as. */
+const FULL_DENSITY_PERCENT = 100;
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
 
@@ -108,7 +110,9 @@ function quoted(text: string, context: SentenceContext): string {
 
 function numberedText(thing: Numbered | undefined, id: string, context: SentenceContext): string {
   if (thing === undefined) return id;
-  return thing.label === undefined ? String(thing.number) : quoted(thing.label, context);
+  return thing.label === undefined
+    ? fill(context.vocabulary.values.numbered, { number: thing.number })
+    : quoted(thing.label, context);
 }
 
 function seatText(value: number | string, context: SentenceContext): string {
@@ -193,8 +197,12 @@ function mapText(value: unknown, context: SentenceContext): string {
 }
 
 function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
+  const { values } = context.vocabulary;
   if (name === 'chestKinds') return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
-  if (style.size && value < 0) return context.vocabulary.values.largest;
+  // A density counts hundredths of the full density, past which the game clamps it (reading).
+  if (name === 'density') return fill(values.density, { percent: Math.min(value, FULL_DENSITY_PERCENT) });
+  if (name === 'tint') return fill(values.tint, { index: value });
+  if (style.size && value < 0) return values.largest;
   if (name === 'sound') {
     const sound = context.names.sound(value);
     return sound === undefined ? String(value) : quoted(sound, context);

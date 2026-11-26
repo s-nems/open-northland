@@ -7,6 +7,7 @@ export const signals = {
   signals: '訊號',
   noTributes: '地圖還沒有貢品。',
   noSignals: '地圖還沒有訊號。',
+  asks: '{amount} × {good}',
   introTitle: '貢品與訊號',
   intro:
     '貢品是玩家在外交視窗中用貨物支付的款項。訊號是給某個玩家電腦的暗號：規則發出它，電腦的計畫等待它。從清單中選擇一個，或新增一個新的。',
