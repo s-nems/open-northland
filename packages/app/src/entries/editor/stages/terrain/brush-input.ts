@@ -189,23 +189,18 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
     },
     { signal },
   );
-  canvas.addEventListener(
-    'pointerup',
-    (event) => {
-      if (open?.pointer === event.pointerId && event.button === LEFT_BUTTON)
-        end(deps.vertexAt(event.clientX, event.clientY));
-    },
-    { signal },
-  );
+  // A release on the canvas reaches the pointer; one the canvas lost, over the panel too, reaches only
+  // the window and stamps nothing.
+  const released = (event: PointerEvent): void => {
+    if (open?.pointer !== event.pointerId || event.button !== LEFT_BUTTON) return;
+    end(event.target === canvas ? deps.vertexAt(event.clientX, event.clientY) : null);
+  };
   // A press the browser took back, a capture lost with the left button up or a window left keeps what
   // the stroke painted.
-  canvas.addEventListener(
-    'pointercancel',
-    (event) => {
-      if (open?.pointer === event.pointerId) end(null);
-    },
-    { signal },
-  );
+  const cancelled = (event: PointerEvent): void => {
+    if (open?.pointer === event.pointerId) end(null);
+  };
+  listenOnAndOff(canvas, signal, released, cancelled);
   canvas.addEventListener(
     'lostpointercapture',
     (event) => {
@@ -251,4 +246,29 @@ export function createBrushInput(deps: BrushInputDeps): BrushInput {
       lifetime.abort();
     },
   };
+}
+
+/**
+ * `released` and `cancelled` hear a pointer's `pointerup` and `pointercancel` on `canvas`, and off it
+ * too: a pointer the canvas lost the capture of ends over the panel, where only the window hears it.
+ */
+export function listenOnAndOff(
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  released: (event: PointerEvent) => void,
+  cancelled: (event: PointerEvent) => void,
+): void {
+  for (const [type, heard] of [
+    ['pointerup', released],
+    ['pointercancel', cancelled],
+  ] as const) {
+    canvas.addEventListener(type, heard, { signal });
+    window.addEventListener(
+      type,
+      (event) => {
+        if (event.target !== canvas) heard(event);
+      },
+      { signal, capture: true },
+    );
+  }
 }

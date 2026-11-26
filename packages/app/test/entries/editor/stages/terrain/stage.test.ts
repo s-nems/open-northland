@@ -623,6 +623,18 @@ describe('the Terrain stage', () => {
       expect(model.main.script.start.weather).toEqual([area(2, 2, 4, 4)]);
     });
 
+    it('ends a drag whose capture was lost on a release over the panel, with the area drawn so far', async () => {
+      const { view, model, history, atNode } = await withAreas([]);
+      atNode('pointerdown', 2, 2);
+      atNode('pointermove', 4, 4);
+      atNode('lostpointercapture', 4, 4, { buttons: 1 });
+      view.element.dispatchEvent(
+        new MouseEvent('pointerup', { clientX: 30, clientY: 4, bubbles: true, buttons: 0 }),
+      );
+      expect(model.main.script.start.weather).toEqual([area(2, 2, 4, 4)]);
+      expect(history.nextUndo).not.toBeNull();
+    });
+
     it('waits through a pan the camera takes in the middle of a drag, and draws the whole area', async () => {
       const { model, atNode } = await withAreas([]);
       atNode('pointerdown', 2, 2);

@@ -1,5 +1,6 @@
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { Tile } from '../../../../view/picking.js';
+import { listenOnAndOff } from './brush-input.js';
 import type { NodeRect } from './weather-outline.js';
 
 const LEFT_BUTTON = 0;
@@ -208,19 +209,15 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     },
     { signal },
   );
-  canvas.addEventListener(
-    'pointerup',
+  listenOnAndOff(
+    canvas,
+    signal,
     (event) => {
       if (drag?.pointer === event.pointerId && event.button === LEFT_BUTTON) end(true);
     },
-    { signal },
-  );
-  canvas.addEventListener(
-    'pointercancel',
     (event) => {
       if (drag?.pointer === event.pointerId) end(true);
     },
-    { signal },
   );
   canvas.addEventListener(
     'lostpointercapture',

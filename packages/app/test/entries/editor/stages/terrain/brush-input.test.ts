@@ -130,6 +130,15 @@ describe('the brush on the map', () => {
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
+  it('ends a stroke whose capture was lost on a release over the panel, with no stamp there', () => {
+    const { told, pointer } = brush();
+    pointer('pointerdown', 2, 3);
+    pointer('lostpointercapture', 2, 3, { buttons: 1 });
+    const panel = document.body.appendChild(document.createElement('aside'));
+    panel.dispatchEvent(new MouseEvent('pointerup', { clientX: 9, clientY: 3, bubbles: true, buttons: 0 }));
+    expect(told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
+  });
+
   it('cancels a stroke in progress on Esc and on the right button, and leaves Esc alone otherwise', () => {
     const escaped = brush();
     escaped.pointer('pointerdown', 2, 3);
