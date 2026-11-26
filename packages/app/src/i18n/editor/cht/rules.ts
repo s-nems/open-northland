@@ -330,6 +330,8 @@ export const rules = {
     goalText: '目標文字（{language}）',
     goalPlaceholder: '玩家要做什麼，例如：在海灣邊建立定居點',
     goalHidden: '「在任務目標中顯示」關閉時，玩家看不到這段文字。',
+    goalShownBy: '規則 {rule} 在任務目標中顯示它之後，玩家才會看到這段文字。',
+    goalShownByMany: '規則 {rules} 中的任意一條在任務目標中顯示它之後，玩家才會看到這段文字。',
     goalMissing: '沒有文本，玩家就看不到這個目標：任務書會跳過沒有文本的規則。',
     goalEmphasis: '文本以「@」開頭：遊戲會去掉這個符號，用任務書的強調顏色顯示它。',
     goalEmptied: '玩家將不再看到這條規則的目標。這段文字及其翻譯現在位於「文本」的「未使用」中。',

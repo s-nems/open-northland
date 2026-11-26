@@ -20,7 +20,7 @@ import { createNote } from '../../../shell/note.js';
 import { field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
 import { createSharedTextLine } from '../shared-text.js';
-import { LINK_KINDS, ruleLinks, usedThings } from './links.js';
+import { LINK_KINDS, ruleLinks, shownBy, usedThings } from './links.js';
 
 /** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
  *  Teksty i pliki. */
@@ -125,7 +125,6 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
   const goalField = field(label, goal.element, null, note).element;
   goalField.classList.add('editor-rule__goaltext');
   const unseen = element('p', 'editor-note');
-  write(unseen, opened.goalHidden);
   // What the player sees: nothing of a rule shown without a text, and a text led by the emphasis mark
   // without the mark, in the book's accent ink.
   const missing = element('p', 'editor-rule__goalwarning');
@@ -141,6 +140,15 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     // The line goes with the shared text; the keyboard stays with the objective.
     goal.element.focus();
   });
+  /** Why the player does not see the text of rule `id` yet: the rules that show it in the mission
+   *  objectives, or, with none, its switch. */
+  const unseenNote = (id: RuleId): string => {
+    const titles = shownBy(deps.index, id).map((rule) => deps.reading.title(rule));
+    const [first] = titles;
+    if (first === undefined) return opened.goalHidden;
+    if (titles.length === 1) return formatMessage(opened.goalShownBy, { rule: first });
+    return formatMessage(opened.goalShownByMany, { rules: titles.join(opened.joiner) });
+  };
   goalField.append(missing, emphasis, unseen, shared.element);
 
   const toTexts = button('editor-link');
@@ -172,6 +180,7 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
       // A text the objectives do not show waits, dimmed, saying so.
       goalField.dataset.idle = String(!rule.visible && held);
       setHidden(unseen, rule.visible || !held);
+      if (!rule.visible && held) write(unseen, unseenNote(rule.id));
       const read = deps.reading.goal(rule).trim();
       const blank = rule.visible && read === '';
       goalField.dataset.missing = String(blank);

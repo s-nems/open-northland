@@ -376,6 +376,9 @@ export const rules = {
     goalText: 'Zieltext ({language})',
     goalPlaceholder: 'Was der Spieler tun soll, zum Beispiel: Baue eine Siedlung an der Bucht',
     goalHidden: 'Der Spieler sieht diesen Text nicht, solange „In den Missionszielen zeigen“ aus ist.',
+    goalShownBy: 'Der Spieler sieht diesen Text, sobald Regel {rule} ihn in den Missionszielen zeigt.',
+    goalShownByMany:
+      'Der Spieler sieht diesen Text, sobald eine der Regeln {rules} ihn in den Missionszielen zeigt.',
     goalMissing:
       'Ohne Text sieht der Spieler dieses Ziel nicht: Das Missionsbuch lässt eine Regel ohne Text aus.',
     goalEmphasis:

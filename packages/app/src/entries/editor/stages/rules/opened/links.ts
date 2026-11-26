@@ -34,6 +34,18 @@ export function ruleLinks(index: ScriptIndex, id: RuleId): ReadonlyMap<LinkKind,
   return links;
 }
 
+/** The rules the game plays whose action shows rule `id` in the mission objectives, each once and in
+ *  run order; its own lines are left out. */
+export function shownBy(index: ScriptIndex, id: RuleId): readonly RuleId[] {
+  const rules: RuleId[] = [];
+  for (const use of index.usesOf(id)) {
+    if (use.where !== 'line' || use.rule === id || use.skipped || use.list !== 'actions') continue;
+    const line = index.rule(use.rule)?.rule.actions[use.index];
+    if (line?.op === 'SetVisible' && line.flag && !rules.includes(use.rule)) rules.push(use.rule);
+  }
+  return rules;
+}
+
 /** A place or a group the opened rule names. */
 export type UsedThing =
   | { readonly kind: 'place'; readonly place: Place }

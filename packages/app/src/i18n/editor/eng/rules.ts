@@ -375,6 +375,9 @@ export const rules = {
     goalText: 'Objective text ({language})',
     goalPlaceholder: 'What the player has to do, for example: Build a settlement by the bay',
     goalHidden: 'The player will not see this text while “Show in mission objectives” is off.',
+    goalShownBy: 'The player sees this text once rule {rule} shows it in the mission objectives.',
+    goalShownByMany:
+      'The player sees this text once one of the rules {rules} shows it in the mission objectives.',
     goalMissing:
       'Without a text the player does not see this objective: the mission book leaves out a rule that has none.',
     goalEmphasis:

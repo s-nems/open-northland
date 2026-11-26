@@ -1023,7 +1023,8 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
 - „Cele misji”: „Pokaż w celach misji” with one text in the required language, its tag „PL”, written in
   place as one undo step with the rule („tekst w celach misji”); switching it on puts the keyboard in the
   field. While it is off, a text the rule holds stays dimmed with „Gracz nie zobaczy tego tekstu, dopóki
-  „Pokaż w celach misji” jest wyłączone.” Emptying the text leaves the rule without one and says so: „Gracz
+  „Pokaż w celach misji” jest wyłączone.”, or, where another rule's „pokaż regułę w celach misji” names
+  it, „Gracz zobaczy ten tekst, gdy reguła #1 „Start” pokaże go w celach misji.” Emptying the text leaves the rule without one and says so: „Gracz
   nie zobaczy już celu z tej reguły. Tekst z tłumaczeniami jest teraz w „Nieużywane” w Tekstach.” Under
   the field „Inne języki wpiszesz w Tekstach.”, and once the rule has a text „Przetłumacz w Tekstach”,
   which opens its row of „Teksty reguł”. „Notatka”: editor only.

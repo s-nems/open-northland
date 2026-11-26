@@ -395,6 +395,8 @@ export const rules = {
     goalText: 'Tekst celu ({language})',
     goalPlaceholder: 'Co gracz ma zrobić, na przykład: Zbuduj osadę nad zatoką',
     goalHidden: 'Gracz nie zobaczy tego tekstu, dopóki „Pokaż w celach misji” jest wyłączone.',
+    goalShownBy: 'Gracz zobaczy ten tekst, gdy reguła {rule} pokaże go w celach misji.',
+    goalShownByMany: 'Gracz zobaczy ten tekst, gdy jedna z reguł {rules} pokaże go w celach misji.',
     goalMissing: 'Bez tekstu gracz nie zobaczy tego celu: księga misji pomija regułę, która nie ma tekstu.',
     goalEmphasis:
       'Tekst zaczyna się od „@”: gra wypisze go bez tego znaku, w kolorze wyróżnienia księgi misji.',

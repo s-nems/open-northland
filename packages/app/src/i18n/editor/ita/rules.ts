@@ -378,6 +378,10 @@ export const rules = {
     goalPlaceholder: 'Cosa deve fare il giocatore, per esempio: Costruisci un insediamento sulla baia',
     goalHidden:
       'Il giocatore non vedrà questo testo finché «Mostra negli obiettivi della missione» è spento.',
+    goalShownBy:
+      'Il giocatore vede questo testo quando la regola {rule} lo mostra negli obiettivi della missione.',
+    goalShownByMany:
+      'Il giocatore vede questo testo quando una delle regole {rules} lo mostra negli obiettivi della missione.',
     goalMissing:
       'Senza testo il giocatore non vede questo obiettivo: il libro della missione salta una regola senza testo.',
     goalEmphasis:

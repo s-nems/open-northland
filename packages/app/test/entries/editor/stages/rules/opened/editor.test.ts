@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
@@ -434,6 +435,28 @@ describe('the opened rule', () => {
       field,
       [words.rules.opened.goalEmptied],
     ]);
+  });
+
+  it('says which rule shows a text the objectives do not show yet, in place of its switch', async () => {
+    const base = rulesScript();
+    const shows = { op: 'SetVisible', rule: 'r4', flag: true } as const;
+    const script = {
+      ...base,
+      folders: base.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) =>
+          rule.id === 'r1' ? { ...rule, actions: [...rule.actions, shows] } : rule,
+        ),
+      })),
+    };
+    await openRulesStage(script);
+    click(ruleRow(4));
+    click(control('visible') as Element);
+    const box = control('goalText')?.closest<HTMLElement>('.editor-rule__goaltext');
+    const said = [...(box?.querySelectorAll<HTMLElement>('.editor-note') ?? [])]
+      .filter((line) => !line.hidden)
+      .map((line) => line.textContent);
+    expect(said).toContain('Gracz zobaczy ten tekst, gdy reguła #1 „Odprawa” pokaże go w celach misji.');
   });
 
   it('keeps the row a press began on through the commit the press makes of a typed objective or name', async () => {
