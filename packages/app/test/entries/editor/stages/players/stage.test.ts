@@ -585,6 +585,7 @@ describe('the Players stage', () => {
     // A start changed by hand is replaced only once the author says so, told what goes.
     const asked = document.querySelector('.editor-dialog');
     expect(asked?.textContent).toContain('Start ma 0 budynków poza kwaterą główną i 99 osób.');
+    expect(asked?.textContent).toContain('10 towarów z magazynu kwatery zastąpią zapasy zestawu.');
     expect(women()).toBe(99);
     click(asked?.querySelector('.on-button--primary') as Element);
     await drawn();

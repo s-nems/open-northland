@@ -343,6 +343,10 @@ export const players = {
       '{count} Ware aus dem Lager des Hauptquartiers verschwindet.',
       '{count} Waren aus dem Lager des Hauptquartiers verschwinden.',
     ),
+    stockReplaced: counted(
+      '{count} Ware im Lager des Hauptquartiers weicht den Vorräten der Ausstattung.',
+      '{count} Waren im Lager des Hauptquartiers weichen den Vorräten der Ausstattung.',
+    ),
     copyAskTitle: 'Die Starts der anderen Spieler ersetzen?',
     copyAskText: 'Die Kopie ersetzt Leute, Gebäude und Vorräte dieser Starts:',
     copyAskSeat: '{player}: {buildings} neben dem Hauptquartier und {people}.',

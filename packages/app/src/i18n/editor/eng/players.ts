@@ -334,6 +334,10 @@ export const players = {
       "{count} good in the headquarters' store goes.",
       "{count} goods in the headquarters' store go.",
     ),
+    stockReplaced: counted(
+      "{count} good in the headquarters' store gives way to the kit's stock.",
+      "{count} goods in the headquarters' store give way to the kit's stock.",
+    ),
     copyAskTitle: "Replace the other players' starts?",
     copyAskText: 'The copy replaces the people, buildings and stock of these starts:',
     copyAskSeat: '{player}: {buildings} besides the headquarters and {people}.',

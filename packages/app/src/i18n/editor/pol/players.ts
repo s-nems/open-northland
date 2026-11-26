@@ -341,6 +341,11 @@ export const players = {
       '{count} towary z magazynu kwatery znikają.',
       '{count} towarów z magazynu kwatery znika.',
     ),
+    stockReplaced: forms(
+      '{count} towar z magazynu kwatery zastąpią zapasy zestawu.',
+      '{count} towary z magazynu kwatery zastąpią zapasy zestawu.',
+      '{count} towarów z magazynu kwatery zastąpią zapasy zestawu.',
+    ),
     copyAskTitle: 'Zastąpić starty innych graczy?',
     copyAskText: 'Kopia zastąpi ludzi, budynki i zapasy tych startów:',
     copyAskSeat: '{player}: {buildings} poza kwaterą główną i {people}.',

@@ -293,6 +293,7 @@ export const players = {
     counters: counted('{count} 條規則統計這個玩家不屬於任何組的單位，所以修改起點會改變它們統計的內容。'),
     countersFirst: '第一條：',
     stockGoes: counted('總部倉庫中的 {count} 件貨物會消失。'),
+    stockReplaced: counted('總部倉庫中的 {count} 件貨物會被配置的儲備替換。'),
     copyAskTitle: '替換其他玩家的起點？',
     copyAskText: '複製會替換這些起點的人口、建築和儲備：',
     copyAskSeat: '{player}：除總部外有 {buildings} 和 {people}。',

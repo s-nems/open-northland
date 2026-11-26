@@ -132,6 +132,7 @@ export function createStartBlock(
         subtitle: seatText(ctx.words.players, view, seat, true),
         lines: [
           noteLine(formatMessage(own.kitAskText, { ...counts, kit: own.kits[kit].name })),
+          ...stockLine(start.headquarters.stock),
           ...countersLine(ctx, view, seat, null),
         ],
         confirm: own.kitAskReplace,
@@ -231,6 +232,14 @@ export function createStartBlock(
       ctx.toast(parts.join(' '));
     }
     copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote), ...outside());
+  }
+
+  /** The line that the headquarters' stock gives way to the kit's, with its count; none when empty. */
+  function stockLine(stock: readonly { readonly count: number }[] | undefined): HTMLElement[] {
+    const goods = stock?.reduce((sum, row) => sum + row.count, 0) ?? 0;
+    return goods === 0
+      ? []
+      : [noteLine(formatMessage(pluralForm(goods, own.stockReplaced, bcp47Tag()), { count: goods }))];
   }
 
   function show(view: PlayersView, entry: SeatEntry, force = false): void {

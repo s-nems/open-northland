@@ -346,6 +346,10 @@ export const players = {
       '{count} merce del magazzino del quartier generale sparisce.',
       '{count} merci del magazzino del quartier generale spariscono.',
     ),
+    stockReplaced: counted(
+      '{count} merce del magazzino del quartier generale lascia il posto alle scorte della dotazione.',
+      '{count} merci del magazzino del quartier generale lasciano il posto alle scorte della dotazione.',
+    ),
     copyAskTitle: 'Sostituire le partenze degli altri giocatori?',
     copyAskText: 'La copia sostituisce persone, edifici e scorte di queste partenze:',
     copyAskSeat: '{player}: {buildings} oltre al quartier generale e {people}.',

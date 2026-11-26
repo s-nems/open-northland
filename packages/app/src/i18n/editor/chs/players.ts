@@ -292,6 +292,7 @@ export const players = {
     counters: counted('{count} 条规则统计这个玩家不属于任何组的单位，所以修改起点会改变它们统计的内容。'),
     countersFirst: '第一条：',
     stockGoes: counted('总部仓库中的 {count} 件货物会消失。'),
+    stockReplaced: counted('总部仓库中的 {count} 件货物会被配置的储备替换。'),
     copyAskTitle: '替换其他玩家的起点？',
     copyAskText: '复制会替换这些起点的人口、建筑和储备：',
     copyAskSeat: '{player}：除总部外有 {buildings} 和 {people}。',
