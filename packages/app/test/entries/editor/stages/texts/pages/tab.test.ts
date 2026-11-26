@@ -193,6 +193,25 @@ describe('the Odprawy tab', () => {
     expect([pressed.isConnected, link?.isConnected]).toEqual([true, true]);
   });
 
+  it('opens the page an undo or redo changed, on the tab and the field it changed', async () => {
+    const { stage, history } = await open();
+    change(fields()[2] as HTMLInputElement, 'Eryk przybił do brzegu o świcie.');
+    click(row('Stara strona'));
+    click(tabNamed('Mapa'));
+    history.undo();
+    stage.travelled();
+    expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Wstęp', 'true']);
+    expect(document.activeElement).toBe(fields()[2]);
+    await settled();
+    expect(current()).toBe('Wstęp');
+
+    click(row('Stara strona'));
+    click(deleteButton());
+    history.undo();
+    stage.travelled();
+    expect(current()).toBe('Stara strona');
+  });
+
   it('writes the title in the required language and its translation, each one undo step', async () => {
     const { model, history } = await open();
     const [title, translation] = fields();

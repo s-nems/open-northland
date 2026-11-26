@@ -82,6 +82,9 @@ export interface TextsStage {
   openPopover(): { close(): void } | undefined;
   /** Back from a place „Gdzie” led to: the keyboard returns to the cell it left. */
   returned(): void;
+  /** An undo or redo of a step of this stage just changed the map: a page it changed opens in
+   *  „Odprawy”. */
+  travelled(): void;
   dispose(): void;
 }
 
@@ -96,7 +99,13 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   if (model === null) {
     const body = element('div', 'editor-stage__body');
     body.append(notBuiltCard(words.shell.notBuiltTitle, words.texts.unavailable).card);
-    return { element: body, openPopover: () => undefined, returned: () => {}, dispose: () => {} };
+    return {
+      element: body,
+      openPopover: () => undefined,
+      returned: () => {},
+      travelled: () => {},
+      dispose: () => {},
+    };
   }
   return createTextsWorkspace(deps, model);
 }
@@ -483,6 +492,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     write(countLine, text);
     if (tab === 'map') showMap();
     if (tab === 'pages') pages.show();
+    pages.remember();
   }
 
   /** List the table's rows anew from the filter and the search. */
@@ -566,6 +576,13 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       if (left !== null) tableView.focus(left);
       else pages.returned();
       left = null;
+    },
+    travelled() {
+      const change = pages.changed();
+      if (change === null) return;
+      tab = 'pages';
+      render();
+      pages.open(change);
     },
     dispose() {
       unlisten();

@@ -34,6 +34,7 @@ import { placeText } from '../row-words.js';
 import { placeKey } from '../rows.js';
 import type { StaleMarks } from '../stale.js';
 import { createPageBook, type PageBookView } from './book.js';
+import { type PageChange, pageChange, seenPages } from './changes.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
 import { createPageEditor, type PageEditorView, type PagePart } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
@@ -73,6 +74,12 @@ export interface PagesTab {
   show(): void;
   /** Open page `place`, the keyboard on the field of `part` in `language`. */
   reveal(place: PagePlace, part: PagePart, language: Language): void;
+  /** Take the documents the map holds now as the ones a later change is told against. */
+  remember(): void;
+  /** What the documents' change since {@link remember} did to the pages; null when no page changed. */
+  changed(): PageChange | null;
+  /** Open the page `change` touched, the keyboard on the text it wrote or else on its row. */
+  open(change: PageChange): void;
   /** The dialog that is open, which takes the keys. */
   dialog(): EditorDialog | null;
   /** Back from a rule a link led to: the keyboard returns to the link. */
@@ -125,6 +132,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   let dialog: EditorDialog | null = null;
   /** The link the keyboard left for the rule it opened. */
   let left: HTMLElement | null = null;
+  /** The documents a later undo or redo is told against. */
+  let seen = seenPages(model);
 
   const root = element('div', 'editor-pages');
   const list = createPageList(own, words.rules.list.recipesNotBuilt, {
@@ -353,6 +362,16 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       selected = pageKey(place);
       show();
       editor.focusText(part, language);
+    },
+    remember() {
+      seen = seenPages(model);
+    },
+    changed: () => pageChange(seen, model),
+    open(change) {
+      selected = change.place === null ? null : pageKey(change.place);
+      show();
+      if (change.text === undefined) list.focusCurrent();
+      else editor.focusText(change.text.part, change.text.language ?? required());
     },
     dialog: () => dialog,
     returned() {
