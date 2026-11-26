@@ -159,6 +159,30 @@ describe('undo history', () => {
     expect(history.state).not.toBe(opening);
   });
 
+  it('counts the undos or redos that lead back to a state, and none once no walk reaches it', () => {
+    const map = fakeMap(3);
+    const history = createHistory(UNLIMITED);
+    const opening = history.state;
+    history.record(map.write(0, 1));
+    const saved = history.state;
+    history.record(map.write(1, 1));
+    history.record(map.write(2, 1));
+    expect([history.stepsTo(saved), history.stepsTo(opening), history.stepsTo(history.state)]).toEqual([
+      2, 3, 0,
+    ]);
+    history.undo();
+    history.undo();
+    history.undo();
+    expect(history.stepsTo(saved)).toBe(1);
+    history.begin({ key: 'stroke', params: {} });
+    expect(history.stepsTo(saved)).toBeNull();
+    history.end();
+    // A new step drops the redo that led to the saved state.
+    history.record(map.write(1, 2));
+    expect(history.stepsTo(saved)).toBeNull();
+    expect(history.stepsTo(opening)).toBe(1);
+  });
+
   it('keeps a step whose undo or redo throws, its map as it was', () => {
     const map = fakeMap(2);
     const history = createHistory(UNLIMITED);
