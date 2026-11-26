@@ -4,6 +4,9 @@ import { keepKeyboardOnPanel } from '../../../../src/entries/editor/shell/panel-
 
 describe('keepKeyboardOnPanel', () => {
   it('gives the panel the keyboard the page holds after a press on the map, while the panel takes it', () => {
+    // Another file of the worker may leave a control holding the keyboard.
+    document.body.replaceChildren();
+    (document.activeElement as HTMLElement | null)?.blur();
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const panel = document.body.appendChild(document.createElement('div'));
     const tile = panel.appendChild(document.createElement('button'));
