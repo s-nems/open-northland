@@ -2,24 +2,17 @@
 
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
-import { createHistory } from '@open-northland/editor/history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
-import { createRulesStage } from '../../../../../src/entries/editor/stages/rules/stage.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { testSoundPlayer } from '../../../../support/game-sounds.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
   click,
-  fakeMap,
   key,
-  NO_CHOICES,
   openRulesStage as open,
   ruleRow as row,
   ruleRows as rows,
   rulesOf,
-  STORED_NAMES,
   searchRules as search,
   stubRulesLayout,
   VIEW_HEIGHT,
@@ -51,28 +44,6 @@ afterEach(() => {
 });
 
 describe('the Rules stage', () => {
-  it('says so on a map whose rules the editor does not read yet', async () => {
-    const words = await loadEditorMessages('pol');
-    const stage = createRulesStage({
-      words,
-      model: null,
-      history: createHistory(),
-      content: STORED_NAMES,
-      choices: NO_CHOICES,
-      maps: [],
-      frame: () => document.body,
-      scale: () => 1,
-      toast: () => {},
-      openStage: () => {},
-      openPage: () => {},
-      openText: () => {},
-      map: fakeMap(),
-      sounds: testSoundPlayer(),
-    });
-    expect(stage.element.textContent).toContain(words.rules.list.unavailable);
-    expect(stage.element.querySelector('.editor-rules__row')).toBeNull();
-  });
-
   it('lists the folders in run order with their rules, numbered from 1, and the tags of each', async () => {
     const { words } = await open();
     const headings = [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')];

@@ -151,8 +151,6 @@ export const rules = {
       scenario: 'Scenariusz zwykle zaczyna od odprawy i celu.',
       later: 'Reguły dodasz, gdy zechcesz zdarzeń: ataków o ustalonej porze, celów z nagrodą, odpraw.',
     },
-    unavailable:
-      'Edytor nie odczytuje jeszcze reguł tej mapy: ta część dopiero powstaje. Mapę możesz już oglądać.',
     namingLine: '{rule}: {line}',
     filters: {
       title: 'Pokaż tylko reguły',

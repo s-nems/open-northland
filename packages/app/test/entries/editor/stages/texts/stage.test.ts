@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 
 import type { MetaDocument } from '@open-northland/data/map-format';
-import { createHistory } from '@open-northland/editor/history';
 import { commitTextEdit, mapTexts, setText } from '@open-northland/editor/texts';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
-import { createTextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
-import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { musicTrack, stubMedia, testSoundPlayer } from '../../../../support/game-sounds.js';
 import {
   buttonNamed,
@@ -57,24 +54,6 @@ afterEach(() => {
 });
 
 describe('the Texts stage', () => {
-  it('says so on a map whose texts the editor does not read yet', async () => {
-    const words = await loadEditorMessages('pol');
-    const stage = createTextsStage({
-      words,
-      model: null,
-      history: createHistory(),
-      frame: () => document.body,
-      scale: () => 1,
-      openRule: () => {},
-      openInRules: () => {},
-      openPlayer: () => {},
-      toast: () => {},
-      uploads: NO_UPLOADS,
-      sounds: testSoundPlayer(),
-    });
-    expect(stage.element.textContent).toContain(words.texts.unavailable);
-  });
-
   it('lists the texts of the rules and players, a skipped rule’s marked, and links a player and a rule', async () => {
     const { opened, openedPlayers } = await open();
     expect(places()).toEqual([

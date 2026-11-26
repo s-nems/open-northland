@@ -6,8 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const texts = {
   name: 'Texte und Dateien',
   summary: 'Was der Spieler liest, sieht und hört.',
-  unavailable:
-    'Der Editor liest die Texte dieser Karte noch nicht: Dieser Teil ist noch im Bau. Die Karte kannst du dir schon ansehen.',
   infoLineAlias: 'Bildschirmtext',
   steps: {
     mapName: 'Kartenname',

@@ -138,8 +138,6 @@ export const rules = {
       later:
         'Aggiungi regole quando vuoi degli eventi: attacchi a orari fissi, obiettivi con ricompensa, briefing.',
     },
-    unavailable:
-      "L'editor non legge ancora le regole di questa mappa: questa parte è ancora in costruzione. Puoi già guardare la mappa.",
     namingLine: '{rule}: {line}',
     filters: {
       title: 'Mostra solo le regole',

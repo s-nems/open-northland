@@ -139,8 +139,6 @@ export const rules = {
       scenario: 'A scenario usually starts with a briefing and an objective.',
       later: 'Add rules when you want events: attacks at set times, objectives with rewards, briefings.',
     },
-    unavailable:
-      "The editor does not read this map's rules yet: that part is still being built. You can already look at the map.",
     namingLine: '{rule}: {line}',
     filters: {
       title: 'Show only rules',

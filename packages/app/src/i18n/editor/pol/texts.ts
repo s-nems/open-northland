@@ -3,8 +3,6 @@ import type { EditorMessages } from '../eng/index.js';
 export const texts = {
   name: 'Teksty i pliki',
   summary: 'To, co gracz czyta, widzi i słyszy.',
-  unavailable:
-    'Edytor nie czyta jeszcze tekstów tej mapy: ta część dopiero powstaje. Mapę możesz już oglądać.',
   infoLineAlias: 'napis na ekranie',
   steps: {
     mapName: 'zmiana nazwy mapy',

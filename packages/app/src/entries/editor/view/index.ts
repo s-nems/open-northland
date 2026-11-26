@@ -159,12 +159,12 @@ function mountMapView(
     cellColours: colours?.cells ?? null,
     camera,
     history,
-    // The stages edit no model yet, and no check runs on one: the view alone draws the model.
-    model: null,
+    model,
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
     playerChoices: playerChoices(scene.content, ruleContent),
+    // No check runs on the model yet.
     problems: null,
     world: () => shellWorld,
     ownerColour: scene.ownerColour,

@@ -3,8 +3,6 @@ import type { EditorMessages } from '../eng/index.js';
 export const texts = {
   name: 'Тексты и файлы',
   summary: 'То, что игрок читает, видит и слышит.',
-  unavailable:
-    'Редактор пока не читает тексты этой карты: эта часть ещё в разработке. Карту уже можно осматривать.',
   infoLineAlias: 'надпись на экране',
   steps: {
     mapName: 'название карты',

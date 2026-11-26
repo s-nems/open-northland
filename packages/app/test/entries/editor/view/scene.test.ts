@@ -1,4 +1,4 @@
-import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
+import { assetIdOf, MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTENT_NAMES,
@@ -9,8 +9,12 @@ import {
 } from '../../../../../editor/test/fixtures/map.js';
 import { loadMapModel } from '../../../../src/entries/editor/view/scene.js';
 
-/** The text each document of the served map answers with; an absent one is a 404. */
-const served = vi.hoisted(() => ({ documents: {} as Partial<Record<string, string>> }));
+/** The text each document of the served map answers with, and the bytes of each served file after the
+ *  map id; an absent one is a 404. */
+const served = vi.hoisted(() => ({
+  documents: {} as Partial<Record<string, string>>,
+  files: new Map<string, Uint8Array<ArrayBuffer>>(),
+}));
 
 vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
   ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
@@ -18,21 +22,26 @@ vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
     const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
       (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
     );
-    const text = kind === undefined ? undefined : served.documents[kind];
-    return text === undefined ? new Response(null, { status: 404 }) : new Response(text);
+    const body =
+      kind === undefined ? served.files.get(path.slice(`/maps/${MAP_ID}`.length)) : served.documents[kind];
+    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
   },
 }));
 
-/** The fixture's main map as a store serves it. */
-function mainMap(): Record<MapDocumentKind, string> {
+/** The fixture's main map as a store serves it, its meta listing `assets`. */
+function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, string> {
   const { documents } = storedFiles();
   const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[] };
-  return { ...documents, meta: JSON.stringify({ ...meta, subMaps: [] }) } as Record<MapDocumentKind, string>;
+  return { ...documents, meta: JSON.stringify({ ...meta, subMaps: [], assets }) } as Record<
+    MapDocumentKind,
+    string
+  >;
 }
 
 describe('loadMapModel', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    served.files.clear();
   });
 
   it('opens the served documents of a map as its model', async () => {
@@ -41,6 +50,31 @@ describe('loadMapModel', () => {
     expect(model?.main.terrain).toMatchObject({ width: WIDTH, height: HEIGHT });
     expect(model?.main.script.header.map).toBe(MAP_ID);
     expect(model?.meta.header.document).toBe('meta');
+  });
+
+  it('opens the files of the assets the meta lists, and none it does not list', async () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+    const recording = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 2]);
+    const missing = new Uint8Array([0x4f, 0x67, 0x67, 0x53, 3]);
+    const unlisted = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4]);
+    const pictureId = assetIdOf(picture);
+    const recordingId = assetIdOf(recording);
+    const missingId = assetIdOf(missing);
+    const unlistedId = assetIdOf(unlisted);
+    served.documents = mainMap([
+      { id: pictureId, type: 'image/png', bytes: picture.length, width: 1, height: 1 },
+      { id: recordingId, type: 'audio/ogg', bytes: recording.length },
+      { id: missingId, type: 'audio/ogg', bytes: missing.length },
+    ]);
+    served.files.set(`.asset-${pictureId}.png`, picture);
+    served.files.set(`.asset-${recordingId}.ogg`, recording);
+    served.files.set(`.asset-${unlistedId}.png`, unlisted);
+    const model = await loadMapModel(MAP_ID, CONTENT_NAMES);
+    expect(model?.assetFiles.get(pictureId)).toEqual({ type: 'image/png', bytes: picture });
+    expect(model?.assetFiles.get(recordingId)).toEqual({ type: 'audio/ogg', bytes: recording });
+    // A listed file the store lacks opens as missing, and the store's other files stay unread.
+    expect(model?.assetFiles.get(missingId)).toBeUndefined();
+    expect(model?.assetFiles.get(unlistedId)).toBeUndefined();
   });
 
   it('opens no model of a map that is not there', async () => {

@@ -3,6 +3,7 @@ import {
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
+  type MapAssetFile,
   type MapContentNames,
   type MapFiles,
   validateMap,
@@ -19,6 +20,7 @@ import {
   mapGroundTable,
 } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
+import { assetFileSuffix } from '../../../content/map-source/files.js';
 import { mapFetch, mapFilePath } from '../../../content/map-source/index.js';
 import { walkFootprintReach } from '../../../content/object-gfx/objects.js';
 import { diag } from '../../../diag/index.js';
@@ -73,9 +75,10 @@ export interface MapScene {
 
 /**
  * The model of map `mapId` as its store serves it, an installed catalogue map's from its own store:
- * the documents that pass the format's shape stage, so a map the game refuses to play still opens.
- * Null when the map is not there or its documents are not a map's. The format's reader bounds every
- * size the documents name, so a hostile file is refused and never allocated by.
+ * the documents that pass the format's shape stage, so a map the game refuses to play still opens,
+ * and the files of the assets its meta document lists. Null when the map is not there or its
+ * documents are not a map's. The format's reader bounds every size the documents name, so a hostile
+ * file is refused and never allocated by; the asset files were checked when the map was stored.
  */
 export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModel | null> {
   const fetchFile = await mapFetch(mapId);
@@ -97,7 +100,16 @@ export async function loadMapModel(mapId: string, content: MapContentNames): Pro
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage });
     return null;
   }
-  return openMapModel(read.map);
+  // Only the files the parsed meta document lists, by their ids, never a path the documents spell.
+  const assets = await Promise.all(
+    read.map.meta.assets.map(async (asset) => {
+      const response = await fetchFile(mapFilePath(mapId, assetFileSuffix(asset)));
+      if (!response.ok) return null;
+      const file: MapAssetFile = { type: asset.type, bytes: new Uint8Array(await response.arrayBuffer()) };
+      return [asset.id, file] as const;
+    }),
+  );
+  return openMapModel(read.map, new Map(assets.filter((entry) => entry !== null)));
 }
 
 /** The script as the world build reads it, null for one the content cannot lower: the loader has

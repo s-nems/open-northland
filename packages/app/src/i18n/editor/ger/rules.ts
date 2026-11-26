@@ -139,8 +139,6 @@ export const rules = {
       later:
         'Füge Regeln hinzu, wenn du Ereignisse willst: Angriffe zu festen Zeiten, Ziele mit Belohnung, Einleitungen.',
     },
-    unavailable:
-      'Der Editor liest die Regeln dieser Karte noch nicht: Dieser Teil ist noch im Bau. Die Karte kannst du schon ansehen.',
     namingLine: '{rule}: {line}',
     filters: {
       title: 'Nur Regeln zeigen',

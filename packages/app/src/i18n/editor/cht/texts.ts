@@ -6,7 +6,6 @@ const counted = (form: string) => ({ one: form, few: form, many: form });
 export const texts = {
   name: '文字與檔案',
   summary: '玩家讀到、看到和聽到的內容。',
-  unavailable: '編輯器還不能讀取這張地圖的文本：這部分仍在製作中。你已經可以檢視地圖。',
   infoLineAlias: '螢幕文字',
   steps: {
     mapName: '地圖名稱',

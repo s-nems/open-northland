@@ -132,7 +132,6 @@ export const rules = {
       scenario: '劇情地圖通常從簡報和目標開始。',
       later: '想要事件時再新增規則：定時進攻、帶獎勵的目標、簡報。',
     },
-    unavailable: '編輯器還讀不了這張地圖的規則：這部分仍在製作中。現在已經可以檢視地圖。',
     namingLine: '{rule}：{line}',
     filters: {
       title: '只顯示規則',

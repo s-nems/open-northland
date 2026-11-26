@@ -132,7 +132,6 @@ export const rules = {
       scenario: '剧情地图通常从简报和目标开始。',
       later: '想要事件时再添加规则：定时进攻、带奖励的目标、简报。',
     },
-    unavailable: '编辑器还读不了这张地图的规则：这部分仍在制作中。现在已经可以查看地图。',
     namingLine: '{rule}：{line}',
     filters: {
       title: '只显示规则',

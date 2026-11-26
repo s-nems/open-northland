@@ -77,8 +77,8 @@ const EXCLUSIVE: Readonly<Partial<Record<RuleFilter, RuleFilter>>> = { on: 'off'
 
 export interface RulesStageDeps {
   readonly words: EditorMessages;
-  /** The open map; null while the editor reads no documents of a map it opens. */
-  readonly model: MapModel | null;
+  /** The open map. */
+  readonly model: MapModel;
   readonly history: History;
   readonly content: ContentNames;
   /** What the add-on forms offer from the content. */
@@ -109,8 +109,8 @@ export interface RulesStageDeps {
 export interface RulesStage {
   /** The stage's panel content. */
   readonly element: HTMLElement;
-  /** The stage's controls in its header: „Oryginalne nazwy”; null while it reads no rules. */
-  readonly head: HTMLElement | null;
+  /** The stage's controls in its header: „Oryginalne nazwy”. */
+  readonly head: HTMLElement;
   /** Read the map's problems: a rule's warnings. */
   showProblems(rows: Problems): void;
   /** Open rule `id` of the main map, shown in the list, the keyboard on `line` of it when given; any
@@ -134,31 +134,10 @@ export interface RulesStage {
  * The Reguły stage (UI.md "Reguły"): on the left the tabs and the rule list of the main map's script,
  * with search, filters, folders and a bulk selection; on the right what is opened. Every edit is one
  * undo step through `commitScriptEdit`, and the list follows the script the model holds, undo
- * included. A map the editor reads no script of yet says so.
+ * included.
  */
 export function createRulesStage(deps: RulesStageDeps): RulesStage {
-  const { words, model } = deps;
-  if (model === null) {
-    const body = element('div', 'editor-stage__body');
-    body.append(notBuiltCard(words.shell.notBuiltTitle, words.rules.list.unavailable).card);
-    return {
-      element: body,
-      head: null,
-      showProblems: () => {},
-      select: () => {},
-      travelled: () => {},
-      openGroup: () => {},
-      openAddon: () => {},
-      openPopover: () => undefined,
-      left: () => {},
-      dispose: () => {},
-    };
-  }
-  return createRuleWorkspace(deps, model);
-}
-
-function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage {
-  const { words, history } = deps;
+  const { words, history, model } = deps;
   const list = words.rules.list;
   const tag = bcp47Tag();
   const counted = (forms: typeof list.rules, count: number): string =>

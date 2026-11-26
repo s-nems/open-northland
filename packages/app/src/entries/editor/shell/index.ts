@@ -3,14 +3,12 @@ import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
-import { findMapSource } from '../../../content/map-source/index.js';
-import { localizedMapText } from '../../../game/map/strings.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
-import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
 import type { Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
@@ -73,8 +71,8 @@ export interface EditorShellDeps {
   readonly cellColours: Uint32Array | null;
   readonly camera: CameraController;
   readonly history: History;
-  /** The map's documents open for editing; null while the editor opens no documents of the map. */
-  readonly model: MapModel | null;
+  /** The map's documents open for editing, which every stage edits and the view draws. */
+  readonly model: MapModel;
   /** What a rule's sentence names from the content and the game's catalogues. */
   readonly ruleContent: ContentNames;
   /** What the add-on forms offer from the content. */
@@ -291,7 +289,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
     players: { body: players.element },
-    rules: { body: rules.element, ...(rules.head === null ? {} : { head: rules.head }) },
+    rules: { body: rules.element, head: rules.head },
     texts: { body: texts.element },
     check: { body: check.element },
   });
@@ -475,19 +473,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const { model } = deps;
   const showMapName = (meta: MetaDocument): void =>
     top.setMapName(shownMapText(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId));
-  const unlistenName =
-    model === null
-      ? () => {}
-      : model.listen((change) => {
-          if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
-        });
-  if (model === null) {
-    void findMapSource(deps.mapId).then((source) => {
-      const name = localizedMapText(source?.entry.name, mapTextLanguage(currentLocale()));
-      top.setMapName(name ?? deps.mapId);
-    });
-    top.setMapName(deps.mapId);
-  } else showMapName(model.meta);
+  const unlistenName = model.listen((change) => {
+    if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
+  });
+  showMapName(model.meta);
   openStage(OPENING_STAGE);
 
   let shownCamera: Camera | null = null;

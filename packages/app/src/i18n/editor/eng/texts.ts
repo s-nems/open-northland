@@ -7,8 +7,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const texts = {
   name: 'Texts and files',
   summary: 'What the player reads, sees and hears.',
-  unavailable:
-    "The editor does not read this map's texts yet: that part is still being built. You can already look at the map.",
   /** Search finds an info line by this too (GLOSSARY.md „Wiersz informacji”). */
   infoLineAlias: 'on-screen text',
   /** Undo steps, in words that complete "Undo: …". */

@@ -61,8 +61,8 @@ type TextsTab = (typeof TEXTS_TABS)[number];
 
 export interface TextsStageDeps {
   readonly words: EditorMessages;
-  /** The open map; null while the editor reads no documents of a map it opens. */
-  readonly model: MapModel | null;
+  /** The open map. */
+  readonly model: MapModel;
   readonly history: History;
   /** The editor's frame, which a popover keeps inside. */
   readonly frame: () => HTMLElement;
@@ -120,30 +120,10 @@ export interface TextsStage {
 /**
  * The Teksty i pliki stage (UI.md "Teksty i pliki"): the language bar over the tabs „Mapa”, „Teksty
  * reguł”, „Odprawy” and „Pliki”. Every edit is one undo step through the texts model, and the stage
- * follows the documents the model holds, an undo included. A map the editor reads no documents of yet
- * says so.
+ * follows the documents the model holds, an undo included.
  */
 export function createTextsStage(deps: TextsStageDeps): TextsStage {
-  const { words, model } = deps;
-  if (model === null) {
-    const body = element('div', 'editor-stage__body');
-    body.append(notBuiltCard(words.shell.notBuiltTitle, words.texts.unavailable).card);
-    return {
-      element: body,
-      openPopover: () => undefined,
-      returned: () => {},
-      travelled: () => {},
-      left: () => {},
-      openPage: () => {},
-      openText: () => {},
-      dispose: () => deps.uploads.dispose(),
-    };
-  }
-  return createTextsWorkspace(deps, model);
-}
-
-function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage {
-  const { words, history } = deps;
+  const { words, history, model } = deps;
   const own = words.texts;
   const table = own.table;
   const tag = bcp47Tag();
