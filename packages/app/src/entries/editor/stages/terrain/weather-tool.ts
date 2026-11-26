@@ -15,7 +15,7 @@ import type { Tile } from '../../../../view/picking.js';
 import { joinedRange, NODE_STEP_X, type NodeRange } from '../../layers/range.js';
 import { createWeatherInput } from './weather-input.js';
 import type { NodeRect, WeatherOutlineView } from './weather-outline.js';
-import { createWeatherPanel, weatherAreaText } from './weather-panel.js';
+import { createWeatherPanel, weatherAreaLabel } from './weather-panel.js';
 
 /** How far from an edge of the selected area, in screen px, the pointer takes it. An editor design
  *  value. */
@@ -128,7 +128,7 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
         ? {
             areas: list.map((area, index) => ({
               rect: rectOf(area),
-              label: weatherAreaText(words, area),
+              label: weatherAreaLabel(words, area),
               lit: index === selected,
             })),
             drag,

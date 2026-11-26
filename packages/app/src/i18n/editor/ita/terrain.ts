@@ -144,8 +144,9 @@ export const terrain = {
     removeRoad: 'toglie la strada',
     roadWidth: 'larghezza della strada',
     onArea: "su un'area: la seleziona",
-    deselect: "deseleziona l'area",
     noTintHere: 'questa casella non ha tinta',
+    rightButton: 'Destro',
+    cancels: 'annulla',
   },
   unpaintable: 'Nessuno strumento dipinge «{ground}», quindi non è stato preso nulla.',
   heightExact: 'Altezza come numero',
@@ -187,6 +188,8 @@ export const terrain = {
       purple: 'violacea',
       pink: 'rosata',
     },
+    nothingTinted:
+      'Non è cambiato nulla: le caselle hanno già questa tinta oppure sono acqua, che «Solo terra» salta.',
   },
   road: {
     mode: 'Pennello',
@@ -224,6 +227,7 @@ export const terrain = {
     removeLabel: "Togli l'area meteo: {area}",
     note: 'Con questo meteo la mappa inizia la partita. Le aree possono sovrapporsi. Il meteo che cambia durante la partita lo imposta la regola «imposta il meteo nel quadrato».',
     dragCancelled: 'Trascinamento annullato: nessuna area è cambiata.',
+    label: '{kind} {density}',
   },
   steps: {
     ground: 'pittura del suolo ({ground})',

@@ -577,6 +577,13 @@ describe('the Terrain stage', () => {
       expect(lit(view)).toEqual(['true', 'false']);
     });
 
+    it('removes a focused area with Delete', async () => {
+      const { view, model } = await withAreas([area(2, 2, 4, 4), area(8, 2, 10, 4)]);
+      const row = view.element.querySelectorAll<HTMLElement>('.editor-weather__area')[1];
+      row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      expect(model.main.script.start.weather).toEqual([area(2, 2, 4, 4)]);
+    });
+
     it('waits through a pan the camera takes in the middle of a drag, and draws the whole area', async () => {
       const { model, atNode } = await withAreas([]);
       atNode('pointerdown', 2, 2);
@@ -603,5 +610,17 @@ describe('the Terrain stage', () => {
     view.element.querySelector<HTMLElement>('.editor-tints__none')?.click();
     view.hover({ col: 8, row: 8 });
     expect(seen.mouse?.left).toBe('to pole nie ma barwy');
+  });
+
+  it('says when a stroke under „Tylko ląd” tinted nothing', async () => {
+    const { view, key, click, seen } = await stage();
+    key('c');
+    view.element.querySelector<HTMLElement>('.editor-terrain__row .on-switch')?.click();
+    key('[');
+    // A brush of one vertex on the pond's vertex, of the cell (9, 9).
+    click(9, 9);
+    expect(seen.said).toEqual([
+      'Nic się nie zmieniło: pola mają już tę barwę albo to woda, którą „Tylko ląd” omija.',
+    ]);
   });
 });

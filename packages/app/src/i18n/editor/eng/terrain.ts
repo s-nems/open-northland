@@ -142,8 +142,9 @@ export const terrain = {
     removeRoad: 'removes the road',
     roadWidth: 'road width',
     onArea: 'on an area: selects it',
-    deselect: 'lets the area go',
     noTintHere: 'this field has no tint',
+    rightButton: 'Right',
+    cancels: 'cancels',
   },
   unpaintable: 'No tool paints "{ground}", so nothing was picked.',
   heightExact: 'Height as a number',
@@ -184,6 +185,8 @@ export const terrain = {
       purple: 'purplish',
       pink: 'pinkish',
     },
+    nothingTinted:
+      'Nothing changed: the fields already hold this tint, or they are water, which "Land only" leaves.',
   },
   road: {
     mode: 'Brush',
@@ -220,6 +223,7 @@ export const terrain = {
     removeLabel: 'Remove the weather area: {area}',
     note: 'The map starts the game with this weather. Areas may overlap. Weather that changes during the game is set by the rule "set the weather in square".',
     dragCancelled: 'Drag cancelled: no area changed.',
+    label: '{kind} {density}',
   },
   steps: {
     ground: 'painting ground ({ground})',

@@ -7,6 +7,7 @@ import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { createSlider } from './slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 
+const DELETE_KEY = 'Delete';
 /** The fraction digits a stored density keeps on screen, as „Natężenie” counts it. */
 const DENSITY_DIGITS = 2;
 
@@ -15,6 +16,11 @@ function densityText(stored: number): string {
   return new Intl.NumberFormat(bcp47Tag(), { maximumFractionDigits: DENSITY_DIGITS }).format(
     stored / DENSITY_STEP,
   );
+}
+
+/** An area as its frame on the map names it: its kind and its density as „Natężenie” counts it. */
+export function weatherAreaLabel(words: EditorMessages['terrain']['weather'], area: WeatherArea): string {
+  return formatMessage(words.label, { kind: words.kinds[area.weather], density: densityText(area.density) });
 }
 
 /** An area as its row names it: its kind, its density as „Natężenie” counts it and its corners. */
@@ -102,6 +108,12 @@ export function createWeatherPanel(
         write(pick, text);
         setAttribute(pick, 'aria-pressed', String(index === selected));
         pick.addEventListener('click', () => events.select(index));
+        // Delete on a row removes its area, as its „Usuń” does.
+        row.addEventListener('keydown', (event) => {
+          if (event.key !== DELETE_KEY) return;
+          event.preventDefault();
+          events.remove(index);
+        });
         const remove = button('on-button');
         remove.dataset.remove = '';
         write(remove, own.remove);

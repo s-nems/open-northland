@@ -144,8 +144,9 @@ export const terrain = {
     removeRoad: 'usuwa drogę',
     roadWidth: 'szerokość drogi',
     onArea: 'na obszarze: zaznacza go',
-    deselect: 'odznacza obszar',
     noTintHere: 'to pole nie ma barwy',
+    rightButton: 'Prawy',
+    cancels: 'anuluje',
   },
   unpaintable: 'Podłoża „{ground}” nie maluje żadne narzędzie, więc nic nie pobrano.',
   heightExact: 'Wysokość jako liczba',
@@ -186,6 +187,7 @@ export const terrain = {
       purple: 'fioletowa',
       pink: 'różowawa',
     },
+    nothingTinted: 'Nic się nie zmieniło: pola mają już tę barwę albo to woda, którą „Tylko ląd” omija.',
   },
   road: {
     mode: 'Pędzel',
@@ -222,6 +224,7 @@ export const terrain = {
     removeLabel: 'Usuń obszar pogody: {area}',
     note: 'Z tą pogodą mapa zaczyna grę. Obszary mogą na siebie zachodzić. Pogodę, która zmienia się w trakcie gry, ustawia reguła „ustaw pogodę w kwadracie”.',
     dragCancelled: 'Przeciąganie anulowane: żaden obszar się nie zmienił.',
+    label: '{kind} {density}',
   },
   steps: {
     ground: 'malowanie podłoża ({ground})',

@@ -144,8 +144,9 @@ export const terrain = {
     removeRoad: 'entfernt die Straße',
     roadWidth: 'Straßenbreite',
     onArea: 'auf einem Gebiet: wählt es',
-    deselect: 'hebt die Auswahl auf',
     noTintHere: 'dieses Feld hat keine Tönung',
+    rightButton: 'Rechts',
+    cancels: 'bricht ab',
   },
   unpaintable: 'Kein Werkzeug malt „{ground}“, also wurde nichts übernommen.',
   heightExact: 'Höhe als Zahl',
@@ -187,6 +188,8 @@ export const terrain = {
       purple: 'violett',
       pink: 'rosa',
     },
+    nothingTinted:
+      'Nichts hat sich geändert: Die Felder haben diese Tönung schon, oder es ist Wasser, das „Nur Land“ auslässt.',
   },
   road: {
     mode: 'Pinsel',
@@ -224,6 +227,7 @@ export const terrain = {
     removeLabel: 'Wettergebiet entfernen: {area}',
     note: 'Mit diesem Wetter beginnt die Karte das Spiel. Gebiete dürfen sich überlappen. Wetter, das sich im Spiel ändert, setzt die Regel „setze das Wetter im Quadrat“.',
     dragCancelled: 'Ziehen abgebrochen: Kein Gebiet hat sich geändert.',
+    label: '{kind} {density}',
   },
   steps: {
     ground: 'Malen von Untergrund ({ground})',

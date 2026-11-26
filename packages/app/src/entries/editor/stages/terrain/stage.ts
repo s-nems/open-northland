@@ -124,6 +124,7 @@ export interface TerrainStage {
 
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
+const ENTER_KEY = 'Enter';
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
@@ -149,8 +150,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   let footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
   /** The nodes the model changed since the stage last looked, which an undo brings into view. */
   let changed: NodeRange | null = null;
+  /** Whether the stroke in progress changed a tint. */
+  let tintedSome = false;
   const stopListening = model.listen((change) => {
     if (change.subMap !== null) return;
+    if (change.kind === 'cells' && change.lane === 'tints') tintedSome = true;
     if (change.kind === 'cells') {
       const { minCol, maxCol, minRow, maxRow } = change.box;
       const nodes = { x0: 2 * minCol, x1: 2 * maxCol + 1, y0: 2 * minRow, y1: 2 * maxRow };
@@ -285,13 +289,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const syncShapeKeys = walkStripWithArrows(shape.element);
   const brushBox = element('div', 'editor-terrain__section');
   brushBox.append(size.element, row(words.shape, shape.element));
-  const protect = createSwitch(words.protect, words.protectTip, (next) => choose({ protect: next }));
+  // A switch takes Enter: Space grabs the map.
+  const switchTip = (tip: string): string => formatMessage(words.toolTip, { tip, key: ENTER_KEY });
+  const protect = createSwitch(words.protect, switchTip(words.protectTip), (next) =>
+    choose({ protect: next }),
+  );
   const protectRow = row(words.protect, protect.element);
-  const landOnly = createSwitch(words.tint.landOnly, words.tint.landOnlyTip, (next) =>
+  const landOnly = createSwitch(words.tint.landOnly, switchTip(words.tint.landOnlyTip), (next) =>
     choose({ landOnly: next }),
   );
   const landOnlyRow = row(words.tint.landOnly, landOnly.element);
-  setTip(landOnlyRow, words.tint.landOnlyTip);
+  setTip(landOnlyRow, switchTip(words.tint.landOnlyTip));
 
   const weather = createWeatherTool({
     words,
@@ -338,8 +346,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       };
     if (tool === 'weather') {
       const onArea: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.onArea };
-      const deselect: ToolHint = { inputs: [{ key: ESC_KEY }], does: words.mouse.deselect };
-      return { left: words.tools.weather.mouse, keys: [onArea, deselect] };
+      const cancel: ToolHint = {
+        inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }],
+        does: words.mouse.cancels,
+      };
+      return { left: words.tools.weather.mouse, keys: [onArea, cancel] };
     }
     const picks = TOOL_PICKS[tool];
     const pick: ToolHint = {
@@ -463,6 +474,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const beginStroke = (): OpenStroke => {
     unsay?.();
     unsay = null;
+    tintedSome = false;
     const { tool } = options;
     if (tool === 'road') {
       const stroke = beginRoadStroke(model, history, rules, options.road, strokeName(options, 'road', words));
@@ -534,8 +546,9 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       changed = null;
       const ended = road;
       road = null;
-      if (state === 'cancelled') deps.say(words.strokeCancelled);
+      if (state === 'cancelled') say(words.strokeCancelled);
       else if (ended !== null) sayRoadLeft(ended);
+      else if (options.tool === 'tint' && options.landOnly && !tintedSome) say(words.tint.nothingTinted);
       show();
     },
   });

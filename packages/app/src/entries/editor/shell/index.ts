@@ -728,7 +728,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         status.setZoom(scale);
         viewBar.setZoom(scale);
         brushOutline.setScale(scale);
-        weatherOutline.setScale(scale);
+        weatherOutline.frame(shown, scale);
       }
       roadMarks.frame(camera.uncoveredView(), camera.camera().scale ?? 1);
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {

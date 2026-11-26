@@ -143,8 +143,9 @@ export const terrain = {
     removeRoad: '移除道路',
     roadWidth: '道路宽度',
     onArea: '在区域上：选中它',
-    deselect: '取消选中区域',
     noTintHere: '此格没有色调',
+    rightButton: '右键',
+    cancels: '取消',
   },
   unpaintable: '没有工具能绘制“{ground}”，所以未拾取任何内容。',
   heightExact: '高度数值',
@@ -184,6 +185,7 @@ export const terrain = {
       purple: '偏紫',
       pink: '偏粉',
     },
+    nothingTinted: '没有任何改变：这些格子已经是此色调，或者是“仅陆地”会跳过的水面。',
   },
   road: {
     mode: '画笔',
@@ -220,6 +222,7 @@ export const terrain = {
     removeLabel: '移除天气区域：{area}',
     note: '地图以此天气开始游戏。区域可以重叠。游戏中变化的天气由规则“设置方形区域的天气”设置。',
     dragCancelled: '已取消拖动：没有区域改变。',
+    label: '{kind} {density}',
   },
   steps: {
     ground: '绘制地面（{ground}）',

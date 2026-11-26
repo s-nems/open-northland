@@ -1,3 +1,4 @@
+import type { Viewport } from '@open-northland/render';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
 import { createTwoToneLine } from '../../layers/lines.js';
@@ -18,7 +19,7 @@ export interface WeatherOutlineView {
 }
 
 /** The look of the outlines, in screen px. Editor design values after the mockup's frames. */
-const AREA_LINE = { light: 0xfff6de, lightHalfPx: 0.75, inkHalfPx: 1.75 };
+const AREA_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
 const LIT_LINE = { light: 0xffe9a8, lightHalfPx: 1.25, inkHalfPx: 2.25 };
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
 const LABEL_PX = 12.5;
@@ -41,8 +42,9 @@ const NODES_PER_CELL = 2;
 export interface WeatherOutline {
   readonly container: Container;
   show(view: WeatherOutlineView | null): void;
-  /** The view's scale, which the line widths and the labels follow. */
-  setScale(scale: number): void;
+  /** The part of the view no bar covers and its scale, which the line widths follow and which keeps a
+   *  frame's name in sight. */
+  frame(view: Viewport, scale: number): void;
   /** The ground was drawn again: the outlines take its lift. */
   groundDrawn(): void;
   dispose(): void;
@@ -63,6 +65,7 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
   const pool: { readonly box: Container; readonly back: Graphics; readonly text: BitmapText }[] = [];
   let shown: WeatherOutlineView | null = null;
   let scale = 1;
+  let seen: Viewport | null = null;
 
   /** The world point of a place in nodes, lifted by the ground at the vertex nearest it. */
   const at = (hx: number, hy: number): readonly [number, number] => {
@@ -115,12 +118,19 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
     const { left, top } = frameOf(rect);
     const [x, y] = at(left, top);
     made.box.visible = true;
-    made.box.position.set(x, y);
     made.box.scale.set(1 / scale);
     made.text.text = text;
     made.text.position.set(LABEL_PAD_X_PX, -made.text.height - LABEL_PAD_Y_PX);
     const w = made.text.width + 2 * LABEL_PAD_X_PX;
     const h = made.text.height + 2 * LABEL_PAD_Y_PX;
+    // A frame larger than the view keeps its name at the view's edge.
+    const right = at(frameOf(rect).right, top)[0];
+    const bottom = at(left, frameOf(rect).bottom)[1];
+    const inside = (value: number, least: number, most: number) => Math.min(Math.max(value, least), most);
+    made.box.position.set(
+      seen === null ? x : inside(x, seen.minX, Math.max(x, Math.min(right, seen.maxX) - w / scale)),
+      seen === null ? y : inside(y, seen.minY + h / scale, Math.max(y, Math.min(bottom, seen.maxY))),
+    );
     made.back.clear().rect(0, -h, w, h).fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA });
     if (gold) made.back.stroke({ color: GOLD, width: 1 });
   };
@@ -162,10 +172,10 @@ export function createWeatherOutline(cells: CellGrid): WeatherOutline {
       shown = view;
       draw();
     },
-    setScale(next) {
-      if (next === scale) return;
+    frame(view, next) {
+      seen = view;
       scale = next;
-      draw();
+      if (shown !== null) draw();
     },
     groundDrawn: () => {
       if (shown !== null) draw();
