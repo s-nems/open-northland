@@ -1,6 +1,12 @@
-import type { GoalLine } from '@open-northland/data/map-format';
+import { type GoalLine, INT32_MAX } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { moveRules, replaceInRules, setRules, shiftTimes } from '../../../src/rules/script/bulk.js';
+import {
+  moveRules,
+  replaceInRules,
+  setRules,
+  shiftedTimes,
+  shiftTimes,
+} from '../../../src/rules/script/bulk.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -101,6 +107,13 @@ describe('bulk edits', () => {
     }));
     expect(shiftTimes(interval, ['r3'], 60).paceChanged).toEqual(['r3']);
     expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
+    // The two times of r1 and r5's time; neither r3's pause nor a time left unset counts.
+    expect(shiftedTimes(script, ['r1', 'r3', 'r5'])).toBe(3);
+    const unset = withRule(script, 'r2', (rule) => ({
+      ...rule,
+      conditions: [{ op: 'TimeGone', seconds: null }],
+    }));
+    expect(shiftedTimes(unset, ['r2'])).toBe(0);
   });
 
   it('shifts the last time of a repeating rule that needs any one condition, where it paces nothing', () => {
@@ -121,5 +134,14 @@ describe('bulk edits', () => {
     expect(edit.refused).toBe('outOfRange');
     expect(edit.script).toBe(edit.base);
     expect(shiftTimes(rulesScript(), ['r5'], -600).refused).toBeNull();
+  });
+
+  it('refuses a shift past the longest time a line holds, as a script from another player may hold it', () => {
+    const longest = withRule(rulesScript(), 'r5', (rule) => ({
+      ...rule,
+      conditions: [time(INT32_MAX), ...rule.conditions.slice(1)],
+    }));
+    expect(shiftTimes(longest, ['r5'], 1).refused).toBe('outOfRange');
+    expect(ruleOf(shiftTimes(longest, ['r5'], -1).script, 'r5').conditions[0]).toEqual(time(INT32_MAX - 1));
   });
 });

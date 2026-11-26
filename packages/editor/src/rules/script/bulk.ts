@@ -7,6 +7,7 @@ import {
   MAX_LONG_LIST_ENTRIES,
   type Place,
   RESULT_FIELDS,
+  type Rule,
   type RuleId,
   type ScriptDocument,
   Seat,
@@ -146,9 +147,34 @@ export type ShiftedTimes = ScriptEdit & {
   readonly paceChanged: readonly RuleId[];
 };
 
+type Condition = Rule['conditions'][number];
+/** A time condition that holds a time. */
+type TimedCondition = Extract<Condition, { readonly op: 'TimeGone' | 'RandomTimeGone' }> & {
+  readonly seconds: number;
+};
+const isTimed = (line: Condition): line is TimedCondition =>
+  (line.op === 'TimeGone' || line.op === 'RandomTimeGone') && line.seconds !== null;
+
+/** The indexes of the conditions of `rule` a shift moves: every time condition that holds a time, but
+ *  the pause of a repeating rule, which paces the rule and marks no moment of the match. */
+function shiftedLines(rule: Rule): ReadonlySet<number> {
+  const { pause } = pausable(rule) ? repeatTimes(rule) : { pause: undefined };
+  const moved = new Set<number>();
+  for (const [at, line] of rule.conditions.entries()) if (isTimed(line) && at !== pause) moved.add(at);
+  return moved;
+}
+
+/** How many time conditions of rules `ids` a shift moves. */
+export function shiftedTimes(script: ScriptDocument, ids: readonly RuleId[]): number {
+  const chosen: ReadonlySet<RuleId> = new Set(ids);
+  return script.folders
+    .flatMap((folder) => folder.rules.filter((rule) => chosen.has(rule.id)))
+    .reduce((count, rule) => count + shiftedLines(rule).size, 0);
+}
+
 /**
  * Every time condition of rules `ids` later by `seconds`, or earlier for a negative amount, all of them
- * or none. The pause of a repeating rule stays: it paces the rule and marks no moment of the match.
+ * or none. The pause of a repeating rule stays.
  */
 export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], seconds: number): ShiftedTimes {
   if (!Number.isSafeInteger(seconds)) throw new RangeError(`rules: ${seconds} is no whole number of seconds`);
@@ -156,12 +182,10 @@ export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], secon
   const paceChanged: RuleId[] = [];
   let outOfRange = false;
   const next = withRules(script, ids, (rule) => {
-    const { pause, interval } = pausable(rule)
-      ? repeatTimes(rule)
-      : { pause: undefined, interval: undefined };
+    const moved = shiftedLines(rule);
+    const { interval } = pausable(rule) ? repeatTimes(rule) : { interval: undefined };
     const conditions = rewritten(rule.conditions, (line, at) => {
-      if (line.op !== 'TimeGone' && line.op !== 'RandomTimeGone') return line;
-      if (seconds === 0 || line.seconds === null || at === pause) return line;
+      if (seconds === 0 || !moved.has(at) || !isTimed(line)) return line;
       const shifted = { ...line, seconds: line.seconds + seconds };
       if (!GoalLine.safeParse(shifted).success) outOfRange = true;
       if (at === interval) paceChanged.push(rule.id);

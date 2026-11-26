@@ -119,6 +119,7 @@ export {
   replaceInRules,
   type ShiftedTimes,
   setRules,
+  shiftedTimes,
   shiftTimes,
 } from './script/bulk.js';
 export {
