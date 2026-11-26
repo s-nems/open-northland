@@ -346,7 +346,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-02a | Region rebuild of the ground in render | medium | S2 | `world-renderer.ts` | no | done |
 | M3-02b | Region rebuild of objects and minimap | medium | M3-02a | `world-renderer.ts` | no | done |
 | M3-02c | Typed-array ground mesher and shared terrain shaders | medium | M3-02a | - | no | done |
-| M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | todo |
+| M3-03 | Ground, height and water brushes | medium | M3-01b, M3-02b, M3-02c, M2-05, M2-06, M2-08 | - | no | done |
 | M3-04 | Popraw pole and hand-picked cells | medium | M3-03 | M3-03 files | no | todo |
 | M3-05a | Region select, copy, paste, mirror, half turn | medium | M3-03, M4-01, M5-02b | - | no | todo |
 | M3-05b | Quarter turn and paste between maps | medium | M3-05a | - | no | todo |
@@ -589,116 +589,6 @@ the New Game list at once.
   stored files `meta.assets` lists, by id, so a save of an opened map finds them in the model.
 
 ## M3 Terrain
-
-#### M3-03 Ground, height and water brushes (medium)
-Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
-history.
-- From M0-D2: the „Podłoże” palette is the 22 grounds of UI.md "Teren" under the Polish names of
-  GLOSSARY.md, void last as „Pustka”, the material name in the tooltip and in search; Alt + click on
-  one of the six materials no tool paints picks nothing and says so. The tool grid is six to a row.
-- From M2-06: a stroke is one history group, opened on pointer down and closed in a `finally` on
-  pointer up; the brush command wraps its lane diff in a `Change` that reports the changed box to the
-  bridge (M2-08), since the history does not redraw.
-- Read: UI.md section 3; FORMAT.md "Terrain document".
-- Scope: `packages/app/src/entries/editor/stages/terrain/`, `packages/editor/src/terrain/` commands
-  with the brush constants of UI.md (steps, falloff). Brush outline through the placement overlay
-  (`updatePlacementOverlay`, `world-renderer.ts:848`). Produces the eight Terrain tool icons (one
-  batch). Adds the stroke window to `bench:editor`.
-- From M0-S2: „Podnieś”, „Obniż”, „Wygładź”, „Nierówności” and „Ustaw wysokość” take M3-02a's in-place
-  path, „Podłoże” its block rebuild, and „Woda”, which writes ground and height, the rebuild with the
-  objects moved in place (M3-02b). The renderer's share of a radius-5 stamp on 650 x 650 leaves 3 to
-  7 ms of the 8 ms for the editor's own work per stamp (the material stamp, M3-01a's variants, M3-01b's
-  transitions, M1-04b's brightness and roughness over the box); the stamp window measures them
-  together. The boxes of one frame are joined and each block rebuilt once. Brush size 25 was not
-  measured: as a radius its ground box spans up to nine blocks, and if it misses 8 ms it takes risk 2's middle
-  band. S2's numbers were taken at a load of 8 to 15 on 10 cores; take the stamp and stroke windows
-  on a quiet machine and report them beside S2's.
-- From M3-02a: the five height tools send `'height'`, „Podłoże” and „Woda” send `'ground'` to
-  `updateTerrainRegion`, with one call per frame for the frame's joined boxes; `finishTerrainEdit()`
-  runs in the stroke's `finally`. The renderer's share is in M3-02a's Result line.
-- From M3-02b: the five height tools and „Woda” also move the objects standing on the changed cells,
-  through the bridge's `moveMapObjects` call (M2-08) in the same frame as `updateTerrainRegion`; its cost
-  is in M3-02b's Result line. The shore waves (`setGroundWaves`) bake their lift at load and
-  `GroundWaveLayer` has no move seam: this package gives them a way to follow a „Woda” edit.
-- From M3-02c: the renderer's share of a radius-5 ground stamp, `updateTerrainRegion` alone, medians:
-  1.5 to 1.6 ms at a random place and 2.6 ms on a block corner (four blocks rebuilt), 3.1 ms with the
-  next frame, on 650 x 650; 1.6 ms, 3.1 to 3.2 ms and 3.6 to 3.7 ms on 1000 x 1000. That leaves about
-  5 ms of the 8 ms for the editor's own work on the worst box. The height path is unchanged (0.13 to
-  0.26 ms). Apple M2 Pro, Chromium 158 headless, load 4.6 to 5.6 on 10 cores.
-- Verify: unit tests of the height falloff and of „Wygładź” on a hand-built grid against values written
-  by hand; one test that a stroke is one undo step restoring every lane it changed; the `bench:editor`
-  script's stamp and stroke windows against "Measuring"; preview on a 650 x 650 map; owner review.
-- From M3-01a: build the rules once per content, `groundRules` (3 ms; M3-01b's note has its call). Per
-  stroke: `edit = model.editTerrain(subMap)`, `upkeep = terrainUpkeep(terrain, edit, rules, options)`,
-  `stroke = groundStroke(terrain, edit, rules, upkeep, { material, spread: true })`; per stamp
-  `stroke.paint(cells)` with the cell indexes of the covered vertices, then `edit.flush()`; in the
-  `finally`, `upkeep.settle()` before `edit.finish(step)`. „Podłoże” offers `rules.materials` whose
-  `tool` is `'ground'` (22, void last), „Woda” those of `'water'` (`water shallow`, `water 2x2`); a
-  material of `tool` null is the one Alt + click refuses. The stroke does not check the tool.
-  „Wypełnij podłożem…” and „Zamień podłoże…” are one `paint` with `spread: false`. A height tool
-  calls `upkeep.elevationChanged(box)` after its writes, and „Woda” does both. The editor's share,
-  Node 26 on an Apple M2 Pro at a load of 10 to 14 on 10 cores: a radius-5 stamp (79 vertices) 0.03
-  to 0.05 ms, a radius-16 stamp (797) 0.13 to 0.30 ms, on 650 x 650 and 1000 x 1000 alike; a
-  stroke's end 0.1 to 1.2 ms.
-- From M3-01b: the rules are `groundRules(mapConversionView(ir), ir.gfxPatternTransitions)`, and the
-  upkeep `terrainUpkeep(terrain, edit, rules, { protectHandPicked })`, the option being „Chroń
-  ręcznie poprawione pola” as it stands when the stroke begins. The upkeep bakes the transitions
-  inside `groundChanged`, which `groundStroke.paint` calls each stamp, so „Podłoże”, „Woda” and the
-  fills get them with no further call, and each `edit.flush()` tells the four `transitions*` lanes
-  with the boxes of the values that changed. `paint` also tells the upkeep the cells the brush
-  covered; a height tool calls `upkeep.covered(cells)` itself, with the cells of its stamp, beside
-  `elevationChanged(box)`. A triangle's two layers are compared together with the map before the
-  edit, not before the stamp, and rewritten together: where a later stamp brings the rule's answer
-  back, they take back the values they held, so one
-  edit gives the transitions of one comparison however many stamps or materials it paints. With
-  the protection off a covered cell and its six neighbours lose their `shade` exception at the
-  stamp, which moves the drawn brightness then and not at the stroke's end. The editor's share with
-  transitions, medians of three runs, Node 26 on an Apple M2 Pro at a load of 15 to 25 on 10 cores,
-  650 x 650 and 1000 x 1000 alike: a radius-5 stamp (79 vertices) 0.08 to 0.17 ms, a radius-16
-  stamp (797) 0.40 to 0.81 ms (1.2 ms in one run), the higher figures where every stamp lands on
-  fresh ground; the first stamp of a stroke, which makes the recorder's buffers for the four
-  transition lanes, 0.2 to 0.6 ms at radius 5 and 0.8 to 1.1 ms at radius 16 (2.6 ms in one run);
-  the stroke's end 0.15 to 1.4 ms, and 4 to 9 ms beside road-like roughness exceptions, as M3-01a
-  measured it. The protection off costs nothing a median shows.
-- From M2-03: a stroke is ONE terrain edit and one history group, never an edit a stamp: the lane
-  recorder allocates a lane-length buffer per lane an edit touches, which a stroke pays once.
-  `history.begin(name)` on pointer down, `const edit = model.editTerrain(subMap)`, per stamp the
-  writes and `edit.flush()`; in the stroke's `finally`,
-  `try { const change = edit.finish({ name, stage: 'terrain' }); if (change) history.record(change); } finally { history.end(); }`,
-  since `finish` throws after undoing an edit whose kept values a lane refuses. Measured on 650 x 650
-  and 1000 x 1000 (Node 26, M2 Pro, load 12 to 24): a radius-5 stamp inside a stroke 0.10 ms, the
-  stroke's finish 0.13 and 0.28 ms, its undo and redo 0.01 ms; a radius-5 stamp as an edit of its own
-  0.22 + 0.20 and 0.39 + 0.42 ms, radius 16 0.71 + 0.16 and 0.78 + 0.28 ms (stamp + finish); an undo
-  step keeps 3,190 B at radius 5, 18,158 B at radius 16 and 15,486 B for 30 stamps of radius 5.
-- From M6-04: the shell arms the map for a click (`shell/armed.ts` `MapPick`: banner with „Anuluj”, a
-  drag's size in hexes or nodes, right button and Esc cancel, `frame.setArmed` opens a wide stage's
-  pane at half the frame) and passes the left button's hint to the status bar; a stage reaches it
-  through a narrow interface of its own, as the Rules stage's `RulesMap` (`stages/rules/map-marks.ts`)
-  does. The marks over the sprites are `marks/layer.ts` (`PlaceMark`, `MemberMark`, drawn per change
-  and per view range, screen-sized badges).
-- From M2-08: a brush writes the model and ends its history group, nothing else: no call to the
-  renderer or the bridge. `bindModelToView` (`entries/editor/view/bridge.ts`) writes each flushed lane
-  box into the scene lanes at once and, in a microtask of the same task, redraws the boxes joined in
-  one `updateTerrainRegion` (`'ground'` when a ground or transition lane is among them), then places
-  the objects on the moved ground again, so ground and objects are on the renderer before the next
-  frame. One task is one region redraw: stamp once per frame. The shell's ground layers are drawn
-  again at each redraw; the ground's cell colours, `finishTerrainEdit`, the minimap's rebake and the
-  world's rebuild run when `history.end()` settles the bridge. The legend of „Wysokości” keeps the
-  range the map opened with, and the shore waves do not follow, as M3-02b says. Measured through the
-  bridge, model writes included, from a stamp to the next task, headless Chromium 159 on an Apple M2
-  Pro at a load of 4 to 6 on 10 cores, medians of 30 stamps in forest: on 650 x 650 a radius-5
-  height stamp 3.1 ms and a radius-16 one 11.1 ms, a radius-5 ground stamp 3.7 ms and a radius-16 one
-  6.0 ms; on `magiczny_las` 4.6, 22.3, 4.0 and 7.7 ms. A stamp places again every object whose walk
-  footprint can lie on the changed ground, up to the content's widest footprint from its node
-  (`walkFootprintReach`), which is most of a small stamp's cost in forest. A stroke's end costs the main thread 28 to 33 ms
-  on 650 x 650 (56 to 90 ms on 1000 x 1000, taken before the object loader kept its types): the
-  minimap's scene and the buildings' tone are made over every cell. The world drawn after a terrain
-  stroke arrives 1.7 to 2.1 s later on 650 x 650 and 0.4 s on `magiczny_las`; until then the hex
-  layers and the units stand as before the stroke.
-- From M2-09: `mountEditorShell` gets `model: MapModel`, never null; the stage takes `deps.model` and
-  `deps.history` as the other stages do, with no new field. Its part of the live pass is
-  `scripts/test-modes/editor/terrain.mjs`, called from `passMap` (`pass.mjs`), with the helpers of
-  `steps.mjs` and `page.mjs`; run `npm run test:editor` on the default maps before the hand-off.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
