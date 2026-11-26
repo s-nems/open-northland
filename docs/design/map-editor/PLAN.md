@@ -555,6 +555,11 @@ Goal: select, copy, paste, move, mirror and half turn a region with its terrain,
   reference into the region is not copied.
 - Verify: unit tests that a mirror twice and a half turn twice give the original region back, and
   that a pasted region's units have fresh ids; preview.
+- From M3-07: a region carries the `tints` cell lane and the `roads` node lane; a road a paste puts on
+  ground the world cannot walk stays in the document unlaid, as M1-10 says. The weather areas are
+  the script's `start.weather`, inline node rectangles edited through `withWeatherArea`,
+  `withWeatherAreaAt` and `withoutWeatherArea` (`@open-northland/editor/terrain`); whether a region
+  takes the areas inside it along is this package's to decide.
 
 #### M3-05b Quarter turn and paste between maps (medium)
 Goal: the quarter turn resamples and says so; the clipboard survives opening another map.
@@ -582,6 +587,10 @@ map of a size up to 1000 x 1000 and one ground.
 - From M6-06a: the siege's points are inline nodes the fit stage holds to the lattice: a resize moves
   them with the map and a crop lists the ones it cuts off.
 - From M6-06b: a placed hero's point (`heroes.placed[n]` `x`, `y`) is one of them too.
+- From M3-07: each weather area of `start.weather` is a rectangle of inline nodes too: a resize moves
+  it with the map, and a crop clips it or lists it when nothing of it is left. `withWeatherAreaAt`
+  refuses corners off the map, so a resize writes its areas after the terrain has its new size. The
+  road's node lane and the tints' cell lane shift with the other lanes.
 
 - From M3-01b: a blank map of one material holds no transition (`NO_OVERLAY` in the four lanes and
   an empty `transitions` dictionary), which is what the rule gives ground of one kind. The rule lays
@@ -627,6 +636,10 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
   above 0): „Nierówności” and „Ustaw wysokość…” move water as land. Add the noise as a kind of
   `HeightTool` (`packages/editor/src/terrain/height-stroke.ts`); `heightFalloff` and `cappedHeight`
   are there, and `ADDING_TOOLS` (`stages/terrain/tools.ts`) decides whether a held pointer repeats.
+- From M3-07: the grid already holds the „Nierówności” tile (`noise` in `TOOL_IDS` and `TOOL_ROWS`, its
+  glyph, the letter N, the words `terrain.tools.noise` with `name` and `tip`), shown dashed as a tool
+  that waits. Building it means adding `noise` to `USABLE_TOOLS`, `BRUSH_TOOLS`, `TOOL_PICKS`
+  (`height`) and `ADDING_TOOLS`, a `mouse` word in the seven catalogues and its kind in `brushToolOf`.
 - Verify: unit tests that a replace changes exactly the vertices of the first ground and reports
   their count, that hand-picked cells stay under „Chroń ręcznie poprawione pola”, and that the same
   seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
