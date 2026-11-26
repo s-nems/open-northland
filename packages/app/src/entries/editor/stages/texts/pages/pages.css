@@ -229,7 +229,11 @@
 }
 
 /* ---------- the preview: the game's mission book in a box of its own size ---------- */
+/* Beside a form longer than the column, as a converted page's paragraphs make it, the preview stays in
+   view while the form scrolls. */
 .on-hud .editor-pages__preview {
+  position: sticky;
+  top: 0;
   flex: 0 1 990px;
   min-width: 0;
 }
