@@ -71,6 +71,7 @@ async function toolOver(
     keys: [] as string[],
     ghosts: [] as (GhostView | null)[],
     took: [] as unknown[],
+    toasts: [] as string[],
     pick: null as MapPick | null,
     putDowns: 0,
   };
@@ -108,7 +109,7 @@ async function toolOver(
     sprite: async () => null,
     labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
     amount: () => null,
-    toast: () => {},
+    toast: (text: string) => seen.toasts.push(text),
     placing: () => ({ ...(placed ?? { entry, level: 4 }), owner: null }),
     took: (taken) => seen.took.push(taken),
     putDown: () => {
@@ -181,6 +182,8 @@ describe('the place tool', () => {
     pick.picked({ col: UNWALKED_COLUMN, row: 1 }, 0, CLICK);
     expect(history.nextUndo).toBeNull();
     pick.hovering?.(FREE_NODE, false);
+    // The ghost marks the node of the second animal beside its own.
+    expect(seen.ghosts.at(-1)?.others).toHaveLength(1);
     pick.picked(FREE_NODE, 0, CLICK);
     const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
     expect(deer.map((unit) => [unit.hx, unit.hy])[0]).toEqual([FREE_NODE.col, FREE_NODE.row]);
@@ -195,6 +198,17 @@ describe('the place tool', () => {
       { thing: 'shoal', count: 4 },
       { thing: 'herd', species: 'deers' },
     ]);
+  });
+
+  it('says at the pointer and after placing how many of a herd fit where fewer do', async () => {
+    const { model, pick, seen } = await armedTool({ entry: DEER, level: 20 });
+    pick.hovering?.(FREE_NODE, false);
+    const fits = (seen.ghosts.at(-1)?.others.length ?? 0) + 1;
+    expect(fits).toBeLessThan(20);
+    expect(seen.ghosts.at(-1)?.amount?.text).toBe(`${fits} z 20`);
+    pick.picked(FREE_NODE, 0, CLICK);
+    expect(model.main.script.units.filter((unit) => unit.kind === 'animal')).toHaveLength(fits);
+    expect(seen.toasts.at(-1)).toBe(`Zmieściło się ${fits} z 20 zwierząt: wokół nie ma więcej wolnej ziemi.`);
   });
 
   it('places a shoal on water, and refuses one on land, on a shoal and past the 500th', async () => {

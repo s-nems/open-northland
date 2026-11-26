@@ -58,6 +58,8 @@ export const objects = {
   onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man nicht setzt.',
   catalogue: 'Objekte zum Setzen',
   shoal: 'Fischschwarm',
+  herdFits: '{placed} von {asked}',
+  herdPartial: 'Nur {placed} von {asked} Tieren passen hin: ringsum ist kein freier Boden mehr.',
   find: {
     label: 'Auf der Karte finden…',
     whole: 'Eine ganze Kategorie',

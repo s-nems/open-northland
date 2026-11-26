@@ -58,6 +58,8 @@ export const objects = {
   onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
   shoal: 'Banco di pesci',
+  herdFits: '{placed} di {asked}',
+  herdPartial: 'Ci stanno solo {placed} animali su {asked}: intorno non c’è altro terreno libero.',
   find: {
     label: 'Trova sulla mappa…',
     whole: 'Un’intera categoria',

@@ -56,6 +56,8 @@ export const objects = {
   onlyHidden: 'Only hidden graphics match “{query}”, the kind an author does not place.',
   catalogue: 'Objects to place',
   shoal: 'Fish shoal',
+  herdFits: '{placed} of {asked}',
+  herdPartial: 'Only {placed} of {asked} animals fit: there is no more free ground around.',
   find: {
     label: 'Find on the map…',
     whole: 'A whole category',

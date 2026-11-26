@@ -9,14 +9,16 @@ import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
 
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
- *  kind that draws no sprite), its node, the ring of its owner's colour, the amount a deposit will hold
- *  with its resource's tint, and why a click there places nothing (null where it places). */
+ *  kind that draws no sprite), its node, the other nodes a herd takes, the ring of its owner's colour, the
+ *  amount a deposit, a shoal or a herd will hold with its tint, and why a click there places nothing (null
+ *  where it places). */
 export interface GhostView {
   readonly sprite: MapObjectSprite | null;
   readonly hx: number;
   readonly hy: number;
+  readonly others: readonly { readonly hx: number; readonly hy: number }[];
   readonly ring: number | null;
-  readonly amount: { readonly value: number; readonly tint: number } | null;
+  readonly amount: { readonly text: string; readonly tint: number } | null;
   readonly refusal: string | null;
 }
 
@@ -75,6 +77,8 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     .fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA })
     .stroke({ color: RING_INK, width: MARKER_OUTLINE });
   const digit = amountNumber();
+  /** A herd's other nodes, each on its diamond as the ghost's own. */
+  const others = new Graphics();
   const badge = new Container();
   const cross = new Graphics();
   const back = new Graphics();
@@ -84,12 +88,13 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   });
   label.anchor.set(HALF, 0);
   badge.addChild(cross, back, label);
-  container.addChild(marker, ring, body, digit, badge);
+  container.addChild(others, marker, ring, body, digit, badge);
   /** The sprite the body's texture was drawn from, and the refusal the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
   let said: string | null = null;
-  /** The owner colour the ring was drawn in, null for none. */
+  /** The owner colour the ring was drawn in, null for none, and the other nodes drawn, by node. */
   let ringed: number | null = null;
+  let othersDrawn = '';
   let scale = 1;
   let view: Viewport | null = null;
 
@@ -135,6 +140,32 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       .stroke({ color: colour, width: RING_WIDTH });
   };
 
+  /** A herd's other nodes about the ghost's own at `(x, y)`, drawn again only when they change. */
+  const drawOthers = (view: GhostView, x: number, y: number): void => {
+    const key = view.others.map(({ hx, hy }) => `${hx},${hy}`).join(';');
+    if (key === othersDrawn) return;
+    othersDrawn = key;
+    others.clear();
+    for (const { hx, hy } of view.others) {
+      const at = halfCellToScreen(hx, hy);
+      const dx = at.x - x;
+      const dy = at.y - elevation.liftAtNode(hx, hy) - y;
+      others.poly([
+        dx,
+        dy - MARKER_HALF.y,
+        dx + MARKER_HALF.x,
+        dy,
+        dx,
+        dy + MARKER_HALF.y,
+        dx - MARKER_HALF.x,
+        dy,
+      ]);
+    }
+    if (view.others.length > 0)
+      others
+        .fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA })
+        .stroke({ color: RING_INK, width: MARKER_OUTLINE });
+  };
   /** The badge and the digit keep their screen size, and the reason stays inside the view. */
   const fit = (): void => {
     badge.scale.set(1 / scale);
@@ -160,11 +191,13 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       drawBadge(view.refusal);
       digit.visible = view.amount !== null;
       if (view.amount !== null) {
-        if (digit.text !== String(view.amount.value)) digit.text = String(view.amount.value);
+        if (digit.text !== view.amount.text) digit.text = view.amount.text;
         digit.tint = view.amount.tint;
       }
       const at = halfCellToScreen(view.hx, view.hy);
-      container.position.set(at.x, at.y - elevation.liftAtNode(view.hx, view.hy));
+      const y = at.y - elevation.liftAtNode(view.hx, view.hy);
+      container.position.set(at.x, y);
+      drawOthers(view, at.x, y);
       fit();
     },
     frame(next, nextScale) {

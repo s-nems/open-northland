@@ -58,6 +58,8 @@ export const objects = {
   onlyHidden: 'Do „{query}” pasują tylko ukryte grafiki, których autor zwykle nie stawia.',
   catalogue: 'Obiekty do postawienia',
   shoal: 'Ławica ryb',
+  herdFits: '{placed} z {asked}',
+  herdPartial: 'Zmieściło się {placed} z {asked} zwierząt: wokół nie ma więcej wolnej ziemi.',
   find: {
     label: 'Znajdź na mapie…',
     whole: 'Cały rodzaj',

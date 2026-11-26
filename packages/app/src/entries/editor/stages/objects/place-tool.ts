@@ -21,6 +21,7 @@ import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { MapPress } from '../../shell/armed.js';
 import type { ToolHint } from '../../shell/mouse-line.js';
+import { PLAIN_TINT } from './amounts.js';
 import type { CatalogueEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 import type { ObjectsMap } from './map.js';
@@ -191,18 +192,27 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
     tellMouse(altHeld ? words.mouse.takes : (refusedText ?? placesText));
     const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
-    map.ghost(
-      overPlaced || altHeld
-        ? null
-        : {
-            sprite: sprite?.key === key ? sprite.sprite : null,
-            hx: at.col,
-            hy: at.row,
-            ring: placing.owner === null ? null : map.ownerColour(placing.owner),
-            amount: deps.amount(placing),
-            refusal: reason,
-          },
-    );
+    if (overPlaced || altHeld) {
+      map.ghost(null);
+      return;
+    }
+    // A herd shows each node an animal takes, and how many of the herd fit where fewer do.
+    const herd = entry.thing === 'herd' && reason === null ? herdAt(at, placing.level) : [];
+    map.ghost({
+      sprite: sprite?.key === key ? sprite.sprite : null,
+      hx: at.col,
+      hy: at.row,
+      others: herd.slice(1),
+      ring: placing.owner === null ? null : map.ownerColour(placing.owner),
+      amount:
+        herd.length > 0 && herd.length < placing.level
+          ? {
+              text: formatMessage(words.herdFits, { placed: herd.length, asked: placing.level }),
+              tint: PLAIN_TINT,
+            }
+          : deps.amount(placing),
+      refusal: reason,
+    });
   };
   /** Place what `placing` names at `at`; whether it placed anything. */
   const placeAt = (at: Tile, placing: Placing): boolean => {
@@ -216,7 +226,11 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (entry.thing === 'herd') {
       const nodes = herdAt(at, level);
       const name = { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
-      return placeHerd(model, deps.history, null, entry.species, nodes, { name, stage: 'objects' }) === null;
+      const placed =
+        placeHerd(model, deps.history, null, entry.species, nodes, { name, stage: 'objects' }) === null;
+      if (placed && nodes.length < level)
+        deps.toast(formatMessage(words.herdPartial, { placed: nodes.length, asked: level }));
+      return placed;
     }
     const step = {
       name: { key: 'objects.steps.place', params: { kind: entry.label } },

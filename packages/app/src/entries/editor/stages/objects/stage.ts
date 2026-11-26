@@ -243,9 +243,9 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     labelOf: (name) => byName.get(name)?.label ?? name,
     amount: ({ entry, level }) => {
       if (entry.thing !== 'landscape')
-        return { value: level, tint: entry.thing === 'shoal' ? FISH_TINT : PLAIN_TINT };
+        return { text: String(level), tint: entry.thing === 'shoal' ? FISH_TINT : PLAIN_TINT };
       return entry.level.kind === 'amount'
-        ? { value: depositUnits(entry.kind, level), tint: resourceTint(entry.level.goodId) }
+        ? { text: String(depositUnits(entry.kind, level)), tint: resourceTint(entry.level.goodId) }
         : null;
     },
     toast: deps.toast,

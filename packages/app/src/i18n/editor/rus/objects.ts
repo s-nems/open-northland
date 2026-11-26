@@ -58,6 +58,8 @@ export const objects = {
   onlyHidden: 'К «{query}» подходят только скрытые изображения, которые обычно не ставят.',
   catalogue: 'Объекты, которые можно поставить',
   shoal: 'Косяк рыбы',
+  herdFits: '{placed} из {asked}',
+  herdPartial: 'Поместилось только {placed} из {asked} животных: вокруг больше нет свободной земли.',
   find: {
     label: 'Найти на карте…',
     whole: 'Весь вид',

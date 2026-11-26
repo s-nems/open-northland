@@ -45,6 +45,8 @@ export const objects = {
   onlyHidden: '只有作者通常不放置的隱藏圖形與「{query}」相符。',
   catalogue: '可放置的物體',
   shoal: '魚群',
+  herdFits: '{asked} 隻中的 {placed} 隻',
+  herdPartial: '只放下了 {asked} 隻中的 {placed} 隻：周圍沒有更多空地。',
   find: {
     label: '在地圖上尋找…',
     whole: '整個類別',
