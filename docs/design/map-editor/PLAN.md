@@ -1229,6 +1229,11 @@ the New Game list at once.
   canonical write take 51 and 65 ms on 650 x 650, 129 and 109 ms on 1000 x 1000 (Node 26, M2 Pro,
   loaded machine); a save without a changed terrain builds none. Adding or removing a sub-map (M9-04)
   also adds or deletes its files, which the save step does not cover.
+- From M7-03: the bytes of a map's pictures and recordings sit in `model.assetFiles`
+  (`packages/editor/src/model/asset-files.ts`) by the id their hash gives, the opened map's and every
+  upload of the session, whether or not `meta.assets` lists them; `openMapModel(documents, files)`
+  takes the store's `MapFiles.assets`. A save writes the files `meta.assets` lists and the store
+  lacks, and leaves the others.
 
 #### M2-08 Model-to-renderer bridge (medium)
 Goal: an edit to the model reaches the screen without a full reload.
@@ -2159,6 +2164,13 @@ mission book; converted pages kept as they are; page labels unique.
   dialog counts both. The tab
   is `panels.pages` in `stages/texts/stage.ts`, a not-built card under a count of every scope's
   pages; page rows of „Tylko brakujące” lead nowhere yet (`rowLeads`).
+- From M7-03: the picture slot is `stages/texts/files/slot.ts` (pictures only; a recording slot
+  adds „Odtwórz” from `files/media.ts`). An upload goes through `FileSession.upload(files, place)`
+  (`files/session.ts`) with `AssetPlace` of `editor/assets/edit.ts`, today `'list' | 'mapPicture'`:
+  a page's picture or voice is a new place of `addAsset`, which puts the file and its use in one
+  step. `assetUses` already lists page uses, and removing or replacing a file already rewrites
+  layout picture and voice blocks and converted pages; a „Gdzie używany” link opens „Odprawy” without
+  selecting the page (`files/panel.ts` `open`).
 
 #### M7-03 Uploads and assets (medium)
 Goal: PNG pictures and voices converted to Ogg Opus on upload, stored as hashed assets, with the caps
@@ -2210,6 +2222,9 @@ Goal: a joining player receives pictures and voices with the documents, inside t
   preview.
 - From M0-S7: its envelope builder that packs a map's documents with real assets as base64 in the
   JSON and reports the gzip, wire and inflated sizes against the bounds.
+- From M7-03: „Pliki” shows the note `texts.files.room` where the room bar goes (UI.md „Pokój: …
+  po kompresji”); this package replaces it with the envelope's gzip size against the relay limit.
+  The bytes come from `model.assetFiles`.
 
 ## M8 Check and export
 
@@ -2301,6 +2316,8 @@ check with its stable id.
   (the game does not place him), a granted good without an equip slot (the game skips it), a weapon
   upgrade whose goods are not weapons, an add-on naming a seat the map lacks (the forms show it as „nie
   ma na mapie”), and a mode of a map the game does not list.
+- From M7-03: unused files and the map's file budget come from `assetUses` and `assetBudget`
+  (`@open-northland/editor/assets`); their rows land on the tab „Pliki” of Teksty i pliki.
 
 #### M8-05 Zip export and import (medium)
 Goal: one zip with documents, sub-maps and assets; import asks to replace or keep both when the id
@@ -2308,6 +2325,7 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 (`unpackZip`, `packages/map-import/src/archives/zip.ts:126`).
 - Verify: a round-trip test (export, import, byte-equal documents and assets); preview on web and
   desktop.
+- From M7-03: the asset bytes are `model.assetFiles.get(id)` for each `meta.assets` entry.
 
 ## M9 Library, first screen, Zagraj
 
@@ -2425,6 +2443,9 @@ UI.md "First screen, library, dialogs").
   rows changed”, each with its reasons and counts; a script no document holds skips the map with
   the reason (`ScriptRefused`); the dialog's table of reasons can read `ScriptLiftReport` once the
   converter returns it beside the warnings.
+- From M7-03: a picture is fitted to the caps by `convertUpload({ kind: 'picture', … })` in the upload
+  worker (`entries/editor/uploads/serve.ts`, its page side `convert.ts`), which reads the picture's
+  declared size first (`@open-northland/formats/picture-header`).
 
 ## M10 Polish and merge preparation
 
