@@ -42,6 +42,7 @@ export const chsMapCatalogue = {
     webBudget: '浏览器上限：{size}。本地地图需要你自行移除。',
   },
   open: '地图库',
+  copyName: { first: '{name}（副本）', numbered: '{name}（副本 {number}）' },
   tabs: { browse: '浏览', installed: '已安装（{count}）' },
   tabUpdatesTitle: '可用更新：{count}',
   searchPlaceholder: '搜索地图、作者、简介…',

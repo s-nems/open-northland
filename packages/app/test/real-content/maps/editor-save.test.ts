@@ -130,13 +130,14 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         desktopPort: () => null,
         stamp: () => SAVED,
         revision: storeRevision,
+        copyTitle: async (title) => title,
       });
-      expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
+      expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY.id });
 
       const edited = editMap(model);
       const [subMap] = model.meta.subMaps.map(({ id }) => id);
       const subCell = subMap === undefined ? null : raiseSubMap(model, subMap);
-      expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
+      expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY.id });
       expect(library.commits).toHaveLength(2);
       expect([...(library.commits[1] ?? [])].sort()).toEqual(
         [

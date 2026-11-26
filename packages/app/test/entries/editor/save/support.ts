@@ -16,7 +16,12 @@ import {
   type InstalledMapStorage,
 } from '../../../../src/content/map-source/store.js';
 import type { SaveResponse } from '../../../../src/entries/editor/save/protocol.js';
-import { createMapSaver, type MapSaver, type SaveLink } from '../../../../src/entries/editor/save/saver.js';
+import {
+  createMapSaver,
+  type MapSaver,
+  type MapSaverDeps,
+  type SaveLink,
+} from '../../../../src/entries/editor/save/saver.js';
 import { type SavePort, type SaveStore, serveSaves } from '../../../../src/entries/editor/save/serve.js';
 
 export const COPY_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
@@ -108,12 +113,18 @@ export function directLink(
   };
 }
 
-/** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given. */
+/** A saver of `model` over `link`, stamping every save `SAVED`, that follows `history` when given and
+ *  names a copy as `copyTitle` does, by default under the map's own title. */
 export function saverOf(
   model: MapModel,
   stored: boolean,
   connect: () => SaveLink,
-  history?: History,
+  {
+    history,
+    copyTitle = async (title) => title,
+  }: Partial<Pick<MapSaverDeps, 'copyTitle'>> & {
+    readonly history?: History;
+  } = {},
 ): MapSaver {
   return createMapSaver({
     model,
@@ -123,6 +134,7 @@ export function saverOf(
     desktopPort: () => null,
     stamp: () => SAVED,
     revision: storeRevision,
+    copyTitle,
     ...(history === undefined ? {} : { historyState: () => history.state }),
   });
 }

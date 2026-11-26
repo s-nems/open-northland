@@ -45,6 +45,7 @@ export const deMapCatalogue = {
     webBudget: 'Browserlimit: {size}. Lokale Karten entfernst du selbst.',
   },
   open: 'Kartenkatalog',
+  copyName: { first: '{name} (Kopie)', numbered: '{name} (Kopie {number})' },
   tabs: { browse: 'Durchsuchen', installed: 'Installiert ({count})' },
   tabUpdatesTitle: 'Verfügbare Aktualisierungen: {count}',
   searchPlaceholder: 'Karten, Autoren, Beschreibungen suchen…',

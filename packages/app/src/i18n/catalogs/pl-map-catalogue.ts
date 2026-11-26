@@ -43,6 +43,7 @@ export const plMapCatalogue = {
     webBudget: 'Limit przeglądarki: {size}. Lokalne mapy usuwasz samodzielnie.',
   },
   open: 'Katalog map',
+  copyName: { first: '{name} (kopia)', numbered: '{name} (kopia {number})' },
   tabs: { browse: 'Przeglądaj', installed: 'Zainstalowane ({count})' },
   tabUpdatesTitle: 'Dostępne aktualizacje: {count}',
   searchPlaceholder: 'Szukaj map, autorów, opisów…',

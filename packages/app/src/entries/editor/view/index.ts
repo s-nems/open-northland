@@ -6,7 +6,7 @@ import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
-import { loadMapSources } from '../../../content/map-source/index.js';
+import { installedMapStore, loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
@@ -32,6 +32,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { EDITOR_PARAM } from '../param.js';
+import { copyTitle } from '../save/copy-name.js';
 import { loweringRowsOf } from '../save/lowering-rows.js';
 import { copyStamp, type OpenedMap, openMapForEditing, saveStamp } from '../save/open.js';
 import { createMapSaver, workerSaveLink } from '../save/saver.js';
@@ -233,6 +234,17 @@ function mountMapView(
     stamp: saveStamp,
     revision: () => crypto.randomUUID(),
     historyState: () => history.state,
+    // A library the page cannot read leaves the first copy name.
+    copyTitle: async (title) => {
+      const records =
+        (await installedMapStore()
+          ?.list()
+          .catch(() => [])) ?? [];
+      return copyTitle(
+        title,
+        records.flatMap((record) => record.index.name ?? []),
+      );
+    },
   });
   // A copy takes its own address once the library holds it, so a reload opens the copy.
   let addressed = stored;

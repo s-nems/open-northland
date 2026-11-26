@@ -42,7 +42,7 @@ export const save = {
   saveKey: 'Ctrl+S',
   toast: {
     saved: 'Mapa zapisana.',
-    savedCopy: 'Mapa zapisana w „Moich mapach” jako nowa mapa.',
+    savedCopy: 'Mapa zapisana w „Moich mapach” jako „{name}”.',
     failed: 'Nie udało się zapisać mapy. Powód jest pod „Nie zapisano” na górnym pasku.',
   },
   leave: {

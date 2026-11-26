@@ -43,6 +43,8 @@ export const enMapCatalogue = {
     webBudget: 'Browser limit: {size}. You remove local maps yourself.',
   },
   open: 'Map catalogue',
+  /** The title a copy saved from the editor takes, the first unnumbered. */
+  copyName: { first: '{name} (copy)', numbered: '{name} (copy {number})' },
   tabs: { browse: 'Browse', installed: 'Installed ({count})' },
   tabUpdatesTitle: 'Updates available: {count}',
   searchPlaceholder: 'Search maps, authors, descriptions…',

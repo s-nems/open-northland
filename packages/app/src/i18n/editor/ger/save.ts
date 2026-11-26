@@ -44,7 +44,7 @@ export const save = {
   saveKey: 'Strg+S',
   toast: {
     saved: 'Karte gespeichert.',
-    savedCopy: 'Karte als neue Karte in „Meine Karten“ gespeichert.',
+    savedCopy: 'Karte in „Meine Karten“ als „{name}“ gespeichert.',
     failed:
       'Die Karte konnte nicht gespeichert werden. Der Grund steht unter „Nicht gespeichert“ in der oberen Leiste.',
   },

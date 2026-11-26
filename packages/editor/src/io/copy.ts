@@ -17,6 +17,8 @@ export interface CopyStamp {
   readonly made: SaveStamp;
   /** The SHA-256 of the data pack, 64 lowercase hex digits. */
   readonly pack: string;
+  /** The copy's own title; it keeps the map's without one. */
+  readonly title?: MetaDocument['title'];
 }
 
 /** The menu lists an editor map of each kind shows in (FORMAT.md "Meta document"). */
@@ -66,6 +68,7 @@ export function copyAsEditorMap<Scope extends CopiedScope>(
   return {
     meta: {
       ...under(meta),
+      ...(stamp.title === undefined ? {} : { title: stamp.title }),
       identity: { id: stamp.id, revision: 1, created: stamp.made, saved: stamp.made },
       checkedAgainst: { pack: stamp.pack },
       origin: { kind: 'editor', copyOf: meta.identity.id },

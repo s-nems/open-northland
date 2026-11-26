@@ -42,6 +42,7 @@ export const chtMapCatalogue = {
     webBudget: '瀏覽器上限：{size}。本機地圖需由你自行移除。',
   },
   open: '地圖庫',
+  copyName: { first: '{name}（副本）', numbered: '{name}（副本 {number}）' },
   tabs: { browse: '瀏覽', installed: '已安裝（{count}）' },
   tabUpdatesTitle: '有可用更新：{count}',
   searchPlaceholder: '搜尋地圖、作者、說明…',

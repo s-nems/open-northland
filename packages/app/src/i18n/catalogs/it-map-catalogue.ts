@@ -45,6 +45,7 @@ export const itMapCatalogue = {
     webBudget: 'Limite del browser: {size}. Le mappe locali le rimuovi tu.',
   },
   open: 'Catalogo mappe',
+  copyName: { first: '{name} (copia)', numbered: '{name} (copia {number})' },
   tabs: { browse: 'Sfoglia', installed: 'Installate ({count})' },
   tabUpdatesTitle: 'Aggiornamenti disponibili: {count}',
   searchPlaceholder: 'Cerca mappe, autori, descrizioni…',

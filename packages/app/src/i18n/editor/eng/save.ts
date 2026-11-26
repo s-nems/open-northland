@@ -41,7 +41,7 @@ export const save = {
   saveKey: 'Ctrl+S',
   toast: {
     saved: 'Map saved.',
-    savedCopy: 'Map saved in "My maps" as a new map.',
+    savedCopy: 'Map saved in "My maps" as "{name}".',
     failed: 'The map could not be saved. The reason is under "Not saved" on the top bar.',
   },
   leave: {

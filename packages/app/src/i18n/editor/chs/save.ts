@@ -40,7 +40,7 @@ export const save = {
   saveKey: 'Ctrl+S',
   toast: {
     saved: '地图已保存。',
-    savedCopy: '地图已作为新地图保存到“我的地图”。',
+    savedCopy: '地图已保存到“我的地图”，名为“{name}”。',
     failed: '无法保存地图。原因见顶栏的“未保存”。',
   },
   leave: {

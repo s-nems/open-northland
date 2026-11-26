@@ -1,12 +1,14 @@
 import type { CopyStamp } from '@open-northland/editor/io';
+import { localizedMapText } from '../../../game/map/strings.js';
 import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage, messages } from '../../../i18n/index.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver, SaveOutcome } from '../save/saver.js';
 import { openEditorDialog } from './dialog.js';
 import { SHELL_GLYPH } from './glyphs.js';
+import { shownMapText } from './map-text.js';
 import { createPopover, type Popover } from './popover.js';
 import { type SaveAction, type SaveMark, saveCause, saveTime, saveView } from './save-view.js';
 
@@ -63,7 +65,13 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   control.addEventListener('click', () => deps.toggle(popover));
 
   const finish = (outcome: SaveOutcome, wasStored: boolean): boolean => {
-    deps.toast(outcome.saved ? (wasStored ? words.toast.saved : words.toast.savedCopy) : words.toast.failed);
+    if (!outcome.saved) deps.toast(words.toast.failed);
+    else if (wasStored) deps.toast(words.toast.saved);
+    else {
+      // The name the game's lists show the new map under, in the reader's language.
+      const name = localizedMapText(outcome.title, mapTextLanguage(currentLocale())) ?? outcome.mapId;
+      deps.toast(formatMessage(words.toast.savedCopy, { name: shownMapText(name) }));
+    }
     return outcome.saved;
   };
   const save = async (): Promise<boolean> => {

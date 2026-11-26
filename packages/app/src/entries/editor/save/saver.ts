@@ -1,4 +1,4 @@
-import type { AssetId, LoweringRows, MapAssetFile } from '@open-northland/data/map-format';
+import type { AssetId, LoweringRows, MapAssetFile, MetaDocument } from '@open-northland/data/map-format';
 import type { CopyStamp, SaveStamp } from '@open-northland/editor/io';
 import type { MapModel } from '@open-northland/editor/model';
 import { changesOf, postedMap } from './changes.js';
@@ -28,6 +28,8 @@ export interface MapSaverDeps {
   /** The undo history's state (`History.state`): undone back to the one of the last save, the map
    *  reads saved. Without it every change since that save counts. */
   readonly historyState?: () => object;
+  /** The title a copy of a map titled `title` takes in the library. */
+  readonly copyTitle: (title: MetaDocument['title']) => Promise<MetaDocument['title']>;
 }
 
 /** What the top bar's save state shows. */
@@ -35,7 +37,7 @@ export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'failed';
 
 /** How a save ended: written or already there, or refused with the reason. */
 export type SaveOutcome =
-  | { readonly saved: true; readonly mapId: string }
+  | { readonly saved: true; readonly mapId: string; readonly title: MetaDocument['title'] }
   | { readonly saved: false; readonly failure: SaveFailure };
 
 /**
@@ -58,7 +60,8 @@ export interface MapSaver {
   /** Saves the map. A save of the same kind already asked for answers this one too while it carries
    *  the model as it stands; otherwise this one runs after the saves before it. */
   save(): Promise<SaveOutcome>;
-  /** Saves the map as it is open under a new identity and leaves the stored one alone. */
+  /** Saves the map as it is open under a new identity, named as a copy, and leaves the stored one
+   *  alone. A copy the editor opened takes its copy name in the model at its first save. */
   saveCopy(copy: CopyStamp): Promise<SaveOutcome>;
   /** Whether a field holds typing of the map the model has not taken yet. */
   setTyping(typing: boolean): void;
@@ -217,7 +220,17 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
       if (response.wrote || savedAt === null) savedAt = stamp.at;
       failure = null;
     }
-    return { saved: true, mapId: response.mapId };
+    return { saved: true, mapId: response.mapId, title: copy?.title ?? model.meta.title };
+  };
+  /** Whether the open map has its name in the library: a copy takes its copy name at its first save. */
+  let named = deps.stored;
+  /** `copy` under its copy name; for the open copy's first save, its copy name put in the model. */
+  const nameCopy = async (copy: CopyStamp | undefined): Promise<CopyStamp | undefined> => {
+    if (copy !== undefined) return { ...copy, title: await deps.copyTitle(model.meta.title) };
+    named = true;
+    const title = await deps.copyTitle(model.meta.title);
+    model.setMeta({ ...model.meta, title }, ['texts']);
+    return undefined;
   };
   const start = (copy?: CopyStamp): Promise<SaveOutcome> => {
     const kind = copy === undefined ? 'plain' : 'copy';
@@ -225,10 +238,11 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     if (last !== null && (last.at === null || last.at === model.generation)) return last.outcome;
     let at: number | null = null;
     const begin = async (): Promise<SaveOutcome> => {
+      const stamp = copy !== undefined || !named ? await nameCopy(copy) : undefined;
       // A worker started now takes the map as it stands, before the changes are read.
       connected();
       at = model.generation;
-      return run(copy, at, deps.historyState?.());
+      return run(stamp, at, deps.historyState?.());
     };
     const outcome = (asked === 0 ? begin() : queue.then(begin)).finally(() => {
       asked -= 1;

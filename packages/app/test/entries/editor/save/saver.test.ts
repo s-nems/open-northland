@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MapFileSuffix } from '@open-northland/data/map-format';
+import type { MapFileSuffix, MetaDocument } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -16,6 +16,7 @@ import {
   createInstalledMapStore,
   type InstalledMapStorage,
 } from '../../../../src/content/map-source/store.js';
+import { copyTitle } from '../../../../src/entries/editor/save/copy-name.js';
 import type { SaveStore } from '../../../../src/entries/editor/save/serve.js';
 import { desktopMapStoreOver } from '../../../../src/view/platform/desktop-bridge.js';
 import {
@@ -57,7 +58,7 @@ describe('saving the open map into the web library', () => {
     const saver = saverOf(model, false, () => directLink(open));
     expect([saver.status, saver.stored, saver.unsaved, saver.savedAt]).toEqual(['saved', false, false, null]);
 
-    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     expect([saver.status, saver.stored, saver.savedAt]).toEqual(['saved', true, SAVED.at]);
     const [record] = await createInstalledMapStore(storage, { budget: null }).list();
     expect(record).toMatchObject({
@@ -99,9 +100,9 @@ describe('saving the open map into the web library', () => {
     expect(second).not.toBe(first);
     expect(saver.save()).toBe(second);
 
-    expect(await first).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await first).toMatchObject({ saved: true, mapId: COPY_ID });
     expect([saver.status, saver.unsaved]).toEqual(['saving', true]);
-    expect(await second).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await second).toMatchObject({ saved: true, mapId: COPY_ID });
     expect([saver.status, saver.unsaved]).toEqual(['saved', false]);
     expect(commits).toHaveLength(3);
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
@@ -113,9 +114,33 @@ describe('saving the open map into the web library', () => {
     const saver = saverOf(model, false, () => directLink(open));
     const plain = saver.save();
     const copy = saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK });
-    expect(await plain).toEqual({ saved: true, mapId: COPY_ID });
-    expect(await copy).toEqual({ saved: true, mapId: OTHER_ID });
+    expect(await plain).toMatchObject({ saved: true, mapId: COPY_ID });
+    expect(await copy).toMatchObject({ saved: true, mapId: OTHER_ID });
     expect((await storedMap(storage, OTHER_ID)).meta.identity.id).toBe(OTHER_ID);
+  });
+
+  it('names a copy at its first save, and a further copy of the same name with the next number', async () => {
+    const { storage, open } = watchedStorage();
+    const library = createInstalledMapStore(storage, { budget: null });
+    const named = async (title: MetaDocument['title']) =>
+      copyTitle(
+        title,
+        (await library.list()).flatMap((record) => record.index.name ?? []),
+      );
+    const model = copiedModel();
+    const saver = saverOf(model, false, () => directLink(open), { copyTitle: named });
+    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID, title: { pol: 'Dolina (kopia)' } });
+    expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Dolina (kopia)' });
+    retitle(model, 'Dolina (kopia)');
+    await saver.save();
+    expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
+
+    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toMatchObject({
+      title: { pol: 'Dolina (kopia 2)' },
+    });
+    expect((await storedMap(storage, OTHER_ID)).meta.title).toEqual({ pol: 'Dolina (kopia 2)' });
+    expect(model.meta.title).toEqual({ pol: 'Dolina (kopia)' });
   });
 
   it('writes nothing and keeps the revision for an edit undone before the save', async () => {
@@ -126,7 +151,7 @@ describe('saving the open map into the web library', () => {
     raise(model, 77)?.revert();
     expect(saver.unsaved).toBe(true);
 
-    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     expect(commits).toHaveLength(1);
     expect(saver.status).toBe('saved');
     expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(1);
@@ -207,7 +232,7 @@ describe('saving the open map into the web library', () => {
     // The same worker, the same changes: nothing has to be edited again.
     budget = BUDGET;
     const retried = saverOf(model, false, () => directLink(open));
-    expect(await retried.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await retried.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     expect((await storedMap(storage, COPY_ID)).files.size).toBeGreaterThan(0);
   });
 
@@ -269,7 +294,7 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
     expect(saver.unsaved).toBe(true);
 
-    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toEqual({
+    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toMatchObject({
       saved: true,
       mapId: OTHER_ID,
     });
@@ -311,7 +336,7 @@ describe('saving the open map into the web library', () => {
     retitle(stale, 'Moja');
     expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'removed' } });
     expect(await library.list()).toEqual([]);
-    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toEqual({
+    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toMatchObject({
       saved: true,
       mapId: OTHER_ID,
     });
@@ -382,7 +407,7 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(2);
 
     raise(model, 77);
-    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
     expect(links).toHaveLength(2);
     const stored = await storedMap(storage, COPY_ID);
     expect([stored.meta.identity.revision, stored.meta.title]).toEqual([3, { pol: 'Wąwóz' }]);
@@ -432,7 +457,7 @@ describe('saving the open map into the web library', () => {
     const { open } = watchedStorage();
     const model = copiedModel();
     const history = createHistory();
-    const saver = saverOf(model, false, () => directLink(open), history);
+    const saver = saverOf(model, false, () => directLink(open), { history });
     const seen: boolean[] = [];
     saver.listen(() => seen.push(saver.unsaved));
     const edit = (height: number): void => {
@@ -500,7 +525,7 @@ describe('saving the open map into the desktop library', () => {
     try {
       const model = copiedModel();
       const saver = saverOf(model, false, () => directLink(desktop.open));
-      expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+      expect(await saver.save()).toMatchObject({ saved: true, mapId: COPY_ID });
       retitle(model, 'Wąwóz');
       raise(model, 77);
       expect((await saver.save()).saved).toBe(true);
@@ -538,7 +563,7 @@ describe('saving the open map into the desktop library', () => {
       const elsewhere = openMapModel((await storedMap(desktop.storage, COPY_ID)).map);
       const other = saverOf(elsewhere, true, () => directLink(desktop.open));
       retitle(elsewhere, 'Cudza');
-      expect(await other.save()).toEqual({ saved: true, mapId: COPY_ID });
+      expect(await other.save()).toMatchObject({ saved: true, mapId: COPY_ID });
       expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
       expect((await storedMap(desktop.storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
     } finally {

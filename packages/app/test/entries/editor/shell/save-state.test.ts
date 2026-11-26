@@ -43,7 +43,7 @@ function saverIn(state: Partial<SaverState>) {
   const calls = {
     saves: 0,
     copies: 0,
-    next: { saved: true, mapId: MAP_ID } as SaveOutcome,
+    next: { saved: true, mapId: MAP_ID, title: { pol: 'Dolina (kopia)' } } as SaveOutcome,
     /** Whether changes are left unsaved after a save that stored the map. */
     unsavedAfter: false,
   };
@@ -145,7 +145,10 @@ describe('the save state of the top bar', () => {
     expect(first.state.popover.body.textContent).toContain('To kopia mapy z gry.');
     first.state.shortcut();
     await settled();
-    expect([copy.calls.saves, first.toasts]).toEqual([1, ['Mapa zapisana w „Moich mapach” jako nowa mapa.']]);
+    expect([copy.calls.saves, first.toasts]).toEqual([
+      1,
+      ['Mapa zapisana w „Moich mapach” jako „Dolina (kopia)”.'],
+    ]);
   });
 
   it('says a save failed in a toast and keeps the cause under the state', async () => {
@@ -219,7 +222,7 @@ describe('the save state of the top bar', () => {
   it('leaves a removed map only by a save as a new map', async () => {
     const left: string[] = [];
     const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'removed' } });
-    calls.next = { saved: true, mapId: COPY.id };
+    calls.next = { saved: true, mapId: COPY.id, title: { pol: 'Dolina (kopia)' } };
     const { state, press, dialogText } = mounted(saver);
     state.leaveAfterAsking(() => left.push('left'));
     expect(dialogText()).toContain('Zapisaną mapę usunięto');
@@ -243,7 +246,7 @@ describe('the save state of the top bar', () => {
 
   it('opens the new map after a map saved elsewhere was saved as one, and the stored one only after asking', async () => {
     const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'changed' } });
-    calls.next = { saved: true, mapId: COPY.id };
+    calls.next = { saved: true, mapId: COPY.id, title: { pol: 'Dolina (kopia)' } };
     const { state, press, opened, dialogText } = mounted(saver);
     state.popover.toggle();
     press('Wczytaj zapisaną wersję');

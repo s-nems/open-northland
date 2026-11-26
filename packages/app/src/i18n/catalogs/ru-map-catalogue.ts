@@ -43,6 +43,7 @@ export const ruMapCatalogue = {
     webBudget: 'Лимит браузера: {size}. Локальные карты вы удаляете самостоятельно.',
   },
   open: 'Каталог карт',
+  copyName: { first: '{name} (копия)', numbered: '{name} (копия {number})' },
   tabs: { browse: 'Обзор', installed: 'Установленные ({count})' },
   tabUpdatesTitle: 'Доступно обновлений: {count}',
   searchPlaceholder: 'Поиск карт, авторов, описаний…',
