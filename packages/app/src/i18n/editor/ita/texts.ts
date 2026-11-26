@@ -117,7 +117,7 @@ export const texts = {
     paragraphEmpty: 'paragrafo vuoto: qui il giocatore non vede nulla',
     paragraphRefusals: {
       emptyLine:
-        'Un paragrafo non può contenere una riga vuota, perché la pagina lo tiene come un solo paragrafo. Resta il testo di prima.',
+        'Un paragrafo non può contenere una riga vuota, perché la pagina lo tiene come un solo paragrafo. Toglila, oppure premi Esc per tornare al testo di prima.',
     },
     marks: {
       picture: 'Immagine',

@@ -390,7 +390,7 @@
   flex: 0 1 320px;
 }
 /* Why a paragraph did not take a text, on a line of its own under its fields. */
-.on-hud .editor-pages__refusal {
+.on-hud .editor-pages__paragraph .editor-pages__refusal {
   grid-column: 1 / -1;
   margin: 0;
   color: #ffb3a5;

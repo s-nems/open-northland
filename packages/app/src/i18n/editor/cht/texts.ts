@@ -107,7 +107,9 @@ export const texts = {
     paragraphAlone: '{caption}（{inLanguage}）',
     paragraphOnly: '僅{inLanguage}：{inOther}頁面沒有這一段',
     paragraphEmpty: '空段落：玩家在這裡什麼也看不到',
-    paragraphRefusals: { emptyLine: '段落中間不能有空行，因為頁面把它當作一個段落保存。保留原來的文字。' },
+    paragraphRefusals: {
+      emptyLine: '段落中間不能有空行，因為頁面把它當作一個段落保存。請刪除空行，或按 Esc 恢復原來的文字。',
+    },
     marks: {
       picture: '圖片',
       pictureOf: '圖片 {at}/{of}',

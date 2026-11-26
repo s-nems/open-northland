@@ -119,7 +119,7 @@ export const texts = {
     paragraphEmpty: 'pusty akapit: gracz nic tu nie zobaczy',
     paragraphRefusals: {
       emptyLine:
-        'Akapit nie może mieć pustej linii w środku, bo strona trzyma go jako jeden akapit. Zostaje dawny tekst.',
+        'Akapit nie może mieć pustej linii w środku, bo strona trzyma go jako jeden akapit. Usuń ją albo naciśnij Esc, żeby wrócić do dawnego tekstu.',
     },
     marks: {
       picture: 'Obraz',

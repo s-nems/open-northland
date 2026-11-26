@@ -107,7 +107,9 @@ export const texts = {
     paragraphAlone: '{caption}（{inLanguage}）',
     paragraphOnly: '仅{inLanguage}：{inOther}页面没有这一段',
     paragraphEmpty: '空段落：玩家在这里什么也看不到',
-    paragraphRefusals: { emptyLine: '段落中间不能有空行，因为页面把它当作一个段落保存。保留原来的文本。' },
+    paragraphRefusals: {
+      emptyLine: '段落中间不能有空行，因为页面把它当作一个段落保存。请删除空行，或按 Esc 恢复原来的文本。',
+    },
     marks: {
       picture: '图片',
       pictureOf: '图片 {at}/{of}',

@@ -118,7 +118,7 @@ export const texts = {
     paragraphEmpty: 'leerer Absatz: Der Spieler sieht hier nichts',
     paragraphRefusals: {
       emptyLine:
-        'Ein Absatz kann keine Leerzeile enthalten, denn die Seite führt ihn als einen Absatz. Der alte Text bleibt.',
+        'Ein Absatz kann keine Leerzeile enthalten, denn die Seite führt ihn als einen Absatz. Entferne sie oder drücke Esc, um zum alten Text zurückzukehren.',
     },
     marks: {
       picture: 'Bild',

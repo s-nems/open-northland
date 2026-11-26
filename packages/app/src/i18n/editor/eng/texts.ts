@@ -125,7 +125,7 @@ export const texts = {
     paragraphEmpty: 'empty paragraph: the player sees nothing here',
     paragraphRefusals: {
       emptyLine:
-        'A paragraph cannot hold an empty line inside, since the page keeps it as one paragraph. The former text stays.',
+        'A paragraph cannot hold an empty line inside, since the page keeps it as one paragraph. Remove it, or press Esc to go back to the former text.',
     },
     marks: {
       picture: 'Picture',

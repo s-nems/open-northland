@@ -1160,7 +1160,9 @@ this table edit the same record.
   once the author names the page; „Pliki” names the page „Strona 70 (reguła #19 „Bakshish_seenWar”)”,
   and a sub-map's page after the sub-map's title.
 - „Szukaj stron” above the rows lists the pages whose name, rules or words in the two shown languages
-  hold every typed word, with „Pasuje 4 z 68 stron.”; the open page stays open. The search of „Teksty
+  hold every typed word, with „Pasuje 4 z 68 stron.”; the open page stays open and is not drawn
+  again. The pages of a sub-map stand under a heading with the sub-map's title, after the main
+  map's, and the search and the derived names cover them. The search of „Teksty
   reguł” says in its tip that the text of briefing pages is searched here.
 - Page editor, one layout for every page made in the editor: page name in the header (the page's
   `label`, how rules pick the page; the player never sees it; required and unique, so a new page is
@@ -1174,8 +1176,11 @@ this table edit the same record.
   the preview language; a missing translation falls back to Polish, as in the game. Beside a form
   longer than the column the preview stays in view. Where the window is too narrow for the list, the
   form and the book side by side (1366 px), „Podgląd obok” beside the page's name shows the book
-  beside the form in place of the list, and the list again on a second press; the keyboard stays on
-  the button. A view choice of the session.
+  beside the form in place of the list; pressed it reads „Pokaż listę stron” and brings the list
+  back. The keyboard stays on the button, the form stays at the paragraph the author was in, and the
+  page's name with the button stays in view while the form scrolls. A view choice of the session.
+  In the preview alone a word longer than a line breaks inside its page; the game's book sets it as
+  it always did.
 - „Używają jej reguły”: links to each rule at its „pokaż odprawę” slot, with a trail back. With none:
   „Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy.”
 - „Usuń”: at once when no rule shows the page; otherwise a dialog lists the rules, whose slots become
@@ -1188,32 +1193,46 @@ this table edit the same record.
     language „tłumaczenie tekstu”); the page's blocks, pictures, views, colours, alignment and
     recordings stay as they are.
   - The second language's paragraph stands beside one only where the page's own blocks say it is the
-    same paragraph: between two blocks both languages hold (a picture, a view, a callback, empty
-    lines), where both hold as many paragraphs of the same styles. In any other stretch the second
-    language's paragraphs follow the first one's, each alone under its own caption. The editor never
-    shows a pairing the page does not support.
+    same paragraph: between two blocks both languages surely hold as the same block (a picture, a
+    view, a callback every longest common run of them matches the same way; never an empty line),
+    with no such block in doubt between them, where both hold as many paragraphs of the same styles.
+    In any other stretch the second language's paragraphs follow the first one's. A paragraph one
+    language holds alone stays in that language's column under „Akapit 42 (po angielsku)”, the other
+    side reading „tylko po angielsku: strona po polsku nie ma tego akapitu”. The editor never shows a
+    pairing the page does not support.
   - Between the paragraphs a line says what the page does there: „Obraz 2 z 6” with the picture
-    small, „Nagranie lektora: {nazwa pliku}”, „Widok mapy”, „Widok gry przesuwa się na pole x 40,
-    y 60” (or on the people, vehicles or buildings of a group). A picture's and a recording's line
-    has „Pokaż w Plikach”, which opens „Pliki” with the keyboard on that file's row; the row's „Gdzie
-    używany” leads back, since a trail leaves on its own stage.
+    small, „Nagranie lektora: {nazwa pliku}”, „Widok mapy wokół pola x 40, y 60” (or around
+    the person of a group, or „Postać z grupy 7”), „Widok gry przesuwa się na pole x 40, y 60” (or
+    on the people, vehicles or buildings of a group). A picture's and a recording's line
+    has „Pokaż w Plikach”, which opens „Pliki” with that file's row whole in view, outlined for a
+    moment and under the keyboard; the row's „Gdzie używany” leads back, since a trail leaves on its
+    own stage.
   - One paragraph is one block: a text with an empty line inside is refused with a line under the
-    field („Akapit nie może mieć pustej linii w środku…”), the field takes its former text, and the
-    line goes with the next text the field takes. A single line break stays, as the page holds them.
+    field („Akapit nie może mieć pustej linii w środku…”). The field keeps what was typed for the
+    author to mend; the line goes with the next text the field takes or with Esc, which puts the
+    former text back. A single line break stays, as the page holds them.
   - An emptied paragraph stays in the page without text; the field says „pusty akapit: gracz nic tu
     nie zobaczy”, the book passes over it without changing the gaps around it, and the language's
-    chip counts it as missing, so it never reads „komplet”. A chip that misses only such paragraphs
-    opens the first of them.
+    chip counts it as missing, so it never reads „komplet”. The chip counts every paragraph of a
+    page that lacks the language too, so the count stays when the author starts its translation. A
+    chip that misses only such paragraphs opens the first of them, and „Tylko brakujące” says under
+    its count „3 akapity odpraw czekają na tłumaczenie po angielsku.” with „Pokaż pierwszy”, in place
+    of „Wszystko jest przetłumaczone” where the table itself misses nothing.
   - A shown language the page holds no blocks in gets a line at the top: „English: tej strony nie ma
-    w tym języku. Gracz zobaczy ją w języku Polski.” with „Zacznij tłumaczenie z układu: Polski”,
-    which in one undo step („początek tłumaczenia strony: English”) copies the blocks of the language
+    w tym języku. Gracz zobaczy ją po polsku.” with „Zacznij tłumaczenie z układu: Polski” and, under
+    it, „Do czasu przetłumaczenia gracz zobaczy puste akapity zamiast tekstu po polsku.”. The button
+    in one undo step („początek tłumaczenia strony: English”) copies the blocks of the language
     the player gets, with their layout, pictures, views and the places of their recordings, and
     empties the paragraphs; the keyboard lands on the first of them.
   - A page of eight paragraphs or more has „Szukaj w akapitach tej strony”: it shows the paragraphs
     that hold every typed word in either shown language, with „Pasuje 4 z 47 akapitów.”, and nothing
-    between them.
-  - The keyboard in a paragraph turns the book to the spread that shows it, in that paragraph's
-    language. Esc puts the stored text back; Esc in a field that holds nothing typed leaves it for
+    between them. The paragraphs found stay listed until the words of the search change, so an edit
+    that takes the word from one leaves it in place and Tab goes on to the next field; the page list's
+    search holds its pages the same way.
+  - The keyboard in a paragraph turns the book to the spread that shows it, while the book reads
+    that paragraph's language. Typing shows in the book a quarter of a second after the last key,
+    before the paragraph is written, and only typing turns the book to the paragraph's language. Esc
+    puts the stored text back; Esc in a field that holds nothing typed leaves it for
     the page's row, or for „Podgląd obok” while the list is away.
   - The page's name is editable as any page's. The preview says it is approximate only on a page
     that shows a view of the map, which the editor's book does not draw.
@@ -1222,7 +1241,8 @@ this table edit the same record.
   lists what the page loses, each by its count: views of the map, moves of the game view, further
   pictures (a picture shown again counted again), further recordings, further headings (which become
   plain text), coloured paragraphs, centred, justified and right-aligned paragraphs („47
-  wyśrodkowanych akapitów stanie przy lewej krawędzi”), links to other pages; or that it loses
+  wyśrodkowanych akapitów stanie przy lewej krawędzi”), a title set in several lines (joined into
+  one), links to other pages; or that it loses
   nothing but its layout. It opens on „Anuluj”, and its primary button is „Zastąp stronę”. One undo
   step.
 - Empty state: Potyczka says a skirmish needs no briefing; Scenariusz explains what a briefing is and
@@ -1254,8 +1274,9 @@ this table edit the same record.
 - Error state: a refused file adds nothing and shows, under the drop area, one line naming the file
   and its reason, one per refused file of the batch, with one „Rozumiem”; a refused replacement shows
   under the row it was for. They stay until dismissed or the next upload. The lines are scrolled into
-  view with the keyboard on „Rozumiem”, and one refused file alone also gets the toast „Nie dodano pliku
-  „nagranie.aiff”.”, as a batch gets its count. The reasons: „Nie umiem odczytać
+  view, in the middle of the list and clear of the toast, with the keyboard on „Rozumiem”. One
+  refused file alone also gets the toast „Nie dodano pliku „nagranie.aiff”.”, a refused replacement
+  „Nie zastąpiono pliku „{nazwa}”.”, as a batch gets its count. The reasons: „Nie umiem odczytać
   pliku „nagranie.aiff”. Zapisz go jako WAV, MP3 albo FLAC.” (a picture: „…jako PNG albo JPG.”);
   „Nagranie „wstep.wav” po konwersji ma 1,8 MiB, limit to 1,5 MiB (około 6,5 minuty). Skróć je albo
   podziel.”; „Plik nie mieści się w limicie mapy: 23,8 MiB zajęte, ten ma 0,6 MiB, limit 24,0 MiB.”
@@ -1264,7 +1285,8 @@ this table edit the same record.
   pictures or plays several recordings in that language (recordings in the order the page plays
   them), so a place keeps its name when another file takes it; else the name it was uploaded under
   this session; else its kind and its number among the map's files („obraz nr 12”). Never its hash.
-  A row named by its place shows the name the file was uploaded under as a second line. A picture's
+  A row named by its place shows the name the file was uploaded under as a second line under the
+  name. A picture's
   row shows the picture small once the row is in view.
 - A file added on „Pliki” takes the keyboard on its row, scrolled into view. An undo or redo of a
   step of the list (a file added, removed, put in another's place) stays on „Pliki” with the
