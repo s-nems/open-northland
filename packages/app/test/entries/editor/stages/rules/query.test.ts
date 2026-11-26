@@ -4,7 +4,6 @@ import {
   type ListQuery,
   matchesQuery,
   parseSearch,
-  phraseIn,
   type RuleFacts,
   type RuleFilter,
 } from '../../../../../src/entries/editor/stages/rules/query.js';
@@ -49,13 +48,6 @@ describe('the rule list query', () => {
     expect(matchesQuery(query('0 wyślij'), facts(5))).toBe(false);
     // A number half typed at the end still finds.
     expect(matchesQuery(query('gracz 3'), facts(5))).toBe(true);
-  });
-
-  it('finds the phrase in the text as written, its diacritics and doubled spaces kept', () => {
-    const text = 'Gracz 3  dostaje: Żółw';
-    const found = phraseIn(text, parseSearch('3 dostaje: zolw').phrase);
-    expect(found === null ? null : text.slice(found.start, found.end)).toBe('3  dostaje: Żółw');
-    expect(phraseIn(text, parseSearch('13').phrase)).toBeNull();
   });
 
   it('takes #41 alone as that rule and a bare number as a number or a phrase', () => {

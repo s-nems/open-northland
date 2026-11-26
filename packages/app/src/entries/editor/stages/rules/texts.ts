@@ -7,7 +7,7 @@ import {
   type SentenceContext,
   sentenceText,
 } from '@open-northland/editor/rules';
-import { searchText } from './query.js';
+import { foldPhrase } from '../../../../hud/dom/parts/name-search.js';
 
 /** The texts of a rule the search reads, each as the author sees it. */
 export interface RuleFields {
@@ -70,7 +70,7 @@ export function ruleTexts(
       goal: goalText(rule) ?? '',
       script: [...rule.conditions.map(scriptName), ...rule.actions.map(scriptName)].join(' '),
     };
-    const search = searchText([fields.label, fields.sentence, fields.goal, fields.script].join('\n'));
+    const search = foldPhrase([fields.label, fields.sentence, fields.goal, fields.script].join('\n'));
     const text = { sentence, plain, fields, search };
     texts.set(rule.id, text);
     return text;

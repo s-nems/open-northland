@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   findsWords,
+  foldPhrase,
   foldText,
   hasWords,
+  phraseAt,
+  phraseIn,
   searchWords,
   textWords,
   wordRank,
@@ -70,4 +73,20 @@ describe('a word found by its start, its stem or inside a word', () => {
     expect(rank('Buk', 'buki')).toBeGreaterThan(rank('Holztür', 'tur'));
     expect(rank('Holztür', 'tur')).toBeGreaterThan(0);
   });
+});
+
+it("finds a phrase, its words together, a number it starts with only from a number's first digit", () => {
+  const text = foldPhrase('Gracz 30  wyślij\ngrupę');
+  expect(phraseAt(text, foldPhrase('gracz 3'))).toBe(0);
+  expect(phraseAt(text, foldPhrase('0 wyslij'))).toBe(-1);
+  // Words apart and a phrase across two fields are not found.
+  expect(phraseAt(text, foldPhrase('gracz wyślij'))).toBe(-1);
+  expect(phraseAt(text, foldPhrase('wyślij grupę'))).toBe(-1);
+});
+
+it('finds a phrase in the text as written, its diacritics and doubled spaces kept', () => {
+  const text = 'Gracz 3  dostaje: Żółw';
+  const found = phraseIn(text, foldPhrase('3 dostaje: zolw'));
+  expect(found === null ? null : text.slice(found.start, found.end)).toBe('3  dostaje: Żółw');
+  expect(phraseIn(text, foldPhrase('13'))).toBeNull();
 });

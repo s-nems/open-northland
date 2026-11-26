@@ -72,3 +72,63 @@ export const hasWords = (text: string, words: readonly string[]): boolean => {
 /** The whole query anywhere in the name ("long" finds "Longbow Archer"). */
 export const nameContains = (label: string, query: string): boolean =>
   foldText(label).includes(foldText(query).trim());
+
+// The phrase search finds the typed words together and in order, for the rule list's sentences;
+// `wordRank` finds each typed word loose, by a word's start, stem or inside, for names.
+/** A run of spaces within one field; a line break parts two fields. */
+const SPACES = /[^\S\n]+/g;
+const DIGIT = /\d/;
+
+/** Text as a phrase search compares it, a query as well as what it searches: folded as {@link foldText}
+ *  folds it, each run of spaces one space. Join several fields with a line break, so no phrase spans two. */
+export const foldPhrase = (text: string): string => foldText(text).replace(SPACES, ' ');
+
+/**
+ * Where `phrase` first stands in `text`, both as {@link foldPhrase} folds them; a number
+ * the phrase starts with starts a number of the text too, so „3” is in „gracz 3” and „gracz 30” but not
+ * in „13”. -1 where it does not stand. The phrase's end is a prefix, so a half typed number still finds.
+ */
+export function phraseAt(text: string, phrase: string): number {
+  if (phrase === '') return 0;
+  const leadsWithDigit = DIGIT.test(phrase.charAt(0));
+  for (let at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
+    if (leadsWithDigit && DIGIT.test(text.charAt(at - 1))) continue;
+    return at;
+  }
+  return -1;
+}
+
+/** A space within one field, of which a run folds to one. */
+const SPACE = /[^\S\n]/;
+
+/**
+ * Where `phrase`, as {@link foldPhrase} folds it, first stands in `text`, in `text`'s own characters;
+ * null where it does not.
+ */
+export function phraseIn(
+  text: string,
+  phrase: string,
+): { readonly start: number; readonly end: number } | null {
+  let folded = '';
+  /** Per folded character, the original character's start and end. */
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let at = 0;
+  let spaced = false;
+  for (const char of text) {
+    const space = SPACE.test(char);
+    const made = space ? (spaced ? '' : ' ') : foldText(char);
+    spaced = space;
+    for (let unit = 0; unit < made.length; unit++) {
+      starts.push(at);
+      ends.push(at + char.length);
+    }
+    folded += made;
+    at += char.length;
+  }
+  const found = phraseAt(folded, phrase);
+  if (found < 0 || phrase === '') return null;
+  const start = starts[found];
+  const end = ends[found + phrase.length - 1];
+  return start === undefined || end === undefined ? null : { start, end };
+}

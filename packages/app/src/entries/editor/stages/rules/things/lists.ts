@@ -9,13 +9,13 @@ import {
   setTip,
   write,
 } from '../../../../../hud/dom/parts/dom.js';
+import { foldPhrase, phraseAt } from '../../../../../hud/dom/parts/name-search.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { focusBack } from '../../../shell/armed.js';
 import { keyboardFocusWithin, lineWalk } from '../../../shell/keys.js';
 import { createNote, type Note } from '../../../shell/note.js';
 import { createSearchField, type SearchFieldWords } from '../../../shell/search-field.js';
 import { itemsInView, type ListLayout, layOut } from '../layout.js';
-import { phraseAt, searchText } from '../query.js';
 
 /** Design px of a row (a name over a line of detail), of a kind's heading and of the line a kind
  *  without things shows. Editor design values. */
@@ -147,7 +147,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     if (known !== undefined) return known;
     const made = ids.map((id) => {
       const view = deps.row(kind, id);
-      return searchText(`${view.name}\n${view.detail}`);
+      return foldPhrase(`${view.name}\n${view.detail}`);
     });
     texts.set(ids, made);
     return made;
@@ -173,7 +173,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
    *  stood on that went hands it to the row that takes its place. */
   function showLines(): void {
     if (shownKinds === null) return;
-    const phrase = searchText(search.value.trim());
+    const phrase = foldPhrase(search.value.trim());
     const was = focused === null ? undefined : places.get(focused);
     layout = layOut(linesOf(shownKinds, phrase), heightOf, isHeading);
     places = new Map();

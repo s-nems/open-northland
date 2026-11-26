@@ -10,6 +10,7 @@ import {
 } from '@open-northland/editor/rules';
 import { type TextUse, textUses } from '@open-northland/editor/texts';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
+import { phraseIn } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import {
   bcp47Tag,
@@ -22,7 +23,6 @@ import type { ContentNames } from './content-names.js';
 import type { NamingLine } from './deletion.js';
 import type { RuleHit, RuleRowView } from './list.js';
 import { type MapNames, mapNames } from './names.js';
-import { phraseIn } from './query.js';
 import { shortForm } from './short.js';
 import { type RuleFields, ruleTexts } from './texts.js';
 
