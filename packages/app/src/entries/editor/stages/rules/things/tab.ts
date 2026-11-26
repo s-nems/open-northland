@@ -353,7 +353,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
   function besideIn(of: ScriptDocument, kind: Kind, id: string): string | null {
     const was = spec
       .sources(of)
-      .flatMap((list) => list)
+      .flat()
       .filter((each) => spec.kindOf(each) === kind);
     const at = was.findIndex((each) => each.id === id);
     const is = listsOf(script())[spec.kinds.indexOf(kind)] ?? none;
