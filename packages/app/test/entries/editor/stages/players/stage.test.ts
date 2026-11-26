@@ -219,6 +219,25 @@ describe('the Players stage', () => {
     expect(model.main.script.relationLocks).toEqual([{ a: 2, b: 3, kind: 'notChangeable' }]);
   });
 
+  it('an undo and a redo of a name show in its field the keyboard stays in', async () => {
+    const { history, stage } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    const name = () => control('seat.0.name') as HTMLInputElement;
+    name().focus();
+    name().value = 'Osada';
+    name().dispatchEvent(new Event('change'));
+    await drawn();
+    for (const [travel, value] of [
+      [() => history.undo(), ''],
+      [() => history.redo(), 'Osada'],
+    ] as const) {
+      const step = travel();
+      if (step === null) throw new Error('no step');
+      stage.travelled(step.name);
+      await drawn();
+      expect([document.activeElement === name(), name().value]).toEqual([true, value]);
+    }
+  });
+
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
     const permissions = [{ seat: 0, tribe: 'viking', kind: 'job', name: 'smith', allowed: false }];
     await open({ seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } }, 'skirmish');

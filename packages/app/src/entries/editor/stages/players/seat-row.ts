@@ -26,6 +26,7 @@ import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { showStored, writeStored } from '../../shell/stored-text.js';
 import { lifts, liftsOf } from './bans.js';
 import { noticeLine, type PlayersContext, withHeld } from './context.js';
 import { createTeamPick } from './team-pick.js';
@@ -130,14 +131,14 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
     const typed = name.value.trim();
     // Spaces alone name nothing: an emptied field gives the player its colour name, a blank one is refused.
     const refused = typed === '' && name.value !== '' ? own.row.blankName : events.name(seat, typed);
-    name.value = refused === null ? typed : name.defaultValue;
+    writeStored(name, refused === null ? typed : name.defaultValue);
     if (refused === null) setHidden(nameNote.element, true);
     else nameNote.say(refused);
   });
   name.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || name.value === name.defaultValue) return;
     event.stopPropagation();
-    name.value = name.defaultValue;
+    writeStored(name, name.defaultValue);
     name.select();
   });
   const start = button('editor-seat__start');
@@ -227,7 +228,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
 
       const typed = typedName(view, entry);
       name.defaultValue = typed;
-      if (document.activeElement !== name) name.value = typed;
+      showStored(name, typed);
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
       const held = view.holdings.get(seat);
