@@ -320,7 +320,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-05 | Texts, briefing, meta and assets end to end | medium | M1-03c, M1-02 | M1-04a, M1-04c | no | done |
 | M1-06a | Script lift in the importer | medium | M1-04c, M1-05, M1-03c, M0-D1 (S4 part) | - | no | done |
 | M1-06b | Lowering and the world build switched | medium | M1-06a | - | no | done |
-| M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | todo |
+| M1-07a | Listing, rules fingerprint, content stamp | medium | M1-06b | - | no | done |
 | M1-07b | Sub-maps joined and resolved | medium | M1-07a | `sim/src/save` | no | todo |
 | M1-08 | Transfer and map stores on v1 | medium | M1-05, M1-07a | - | no | todo |
 | M1-08b | Per-document writes in the map stores | medium | M1-08 | `desktop/src/maps`, `app/src/content/map-source/` | no | todo |
@@ -438,38 +438,6 @@ outcome into FORMAT.md, closes its unknown, and asks the owner where a choice is
 
 The owner sees every map load, look and play as before. Converters write v1 directly and never
 go through a migration chain (FORMAT.md "Import of original maps").
-
-#### M1-07a Listing, rules fingerprint, content stamp (medium)
-Goal: everything derived from the documents follows v1, and generated content is rebuilt when the
-format changes.
-- Scope: `mapsIndexEntry` (`packages/map-import/src/index-entry.ts:25`), `mapLobbySlots`
-  (`packages/data/src/map-lobby.ts`), the rules fingerprint replacing `mapDocumentsFingerprint`
-  (`packages/data/src/fingerprint/json.ts:54`), the content build stamp
-  (`scripts/content/build-content.mjs`, `contentIsCurrent` keys only archive, IR version and
-  translations; add the map format version), the catalogue API's conversion key
-  (`packages/api/src/conversion/`, `packages/api/src/main.ts:26`). FORMAT.md "Engine work" items 10
-  and 17.
-- Verify: `npm run test:content`; a script test that a stamp with another format version reads stale.
-- From M1-04c: `mapDocumentsFingerprint` leaves the terrain document's `header` out (`withoutHeader`
-  in `packages/data/src/fingerprint/json.ts`), so a renamed map keeps its fingerprint; the rules
-  fingerprint keeps that. The API reads the view through `viewConverter`
-  (`packages/api/src/conversion/view.ts`, called from `main.ts`): without the file of its IR version
-  every conversion fails naming the path, and the rest of the API serves.
-- From M1-06a: the conversion view also holds the rows a script's names join through, under `joins`
-  (`ConversionJoinRows`, `packages/data/src/map-format/conversion-view.ts`): 166,004 bytes for the
-  current pack, 14,576 gzipped. Its shape changed with `IR_VERSION` 100, so the API's deployment must
-  carry `map-conversion-view/100.json`; an API with the file of another shape converts nothing and
-  serves the rest. The listing row still reads the legacy script (`mapsIndexEntry`, `mapLobbySlots`):
-  the lifted `seats`, `lobby` and `relations` hold the same facts by seat, `computer` for `ai`.
-- From M1-06b: the listing row still reads the legacy script: `ConvertedMap.script` is kept in the
-  converter only for `mapsIndexEntry`, and nothing serves it. The game computes lobby rows from the
-  lowered script (`mapLobbySlots(lowerMapScript(document, ir, { strings, meta }).script)`), so every
-  lobby path waits for the IR: the boot makes its session after the content is in, and a room's
-  seats (`roomAssets`, `entries/main-menu/network/assets.ts`) arrive after `loadIr`. A listing that
-  reads `seats`, `lobby` and `relations` off the document needs no content but the seat's tribe id.
-  `mapDocumentsFingerprint` hashes the served script document without its header, so a label or a
-  place name changes it until the rules fingerprint leaves the editor-only fields out. `IR_VERSION`
-  is 103: the API's deployment carries `map-conversion-view/103.json`.
 
 #### M1-07b Sub-maps joined and resolved (medium)
 Goal: sub-maps join their parent at import and play through the sub-map pair.
