@@ -8,6 +8,7 @@ import { GROUND_FACT, NODE_FACT, type NodeFactsAnswer } from '@open-northland/si
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
 import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
+import { siegeScript } from '../../../../../../editor/test/fixtures/siege.js';
 import type { StartGhost } from '../../../../../src/entries/editor/marks/starts.js';
 import type { BannerPick, MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { PlayerChoices } from '../../../../../src/entries/editor/stages/players/choices.js';
@@ -368,6 +369,18 @@ describe('the Players stage', () => {
     expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
     // An amount past the editor's bound shows as the map holds it.
     expect((control('offers.g1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
+  });
+
+  it('deleting a raider of the siege says the add-on loses its target', async () => {
+    const { model } = await open({ ...siegeScript() }, 'scenario');
+    click(control('seat.4.remove') as Element);
+    const asked = document.querySelector('.editor-dialog');
+    expect(asked?.textContent).toContain(
+      'Dodatek „Oblężenie” traci 1 cel, w którym ten gracz atakuje albo jest atakowany.',
+    );
+    click(asked?.querySelector('.on-button--primary') as Element);
+    await drawn();
+    expect(model.main.script.modules.siege?.attacks.targets).toHaveLength(1);
   });
 
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {

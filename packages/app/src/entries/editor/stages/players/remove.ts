@@ -1,5 +1,5 @@
 import type { Seat } from '@open-northland/data/map-format';
-import { deleteSeat, type SeatLosses } from '@open-northland/editor/players';
+import { deleteSeat, type ModuleLoss, type SeatLosses } from '@open-northland/editor/players';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
@@ -33,9 +33,9 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
 /**
  * Delete player `seat` (UI.md "Deleting") as one step. A player that holds anything besides its row,
  * its attitudes and its colour's name is deleted only once the author says so: the question names, with
- * counts, its units, walls and gates, the links and groups they take, its offers, papers, bans and plan, the add-ons that
- * lose it, and up to {@link SHOWN_RULES} rules whose fields go empty. `done` runs after the deletion,
- * `back` once the question closed without it.
+ * counts, its units, walls and gates, the links and groups they take, its offers, papers, bans and
+ * plan, the add-ons that lose it, and up to {@link SHOWN_RULES} rules whose fields go empty. `done`
+ * runs after the deletion, `back` once the question closed without it.
  */
 export function removeSeat(
   ctx: PlayersContext,
@@ -97,19 +97,14 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
     ...(lost.plan ? [own.plan] : []),
   ];
   if (also.length > 0) lines.push(noteLine(formatMessage(own.also, { list: also.join(own.joiner) })));
-  for (const { module, off, count } of lost.modules) {
-    const name = ctx.words.rules.addons.kinds[module].name;
-    const text =
-      module === 'siege'
-        ? off
-          ? own.modules.siegeOff
-          : counted(own.modules.siege, count)
-        : off
-          ? own.modules.off
-          : module === 'heroes'
-            ? counted(own.modules.heroes, count)
-            : own.modules[module];
-    lines.push(noteLine(formatMessage(text, { name, count })));
+  const moduleText = ({ module, off, count }: ModuleLoss): string => {
+    if (module === 'siege') return off ? own.modules.siegeOff : counted(own.modules.siege, count);
+    if (off) return own.modules.off;
+    return module === 'heroes' ? counted(own.modules.heroes, count) : own.modules[module];
+  };
+  for (const loss of lost.modules) {
+    const name = ctx.words.rules.addons.kinds[loss.module].name;
+    lines.push(noteLine(formatMessage(moduleText(loss), { name })));
   }
   if (lost.rules.length > 0) {
     lines.push(noteLine(counted(own.rules, lost.rules.length)));
