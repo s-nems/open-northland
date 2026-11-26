@@ -14,6 +14,7 @@ import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createBansBlock } from './bans.js';
 import { noteLine, type PlayersContext, switchRow } from './context.js';
+import { createOffersBlock } from './offers.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
 import { controlName } from './seat-row.js';
@@ -38,8 +39,8 @@ export interface SeatDetail {
 /**
  * The start detail of the selected player (UI.md "Start detail"): for a closed player first the note
  * that says what it holds and „Otwórz gracza”, then its start with its kit, people, buildings and
- * stock, its papers, its map bans, the copy of its start to the others and „Dla wprawnych”, which opens
- * by itself while one of its switches is on.
+ * stock, its papers, its map bans, the copy of its start to the others, the trade offers of its
+ * buildings and „Dla wprawnych”, which opens by itself while one of its switches is on.
  */
 export function createSeatDetail(
   ctx: PlayersContext,
@@ -63,6 +64,7 @@ export function createSeatDetail(
   const start = createStartBlock(ctx, placing, scale);
   const papers = createPapersBlock(ctx);
   const bans = createBansBlock(ctx);
+  const offers = createOffersBlock(ctx);
 
   const advanced = element('details', 'editor-players__advanced');
   const summary = element('summary', '');
@@ -90,7 +92,17 @@ export function createSeatDetail(
   });
   write(neverDies.note, own.advanced.neverDiesNote);
   advanced.append(summary, neverDies.row, hidden.row);
-  root.append(heading, pick, closed, start.element, papers.element, bans.element, start.copy, advanced);
+  root.append(
+    heading,
+    pick,
+    closed,
+    start.element,
+    papers.element,
+    bans.element,
+    start.copy,
+    offers.element,
+    advanced,
+  );
 
   let shown: SeatEntry | null = null;
   open.addEventListener('click', () => {
@@ -104,7 +116,15 @@ export function createSeatDetail(
     element: root,
     show(view, entry, reopenAs) {
       shown = entry;
-      const parts = [closed, start.element, papers.element, bans.element, start.copy, advanced];
+      const parts = [
+        closed,
+        start.element,
+        papers.element,
+        bans.element,
+        start.copy,
+        offers.element,
+        advanced,
+      ];
       setHidden(heading, entry === null);
       setHidden(pick, entry !== null || view.script.seats.length === 0);
       for (const part of parts) setHidden(part, entry === null);
@@ -129,6 +149,7 @@ export function createSeatDetail(
       start.show(view, entry);
       papers.show(view, entry);
       bans.show(view, entry);
+      offers.show(view, entry);
 
       const dies = entry.neverDies === true;
       const hides = hiddenInMenu(view.script, seat);

@@ -235,6 +235,30 @@ export const players = {
     rule: '#{number} „{label}”',
     ruleNumber: '#{number}',
   },
+  offers: {
+    title: 'Handelsangebote',
+    give: 'der Händler gibt',
+    take: 'und bekommt',
+    giveAmount: 'Wie viel der Händler gibt',
+    giveGood: 'Was der Händler gibt',
+    takeAmount: 'Wie viel der Händler bekommt',
+    takeGood: 'Was der Händler bekommt',
+    remove: 'Angebot entfernen: {building}',
+    group: 'Diese Angebote hat die ganze Gruppe „{group}“ ({buildings}).',
+    buildings: counted('{count} Gebäude', '{count} Gebäude'),
+    at: '{x}, {y}',
+    add: 'Angebot in einem Gebäude hinzufügen…',
+    noBuildings: 'Der Spieler hat kein Gebäude, in dem er handeln könnte.',
+    computer:
+      'Der Händler jedes Spielers, der mit diesem Spieler in beide Richtungen befreundet ist, tauscht in diesem Gebäude zu diesem Kurs. Der Computer füllt die angebotene Ware selbst auf.',
+    notComputer:
+      'Das Spiel handelt nur in Gebäuden von Spielern, die der Computer steuert. Mit der Steuerung „{control}“ wirken diese Angebote nicht.',
+    note: 'Ein Angebot gehört zu einem Gebäude, nicht zu einem Spielerpaar: Wer handeln darf, entscheiden die Beziehungen. Höchstens {max} Angebote pro Karte, jetzt {count}.',
+    over: 'Die Karte hat {count} Angebote, und das Spiel registriert nur die ersten {max}.',
+    full: 'Die Karte hat schon {max} Angebote: Mehr registriert das Spiel nicht.',
+    listFull:
+      'Die Karte hat schon so viele Gruppen, wie sie fassen kann, also bekommt dieses Gebäude keine eigene.',
+  },
   teams: {
     title: 'Teams',
     note: 'Spieler eines Teams sind einander freundlich gesinnt und gewinnen zusammen.',
@@ -354,6 +378,7 @@ export const players = {
     less: 'Weniger: {name}',
     more: 'Mehr: {name}',
     atMost: 'Höchstens {max}.',
+    atLeast: 'Mindestens {min}.',
     notCount: 'Gib eine Zahl ein.',
     askTitle: 'Hauptquartier entfernen?',
     askText:

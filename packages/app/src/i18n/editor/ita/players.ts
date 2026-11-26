@@ -236,6 +236,29 @@ export const players = {
     rule: '#{number} «{label}»',
     ruleNumber: '#{number}',
   },
+  offers: {
+    title: 'Offerte commerciali',
+    give: 'il mercante dà',
+    take: 'e riceve',
+    giveAmount: 'Quanto dà il mercante',
+    giveGood: 'Che cosa dà il mercante',
+    takeAmount: 'Quanto riceve il mercante',
+    takeGood: 'Che cosa riceve il mercante',
+    remove: "Rimuovi l'offerta: {building}",
+    group: "Queste offerte appartengono all'intero gruppo «{group}» ({buildings}).",
+    buildings: counted('{count} edificio', '{count} edifici'),
+    at: '{x}, {y}',
+    add: "Aggiungi un'offerta in un edificio…",
+    noBuildings: 'Il giocatore non ha edifici in cui commerciare.',
+    computer:
+      'Il mercante di ogni giocatore in rapporti amichevoli con questo giocatore in entrambe le direzioni commercia in questo edificio a questo cambio. Il computer rifornisce da solo la merce offerta.',
+    notComputer:
+      'Il gioco commercia solo negli edifici dei giocatori guidati dal computer. Con il controllo «{control}» queste offerte non funzionano.',
+    note: "L'offerta appartiene a un edificio, non a una coppia di giocatori: chi può commerciare lo decidono i rapporti. Al massimo {max} offerte per mappa, ora {count}.",
+    over: 'La mappa ha {count} offerte e il gioco registra solo le prime {max}.',
+    full: 'La mappa ha già {max} offerte: il gioco non ne registra altre.',
+    listFull: 'La mappa ha già il massimo dei gruppi, quindi questo edificio non riceve un gruppo proprio.',
+  },
   teams: {
     title: 'Squadre',
     note: "I giocatori di una squadra sono amichevoli l'uno verso l'altro e vincono insieme.",
@@ -356,6 +379,7 @@ export const players = {
     less: 'Meno: {name}',
     more: 'Più: {name}',
     atMost: 'Al massimo {max}.',
+    atLeast: 'Almeno {min}.',
     notCount: 'Scrivi un numero.',
     askTitle: 'Rimuovere il quartier generale?',
     askText:

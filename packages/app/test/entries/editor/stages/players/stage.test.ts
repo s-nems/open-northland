@@ -25,7 +25,12 @@ const ROWS: LoweringRows = {
     { typeId: 2, id: 'frank' },
   ],
 };
-const NAMES: Readonly<Record<string, string>> = { viking: 'Wiking', frank: 'Frank', woman: 'Kobieta' };
+const NAMES: Readonly<Record<string, string>> = {
+  viking: 'Wiking',
+  frank: 'Frank',
+  woman: 'Kobieta',
+  headquarters: 'Kwatera główna',
+};
 /** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
 const HQ = 'hq';
 const CHOICES: PlayerChoices = {
@@ -301,6 +306,45 @@ describe('the Players stage', () => {
     await drawn();
     expect(model.main.script.units).toHaveLength(units.length);
     expect(document.activeElement).toBe(control('seat.1.number'));
+  });
+
+  it("an offer in a building of no group makes the building's own group, one undo step, and says a person's seat does not trade", async () => {
+    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 }];
+    const { model, history, stage } = await open(
+      { seats: [seatRow(0, 'blue', { type: 'human' })], units },
+      'scenario',
+    );
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-players__offers')).toBeNull();
+    pick('offers.add', 'Kwatera główna');
+    await drawn();
+    expect(model.main.script.groups).toEqual([
+      {
+        id: 'g1',
+        kind: 'buildings',
+        number: 1,
+        label: 'Kwatera główna',
+        trades: [{ give: 'wood', giveAmount: 10, take: 'iron', takeAmount: 2 }],
+      },
+    ]);
+    expect(model.main.script.units[0]).toMatchObject({ group: 'g1' });
+    const block = document.querySelector('.editor-players__offers')?.closest('section');
+    expect(block?.textContent).toContain('kupiec oddaje');
+    expect(block?.textContent).toContain(
+      'Gra handluje tylko w budynkach graczy, którymi steruje komputer. Przy sterowaniu „Człowiek” te oferty nie działają.',
+    );
+    expect(block?.textContent).toContain('Na mapie najwyżej 60 ofert, teraz 1.');
+    click(control('offers.g1.0.remove') as Element);
+    await drawn();
+    expect(model.main.script.groups[0]).not.toHaveProperty('trades');
+    history.undo();
+    const step = history.undo();
+    if (step === null) throw new Error('nothing to undo');
+    stage.travelled(step.name);
+    await drawn();
+    expect(model.main.script.groups).toEqual([]);
+    expect(document.activeElement).toBe(control('offers.add'));
   });
 
   it('a player that holds nothing goes at once, and the last one leaves the question', async () => {

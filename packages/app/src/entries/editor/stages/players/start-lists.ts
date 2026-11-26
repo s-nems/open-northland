@@ -21,7 +21,7 @@ import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine } from './start-asks.js';
 import { createStepper, type StepperRange } from './stepper.js';
-import { contentName, type PlayersView, seatText } from './view.js';
+import { buildingName, contentName, type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Unit = ScriptDocument['units'][number];
@@ -141,9 +141,7 @@ export function createStartLists(
     nodes.push(countedLabel(own.buildings, buildings.length));
     const buildingList = element('ul', 'editor-players__items');
     for (const [at, building] of buildings.entries()) {
-      const type = ctx.choices.houseType(building.house, building.level);
-      const name =
-        type === undefined ? building.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);
+      const name = buildingName(ctx, building);
       const middle = building === start?.headquarters;
       const text = element('span', 'editor-players__paper');
       write(text, name);

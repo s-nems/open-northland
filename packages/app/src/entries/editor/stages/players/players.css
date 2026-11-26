@@ -331,6 +331,43 @@
   background: #fff2;
   color: #ffc2b3;
 }
+/* A trade offer's card: the building or the group that holds the offers, then each offer as two lines,
+   what the merchant gives and what he gets, its remove button beside the first. */
+.on-hud .editor-players__offers {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+}
+.on-hud .editor-players__offer-title {
+  margin: 0 0 4px;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+.on-hud .editor-players__offer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+.on-hud .editor-players__offer + .editor-players__offer {
+  padding-top: 6px;
+  border-top: 1px dashed var(--wood-lo);
+}
+.on-hud .editor-players__offer-side {
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud .editor-players__offer-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.on-hud .editor-players__offer-controls .editor-players__select {
+  flex: 1;
+  min-width: 0;
+}
 /* The rules whose fields a deleted player leaves empty, in the question that asks first. */
 .on-hud .editor-players__lost {
   margin: 0 0 8px;

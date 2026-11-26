@@ -236,6 +236,29 @@ export const players = {
     rule: '#{number} „{label}”',
     ruleNumber: '#{number}',
   },
+  offers: {
+    title: 'Oferty handlowe',
+    give: 'kupiec oddaje',
+    take: 'i dostaje',
+    giveAmount: 'Ile oddaje kupiec',
+    giveGood: 'Co oddaje kupiec',
+    takeAmount: 'Ile dostaje kupiec',
+    takeGood: 'Co dostaje kupiec',
+    remove: 'Usuń ofertę: {building}',
+    group: 'Te oferty ma cała grupa „{group}” ({buildings}).',
+    buildings: forms('{count} budynek', '{count} budynki', '{count} budynków'),
+    at: '{x}, {y}',
+    add: 'Dodaj ofertę w budynku…',
+    noBuildings: 'Gracz nie ma budynków, w których mógłby handlować.',
+    computer:
+      'Kupiec każdego gracza, który jest z tym graczem w przyjaznych stosunkach w obie strony, wymieni w tym budynku towar po tym kursie. Komputer sam uzupełnia towar z oferty.',
+    notComputer:
+      'Gra handluje tylko w budynkach graczy, którymi steruje komputer. Przy sterowaniu „{control}” te oferty nie działają.',
+    note: 'Ofertę ma budynek, nie para graczy: o tym, kto może handlować, decydują stosunki. Na mapie najwyżej {max} ofert, teraz {count}.',
+    over: 'Na mapie jest {count} ofert, a gra rejestruje tylko pierwsze {max}.',
+    full: 'Na mapie jest już {max} ofert: więcej gra nie zarejestruje.',
+    listFull: 'Mapa ma już najwięcej grup, ile może, więc ten budynek nie dostanie własnej.',
+  },
   teams: {
     title: 'Drużyny',
     note: 'Gracze jednej drużyny są wobec siebie przyjaźni i wygrywają razem.',
@@ -351,6 +374,7 @@ export const players = {
     less: 'Mniej: {name}',
     more: 'Więcej: {name}',
     atMost: 'Najwyżej {max}.',
+    atLeast: 'Najmniej {min}.',
     notCount: 'Wpisz liczbę.',
     askTitle: 'Usunąć kwaterę główną?',
     askText:

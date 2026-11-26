@@ -6,8 +6,9 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 
-/** A count's bounds and the step its buttons move it by. */
+/** A count's bounds, the least 0 unless `min` says otherwise, and the step its buttons move it by. */
 export interface StepperRange {
+  readonly min?: number;
   readonly max: number;
   readonly step: number;
 }
@@ -36,6 +37,7 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
   const root = element('span', 'editor-stepper');
   const note = createNote();
   const { range, value } = spec;
+  const min = range.min ?? 0;
   const less = button('editor-stepper__button', GLYPH.minus);
   const more = button('editor-stepper__button', GLYPH.plus);
   const field = quietTextField(element('input', 'editor-stepper__field'));
@@ -53,7 +55,7 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
   more.setAttribute('aria-label', moreLabel);
   setTip(less, lessLabel);
   setTip(more, moreLabel);
-  less.disabled = !spec.enabled || value <= 0;
+  less.disabled = !spec.enabled || value <= min;
   more.disabled = !spec.enabled || value >= range.max;
   field.disabled = !spec.enabled;
   if (spec.said !== '') note.say(spec.said);
@@ -62,7 +64,7 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
     // A count the map held already draws nothing anew, so the note is said here too.
     if (refused !== null || said !== '') note.say(refused ?? said);
   };
-  less.addEventListener('click', () => ask(Math.max(0, value - range.step), ''));
+  less.addEventListener('click', () => ask(Math.max(min, value - range.step), ''));
   more.addEventListener('click', () => ask(Math.min(range.max, value + range.step), ''));
   field.addEventListener('change', () => {
     const typed = field.value.trim();
@@ -72,8 +74,9 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
       note.say(words.notCount);
       return;
     }
-    const bounded = Math.min(range.max, count);
-    ask(bounded, bounded === count ? '' : formatMessage(words.atMost, { max: range.max }));
+    const bounded = Math.max(min, Math.min(range.max, count));
+    const bound = count > range.max ? words.atMost : count < min ? words.atLeast : '';
+    ask(bounded, bound === '' ? '' : formatMessage(bound, { max: range.max, min }));
   });
   field.addEventListener('keydown', (event) => {
     // The up and down arrows step the count, as the minus and plus do, and never move the map.
@@ -81,7 +84,7 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
     if (step !== 0 && spec.enabled) {
       event.preventDefault();
       event.stopPropagation();
-      ask(Math.min(range.max, Math.max(0, value + step)), '');
+      ask(Math.min(range.max, Math.max(min, value + step)), '');
       return;
     }
     if (event.key !== 'Escape' || field.value === field.defaultValue) return;

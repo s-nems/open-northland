@@ -74,10 +74,11 @@ function withTrades(script: ScriptDocument, id: GroupId, trades: readonly Offer[
 
 /**
  * `script` with `offer` after the others of building `building`'s group of buildings. A building in no
- * such group first gets a group of its own, named `label`, which then holds the offer. Refused at
- * {@link OFFER_LIMIT} offers, or when the new group finds no id or room.
+ * such group first gets a group of its own, named `name`, or `name 2` and onward where another group has
+ * that name, which then holds the offer. Refused at {@link OFFER_LIMIT} offers, or when the new group
+ * finds no id or room.
  */
-export function addOffer(script: ScriptDocument, building: UnitId, offer: Offer, label: string): OfferEdit {
+export function addOffer(script: ScriptDocument, building: UnitId, offer: Offer, name: string): OfferEdit {
   if (offerCount(script) >= OFFER_LIMIT) return { script, refused: 'full' };
   const unit = script.units.find(
     (each): each is Building => each.id === building && each.kind === 'building',
@@ -86,7 +87,7 @@ export function addOffer(script: ScriptDocument, building: UnitId, offer: Offer,
   const held = script.groups.find((group) => group.id === unit.group && group.kind === 'buildings');
   if (held?.kind === 'buildings')
     return { script: withTrades(script, held.id, [...(held.trades ?? []), offer]), refused: null };
-  const made = addGroup(script, 'buildings', label);
+  const made = addGroup(script, 'buildings', freeName(script, name));
   if (made.id === null) return { script, refused: made.refused ?? 'noFreeId' };
   const joined = joinGroup(made.script, building, made.id).script;
   return { script: withTrades(joined, made.id, [offer]), refused: null };
@@ -115,6 +116,18 @@ export function removeOffer(script: ScriptDocument, id: GroupId, index: number):
     id,
     trades.filter((_, at) => at !== index),
   );
+}
+
+/** `name`, or `name 2`, `name 3` and onward: the first no group of `script` has. */
+function freeName(script: ScriptDocument, name: string): string {
+  const taken = new Set(script.groups.map((group) => group.label));
+  let twin = 1;
+  let free = name;
+  while (taken.has(free)) {
+    twin += 1;
+    free = `${name} ${twin}`;
+  }
+  return free;
 }
 
 const sameOffer = (a: Offer, b: Offer): boolean =>

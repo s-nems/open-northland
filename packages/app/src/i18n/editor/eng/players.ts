@@ -227,6 +227,29 @@ export const players = {
     rule: '#{number} „{label}”',
     ruleNumber: '#{number}',
   },
+  offers: {
+    title: 'Trade offers',
+    give: 'the merchant gives',
+    take: 'and gets',
+    giveAmount: 'How many the merchant gives',
+    giveGood: 'What the merchant gives',
+    takeAmount: 'How many the merchant gets',
+    takeGood: 'What the merchant gets',
+    remove: 'Remove offer: {building}',
+    group: 'The whole group “{group}” ({buildings}) has these offers.',
+    buildings: counted('{count} building', '{count} buildings'),
+    at: '{x}, {y}',
+    add: 'Add an offer in a building…',
+    noBuildings: 'The player has no building to trade in.',
+    computer:
+      "Every player's merchant on friendly terms with this player both ways trades at this building at this rate. The computer refills the offered good itself.",
+    notComputer:
+      'The game trades only in buildings of players the computer runs. With the control “{control}” these offers do nothing.',
+    note: 'An offer belongs to a building, not to a pair of players: attitudes decide who may trade. At most {max} offers a map, now {count}.',
+    over: 'The map holds {count} offers, and the game registers only the first {max}.',
+    full: 'The map holds {max} offers already: the game registers no more.',
+    listFull: 'The map holds as many groups as it can, so this building gets no group of its own.',
+  },
   teams: {
     title: 'Teams',
     note: 'Players of one team are friendly toward each other and win together.',
@@ -343,6 +366,7 @@ export const players = {
     less: 'Fewer: {name}',
     more: 'More: {name}',
     atMost: 'At most {max}.',
+    atLeast: 'At least {min}.',
     notCount: 'Type a number.',
     askTitle: 'Remove the headquarters?',
     askText:

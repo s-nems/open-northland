@@ -61,6 +61,8 @@ describe('trade offers', () => {
       trades: [iron],
     });
     expect(own.script.units[0]).toMatchObject({ id: 'u1', group: 'g3' });
+    // A name another group has takes the next number.
+    expect(addOffer(tradingScript(), 'u1', iron, 'Faktoria').script.groups[2]?.label).toBe('Faktoria 2');
     expect(canonicalScript(own.script)).toEqual(own.script);
   });
 

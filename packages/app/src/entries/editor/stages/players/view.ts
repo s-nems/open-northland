@@ -100,3 +100,14 @@ export function contentName(
 ): string {
   return choices.name(kind, slug) ?? formatMessage(words.rules.addons.form.missingName, { name: slug });
 }
+
+/** A placed building as the game names its type, or by its house record where the content lacks it. */
+export function buildingName(
+  ctx: { readonly words: EditorMessages; readonly choices: PlayerChoices },
+  building: { readonly house: string; readonly level: number },
+): string {
+  const type = ctx.choices.houseType(building.house, building.level);
+  return type === undefined
+    ? building.house
+    : contentName(ctx.words, ctx.choices, 'houseType', type.building);
+}
