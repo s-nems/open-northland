@@ -86,7 +86,14 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   const root = element('div', 'editor-things__lists');
   setStyleVar(root, '--editor-things-row', `${THING_ROW_PX}px`);
   const lists = new Map<Kind, ListState>();
-  const owners = new Map<string, Kind>();
+  /** The list that holds row `id`, its kind and the row's place in it. */
+  const holder = (id: string) => {
+    for (const [kind, list] of lists) {
+      const at = list.places.get(id);
+      if (at !== undefined) return { kind, list, at };
+    }
+    return undefined;
+  };
 
   const rowButton = (kind: Kind, list: ListState, id: string, at: number): HTMLLIElement => {
     const view = deps.row(kind, id);
@@ -210,10 +217,9 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
   for (const list of lists.values()) resize.observe(list.scroller);
 
   function focusRow(id: string): boolean {
-    const kind = owners.get(id);
-    const list = kind === undefined ? undefined : lists.get(kind);
-    const at = list?.places.get(id);
-    if (kind === undefined || list === undefined || at === undefined) return false;
+    const found = holder(id);
+    if (found === undefined) return false;
+    const { kind, list, at } = found;
     list.focused = id;
     bringIntoView(list, at);
     draw(kind, list, true);
@@ -227,8 +233,6 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       const list = lists.get(kind);
       if (list === undefined) return;
       if (ids !== list.ids) {
-        for (const id of list.ids) if (owners.get(id) === kind) owners.delete(id);
-        for (const id of ids) owners.set(id, kind);
         list.ids = ids;
         list.places = new Map(ids.map((id, at) => [id, at]));
         setStyleVar(list.scroller, '--editor-things-rows', `${ids.length * THING_ROW_PX}px`);
@@ -242,12 +246,10 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       draw(kind, list, true);
     },
     reveal(id) {
-      const kind = owners.get(id);
-      const list = kind === undefined ? undefined : lists.get(kind);
-      const at = list?.places.get(id);
-      if (kind === undefined || list === undefined || at === undefined) return;
-      bringIntoView(list, at);
-      draw(kind, list, true);
+      const found = holder(id);
+      if (found === undefined) return;
+      bringIntoView(found.list, found.at);
+      draw(found.kind, found.list, true);
     },
     focusRow,
     focusAdd(kind) {
