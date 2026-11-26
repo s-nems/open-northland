@@ -119,6 +119,23 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[2]?.actions[0]).toMatchObject({ people: 'g1' });
   });
 
+  it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
+    const { model, history, opens } = await openRulesStage();
+    const pages = model.main.briefing.pages.length;
+    click(ruleRow(1));
+    click(control('actions:0:slot:page'));
+    click(buttonNamed('Nowa strona odprawy'));
+    const made = model.main.briefing.pages.at(-1);
+    expect(model.main.briefing.pages).toHaveLength(pages + 1);
+    expect(made?.label).toBe(`Strona ${pages + 1}`);
+    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ op: 'PlayCutscene', page: made?.id });
+    expect(opens).toEqual([`texts:${made?.id}`]);
+    expect(history.nextUndo?.name.key).toBe('texts.steps.newPage');
+    history.undo();
+    expect(model.main.briefing.pages).toHaveLength(pages);
+    expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ page: 'pg1' });
+  });
+
   it('takes a time as minutes and seconds, and refuses a count past its bound saying why', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(3));

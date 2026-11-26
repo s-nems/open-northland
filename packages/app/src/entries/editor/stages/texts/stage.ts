@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { RuleId } from '@open-northland/data/map-format';
+import type { PageId, RuleId } from '@open-northland/data/map-format';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
@@ -91,6 +91,9 @@ export interface TextsStage {
   travelled(): void;
   /** Another stage opened: no recording plays on out of view. */
   left(): void;
+  /** Open page `page` of the main map in „Odprawy”, the keyboard on its title in the required
+   *  language. */
+  openPage(page: PageId): void;
   dispose(): void;
 }
 
@@ -111,6 +114,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       returned: () => {},
       travelled: () => {},
       left: () => {},
+      openPage: () => {},
       dispose: () => deps.uploads.dispose(),
     };
   }
@@ -632,6 +636,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       tab = 'pages';
       render();
       pages.open(change);
+    },
+    openPage(page) {
+      tab = 'pages';
+      render();
+      pages.reveal({ subMap: null, id: page }, 'title', required());
     },
     dispose() {
       unlisten();

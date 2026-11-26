@@ -5,8 +5,14 @@ import { saveDocuments } from '../../../src/io/index.js';
 import type { ModelChange } from '../../../src/model/index.js';
 import { setSiegeNotice } from '../../../src/rules/modules/siege-notices.js';
 import { deleteRules } from '../../../src/rules/script/delete.js';
-import { commitScriptAndTextsEdit, commitScriptEdit } from '../../../src/rules/script/edit.js';
+import {
+  commitScriptAndPageEdit,
+  commitScriptAndTextsEdit,
+  commitScriptEdit,
+} from '../../../src/rules/script/edit.js';
+import { setLine } from '../../../src/rules/script/lines.js';
 import { ruleOf, setRule } from '../../../src/rules/script/rules.js';
+import { addPage } from '../../../src/texts/pages.js';
 import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { siegeScript } from '../../fixtures/siege.js';
 
@@ -82,5 +88,20 @@ describe('committing a script edit', () => {
       );
     }
     expect([history.undo(), history.undo(), history.undo()].every((step) => step !== null)).toBe(true);
+  });
+
+  it('makes a briefing page and names it in a line as one step, named as the page', () => {
+    const { model } = openWithScript(rulesScript());
+    const history = createHistory();
+    const made = addPage(model, null, (n) => `Strona ${n}`);
+    const show = { op: 'PlayCutscene', page: made.page, replay: false } as const;
+    const line = setLine(model.main.script, 'r1', 0, { list: 'actions', line: show });
+    const before = { script: model.main.script, briefing: model.main.briefing };
+    commitScriptAndPageEdit(model, history, line, made.edit);
+    expect(model.main.briefing.pages.at(-1)?.id).toBe(made.page);
+    expect(ruleOf(model.main.script, 'r1').actions[0]).toEqual(show);
+    expect(history.nextUndo).toEqual({ name: made.edit.step, stage: 'rules', subMap: null });
+    history.undo();
+    expect({ script: model.main.script, briefing: model.main.briefing }).toEqual(before);
   });
 });

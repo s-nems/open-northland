@@ -1,10 +1,17 @@
-import { type FolderId, type Rule, RuleId, type ScriptDocument } from '@open-northland/data/map-format';
+import {
+  type FolderId,
+  type PageId,
+  type Rule,
+  RuleId,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addFolder,
   addRule,
+  commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
   type DeletedLines,
@@ -75,6 +82,9 @@ export interface RulesStageDeps {
   readonly toast: (text: string) => void;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
+  /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
+   *  keyboard back. */
+  readonly openPage: (page: PageId, back: () => void) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */
@@ -185,6 +195,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     area: () => right,
     commit,
     commitText,
+    commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     choices: deps.choices,
     frame: deps.frame,
     toast: deps.toast,
@@ -201,6 +212,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     delete: (id) => askToDelete([id]),
     switchedOnByOthers,
     openStage: deps.openStage,
+    openPage: deps.openPage,
   });
   // The right column shows the opened rule, or the chosen add-on on the Dodatki tab.
   const right = element('div', 'editor-rules__right');

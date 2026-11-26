@@ -146,6 +146,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     frame: () => frame.element,
     toast: (text) => toasts.show(text),
     openStage: (next) => openStage(next),
+    openPage(page, back) {
+      openStage('texts');
+      texts.openPage(page);
+      const label = formatMessage(shell.trailBack, { stage: stageName('rules') });
+      const run = (): void => {
+        openStage('rules');
+        back();
+      };
+      trail.show(words.rules.slots.newPage, 'rules', { steps: [], back: { label, run } });
+    },
     scale: () => root.currentScale(),
     map: {
       show: (shown) => marks.show(shown),

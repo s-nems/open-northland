@@ -14,6 +14,7 @@ import {
   type SlotPick,
   sentenceText,
 } from '@open-northland/editor/rules';
+import { addPage } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, messages } from '../../../../../i18n/index.js';
 import { GAP } from '../reading.js';
@@ -203,8 +204,16 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           ),
         ];
       }
-      case 'page':
-        return [wide(slots.newPage, () => editing.leaveFor(() => deps.openStage('texts')))];
+      case 'page': {
+        const newPage = () => {
+          const made = addPage(deps.model, null, (number) =>
+            formatMessage(words.texts.pages.newLabel, { number }),
+          );
+          editing.putPage(made);
+          deps.openPage(made.page, target.refocus);
+        };
+        return [wide(slots.newPage, () => editing.leaveFor(newPage))];
+      }
       case 'rule':
         return typeof value === 'string'
           ? [wide(slots.goToRule, () => editing.leaveFor(() => deps.select(value as RuleId)))]

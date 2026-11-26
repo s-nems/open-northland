@@ -1,5 +1,5 @@
 import { MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
-import { type RuleId, storedIn, type TextId } from '@open-northland/data/map-format';
+import { type PageId, type RuleId, storedIn, type TextId } from '@open-northland/data/map-format';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   filledSlot,
@@ -14,6 +14,7 @@ import {
   type TextScriptEdit,
   TRAIT_PRESETS,
 } from '@open-northland/editor/rules';
+import type { NewPage, TextEdit } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../../i18n/index.js';
@@ -43,9 +44,14 @@ export interface SlotMenuDeps {
   readonly scale: () => number;
   readonly commit: (edit: ScriptEdit) => void;
   readonly commitText: (edit: TextScriptEdit) => void;
+  /** Commit an edit of the main map's script with the page `made` adds, as one undo step. */
+  readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   /** Open rule `id`, in the list too. */
   readonly select: (id: RuleId) => void;
   readonly openStage: (stage: StageId) => void;
+  /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
+   *  keyboard back. */
+  readonly openPage: (page: PageId, back: () => void) => void;
   readonly toast: (text: string) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
@@ -121,6 +127,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         );
         return made === undefined ? line : { ...line, base: made.base, step: made.step };
       }),
+    putPage: (made) => writePage(target, made),
     leaveFor(go) {
       closeMenu();
       go();
@@ -156,6 +163,15 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     const changed = setLine(scope.script, target.rule, target.index, line);
     deps.commitText({ ...changed, baseStrings: scope.strings, records: written.records });
     if (!leaving) target.refocus();
+  }
+
+  /** The page slot's line names page `made`, which the same step makes. */
+  function writePage(target: SlotTarget, made: NewPage): void {
+    closeMenu();
+    const now = found(target);
+    if (now === null) return;
+    const line = filledSlot(now, { [target.field]: made.page }, names);
+    deps.commitPage(setLine(scope.script, target.rule, target.index, line), made.edit);
   }
 
   /** The list of a list kind, its chosen entry the one the slot holds. */

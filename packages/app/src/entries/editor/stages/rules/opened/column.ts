@@ -1,4 +1,4 @@
-import type { RuleId } from '@open-northland/data/map-format';
+import type { PageId, RuleId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
@@ -15,6 +15,7 @@ import {
   type TextScriptEdit,
   takesNoSecondTime,
 } from '@open-northland/editor/rules';
+import type { TextEdit } from '@open-northland/editor/texts';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../../i18n/editor/index.js';
@@ -51,6 +52,8 @@ export interface RuleColumnDeps {
   readonly commit: (edit: ScriptEdit) => void;
   /** Commit an edit of the main map's script and texts as one undo step. */
   readonly commitText: (edit: TextScriptEdit) => void;
+  /** Commit an edit of the main map's script with the briefing page it names, as one undo step. */
+  readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
   /** What the slots offer from the content. */
   readonly choices: ContentChoices;
   /** The editor's frame, which a slot's popover keeps inside. */
@@ -68,6 +71,8 @@ export interface RuleColumnDeps {
   readonly switchedOnByOthers: (id: RuleId) => boolean;
   /** Open another stage of the editor. */
   readonly openStage: (stage: StageId) => void;
+  /** Open briefing page `page` in Teksty i pliki, with the trail back to the slot `back` refocuses. */
+  readonly openPage: (page: PageId, back: () => void) => void;
   readonly map: GuardedMap;
   /** What the map shows of the open rule. */
   readonly marks: RuleMarks;
@@ -120,8 +125,10 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     scale: deps.scale,
     commit: deps.commit,
     commitText: deps.commitText,
+    commitPage: deps.commitPage,
     select: deps.select,
     openStage: deps.openStage,
+    openPage: deps.openPage,
     toast: deps.toast,
     map: deps.map,
     marks: deps.marks,

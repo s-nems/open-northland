@@ -131,6 +131,7 @@ export {
 export { duplicateFolder, duplicateRule } from './script/duplicate.js';
 export {
   commitEndingEdit,
+  commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
   type MetaScriptEdit,

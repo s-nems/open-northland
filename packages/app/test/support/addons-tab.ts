@@ -80,6 +80,7 @@ export async function openAddons(
     scale: () => 1,
     toast: (text) => toasts.push(text),
     openStage: (next) => stages.push(next),
+    openPage: () => {},
     map: fakeMap(),
   });
   document.body.append(stage.element);

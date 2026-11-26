@@ -12,6 +12,7 @@ import {
   type RecordChange,
 } from '../../history/index.js';
 import type { CatalogueText, MapModel, ModelPart } from '../../model/index.js';
+import type { TextEdit } from '../../texts/edit.js';
 import { recordsSwap } from '../../texts/records.js';
 
 /** The undo steps of the rules, each a key under `rules.steps` of the editor catalogue. */
@@ -144,6 +145,22 @@ export function commitScriptAndTextsEdit(
     subMap,
     step: edit.step,
     swaps: [scriptSwap(subMap, edit), recordsSwap(subMap, edit.baseStrings, edit.records)],
+  });
+}
+
+/** As {@link commitScriptEdit} for the main map, with the documents `made` changes put in place and
+ *  undone in the same step, named as `made` is: a new briefing page and its texts that a line names. */
+export function commitScriptAndPageEdit(
+  model: MapModel,
+  history: History,
+  edit: ScriptEdit,
+  made: TextEdit,
+): void {
+  commitDocumentEdit(model, history, {
+    stage: 'rules',
+    subMap: null,
+    step: made.step,
+    swaps: [scriptSwap(null, edit), ...made.swaps],
   });
 }
 

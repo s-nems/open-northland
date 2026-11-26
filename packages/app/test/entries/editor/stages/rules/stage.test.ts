@@ -63,6 +63,7 @@ describe('the Rules stage', () => {
       scale: () => 1,
       toast: () => {},
       openStage: () => {},
+      openPage: () => {},
       map: fakeMap(),
     });
     expect(stage.element.textContent).toContain(words.rules.list.unavailable);

@@ -121,7 +121,7 @@ export interface OpenedStage {
   readonly stage: RulesStage;
   /** Every toast the stage showed, in order. */
   readonly toasts: string[];
-  /** Every stage the Rules stage asked to open. */
+  /** Every stage the Rules stage asked to open, a briefing page as `texts:<page>`. */
   readonly opens: string[];
   readonly map: FakeMap;
 }
@@ -146,6 +146,7 @@ export async function openRulesStage(script: ScriptDocument = rulesScript()): Pr
     scale: () => 1,
     toast: (text) => toasts.push(text),
     openStage: (next) => opens.push(next),
+    openPage: (page) => opens.push(`texts:${page}`),
     map,
   });
   document.body.append(stage.element);
