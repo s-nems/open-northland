@@ -186,6 +186,7 @@ export {
   moveRule,
   type RulePlace,
   type RuleSetting,
+  removeFolder,
   setFolderLabel,
   setRule,
 } from './script/rules.js';

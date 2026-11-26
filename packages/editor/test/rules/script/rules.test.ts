@@ -11,6 +11,7 @@ import {
   addRule,
   moveRule,
   type RuleSetting,
+  removeFolder,
   ruleOf,
   setFolderLabel,
   setRule,
@@ -118,6 +119,16 @@ describe('rule edits', () => {
     const unnamed = setFolderLabel(named.script, 'f1', undefined);
     expect('label' in (unnamed.script.folders[0] ?? {})).toBe(false);
     expect(canonicalScript(unnamed.script)).toStrictEqual(unnamed.script);
+  });
+
+  it('removes a folder, its rules joined to the folder before it, or after it for the first', () => {
+    const script = rulesScript();
+    const order = (of: typeof script) =>
+      of.folders.map((folder) => [folder.id, folder.rules.map((rule) => rule.id).join(' ')]);
+    expect(order(removeFolder(script, 'f2').script)).toEqual([['f1', 'r1 r2 r3 r4 r5']]);
+    expect(order(removeFolder(script, 'f1').script)).toEqual([['f2', 'r1 r2 r3 r4 r5']]);
+    expect(removeFolder(script, 'f2').step.key).toBe('rules.steps.removeFolder');
+    expect(() => removeFolder(removeFolder(script, 'f2').script, 'f1')).toThrow(RangeError);
   });
 
   it('refuses a new rule or folder once their ids ran out, the script as it was', () => {

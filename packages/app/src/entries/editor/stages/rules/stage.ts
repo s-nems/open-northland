@@ -47,6 +47,7 @@ import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
 import { createEndingLine } from './ending-line.js';
 import { createFilterPopover } from './filters.js';
+import { createFolderActions } from './folders.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
@@ -361,7 +362,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     skip: (skip) => commitBulk(setRules(script(), [...picked], { setting: 'skip', value: skip })),
     move: (folder) => {
       folded.delete(folder);
-      commitBulk(moveRules(script(), [...picked], folder));
+      const moved = pickedInRunOrder();
+      const before = folders.numbers(moved);
+      commitBulk(moveRules(script(), moved, folder));
+      folders.moved(moved, before);
     },
     switchAtStart: (active) =>
       commitBulk(setRules(script(), [...picked], { setting: 'active', value: active })),
@@ -393,7 +397,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         const count = filtering()
           ? formatMessage(list.folderShown, { shown: item.shown, count: item.total })
           : String(item.total);
-        return { name: folderName(folder?.label, item.at), count, warned };
+        const only = script().folders.length === 1;
+        return { name: folderName(folder?.label, item.at), count, warned, only };
       },
       seatChip: (seat) => reading.names.seatChip(seat),
     },
@@ -404,9 +409,27 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         for (const item of items) if (item.kind === 'rule') picked.add(item.rule);
         render();
       },
-      delete: (rule) => askToDelete(picked.size > 0 ? pickedInRunOrder() : rule === null ? [] : [rule]),
+      delete(line) {
+        if (picked.size > 0) askToDelete(pickedInRunOrder());
+        else if ('rule' in line) askToDelete([line.rule]);
+        else folders.remove(line.folder);
+      },
+      renameFolder: (id, typed) => folders.rename(id, typed),
+      removeFolder: (id) => folders.remove(id),
     },
   );
+  const folders = createFolderActions({
+    words,
+    script,
+    commit,
+    toast: deps.toast,
+    scale: deps.scale,
+    folderName,
+    dialog(open) {
+      dialog = open;
+    },
+    focusList: () => ruleList.focus(),
+  });
   // On a map without rules the card stands under the folders.
   rulesPanel.append(tools.element, countLine.element, ruleList.element, emptyNote);
 
@@ -648,7 +671,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     render();
     ruleList.reveal((item) => item.kind === 'rule' && item.rule === id);
   }
-  /** A new folder at the end, named „Folder n” after the count of folders it makes. */
+  /** A new folder at the end, named „Folder n” after the count of folders it makes, its name in a field. */
   function addNewFolder(): void {
     const current = script();
     const added = addFolder(current, current.folders.length);
@@ -660,7 +683,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     const named = setFolderLabel(added.script, added.folder, label);
     clearQuery();
     commit({ ...named, base: added.base, step: added.step });
-    ruleList.reveal((item) => item.kind === 'folder' && item.folder === added.folder);
+    // The new folder's name takes the keyboard, typed over.
+    ruleList.rename(added.folder);
   }
   function askToDelete(ids: readonly RuleId[]): void {
     if (ids.length === 0) return;

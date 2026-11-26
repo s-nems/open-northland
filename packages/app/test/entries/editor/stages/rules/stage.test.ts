@@ -270,9 +270,53 @@ describe('the Rules stage', () => {
     model.setMeta({ ...model.meta, kind: 'skirmish' }, ['texts']);
     expect(card()).toContain(words.rules.list.empty.skirmish);
     click(buttonNamed('Nowy folder'));
-    const headings = [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')];
-    expect(headings.map((node) => node.textContent)).toEqual(['Folder 1', 'Folder 2']);
-    expect(model.main.script.folders[1]?.label).toBe('Folder 2');
+    // The new folder's name takes the keyboard, ready to be typed over.
+    const field = document.activeElement as HTMLInputElement;
+    expect([field.className, field.value, model.main.script.folders[1]?.label]).toEqual([
+      'editor-rules__folder-field',
+      'Folder 2',
+      'Folder 2',
+    ]);
+  });
+
+  it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {
+    const { model, history, toasts } = await open();
+    const headings = () =>
+      [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')].map(
+        (node) => node.textContent,
+      );
+    const tool = (folder: number, name: string) =>
+      document.querySelectorAll<HTMLElement>(`.editor-rules__line--folder [aria-label^="${name}"]`)[folder];
+    click(tool(1, 'Zmień nazwę') as Element);
+    const field = document.activeElement as HTMLInputElement;
+    field.value = 'Koniec';
+    key(field, { key: 'Enter' });
+    // The name the list shows already makes no step.
+    expect(history.nextUndo?.name.key).toBeUndefined();
+    click(tool(1, 'Zmień nazwę') as Element);
+    (document.activeElement as HTMLInputElement).value = 'Finał';
+    key(document.activeElement as Element, { key: 'Enter' });
+    expect([headings(), history.nextUndo?.name.key]).toEqual([['Start', 'Finał'], 'rules.steps.folderLabel']);
+    expect(document.activeElement?.closest('.editor-rules__line--folder')).not.toBeNull();
+    // Moved to the first folder, rules 4 and 5 keep their numbers: nothing to say.
+    click(row(4));
+    click(row(5), { shiftKey: true });
+    click(buttonNamed('Przenieś do folderu'));
+    click(buttonNamed('Start'));
+    expect(toasts).toEqual([]);
+    click(row(1));
+    click(row(2), { shiftKey: true });
+    click(buttonNamed('Przenieś do folderu'));
+    click(buttonNamed('Finał'));
+    expect(toasts.at(-1)).toBe('Przeniesiono 2 reguły do folderu „Finał”: mają teraz numery #4 do #5.');
+    click(tool(1, 'Usuń folder') as Element);
+    click(buttonNamed('Usuń folder'));
+    expect(model.main.script.folders.map((folder) => folder.rules.length)).toEqual([5]);
+    expect([toasts.at(-1), history.nextUndo?.name.key]).toEqual([
+      'Usunięto folder „Finał”.',
+      'rules.steps.removeFolder',
+    ]);
+    expect(tool(0, 'Reguły mają')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('clears the search and the filters to show a rule it adds', async () => {

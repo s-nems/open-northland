@@ -170,6 +170,53 @@
   color: #f6ecd4;
   text-align: left;
 }
+/* A heading line: the heading that folds, then a pen and a bin on the same wood. */
+.on-hud .editor-rules__line--folder {
+  display: flex;
+  align-items: stretch;
+  border-block: 1px solid var(--wood-lo);
+  background: linear-gradient(var(--wood), #3a2c1e);
+}
+.on-hud .editor-rules__line--folder > .editor-rules__folder {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+}
+.on-hud .editor-rules__folder-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--editor-min-target);
+  border: 0;
+  background: none;
+  color: #e9dcbd;
+  opacity: 0.55;
+}
+.on-hud
+  :is(.editor-rules__line--folder:hover, .editor-rules__line--folder:focus-within)
+  .editor-rules__folder-tool {
+  opacity: 1;
+}
+.on-hud .editor-rules__folder-tool[aria-disabled="true"] {
+  opacity: 0.3;
+}
+.on-hud .editor-rules__folder-tool .on-glyph {
+  width: 15px;
+  height: 15px;
+}
+.on-hud .editor-rules__folder-field {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--bronze-hi);
+  border-radius: 3px;
+  background: #1b2823;
+  color: var(--text-hi);
+  font: inherit;
+  font-weight: 700;
+}
 .on-hud .editor-rules__tag .on-glyph {
   width: 12px;
   height: 12px;

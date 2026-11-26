@@ -39,6 +39,7 @@ export async function passRules(pass) {
   await shot('rules');
   await passRowTip(pass);
   await passSearch(pass);
+  await passFolders(pass);
   await passEnding(pass);
 
   // The map pane shows the marks; a narrow window opens with it hidden.
@@ -123,6 +124,32 @@ async function slotListRoom({ page, fail, shot }) {
   if (shown < Math.min(count, SLOT_LIST_ROWS))
     fail(`rules: a slot's list shows ${shown} of its ${count} entries`);
   await shot('rules-slot-list');
+}
+
+/** The labels of the main map's folders. */
+const folderLabels = () =>
+  window.__opennorthlandEditor.model.main.script.folders.map((folder) => folder.label ?? null);
+
+/** „Nowy folder” puts the keyboard in the new folder's name, Enter names it, and two undos take both
+ *  steps back. */
+async function passFolders({ page, fail, shot }) {
+  const before = JSON.stringify(await page.evaluate(folderLabels));
+  await page.locator('.editor-rules__tools .on-button', { hasText: 'Nowy folder' }).click();
+  const field = page.locator('.editor-rules__folder-field');
+  if (!(await field.evaluate((node) => node === document.activeElement).catch(() => false))) {
+    fail('rules: „Nowy folder” does not put the keyboard in its name');
+    return;
+  }
+  await field.fill(`Folder${CHANGED_SUFFIX}`);
+  await field.press('Enter');
+  const labels = await page.evaluate(folderLabels);
+  if (labels.at(-1) !== `Folder${CHANGED_SUFFIX}`) fail(`rules: the new folder is named „${labels.at(-1)}”`);
+  await shot('rules-folder');
+  await keyboardStays(page, fail, 'rules: a folder named');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  if (JSON.stringify(await page.evaluate(folderLabels)) !== before)
+    fail('rules: undoing the new folder and its name leaves the folders changed');
 }
 
 /** How the map's match ends and how many of its rules give a win or a defeat. */

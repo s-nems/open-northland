@@ -42,6 +42,7 @@ export type RuleStep =
   | 'moveAction'
   | 'newFolder'
   | 'folderLabel'
+  | 'removeFolder'
   | 'deletePlace'
   | 'deleteGroup'
   | 'deleteTribute'

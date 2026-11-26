@@ -1,10 +1,11 @@
-import type { FolderId, RuleId } from '@open-northland/data/map-format';
+import { type FolderId, MAX_LABEL_CHARS, type RuleId } from '@open-northland/data/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
   button,
   element,
   onPress,
   setChildren,
+  setDisabled,
   setStyleVar,
   setTip,
   write,
@@ -71,6 +72,8 @@ export interface FolderHeadingView {
   readonly count: string;
   /** Its rules with warnings. */
   readonly warned: number;
+  /** The script's only folder, which stays. */
+  readonly only: boolean;
 }
 
 type FolderItem = Extract<ListItem, { readonly kind: 'folder' }>;
@@ -92,8 +95,12 @@ export interface RuleListEvents {
   folder(id: FolderId, open?: boolean): void;
   /** Ctrl + A: every rule the list shows. */
   pickAll(): void;
-  /** Delete on a line: the rule under the keyboard, null on a heading. */
-  delete(rule: RuleId | null): void;
+  /** Delete on a line: the rule or the folder's heading under the keyboard. */
+  delete(line: { readonly rule: RuleId } | { readonly folder: FolderId }): void;
+  /** Folder `id` named `typed` in its heading; null when the author let the name be. */
+  renameFolder(id: FolderId, typed: string | null): void;
+  /** The remove button of folder `id`'s heading. */
+  removeFolder(id: FolderId): void;
 }
 
 export interface RuleList {
@@ -106,6 +113,8 @@ export interface RuleList {
   reveal(which: (item: ListItem) => boolean): void;
   /** Hand the keyboard to the line it stood on, else to the list's resting line. */
   focus(): void;
+  /** Put the keyboard in the name of folder `id`'s heading, its text selected for typing over. */
+  rename(id: FolderId): void;
   dispose(): void;
 }
 
@@ -114,6 +123,7 @@ const FOLD_KEYS: Readonly<Record<string, boolean>> = { ArrowRight: true, ArrowLe
 /** The keys that step a line, with which Shift takes the rules it passes into the selection. */
 const STEPS = new Set(['ArrowDown', 'ArrowUp']);
 const DELETE_KEY = 'Delete';
+const RENAME_KEY = 'F2';
 const ALL_LETTER = 'a';
 
 const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
@@ -125,7 +135,9 @@ const isFolder = (item: ListItem): boolean => item.kind === 'folder';
  * out at fixed heights, so a list of the largest script draws as fast as a short one; the line the
  * keyboard stands on stays in the document while it is scrolled away. The list is one tab stop: once
  * the keyboard put the focus in it, the arrows, Home and End walk its lines and Shift with an arrow
- * selects; after a click the arrows pan the map. Ctrl + A selects what it shows and Delete deletes.
+ * selects; after a click the arrows pan the map. Ctrl + A selects what it shows and Delete deletes. A
+ * heading's pen or F2 puts its name in a field, which Enter or leaving keeps and Esc lets be; its bin
+ * or Delete removes the folder.
  */
 export function createRuleList(
   words: EditorMessages['rules']['list'],
@@ -163,6 +175,8 @@ export function createRuleList(
     null;
   /** A folder the stuck copy folded, whose heading goes to the top of the view once it is drawn. */
   let foldedFromTop: FolderId | null = null;
+  /** The folder whose heading shows its name in a field. */
+  let renaming: FolderId | null = null;
 
   const applyHeights = (): void => {
     heights = twoLines?.matches === true ? TWO_LINES : ONE_LINE;
@@ -299,6 +313,64 @@ export function createRuleList(
     return into;
   }
 
+  /** A small button of a folder's heading, which only the mouse reaches: the keys do what it does. */
+  const headingTool = (glyph: string, tip: string, run: () => void): HTMLButtonElement => {
+    const tool = button('editor-rules__folder-tool', glyph);
+    tool.tabIndex = -1;
+    tool.setAttribute('aria-label', tip);
+    setTip(tool, tip);
+    tool.addEventListener('click', run);
+    return tool;
+  };
+  /** A folder's heading line: the heading, which folds it, then its pen and its bin. */
+  function folderLine(item: FolderItem, view: FolderHeadingView): HTMLElement[] {
+    const heading = folderHeading(item, view, button('editor-rules__folder'));
+    heading.addEventListener('click', () => events.folder(item.folder));
+    const rename = headingTool(GLYPH.pen, words.folder.rename, () => startRenaming(item.folder));
+    const remove = headingTool(GLYPH.bin, view.only ? words.folder.removeOnly : words.folder.remove, () => {
+      if (!view.only) events.removeFolder(item.folder);
+    });
+    setDisabled(remove, view.only);
+    return [heading, rename, remove];
+  }
+  /** A folder's name in a field: Enter or leaving keeps what it holds, Esc lets the name be. */
+  function nameField(item: FolderItem, view: FolderHeadingView): HTMLElement[] {
+    const field = element('input', 'editor-rules__folder-field');
+    field.value = view.name;
+    field.maxLength = MAX_LABEL_CHARS;
+    field.setAttribute('aria-label', words.folder.nameLabel);
+    let done = false;
+    const finish = (typed: string | null, keyboard: boolean): void => {
+      if (done) return;
+      done = true;
+      renaming = null;
+      events.renameFolder(item.folder, typed);
+      draw(true);
+      const at = places.get(keyOf(item));
+      if (keyboard && at !== undefined) walkTo(at);
+    };
+    field.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(event.key === 'Enter' ? field.value : null, true);
+    });
+    field.addEventListener('blur', () => finish(field.value, false));
+    return [field];
+  }
+  /** Put folder `id`'s name in a field, the keyboard in it. */
+  function startRenaming(id: FolderId): void {
+    const at = places.get(`f ${id}`);
+    if (at === undefined) return;
+    renaming = id;
+    focusKey = `f ${id}`;
+    bringIntoView(at);
+    draw(true);
+    const field = lines.querySelector<HTMLInputElement>('.editor-rules__folder-field');
+    field?.focus();
+    field?.select();
+  }
+
   /** The line at `index`: the one drawn before while it says the same, else a new one. */
   function lineAtPlace(index: number, before: ReadonlyMap<string, { line: HTMLLIElement; said: string }>) {
     const item = layout.items[index];
@@ -306,27 +378,24 @@ export function createRuleList(
     if (item === undefined || top === undefined) return null;
     const key = keyOf(item);
     let said: string;
-    let make: () => HTMLButtonElement;
+    let make: () => HTMLElement[];
     if (item.kind === 'folder') {
       const view = source.folder(item);
-      said = JSON.stringify([view, item.open]);
-      make = () => {
-        const control = folderHeading(item, view, button('editor-rules__folder'));
-        control.addEventListener('click', () => events.folder(item.folder));
-        return control;
-      };
+      const named = renaming === item.folder;
+      said = JSON.stringify([view, item.open, named]);
+      make = () => (named ? nameField(item, view) : folderLine(item, view));
     } else {
       const view = source.rule(item.rule);
       said = JSON.stringify(view);
-      make = () => ruleRow(item.rule, view);
+      make = () => [ruleRow(item.rule, view)];
     }
     const held = before.get(key);
     const line =
       held?.said === said ? held.line : element('li', `editor-rules__line editor-rules__line--${item.kind}`);
     if (line !== held?.line) {
-      const control = make();
-      control.dataset.key = key;
-      line.append(control);
+      const [control, ...tools] = make();
+      if (control !== undefined) control.dataset.key = key;
+      line.append(...(control === undefined ? [] : [control]), ...tools);
     }
     line.style.top = `${top}px`;
     line.setAttribute('aria-posinset', String(index + 1));
@@ -446,6 +515,8 @@ export function createRuleList(
   // A line the mouse focused leaves the arrows to the map (UI.md "Keyboard").
   const keyboardFocused = keyboardFocusWithin(lines);
   lines.addEventListener('keydown', (event) => {
+    // A folder's name field keeps its own keys.
+    if (event.target instanceof HTMLInputElement) return;
     const at = focusKey === null ? -1 : (places.get(focusKey) ?? -1);
     const here = layout.items[at];
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === ALL_LETTER) {
@@ -453,9 +524,14 @@ export function createRuleList(
       events.pickAll();
       return;
     }
-    if (event.key === DELETE_KEY) {
+    if (event.key === DELETE_KEY && here !== undefined) {
       event.preventDefault();
-      events.delete(here?.kind === 'rule' ? here.rule : null);
+      events.delete(here.kind === 'rule' ? { rule: here.rule } : { folder: here.folder });
+      return;
+    }
+    if (event.key === RENAME_KEY && here?.kind === 'folder') {
+      event.preventDefault();
+      startRenaming(here.folder);
       return;
     }
     if (!keyboardFocused(event)) return;
@@ -501,6 +577,7 @@ export function createRuleList(
       if (at !== undefined) walkTo(at);
       else lines.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
     },
+    rename: startRenaming,
     dispose() {
       resize.disconnect();
       twoLines?.removeEventListener('change', onWidth);

@@ -233,6 +233,29 @@ export function addFolder(
   return { ...ruleEdit(script, { ...script, folders }, step), folder, refused: null };
 }
 
+/**
+ * The script without folder `id`, its rules joined to the end of the folder before it, or to the start
+ * of the folder after it for the first folder, so no rule moves in the run order and none changes its
+ * number. The only folder of a script stays, since a script holds at least one.
+ */
+export function removeFolder(script: ScriptDocument, id: FolderId): ScriptEdit {
+  const at = folderAt(script, id);
+  const removed = script.folders[at];
+  const into = at > 0 ? at - 1 : at + 1;
+  const neighbour = script.folders[into];
+  if (removed === undefined || neighbour === undefined) {
+    throw new RangeError(`rules: folder ${id} is the script's only folder`);
+  }
+  const rules = at > 0 ? [...neighbour.rules, ...removed.rules] : [...removed.rules, ...neighbour.rules];
+  if (rules.length > MAX_LONG_LIST_ENTRIES) {
+    throw new RangeError(`rules: a folder holds at most ${MAX_LONG_LIST_ENTRIES} rules`);
+  }
+  const folders = script.folders.flatMap((folder, index) =>
+    index === at ? [] : index === into ? [{ ...folder, rules }] : [folder],
+  );
+  return ruleEdit(script, { ...script, folders }, ruleStep('removeFolder'));
+}
+
 /** Folder `id` named `label`; an empty or undefined label leaves it unnamed. */
 export function setFolderLabel(script: ScriptDocument, id: FolderId, label: string | undefined): ScriptEdit {
   const stored = storedLabel(label);
