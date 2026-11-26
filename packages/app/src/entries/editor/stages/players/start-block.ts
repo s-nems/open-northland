@@ -65,18 +65,19 @@ export function createStartBlock(
     const { seat } = entry;
     const closed = seatControl(view.script, entry) === 'closed';
     const start = view.starts.get(seat);
-    const owns = view.holdings.has(seat);
     const nodes: HTMLElement[] = [];
 
     // Where the player starts: at its headquarters.
     const position = element('div', 'editor-players__position');
     const where = element('span', '');
+    // A player without a headquarters keeps what it holds: the line says how much stays.
+    const held = view.holdings.get(seat)?.units ?? 0;
     write(
       where,
       start !== undefined
         ? formatMessage(own.position, { x: start.headquarters.hx, y: start.headquarters.hy })
-        : owns
-          ? own.noHeadquarters
+        : held > 0
+          ? formatMessage(pluralForm(held, own.noHeadquarters, bcp47Tag()), { count: held, place: own.place })
           : own.nowhere,
     );
     const armed = placing.armed() === seat;

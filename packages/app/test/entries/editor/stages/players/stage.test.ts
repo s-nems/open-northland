@@ -550,8 +550,9 @@ describe('the Players stage', () => {
     click(control('seat.1.number') as Element);
     await drawn();
     expect(shown('start.place')).toBe('Postaw start');
+    // The player's units stay where they are, and the line says how many.
     expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Gracz nie ma kwatery głównej',
+      'Gracz ma już 1 jednostkę, ale bez kwatery głównej nie ma startu.',
     );
     expect(shown('seat.1.place')).toBe('Postaw start');
   });

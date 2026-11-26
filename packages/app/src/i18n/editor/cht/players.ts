@@ -277,7 +277,7 @@ export const players = {
     copied: '{player}：起點已複製。起點在地圖上的位置沒有改變。',
     copiedUnplaced: counted('{count} 位沒有總部的玩家只得到了文書和地圖禁令。'),
     copiedSkipped: '因其他玩家的民族沒有而略過的建築：{count}。',
-    noHeadquarters: '這個玩家沒有總部，所以沒有可移動的起點，也沒有可更換的配置。',
+    noHeadquarters: counted('這個玩家已有 {count} 個單位，但沒有總部就沒有起點。「{place}」會放下帶配置的總部，這些單位留在原地。'),
     askGroup: '組「{group}」將變為空組。',
     groupNumber: '第 {number} 號',
     outside: counted('起點之外的 {count} 個玩家單位留在原地：對起點的修改不會移動、替換或複製它們。'),

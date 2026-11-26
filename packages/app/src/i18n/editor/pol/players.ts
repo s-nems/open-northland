@@ -312,8 +312,11 @@ export const players = {
       'Tylko papiery i zakazy mapy trafiły do {count} graczy bez kwatery głównej.',
     ),
     copiedSkipped: 'Pominięte budynki, których nie ma plemię innego gracza: {count}.',
-    noHeadquarters:
-      'Gracz nie ma kwatery głównej, więc nie ma startu do przestawienia ani zestawu do wymiany.',
+    noHeadquarters: forms(
+      'Gracz ma już {count} jednostkę, ale bez kwatery głównej nie ma startu. „{place}” stawia kwaterę z zestawem, a ta jednostka zostaje na miejscu.',
+      'Gracz ma już {count} jednostki, ale bez kwatery głównej nie ma startu. „{place}” stawia kwaterę z zestawem, a te jednostki zostają na miejscu.',
+      'Gracz ma już {count} jednostek, ale bez kwatery głównej nie ma startu. „{place}” stawia kwaterę z zestawem, a te jednostki zostają na miejscu.',
+    ),
     askGroup: 'Grupa „{group}” zostanie pusta.',
     groupNumber: 'nr {number}',
     outside: forms(

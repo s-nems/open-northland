@@ -321,8 +321,10 @@ export const players = {
       'Solo i documenti e i divieti della mappa sono andati a {count} giocatori senza quartier generale.',
     ),
     copiedSkipped: 'Edifici tralasciati perché la tribù di un altro giocatore non li ha: {count}.',
-    noHeadquarters:
-      "Il giocatore non ha un quartier generale, quindi non c'è una partenza da spostare né una dotazione da cambiare.",
+    noHeadquarters: counted(
+      "Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e l'unità resta dov'è.",
+      'Il giocatore ha già {count} unità, ma senza quartier generale non ha una partenza. «{place}» mette un quartier generale con la dotazione, e le unità restano dove sono.',
+    ),
     askGroup: 'Il gruppo «{group}» resta vuoto.',
     groupNumber: 'n. {number}',
     outside: counted(

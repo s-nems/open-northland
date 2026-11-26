@@ -318,8 +318,10 @@ export const players = {
       'Nur die Briefe und Kartenverbote gingen an {count} Spieler ohne Hauptquartier.',
     ),
     copiedSkipped: 'Ausgelassene Gebäude, die der Stamm eines anderen Spielers nicht hat: {count}.',
-    noHeadquarters:
-      'Der Spieler hat kein Hauptquartier, also gibt es keinen Start zum Versetzen und keine Ausstattung zum Wechseln.',
+    noHeadquarters: counted(
+      'Der Spieler hat schon {count} Einheit, aber ohne Hauptquartier keinen Start. „{place}“ stellt ein Hauptquartier mit der Ausstattung auf, und die Einheit bleibt, wo sie ist.',
+      'Der Spieler hat schon {count} Einheiten, aber ohne Hauptquartier keinen Start. „{place}“ stellt ein Hauptquartier mit der Ausstattung auf, und die Einheiten bleiben, wo sie sind.',
+    ),
     askGroup: 'Die Gruppe „{group}“ bleibt leer.',
     groupNumber: 'Nr. {number}',
     outside: counted(

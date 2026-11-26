@@ -277,7 +277,7 @@ export const players = {
     copied: '{player}：起点已复制。起点在地图上的位置没有改变。',
     copiedUnplaced: counted('{count} 位没有总部的玩家只得到了文书和地图禁令。'),
     copiedSkipped: '因其他玩家的民族没有而略过的建筑：{count}。',
-    noHeadquarters: '这个玩家没有总部，所以没有可移动的起点，也没有可更换的配置。',
+    noHeadquarters: counted('这个玩家已有 {count} 个单位，但没有总部就没有起点。“{place}”会放下带配置的总部，这些单位留在原地。'),
     askGroup: '组“{group}”将变为空组。',
     groupNumber: '第 {number} 号',
     outside: counted('起点之外的 {count} 个玩家单位留在原地：对起点的修改不会移动、替换或复制它们。'),

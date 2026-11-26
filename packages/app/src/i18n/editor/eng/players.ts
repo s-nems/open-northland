@@ -309,7 +309,10 @@ export const players = {
       'Only the papers and the map bans went to {count} players without a headquarters.',
     ),
     copiedSkipped: "Buildings left out because another player's tribe lacks them: {count}.",
-    noHeadquarters: 'The player has no headquarters, so there is no start to move and no kit to change.',
+    noHeadquarters: counted(
+      'The player already has {count} unit, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the unit stays where it is.',
+      'The player already has {count} units, but without a headquarters there is no start. "{place}" places a headquarters with the kit, and the units stay where they are.',
+    ),
     askGroup: 'The group "{group}" is left empty.',
     groupNumber: 'no. {number}',
     outside: counted(
