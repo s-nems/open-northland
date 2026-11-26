@@ -398,6 +398,24 @@ describe('the opened rule', () => {
     ]);
   });
 
+  it('keeps the row a press began on through the commit the press makes of a typed objective or name', async () => {
+    const { model } = await openRulesStage();
+    click(ruleRow(4));
+    // The press on row 3 takes the focus from the field, which commits, before the press ends.
+    const pressed = ruleRow(3);
+    const field = control('goalText') as HTMLInputElement;
+    field.value = 'Wygraj';
+    field.dispatchEvent(new Event('change'));
+    expect(model.main.strings.texts.t1).toEqual({ pol: 'Wygraj' });
+    expect([pressed.isConnected, ruleRow(3)]).toEqual([true, pressed]);
+    const nameField = name() as HTMLInputElement;
+    nameField.value = 'Zwycięstwo';
+    nameField.dispatchEvent(new Event('change'));
+    expect([rulesOf(model)[3]?.label, pressed.isConnected]).toEqual(['Zwycięstwo', true]);
+    click(pressed);
+    expect(ruleRow(3).getAttribute('aria-current')).toBe('true');
+  });
+
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
     model.setDocument(null, 'strings', { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } }, [

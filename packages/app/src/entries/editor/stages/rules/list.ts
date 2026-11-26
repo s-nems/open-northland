@@ -1,6 +1,14 @@
 import type { FolderId, RuleId } from '@open-northland/data/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, onPress, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  onPress,
+  setChildren,
+  setStyleVar,
+  setTip,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
@@ -134,6 +142,9 @@ export function createRuleList(
   let focusKey: string | null = null;
   /** The controls drawn now, by line key. */
   let controls = new Map<string, HTMLButtonElement>();
+  /** Each line drawn, by key, with what it said: a line that says the same is kept as it is, so a draw
+   *  after a commit leaves a row being pressed in place. */
+  let drawnLines = new Map<string, { readonly line: HTMLLIElement; readonly said: string }>();
   /** The heading the stuck copy shows, its folder, and the layout it was drawn from. */
   let stuckDrawn: { readonly item: number; readonly folder: FolderId; readonly layout: ListLayout } | null =
     null;
@@ -196,8 +207,7 @@ export function createRuleList(
     return node;
   };
 
-  function ruleRow(id: RuleId): HTMLButtonElement {
-    const view = source.rule(id);
+  function ruleRow(id: RuleId, view: RuleRowView): HTMLButtonElement {
     const row = button('editor-rules__row');
     row.dataset.rule = id;
     if (view.selected) row.setAttribute('aria-current', 'true');
@@ -237,8 +247,11 @@ export function createRuleList(
     return row;
   }
 
-  function folderHeading<Into extends HTMLElement>(item: FolderItem, into: Into): Into {
-    const view = source.folder(item);
+  function folderHeading<Into extends HTMLElement>(
+    item: FolderItem,
+    view: FolderHeadingView,
+    into: Into,
+  ): Into {
     into.replaceChildren();
     into.insertAdjacentHTML('afterbegin', GLYPH.down);
     into.setAttribute('aria-expanded', String(item.open));
@@ -252,22 +265,44 @@ export function createRuleList(
     return into;
   }
 
-  function lineAtPlace(index: number): HTMLLIElement | null {
+  /** The line at `index`: the one drawn before while it says the same, else a new one. */
+  function lineAtPlace(index: number, before: ReadonlyMap<string, { line: HTMLLIElement; said: string }>) {
     const item = layout.items[index];
     const top = layout.tops[index];
     if (item === undefined || top === undefined) return null;
-    const line = element('li', `editor-rules__line editor-rules__line--${item.kind}`);
+    const key = keyOf(item);
+    let said: string;
+    let make: () => HTMLButtonElement;
+    if (item.kind === 'folder') {
+      const view = source.folder(item);
+      said = JSON.stringify([view, item.open]);
+      make = () => {
+        const control = folderHeading(item, view, button('editor-rules__folder'));
+        control.addEventListener('click', () => events.folder(item.folder));
+        return control;
+      };
+    } else {
+      const view = source.rule(item.rule);
+      said = JSON.stringify(view);
+      make = () => ruleRow(item.rule, view);
+    }
+    const held = before.get(key);
+    const line =
+      held?.said === said ? held.line : element('li', `editor-rules__line editor-rules__line--${item.kind}`);
+    if (line !== held?.line) {
+      const control = make();
+      control.dataset.key = key;
+      line.append(control);
+    }
     line.style.top = `${top}px`;
     line.setAttribute('aria-posinset', String(index + 1));
     line.setAttribute('aria-setsize', String(layout.items.length));
-    const control =
-      item.kind === 'folder' ? folderHeading(item, button('editor-rules__folder')) : ruleRow(item.rule);
-    if (item.kind === 'folder') control.addEventListener('click', () => events.folder(item.folder));
-    const key = keyOf(item);
-    control.dataset.key = key;
-    control.tabIndex = -1;
-    controls.set(key, control);
-    line.append(control);
+    const control = line.firstElementChild;
+    if (control instanceof HTMLButtonElement) {
+      control.tabIndex = -1;
+      controls.set(key, control);
+    }
+    drawnLines.set(key, { line, said });
     return line;
   }
 
@@ -284,7 +319,7 @@ export function createRuleList(
       return;
     }
     if (stuckDrawn?.item !== heading.item || stuckDrawn.layout !== layout) {
-      folderHeading(item, stuck);
+      folderHeading(item, source.folder(item), stuck);
       stuck.style.width = `${scroller.clientWidth}px`;
       stuckDrawn = { item: heading.item, folder: item.folder, layout };
     }
@@ -299,18 +334,20 @@ export function createRuleList(
       const focused = lines.contains(document.activeElement);
       drawn = range;
       controls = new Map();
+      const before = drawnLines;
+      drawnLines = new Map();
       const shown: HTMLLIElement[] = [];
       for (let index = range.from; index < range.to; index++) {
-        const line = lineAtPlace(index);
+        const line = lineAtPlace(index, before);
         if (line !== null) shown.push(line);
       }
       // The line the keyboard stands on stays while it is scrolled away, so the focus stays in the list.
       const kept = focusKey === null ? undefined : places.get(focusKey);
       if (focused && kept !== undefined && (kept < range.from || kept >= range.to)) {
-        const line = lineAtPlace(kept);
+        const line = lineAtPlace(kept, before);
         if (line !== null) shown.push(line);
       }
-      lines.replaceChildren(...shown);
+      setChildren(lines, shown);
       // One tab stop: the line the keyboard stands on, else the open rule, else the first line drawn.
       const resting =
         (focusKey === null ? undefined : controls.get(focusKey)) ??
