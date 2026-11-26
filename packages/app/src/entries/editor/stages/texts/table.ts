@@ -196,7 +196,8 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
       const moved = field.dataset.language !== view.language;
       field.dataset.language = view.language;
       field.dataset.lines = String(view.lineBreaks);
-      if (moved || document.activeElement !== field) showValue(field, view.value);
+      // A focused field keeps typing it has not committed; an undo or redo still shows in it.
+      if (moved || document.activeElement !== field || unchanged(field)) showValue(field, view.value);
       field.placeholder = view.placeholder;
       setAttribute(field, 'aria-label', view.label);
       if (view.maxLength === null) field.removeAttribute('maxlength');
