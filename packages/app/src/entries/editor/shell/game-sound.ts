@@ -79,6 +79,9 @@ export function createGameSoundPlayer(
   /** The sound asked for last, playing or loading, and the one that failed last. */
   let current: string | null = null;
   let failed: string | null = null;
+  /** Counts the plays asked for, so a file that arrives for a play since stopped or asked anew starts
+   *  nothing. */
+  let plays = 0;
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
@@ -87,20 +90,22 @@ export function createGameSoundPlayer(
     audio = null;
   };
   const stop = (): void => {
+    plays += 1;
     if (current === null) return;
     silence();
     current = null;
     tell();
   };
   const fail = (key: string): void => {
-    if (current !== key) return;
     silence();
     current = null;
     failed = key;
     tell();
   };
-  const start = (key: string, source: string | null): void => {
-    if (current !== key) return;
+  /** Play `source` for the play numbered `play` of sound `key`, unless another play or a stop came
+   *  since. */
+  const start = (play: number, key: string, source: string | null): void => {
+    if (play !== plays) return;
     if (source === null) {
       fail(key);
       return;
@@ -126,18 +131,20 @@ export function createGameSoundPlayer(
   const play = (sound: GameSound): void => {
     stop();
     const key = keyOf(sound);
+    const asked = plays;
     current = key;
     failed = null;
     tell();
     if (sound.kind === 'music') {
       void musicUrl(sound.piece).then(
-        (source) => start(key, source),
-        () => fail(key),
+        (source) => start(asked, key, source),
+        () => start(asked, key, null),
       );
       return;
     }
     const [clip] = clips(sound.id);
     start(
+      asked,
       key,
       clip === undefined
         ? null
@@ -161,8 +168,7 @@ export function createGameSoundPlayer(
       return () => listeners.delete(changed);
     },
     dispose() {
-      silence();
-      current = null;
+      stop();
       listeners.clear();
     },
   };

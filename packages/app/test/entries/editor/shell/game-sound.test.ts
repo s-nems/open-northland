@@ -79,6 +79,25 @@ describe("the editor's player of the game's sounds", () => {
     expect(media.playing()).toBeNull();
   });
 
+  it('plays one element for a piece pressed, stopped and pressed again before the manifest arrives', async () => {
+    let arrive: (manifest: { tracks: Record<string, ReturnType<typeof musicTrack>> }) => void = () => {};
+    const manifest = new Promise<{ tracks: Record<string, ReturnType<typeof musicTrack>> }>((resolve) => {
+      arrive = resolve;
+    });
+    const started = vi.spyOn(HTMLMediaElement.prototype, 'play');
+    const sounds = createGameSoundPlayer(
+      () => [],
+      () => manifest,
+    );
+    sounds.toggle(THEME);
+    sounds.toggle(THEME);
+    sounds.toggle(THEME);
+    arrive({ tracks: { theme_viking_neutral: musicTrack('theme_viking_neutral.ogg') } });
+    await settled();
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(sounds.state(THEME)).toBe('playing');
+  });
+
   it('knows what the content holds nothing to play for, and fails what it cannot play', async () => {
     const sounds = player();
     expect([sounds.has(HORN), sounds.has(QUIET), sounds.has(THEME), sounds.has(NO_SEGMENT)]).toEqual([
