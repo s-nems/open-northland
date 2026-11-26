@@ -35,8 +35,9 @@
 - `src/map-format/`: the map documents the editor saves and the game loads, with their lane codec,
   versioned by `MAP_FORMAT_VERSION` apart from `IR_VERSION`; imported as
   `@open-northland/data/map-format`, beside the IR's own map schemas in the package root. Also the
-  conversion view, the few IR rows a converter lifts an original map with, and the ground material
-  rules it lifts by. `derive/` computes the lanes a map does not store (continents, slope shade,
+  conversion view, the few IR rows a converter lifts an original map with, the ground material
+  rules it lifts by, and the rules fingerprint listings and rooms identify a map by
+  (`fingerprint.ts`). `derive/` computes the lanes a map does not store (continents, slope shade,
   roughness), whole or at one cell or box of nodes through the same rule; the simulation reads two
   of them, so `src/map-format/` stays integer-only and deterministic, and the sim hygiene scan
   covers it. Every document schema passes through `boundedLists`
