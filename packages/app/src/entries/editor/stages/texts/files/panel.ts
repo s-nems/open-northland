@@ -115,6 +115,9 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         slot.focusRefusal();
       } else deps.pageRefused(anchor.place);
     },
+    left(id) {
+      if (media.current === id) media.stop();
+    },
     replaced(id) {
       show();
       tab.focusRow(id, 'replace');

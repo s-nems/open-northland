@@ -438,6 +438,16 @@ describe('the slots of a page`s files', () => {
     expect(play()?.textContent).toBe('Pauza');
     click(play() as Element);
     expect(play()?.textContent).toBe('Odtwórz');
+    // A slot that gives up its recording, picked or uploaded over, stops it.
+    click(play() as Element);
+    pickIn(voiceSlot('English'), 'nagranie 11111111');
+    pickIn(voiceSlot('English'), 'lektor.wav');
+    expect(play()?.textContent).toBe('Odtwórz');
+    click(play() as Element);
+    answers.set('drugi.wav', Promise.resolve(recording(60)));
+    upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
+    await ticks();
+    expect([chosen(voiceSlot('English')), play()?.textContent]).toEqual(['drugi.wav · 1 KiB', 'Odtwórz']);
 
     click(tabNamed('Pliki'));
     const row = [...document.querySelectorAll('.editor-files__row')].find(

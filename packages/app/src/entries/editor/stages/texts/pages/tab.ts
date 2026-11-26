@@ -189,6 +189,11 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       pick(language, id) {
         const row = current();
         if (row === undefined) return;
+        const held = pageFiles(row.page);
+        const before = language === null ? held.picture : held.voices[language];
+        // The recording the slot gave up stops playing.
+        if (before !== id && before !== undefined && deps.files.media.current === before)
+          deps.files.media.stop();
         const name = deps.files.pickName(slotPlace(row, language), id);
         const edit =
           language === null

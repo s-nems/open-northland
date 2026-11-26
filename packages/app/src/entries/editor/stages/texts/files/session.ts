@@ -85,6 +85,8 @@ export interface FileSessionDeps {
   readonly refused: (anchor: RefusalAnchor) => void;
   /** A replacement landed: the keyboard goes to the row of the file now in place. */
   readonly replaced: (id: AssetId) => void;
+  /** File `id` left the place it held, or the map, for a file that took its place. */
+  readonly left: (id: AssetId) => void;
 }
 
 type Entered = { readonly text: string } | { readonly refusal: string };
@@ -175,6 +177,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
             else {
               added++;
               last = withPrevious(entered.text, place, before);
+              if (before !== null && assetAt(model, place) !== before) deps.left(before);
             }
             deps.changed();
           }
@@ -218,6 +221,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           deps.toast(
             still ? formatMessage(deps.words().words.toasts.replaced, { old: oldName, name }) : entered.text,
           );
+          if (still) deps.left(id);
           if (entered.asset !== undefined) deps.replaced(entered.asset.id);
         } finally {
           settle(entry);
