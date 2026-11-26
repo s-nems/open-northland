@@ -588,4 +588,20 @@ describe('the Terrain stage', () => {
       expect(model.main.script.start.weather).toEqual([area(2, 2, 8, 6)]);
     });
   });
+
+  it('arms „Barwa” on the first tint, shows the swatches on the ground under the pointer, and says where none is to take off', async () => {
+    const { view, key, seen } = await stage();
+    key('c');
+    expect(
+      view.element.querySelector<HTMLElement>('.editor-tints__grid [aria-pressed="true"]')?.dataset.tint,
+    ).toBe(String(DARK));
+    const note = () => view.element.querySelector('.editor-tints__note')?.textContent ?? '';
+    expect(note()).toContain('Łąka');
+    // The pond's vertex, of the cell (9, 9) on an odd row.
+    view.hover({ col: 19, row: 18 });
+    expect(note()).toContain('Płytka woda');
+    view.element.querySelector<HTMLElement>('.editor-tints__none')?.click();
+    view.hover({ col: 8, row: 8 });
+    expect(seen.mouse?.left).toBe('to pole nie ma barwy');
+  });
 });

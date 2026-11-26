@@ -127,8 +127,7 @@ const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
 const LARGER_CODE = 'BracketRight';
-/** The ground a tint swatch is multiplied over when the map's pages give none: the meadow's. */
-const TINT_SAMPLE_GROUND = 'meadow green';
+/** The colour a tint swatch is multiplied over where the map's pages give its ground none: a meadow's. */
 const FALLBACK_TINT_SAMPLE = 0x6f9a48;
 
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
@@ -178,11 +177,37 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     leave: () => tools.focus(options.tool),
   });
   const tints = createTintPalette(words, (tint) => choose({ tint }));
+  let swatchesOf: ReadonlyMap<string, GroundSwatch> = new Map();
+  /** The material the tint swatches are shown on: the map's commonest until the pointer is on the map,
+   *  then the one under it. */
+  let sampled: string | null = null;
+  const sampleOn = (material: string): void => {
+    if (material === sampled) return;
+    sampled = material;
+    const colour = swatchesOf.get(material)?.colour ?? FALLBACK_TINT_SAMPLE;
+    tints.setSample({ colour, ground: groundName(words, material) });
+  };
   void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
     palette.setSwatches(swatches);
+    swatchesOf = swatches;
     tintTable = table;
-    tints.setTable(table, swatches.get(TINT_SAMPLE_GROUND)?.colour ?? FALLBACK_TINT_SAMPLE);
+    tints.setTable(table);
+    sampleOn(commonestMaterial());
+    // „Barwa” arms on a tint, so its first stroke paints.
+    if (options.tint === NO_TINT && recentTints.length === 0) {
+      options = { ...options, tint: tints.first() };
+      show();
+    }
   });
+  /** The material most of the map's vertices hold, read once. */
+  function commonestMaterial(): string {
+    const counts = new Uint32Array(terrain.names.materials.length);
+    for (const material of terrain.lanes.materials) counts[material] = (counts[material] ?? 0) + 1;
+    let most = 0;
+    for (let material = 0; material < counts.length; material++)
+      if ((counts[material] ?? 0) > (counts[most] ?? 0)) most = material;
+    return terrain.names.materials[most] ?? '';
+  }
 
   const waterKind = createSegmented(waters, words.waterKind, (water) => choose({ water }));
   const syncWaterKeys = walkStripWithArrows(waterKind.element);
@@ -288,12 +313,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
     { node: tints.element, tools: ['tint'] },
+    { node: landOnlyRow, tools: ['tint'] },
     { node: roadBox, tools: ['road'] },
     { node: strength.element, tools: ['raise', 'lower', 'smooth'] },
     { node: heightBox, tools: ['level'] },
     { node: brushBox, tools: BRUSH_TOOLS },
     { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'level'] },
-    { node: landOnlyRow, tools: ['tint'] },
     { node: weather.panel, tools: ['weather'] },
   ];
   root.append(tools.element, title, ...sections.map((section) => section.node));
@@ -325,8 +350,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
             ? words.mouse.pickTint
             : words.mouse.pickHeight,
     };
-    const left = tool === 'tint' && options.tint === NO_TINT ? words.mouse.untint : words.tools[tool].mouse;
+    const left = tool === 'tint' && options.tint === NO_TINT ? untintHint() : words.tools[tool].mouse;
     return { left, keys: [pick, brushSize] };
+  };
+
+  /** „Bez barwy” takes a tint off, or says the cell under the pointer has none. */
+  const untintHint = (): string => {
+    if (hovered === null) return words.mouse.untint;
+    const at = vertexOf(hovered);
+    return terrain.lanes.tints[at.row * terrain.width + at.column] === NO_TINT
+      ? words.mouse.noTintHere
+      : words.mouse.untint;
   };
 
   const drawOutline = (): void => {
@@ -544,6 +578,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       if (node?.col === hovered?.col && node?.row === hovered?.row) return;
       hovered = node;
       drawOutline();
+      if (node === null || !open || options.tool !== 'tint') return;
+      const at = vertexOf(node);
+      sampleOn(
+        terrain.names.materials[terrain.lanes.materials[at.row * terrain.width + at.column] ?? 0] ?? '',
+      );
+      if (options.tint === NO_TINT) map.setMouse(mouseOf());
     },
     armedChanged: drawOutline,
     travelled() {

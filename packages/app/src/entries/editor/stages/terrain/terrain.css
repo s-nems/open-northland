@@ -255,18 +255,27 @@
 }
 
 /* ---------- „Barwa” ---------- */
-/* The swatches scroll under „Ostatnie” and „Bez barwy”, so the brush stays in sight. */
-.on-hud .editor-tints__grid {
+/* The groups of swatches take the panel's free height, at least as much as the ground palette, and
+   scroll under „Ostatnie” and „Bez barwy”, so the brush stays in sight. */
+.on-hud .editor-tints {
+  flex: 1 1 280px;
+  min-height: 280px;
+}
+.on-hud .editor-tints__groups {
   flex: 1;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  align-content: start;
   min-height: 0;
-  padding: 4px;
+  padding: 2px 4px 4px;
   border: 1px solid var(--wood-lo);
   background: #0003;
   overflow-y: auto;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
+}
+.on-hud .editor-tints__group .editor-terrain__label {
+  margin: 6px 0 4px;
+}
+.on-hud .editor-tints__grid {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
 }
 .on-hud .editor-swatch--tint {
   padding: 2px;
