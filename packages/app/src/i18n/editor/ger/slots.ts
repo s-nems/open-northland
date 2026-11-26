@@ -5,6 +5,7 @@ export const slots = {
   searchLabel: 'In der Liste suchen',
   empty: 'Hier gibt es noch nichts.',
   noMatch: 'Nichts passt.',
+  shownOf: '{shown} von {count} sichtbar. Tippe weiter, um die Liste einzugrenzen.',
   leaveOut: 'Diesen Teil aus dem Satz nehmen',
   controls: { human: 'Mensch', computer: 'Computer', none: 'geschlossen' },
   noSeats: 'Die Karte hat noch keine Spieler.',

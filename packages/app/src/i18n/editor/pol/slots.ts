@@ -5,6 +5,7 @@ export const slots = {
   searchLabel: 'Szukaj na liście',
   empty: 'Nic tu jeszcze nie ma.',
   noMatch: 'Nic nie pasuje.',
+  shownOf: 'Widać {shown} z {count}. Wpisz więcej, żeby zawęzić listę.',
   leaveOut: 'Usuń to pole ze zdania',
   controls: { human: 'człowiek', computer: 'komputer', none: 'zamknięty' },
   noSeats: 'Mapa nie ma jeszcze graczy.',

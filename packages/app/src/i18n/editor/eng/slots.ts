@@ -4,6 +4,7 @@ export const slots = {
   searchLabel: 'Search the list',
   empty: 'Nothing here yet.',
   noMatch: 'Nothing matches.',
+  shownOf: 'Showing {shown} of {count}. Type more to narrow the list.',
   leaveOut: 'Remove this part from the sentence',
   controls: { human: 'human', computer: 'computer', none: 'closed' },
   noSeats: 'The map has no players yet.',

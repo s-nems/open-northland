@@ -5,6 +5,7 @@ export const slots = {
   searchLabel: 'Искать в списке',
   empty: 'Здесь пока ничего нет.',
   noMatch: 'Ничего не подходит.',
+  shownOf: 'Показано {shown} из {count}. Введите больше, чтобы сузить список.',
   leaveOut: 'Убрать эту часть из предложения',
   controls: { human: 'человек', computer: 'компьютер', none: 'закрыт' },
   noSeats: 'На карте пока нет игроков.',

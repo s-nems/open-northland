@@ -1,11 +1,15 @@
 import { GLYPH } from '../../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setStyleVar, write } from '../../../../../hud/dom/parts/dom.js';
-import { hasWords, searchWords } from '../../../../../hud/dom/parts/name-search.js';
+import { foldText, searchWords } from '../../../../../hud/dom/parts/name-search.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { lineWalk } from '../../../shell/keys.js';
 
 /** A list offers its search from this many entries on (UI.md "Opened rule"). */
 const SEARCH_FROM = 9;
+/** A list draws at most this many of the entries its search leaves, and says how many it holds, so a
+ *  map with tens of thousands of places opens its list at once. */
+const SHOWN_MOST = 200;
 
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
  *  the slot holds it now. */
@@ -22,13 +26,21 @@ export interface ChoiceListWords {
   readonly searchLabel: string;
   readonly empty: string;
   readonly noMatch: string;
+  /** `{shown}` of `{count}` entries drawn. */
+  readonly shownOf: string;
+}
+
+interface Row {
+  readonly item: HTMLLIElement;
+  readonly row: HTMLButtonElement;
 }
 
 /**
  * A slot's list (UI.md "Opened rule"): its entries, the chosen one pressed, with a search on top from
- * {@link SEARCH_FROM} entries. Up and down walk the entries and the search, Home and End reach the ends;
- * Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with nothing in
- * it says so.
+ * {@link SEARCH_FROM} entries. It draws the first {@link SHOWN_MOST} entries the search leaves, the
+ * chosen one among them. Up and down walk the drawn entries and the search, Home and End reach the
+ * ends; Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with
+ * nothing in it says so.
  */
 export function choiceList(
   entries: readonly ChoiceEntry[],
@@ -39,8 +51,19 @@ export function choiceList(
   const list = element('ul', 'editor-choices__list');
   list.setAttribute('aria-label', label);
   const note = element('p', 'editor-note');
-  const rows = entries.map((entry) => {
+  // Folded once, as the search compares them.
+  const texts = entries.map((entry) => foldText(`${entry.label}\n${entry.detail ?? ''}`));
+  const chosen = entries.findIndex((entry) => entry.chosen);
+  const made = new Map<number, Row>();
+  const rowOf = (at: number): Row => {
+    const known = made.get(at);
+    if (known !== undefined) return known;
+    const entry = entries[at];
     const row = button('editor-choices__entry');
+    const item = element('li', '');
+    item.append(row);
+    made.set(at, { item, row });
+    if (entry === undefined) return { item, row };
     setAttribute(row, 'aria-pressed', String(entry.chosen));
     if (entry.swatch !== undefined) {
       const swatch = element('i', 'editor-choices__swatch');
@@ -56,11 +79,22 @@ export function choiceList(
       row.append(detail);
     }
     row.addEventListener('click', entry.pick);
-    const item = element('li', '');
-    item.append(row);
-    return { item, row, text: `${entry.label}\n${entry.detail ?? ''}` };
-  });
-  list.append(...rows.map((each) => each.item));
+    return { item, row };
+  };
+
+  let drawn: Row[] = [];
+  let left: number[] = [];
+  const draw = (typed: readonly string[]): void => {
+    left = texts.flatMap((text, at) => (typed.every((word) => text.includes(word)) ? [at] : []));
+    const shown = left.slice(0, SHOWN_MOST);
+    if (left.includes(chosen) && !shown.includes(chosen)) shown.push(chosen);
+    drawn = shown.map(rowOf);
+    list.replaceChildren(...drawn.map((each) => each.item));
+    if (entries.length === 0) write(note, words.empty);
+    else if (left.length === 0) write(note, words.noMatch);
+    else write(note, formatMessage(words.shownOf, { shown: shown.length, count: left.length }));
+    note.hidden = entries.length > 0 && left.length > 0 && shown.length === left.length;
+  };
 
   let search: HTMLInputElement | null = null;
   if (entries.length >= SEARCH_FROM) {
@@ -71,35 +105,20 @@ export function choiceList(
     input.setAttribute('aria-label', words.searchLabel);
     field.append(input);
     root.append(field);
-    input.addEventListener('input', () => {
-      const typed = searchWords(input.value);
-      let shown = 0;
-      for (const each of rows) {
-        each.item.hidden = !hasWords(each.text, typed);
-        if (!each.item.hidden) shown += 1;
-      }
-      write(note, words.noMatch);
-      note.hidden = shown > 0;
-    });
+    input.addEventListener('input', () => draw(searchWords(input.value)));
     // Enter picks the one entry the search leaves.
     input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
-      const left = rows.filter((each) => !each.item.hidden);
-      if (left.length !== 1) return;
+      if (event.key !== 'Enter' || left.length !== 1) return;
       event.preventDefault();
-      left[0]?.row.click();
+      drawn[0]?.row.click();
     });
     search = input;
   }
-  write(note, words.empty);
-  note.hidden = entries.length > 0;
+  draw([]);
   root.append(list, note);
 
-  // The search, then the entries it leaves shown.
-  const stops = (): HTMLElement[] => [
-    ...(search === null ? [] : [search]),
-    ...rows.filter((each) => !each.item.hidden).map((each) => each.row),
-  ];
+  // The search, then the entries drawn.
+  const stops = (): HTMLElement[] => [...(search === null ? [] : [search]), ...drawn.map((each) => each.row)];
   root.addEventListener('keydown', (event) => {
     if (event.target === search && (event.key === 'Home' || event.key === 'End')) return;
     const all = stops();

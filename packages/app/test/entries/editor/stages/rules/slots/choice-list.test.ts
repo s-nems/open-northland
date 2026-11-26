@@ -3,7 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { choiceList } from '../../../../../../src/entries/editor/stages/rules/slots/choice-list.js';
 
-const WORDS = { search: 'Szukaj', searchLabel: 'Szukaj na liście', empty: 'Pusto', noMatch: 'Nic' };
+const WORDS = {
+  search: 'Szukaj',
+  searchLabel: 'Szukaj na liście',
+  empty: 'Pusto',
+  noMatch: 'Nic',
+  shownOf: '{shown} z {count}',
+};
 const NAMES = [
   'Plaża',
   'Dolina',
@@ -36,5 +42,28 @@ describe('a slot list with a search', () => {
     expect(picked).toEqual([]);
     typed('zato');
     expect(picked).toEqual(['Zatoka']);
+  });
+});
+
+describe('a slot list with tens of thousands of entries', () => {
+  it('draws the first two hundred and the chosen one, says how many it holds, and narrows on search', () => {
+    const many = Array.from({ length: 60000 }, (_, n) => ({
+      label: `Obszar ${n + 1}`,
+      chosen: n === 59999,
+      pick: () => {},
+    }));
+    const list = choiceList(many, WORDS, 'obszar');
+    document.body.replaceChildren(list);
+    const drawn = () => [...list.querySelectorAll('.editor-choices__entry')].map((row) => row.textContent);
+    expect(drawn()).toHaveLength(201);
+    expect(drawn().at(-1)).toBe('Obszar 60000');
+    expect(list.querySelector('.editor-note')?.textContent).toBe('201 z 60000');
+    const search = list.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search === null) throw new Error('no search');
+    search.value = 'obszar 5999';
+    search.dispatchEvent(new Event('input'));
+    expect(drawn()).toHaveLength(16);
+    expect(drawn().slice(0, 2)).toEqual(['Obszar 5999', 'Obszar 15999']);
+    expect(list.querySelector<HTMLElement>('.editor-note')?.hidden).toBe(true);
   });
 });

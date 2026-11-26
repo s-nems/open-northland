@@ -5,6 +5,7 @@ export const slots = {
   searchLabel: '在清單中搜尋',
   empty: '這裡還沒有內容。',
   noMatch: '沒有匹配項。',
+  shownOf: '顯示 {count} 項中的 {shown} 項。繼續輸入以縮小清單。',
   leaveOut: '從句子中去掉這一部分',
   controls: { human: '真人', computer: '電腦', none: '關閉' },
   noSeats: '地圖還沒有玩家。',
