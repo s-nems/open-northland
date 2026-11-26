@@ -14,7 +14,7 @@ import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { focusFirstKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
@@ -26,6 +26,9 @@ import { contentName, type PlayersView, seatText } from './view.js';
 type SeatEntry = ScriptDocument['seats'][number];
 type Unit = ScriptDocument['units'][number];
 
+/** The key of „Postaw start” / „Przestaw na mapie”, which the keyboard falls back to once a start's
+ *  lists wait for a start. */
+export const PLACE_KEY = 'start.place';
 /** The keys of the lists' „Dodaj …” selects, which an undo of their steps hands the keyboard to. */
 export const LIST_KEYS = {
   people: 'start.people.add',
@@ -265,7 +268,7 @@ export function createStartLists(
       run: gone,
       back: () => {
         if (from.isConnected) from.focus();
-        else focusKey(home(), LIST_KEYS.buildings, home());
+        else focusFirstKey(home(), [LIST_KEYS.buildings, PLACE_KEY], home());
       },
     });
   }

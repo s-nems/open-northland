@@ -10,6 +10,19 @@ export function focusedKey(root: HTMLElement): string | null {
     : null;
 }
 
+/** Hand the keyboard to the first control of `keys` inside `root` that takes it, a disabled button
+ *  passed over, or to `fallback` without one. */
+export function focusFirstKey(root: HTMLElement, keys: readonly string[], fallback: HTMLElement): void {
+  for (const key of keys) {
+    const control = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`);
+    if (control !== null && !(control instanceof HTMLButtonElement && control.disabled)) {
+      control.focus();
+      return;
+    }
+  }
+  fallback.focus();
+}
+
 /** Hand the keyboard to the control of `key` inside `root`, or to `fallback` without one. */
 export function focusKey(root: HTMLElement, key: string, fallback: HTMLElement): void {
   (root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${key}"]`) ?? fallback).focus();

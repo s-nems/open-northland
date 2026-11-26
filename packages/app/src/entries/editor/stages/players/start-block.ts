@@ -12,19 +12,19 @@ import {
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { focusedKey, focusFirstKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
 import { askFirst, countersLine, startCounts } from './start-asks.js';
-import { createStartLists, LIST_KEYS } from './start-lists.js';
+import { createStartLists, LIST_KEYS, PLACE_KEY } from './start-lists.js';
 import { type PlayersView, seatText } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The keys of the start's controls, which an undo of their steps hands the keyboard to. */
 export const START_KEYS = {
-  place: 'start.place',
+  place: PLACE_KEY,
   kit: 'start.kit',
   ...LIST_KEYS,
   copy: 'start.copy',
@@ -231,11 +231,10 @@ export function createStartBlock(
     draw(view, entry);
     if (key === null) return;
     const list = key.split('.').slice(0, 2).join('.');
-    const fallback =
-      root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${list}.add"]`) ??
-      root.querySelector<HTMLElement>('button') ??
-      root;
-    focusKey(key.startsWith('start.copy') ? copyRoot : root, key, fallback);
+    const home = key.startsWith('start.copy') ? copyRoot : root;
+    // A control the redraw dropped hands the keyboard to its list's „Dodaj …”, or to „Postaw start”
+    // where the list waits for a start.
+    focusFirstKey(home, [key, `${list}.add`, START_KEYS.place], root);
   }
 
   return {

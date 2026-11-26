@@ -16,6 +16,7 @@ import {
 } from '@open-northland/editor/players';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
+import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { PlayersContext } from './context.js';
 import {
   type OtherStart,
@@ -51,6 +52,9 @@ export interface StartPlacing {
 /** What the placing tells the stage: the armed seat changed, a start was placed or moved. */
 export interface PlacingEvents {
   changed(seat: Seat | null): void;
+  /** The map is armed no more: the keyboard goes back to the control of key `from` that armed it for
+   *  `seat`, where it fell to the page. */
+  ended(from: string | null, seat: Seat): void;
 }
 
 /**
@@ -64,6 +68,8 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   /** The kit each seat's start was last given or is to be placed with, this session. */
   const chosen = new Map<Seat, KitId>();
   let armedSeat: Seat | null = null;
+  /** The key of the control that armed the map, which the keyboard goes back to once it ends. */
+  let armedFrom: string | null = null;
 
   const groundOf = (view: PlayersView, seat: Seat): WorldGround => {
     const start = view.starts.get(seat);
@@ -270,7 +276,12 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   };
 
   const finish = (seat: Seat | null): void => {
+    const was = armedSeat;
     armedSeat = seat;
+    if (seat === null && was !== null) {
+      events.ended(armedFrom, was);
+      armedFrom = null;
+    }
     if (seat === null) {
       ctx.map.ghost(null);
       ctx.map.units.hover(null, false);
@@ -279,6 +290,9 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   };
 
   function arm(seat: Seat): void {
+    // The control that armed the map, kept through the chain of players it walks on to.
+    const from = document.activeElement?.getAttribute(KEY_ATTRIBUTE) ?? null;
+    if (from !== null) armedFrom = from;
     const view = ctx.read();
     const moving = view.starts.has(seat);
     const player = seatText(ctx.words.players, view, seat);

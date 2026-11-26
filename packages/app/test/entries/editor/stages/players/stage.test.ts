@@ -370,6 +370,20 @@ describe('the Players stage', () => {
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
   });
 
+  it('the keyboard goes back to the control that armed the map once it ends', async () => {
+    const { armed } = await open({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
+    const place = control('seat.0.place') as HTMLElement;
+    place.focus();
+    click(place);
+    // The banner's „Anuluj” held the keyboard and is gone with the armed map.
+    (document.activeElement as HTMLElement).blur();
+    const ending = armed.current;
+    armed.current = null;
+    ending?.cancelled();
+    await drawn();
+    expect(document.activeElement).toBe(control('seat.0.place'));
+  });
+
   it('a refusal names the unit in the way with its owner and rings its node', async () => {
     const theirs = { id: 'u1', kind: 'person', hx: 50, hy: 50, seat: 1, tribe: 'viking', job: 'woman' };
     const { armed, ghosts } = await open(

@@ -15,6 +15,8 @@ import type { PlayersContext, PlayersMap } from './context.js';
 import { createStartPlacing } from './placing.js';
 import { createRoomTab } from './room.js';
 import { createRosterTab } from './roster.js';
+import { rowKey } from './seat-row.js';
+import { START_KEYS } from './start-block.js';
 import { teamNotice } from './team-pick.js';
 import { createTeamsTab } from './teams.js';
 import { travelTarget } from './travel.js';
@@ -127,7 +129,19 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     if (placing.armed() !== null) deps.map.cancel();
     render();
   });
-  const placing = createStartPlacing(ctx, { changed: () => render() });
+  const placing = createStartPlacing(ctx, {
+    changed: () => render(),
+    ended(from, seat) {
+      // Once the banner that held it is gone, the keyboard goes back where the map was armed from.
+      queueMicrotask(() => {
+        const at = document.activeElement;
+        if ((at !== null && at !== document.body) || !root.isConnected || root.closest('[hidden]') !== null)
+          return;
+        const row = root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${rowKey(seat, 'number')}"]`);
+        focusKey(root, from ?? START_KEYS.place, row ?? root);
+      });
+    },
+  });
   const roster = createRosterTab(ctx, placing, deps.scale, () => showStarts(read()));
   const teams = createTeamsTab(ctx);
   const room = createRoomTab(ctx);
