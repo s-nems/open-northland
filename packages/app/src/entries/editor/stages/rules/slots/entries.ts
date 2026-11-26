@@ -127,13 +127,14 @@ function houses(source: ChoiceSource, slot: SlotLine): SlotChoice[] {
   }));
 }
 
+/** Tributes or signals by name, the number the game knows each by beside it. */
 function numbered(
   rows: readonly { readonly id: string; readonly slot: number; readonly label?: string | undefined }[],
   unnamed: string,
   slotWords: string,
 ): SlotChoice[] {
   return rows.map(({ id, slot, label }) => ({
-    label: label ?? formatMessage(unnamed, { slot }),
+    label: label ?? unnamed,
     detail: formatMessage(slotWords, { slot }),
     value: id,
   }));
@@ -188,9 +189,9 @@ export function slotChoices(
     case 'page':
       return source.pages.map((page) => ({ label: page.label, value: page.id }));
     case 'tribute':
-      return numbered(source.script.tributes, slots.tributeNumber, slots.slot);
+      return numbered(source.script.tributes, slots.tributeUnnamed, slots.slot);
     case 'signal':
-      return numbered(source.script.signals, slots.signalNumber, slots.slot);
+      return numbered(source.script.signals, slots.signalUnnamed, slots.slot);
     case 'map':
       return pick.separate
         ? null

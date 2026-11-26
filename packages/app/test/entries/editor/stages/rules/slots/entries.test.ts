@@ -69,4 +69,15 @@ describe('the entries of a slot list', () => {
       undefined,
     ]);
   });
+
+  it('names a tribute or a signal first, the number the game knows it by beside it', async () => {
+    const from = await source();
+    const line = { list: 'actions', line: blankResult('SetHumanX') } as const;
+    expect(slotChoices({ kind: 'tribute' }, line, from)).toEqual([
+      { label: 'Trybut bez nazwy', detail: 'nr 0', value: 'tr1' },
+    ]);
+    expect(slotChoices({ kind: 'signal' }, line, from)).toEqual([
+      { label: 'Atak', detail: 'nr 3', value: 'sg1' },
+    ]);
+  });
 });
