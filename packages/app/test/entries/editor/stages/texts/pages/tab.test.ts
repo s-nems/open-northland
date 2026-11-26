@@ -447,7 +447,9 @@ describe('the slots of a page`s files', () => {
     answers.set('drugi.wav', Promise.resolve(recording(60)));
     upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
     await ticks();
-    expect([chosen(voiceSlot('English')), play()?.textContent]).toEqual(['drugi.wav · 1 KiB', 'Odtwórz']);
+    expect(chosen(voiceSlot('English'))).toBe('drugi.wav · 1 KiB');
+    pickIn(voiceSlot('English'), 'lektor.wav');
+    expect(play()?.textContent).toBe('Odtwórz');
 
     click(tabNamed('Pliki'));
     const row = [...document.querySelectorAll('.editor-files__row')].find(
