@@ -17,6 +17,7 @@ const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 function bridged() {
   const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
   const told: string[] = [];
+  let whileColoursSettle = (): void => undefined;
   const box = ({ minCol, maxCol, minRow, maxRow }: CellBox) => `${minCol}..${maxCol} x ${minRow}..${maxRow}`;
   const colours: GroundColours = {
     patterns: [],
@@ -24,6 +25,7 @@ function bridged() {
     changed: (changed) => told.push(`colours ${box(changed)}`),
     settle: async () => {
       told.push('colours settled');
+      whileColoursSettle();
       return null;
     },
   };
@@ -47,7 +49,15 @@ function bridged() {
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
   });
-  return { model, bridge, told };
+  return {
+    model,
+    bridge,
+    told,
+    /** Run `action` while the ground's colours are being settled. */
+    duringColours(action: () => void): void {
+      whileColoursSettle = action;
+    },
+  };
 }
 
 /** One flush of a terrain edit that raises a cell and paints another, far apart. */
@@ -121,6 +131,20 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual([]);
+  });
+
+  it("finishes no edit's end on a view that ended while the ground's colours were read", async () => {
+    const { model, bridge, told, duringColours } = bridged();
+    raiseAndPaint(model);
+    await Promise.resolve();
+    told.length = 0;
+    duringColours(() => bridge.dispose());
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world', 'colours settled']);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world', 'colours settled']);
   });
 
   it('hears nothing once disposed', async () => {

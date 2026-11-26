@@ -62,6 +62,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** Whether the world is to be built again from the documents. */
   let stale = false;
   let settling: Promise<void> = Promise.resolve();
+  let disposed = false;
 
   const flush = (): void => {
     scheduled = false;
@@ -121,6 +122,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   const stop = model.listen(onChange);
 
   const settle = async (): Promise<void> => {
+    if (disposed) return;
     flush();
     const drawn = groundDrawn;
     groundDrawn = false;
@@ -129,6 +131,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     if (asked) world.request();
     if (!drawn) return;
     await colours?.settle();
+    // The view may have ended while the pages of new patterns were read.
+    if (disposed) return;
     renderer.finishTerrainEdit();
     deps.onGroundSettled();
   };
@@ -144,7 +148,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
       await world.idle();
       await landscape.settled();
     },
-    dispose: stop,
+    dispose() {
+      disposed = true;
+      stop();
+    },
   };
 }
 

@@ -213,6 +213,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       drawView();
     },
     redraw() {
+      if (disposed) return;
       baker.dispose();
       baker = bakerNow();
       if (layout !== null) bake();
