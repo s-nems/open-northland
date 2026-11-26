@@ -3,6 +3,7 @@ import {
   type Bounds,
   type EditorTerrain,
   emptyBounds,
+  type FishShoal,
   include,
   type MapModel,
   type TerrainDictionary,
@@ -34,6 +35,8 @@ export type TerrainPost =
       readonly lanes: readonly LanePatch[];
       /** Each dictionary that gained or lost names, whole. */
       readonly names: Partial<TerrainNames>;
+      /** The shoals, whole, when they changed; null otherwise. */
+      readonly fish: readonly FishShoal[] | null;
     };
 
 /** The buffers of a post that move to the worker instead of being copied: a patch's own rows. */
@@ -55,6 +58,7 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
   /** Each changed lane's row length and the box it changed in. */
   const boxes = new Map<TerrainLane, { readonly stride: number; readonly bounds: Bounds }>();
   const renamed = new Set<TerrainDictionary>();
+  let fished = false;
   const boundsOf = (lane: TerrainLane, stride: number): Bounds => {
     let box = boxes.get(lane);
     if (box === undefined) {
@@ -67,6 +71,7 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
     // Until the whole terrain is taken, it holds every change.
     if (change.subMap !== null || whole) return;
     if (change.kind === 'names') renamed.add(change.dictionary);
+    else if (change.kind === 'fish') fished = true;
     else if (change.kind === 'cells') {
       const { minCol, maxCol, minRow, maxRow } = change.box;
       include(boundsOf(change.lane, terrain.width), minCol, maxCol, minRow, maxRow);
@@ -90,13 +95,15 @@ export function createTerrainOutbox(model: MapModel): TerrainOutbox {
         whole = false;
         return { kind: 'whole', terrain };
       }
-      if (boxes.size === 0 && renamed.size === 0) return null;
+      if (boxes.size === 0 && renamed.size === 0 && !fished) return null;
       const lanes = [...boxes].map(([lane, { stride, bounds }]) => rowsOf(lane, stride, bounds));
       const names: Partial<Record<TerrainDictionary, readonly string[]>> = {};
       for (const dictionary of renamed) names[dictionary] = [...terrain.names[dictionary]];
+      const fish = fished ? [...terrain.fish] : null;
       boxes.clear();
       renamed.clear();
-      return { kind: 'patch', lanes, names };
+      fished = false;
+      return { kind: 'patch', lanes, names, fish };
     },
     dispose: stop,
   };
@@ -114,5 +121,5 @@ export function patchedTerrain(
       to.set(values.subarray((y - minY) * columns, (y - minY + 1) * columns), y * stride + minX);
     }
   }
-  return { ...terrain, names: { ...terrain.names, ...post.names } };
+  return { ...terrain, names: { ...terrain.names, ...post.names }, fish: post.fish ?? terrain.fish };
 }

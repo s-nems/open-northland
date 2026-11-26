@@ -36,6 +36,7 @@ it("brings a copy of the terrain up to the model with the rows of each lane's ch
   edit.set('objectType', 7 * WIDTH * 2 + 21, edit.nameIndex('objects', 'tree'));
   edit.set('objectLevel', 7 * WIDTH * 2 + 21, 4);
   edit.set('roads', 3 * WIDTH * 2 + 1, 1);
+  edit.addFish({ hx: 9, hy: 2, count: 12 });
   const change = edit.finish(STEP);
   const post = outbox.take();
   if (post?.kind !== 'patch') throw new Error('a later post is a patch');
@@ -51,6 +52,7 @@ it("brings a copy of the terrain up to the model with the rows of each lane's ch
   expect(transferablesOf(post)).toHaveLength(post.lanes.length);
   copy = patchedTerrain(copy, structuredClone(post));
   expect(copy).toEqual(terrain);
+  expect(copy.fish).toEqual([{ hx: 9, hy: 2, count: 12 }]);
 
   // An undo takes the names back and tells the same boxes again.
   change?.revert();
@@ -60,6 +62,7 @@ it("brings a copy of the terrain up to the model with the rows of each lane's ch
   expect(copy).toEqual(terrain);
   expect(copy.names.objects).toEqual([]);
   expect(copy.lanes.objectType[7 * WIDTH * 2 + 21]).toBe(NO_OBJECT);
+  expect(copy.fish).toEqual([]);
   expect(outbox.take()).toBeNull();
 });
 

@@ -7,9 +7,9 @@ import { MAX_NAME_CHARS } from './values.js';
 
 /** The longest side of a map, in cells. */
 const MAX_MAP_SIDE = 1024;
-/** The most fish swarms a terrain document lists. */
+/** The most fish swarms a terrain document lists, and the most fish one holds. */
 export const MAX_FISH_SWARMS = 500;
-const MAX_FISH_PER_SWARM = 30;
+export const MAX_FISH_PER_SWARM = 30;
 
 /** A lane as stored; `decodeTerrain` checks its bytes, length and values. */
 const StoredLane = z.strictObject({

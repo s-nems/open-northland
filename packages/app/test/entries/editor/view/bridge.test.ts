@@ -134,7 +134,7 @@ describe('the bridge from the map model to the view', () => {
     expect(told).toEqual([]);
   });
 
-  it('asks for the world once at the end of an edit that changed the script, a road or an object', async () => {
+  it('asks for the world once at the end of an edit that changed the script, a road or a shoal', async () => {
     const { model, bridge, told } = bridged();
     model.setDocument(null, 'script', model.main.script, ['units']);
     bridge.settle();
@@ -145,6 +145,13 @@ describe('the bridge from the map model to the view', () => {
     const edit = model.editTerrain(null);
     edit.set('roads', 5, 1);
     edit.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world']);
+    told.length = 0;
+    const shoal = model.editTerrain(null);
+    shoal.addFish({ hx: 1, hy: 1, count: 3 });
+    shoal.finish(STEP);
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['world']);

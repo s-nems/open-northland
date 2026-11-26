@@ -186,7 +186,7 @@ export function openMapModel(
       return createTerrainEdit(terrain, subMap, {
         changed: (change: TerrainChange) => {
           stamp(subMap, 'terrain');
-          lanesChangedAt.set(change.lane, generation);
+          if (change.kind !== 'fish') lanesChangedAt.set(change.lane, generation);
           tell(change);
         },
         renamed: (dictionary) => {

@@ -97,6 +97,9 @@ export const DICTIONARY_PARTS: { readonly [Dictionary in TerrainDictionary]: Mod
   objects: 'objects',
 };
 
+/** A fish shoal: its node and how many fish it holds. */
+export type FishShoal = TerrainDocument['fish'][number];
+
 /** The terrain of the main map or a sub-map as the editor holds it. */
 export interface EditorTerrain {
   readonly header: TerrainDocument['header'];
@@ -104,12 +107,15 @@ export interface EditorTerrain {
   readonly height: number;
   readonly names: TerrainNames;
   readonly lanes: TerrainLanes;
-  readonly fish: TerrainDocument['fish'];
+  /** The document's shoals in its order, which an edit changes in place. */
+  readonly fish: readonly FishShoal[];
 }
 
-/** The terrain as the model owns it: a dictionary gains names at its end while an edit runs. */
+/** The terrain as the model owns it: a dictionary gains names at its end and the shoals change while
+ *  an edit runs. */
 export interface TerrainState extends EditorTerrain {
   readonly names: { readonly [Dictionary in TerrainDictionary]: string[] };
+  readonly fish: FishShoal[];
 }
 
 /**
@@ -199,7 +205,7 @@ export function editorTerrainOf(decoded: DecodedTerrain): TerrainState {
       objectLevel: spread(new Uint8Array(nodes), objects.nodes, objects.level),
       objectOwner: spread(new Uint8Array(nodes).fill(NO_OWNER), objects.owners.nodes, objects.owners.seats),
     },
-    fish: decoded.fish,
+    fish: [...decoded.fish],
   };
 }
 
@@ -249,7 +255,7 @@ export function decodedTerrainOf(terrain: EditorTerrain): DecodedTerrain {
         seats: valuesAt(lanes.objectOwner, ownedNodes, new Uint8Array(ownedNodes.length)),
       },
     },
-    fish: terrain.fish,
+    fish: [...terrain.fish],
     picks: { transitions: gather(lanes.picks, OUT_OF_SET) },
   };
 }

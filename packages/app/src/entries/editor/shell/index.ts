@@ -80,7 +80,7 @@ export type { CursorPosition } from './position.js';
 /** A map the editor opens from the game is past every stage's first steps. */
 const STARTED: ReadonlySet<StageId> = new Set(STAGES);
 const OPENING_STAGE: StageId = 'terrain';
-/** The node lanes the layers of the map's objects draw. */
+/** The node lanes the layers of the map's objects draw, beside the shoals. */
 const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel']);
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
 const FIT_MARGIN = 1.2;
@@ -833,8 +833,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     top.setMapName(shownMapText(meta.title[meta.language] ?? Object.values(meta.title)[0] ?? deps.mapId));
   const unlistenName = model.listen((change) => {
     if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
-    if (change.kind === 'nodes' && change.subMap === null && OBJECT_LANES.has(change.lane))
-      objectsChanged(change.box);
+    const objects = change.kind === 'fish' || (change.kind === 'nodes' && OBJECT_LANES.has(change.lane));
+    if (objects && change.subMap === null) objectsChanged(change.box);
   });
   showMapName(model.meta);
   openStage(OPENING_STAGE);

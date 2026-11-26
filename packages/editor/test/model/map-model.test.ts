@@ -224,6 +224,55 @@ describe('map model', () => {
     expect(model.main.terrain.lanes.elevation[0]).toBe(0);
   });
 
+  it('adds and takes off shoals as one step, telling their nodes on the edit and on every undo', () => {
+    const model = openFixtureModel();
+    const { terrain } = model.main;
+    const heard: ModelChange[] = [];
+    model.listen((change) => heard.push(change));
+    const history = createHistory();
+    // The fixture holds one shoal of 4 fish on node (3, 3).
+    const edit = model.editTerrain(null);
+    edit.addFish({ hx: 5, hy: 1, count: 30 });
+    edit.removeFish(0);
+    const change = edit.finish(STROKE);
+    if (change !== null) history.record(change);
+    const told = heard.splice(0);
+
+    expect(terrain.fish).toEqual([{ hx: 5, hy: 1, count: 30 }]);
+    const fish = {
+      kind: 'fish',
+      subMap: null,
+      box: { minHx: 3, maxHx: 5, minHy: 1, maxHy: 3 },
+      parts: ['objects'],
+    };
+    expect(told).toEqual([fish]);
+    history.undo();
+    expect(terrain.fish).toEqual([{ hx: 3, hy: 3, count: 4 }]);
+    history.redo();
+    expect(terrain.fish).toEqual([{ hx: 5, hy: 1, count: 30 }]);
+    expect(heard).toEqual([fish, fish]);
+    expect(model.edited(0)).toEqual([{ subMap: null, document: 'terrain', lanes: [], dictionaries: [] }]);
+  });
+
+  it('refuses a shoal off the lattice, of a count the format does not take, or past the 500th', () => {
+    const model = openFixtureModel();
+    const edit = model.editTerrain(null);
+    // The lattice is 6 x 4 nodes; a shoal holds 1 to 30 fish.
+    for (const shoal of [
+      { hx: 6, hy: 0, count: 1 },
+      { hx: 0, hy: -1, count: 1 },
+      { hx: 0, hy: 0, count: 0 },
+      { hx: 0, hy: 0, count: 31 },
+    ]) {
+      expect(() => edit.addFish(shoal)).toThrow(RangeError);
+    }
+    expect(() => edit.removeFish(1)).toThrow(RangeError);
+    for (let added = 1; added < 500; added++) edit.addFish({ hx: 0, hy: 0, count: 1 });
+    expect(() => edit.addFish({ hx: 0, hy: 0, count: 1 })).toThrow(RangeError);
+    edit.finish(STROKE)?.revert();
+    expect(model.main.terrain.fish).toHaveLength(1);
+  });
+
   it('keeps every document under its own header', () => {
     const model = openFixtureModel();
     expect(() => model.setDocument(null, 'strings', subMapOf(model).strings, ['texts'])).toThrow();

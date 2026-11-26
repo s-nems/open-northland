@@ -28,6 +28,7 @@ export {
   decodedTerrainOf,
   type EditorTerrain,
   editorTerrainOf,
+  type FishShoal,
   IN_SET,
   NO_OBJECT,
   NO_OWNER,

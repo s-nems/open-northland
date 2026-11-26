@@ -6,8 +6,9 @@ import type { CellLane, NodeLane, TerrainDictionary } from './terrain.js';
 
 /**
  * What one change to the map model touched, told to its listeners as it happens: a terrain lane
- * with the box that holds every cell or node whose value changed, a terrain dictionary that gained or
- * lost names at its end (each on a write, an undo and a redo), or a whole document. `subMap` is null
+ * with the box that holds every cell or node whose value changed, the terrain's shoals with the box of
+ * the nodes of every shoal added or taken off, a terrain dictionary that gained or lost names at its end
+ * (each on a write, an undo and a redo), or a whole document. `subMap` is null
  * for the main map and for the map-wide meta document; `parts` are the parts a check reads that the
  * change touched.
  */
@@ -27,6 +28,12 @@ export type ModelChange =
       readonly parts: readonly ModelPart[];
     }
   | {
+      readonly kind: 'fish';
+      readonly subMap: SubMapId | null;
+      readonly box: NodeBox;
+      readonly parts: readonly ModelPart[];
+    }
+  | {
       readonly kind: 'names';
       readonly subMap: SubMapId | null;
       readonly dictionary: TerrainDictionary;
@@ -39,4 +46,4 @@ export type ModelChange =
       readonly parts: readonly ModelPart[];
     };
 
-export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nodes' }>;
+export type TerrainChange = Extract<ModelChange, { readonly kind: 'cells' | 'nodes' | 'fish' }>;

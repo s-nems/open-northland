@@ -18,10 +18,11 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
 
 ## Map model
 
-- Every edit goes through the map model: terrain lanes and dictionaries through `editTerrain`, every
-  other document through `setDocument` or `setMeta`. The model tells its listeners each change, a
-  lane with the box of cells or nodes it touched or a dictionary that grew or shrank, and counts it
-  for the next save; nothing writes a lane or swaps a document around it. A listener that throws is
+- Every edit goes through the map model: terrain lanes, dictionaries and shoals through
+  `editTerrain`, every other document through `setDocument` or `setMeta`. The model tells its
+  listeners each change, a lane with the box of cells or nodes it touched, the shoals with the box of
+  the nodes of those added or taken off, or a dictionary that grew or shrank, and counts it for the
+  next save; nothing writes a lane or swaps a document around it. A listener that throws is
   reported after the change, which still completes.
 - The terrain's lanes are dense over the cells or the nodes and keep their arrays until a resize,
   whose undo puts the same arrays back, so an undo step writes into the arrays it saw. Computed

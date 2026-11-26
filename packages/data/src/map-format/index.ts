@@ -113,7 +113,7 @@ export {
   Unit,
 } from './script.js';
 export { clipText, StringsDocument, textLanguages } from './strings.js';
-export { MAX_FISH_SWARMS, TerrainDocument } from './terrain.js';
+export { MAX_FISH_PER_SWARM, MAX_FISH_SWARMS, TerrainDocument } from './terrain.js';
 export * from './terrain-lanes.js';
 export {
   placedTextDocument,

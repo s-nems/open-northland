@@ -1,12 +1,19 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { MAX_DICTIONARY_NAMES, MAX_TRANSITION_RECORDS, type SubMapId } from '@open-northland/data/map-format';
+import {
+  MAX_DICTIONARY_NAMES,
+  MAX_FISH_PER_SWARM,
+  MAX_FISH_SWARMS,
+  MAX_TRANSITION_RECORDS,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import { type Change, recordLanes } from '../history/index.js';
-import { type Bounds, cellBoxOf, emptyBounds, include, nodeBoxOf } from './bounds.js';
+import { type Bounds, cellBoxOf, emptyBounds, include, isEmpty, nodeBoxOf } from './bounds.js';
 import type { TerrainChange } from './changes.js';
 import type { CatalogueText } from './message.js';
 import type { StageId } from './stages.js';
 import {
   type CellLane,
+  type FishShoal,
   laneAccepts,
   NO_OBJECT,
   NO_OWNER,
@@ -42,6 +49,12 @@ export interface TerrainEdit {
   before(lane: TerrainLane, index: number): number;
   /** The index of `name` in a dictionary, appended at its end when absent; an undo takes it off. */
   nameIndex(dictionary: TerrainDictionary, name: string): number;
+  /** Adds `shoal` at the end of the terrain's shoals. Throws a RangeError for a node off the lattice, a
+   *  count the format does not take, or a list that holds the most shoals it takes. */
+  addFish(shoal: FishShoal): void;
+  /** Takes the shoal at `index` of the terrain's shoals off the list; the ones after it move down one.
+   *  Throws a RangeError for an index past the list. */
+  removeFish(index: number): void;
   flush(): void;
   /** The edit's undo step, already in effect, or null when it changed nothing. When a kept range holds
    *  a value `set` would refuse, it undoes the whole edit and throws a RangeError. */
@@ -62,6 +75,8 @@ export interface EditHost {
 
 /** A string keeps two bytes per UTF-16 code unit. */
 const BYTES_PER_CODE_UNIT = 2;
+/** The heap a shoal's object holds, its three numbers and the object's header: an estimate. */
+const BYTES_PER_SHOAL = 48;
 
 const MOST_NAMES: { readonly [Dictionary in TerrainDictionary]: number } = {
   materials: MAX_DICTIONARY_NAMES,
@@ -92,8 +107,14 @@ export function createTerrainEdit(
   const lengthsBefore = new Map<TerrainDictionary, number>();
   const nameIndexes = new Map<TerrainDictionary, Map<string, number>>();
   const kept: KeptRange[] = [];
-  const gridWidth = (lane: TerrainLane) =>
-    TERRAIN_LANES[lane].grid === 'cells' ? terrain.width : terrain.width * HALF_CELLS_PER_CELL;
+  /** The shoals before the edit's first change of them, and the nodes of the shoals it added or took
+   *  off, since the last flush and in all. */
+  let fishBefore: readonly FishShoal[] | null = null;
+  let fishSinceFlush = emptyBounds();
+  const fishWhole = emptyBounds();
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  const gridWidth = (lane: TerrainLane) => (TERRAIN_LANES[lane].grid === 'cells' ? terrain.width : nodeWidth);
   let open = true;
 
   const assertOpen = (): void => {
@@ -116,9 +137,24 @@ export function createTerrainEdit(
       ? { kind: 'cells', subMap, lane, box: cellBoxOf(bounds), parts }
       : { kind: 'nodes', subMap, lane, box: nodeBoxOf(bounds), parts };
   };
+  const fishChangeOf = (bounds: Bounds): TerrainChange => ({
+    kind: 'fish',
+    subMap,
+    box: nodeBoxOf(bounds),
+    parts: ['objects'],
+  });
   const flush = (): void => {
     for (const [lane, bounds] of sinceFlush) host.changed(changeOf(lane, bounds));
     sinceFlush.clear();
+    if (!isEmpty(fishSinceFlush)) host.changed(fishChangeOf(fishSinceFlush));
+    fishSinceFlush = emptyBounds();
+  };
+  /** Keeps the shoals as they were before the edit's first change of them, and grows the boxes over the
+   *  node of `shoal`. */
+  const touchFish = ({ hx, hy }: FishShoal): void => {
+    fishBefore ??= [...terrain.fish];
+    include(fishSinceFlush, hx, hx, hy, hy);
+    include(fishWhole, hx, hx, hy, hy);
   };
   const write = (lane: TerrainLane, index: number, value: number): void => {
     const array = terrain.lanes[lane];
@@ -190,6 +226,34 @@ export function createTerrainEdit(
       host.renamed(dictionary);
       return names.length - 1;
     },
+    addFish(shoal) {
+      assertOpen();
+      const { hx, hy, count } = shoal;
+      const onLattice =
+        Number.isInteger(hx) &&
+        Number.isInteger(hy) &&
+        hx >= 0 &&
+        hy >= 0 &&
+        hx < nodeWidth &&
+        hy < nodeHeight;
+      if (!onLattice) throw new RangeError(`terrain edit: a shoal at ${hx}, ${hy} lies off the lattice`);
+      if (!Number.isInteger(count) || count < 1 || count > MAX_FISH_PER_SWARM)
+        throw new RangeError(`terrain edit: a shoal does not hold ${count} fish`);
+      if (terrain.fish.length >= MAX_FISH_SWARMS)
+        throw new RangeError(
+          `terrain edit: the terrain holds ${terrain.fish.length} shoals, the most it takes`,
+        );
+      touchFish(shoal);
+      terrain.fish.push({ hx, hy, count });
+    },
+    removeFish(index) {
+      assertOpen();
+      const shoal = terrain.fish[index];
+      if (!Number.isInteger(index) || shoal === undefined)
+        throw new RangeError(`terrain edit: no shoal ${index} to take off`);
+      touchFish(shoal);
+      terrain.fish.splice(index, 1);
+    },
     flush() {
       assertOpen();
       flush();
@@ -204,6 +268,8 @@ export function createTerrainEdit(
         names: terrain.names[dictionary].slice(length),
       }));
       const changes = [...whole].map(([lane, bounds]) => changeOf(lane, bounds));
+      const fish = fishBefore === null ? null : { before: fishBefore, after: [...terrain.fish] };
+      if (fish !== null) changes.push(fishChangeOf(fishWhole));
       let applied = true;
       const replay = (apply: boolean): void => {
         if (applied === apply) throw new Error('terrain edit: apply and revert must alternate');
@@ -216,6 +282,7 @@ export function createTerrainEdit(
           else dictionaryNames.length -= names.length;
           host.renamed(dictionary);
         }
+        if (fish !== null) terrain.fish.splice(0, terrain.fish.length, ...(apply ? fish.after : fish.before));
         for (const change of changes) host.changed(change);
       };
       const refused = refusedKept();
@@ -224,9 +291,11 @@ export function createTerrainEdit(
         throw new RangeError(`terrain edit: undone, ${refused}`);
       }
       flush();
-      if (diff === null && grown.length === 0) return null;
+      const fishChanged = fish !== null && !sameShoals(fish.before, fish.after);
+      if (diff === null && grown.length === 0 && !fishChanged) return null;
       let bytes = diff?.bytes ?? 0;
       for (const { names } of grown) for (const name of names) bytes += name.length * BYTES_PER_CODE_UNIT;
+      if (fish !== null) bytes += (fish.before.length + fish.after.length) * BYTES_PER_SHOAL;
       const undoable = (apply: boolean) => () => {
         host.assertIdle();
         replay(apply);
@@ -241,6 +310,19 @@ export function createTerrainEdit(
       };
     },
   };
+}
+
+/** Whether two lists hold the same shoals in the same order. */
+function sameShoals(a: readonly FishShoal[], b: readonly FishShoal[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((shoal, at) => {
+      const other = b[at];
+      return (
+        other !== undefined && other.hx === shoal.hx && other.hy === shoal.hy && other.count === shoal.count
+      );
+    })
+  );
 }
 
 function isCellLane(lane: TerrainLane): lane is CellLane {

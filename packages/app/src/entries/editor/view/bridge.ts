@@ -136,6 +136,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         }
         lag();
         return;
+      case 'fish':
+        // The world draws the shoals.
+        lag();
+        return;
       case 'names':
         if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
           ground.renamed(change.dictionary);

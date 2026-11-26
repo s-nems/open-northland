@@ -123,6 +123,7 @@ describe('the builder of one opened map', () => {
     const raised: TerrainPost = {
       kind: 'patch',
       names: {},
+      fish: null,
       lanes: [
         {
           lane: 'elevation',
@@ -142,7 +143,7 @@ describe('the builder of one opened map', () => {
   it('refuses a first request without the whole terrain', () => {
     const build = createEditorWorldBuilder({ ir: IR, content: null });
     expect(() => build(request)).toThrow(/carries the whole terrain/);
-    expect(() => build({ ...request, terrain: { kind: 'patch', lanes: [], names: {} } })).toThrow(
+    expect(() => build({ ...request, terrain: { kind: 'patch', lanes: [], names: {}, fish: null } })).toThrow(
       /carries the whole terrain/,
     );
   });
