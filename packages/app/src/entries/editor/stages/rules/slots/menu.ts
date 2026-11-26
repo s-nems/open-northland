@@ -132,13 +132,14 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     pending = null;
     silence();
   };
-  /** Commit the edit `change` makes of the target's line as it is now, then give the slot the keyboard
-   *  unless the author is leaving for another control. */
-  const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit): void => {
+  /** Commit the edit `change` makes of the target's line as it is now, none where it changes nothing,
+   *  then give the slot the keyboard unless the author is leaving for another control. */
+  const edit = (target: SlotTarget, change: (slot: SlotLine) => ScriptEdit | null): void => {
     closeMenu();
     const now = found(target);
     if (now === null) return;
-    deps.commit(change(now));
+    const made = change(now);
+    if (made !== null) deps.commit(made);
     if (!leaving) target.refocus();
   };
   const editingOf = (target: SlotTarget, slot: SlotLine): SlotEditing => ({
@@ -147,12 +148,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     value: storedIn(slot.line, target.field),
     put: (values, made) =>
       edit(target, (now) => {
-        const line = setLine(
-          made?.script ?? scope.script,
-          target.rule,
-          target.index,
-          filledSlot(now, values, names),
-        );
+        const filled = filledSlot(now, values, names);
+        // A value the line holds already, typed again or chosen again, is no undo step.
+        if (made === undefined && JSON.stringify(filled.line) === JSON.stringify(now.line)) return null;
+        const line = setLine(made?.script ?? scope.script, target.rule, target.index, filled);
         return made === undefined ? line : { ...line, base: made.base, step: made.step };
       }),
     putPage: (made) => writePage(target, made),

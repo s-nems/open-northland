@@ -92,6 +92,22 @@ describe('a slot of the opened rule', () => {
     expect(document.activeElement).toBe(control('actions:2:slot:point'));
   });
 
+  it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
+    const { history } = await openRulesStage(spawning());
+    click(ruleRow(3));
+    click(control('conditions:1:slot:seconds'));
+    const time = menu()?.querySelector('input');
+    typeInto(time, time?.value ?? '');
+    click(ruleRow(5));
+    click(control('actions:2:slot:point'));
+    click(entry('Plaża'));
+    click(control('actions:2:slot:point'));
+    click(entry('Plaża'));
+    // One step in all: the point chosen first.
+    expect(history.undo()?.name.key).toBe('rules.steps.changeAction');
+    expect(history.nextUndo).toBeNull();
+  });
+
   it('lists the roster by number and name, and the tribe left out follows the seat picked', async () => {
     const { model } = await openRulesStage(spawning());
     click(ruleRow(1));
