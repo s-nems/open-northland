@@ -1254,12 +1254,19 @@ form everywhere; no reader finishes a conversion another one started.
   match (U6); recordings become Opus at 32 kbit/s; joined sub-maps leave the menu and the campaigns
   index; sub-map pairs become sub-map ids.
 - **Sub-maps**: a map's `StartSubMission` pairs are resolved within its source (the data pack for
-  shipped maps, the archive for a catalogue entry, the folder or archive of a local import). When every
-  pair names exactly one map there and no other map's pair names the same target, each target joins
-  the map as sub-map `s<k>`, its four documents converted by the same code and its title and music
-  moved to `meta.subMaps`. Otherwise the maps stay separate and the line keeps the
-  `{ campaign, mission }` form. In the current corpus all 72 targets join: each is named by one parent
-  and none starts a sub-mission of its own.
+  shipped maps, the archive for a catalogue entry, the folder or archive of a local import), among
+  the maps the game resolves them among: in the data pack a campaign map's pairs among its
+  campaign's maps, a base map's among every shipped map. A target joins the map as sub-map `s<k>`,
+  `k` counting the targets in the order the map's script first starts them (`joinSubMaps`,
+  `packages/map-import/src/sub-maps.ts`), when the pair names exactly it there, no other map's pair
+  names it, it is not the map itself, it starts no sub-mission of its own, only its pair reaches it
+  (its listing types are `campaign` alone, which no menu lists), it belongs to the map's own group
+  (a base map to a base map, a campaign map to a map of its campaign) and is no stage of the
+  campaign screen, and the joined map's assets still fit a map's caps. Its four documents are
+  converted by the same code, its title and music move to `meta.subMaps`, its pages' assets join
+  `meta.assets`, and its menu picture and description are not kept. Otherwise the target stays a
+  separate map and the line keeps the `{ campaign, mission }` form. In the current corpus all 72
+  targets join: each is named by one parent and none starts a sub-mission of its own.
 - **Proof**: over the local corpus (`npm run test:content`), the lifted and lowered maps give the same
   world inputs as today's. Measured on the 179 content maps with M1-02's comparison at the switch of
   the script, each world built from the script as it is: every seam of every map equal, the lobby

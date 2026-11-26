@@ -18,17 +18,14 @@ import {
   findMapFolders,
   type MapDatTerrainFile,
   type MapTree,
-  mapFiles,
   NO_IMPORT_LIMITS,
   treeFromFolder,
 } from '@open-northland/map-import';
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
-import { writeFileWithParents } from '../files.js';
 import { pipelineOpus } from '../opus.js';
 import { readSourceFile, type SourceRoots } from '../roots.js';
 import { correctMapStrings } from '../string-corrections.js';
-import { MAPS_DIR } from './content-tree.js';
-import { type MapDatConversion, mapOverlaySource, summarizeConversion } from './maps/index.js';
+import { mapOverlaySource } from './maps/index.js';
 
 /** Served at `/campaigns/<id>/`, the root `campaigns-index.json` names its pictures and films under. */
 export const CAMPAIGNS_DIR = 'campaigns';
@@ -37,9 +34,10 @@ const CAMPAIGN_INDEX_VERSION = 3;
 /** Where the pack keeps its campaigns, beside the base tree. */
 const PACK_CAMPAIGNS_DIR = 'campaigns';
 
-export interface CampaignStageResult {
-  readonly maps: readonly MapDatConversion[];
-  readonly index: CampaignIndex;
+/** One campaign of the pack and the maps it converted to, before any joins another as a sub-map. */
+export interface ConvertedCampaign {
+  readonly source: CampaignSource;
+  readonly maps: readonly ConvertedMap[];
 }
 
 /** A campaign map keeps its pack folder name under a campaign prefix, so two games' slots never collide. */
@@ -216,21 +214,24 @@ function campaignTitle(roots: SourceRoots, campaign: CampaignSource): LocalizedT
   return title;
 }
 
-async function convertCampaign(
+/** Whether a stage of `campaign` shows `map` on the campaign screen. */
+export function isCampaignStage(campaign: CampaignSource, map: ConvertedMap): boolean {
+  const mission = missionOf(map);
+  return campaign.stages.some((stage) => stage.missionId === mission);
+}
+
+/**
+ * The index entry of `campaign`, publishing its pictures and films into `campaigns/<id>/`. Its text
+ * languages are read over all its maps, its sub-maps' included; a map in `subMapOf` joined another
+ * map and leaves its list of maps.
+ */
+async function campaignEntry(
   roots: SourceRoots,
   packRoot: string,
   outDir: string,
-  campaign: CampaignSource,
-  tables: ConversionTables,
-  synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
-): Promise<{ readonly entry: Campaign; readonly maps: readonly ConvertedMap[] }> {
-  const maps: ConvertedMap[] = [];
-  for (const map of campaign.maps) {
-    const converted = await convertCampaignMap(roots, packRoot, campaign, map, tables, synthesizeMinimap);
-    for (const [name, data] of mapFiles(converted))
-      await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
-    maps.push(converted);
-  }
+  { source: campaign, maps }: ConvertedCampaign,
+  subMapOf: ReadonlyMap<string, string>,
+): Promise<Campaign> {
   const asset = (file: string): Promise<string> => publish(packRoot, outDir, campaign.id, file);
   const film = async (source: CampaignFilmSource, slot: string) => {
     const subtitles = await publishSubtitles(outDir, campaign.id, slot);
@@ -286,58 +287,65 @@ async function convertCampaign(
     };
   }
   return {
-    entry: {
-      id: campaign.id,
-      campaignId: campaign.campaignId,
-      order: campaign.order,
-      title: campaignTitle(roots, campaign),
-      languages,
-      maps: maps.map((map) => {
+    id: campaign.id,
+    campaignId: campaign.campaignId,
+    order: campaign.order,
+    title: campaignTitle(roots, campaign),
+    languages,
+    maps: maps
+      .filter((map) => !subMapOf.has(map.id))
+      .map((map) => {
         const missionId = missionOf(map);
         if (missionId === undefined) throw new Error(`${map.id}: no mission slot`);
         return { id: map.id, missionId };
       }),
-      stages,
-      background: await asset(campaign.background),
-      ...(Object.keys(logo).length === 0 ? {} : { logo }),
-      movies,
-    },
-    maps,
+    stages,
+    background: await asset(campaign.background),
+    ...(Object.keys(logo).length === 0 ? {} : { logo }),
+    movies,
   };
 }
 
 /**
- * Converts the pack's campaigns: their maps into `maps/` beside the base maps, their pictures and films
- * into `campaigns/<id>/`, and the index the campaign screen reads. A campaign map whose id a base map
- * already uses fails the run. This stage is the only writer under `campaigns/`.
+ * Converts the maps of the pack's campaigns, each campaign's in its source order. A campaign map
+ * whose id a base map already uses, or whose `map.cif` names another campaign, fails the run.
  */
-export async function convertCampaignStage(
+export async function convertCampaignMaps(
   roots: SourceRoots,
   packRoot: string,
   campaigns: readonly CampaignSource[],
-  outDir: string,
   baseMapIds: ReadonlySet<string>,
   tables: ConversionTables,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
-): Promise<CampaignStageResult> {
-  await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
-  const entries: Campaign[] = [];
-  const done: MapDatConversion[] = [];
+): Promise<ConvertedCampaign[]> {
+  const converted: ConvertedCampaign[] = [];
   for (const campaign of campaigns) {
+    const maps: ConvertedMap[] = [];
     for (const map of campaign.maps) {
       const id = campaignMapId(campaign.id, map.id);
       if (baseMapIds.has(id)) throw new Error(`campaign map ${id} collides with a base map`);
+      maps.push(await convertCampaignMap(roots, packRoot, campaign, map, tables, synthesizeMinimap));
     }
-    const { entry, maps } = await convertCampaign(
-      roots,
-      packRoot,
-      outDir,
-      campaign,
-      tables,
-      synthesizeMinimap,
-    );
-    entries.push(entry);
-    done.push(...maps.map(summarizeConversion));
+    converted.push({ source: campaign, maps });
   }
-  return { maps: done, index: CampaignIndex.parse({ version: CAMPAIGN_INDEX_VERSION, campaigns: entries }) };
+  return converted;
+}
+
+/**
+ * Publishes the campaigns' pictures and films into `campaigns/<id>/` and returns the index the
+ * campaign screen reads; a map in `subMapOf` joined another map and is listed in none. This stage is
+ * the only writer under `campaigns/`.
+ */
+export async function writeCampaignIndex(
+  roots: SourceRoots,
+  packRoot: string,
+  outDir: string,
+  campaigns: readonly ConvertedCampaign[],
+  subMapOf: ReadonlyMap<string, string>,
+): Promise<CampaignIndex> {
+  await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
+  const entries: Campaign[] = [];
+  for (const campaign of campaigns)
+    entries.push(await campaignEntry(roots, packRoot, outDir, campaign, subMapOf));
+  return CampaignIndex.parse({ version: CAMPAIGN_INDEX_VERSION, campaigns: entries });
 }

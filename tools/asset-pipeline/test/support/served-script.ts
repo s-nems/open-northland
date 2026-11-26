@@ -4,6 +4,7 @@ import type { MapScript } from '@open-northland/data';
 import {
   lowerScript,
   MAP_DOCUMENT_SUFFIXES,
+  MetaDocument,
   ScriptDocument,
   StringsDocument,
 } from '@open-northland/data/map-format';
@@ -16,5 +17,7 @@ export async function servedScript(outDir: string, id: string): Promise<MapScrip
     JSON.parse(await readFile(join(outDir, MAPS_DIR, `${id}${suffix}`), 'utf8'));
   const { texts } = StringsDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.strings));
   const document = ScriptDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.script));
-  return lowerScript(document, TABLES.lowering, { texts }).script;
+  const { subMaps } = MetaDocument.parse(await read(MAP_DOCUMENT_SUFFIXES.meta));
+  return lowerScript(document, TABLES.lowering, { texts, subMaps: subMaps.map((subMap) => subMap.id) })
+    .script;
 }

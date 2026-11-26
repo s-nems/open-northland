@@ -23,11 +23,12 @@ import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
 import type { SourceRoots } from '../../src/roots.js';
-import { campaignMapId, convertCampaignStage } from '../../src/stages/campaigns.js';
+import { campaignMapId } from '../../src/stages/campaigns.js';
 import { convertGuiHistory, convertGuiObjectHelp, convertGuiStrings } from '../../src/stages/gui/index.js';
 import { readGameObjectNames } from '../../src/stages/gui/strings.js';
-import { convertMapDatTree, summarizeMapOverlays } from '../../src/stages/maps/index.js';
+import { summarizeMapOverlays } from '../../src/stages/maps/index.js';
 import { type GameOutTemp, makeGameOutTemp } from '../support/game-tree.js';
+import { shipBaseMaps, shipCampaigns } from '../support/shipped-maps.js';
 
 /**
  * The translation overlays as the pipeline stages apply them: map overlays by `map.dat` digest per map
@@ -103,7 +104,7 @@ describe('base maps stage', () => {
       }),
     };
 
-    const done = await convertMapDatTree(roots, temp.out, TABLES);
+    const done = await shipBaseMaps(roots, temp.out, TABLES);
 
     const strings = async (id: string) =>
       StringsDocument.parse(await readJson(join(temp.out, 'maps', `${id}.strings.json`))).texts;
@@ -174,7 +175,7 @@ describe('base maps stage, an edit of a community map', () => {
       }),
     };
 
-    const [map] = await convertMapDatTree(roots, temp.out, TABLES);
+    const [map] = await shipBaseMaps(roots, temp.out, TABLES);
 
     corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
@@ -475,7 +476,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [source()], temp.out, new Set(), TABLES);
+    const result = await shipCampaigns(roots, pack, [source()], temp.out, new Set(), TABLES);
 
     const [campaign] = result.index.campaigns;
     expect(campaign?.languages).toEqual(['pol', 'chs']);
@@ -543,7 +544,7 @@ describe('campaigns stage', () => {
       }),
     };
 
-    const result = await convertCampaignStage(roots, pack, [campaign], temp.out, new Set(), TABLES);
+    const result = await shipCampaigns(roots, pack, [campaign], temp.out, new Set(), TABLES);
 
     const [entry] = result.index.campaigns;
     expect(entry?.languages).toEqual(['pol', 'ita']);

@@ -17,7 +17,7 @@ import {
   domPictureStems,
   resolveGraphicsBindings,
 } from './stages/bmd/index.js';
-import { CAMPAIGNS_DIR, convertCampaignStage } from './stages/campaigns.js';
+import { CAMPAIGNS_DIR, convertCampaignMaps, writeCampaignIndex } from './stages/campaigns.js';
 import { BOBS_DIR, BobAtlasCatalog, MAPS_DIR, SOUNDS_DIR, TEXTURES_DIR } from './stages/content-tree.js';
 import { convertGoodsStage } from './stages/goods/index.js';
 import { convertGuiStage } from './stages/gui/index.js';
@@ -30,7 +30,12 @@ import {
   scriptLiftReports,
   writeListings,
 } from './stages/listings.js';
-import { assertStaticVerbsKnown, convertMapDatTree, summarizeMapOverlays } from './stages/maps/index.js';
+import {
+  assertStaticVerbsKnown,
+  convertMapDatTree,
+  summarizeConversion,
+  summarizeMapOverlays,
+} from './stages/maps/index.js';
 import { createMinimapSynthesizer } from './stages/maps/synth-minimap.js';
 import { renderMusicStage } from './stages/music/index.js';
 import { composeMaskedTransitionPages, convertPcxTree } from './stages/pcx.js';
@@ -42,6 +47,7 @@ import {
 } from './stages/player-colors.js';
 import { convertSoundTree, loopedBedClips } from './stages/sounds/index.js';
 import { indexSourceAssets } from './stages/source-files.js';
+import { writeShippedMaps } from './stages/sub-maps.js';
 import { convertVehiclePaletteFamilies } from './stages/vehicle-colors.js';
 import { convertVertexPalette, VERTEX_PALETTE_FILE } from './stages/vertex-palette.js';
 import {
@@ -201,7 +207,8 @@ export async function runPipeline(args: Args): Promise<void> {
   await writeFileWithParents(viewFile, JSON.stringify(view));
   console.log(`[pipeline] map conversion view -> ${viewFile}`);
   const tables = conversionTables(view);
-  const terrains = await convertMapDatTree(roots, args.out, tables, synthesizeMinimap);
+  const baseMaps = await convertMapDatTree(roots, tables, synthesizeMinimap);
+  const terrains = baseMaps.map(summarizeConversion);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
   const mapPictures = terrains.filter((t) => t.index.picture !== undefined).length;
   const minimaps = terrains.filter((t) => t.index.minimap).length;
@@ -211,22 +218,28 @@ export async function runPipeline(args: Args): Promise<void> {
   console.log(
     `[pipeline] map.dat -> terrain: ${terrains.length} map grid(s) ` +
       `(${totalCells} cells total, ${mapPictures} picture(s), ${minimaps} minimap(s), ${seated} with seats, ` +
-      `${stringTables} with texts, ${briefings} with briefing pages) into ${join(args.out, MAPS_DIR)}`,
+      `${stringTables} with texts, ${briefings} with briefing pages)`,
   );
 
-  // After the base maps: that stage resets `maps/`, and a campaign map must not reuse a base map's id.
-  const campaigns = await convertCampaignStage(
+  // A campaign map must not reuse a base map's id.
+  const campaignMaps = await convertCampaignMaps(
     roots,
     pack.root,
     pack.campaigns,
-    args.out,
-    new Set(terrains.map((map) => map.id)),
+    new Set(baseMaps.map((map) => map.id)),
     tables,
     synthesizeMinimap,
   );
+  const converted = [
+    ...terrains,
+    ...campaignMaps.flatMap((campaign) => campaign.maps.map(summarizeConversion)),
+  ];
+  const shipped = await writeShippedMaps(args.out, baseMaps, campaignMaps, tables);
+  const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.parents);
   console.log(
-    `[pipeline] campaigns: ${campaigns.index.campaigns.length} campaign(s), ${campaigns.maps.length} map(s) ` +
-      `into ${join(args.out, MAPS_DIR)} and ${join(args.out, CAMPAIGNS_DIR)}`,
+    `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
+      `${converted.length - terrains.length} map(s) into ${join(args.out, CAMPAIGNS_DIR)}; ` +
+      `${shipped.maps.length} map(s) into ${join(args.out, MAPS_DIR)}, ${shipped.parents.size} joined as sub-maps`,
   );
 
   const music = await renderMusicStage(roots, args.out);
@@ -238,13 +251,13 @@ export async function runPipeline(args: Args): Promise<void> {
   );
 
   // Last, so the bobs listing sees every sheet the stages above wrote.
-  await writeListings(args.out, [...terrains, ...campaigns.maps], campaigns.index);
+  await writeListings(args.out, shipped.maps.map(summarizeConversion), campaignIndex);
   console.log(
     `[pipeline] listings: ${MAPS_INDEX_FILE}, ${BOBS_INDEX_FILE}, ${CAMPAIGNS_INDEX_FILE} into ${args.out}`,
   );
 
   if (args.scriptReport !== undefined) {
-    const reports = scriptLiftReports([...terrains, ...campaigns.maps]);
+    const reports = scriptLiftReports(converted);
     await writeFileWithParents(args.scriptReport, `${JSON.stringify(reports)}\n`);
     console.log(`[pipeline] script lift report -> ${args.scriptReport}`);
   }
@@ -257,8 +270,8 @@ export async function runPipeline(args: Args): Promise<void> {
       `${mapStringCorrections.list.length} map string(s) applied`,
   );
   console.log(
-    `[pipeline] translations: ${summarizeMapOverlays([...terrains, ...campaigns.maps], new Set(overlays.maps.keys()))}; ` +
-      `campaign languages ${campaigns.index.campaigns.map((c) => `${c.id}:${c.languages.join('+')}`).join(' ') || 'none'}`,
+    `[pipeline] translations: ${summarizeMapOverlays(converted, new Set(overlays.maps.keys()))}; ` +
+      `campaign languages ${campaignIndex.campaigns.map((c) => `${c.id}:${c.languages.join('+')}`).join(' ') || 'none'}`,
   );
-  assertStaticVerbsKnown([...terrains, ...campaigns.maps]);
+  assertStaticVerbsKnown(converted);
 }

@@ -20,9 +20,9 @@ import { fx, ONE, positionOfNode, Simulation } from '../../../../../packages/sim
 import { spawnNewborn } from '../../../../../packages/sim/src/systems/spawn/newborn.js';
 import { testContent } from '../../../../../packages/sim/test/fixtures/content.js';
 import { loadSourceCorrections } from '../../../src/corrections.js';
-import { convertMapDatTree } from '../../../src/stages/maps/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 import { servedScript } from '../../support/served-script.js';
+import { shipBaseMaps } from '../../support/shipped-maps.js';
 
 /** Synthetic scaffold at the correction's pinned line numbers; no source map is copied into tests. */
 async function correctedScript() {
@@ -56,9 +56,9 @@ async function correctedScript() {
       join(dir, 'lesson.json'),
       JSON.stringify({ ...named, file, sha256: createHash('sha256').update(bytes).digest('hex') }),
     );
-    const [original] = await convertMapDatTree({ data }, join(temp.path, 'original'), TABLES);
+    const [original] = await shipBaseMaps({ data }, join(temp.path, 'original'), TABLES);
     const corrections = await loadSourceCorrections(dir, data);
-    const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TABLES);
+    const [map] = await shipBaseMaps({ data, corrections }, join(temp.path, 'out'), TABLES);
     corrections.assertApplied();
     if (original === undefined || map === undefined) throw new Error('no map');
     const resolved = resolveMissionScript((await servedScript(join(temp.path, 'out'), map.id)).missions, {

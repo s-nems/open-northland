@@ -6,9 +6,9 @@ import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/sup
 import { CORRECTIONS_DIR, loadSourceCorrections } from '../../src/corrections.js';
 import { readSourceFile } from '../../src/roots.js';
 import { extractIniTables } from '../../src/stages/ir/tables.js';
-import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
 import { servedScript } from '../support/served-script.js';
+import { shipBaseMaps } from '../support/shipped-maps.js';
 
 const MAP_FOLDER = 'maps/community/Swapped Camps';
 const AI_INC = `${MAP_FOLDER}/ai.inc`;
@@ -271,7 +271,7 @@ describe('source corrections', () => {
     await writeCorrection('swap', { reason: 'test', file: AI_INC, sha256: sha256(SHIPPED_AI), lines: SWAP });
     const roots = { data: mod, corrections: await loadSourceCorrections(dir, mod) };
 
-    const [map] = await convertMapDatTree(roots, join(temp.path, 'out'), TABLES);
+    const [map] = await shipBaseMaps(roots, join(temp.path, 'out'), TABLES);
     if (map === undefined) throw new Error('no map');
     const script = await servedScript(join(temp.path, 'out'), map.id);
     expect(script.ai.map((row) => [row.player, row.defaultPosition])).toEqual([

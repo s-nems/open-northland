@@ -93,27 +93,21 @@ export async function readBaseMapTree(
 }
 
 /**
- * Converts every map folder under the mod root into `<outDir>/maps/<id>.*`, its pictures and
- * recordings among them, in path-sorted order so a re-run is reproducible. The map files are read
- * through the corrections, their decoded strings through the map-string corrections, then the
- * translation overlays; a source-language overlay applies to a community map only. Two folders with
- * one slug write one id, last write wins, sidecars included. A `map.dat` that fails to decode is
- * logged and skipped; a write failure and a missing mod root propagate.
+ * Converts every map folder under the mod root, in path-sorted order so a re-run is reproducible.
+ * The map files are read through the corrections, their decoded strings through the map-string
+ * corrections, then the translation overlays; a source-language overlay applies to a community map
+ * only. Two folders with one slug convert to one id, the later one winning. A `map.dat` that fails
+ * to decode is logged and skipped; a missing mod root propagates.
  */
 export async function convertMapDatTree(
   roots: SourceRoots,
-  outDir: string,
   tables: ConversionTables,
   synthesizeMinimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>,
-): Promise<MapDatConversion[]> {
+): Promise<ConvertedMap[]> {
   const tree = await readBaseMapTree(roots);
-  // This stage is the only writer under <outDir>/maps, so a wholesale reset is safe.
-  await rm(join(outDir, MAPS_DIR), { recursive: true, force: true });
   const folders = findMapFolders(tree);
   const stringCorrections = roots.mapStringCorrections;
-  const done: MapDatConversion[] = [];
-  /** The files each map id wrote this run, so a same-id twin converted later replaces them whole. */
-  const written = new Map<string, readonly string[]>();
+  const byId = new Map<string, ConvertedMap>();
   for (const [index, key] of folders.entries()) {
     // The provenance reads the folder path case-folded, so the lower-cased key classifies it alike.
     const overlays = mapOverlaySource(roots, takesSourceLanguageOverlays(key, mapAdditionsGame(tree, key)));
@@ -149,12 +143,16 @@ export async function convertMapDatTree(
       console.warn(`[pipeline] skipped map.dat ${err.message}`);
       continue;
     }
-    // A same-id twin converted earlier this run may have emitted files this one lacks, assets included.
-    for (const name of written.get(map.id) ?? []) await rm(join(outDir, MAPS_DIR, name), { force: true });
-    const files = mapFiles(map);
-    for (const [name, data] of files) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
-    written.set(map.id, [...files.keys()]);
-    done.push(summarizeConversion(map));
+    // A same-id twin converted earlier keeps its place in the order and gives up its files.
+    byId.set(map.id, map);
   }
-  return done;
+  return [...byId.values()];
+}
+
+/** Writes each map's files into `<outDir>/maps/<id>.*`, its sub-maps' and assets among them, in place
+ *  of everything the directory held: this is the only writer under it. */
+export async function writeMapTree(outDir: string, maps: readonly ConvertedMap[]): Promise<void> {
+  await rm(join(outDir, MAPS_DIR), { recursive: true, force: true });
+  for (const map of maps)
+    for (const [name, data] of mapFiles(map)) await writeFileWithParents(join(outDir, MAPS_DIR, name), data);
 }

@@ -23,6 +23,10 @@ content/
     <id>.script.json      the script document: seats, rules, computer programs and authored units
     <id>.strings.json     the strings document: one record per text id, in each language it is written in
     <id>.briefing.json    the briefing document: the mission-window pages by cutscene id
+    <id>.sub-<subMap>.json, .sub-<subMap>.script.json, .sub-<subMap>.strings.json,
+    <id>.sub-<subMap>.briefing.json
+                          the four documents of a sub-map the map's meta lists: a sub-mission map
+                          that only the map's script starts, joined into it
     <id>.asset-<asset>.png  a picture: the menu picture (the map's minimap.pcx) or a briefing page's
     <id>.asset-<asset>.ogg  a briefing recording, Ogg Opus
     <id>.map.png          optional minimap rasterized from the terrain
@@ -62,7 +66,7 @@ with the `campaigns/<id>/` tree. Each entry is one original game:
 | `id`, `campaignId`, `order` | campaign identity, the numeric id its scripts use in `AllowMap`, and its place on the campaign screen |
 | `languages` | the text languages every map of the campaign carries; the app plays the UI language, else English, else the first listed, and texts, artwork and films fall back the same way |
 | `title`, `logo` | per-language title text and optional title artwork |
-| `maps[]` | the campaign's maps with the numeric mission id their scripts unlock; submaps belong to maps but are never stages |
+| `maps[]` | the campaign's maps with the numeric mission id their scripts unlock; a sub-mission map joined into the map that starts it is a sub-map of that map and is not listed |
 | `background`, `stages[]` | the background picture and the stages in play order; a stage names its map id, per-language title, its point on the background and an optional `route`, the dotted path drawn into it from the previous stage, all as fractions of the background |
 | `movies` | per language: an optional `intro` and numbered `videos`, of which sequence 0 is the finale; a language without films is omitted |
 

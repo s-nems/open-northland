@@ -1,16 +1,17 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MetaDocument } from '@open-northland/data/map-format';
+import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
-import { campaignMapId, convertCampaignStage } from '../../src/stages/campaigns.js';
+import { campaignMapId } from '../../src/stages/campaigns.js';
 import { makeTempDir } from '../support/game-tree.js';
 import { servedScript } from '../support/served-script.js';
+import { shipCampaigns } from '../support/shipped-maps.js';
 
 /** The synthetic map.cif's `mapcampaignid` pair. */
 const CAMPAIGN_SLOT = 100;
@@ -72,7 +73,7 @@ function source(overrides: Partial<CampaignSource> = {}): CampaignSource {
   };
 }
 
-describe('convertCampaignStage', () => {
+describe('shipCampaigns', () => {
   let root: string;
   let pack: string;
   let out: string;
@@ -101,7 +102,7 @@ describe('convertCampaignStage', () => {
   });
 
   it('converts every language into one campaign-scoped map and indexes the campaign screen', async () => {
-    const result = await convertCampaignStage(
+    const result = await shipCampaigns(
       { data: join(pack, 'base') },
       pack,
       [source()],
@@ -154,7 +155,7 @@ describe('convertCampaignStage', () => {
       data: join(pack, 'base'),
       corrections: await loadSourceCorrections(corrections, join(pack, 'base')),
     };
-    await convertCampaignStage(roots, pack, [source()], out, new Set(), TABLES);
+    await shipCampaigns(roots, pack, [source()], out, new Set(), TABLES);
 
     const id = campaignMapId(CAMPAIGN, MAP);
     const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
@@ -165,10 +166,10 @@ describe('convertCampaignStage', () => {
   it('refuses a campaign map whose id a base map uses, or a map of another campaign slot', async () => {
     const base = { data: join(pack, 'base') };
     await expect(
-      convertCampaignStage(base, pack, [source()], out, new Set([campaignMapId(CAMPAIGN, MAP)]), TABLES),
+      shipCampaigns(base, pack, [source()], out, new Set([campaignMapId(CAMPAIGN, MAP)]), TABLES),
     ).rejects.toThrow(/collides with a base map/);
     await expect(
-      convertCampaignStage(base, pack, [source({ campaignId: 7 })], out, new Set(), TABLES),
+      shipCampaigns(base, pack, [source({ campaignId: 7 })], out, new Set(), TABLES),
     ).rejects.toThrow(/names campaign 100, not 7/);
   });
 
@@ -198,14 +199,7 @@ describe('convertCampaignStage', () => {
     );
     const data = join(pack, 'base');
     const corrections = await loadSourceCorrections(dir, data);
-    const result = await convertCampaignStage(
-      { data, corrections },
-      pack,
-      [source()],
-      out,
-      new Set(),
-      TABLES,
-    );
+    const result = await shipCampaigns({ data, corrections }, pack, [source()], out, new Set(), TABLES);
     const [map] = result.maps;
     if (map === undefined) throw new Error('no map');
     expect((await servedScript(out, map.id)).missions[0]?.results).toEqual([
@@ -214,10 +208,72 @@ describe('convertCampaignStage', () => {
     expect(() => corrections.assertApplied()).not.toThrow();
   });
 
+  describe('a sub-mission map', () => {
+    const SUB = `${MAP}_sub`;
+    const SUB_SLOT = MISSION_SLOT + 1;
+    const withSub = (overrides: Partial<CampaignSource> = {}) => {
+      const campaign = source(overrides);
+      const sub = {
+        id: SUB,
+        shared: { 'map.dat': 'world/map.dat', 'map.cif': 'world/map.cif' },
+        locales: {},
+      };
+      return { ...campaign, maps: [...campaign.maps, sub] };
+    };
+    beforeEach(async () => {
+      const maps = join(pack, 'campaigns', CAMPAIGN, 'maps');
+      const start = [
+        { level: 1, text: 'logiccontrol' },
+        { level: 2, text: 'mapsize 2 1' },
+        { level: 1, text: 'logiccontrolend' },
+        { level: 1, text: 'misc_maptype' },
+        { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${MISSION_SLOT}` },
+        { level: 1, text: 'MissionData' },
+        { level: 2, text: `result "StartSubMission" ${CAMPAIGN_SLOT} ${SUB_SLOT}` },
+      ];
+      await writeFileWithParents(join(maps, MAP, 'world/map.cif'), buildStringCif(start));
+      const sub = join(maps, SUB);
+      await writeFileWithParents(join(sub, 'world/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
+      await writeFileWithParents(
+        join(sub, 'world/map.cif'),
+        buildStringCif([
+          { level: 1, text: 'misc_maptype' },
+          { level: 2, text: 'maptype 1' },
+          { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${SUB_SLOT}` },
+        ]),
+      );
+    });
+
+    it('joins the map that starts it and leaves the campaign index', async () => {
+      const data = join(pack, 'base');
+      const result = await shipCampaigns({ data }, pack, [withSub()], out, new Set(), TABLES);
+      const id = campaignMapId(CAMPAIGN, MAP);
+      expect(result.maps.map((map) => map.id)).toEqual([id]);
+      expect(result.index.campaigns[0]?.maps).toEqual([{ id, missionId: MISSION_SLOT }]);
+      expect((await servedScript(out, id)).missions[0]?.results).toEqual([
+        { key: 'result', values: ['StartSubMission', String(SUB_MAP_CAMPAIGN_ID), '1'] },
+      ]);
+      const files = await readdir(join(out, 'maps'));
+      expect(files.filter((name) => name.includes('.sub-')).sort()).toEqual(
+        ['.sub-s1.briefing.json', '.sub-s1.json', '.sub-s1.script.json', '.sub-s1.strings.json'].map(
+          (suffix) => `${id}${suffix}`,
+        ),
+      );
+      expect(files.some((name) => name.startsWith(campaignMapId(CAMPAIGN, SUB)))).toBe(false);
+    });
+
+    it('stays a separate map when a stage shows it on the campaign screen', async () => {
+      const stages = [...source().stages, { missionId: SUB_SLOT, x: 0, y: 0 }];
+      const data = join(pack, 'base');
+      const result = await shipCampaigns({ data }, pack, [withSub({ stages })], out, new Set(), TABLES);
+      expect(result.maps.map((map) => map.id)).toEqual([MAP, SUB].map((map) => campaignMapId(CAMPAIGN, map)));
+    });
+  });
+
   it('refuses a stage whose mission no map of the campaign holds', async () => {
     const stages = [{ missionId: MISSION_SLOT + 1, x: 0, y: 0 }];
     await expect(
-      convertCampaignStage({ data: join(pack, 'base') }, pack, [source({ stages })], out, new Set(), TABLES),
+      shipCampaigns({ data: join(pack, 'base') }, pack, [source({ stages })], out, new Set(), TABLES),
     ).rejects.toThrow(/no map for mission 3/);
   });
 });
