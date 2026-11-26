@@ -22,6 +22,5 @@ serveSaves(globalThis as unknown as SavePort, {
           }),
           fullOf: 'disk',
         },
-  revision: () => crypto.randomUUID(),
   now: () => Date.now(),
 });

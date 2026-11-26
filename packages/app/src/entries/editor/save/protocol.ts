@@ -56,6 +56,9 @@ export type SaveRequest =
       /** The revision of the meta document the library holds of the map, as the page knows it: the
        *  one it opened, then the one each save wrote. Null for a map the library holds nothing of. */
       readonly stored: number | null;
+      /** The store revisions of saves a worker died without answering: a stored copy at one of them
+       *  is the page's own write, not somebody else's. */
+      readonly own: readonly string[];
       /** The content rows the game lowers a script through. */
       readonly content: LoweringRows;
       /** The shell's map store on desktop; null in a browser, where the worker opens IndexedDB. */
@@ -64,6 +67,8 @@ export type SaveRequest =
   | {
       readonly kind: 'save';
       readonly id: number;
+      /** The store revision the write takes, a UUID the page makes so that it knows its own write. */
+      readonly revision: string;
       readonly changes: readonly PostedChange[];
       /** The files of the assets the map lists and the store may lack. */
       readonly assets: ReadonlyMap<AssetId, MapAssetFile>;

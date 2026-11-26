@@ -231,6 +231,7 @@ function mountMapView(
     connect: workerSaveLink,
     desktopPort: desktopMapsPort,
     stamp: saveStamp,
+    revision: () => crypto.randomUUID(),
   });
   // A copy takes its own address once the library holds it, so a reload opens the copy.
   let addressed = stored;

@@ -30,7 +30,7 @@ import { openMapForEditing } from '../../../src/entries/editor/save/open.js';
 import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
-import { directLink } from '../../entries/editor/save/support.js';
+import { directLink, storeRevision } from '../../entries/editor/save/support.js';
 import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
 
 /**
@@ -131,6 +131,7 @@ describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
         connect: () => directLink(() => ({ store, fullOf: 'browser' })),
         desktopPort: () => null,
         stamp: () => SAVED,
+        revision: storeRevision,
       });
       expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
 

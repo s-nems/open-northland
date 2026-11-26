@@ -29,8 +29,6 @@ export interface SaveStore {
 export interface SaveServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
   readonly open: (desktop: MessagePort | null) => SaveStore;
-  /** A new store revision, a UUID. */
-  readonly revision: () => string;
   readonly now: () => number;
 }
 
@@ -55,6 +53,8 @@ interface Session {
   /** The meta revision of the store's copy while it still has to be read, before the first write
    *  over it; null once read, and for a map the store holds nothing of. */
   unread: number | null;
+  /** The store revisions of the page's own writes it never heard the answer of. */
+  readonly own: ReadonlySet<string>;
   stored: Stored | null;
 }
 
@@ -74,6 +74,7 @@ export function serveSaves(port: SavePort, deps: SaveServerDeps): void {
         content: data.content,
         map: data.map,
         unread: data.stored,
+        own: new Set(data.own),
         stored: null,
       };
       return;
@@ -126,8 +127,8 @@ function metaRevision({ stored }: SavedMap): number | null {
 }
 
 /** The store's copy of the session's map. Throws `InstalledMapChangedError` when the store holds
- *  none or one at another meta revision than `expected`, the one the page knows: somebody else
- *  removed or wrote the map since. */
+ *  none, or one at another meta revision than `expected`, the one the page knows, that is not the
+ *  page's own write: somebody else removed or wrote the map since. */
 async function readStored(session: Session, expected: number): Promise<Stored> {
   const { store } = session.save;
   const mapId = session.map.meta.identity.id;
@@ -147,7 +148,8 @@ async function readStored(session: Session, expected: number): Promise<Stored> {
     else assets.add(suffix);
   }
   const saved: SavedMap = { stored: storedMapOf(texts), assets, fingerprint: record.fingerprint };
-  if (metaRevision(saved) !== expected) throw new InstalledMapChangedError();
+  if (!session.own.has(record.revision) && metaRevision(saved) !== expected)
+    throw new InstalledMapChangedError();
   return { record, saved, sizes };
 }
 
@@ -179,7 +181,7 @@ async function write(
   const record: InstalledMapRecord = {
     version: INSTALLED_MAP_RECORD_VERSION,
     source: 'editor',
-    revision: deps.revision(),
+    revision: order.revision,
     mapId,
     entryId: mapId,
     fingerprint: save.saved.fingerprint,

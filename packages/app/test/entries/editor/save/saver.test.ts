@@ -360,6 +360,59 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Wąwóz' });
   });
 
+  /** A saver whose workers die on demand: `lose` lets the current one write, drops its answer and
+   *  kills it once the store took the write. */
+  function dyingSaver(model: MapModel, stored: boolean) {
+    const watched = watchedStorage();
+    const links: ReturnType<typeof directLink>[] = [];
+    const saver = saverOf(model, stored, () => {
+      const link = directLink(watched.open);
+      links.push(link);
+      return link;
+    });
+    const lose = async (): Promise<void> => {
+      const link = links.at(-1);
+      const before = watched.commits.length;
+      link?.mute();
+      const lost = saver.save();
+      await vi.waitFor(() => expect(watched.commits).toHaveLength(before + 1));
+      link?.die('killed');
+      expect((await lost).saved).toBe(false);
+    };
+    return { ...watched, saver, links, lose };
+  }
+
+  it('knows its own write after a worker died before answering it, and saves on over it', async () => {
+    const model = copiedModel();
+    const { storage, saver, links, lose } = dyingSaver(model, false);
+    await saver.save();
+    retitle(model, 'Wąwóz');
+    await lose();
+    expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(2);
+
+    raise(model, 77);
+    expect(await saver.save()).toEqual({ saved: true, mapId: COPY_ID });
+    expect(links).toHaveLength(2);
+    const stored = await storedMap(storage, COPY_ID);
+    expect([stored.meta.identity.revision, stored.meta.title]).toEqual([3, { pol: 'Wąwóz' }]);
+    expect([saver.status, saver.unsaved]).toEqual(['saved', false]);
+  });
+
+  it('still refuses a write by somebody else after a worker died before answering', async () => {
+    const model = copiedModel();
+    const { storage, open, saver, lose } = dyingSaver(model, false);
+    await saver.save();
+    retitle(model, 'Wąwóz');
+    await lose();
+    const elsewhere = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const other = saverOf(elsewhere, true, () => directLink(open));
+    retitle(elsewhere, 'Cudza');
+    expect((await other.save()).saved).toBe(true);
+
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
+  });
+
   it('tells its listeners when the map turns unsaved and when a save starts and ends', async () => {
     const { open } = watchedStorage();
     const model = copiedModel();

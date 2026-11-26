@@ -24,24 +24,27 @@ export function copiedModel(): MapModel {
   return openMapModel(copyAsEditorMap(openedFixture().map, { id: COPY_ID, made: MADE, pack: PACK }));
 }
 
-/** Store revisions are unique across the workers of a test, as UUIDs are. */
+/** Store revisions are unique across the savers of a test, as UUIDs are. */
 let revisions = 0;
+export const storeRevision = (): string => `00000000-0000-4000-8000-${String(++revisions).padStart(12, '0')}`;
 
 /** A link that runs the worker's server in this thread, every message cloned as a post clones it;
- *  once it hangs or died it takes no request. */
-export function directLink(open: () => SaveStore): SaveLink & { hang(): void; die(reason: string): void } {
+ *  once it hangs or died it takes no request, and once muted its answers never arrive. */
+export function directLink(
+  open: () => SaveStore,
+): SaveLink & { hang(): void; mute(): void; die(reason: string): void } {
   let receive: (response: SaveResponse) => void = () => undefined;
   let failed: (error: Error) => void = () => undefined;
   let dead = false;
+  let muted = false;
   const port: SavePort = {
-    postMessage: (message) => queueMicrotask(() => receive(structuredClone(message))),
+    postMessage: (message) =>
+      queueMicrotask(() => {
+        if (!muted) receive(structuredClone(message));
+      }),
     onmessage: null,
   };
-  serveSaves(port, {
-    open,
-    revision: () => `00000000-0000-4000-8000-${String(++revisions).padStart(12, '0')}`,
-    now: () => 1000,
-  });
+  serveSaves(port, { open, now: () => 1000 });
   return {
     post(request, transfer = []) {
       if (!dead) port.onmessage?.({ data: structuredClone(request, { transfer }) });
@@ -53,6 +56,9 @@ export function directLink(open: () => SaveStore): SaveLink & { hang(): void; di
     close: () => undefined,
     hang() {
       dead = true;
+    },
+    mute() {
+      muted = true;
     },
     die(reason) {
       dead = true;
@@ -70,6 +76,7 @@ export function saverOf(model: MapModel, stored: boolean, connect: () => SaveLin
     connect,
     desktopPort: () => null,
     stamp: () => SAVED,
+    revision: storeRevision,
   });
 }
 

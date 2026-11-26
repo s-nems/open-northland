@@ -23,6 +23,8 @@ export interface MapSaverDeps {
   readonly desktopPort: () => MessagePort | null;
   /** The release and the instant a save is stamped with. */
   readonly stamp: () => SaveStamp;
+  /** A new store revision, a UUID. */
+  readonly revision: () => string;
 }
 
 /** What the top bar's save state shows. */
@@ -87,7 +89,14 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   let queue: Promise<unknown> = Promise.resolve();
   let link: SaveLink | null = null;
   let nextId = 0;
-  const pending = new Map<number, (response: SaveResponse) => void>();
+  /** Each save posted and not yet answered, with the store revision of a plain one. */
+  const pending = new Map<
+    number,
+    { readonly settle: (response: SaveResponse) => void; readonly own: string | null }
+  >();
+  /** The store revisions of plain saves a dead worker never answered, any of which the store may
+   *  hold; known again once a save is answered. */
+  let unanswered: readonly string[] = [];
 
   const unsaved = (): boolean => model.generation > savedGeneration;
   const tell = (): void => {
@@ -106,15 +115,17 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     link = opened;
     opened.listen(
       (response) => {
-        const settle = pending.get(response.id);
+        const waiting = pending.get(response.id);
         pending.delete(response.id);
-        settle?.(response);
+        if (waiting !== undefined && waiting.own !== null && response.kind === 'saved') unanswered = [];
+        waiting?.settle(response);
       },
       (error) => {
         // The next save starts another worker with the map as it then stands.
         if (link === opened) link = null;
         opened.close();
-        for (const [id, settle] of pending) {
+        for (const [id, { settle, own }] of pending) {
+          if (own !== null) unanswered = [...unanswered, own];
           settle({ kind: 'refused', id, failure: { kind: 'failed', message: error.message } });
         }
         pending.clear();
@@ -124,7 +135,14 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     // The lowering tables travel with the map, cloned once per worker: a worker fetching the content
     // itself would parse the whole IR again and hold all of it for the few tables it reads.
     opened.post(
-      { kind: 'open', map: postedMap(model), stored: storedRevision, content: deps.content, desktop },
+      {
+        kind: 'open',
+        map: postedMap(model),
+        stored: storedRevision,
+        own: unanswered,
+        content: deps.content,
+        desktop,
+      },
       desktop === null ? [] : [desktop],
     );
     return opened;
@@ -132,7 +150,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const ask = (order: Omit<Extract<SaveRequest, { kind: 'save' }>, 'kind' | 'id'>): Promise<SaveResponse> => {
     const id = nextId++;
     return new Promise((resolve) => {
-      pending.set(id, resolve);
+      pending.set(id, { settle: resolve, own: order.copy === undefined ? order.revision : null });
       try {
         connected().post({ kind: 'save', id, ...order });
       } catch (error) {
@@ -155,6 +173,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
   const run = async (copy: CopyStamp | undefined, at: number): Promise<SaveOutcome> => {
     const stamp = deps.stamp();
     const response = await ask({
+      revision: deps.revision(),
       changes: changesOf(model, model.edited(savedGeneration)),
       assets: assetsToSend(copy !== undefined),
       stamp,
