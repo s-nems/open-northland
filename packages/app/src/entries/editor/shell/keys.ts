@@ -1,4 +1,5 @@
 import { isFieldKey } from '../../../hud/hotkeys.js';
+import { showsStored, typedOver } from './stored-text.js';
 
 /** What a key asks of the shell (UI.md "Keyboard"). */
 export type ShellKey =
@@ -33,7 +34,8 @@ export type FieldTyping = (field: EventTarget | null) => boolean;
 
 /**
  * Which text fields hold typing they have not committed: input since the field took the focus or last
- * committed with a change event. Watches until `signal` aborts.
+ * committed with a change event, and in a field of a stored map text only while it holds another text
+ * than the map's, so Esc that put the map's text back leaves none. Watches until `signal` aborts.
  */
 export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping {
   const typed = new WeakSet<EventTarget>();
@@ -44,7 +46,12 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
   };
   root.addEventListener('change', settle, options);
   root.addEventListener('focusin', settle, options);
-  return (field) => field !== null && typed.has(field);
+  return (field) => {
+    if (field === null || !typed.has(field)) return false;
+    const stored =
+      (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && showsStored(field);
+    return !stored || typedOver(field);
+  };
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   shellKeyOf,
   watchFieldTyping,
 } from '../../../../src/entries/editor/shell/keys.js';
+import { showStored, writeStored } from '../../../../src/entries/editor/shell/stored-text.js';
 
 /** Every field holds typing it has not committed. */
 const TYPING: FieldTyping = () => true;
@@ -66,6 +67,19 @@ describe('shellKeyOf', () => {
     field.dispatchEvent(new Event('change', { bubbles: true }));
     expect(keyAt(field, undo, typing)).toBe('undo');
     expect(keyAt(field, { key: 'm', code: 'KeyM' }, typing)).toBeNull();
+  });
+
+  it('steps the history from a field of a stored text once Esc put the text back, typed or not', () => {
+    const field = document.body.appendChild(document.createElement('textarea'));
+    const typing = watchFieldTyping(window, new AbortController().signal);
+    const undo = { ctrlKey: true, key: 'z', code: 'KeyZ' };
+    showStored(field, 'Fiord');
+    field.focus();
+    field.value = 'Fiord X';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(keyAt(field, undo, typing)).toBeNull();
+    writeStored(field, 'Fiord');
+    expect(keyAt(field, undo, typing)).toBe('undo');
   });
 
   it('walks the problems with F8 and Shift + F8 from anywhere, once a press', () => {

@@ -10,6 +10,11 @@ export function writeStored(field: TextControl, text: string): void {
   shownTexts.set(field, field.value);
 }
 
+/** Whether `field` shows a stored text of the map through these functions. */
+export function showsStored(field: TextControl): boolean {
+  return shownTexts.has(field);
+}
+
 /** Whether the author typed over the text `field` last showed. */
 export function typedOver(field: TextControl): boolean {
   const shown = shownTexts.get(field);
