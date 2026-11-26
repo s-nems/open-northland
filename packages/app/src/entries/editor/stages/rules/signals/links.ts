@@ -1,12 +1,12 @@
 import {
-  type RuleId,
   type ScriptDocument,
   type Seat,
   type SignalId,
   storedIn,
   type TributeId,
 } from '@open-northland/data/map-format';
-import type { ScriptIndex, Use } from '@open-northland/editor/rules';
+import type { ScriptIndex } from '@open-northland/editor/rules';
+import { type LineUse, lineOf, type ThingLine } from '../things/lines.js';
 
 /** What a rule's line does with a tribute: opens it, asks a good of it, waits for it to be paid, or
  *  withdraws it. */
@@ -16,14 +16,6 @@ export const TRIBUTE_ROLES: readonly TributeRole[] = ['opens', 'goods', 'paid', 
 export type SignalRole = 'sends' | 'withdraws';
 export const SIGNAL_ROLES: readonly SignalRole[] = ['sends', 'withdraws'];
 
-/** A line of a rule that names a tribute or a signal, and whether the game leaves its rule out. */
-export interface ThingLine {
-  readonly rule: RuleId;
-  readonly list: 'conditions' | 'actions';
-  readonly index: number;
-  readonly skipped: boolean;
-}
-
 const TRIBUTE_OPS: Readonly<Record<string, TributeRole>> = {
   CreateTribute: 'opens',
   AddTributeGoods: 'goods',
@@ -32,11 +24,9 @@ const TRIBUTE_OPS: Readonly<Record<string, TributeRole>> = {
 };
 const SEND_OP = 'SetExternalFlag';
 
-type LineUse = Extract<Use, { readonly where: 'line' }>;
-
 /** Lists line `use` under `role` of `lines`. */
 function listUnder<Role>(lines: Map<Role, ThingLine[]>, role: Role, use: LineUse): void {
-  const line = { rule: use.rule, list: use.list, index: use.index, skipped: use.skipped };
+  const line = lineOf(use);
   const listed = lines.get(role);
   if (listed === undefined) lines.set(role, [line]);
   else listed.push(line);
@@ -96,11 +86,4 @@ export function signalWaits(script: ScriptDocument, slot: number): readonly Sign
         : [],
     ),
   );
-}
-
-/** How many rules name `id` in their lines or their goal text, each once. */
-export function rulesNaming(index: ScriptIndex, id: string): number {
-  const rules = new Set<RuleId>();
-  for (const use of index.usesOf(id)) if (use.where !== 'computer') rules.add(use.rule);
-  return rules.size;
 }

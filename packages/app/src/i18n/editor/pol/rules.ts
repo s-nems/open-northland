@@ -2,6 +2,7 @@ import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
+import { things } from './things.js';
 
 const forms = (one: string, few: string, many: string) => ({ one, few, many });
 
@@ -1012,4 +1013,5 @@ export const rules = {
   addons,
   slots,
   signals,
+  things,
 } as const satisfies EditorMessages['rules'];

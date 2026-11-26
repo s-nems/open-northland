@@ -37,7 +37,7 @@ import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
 import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
-import type { ThingLine } from './links.js';
+import type { ThingLine } from '../things/lines.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 

@@ -2,12 +2,14 @@ import type { Folder, FolderId, RuleId, ScriptDocument, TributeId } from '@open-
 import type { LabelRefusal, ScriptIndex, TributeOpening } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import type { TributeGoodChoice } from '../addons/choices.js';
 import type { RuleReading } from '../reading.js';
-import { createThingHead } from './head.js';
-import { rulesNaming, type ThingLine, TRIBUTE_ROLES, tributeLines } from './links.js';
+import { createThingHead } from '../things/head.js';
+import { rulesNaming, type ThingLine } from '../things/lines.js';
+import { createUsesView, lackLine } from '../things/uses.js';
+import { TRIBUTE_ROLES, tributeLines } from './links.js';
 import { createOpeningSection } from './opening.js';
-import { createUsesView, lackLine } from './uses.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
@@ -59,11 +61,8 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   let shown: Tribute | null = null;
   const head = createThingHead({
     label: own.tributeName,
-    unnamed: words.slots.tributeUnnamed,
-    slotWords: words.slots.slot,
-    about: own.aboutTribute,
-    deleteLabel: own.delete,
-    empty: own.nameEmpty,
+    deleteLabel: words.things.delete,
+    empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
@@ -77,6 +76,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   write(warning, own.neverOpened);
   const uses = createUsesView({
     words,
+    heading: own.usedBy,
     reading,
     open: deps.open,
     showAll: () => {
@@ -109,7 +109,12 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     element: root,
     show(tribute) {
       shown = tribute;
-      head.show(tribute);
+      head.show({
+        label: tribute.label,
+        unnamed: words.slots.tributeUnnamed,
+        number: formatMessage(words.slots.slot, { slot: tribute.slot }),
+        about: formatMessage(own.aboutTribute, { slot: tribute.slot }),
+      });
       const lines = tributeLines(index, tribute.id);
       opens = (lines.get('opens')?.length ?? 0) > 0;
       setHidden(warning, opens || lines.size === 0);

@@ -3,11 +3,11 @@ import { scriptIndex } from '@open-northland/editor/rules';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
 import {
-  rulesNaming,
   signalLines,
   signalWaits,
   tributeLines,
 } from '../../../../../../src/entries/editor/stages/rules/signals/links.js';
+import { rulesNaming } from '../../../../../../src/entries/editor/stages/rules/things/lines.js';
 
 /** The fixture with r4 asking goods of `tr1`, withdrawing it and the signal, r5 waiting for the payment
  *  and sending the signal to seat 2, r3 left out of the game and sending it to seat 0, and a second

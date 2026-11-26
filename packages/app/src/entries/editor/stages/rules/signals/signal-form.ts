@@ -4,9 +4,10 @@ import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import type { RuleReading } from '../reading.js';
-import { createThingHead } from './head.js';
-import { rulesNaming, SIGNAL_ROLES, signalLines, signalWaits, type ThingLine } from './links.js';
-import { createUsesView, lackLine, thingList } from './uses.js';
+import { createThingHead } from '../things/head.js';
+import { rulesNaming, type ThingLine } from '../things/lines.js';
+import { createUsesView, lackLine, thingList } from '../things/uses.js';
+import { SIGNAL_ROLES, signalLines, signalWaits } from './links.js';
 
 type Signal = ScriptDocument['signals'][number];
 
@@ -46,11 +47,8 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   let shown: Signal | null = null;
   const head = createThingHead({
     label: own.signalName,
-    unnamed: words.slots.signalUnnamed,
-    slotWords: words.slots.slot,
-    about: own.aboutSignal,
-    deleteLabel: own.delete,
-    empty: own.nameEmpty,
+    deleteLabel: words.things.delete,
+    empty: words.things.nameEmpty,
     taken: words.slots.taken,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
@@ -62,6 +60,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   write(lead, own.signalLead);
   const uses = createUsesView({
     words,
+    heading: own.usedBy,
     reading,
     open: deps.open,
     showAll: () => {
@@ -95,7 +94,12 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
     element: root,
     show(signal) {
       shown = signal;
-      head.show(signal);
+      head.show({
+        label: signal.label,
+        unnamed: words.slots.signalUnnamed,
+        number: formatMessage(words.slots.slot, { slot: signal.slot }),
+        about: formatMessage(own.aboutSignal, { slot: signal.slot }),
+      });
       const { lines, sentTo } = signalLines(index, signal.id);
       uses.show(
         SIGNAL_ROLES.map((role) => ({ title: own.signalRoles[role], lines: lines.get(role) ?? [] })),

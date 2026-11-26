@@ -7,10 +7,8 @@ export const signals = {
   signals: 'Signals',
   tributesLabel: 'Tributes of the map',
   signalsLabel: 'Signals of the map',
-  add: 'Add',
   noTributes: 'The map has no tributes yet.',
   noSignals: 'The map has no signals yet.',
-  noRules: 'no rules',
   introTitle: 'Tributes and signals',
   intro:
     'A tribute is a payment in goods that a player makes in the diplomacy window. A signal is a sign for a player’s computer: a rule sends it and the computer’s plan waits for it. Pick one from the list or add a new one.',
@@ -20,14 +18,11 @@ export const signals = {
     'Only the author sees the name. The game knows this tribute as no. {slot}, which the editor gave it.',
   aboutSignal:
     'Only the author sees the name. The game knows this signal as no. {slot}, which the editor gave it: a computer condition with this number waits for it.',
-  nameEmpty: 'The name cannot be empty.',
-  delete: 'Delete',
   tributeLead:
     'The paying player sees the tribute in the diplomacy window as a demand for goods and can pay it. Paying alone changes nothing: something happens only in a rule that waits for the condition "tribute is paid".',
   signalLead:
     'A signal is a sign for the computer of a player. When a rule sends it with the effect "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
   usedBy: 'Rules that use it',
-  showUsers: 'Show these rules in the list ({count})',
   tributeRoles: {
     opens: 'Open it',
     goods: 'Ask for goods',
@@ -82,9 +77,7 @@ export const signals = {
     tribute: 'Delete tribute {name}?',
     signal: 'Delete signal {name}?',
     lines: counted('{count} line of the rules uses it.', '{count} lines of the rules use it.'),
-    keep: 'Those lines keep an empty field: the map does not start until you fill it.',
     waits: 'The computers that wait for signal no. {slot} keep waiting, but no rule sends it any more.',
-    cancel: 'Cancel',
     confirmTribute: 'Delete the tribute',
     confirmSignal: 'Delete the signal',
     deletedTribute: 'Deleted tribute {name}.',

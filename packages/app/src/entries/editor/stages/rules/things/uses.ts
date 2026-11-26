@@ -4,7 +4,7 @@ import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { cappedList, noteLine } from '../listing.js';
 import type { RuleReading } from '../reading.js';
-import type { ThingLine } from './links.js';
+import type { ThingLine } from './lines.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
  *  liście” shows all of. */
@@ -37,7 +37,7 @@ export function lackLine(text: string, label: string, run: () => void) {
   };
 }
 
-/** The lines that do one thing with a tribute or a signal, under their heading. */
+/** The lines that do one thing with a place, a group, a tribute or a signal, under their heading. */
 export interface LineGroup {
   readonly title: string;
   readonly lines: readonly ThingLine[];
@@ -45,6 +45,8 @@ export interface LineGroup {
 
 export interface UsesDeps {
   readonly words: EditorMessages['rules'];
+  /** „Używają go reguły”, in the gender of the thing. */
+  readonly heading: string;
   readonly reading: RuleReading;
   /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
   readonly open: (line: ThingLine) => void;
@@ -64,17 +66,16 @@ export interface UsesView {
 }
 
 /**
- * „Używają go reguły” of a tribute or a signal: a button that shows them all on the rule list, then per
- * group a link `#n „name”` for each line, which opens its rule at that line, with the line's sentence
- * under it. A group lists {@link SHOWN_LINES} lines and counts the rest. The keyboard stays on the link
- * to the rule it was on when the lines are drawn again.
+ * „Używają go reguły” of a thing (UI.md "Points, areas, groups, recipes"): a button that shows them all
+ * on the rule list, then per group a link `#n „name”` for each line, which opens its rule at that line,
+ * with the line's sentence under it. A group lists {@link SHOWN_LINES} lines and counts the rest. The
+ * keyboard stays on the link to the rule it was on when the lines are drawn again.
  */
 export function createUsesView(deps: UsesDeps): UsesView {
   const { words, reading } = deps;
-  const own = words.signals;
   const root = element('section', 'editor-thing__uses');
   const heading = element('h4', 'on-section');
-  write(heading, own.usedBy);
+  write(heading, deps.heading);
   const all = button('on-button');
   all.addEventListener('click', () => deps.showAll());
   const none = element('p', 'editor-note');
@@ -111,7 +112,7 @@ export function createUsesView(deps: UsesDeps): UsesView {
       const focused = document.activeElement;
       const on =
         focused instanceof HTMLElement && groups.contains(focused) ? focused.dataset.rule : undefined;
-      write(all, formatMessage(own.showUsers, { count }));
+      write(all, formatMessage(words.things.showUsers, { count }));
       setHidden(all, count === 0);
       write(none, empty);
       setHidden(none, count > 0);

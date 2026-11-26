@@ -8,10 +8,8 @@ export const signals = {
   signals: 'Signale',
   tributesLabel: 'Tribute der Karte',
   signalsLabel: 'Signale der Karte',
-  add: 'Hinzufügen',
   noTributes: 'Die Karte hat noch keine Tribute.',
   noSignals: 'Die Karte hat noch keine Signale.',
-  noRules: 'keine Regeln',
   introTitle: 'Tribute und Signale',
   intro:
     'Ein Tribut ist eine Zahlung in Waren, die ein Spieler im Diplomatiefenster leistet. Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet es, und der Plan des Computers wartet darauf. Wähle eines aus der Liste oder füge ein neues hinzu.',
@@ -21,14 +19,11 @@ export const signals = {
     'Den Namen sieht nur der Autor. Das Spiel kennt diesen Tribut als Nr. {slot}, die der Editor selbst vergeben hat.',
   aboutSignal:
     'Den Namen sieht nur der Autor. Das Spiel kennt dieses Signal als Nr. {slot}, die der Editor selbst vergeben hat: Eine Computerbedingung mit dieser Nummer wartet darauf.',
-  nameEmpty: 'Der Name darf nicht leer sein.',
-  delete: 'Löschen',
   tributeLead:
     'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist gezahlt“ wartet.',
   signalLead:
     'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Wirkung „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
   usedBy: 'Verwendet in Regeln',
-  showUsers: 'Diese Regeln in der Liste zeigen ({count})',
   tributeRoles: {
     opens: 'Öffnen den Tribut',
     goods: 'Fordern Waren',
@@ -85,9 +80,7 @@ export const signals = {
     tribute: 'Tribut {name} löschen?',
     signal: 'Signal {name} löschen?',
     lines: counted('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
-    keep: 'In diesen Zeilen bleibt ein leeres Feld: Die Karte startet nicht, bis du es füllst.',
     waits: 'Die Computer, die auf Signal Nr. {slot} warten, warten weiter, aber keine Regel sendet es mehr.',
-    cancel: 'Abbrechen',
     confirmTribute: 'Tribut löschen',
     confirmSignal: 'Signal löschen',
     deletedTribute: 'Tribut {name} gelöscht.',

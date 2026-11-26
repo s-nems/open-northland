@@ -7,10 +7,8 @@ export const signals = {
   signals: '訊號',
   tributesLabel: '地圖的貢品',
   signalsLabel: '地圖的訊號',
-  add: '新增',
   noTributes: '地圖還沒有貢品。',
   noSignals: '地圖還沒有訊號。',
-  noRules: '沒有規則',
   introTitle: '貢品與訊號',
   intro:
     '貢品是玩家在外交視窗中用貨物支付的款項。訊號是給某個玩家電腦的暗號：規則發出它，電腦的計畫等待它。從清單中選擇一個，或新增一個新的。',
@@ -19,14 +17,11 @@ export const signals = {
   aboutTribute: '名稱只有作者能看到。遊戲把這個貢品識別為 {slot} 號，編號由編輯器自動分配。',
   aboutSignal:
     '名稱只有作者能看到。遊戲把這個訊號識別為 {slot} 號，編號由編輯器自動分配：電腦中編號相同的條件等待它。',
-  nameEmpty: '名稱不能為空。',
-  delete: '刪除',
   tributeLead:
     '支付的玩家在外交視窗中把貢品看作一項貨物要求，並可以支付。支付本身不會改變任何事：只有等待「貢品已支付」條件的規則才會讓事情發生。',
   signalLead:
     '訊號是給某個玩家電腦的暗號。當規則用「發出訊號」效果發出它時，該玩家電腦計畫中等待這個編號的條件就會成立，電腦便執行計畫為它安排的事。',
   usedBy: '使用它的規則',
-  showUsers: '在清單中顯示這些規則（{count}）',
   tributeRoles: {
     opens: '開啟它',
     goods: '索要貨物',
@@ -81,9 +76,7 @@ export const signals = {
     tribute: '刪除貢品 {name}？',
     signal: '刪除訊號 {name}？',
     lines: anyCount('規則中有 {count} 行使用它。'),
-    keep: '這些行中會留下空欄位：在你填好之前地圖無法開始。',
     waits: '等待 {slot} 號訊號的電腦會繼續等待，但不會再有規則發出它。',
-    cancel: '取消',
     confirmTribute: '刪除貢品',
     confirmSignal: '刪除訊號',
     deletedTribute: '已刪除貢品 {name}。',

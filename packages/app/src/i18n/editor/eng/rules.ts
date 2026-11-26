@@ -3,6 +3,7 @@ import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northla
 import { addons } from './addons.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
+import { things } from './things.js';
 
 /** `one` for the count 1, `many` for every other; English has no `few`. */
 const counted = (one: string, many: string) => ({ one, few: many, many });
@@ -990,4 +991,5 @@ export const rules = {
   addons,
   slots,
   signals,
+  things,
 } as const;

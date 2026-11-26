@@ -7,10 +7,8 @@ export const signals = {
   signals: '信号',
   tributesLabel: '地图的贡品',
   signalsLabel: '地图的信号',
-  add: '添加',
   noTributes: '地图还没有贡品。',
   noSignals: '地图还没有信号。',
-  noRules: '没有规则',
   introTitle: '贡品与信号',
   intro:
     '贡品是玩家在外交窗口中用货物支付的款项。信号是给某个玩家电脑的暗号：规则发出它，电脑的计划等待它。从列表中选择一个，或添加一个新的。',
@@ -19,14 +17,11 @@ export const signals = {
   aboutTribute: '名称只有作者能看到。游戏把这个贡品识别为 {slot} 号，编号由编辑器自动分配。',
   aboutSignal:
     '名称只有作者能看到。游戏把这个信号识别为 {slot} 号，编号由编辑器自动分配：电脑中编号相同的条件等待它。',
-  nameEmpty: '名称不能为空。',
-  delete: '删除',
   tributeLead:
     '支付的玩家在外交窗口中把贡品看作一项货物要求，并可以支付。支付本身不会改变任何事：只有等待“贡品已支付”条件的规则才会让事情发生。',
   signalLead:
     '信号是给某个玩家电脑的暗号。当规则用“发出信号”效果发出它时，该玩家电脑计划中等待这个编号的条件就会成立，电脑便执行计划为它安排的事。',
   usedBy: '使用它的规则',
-  showUsers: '在列表中显示这些规则（{count}）',
   tributeRoles: {
     opens: '开启它',
     goods: '索要货物',
@@ -81,9 +76,7 @@ export const signals = {
     tribute: '删除贡品 {name}？',
     signal: '删除信号 {name}？',
     lines: anyCount('规则中有 {count} 行使用它。'),
-    keep: '这些行中会留下空字段：在你填好之前地图无法开始。',
     waits: '等待 {slot} 号信号的电脑会继续等待，但不会再有规则发出它。',
-    cancel: '取消',
     confirmTribute: '删除贡品',
     confirmSignal: '删除信号',
     deletedTribute: '已删除贡品 {name}。',

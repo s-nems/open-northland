@@ -7,10 +7,8 @@ export const signals = {
   signals: 'Sygnały',
   tributesLabel: 'Trybuty mapy',
   signalsLabel: 'Sygnały mapy',
-  add: 'Dodaj',
   noTributes: 'Mapa nie ma jeszcze trybutów.',
   noSignals: 'Mapa nie ma jeszcze sygnałów.',
-  noRules: 'bez reguł',
   introTitle: 'Trybuty i sygnały',
   intro:
     'Trybut to opłata w towarach, którą gracz płaci w oknie dyplomacji. Sygnał to znak dla komputera gracza: reguła go nadaje, a plan komputera na niego czeka. Wybierz jeden z listy albo dodaj nowy.',
@@ -19,14 +17,11 @@ export const signals = {
   aboutTribute: 'Nazwę widzi tylko autor. Gra zna ten trybut jako nr {slot}, który edytor nadał sam.',
   aboutSignal:
     'Nazwę widzi tylko autor. Gra zna ten sygnał jako nr {slot}, który edytor nadał sam: na ten numer czeka warunek komputera.',
-  nameEmpty: 'Nazwa nie może być pusta.',
-  delete: 'Usuń',
   tributeLead:
     'Gracz, który płaci, widzi trybut w oknie dyplomacji jako żądanie towarów i może je zapłacić. Sama zapłata niczego nie zmienia: coś dzieje się dopiero w regule, która czeka na warunek „trybut jest zapłacony”.',
   signalLead:
     'Sygnał to znak dla komputera gracza. Gdy reguła nada go skutkiem „nadaj sygnał”, w planie komputera tego gracza spełnia się warunek, który czeka na ten numer, a komputer robi to, co plan do niego przypisał.',
   usedBy: 'Używają go reguły',
-  showUsers: 'Pokaż te reguły na liście ({count})',
   tributeRoles: {
     opens: 'Otwierają go',
     goods: 'Proszą o towary',
@@ -86,9 +81,7 @@ export const signals = {
       'Używają go {count} linie reguł.',
       'Używa go {count} linii reguł.',
     ),
-    keep: 'W tych liniach zostanie puste pole: mapa nie ruszy, dopóki go nie uzupełnisz.',
     waits: 'Komputery, które czekają na sygnał nr {slot}, czekają dalej, ale żadna reguła go już nie nada.',
-    cancel: 'Anuluj',
     confirmTribute: 'Usuń trybut',
     confirmSignal: 'Usuń sygnał',
     deletedTribute: 'Usunięto trybut {name}.',

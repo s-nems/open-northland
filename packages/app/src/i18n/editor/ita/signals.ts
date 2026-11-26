@@ -8,10 +8,8 @@ export const signals = {
   signals: 'Segnali',
   tributesLabel: 'Tributi della mappa',
   signalsLabel: 'Segnali della mappa',
-  add: 'Aggiungi',
   noTributes: 'La mappa non ha ancora tributi.',
   noSignals: 'La mappa non ha ancora segnali.',
-  noRules: 'nessuna regola',
   introTitle: 'Tributi e segnali',
   intro:
     'Un tributo è un pagamento in merci che un giocatore versa nella finestra della diplomazia. Un segnale è un avviso per il computer di un giocatore: una regola lo invia e il piano del computer lo aspetta. Scegline uno dalla lista o aggiungine uno nuovo.',
@@ -21,14 +19,11 @@ export const signals = {
     "Il nome lo vede solo l'autore. Il gioco conosce questo tributo come n. {slot}, assegnato dall'editor.",
   aboutSignal:
     "Il nome lo vede solo l'autore. Il gioco conosce questo segnale come n. {slot}, assegnato dall'editor: una condizione del computer con questo numero lo aspetta.",
-  nameEmpty: 'Il nome non può essere vuoto.',
-  delete: 'Elimina',
   tributeLead:
     'Il giocatore che paga vede il tributo nella finestra della diplomazia come una richiesta di merci e può pagarlo. Il pagamento da solo non cambia nulla: succede qualcosa solo in una regola che aspetta la condizione «il tributo è stato pagato».',
   signalLead:
     "Un segnale è un avviso per il computer di un giocatore. Quando una regola lo invia con l'effetto «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
   usedBy: 'Regole che lo usano',
-  showUsers: "Mostra queste regole nell'elenco ({count})",
   tributeRoles: {
     opens: 'Lo aprono',
     goods: 'Chiedono merci',
@@ -84,10 +79,8 @@ export const signals = {
     tribute: 'Eliminare il tributo {name}?',
     signal: 'Eliminare il segnale {name}?',
     lines: counted('Lo usa {count} riga delle regole.', 'Lo usano {count} righe delle regole.'),
-    keep: 'In quelle righe resterà un campo vuoto: la mappa non partirà finché non lo riempi.',
     waits:
       'I computer che aspettano il segnale n. {slot} continuano ad aspettare, ma nessuna regola lo invierà più.',
-    cancel: 'Annulla',
     confirmTribute: 'Elimina il tributo',
     confirmSignal: 'Elimina il segnale',
     deletedTribute: 'Tributo {name} eliminato.',
