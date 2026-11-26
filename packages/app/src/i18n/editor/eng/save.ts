@@ -10,6 +10,8 @@ export const save = {
   tipSavedAt: '{state}. Last save: {time}',
   about: {
     copy: 'This is a copy of a game map. Saving adds it to "My maps" as a new map, and the game map stays as it is.',
+    mission: 'The copy is a separate map outside the campaign.',
+    missionWithSubMaps: "The copy is a separate map outside the campaign, with this map's sub-maps.",
     unsaved: 'The map has changes that are not in "My maps" yet.',
     saving: 'Saving the map…',
     saved: 'The map is saved in "My maps". In the game you will find it in the map list.',

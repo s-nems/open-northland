@@ -28,6 +28,7 @@ import type { WorldStart } from '../layers/surroundings.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
+import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
@@ -136,6 +137,8 @@ export interface EditorShellDeps {
   readonly objectAt: (clientX: number, clientY: number) => Tile | null;
   /** The saves of the open map. */
   readonly saver: MapSaver;
+  /** What the open map is a copy of, for the copy notice. */
+  readonly copyOf: CopyOf;
   /** A new identity for the map saved as a new one; null where the build cannot make one. */
   readonly copyStamp: () => CopyStamp | null;
   /** Opens map `mapId` in the editor in place of this one. */
@@ -655,6 +658,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     control: top.save,
     frame: frame.element,
     saver: deps.saver,
+    copyOf: deps.copyOf,
     toast: (text) => toasts.show(text),
     scale: () => root.currentScale(),
     toggle: (popover) => toggle(popover),

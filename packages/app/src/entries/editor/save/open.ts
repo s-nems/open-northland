@@ -18,11 +18,16 @@ export function copyStamp(): CopyStamp | null {
   return DATA_PACK === null ? null : { id: crypto.randomUUID(), made: saveStamp(), pack: DATA_PACK };
 }
 
+/** What a copy was made of, as its notice tells: a campaign mission, with sub-maps or without, or
+ *  any other map; `map` for a map the library holds. */
+export type CopyOf = 'map' | 'mission' | 'missionWithSubMaps';
+
 /** A map open in the editor, and whether the library holds it. */
 export interface OpenedMap {
   readonly model: MapModel;
   /** False for a copy the editor made of another map, which no store holds until its first save. */
   readonly stored: boolean;
+  readonly copyOf: CopyOf;
 }
 
 /** Why a map did not open: its documents are missing or are not a map's, with the files the store
@@ -43,8 +48,13 @@ export async function openMapForEditing(
 ): Promise<OpenedMap | Unopened> {
   const [source, loaded] = await Promise.all([findMapSource(mapId), loadMapDocuments(mapId, content)]);
   if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
-  if (source?.editor === true) return { model: openMapModel(loaded.map, loaded.assets), stored: true };
+  if (source?.editor === true) {
+    return { model: openMapModel(loaded.map, loaded.assets), stored: true, copyOf: 'map' };
+  }
   const copy = newCopy();
   if (copy === null) return { model: null, why: 'unstamped' };
-  return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false };
+  const { meta } = loaded.map;
+  const copyOf: CopyOf =
+    meta.listing.campaign === undefined ? 'map' : meta.subMaps.length > 0 ? 'missionWithSubMaps' : 'mission';
+  return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false, copyOf };
 }

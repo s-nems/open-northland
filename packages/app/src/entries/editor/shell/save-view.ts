@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { formatMessage } from '../../../i18n/index.js';
+import type { CopyOf } from '../save/open.js';
 import type { SaveFailure } from '../save/protocol.js';
 import type { MapSaver } from '../save/saver.js';
 
@@ -72,9 +73,10 @@ export function saveCause(failure: SaveFailure, words: SaveWords, tag: string): 
   }
 }
 
-/** The save state of `saver` as the author reads it. */
+/** The save state of `saver` as the author reads it, the copy notice telling what `copyOf` is. */
 export function saveView(
   saver: Pick<MapSaver, 'status' | 'stored' | 'failure' | 'savedAt'>,
+  copyOf: CopyOf,
   words: SaveWords,
   tag: string,
   now: Date = new Date(),
@@ -104,8 +106,10 @@ export function saveView(
   }
   const shown = { mark, label, tip, details: null };
   switch (mark) {
-    case 'copy':
-      return { ...shown, lines: [words.about.copy], actions: ['saveCopy'] };
+    case 'copy': {
+      const mission = copyOf === 'map' ? [] : [words.about[copyOf]];
+      return { ...shown, lines: [words.about.copy, ...mission], actions: ['saveCopy'] };
+    }
     case 'unsaved':
       return { ...shown, lines: [words.about.unsaved, ...lastSave], actions: ['save'] };
     case 'saving':

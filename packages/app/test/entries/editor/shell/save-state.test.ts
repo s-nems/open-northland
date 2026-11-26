@@ -100,6 +100,7 @@ function mounted(saver: MapSaver) {
     control,
     frame,
     saver,
+    copyOf: 'map',
     toast: (text) => toasts.push(text),
     scale: () => 1,
     toggle: (popover) => popover.toggle(),

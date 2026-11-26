@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { CopyOf } from '../../../../src/entries/editor/save/open.js';
 import type { SaveFailure } from '../../../../src/entries/editor/save/protocol.js';
 import { saveCause, saveView } from '../../../../src/entries/editor/shell/save-view.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
@@ -15,7 +16,8 @@ beforeAll(async () => {
   words = (await loadEditorMessages('pol')).shell.save;
 });
 
-const view = (state: Parameters<typeof saveView>[0]) => saveView(state, words, TAG, NOW);
+const view = (state: Parameters<typeof saveView>[0], copyOf: CopyOf = 'map') =>
+  saveView(state, copyOf, words, TAG, NOW);
 const failed = (failure: SaveFailure, savedAt: string | null = TODAY) =>
   view({ status: 'failed', stored: savedAt !== null, failure, savedAt });
 
@@ -28,6 +30,15 @@ describe('the save state as the author reads it', () => {
         'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
       ]);
     }
+  });
+
+  it('says a copy of a campaign mission is a map of its own, with the sub-maps it has', () => {
+    const copy = { status: 'saved', stored: false, failure: null, savedAt: null } as const;
+    expect(view(copy, 'mission').lines.slice(1)).toEqual(['Kopia to osobna mapa poza kampanią.']);
+    expect(view(copy, 'missionWithSubMaps').lines.slice(1)).toEqual([
+      'Kopia to osobna mapa poza kampanią, z mapami podrzędnymi tej mapy.',
+    ]);
+    expect(view({ ...copy, stored: true }, 'mission').lines).toEqual(view({ ...copy, stored: true }).lines);
   });
 
   it('offers the save while the map holds changes and nothing once it is saved, with the last save', () => {

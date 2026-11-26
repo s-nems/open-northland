@@ -148,7 +148,7 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  { model, stored }: OpenedMap,
+  { model, stored, copyOf }: OpenedMap,
   ir: ContentIr,
   scene: MapScene,
   words: EditorMessages,
@@ -285,6 +285,7 @@ function mountMapView(
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
     saver,
+    copyOf,
     copyStamp,
     onOpen(id) {
       const search = carriedParams();

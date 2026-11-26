@@ -10,6 +10,8 @@ export const save = {
   tipSavedAt: '{state}。上次保存：{time}',
   about: {
     copy: '这是游戏地图的副本。保存后它会作为新地图加入“我的地图”，游戏中的地图保持不变。',
+    mission: '副本是战役之外的一张独立地图。',
+    missionWithSubMaps: '副本是战役之外的一张独立地图，并带有这张地图的子地图。',
     unsaved: '地图有尚未存入“我的地图”的更改。',
     saving: '正在保存地图…',
     saved: '地图已保存到“我的地图”。在游戏的地图列表中可以找到它。',

@@ -10,6 +10,9 @@ export const save = {
   tipSavedAt: '{state}. Zuletzt gespeichert: {time}',
   about: {
     copy: 'Das ist eine Kopie einer Karte des Spiels. Beim Speichern kommt sie als neue Karte zu „Meine Karten“, die Karte des Spiels bleibt unverändert.',
+    mission: 'Die Kopie ist eine eigene Karte außerhalb der Kampagne.',
+    missionWithSubMaps:
+      'Die Kopie ist eine eigene Karte außerhalb der Kampagne, mit den Unterkarten dieser Karte.',
     unsaved: 'Die Karte hat Änderungen, die noch nicht in „Meine Karten“ stehen.',
     saving: 'Die Karte wird gespeichert…',
     saved: 'Die Karte ist in „Meine Karten“ gespeichert. Im Spiel findest du sie in der Kartenliste.',

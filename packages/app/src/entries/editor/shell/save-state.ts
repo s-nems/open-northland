@@ -3,6 +3,7 @@ import { GLYPH } from '../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
+import type { CopyOf } from '../save/open.js';
 import type { MapSaver, SaveOutcome } from '../save/saver.js';
 import { openEditorDialog } from './dialog.js';
 import { SHELL_GLYPH } from './glyphs.js';
@@ -27,6 +28,8 @@ export interface SaveStateDeps {
   readonly control: HTMLButtonElement;
   readonly frame: HTMLElement;
   readonly saver: MapSaver;
+  /** What the open map is a copy of, for the copy notice. */
+  readonly copyOf: CopyOf;
   readonly toast: (text: string) => void;
   /** The interface scale, for a dialog's own plane. */
   readonly scale: () => number;
@@ -101,7 +104,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   };
 
   const show = (): void => {
-    const view = saveView(saver, words, tag);
+    const view = saveView(saver, deps.copyOf, words, tag);
     control.dataset.state = view.mark;
     mark.innerHTML = MARK_GLYPH[view.mark];
     write(label, view.label);

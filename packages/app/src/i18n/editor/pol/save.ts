@@ -10,6 +10,8 @@ export const save = {
   tipSavedAt: '{state}. Ostatni zapis: {time}',
   about: {
     copy: 'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
+    mission: 'Kopia to osobna mapa poza kampanią.',
+    missionWithSubMaps: 'Kopia to osobna mapa poza kampanią, z mapami podrzędnymi tej mapy.',
     unsaved: 'Mapa ma zmiany, których nie ma jeszcze w „Moich mapach”.',
     saving: 'Zapisuję mapę…',
     saved: 'Mapa jest zapisana w „Moich mapach”. W grze znajdziesz ją na liście map.',

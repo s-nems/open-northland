@@ -10,6 +10,8 @@ export const save = {
   tipSavedAt: '{state}。上次儲存：{time}',
   about: {
     copy: '這是遊戲地圖的副本。儲存後它會作為新地圖加入「我的地圖」，遊戲中的地圖保持不變。',
+    mission: '副本是戰役之外的一張獨立地圖。',
+    missionWithSubMaps: '副本是戰役之外的一張獨立地圖，並帶有這張地圖的子地圖。',
     unsaved: '地圖有尚未存入「我的地圖」的變更。',
     saving: '正在儲存地圖…',
     saved: '地圖已儲存到「我的地圖」。在遊戲的地圖清單中可以找到它。',

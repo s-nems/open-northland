@@ -4,18 +4,22 @@ import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/f
 import { openMapForEditing, saveStamp } from '../../../../src/entries/editor/save/open.js';
 import { COPY_ID, MADE, PACK } from './support.js';
 
-/** Whether the library lists the served map as one the editor saved. */
-const library = vi.hoisted(() => ({ editor: false }));
+/** Whether the library lists the served map as one the editor saved, and whether the served map is
+ *  a campaign mission. */
+const library = vi.hoisted(() => ({ editor: false, mission: false }));
 
 vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
   ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
   findMapSource: async () => (library.editor ? { editor: true } : {}),
   mapFetch: async () => async (path: string) => {
     const { documents } = storedFiles();
-    const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[] };
+    const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[]; listing: object };
+    const listing = library.mission
+      ? { ...meta.listing, campaign: { campaign: 1, mission: 2 } }
+      : meta.listing;
     const served: { readonly [Kind in MapDocumentKind]?: string | undefined } = {
       ...documents,
-      meta: JSON.stringify({ ...meta, subMaps: [] }),
+      meta: JSON.stringify({ ...meta, listing, subMaps: [] }),
     };
     const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
       (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
@@ -30,15 +34,23 @@ const COPY = { id: COPY_ID, made: MADE, pack: PACK };
 describe('opening a map for editing', () => {
   afterEach(() => {
     library.editor = false;
+    library.mission = false;
   });
 
   it("opens a map the editor did not save as a copy under a new id, never as the game's own", async () => {
     const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY);
     if (opened.model === null) throw new Error(opened.why);
-    expect(opened.stored).toBe(false);
+    expect([opened.stored, opened.copyOf]).toEqual([false, 'map']);
     expect(opened.model.meta.identity.id).toBe(COPY_ID);
     expect(opened.model.meta.origin).toEqual({ kind: 'editor', copyOf: MAP_ID });
     expect(opened.model.main.script.header.map).toBe(COPY_ID);
+  });
+
+  it('tells a copy of a campaign mission', async () => {
+    library.mission = true;
+    const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY);
+    if (opened.model === null) throw new Error(opened.why);
+    expect(opened.copyOf).toBe('mission');
   });
 
   it('opens a map the editor saved as it is stored', async () => {

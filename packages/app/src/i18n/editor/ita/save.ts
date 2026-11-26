@@ -10,6 +10,8 @@ export const save = {
   tipSavedAt: '{state}. Ultimo salvataggio: {time}',
   about: {
     copy: "Questa è una copia di una mappa del gioco. Salvandola entra in «Le mie mappe» come nuova mappa, e la mappa del gioco resta com'è.",
+    mission: 'La copia è una mappa a sé, fuori dalla campagna.',
+    missionWithSubMaps: 'La copia è una mappa a sé, fuori dalla campagna, con le sottomappe di questa mappa.',
     unsaved: 'La mappa ha modifiche che non sono ancora in «Le mie mappe».',
     saving: 'Salvo la mappa…',
     saved: "La mappa è salvata in «Le mie mappe». Nel gioco la trovi nell'elenco delle mappe.",
