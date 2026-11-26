@@ -907,7 +907,7 @@ format changes.
   reads `seats`, `lobby` and `relations` off the document needs no content but the seat's tribe id.
   `mapDocumentsFingerprint` hashes the served script document without its header, so a label or a
   place name changes it until the rules fingerprint leaves the editor-only fields out. `IR_VERSION`
-  is 101: the API's deployment carries `map-conversion-view/101.json`.
+  is 103: the API's deployment carries `map-conversion-view/103.json`.
 
 #### M1-07b Sub-maps joined and resolved (medium)
 Goal: sub-maps join their parent at import and play through the sub-map pair.
