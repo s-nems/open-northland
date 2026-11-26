@@ -11,20 +11,6 @@
     grid-template-columns: 250px minmax(0, 1fr);
   }
 }
-/* „Podgląd obok”: the book takes the list's place, so a narrow window shows it beside the form. */
-.on-hud .editor-pages[data-preview="beside"] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.on-hud .editor-pages[data-preview="beside"] .editor-pages__list {
-  display: none;
-}
-.on-hud .editor-pages[data-preview="beside"] .editor-pages__form {
-  flex-basis: 380px;
-  max-width: 460px;
-}
-.on-hud .editor-pages[data-preview="beside"] .editor-pages__preview {
-  flex-basis: 600px;
-}
 .on-hud
   :is(
     .editor-pages__page,
@@ -312,7 +298,7 @@
 /* Two languages side by side from 492 px of form, each half of it; a paragraph one language holds
    alone keeps its column. */
 .on-hud .editor-pages__paragraphs .editor-pages__paragraph {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(240px, 50% - 6px), 1fr));
 }
 /* A paragraph's field is as tall as its text. */
 .on-hud .editor-pages__paragraph .editor-texts__field {
@@ -374,4 +360,19 @@
   grid-column: 1 / -1;
   margin: 0;
   color: #ffb3a5;
+}
+
+/* „Podgląd obok”: the book takes the list's place, so a narrow window shows it beside the form. */
+.on-hud .editor-pages[data-preview="beside"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.on-hud .editor-pages[data-preview="beside"] .editor-pages__list {
+  display: none;
+}
+.on-hud .editor-pages[data-preview="beside"] .editor-pages__form {
+  flex-basis: 380px;
+  max-width: 460px;
+}
+.on-hud .editor-pages[data-preview="beside"] .editor-pages__preview {
+  flex-basis: 600px;
 }

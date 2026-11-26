@@ -170,8 +170,9 @@ export function createConvertedForm(
     made.pair.root.classList.add('editor-pages__paragraph');
     made.pair.root.append(refusal);
     made.pair.root.addEventListener('focusin', (event) => {
-      const at = made.pair.fields.findIndex((field) => field === event.target);
-      const cell = made.cells[at];
+      const [first, second] = made.pair.fields;
+      const cell =
+        event.target === first ? made.cells[0] : event.target === second ? made.cells[1] : undefined;
       if (cell !== undefined) events.focused(cell.language, cell.block);
     });
     fields.set(key, made);
