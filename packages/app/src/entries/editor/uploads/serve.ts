@@ -24,7 +24,7 @@ export interface UploadCodecs {
 
 type Outcome = { readonly upload: ConvertedUpload } | { readonly refusal: UploadRefusal };
 
-const unreadable = (picture: boolean): Outcome => ({ refusal: { kind: 'unreadable', picture } });
+const unreadable = (as: 'picture' | 'recording'): Outcome => ({ refusal: { kind: 'unreadable', as } });
 
 /**
  * One upload converted as the format stores it (FORMAT.md "Picture conversion", "Recording
@@ -42,7 +42,7 @@ export async function convertUpload(request: UploadRequest, codecs: UploadCodecs
         if (refusal !== null) return { refusal: { kind: 'recording', refusal } };
         pcm = decodeWav(request.bytes);
       } catch {
-        return unreadable(false);
+        return unreadable('recording');
       }
       return convertRecording(pcm, codecs);
     }
@@ -53,14 +53,14 @@ export async function convertUpload(request: UploadRequest, codecs: UploadCodecs
 
 async function convertPicture(bytes: Uint8Array<ArrayBuffer>, codecs: UploadCodecs): Promise<Outcome> {
   const header = pictureHeader(bytes);
-  if (header === null) return unreadable(true);
+  if (header === null) return unreadable('picture');
   if (header.width * header.height > MAX_UPLOAD_PIXELS) {
     return {
       refusal: { kind: 'pixels', width: header.width, height: header.height, max: MAX_UPLOAD_PIXELS },
     };
   }
   const decoded = await codecs.picture(bytes).catch(() => null);
-  if (decoded === null) return unreadable(true);
+  if (decoded === null) return unreadable('picture');
   try {
     const { png, width, height } = await fitPicture(decoded, (sides) => decoded.encode(sides));
     const source = { width: header.width, height: header.height };
@@ -77,7 +77,7 @@ async function convertRecording(pcm: WavPcm, codecs: UploadCodecs): Promise<Outc
   try {
     return { upload: { kind: 'recording', ogg: encodeRecording(pcm, encode) } };
   } catch {
-    return unreadable(false);
+    return unreadable('recording');
   }
 }
 

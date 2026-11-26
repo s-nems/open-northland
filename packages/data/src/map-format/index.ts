@@ -101,7 +101,7 @@ export type {
   WarningId,
   WarningParams,
 } from './validate/findings.js';
-export { type AssetReference, assetReferences } from './validate/references.js';
+export { assetReferences } from './validate/references.js';
 export {
   type MapValidation,
   mapStageRefusals,

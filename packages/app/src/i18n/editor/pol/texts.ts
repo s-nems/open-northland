@@ -24,11 +24,11 @@ export const texts = {
     pageLabel: 'zmiana nazwy strony odprawy',
     deletePage: 'usunięcie strony odprawy',
     replacePage: 'zastąpienie strony odprawy',
-    newFile: 'nowy plik',
-    removeFile: 'usunięcie pliku',
-    removeUnused: 'usunięcie nieużywanych plików',
-    replaceFile: 'zastąpienie pliku',
-    mapPicture: 'obraz mapy',
+    newFile: 'nowy plik „{name}”',
+    removeFile: 'usunięcie pliku „{name}”',
+    removeUnused: 'usunięcie nieużywanych plików ({count})',
+    replaceFile: 'zastąpienie pliku „{name}”',
+    mapPicture: 'obraz mapy: {name}',
   },
   inLanguage: {
     pol: 'po polsku',
@@ -181,11 +181,10 @@ export const texts = {
     clipped: 'Tekst był dłuższy, niż mapa tu mieści, więc go skrócono.',
   },
   files: {
-    budget: 'Pliki: {used} z {max} MiB',
+    budget: 'Pliki: {used} z {max}',
     budgetLabel: 'Miejsce zajęte przez pliki mapy',
     budgetTip: 'Tyle mogą razem zajmować pliki jednej mapy. Ponad limit gra nie wczyta mapy.',
     count: 'Plików: {count} z {max}',
-    room: 'Ile pokój wysyła graczowi, który nie ma mapy, edytor pokaże, gdy pokój zacznie wysyłać pliki.',
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
     caps: {
@@ -207,7 +206,14 @@ export const texts = {
     kinds: { picture: 'obraz', recording: 'nagranie' },
     unnamed: { picture: 'obraz {id}', recording: 'nagranie {id}' },
     before: 'przed konwersją {size}',
+    scaledFrom: 'zmniejszony z {width} × {height} px',
+    noBytes: 'Tego pliku nie ma w edytorze, więc nie da się go obejrzeć ani odsłuchać.',
     converting: 'Konwertuję nagranie…',
+    convertingCount: {
+      one: 'Konwertuję {count} plik…',
+      few: 'Konwertuję {count} pliki…',
+      many: 'Konwertuję {count} plików…',
+    },
     unused: 'nieużywany',
     unusedNote: 'a liczy się do limitu',
     unusedLine: {
@@ -244,10 +250,21 @@ export const texts = {
       picture: 'Obraz „{name}” zapisano jako PNG: {size}.',
       pictureScaled: 'Obraz „{name}” zmniejszono do {width} × {height} px i zapisano jako PNG: {size}.',
       known: 'Mapa ma już ten plik: „{name}”.',
+      batch: 'Dodano {added} z {count} plików.',
+      replaced: 'Zastąpiono: miejsca pliku „{old}” używają teraz pliku „{name}”.',
+      previousUnused: 'Poprzedni obraz mapy „{name}” zostaje w zakładce Pliki jako nieużywany.',
+      removedUnused: {
+        one: 'Usunięto {count} nieużywany plik.',
+        few: 'Usunięto {count} nieużywane pliki.',
+        many: 'Usunięto {count} nieużywanych plików.',
+      },
     },
     refusals: {
+      empty: 'Plik „{name}” jest pusty.',
       unreadablePicture: 'Nie umiem odczytać pliku „{name}”. Zapisz go jako PNG albo JPG.',
       unreadableRecording: 'Nie umiem odczytać pliku „{name}”. Zapisz go jako WAV, MP3 albo FLAC.',
+      unreadableUnknown:
+        'Nie umiem odczytać pliku „{name}”. Edytor przyjmuje obrazy (PNG, JPG, GIF, BMP, WEBP) i nagrania (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'Plik „{name}” ma {size}, a edytor czyta pliki najwyżej do {max}.',
       pixels:
         'Obraz „{name}” ma {width} × {height} px, za dużo, żeby go odczytać. Zmniejsz go do najwyżej {max} megapikseli.',
@@ -258,16 +275,17 @@ export const texts = {
       recordingTooLarge:
         'Nagranie „{name}” po konwersji ma {size}, limit to {max} (około {minutes} minuty). Skróć je albo podziel.',
       pictureTooLarge: 'Obraz „{name}” ma {size}, limit to {max}.',
-      budget: 'Plik nie mieści się w limicie mapy: {used} zajęte, ten ma {size}, limit {max}.',
-      full: 'Mapa ma już {max} plików. Usuń nieużywane, żeby dodać nowy.',
-      notPicture: 'Tu pasuje tylko obraz.',
-      notRecording: 'Nagranie zastąpisz tylko nagraniem.',
+      budget: 'Plik „{name}” nie mieści się w limicie mapy: {used} zajęte, ten ma {size}, limit {max}.',
+      full: 'Nie dodano „{name}”: mapa ma już {max} plików. Usuń nieużywane, żeby dodać nowy.',
+      notPicture: 'Plik „{name}” to nie obraz, a tu pasuje tylko obraz.',
+      notRecording: 'Plik „{name}” to nie nagranie, a nagranie zastąpisz tylko nagraniem.',
       failed: 'Nie udało się przekonwertować pliku „{name}”. Spróbuj jeszcze raz.',
     },
     slot: {
       none: 'bez obrazu',
       unavailable: 'bez podglądu',
       entry: '{name} · {size}',
+      converting: 'Konwertuję…',
     },
   },
   table: {

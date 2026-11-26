@@ -30,9 +30,18 @@ const decimal = (value: number, tag: string, digits: number) =>
 const shortDecimal = (value: number, tag: string) =>
   new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value);
 
-/** Bytes in MiB with one decimal, as the budget counts them (UI.md „Pliki: 3,7 z 24,0 MiB”). */
+/** Bytes in MiB with one decimal (UI.md „Pliki: 3,7 z 24,0 MiB”). */
 export function mib(bytes: number, tag: string): string {
   return decimal(bytes / MIB, tag, 1);
+}
+
+/** Below this the budget shows KiB, which a tenth of a MiB would round to nothing. */
+const BUDGET_KIB_BELOW = MIB / 10;
+
+/** The bytes the map's files hold, as the budget line shows them: KiB under a tenth of a MiB. */
+export function budgetSize(bytes: number, context: FileWordsContext): string {
+  if (bytes > 0 && bytes < BUDGET_KIB_BELOW) return fileSize(bytes, context);
+  return formatMessage(context.words.size.mib, { size: mib(bytes, context.localeTag) });
 }
 
 /** One file's size: whole KiB under a MiB, else MiB with one decimal. */
@@ -65,6 +74,25 @@ export function useText(use: AssetUse, { words, names }: FileWordsContext): stri
   return formatMessage(words.uses.pageVoice, { label, language: names[use.language] });
 }
 
+/** What a row says of a file uploaded this session beside its size: its size before conversion, or
+ *  the sides it was scaled down from; null for a file the session knows nothing of. */
+export function sourceText(
+  source:
+    | {
+        readonly bytes: number;
+        readonly scaledFrom: { readonly width: number; readonly height: number } | null;
+      }
+    | undefined,
+  asset: Asset,
+  context: FileWordsContext,
+): string | null {
+  if (source === undefined) return null;
+  const { words } = context;
+  if (asset.type === 'audio/ogg')
+    return formatMessage(words.before, { size: fileSize(source.bytes, context) });
+  return source.scaledFrom === null ? null : formatMessage(words.scaledFrom, source.scaledFrom);
+}
+
 /** What the toast says after a file entered the map. */
 export function convertedText(
   name: string,
@@ -95,10 +123,16 @@ export function refusalText(
   const tag = context.localeTag;
   const mibOf = (bytes: number) => formatMessage(context.words.size.mib, { size: mib(bytes, tag) });
   switch (refusal.kind) {
-    case 'unreadable':
-      return formatMessage(refusal.picture ? refusals.unreadablePicture : refusals.unreadableRecording, {
-        name,
-      });
+    case 'empty':
+      return formatMessage(refusals.empty, { name });
+    case 'unreadable': {
+      const text = {
+        picture: refusals.unreadablePicture,
+        recording: refusals.unreadableRecording,
+        unknown: refusals.unreadableUnknown,
+      };
+      return formatMessage(text[refusal.as], { name });
+    }
     case 'tooBig':
       return formatMessage(refusals.tooBig, {
         name,
@@ -128,14 +162,17 @@ export function refusalText(
       );
     case 'budget':
       return formatMessage(refusals.budget, {
+        name,
         used: mibOf(refusal.used),
         size: mibOf(refusal.bytes),
         max: mibOf(refusal.max),
       });
     case 'full':
-      return formatMessage(refusals.full, { max: refusal.max });
+      return formatMessage(refusals.full, { name, max: refusal.max });
     case 'otherType':
-      return refusal.expected === 'image/png' ? refusals.notPicture : refusals.notRecording;
+      return formatMessage(refusal.expected === 'image/png' ? refusals.notPicture : refusals.notRecording, {
+        name,
+      });
   }
 }
 

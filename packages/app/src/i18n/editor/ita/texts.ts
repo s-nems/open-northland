@@ -27,11 +27,11 @@ export const texts = {
     pageLabel: 'nuovo nome di una pagina del briefing',
     deletePage: 'rimozione di una pagina del briefing',
     replacePage: 'sostituzione di una pagina del briefing',
-    newFile: 'nuovo file',
-    removeFile: 'rimozione di un file',
-    removeUnused: 'rimozione dei file inutilizzati',
-    replaceFile: 'sostituzione di un file',
-    mapPicture: 'immagine della mappa',
+    newFile: 'nuovo file «{name}»',
+    removeFile: 'rimozione del file «{name}»',
+    removeUnused: 'rimozione dei file inutilizzati ({count})',
+    replaceFile: 'sostituzione del file «{name}»',
+    mapPicture: 'immagine della mappa: {name}',
   },
   inLanguage: {
     pol: 'in polacco',
@@ -176,12 +176,11 @@ export const texts = {
     clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
   },
   files: {
-    budget: 'File: {used} di {max} MiB',
+    budget: 'File: {used} di {max}',
     budgetLabel: 'Spazio occupato dai file della mappa',
     budgetTip:
       'Quanto possono occupare insieme i file di una mappa. Oltre il limite il gioco non carica la mappa.',
-    count: 'File: {count} di {max}',
-    room: "Quanto una stanza invia a un giocatore che non ha la mappa, l'editor lo mostrerà quando le stanze invieranno file.",
+    count: 'Numero di file: {count} di {max}',
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
     caps: {
@@ -204,7 +203,10 @@ export const texts = {
     kinds: { picture: 'immagine', recording: 'registrazione' },
     unnamed: { picture: 'immagine {id}', recording: 'registrazione {id}' },
     before: 'prima della conversione {size}',
+    scaledFrom: 'rimpicciolita da {width} × {height} px',
+    noBytes: "L'editor non ha questo file, quindi non si può vedere né ascoltare.",
     converting: 'Converto la registrazione…',
+    convertingCount: counted('Converto {count} file…', 'Converto {count} file…'),
     unused: 'inutilizzato',
     unusedNote: 'e conta nel limite',
     unusedLine: counted(
@@ -241,10 +243,17 @@ export const texts = {
       pictureScaled:
         "L'immagine «{name}» è stata rimpicciolita a {width} × {height} px e salvata come PNG: {size}.",
       known: 'La mappa ha già questo file: «{name}».',
+      batch: 'Aggiunti {added} file su {count}.',
+      replaced: 'Sostituito: i punti di «{old}» ora usano «{name}».',
+      previousUnused: "L'immagine della mappa precedente «{name}» resta nella scheda File come inutilizzata.",
+      removedUnused: counted('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
     refusals: {
+      empty: 'Il file «{name}» è vuoto.',
       unreadablePicture: 'Non riesco a leggere il file «{name}». Salvalo come PNG o JPG.',
       unreadableRecording: 'Non riesco a leggere il file «{name}». Salvalo come WAV, MP3 o FLAC.',
+      unreadableUnknown:
+        "Non riesco a leggere il file «{name}». L'editor accetta immagini (PNG, JPG, GIF, BMP, WEBP) e registrazioni (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).",
       tooBig: "Il file «{name}» è di {size}; l'editor legge file fino a {max}.",
       pixels:
         "L'immagine «{name}» è di {width} × {height} px, troppo grande da leggere. Riducila al massimo a {max} megapixel.",
@@ -255,16 +264,19 @@ export const texts = {
       recordingTooLarge:
         'Dopo la conversione la registrazione «{name}» è di {size}; il limite è {max} (circa {minutes} minuti). Accorciala o dividila.',
       pictureTooLarge: "L'immagine «{name}» è di {size}; il limite è {max}.",
-      budget: 'Il file non sta nel limite della mappa: {used} occupati, questo è di {size}, limite {max}.',
-      full: 'La mappa ha già {max} file. Rimuovi quelli inutilizzati per aggiungerne uno nuovo.',
-      notPicture: "Qui va solo un'immagine.",
-      notRecording: 'Una registrazione si sostituisce solo con una registrazione.',
+      budget:
+        'Il file «{name}» non sta nel limite della mappa: {used} occupati, questo è di {size}, limite {max}.',
+      full: '«{name}» non è stato aggiunto: la mappa ha già {max} file. Rimuovi quelli inutilizzati per aggiungerne uno nuovo.',
+      notPicture: "Il file «{name}» non è un'immagine, e qui va solo un'immagine.",
+      notRecording:
+        'Il file «{name}» non è una registrazione, e una registrazione si sostituisce solo con una registrazione.',
       failed: 'Non è stato possibile convertire il file «{name}». Riprova.',
     },
     slot: {
       none: 'nessuna immagine',
       unavailable: 'nessuna anteprima',
       entry: '{name} · {size}',
+      converting: 'Converto…',
     },
   },
   table: {

@@ -1,11 +1,20 @@
 import type { Asset, AssetId, MetaDocument } from '@open-northland/data/map-format';
 import type { AssetUse } from '@open-northland/editor/assets';
 import { GLYPH } from '../../../../../hud/dom/icons.js';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { PendingUpload } from './session.js';
-import { type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
+import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
 import './files.css';
 
 /** From this share of the cap the budget bar warns, an editor design value (UI.md „Pliki”). */
@@ -26,9 +35,15 @@ export const UPLOAD_ACCEPT = {
 export interface FileRow {
   readonly asset: Asset;
   readonly name: string;
-  /** Its size before the conversion, for a recording uploaded this session. */
-  readonly sourceBytes: number | undefined;
+  /** What it was before it entered the map, for a file uploaded this session. */
+  readonly source: string | null;
   readonly uses: readonly AssetUse[];
+  /** Whether the session holds its bytes, which a preview and playing need. */
+  readonly held: boolean;
+  /** A replacement for it still converts. */
+  readonly replacing: boolean;
+  /** Why a replacement for it was refused. */
+  readonly refusal: string | null;
 }
 
 export interface FilesTabView {
@@ -41,7 +56,8 @@ export interface FilesTabView {
   };
   readonly rows: readonly FileRow[];
   readonly pending: readonly PendingUpload[];
-  readonly error: string | null;
+  /** The refusals of the last batch shown under the drop area. */
+  readonly refusals: readonly string[];
   readonly playing: AssetId | null;
   /** The caps a picture and a recording keep, for the drop area's lines. */
   readonly caps: { readonly picture: number; readonly side: number; readonly recording: number };
@@ -59,16 +75,26 @@ export interface FilesTabEvents {
   open(use: AssetUse): void;
 }
 
+/** A button of a row the keyboard can be put on. */
+export type RowAction = 'replace' | 'remove';
+
 export interface FilesTab {
   readonly element: HTMLElement;
   show(view: FilesTabView): void;
+  /** Puts the keyboard on `action` of the row of file `id`. */
+  focusRow(id: AssetId, action: RowAction): void;
+  /** Puts the keyboard on `action` of the row now at `index`, the last row past the end, or on
+   *  „Dodaj plik” when no row is left. */
+  focusAt(index: number, action: RowAction): void;
+  focusAdd(): void;
 }
 
 /**
  * The tab „Pliki” (UI.md „Pliki”): the budget of the map's files and their count against the
- * format's caps, the drop area with „Dodaj plik” and what it takes, the last refusal, and the table
- * of the map's files with where each is used and what can be done with it. A recording that
- * converts is a row without actions; a file nothing uses carries the tag „nieużywany”.
+ * format's caps, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
+ * batch's refusals, and the table of the map's files with where each is used and what can be done
+ * with it. A recording that converts is a row without actions, and so is a file a replacement for
+ * converts; a file nothing uses carries the tag „nieużywany”.
  */
 export function createFilesTab(context: () => FileWordsContext, events: FilesTabEvents): FilesTab {
   const root = element('div', 'editor-texts__scrollbox editor-files');
@@ -84,26 +110,24 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const fill = element('i', '');
   bar.append(fill);
   const countLine = element('p', 'editor-note');
-  const roomLine = element('p', 'editor-note');
-  budget.append(budgetLine, bar, countLine, roomLine);
+  budget.append(budgetLine, bar, countLine);
 
-  const picker = element('input', '');
-  picker.type = 'file';
-  picker.multiple = true;
+  const filePicker = (multiple: boolean, picked: (files: readonly File[]) => void): HTMLInputElement => {
+    const input = element('input', '');
+    input.type = 'file';
+    input.multiple = multiple;
+    input.hidden = true;
+    input.addEventListener('change', () => {
+      const files = [...(input.files ?? [])];
+      input.value = '';
+      if (files.length > 0) picked(files);
+    });
+    return input;
+  };
+  const picker = filePicker(true, (files) => events.add(files));
   picker.accept = UPLOAD_ACCEPT.any;
-  picker.hidden = true;
-  picker.addEventListener('change', () => {
-    const files = [...(picker.files ?? [])];
-    picker.value = '';
-    if (files.length > 0) events.add(files);
-  });
-  const replacer = element('input', '');
-  replacer.type = 'file';
-  replacer.hidden = true;
   let replacing: FileRow | null = null;
-  replacer.addEventListener('change', () => {
-    const [file] = replacer.files ?? [];
-    replacer.value = '';
+  const replacer = filePicker(false, ([file]) => {
     if (file !== undefined && replacing !== null) events.replace(replacing, file);
     replacing = null;
   });
@@ -115,7 +139,11 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const addLabel = element('span', '');
   add.append(addLabel);
   add.addEventListener('click', () => picker.click());
-  dropLead.append(dropText, add);
+  const converting = element('span', 'editor-files__converting');
+  converting.setAttribute('aria-live', 'polite');
+  const convertingText = element('span', '');
+  converting.append(element('i', 'editor-files__spinner'), convertingText);
+  dropLead.append(dropText, add, converting);
   const caps = element('ul', 'editor-files__caps');
   const supported = element('p', 'editor-note editor-files__supported');
   drop.append(dropLead, caps, supported, picker, replacer);
@@ -131,12 +159,16 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     if (files.length > 0) events.add(files);
   });
 
-  const error = element('p', 'editor-files__error');
-  error.setAttribute('role', 'alert');
-  const errorText = element('span', '');
-  const dismiss = button('on-button');
-  dismiss.addEventListener('click', () => events.dismiss());
-  error.append(element('span', 'editor-files__errorglyph', SHELL_GLYPH.warning), errorText, dismiss);
+  const alert = (className: string): { node: HTMLElement; list: HTMLElement; dismiss: HTMLButtonElement } => {
+    const node = element('div', `editor-files__error ${className}`);
+    node.setAttribute('role', 'alert');
+    const list = element('ul', 'editor-files__errorlist');
+    const dismiss = button('on-button');
+    dismiss.addEventListener('click', () => events.dismiss());
+    node.append(element('span', 'editor-files__errorglyph', SHELL_GLYPH.warning), list, dismiss);
+    return { node, list, dismiss };
+  };
+  const error = alert('');
 
   const empty = element('div', 'editor-files__empty');
   const table = element('table', 'editor-files__table');
@@ -148,7 +180,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const removeUnused = button('editor-texts__link');
   removeUnused.addEventListener('click', () => events.removeUnused());
   unusedLine.append(unusedText, removeUnused);
-  box.append(budget, drop, error, empty, table, unusedLine);
+  box.append(budget, drop, error.node, empty, table, unusedLine);
 
   const cell = (text: string, className = ''): HTMLTableCellElement => {
     const node = element('td', className);
@@ -158,8 +190,19 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const action = (label: string, run: () => void, className = 'on-button'): HTMLButtonElement => {
     const control = button(className);
     write(control, label);
-    control.addEventListener('click', run);
+    control.addEventListener('click', () => {
+      if (!isDisabled(control)) run();
+    });
     return control;
+  };
+  const lines = (list: HTMLElement, texts: readonly string[]): void => {
+    list.replaceChildren(
+      ...texts.map((text) => {
+        const item = element('li', '');
+        write(item, text);
+        return item;
+      }),
+    );
   };
 
   function nameCell(glyph: string, name: string): HTMLTableCellElement {
@@ -172,16 +215,19 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     return node;
   }
 
-  function fileRow(row: FileRow, view: FilesTabView): HTMLTableRowElement {
+  function fileRow(row: FileRow, view: FilesTabView): HTMLTableRowElement[] {
     const { words } = context();
     const recording = row.asset.type === 'audio/ogg';
     const tr = element('tr', 'editor-files__row');
     tr.dataset.asset = row.asset.id;
     if (row.uses.length === 0) tr.dataset.unused = 'true';
-    const size = cell(fileSize(row.asset.bytes, context()), 'editor-files__size');
-    if (recording && row.sourceBytes !== undefined) {
+    const size = cell(
+      row.replacing ? words.converting : fileSize(row.asset.bytes, context()),
+      'editor-files__size',
+    );
+    if (row.source !== null && !row.replacing) {
       const before = element('small', '');
-      write(before, formatMessage(words.before, { size: fileSize(row.sourceBytes, context()) }));
+      write(before, row.source);
       size.append(before);
     }
     const uses = element('td', 'editor-files__uses');
@@ -198,22 +244,26 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       }
     }
     const actions = element('td', 'editor-files__actions');
-    const playing = view.playing === row.asset.id;
-    const replace = action(words.replace, () => {
-      replacing = row;
-      replacer.accept = recording ? UPLOAD_ACCEPT.recording : UPLOAD_ACCEPT.picture;
-      replacer.click();
-    });
-    setTip(replace, words.replaceTip);
-    actions.append(
-      recording
+    if (!row.replacing) {
+      const playing = view.playing === row.asset.id;
+      const look = recording
         ? action(playing ? words.stop : words.play, () =>
             playing ? events.stop() : events.play(row.asset.id),
           )
-        : action(words.preview, () => events.preview(row)),
-      replace,
-      action(words.remove, () => events.remove(row), 'on-button editor-files__remove'),
-    );
+        : action(words.preview, () => events.preview(row));
+      setDisabled(look, !row.held);
+      if (!row.held) setTip(look, words.noBytes);
+      const replace = action(words.replace, () => {
+        replacing = row;
+        replacer.accept = recording ? UPLOAD_ACCEPT.recording : UPLOAD_ACCEPT.picture;
+        replacer.click();
+      });
+      replace.dataset.action = 'replace';
+      setTip(replace, words.replaceTip);
+      const remove = action(words.remove, () => events.remove(row), 'on-button editor-files__remove');
+      remove.dataset.action = 'remove';
+      actions.append(look, replace, remove);
+    }
     tr.append(
       nameCell(recording ? SHELL_GLYPH.sound : SHELL_GLYPH.picture, row.name),
       cell(recording ? words.kinds.recording : words.kinds.picture),
@@ -221,12 +271,22 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       uses,
       actions,
     );
-    return tr;
+    if (row.refusal === null) return [tr];
+    const note = element('tr', 'editor-files__rowrefusal');
+    const td = element('td', '');
+    td.colSpan = heads().length;
+    const refused = alert('editor-files__error--row');
+    lines(refused.list, [row.refusal]);
+    write(refused.dismiss, words.dismiss);
+    td.append(refused.node);
+    note.append(td);
+    return [tr, note];
   }
 
   function pendingRow(upload: PendingUpload): HTMLTableRowElement {
     const { words } = context();
     const tr = element('tr', 'editor-files__row editor-files__row--pending');
+    tr.dataset.pending = String(upload.key);
     tr.append(
       nameCell(SHELL_GLYPH.sound, upload.name),
       cell(words.kinds.recording),
@@ -237,6 +297,17 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     return tr;
   }
 
+  function heads(): string[] {
+    const { words } = context();
+    return [words.columns.name, words.columns.kind, words.columns.size, words.columns.uses, ''];
+  }
+
+  const rowButton = (tr: Element | undefined, action: RowAction): HTMLButtonElement | null =>
+    tr?.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`) ?? null;
+  const fileRows = () => [...body.querySelectorAll<HTMLTableRowElement>('tr[data-asset]')];
+  /** The pending rows already shown, so a new one is scrolled into view once. */
+  const shownPending = new Set<number>();
+
   return {
     element: root,
     show(view) {
@@ -245,8 +316,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       write(
         budgetLine,
         formatMessage(words.budget, {
-          used: mib(view.budget.bytes, localeTag),
-          max: mib(view.budget.maxBytes, localeTag),
+          used: budgetSize(view.budget.bytes, context()),
+          max: budgetSize(view.budget.maxBytes, context()),
         }),
       );
       setTip(budgetLine, words.budgetTip);
@@ -255,10 +326,12 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       setAttribute(bar, 'aria-valuenow', String(Math.round(Math.min(1, share) * PERCENT)));
       setAttribute(bar, 'aria-label', words.budgetLabel);
       write(countLine, formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }));
-      write(roomLine, words.room);
 
       write(dropText, words.drop);
       write(addLabel, words.add);
+      const count = view.pending.length;
+      setHidden(converting, count === 0);
+      write(convertingText, formatMessage(pluralForm(count, words.convertingCount, localeTag), { count }));
       const line = (text: string): HTMLLIElement => {
         const item = element('li', '');
         write(item, text);
@@ -281,11 +354,12 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       );
       write(supported, words.supported);
 
-      setHidden(error, view.error === null);
-      write(errorText, view.error ?? '');
-      write(dismiss, words.dismiss);
+      setHidden(error.node, view.refusals.length === 0);
+      lines(error.list, view.refusals);
+      write(error.dismiss, words.dismiss);
 
-      const nothing = view.rows.length === 0 && view.pending.length === 0;
+      const ownRows = view.pending.filter((upload) => upload.row);
+      const nothing = view.rows.length === 0 && ownRows.length === 0;
       setHidden(empty, !nothing);
       setHidden(table, nothing);
       if (nothing) {
@@ -295,9 +369,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         write(note, view.kind === 'skirmish' ? words.empty.skirmish : words.empty.scenario);
         empty.replaceChildren(title, note);
       }
-      const heads = [words.columns.name, words.columns.kind, words.columns.size, words.columns.uses, ''];
       const headRow = element('tr', '');
-      for (const text of heads) {
+      for (const text of heads()) {
         const th = element('th', '');
         write(th, text);
         headRow.append(th);
@@ -313,11 +386,15 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
               cell: focused.closest('td')?.cellIndex ?? -1,
             }
           : null;
-      body.replaceChildren(...view.rows.map((row) => fileRow(row, view)), ...view.pending.map(pendingRow));
+      body.replaceChildren(...view.rows.flatMap((row) => fileRow(row, view)), ...ownRows.map(pendingRow));
       if (at !== null && at.asset !== undefined) {
         const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${at.asset}"]`);
-        const again = row?.cells[at.cell]?.querySelectorAll('button')[at.index];
-        again?.focus();
+        row?.cells[at.cell]?.querySelectorAll('button')[at.index]?.focus();
+      }
+      for (const upload of ownRows) {
+        if (shownPending.has(upload.key)) continue;
+        shownPending.add(upload.key);
+        body.querySelector(`tr[data-pending="${upload.key}"]`)?.scrollIntoView({ block: 'nearest' });
       }
 
       const unused = view.rows.filter((row) => row.uses.length === 0).length;
@@ -328,5 +405,17 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       );
       write(removeUnused, words.removeUnused);
     },
+    focusRow(id, action) {
+      const button = rowButton(body.querySelector(`tr[data-asset="${id}"]`) ?? undefined, action);
+      button?.scrollIntoView({ block: 'nearest' });
+      button?.focus();
+    },
+    focusAt(index, action) {
+      const rows = fileRows();
+      const button = rowButton(rows[Math.min(index, rows.length - 1)], action);
+      if (button === null) add.focus();
+      else button.focus();
+    },
+    focusAdd: () => add.focus(),
   };
 }

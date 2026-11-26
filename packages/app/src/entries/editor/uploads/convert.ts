@@ -2,7 +2,13 @@ import { isOggOpus, oggOpusSeconds } from '@open-northland/formats/audio/ogg-opu
 import { inspectWav } from '@open-northland/formats/audio/wav';
 import { pictureHeader } from '@open-northland/formats/picture-header';
 import { MAX_RECORDING_SAMPLE_RATE, recordingRefusal } from '@open-northland/map-import/recording';
-import type { ConvertedUpload, UploadRefusal, UploadRequest, UploadResponse } from './protocol.js';
+import type {
+  ConvertedUpload,
+  UploadKind,
+  UploadRefusal,
+  UploadRequest,
+  UploadResponse,
+} from './protocol.js';
 
 /** The largest file an upload reads, checked before it is read: a 6.5-minute recording as 24-bit
  *  stereo WAV at 96 kHz is 226 MB. An editor design value. */
@@ -74,13 +80,14 @@ export function createUploadConverter(): UploadConverter {
 
   return {
     async convert(file) {
+      if (file.size === 0) return { kind: 'refused', refusal: { kind: 'empty' } };
       if (file.size > MAX_UPLOAD_BYTES) {
         return { kind: 'refused', refusal: { kind: 'tooBig', bytes: file.size, max: MAX_UPLOAD_BYTES } };
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (pictureHeader(bytes) !== null) return run({ kind: 'picture', bytes }, [bytes.buffer]);
       if (readsAsWav(bytes)) return run({ kind: 'wav', bytes }, [bytes.buffer]);
-      const decoded = await decodedHere(bytes, file.type);
+      const decoded = await decodedHere(bytes, file);
       if ('refusal' in decoded) return { kind: 'refused', refusal: decoded.refusal };
       return run(
         decoded,
@@ -101,18 +108,36 @@ function readsAsWav(bytes: Uint8Array): boolean {
   }
 }
 
+/** The extensions of the recordings an upload takes (UI.md „Obsługiwane pliki”). */
+const RECORDING_EXTENSIONS: ReadonlySet<string> = new Set([
+  'wav',
+  'mp3',
+  'm4a',
+  'flac',
+  'ogg',
+  'opus',
+  'webm',
+]);
+
+/** What a file no decoder reads was meant to be, by its type and name. */
+function kindOf(file: File): UploadKind {
+  if (file.type.startsWith('image/')) return 'picture';
+  const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
+  const sound = file.type.startsWith('audio/') || file.type.startsWith('video/');
+  return sound || RECORDING_EXTENSIONS.has(extension) ? 'recording' : 'unknown';
+}
+
 /** A recording the browser decodes, as its channels, or why it gives none. Its length is asked
  *  first, since the decode holds the whole recording at once: an Ogg Opus file's packets give it,
  *  which no field of the file can misstate; any other container's declared length bounds one that
  *  declares it honestly. A container that declares none, as a recorder's WebM may, is decoded and its
- *  length asked after. A file the browser does not read is a picture the decoders do not know when
- *  its type says it is an image. */
+ *  length asked after. */
 async function decodedHere(
   bytes: Uint8Array<ArrayBuffer>,
-  type: string,
+  file: File,
 ): Promise<SamplesJob | { readonly refusal: UploadRefusal }> {
-  const unreadable = { refusal: { kind: 'unreadable', picture: type.startsWith('image/') } } as const;
-  const seconds = isOggOpus(bytes) ? oggOpusSeconds(bytes) : await declaredSeconds(bytes, type);
+  const unreadable = { refusal: { kind: 'unreadable', as: kindOf(file) } } as const;
+  const seconds = isOggOpus(bytes) ? oggOpusSeconds(bytes) : await declaredSeconds(bytes, file.type);
   if (seconds === null) return unreadable;
   // The length alone is asked here: the channels are known once the samples are.
   const early = recordingRefusal({

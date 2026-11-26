@@ -30,11 +30,11 @@ export const texts = {
     pageLabel: 'renaming a briefing page',
     deletePage: 'removing a briefing page',
     replacePage: 'replacing a briefing page',
-    newFile: 'new file',
-    removeFile: 'removing a file',
-    removeUnused: 'removing unused files',
-    replaceFile: 'replacing a file',
-    mapPicture: 'map picture',
+    newFile: 'new file "{name}"',
+    removeFile: 'removing the file "{name}"',
+    removeUnused: 'removing unused files ({count})',
+    replaceFile: 'replacing the file "{name}"',
+    mapPicture: 'map picture: {name}',
   } satisfies Readonly<Record<TextStep | AssetStep, string>>,
   /** A language in running text: "10 texts missing in English". */
   inLanguage: {
@@ -185,11 +185,10 @@ export const texts = {
   },
   /** The tab „Pliki” and the file slot of the other tabs (UI.md). */
   files: {
-    budget: 'Files: {used} of {max} MiB',
+    budget: 'Files: {used} of {max}',
     budgetLabel: "Space the map's files take",
     budgetTip: 'What the files of one map may hold together. Past it the game does not load the map.',
     count: 'Files: {count} of {max}',
-    room: 'What a room sends a player who lacks the map, the editor will show once rooms send files.',
     drop: 'Drop files here or',
     add: 'Add file',
     caps: {
@@ -213,7 +212,10 @@ export const texts = {
     /** A file the map stores without a name, by the start of its id. */
     unnamed: { picture: 'picture {id}', recording: 'recording {id}' },
     before: 'before conversion {size}',
+    scaledFrom: 'scaled down from {width} × {height} px',
+    noBytes: 'The editor does not hold this file, so it cannot be previewed or played.',
     converting: 'Converting the recording…',
+    convertingCount: counted('Converting {count} file…', 'Converting {count} files…'),
     unused: 'unused',
     unusedNote: 'and counts towards the limit',
     unusedLine: counted('{count} file is not used anywhere.', '{count} files are not used anywhere.'),
@@ -247,10 +249,17 @@ export const texts = {
       pictureScaled:
         'The picture "{name}" was scaled down to {width} × {height} px and saved as PNG: {size}.',
       known: 'The map already has this file: "{name}".',
+      batch: 'Added {added} of {count} files.',
+      replaced: 'Replaced: the places of "{old}" now use "{name}".',
+      previousUnused: 'The previous map picture "{name}" stays in Files as unused.',
+      removedUnused: counted('Removed {count} unused file.', 'Removed {count} unused files.'),
     },
     refusals: {
+      empty: 'The file "{name}" is empty.',
       unreadablePicture: 'I cannot read the file "{name}". Save it as PNG or JPG.',
       unreadableRecording: 'I cannot read the file "{name}". Save it as WAV, MP3 or FLAC.',
+      unreadableUnknown:
+        'I cannot read the file "{name}". The editor takes pictures (PNG, JPG, GIF, BMP, WEBP) and recordings (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'The file "{name}" is {size}; the editor reads files up to {max}.',
       pixels:
         'The picture "{name}" is {width} × {height} px, too large to read. Make it at most {max} megapixels.',
@@ -262,16 +271,17 @@ export const texts = {
         'After conversion the recording "{name}" is {size}; the limit is {max} (about {minutes} minutes). Shorten it or split it.',
       pictureTooLarge: 'The picture "{name}" is {size}; the limit is {max}.',
       budget:
-        "The file does not fit in the map's limit: {used} taken, this one is {size}, the limit is {max}.",
-      full: 'The map already has {max} files. Remove unused ones to add a new one.',
-      notPicture: 'Only a picture goes here.',
-      notRecording: 'A recording is replaced only by a recording.',
+        'The file "{name}" does not fit in the map\'s limit: {used} taken, this one is {size}, the limit is {max}.',
+      full: '"{name}" was not added: the map already has {max} files. Remove unused ones to add a new one.',
+      notPicture: 'The file "{name}" is not a picture, and only a picture goes here.',
+      notRecording: 'The file "{name}" is not a recording, and a recording is replaced only by a recording.',
       failed: 'The file "{name}" could not be converted. Try again.',
     },
     slot: {
       none: 'no picture',
       unavailable: 'no preview',
       entry: '{name} · {size}',
+      converting: 'Converting…',
     },
   },
   /** The tab „Teksty reguł” (UI.md). */

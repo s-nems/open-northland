@@ -17,8 +17,9 @@ import { assetUses } from './uses.js';
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
 export type AssetStep = 'newFile' | 'removeFile' | 'removeUnused' | 'replaceFile' | 'mapPicture';
 
-function assetStep(step: AssetStep): CatalogueText {
-  return { key: `texts.steps.${step}`, params: {} };
+/** A step naming the file it is about by `name`, or how many files it removed by `count`. */
+function assetStep(step: AssetStep, params: CatalogueText['params']): CatalogueText {
+  return { key: `texts.steps.${step}`, params };
 }
 
 /** Why a file does not enter the map: one file over its type's cap, a map at the count cap, a map
@@ -55,10 +56,11 @@ export function assetBudget(meta: MetaDocument): {
 
 /**
  * The map with `asset` among its files, and with it as the menu picture when `place` says so, in one
- * step. Equal bytes are one asset: a file the map lists already is not listed again. Refused past
- * the caps of the format's "Assets", and for a recording as the menu picture.
+ * step that names the file `name`. Equal bytes are one asset: a file the map lists already is not
+ * listed again. Refused past the caps of the format's "Assets", and for a recording as the menu
+ * picture.
  */
-export function addAsset(map: MapContent, asset: Asset, place: AssetPlace): AssetEditResult {
+export function addAsset(map: MapContent, asset: Asset, place: AssetPlace, name: string): AssetEditResult {
   if (place === 'mapPicture' && asset.type !== 'image/png') {
     return { refused: { kind: 'otherType', expected: 'image/png' } };
   }
@@ -82,21 +84,24 @@ export function addAsset(map: MapContent, asset: Asset, place: AssetPlace): Asse
       : place === 'mapPicture'
         ? { ...base, assets, picture: asset.id }
         : { ...base, assets };
-  return { edit: assetEdit(place === 'mapPicture' ? 'mapPicture' : 'newFile', [metaSwap(base, next)]) };
+  const step = place === 'mapPicture' ? 'mapPicture' : 'newFile';
+  return { edit: assetEdit(assetStep(step, { name }), [metaSwap(base, next)]) };
 }
 
-/** The map with `picture`, one of its files, as its menu picture, or with none. */
-export function setMapPicture(map: MapContent, picture: AssetId | null): DocumentEdit {
+/** The map with `picture`, one of its files, as its menu picture, or with none; the step names the
+ *  picture, or the lack of one, `name`. */
+export function setMapPicture(map: MapContent, picture: AssetId | null, name: string): DocumentEdit {
   const base = map.meta;
   const { picture: _, ...rest } = base;
   const next = (base.picture ?? null) === picture ? base : picture === null ? rest : { ...base, picture };
-  return assetEdit('mapPicture', [metaSwap(base, next)]);
+  return assetEdit(assetStep('mapPicture', { name }), [metaSwap(base, next)]);
 }
 
-/** The map without its file `id`: every place that used it is left empty. */
-export function removeAsset(map: MapContent, id: AssetId): DocumentEdit {
+/** The map without its file `id`, named `name`: every place that used it is left empty. */
+export function removeAsset(map: MapContent, id: AssetId, name: string): DocumentEdit {
   const meta = metaWith(map.meta, id, null);
-  return assetEdit('removeFile', [metaSwap(map.meta, meta), ...briefingSwaps(map, id, null)]);
+  const swaps = [metaSwap(map.meta, meta), ...briefingSwaps(map, id, null)];
+  return assetEdit(assetStep('removeFile', { name }), swaps);
 }
 
 /** The map without the files nothing uses (UI.md „Usuń nieużywane”). */
@@ -105,15 +110,16 @@ export function removeUnusedAssets(map: MapContent): DocumentEdit {
   const used = assetUses(map);
   const assets = base.assets.filter((asset) => used.has(asset.id));
   const next = assets.length === base.assets.length ? base : { ...base, assets };
-  return assetEdit('removeUnused', [metaSwap(base, next)]);
+  const count = base.assets.length - assets.length;
+  return assetEdit(assetStep('removeUnused', { count }), [metaSwap(base, next)]);
 }
 
 /**
- * The map with `asset` in place of its file `old` at every place that used it. The new file takes
- * the old one's place in the list, or leaves it when the map lists the new one already. Refused for
- * a file of the other type and past the caps.
+ * The map with `asset` in place of its file `old`, named `name`, at every place that used it. The new
+ * file takes the old one's place in the list, or leaves it when the map lists the new one already.
+ * Refused for a file of the other type and past the caps.
  */
-export function replaceAsset(map: MapContent, old: AssetId, asset: Asset): AssetEditResult {
+export function replaceAsset(map: MapContent, old: AssetId, asset: Asset, name: string): AssetEditResult {
   const base = map.meta;
   const replaced = base.assets.find((each) => each.id === old);
   if (replaced === undefined) throw new Error(`assets: the map has no file ${old}`);
@@ -121,7 +127,8 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset): Asset
   const max = ASSET_MAX_BYTES[asset.type];
   if (asset.bytes > max)
     return { refused: { kind: 'fileTooLarge', type: asset.type, bytes: asset.bytes, max } };
-  if (asset.id === old) return { edit: assetEdit('replaceFile', []) };
+  const step = assetStep('replaceFile', { name });
+  if (asset.id === old) return { edit: assetEdit(step, []) };
   const listed = base.assets.some((each) => each.id === asset.id);
   const budget = assetBudget(base);
   const used = budget.bytes - replaced.bytes;
@@ -130,11 +137,11 @@ export function replaceAsset(map: MapContent, old: AssetId, asset: Asset): Asset
   }
   const meta = metaWith(base, old, listed ? null : asset);
   const renamed = base.picture === old ? { ...meta, picture: asset.id } : meta;
-  return { edit: assetEdit('replaceFile', [metaSwap(base, renamed), ...briefingSwaps(map, old, asset)]) };
+  return { edit: assetEdit(step, [metaSwap(base, renamed), ...briefingSwaps(map, old, asset)]) };
 }
 
-function assetEdit(step: AssetStep, swaps: readonly DocumentSwap[]): DocumentEdit {
-  return { stage: 'texts', subMap: null, step: assetStep(step), swaps };
+function assetEdit(step: CatalogueText, swaps: readonly DocumentSwap[]): DocumentEdit {
+  return { stage: 'texts', subMap: null, step, swaps };
 }
 
 function metaSwap(base: MetaDocument, next: MetaDocument): DocumentSwap {

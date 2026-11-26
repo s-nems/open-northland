@@ -12,12 +12,17 @@ export type ConvertedUpload =
     }
   | { readonly kind: 'recording'; readonly ogg: Uint8Array };
 
-/** Why an upload gives the map no file before the map's own caps are asked: a file too large to
- *  read, one no decoder reads, a picture that would decode past the pixel budget, a recording the
- *  format's recording rule refuses, or a converter that failed. */
+/** What an unreadable upload looks like it was meant to be, by its type and name: a picture, a
+ *  recording, or neither. */
+export type UploadKind = 'picture' | 'recording' | 'unknown';
+
+/** Why an upload gives the map no file before the map's own caps are asked: an empty file, one too
+ *  large to read, one no decoder reads, a picture that would decode past the pixel budget, a
+ *  recording the format's recording rule refuses, or a converter that failed. */
 export type UploadRefusal =
+  | { readonly kind: 'empty' }
   | { readonly kind: 'tooBig'; readonly bytes: number; readonly max: number }
-  | { readonly kind: 'unreadable'; readonly picture: boolean }
+  | { readonly kind: 'unreadable'; readonly as: UploadKind }
   | { readonly kind: 'pixels'; readonly width: number; readonly height: number; readonly max: number }
   | { readonly kind: 'recording'; readonly refusal: RecordingRefusal }
   | { readonly kind: 'failed' };

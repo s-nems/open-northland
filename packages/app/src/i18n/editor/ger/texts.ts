@@ -27,11 +27,11 @@ export const texts = {
     pageLabel: 'Einleitungsseite umbenannt',
     deletePage: 'Einleitungsseite entfernt',
     replacePage: 'Einleitungsseite ersetzt',
-    newFile: 'neue Datei',
-    removeFile: 'Entfernen einer Datei',
-    removeUnused: 'Entfernen ungenutzter Dateien',
-    replaceFile: 'Ersetzen einer Datei',
-    mapPicture: 'Kartenbild',
+    newFile: 'neue Datei „{name}“',
+    removeFile: 'Entfernen der Datei „{name}“',
+    removeUnused: 'Entfernen ungenutzter Dateien ({count})',
+    replaceFile: 'Ersetzen der Datei „{name}“',
+    mapPicture: 'Kartenbild: {name}',
   },
   inLanguage: {
     pol: 'auf Polnisch',
@@ -177,12 +177,11 @@ export const texts = {
     clipped: 'Der Text war länger, als die Karte hier fasst, und wurde gekürzt.',
   },
   files: {
-    budget: 'Dateien: {used} von {max} MiB',
+    budget: 'Dateien: {used} von {max}',
     budgetLabel: 'Platz, den die Dateien der Karte belegen',
     budgetTip:
       'So viel dürfen die Dateien einer Karte zusammen belegen. Darüber lädt das Spiel die Karte nicht.',
-    count: 'Dateien: {count} von {max}',
-    room: 'Was ein Raum einem Spieler ohne die Karte schickt, zeigt der Editor, sobald Räume Dateien schicken.',
+    count: 'Anzahl: {count} von {max}',
     drop: 'Dateien hierher ziehen oder',
     add: 'Datei hinzufügen',
     caps: {
@@ -205,7 +204,10 @@ export const texts = {
     kinds: { picture: 'Bild', recording: 'Aufnahme' },
     unnamed: { picture: 'Bild {id}', recording: 'Aufnahme {id}' },
     before: 'vor der Umwandlung {size}',
+    scaledFrom: 'verkleinert von {width} × {height} px',
+    noBytes: 'Der Editor hat diese Datei nicht, darum lässt sie sich weder ansehen noch abspielen.',
     converting: 'Wandle die Aufnahme um…',
+    convertingCount: counted('Wandle {count} Datei um…', 'Wandle {count} Dateien um…'),
     unused: 'ungenutzt',
     unusedNote: 'und zählt zum Limit',
     unusedLine: counted(
@@ -242,10 +244,17 @@ export const texts = {
       pictureScaled:
         'Das Bild „{name}“ wurde auf {width} × {height} px verkleinert und als PNG gespeichert: {size}.',
       known: 'Die Karte hat diese Datei schon: „{name}“.',
+      batch: '{added} von {count} Dateien hinzugefügt.',
+      replaced: 'Ersetzt: Die Stellen von „{old}“ verwenden jetzt „{name}“.',
+      previousUnused: 'Das vorige Kartenbild „{name}“ bleibt ungenutzt im Reiter Dateien.',
+      removedUnused: counted('{count} ungenutzte Datei entfernt.', '{count} ungenutzte Dateien entfernt.'),
     },
     refusals: {
+      empty: 'Die Datei „{name}“ ist leer.',
       unreadablePicture: 'Ich kann die Datei „{name}“ nicht lesen. Speichere sie als PNG oder JPG.',
       unreadableRecording: 'Ich kann die Datei „{name}“ nicht lesen. Speichere sie als WAV, MP3 oder FLAC.',
+      unreadableUnknown:
+        'Ich kann die Datei „{name}“ nicht lesen. Der Editor nimmt Bilder (PNG, JPG, GIF, BMP, WEBP) und Aufnahmen (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'Die Datei „{name}“ hat {size}; der Editor liest Dateien bis {max}.',
       pixels:
         'Das Bild „{name}“ hat {width} × {height} px, zu viel zum Lesen. Verkleinere es auf höchstens {max} Megapixel.',
@@ -256,16 +265,18 @@ export const texts = {
       recordingTooLarge:
         'Nach der Umwandlung hat die Aufnahme „{name}“ {size}, das Limit ist {max} (etwa {minutes} Minuten). Kürze oder teile sie.',
       pictureTooLarge: 'Das Bild „{name}“ hat {size}, das Limit ist {max}.',
-      budget: 'Die Datei passt nicht in das Limit der Karte: {used} belegt, diese hat {size}, Limit {max}.',
-      full: 'Die Karte hat schon {max} Dateien. Entferne ungenutzte, um eine neue hinzuzufügen.',
-      notPicture: 'Hierher passt nur ein Bild.',
-      notRecording: 'Eine Aufnahme ersetzt nur eine Aufnahme.',
+      budget:
+        'Die Datei „{name}“ passt nicht in das Limit der Karte: {used} belegt, diese hat {size}, Limit {max}.',
+      full: '„{name}“ wurde nicht hinzugefügt: Die Karte hat schon {max} Dateien. Entferne ungenutzte, um eine neue hinzuzufügen.',
+      notPicture: 'Die Datei „{name}“ ist kein Bild, und hierher passt nur ein Bild.',
+      notRecording: 'Die Datei „{name}“ ist keine Aufnahme, und eine Aufnahme ersetzt nur eine Aufnahme.',
       failed: 'Die Datei „{name}“ ließ sich nicht umwandeln. Versuche es noch einmal.',
     },
     slot: {
       none: 'kein Bild',
       unavailable: 'keine Vorschau',
       entry: '{name} · {size}',
+      converting: 'Wandle um…',
     },
   },
   table: {

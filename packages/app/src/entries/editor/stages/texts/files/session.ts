@@ -1,31 +1,62 @@
-import type { Asset, AssetId } from '@open-northland/data/map-format';
-import { type AssetEditResult, type AssetPlace, addAsset, replaceAsset } from '@open-northland/editor/assets';
+import { type Asset, type AssetId, assetIdOf, type MapAssetFile } from '@open-northland/data/map-format';
+import {
+  type AssetEditResult,
+  type AssetPlace,
+  addAsset,
+  assetUses,
+  replaceAsset,
+} from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import { formatMessage } from '../../../../../i18n/index.js';
-import type { UploadConverter } from '../../../uploads/convert.js';
+import type { UploadConverter, UploadOutcome } from '../../../uploads/convert.js';
 import type { ConvertedUpload } from '../../../uploads/protocol.js';
-import { convertedText, type FileWordsContext, refusalText } from './words.js';
+import { convertedText, type FileWordsContext, fileName, refusalText } from './words.js';
 
-/** A recording that still converts, already a row of „Pliki”. */
+/** An upload that still converts: a row of „Pliki” for a recording, the row it replaces, or the slot. */
 export interface PendingUpload {
   readonly key: number;
   readonly name: string;
+  /** The map's file it replaces, or null for a new one. */
+  readonly replacing: AssetId | null;
+  readonly place: AssetPlace;
+  /** Whether it shows as a row of its own: a new recording uploaded on „Pliki”. */
+  readonly row: boolean;
+}
+
+/** Where a refusal shows: in the list under the drop area, beside the slot, or under the row of the
+ *  file a replacement was for. */
+export type RefusalAnchor =
+  | { readonly kind: 'list' }
+  | { readonly kind: 'slot' }
+  | { readonly kind: 'row'; readonly asset: AssetId };
+
+export interface RefusalNote {
+  readonly key: number;
+  readonly text: string;
+  readonly anchor: RefusalAnchor;
+}
+
+/** What a file was before it entered the map, known for the files uploaded this session. */
+export interface FileSource {
+  readonly name: string;
+  readonly bytes: number;
+  /** A picture's sides before it was scaled down; null when it was not. */
+  readonly scaledFrom: { readonly width: number; readonly height: number } | null;
 }
 
 /**
- * The map's files as the session knows them beyond the map (UI.md „Pliki”): the recordings that
- * convert, the name and the size each file came with, which the format does not store, and the last
- * upload's refusal until it is dismissed or the next upload starts.
+ * The map's files as the session knows them beyond the map (UI.md „Pliki”): the uploads that convert,
+ * what each file was before it entered the map, which the format does not store, and the refusals of
+ * the last batch until they are dismissed or the next batch starts.
  */
 export interface FileSession {
   readonly pending: readonly PendingUpload[];
-  readonly error: string | null;
-  uploadedName(id: AssetId): string | undefined;
-  /** A file's bytes before its conversion, for one uploaded this session. */
-  sourceBytes(id: AssetId): number | undefined;
-  /** Converts each file and adds it, one step each once its conversion ends; with `place` the
-   *  menu picture, the file entering the map and its place in one step. */
+  readonly refusals: readonly RefusalNote[];
+  source(id: AssetId): FileSource | undefined;
+  /** Converts each file, then enters them in the order they were picked, one step each; with
+   *  `place` the menu picture, the file entering the map and its place in one step. A batch ends
+   *  with one toast. */
   upload(files: readonly File[], place: AssetPlace): void;
   /** Converts `file` and puts it in place of the map's file `id` wherever that is used. */
   replace(id: AssetId, file: File): void;
@@ -38,90 +69,178 @@ export interface FileSessionDeps {
   readonly converter: UploadConverter;
   readonly words: () => FileWordsContext;
   readonly toast: (text: string) => void;
-  /** The pending rows or the refusal changed. */
+  /** The pending uploads or the refusals changed. */
   readonly changed: () => void;
-  /** An upload was refused, so its reason is the error to show. */
-  readonly refused: () => void;
+  /** A batch left refusals anchored at `anchor`. */
+  readonly refused: (anchor: RefusalAnchor['kind']) => void;
+  /** A replacement landed: the keyboard goes to the row of the file now in place. */
+  readonly replaced: (id: AssetId) => void;
 }
+
+type Entered = { readonly text: string } | { readonly refusal: string };
 
 export function createFileSession(deps: FileSessionDeps): FileSession {
   const { model } = deps;
-  const names = new Map<AssetId, string>();
-  const sources = new Map<AssetId, number>();
+  const sources = new Map<AssetId, FileSource>();
   let pending: PendingUpload[] = [];
-  let error: string | null = null;
+  let refusals: RefusalNote[] = [];
   let nextKey = 0;
 
-  const refuse = (text: string): void => {
-    error = text;
-    deps.changed();
-    deps.refused();
+  const nameOf = (asset: Asset): string => fileName(asset, sources.get(asset.id)?.name, deps.words());
+  const start = (file: File, place: AssetPlace, replacing: AssetId | null): PendingUpload => {
+    const recording = !file.type.startsWith('image/');
+    const entry = {
+      key: nextKey++,
+      name: file.name,
+      replacing,
+      place,
+      row: recording && replacing === null && place === 'list',
+    };
+    pending = [...pending, entry];
+    return entry;
+  };
+  const settle = (entry: PendingUpload): void => {
+    pending = pending.filter((each) => each !== entry);
+  };
+  const refuse = (text: string, anchor: RefusalAnchor): void => {
+    refusals = [...refusals, { key: nextKey++, text, anchor }];
   };
 
-  /** Converts `file`, a row of „Pliki” while a recording does, then hands the stored entry on. */
-  const converted = async (
+  /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
+   *  join the session's files only once the map took it. */
+  const take = (
     file: File,
-    entered: (asset: Asset, upload: ConvertedUpload) => AssetEditResult,
-  ): Promise<void> => {
-    const key = nextKey++;
-    // A picture converts too fast to show a row (UI.md „Pliki”).
-    const row = file.type.startsWith('image/') ? null : { key, name: file.name };
-    if (row !== null) pending = [...pending, row];
-    error = null;
-    deps.changed();
-    const outcome = await deps.converter.convert(file);
-    pending = pending.filter((each) => each !== row);
-    if (outcome.kind === 'refused') {
-      refuse(refusalText(file.name, outcome.refusal, deps.words()));
-      return;
-    }
+    outcome: UploadOutcome,
+    enter: (asset: Asset) => AssetEditResult,
+  ): Entered & { readonly asset?: Asset } => {
+    const context = deps.words();
+    if (outcome.kind === 'refused') return { refusal: refusalText(file.name, outcome.refusal, context) };
     const { upload } = outcome;
-    const stored =
-      upload.kind === 'picture'
-        ? { type: 'image/png' as const, bytes: upload.png }
-        : { type: 'audio/ogg' as const, bytes: upload.ogg };
-    const id = model.assetFiles.put(stored);
+    const stored = storedFile(upload);
+    const id = assetIdOf(stored.bytes);
     const asset: Asset =
       upload.kind === 'picture'
         ? { id, type: 'image/png', bytes: upload.png.length, width: upload.width, height: upload.height }
         : { id, type: 'audio/ogg', bytes: upload.ogg.length };
     const known = model.meta.assets.some((each) => each.id === id);
-    const result = entered(asset, upload);
-    if ('refused' in result) {
-      refuse(refusalText(file.name, result.refused, deps.words()));
-      return;
-    }
-    if (!names.has(id)) names.set(id, file.name);
-    if (!sources.has(id)) sources.set(id, file.size);
+    const result = enter(asset);
+    if ('refused' in result) return { refusal: refusalText(file.name, result.refused, context) };
+    model.assetFiles.put(stored);
+    if (!sources.has(id)) sources.set(id, sourceOf(file, upload));
     commitDocumentEdit(model, deps.history, result.edit);
-    const context = deps.words();
-    const name = names.get(id) ?? file.name;
-    deps.toast(
-      known
-        ? formatMessage(context.words.toasts.known, { name })
-        : convertedText(file.name, upload, file.size, context),
-    );
-    deps.changed();
+    const text = known
+      ? formatMessage(context.words.toasts.known, { name: nameOf(asset) })
+      : convertedText(file.name, upload, file.size, context);
+    return { text, asset };
   };
 
   return {
     get pending() {
       return pending;
     },
-    get error() {
-      return error;
+    get refusals() {
+      return refusals;
     },
-    uploadedName: (id) => names.get(id),
-    sourceBytes: (id) => sources.get(id),
+    source: (id) => sources.get(id),
     upload(files, place) {
-      for (const file of files) void converted(file, (asset) => addAsset(model, asset, place));
+      if (files.length === 0) return;
+      refusals = [];
+      const jobs = files.map((file) => ({
+        file,
+        entry: start(file, place, null),
+        outcome: deps.converter.convert(file),
+      }));
+      deps.changed();
+      void (async () => {
+        const anchor: RefusalAnchor = { kind: place === 'mapPicture' ? 'slot' : 'list' };
+        let added = 0;
+        let last = '';
+        try {
+          // Each file enters in the order it was picked, whichever converted first.
+          for (const { file, entry, outcome } of jobs) {
+            const before = model.meta.picture;
+            const entered = take(file, await outcome, (asset) => addAsset(model, asset, place, file.name));
+            settle(entry);
+            if ('refusal' in entered) refuse(entered.refusal, anchor);
+            else {
+              added++;
+              last = withPreviousPicture(entered.text, before);
+            }
+            deps.changed();
+          }
+        } finally {
+          for (const { entry } of jobs) settle(entry);
+          deps.changed();
+        }
+        const context = deps.words();
+        if (jobs.length > 1)
+          deps.toast(formatMessage(context.words.toasts.batch, { added, count: jobs.length }));
+        else if (added === 1) deps.toast(last);
+        if (refusals.length > 0) deps.refused(anchor.kind);
+      })();
     },
     replace(id, file) {
-      void converted(file, (asset) => replaceAsset(model, id, asset));
+      refusals = [];
+      const old = model.meta.assets.find((each) => each.id === id);
+      if (old === undefined) return;
+      const oldName = nameOf(old);
+      const entry = start(file, 'list', id);
+      deps.changed();
+      void (async () => {
+        try {
+          const outcome = await deps.converter.convert(file);
+          // The file may have gone while its replacement converted: the new one then enters as a file
+          // of its own.
+          const still = model.meta.assets.some((each) => each.id === id);
+          const entered = take(file, outcome, (asset) =>
+            still ? replaceAsset(model, id, asset, oldName) : addAsset(model, asset, 'list', file.name),
+          );
+          settle(entry);
+          if ('refusal' in entered) {
+            refuse(entered.refusal, still ? { kind: 'row', asset: id } : { kind: 'list' });
+            deps.refused(still ? 'row' : 'list');
+            return;
+          }
+          const name = entered.asset === undefined ? file.name : nameOf(entered.asset);
+          deps.toast(
+            still ? formatMessage(deps.words().words.toasts.replaced, { old: oldName, name }) : entered.text,
+          );
+          if (entered.asset !== undefined) deps.replaced(entered.asset.id);
+        } finally {
+          settle(entry);
+          deps.changed();
+        }
+      })();
     },
     dismiss() {
-      error = null;
+      refusals = [];
       deps.changed();
     },
+  };
+
+  /** `text`, and when a new menu picture left the one before it unused, a sentence that says so. */
+  function withPreviousPicture(text: string, before: AssetId | undefined): string {
+    const now = model.meta.picture;
+    if (before === undefined || now === before || assetUses(model).has(before)) return text;
+    const previous = model.meta.assets.find((asset) => asset.id === before);
+    if (previous === undefined) return text;
+    return `${text} ${formatMessage(deps.words().words.toasts.previousUnused, { name: nameOf(previous) })}`;
+  }
+}
+
+function storedFile(upload: ConvertedUpload): MapAssetFile {
+  return upload.kind === 'picture'
+    ? { type: 'image/png', bytes: upload.png }
+    : { type: 'audio/ogg', bytes: upload.ogg };
+}
+
+function sourceOf(file: File, upload: ConvertedUpload): FileSource {
+  const scaled =
+    upload.kind === 'picture' &&
+    (upload.width !== upload.source.width || upload.height !== upload.source.height);
+  return {
+    name: file.name,
+    bytes: file.size,
+    scaledFrom: scaled && upload.kind === 'picture' ? upload.source : null,
   };
 }

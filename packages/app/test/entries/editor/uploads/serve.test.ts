@@ -89,9 +89,9 @@ describe('converting an upload', () => {
       convertUpload({ id: 1, kind: 'picture', bytes: random }, noPictures),
     ]);
     expect(outcomes).toEqual([
-      { refusal: { kind: 'unreadable', picture: false } },
-      { refusal: { kind: 'unreadable', picture: false } },
-      { refusal: { kind: 'unreadable', picture: true } },
+      { refusal: { kind: 'unreadable', as: 'recording' } },
+      { refusal: { kind: 'unreadable', as: 'recording' } },
+      { refusal: { kind: 'unreadable', as: 'picture' } },
     ]);
   });
 
