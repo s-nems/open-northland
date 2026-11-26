@@ -18,7 +18,8 @@ export interface StartMark {
 }
 
 /** The start a click would place (UI.md "Placing a start"): its ground in the player's colour and its
- *  name, or red with a cross and the reason where it may not stand. */
+ *  name, or red with a cross and the reason where it may not stand, ringed red round the node in its
+ *  way where one is. */
 export interface StartGhost {
   readonly hx: number;
   readonly hy: number;
@@ -27,6 +28,7 @@ export interface StartGhost {
   readonly ring: number;
   readonly label: string;
   readonly refused: boolean;
+  readonly blocker: { readonly hx: number; readonly hy: number } | null;
 }
 
 /** The marks' look in screen px. Editor design values after the mockup's starts. */
@@ -56,6 +58,8 @@ const CLOSED_DASH_PX = 4;
 const CLOSED_GAP_PX = 3;
 const CROSS_ARM_PX = 9;
 const CROSS_PX = 3;
+/** The red rings round the node in a refused start's way. */
+const BLOCKER_RADII_PX = [10, 16];
 const LABEL_FONT = 'Alegreya Sans, sans-serif';
 const LABEL_PX = 13;
 const LABEL_PAD_X_PX = 6;
@@ -180,6 +184,17 @@ export function createStartMarks(world: NodeWorld): StartMarks {
             .moveTo(at.x + arm, at.y - arm)
             .lineTo(at.x - arm, at.y + arm)
             .stroke({ color, width: width / scale });
+        }
+      }
+      if (shown.blocker !== null) {
+        const node = world(shown.blocker.hx, shown.blocker.hy);
+        for (const radius of BLOCKER_RADII_PX) {
+          shapes
+            .circle(node.x, node.y, radius / scale)
+            .stroke({ color: 0xffffff, width: (CROSS_PX + INK_PX) / scale });
+          shapes
+            .circle(node.x, node.y, radius / scale)
+            .stroke({ color: REFUSED_FILL, width: CROSS_PX / scale });
         }
       }
       const bottom = Math.max(...ring.filter((_, index) => index % 2 === 1));

@@ -803,10 +803,15 @@ once and disarms. Esc, right click, „Anuluj”, a tab change or a stage change
 **Error state.** Where the ground cannot hold the kit the ghost is red with a cross, its label and
 the status line give the reason, and a click places nothing and repeats the reason in a toast.
 Reasons, the game's placement rule for the headquarters' footprint: „woda”, „za blisko brzegu mapy”,
-„za blisko: Dąb” (a thing stands on or keeps clear the ground the headquarters needs, in the world or
-only in the documents, as a closed player's units are), the ground the hex line names where that ground
-takes no building („Skała: tu nie da się budować”), else „podłoże, na którym nie da się budować”, and
-„za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The game's placement reads no
+„za blisko: Drewno” (a thing stands on or keeps clear the ground the headquarters needs, in the world or
+only in the documents, as a closed player's units are: a unit by its job or building with its owner,
+„za blisko: Kobieta, gracz 1 (czerwony)”, a landscape object by the data's own name until the Obiekty
+stage names objects), ground that takes no building, which is never named because a node beside rock
+or water may read as meadow: „podłoże, na którym nie da się budować” under the hovered node, where the
+hex line reads „tylko chodzenie”, else the part of the building that meets it, „pod ścianami kwatery
+jest podłoże, na którym nie da się budować” or „margines wokół kwatery wchodzi na podłoże, na którym nie
+da się budować”, and „za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The node in
+the way is ringed red while the pointer is there. The game's placement reads no
 height, so there is no slope reason. The 36-hex gap is an editor design value (`MIN_START_GAP_HEXES` in
 `kits.ts`). The refusal happens at the cursor, never later in Sprawdzenie.
 

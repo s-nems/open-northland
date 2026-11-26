@@ -43,8 +43,6 @@ export interface StartPlacing {
   chose(seat: Seat, kit: KitId): void;
   /** The ground an edit of `seat`'s start places units on, the start's own units leaving it. */
   ground(seat: Seat): StartGround;
-  /** Why the map refused a start's edit, in words. */
-  refusalText(view: PlayersView, refusal: StartRefusal): string;
   /** Put `change` in place as the undo step `step`, its units held on the map until the world has them;
    *  the words of why the map refused it instead, or null. */
   commit(view: PlayersView, change: StartChange, step: Parameters<typeof playerStep>): string | null;
@@ -97,13 +95,17 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
         return own.reasons.water;
       case 'taken': {
         const thing = refusal.taker === null ? null : hexNames.thing(refusal.taker);
-        return thing === null
-          ? own.reasons.takenUnknown
-          : formatMessage(own.reasons.taken, { thing: thing.name });
+        return thing === null ? own.reasons.takenUnknown : takenText(view, thing.name, thing.owner);
       }
       case 'ground':
-        // A node beside rock or water may read as meadow, so the ground is not named.
-        return refusal.building ? own.reasons.ground : own.reasons.stand;
+        // A node beside rock or water may read as meadow, so the ground is not named; a part of the
+        // building past the anchor is, since the hex line reads the anchor alone.
+        if (!refusal.building) return own.reasons.stand;
+        return refusal.part === 'anchor'
+          ? own.reasons.ground
+          : refusal.part === 'walls'
+            ? own.reasons.groundWalls
+            : own.reasons.groundMargin;
       case 'gap':
         return formatMessage(own.reasons.gap, {
           player: seatText(ctx.words.players, view, refusal.seat),
@@ -111,6 +113,12 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
         });
     }
   };
+
+  /** „za blisko: Kobieta, gracz 1 (czerwony)”: a thing by its name and, for one a player owns, the player. */
+  const takenText = (view: PlayersView, thing: string, owner: number | null): string =>
+    owner === null || !view.script.seats.some((entry) => entry.seat === owner)
+      ? formatMessage(own.reasons.taken, { thing })
+      : formatMessage(own.reasons.takenOwned, { thing, player: seatText(ctx.words.players, view, owner) });
 
   /** The starts of the other seats, which a start keeps its gap from. */
   const othersOf = (view: PlayersView, seat: Seat): OtherStart[] =>
@@ -163,7 +171,10 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     if (change.refused === 'noRoom') return own.noRoom;
     if (change.refused === 'edge') return own.reasons.edge;
     const name = change.by === undefined ? null : unitName(change.by);
-    return name === null ? own.reasons.takenUnknown : formatMessage(own.reasons.taken, { thing: name });
+    const owner = change.by?.seat;
+    return name === null
+      ? own.reasons.takenUnknown
+      : takenText(ctx.read(), name, typeof owner === 'number' ? owner : null);
   };
 
   const hover = (seat: Seat, at: Tile | null, mouse: string): string | null => {
@@ -188,10 +199,25 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
           ? formatMessage(own.label, { player: chip(view, seat), x: at.col, y: at.row })
           : formatMessage(own.refusedLabel, { reason: refused }),
       refused: refused !== null,
+      blocker: blockerOf(tried),
     });
     const placed = 'change' in tried && !('refused' in tried.change) ? tried.change.placed : null;
     ctx.map.units.hover(placed ?? refusedStart(view, seat, node), placed === null);
     return refused === null ? mouse : formatMessage(own.refusedMouse, { reason: refused });
+  };
+
+  /** The node in the way of a refused start: what takes it or its ground, or the unit an edit names. */
+  const blockerOf = (
+    tried: { readonly refusal: StartRefusal | string } | { readonly change: StartChange },
+  ): StartNode | null => {
+    if ('refusal' in tried) {
+      const { refusal } = tried;
+      return typeof refusal !== 'string' && (refusal.kind === 'taken' || refusal.kind === 'ground')
+        ? refusal.at
+        : null;
+    }
+    const { change } = tried;
+    return 'refused' in change && change.by !== undefined ? { hx: change.by.hx, hy: change.by.hy } : null;
   };
 
   /** The headquarters a refused start shows red at `at`. */
@@ -279,7 +305,6 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     kitOf: kitFor,
     chose: (seat, kit) => chosen.set(seat, kit),
     ground: (seat) => groundOf(ctx.read(), seat),
-    refusalText,
     commit,
   };
 }

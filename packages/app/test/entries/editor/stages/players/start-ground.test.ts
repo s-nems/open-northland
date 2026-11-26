@@ -77,8 +77,14 @@ describe('where a start may stand', () => {
     const at = (hx: number, hy: number) => startRefusal(ground, world, HQ, { hx, hy }, []);
     expect(at(0, 4)).toEqual({ kind: 'edge' });
     expect(at(10, 10)).toEqual({ kind: 'water' });
-    expect(at(20, 10)).toEqual({ kind: 'taken', taker: { kind: 'landscape', typeId: TREE } });
-    expect(at(30, 10)).toEqual({ kind: 'ground', building: true });
+    expect(at(20, 10)).toEqual({
+      kind: 'taken',
+      taker: { kind: 'landscape', typeId: TREE },
+      at: { hx: 21, hy: 10 },
+    });
+    // The hex line reads the anchor, so ground past it says which part of the building it is.
+    expect(at(30, 10)).toEqual({ kind: 'ground', part: 'margin', at: { hx: 31, hy: 10 }, building: true });
+    expect(at(31, 10)).toEqual({ kind: 'ground', part: 'anchor', at: { hx: 31, hy: 10 }, building: true });
     expect(at(20, 30)).toBeNull();
     const near = startRefusal(ground, world, HQ, { hx: 20, hy: 30 }, [{ seat: 1, hx: 20, hy: 2 }]);
     expect(near).toEqual({ kind: 'gap', seat: 1 });
@@ -104,6 +110,7 @@ describe('where a start may stand', () => {
     expect(startRefusal(startGround(world, FOOTPRINT, null), world, PERSON, held, [])).toEqual({
       kind: 'taken',
       taker: { kind: 'entity', id: 4 },
+      at: { hx: 15, hy: 15 },
     });
     expect(startRefusal(startGround(world, FOOTPRINT, leaving(held)), world, PERSON, held, [])).toBeNull();
     // A unit of the seat the edit leaves where it is keeps its node.
@@ -115,6 +122,8 @@ describe('where a start may stand', () => {
     // The settler leaves, but its ground still takes no building.
     expect(startRefusal(startGround(world, FOOTPRINT, leaving(rock)), world, HQ, rock, [])).toEqual({
       kind: 'ground',
+      part: 'anchor',
+      at: { hx: 25, hy: 15 },
       building: true,
     });
     // The hut leaves, and its ground takes a building.

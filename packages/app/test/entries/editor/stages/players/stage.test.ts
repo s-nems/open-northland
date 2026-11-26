@@ -25,7 +25,7 @@ const ROWS: LoweringRows = {
     { typeId: 2, id: 'frank' },
   ],
 };
-const NAMES: Readonly<Record<string, string>> = { viking: 'Wiking', frank: 'Frank' };
+const NAMES: Readonly<Record<string, string>> = { viking: 'Wiking', frank: 'Frank', woman: 'Kobieta' };
 /** The headquarters every tribe of the fixture stands its start as: one node, walls and margin alike. */
 const HQ = 'hq';
 const CHOICES: PlayerChoices = {
@@ -368,6 +368,19 @@ describe('the Players stage', () => {
     await drawn();
     expect(armed.current).toBeNull();
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
+  });
+
+  it('a refusal names the unit in the way with its owner and rings its node', async () => {
+    const theirs = { id: 'u1', kind: 'person', hx: 50, hy: 50, seat: 1, tribe: 'viking', job: 'woman' };
+    const { armed, ghosts } = await open(
+      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] },
+      'scenario',
+    );
+    click(control('seat.0.place') as Element);
+    expect(armed.current?.hovering?.({ col: 50, row: 50 })).toBe(
+      'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
+    );
+    expect(ghosts.at(-1)).toMatchObject({ refused: true, blocker: { hx: 50, hy: 50 } });
   });
 
   it('a player has a start when it has a headquarters: the chain and the count line go by it', async () => {

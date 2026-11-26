@@ -82,13 +82,18 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
 }
 
 /** Why a start may not stand on a node (UI.md "Error state"): the edge of the map, water, a thing that
- *  stands or keeps the ground clear there, ground that takes no building or nobody, or another start too
- *  near. */
+ *  stands or keeps the ground clear there, ground that takes no building or nobody under the anchor, the
+ *  walls or the margin, or another start too near; `at` is the node in the way. */
 export type StartRefusal =
   | { readonly kind: 'edge' }
   | { readonly kind: 'water' }
-  | { readonly kind: 'taken'; readonly taker: HexTaker | null }
-  | { readonly kind: 'ground'; readonly building: boolean }
+  | { readonly kind: 'taken'; readonly taker: HexTaker | null; readonly at: StartNode }
+  | {
+      readonly kind: 'ground';
+      readonly part: 'anchor' | 'walls' | 'margin';
+      readonly at: StartNode;
+      readonly building: boolean;
+    }
   | { readonly kind: 'gap'; readonly seat: Seat };
 
 /** Another seat's start, which a start keeps {@link MIN_START_GAP_HEXES} from. */
@@ -123,10 +128,14 @@ export function startRefusal(
         : anchor;
   if (shut !== undefined) {
     const hex = hexAt(world.hexes, shut.hx, shut.hy);
+    const same = (node: StartNode) => node.hx === shut.hx && node.hy === shut.hy;
+    // The hex line reads the anchor, so ground elsewhere says which part of the building it is.
+    const part = same(anchor) ? 'anchor' : shape?.walls.some(same) ? 'walls' : 'margin';
+    const at = { hx: shut.hx, hy: shut.hy };
     // What a leaving unit took is its ground's refusal, never the unit's.
     return hex === null || hex.take === null || ground.waived(shut.hx, shut.hy)
-      ? { kind: 'ground', building }
-      : { kind: 'taken', taker: hex.taker };
+      ? { kind: 'ground', part, at, building }
+      : { kind: 'taken', taker: hex.taker, at };
   }
   let near: { readonly seat: Seat; readonly hexes: number } | null = null;
   for (const other of others) {
