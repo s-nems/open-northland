@@ -887,7 +887,9 @@ interface Asset {
   asset id, each with a warning, until it fits; it is refused only when its pictures alone do not
   fit, and the rest of its archive still converts. Equal bytes are one asset; the loader refuses a
   listed file that is missing or whose SHA-256 does not start with its id, and ignores unlisted
-  files. Measured against the corpus in
+  files. An installed map's recordings are also counted packet by packet (RFC 6716
+  TOC bytes, never granule positions) and one that lasts longer than the cap holds, plus one packet,
+  is refused before anything decodes it. Measured against the corpus in
   [research/briefing-assets.md](research/briefing-assets.md): with recordings at 32 kbit/s every map
   fits, the largest (`straznicypolnocy`, 104 MiB of WAV with its sub-maps) at 18.98 MiB.
 - `meta.picture`, page `picture` and `voice` blocks and converted pages reference assets. An asset
@@ -910,10 +912,12 @@ interface Asset {
 
 - **Encoder.** libopus as WebAssembly from `@evan/opus` (MIT; libopus BSD 3-clause), one
   `simd.wasm` in Node and the browser through `packages/formats/src/audio/opus.ts`. The resampler
-  computes its filter with `Math.sin`, whose last bits a JavaScript engine may round its own way, and
-  pictures are deflated by the engine's `CompressionStream`, so equal sources give equal bytes and
-  asset ids only within one engine family (V8 in Node, Chromium and Electron). Nothing depends on
-  equal ids across engines: a room never assumes a guest's own conversion holds the host's asset ids.
+  computes its filter with `Math.sin`, whose last bits a JavaScript engine may round its own way, so
+  equal sources give equal recordings and asset ids only within one engine family (V8 in Node,
+  Chromium and Electron). Pictures are written by the browser's canvas PNG encoder
+  (`OffscreenCanvas.convertToBlob`), so equal pictures give equal ids only within one engine family
+  and browser version. Nothing depends on equal ids across engines: a room never assumes a guest's
+  own conversion holds the host's asset ids.
 - **Setting.** Mono (channels mixed to one), resampled to 48 kHz, 20 ms packets, complexity 10, VBR
   at 32 kbit/s, muxed as Ogg Opus (`packages/formats/src/audio/ogg-opus.ts`). 32 kbit/s is near common
   practice for speech in Opus, and the sources are old recordings that are already lossy. The
@@ -923,12 +927,16 @@ interface Asset {
 - **Inputs.** WAV in 8 or 16-bit PCM or IMA ADPCM is decoded by `decodeWav`
   (`packages/formats/src/audio/wav.ts`); any other file by the browser (`decodeAudioData`), which in
   Chromium reads float WAV, MP3, AAC in M4A, FLAC, Ogg Vorbis, Ogg Opus and WebM Opus. A file neither
-  decodes is refused with its reason; Chromium refuses AIFF and CAF.
+  decodes is refused with its reason; Chromium refuses AIFF and CAF. Its length is asked before it
+  decodes: a WAV's header, an Ogg Opus file's packets (`oggOpusSeconds`), any other container's
+  declared length.
 
 ### Picture conversion
 
-- **Inputs.** Any picture the browser decodes (`createImageBitmap`): in Chromium PNG, JPEG, GIF (its
-  first frame), BMP, WebP and AVIF. TIFF, HEIC and TGA are refused with their reason.
+- **Inputs.** A picture whose header names every size its decoder allocates for, read before
+  `createImageBitmap` decodes it (`packages/formats/src/picture-header.ts`): PNG, JPEG, GIF (its first
+  frame), BMP and WebP. AVIF is refused, since its `ispe` property does not bound the decode; TIFF,
+  HEIC and TGA are refused too, each with its reason.
 - **Downscale.** A picture whose longer side exceeds 1024 px is scaled to 1024 px, aspect kept, and
   written as PNG. While the PNG exceeds 2 MiB the longer side steps down by a quarter and the picture
   is written again; a photograph fits at 1024 px (about 1.5 MiB). The mission book draws a picture at
