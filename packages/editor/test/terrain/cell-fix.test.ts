@@ -58,6 +58,22 @@ describe('cell fix', () => {
     expect(cellFixAt(terrain, RULES, AWAY).variants).toEqual([]);
   });
 
+  it('offers the kind the rule lays over the cell before the one it holds, and the held one where the rule lays none', () => {
+    const { model, terrain } = meadowOnMountain();
+    const frame = { column: 1, row: 1 };
+    const held = model.editTerrain(null);
+    const mountain = overlayValue(held.nameIndex('transitions', 'mountain 1'), 2);
+    for (const { column, row } of [BESIDE, frame]) held.set('transitionsA1', row * WIDTH + column, mountain);
+    held.finish({ name: NAME, stage: 'terrain' });
+    const records = (cell: { column: number; row: number }) => [
+      ...new Set(cellFixAt(terrain, RULES, cell).variants.map(({ record }) => record)),
+    ];
+    expect(records(BESIDE)).toEqual(['meadow 1', 'meadow 2']);
+    // The rule lays nothing in the map's frame.
+    expect(records(frame)).toEqual(['mountain 1']);
+    expect(cellFixAt(terrain, RULES, BESIDE).automatic).toBe(false);
+  });
+
   it('writes a variant into layer 1 of both triangles and joins picks, as one step undone byte for byte', () => {
     const { model, terrain } = meadowOnMountain();
     const history = createHistory();
@@ -150,6 +166,8 @@ describe('cell fix', () => {
     const back = beginShadeStroke(model, history, RULES, BESIDE, NAME);
     back.stamp(ruled);
     expect(() => back.stamp(256)).toThrow(RangeError);
+    // The lane's own mark of no exception is no shade either.
+    expect(() => back.stamp(NO_SHADE_EXCEPTION)).toThrow(RangeError);
     back.end();
     expect(terrain.lanes.shade[cell]).toBe(NO_SHADE_EXCEPTION);
     expect(cellFixAt(terrain, RULES, BESIDE)).toMatchObject({ shade: ruled, shadeSet: false });
@@ -187,6 +205,17 @@ describe('cell fix', () => {
       expect(terrain.lanes[lane][cell]).toBe(ruled.lanes[lane]?.[cell]);
     history.undo();
     expect(snapshot(terrain)).toEqual(fixed);
+
+    // An imported overlay the rule does not give, on a cell nobody picked, goes too.
+    const imported2 = model.editTerrain(null);
+    const other = { column: 7, row: 6 };
+    const otherCell = at(other.column, other.row);
+    imported2.set('transitionsA2', otherCell, overlayValue(imported2.nameIndex('transitions', 'coast 1'), 4));
+    imported2.finish({ name: NAME, stage: 'terrain' });
+    expect(cellFixAt(terrain, RULES, other)).toMatchObject({ picked: false, automatic: false });
+    restoreAutomatic(model, history, RULES, other, NAME);
+    expect(terrain.lanes.transitionsA2[otherCell]).toBe(ruled.lanes.transitionsA2?.[otherCell]);
+    expect(cellFixAt(terrain, RULES, other).automatic).toBe(true);
 
     // A cell as the rule leaves it gives no step.
     const plain = { column: 7, row: 6 };
