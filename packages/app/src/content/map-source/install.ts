@@ -30,6 +30,7 @@ import {
   type TextDocuments,
 } from '@open-northland/data/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
+import { readBodyCapped } from '../net.js';
 import {
   loadVerifiedMapDocuments,
   type VerifiedMapDocuments,
@@ -86,33 +87,6 @@ export interface InstallOptions {
   readonly now?: () => number;
   /** Runs before each downloaded map's verify, which blocks the page; a notice paints there first. */
   readonly beforeVerify?: () => Promise<void>;
-}
-
-async function readCapped(response: Response, cap: number, url: string): Promise<Uint8Array> {
-  if (Number(response.headers.get('content-length')) > cap)
-    throw new CatalogInstallError('download', `${url} exceeds the size limit`);
-  if (response.body === null) throw new CatalogInstallError('download', `${url} is empty`);
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > cap) throw new CatalogInstallError('download', `${url} exceeds the size limit`);
-      chunks.push(value);
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
 }
 
 function json(bytes: Uint8Array, url: string): unknown {
@@ -270,7 +244,9 @@ export async function installCatalogEntry(
         await response.body?.cancel();
       } else {
         if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
-        const bytes = await readCapped(response, cap, url);
+        if (response.body === null) throw new CatalogInstallError('download', `${url} is empty`);
+        const bytes = await readBodyCapped(response, cap);
+        if (bytes === null) throw new CatalogInstallError('download', `${url} exceeds the size limit`);
         downloadedBytes += bytes.byteLength;
         if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
           throw new CatalogInstallError('download', `${entry.id} exceeds the installation size limit`);
