@@ -14,6 +14,7 @@ export const shell = {
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',
   mapUnavailableReason: 'Mapy nie ma albo jest uszkodzona.',
   mapFilesMissing: 'Brakuje tych plików mapy: {files}.',
+  mapFilesMore: 'i jeszcze {count}',
   stages: 'Etapy pracy: {stages}',
   armedCancel: 'Anuluj',
   position: 'Pozycja: {x}, {y} (hexy)',

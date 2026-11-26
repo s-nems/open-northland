@@ -38,6 +38,17 @@ interface ClientPoint {
   readonly y: number;
 }
 
+/** The most missing files the notice names; a hostile meta can list 256 sub-maps of four files. */
+const MISSING_FILES_SHOWN = 4;
+
+/** The missing files as the notice names them: the first few, then how many more. */
+export function missingFilesText(missing: readonly string[], words: EditorMessages): string {
+  const shown = missing.slice(0, MISSING_FILES_SHOWN).join(', ');
+  const more = missing.length - MISSING_FILES_SHOWN;
+  const files = more > 0 ? `${shown} ${formatMessage(words.shell.mapFilesMore, { count: more })}` : shown;
+  return formatMessage(words.shell.mapFilesMissing, { files });
+}
+
 const MAP_VIEW_BOOT_PHASES = [
   'map',
   'graphics',
@@ -80,10 +91,7 @@ export async function openMapView(
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: mapId }) },
       {
         kind: 'note',
-        text:
-          missing.length === 0
-            ? words.shell.mapUnavailableReason
-            : formatMessage(words.shell.mapFilesMissing, { files: missing.join(', ') }),
+        text: missing.length === 0 ? words.shell.mapUnavailableReason : missingFilesText(missing, words),
       },
     ]);
     return;

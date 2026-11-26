@@ -12,6 +12,7 @@ export const shell = {
   mapUnavailable: 'The map "{map}" could not be opened.',
   mapUnavailableReason: 'The map is missing or damaged.',
   mapFilesMissing: 'These files of the map are missing: {files}.',
+  mapFilesMore: 'and {count} more',
   stages: 'Stages of work: {stages}',
   armedCancel: 'Cancel',
   position: 'Position: {x}, {y} (hexes)',

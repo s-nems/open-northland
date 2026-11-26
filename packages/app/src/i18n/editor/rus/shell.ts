@@ -13,6 +13,7 @@ export const shell = {
   mapUnavailable: 'Не удалось открыть карту «{map}».',
   mapUnavailableReason: 'Карты нет или она повреждена.',
   mapFilesMissing: 'Не хватает этих файлов карты: {files}.',
+  mapFilesMore: 'и ещё {count}',
   stages: 'Этапы работы: {stages}',
   armedCancel: 'Отмена',
   position: 'Позиция: {x}, {y} (гексы)',

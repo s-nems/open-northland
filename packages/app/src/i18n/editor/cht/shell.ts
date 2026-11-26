@@ -13,6 +13,7 @@ export const shell = {
   mapUnavailable: '無法開啟地圖「{map}」。',
   mapUnavailableReason: '地圖不存在或已損壞。',
   mapFilesMissing: '地圖缺少這些檔案：{files}。',
+  mapFilesMore: '以及另外 {count} 個',
   stages: '工作階段：{stages}',
   armedCancel: '取消',
   position: '位置：{x}, {y}（格）',
