@@ -5,7 +5,7 @@ import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
-import { type CatalogueEntry, defaultLevel } from './catalogue.js';
+import { type CatalogueEntry, pictureOf } from './catalogue.js';
 import { createObjectThumbs } from './thumbs.js';
 
 /** Tiles to a line (UI.md "Catalogue"). */
@@ -65,11 +65,14 @@ export function createCatalogueTiles(
         if (!isIntersecting || entry === undefined) continue;
         observer.unobserve(target);
         const image = target.querySelector('img');
-        const level = defaultLevel(entry);
-        void sprite(entry.kind.name, level).then((drawn) => {
-          if (image === null || thumbs.paint(image, `${entry.kind.name}:${level}`, drawn)) return;
-          image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
-        });
+        const picture = pictureOf(entry);
+        const blank = (): void => image?.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
+        if (picture === null) blank();
+        else
+          void sprite(picture.name, picture.level).then((drawn) => {
+            if (image === null || thumbs.paint(image, `${picture.name}:${picture.level}`, drawn)) return;
+            blank();
+          });
       }
     },
     { root },
@@ -82,15 +85,18 @@ export function createCatalogueTiles(
     const label = element('span', 'editor-objects__label');
     write(label, entry.label);
     tile.append(pictureSlot(), label);
-    let tip = formatMessage(words.tileTip, { name: entry.label, graphic: entry.kind.name });
-    if (entry.size !== null) {
+    let tip =
+      entry.thing === 'landscape'
+        ? formatMessage(words.tileTip, { name: entry.label, graphic: entry.kind.name })
+        : entry.label;
+    if (entry.thing === 'landscape' && entry.size !== null) {
       const size = words.sizes[entry.size];
       const mark = element('span', 'editor-objects__size');
       write(mark, size.mark);
       tile.append(mark);
       tip = `${tip} · ${formatMessage(words.sizeTip, { size: size.tip })}`;
     }
-    if (entry.alike !== null) {
+    if (entry.thing === 'landscape' && entry.alike !== null) {
       // The game draws it with another kind's picture: the tile says so, so it is not taken for that kind.
       const mark = element('span', 'editor-objects__alike');
       write(mark, ALIKE_MARK);

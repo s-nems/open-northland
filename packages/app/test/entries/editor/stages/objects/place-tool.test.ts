@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { groundTable } from '@open-northland/data/map-format';
+import { GROUND_WATER } from '@open-northland/data';
+import { groundLatticeOf, groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
 import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
@@ -35,13 +36,25 @@ const DRAWN_WALL = { x: 9, y: 9 };
 const CLICK = { alt: false, clientX: 0, clientY: 0 };
 const ALT_CLICK = { ...CLICK, alt: true };
 
-/** The tool over the fixture, arming `arm` (by default a stand-in that keeps the pick). */
-async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
+const SEARCH = { name: [], graphic: [], category: [] };
+const DEER: CatalogueEntry = { thing: 'herd', species: 'deers', label: 'Jeleń', search: SEARCH };
+const SHOAL: CatalogueEntry = { thing: 'shoal', label: 'Ławica ryb', search: SEARCH };
+/** No settler walks node column 5 of the fixture. */
+const UNWALKED_COLUMN = 5;
+
+/** The tool over the fixture placing `placed` at `level`, arming `arm` (by default a stand-in that keeps
+ *  the pick). */
+async function toolOver(
+  arm?: (pick: MapPick) => void,
+  release?: () => void,
+  placed?: { readonly entry: CatalogueEntry; readonly level: number },
+) {
   if (ROCK === undefined) throw new Error('no rock kind');
   const words = (await loadEditorMessages('pol')).objects;
   const model = openMapModel(openedFixture().map);
   const history = createHistory();
   const entry: CatalogueEntry = {
+    thing: 'landscape',
     kind: ROCK,
     label: 'Skała',
     gameName: null,
@@ -83,14 +96,15 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
       buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
       // The pointer at client point (9, 9) is on the wall of node 20.
       objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
+      walkable: (hx) => hx !== UNWALKED_COLUMN,
       ownerColour: () => 0,
     },
     sprite: async () => null,
     labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
     amount: () => null,
     toast: () => {},
-    placing: () => ({ entry, level: 4, owner: null }),
-    took: (...taken) => seen.took.push(taken),
+    placing: () => ({ ...(placed ?? { entry, level: 4 }), owner: null }),
+    took: (taken) => seen.took.push(taken),
     putDown: () => {
       seen.putDowns++;
     },
@@ -98,8 +112,8 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
   return { tool, model, history, seen };
 }
 
-async function armedTool() {
-  const opened = await toolOver();
+async function armedTool(placed?: { readonly entry: CatalogueEntry; readonly level: number }) {
+  const opened = await toolOver(undefined, undefined, placed);
   opened.tool.arm();
   const { pick } = opened.seen;
   if (pick === null) throw new Error('the tool armed nothing');
@@ -148,10 +162,62 @@ describe('the place tool', () => {
     pick.picked(TREE_NODE, 0, ALT_CLICK);
     pick.picked(FREE_NODE, 0, { ...ALT_CLICK, clientX: DRAWN_WALL.x, clientY: DRAWN_WALL.y });
     expect(seen.took).toEqual([
-      ['tree 01', 3, null],
-      ['wall 01', 100, 1],
+      { thing: 'landscape', name: 'tree 01', level: 3, owner: null },
+      { thing: 'landscape', name: 'wall 01', level: 100, owner: 1 },
     ]);
     expect(model.main.terrain.lanes.objectType[0]).toBe(NO_OBJECT);
+  });
+
+  it('places a herd round the node clicked as one step, and refuses a node no animal walks', async () => {
+    const { model, history, pick, seen } = await armedTool({ entry: DEER, level: 2 });
+    pick.hovering?.({ col: UNWALKED_COLUMN, row: 1 }, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('tu nie da się dojść');
+    pick.picked({ col: UNWALKED_COLUMN, row: 1 }, 0, CLICK);
+    expect(history.nextUndo).toBeNull();
+    pick.hovering?.(FREE_NODE, false);
+    pick.picked(FREE_NODE, 0, CLICK);
+    const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
+    expect(deer.map((unit) => [unit.hx, unit.hy])[0]).toEqual([FREE_NODE.col, FREE_NODE.row]);
+    expect(deer).toHaveLength(2);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'objects.steps.herd',
+      params: { kind: 'Jeleń', count: 2 },
+    });
+    pick.picked({ col: 3, row: 3 }, 0, ALT_CLICK);
+    pick.picked(FREE_NODE, 0, ALT_CLICK);
+    expect(seen.took).toEqual([
+      { thing: 'shoal', count: 4 },
+      { thing: 'herd', species: 'deers' },
+    ]);
+  });
+
+  it('places a shoal on water, and refuses one on land, on a shoal and past the 500th', async () => {
+    const { model, history, pick, seen } = await armedTool({ entry: SHOAL, level: 7 });
+    const { terrain } = model.main;
+    const ground = { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+    const { kinds } = groundLatticeOf(terrain.width, terrain.height, ground, GROUNDS);
+    const nodeWidth = terrain.width * 2;
+    const water = [...kinds.keys()]
+      .filter((node) => kinds[node] === GROUND_WATER)
+      .map((node) => ({ col: node % nodeWidth, row: Math.floor(node / nodeWidth) }))
+      .filter(({ col, row }) => !terrain.fish.some((shoal) => shoal.hx === col && shoal.hy === row));
+    const [open, last] = water;
+    if (open === undefined || last === undefined) throw new Error('the fixture holds water');
+    pick.hovering?.(FREE_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('ryby tylko na wodzie');
+    pick.hovering?.({ col: 3, row: 3 }, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: Ławica ryb');
+    pick.picked(open, 0, CLICK);
+    expect(terrain.fish.at(-1)).toEqual({ hx: open.col, hy: open.row, count: 7 });
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.shoal', params: { count: 7 } });
+    const edit = model.editTerrain(null);
+    while (terrain.fish.length < 500) edit.addFish({ hx: open.col, hy: open.row, count: 1 });
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
+    pick.hovering?.(last, false);
+    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([
+      'na mapie jest już 500 ławic',
+      'nic nie stawia: na mapie jest już 500 ławic',
+    ]);
   });
 
   it('stays armed with its ghost and its clicks when armed again on the shell’s armed map', async () => {

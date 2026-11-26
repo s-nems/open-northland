@@ -1,8 +1,20 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { GroundTable } from '@open-northland/data/map-format';
+import { type GroundTable, MAX_FISH_SWARMS, MAX_LONG_LIST_ENTRIES } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import { landscapeRefusal, placeLandscapeObject } from '@open-northland/editor/objects';
+import {
+  type HerdRefusal,
+  herdNodes,
+  herdRefusal,
+  type LatticeNode,
+  landscapeRefusal,
+  placeHerd,
+  placeLandscapeObject,
+  placeShoal,
+  type ShoalRefusal,
+  shoalRefusal,
+  unitNodes,
+} from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -33,9 +45,23 @@ export interface ObjectsMap {
   buildingAt(hx: number, hy: number): string | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   objectAt(clientX: number, clientY: number): Tile | null;
+  /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
+  walkable(hx: number, hy: number): boolean;
   /** An owner's colour on the map. */
   ownerColour(player: number): number;
 }
+
+/** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
+ *  or an animal's species. */
+export type Taken =
+  | {
+      readonly thing: 'landscape';
+      readonly name: string;
+      readonly level: number;
+      readonly owner: number | null;
+    }
+  | { readonly thing: 'shoal'; readonly count: number }
+  | { readonly thing: 'herd'; readonly species: string };
 
 /** What „Postaw” places now. */
 export interface Placing {
@@ -59,8 +85,8 @@ export interface PlaceToolDeps {
   readonly amount: (placing: Placing) => GhostView['amount'];
   readonly toast: (text: string) => void;
   readonly placing: () => Placing;
-  /** Alt + click took the object standing on a node: its kind, level and owner. */
-  readonly took: (name: string, level: number, owner: number | null) => void;
+  /** Alt + click took the object standing on a node. */
+  readonly took: (taken: Taken) => void;
   /** Esc or the right button put the tool down. */
   readonly putDown: () => void;
 }
@@ -116,10 +142,46 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const tellMouse = (left: string): void =>
     map.setMouse({ left, keys: altHeld ? [putDownKey] : [takeKey, putDownKey] });
 
+  /** The nodes the units stand on, read again once the script changed. */
+  let units: { readonly script: object; readonly nodes: ReadonlySet<number> } | null = null;
+  const takenByUnits = (): ReadonlySet<number> => {
+    const { script } = model.main;
+    if (units?.script !== script) units = { script, nodes: unitNodes(terrain, script.units) };
+    return units.nodes;
+  };
+  /** The nodes a herd of `count` placed at `at` takes. */
+  const herdAt = (at: Tile, count: number): LatticeNode[] =>
+    herdNodes(terrain, takenByUnits(), { hx: at.col, hy: at.row }, count, map.walkable);
+  /** Why a herd or a shoal is not placed, in words. */
+  const unitRefusal = (refusal: HerdRefusal | ShoalRefusal): string => {
+    const { refusals } = words;
+    switch (refusal) {
+      case 'taken':
+        return formatMessage(refusals.takenBy, { thing: words.shoal });
+      case 'waterOnly':
+        return refusals.fishOnWater;
+      case 'shoalsFull':
+        return formatMessage(refusals.shoalsFull, { most: MAX_FISH_SWARMS });
+      case 'unitsFull':
+        return formatMessage(refusals.unitsFull, { most: MAX_LONG_LIST_ENTRIES });
+      default:
+        return refusals[refusal];
+    }
+  };
   /** Why a click on `at` places nothing, naming what stands there; null where it places. */
   const refusalAt = (at: Tile, placing: Placing): string | null => {
+    const { entry } = placing;
+    if (entry.thing === 'shoal') {
+      const refusal = shoalRefusal(terrain, deps.grounds, { hx: at.col, hy: at.row, count: placing.level });
+      return refusal === null ? null : unitRefusal(refusal);
+    }
+    if (entry.thing === 'herd') {
+      const refusal = herdRefusal(terrain, { hx: at.col, hy: at.row }, placing.level, map.walkable);
+      if (refusal !== null) return unitRefusal(refusal);
+      return herdAt(at, placing.level).length === 0 ? unitRefusal('noRoom') : null;
+    }
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
-    const refusal = landscapeRefusal(terrain, deps.grounds, placing.entry.kind, place);
+    const refusal = landscapeRefusal(terrain, deps.grounds, entry.kind, place);
     if (refusal === 'taken') {
       const name = terrain.names.objects[terrain.lanes.objectType[at.row * nodeWidth + at.col] ?? NO_OBJECT];
       return name === undefined
@@ -133,14 +195,16 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const draw = (): void => {
     if (!armed) return;
     const placing = deps.placing();
-    const key = `${placing.entry.kind.name}:${placing.level}`;
+    const { entry } = placing;
+    const key = entry.thing === 'landscape' ? `${entry.kind.name}:${placing.level}` : '';
     if (key !== wanted) {
       wanted = key;
-      void deps.sprite(placing.entry.kind.name, placing.level).then((drawn) => {
-        if (wanted !== key) return;
-        sprite = { key, sprite: drawn };
-        draw();
-      });
+      if (entry.thing === 'landscape')
+        void deps.sprite(entry.kind.name, placing.level).then((drawn) => {
+          if (wanted !== key) return;
+          sprite = { key, sprite: drawn };
+          draw();
+        });
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
     if (hover === null) {
@@ -166,48 +230,68 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
           },
     );
   };
+  /** Place what `placing` names at `at`; whether it placed anything. */
+  const placeAt = (at: Tile, placing: Placing): boolean => {
+    const { entry, level } = placing;
+    const node = { hx: at.col, hy: at.row };
+    if (entry.thing === 'shoal') {
+      const name = { key: 'objects.steps.shoal', params: { count: level } };
+      const step = { name, stage: 'objects' } as const;
+      return placeShoal(model, deps.history, null, deps.grounds, { ...node, count: level }, step) === null;
+    }
+    if (entry.thing === 'herd') {
+      const nodes = herdAt(at, level);
+      const name = { key: 'objects.steps.herd', params: { kind: entry.label, count: nodes.length } };
+      return placeHerd(model, deps.history, null, entry.species, nodes, { name, stage: 'objects' }) === null;
+    }
+    const step = {
+      name: { key: 'objects.steps.place', params: { kind: entry.label } },
+      stage: 'objects',
+    } as const;
+    const place = { ...node, level, owner: placing.owner };
+    return placeLandscapeObject(model, deps.history, null, deps.grounds, entry.kind, place, step) === null;
+  };
   const place = (at: Tile): void => {
     const placing = deps.placing();
     if (refusalAt(at, placing) !== null) return;
-    const step = {
-      name: { key: 'objects.steps.place', params: { kind: placing.entry.label } },
-      stage: 'objects',
-    } as const;
-    const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
     ownEdit = true;
     try {
-      const refused = placeLandscapeObject(
-        model,
-        deps.history,
-        null,
-        deps.grounds,
-        placing.entry.kind,
-        place,
-        step,
-      );
-      if (refused !== null) return;
+      if (!placeAt(at, placing)) return;
     } finally {
       ownEdit = false;
     }
     placedAt = at;
     draw();
   };
-  /** Take the object drawn under the press, else the one on its node. */
+  /** Take the landscape object drawn under the press, else the one on its node, else the node's shoal,
+   *  else an animal standing there. */
   const take = (at: Tile, press: MapPress): void => {
     const drawn = map.objectAt(press.clientX, press.clientY) ?? at;
     const node = drawn.row * nodeWidth + drawn.col;
     const type = terrain.lanes.objectType[node] ?? NO_OBJECT;
     const name = terrain.names.objects[type];
-    if (type === NO_OBJECT || name === undefined) {
-      deps.toast(words.nothingToPick);
+    if (type !== NO_OBJECT && name !== undefined) {
+      const owner = terrain.lanes.objectOwner[node] ?? NO_OWNER;
+      const level = terrain.lanes.objectLevel[node] ?? 0;
+      deps.took({ thing: 'landscape', name, level, owner: owner === NO_OWNER ? null : owner });
       return;
     }
-    const owner = terrain.lanes.objectOwner[node] ?? NO_OWNER;
-    deps.took(name, terrain.lanes.objectLevel[node] ?? 0, owner === NO_OWNER ? null : owner);
+    const shoal = terrain.fish.find(({ hx, hy }) => hx === at.col && hy === at.row);
+    if (shoal !== undefined) {
+      deps.took({ thing: 'shoal', count: shoal.count });
+      return;
+    }
+    const animal = model.main.script.units.find(
+      (unit) => unit.kind === 'animal' && unit.hx === at.col && unit.hy === at.row,
+    );
+    if (animal?.kind === 'animal') deps.took({ thing: 'herd', species: animal.species });
+    else deps.toast(words.nothingToPick);
   };
   // An undo or redo changes what stands where, and ends the hiding over the object just placed.
   const stop = model.listen((change) => {
-    if (change.kind !== 'nodes' || change.subMap !== null || change.lane !== 'objectType') return;
+    const objects = change.kind === 'nodes' && change.lane === 'objectType';
+    const units = change.kind === 'document' && change.document === 'script';
+    if (change.subMap !== null || !(objects || units || change.kind === 'fish')) return;
     if (!ownEdit) placedAt = null;
     draw();
   });

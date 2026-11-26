@@ -1,6 +1,7 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import type { LatticeNode } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
 import { localizedMapText } from '../../../../game/map/strings.js';
@@ -15,11 +16,18 @@ import { letterOf } from '../../shell/keys.js';
 import type { ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
-import { depositAmounts, depositUnits, resourceTint } from './amounts.js';
-import { type CatalogueEntry, defaultLevel } from './catalogue.js';
+import { depositAmounts, depositUnits, FISH_TINT, PLAIN_TINT, resourceTint } from './amounts.js';
+import {
+  type CatalogueEntry,
+  categoryOf,
+  defaultLevel,
+  type LandscapeEntry,
+  levelRange,
+  rarelyPlaced,
+} from './catalogue.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createPicker } from './picker.js';
-import { createPlaceTool, type ObjectsMap } from './place-tool.js';
+import { createPlaceTool, type ObjectsMap, type Taken } from './place-tool.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -82,11 +90,13 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const words = deps.words.objects;
   const lifetime = new AbortController();
   const { catalogue } = content;
-  const byName = new Map(catalogue.map((entry) => [entry.kind.name, entry]));
+  const byName = new Map(
+    catalogue.flatMap((entry) => (entry.thing === 'landscape' ? [[entry.kind.name, entry] as const] : [])),
+  );
   const amounts = depositAmounts(model.main.terrain, catalogue);
   const root = element('div', 'editor-stage__body editor-objects');
   const first =
-    catalogue.find((entry) => entry.kind.category === 'trees' && !entry.rarelyPlaced) ?? catalogue[0];
+    catalogue.find((entry) => categoryOf(entry) === 'trees' && !rarelyPlaced(entry)) ?? catalogue[0];
   if (first === undefined)
     return {
       element: root,
@@ -105,12 +115,16 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let open = false;
   let chosen: CatalogueEntry = first;
   let owner: number | null = null;
-  /** The level last chosen for each kind. */
+  /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
   const keepLevel = (entry: CatalogueEntry, level: number): void => {
-    levels.set(entry, Math.min(entry.kind.highest, Math.max(1, level)));
+    const { least, most } = levelRange(entry);
+    levels.set(entry, Math.min(most, Math.max(least, level)));
   };
+  /** Whether `entry` may have an owner: a wall or a gate. */
+  const ownable = (entry: CatalogueEntry): entry is LandscapeEntry =>
+    entry.thing === 'landscape' && entry.kind.ownable;
 
   // ---------- tools ----------
   const toolRow = element('div', 'editor-objects__tools');
@@ -173,20 +187,25 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     map: deps.map,
     sprite: content.sprite,
     labelOf: (name) => byName.get(name)?.label ?? name,
-    amount: ({ entry, level }) =>
-      entry.level.kind === 'amount'
+    amount: ({ entry, level }) => {
+      if (entry.thing !== 'landscape')
+        return { value: level, tint: entry.thing === 'shoal' ? FISH_TINT : PLAIN_TINT };
+      return entry.level.kind === 'amount'
         ? { value: depositUnits(entry.kind, level), tint: resourceTint(entry.level.goodId) }
-        : null,
+        : null;
+    },
     toast: deps.toast,
-    placing: () => ({ entry: chosen, level: levelOf(chosen), owner: chosen.kind.ownable ? owner : null }),
-    took(name, level, takenOwner) {
-      const entry = byName.get(name);
+    placing: () => ({ entry: chosen, level: levelOf(chosen), owner: ownable(chosen) ? owner : null }),
+    took(taken) {
+      const entry = takenEntry(taken);
       if (entry === undefined) {
-        deps.toast(formatMessage(words.notOffered, { kind: name }));
+        const kind = taken.thing === 'landscape' ? taken.name : taken.thing === 'herd' ? taken.species : '';
+        deps.toast(formatMessage(words.notOffered, { kind }));
         return;
       }
-      keepLevel(entry, level);
-      if (entry.kind.ownable) owner = takenOwner;
+      if (taken.thing === 'landscape') keepLevel(entry, taken.level);
+      if (taken.thing === 'shoal') keepLevel(entry, taken.count);
+      if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
       picker.remember(entry);
       select(entry);
       picker.reveal(entry);
@@ -199,13 +218,22 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
   });
 
+  /** The kind of the catalogue Alt + click took. */
+  function takenEntry(taken: Taken): CatalogueEntry | undefined {
+    if (taken.thing === 'landscape') return byName.get(taken.name);
+    return catalogue.find((entry) =>
+      taken.thing === 'herd'
+        ? entry.thing === 'herd' && entry.species === taken.species
+        : entry.thing === 'shoal',
+    );
+  }
   /** The tools, the catalogue and the options as the author's choices stand. */
   function show(): void {
     for (const { id, tile } of toolTiles) setAttribute(tile, 'aria-pressed', String(id === tool));
     toolRoving.rest();
     const armed = tool === 'place';
     picker.show(chosen, armed);
-    options.show(chosen, levelOf(chosen), chosen.kind.ownable ? owner : null, armed);
+    options.show(chosen, levelOf(chosen), ownable(chosen) ? owner : null, armed);
     placeTool.refresh();
   }
   function chooseTool(id: ToolId): void {
@@ -232,12 +260,23 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     },
     { signal: lifetime.signal },
   );
-  /** The nodes the last change of the map's objects touched, which an undo or a redo brings into view. */
+  /** The nodes the last change of the map's objects, shoals or units touched, which an undo or a redo
+   *  brings into view. */
   let changed: NodeRange | null = null;
+  /** The units as the last change of the script left them. */
+  let units = model.main.script.units;
   const stopListening = model.listen((change) => {
-    if (change.kind !== 'nodes' || change.subMap !== null || change.lane !== 'objectType') return;
-    const { minHx, maxHx, minHy, maxHy } = change.box;
-    changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+    if (change.subMap !== null) return;
+    if (change.kind === 'document' && change.document === 'script') {
+      const before = units;
+      units = model.main.script.units;
+      changed = movedUnits(before, units) ?? changed;
+      return;
+    }
+    if (change.kind === 'fish' || (change.kind === 'nodes' && change.lane === 'objectType')) {
+      const { minHx, maxHx, minHy, maxHy } = change.box;
+      changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+    }
   });
 
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
@@ -282,6 +321,17 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       picker.dispose();
     },
   };
+}
+
+/** The nodes of the units one list holds and the other does not, or null where both hold the same. */
+function movedUnits(before: readonly LatticeNode[], after: readonly LatticeNode[]): NodeRange | null {
+  const held = new Set(before);
+  const kept = new Set(after);
+  const moved = [...before.filter((unit) => !kept.has(unit)), ...after.filter((unit) => !held.has(unit))];
+  if (moved.length === 0) return null;
+  const xs = moved.map((unit) => unit.hx);
+  const ys = moved.map((unit) => unit.hy);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
 /** The players a wall may belong to, by script number: the authored name, or the lobby colour. */

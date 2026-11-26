@@ -62,6 +62,7 @@ async function openedStage() {
     content: {
       catalogue: [
         {
+          thing: 'landscape',
           kind: TREE,
           label: 'Buk 1',
           gameName: null,
@@ -91,6 +92,7 @@ async function openedStage() {
       ghost: () => {},
       buildingAt: () => null,
       objectAt: () => null,
+      walkable: () => true,
       ownerColour: () => 0,
     },
     toast: () => {},

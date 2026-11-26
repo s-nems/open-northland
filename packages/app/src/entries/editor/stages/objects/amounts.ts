@@ -13,12 +13,13 @@ const RESOURCE_TINTS: Readonly<Record<string, number>> = {
   gold: 0xffd75a,
   mud: 0xe0a66a,
 };
-const FISH_TINT = 0x8fe3ff;
-const NO_TINT = 0xffffff;
+export const FISH_TINT = 0x8fe3ff;
+/** The tint of a number of no resource, as a herd's size. */
+export const PLAIN_TINT = 0xffffff;
 
 /** The tint of a deposit's resource. */
 export function resourceTint(goodId: string): number {
-  return RESOURCE_TINTS[goodId] ?? NO_TINT;
+  return RESOURCE_TINTS[goodId] ?? PLAIN_TINT;
 }
 
 /** What a deposit of `kind` at `level` holds as the game sizes it: a level of one of its states holds
@@ -34,7 +35,7 @@ export function depositUnits(kind: LandscapeKind, level: number): number {
 export function depositAmounts(terrain: EditorTerrain, catalogue: readonly CatalogueEntry[]): AmountSource {
   const deposits = new Map(
     catalogue.flatMap((entry) =>
-      entry.level.kind === 'amount'
+      entry.thing === 'landscape' && entry.level.kind === 'amount'
         ? [[entry.kind.name, { kind: entry.kind, tint: resourceTint(entry.level.goodId) }]]
         : [],
     ),

@@ -376,6 +376,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         return hexNames.thing(taker)?.name ?? null;
       },
       objectAt: deps.objectAt,
+      walkable(hx, hy) {
+        const state = hexAt(deps.world().hexes, hx, hy)?.state;
+        return state === 'build' || state === 'walk';
+      },
       ownerColour: deps.ownerColour,
     },
   });

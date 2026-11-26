@@ -57,6 +57,7 @@ export const objects = {
   fromCategories: 'Из подходящих категорий',
   onlyHidden: 'К «{query}» подходят только скрытые изображения, которые обычно не ставят.',
   catalogue: 'Объекты, которые можно поставить',
+  shoal: 'Косяк рыбы',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} в снегу',
@@ -346,6 +347,11 @@ export const objects = {
     pile: 'Сколько штук',
     size: 'Размер',
     sizeState: '{level} из {highest}',
+    herdSize: 'Животных в стаде',
+    herdSizeTip: 'Сколько животных ставит один щелчок, от {least} до {most}.',
+    herdSizeRefused: 'В стаде от {least} до {most} животных.',
+    shoalFishTip: 'Сколько рыб в косяке, от {least} до {most}.',
+    shoalFishRefused: 'В косяке от {least} до {most} рыб.',
     note: 'Каждый щелчок ставит ещё один. Alt + щелчок берёт вид с карты. Esc откладывает инструмент.',
     toolDown:
       'Инструмент отложен. Щёлкните «Поставить» или вид в каталоге или нажмите P, чтобы снова ставить.',
@@ -360,6 +366,13 @@ export const objects = {
     level: 'у этого вида нет такого уровня',
     owner: 'у этого вида не бывает владельца',
     noFreeKind: 'на карте уже столько видов объектов, сколько помещается',
+    fishOnWater: 'рыба только в воде',
+    shoalsFull: 'на карте уже {most} косяков',
+    noWay: 'сюда не пройти',
+    noRoom: 'здесь нет места для стада',
+    count: 'это число вне допустимых пределов',
+    noFreeId: 'на карте кончились номера единиц',
+    unitsFull: 'на карте уже {most} единиц',
   },
   mouse: {
     places: 'ставит: {kind}',
@@ -373,5 +386,7 @@ export const objects = {
   notOffered: '«{kind}» нет в каталоге, поэтому его нельзя поставить.',
   steps: {
     place: 'установка: {kind}',
+    herd: 'стадо: {kind} ({count})',
+    shoal: 'косяк рыбы ({count})',
   },
 } as const satisfies EditorMessages['objects'];

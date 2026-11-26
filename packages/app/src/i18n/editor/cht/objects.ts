@@ -44,6 +44,7 @@ export const objects = {
   fromCategories: '來自相符的類別',
   onlyHidden: '只有作者通常不放置的隱藏圖形與「{query}」相符。',
   catalogue: '可放置的物體',
+  shoal: '魚群',
   names: {
     numbered: '{name} {number}',
     snowy: '雪中的{name}',
@@ -332,6 +333,11 @@ export const objects = {
     pile: '多少件',
     size: '大小',
     sizeState: '{level}／{highest}',
+    herdSize: '獸群數量',
+    herdSizeTip: '每次點擊放置的動物數量，{least} 到 {most}。',
+    herdSizeRefused: '獸群有 {least} 到 {most} 隻動物。',
+    shoalFishTip: '魚群中魚的數量，{least} 到 {most}。',
+    shoalFishRefused: '魚群有 {least} 到 {most} 條魚。',
     note: '每次點擊再放一個。Alt + 點擊從地圖上取用種類。Esc 放下工具。',
     toolDown: '工具已放下。點擊「放置」或目錄中的種類，或按 P，即可繼續放置。',
   },
@@ -345,6 +351,13 @@ export const objects = {
     level: '這個種類沒有這個等級',
     owner: '這個種類沒有擁有者',
     noFreeKind: '地圖上的物體種類已達上限',
+    fishOnWater: '魚只能在水中',
+    shoalsFull: '地圖上已有 {most} 個魚群',
+    noWay: '這裡無法走到',
+    noRoom: '這裡沒有放獸群的空地',
+    count: '這個數字超出範圍',
+    noFreeId: '地圖的單位編號已用完',
+    unitsFull: '地圖上已有 {most} 個單位',
   },
   mouse: {
     places: '放置：{kind}',
@@ -358,5 +371,7 @@ export const objects = {
   notOffered: '「{kind}」不在目錄中，所以無法放置。',
   steps: {
     place: '放置：{kind}',
+    herd: '獸群：{kind}（{count}）',
+    shoal: '魚群（{count}）',
   },
 } as const satisfies EditorMessages['objects'];

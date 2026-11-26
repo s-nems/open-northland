@@ -167,7 +167,11 @@ function mountMapView(
   camera.setPointerGuard(root.claims);
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
   // A rule names a landscape graphic as the Obiekty catalogue labels it.
-  const objectLabels = new Map(objects.catalogue.map((entry) => [entry.kind.name, entry.label]));
+  const objectLabels = new Map(
+    objects.catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.label] as const] : [],
+    ),
+  );
   const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
   const choices = playerChoices(scene.content, ruleContent);
   const shellWorldOf = (shown: ShownWorld): ShellWorld => {

@@ -55,6 +55,7 @@ export const objects = {
   fromCategories: 'From matching categories',
   onlyHidden: 'Only hidden graphics match “{query}”, the kind an author does not place.',
   catalogue: 'Objects to place',
+  shoal: 'Fish shoal',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} in snow',
@@ -344,6 +345,11 @@ export const objects = {
     pile: 'How many pieces',
     size: 'Size',
     sizeState: '{level} of {highest}',
+    herdSize: 'Animals in the herd',
+    herdSizeTip: 'How many animals one click places, {least} to {most}.',
+    herdSizeRefused: 'A herd has {least} to {most} animals.',
+    shoalFishTip: 'How many fish the shoal holds, {least} to {most}.',
+    shoalFishRefused: 'A shoal holds {least} to {most} fish.',
     note: 'Every click places another one. Alt + click takes a kind from the map. Esc puts the tool down.',
     toolDown: 'Tool put down. Click “Place” or a kind in the catalogue, or press P, to place again.',
   },
@@ -357,6 +363,13 @@ export const objects = {
     level: 'this kind has no such level',
     owner: 'this kind has no owner',
     noFreeKind: 'the map holds as many kinds of objects as it can',
+    fishOnWater: 'fish only on water',
+    shoalsFull: 'the map holds {most} shoals already',
+    noWay: 'no way to walk here',
+    noRoom: 'no free ground for a herd here',
+    count: 'this number is out of range',
+    noFreeId: 'the map has run out of unit numbers',
+    unitsFull: 'the map holds {most} units already',
   },
   mouse: {
     places: 'places: {kind}',
@@ -370,5 +383,7 @@ export const objects = {
   notOffered: '“{kind}” is not in the catalogue, so it cannot be placed.',
   steps: {
     place: 'placing: {kind}',
+    herd: 'herd: {kind} ({count})',
+    shoal: 'fish shoal ({count})',
   },
 } as const;

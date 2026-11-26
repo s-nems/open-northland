@@ -57,6 +57,7 @@ export const objects = {
   fromCategories: 'Aus passenden Kategorien',
   onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man nicht setzt.',
   catalogue: 'Objekte zum Setzen',
+  shoal: 'Fischschwarm',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} im Schnee',
@@ -346,6 +347,11 @@ export const objects = {
     pile: 'Wie viele Stück',
     size: 'Größe',
     sizeState: '{level} von {highest}',
+    herdSize: 'Tiere in der Herde',
+    herdSizeTip: 'Wie viele Tiere ein Klick setzt, {least} bis {most}.',
+    herdSizeRefused: 'Eine Herde hat {least} bis {most} Tiere.',
+    shoalFishTip: 'Wie viele Fische der Schwarm hat, {least} bis {most}.',
+    shoalFishRefused: 'Ein Schwarm hat {least} bis {most} Fische.',
     note: 'Jeder Klick setzt ein weiteres. Alt + Klick übernimmt eine Art von der Karte. Esc legt das Werkzeug weg.',
     toolDown:
       'Werkzeug weggelegt. Klicke „Setzen“ oder eine Art im Katalog oder drücke P, um wieder zu setzen.',
@@ -360,6 +366,13 @@ export const objects = {
     level: 'diese Art hat keine solche Stufe',
     owner: 'diese Art hat keinen Besitzer',
     noFreeKind: 'die Karte hält schon so viele Objektarten, wie sie fassen kann',
+    fishOnWater: 'Fische nur im Wasser',
+    shoalsFull: 'die Karte hat schon {most} Schwärme',
+    noWay: 'hierher kommt niemand zu Fuß',
+    noRoom: 'hier ist kein Platz für eine Herde',
+    count: 'diese Zahl liegt außerhalb des Bereichs',
+    noFreeId: 'der Karte gehen die Einheitennummern aus',
+    unitsFull: 'die Karte hat schon {most} Einheiten',
   },
   mouse: {
     places: 'setzt: {kind}',
@@ -373,5 +386,7 @@ export const objects = {
   notOffered: '„{kind}“ ist nicht im Katalog und lässt sich nicht setzen.',
   steps: {
     place: 'Setzen: {kind}',
+    herd: 'Herde: {kind} ({count})',
+    shoal: 'Fischschwarm ({count})',
   },
 } as const satisfies EditorMessages['objects'];

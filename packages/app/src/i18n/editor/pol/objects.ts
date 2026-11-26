@@ -57,6 +57,7 @@ export const objects = {
   fromCategories: 'Z pasujących kategorii',
   onlyHidden: 'Do „{query}” pasują tylko ukryte grafiki, których autor zwykle nie stawia.',
   catalogue: 'Obiekty do postawienia',
+  shoal: 'Ławica ryb',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} w śniegu',
@@ -346,6 +347,11 @@ export const objects = {
     pile: 'Ile sztuk',
     size: 'Wielkość',
     sizeState: '{level} z {highest}',
+    herdSize: 'Ile zwierząt w stadzie',
+    herdSizeTip: 'Ile zwierząt stawia jedno kliknięcie, od {least} do {most}.',
+    herdSizeRefused: 'Stado liczy od {least} do {most} zwierząt.',
+    shoalFishTip: 'Ile ryb ma ławica, od {least} do {most}.',
+    shoalFishRefused: 'Ławica ma od {least} do {most} ryb.',
     note: 'Każde kliknięcie stawia kolejny. Alt + klik pobiera rodzaj z mapy. Esc odkłada narzędzie.',
     toolDown:
       'Narzędzie odłożone. Kliknij „Postaw” albo rodzaj w katalogu albo naciśnij P, żeby znów stawiać.',
@@ -360,6 +366,13 @@ export const objects = {
     level: 'ten rodzaj nie ma takiego poziomu',
     owner: 'ten rodzaj nie ma właściciela',
     noFreeKind: 'na mapie jest już tyle rodzajów obiektów, ile się mieści',
+    fishOnWater: 'ryby tylko na wodzie',
+    shoalsFull: 'na mapie jest już {most} ławic',
+    noWay: 'tu nie da się dojść',
+    noRoom: 'tu nie ma miejsca na stado',
+    count: 'ta liczba jest poza zakresem',
+    noFreeId: 'na mapie skończyły się numery jednostek',
+    unitsFull: 'na mapie jest już {most} jednostek',
   },
   mouse: {
     places: 'stawia: {kind}',
@@ -373,5 +386,7 @@ export const objects = {
   notOffered: 'Rodzaju „{kind}” nie ma w katalogu, więc nie da się go postawić.',
   steps: {
     place: 'postawienie: {kind}',
+    herd: 'stado: {kind} ({count})',
+    shoal: 'ławica ryb ({count})',
   },
 } as const satisfies EditorMessages['objects'];

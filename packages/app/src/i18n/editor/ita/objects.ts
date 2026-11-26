@@ -57,6 +57,7 @@ export const objects = {
   fromCategories: 'Dalle categorie corrispondenti',
   onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
+  shoal: 'Banco di pesci',
   names: {
     numbered: '{name} {number}',
     snowy: '{name} nella neve',
@@ -346,6 +347,11 @@ export const objects = {
     pile: 'Quanti pezzi',
     size: 'Dimensione',
     sizeState: '{level} di {highest}',
+    herdSize: 'Animali nel branco',
+    herdSizeTip: 'Quanti animali posa un clic, da {least} a {most}.',
+    herdSizeRefused: 'Un branco ha da {least} a {most} animali.',
+    shoalFishTip: 'Quanti pesci ha il banco, da {least} a {most}.',
+    shoalFishRefused: 'Un banco ha da {least} a {most} pesci.',
     note: 'Ogni clic ne posa un altro. Alt + clic prende un tipo dalla mappa. Esc posa lo strumento.',
     toolDown:
       'Strumento posato. Fai clic su «Posa» o su un tipo nel catalogo, oppure premi P, per posare di nuovo.',
@@ -360,6 +366,13 @@ export const objects = {
     level: 'questo tipo non ha questo livello',
     owner: 'questo tipo non ha proprietario',
     noFreeKind: 'la mappa contiene già tutti i tipi di oggetti che può',
+    fishOnWater: 'pesci solo in acqua',
+    shoalsFull: 'la mappa ha già {most} banchi',
+    noWay: 'qui non si arriva a piedi',
+    noRoom: "qui non c'è posto per un branco",
+    count: 'questo numero è fuori intervallo',
+    noFreeId: 'la mappa ha finito i numeri delle unità',
+    unitsFull: 'la mappa ha già {most} unità',
   },
   mouse: {
     places: 'posa: {kind}',
@@ -373,5 +386,7 @@ export const objects = {
   notOffered: '«{kind}» non è nel catalogo, quindi non si può posare.',
   steps: {
     place: 'posa: {kind}',
+    herd: 'branco: {kind} ({count})',
+    shoal: 'banco di pesci ({count})',
   },
 } as const satisfies EditorMessages['objects'];

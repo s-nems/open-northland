@@ -7,19 +7,15 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
-import { type CatalogueEntry, defaultLevel, searchCatalogue } from './catalogue.js';
+import { type CatalogueEntry, categoryOf, pictureOf, rarelyPlaced, searchCatalogue } from './catalogue.js';
 import { OTHER_GROUPS } from './groups.js';
 import { createObjectThumbs } from './thumbs.js';
 import { createCatalogueTiles, type TileGroup } from './tiles.js';
 
-/** The categories whose things the stage places so far: the landscape objects. */
-const PLACED_CATEGORIES: ReadonlySet<ObjectCategory> = new Set([
-  'trees',
-  'rocks',
-  'deposits',
-  'effects',
-  'other',
-]);
+/** The categories whose things the stage places so far: all but the buildings and people. */
+const PLACED_CATEGORIES: ReadonlySet<ObjectCategory> = new Set(
+  OBJECT_CATEGORIES.filter((category) => category !== 'owned'),
+);
 /** Kinds the „Ostatnie” row keeps. An editor design value after UI.md. */
 const RECENT_KINDS = 4;
 
@@ -49,7 +45,7 @@ export interface Picker {
 
 /**
  * The catalogue of „Postaw” (UI.md "Catalogue"): one chip per category, the ones placed with tools still
- * being built refused; „Pokaż wszystkie” for the graphics an author rarely places; „Ostatnie” with
+ * being built left out; „Pokaż wszystkie” for the graphics an author rarely places; „Ostatnie” with
  * thumbnails; the search over every category, ranked, whose Enter or Down goes to the first hit; and the
  * tiles, „Inne” under its headings.
  */
@@ -62,7 +58,7 @@ export function createPicker(deps: PickerDeps): Picker {
   let chosen: CatalogueEntry | null = null;
   let armed = true;
   const shownKinds = (): readonly CatalogueEntry[] =>
-    showAll ? catalogue : catalogue.filter((entry) => !entry.rarelyPlaced);
+    showAll ? catalogue : catalogue.filter((entry) => !rarelyPlaced(entry));
 
   const chips = element('div', 'editor-objects__chips');
   chips.setAttribute('role', 'toolbar');
@@ -77,10 +73,11 @@ export function createPicker(deps: PickerDeps): Picker {
       category = id;
       search.input.value = '';
       const first = picker.firstOf(id);
-      if (first !== undefined && chosen?.kind.category !== id) deps.onChoose(first, false);
+      const held = chosen !== null && categoryOf(chosen) === id;
+      if (first !== undefined && !held) deps.onChoose(first, false);
       else draw();
       // The list opens on the armed kind where the category holds it, else at its top.
-      if (chosen?.kind.category === id) tiles.reveal(chosen);
+      if (held && chosen !== null) tiles.reveal(chosen);
       else tiles.top();
     });
     return { id, chip };
@@ -112,10 +109,12 @@ export function createPicker(deps: PickerDeps): Picker {
     setTip(control, entry.label);
     const image = pictureSlot();
     control.append(image);
-    const level = defaultLevel(entry);
-    void deps.sprite(entry.kind.name, level).then((drawn) => {
-      if (!thumbs.paint(image, `${entry.kind.name}:${level}`, drawn)) write(control, entry.label);
-    });
+    const picture = pictureOf(entry);
+    if (picture === null) write(control, entry.label);
+    else
+      void deps.sprite(picture.name, picture.level).then((drawn) => {
+        if (!thumbs.paint(image, `${picture.name}:${picture.level}`, drawn)) write(control, entry.label);
+      });
     control.addEventListener('click', () => {
       deps.onChoose(entry, true);
       tiles.reveal(entry);
@@ -159,11 +158,11 @@ export function createPicker(deps: PickerDeps): Picker {
         { heading: hits.byName.length > 0 ? words.fromCategories : null, entries: hits.byCategory },
       ];
     }
-    const entries = shownKinds().filter((entry) => entry.kind.category === category);
+    const entries = shownKinds().filter((entry) => categoryOf(entry) === category);
     if (category !== 'other') return [{ heading: null, entries }];
     return OTHER_GROUPS.map((group) => ({
       heading: words.groups[group],
-      entries: entries.filter((entry) => entry.group === group),
+      entries: entries.filter((entry) => entry.thing === 'landscape' && entry.group === group),
     }));
   };
   const draw = (): void => {
@@ -202,10 +201,10 @@ export function createPicker(deps: PickerDeps): Picker {
     show(next, nextArmed) {
       chosen = next;
       armed = nextArmed;
-      if (search.input.value.trim() === '' && PLACED_CATEGORIES.has(next.kind.category))
-        category = next.kind.category;
+      if (search.input.value.trim() === '' && PLACED_CATEGORIES.has(categoryOf(next)))
+        category = categoryOf(next);
       // A kind chosen out of the rarely placed ones keeps them shown.
-      if (next.rarelyPlaced) showAll = true;
+      if (rarelyPlaced(next)) showAll = true;
       draw();
     },
     remember(entry) {
@@ -214,7 +213,7 @@ export function createPicker(deps: PickerDeps): Picker {
     reveal(entry) {
       tiles.reveal(entry);
     },
-    firstOf: (id) => shownKinds().find((entry) => entry.kind.category === id),
+    firstOf: (id) => shownKinds().find((entry) => categoryOf(entry) === id),
     dispose: () => tiles.dispose(),
   };
   return picker;

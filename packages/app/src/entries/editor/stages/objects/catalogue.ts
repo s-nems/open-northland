@@ -1,9 +1,11 @@
 import { type ContentSet, fullStateBlockAreaCells } from '@open-northland/data';
 import {
+  HERD_SIZE,
   type LandscapeKind,
   landscapeKinds,
   OBJECT_CATEGORIES,
   type ObjectCategory,
+  SHOAL_FISH,
 } from '@open-northland/editor/objects';
 import { type ChestKind, systems } from '@open-northland/sim';
 import type { UiString } from '../../../../content/gui/gfx.js';
@@ -17,7 +19,11 @@ import {
 import { findOf, searchWords, textWords, wordRank } from '../../../../hud/dom/parts/name-search.js';
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
-import { chestName, resourceName } from '../../../../view/unit-controls/action-hint/nature-name.js';
+import {
+  chestName,
+  creatureName,
+  resourceName,
+} from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from './groups.js';
 import { type FamilyWords, familyLabels, familyOf, familySynonyms } from './names.js';
 
@@ -41,8 +47,9 @@ export type RockSize = 'small' | 'medium' | 'large';
 const SMALL_ROCK_CELLS = 4;
 const MEDIUM_ROCK_CELLS = 5;
 
-/** A kind the catalogue offers. */
-export interface CatalogueEntry {
+/** A landscape kind the catalogue offers. */
+export interface LandscapeEntry {
+  readonly thing: 'landscape';
   /** The kind, whose highest level a chest takes from the game's chest contents. */
   readonly kind: LandscapeKind;
   /** The tile's label: the game's name of the kind where no other kind shares it, else its family's
@@ -67,6 +74,48 @@ export interface CatalogueEntry {
   readonly search: SearchWords;
 }
 
+/** An animal species, which „Postaw” places as a herd of wild animals. */
+export interface HerdEntry {
+  readonly thing: 'herd';
+  /** The species' IR slug, which an animal unit names. */
+  readonly species: string;
+  /** The game's name of the species. */
+  readonly label: string;
+  readonly search: SearchWords;
+}
+
+/** The fish shoal, the one kind of „Ławice ryb”. */
+export interface ShoalEntry {
+  readonly thing: 'shoal';
+  readonly label: string;
+  readonly search: SearchWords;
+}
+
+/** A kind the catalogue offers: a landscape graphic, an animal species or the fish shoal. */
+export type CatalogueEntry = LandscapeEntry | HerdEntry | ShoalEntry;
+
+/** The category `entry` shows under. */
+export function categoryOf(entry: CatalogueEntry): ObjectCategory {
+  switch (entry.thing) {
+    case 'landscape':
+      return entry.kind.category;
+    case 'herd':
+      return 'animals';
+    case 'shoal':
+      return 'fish';
+  }
+}
+
+/** Whether `entry` shows only with „Pokaż wszystkie”. */
+export function rarelyPlaced(entry: CatalogueEntry): boolean {
+  return entry.thing === 'landscape' && entry.rarelyPlaced;
+}
+
+/** The landscape graphic and level `entry`'s pictures draw; null for a kind without one. */
+export function pictureOf(entry: CatalogueEntry): { readonly name: string; readonly level: number } | null {
+  return entry.thing === 'landscape' ? { name: entry.kind.name, level: defaultLevel(entry) } : null;
+}
+
 /** The words search matches an entry by, folded, in the order they rank it. */
 export interface SearchWords {
   readonly name: readonly string[];
@@ -80,10 +129,29 @@ export interface CategoryWords {
   readonly words: string;
 }
 
-/** The level a placement of `entry` takes unless the author picks another: the full-grown or full
- *  state, a chest's first contents type. */
+/** The number a placement of `entry` takes unless the author picks another: a landscape kind's
+ *  full-grown or full state or a chest's first contents type, a herd's size, a shoal's fish. */
 export function defaultLevel(entry: CatalogueEntry): number {
-  return entry.level.kind === 'chest' ? 1 : entry.kind.highest;
+  switch (entry.thing) {
+    case 'landscape':
+      return entry.level.kind === 'chest' ? 1 : entry.kind.highest;
+    case 'herd':
+      return HERD_SIZE.initial;
+    case 'shoal':
+      return SHOAL_FISH.initial;
+  }
+}
+
+/** The numbers a placement of `entry` takes: a landscape kind's levels, a herd's sizes, a shoal's fish. */
+export function levelRange(entry: CatalogueEntry): { readonly least: number; readonly most: number } {
+  switch (entry.thing) {
+    case 'landscape':
+      return { least: 1, most: entry.kind.highest };
+    case 'herd':
+      return HERD_SIZE;
+    case 'shoal':
+      return SHOAL_FISH;
+  }
 }
 
 /** The catalogue's content: the landscape rows and the joins the game reads them by. */
@@ -114,7 +182,7 @@ export function objectCatalogue(
   { ir, content, uiString }: CatalogueContent,
   words: CatalogueWords,
   locale: string,
-): readonly CatalogueEntry[] {
+): readonly LandscapeEntry[] {
   const kinds = landscapeKinds(content);
   const graphicOf = new Map<string, ContentSet['landscapeGfx'][number]>();
   for (const graphic of content.landscapeGfx) {
@@ -212,7 +280,7 @@ export function objectCatalogue(
     numbered.set(gameName, number);
     return formatMessage(words.names.numbered, { name: gameName, number });
   };
-  const entries = named.map((entry, at): CatalogueEntry => {
+  const entries = named.map((entry, at): LandscapeEntry => {
     const { kind, gameName } = entry;
     const label = labelOf(gameName, families[at] ?? null, kind.name);
     const category = words.categories[kind.category];
@@ -222,11 +290,11 @@ export function objectCatalogue(
       graphic: textWords(kind.name),
       category: textWords(`${category.label} ${category.words} ${group}`),
     };
-    return { ...entry, label, search, alike: null };
+    return { thing: 'landscape', ...entry, label, search, alike: null };
   });
   const alikeEntries = withAlikes(entries, pictureKeys(ir));
   const compare = compareLabels(locale);
-  const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(entry.kind.category);
+  const order = (entry: LandscapeEntry): number => OBJECT_CATEGORIES.indexOf(entry.kind.category);
   return alikeEntries.sort(
     (a, b) =>
       order(a) - order(b) ||
@@ -248,8 +316,8 @@ function pictureKeys(ir: ContentIr): ReadonlyMap<string, string> {
 
 /** `entries` with the kind each draws the picture of, where the first kind of a picture is another thing
  *  the game names otherwise. */
-function withAlikes(entries: readonly CatalogueEntry[], keys: ReadonlyMap<string, string>): CatalogueEntry[] {
-  const owners = new Map<string, CatalogueEntry>();
+function withAlikes(entries: readonly LandscapeEntry[], keys: ReadonlyMap<string, string>): LandscapeEntry[] {
+  const owners = new Map<string, LandscapeEntry>();
   return entries.map((entry) => {
     const key = keys.get(entry.kind.name);
     if (key === undefined) return entry;
@@ -261,6 +329,42 @@ function withAlikes(entries: readonly CatalogueEntry[], keys: ReadonlyMap<string
     const other = owner.gameName !== null && entry.gameName !== owner.gameName;
     return other ? { ...entry, alike: owner.label } : entry;
   });
+}
+
+/**
+ * The animal species of the content that live, each once as the game names it and ordered by that name,
+ * and the fish shoal: what „Zwierzęta” and „Ławice ryb” offer. A species without a living record, as the
+ * butterflies, the game draws and never simulates, so the catalogue leaves it out.
+ */
+export function unitEntries(
+  content: ContentSet,
+  words: CatalogueWords & { readonly shoal: string },
+  locale: string,
+): readonly (HerdEntry | ShoalEntry)[] {
+  const slugs = new Map(content.tribes.map((tribe) => [tribe.typeId, tribe.id]));
+  const categoryWords = (category: ObjectCategory): readonly string[] => {
+    const { label, words: everyday } = words.categories[category];
+    return textWords(`${label} ${everyday}`);
+  };
+  const herds = new Map<string, HerdEntry>();
+  for (const animal of content.animals) {
+    const species = slugs.get(animal.tribeType);
+    if (species === undefined || herds.has(species) || (animal.hitpointsAdult ?? 0) <= 0) continue;
+    const label = creatureName(content, animal.tribeType);
+    herds.set(species, {
+      thing: 'herd',
+      species,
+      label,
+      search: { name: textWords(label), graphic: textWords(species), category: categoryWords('animals') },
+    });
+  }
+  const compare = compareLabels(locale);
+  const shoal: ShoalEntry = {
+    thing: 'shoal',
+    label: words.shoal,
+    search: { name: textWords(words.shoal), graphic: [], category: categoryWords('fish') },
+  };
+  return [...[...herds.values()].sort((a, b) => compare(a.label, b.label)), shoal];
 }
 
 function rockSize(cells: number): RockSize {
@@ -282,9 +386,9 @@ const FIND_WEIGHT = 1_000_000;
 const PART_WEIGHT = 1000;
 
 /** What a search finds: the entries it finds by their names, then those only their category finds. */
-export interface CatalogueHits {
-  readonly byName: readonly CatalogueEntry[];
-  readonly byCategory: readonly CatalogueEntry[];
+export interface CatalogueHits<Entry extends CatalogueEntry = CatalogueEntry> {
+  readonly byName: readonly Entry[];
+  readonly byCategory: readonly Entry[];
 }
 
 /**
@@ -294,10 +398,13 @@ export interface CatalogueHits {
  * word's start ranks above its stem above a find inside a word, then the name above the graphic above the
  * category, then the letters shared, then the catalogue's order.
  */
-export function searchCatalogue(entries: readonly CatalogueEntry[], query: string): CatalogueHits {
+export function searchCatalogue<Entry extends CatalogueEntry>(
+  entries: readonly Entry[],
+  query: string,
+): CatalogueHits<Entry> {
   const words = objectSearchWords(query);
   const ranked: {
-    readonly entry: CatalogueEntry;
+    readonly entry: Entry;
     readonly rank: number;
     readonly at: number;
     readonly byName: boolean;

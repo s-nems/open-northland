@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { AnimalType, type ContentSet, TribeType } from '@open-northland/data';
 import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
 import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -6,13 +6,16 @@ import { testContent } from '../../../../../../sim/test/fixtures/content.js';
 import type { UiString } from '../../../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import {
-  type CatalogueEntry,
   defaultLevel,
+  type LandscapeEntry,
   objectCatalogue,
   searchCatalogue,
+  unitEntries,
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 import { goodName } from '../../../../../src/i18n/index.js';
 
+/** Animal tribes of the test's own numbering. */
+const SPECIES = { wolves: 120, bears: 121, butterflies: 122 } as const;
 const VOID = 1;
 const TREE = 4;
 const TREE_FALLING = 5;
@@ -186,11 +189,11 @@ const WORDS = {
   },
 };
 
-function entries(): readonly CatalogueEntry[] {
+function entries(): readonly LandscapeEntry[] {
   return objectCatalogue({ ...content(), uiString: strings }, WORDS, 'pl');
 }
 
-function catalogue(): ReadonlyMap<string, CatalogueEntry> {
+function catalogue(): ReadonlyMap<string, LandscapeEntry> {
   return new Map(entries().map((entry) => [entry.kind.name, entry]));
 }
 
@@ -302,5 +305,32 @@ describe('the objects catalogue', () => {
     expect(names('beech_02')).toEqual(names('beech 02'));
     expect(names('buczek')).toEqual([]);
     expect(names('lost')).toEqual([]);
+  });
+
+  it('offers each living species once by its game name, the species without a life left out, then the shoal', () => {
+    const tribe = (typeId: number, id: string) => TribeType.parse({ typeId, id });
+    const animal = (tribeType: number, name: string, hitpointsAdult: number) =>
+      AnimalType.parse({ id: `animal_${tribeType}`, name, tribeType, hitpointsAdult });
+    const set: ContentSet = {
+      ...testContent(),
+      tribes: [
+        tribe(SPECIES.wolves, 'wolves'),
+        tribe(SPECIES.bears, 'bears'),
+        tribe(SPECIES.butterflies, 'butterflies'),
+      ],
+      animals: [
+        animal(SPECIES.wolves, 'Wilk', 1000),
+        animal(SPECIES.bears, 'Niedźwiedź', 15000),
+        animal(SPECIES.bears, 'Niedźwiedź', 15000),
+        animal(SPECIES.butterflies, 'Motyl', 0),
+      ],
+    };
+    const offered = unitEntries(set, { ...WORDS, shoal: 'Ławica ryb' }, 'pl');
+    expect(offered.map((entry) => (entry.thing === 'herd' ? entry.species : entry.thing))).toEqual([
+      'bears',
+      'wolves',
+      'shoal',
+    ]);
+    expect(searchCatalogue(offered, 'animals').byCategory).toHaveLength(2);
   });
 });
