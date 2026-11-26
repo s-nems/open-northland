@@ -262,8 +262,10 @@ describe('the Odprawy tab', () => {
     expect([title(), prose()]).toEqual(['Introduction', 'Eryk przybił do brzegu.']);
     // The text reads in Polish, whose recording the narration row stands for.
     expect(book()?.querySelector('.on-voice')?.hasAttribute('inert')).toBe(true);
-    const notes = () => document.querySelector('.editor-pages__previewnotes')?.textContent ?? '';
+    const notes = () =>
+      [...document.querySelectorAll('.editor-pages__previewnotes')].map((box) => box.textContent).join(' ');
     expect(notes()).toContain('Lektor czyta tę stronę.');
+    expect(notes()).toContain('Brak tłumaczenia po angielsku: tekst stoi po polsku, tak jak zobaczy go gracz.');
     click(row('Stara strona'));
     expect(notes()).toContain('Podgląd jest przybliżony');
     click(buttonNamed('Nowa strona'));

@@ -97,12 +97,12 @@ export const texts = {
     picture: 'Bild',
     pictureSize: 'Die Seite hat ein Bild von {width} × {height} px.',
     noPicture: 'Kein Bild.',
-    pictureLater: 'Das Bild wählst du, sobald der Reiter Dateien fertig ist.',
+    pictureLater:
+      'Bild und Aufnahmen wählst du, sobald der Reiter Dateien fertig ist; dann zeigt sie auch die Vorschau.',
     voice: 'Sprecheraufnahme',
     voiceSet: 'aufgenommen',
     noVoice: 'keine Aufnahme',
-    voiceNote:
-      'Eine Aufnahme ist eine Zugabe: Ohne sie liest der Spieler einfach den Text. Aufnahmen fügst du hinzu, sobald der Reiter Dateien fertig ist.',
+    voiceNote: 'Eine Aufnahme ist eine Zugabe: Ohne sie liest der Spieler einfach den Text.',
     uses: 'Regeln, die sie zeigen',
     usesNone:
       'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Wirkung „zeige die Einleitung“.',
@@ -115,14 +115,14 @@ export const texts = {
       'Titel, Text, das erste Bild und die erste Aufnahme bleiben, das Layout wird das übliche. Kartenansichten, Farben und weitere Bilder fallen weg.',
     preview: 'So sieht sie im Missionsbuch aus',
     previewLanguage: 'Sprache der Vorschau',
+    fallbackShown: 'Keine Übersetzung {missing}: Der Text steht {shown}, so wie der Spieler ihn sieht.',
     previewJump: 'Vorschau',
     previewJumpTip: 'Zur Vorschau im Missionsbuch blättern',
-    previewNote:
-      'Eine Seite, ein Layout: Titel, Bild, Text. Fehlt eine Übersetzung, zeigt die Vorschau, was der Spieler sieht: den Text in einer anderen Sprache der Karte.',
+    previewNote: 'Das Spiel zeigt diese Seite genauso.',
     convertedPreview: 'Die Vorschau ist ungefähr: Kartenansichten zeichnet der Editor im Buch nicht.',
     emptyText: 'Die Seite hat noch keinen Text.',
-    pictureNotShown: 'Das Bild erscheint in der Vorschau, sobald der Reiter Dateien fertig ist.',
-    voiceShown: 'Ein Sprecher liest diese Seite vor. Anhören kommt mit dem Reiter Dateien.',
+    pictureNotShown: 'Die Vorschau zeichnet das Bild dieser Seite noch nicht.',
+    voiceShown: 'Ein Sprecher liest diese Seite vor.',
     empty: {
       title: 'Diese Karte hat noch keine Einleitung',
       skirmish: 'Ein Gefecht braucht keine Einleitung: Die Spieler fangen sofort an.',

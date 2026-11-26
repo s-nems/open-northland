@@ -307,12 +307,25 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
             blocks.some((block) => block.kind === 'picture'),
           );
     const texted = (read?.blocks ?? []).some((block) => block.kind === 'text' && block.style === 'body');
-    const notes = [
+    // A text written in some language of the map but not the one shown reads in another, as for a player.
+    const fallsBack = Object.values(pageTexts(row.page)).some((id) => {
+      const held = scope.strings.texts[id];
+      return held !== undefined && Object.keys(held).length > 0 && held[shown] === undefined;
+    });
+    const shownIn = read?.lang ?? main;
+    const gaps = [
       ...(row.editable && !texted ? [own.emptyText] : []),
-      row.editable ? own.previewNote : own.convertedPreview,
+      ...(fallsBack && shownIn !== shown
+        ? [
+            formatMessage(own.fallbackShown, {
+              missing: words.texts.inLanguage[shown],
+              shown: words.texts.inLanguage[shownIn],
+            }),
+          ]
+        : []),
       ...(pictured ? [own.pictureNotShown] : []),
-      ...(voiced ? [own.voiceShown] : []),
     ];
+    const notes = [row.editable ? own.previewNote : own.convertedPreview, ...(voiced ? [own.voiceShown] : [])];
     return {
       key: row.key,
       mission: localizedMapText(model.meta.title, shown) ?? '',
@@ -323,6 +336,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         beside: beside === null ? null : { language: beside, name: names[beside] },
         shown,
       },
+      gaps,
       notes,
     };
   }

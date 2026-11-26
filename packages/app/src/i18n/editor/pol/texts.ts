@@ -98,12 +98,11 @@ export const texts = {
     picture: 'Obraz',
     pictureSize: 'Strona ma obraz {width} × {height} px.',
     noPicture: 'Bez obrazu.',
-    pictureLater: 'Obraz wybierzesz, gdy powstanie zakładka Pliki.',
+    pictureLater: 'Obraz i nagrania wybierzesz, gdy powstanie zakładka Pliki; wtedy podgląd też je pokaże.',
     voice: 'Nagranie lektora',
     voiceSet: 'jest nagranie',
     noVoice: 'bez nagrania',
-    voiceNote:
-      'Nagranie jest dodatkiem: bez niego gracz po prostu czyta tekst. Nagrania dodasz, gdy powstanie zakładka Pliki.',
+    voiceNote: 'Nagranie jest dodatkiem: bez niego gracz po prostu czyta tekst.',
     uses: 'Używają jej reguły',
     usesNone:
       'Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy. Dodaj w regule skutek „pokaż odprawę”.',
@@ -116,14 +115,14 @@ export const texts = {
       'Tytuł, tekst, pierwszy obraz i nagranie zostaną, a układ będzie zwykły. Widoki mapy, kolory i dalsze obrazy znikną.',
     preview: 'Tak wygląda w księdze misji',
     previewLanguage: 'Język podglądu',
+    fallbackShown: 'Brak tłumaczenia {missing}: tekst stoi {shown}, tak jak zobaczy go gracz.',
     previewJump: 'Podgląd',
     previewJumpTip: 'Przewiń do podglądu w księdze misji',
-    previewNote:
-      'Jedna strona, jeden układ: tytuł, obraz, tekst. Gdy brakuje tłumaczenia, podgląd pokazuje to, co zobaczy gracz: tekst w innym języku mapy.',
+    previewNote: 'Gra pokaże tę stronę tak samo.',
     convertedPreview: 'Podgląd jest przybliżony: widoków mapy edytor w księdze nie rysuje.',
     emptyText: 'Strona nie ma jeszcze tekstu.',
-    pictureNotShown: 'Obraz pokaże się w podglądzie, gdy powstanie zakładka Pliki.',
-    voiceShown: 'Lektor czyta tę stronę. Odsłuch przyjdzie z zakładką Pliki.',
+    pictureNotShown: 'Podgląd nie rysuje jeszcze obrazu tej strony.',
+    voiceShown: 'Lektor czyta tę stronę.',
     empty: {
       title: 'Ta mapa nie ma jeszcze odpraw',
       skirmish: 'Potyczka nie potrzebuje odprawy: gracze zaczynają od razu.',

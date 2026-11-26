@@ -33,7 +33,9 @@ export interface PageBookView {
     readonly beside: PreviewLanguage | null;
     readonly shown: Language;
   };
-  /** What the preview cannot show, said under it. */
+  /** What the book shows otherwise than the page will look, said over it. */
+  readonly gaps: readonly string[];
+  /** What else the preview should say, under it. */
   readonly notes: readonly string[];
 }
 
@@ -68,8 +70,17 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
   const host = element('div', 'editor-pages__book');
   // The column scrolls under the wheel; the book's own wheel turns would hold it.
   host.addEventListener('wheel', (event) => event.stopPropagation(), { capture: true });
+  const gaps = element('div', 'editor-pages__previewnotes');
   const notes = element('div', 'editor-pages__previewnotes');
-  root.append(head, host, notes);
+  root.append(head, gaps, host, notes);
+  const say = (box: HTMLElement, lines: readonly string[]): void =>
+    box.replaceChildren(
+      ...lines.map((text) => {
+        const line = element('p', 'editor-note');
+        write(line, text);
+        return line;
+      }),
+    );
 
   const silent: BriefingVoicePlayer = {
     has: (voice) => view?.recorded.has(briefingVoiceKey(voice)) ?? false,
@@ -115,13 +126,8 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
         { required: { label: required.name }, beside: { label: beside?.name ?? '' } },
         shown === required.language ? 'required' : 'beside',
       );
-      notes.replaceChildren(
-        ...next.notes.map((text) => {
-          const line = element('p', 'editor-note');
-          write(line, text);
-          return line;
-        }),
-      );
+      say(gaps, next.gaps);
+      say(notes, next.notes);
       if (opened) book.open({ reading: READING, arrival: false, paused: false });
       else book.rebuild();
       for (const row of host.querySelectorAll('.on-voice')) row.setAttribute('inert', '');

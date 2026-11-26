@@ -103,12 +103,12 @@ export const texts = {
     picture: 'Picture',
     pictureSize: 'The page has a picture of {width} × {height} px.',
     noPicture: 'No picture.',
-    pictureLater: 'You will pick the picture once the Files tab is built.',
+    pictureLater:
+      'You will pick the picture and the recordings once the Files tab is built; the preview will then show them too.',
     voice: 'Narrator recording',
     voiceSet: 'recorded',
     noVoice: 'no recording',
-    voiceNote:
-      'A recording is an extra: without it the player simply reads the text. You will add recordings once the Files tab is built.',
+    voiceNote: 'A recording is an extra: without it the player simply reads the text.',
     uses: 'Rules that show it',
     usesNone:
       'No rule shows this page, so the player will not see it. Add the action "show briefing" to a rule.',
@@ -121,14 +121,14 @@ export const texts = {
       'The title, the text, the first picture and recording stay, and the layout becomes the usual one. Map views, colours and further pictures go.',
     preview: 'How it looks in the mission book',
     previewLanguage: 'Preview language',
+    fallbackShown: 'No translation {missing}: the text stands {shown}, as the player will see it.',
     previewJump: 'Preview',
     previewJumpTip: 'Scroll to the preview in the mission book',
-    previewNote:
-      'One page, one layout: title, picture, text. Where a translation is missing, the preview shows what the player sees: the text in another language of the map.',
+    previewNote: 'The game shows this page the same way.',
     convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',
     emptyText: 'The page has no text yet.',
-    pictureNotShown: 'The picture shows in the preview once the Files tab is built.',
-    voiceShown: 'A narrator reads this page. Listening comes with the Files tab.',
+    pictureNotShown: "The preview does not draw this page's picture yet.",
+    voiceShown: 'A narrator reads this page.',
     empty: {
       title: 'This map has no briefing yet',
       skirmish: 'A skirmish needs no briefing: the players start at once.',

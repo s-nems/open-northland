@@ -96,12 +96,12 @@ export const texts = {
     picture: 'Immagine',
     pictureSize: "La pagina ha un'immagine di {width} × {height} px.",
     noPicture: 'Nessuna immagine.',
-    pictureLater: "Sceglierai l'immagine quando sarà pronta la scheda File.",
+    pictureLater:
+      "Sceglierai immagine e registrazioni quando sarà pronta la scheda File; allora le mostrerà anche l'anteprima.",
     voice: 'Registrazione del narratore',
     voiceSet: 'registrata',
     noVoice: 'nessuna registrazione',
-    voiceNote:
-      'Una registrazione è un di più: senza, il giocatore legge semplicemente il testo. Aggiungerai le registrazioni quando sarà pronta la scheda File.',
+    voiceNote: 'Una registrazione è un di più: senza, il giocatore legge semplicemente il testo.',
     uses: 'Regole che la mostrano',
     usesNone:
       "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'effetto «mostra il briefing».",
@@ -114,14 +114,14 @@ export const texts = {
       "Titolo, testo, la prima immagine e la prima registrazione restano, e l'impaginazione diventa quella solita. Viste della mappa, colori e altre immagini spariscono.",
     preview: 'Così appare nel libro della missione',
     previewLanguage: "Lingua dell'anteprima",
+    fallbackShown: 'Manca la traduzione {missing}: il testo è {shown}, come lo vedrà il giocatore.',
     previewJump: 'Anteprima',
     previewJumpTip: "Scorri fino all'anteprima nel libro della missione",
-    previewNote:
-      "Una pagina, un'impaginazione: titolo, immagine, testo. Dove manca una traduzione, l'anteprima mostra ciò che vede il giocatore: il testo in un'altra lingua della mappa.",
+    previewNote: 'Il gioco mostra questa pagina allo stesso modo.',
     convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
     emptyText: 'La pagina non ha ancora un testo.',
-    pictureNotShown: "L'immagine comparirà nell'anteprima quando sarà pronta la scheda File.",
-    voiceShown: 'Un narratore legge questa pagina. Ascoltarla sarà possibile con la scheda File.',
+    pictureNotShown: "L'anteprima non disegna ancora l'immagine di questa pagina.",
+    voiceShown: 'Un narratore legge questa pagina.',
     empty: {
       title: 'Questa mappa non ha ancora un briefing',
       skirmish: 'Una schermaglia non ha bisogno di briefing: i giocatori iniziano subito.',
