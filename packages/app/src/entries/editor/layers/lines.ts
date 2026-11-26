@@ -1,4 +1,5 @@
-import type { WashMesh } from '@open-northland/render';
+import { WashMesh } from '@open-northland/render';
+import { Container } from 'pixi.js';
 
 /** A line `half` world px either side of the segment from `(x0, y0)` to `(x1, y1)` and as far past
  *  each end, as one quad, so two lines meeting at a corner close it. */
@@ -12,4 +13,57 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
   const bx = x1 + ux;
   const by = y1 + uy;
   mesh.shape.quad(ax - uy, ay + ux, bx - uy, by + ux, bx + uy, by - ux, ax + uy, ay - ux);
+}
+
+/** The dark line every two-tone line lies on. An editor design value. */
+const INK = 0x14110c;
+
+/** A two-tone line's light colour and the half widths of its two lines, in screen px. */
+export interface TwoToneStyle {
+  readonly light: number;
+  readonly lightHalfPx: number;
+  readonly inkHalfPx: number;
+}
+
+/**
+ * A light line over a wider dark one, which reads on dark forest floor and on snow alike: the outline
+ * of the hex under the cursor and of the brush. Drawn anew each time: `clear`, the segments at the
+ * view's scale, `commit`.
+ */
+export interface TwoToneLine {
+  readonly container: Container;
+  clear(): void;
+  /** A segment in world px, as wide on screen at `scale` as the style says. */
+  segment(x0: number, y0: number, x1: number, y1: number, scale: number): void;
+  commit(): void;
+  dispose(): void;
+}
+
+export function createTwoToneLine(style: TwoToneStyle): TwoToneLine {
+  const ink = new WashMesh();
+  const light = new WashMesh();
+  ink.host.tint = INK;
+  light.host.tint = style.light;
+  const container = new Container();
+  container.addChild(ink.host, light.host);
+  return {
+    container,
+    clear() {
+      ink.shape.clear();
+      light.shape.clear();
+    },
+    segment(x0, y0, x1, y1, scale) {
+      lineQuad(ink, x0, y0, x1, y1, style.inkHalfPx / scale);
+      lineQuad(light, x0, y0, x1, y1, style.lightHalfPx / scale);
+    },
+    commit() {
+      ink.commit();
+      light.commit();
+    },
+    dispose() {
+      ink.destroy();
+      light.destroy();
+      container.destroy({ children: true });
+    },
+  };
 }

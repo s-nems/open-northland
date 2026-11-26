@@ -1,17 +1,15 @@
 import type { Brush } from '@open-northland/editor/terrain';
-import { WashMesh } from '@open-northland/render';
-import { Container } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
-import { lineQuad } from '../../layers/lines.js';
+import { createTwoToneLine } from '../../layers/lines.js';
 import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
 import type { Vertex } from './path.js';
 
-/** The brush's outline, in screen px: a light line over a dark one, as the mockup draws it. Editor
- *  design values. */
-const INK = 0x14110c;
-const LIGHT = 0xfff6de;
-const INK_HALF_PX = 1.5;
-const LIGHT_HALF_PX = 0.75;
+/** The brush's outline, in screen px: a light line 2 px wide in a dark halo. Editor design values. */
+const BRUSH_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
+/** How often the lifts round the outline are evened with their neighbours, so a cliff or the map's
+ *  edge bends the line and never spikes it. An editor design value. */
+const LIFT_SMOOTHING_PASSES = 3;
 /** The outline runs this far outside the outermost vertices, in cells: half the way to the next. */
 const MARGIN_CELLS = 0.5;
 /** The corners a circle's outline is drawn with. */
@@ -60,15 +58,12 @@ function cornersOf({ size, shape }: Brush): readonly (readonly [number, number])
  * corner lifted as the ground lifts the vertex nearest it.
  */
 export function createBrushOutline(cells: CellGrid): BrushOutline {
-  const ink = new WashMesh();
-  const light = new WashMesh();
-  ink.host.tint = INK;
-  light.host.tint = LIGHT;
-  const container = new Container();
-  container.addChild(ink.host, light.host);
+  const line = createTwoToneLine(BRUSH_LINE);
   let cornersFor: Brush | null = null;
   let corners: readonly (readonly [number, number])[] = [];
   let points = new Float32Array(0);
+  let lifts = new Float32Array(0);
+  let evened = new Float32Array(0);
   let shown: { readonly at: Vertex; readonly brush: Brush } | null = null;
   let scale = 1;
   /** Writes the corners of `brush` round `at` into `points`, in world px. */
@@ -77,36 +72,49 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
       cornersFor = brush;
       corners = cornersOf(brush);
       points = new Float32Array(2 * corners.length);
+      lifts = new Float32Array(corners.length);
+      evened = new Float32Array(corners.length);
     }
+    const count = corners.length;
     const centre = 2 * at.column + (at.row & 1);
     for (const [corner, [east, south]] of corners.entries()) {
       const halves = centre + 2 * east;
       const row = Math.min(cells.height - 1, Math.max(0, Math.round(at.row + south)));
       const column = Math.min(cells.width - 1, Math.max(0, Math.round((halves - (row & 1)) / 2)));
       points[2 * corner] = halves * NODE_STEP_X;
-      points[2 * corner + 1] = (at.row + south) * 2 * NODE_STEP_Y - cells.liftAt(column, row);
+      points[2 * corner + 1] = (at.row + south) * 2 * NODE_STEP_Y;
+      lifts[corner] = cells.liftAt(column, row);
     }
+    for (let pass = 0; pass < LIFT_SMOOTHING_PASSES; pass++) {
+      for (let corner = 0; corner < count; corner++) {
+        const before = lifts[(corner + count - 1) % count] ?? 0;
+        const after = lifts[(corner + 1) % count] ?? 0;
+        evened[corner] = (before + 2 * (lifts[corner] ?? 0) + after) / 4;
+      }
+      [lifts, evened] = [evened, lifts];
+    }
+    for (let corner = 0; corner < count; corner++)
+      points[2 * corner + 1] = (points[2 * corner + 1] ?? 0) - (lifts[corner] ?? 0);
   };
   const draw = (): void => {
-    ink.shape.clear();
-    light.shape.clear();
+    line.clear();
     if (shown !== null) {
       place(shown.at, shown.brush);
       for (let corner = 0; corner < corners.length; corner++) {
         const next = (corner + 1) % corners.length;
-        const x0 = points[2 * corner] ?? 0;
-        const y0 = points[2 * corner + 1] ?? 0;
-        const x1 = points[2 * next] ?? 0;
-        const y1 = points[2 * next + 1] ?? 0;
-        lineQuad(ink, x0, y0, x1, y1, INK_HALF_PX / scale);
-        lineQuad(light, x0, y0, x1, y1, LIGHT_HALF_PX / scale);
+        line.segment(
+          points[2 * corner] ?? 0,
+          points[2 * corner + 1] ?? 0,
+          points[2 * next] ?? 0,
+          points[2 * next + 1] ?? 0,
+          scale,
+        );
       }
     }
-    ink.commit();
-    light.commit();
+    line.commit();
   };
   return {
-    container,
+    container: line.container,
     show(at, brush) {
       shown = at === null ? null : { at, brush };
       draw();
@@ -117,10 +125,6 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
       draw();
     },
     groundDrawn: draw,
-    dispose() {
-      ink.destroy();
-      light.destroy();
-      container.destroy({ children: true });
-    },
+    dispose: () => line.dispose(),
   };
 }
