@@ -22,7 +22,6 @@ import {
   replaceConvertedPage,
   setPagePicture,
   setPageVoice,
-  type TextEdit,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { TEXTS_CONTENT, textsFixture } from '../fixtures/texts.js';
@@ -226,12 +225,6 @@ describe('replacing a converted page with an editor page', () => {
 
 /** The blocks of an editor page; none for a converted or missing one. */
 const blocks = (page: Page | undefined) => (page !== undefined && 'layout' in page ? page.layout : []);
-
-/** An edit the model made, for a page it holds. */
-function made(edit: TextEdit | null): TextEdit {
-  if (edit === null) throw new Error('no editor page');
-  return edit;
-}
 
 describe('a page`s picture and recordings', () => {
   it('writes the one layout, each change one undo step named after the file, and the map loads', () => {
