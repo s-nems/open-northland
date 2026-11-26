@@ -29,6 +29,7 @@ import { createUploadConverter } from '../uploads/convert.js';
 import type { HexNames } from '../view/hex-names.js';
 import { createArmedMap } from './armed.js';
 import { createShellFrame } from './frame.js';
+import { createGameSoundPlayer } from './game-sound.js';
 import { fillHelp, menuButton } from './help.js';
 import { hexLineText } from './hex-line.js';
 import { handleShellKey, type ShellKeyActions, watchFieldTyping } from './keys.js';
@@ -139,6 +140,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     deps.elevation,
   );
   deps.renderer.addViewMarks(marks.container);
+  // One player of the game's sounds for every stage, so one sound plays at a time.
+  const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
+  const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
   /** The trail `label` leaves on Teksty i pliki back to Reguły, where `back` gives the keyboard back. */
   const trailToRules = (label: string, back: () => void): void => {
     const run = (): void => {
@@ -169,6 +173,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       trailToRules(words.rules.opened.objectives, back);
     },
     scale: () => root.currentScale(),
+    sounds,
     map: {
       show: (shown) => marks.show(shown),
       preview: (mark) => marks.preview(mark),
@@ -204,6 +209,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
+    sounds,
   });
   /** Bring the nodes of `box` wholly into view, zooming out as far as the view's range allows when they
    *  do not fit, and centred on them when they did not show whole. */
@@ -353,6 +359,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     // A pick waits for a click of the stage that armed it.
     if (next !== stage) armed.cancel();
     if (next !== 'texts') texts.left();
+    if (next !== 'rules') rules.left();
     stage = next;
     showMarks();
     frame.setStage(next);
@@ -479,6 +486,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       check.dispose();
       rules.dispose();
       texts.dispose();
+      sounds.dispose();
       armed.dispose();
       minimap.dispose();
       viewBar.dispose();

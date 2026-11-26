@@ -158,7 +158,8 @@ export const texts = {
     metaJoiner: ' · ',
     counter: '{count} / {max}',
     musicNamed: '{number}：{name}',
-    musicListenLater: '试听乐曲的功能以后提供。',
+    musicNoPiece: '请先选择一首乐曲。',
+    musicNoSegment: '游戏中这个编号没有可试听的乐曲。',
     clipped: '文本超出了地图在此处能容纳的长度，已被截短。',
   },
   files: {

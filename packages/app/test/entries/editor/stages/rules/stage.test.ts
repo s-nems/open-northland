@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { createRulesStage } from '../../../../../src/entries/editor/stages/rules/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { testSoundPlayer } from '../../../../support/game-sounds.js';
 import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 import {
   buttonNamed,
@@ -66,6 +67,7 @@ describe('the Rules stage', () => {
       openPage: () => {},
       openText: () => {},
       map: fakeMap(),
+      sounds: testSoundPlayer(),
     });
     expect(stage.element.textContent).toContain(words.rules.list.unavailable);
     expect(stage.element.querySelector('.editor-rules__row')).toBeNull();

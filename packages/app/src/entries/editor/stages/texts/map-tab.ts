@@ -1,4 +1,3 @@
-import { MUSIC_VARIANTS } from '@open-northland/audio';
 import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import { MAX_AUTHOR_CHARS, type MetaDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
@@ -12,6 +11,7 @@ import {
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../i18n/index.js';
+import { createPreviewButtons, type GameSoundPlayer, musicStem } from '../../shell/game-sound.js';
 import { hasHiddenCharacters, shownMapText } from '../../shell/map-text.js';
 import { createFieldPair, showValue, textField } from './field-pair.js';
 import type { RowContext } from './row-words.js';
@@ -23,21 +23,6 @@ export const OFFERED_DESCRIPTION_CHARS = 240;
 const DESCRIPTION_ROWS = 5;
 /** The music select's choice of no piece. */
 const NO_MUSIC = 'none';
-
-/** The name the content gives a music piece, the stem of its first segment; null for a piece with no
- *  segment: no music, the culture mission and the jingles. */
-function musicStem(piece: number): string | null {
-  const variants = MUSIC_VARIANTS[piece];
-  if (variants === undefined) return null;
-  switch (variants.family) {
-    case 'theme':
-      return variants.stems.neutral;
-    case 'mission':
-      return variants.stems.standard;
-    case 'attack':
-      return variants.stem;
-  }
-}
 
 /** A text of the tab that has translations. */
 export type MapTabText = 'title' | 'description';
@@ -75,19 +60,28 @@ export interface MapTab {
   show(view: MapTabView): void;
   /** Put the keyboard on a text's field in `language`. */
   focus(field: MapTabText, language: Language): void;
+  dispose(): void;
+}
+
+/** The game's sounds as the tab plays its music piece: the player and the words of its button. */
+export interface MapTabSounds {
+  readonly player: GameSoundPlayer;
+  readonly words: EditorMessages['shell']['preview'];
 }
 
 /**
  * The tab „Mapa” (UI.md "Tab „Mapa”"): the map's kind, its name and description with their
  * translations, its picture, author and music, and beside them the card „Tak zobaczy ją gracz”. A
  * field commits when it is left; a field that holds the keyboard keeps what the author typed while the
- * rest follows the map. A skirmish shows only name, description and picture and folds the rest.
+ * rest follows the map. A skirmish shows only name, description and picture and folds the rest. The
+ * chosen music piece plays from its button, and stops once another piece is chosen.
  */
 export function createMapTab(
   words: EditorMessages['texts'],
   names: Readonly<Record<Language, string>>,
   events: MapTabEvents,
   pictureSlot: HTMLElement,
+  sounds: MapTabSounds,
 ): MapTab {
   const map = words.map;
   const root = element('div', 'editor-texts__scrollbox editor-texts__map');
@@ -144,18 +138,18 @@ export function createMapTab(
   authorField.append(authorCaption, author, authorCounter);
 
   type MusicChoice = typeof NO_MUSIC | `${number}`;
+  const pieceName = (piece: number): string => {
+    const stem = musicStem(piece);
+    return stem === null
+      ? formatMessage(map.musicPiece, { number: piece })
+      : formatMessage(map.musicNamed, { number: piece, name: stem });
+  };
   const musicEntries: DropdownChoice<MusicChoice>[] = [
     { id: NO_MUSIC, label: map.musicNone },
-    ...Array.from({ length: MUSIC_TYPE_LIMIT }, (_, piece) => {
-      const stem = musicStem(piece);
-      return {
-        id: `${piece}` as const,
-        label:
-          stem === null
-            ? formatMessage(map.musicPiece, { number: piece })
-            : formatMessage(map.musicNamed, { number: piece, name: stem }),
-      };
-    }),
+    ...Array.from({ length: MUSIC_TYPE_LIMIT }, (_, piece) => ({
+      id: `${piece}` as const,
+      label: pieceName(piece),
+    })),
   ];
   const music: DropdownHandle<MusicChoice> = dropdownControl({
     label: map.music,
@@ -165,10 +159,17 @@ export function createMapTab(
     onPick: (id) => events.music(id === NO_MUSIC ? null : Number(id)),
   });
   music.root.classList.add('on-res-field');
+  const musicFailed = element('p', 'editor-note');
+  const previews = createPreviewButtons(sounds.player, sounds.words, musicFailed);
+  const listen = previews.button();
+  const musicLine = element('span', 'editor-texts__musicline');
+  musicLine.append(music.root, listen.element);
   const musicField = element('div', 'editor-texts__single editor-texts__music');
   const musicCaption = element('span', 'editor-texts__caption');
   write(musicCaption, map.music);
-  musicField.append(musicCaption, music.root, note(map.musicListenLater));
+  musicField.append(musicCaption, musicLine, musicFailed);
+  /** The piece the button plays, which stops once the map holds another one. */
+  let listened: number | null = null;
 
   const more = element('div', 'editor-texts__more');
   more.append(authorField, musicField);
@@ -236,6 +237,17 @@ export function createMapTab(
       });
       showValue(author, view.author);
       music.setActive(view.music === null ? NO_MUSIC : `${view.music}`);
+      if (view.music !== listened) sounds.player.stop();
+      listened = view.music;
+      listen.show(
+        view.music === null
+          ? { sound: null, name: map.musicNone, silent: map.musicNoPiece }
+          : {
+              sound: { kind: 'music', piece: view.music },
+              name: pieceName(view.music),
+              silent: map.musicNoSegment,
+            },
+      );
       // A skirmish needs nothing more than name, description and picture: the rest folds away.
       const skirmish = view.kind === 'skirmish';
       setHidden(enough, !skirmish);
@@ -252,6 +264,7 @@ export function createMapTab(
     focus(field, target) {
       (field === 'title' ? name : description).focus(target);
     },
+    dispose: () => previews.dispose(),
   };
 }
 

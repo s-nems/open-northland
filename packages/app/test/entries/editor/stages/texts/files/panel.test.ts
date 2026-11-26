@@ -7,6 +7,7 @@ import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js
 import { createTextsStage } from '../../../../../../src/entries/editor/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../../../src/entries/editor/uploads/convert.js';
 import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
+import { testSoundPlayer } from '../../../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../../../support/rules-stage.js';
 import {
   choose as chooseFile,
@@ -42,6 +43,7 @@ async function open(): Promise<Opened> {
     openInRules: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
+    sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);
   return { model, history, toasts, answers };

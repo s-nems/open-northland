@@ -12,13 +12,15 @@ const SEARCH_FROM = 9;
 const SHOWN_MOST = 200;
 
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
- *  the slot holds it now. */
+ *  the slot holds it now; `beside` makes a control of its own after the entry, as a sound's play
+ *  button, drawn with the entry. */
 export interface ChoiceEntry {
   readonly label: string;
   readonly detail?: string;
   readonly swatch?: string;
   readonly chosen: boolean;
   readonly pick: () => void;
+  readonly beside?: () => HTMLElement;
 }
 
 export interface ChoiceListWords {
@@ -79,6 +81,10 @@ export function choiceList(
       row.append(detail);
     }
     row.addEventListener('click', entry.pick);
+    if (entry.beside !== undefined) {
+      item.classList.add('editor-choices__paired');
+      item.append(entry.beside());
+    }
     return { item, row };
   };
 

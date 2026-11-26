@@ -44,6 +44,7 @@ export const slots = {
   pair: { campaign: '戰役', mission: '地圖' },
   sizes: '大小 0 到 {largest}',
   soundId: '編號 {id}',
+  soundSilent: '遊戲中這個音效沒有聲音：資料沒有給它錄音。',
   textNote: '翻譯在「文字與檔案」階段中新增。',
   presets: '現成組合',
   timeNote: '分鐘和秒，例如 10:00。只寫秒數（600）也可以。0 表示立即，在下一次檢查規則時。',

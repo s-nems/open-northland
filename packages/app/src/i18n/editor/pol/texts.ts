@@ -176,7 +176,8 @@ export const texts = {
     metaJoiner: ' · ',
     counter: '{count} / {max}',
     musicNamed: '{number}: {name}',
-    musicListenLater: 'Odsłuch utworów przyjdzie później.',
+    musicNoPiece: 'Najpierw wybierz utwór.',
+    musicNoSegment: 'Pod tym numerem gra nie ma utworu do odsłuchania.',
     clipped: 'Tekst był dłuższy, niż mapa tu mieści, więc go skrócono.',
   },
   files: {

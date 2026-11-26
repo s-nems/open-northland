@@ -3,6 +3,12 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Karteneditor',
   noFreeId: 'Die Nummern dieser Art sind auf der Karte aufgebraucht: Neues lässt sich nicht hinzufügen.',
+  preview: {
+    play: 'Abspielen: {name}',
+    stop: 'Anhalten: {name}',
+    failed:
+      '„{name}“ ließ sich nicht abspielen: Den Spieldaten fehlt diese Aufnahme, oder sie ließ sich nicht laden.',
+  },
   underConstruction: 'Der Editor ist noch im Bau. Hier lässt sich noch keine Karte ändern.',
   firstScreen:
     'Hier erscheint der erste Bildschirm: eine leere Karte oder die Kopie einer Karte aus dem Spiel.',

@@ -177,7 +177,8 @@ export const texts = {
     metaJoiner: ' · ',
     counter: '{count} / {max}',
     musicNamed: '{number}: {name}',
-    musicListenLater: 'Прослушивание мелодий появится позже.',
+    musicNoPiece: 'Сначала выберите мелодию.',
+    musicNoSegment: 'Под этим номером в игре нет мелодии для прослушивания.',
     clipped: 'Текст был длиннее, чем здесь помещается в карте, и был сокращён.',
   },
   files: {

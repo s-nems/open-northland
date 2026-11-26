@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { textsFixture } from '../../../../../../editor/test/fixtures/texts.js';
 import { createTextsStage } from '../../../../../src/entries/editor/stages/texts/stage.js';
 import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+import { musicTrack, stubMedia, testSoundPlayer } from '../../../../support/game-sounds.js';
 import {
   buttonNamed,
   click,
@@ -68,6 +69,7 @@ describe('the Texts stage', () => {
       openInRules: () => {},
       toast: () => {},
       uploads: NO_UPLOADS,
+      sounds: testSoundPlayer(),
     });
     expect(stage.element.textContent).toContain(words.texts.unavailable);
   });
@@ -341,6 +343,57 @@ describe('the „Mapa” tab', () => {
       ) as Element,
     );
     expect([model.meta.listing.music, history.nextUndo?.name.key]).toEqual([10, 'texts.steps.music']);
+  });
+
+  it('plays the chosen music piece from its button, and stops it for another piece, a tab or a stage', async () => {
+    const media = stubMedia();
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
+    proto.showPopover = () => {};
+    proto.hidePopover = () => {};
+    onTestFinished(() => {
+      delete proto.showPopover;
+      delete proto.hidePopover;
+    });
+    const { map } = textsFixture();
+    const tracks = {
+      mission_viking1_standard: musicTrack('mission_viking1_standard.ogg'),
+      theme_viking_neutral: musicTrack('theme_viking_neutral.ogg'),
+    };
+    const { stage, words } = await openTextsStage(map, NO_UPLOADS, testSoundPlayer([], tracks));
+    const listen = () => document.querySelector<HTMLButtonElement>('.editor-texts__music .editor-preview');
+    // The music manifest answers, then the play.
+    const played = () => new Promise((resolve) => setTimeout(resolve));
+    const choose = (piece: string) => {
+      click(document.querySelector('.editor-texts__music button') as Element);
+      click(
+        [...document.querySelectorAll('[role="option"]')].find((option) =>
+          option.textContent?.startsWith(piece),
+        ) as Element,
+      );
+    };
+    click(tabNamed('Mapa'));
+    expect([listen()?.getAttribute('aria-disabled'), listen()?.dataset.tip]).toEqual([
+      'true',
+      words.texts.map.musicNoPiece,
+    ]);
+    choose('utwór 1');
+    expect(listen()?.dataset.tip).toBe(words.texts.map.musicNoSegment);
+    choose('10:');
+    click(listen() as HTMLButtonElement);
+    await played();
+    expect(media.playing()?.getAttribute('src')).toMatch(/mission_viking1_standard\.ogg$/);
+    choose('2:');
+    expect(media.playing()).toBeNull();
+    click(listen() as HTMLButtonElement);
+    await played();
+    expect(media.playing()?.getAttribute('src')).toMatch(/theme_viking_neutral\.ogg$/);
+    click(tabNamed('Teksty reguł'));
+    expect(media.playing()).toBeNull();
+    click(tabNamed('Mapa'));
+    click(listen() as HTMLButtonElement);
+    await played();
+    stage.left();
+    expect(media.playing()).toBeNull();
   });
 
   it('folds author and music away on a skirmish', async () => {

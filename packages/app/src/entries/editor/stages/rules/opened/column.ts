@@ -29,6 +29,7 @@ import {
 } from '../../../../../i18n/index.js';
 import { nodeBounds } from '../../../../../view/picking.js';
 import { rowSentence } from '../../../check/list.js';
+import type { GameSoundPlayer } from '../../../shell/game-sound.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
@@ -84,6 +85,8 @@ export interface RuleColumnDeps {
   readonly marks: RuleMarks;
   /** The visible box of the column, which a slot's popover keeps inside. */
   readonly area: () => HTMLElement;
+  /** The player a sound slot's list plays its entries through. */
+  readonly sounds: GameSoundPlayer;
 }
 
 /** The right column of the Reguły stage: the opened rule, or what opens there while none is. */
@@ -144,6 +147,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     marks: deps.marks,
     nodes: nodeBounds(model.main.terrain),
     area: deps.area,
+    sounds: deps.sounds,
   });
   const editor = createRuleEditor({
     words,

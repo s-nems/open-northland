@@ -28,6 +28,7 @@ import { searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import type { EditorDialog } from '../../shell/dialog.js';
+import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -75,6 +76,8 @@ export interface TextsStageDeps {
   readonly toast: (text: string, action?: ToastAction) => void;
   /** Converts the files the author uploads; the stage stops it when it goes. */
   readonly uploads: UploadConverter;
+  /** The player of the game's sounds, which the music piece plays through. */
+  readonly sounds: GameSoundPlayer;
 }
 
 /** What else of the Rules stage a text belongs to: a people group's name, an add-on's text. */
@@ -98,7 +101,7 @@ export interface TextsStage {
   /** An undo or redo of a step of this stage just changed the map: a page it changed opens in
    *  „Odprawy”. */
   travelled(): void;
-  /** Another stage opened: no recording plays on out of view. */
+  /** Another stage opened: no recording or music plays on out of view. */
   left(): void;
   /** Open page `page` of the main map in „Odprawy”, the keyboard on its title in the required
    *  language. */
@@ -308,6 +311,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       },
     },
     files.slot,
+    { player: deps.sounds, words: words.shell.preview },
   );
   panels.map.append(mapTab.element);
 
@@ -573,7 +577,10 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
   }
 
   function render(): void {
-    if (tab !== drawnTab) files.silence();
+    if (tab !== drawnTab) {
+      files.silence();
+      deps.sounds.stop();
+    }
     drawnTab = tab;
     const others = optional();
     if (beside !== null && !others.includes(beside)) beside = null;
@@ -649,7 +656,10 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       else pages.returned();
       left = null;
     },
-    left: () => files.silence(),
+    left() {
+      files.silence();
+      deps.sounds.stop();
+    },
     travelled() {
       files.travelled();
       const change = pages.changed();
@@ -680,6 +690,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       tableView.dispose();
       pages.dispose();
       files.dispose();
+      mapTab.dispose();
     },
   };
 }

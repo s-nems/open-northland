@@ -207,6 +207,12 @@
 .on-hud .editor-texts__music .on-res-select-list {
   max-height: 300px;
 }
+/* The music select and the button that plays the chosen piece, side by side. */
+.on-hud .editor-texts__musicline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .on-hud .editor-texts__hiddennote {
   grid-column: 1 / -1;
 }

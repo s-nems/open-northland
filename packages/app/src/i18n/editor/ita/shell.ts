@@ -3,6 +3,12 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Editor di mappe',
   noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
+  preview: {
+    play: 'Riproduci: {name}',
+    stop: 'Ferma: {name}',
+    failed:
+      'Impossibile riprodurre «{name}»: i dati del gioco non hanno questa registrazione o non è stato possibile caricarla.',
+  },
   underConstruction: "L'editor è ancora in costruzione. Per ora qui non si modifica nessuna mappa.",
   firstScreen: 'Qui comparirà la prima schermata: una mappa vuota o la copia di una mappa del gioco.',
   mapUnavailable: 'Impossibile aprire la mappa «{map}».',

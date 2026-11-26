@@ -2,6 +2,11 @@ export const shell = {
   title: 'Map editor',
   /** A new thing found no id of its kind left, as a hostile map can leave none. */
   noFreeId: "The map's numbers for this kind ran out: nothing new can be added.",
+  preview: {
+    play: 'Play: {name}',
+    stop: 'Stop: {name}',
+    failed: 'Could not play "{name}": the game data lacks this recording or it could not be loaded.',
+  },
   underConstruction: 'The editor is still being built. You cannot change maps here yet.',
   firstScreen: 'The first screen will appear here: a blank map or a copy of a game map.',
   mapUnavailable: 'The map "{map}" could not be opened.',

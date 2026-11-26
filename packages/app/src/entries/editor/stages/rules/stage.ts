@@ -30,6 +30,7 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
+import type { GameSoundPlayer } from '../../shell/game-sound.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -98,6 +99,8 @@ export interface RulesStageDeps {
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */
   readonly map: RulesMap;
+  /** The player of the game's sounds, which a sound slot's list plays through. */
+  readonly sounds: GameSoundPlayer;
 }
 
 /** The Reguły stage. */
@@ -120,6 +123,8 @@ export interface RulesStage {
   openAddon(addon: Addon): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
+  /** Another stage opened: no sound plays on out of view. */
+  left(): void;
   dispose(): void;
 }
 
@@ -143,6 +148,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       openGroup: () => {},
       openAddon: () => {},
       openPopover: () => undefined,
+      left: () => {},
       dispose: () => {},
     };
   }
@@ -214,6 +220,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     map,
     marks,
     area: () => right,
+    sounds: deps.sounds,
     commit,
     commitText,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
@@ -776,6 +783,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (filterPopover.open) return filterPopover;
       return bulk.openPopover();
     },
+    left: () => deps.sounds.stop(),
     dispose() {
       opened.dispose();
       unlisten();

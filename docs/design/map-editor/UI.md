@@ -948,7 +948,9 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   potem wysłać tych ludzi dalej albo sprawdzić, czy żyją.” Page lists offer „Nowa
   strona odprawy” (opens Teksty i pliki with a trail back). A range is drawn on the map while typed.
   A sound list shows the sound bank's own English names („Magic Horn”), which have no translation,
-  each with a play button (RULES.md section 4).
+  each with a play button (RULES.md section 4) that plays a clip of the group the game binds to the id;
+  a group the data leaves silent has its button unavailable with the reason. One sound plays at a time
+  and stops when the popover closes or the stage is left.
   A required empty slot is a gold dashed box; an optional part is a quiet „+ plemię” chip.
 - One interval per repeating rule. When the rule has a time condition („co 10 min”), that line is the
   interval, written as the first line of Warunki, and no pause exists. Otherwise the pause is the last
@@ -1076,7 +1078,11 @@ the first source language with texts for a converted one; the mockup shows Polis
 - „Autor (nazwa, którą zobaczą gracze)”: free text, 1 to 64 characters (FORMAT.md "Meta document"),
   no account or e-mail.
 - „Muzyka”: the map's music piece, stored as `listing.music` (FORMAT.md "Meta document"), 0 to 38 or
-  none. The game names no piece, so the select lists numbers. The player's own settings „Muzyka”
+  none. The game gives a piece no name, so the select lists `{number}: {name}` with the stem of the
+  piece's first segment as the content names it („10: mission_viking1_standard”), and „utwór {number}”
+  for a number without a segment. A play button beside the select plays the chosen piece's rendered
+  track; it stops when another piece is chosen, another tab opens or the stage is left, and a piece
+  the content holds no track of says so on a line under the select. The player's own settings „Muzyka”
   (Mapa, Nacja) and „Pogoda” are not map settings and do not appear here; the map's weather is its
   weather areas (FORMAT.md `start.weather`), drawn with Teren's „Obszar pogody”, and rules.
 - On a Potyczka only name, description and picture show, followed by „Potyczka nie potrzebuje więcej.”;

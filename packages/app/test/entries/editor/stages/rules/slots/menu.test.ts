@@ -2,10 +2,12 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
+import { stubMedia } from '../../../../../support/game-sounds.js';
 import {
   buttonNamed,
   click,
   key,
+  NO_CHOICES,
   openRulesStage,
   ruleRow,
   rulesOf,
@@ -248,5 +250,43 @@ describe('a slot of the opened rule', () => {
     field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
     expect(menu()).toBeNull();
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 120 });
+  });
+
+  it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
+    const media = stubMedia();
+    const sounds = [
+      { id: 56, name: 'Magic Horn', clips: ['static/horn.wav'] },
+      { id: 58, name: 'Quiet', clips: [] },
+    ];
+    const { stage, words, model } = await openRulesStage(
+      withActions({ op: 'PlaySound', sound: 56, point: 'p1' }),
+      {
+        ...NO_CHOICES,
+        sounds,
+      },
+    );
+    const play = (name: string) => {
+      const found = entry(name).parentElement?.querySelector<HTMLButtonElement>('.editor-preview');
+      if (found === null || found === undefined) throw new Error(`no play button of ${name}`);
+      return found;
+    };
+    click(ruleRow(1));
+    click(control('actions:3:slot:sound'));
+    expect(play('Quiet').getAttribute('aria-disabled')).toBe('true');
+    expect(play('Quiet').dataset.tip).toBe(words.rules.slots.soundSilent);
+    click(play('Magic Horn'));
+    expect(media.playing()?.getAttribute('src')).toMatch(/horn\.flac$/);
+    expect(play('Magic Horn').getAttribute('aria-label')).toBe('Zatrzymaj: Magic Horn');
+    stage.openPopover()?.close();
+    expect(media.playing()).toBeNull();
+    click(control('actions:3:slot:sound'));
+    click(play('Magic Horn'));
+    stage.left();
+    expect(media.playing()).toBeNull();
+    click(play('Magic Horn'));
+    // Picking an entry closes the popover, and the sound with it.
+    click(entry('Quiet'));
+    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ sound: 58 });
+    expect(media.playing()).toBeNull();
   });
 });

@@ -822,3 +822,9 @@
 .on-hud .editor-view[data-armed] {
   box-shadow: inset 0 0 0 3px var(--active);
 }
+/* A play button of a game sound: a medallion of the list's row height. */
+.on-hud .editor-preview {
+  flex: none;
+  width: var(--editor-min-target);
+  height: var(--editor-min-target);
+}

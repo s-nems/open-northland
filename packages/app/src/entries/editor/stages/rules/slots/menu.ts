@@ -24,6 +24,11 @@ import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { bcp47Tag } from '../../../../../i18n/index.js';
 import type { NodeGrid } from '../../../layers/range.js';
+import {
+  createPreviewButtons,
+  type GameSoundPlayer,
+  type PreviewButtons,
+} from '../../../shell/game-sound.js';
 import { createPopover, type Popover } from '../../../shell/popover.js';
 import type { ContentChoices } from '../addons/choices.js';
 import type { GuardedMap, RuleMarks } from '../map-marks.js';
@@ -68,6 +73,8 @@ export interface SlotMenuDeps {
   readonly nodes: NodeGrid;
   /** The visible box a slot's popover keeps inside: the scrolled column of the opened rule. */
   readonly area: () => HTMLElement;
+  /** The player a sound's list plays its entries through. */
+  readonly sounds: GameSoundPlayer;
 }
 
 /** The popovers of the opened rule's slots, one open at a time. */
@@ -106,12 +113,21 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     // The line stands in the list it was read from.
     return { list: target.list, line } as SlotLine;
   };
+  /** The play buttons of the open sound list, whose sound stops when the popover goes. */
+  let previews: PreviewButtons | null = null;
+  const silence = (): void => {
+    if (previews === null) return;
+    previews.dispose();
+    previews = null;
+    deps.sounds.stop();
+  };
   const closeMenu = (): void => {
     // A popover the author is leaving hands the keyboard back to nobody.
     if (!leaving) popover?.close();
     popover?.dispose();
     popover = null;
     pending = null;
+    silence();
   };
   /** Commit the edit `change` makes of the target's line as it is now, then give the slot the keyboard
    *  unless the author is leaving for another control. */
@@ -189,20 +205,38 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     return true;
   }
 
-  /** The list of a list kind, its chosen entry the one the slot holds. */
-  const listOf = (editing: SlotEditing, entries: readonly SlotChoice[]): HTMLElement => {
+  /** The list of a list kind, its chosen entry the one the slot holds; a sound's entries each with a
+   *  play button and, under the list, the line that says a sound could not play. */
+  const listOf = (editing: SlotEditing, entries: readonly SlotChoice[], pick: SlotPick): HTMLElement[] => {
     const { slot, value, target } = editing;
     const holds = (entry: SlotChoice): boolean =>
       entry.value === value &&
       Object.entries(entry.with ?? {}).every(([field, held]) => storedIn(slot.line, field) === held);
-    const items: ChoiceEntry[] = entries.map((entry) => ({
-      label: entry.label,
-      ...(entry.detail === undefined ? {} : { detail: entry.detail }),
-      ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
-      chosen: holds(entry),
-      pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
-    }));
-    return choiceList(items, slots, target.noun);
+    const failed = element('p', 'editor-note');
+    const played =
+      pick.kind === 'sound' ? createPreviewButtons(deps.sounds, words.shell.preview, failed) : null;
+    previews = played;
+    const items: ChoiceEntry[] = entries.map((entry) => {
+      const { value: id } = entry;
+      return {
+        label: entry.label,
+        ...(entry.detail === undefined ? {} : { detail: entry.detail }),
+        ...(entry.swatch === undefined ? {} : { swatch: entry.swatch }),
+        chosen: holds(entry),
+        pick: () => editing.put({ [target.field]: entry.value, ...entry.with }),
+        ...(played === null || typeof id !== 'number'
+          ? {}
+          : {
+              beside: () => {
+                const control = played.button();
+                control.show({ sound: { kind: 'sound', id }, name: entry.label, silent: slots.soundSilent });
+                return control.element;
+              },
+            }),
+      };
+    });
+    const list = choiceList(items, slots, target.noun);
+    return played === null ? [list] : [list, failed];
   };
 
   /** What the popover holds for a slot of kind `pick`: its list, its typed value, its words. */
@@ -218,7 +252,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
     };
     const parts: HTMLElement[] = [];
     const entries = slotChoices(pick, slot, source);
-    if (entries !== null) parts.push(listOf(editing, entries));
+    if (entries !== null) parts.push(...listOf(editing, entries, pick));
     const typed = typedPart(deps, editing, pick);
     if (typed !== null) parts.push(typed);
     const put = (field: unknown) => () => editing.put({ [target.field]: field });
@@ -315,7 +349,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         host: target.host,
         within: deps.area,
         leaving: left,
-        hidden: () => deps.marks.preview(null),
+        hidden: () => {
+          deps.marks.preview(null);
+          silence();
+        },
       });
       popover = opened;
       const heading = element('h3', 'on-section');

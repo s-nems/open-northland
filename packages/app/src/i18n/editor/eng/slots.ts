@@ -43,6 +43,7 @@ export const slots = {
   pair: { campaign: 'Campaign', mission: 'Map' },
   sizes: 'size 0 to {largest}',
   soundId: 'no. {id}',
+  soundSilent: 'This sound is silent in the game: the data gives it no recording.',
   textNote: 'Translations are added in the Texts and files stage.',
   presets: 'Ready sets',
   timeNote:

@@ -6,11 +6,13 @@ import { openWithScript, rulesScript } from '../../../editor/test/fixtures/rules
 import type { NodeRange } from '../../src/entries/editor/layers/range.js';
 import type { MapMarks, PlaceMark } from '../../src/entries/editor/marks/layer.js';
 import type { MapPick } from '../../src/entries/editor/shell/armed.js';
+import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
 import type { ContentChoices } from '../../src/entries/editor/stages/rules/addons/choices.js';
 import type { ContentNames } from '../../src/entries/editor/stages/rules/content-names.js';
 import type { RulesMap } from '../../src/entries/editor/stages/rules/map-marks.js';
 import { createRulesStage, type RulesStage } from '../../src/entries/editor/stages/rules/stage.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
+import { testSoundPlayer } from './game-sounds.js';
 
 /** Content names as stored, which the Rules stage's tests read back. */
 export const STORED_NAMES: ContentNames = {
@@ -134,6 +136,8 @@ export interface OpenedStage {
    *  `text:<id>`. */
   readonly opens: string[];
   readonly map: FakeMap;
+  /** The player of the game's sounds over the content's sound choices. */
+  readonly sounds: GameSoundPlayer;
 }
 
 /** The Rules stage in Polish over the fixture's rules script, folder „Start” r1 to r3 and folder
@@ -148,6 +152,7 @@ export async function openRulesStage(
   const toasts: string[] = [];
   const opens: string[] = [];
   const map = fakeMap();
+  const sounds = testSoundPlayer(choices.sounds);
   const stage = createRulesStage({
     words,
     model,
@@ -162,10 +167,11 @@ export async function openRulesStage(
     openPage: (page) => opens.push(`texts:${page}`),
     openText: (text) => opens.push(`text:${text}`),
     map,
+    sounds,
   });
   document.body.append(stage.element);
   stage.showProblems(null);
-  return { words, model, history, stage, toasts, opens, map };
+  return { words, model, history, stage, toasts, opens, map, sounds };
 }
 
 export const ruleRows = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-rules__row')];

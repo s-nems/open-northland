@@ -3,6 +3,12 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Edytor map',
   noFreeId: 'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
+  preview: {
+    play: 'Odtwórz: {name}',
+    stop: 'Zatrzymaj: {name}',
+    failed:
+      'Nie udało się odtworzyć „{name}”: tego nagrania nie ma w danych gry albo nie dało się go wczytać.',
+  },
   underConstruction: 'Edytor jest w budowie. Na razie nie da się tu jeszcze zmieniać map.',
   firstScreen: 'Tu pojawi się pierwszy ekran: „Pusta mapa” albo „Kopia mapy z gry”.',
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',

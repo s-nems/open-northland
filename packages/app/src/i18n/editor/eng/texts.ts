@@ -178,7 +178,8 @@ export const texts = {
     metaJoiner: ' · ',
     counter: '{count} / {max}',
     musicNamed: '{number}: {name}',
-    musicListenLater: 'Listening to the pieces comes later.',
+    musicNoPiece: 'Choose a piece first.',
+    musicNoSegment: 'The game has no piece to listen to under this number.',
     clipped: 'The text was longer than the map holds there and was cut.',
   },
   /** The tab „Pliki” and the file slot of the other tabs (UI.md). */

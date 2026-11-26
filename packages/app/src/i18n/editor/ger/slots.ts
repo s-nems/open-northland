@@ -45,6 +45,7 @@ export const slots = {
   pair: { campaign: 'Kampagne', mission: 'Karte' },
   sizes: 'Größe 0 bis {largest}',
   soundId: 'Nr. {id}',
+  soundSilent: 'Dieses Geräusch ist im Spiel stumm: Die Daten geben ihm keine Aufnahme.',
   textNote: 'Übersetzungen fügst du im Schritt „Texte und Dateien“ hinzu.',
   presets: 'Fertige Sätze',
   timeNote:

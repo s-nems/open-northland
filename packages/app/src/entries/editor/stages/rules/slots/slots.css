@@ -47,6 +47,16 @@
   color: var(--text);
   text-align: left;
 }
+/* An entry with a control of its own after it, as a sound's play button. */
+.on-hud .editor-choices__paired {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.on-hud .editor-choices__paired > .editor-choices__entry {
+  flex: 1;
+  min-width: 0;
+}
 .on-hud .editor-choices__entry:hover {
   background: #fff1;
 }

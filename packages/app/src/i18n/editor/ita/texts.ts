@@ -170,7 +170,8 @@ export const texts = {
     metaJoiner: ' · ',
     counter: '{count} / {max}',
     musicNamed: '{number}: {name}',
-    musicListenLater: "L'ascolto dei brani arriverà più avanti.",
+    musicNoPiece: 'Scegli prima un brano.',
+    musicNoSegment: 'Il gioco non ha un brano da ascoltare con questo numero.',
     clipped: 'Il testo era più lungo di quanto la mappa contenga qui ed è stato accorciato.',
   },
   files: {
