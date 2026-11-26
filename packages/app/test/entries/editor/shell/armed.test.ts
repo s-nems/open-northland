@@ -130,10 +130,10 @@ describe('the armed map', () => {
     const hovered: (Tile | null)[] = [];
     const place = pick(null, true);
     map.arm({ ...place.spec, tool: true, hovering: (at) => hovered.push(at) });
-    expect([view.querySelector<HTMLElement>('.editor-armed')?.hidden, view.hasAttribute('data-armed')]).toEqual([
-      true,
-      false,
-    ]);
+    expect([
+      view.querySelector<HTMLElement>('.editor-armed')?.hidden,
+      view.hasAttribute('data-armed'),
+    ]).toEqual([true, false]);
     map.hover({ col: 4, row: 2 });
     map.hover(null);
     map.hint('nic nie stawia: poza mapą');
