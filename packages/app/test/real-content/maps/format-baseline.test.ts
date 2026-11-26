@@ -11,7 +11,7 @@ import {
   TRANSITION_NONE,
 } from '@open-northland/data';
 import { NO_OVERLAY } from '@open-northland/data/map-format';
-import { mapFingerprint, type Simulation } from '@open-northland/sim';
+import { exportSaveGame, mapFingerprint, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../../src/content/map/loader.js';
@@ -181,16 +181,13 @@ function onePer<R>(rows: readonly R[], key: (row: R) => string | number, keep: '
 const SLOTS_READ: Readonly<Record<number, number>> = { 3: 1, 4: 2 };
 
 /**
- * A script with the rows the format stores as sets, or on the things they belong to, in the format's
- * order, so the baseline compares what plays and not the order a source wrote it in. Each step is a
- * lossy case of FORMAT.md "Import of original maps" that changes nothing in play:
+ * The script's rows the format stores as sets, or on the things they belong to, in the format's
+ * order, for the seams that hash them; the world is built from the script as it is. Each step is a
+ * lossy case of FORMAT.md "Import of original maps":
  * - `diplomacy`: of two rows for a pair the later counts; pairs ascend.
  * - `relationFlags`: a row flags its pair both ways, so each pair stands once, lower seat first.
  * - `humanNames`: the first row of a number counts; `humanPalettes` and `tradeAgreements` stand by
  *   the number of their group, the rows of one number in their order.
- * - `permissions`: rows stand by what they name; of two rows for one thing the order is kept.
- * - `ai`: seats ascend; an absent cap is 0 and a limit of the default is absent; the first condition
- *   of a slot counts; a `not` reads one slot and an `either` two; the switched-off modules are a set.
  */
 function inFormatOrder(script: MapScript): MapScript {
   const kinds = ['notChangeable', 'hide', 'hideDetails'];
@@ -199,7 +196,6 @@ function inFormatOrder(script: MapScript): MapScript {
     a: Math.min(a, b),
     b: Math.max(a, b),
   }));
-  const { permissions } = script;
   return {
     ...script,
     diplomacy: ordered(
@@ -219,23 +215,29 @@ function inFormatOrder(script: MapScript): MapScript {
     ),
     humanPalettes: ordered(script.humanPalettes, (row) => row.humanId),
     tradeAgreements: ordered(script.tradeAgreements, (row) => row.missionId),
-    ...(permissions === undefined
-      ? {}
-      : {
-          permissions: ordered(
-            permissions,
-            (row) => row.player,
-            (row) => row.tribe,
-            (row) => row.kind,
-            (row) => row.typeId,
-          ),
-        }),
-    ai: ordered(script.ai, (seat) => seat.player).map(({ unitLimit, ...seat }) => ({
+  };
+}
+
+type AiSeat = MapScript['ai'][number];
+
+/**
+ * The computer rows in the format's order: seats ascend; an absent cap is 0 and a limit of the
+ * default is absent; the first condition of a slot counts, and after them every further `onExternal`
+ * line, whose raised flag the game reads; a `not` reads one slot and an `either` two; the
+ * switched-off modules are a set.
+ */
+function aiInFormatOrder(seats: readonly AiSeat[]): AiSeat[] {
+  return ordered(seats, (seat) => seat.player).map(({ unitLimit, ...seat }) => {
+    const first = new Set(onePer(seat.conditions, (condition) => condition.slot, 'first'));
+    const further = seat.conditions.filter(
+      (condition) => !first.has(condition) && condition.kind === 'onExternal',
+    );
+    return {
       ...seat,
       ...(unitLimit === undefined || unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? {} : { unitLimit }),
       maxUnitLimit: seat.maxUnitLimit ?? 0,
       disabledComputerModules: ordered(seat.disabledComputerModules, (module) => module),
-      conditions: onePer(seat.conditions, (condition) => condition.slot, 'first').map((condition) =>
+      conditions: [...first, ...further].map((condition) =>
         condition.kind !== 'onConditions'
           ? condition
           : {
@@ -243,8 +245,23 @@ function inFormatOrder(script: MapScript): MapScript {
               slots: condition.slots.slice(0, SLOTS_READ[condition.mode] ?? condition.slots.length),
             },
       ),
-    })),
-  };
+    };
+  });
+}
+
+/**
+ * The built world's whole state with its trade agreements by the number of their house, the rows of
+ * one house in their order. The format holds a trade on its group, so agreements of different houses
+ * lower in the groups' order; a house reads only its own, and the sim keeps the first 60 of a map,
+ * which no corpus map passes.
+ */
+function worldState(sim: Simulation, mapId: string): unknown {
+  const { header: _header, ...state } = exportSaveGame(sim, { mapId });
+  return JSON.parse(JSON.stringify(state), (key, value) =>
+    key === 'TradeAgreements' && Array.isArray(value?.agreements)
+      ? { ...value, agreements: ordered(value.agreements as { missionId: number }[], (row) => row.missionId) }
+      : value,
+  );
 }
 
 /** A resolved line as the format stores it: an `ExploreArea` with a zero in its point or range
@@ -268,7 +285,7 @@ function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => voi
     for (const [line, result] of results.entries())
       put(`missions[${index}].results[${line}]`, storedLine(result));
   }
-  for (const [index, seat] of (sim.mapAiScript ?? []).entries()) put(`ai[${index}]`, seat);
+  for (const [index, seat] of aiInFormatOrder(sim.mapAiScript ?? []).entries()) put(`ai[${index}]`, seat);
   put('modules', sim.mapModules ?? null);
 }
 
@@ -280,7 +297,7 @@ async function seamHashes(mapId: string): Promise<Seams> {
     loadMapScript(mapId, ir, diskFetch),
   ]);
   if (document === null) throw new Error(`${mapId}: the terrain loader refused the map`);
-  const script = lowered === null ? null : inFormatOrder(lowered.script);
+  const script = lowered?.script ?? null;
   const map = lowerMapTerrain(document, ir);
   const { merge } = await loadContentUnderTest();
   const seams: Seams = {};
@@ -310,7 +327,8 @@ async function seamHashes(mapId: string): Promise<Seams> {
     modules: _modules,
     ...setup
   } = sessionMapScript(session, script, ir).world;
-  for (const [key, value] of Object.entries(setup)) put(`script.${key}`, value);
+  const inOrder = sessionMapScript(session, script === null ? null : inFormatOrder(script), ir).world;
+  for (const key of Object.keys(setup)) put(`script.${key}`, inOrder[key as keyof typeof setup]);
 
   if (lowered !== null) {
     const { placements, familyLinks } = resolveAuthoredPlacements(lowered.entities, ir, sim.terrain, setup);
@@ -343,7 +361,7 @@ async function seamHashes(mapId: string): Promise<Seams> {
     water: terrain.waterContinents,
     fish: terrain.fishSwarms?.map((swarm) => swarm.continent),
   });
-  put('worldState', sim.hashState());
+  put('worldState', worldState(sim, mapId));
   return seams;
 }
 
