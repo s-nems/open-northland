@@ -30,10 +30,11 @@
   flex: 0 1 auto;
   min-height: 0;
 }
-/* The list gives way last: it keeps five entries, and the popover scrolls to what follows it. */
+/* The list gives way last: it keeps the entries choice-list.ts names in view, and the popover scrolls
+   to what follows it. */
 .on-hud .editor-choices > .editor-choices__list {
   flex: 0 1 auto;
-  min-height: calc(5 * var(--editor-min-target));
+  min-height: calc(var(--editor-choices-kept, 0) * var(--editor-min-target));
 }
 .on-hud .editor-choices__entry {
   display: flex;

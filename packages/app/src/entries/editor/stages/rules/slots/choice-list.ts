@@ -10,6 +10,9 @@ const SEARCH_FROM = 9;
 /** A list draws at most this many of the entries its search leaves, and says how many it holds, so a
  *  map with tens of thousands of places opens its list at once. */
 const SHOWN_MOST = 200;
+/** The entries a list keeps in view however short the popover's room, an editor design value; a
+ *  shorter list keeps all of them. */
+const KEPT_IN_VIEW = 5;
 
 /** One entry of a slot's list: its words, a quiet note after them, the colour of a seat, and whether
  *  the slot holds it now; `beside` makes a control of its own after the entry, as a sound's play
@@ -102,6 +105,7 @@ export function choiceList(
     if (left.includes(chosen) && !shown.includes(chosen)) shown.push(chosen);
     drawn = shown.map(rowOf);
     list.replaceChildren(...drawn.map((each) => each.item));
+    setStyleVar(list, '--editor-choices-kept', String(Math.min(drawn.length, KEPT_IN_VIEW)));
     if (entries.length === 0) write(note, words.empty);
     else if (left.length === 0) write(note, words.noMatch);
     else write(note, formatMessage(words.shownOf, { shown: shown.length, count: left.length }));
