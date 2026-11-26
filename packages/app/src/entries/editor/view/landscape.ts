@@ -1,6 +1,13 @@
 import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
 import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
-import type { CellBox, MapObjectSprite } from '@open-northland/render';
+import {
+  type CellBox,
+  type MapObjectSprite,
+  mapObjectBounds,
+  mapObjectPixelHit,
+  TILE_HALF_H,
+  TILE_HALF_W,
+} from '@open-northland/render';
 import type { MapObjectLoader, MapObjectsData } from '../../../content/object-gfx/objects.js';
 import { diag } from '../../../diag/index.js';
 
@@ -27,6 +34,15 @@ interface Listed {
 
 /** A changed cell's brightness is read between cell centres, so it shades ground a cell further. */
 const SHADE_SAMPLE_CELLS = 1;
+/** How far an object's picture reaches from its node, in world px: up and to each side. Editor design
+ *  values above the tallest and widest landscape pictures, which bound the nodes a pick looks at. */
+const PICTURE_REACH_UP_PX = 320;
+const PICTURE_REACH_SIDE_PX = 192;
+/** World px between two nodes of a row, and between two rows of the half-cell lattice. */
+const NODE_STEP_X = TILE_HALF_W;
+const NODE_STEP_Y = TILE_HALF_H / 2;
+/** The clock a still view reads its pictures at. */
+const STILL_TICK = 0;
 
 /**
  * The map's landscape objects on the renderer, one per node as the terrain's object lanes hold them.
@@ -53,6 +69,10 @@ export interface DrawnLandscape {
   /** The sprite the loader gives an object of `type` at `level`, standing on the map's first node; null
    *  for a type that draws none. Its frames are what a placed one draws. */
   sprite(type: string, level: number): Promise<MapObjectSprite | null>;
+  /** The node of the object drawn front-most under world point `(wx, wy)`: a standing object before
+   *  flat decor, and of two alike the one whose feet stand nearer; null where none is drawn. `maxLift`
+   *  is the ground's highest lift. Its cost is the nodes a picture can reach the point from. */
+  objectAt(wx: number, wy: number, maxLift: number): number | null;
 }
 
 export function createDrawnLandscape(
@@ -187,7 +207,39 @@ export function createDrawnLandscape(
     settled: () => queue,
     sprite: async (type, level) =>
       (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
+    objectAt(wx, wy, maxLift) {
+      const box = clip({
+        minHx: Math.floor((wx - PICTURE_REACH_SIDE_PX) / NODE_STEP_X),
+        maxHx: Math.ceil((wx + PICTURE_REACH_SIDE_PX) / NODE_STEP_X),
+        minHy: Math.floor(wy / NODE_STEP_Y) - 1,
+        maxHy: Math.ceil((wy + PICTURE_REACH_UP_PX + maxLift) / NODE_STEP_Y),
+      });
+      let best: { readonly node: number; readonly sprite: MapObjectSprite } | null = null;
+      for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+        for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+          const node = hy * nodeWidth + hx;
+          const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
+          if (sprite === undefined || !covers(sprite, wx, wy)) continue;
+          if (best === null || inFront(sprite, best.sprite)) best = { node, sprite };
+        }
+      }
+      return best?.node ?? null;
+    },
   };
+}
+
+/** Whether `sprite`'s picture holds world point `(wx, wy)`: a solid texel, or its box where the page's
+ *  texels cannot be read. */
+function covers(sprite: MapObjectSprite, wx: number, wy: number): boolean {
+  const bounds = mapObjectBounds(sprite, STILL_TICK);
+  if (bounds === undefined || wx < bounds.minX || wx >= bounds.maxX || wy < bounds.minY || wy >= bounds.maxY)
+    return false;
+  return mapObjectPixelHit(sprite, STILL_TICK, wx, wy) ?? true;
+}
+
+/** Whether `a` draws over `b`: a standing object over flat decor, else the one whose feet stand lower. */
+function inFront(a: MapObjectSprite, b: MapObjectSprite): boolean {
+  return a.decor !== b.decor ? !a.decor : a.y > b.y;
 }
 
 /** Whether two sprites of one object type and level stand on ground of one lift and shade, so the

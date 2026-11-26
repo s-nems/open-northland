@@ -39,13 +39,10 @@ function bridged() {
     },
     ground: createGroundScene(terrain, groundTable(GROUND_VIEW)),
     landscape: {
-      load: () => Promise.reject(new Error('unused')),
       objectsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
         told.push(`objects ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
       groundChanged: (moved) => told.push(`moved ${box(moved)}`),
-      setBare: () => undefined,
       settled: () => Promise.resolve(),
-      sprite: () => Promise.reject(new Error('unused')),
     },
     waves: { groundChanged: (lifted) => told.push(`waves ${box(lifted)}`) },
     colours,

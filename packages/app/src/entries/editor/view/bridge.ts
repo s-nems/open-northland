@@ -14,7 +14,7 @@ export interface BridgeDeps {
   readonly model: MapModel;
   readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
   readonly ground: GroundScene;
-  readonly landscape: DrawnLandscape;
+  readonly landscape: Pick<DrawnLandscape, 'objectsChanged' | 'groundChanged' | 'settled'>;
   readonly waves: Pick<DrawnWaves, 'groundChanged'>;
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
