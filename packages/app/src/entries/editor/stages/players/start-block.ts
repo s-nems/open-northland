@@ -134,7 +134,7 @@ export function createStartBlock(
         show(ctx.read(), entry, true);
         return;
       }
-      const change = setKit(view.script, seat, kit, ctx.choices.houses, ground(seat), isHeadquarters);
+      const change = setKit(ctx.read().script, seat, kit, ctx.choices.houses, ground(seat), isHeadquarters);
       const refused = change === null ? refusals.noHeadquarters : take(change, 'kit', seat, START_KEYS.kit);
       if (refused !== null) kitNote.say(refused);
     });

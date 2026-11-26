@@ -59,7 +59,8 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
   if (spec.said !== '') note.say(spec.said);
   const ask = (count: number, said: string): void => {
     const refused = spec.set(count, said);
-    if (refused !== null) note.say(refused);
+    // A count the map held already draws nothing anew, so the note is said here too.
+    if (refused !== null || said !== '') note.say(refused ?? said);
   };
   less.addEventListener('click', () => ask(Math.max(0, value - range.step), ''));
   more.addEventListener('click', () => ask(Math.min(range.max, value + range.step), ''));
