@@ -12,11 +12,14 @@ import { type ChestScriptNaming, chestScriptParts } from './chest-script.js';
 import { countedLabel, goodLabel } from './counted-label.js';
 import { creatureName } from './nature-name.js';
 
-export interface ChestContentsNaming extends ChestScriptNaming {
+/** What a chest type's reward is named by. */
+export interface ChestRewardNaming extends Pick<ChestScriptNaming, 'content' | 'uiString'> {
   readonly buildingLabel: (typeId: number) => string | undefined;
   /** Whether the game bans papers, so a chest hands out none. */
   readonly papersBanned: () => boolean;
 }
+
+export interface ChestContentsNaming extends ChestScriptNaming, ChestRewardNaming {}
 
 /** What a closed chest hands out when opened, as one line: its chest type's reward, then what the map
  *  script does for it; null for an entity that is no closed chest, or one that hands out nothing. */
@@ -25,7 +28,7 @@ export function chestContentsLabel(naming: ChestContentsNaming, chest: SnapshotE
   const contents = chestContentsOf(chest);
   const position = positionOf(chest);
   if (kind === undefined || contents === undefined || position === undefined) return null;
-  const reward = rewardLabel(naming, kind, contents);
+  const reward = chestRewardLabel(naming, kind, contents);
   const parts = [
     ...(reward === null ? [] : [reward]),
     ...chestScriptParts(naming, nodeOfPosition(position.x, position.y)),
@@ -35,7 +38,11 @@ export function chestContentsLabel(naming: ChestContentsNaming, chest: SnapshotE
 
 /** What chest type `contents` in a `kind` chest hands out, or null when the sim's table names nothing
  *  for it (a campaign chest whose script pays instead). */
-function rewardLabel(naming: ChestContentsNaming, kind: ChestKind, contents: number): string | null {
+export function chestRewardLabel(
+  naming: ChestRewardNaming,
+  kind: ChestKind,
+  contents: number,
+): string | null {
   const { content } = naming;
   const paperNaming = {
     uiString: naming.uiString,
