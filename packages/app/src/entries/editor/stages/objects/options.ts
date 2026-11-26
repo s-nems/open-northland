@@ -10,14 +10,14 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { findsWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { findsWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
 import { depositUnits } from './amounts.js';
-import type { CatalogueEntry, LevelField } from './catalogue.js';
+import { type CatalogueEntry, type LevelField, objectSearchWords } from './catalogue.js';
 
 /** A player a placed wall may belong to: its script number, its lobby colour and its name. */
 export interface OwnerChoice {
@@ -129,7 +129,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   } | null = null;
   const showLevels = (): void => {
     if (shown === null) return;
-    const query = shown.entry.level.kind === 'chest' ? searchWords(chestSearch.input.value) : [];
+    const query = shown.entry.level.kind === 'chest' ? objectSearchWords(chestSearch.input.value) : [];
     const matching = shown.choices.filter((choice) => findsWords(choice.label, query));
     chestCount.hidden = query.length === 0;
     write(

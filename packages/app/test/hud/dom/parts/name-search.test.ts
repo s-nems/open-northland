@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  findOf,
   findsWords,
   foldText,
   hasWords,
   searchWords,
   textWords,
-  WORD_FINDS,
   wordRank,
 } from '../../../../src/hud/dom/parts/name-search.js';
 
@@ -35,14 +33,14 @@ it('keeps every text for a blank query', () => {
   expect(found('Magazyn', '   ')).toBe(true);
 });
 
-it('splits a query at underscores as at spaces', () => {
-  expect(searchWords('gate_01')).toEqual(searchWords('gate 01'));
+it('keeps an id with underscores one word, found anywhere in the text as before', () => {
+  expect(searchWords('rule_name')).toEqual(['rule_name']);
+  expect(found('rule_name_5', 'rule_name')).toBe(true);
+  expect(found('rule name 5', 'rule_name')).toBe(false);
 });
 
 describe('a word found by its start, its stem or inside a word', () => {
   const finds = (text: string, query: string): boolean => findsWords(text, searchWords(query));
-  const kind = (text: string, query: string): number =>
-    findOf(wordRank(textWords(text), searchWords(query)[0] ?? ''));
 
   it('finds a Polish plural by its stem and a word by its start, never a near word', () => {
     expect([finds('Buk 1', 'buki'), finds('Mur lochu', 'mury'), finds('Skrzynia', 'skrzynie')]).toEqual([
@@ -67,10 +65,9 @@ describe('a word found by its start, its stem or inside a word', () => {
   });
 
   it('ranks a start above a stem above a find inside a word', () => {
-    expect([kind('Tür', 'tür'), kind('Buk', 'buki'), kind('Holztür', 'tür')]).toEqual([
-      WORD_FINDS.start,
-      WORD_FINDS.stem,
-      WORD_FINDS.inside,
-    ]);
+    const rank = (text: string, query: string): number => wordRank(textWords(text), query);
+    expect(rank('Tür', 'tur')).toBeGreaterThan(rank('Buk', 'buki'));
+    expect(rank('Buk', 'buki')).toBeGreaterThan(rank('Holztür', 'tur'));
+    expect(rank('Holztür', 'tur')).toBeGreaterThan(0);
   });
 });

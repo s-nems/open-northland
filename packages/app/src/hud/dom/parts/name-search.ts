@@ -3,12 +3,8 @@
 export const foldText = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[łŁ]/g, 'l').toLowerCase();
 
-/** The query's folded words, split at spaces and underscores, so „gate_01” asks what „gate 01” does;
- *  none for a blank query. */
-export const searchWords = (query: string): readonly string[] =>
-  foldText(query)
-    .split(/[\s_]+/)
-    .filter(Boolean);
+/** The query's folded words; none for a blank query. */
+export const searchWords = (query: string): readonly string[] => foldText(query).split(/\s+/).filter(Boolean);
 
 /** A text's folded words, split at anything but a letter or a digit. */
 export const textWords = (text: string): readonly string[] =>
@@ -18,7 +14,7 @@ export const textWords = (text: string): readonly string[] =>
 
 /** How a typed word is found among a text's words, best first: at a word's start, by its stem, so a
  *  plural finds the singular, or inside a word, so „tur” finds „holztur”. */
-export const WORD_FINDS = { start: 3, stem: 2, inside: 1 } as const;
+const WORD_FINDS = { start: 3, stem: 2, inside: 1 } as const;
 /** More than the letters any word shares, so the kind of find always outranks them. */
 const FIND_SCALE = 1000;
 /** A typed word of four letters or more also finds a word that shares it but for its last letter, of

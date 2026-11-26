@@ -267,6 +267,12 @@ function rockSize(cells: number): RockSize {
   return cells <= SMALL_ROCK_CELLS ? 'small' : cells <= MEDIUM_ROCK_CELLS ? 'medium' : 'large';
 }
 
+/** A query's words as the catalogue reads them: split at underscores too, as graphic names are, so
+ *  „gate_01” asks what „gate 01” does. */
+export function objectSearchWords(query: string): readonly string[] {
+  return searchWords(query.replace(/_/g, ' '));
+}
+
 /** What a part of an entry weighs where it finds a query word: its name over its graphic's name over
  *  its category's words. */
 const PART_WEIGHTS = { name: 3, graphic: 2, category: 1 } as const;
@@ -289,7 +295,7 @@ export interface CatalogueHits {
  * category, then the letters shared, then the catalogue's order.
  */
 export function searchCatalogue(entries: readonly CatalogueEntry[], query: string): CatalogueHits {
-  const words = searchWords(query);
+  const words = objectSearchWords(query);
   const ranked: {
     readonly entry: CatalogueEntry;
     readonly rank: number;
