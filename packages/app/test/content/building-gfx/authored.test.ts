@@ -1,8 +1,17 @@
-import { type DrawItem, resolveBuildingDraw, type SpriteSheet } from '@open-northland/render';
+import {
+  bobKey,
+  type DrawItem,
+  finishedBuildingBobKeys,
+  resolveBuildingDraw,
+  type SpriteSheet,
+} from '@open-northland/render';
 import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
 import { TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { authoredBuildingSheet } from '../../../src/content/building-gfx/authored.js';
+import {
+  authoredBuildingSheet,
+  rebindableBuildingSheet,
+} from '../../../src/content/building-gfx/authored.js';
 import { resolveAuthoredPlacements } from '../../../src/game/world/authored-placements.js';
 
 const source = new TextureSource({ width: 1, height: 1 });
@@ -154,5 +163,27 @@ describe('authored building graphics', () => {
       bob: 20,
     });
     expect(JSON.stringify(restored)).toBe(before);
+  });
+
+  it('joins a sheet that outlives its world to each later world, an authored body that first appears there included', () => {
+    const bodies = rebindableBuildingSheet(sheet, null);
+    const binding = bodies.sheet.bindings.building;
+    if (binding === undefined || typeof binding === 'number') throw new Error('a building binding');
+    const red = bobKey({ layer: 'test_houses.red', bob: 20 });
+    // A world without the longhouse: its red body is no finished sprite yet.
+    const without = { ...snapshot, entities: snapshot.entities.filter((entity) => entity.id !== 3) };
+    expect(bodies.bind(placements, without)).toBe(0);
+    expect(resolveBuildingDraw(binding, item)).toEqual({ bob: 10 });
+    expect(finishedBuildingBobKeys(binding).has(red)).toBe(false);
+    // The next world has it, under another entity id than the first world gave its houses.
+    const later = {
+      ...snapshot,
+      entities: snapshot.entities.map((entity) => (entity.id === 3 ? { ...entity, id: 7 } : entity)),
+    };
+    bodies.bind(placements, later);
+    expect(bodies.sheet.bindings.building).toBe(binding);
+    expect(resolveBuildingDraw(binding, { ...item, ref: 7 })).toEqual({ layer: 'test_houses.red', bob: 20 });
+    expect(resolveBuildingDraw(binding, item)).toEqual({ bob: 10 });
+    expect(finishedBuildingBobKeys(binding).has(red)).toBe(true);
   });
 });

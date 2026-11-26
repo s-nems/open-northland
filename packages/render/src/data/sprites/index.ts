@@ -12,6 +12,7 @@ export type { FishBinding, SpriteBindings, SpriteKind } from './bindings.js';
 export { DECOR_BINDING_KEY } from './bindings.js';
 export {
   bobKey,
+  buildingBodiesRebound,
   buildTimeThreshold,
   type ConstructionDraw,
   finishedBuildingBobKeys,

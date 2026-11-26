@@ -38,7 +38,8 @@ const finishedKeyCache = new WeakMap<BuildingTypeBinding, ReadonlySet<string>>()
 /**
  * Every finished-building sprite a binding can draw, across every tribe skin, so the crop-path
  * construction rise can drop a stage that reuses another tier's finished-home bob. Memoized per
- * binding, which is immutable for the sheet's life.
+ * binding, which stays as it is for the sheet's life unless {@link buildingBodiesRebound} says its
+ * authored bodies were joined anew.
  */
 export function finishedBuildingBobKeys(binding: BuildingTypeBinding): ReadonlySet<string> {
   let keys = finishedKeyCache.get(binding);
@@ -56,6 +57,12 @@ export function finishedBuildingBobKeys(binding: BuildingTypeBinding): ReadonlyS
     finishedKeyCache.set(binding, keys);
   }
   return keys;
+}
+
+/** `binding`'s `byEntity` bodies were replaced in place, as a view does that draws one world of a map
+ *  after another: its finished sprites are gathered again on the next ask. */
+export function buildingBodiesRebound(binding: BuildingTypeBinding): void {
+  finishedKeyCache.delete(binding);
 }
 
 /** The palette skin a building draws from its tribe's tables, picked by its entity id. An id-less item

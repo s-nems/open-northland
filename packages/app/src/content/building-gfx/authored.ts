@@ -1,6 +1,7 @@
 import {
   type AuthoredBuildingDraw,
   type BuildingTypeBinding,
+  buildingBodiesRebound,
   lookupFrame,
   type SpriteSheet,
 } from '@open-northland/render';
@@ -121,12 +122,17 @@ export function rebindableBuildingSheet(sheet: SpriteSheet, ir: ContentIr | null
   if (binding === undefined || typeof binding === 'number') return { sheet, bind: () => 0 };
   const byEntity: AuthoredBodies = new Map();
   const fires: AuthoredFires = new Map();
+  const bound = withBodies(sheet, binding, ir, byEntity, fires);
   return {
-    sheet: withBodies(sheet, binding, ir, byEntity, fires),
+    sheet: bound,
     bind(placements, snapshot) {
       byEntity.clear();
       fires.clear();
-      return joinAuthoredBodies(sheet, placements, snapshot, ir, byEntity, fires);
+      const skipped = joinAuthoredBodies(sheet, placements, snapshot, ir, byEntity, fires);
+      const rebound = bound.bindings.building;
+      // What the renderer gathered from the bodies of the world before no longer holds.
+      if (rebound !== undefined && typeof rebound !== 'number') buildingBodiesRebound(rebound);
+      return skipped;
     },
   };
 }

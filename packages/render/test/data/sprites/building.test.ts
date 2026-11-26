@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type AuthoredBuildingDraw,
   type BuildingTypeBinding,
   bobKey,
+  buildingBodiesRebound,
   buildTimeThreshold,
   finishedBuildingBobKeys,
   houseRecordKey,
@@ -443,6 +445,15 @@ describe('resolveBuildingOverlayDraw - the animated state overlay (the mill roto
 });
 
 describe('finishedBuildingBobKeys - the finished-sprite set excluded from the construction rise', () => {
+  it('gathers the authored bodies again once the binding says they were joined anew', () => {
+    const byEntity = new Map<number, AuthoredBuildingDraw>();
+    const binding: BuildingTypeBinding = { byType: { 2: 1 }, default: 99, byEntity };
+    expect(finishedBuildingBobKeys(binding).has(bobKey({ bob: 7, layer: 'houses.red' }))).toBe(false);
+    byEntity.set(5, { typeId: 2, tribe: 1, level: 0, body: { layer: 'houses.red', bob: 7 } });
+    buildingBodiesRebound(binding);
+    expect(finishedBuildingBobKeys(binding).has(bobKey({ bob: 7, layer: 'houses.red' }))).toBe(true);
+  });
+
   it('keys every type bob + the default (bare and layer-qualified), so only scaffold stages survive', () => {
     // Two finished homes, one bare and one layer-qualified, plus construction-only scaffold bobs.
     const binding: BuildingTypeBinding = {
