@@ -54,6 +54,8 @@ const MEMBERS: readonly ModelPart[] = ['units', 'rules'];
 
 /** Why a new tribute or signal was not made: every slot is taken. */
 type ThingRefusal = 'noFreeSlot';
+/** Why a tribute or signal keeps the name it has: another of its kind has the name. */
+export type LabelRefusal = 'taken';
 
 /** A new thing of the script and its id. */
 export type NewThing<Id> = ScriptEdit & { readonly id: Id };
@@ -71,6 +73,15 @@ const edit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep, part
 function named<Row extends object>(row: Row, label: string | undefined): Row & { readonly label?: string } {
   const name = storedLabel(label);
   return name === undefined ? row : { ...row, label: name };
+}
+
+/** Whether a row of `rows` other than row `except` has the name `name`. */
+export function labelTaken(
+  rows: readonly { readonly id: string; readonly label?: string | undefined }[],
+  name: string,
+  except?: string,
+): boolean {
+  return rows.some((row) => row.label === name && row.id !== except);
 }
 
 /** The lowest whole number from `first` that `taken` lacks. */
@@ -159,6 +170,48 @@ export function addSignal(script: ScriptDocument, label: string | undefined): Ne
     MAX_LIST_ENTRIES,
   );
   return { ...edit(script, { ...script, signals }, 'newSignal'), id, refused: null };
+}
+
+/** `rows` with row `id` named `label`, or null when no row is `id`; an empty label leaves it unnamed,
+ *  and a name another row has is refused. */
+function renamed<Row extends { readonly id: string; readonly label?: string | undefined }>(
+  rows: Row[],
+  id: string,
+  label: string,
+): Row[] | LabelRefusal | null {
+  const at = rows.findIndex((row) => row.id === id);
+  const row = rows[at];
+  if (row === undefined) return null;
+  const name = storedLabel(label);
+  if (row.label === name) return rows;
+  if (name !== undefined && labelTaken(rows, name, id)) return 'taken';
+  const { label: _, ...unnamed } = row;
+  // Only the optional name changes, so the row stays of its own shape.
+  const next = (name === undefined ? unnamed : { ...unnamed, label: name }) as Row;
+  return rows.map((each, index) => (index === at ? next : each));
+}
+
+/**
+ * Tribute or signal `id` named `label`; an empty label leaves it unnamed. A name another tribute, or
+ * another signal, has already is refused, as the dialog that names a new one refuses it, and the script
+ * stays as it was.
+ */
+export function setSlotThingLabel(
+  script: ScriptDocument,
+  id: TributeId | SignalId,
+  label: string,
+): ScriptEdit & { readonly refused: LabelRefusal | null } {
+  const tributes = renamed(script.tributes, id, label);
+  if (tributes !== null) {
+    if (tributes === 'taken') return { ...edit(script, script, 'tributeLabel'), refused: 'taken' };
+    const next = tributes === script.tributes ? script : { ...script, tributes };
+    return { ...edit(script, next, 'tributeLabel'), refused: null };
+  }
+  const signals = renamed(script.signals, id, label);
+  if (signals === null) throw new Error(`rules: the script has no tribute or signal ${id}`);
+  if (signals === 'taken') return { ...edit(script, script, 'signalLabel'), refused: 'taken' };
+  const next = signals === script.signals ? script : { ...script, signals };
+  return { ...edit(script, next, 'signalLabel'), refused: null };
 }
 
 /** Whether placed unit `unit` is of the kind group `group` holds. */

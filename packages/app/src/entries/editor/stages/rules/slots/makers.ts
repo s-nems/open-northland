@@ -6,6 +6,7 @@ import {
   addTribute,
   goalSentence,
   joinGroup,
+  labelTaken,
   leaveGroup,
   type NewPlace,
   resultSentence,
@@ -63,9 +64,6 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   const slots = words.rules.slots;
   const scope = deps.model.main;
   let dialog: { close(): void } | null = null;
-  /** Whether a thing of a list has the name already. */
-  const named = (rows: readonly { readonly label?: string | undefined }[], name: string): boolean =>
-    rows.some((row) => row.label === name);
   const pickDeps: MapPickDeps = {
     words: slots,
     map: deps.map,
@@ -74,7 +72,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     scale: deps.scale,
     closeLabel: messages().hud.shell.close,
     taken: (kind, name) =>
-      named(
+      labelTaken(
         scope.script.places.filter((place) => place.kind === kind),
         name,
       ),
@@ -88,7 +86,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
   function askName(
     editing: SlotEditing,
     texts: NameTexts,
-    rows: readonly { readonly label?: string | undefined }[],
+    rows: readonly { readonly id: string; readonly label?: string | undefined }[],
     make: (script: ScriptDocument, name: string) => Made,
     refused?: string,
   ): void {
@@ -97,7 +95,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         ...texts,
         label: slots.nameLabel,
         cancel: slots.cancel,
-        taken: (name) => named(rows, name),
+        taken: (name) => labelTaken(rows, name),
         words: { ...slots.typed, taken: slots.taken },
         closeLabel: messages().hud.shell.close,
         scale: deps.scale(),

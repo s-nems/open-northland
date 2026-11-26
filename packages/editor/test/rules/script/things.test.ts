@@ -1,6 +1,13 @@
 import { MISSION_TRIBUTE_SLOTS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { addGroup, addPlace, addSignal, addTribute, joinGroup } from '../../../src/rules/script/things.js';
+import {
+  addGroup,
+  addPlace,
+  addSignal,
+  addTribute,
+  joinGroup,
+  setSlotThingLabel,
+} from '../../../src/rules/script/things.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -60,5 +67,24 @@ describe('new things of the script', () => {
     expect(joined.parts).toContain('units');
     expect(joinGroup(script, 'u1', 'g1').script).toBe(script);
     expect(() => joinGroup(script, 'u2', 'g1')).toThrow(RangeError);
+  });
+
+  it('names a tribute or a signal, refusing a name another of its kind has', () => {
+    const script = addTribute(rulesScript(), 'Myto').script;
+    const named = setSlotThingLabel(script, 'tr1', 'Okup');
+    expect(named).toMatchObject({ refused: null, step: { key: 'rules.steps.tributeLabel' } });
+    expect(named.script.tributes).toEqual([
+      { id: 'tr1', slot: 0, label: 'Okup' },
+      { id: 'tr2', slot: 1, label: 'Myto' },
+    ]);
+    expect(named.script.signals).toBe(script.signals);
+    const taken = setSlotThingLabel(script, 'tr1', 'Myto');
+    expect(taken).toMatchObject({ refused: 'taken' });
+    expect(taken.script).toBe(script);
+    // A signal may share a tribute's name: each kind has its own list.
+    expect(setSlotThingLabel(script, 'sg1', 'Myto')).toMatchObject({ refused: null });
+    expect(setSlotThingLabel(script, 'sg1', 'Atak').script).toBe(script);
+    expect(setSlotThingLabel(script, 'sg1', '').script.signals).toEqual([{ id: 'sg1', slot: 3 }]);
+    expect(() => setSlotThingLabel(script, 'tr9', 'Okup')).toThrow(Error);
   });
 });
