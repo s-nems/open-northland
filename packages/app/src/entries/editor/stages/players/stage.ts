@@ -3,6 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import { commitPlayersEdit, KITS } from '@open-northland/editor/players';
 import { readEnding, scriptIndex } from '@open-northland/editor/rules';
+import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
@@ -43,6 +44,8 @@ export interface PlayersStageDeps {
   readonly map: PlayersMap;
   /** The editor's interface scale, which a dialog takes. */
   readonly scale: () => number;
+  /** Paints a good's icon from the game's art. */
+  readonly goodIcons: GoodIconPainter;
 }
 
 /** The Gracze stage. */
@@ -93,6 +96,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     toast: deps.toast,
     centreOn: deps.centreOn,
     map: deps.map,
+    goodIcons: deps.goodIcons,
     openRule(rule) {
       const key = focusedKey(panels[tab]);
       left = key === null ? null : { tab, key };
@@ -119,6 +123,8 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const tabs = createTabRow(PLAYERS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
     notices.clear();
+    // A start waits for a click of the tab that armed it (UI.md "Placing a start").
+    if (placing.armed() !== null) deps.map.cancel();
     render();
   });
   const placing = createStartPlacing(ctx, { changed: () => render() });

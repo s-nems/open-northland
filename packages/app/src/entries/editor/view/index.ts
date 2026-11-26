@@ -9,10 +9,12 @@ import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { loadVertexPalette } from '../../../content/vertex-palette.js';
+import { createGoodIconPainter } from '../../../hud/dom/good-art.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
+import { presentationPack } from '../../../presentation/pack.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
 import { clientToScreen } from '../../../view/camera/index.js';
@@ -228,6 +230,7 @@ function mountMapView(
     problems: null,
     world: () => shellWorld,
     units,
+    goodIcons: createGoodIconPainter(presentationPack(params), scene.content),
     ownerColour: scene.ownerColour,
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });

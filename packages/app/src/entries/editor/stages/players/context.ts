@@ -2,6 +2,7 @@ import type { RuleId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import type { PlayersEdit } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
+import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -53,6 +54,8 @@ export interface PlayersContext {
   /** Open rule `rule` in Reguły, leaving the way back here. */
   openRule(rule: RuleId): void;
   readonly map: PlayersMap;
+  /** Paints a good's icon from the game's art. */
+  readonly goodIcons: GoodIconPainter;
 }
 
 /** A quiet line of words that says what a part does. */

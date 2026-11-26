@@ -16,6 +16,7 @@ import {
   stockHolder,
   withoutUnits,
 } from '@open-northland/editor/players';
+import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -48,6 +49,8 @@ const PEOPLE: StepperRange = { max: 99, step: 1 };
 const STOCK: StepperRange = { max: 999, step: 5 };
 /** The width of the dialog that asks before the headquarters goes, in design px. */
 const ASK_WIDTH = 460;
+/** A good's icon before its name in „Zapasy”, in design px. An editor design value. */
+const GOOD_ICON_PX = 22;
 
 /** The start part of a player's detail: where it starts, its kit, people, buildings and stock, and the
  *  copy of all of it to the other players. */
@@ -283,18 +286,26 @@ export function createStartBlock(
               return null;
             },
           }),
+          good,
         ),
       );
     }
     if (stock.length > 0) nodes.push(stockList);
     const goods = ctx.choices.goods.filter((good) => !stock.some((row) => row.good === good.slug));
     nodes.push(
-      adder(START_KEYS.stock, own.addGood, goods, holder === null, (good) => {
-        const at = stockHolder(ctx.read().script, seat, isHeadquarters);
-        if (at === null) return own.noStockHolder;
-        edit(setStock(ctx.read().script, at.id, good, STOCK.step), 'stock', seat);
-        return null;
-      }),
+      adder(
+        START_KEYS.stock,
+        own.addGood,
+        goods,
+        holder === null,
+        (good) => {
+          const at = stockHolder(ctx.read().script, seat, isHeadquarters);
+          if (at === null) return own.noStockHolder;
+          edit(setStock(ctx.read().script, at.id, good, STOCK.step), 'stock', seat);
+          return null;
+        },
+        true,
+      ),
     );
     if (holder === null) nodes.push(noteLine(own.noStockHolder));
     root.replaceChildren(...nodes);
@@ -377,10 +388,16 @@ export function createStartBlock(
     return title;
   }
 
-  function row(name: string, control: HTMLElement): HTMLElement {
+  /** A list's row: the thing's name, a good's after its icon, and its control. */
+  function row(name: string, control: HTMLElement, good?: string): HTMLElement {
     const item = element('li', 'editor-players__item');
     const text = element('span', 'editor-players__paper');
-    write(text, name);
+    if (good !== undefined) {
+      text.innerHTML = goodIconMarkup(GOOD_ICON_PX);
+      const frame = text.querySelector<HTMLElement>('.on-good__frame');
+      if (frame !== null) ctx.goodIcons(frame, good, GOOD_ICON_PX);
+    }
+    text.append(name);
     item.append(text, control);
     return item;
   }
@@ -392,6 +409,7 @@ export function createStartBlock(
     choices: readonly { readonly slug: string; readonly name: string; readonly detail?: string }[],
     disabled: boolean,
     add: (slug: string) => string | null,
+    goods = false,
   ): HTMLElement {
     const note = createNote();
     const entries: DropdownChoice<string>[] = [
@@ -400,6 +418,7 @@ export function createStartBlock(
         id: choice.slug,
         label: choice.name,
         ...(choice.detail === undefined ? {} : { detail: choice.detail }),
+        ...(goods ? { goodId: choice.slug } : {}),
       })),
     ];
     const pick = dropdownControl<string>({
@@ -407,6 +426,7 @@ export function createStartBlock(
       className: 'on-res-select',
       entries,
       active: '',
+      ...(goods ? { icons: ctx.goodIcons } : {}),
       onPick(slug) {
         if (slug === '') return;
         const refused = add(slug);

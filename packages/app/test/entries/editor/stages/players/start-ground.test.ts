@@ -53,7 +53,7 @@ describe('where a start may stand', () => {
     expect(at(0, 4)).toEqual({ kind: 'edge' });
     expect(at(10, 10)).toEqual({ kind: 'water' });
     expect(at(20, 10)).toEqual({ kind: 'taken', taker: { kind: 'landscape', typeId: TREE } });
-    expect(at(30, 10)).toEqual({ kind: 'ground', at: { hx: 31, hy: 10 }, building: true });
+    expect(at(30, 10)).toEqual({ kind: 'ground', building: true });
     expect(at(20, 30)).toBeNull();
     const near = startRefusal(ground, world, HQ, { hx: 20, hy: 30 }, [{ seat: 1, hx: 20, hy: 2 }]);
     expect(near).toEqual({ kind: 'gap', seat: 1 });

@@ -47,8 +47,9 @@ const SELECTED_RING_PX = 1.5;
 const CLOSED_RING_SIDES = 16;
 const SELECTED_OUTLINE_PX = 3;
 const INK_PX = 2;
-const RING_FILL_ALPHA = 0.13;
-const FOOTPRINT_FILL_ALPHA = 0.6;
+const RING_FILL_ALPHA = 0.08;
+/** Light enough that the headquarters' ghost shows through it. */
+const FOOTPRINT_FILL_ALPHA = 0.25;
 const DASH_PX = 8;
 const GAP_PX = 5;
 const CLOSED_DASH_PX = 4;

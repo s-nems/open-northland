@@ -113,6 +113,7 @@ async function open(
     undo: () => history.undo(),
     map: onMap,
     scale: () => 1,
+    goodIcons: () => {},
   });
   document.body.append(stage.element);
   return { words, model, history, stage, toasts, picks, armed, ghosts };

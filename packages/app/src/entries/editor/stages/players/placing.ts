@@ -85,13 +85,9 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
           ? own.reasons.takenUnknown
           : formatMessage(own.reasons.taken, { thing: thing.name });
       }
-      case 'ground': {
-        const ground = hexNames.ground(refusal.at.hx, refusal.at.hy);
-        const [named, unknown] = refusal.building
-          ? [own.reasons.ground, own.reasons.groundUnknown]
-          : [own.reasons.stand, own.reasons.standUnknown];
-        return ground === null ? unknown : formatMessage(named, { ground });
-      }
+      case 'ground':
+        // A node beside rock or water may read as meadow, so the ground is not named.
+        return refusal.building ? own.reasons.ground : own.reasons.stand;
       case 'gap':
         return formatMessage(own.reasons.gap, {
           player: seatText(ctx.words.players, view, refusal.seat),

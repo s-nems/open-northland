@@ -6,6 +6,7 @@ import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } fr
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
 import { workerEnvelopes } from '../../../content/transfer/index.js';
 import { isBuilding } from '../../../game/snapshot/index.js';
+import type { GoodIconPainter } from '../../../hud/dom/good-art.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
@@ -114,6 +115,8 @@ export interface EditorShellDeps {
   readonly world: () => ShellWorld;
   /** The units the map shows before the world the view draws has them. */
   readonly units: UnitPreview;
+  /** Paints a good's icon from the game's art. */
+  readonly goodIcons: GoodIconPainter;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
   /** The node under a client point of the map, or null off the map or over the interface. */
@@ -429,6 +432,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     undo: () => travel('undo'),
     scale: () => root.currentScale(),
+    goodIcons: deps.goodIcons,
     map: {
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),

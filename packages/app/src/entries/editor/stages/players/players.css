@@ -575,12 +575,16 @@
   margin-bottom: 10px;
   font-variant-numeric: tabular-nums;
 }
+/* The kit's strip spans the panel, each option a full pointer target. */
 .on-hud .editor-players__start .on-segmented {
-  display: flex;
+  width: 100%;
 }
 .on-hud .editor-players__start .on-segmented > button {
-  flex: 1;
   min-height: var(--editor-min-target);
+  font-size: 13px;
+}
+.on-hud .editor-players__start .editor-players__label {
+  margin-top: 14px;
 }
 .on-hud .editor-players__copy {
   width: 100%;

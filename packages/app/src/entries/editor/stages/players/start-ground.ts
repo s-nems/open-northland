@@ -66,7 +66,7 @@ export type StartRefusal =
   | { readonly kind: 'edge' }
   | { readonly kind: 'water' }
   | { readonly kind: 'taken'; readonly taker: HexTaker | null }
-  | { readonly kind: 'ground'; readonly at: StartNode; readonly building: boolean }
+  | { readonly kind: 'ground'; readonly building: boolean }
   | { readonly kind: 'gap'; readonly seat: Seat };
 
 /** Another seat's start, which a start keeps {@link MIN_START_GAP_HEXES} from. */
@@ -102,7 +102,7 @@ export function startRefusal(
   if (shut !== undefined) {
     const hex = hexAt(world.hexes, shut.hx, shut.hy);
     return hex === null || hex.take === null
-      ? { kind: 'ground', at: shut, building }
+      ? { kind: 'ground', building }
       : { kind: 'taken', taker: hex.taker };
   }
   let near: { readonly seat: Seat; readonly hexes: number } | null = null;
