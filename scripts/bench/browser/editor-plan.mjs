@@ -19,6 +19,24 @@ export const WINDOWS = {
   panTakenHexes: { zoom: 'hexes', weather: 'snow', layers: HEX_LAYERS, pan: true, targetP95Ms: 20 },
 };
 
+/**
+ * The unit edit row: the map's first building moved `byNodes` nodes east and back, `moves` times, each
+ * timed from the edit to the frame that draws the rebuilt world, against the map editor plan's target
+ * for the median. The first move is not counted: its build makes the worker's code hot.
+ */
+export const UNIT_EDIT = { moves: 7, byNodes: 2, targetMs: 300 };
+
+/** The row's numbers of the moves' times in ms, the first left out. */
+export function unitEditSummary(times) {
+  const counted = times.slice(1);
+  return {
+    moves: counted.length,
+    medianMs: quantile(counted, 0.5),
+    minMs: counted.length === 0 ? null : Math.min(...counted),
+    maxMs: counted.length === 0 ? null : Math.max(...counted),
+  };
+}
+
 /** A panning window holds one arrow key this long, then the other, so the view stays over the map. */
 export const PAN_LEG_MS = 1500;
 export const PAN_KEYS = ['ArrowRight', 'ArrowLeft'];
@@ -109,9 +127,10 @@ function nodeInTile(hx, hy, [tx, ty], nodes) {
 /**
  * A decoded terrain document (`decodeTerrain`) mirrored out to `width x height` cells: cell `(x, y)` reads
  * source cell `(reflect(x, W), reflect(y, H))`, so the seams join equal values and the lanes keep a real
- * map's runs. The node sets, the landscape objects and the fish mirror at node resolution.
+ * map's runs. The node sets, the landscape objects and the fish mirror at node resolution; of the fish
+ * swarms the first `maxFishSwarms` stay, the most a terrain document lists.
  */
-export function mirrorTerrain(source, width, height) {
+export function mirrorTerrain(source, width, height, maxFishSwarms) {
   const cellsFrom = mirroredIndexes(source.width, source.height, width, height);
   const nodes = lattice(source.width, source.height, width, height);
   const nodesFrom = mirroredIndexes(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height);
@@ -146,12 +165,14 @@ export function mirrorTerrain(source, width, height) {
       level: placed.columns[1],
       owners: { nodes: owned.indexes, seats: owned.columns[0] },
     },
-    fish: tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height).flatMap((tile) =>
-      source.fish.flatMap((swarm) => {
-        const at = nodeInTile(swarm.hx, swarm.hy, tile, nodes);
-        return at === null ? [] : [{ ...swarm, ...at }];
-      }),
-    ),
+    fish: tiles(nodes.sourceWidth, nodes.sourceHeight, nodes.width, nodes.height)
+      .flatMap((tile) =>
+        source.fish.flatMap((swarm) => {
+          const at = nodeInTile(swarm.hx, swarm.hy, tile, nodes);
+          return at === null ? [] : [{ ...swarm, ...at }];
+        }),
+      )
+      .slice(0, maxFishSwarms),
     picks: { transitions: mirroredSet(source.picks.transitions, [], cellsFrom).indexes },
   };
 }

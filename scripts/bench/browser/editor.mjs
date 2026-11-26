@@ -21,6 +21,8 @@ import {
   PAN_KEYS,
   PAN_LEG_MS,
   parseMapSize,
+  UNIT_EDIT,
+  unitEditSummary,
   WINDOWS,
 } from './editor-plan.mjs';
 
@@ -77,6 +79,14 @@ async function writeReport() {
         `| ${r.name}${r.pan ? ' (pans)' : ''} | ${r.layers.join(', ') || '-'} | ${r.valid ? 'yes' : 'no'} | ${r.raf.frames} | ${fixed(r.raf.p50, 2)} | ${fixed(r.raf.p95, 2)} | ${fixed(r.raf.p99, 2)} | ${fixed(r.raf.max, 1)} | ${r.raf.overBudget} | ${r.targetP95Ms} | ${r.raf.p95 < r.targetP95Ms ? 'yes' : 'no'} | ${fixed(r.mainThreadMsPerFrame, 2)} | ${r.openMs} |`,
     ),
     '',
+    ...(metadata.unitEdit
+      ? [
+          '| unit edit | moves | median ms | min | max | target median | meets | valid |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- |',
+          `| a building moved, edit to the rebuilt world drawn | ${metadata.unitEdit.moves} | ${fixed(metadata.unitEdit.medianMs, 0)} | ${fixed(metadata.unitEdit.minMs, 0)} | ${fixed(metadata.unitEdit.maxMs, 0)} | ${UNIT_EDIT.targetMs} | ${metadata.unitEdit.medianMs < UNIT_EDIT.targetMs ? 'yes' : 'no'} | ${metadata.unitEdit.valid ? 'yes' : 'no'} |`,
+          '',
+        ]
+      : []),
   ];
   await writeFile(resolve(output, 'report.md'), rows.join('\n'));
 }
@@ -168,6 +178,64 @@ async function measureWindow(page, cdp, name, spec, zooms) {
   return report;
 }
 
+/**
+ * Move the map's first building back and forth through the editor's model, each move one undo step, and
+ * time it from the edit to the frame that draws the world rebuilt from the edited script.
+ */
+async function measureUnitEdit(page) {
+  const search = new URLSearchParams({ editor: mapId, zoom: '1', weather: 'clear', fullscreen: 'off' });
+  progress(`opening the unit edit row: ?${search}`);
+  await page.goto(new URL(`/?${search}`, url).href);
+  await page.waitForFunction(
+    () => document.querySelector('.boot-card') === null && document.querySelector('.editor-status'),
+    null,
+    { timeout: OPEN_TIMEOUT_MS },
+  );
+  await page.waitForTimeout(WARM_MS);
+  const loadAtStart = machineLoad();
+  const times = await page.evaluate(async ({ moves, byNodes }) => {
+    const { model, history, idle } = window.__opennorthlandEditor;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const index = model.main.script.units.findIndex((unit) => unit.kind === 'building');
+    if (index < 0) return null;
+    const set = (script) => model.setDocument(null, 'script', script, ['units']);
+    const times = [];
+    for (let move = 0; move < moves; move++) {
+      const before = model.main.script;
+      const by = move % 2 === 0 ? byNodes : -byNodes;
+      const after = {
+        ...before,
+        units: before.units.map((unit, at) => (at === index ? { ...unit, hx: unit.hx + by } : unit)),
+      };
+      const start = performance.now();
+      set(after);
+      history.record({
+        stage: 'players',
+        subMap: null,
+        name: { key: 'bench.unitEdit', params: {} },
+        bytes: 0,
+        apply: () => set(after),
+        revert: () => set(before),
+      });
+      await idle();
+      await frame();
+      times.push(performance.now() - start);
+    }
+    return times;
+  }, UNIT_EDIT);
+  if (times === null) throw new Error(`${mapId} has no building to move`);
+  const loadAtEnd = machineLoad();
+  const report = {
+    ...unitEditSummary(times),
+    times,
+    valid: !overloaded(loadAtStart, loadAtEnd),
+    loadAtStart,
+    loadAtEnd,
+  };
+  progress(`unit edit: median ${fixed(report.medianMs, 0)} ms, target ${UNIT_EDIT.targetMs} ms`);
+  return report;
+}
+
 let browser;
 try {
   await mkdir(output, { recursive: true });
@@ -192,7 +260,9 @@ try {
     const read = async (suffix) =>
       JSON.parse(await readFile(resolve(repoRoot, `content/maps/${mapId}${suffix}`), 'utf8'));
     const source = mapFormat.decodeTerrain(mapFormat.TerrainDocument.parse(await read('.json')));
-    const mirrored = mapFormat.encodeTerrain(mirrorTerrain(source, size.width, size.height));
+    const mirrored = mapFormat.encodeTerrain(
+      mirrorTerrain(source, size.width, size.height, mapFormat.MAX_FISH_SWARMS),
+    );
     const script = await read('.script.json');
     const served = {
       '.json': JSON.stringify(mirrored),
@@ -227,7 +297,10 @@ try {
     metadata.reports.push(await measureWindow(page, cdp, name, spec, zooms));
     await writeReport();
   }
+  metadata.unitEdit = await measureUnitEdit(page);
+  await writeReport();
   const invalid = metadata.reports.filter((report) => !report.valid).map((report) => report.name);
+  if (!metadata.unitEdit.valid) invalid.push('unit edit');
   if (metadata.errors.length > 0 || invalid.length > 0)
     throw new Error(
       `Invalid editor measurement: ${metadata.errors.length} browser errors, invalid windows: ${invalid.join(', ') || 'none'}`,

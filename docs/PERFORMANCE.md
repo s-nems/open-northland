@@ -457,6 +457,12 @@ thread's task milliseconds per frame (Chromium's `TaskDuration`) and how long th
 The load gate, the hidden-tab check and browser errors invalidate a window as in `bench:browser`, and
 the [browser and window](#browser-and-window) variables apply.
 
+After the windows the unit edit row opens the map at 100 % under a clear sky and moves its first
+building two nodes east and back seven times through the editor's model, each move one undo step. A
+move is timed from the edit to the frame that draws the world its worker rebuilt from the edited
+script; the first move is left out, and `report.md` gives the median, the fastest and the slowest of
+the rest beside the plan's target for the median.
+
 ## Render comparisons
 
 Capture both versions with the same paused checkpoint:

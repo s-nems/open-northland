@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mirrorTerrain, mirrorUnits, parseMapSize, WINDOWS } from '../../bench/browser/editor-plan.mjs';
+import {
+  mirrorTerrain,
+  mirrorUnits,
+  parseMapSize,
+  unitEditSummary,
+  WINDOWS,
+} from '../../bench/browser/editor-plan.mjs';
 
 /** A 2 x 1 cell map's decoded terrain: its node lattice is 4 x 2, with one owned object, one fish
  *  swarm, one shade exception and one road node. */
@@ -50,8 +56,11 @@ test('the windows name their targets, and the size defaults to the plan’s larg
   assert.throws(() => parseMapSize('650'), /WxH or source/);
 });
 
+/** More swarms than the mirrored fixture gets. */
+const MOST_FISH = 500;
+
 test('a mirrored map reflects its cell lanes, node sets and objects at each seam', () => {
-  const map = mirrorTerrain(SOURCE, 5, 2);
+  const map = mirrorTerrain(SOURCE, 5, 2, MOST_FISH);
   assert.deepEqual([...map.elevation], [10, 20, 20, 10, 10, 10, 20, 20, 10, 10]);
   assert.deepEqual([...map.ground.a], [0, 1, 1, 0, 0, 0, 1, 1, 0, 0]);
   assert.ok(map.elevation instanceof Uint8Array);
@@ -104,4 +113,25 @@ test('every mirrored tile copies the units, each link following its own copy', (
   );
   // The last column of tiles cuts the man off, and his marriage with him.
   assert.equal(families.length, 4);
+});
+
+test('a mirrored map keeps no more fish swarms than a terrain document lists', () => {
+  assert.deepEqual(
+    mirrorTerrain(SOURCE, 5, 2, 3).fish.map(({ hx, hy }) => [hx, hy]),
+    [
+      [3, 1],
+      [4, 1],
+      [3, 2],
+    ],
+  );
+});
+
+test('the unit edit row leaves the first move out and takes the median of the rest', () => {
+  assert.deepEqual(unitEditSummary([900, 120, 100, 180, 140, 160]), {
+    moves: 5,
+    medianMs: 140,
+    minMs: 100,
+    maxMs: 180,
+  });
+  assert.deepEqual(unitEditSummary([900]), { moves: 0, medianMs: null, minMs: null, maxMs: null });
 });
