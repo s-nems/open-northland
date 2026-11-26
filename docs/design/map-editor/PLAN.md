@@ -587,6 +587,23 @@ the New Game list at once.
   must keep that or say why not.
 - From M2-09: `loadMapModel` (`entries/editor/view/scene.ts`) fills `model.assetFiles` with the
   stored files `meta.assets` lists, by id, so a save of an opened map finds them in the model.
+- From M1-08b: the save writes through `InstalledMapStore.update(record, files, base)`
+  (`content/map-source/store.ts`). `record` is the whole new record: a new `revision`, `suffixes`
+  naming every file the map has after the save, and `size`, their bytes, which the caller owns and
+  the web budget counts. `files` holds the changed documents and the assets added since; a stored
+  asset written again is refused, and files the record leaves out are deleted. A map that left
+  `base` is refused with `InstalledMapChangedError`; a full budget, quota or disk is
+  `MapStorageFullError` on both platforms (both in `installed.ts`), and either leaves the stored map
+  whole. A new map's first save is still `install`, which demands a local source for a `user` record
+  until the editor source kind exists. On the web an update's transaction is strict (about 1 ms
+  more); on the main thread a 24.55 MB terrain is one 46 to 50 ms task inside `put`, a script or meta
+  write 1 to 5 ms (Chromium 159, M2 Pro). On desktop a one-document commit takes 20 to 32 ms with
+  every file and folder flushed, the whole 49 MiB pack 103 ms (Node, M2 Pro, load 10).
+- From M1-08b: on desktop a put carrying `keep` goes over `maps:commit`, which answers `'committed'`,
+  `'full'` or `'changed'`. A write the worker posts over a `MessagePort` to the shell bypasses the
+  page's `mutate` queue and its `navigator.locks` lock, so the shell's revision check is the only
+  guard between it and an install the page makes. The worker on desktop cannot call
+  `installedMapStore()`: `desktopMaps()` reads `window`, so in a worker it would pick IndexedDB.
 
 ## M3 Terrain
 
@@ -1138,6 +1155,9 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 - From M7-03: the asset bytes are `model.assetFiles.get(id)` for each `meta.assets` entry.
 - From M2-09: an opened map's `model.assetFiles` holds the listed files its store has; a listed file
   the store lacks is absent from it.
+- From M1-08b: an imported copy is a new map and is stored whole through `install`. Its stored
+  assets are never written again by a later `update`, so the copy's asset files must already be the
+  ones its `meta.assets` names.
 
 From the design audit: build the Check stage foot with the export note and „Zapisz do pliku (wersja robocza)” (UI.md, Check stage). A zip of a map the library already holds is imported as a copy; there is no replace dialog.
 
@@ -1172,6 +1192,11 @@ including failure.
   or window.
 - From M2-03: "nothing when no document is dirty" is `model.edited(savedAt)` being empty; the save
   step is M2-07's note.
+- From M1-08b: nothing in the app asks `navigator.storage.persist()` yet. An update's strict
+  transaction survives a power cut, but an origin the browser evicts under storage pressure loses
+  the library all the same. A refused write (`MapStorageFullError`, `InstalledMapChangedError` or
+  another failure) leaves the stored map wholly the previous one, so a retry repeats the same write;
+  `fullStoreText` (`entries/main-menu/catalogue/local-import.ts`) is the text a full store shows today.
 
 From the design audit: the map name in the top bar is an inline field (UI.md, top bar); library cards have the bin kept 30 days with „Przywróć” in the toast, „Powiel”, „Zagraj” and the two orders (UI.md, library); a card has no rename, the name is edited in the top bar and in the texts stage. This package removes `shell.libraryNotBuilt`.
 
@@ -1220,6 +1245,9 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
   nowhere (`leads: row.subMap === null`). With the sub-map switch, add to the scope shown.
 - From M7-05: a page's slots already write a sub-map's page: an upload's place
   (`AssetPlace` `{ kind: 'page', subMap, page, language }`) and its step carry the page's scope.
+- From M1-08b: deleting a sub-map is an `update` whose record leaves its `.sub-<id>` suffixes out,
+  and the store deletes those files in the same step; adding one writes its four documents in `files`
+  and lists them in the record.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
