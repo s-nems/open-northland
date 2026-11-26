@@ -916,6 +916,11 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   count line becomes „Zaznaczono 3” with „Pomiń w grze” / „Przywróć do gry”, „Przenieś do folderu”,
   „Więcej” („Włączone na starcie”, „Wyłączone na starcie”, „Zmień gracza w polach”, „Przesuń czasy”,
   „Zamień punkt, obszar albo grupę”), „Usuń” (dialog with the lines that refer to them) and a clear button.
+  „Przesuń czasy” asks in a dialog: how many time conditions the selection holds, „Przesuń o” a time
+  (1:00) and „później” / „wcześniej”, a note under the amount while it is unreadable or would take a
+  time before the start or past what a line holds (then „Przesuń” waits), and the repeating rules whose
+  interval it moves; a repeating rule's pause stays. One undo step; a selection without a time condition
+  says so in a toast.
 
 ### Opened rule
 

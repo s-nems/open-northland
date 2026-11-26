@@ -401,6 +401,18 @@
 .on-hud .editor-frame[data-armed="narrow"] .editor-rules__left {
   display: none;
 }
+/* A bulk time shift: the amount and which way, on one line. */
+.on-hud .editor-shift__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  color: var(--text);
+}
+.on-hud .editor-shift__amount {
+  width: 9ch;
+}
 /* A bulk replacement: what the selection names, then what takes its place, each its caption over it. */
 .on-hud .editor-replace__field {
   display: grid;

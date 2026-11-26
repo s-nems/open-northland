@@ -56,6 +56,7 @@ import {
 } from './query.js';
 import { ruleReading } from './reading.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
+import { openShiftDialog } from './shift-dialog.js';
 import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
@@ -322,6 +323,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     },
     switchAtStart: (active) => commit(setRules(script(), [...picked], { setting: 'active', value: active })),
     replace: (kind) => askToReplace(kind),
+    shiftTimes: () => askToShift(),
     delete: () => askToDelete(pickedInRunOrder()),
     clear: () => {
       picked.clear();
@@ -653,6 +655,26 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       },
     });
     if (dialog === null) deps.toast(kind === 'seat' ? list.bulk.noSeats : list.bulk.noPlaces);
+  }
+
+  /** Shift the times the selected rules wait for, or say they wait for none. */
+  function askToShift(): void {
+    dialog = openShiftDialog({
+      words: words.rules,
+      script: script(),
+      ids: pickedInRunOrder(),
+      title: reading.title,
+      scale: deps.scale(),
+      closeLabel: messages().hud.shell.close,
+      shift(edit, moved) {
+        commit(edit);
+        deps.toast(fieldCount(list.bulk.shifted, moved));
+      },
+      closed: () => {
+        dialog = null;
+      },
+    });
+    if (dialog === null) deps.toast(list.bulk.noTimes);
   }
 
   /** The open rule back in view, as a cleared search or filter leaves the list. */

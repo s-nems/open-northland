@@ -1,6 +1,6 @@
 import type { FolderId } from '@open-northland/data/map-format';
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, isDisabled, setDisabled, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { createPopover, type Popover } from '../../shell/popover.js';
@@ -24,6 +24,8 @@ export interface BulkBarDeps {
   readonly switchAtStart: (active: boolean) => void;
   /** Swap a seat, or a place or group, the selection names for another. */
   readonly replace: (kind: ReplaceKind) => void;
+  /** Shift the times of the selection's conditions. */
+  readonly shiftTimes: () => void;
   readonly delete: () => void;
   readonly clear: () => void;
 }
@@ -40,8 +42,7 @@ export interface BulkBar {
 /**
  * The bulk bar that stands in the count line while rules are selected (UI.md "Rule list"): their count,
  * „Pomiń w grze” or „Przywróć do gry”, „Przenieś do folderu”, „Więcej” and „Usuń”, and a button that
- * clears the selection. An edit of „Więcej” the editor cannot make yet stands there with a dashed
- * edge and says so.
+ * clears the selection.
  */
 export function createBulkBar(deps: BulkBarDeps): BulkBar {
   const { words } = deps;
@@ -68,18 +69,14 @@ export function createBulkBar(deps: BulkBarDeps): BulkBar {
     moveTo?.close();
     moreOf?.close();
   };
-  const choices = (body: HTMLElement, rows: readonly { label: string; tip?: string; run?: () => void }[]) => {
+  const choices = (body: HTMLElement, rows: readonly { label: string; run: () => void }[]) => {
     const list = element('ul', 'editor-rules__choices');
     for (const row of rows) {
       const choice = button('on-button editor-rules__choice');
       write(choice, row.label);
-      const { run } = row;
-      setDisabled(choice, run === undefined);
-      setTip(choice, row.tip ?? '');
       choice.addEventListener('click', () => {
-        if (run === undefined || isDisabled(choice)) return;
         closeAll();
-        run();
+        row.run();
       });
       const line = element('li', '');
       line.append(choice);
@@ -105,7 +102,7 @@ export function createBulkBar(deps: BulkBarDeps): BulkBar {
       { label: words.switchOn, run: () => deps.switchAtStart(true) },
       { label: words.switchOff, run: () => deps.switchAtStart(false) },
       { label: words.changeSeat, run: () => deps.replace('seat') },
-      { label: words.shiftTimes, tip: words.notBuilt },
+      { label: words.shiftTimes, run: deps.shiftTimes },
       { label: words.replacePlace, run: () => deps.replace('place') },
     ]);
     moreOf.toggle();
