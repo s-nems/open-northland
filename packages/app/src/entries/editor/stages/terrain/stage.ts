@@ -10,6 +10,7 @@ import {
   HEIGHT_RANGE,
   NO_TINT,
   ROAD_WIDTH,
+  type RoadStroke,
   roadFootprint,
   STRENGTHS,
 } from '@open-northland/editor/terrain';
@@ -458,7 +459,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   };
 
   /** The road stroke in progress, whose skipped water nodes its end tells of. */
-  let road: ReturnType<typeof beginRoadStroke> | null = null;
+  let road: RoadStroke | null = null;
   const beginStroke = (): OpenStroke => {
     unsay?.();
     unsay = null;
@@ -501,7 +502,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   /** What a road stroke left without a road the game lays: the water and rock it skipped, and the
    *  nodes it laid under a tree, a rock or the map's frame, which wait until they are free. */
-  const sayRoadLeft = (ended: ReturnType<typeof beginRoadStroke>): void => {
+  const sayRoadLeft = (ended: RoadStroke): void => {
     const nodeWidth = HALF_CELLS_PER_CELL * terrain.width;
     const waiting = ended.laid.filter(
       (node) => !map.laysRoad({ col: node % nodeWidth, row: Math.floor(node / nodeWidth) }),

@@ -117,10 +117,24 @@ export function splitScriptTints(
   sceneFor: (dominant: number | null) => number | null = (dominant) => dominant,
   cycle: LightGrade | null = null,
 ): ScriptTintSplit {
-  const colors = out?.length === tints.length * RGB ? out : new Float32Array(tints.length * RGB);
-  const table = tintTable(dominantIndex(tints), palette, sceneFor, cycle);
-  for (let cell = 0; cell < tints.length; cell++) writeCellColor(tints, table, colors, cell);
+  const { table, colors } = splitTints(tints, palette, out, sceneFor, cycle);
   return { scene: table.scene, colors };
+}
+
+/** {@link splitScriptTints} with the table it painted by and how many cells hold each index, which a
+ *  later change of a few cells redraws by. */
+function splitTints(
+  tints: Uint8Array,
+  palette: readonly number[],
+  out: Float32Array | undefined,
+  sceneFor: (dominant: number | null) => number | null,
+  cycle: LightGrade | null,
+): { readonly table: TintTable; readonly colors: Float32Array; readonly counts: Uint32Array } {
+  const colors = out?.length === tints.length * RGB ? out : new Float32Array(tints.length * RGB);
+  const counts = indexCounts(tints);
+  const table = tintTable(dominantOf(counts, tints.length), palette, sceneFor, cycle);
+  for (let cell = 0; cell < tints.length; cell++) writeCellColor(tints, table, colors, cell);
+  return { table, colors, counts };
 }
 
 /** The table {@link splitScriptTints} paints the cells by, for the map's dominant index `dominant`. */
@@ -412,17 +426,9 @@ export async function mountScriptTints(
       if (request !== asked || disposed) return;
       answered = request;
       if (palette === null) return;
-      const counts = indexCounts(edits.tints);
-      const table = tintTable(
-        dominantOf(counts, edits.tints.length),
-        palette,
-        sceneIndexOf(palette),
-        cycleOf(palette),
-      );
-      if (cellColors.length !== edits.tints.length * RGB)
-        cellColors = new Float32Array(edits.tints.length * RGB);
-      for (let cell = 0; cell < edits.tints.length; cell++)
-        writeCellColor(edits.tints, table, cellColors, cell);
+      const split = splitTints(edits.tints, palette, cellColors, sceneIndexOf(palette), cycleOf(palette));
+      const { table, counts } = split;
+      cellColors = split.colors;
       nodeColors = cellColorsToCorners(cellColors, edits.tintColumns, nodeColors);
       applied = { palette, table, seen: edits.tints.slice(), counts, columns: edits.tintColumns };
       surface.setSceneLight(table.scene, !snapped);

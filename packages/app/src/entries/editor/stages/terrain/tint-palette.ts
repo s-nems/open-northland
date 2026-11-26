@@ -24,7 +24,7 @@ const FULL_TURN = 360;
 const HUE_SIXTH = 60;
 
 type TintWords = EditorMessages['terrain']['tint'];
-export type TintGroup = keyof TintWords['groups'];
+type TintGroup = keyof TintWords['groups'];
 type TintLight = keyof TintWords['light'];
 type TintHue = keyof TintWords['hues'];
 
@@ -42,7 +42,7 @@ const HUE_ARCS: readonly (readonly [from: number, hue: TintHue])[] = [
 const WARM: ReadonlySet<TintHue> = new Set(['red', 'orange', 'yellow']);
 const COOL: ReadonlySet<TintHue> = new Set(['cyan', 'blue', 'purple']);
 /** The palette's groups, in its order. */
-export const TINT_GROUPS: readonly TintGroup[] = ['darker', 'brighter', 'warmer', 'cooler', 'other'];
+const TINT_GROUPS: readonly TintGroup[] = ['darker', 'brighter', 'warmer', 'cooler', 'other'];
 
 /** What a table colour does to the ground it multiplies: its group, its lightness and hue, and the
  *  mean of its multipliers and its hue angle, which order it in the group. */
@@ -82,7 +82,7 @@ export function tintEffect(colour: number): TintEffect {
 }
 
 /** What a tint does, in words: its lightness, and its hue where it has one. */
-export function tintEffectText(words: TintWords, { light, hue }: TintEffect): string {
+function tintEffectText(words: TintWords, { light, hue }: TintEffect): string {
   return hue === null
     ? words.light[light]
     : formatMessage(words.effect, { light: words.light[light], hue: words.hues[hue] });

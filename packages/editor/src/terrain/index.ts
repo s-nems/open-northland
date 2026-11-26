@@ -1,18 +1,10 @@
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint } from './brush.js';
-export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
+export { type BrushStroke, type BrushTool, beginBrushStroke } from './brush-stroke.js';
 export { type GroundMaterial, type GroundRules, type GroundTool, groundRules } from './ground-rules.js';
 export { type GroundPaint, type GroundStroke, groundStroke } from './ground-stroke.js';
 export { HEIGHT_RANGE, STRENGTHS, type Strength } from './height-stroke.js';
 export { TILING_BLOCKS } from './pattern-tile.js';
-export {
-  beginRoadStroke,
-  ROAD_WIDTH,
-  type RoadFootprint,
-  type RoadMode,
-  type RoadStamp,
-  type RoadStroke,
-  roadFootprint,
-} from './road-stroke.js';
+export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
 export {
   shadeReachOfElevation,
   shadeReachOfGround,
@@ -20,7 +12,7 @@ export {
   terrainUpkeep,
   type UpkeepOptions,
 } from './terrain-upkeep.js';
-export { NO_TINT, type TintTool } from './tint-stroke.js';
+export { NO_TINT } from './tint-stroke.js';
 export {
   BARE_LAYER,
   LAYERS_PER_CELL,
