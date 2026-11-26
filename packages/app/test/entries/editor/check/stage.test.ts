@@ -107,7 +107,7 @@ async function shellAround(problems: (MapProblems & { list: ProblemRow[] }) | nu
 
 beforeAll(() => {
   // jsdom lays nothing out, so it has no scrolling.
-  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: () => {}, configurable: true });
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {
