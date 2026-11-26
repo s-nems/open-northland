@@ -1,32 +1,20 @@
-import { MAP_PLAYER_COLORS, type MapTextLanguage } from '@open-northland/data';
+import type { MapTextLanguage } from '@open-northland/data';
 import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northland/data/map-format';
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
-import { teamSwatch } from '../../../../view/accessibility/team-colour.js';
-import { seatInk } from '../../shell/seat-ink.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import { type SeatChip, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
-type MapColour = SeatEntry['colour'];
-
-/** A seat's chip in CSS colours: its lobby colour, and the ink its number reads in on it. */
-export interface SeatChip {
-  readonly fill: string;
-  readonly ink: string;
-}
 
 /** The names a rule's sentence takes from the map, and a seat's chip. */
 export interface MapNames extends SentenceNames {
   /** Undefined for a seat the roster lacks. */
   seatChip(seat: number): SeatChip | undefined;
 }
-
-const HEX_RADIX = 16;
-const HEX_DIGITS = 6;
-const cssColour = (colour: number): string => `#${colour.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
 
 /** One lookup per list of the script, made again only when that list is new. */
 function keyed<Row, Key>(key: (row: Row) => Key): (rows: readonly Row[]) => ReadonlyMap<Key, Row> {
@@ -39,12 +27,6 @@ function keyed<Row, Key>(key: (row: Row) => Key): (rows: readonly Row[]) => Read
     }
     return map;
   };
-}
-
-/** A lobby colour as running text names it, in lower case: „czerwony”. */
-function colourName(colour: MapColour): string {
-  const name = messages().animation.playerColors[MAP_PLAYER_COLORS.indexOf(colour)] ?? colour;
-  return name.toLocaleLowerCase(bcp47Tag());
 }
 
 /**
@@ -76,14 +58,12 @@ export function mapNames(
     seatName(number) {
       const entry = seat(number);
       if (entry === undefined) return undefined;
-      return (entry.name === undefined ? undefined : text(entry.name)) ?? colourName(entry.colour);
+      return (entry.name === undefined ? undefined : text(entry.name)) ?? seatColourName(entry.colour);
     },
     seatTribe: (number) => seat(number)?.tribe,
     seatChip(number) {
       const entry = seat(number);
-      if (entry === undefined) return undefined;
-      const fill = teamSwatch(MAP_PLAYER_COLORS.indexOf(entry.colour));
-      return { fill: cssColour(fill), ink: cssColour(seatInk(fill)) };
+      return entry === undefined ? undefined : seatChipOf(entry.colour);
     },
     place: (id) => places(scope.script.places).get(id),
     group: (id) => groups(scope.script.groups).get(id),

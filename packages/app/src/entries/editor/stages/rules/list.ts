@@ -13,6 +13,7 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { keyboardFocusWithin, lineWalk } from '../../shell/keys.js';
 import { paintMark } from '../../shell/marks.js';
+import type { SeatChip } from '../../shell/seat-ink.js';
 import {
   type ItemHeights,
   itemsInView,
@@ -22,7 +23,6 @@ import {
   lineAt,
   stuckHeading,
 } from './layout.js';
-import type { SeatChip } from './names.js';
 import type { ShortForm, ShortPiece } from './short.js';
 
 /** Line heights in design px, editor design values: a one-line row keeps the 32 px target, a row

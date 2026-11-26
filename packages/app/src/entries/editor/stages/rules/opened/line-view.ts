@@ -13,7 +13,7 @@ import {
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { rovingGrid } from '../../../shell/grid.js';
-import type { SeatChip } from '../names.js';
+import type { SeatChip } from '../../../shell/seat-ink.js';
 import { GAP } from '../reading.js';
 import { type OptionalPart, optionalLabel, sentenceNodes } from '../sentence-view.js';
 import { type LineList, type LineView, slotFields } from './lines.js';
