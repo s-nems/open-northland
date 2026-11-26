@@ -1,0 +1,81 @@
+import type { Language } from '@open-northland/data';
+import type { MetaDocument, ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import { type SeatHoldings, seatHoldings, teamsOf } from '@open-northland/editor/players';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../i18n/index.js';
+import { shownMapText } from '../../shell/map-text.js';
+import { seatColourName } from '../../shell/seat-ink.js';
+import type { NamedKind, PlayerChoices } from './choices.js';
+
+type SeatEntry = ScriptDocument['seats'][number];
+
+/** The main map as the Players stage reads it at one moment. */
+export interface PlayersView {
+  readonly meta: MetaDocument;
+  readonly script: ScriptDocument;
+  readonly strings: StringsDocument;
+  readonly kind: MetaDocument['kind'];
+  /** The language a player's name is written in. */
+  readonly language: Language;
+  /** What each seat that owns a unit owns. */
+  readonly holdings: ReadonlyMap<Seat, SeatHoldings>;
+  readonly teams: readonly (readonly Seat[])[];
+}
+
+/** Reads the main map; the holdings and teams are read again only when their lists are new. */
+export function createViewReader(model: MapModel, choices: PlayerChoices): () => PlayersView {
+  let units: ScriptDocument['units'] | undefined;
+  let holdings: ReadonlyMap<Seat, SeatHoldings> = new Map();
+  let relations: ScriptDocument['relations'] | undefined;
+  let seats: ScriptDocument['seats'] | undefined;
+  let teams: readonly (readonly Seat[])[] = [];
+  return () => {
+    const { script, strings } = model.main;
+    if (script.units !== units) {
+      units = script.units;
+      holdings = seatHoldings(units, choices.isHeadquarters);
+    }
+    if (script.relations !== relations || script.seats !== seats) {
+      relations = script.relations;
+      seats = script.seats;
+      teams = teamsOf(script);
+    }
+    const { meta } = model;
+    return { meta, script, strings, kind: meta.kind, language: meta.language, holdings, teams };
+  };
+}
+
+/** The name the author gave `entry` in the map's language, as typed; empty without one. */
+export function typedName(view: PlayersView, entry: SeatEntry): string {
+  return entry.name === undefined ? '' : (view.strings.texts[entry.name]?.[view.language] ?? '');
+}
+
+/** How a player is named: the author's name shown safely, else its lobby colour: „czerwony”. */
+export function seatName(view: PlayersView, entry: SeatEntry): string {
+  const typed = typedName(view, entry);
+  return typed === '' ? seatColourName(entry.colour) : shownMapText(typed);
+}
+
+/** A player in running text, „gracz 2 (czerwony)”, or at the start of a sentence; a seat the roster
+ *  lacks as „gracz 4 (nie ma na mapie)”. */
+export function seatText(
+  words: EditorMessages['players'],
+  view: PlayersView,
+  seat: Seat,
+  start = false,
+): string {
+  const entry = view.script.seats.find((row) => row.seat === seat);
+  const name = entry === undefined ? words.missingSeat : seatName(view, entry);
+  return formatMessage(start ? words.seatStart : words.seat, { seat, name });
+}
+
+/** A content name as the game names it, or one the content lacks as „<slug> (nie ma w grze)”. */
+export function contentName(
+  words: EditorMessages['players'],
+  choices: PlayerChoices,
+  kind: NamedKind,
+  slug: string,
+): string {
+  return choices.name(kind, slug) ?? formatMessage(words.unknownName, { name: slug });
+}

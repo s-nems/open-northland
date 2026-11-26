@@ -21,6 +21,8 @@ import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { NodeRange } from '../layers/range.js';
 import { createMarksLayer } from '../marks/layer.js';
+import type { PlayerChoices } from '../stages/players/choices.js';
+import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
@@ -79,6 +81,8 @@ export interface EditorShellDeps {
   readonly ruleChoices: ContentChoices;
   /** The maps the game lists, which the mode form offers. */
   readonly ruleMaps: readonly MapChoice[];
+  /** What the Players stage offers and names from the content. */
+  readonly playerChoices: PlayerChoices;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
   /** The editor world as the view now shows it. */
@@ -212,6 +216,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       else rules.openAddon(thing.addon);
       trailBack('texts', label, () => texts.returned());
     },
+    openPlayer(seat, label) {
+      openStage('players');
+      players.openSeat(seat);
+      trailBack('texts', label, () => texts.returned());
+    },
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
     sounds,
@@ -258,8 +267,27 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const way = formatMessage(shell.trailBack, { stage: stageName(to) });
     trail.show(label, to, { steps: [], back: { label: way, run } });
   }
+  const players = createPlayersStage({
+    words,
+    model: deps.model,
+    history,
+    choices: deps.playerChoices,
+    toast: (text, action) => toasts.show(text, action),
+    openStage: (next) => openStage(next),
+    openRule(rule) {
+      openStage('rules');
+      rules.select(rule);
+      trailBack('players', words.players.bans.title, () => players.returned());
+    },
+    centreOn(hx, hy) {
+      const at = marks.worldOf(hx, hy);
+      camera.centreOn(at.x, at.y);
+    },
+    undo: () => travel('undo'),
+  });
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
+    players: { body: players.element },
     rules: { body: rules.element, ...(rules.head === null ? {} : { head: rules.head }) },
     texts: { body: texts.element },
     check: { body: check.element },
@@ -402,6 +430,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       openStage(step.stage);
       travelled = { entry: trail.show(said, from), on: step.stage };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
+    if (step.stage === 'players') players.travelled();
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled();
     // The stage is named only where the step took the author to it.
@@ -510,6 +539,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       rules.dispose();
       texts.dispose();
       sounds.dispose();
+      players.dispose();
       armed.dispose();
       minimap.dispose();
       viewBar.dispose();

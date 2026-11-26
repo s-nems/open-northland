@@ -49,6 +49,8 @@ export interface OpenedTexts {
   readonly opened: readonly { readonly rule: string; readonly from: RuleOpening }[];
   /** Each group or add-on the stage asked the Rules stage to open. */
   readonly openedThings: readonly RulesThing[];
+  /** Each player the stage asked the Players stage to open. */
+  readonly openedPlayers: readonly number[];
   /** Every toast the stage showed, in order. */
   readonly toasts: readonly string[];
 }
@@ -113,6 +115,7 @@ export async function openTextsStage(
   const history = createHistory();
   const opened: { rule: string; from: RuleOpening }[] = [];
   const openedThings: RulesThing[] = [];
+  const openedPlayers: number[] = [];
   const toasts: string[] = [];
   const stage = createTextsStage({
     words,
@@ -122,12 +125,13 @@ export async function openTextsStage(
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
     openInRules: (thing) => openedThings.push(thing),
+    openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
     uploads,
     sounds,
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, opened, openedThings, toasts };
+  return { words, model, history, stage, opened, openedThings, openedPlayers, toasts };
 }
 
 export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));

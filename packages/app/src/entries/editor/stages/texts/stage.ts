@@ -74,6 +74,9 @@ export interface TextsStageDeps {
   /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
    *  back here. */
   readonly openInRules: (thing: RulesThing, trail: string) => void;
+  /** Open the Players stage on the name of `seat` of the main map, leaving the trail `trail` back
+   *  here. */
+  readonly openPlayer: (seat: number, trail: string) => void;
   /** Show a passing note, with at most one action. */
   readonly toast: (text: string, action?: ToastAction) => void;
   /** Converts the files the author uploads; the stage stops it when it goes. */
@@ -433,6 +436,11 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
             : { kind: 'addon', addon: where.addon },
           table.trail,
         );
+      return;
+    }
+    if (where.kind === 'player') {
+      left = tableView.focused() ?? { key: row.key, slot: 0 };
+      deps.openPlayer(where.seat, table.trail);
       return;
     }
     const page = row.entry.uses.find((use) => use.kind === 'page');

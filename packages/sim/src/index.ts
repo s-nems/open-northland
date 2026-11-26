@@ -25,7 +25,13 @@ export type { MissionPresentationView } from './components/missions/presentation
 // render and app consumers.
 /** The four need bars, the vocabulary the `orderNeed` command addresses one by. */
 export type { NeedKind } from './components/needs.js';
-export { PAPER_KINDS, type Paper, type PaperKind, PLACING_PAPER_KINDS } from './components/players/papers.js';
+export {
+  PAPER_KINDS,
+  PAPER_SLOTS,
+  type Paper,
+  type PaperKind,
+  PLACING_PAPER_KINDS,
+} from './components/players/papers.js';
 export { buildTribes } from './components/players/placement.js';
 export type { UnlockKind } from './components/players/unlocks.js';
 export { roadShardKey } from './components/roads.js';

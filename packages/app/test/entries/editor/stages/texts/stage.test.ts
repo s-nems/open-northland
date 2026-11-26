@@ -67,6 +67,7 @@ describe('the Texts stage', () => {
       scale: () => 1,
       openRule: () => {},
       openInRules: () => {},
+      openPlayer: () => {},
       toast: () => {},
       uploads: NO_UPLOADS,
       sounds: testSoundPlayer(),
@@ -74,8 +75,8 @@ describe('the Texts stage', () => {
     expect(stage.element.textContent).toContain(words.texts.unavailable);
   });
 
-  it('lists the texts of the rules and players, a skipped rule’s marked, and links a rule', async () => {
-    const { opened } = await open();
+  it('lists the texts of the rules and players, a skipped rule’s marked, and links a player and a rule', async () => {
+    const { opened, openedPlayers } = await open();
     expect(places()).toEqual([
       'Gracz 0Nazwa gracza',
       'Gracz 1Nazwa gracza',
@@ -86,7 +87,10 @@ describe('the Texts stage', () => {
       '#2 „Stary cel”Cel misji · reguła pominięta w grze',
       'Dodatki: Dostawy uzbrojenia w czasieTytuł komunikatu',
     ]);
-    click(document.querySelector('.editor-texts__link:not([hidden])') as Element);
+    const links = [...document.querySelectorAll('.editor-texts__link:not([hidden])')];
+    click(links[1] as Element);
+    expect(openedPlayers).toEqual([1]);
+    click(links[2] as Element);
     expect(opened.map(({ rule }) => rule)).toEqual(['r1']);
   });
 

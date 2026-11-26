@@ -22,6 +22,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
+import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
 import { bindModelToView, settlingHistory } from './bridge.js';
@@ -163,6 +164,7 @@ function mountMapView(
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
+    playerChoices: playerChoices(scene.content, ruleContent),
     problems: null,
     world: () => shellWorld,
     ownerColour: scene.ownerColour,

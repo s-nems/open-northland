@@ -1,0 +1,247 @@
+import { MAP_PLAYER_COLORS } from '@open-northland/data';
+import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
+import {
+  OFFERED_CONTROLS,
+  playerStep,
+  type SeatColour,
+  type SeatControl,
+  scriptEdit,
+  seatControl,
+  setColour,
+  setTribe,
+} from '@open-northland/editor/players';
+import { GLYPH } from '../../../../hud/dom/icons.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setHidden,
+  setStyleVar,
+  setTip,
+  write,
+} from '../../../../hud/dom/parts/dom.js';
+import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
+import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { KEY_ATTRIBUTE, type PlayersContext } from './context.js';
+import { createTeamPick } from './team-pick.js';
+import { contentName, type PlayersView, seatText, typedName } from './view.js';
+
+type SeatEntry = ScriptDocument['seats'][number];
+
+/** The controls of a row the keyboard can be handed to. */
+export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team';
+
+/** The key of a row's control. */
+export const rowKey = (seat: Seat, control: RowControl): string => `seat.${seat}.${control}`;
+
+/** One player's row of the roster. */
+export interface SeatRow {
+  readonly element: HTMLElement;
+  show(view: PlayersView, entry: SeatEntry, selected: boolean): void;
+}
+
+/** What a row asks of the roster: select its player, change who plays it, name it. */
+export interface SeatRowEvents {
+  select(seat: Seat, centre: boolean): void;
+  control(seat: Seat, control: SeatControl): void;
+  name(seat: Seat, typed: string): void;
+}
+
+/** The words of each control, the lobby's for those the lobby shows. */
+export function controlName(ctx: PlayersContext, control: SeatControl): string {
+  const lobby = messages().mainMenu.lobby;
+  const own = ctx.words.players.controls;
+  switch (control) {
+    case 'human':
+      return lobby.human;
+    case 'computer':
+      return lobby.vacantComputer;
+    case 'mapAi':
+      return lobby.vacantMapAi;
+    case 'room':
+      return own.room;
+    case 'closed':
+      return own.closed;
+  }
+}
+
+/** A round swatch of the CSS colour `fill`, as an image a dropdown's choice shows. */
+function swatchImage(fill: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${fill}" stroke="#000" stroke-opacity=".6"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** A dropdown of the game's look in its field, its button keyed. */
+function pickField(key: string, label: string, onPick: (id: string) => void) {
+  const dropdown = dropdownControl<string>({
+    label,
+    className: 'on-res-select',
+    entries: [],
+    active: '',
+    onPick,
+  });
+  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
+  const root = element('span', 'on-res-field editor-players__select');
+  root.append(dropdown.root);
+  return { root, dropdown };
+}
+
+/** `choices` with `active` after them where they lack it, named by `label`. */
+function withHeld(
+  choices: DropdownChoice<string>[],
+  active: string,
+  label: string,
+): DropdownChoice<string>[] {
+  return choices.some((choice) => choice.id === active) ? choices : [...choices, { id: active, label }];
+}
+
+/**
+ * A player's row (UI.md "Player row"): the number on its lobby colour, its name, where it starts, and
+ * its colour, tribe, control and team. A closed player's row has a dashed edge, a crossed number and a
+ * line that says what it holds. Each change is one undo step; the name commits on Enter or when the
+ * focus leaves it, and Esc puts back what the map holds.
+ */
+export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEvents): SeatRow {
+  const own = ctx.words.players;
+  const row = element('li', 'editor-seat');
+  row.dataset.seat = String(seat);
+  const head = element('div', 'editor-seat__head');
+  const number = button('editor-seat__number');
+  number.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'number'));
+  number.addEventListener('click', () => events.select(seat, true));
+  const name = quietTextField(element('input', 'editor-seat__name'));
+  name.type = 'text';
+  name.spellcheck = false;
+  name.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'name'));
+  name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
+  name.addEventListener('focus', () => events.select(seat, false));
+  name.addEventListener('change', () => events.name(seat, name.value));
+  name.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || name.value === name.defaultValue) return;
+    event.stopPropagation();
+    name.value = name.defaultValue;
+    name.select();
+  });
+  const start = button('editor-seat__start');
+  start.addEventListener('click', () => events.select(seat, true));
+  const noStart = element('span', 'editor-seat__nostart');
+
+  const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
+    const script = ctx.model.main.script;
+    // The dropdown offers only the lobby's colours.
+    ctx.commit(scriptEdit(playerStep('colour', { seat }), script, setColour(script, seat, id as SeatColour)));
+  });
+  const tribe = pickField(rowKey(seat, 'tribe'), formatMessage(own.row.tribeLabel, { seat }), (id) => {
+    const script = ctx.model.main.script;
+    ctx.commit(scriptEdit(playerStep('tribe', { seat }), script, setTribe(script, seat, id)));
+  });
+  const control = pickField(rowKey(seat, 'control'), formatMessage(own.row.controlLabel, { seat }), (id) => {
+    const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
+    if (choice !== undefined) events.control(seat, choice);
+  });
+  const team = createTeamPick(ctx, seat, rowKey(seat, 'team'));
+  colour.root.classList.add('editor-seat__colour');
+  head.append(number, name, colour.root, start, noStart);
+  const selects = element('div', 'editor-seat__selects');
+  selects.append(tribe.root, control.root, team.element);
+  const closedLine = element('p', 'editor-seat__closed');
+  row.append(head, selects, closedLine);
+  // A click on the row outside its controls selects it.
+  row.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('button, input, .on-res-field') === null)
+      events.select(seat, false);
+  });
+
+  return {
+    element: row,
+    show(view, entry, selected) {
+      const reads = seatControl(view.script, entry);
+      const closed = reads === 'closed';
+      const colourName = seatColourName(entry.colour);
+      const chip = seatChipOf(entry.colour);
+      setStyleVar(number, '--editor-seat-fill', chip.fill);
+      setStyleVar(number, '--editor-seat-ink', chip.ink);
+      write(number, String(seat));
+      const numberTip = formatMessage(closed ? own.row.numberClosed : own.row.number, {
+        seat,
+        colour: colourName,
+      });
+      number.setAttribute('aria-label', numberTip);
+      setTip(number, numberTip);
+      setAttribute(row, 'aria-current', String(selected));
+      setAttribute(row, 'data-closed', String(closed));
+
+      const typed = typedName(view, entry);
+      name.defaultValue = typed;
+      if (document.activeElement !== name) name.value = typed;
+      name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
+
+      const held = view.holdings.get(seat);
+      setHidden(start, held === undefined);
+      setHidden(noStart, held !== undefined);
+      write(noStart, own.row.noStart);
+      if (held !== undefined) {
+        const at = { x: held.start.hx, y: held.start.hy };
+        start.innerHTML = closed ? '' : GLYPH.check;
+        start.append(formatMessage(closed ? own.row.startHidden : own.row.start, at));
+        setTip(start, closed ? own.row.startHiddenTip : own.row.startTip);
+      }
+
+      const colourNames = messages().animation.playerColors;
+      // The button shows the colour alone, as the number beside it does; the list names each.
+      colour.dropdown.setEntries(
+        MAP_PLAYER_COLORS.map((id, at) => {
+          const wearer = view.script.seats.find((other) => other.seat !== seat && other.colour === id);
+          return {
+            id,
+            label: colourNames[at] ?? id,
+            short: '',
+            image: swatchImage(seatChipOf(id).fill),
+            ...(wearer === undefined
+              ? {}
+              : { detail: formatMessage(own.row.colourSwap, { seat: wearer.seat }) }),
+          };
+        }),
+      );
+      colour.dropdown.setActive(entry.colour);
+      setTip(
+        colour.root,
+        `${formatMessage(own.row.colourLabel, { seat })}: ${colourNames[MAP_PLAYER_COLORS.indexOf(entry.colour)] ?? entry.colour}`,
+      );
+
+      const known = ctx.choices.tribes.map((choice) => ({ id: choice.slug, label: choice.name }));
+      const civilization = known.some((choice) => choice.id === entry.tribe);
+      tribe.dropdown.setEntries(
+        withHeld(known, entry.tribe, contentName(own, ctx.choices, 'tribe', entry.tribe)),
+      );
+      tribe.dropdown.setActive(entry.tribe);
+      tribe.dropdown.setDisabled(!civilization);
+      setTip(tribe.root, civilization ? '' : own.row.monsterTip);
+
+      const offered = OFFERED_CONTROLS[view.kind].map((id) => ({ id, label: controlName(ctx, id) }));
+      control.dropdown.setEntries(withHeld(offered, reads, controlName(ctx, reads)));
+      control.dropdown.setActive(reads);
+      team.show(view);
+
+      setHidden(closedLine, !closed);
+      if (closed) {
+        const count = held?.units ?? 0;
+        const holds =
+          count === 0
+            ? ''
+            : formatMessage(own.row.closedHolds, {
+                objects: formatMessage(pluralForm(count, own.objects, bcp47Tag()), { count }),
+              });
+        const skirmish =
+          view.kind === 'skirmish'
+            ? ` ${formatMessage(own.row.closedSkirmish, { closed: own.controls.closed, room: own.controls.room })}`
+            : '';
+        closedLine.innerHTML = GLYPH.lock;
+        closedLine.append(`${own.row.closedLine}${holds}${skirmish}`);
+        setTip(closedLine, seatText(own, view, seat, true));
+      }
+    },
+  };
+}
