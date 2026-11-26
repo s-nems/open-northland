@@ -19,6 +19,13 @@ export const PLAYER_STEPS = [
   'paper',
   'ban',
   'unban',
+  'start',
+  'moveStart',
+  'kit',
+  'people',
+  'stock',
+  'buildings',
+  'copyStart',
   'oreYield',
   'fixedColours',
 ] as const;

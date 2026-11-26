@@ -22,6 +22,23 @@ export {
   scriptEdit,
 } from './edit.js';
 export {
+  DEFAULT_KIT,
+  KIT_IDS,
+  KITS,
+  type Kit,
+  type KitId,
+  MIN_START_GAP_HEXES,
+} from './kits.js';
+export {
+  type BuildingGround,
+  buildingFits,
+  FREE_NODE_RINGS,
+  offsetNode,
+  type StartGround,
+  type StartNode,
+  shiftedNode,
+} from './placing.js';
+export {
   type LockKind,
   lockOn,
   rosterSeats,
@@ -58,4 +75,26 @@ export {
   removePaper,
   setPaperHouse,
 } from './start.js';
+export {
+  addBuilding,
+  type CopyChange,
+  copyStart,
+  type HouseOf,
+  kitOf,
+  kitUnits,
+  moveStart,
+  type NewUnit,
+  placeStart,
+  replaceUnits,
+  type StartChange,
+  type StartRefusal,
+  seatUnits,
+  setKit,
+  setPeople,
+  setStock,
+  startUnitOf,
+  stockHolder,
+  type WantedUnit,
+  withoutUnits,
+} from './start-units.js';
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
