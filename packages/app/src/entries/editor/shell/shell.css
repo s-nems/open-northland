@@ -450,6 +450,20 @@
 .on-hud .editor-legend__row[data-sign="nobody"] .editor-legend__sign {
   border-style: dashed;
 }
+/* „Zasoby złóż”: a deposit's amount, the layer's light number on a dark rim. */
+.on-hud .editor-legend__row[data-sign="amounts"] .editor-legend__sign {
+  border: 0;
+  color: #ffe9a8;
+  font: 700 12px / 14px var(--font-body);
+  font-style: normal;
+  text-align: center;
+  text-shadow:
+    0 0 2px #0d100d,
+    0 0 2px #0d100d;
+}
+.on-hud .editor-legend__row[data-sign="amounts"] .editor-legend__sign::after {
+  content: "5";
+}
 
 /* The minimap in the bottom right corner of the view, in the game's corner minimap frame. */
 .on-hud .editor-minimap-wrap {

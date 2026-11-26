@@ -114,6 +114,10 @@ export const shell = {
       tip: "L'altezza del terreno. I numeri si vedono da {zoom} di ingrandimento",
       later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
     },
+    amounts: {
+      name: 'Quantità dei giacimenti',
+      tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco',
+    },
     walk: {
       name: 'Passaggio e costruzione',
       tip: 'Dove i coloni possono camminare e dove possono sorgere gli edifici. I segni negli esagoni si vedono da {zoom} di ingrandimento',
@@ -140,6 +144,7 @@ export const shell = {
   legend: {
     grid: 'Griglia di esagoni: una maglia è un esagono della lettura «Posizione».',
     heights: 'Più chiaro, più alto: da {low} a {high}.',
+    amounts: 'numero accanto a un giacimento: quanto contiene',
     flat: 'Il suolo in colori piatti, senza ombre né tinte.',
     build: 'verde: passaggio e costruzione',
     walk: 'giallo con una barra: solo passaggio, qui non può sorgere un edificio',

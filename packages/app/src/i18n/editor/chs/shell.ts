@@ -109,6 +109,10 @@ export const shell = {
       tip: '地形的高度。缩放到{zoom}起显示数字',
       later: '缩放到{zoom}起显示数字（当前{now}）。',
     },
+    amounts: {
+      name: '矿藏储量',
+      tip: '每处矿藏有多少资源，每个鱼群有多少条鱼',
+    },
     walk: {
       name: '通行与建造',
       tip: '居民能走到哪里、建筑能立在哪里。缩放到{zoom}起显示格内的标记',
@@ -135,6 +139,7 @@ export const shell = {
   legend: {
     grid: '格的网格：一个网眼就是“位置”读数中的一格。',
     heights: '越亮越高：从{low}到{high}。',
+    amounts: '矿藏旁的数字：其中有多少资源',
     flat: '以平涂颜色显示地面，不带阴影和色调。',
     build: '绿色：可通行可建造',
     walk: '带斜线的黄色：只能通行，这里不能建房',

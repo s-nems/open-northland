@@ -116,6 +116,10 @@ export const shell = {
       tip: 'Die Höhe des Geländes. Die Zahlen erscheinen ab {zoom} Zoom',
       later: 'Die Zahlen erscheinen ab {zoom} Zoom (jetzt {now}).',
     },
+    amounts: {
+      name: 'Vorkommensmengen',
+      tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat',
+    },
     walk: {
       name: 'Gehen und Bauen',
       tip: 'Wo Siedler gehen und wo Gebäude stehen können. Die Zeichen in den Hexfeldern erscheinen ab {zoom} Zoom',
@@ -142,6 +146,7 @@ export const shell = {
   legend: {
     grid: 'Hexgitter: eine Masche ist ein Hexfeld der Anzeige „Position“.',
     heights: 'Je heller, desto höher: von {low} bis {high}.',
+    amounts: 'Zahl neben einem Vorkommen: wie viel es enthält',
     flat: 'Der Untergrund in flachen Farben, ohne Schatten und Tönung.',
     build: 'grün: Gehen und Bauen',
     walk: 'gelb mit Strich: nur Gehen, hier kann kein Gebäude stehen',

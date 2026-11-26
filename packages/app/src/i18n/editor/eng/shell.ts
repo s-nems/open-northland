@@ -112,6 +112,10 @@ export const shell = {
       tip: 'The height of the ground. The numbers show from {zoom} zoom',
       later: 'The numbers show from {zoom} zoom (now {now}).',
     },
+    amounts: {
+      name: 'Deposit amounts',
+      tip: 'How much each deposit holds and how many fish each shoal has',
+    },
     walk: {
       name: 'Walking and building',
       tip: 'Where settlers can walk and where buildings can stand. The marks inside the hexes show from {zoom} zoom',
@@ -138,6 +142,7 @@ export const shell = {
   legend: {
     grid: 'Hex grid: one mesh is one hex of the "Position" reading.',
     heights: 'The lighter, the higher: from {low} to {high}.',
+    amounts: 'number beside a deposit: how much it holds',
     flat: 'The ground in flat colours, without shading or tint.',
     build: 'green: walking and building',
     walk: 'yellow with a slash: walking only, no building can stand here',

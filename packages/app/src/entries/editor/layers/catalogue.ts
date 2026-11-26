@@ -2,7 +2,7 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 
 /** The view bar's layers (UI.md "View layers"), in the bar's order, apart from their drawing so the
  *  bar's DOM needs no Pixi. */
-export const VIEW_LAYERS = ['grid', 'heights', 'walk', 'occupied', 'owners', 'flat'] as const;
+export const VIEW_LAYERS = ['grid', 'heights', 'amounts', 'walk', 'occupied', 'owners', 'flat'] as const;
 export type ViewLayerId = (typeof VIEW_LAYERS)[number];
 
 /** The layers that read single hexes: while one is on, the hex under the cursor is outlined. */
@@ -26,6 +26,7 @@ export type LegendSign = keyof EditorMessages['shell']['legend'];
 export const LEGEND_ROWS: Readonly<Record<ViewLayerId, readonly LegendSign[]>> = {
   grid: ['grid'],
   heights: ['heights'],
+  amounts: ['amounts'],
   walk: ['build', 'walk', 'blocked', 'water'],
   occupied: ['blocks', 'holds'],
   owners: ['owner', 'nobody'],

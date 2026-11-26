@@ -8,6 +8,7 @@ import {
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
 import { Container, Graphics } from 'pixi.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
+import { type AmountSource, createAmountsLayer } from './amounts.js';
 import {
   GRID_FROM_ZOOM,
   HEIGHT_NUMBERS_FROM_ZOOM,
@@ -32,6 +33,7 @@ const DRAWN_MARGIN = 0.25;
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
+const OBJECT_PARTS: readonly LayerPart[] = ['amounts'];
 
 /** The flat layer lies under the other layers of the ground. */
 const FLAT_CHILD_INDEX = 0;
@@ -40,10 +42,11 @@ const FLAT_CHILD_INDEX = 0;
 const UNREAD_GROUND = 0x808080;
 
 /** What a layer draws, each kept over its own part of the map. */
-type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid' | 'walk' | 'marks' | 'occupied' | 'owners';
+type LayerPart = 'flat' | 'wash' | 'numbers' | 'grid' | 'amounts' | 'walk' | 'marks' | 'occupied' | 'owners';
 const PARTS_OF: Readonly<Record<ViewLayerId, readonly LayerPart[]>> = {
   grid: ['grid'],
   heights: ['wash', 'numbers'],
+  amounts: ['amounts'],
   walk: ['walk', 'marks'],
   occupied: ['occupied'],
   owners: ['owners'],
@@ -96,6 +99,8 @@ export interface ViewLayersDeps {
   readonly world: () => WorldSnapshot;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
+  /** The deposits' and shoals' amounts, which „Zasoby złóż” writes beside them. */
+  readonly amounts: AmountSource;
 }
 
 /**
@@ -112,9 +117,9 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground or the world changed: the layers that draw it are drawn again where the view shows
-   *  them. The ground's layers take their flat colours anew. */
-  changed(what: 'ground' | 'world'): void;
+  /** The ground, the world or the map's objects changed: the layers that draw it are drawn again where
+   *  the view shows them. The ground's layers take their flat colours anew. */
+  changed(what: 'ground' | 'world' | 'objects'): void;
   dispose(): void;
 }
 
@@ -126,6 +131,7 @@ export function createViewLayers({
   hexes,
   world,
   ownerColour,
+  amounts,
 }: ViewLayersDeps): ViewLayers {
   const nodes: NodeGrid = nodeBounds(terrain);
   const cells: CellGrid = {
@@ -148,8 +154,16 @@ export function createViewLayers({
   // Over the sprites, translucent: a forest or a building no longer hides the states it causes, a
   // pennant marks a thing, and the cursor's hex shows under a tree or a roof.
   const owners = createOwnersLayer(world, elevation, ownerColour);
+  const amountNumbers = createAmountsLayer(amounts, elevation);
   const overSprites = new Container();
-  overSprites.addChild(walk.wash, walk.marks, occupied.container, owners.container, hovered.container);
+  overSprites.addChild(
+    walk.wash,
+    walk.marks,
+    occupied.container,
+    owners.container,
+    amountNumbers.container,
+    hovered.container,
+  );
   renderer.addViewMarks(overSprites);
 
   const on = new Set<ViewLayerId>();
@@ -187,6 +201,8 @@ export function createViewLayers({
     if (thick !== thickGrid) drawn.delete('grid');
     thickGrid = thick;
     if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, cells, thick));
+    amountNumbers.container.visible = on.has('amounts');
+    if (on.has('amounts')) keep('amounts', visible, (range) => amountNumbers.draw(range));
     walk.wash.visible = on.has('walk');
     if (on.has('walk')) keep('walk', visible, (range) => walk.drawWash(range));
     const marked = on.has('walk') && scale >= HEX_MARKS_FROM_ZOOM;
@@ -201,6 +217,7 @@ export function createViewLayers({
     if (scale !== sizedFor) {
       sizedFor = scale;
       owners.rescale(scale, scale >= OWNER_NUMBERS_FROM_ZOOM);
+      amountNumbers.rescale(scale);
       outline();
     }
   };
@@ -238,7 +255,8 @@ export function createViewLayers({
         flat = createFlatLayer(cells, colours);
         root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      for (const part of what === 'ground' ? GROUND_PARTS : WORLD_PARTS) drawn.delete(part);
+      const parts = what === 'ground' ? GROUND_PARTS : what === 'world' ? WORLD_PARTS : OBJECT_PARTS;
+      for (const part of parts) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
     },
     dispose() {
@@ -247,6 +265,7 @@ export function createViewLayers({
       walk.dispose();
       occupied.dispose();
       owners.dispose();
+      amountNumbers.dispose();
       hovered.dispose();
       overSprites.destroy();
       grid.destroy();

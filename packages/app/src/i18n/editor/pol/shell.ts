@@ -113,6 +113,10 @@ export const shell = {
       tip: 'Wysokość terenu. Liczby widać od powiększenia {zoom}',
       later: 'Liczby pojawią się od powiększenia {zoom} (teraz {now}).',
     },
+    amounts: {
+      name: 'Zasoby złóż',
+      tip: 'Ile surowca jest w każdym złożu i ile ryb w każdej ławicy',
+    },
     walk: {
       name: 'Chodzenie i budowa',
       tip: 'Gdzie osadnicy mogą chodzić, a gdzie mogą stanąć budynki. Znaki w hexach widać od powiększenia {zoom}',
@@ -139,6 +143,7 @@ export const shell = {
   legend: {
     grid: 'Siatka hexów: jedno oczko to jeden hex z odczytu „Pozycja”.',
     heights: 'Im jaśniej, tym wyżej: od {low} do {high}.',
+    amounts: 'liczba przy złożu: ile surowca w nim jest',
     flat: 'Podłoże płaskimi kolorami, bez cieni i barw.',
     build: 'zielony: chodzenie i budowa',
     walk: 'żółty z kreską: tylko chodzenie, budynek tu nie stanie',

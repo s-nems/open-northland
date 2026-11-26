@@ -23,9 +23,11 @@ import {
   formatMessage,
   mapTextLanguage,
 } from '../../../../i18n/index.js';
+import type { AmountSource } from '../../layers/amounts.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
 import { seatColourName } from '../../shell/seat-ink.js';
+import { depositAmounts } from './amounts.js';
 import {
   type CatalogueContent,
   type CatalogueEntry,
@@ -88,6 +90,8 @@ export interface ObjectsStage {
   opened(): void;
   /** Another stage opened: the tool lets go of the map. */
   left(): void;
+  /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
+  readonly amounts: AmountSource;
   dispose(): void;
 }
 
@@ -113,8 +117,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     catalogue.filter((entry) => entry.kind.category === category);
   const first = inCategory(FIRST_CATEGORY)[0] ?? catalogue[0];
 
+  const amounts = depositAmounts(model.main.terrain, catalogue);
   const root = element('div', 'editor-stage__body editor-objects');
-  if (first === undefined) return { element: root, opened: () => {}, left: () => {}, dispose: () => {} };
+  if (first === undefined)
+    return { element: root, opened: () => {}, left: () => {}, amounts, dispose: () => {} };
 
   /** What the author chose, for the session. */
   let tool: ToolId | null = 'place';
@@ -323,6 +329,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       open = false;
       placeTool.release();
     },
+    amounts,
     dispose() {
       lifetime.abort();
       placeTool.dispose();
