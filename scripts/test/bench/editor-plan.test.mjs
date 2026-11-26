@@ -166,7 +166,7 @@ test('a stroke summary leaves the first stamp out of its quantiles', () => {
 });
 
 test('the parts of a run are all of them unless some are named, in their order', () => {
-  assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes']);
+  assert.deepEqual(parseParts(undefined), ['windows', 'unitEdit', 'strokes', 'placing']);
   assert.deepEqual(parseParts('strokes, windows'), ['windows', 'strokes']);
   assert.throws(() => parseParts('stamps'), /ON_BENCH_EDITOR_PARTS/);
 });
