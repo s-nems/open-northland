@@ -70,13 +70,17 @@ const historySteps = () => {
   return { undo: read(history.nextUndo), redo: read(history.nextRedo) };
 };
 
-/** Whether the map holds rule `id` named `label`, as `want` says. */
-const ruleNamed = ({ id, label, want }) =>
-  (window.__opennorthlandEditor.model.main.script.folders
+/** Whether the map holds rule `id` named `label`, as `want` says, and the rule's open name field shows
+ *  the name the map holds. */
+const ruleNamed = ({ id, label, want }) => {
+  const held = window.__opennorthlandEditor.model.main.script.folders
     .flatMap((folder) => folder.rules)
-    .find((rule) => rule.id === id)?.label ===
-    label) ===
-  want;
+    .find((rule) => rule.id === id)?.label;
+  const field = [...document.querySelectorAll('.editor-rule__name')].find(
+    (node) => node.offsetParent !== null,
+  );
+  return (held === label) === want && field?.value === held;
+};
 
 /** Resolves true once `check(arg)` holds in the page, false when it does not within the step's time. */
 const holdsSoon = (page, check, arg) =>
