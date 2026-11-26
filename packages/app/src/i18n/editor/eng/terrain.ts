@@ -166,9 +166,16 @@ export const terrain = {
     remove: 'Remove road',
     width: 'Width',
     widthTip: 'The width of the road in hexes. The [ and ] keys change it',
-    note: 'The game has one road, so there is nothing to choose. The road lies on land only: the brush skips water.',
-    onWater: 'The road lies on land only: none was laid on the water.',
+    note: 'The game has one road, so there is nothing to choose. The road lies on land only: the brush skips water and rock.',
     noPick: 'The game has one road, so there is nothing to pick.',
+    skipped: 'Part of the stroke was skipped: water or rock.',
+    waiting: {
+      one: '{count} road field lies under a tree or a rock: the game lays it only once the field is free.',
+      few: '{count} road fields lie under trees or rocks: the game lays them only once the fields are free.',
+      many: '{count} road fields lie under trees or rocks: the game lays them only once the fields are free.',
+    },
+    legendLaid: 'Light diamond: the game lays the road here.',
+    legendWaiting: "Red field with a cross: the road waits under a tree, a rock or at the map's edge.",
   },
   weather: {
     kind: 'Weather',

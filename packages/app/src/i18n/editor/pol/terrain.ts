@@ -168,9 +168,16 @@ export const terrain = {
     remove: 'Usuń drogę',
     width: 'Szerokość',
     widthTip: 'Szerokość drogi w hexach. Klawisze [ i ] ją zmieniają',
-    note: 'W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę.',
-    onWater: 'Droga leży tylko na lądzie: na wodzie jej nie położono.',
+    note: 'W grze jest jedna droga, więc nie ma czego wybierać. Droga leży tylko na lądzie: pędzel omija wodę i skałę.',
     noPick: 'W grze jest jedna droga, więc nie ma czego pobierać.',
+    skipped: 'Część pociągnięcia pominięto: woda albo skała.',
+    waiting: {
+      one: '{count} pole drogi leży pod drzewem albo skałą: gra położy je dopiero, gdy pole będzie wolne.',
+      few: '{count} pola drogi leżą pod drzewami albo skałami: gra położy je dopiero, gdy pola będą wolne.',
+      many: '{count} pól drogi leży pod drzewami albo skałami: gra położy je dopiero, gdy pola będą wolne.',
+    },
+    legendLaid: 'Jasny romb: tu gra położy drogę.',
+    legendWaiting: 'Czerwone pole z krzyżykiem: droga czeka pod drzewem, skałą albo na skraju mapy.',
   },
   weather: {
     kind: 'Pogoda',

@@ -82,6 +82,8 @@ export function roadFootprint(width: number, mapWidth: number, mapHeight: number
 export interface RoadStroke extends Stroke<RoadStamp> {
   /** How many covered nodes laying left without the road for not being land. */
   readonly skipped: number;
+  /** The nodes the stroke laid the road on. */
+  readonly laid: readonly number[];
 }
 
 /**
@@ -102,6 +104,7 @@ export function beginRoadStroke(
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const to = mode === 'lay' ? IN_SET : OUT_OF_SET;
   let skipped = 0;
+  const laid: number[] = [];
   const stroke = beginStroke<RoadStamp>(model, history, name, (open) => {
     // A road stroke covers no vertex, so the hand-picked cells are not its to free.
     const upkeep = terrainUpkeep(terrain, open, rules, { protectHandPicked: true });
@@ -120,6 +123,7 @@ export function beginRoadStroke(
           }
           open.set('roads', node, to);
           changed.push(node);
+          if (to === IN_SET) laid.push(node);
         }
         upkeep.roadsChanged(changed);
       },
@@ -130,5 +134,6 @@ export function beginRoadStroke(
     get skipped() {
       return skipped;
     },
+    laid,
   };
 }

@@ -30,6 +30,7 @@ import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.j
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
+import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
@@ -208,6 +209,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   deps.renderer.addViewMarks(brushOutline.container);
   const weatherOutline = createWeatherOutline(cells);
   deps.renderer.addViewMarks(weatherOutline.container);
+  const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, () => deps.world().hexes);
+  deps.renderer.addViewMarks(roadMarks.container);
   const terrain = createTerrainStage({
     words,
     model: deps.model,
@@ -224,7 +227,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       armed: () => armed.current() !== null,
       zoom: () => camera.camera().scale ?? 1,
       outline: (at, shape) => brushOutline.show(at, shape),
+      outlineNodes: (nodes) => brushOutline.showNodes(nodes),
       weather: (view) => weatherOutline.show(view),
+      roads: (shown) => roadMarks.setShown(shown),
+      laysRoad(node) {
+        const { hexes } = deps.world();
+        return laysRoad(hexes.facts[node.row * hexes.width + node.col] ?? 0);
+      },
       setMouse(mouse) {
         toolMouse = mouse;
         showMouse();
@@ -700,6 +709,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         brushOutline.setScale(scale);
         weatherOutline.setScale(scale);
       }
+      roadMarks.frame(camera.uncoveredView(), camera.camera().scale ?? 1);
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
@@ -717,6 +727,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       terrain.dispose();
       brushOutline.dispose();
       weatherOutline.dispose();
+      roadMarks.dispose();
       rules.dispose();
       texts.dispose();
       objects.dispose();

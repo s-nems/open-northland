@@ -169,9 +169,17 @@ export const terrain = {
     remove: 'Togli strada',
     width: 'Larghezza',
     widthTip: 'La larghezza della strada in esagoni. I tasti [ e ] la cambiano',
-    note: "Nel gioco c'è una sola strada, quindi non c'è nulla da scegliere. La strada sta solo sulla terra: il pennello salta l'acqua.",
-    onWater: "La strada sta solo sulla terra: sull'acqua non è stata posata.",
+    note: "Nel gioco c'è una sola strada, quindi non c'è nulla da scegliere. La strada sta solo sulla terra: il pennello salta acqua e roccia.",
     noPick: "Nel gioco c'è una sola strada, quindi non c'è nulla da prendere.",
+    skipped: 'Una parte della pennellata è stata saltata: acqua o roccia.',
+    waiting: {
+      one: '{count} casella di strada sta sotto un albero o una roccia: il gioco la posa solo quando la casella sarà libera.',
+      few: '{count} caselle di strada stanno sotto alberi o rocce: il gioco le posa solo quando le caselle saranno libere.',
+      many: '{count} caselle di strada stanno sotto alberi o rocce: il gioco le posa solo quando le caselle saranno libere.',
+    },
+    legendLaid: 'Rombo chiaro: qui il gioco posa la strada.',
+    legendWaiting:
+      'Casella rossa con una croce: la strada aspetta sotto un albero, una roccia o sul bordo della mappa.',
   },
   weather: {
     kind: 'Meteo',

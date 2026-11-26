@@ -168,9 +168,17 @@ export const terrain = {
     remove: 'Straße entfernen',
     width: 'Breite',
     widthTip: 'Die Breite der Straße in Hexfeldern. Die Tasten [ und ] ändern sie',
-    note: 'Im Spiel gibt es eine Straße, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser aus.',
-    onWater: 'Die Straße liegt nur auf Land: Auf dem Wasser wurde keine gelegt.',
+    note: 'Im Spiel gibt es eine Straße, also gibt es nichts zu wählen. Die Straße liegt nur auf Land: Der Pinsel lässt Wasser und Fels aus.',
     noPick: 'Im Spiel gibt es eine Straße, also gibt es nichts zu übernehmen.',
+    skipped: 'Ein Teil des Strichs wurde ausgelassen: Wasser oder Fels.',
+    waiting: {
+      one: '{count} Straßenfeld liegt unter einem Baum oder Felsen: Das Spiel legt es erst, wenn das Feld frei ist.',
+      few: '{count} Straßenfelder liegen unter Bäumen oder Felsen: Das Spiel legt sie erst, wenn die Felder frei sind.',
+      many: '{count} Straßenfelder liegen unter Bäumen oder Felsen: Das Spiel legt sie erst, wenn die Felder frei sind.',
+    },
+    legendLaid: 'Heller Rhombus: Hier legt das Spiel die Straße.',
+    legendWaiting:
+      'Rotes Feld mit Kreuz: Die Straße wartet unter einem Baum, einem Felsen oder am Kartenrand.',
   },
   weather: {
     kind: 'Wetter',

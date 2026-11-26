@@ -30,7 +30,7 @@ function drag(map: ReturnType<typeof coast>, mode: RoadMode, width = 1) {
   const road = beginRoadStroke(map.model, history, RULES, mode, NAME);
   for (let hx = 2; hx <= 15; hx++) road.stamp(footprint.stamp(hx, 8));
   road.end();
-  return { history, skipped: road.skipped };
+  return { history, skipped: road.skipped, laid: road.laid };
 }
 
 describe('road footprint', () => {
@@ -56,11 +56,12 @@ describe('road stroke', () => {
   it('lays the road on land nodes and skips water, as one undo step', () => {
     const map = coast();
     const { roads } = map.terrain.lanes;
-    const { history, skipped } = drag(map, 'lay');
+    const { history, skipped, laid: told } = drag(map, 'lay');
     // Node column 8 is the vertex of cell column 4, the last land; the node past it touches water alone.
     const laid = Array.from({ length: 14 }, (_, at) => roads[node(2 + at, 8)]);
     expect(laid).toEqual([...Array(7).fill(IN_SET), ...Array(7).fill(OUT_OF_SET)]);
     expect(skipped).toBe(7);
+    expect(told).toEqual([2, 3, 4, 5, 6, 7, 8].map((hx) => node(hx, 8)));
     history.undo();
     expect(Array.from(roads).every((value) => value === OUT_OF_SET)).toBe(true);
     expect(history.nextUndo).toBeNull();

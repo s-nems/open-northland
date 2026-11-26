@@ -1,6 +1,7 @@
 import type { Brush, BrushShape } from '@open-northland/editor/terrain';
 import type { Container } from 'pixi.js';
 import type { CellGrid } from '../../layers/cells.js';
+import { DIAMOND_CORNERS, eachDiamondEdge, nodeDiamond } from '../../layers/grid.js';
 import { createTwoToneLine } from '../../layers/lines.js';
 import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
 
@@ -9,10 +10,8 @@ const BRUSH_LINE = { light: 0xfff6de, lightHalfPx: 1, inkHalfPx: 2.5 };
 /** How often the lifts round the outline are evened with their neighbours, so a cliff or the map's
  *  edge bends the line and never spikes it. An editor design value. */
 const LIFT_SMOOTHING_PASSES = 3;
-/** The outline runs half the way to the next vertex or node outside the outermost ones it holds: a
- *  vertex is a cell from the next, a node half a cell. */
+/** The outline runs half the way to the next vertex outside the outermost ones it holds. */
 const MARGIN_CELLS = 0.5;
-const NODE_CELLS = 0.5;
 /** The corners a circle's outline is drawn with. */
 const CIRCLE_CORNERS = 48;
 /** The points along each side of a square's outline, so it follows the ground's lift. */
@@ -37,15 +36,12 @@ export function brushOutlineShape({ size, shape }: Brush): OutlineShape {
   return { reach: (size - 1) / 2 + MARGIN_CELLS, shape };
 }
 
-/** The outline of the nodes a road `width` nodes wide covers. */
-export function roadOutlineShape(width: number): OutlineShape {
-  return { reach: ((width - 1) / 2 + MARGIN_CELLS) * NODE_CELLS, shape: 'circle' };
-}
-
 export interface BrushOutline {
   readonly container: Container;
   /** Outline `shape` round the node `at`; null shows nothing. */
   show(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** Outline the diamond of each of `nodes`, the hexes a road covers, in place of a brush. */
+  showNodes(nodes: readonly OutlineCentre[]): void;
   /** The view's scale, which the line widths follow. */
   setScale(scale: number): void;
   /** The ground was drawn again: the outline takes its lift. */
@@ -86,7 +82,11 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
   let points = new Float32Array(0);
   let lifts = new Float32Array(0);
   let evened = new Float32Array(0);
-  let shown: { readonly at: OutlineCentre; readonly shape: OutlineShape } | null = null;
+  let shown:
+    | { readonly at: OutlineCentre; readonly shape: OutlineShape }
+    | { readonly nodes: readonly OutlineCentre[] }
+    | null = null;
+  const diamond = new Float32Array(2 * DIAMOND_CORNERS);
   let scale = 1;
   /** Writes the corners of `shape` round `at` into `points`, in world px. */
   const place = (at: OutlineCentre, shape: OutlineShape): void => {
@@ -122,7 +122,12 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
   };
   const draw = (): void => {
     line.clear();
-    if (shown !== null) {
+    if (shown !== null && 'nodes' in shown) {
+      for (const { hx, hy } of shown.nodes) {
+        nodeDiamond(hx, hy, cells, diamond);
+        eachDiamondEdge(diamond, (x0, y0, x1, y1) => line.segment(x0, y0, x1, y1, scale));
+      }
+    } else if (shown !== null) {
       place(shown.at, shown.shape);
       for (let corner = 0; corner < corners.length; corner++) {
         const next = (corner + 1) % corners.length;
@@ -141,6 +146,10 @@ export function createBrushOutline(cells: CellGrid): BrushOutline {
     container: line.container,
     show(at, shape) {
       shown = at === null ? null : { at, shape };
+      draw();
+    },
+    showNodes(nodes) {
+      shown = { nodes };
       draw();
     },
     setScale(next) {

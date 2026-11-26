@@ -18,7 +18,7 @@ import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
 import type { NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
@@ -38,7 +38,7 @@ import {
   strokeName,
   type TerrainOptions,
 } from './options.js';
-import { brushOutlineShape, type OutlineCentre, type OutlineShape, roadOutlineShape } from './outline.js';
+import { brushOutlineShape, type OutlineCentre, type OutlineShape } from './outline.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
 import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from './path.js';
 import { createSlider } from './slider.js';
@@ -72,6 +72,12 @@ export interface TerrainMap {
   zoom(): number;
   /** Outline `shape` round the node `at` on the map; null shows no outline. */
   outline(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** Outline the hexes of `nodes`, which a road's stamp covers. */
+  outlineNodes(nodes: readonly OutlineCentre[]): void;
+  /** Whether the road's nodes are marked on the map. */
+  roads(shown: boolean): void;
+  /** Whether the game lays a road on a node: the shown world lets a walker stand there. */
+  laysRoad(node: Tile): boolean;
   /** Draw the weather areas over the map; null draws none. */
   weather(view: WeatherOutlineView | null): void;
   /** What the tool does now, or null once the stage is left. */
@@ -203,8 +209,17 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   );
   const roadNote = element('p', 'editor-note');
   write(roadNote, words.road.note);
+  const roadLegend = element('ul', 'editor-terrain__legend');
+  for (const [look, text] of [
+    ['laid', words.road.legendLaid],
+    ['waiting', words.road.legendWaiting],
+  ] as const) {
+    const line = element('li', `editor-terrain__legend-${look}`);
+    write(line, text);
+    roadLegend.append(line);
+  }
   const roadBox = element('div', 'editor-terrain__section');
-  roadBox.append(row(words.road.mode, roadMode.element), roadWidth.element, roadNote);
+  roadBox.append(row(words.road.mode, roadMode.element), roadWidth.element, roadNote, roadLegend);
 
   const strength = createSlider(
     words.strength,
@@ -326,10 +341,20 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const drawOutline = (): void => {
     const { tool } = options;
     const at = open && !map.armed() && tool !== 'weather' ? hovered : null;
-    // „Droga” stands on the node under the pointer, a brush on the vertex nearest it.
-    const centre = at === null || tool === 'road' ? at : nodeOfVertex(vertexOf(at));
-    const shape = tool === 'road' ? roadOutlineShape(options.roadWidth) : brushOutlineShape(brushOf(options));
-    map.outline(centre === null ? null : { hx: centre.col, hy: centre.row }, shape);
+    // „Droga” outlines the hexes its stamp covers, a brush its ring round the vertex nearest the pointer.
+    if (at !== null && tool === 'road') {
+      const { nodes } = roadFootprint(options.roadWidth, terrain.width, terrain.height).stamp(at.col, at.row);
+      const nodeWidth = HALF_CELLS_PER_CELL * terrain.width;
+      map.outlineNodes(
+        Array.from(nodes, (node) => ({ hx: node % nodeWidth, hy: Math.floor(node / nodeWidth) })),
+      );
+      return;
+    }
+    const centre = at === null ? null : nodeOfVertex(vertexOf(at));
+    map.outline(
+      centre === null ? null : { hx: centre.col, hy: centre.row },
+      brushOutlineShape(brushOf(options)),
+    );
   };
 
   const show = (): void => {
@@ -359,6 +384,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     protect.update(options.protect, true);
     landOnly.update(options.landOnly, true);
     weather.setShown(open && tool === 'weather');
+    map.roads(open && tool === 'road');
     if (open) map.setMouse(mouseOf());
     drawOutline();
   };
@@ -448,6 +474,22 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     };
   };
 
+  /** What a road stroke left without a road the game lays: the water and rock it skipped, and the
+   *  nodes it laid under a tree, a rock or the map's frame, which wait until they are free. */
+  const sayRoadLeft = (ended: ReturnType<typeof beginRoadStroke>): void => {
+    const nodeWidth = HALF_CELLS_PER_CELL * terrain.width;
+    const waiting = ended.laid.filter(
+      (node) => !map.laysRoad({ col: node % nodeWidth, row: Math.floor(node / nodeWidth) }),
+    ).length;
+    const parts = [
+      ...(ended.skipped > 0 ? [words.road.skipped] : []),
+      ...(waiting > 0
+        ? [formatMessage(pluralForm(waiting, words.road.waiting, bcp47Tag()), { count: waiting })]
+        : []),
+    ];
+    if (parts.length > 0) say(parts.join(' '));
+  };
+
   const input = createBrushInput({
     canvas: map.canvas,
     // „Droga” stamps on the nodes of the lattice, every other brush on the vertices of the cells.
@@ -464,10 +506,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       stroking = state === 'began';
       if (stroking) return;
       changed = null;
-      const skipped = road?.skipped ?? 0;
+      const ended = road;
       road = null;
       if (state === 'cancelled') deps.say(words.strokeCancelled);
-      else if (skipped > 0) say(words.road.onWater);
+      else if (ended !== null) sayRoadLeft(ended);
       show();
     },
   });

@@ -52,10 +52,12 @@ async function stage() {
   const seen: {
     mouse: ToolMouse | null;
     outline: { at: OutlineCentre | null; shape: OutlineShape } | null;
+    footprint: readonly OutlineCentre[];
+    roads: boolean;
     pick: MapPick | null;
     revealed: NodeRange[];
     said: string[];
-  } = { mouse: null, outline: null, pick: null, revealed: [], said: [] };
+  } = { mouse: null, outline: null, footprint: [], roads: false, pick: null, revealed: [], said: [] };
   const view = createTerrainStage({
     words,
     model,
@@ -77,6 +79,14 @@ async function stage() {
       outline: (at, shape) => {
         seen.outline = { at, shape };
       },
+      outlineNodes: (nodes) => {
+        seen.footprint = nodes;
+      },
+      roads: (shown) => {
+        seen.roads = shown;
+      },
+      // The game lays no road on the rock at the cell (10, 2), as under a tree.
+      laysRoad: ({ col, row }) => Math.abs(col - 20) > 1 || Math.abs(row - 4) > 1,
       weather: () => {},
       setMouse: (mouse) => {
         seen.mouse = mouse;
@@ -366,7 +376,7 @@ describe('the Terrain stage', () => {
   });
 
   it('lays „Droga” on the nodes it passes, skips the water and says so, and widens with ]', async () => {
-    const { terrain, key, atNode, stepName, seen, chosenTool } = await stage();
+    const { view, terrain, key, atNode, stepName, seen, chosenTool } = await stage();
     key('a');
     expect(chosenTool()).toBe('road');
     expect(seen.mouse?.left).toBe('kładzie drogę');
@@ -381,9 +391,18 @@ describe('the Terrain stage', () => {
     atNode('pointerdown', 19, 18);
     atNode('pointerup', 19, 18);
     expect(terrain.lanes.roads[18 * nodes + 19]).toBe(0);
-    expect(seen.said).toEqual(['Droga leży tylko na lądzie: na wodzie jej nie położono.']);
+    expect(seen.said).toEqual(['Część pociągnięcia pominięto: woda albo skała.']);
+    expect(seen.roads).toBe(true);
     key(']');
-    expect(seen.outline?.shape.reach).toBe(0.5);
+    view.hover({ col: 6, row: 6 });
+    // Width 2: the hex under the pointer and its east and south-east neighbours.
+    expect(seen.footprint).toEqual([
+      { hx: 6, hy: 6 },
+      { hx: 7, hy: 6 },
+      { hx: 6, hy: 7 },
+    ]);
+    key('b');
+    expect(seen.roads).toBe(false);
   });
 
   it('draws a weather area with a drag, changes the selected one and removes it, each a step', async () => {
@@ -472,5 +491,16 @@ describe('the Terrain stage', () => {
     expect(terrain.lanes.elevation[2 * WIDTH + 4]).toBe(20);
     history.undo();
     expect(history.nextUndo).toBeNull();
+  });
+
+  it('lays a road where the game cannot lay it yet and says how many fields wait', async () => {
+    const { terrain, key, atNode, seen } = await stage();
+    key('a');
+    atNode('pointerdown', 20, 4);
+    atNode('pointerup', 20, 4);
+    expect(terrain.lanes.roads[4 * 2 * WIDTH + 20]).toBe(1);
+    expect(seen.said).toEqual([
+      '1 pole drogi leży pod drzewem albo skałą: gra położy je dopiero, gdy pole będzie wolne.',
+    ]);
   });
 });
