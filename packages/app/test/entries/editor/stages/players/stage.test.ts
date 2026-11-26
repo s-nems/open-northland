@@ -97,7 +97,12 @@ async function open(
     world: () => ({
       hexes: HEXES,
       snapshot: { tick: 0, entities: [], events: [] },
-      hexNames: { thing: () => null, ground: () => 'Łąka', ownerColour: () => 'czerwony' },
+      hexNames: {
+        thing: () => null,
+        ground: () => 'Łąka',
+        material: () => 'meadow green',
+        ownerColour: () => 'czerwony',
+      },
     }),
     starts: () => {},
     ghost: (ghost) => ghosts.push(ghost),
