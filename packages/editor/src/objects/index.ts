@@ -1,4 +1,23 @@
 export {
+  type ErasedObjects,
+  type EraserFilter,
+  type EraserMarks,
+  erasedGroups,
+  eraseObjects,
+  eraserMarks,
+  eraserNodes,
+} from './erase.js';
+export { placeShoal, SHOAL_FISH, type ShoalRefusal, shoalRefusal } from './fish.js';
+export {
+  type AnimalStands,
+  HERD_SIZE,
+  type HerdRefusal,
+  herdNodes,
+  herdRefusal,
+  placeHerd,
+  unitNodes,
+} from './herd.js';
+export {
   type LandscapeGround,
   type LandscapeKind,
   type LandscapePlacement,
@@ -10,3 +29,4 @@ export {
   type ObjectCategory,
   placeLandscapeObject,
 } from './landscape.js';
+export type { LatticeNode } from './nodes.js';
