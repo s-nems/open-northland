@@ -143,15 +143,6 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
   const sounds = createGameSoundPlayer((id) => soundClips.get(id) ?? []);
-  /** The trail `label` leaves on Teksty i pliki back to Reguły, where `back` gives the keyboard back. */
-  const trailToRules = (label: string, back: () => void): void => {
-    const run = (): void => {
-      openStage('rules');
-      back();
-    };
-    const way = formatMessage(shell.trailBack, { stage: stageName('rules') });
-    trail.show(label, 'rules', { steps: [], back: { label: way, run } });
-  };
   const rules = createRulesStage({
     words,
     model: deps.model,
@@ -165,12 +156,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openPage(page, back) {
       openStage('texts');
       texts.openPage(page);
-      trailToRules(words.rules.slots.newPage, back);
+      trailBack('rules', words.rules.slots.newPage, back);
     },
     openText(text, back) {
       openStage('texts');
       texts.openText(text);
-      trailToRules(words.rules.opened.objectives, back);
+      trailBack('rules', words.rules.opened.objectives, back);
     },
     scale: () => root.currentScale(),
     sounds,
@@ -199,13 +190,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openRule(rule, from) {
       openStage('rules');
       rules.select(rule, from.line);
-      trailBackToTexts(from.trail);
+      trailBack('texts', from.trail, () => texts.returned());
     },
     openInRules(thing, label) {
       openStage('rules');
       if (thing.kind === 'group') rules.openGroup(thing.group);
       else rules.openAddon(thing.addon);
-      trailBackToTexts(label);
+      trailBack('texts', label, () => texts.returned());
     },
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
@@ -243,14 +234,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (room < 1) camera.zoomTo(scale * room);
     camera.centreOn((shown.minX + shown.maxX) / 2, (shown.minY + shown.maxY) / 2);
   }
-  /** The trail `label` that leads back to the Texts stage as the author left it. */
-  function trailBackToTexts(label: string): void {
-    const back = (): void => {
-      openStage('texts');
-      texts.returned();
+  /** The trail `label` that leads back to stage `to`, where `back` gives the keyboard back as the author
+   *  left it. */
+  function trailBack(to: StageId, label: string, back: () => void): void {
+    const run = (): void => {
+      openStage(to);
+      back();
     };
-    const way = formatMessage(shell.trailBack, { stage: stageName('texts') });
-    trail.show(label, 'texts', { steps: [], back: { label: way, run: back } });
+    const way = formatMessage(shell.trailBack, { stage: stageName(to) });
+    trail.show(label, to, { steps: [], back: { label: way, run } });
   }
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
