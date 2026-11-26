@@ -78,7 +78,9 @@ const OBJECT_LANES: ReadonlySet<string> = new Set(['objectType', 'objectLevel'])
 /** The room a fitted mark keeps round it, as a share of its size. An editor design value. */
 const FIT_MARGIN = 1.2;
 /** The rings the Gracze stage draws round its starts, which the legend explains while it is open. */
-const START_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing'];
+const START_RINGS: readonly LegendSign[] = ['startRing'];
+/** And while a start is being placed, its ghost's ring and the gap round the other starts. */
+const PLACING_RINGS: readonly LegendSign[] = ['startRing', 'ghostRing', 'gapRing'];
 /** The layer the Gracze stage switches on, „Okolice startów”. */
 const STARTS_LAYER: ViewLayerId = 'starts';
 
@@ -538,6 +540,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     nodeAt: deps.nodeAt,
     spaceGrabs: () => camera.spaceGrabs(),
     armed(mouse, keepPane) {
+      if (stage === 'players') viewBar.setStageRows(mouse === null ? START_RINGS : PLACING_RINGS);
       frame.setArmed(mouse !== null, keepPane);
       armedMouse = mouse;
       showMouse();
