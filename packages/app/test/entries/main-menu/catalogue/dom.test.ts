@@ -284,6 +284,8 @@ it("lists a map the editor saved as the editor's, playable and never as one the 
   pane.paint(installedGroups([saved], []), null);
   const meta = pane.root.querySelector('.catalogue-installed__meta')?.textContent ?? '';
   expect(meta).toContain(messages().mapCatalogue.installedView.fromEditor);
+  expect(meta).toContain('Zapisana ');
+  expect(meta).not.toContain('Zainstalowana');
   expect(meta).not.toContain(messages().mapCatalogue.installedView.notListed);
   pane.root.querySelector<HTMLButtonElement>('.main-menu__primary')?.click();
   expect(pick).toHaveBeenCalledWith(saved);

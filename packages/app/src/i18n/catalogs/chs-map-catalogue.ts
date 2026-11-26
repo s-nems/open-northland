@@ -188,6 +188,7 @@ export const chsMapCatalogue = {
     none: '尚未安装地图库中的地图。请在“浏览”标签页中下载。',
     maps: { one: '{count} 张地图', few: '{count} 张地图', many: '{count} 张地图' },
     installedOn: '安装于 {date}',
+    savedOn: '保存于 {date}',
     notListed: '已不在地图库中',
     fromEditor: '来自编辑器',
     removeEditor: {

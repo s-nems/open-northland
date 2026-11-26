@@ -45,17 +45,22 @@ function groupRow(
   const title =
     row?.entry.title ?? (map === null ? (group.source?.name ?? group.entryId) : mapItem(map.index).title);
   const name = node('div', 'catalogue-installed__title', title);
+  const authored = group.records.some((record) => record.source === 'editor');
   const parts = [
     formatMessage(pluralForm(map === null ? group.records.length : 1, text.installedView.maps, bcp47Tag()), {
       count: map === null ? group.records.length : 1,
     }),
     formatBytes(map?.size ?? group.bytes, bcp47Tag()),
     ...(group.records.length > 0
-      ? [formatMessage(text.installedView.installedOn, { date: installedDate(group.installedAt) })]
+      ? [
+          formatMessage(authored ? text.installedView.savedOn : text.installedView.installedOn, {
+            date: installedDate(group.installedAt),
+          }),
+        ]
       : []),
     ...(group.source !== undefined
       ? [text.localImport.local]
-      : group.records.some((record) => record.source === 'editor')
+      : authored
         ? [text.installedView.fromEditor]
         : row === null
           ? [text.installedView.notListed]

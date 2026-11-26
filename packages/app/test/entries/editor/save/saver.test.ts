@@ -77,6 +77,9 @@ describe('saving the open map into the web library', () => {
     expect(saver.status).toBe('unsaved');
     await saver.save();
     expect(commits.at(-1)?.sort()).toEqual(['.json', '.meta.json']);
+    // The library dates the map by its last save.
+    const [again] = await createInstalledMapStore(storage, { budget: null }).list();
+    expect(again?.installedAt).toBeGreaterThan(record?.installedAt ?? Number.POSITIVE_INFINITY);
     const second = await storedMap(storage, COPY_ID);
     expect(second.meta.title).toEqual({ pol: 'Wąwóz' });
     expect(second.meta.identity.revision).toBe(2);

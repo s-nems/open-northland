@@ -190,6 +190,7 @@ export const enMapCatalogue = {
     none: 'No catalogue maps are installed yet. Download one from the Browse tab.',
     maps: { one: '{count} map', few: '{count} maps', many: '{count} maps' },
     installedOn: 'Installed {date}',
+    savedOn: 'Saved {date}',
     notListed: 'No longer listed in the catalogue',
     fromEditor: 'From the editor',
     removeEditor: {

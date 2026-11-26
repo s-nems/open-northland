@@ -197,7 +197,8 @@ async function write(
     mapFormat: MAP_FORMAT_VERSION,
     languages: save.languages,
     index: save.index,
-    installedAt: last?.record.installedAt ?? deps.now(),
+    // An editor map's library row dates its last save.
+    installedAt: deps.now(),
     size: [...sizes.values()].reduce((sum, bytes) => sum + bytes, 0),
     suffixes: save.suffixes,
   };

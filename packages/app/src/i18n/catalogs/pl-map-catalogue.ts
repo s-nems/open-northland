@@ -193,6 +193,7 @@ export const plMapCatalogue = {
     none: 'Nie zainstalowano jeszcze żadnej mapy z katalogu. Pobierz ją w zakładce Przeglądaj.',
     maps: { one: '{count} mapa', few: '{count} mapy', many: '{count} map' },
     installedOn: 'Zainstalowana {date}',
+    savedOn: 'Zapisana {date}',
     notListed: 'Nie ma jej już w katalogu',
     fromEditor: 'Z edytora',
     removeEditor: {

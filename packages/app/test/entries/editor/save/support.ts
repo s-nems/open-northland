@@ -62,6 +62,9 @@ export function watchedStorage(budget: number = BUDGET) {
   };
 }
 
+/** The worker's clock, which moves a millisecond on every reading. */
+let clock = 0;
+
 /** Store revisions are unique across the savers of a test, as UUIDs are. */
 let revisions = 0;
 export const storeRevision = (): string => `00000000-0000-4000-8000-${String(++revisions).padStart(12, '0')}`;
@@ -82,7 +85,7 @@ export function directLink(
       }),
     onmessage: null,
   };
-  serveSaves(port, { open, now: () => 1000 });
+  serveSaves(port, { open, now: () => ++clock });
   return {
     post(request, transfer = []) {
       if (!dead) port.onmessage?.({ data: structuredClone(request, { transfer }) });

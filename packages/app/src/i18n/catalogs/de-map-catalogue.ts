@@ -193,6 +193,7 @@ export const deMapCatalogue = {
     none: 'Noch keine Katalogkarten installiert. Lade eine im Reiter Durchsuchen herunter.',
     maps: { one: '{count} Karte', few: '{count} Karten', many: '{count} Karten' },
     installedOn: 'Installiert am {date}',
+    savedOn: 'Gespeichert am {date}',
     notListed: 'Nicht mehr im Katalog',
     fromEditor: 'Aus dem Editor',
     removeEditor: {

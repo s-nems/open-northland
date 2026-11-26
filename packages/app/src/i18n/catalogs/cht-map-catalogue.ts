@@ -188,6 +188,7 @@ export const chtMapCatalogue = {
     none: '尚未安裝地圖庫中的地圖。請從「瀏覽」分頁下載。',
     maps: { one: '{count} 張地圖', few: '{count} 張地圖', many: '{count} 張地圖' },
     installedOn: '安裝於 {date}',
+    savedOn: '儲存於 {date}',
     notListed: '已不在地圖庫中',
     fromEditor: '來自編輯器',
     removeEditor: {

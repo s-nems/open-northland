@@ -209,6 +209,7 @@ export const itMapCatalogue = {
     none: 'Nessuna mappa del catalogo è ancora installata. Scaricane una dalla scheda «Sfoglia».',
     maps: { one: '{count} mappa', few: '{count} mappe', many: '{count} mappe' },
     installedOn: 'Installata il {date}',
+    savedOn: 'Salvata il {date}',
     notListed: 'Non più presente nel catalogo',
     fromEditor: "Dall'editor",
     removeEditor: {

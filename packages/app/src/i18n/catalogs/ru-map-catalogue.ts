@@ -195,6 +195,7 @@ export const ruMapCatalogue = {
     none: 'Карты из каталога ещё не установлены. Загрузите их на вкладке «Обзор».',
     maps: { one: '{count} карта', few: '{count} карты', many: '{count} карт' },
     installedOn: 'Установлена {date}',
+    savedOn: 'Сохранена {date}',
     notListed: 'Больше нет в каталоге',
     fromEditor: 'Из редактора',
     removeEditor: {
