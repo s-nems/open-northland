@@ -27,15 +27,15 @@ export const signals = {
     'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist gezahlt“ wartet.',
   signalLead:
     'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Wirkung „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
-  usedBy: 'Regeln, die ihn verwenden',
+  usedBy: 'Verwendet in Regeln',
   showUsers: 'Diese Regeln in der Liste zeigen ({count})',
   tributeRoles: {
-    opens: 'Öffnen ihn',
+    opens: 'Öffnen den Tribut',
     goods: 'Fordern Waren',
     paid: 'Warten auf die Zahlung',
-    withdraws: 'Ziehen ihn zurück',
+    withdraws: 'Ziehen den Tribut zurück',
   },
-  signalRoles: { sends: 'Senden es', withdraws: 'Widerrufen es' },
+  signalRoles: { sends: 'Senden das Signal', withdraws: 'Widerrufen das Signal' },
   unusedTribute:
     'Keine Regel verwendet diesen Tribut. Der Spieler sieht ihn erst, wenn eine Regel ihn öffnet.',
   unusedSignal: 'Keine Regel verwendet dieses Signal.',
@@ -46,7 +46,7 @@ export const signals = {
   addSendingRule: 'Regel hinzufügen, die es sendet',
   sendingRuleName: 'Signal {name} senden',
   neverOpened:
-    'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „ist bezahlt“ ist nie erfüllt.',
+    'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „Tribut ist gezahlt“ ist nie erfüllt.',
   waits: 'Computer, die darauf warten',
   wait: 'Spieler {seat}, Bedingung Nr. {slot}',
   waitNamed: 'Spieler {seat}, Bedingung Nr. {slot} {name}',
@@ -84,7 +84,7 @@ export const signals = {
   deleting: {
     tribute: 'Tribut {name} löschen?',
     signal: 'Signal {name} löschen?',
-    lines: counted('{count} Zeile der Regeln verwendet es.', '{count} Zeilen der Regeln verwenden es.'),
+    lines: counted('In {count} Zeile der Regeln verwendet.', 'In {count} Zeilen der Regeln verwendet.'),
     keep: 'In diesen Zeilen bleibt ein leeres Feld: Die Karte startet nicht, bis du es füllst.',
     waits: 'Die Computer, die auf Signal Nr. {slot} warten, warten weiter, aber keine Regel sendet es mehr.',
     cancel: 'Abbrechen',
