@@ -1,26 +1,32 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mapLobbySlots } from '@open-northland/data';
-import type { LoweredScript } from '@open-northland/data/map-format';
+import { type LoweredScript, SUB_MAP_CAMPAIGN_ID, type SubMapId } from '@open-northland/data/map-format';
 import { components, exportSaveGame, type SaveGame, type Simulation } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import * as mapLoader from '../../../src/content/map/loader.js';
 import { decodeTerrainDocument } from '../../../src/content/map/loader.js';
-import * as mapIndex from '../../../src/content/map/maps-index.js';
 import { mapSubMissionLoader, validateSavedMap } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { sessionSeating } from '../../../src/game/match/seat-tribes.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
 import { worldTribes } from '../../../src/game/world-tribes.js';
-import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
-import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
-import { realLoweredScript } from '../real-map-world.js';
+import {
+  contentDir,
+  hasRealIr,
+  loadContentUnderTest,
+  rawIrUnderTest,
+  servedStem,
+  servedTerrain,
+} from '../helpers.js';
+import { realLoweredScript, realMapMeta } from '../real-map-world.js';
 
-/** The main map's script opens this sub-mission (`StartSubMission 0 59504`) and it ends back home. */
+/** The main map's script opens its one sub-map (`StartSubMission` of `s1`) and it ends back home. */
 const PARENT = 'wilczy_lad';
-const CHILD = 'wilczy_lad_sub';
-const CHILD_CAMPAIGN = { campaignId: 0, missionId: 59504 };
+const CHILD: SubMapId = 's1';
+/** The place of the child in the map's sub-maps, which the lowered start names it by. */
+const CHILD_PLACE = 1;
 const HUMAN_SEAT = 0;
 const VIKING = 1;
 const FRANK = 2;
@@ -58,18 +64,15 @@ function seatSettlerTribes(sim: Simulation, player: number): ReadonlySet<number>
 describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`, () => {
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
-    vi.spyOn(mapIndex, 'loadMapList').mockResolvedValue([
-      {
-        id: CHILD,
-        fingerprint: TINY_FINGERPRINT,
-        minimap: true,
-        campaign: CHILD_CAMPAIGN,
-      },
-    ]);
-    vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id) =>
-      decodeTerrainDocument(JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${id}.json`), 'utf8'))),
+    vi.spyOn(mapLoader, 'loadTerrainMap').mockImplementation(async (id, _files, subMap = null) =>
+      decodeTerrainDocument(
+        JSON.parse(readFileSync(resolve(contentDir(), 'maps', `${servedStem(id, subMap)}.json`), 'utf8')),
+      ),
     );
-    vi.spyOn(mapLoader, 'loadMapScript').mockImplementation(async (id) => readScript(id));
+    vi.spyOn(mapLoader, 'loadMapScript').mockImplementation(async (id, _ir, _files, subMap = null) =>
+      readScript(servedStem(id, subMap)),
+    );
+    vi.spyOn(mapLoader, 'loadMapMeta').mockImplementation(async (id) => realMapMeta(id));
   });
 
   it('carries the chosen civilization into the sub-mission and back, heroes keeping their own', async () => {
@@ -99,15 +102,17 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
     await expect(validateSavedMap(inputs, parentSave)).resolves.toBeUndefined();
     const load = mapSubMissionLoader(inputs);
     const child = await load(
-      { kind: 'start', ...CHILD_CAMPAIGN, mapId: CHILD_CAMPAIGN.missionId, mission: 0 },
+      { kind: 'start', campaignId: SUB_MAP_CAMPAIGN_ID, mapId: CHILD_PLACE, mission: 0 },
       parentSave,
     );
+    expect(child.header).toMatchObject({ mapId: PARENT, subMapId: CHILD });
     const childEntry = child.header.entry ?? '';
     const childSearch = new URLSearchParams(childEntry.slice(1));
-    expect(childSearch.get('map')).toBe(CHILD);
+    expect([childSearch.get('map'), childSearch.get('subMap')]).toEqual([PARENT, CHILD]);
     expect(childSearch.get('tribes')).toBe(`${HUMAN_SEAT}:${FRANK}`);
     // The relaunch restores the child from its save and loads the art its entry's seats field.
-    const childSim = build(CHILD, childSearch, child);
+    const childStem = servedStem(PARENT, CHILD);
+    const childSim = build(childStem, childSearch, child);
     expect(heroTribes(childSim)).toEqual(
       new Map([
         [XENA, BYZANTINE],
@@ -115,7 +120,7 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
         [SIEGFRIED, FRANK],
       ]),
     );
-    const { script: childScript, entities: childEntities } = readScript(CHILD);
+    const { script: childScript, entities: childEntities } = readScript(childStem);
     const seating = sessionSeating(mapSession(childSearch, mapLobbySlots(childScript)), childScript, ir);
     expect(seating.players.find((row) => row.player === HUMAN_SEAT)?.tribeId).toBe(FRANK);
     expect(worldTribes(seating, childEntities, ir, seating.remap)).toEqual(
@@ -124,7 +129,7 @@ describe.runIf(hasRealIr())(`${PARENT} played as franks through its sub-mission`
 
     const returned = await load(
       { kind: 'end', mission: 1 },
-      exportSaveGame(childSim, { mapId: CHILD, entry: childEntry, parent: parentSave }),
+      exportSaveGame(childSim, { mapId: PARENT, subMapId: CHILD, entry: childEntry, parent: parentSave }),
     );
     expect(returned.header.entry).toBe(`?${entry}`);
     const home = build(PARENT, params, returned);

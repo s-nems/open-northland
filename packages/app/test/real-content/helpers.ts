@@ -7,7 +7,13 @@ import {
   type ContentSet,
   type TerrainMapFile,
 } from '@open-northland/data';
-import { type MapConversionView, mapConversionView } from '@open-northland/data/map-format';
+import {
+  documentSuffix,
+  MAP_DOCUMENT_SUFFIXES,
+  type MapConversionView,
+  mapConversionView,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import type { TransitionRecord } from '@open-northland/editor/terrain';
 import {
   type AtlasManifest,
@@ -91,12 +97,27 @@ export function mapsDir(): string {
   return resolve(contentDir(), 'maps');
 }
 
-/** The ids of the decoded map grids under test, sorted. A map id is a dotless slug, so a dotted stem
- *  is a sidecar (`.meta.json`, `.script.json`, `.strings.json`, `.briefing.json`), not terrain. */
+/** A served terrain document's stem: a map's id, a dotless slug, or a sub-map's `<id>.sub-<subMap>`;
+ *  any other dotted stem is a sidecar (`.meta.json`, `.script.json`, ...), not terrain. */
+const TERRAIN_STEM = /^[^.]+(\.sub-s\d+)?$/;
+
+/** The stem the documents of map `mapId`, or of its sub-map `subMap`, are served under in `maps/`. */
+export function servedStem(mapId: string, subMap: SubMapId | null = null): string {
+  return `${mapId}${documentSuffix('terrain', subMap).slice(0, -MAP_DOCUMENT_SUFFIXES.terrain.length)}`;
+}
+
+/** The map a served stem belongs to: a sub-map's stem names its map first. */
+export function mapOfStem(stem: string): string {
+  const dot = stem.indexOf('.');
+  return dot < 0 ? stem : stem.slice(0, dot);
+}
+
+/** The stems of the decoded map grids under test, sorted: every map's and every sub-map's. */
 export function mapIds(): string[] {
   return readdirSync(mapsDir())
-    .filter((file) => file.endsWith('.json') && !file.slice(0, -'.json'.length).includes('.'))
+    .filter((file) => file.endsWith('.json'))
     .map((file) => file.slice(0, -'.json'.length))
+    .filter((stem) => TERRAIN_STEM.test(stem))
     .sort();
 }
 

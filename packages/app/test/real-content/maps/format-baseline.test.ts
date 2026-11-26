@@ -10,11 +10,16 @@ import {
   mapLobbySlots,
   TRANSITION_NONE,
 } from '@open-northland/data';
-import { NO_OVERLAY } from '@open-northland/data/map-format';
+import { NO_OVERLAY, type SubMapId } from '@open-northland/data/map-format';
 import { exportSaveGame, mapFingerprint, SAVE_MAP_KEY, type Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
-import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../../src/content/map/loader.js';
+import {
+  loadMapMeta,
+  loadMapScript,
+  loadTerrainMap,
+  lowerMapTerrain,
+} from '../../../src/content/map/loader.js';
 import { buildScriptLandscapeTerrain } from '../../../src/content/map/script-landscape.js';
 import type { ContentFetch } from '../../../src/content/url.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -25,8 +30,9 @@ import { checkoutRoot } from '../../support/checkout-root.js';
 import { contentDir, hasRealIr, irPath, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
 /**
- * The format baseline: per map of the index, the SHA-256 of what the world build takes and builds,
- * keyed finely enough that a difference the format switch is allowed names its own key. With
+ * The format baseline: per map of the index and per sub-map of each, the SHA-256 of what the world
+ * build takes and builds, keyed finely enough that a difference the format switch is allowed names its
+ * own key. With
  * `ON_FORMAT_BASELINE=write` it records them in the ignored `bench-out/format-baseline/`, with the
  * data they were made over; `compare` checks the current code against that record. Without the
  * variable the file skips. Only hashes leave the content directory.
@@ -130,30 +136,50 @@ function readStamp(): BaselineStamp {
   };
 }
 
-function indexedMapIds(): string[] {
-  const index = MapsIndex.parse(readJson(resolve(contentDir(), 'maps-index.json')));
-  return index.map((entry) => entry.id).sort();
+/** One world the baseline records: a map of the index, or a sub-map of one. */
+interface World {
+  readonly mapId: string;
+  readonly subMap: SubMapId | null;
 }
 
-function dumpedMapIds(): string[] {
+/** What a sub-map's key holds between its map id and its own, as its files name it. */
+const SUB_MAP_KEY_INFIX = '.sub-';
+
+/** The name a world's seams are filed under: its map id, a sub-map's followed by its own id. */
+function worldKey({ mapId, subMap }: World): string {
+  return subMap === null ? mapId : `${mapId}${SUB_MAP_KEY_INFIX}${subMap}`;
+}
+
+async function indexedWorlds(): Promise<World[]> {
+  const index = MapsIndex.parse(readJson(resolve(contentDir(), 'maps-index.json')));
+  const worlds: World[] = [];
+  for (const { id } of index) {
+    worlds.push({ mapId: id, subMap: null });
+    for (const { id: subMap } of (await loadMapMeta(id, diskFetch))?.subMaps ?? [])
+      worlds.push({ mapId: id, subMap });
+  }
+  return worlds.sort((a, b) => (worldKey(a) < worldKey(b) ? -1 : 1));
+}
+
+function dumpedWorldKeys(): string[] {
   return readdirSync(BASELINE_DIR)
-    .filter((file) => /^[^.]+\.json$/.test(file))
+    .filter((file) => /^[^.]+(\.sub-s\d+)?\.json$/.test(file))
     .map((file) => file.slice(0, -'.json'.length))
     .sort();
 }
 
-function dumpPath(mapId: string): string {
-  return resolve(BASELINE_DIR, `${mapId}.json`);
+function dumpPath(key: string): string {
+  return resolve(BASELINE_DIR, `${key}.json`);
 }
 
-function readSeams(mapId: string): Seams {
-  const seams = readJson(dumpPath(mapId));
+function readSeams(key: string): Seams {
+  const seams = readJson(dumpPath(key));
   if (
     typeof seams !== 'object' ||
     seams === null ||
     !Object.values(seams).every((hash) => typeof hash === 'string')
   )
-    throw new Error(`${dumpPath(mapId)} holds no seam hashes; write the baseline again`);
+    throw new Error(`${dumpPath(key)} holds no seam hashes; write the baseline again`);
   return seams as Seams;
 }
 
@@ -301,14 +327,15 @@ function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => voi
   put('modules', sim.mapModules ?? null);
 }
 
-/** Every seam of one map, keyed by a name a failure reports. */
-async function seamHashes(mapId: string): Promise<Seams> {
+/** Every seam of one map or sub-map, keyed by a name a failure reports. */
+async function seamHashes(world: World): Promise<Seams> {
+  const { mapId, subMap } = world;
   const ir = rawIrUnderTest() as ContentIr & AuthoredJoinRows;
   const [document, lowered] = await Promise.all([
-    loadTerrainMap(mapId, diskFetch),
-    loadMapScript(mapId, ir, diskFetch),
+    loadTerrainMap(mapId, diskFetch, subMap),
+    loadMapScript(mapId, ir, diskFetch, subMap),
   ]);
-  if (document === null) throw new Error(`${mapId}: the terrain loader refused the map`);
+  if (document === null) throw new Error(`${worldKey(world)}: the terrain loader refused the map`);
   const script = lowered?.script ?? null;
   const map = lowerMapTerrain(document, ir);
   const { merge } = await loadContentUnderTest();
@@ -330,7 +357,7 @@ async function seamHashes(mapId: string): Promise<Seams> {
     missions: null,
     save: null,
   });
-  if (sim.terrain === undefined) throw new Error(`${mapId}: the world was built without its map`);
+  if (sim.terrain === undefined) throw new Error(`${worldKey(world)}: the world was built without its map`);
   scriptSeams(sim, put);
   // The rest of the script the world build was handed: diplomacy, relation rows, permissions, names.
   const {
@@ -360,7 +387,9 @@ async function seamHashes(mapId: string): Promise<Seams> {
   // continent labels can be keyed apart from the rest of it.
   const terrain = buildScriptLandscapeTerrain(map, ir);
   if (mapFingerprint(terrain) !== sim.mapFingerprint)
-    throw new Error(`${mapId}: the rebuilt terrain no longer gives the built world's map fingerprint`);
+    throw new Error(
+      `${worldKey(world)}: the rebuilt terrain no longer gives the built world's map fingerprint`,
+    );
   put(
     'mapFingerprint',
     mapFingerprint({
@@ -399,26 +428,30 @@ function seamDifferences(mapId: string, baseline: Seams, current: Seams): string
   });
 }
 
-async function writeBaseline(mapIds: readonly string[]): Promise<void> {
+async function writeBaseline(worlds: readonly World[]): Promise<void> {
   mkdirSync(BASELINE_DIR, { recursive: true });
-  for (const mapId of mapIds)
-    writeFileSync(dumpPath(mapId), `${JSON.stringify(await seamHashes(mapId), null, 2)}\n`);
-  const indexed = new Set(mapIds);
-  for (const stale of dumpedMapIds().filter((mapId) => !indexed.has(mapId))) rmSync(dumpPath(stale));
+  for (const world of worlds)
+    writeFileSync(dumpPath(worldKey(world)), `${JSON.stringify(await seamHashes(world), null, 2)}\n`);
+  const indexed = new Set(worlds.map(worldKey));
+  for (const stale of dumpedWorldKeys().filter((key) => !indexed.has(key))) rmSync(dumpPath(stale));
   writeFileSync(resolve(BASELINE_DIR, STAMP_FILE), `${JSON.stringify(currentStamp(), null, 2)}\n`);
 }
 
-async function compareBaseline(mapIds: readonly string[]): Promise<void> {
+async function compareBaseline(worlds: readonly World[]): Promise<void> {
   const baseline = readStamp();
   const current = currentStamp();
   expect(
     current.archiveSha256,
     `the baseline was made over ${describeStamp(baseline)}; the content under test is ${describeStamp(current)}`,
   ).toBe(baseline.archiveSha256);
-  expect(dumpedMapIds(), 'maps of the baseline against the index').toEqual(mapIds);
+  expect(dumpedWorldKeys(), 'maps and sub-maps of the baseline against the index').toEqual(
+    worlds.map(worldKey),
+  );
   const differences: string[] = [];
-  for (const mapId of mapIds)
-    differences.push(...seamDifferences(mapId, readSeams(mapId), await seamHashes(mapId)));
+  for (const world of worlds) {
+    const key = worldKey(world);
+    differences.push(...seamDifferences(key, readSeams(key), await seamHashes(world)));
+  }
   expect(differences, `differences from the baseline made over ${describeStamp(baseline)}`).toEqual([]);
 }
 
@@ -429,8 +462,8 @@ describe.runIf(MODE !== undefined && MODE !== '')('format baseline', () => {
     if (MODE !== 'write' && MODE !== 'compare')
       throw new Error(`ON_FORMAT_BASELINE is "${MODE}"; it takes write or compare`);
     if (!hasRealIr()) throw new Error(`no generated content at ${contentDir()}`);
-    const mapIds = indexedMapIds();
-    if (MODE === 'write') await writeBaseline(mapIds);
-    else await compareBaseline(mapIds);
+    const worlds = await indexedWorlds();
+    if (MODE === 'write') await writeBaseline(worlds);
+    else await compareBaseline(worlds);
   });
 });

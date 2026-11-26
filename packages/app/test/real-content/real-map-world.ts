@@ -18,7 +18,14 @@ import { matchParticipants, neverDiesSeats } from '../../src/game/match/particip
 import { onOffParam } from '../../src/game/match/session-rules.js';
 import { mapIdParam, mapSession } from '../../src/game/match/session-url.js';
 import { mapScriptWorld } from '../../src/game/world/index.js';
-import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain } from './helpers.js';
+import {
+  contentDir,
+  loadContentUnderTest,
+  mapIds,
+  mapOfStem,
+  rawIrUnderTest,
+  servedTerrain,
+} from './helpers.js';
 
 /**
  * The one headless build of a REAL decoded map - the `?map=<id>&computer=<seats>&fog=<mode>` world through the
@@ -30,7 +37,7 @@ import { contentDir, loadContentUnderTest, mapIds, rawIrUnderTest, servedTerrain
 const MAP_SEED = 7;
 
 export interface RealMapWorldOptions {
-  /** Decoded map id under `content/maps/<id>.json`. */
+  /** The stem of a decoded map under `content/maps/<stem>.json`: its id, or a sub-map's `servedStem`. */
   readonly mapId: string;
   /** Seats to flag as AI players. */
   readonly machineSeats: readonly number[];
@@ -67,22 +74,31 @@ export function realMapPath(mapId: string): string {
   return resolve(contentDir(), `maps/${mapId}.json`);
 }
 
-/** The map's script document as the game lowers it over the content under test, with its authored
- *  units; null for a map that ships none. The browser's `loadMapScript` twin. */
-export function realLoweredScript(mapId: string): LoweredScript | null {
-  const read = <Document>(
-    kind: keyof typeof MAP_DOCUMENT_SUFFIXES,
-    schema: { parse(raw: unknown): Document },
-  ) => {
-    const path = resolve(contentDir(), `maps/${mapId}${MAP_DOCUMENT_SUFFIXES[kind]}`);
-    return existsSync(path) ? schema.parse(JSON.parse(readFileSync(path, 'utf8'))) : null;
-  };
-  const document = read('script', ScriptDocument);
+/** The served document of `kind` under `stem`, parsed by `schema`; null when none is served. */
+function servedDocument<Document>(
+  stem: string,
+  kind: keyof typeof MAP_DOCUMENT_SUFFIXES,
+  schema: { parse(raw: unknown): Document },
+): Document | null {
+  const path = resolve(contentDir(), `maps/${stem}${MAP_DOCUMENT_SUFFIXES[kind]}`);
+  return existsSync(path) ? schema.parse(JSON.parse(readFileSync(path, 'utf8'))) : null;
+}
+
+/** The meta document of map `mapId`, which its sub-maps share; null when none is served. */
+export function realMapMeta(mapId: string): MetaDocument | null {
+  return servedDocument(mapId, 'meta', MetaDocument);
+}
+
+/** The script document served under `stem`, a map's or a sub-map's (`servedStem`), as the game lowers
+ *  it over the content under test beside its strings and its map's meta, with its authored units;
+ *  null for one that ships none. The browser's `loadMapScript` twin. */
+export function realLoweredScript(stem: string): LoweredScript | null {
+  const document = servedDocument(stem, 'script', ScriptDocument);
   if (document === null) return null;
   const ir = rawIrUnderTest() as ContentIr;
   return lowerMapScript(document, ir, {
-    strings: read('strings', StringsDocument),
-    meta: read('meta', MetaDocument),
+    strings: servedDocument(stem, 'strings', StringsDocument),
+    meta: realMapMeta(mapOfStem(stem)),
   });
 }
 
