@@ -334,7 +334,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
     },
     dialog: () => dialog ?? spec.dialog?.() ?? null,
     dispose() {
-      dialog?.close();
+      (dialog ?? spec.dialog?.() ?? null)?.close();
       lists.dispose();
     },
   };
