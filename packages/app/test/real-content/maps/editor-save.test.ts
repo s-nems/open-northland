@@ -1,0 +1,180 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { MAP_TYPE, type MapsIndexEntry, mapLobbySlots } from '@open-northland/data';
+import { IR_VERSION } from '@open-northland/data/ir-version';
+import { decodeTerrain, encodeTerrain } from '@open-northland/data/map-format';
+import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ContentIr } from '../../../src/content/ir/rows.js';
+import {
+  loadMapMeta,
+  loadMapScript,
+  loadMapStrings,
+  loadTerrainMap,
+  lowerMapScript,
+  lowerMapTerrain,
+  mapContentNamesOf,
+} from '../../../src/content/map/loader.js';
+import { MAX_INSTALLED_MAP_BYTES } from '../../../src/content/map-source/installed.js';
+import { createMapSourceRegistry } from '../../../src/content/map-source/sources.js';
+import { browserInstalledMapStorage } from '../../../src/content/map-source/storage.js';
+import { createInstalledMapStore } from '../../../src/content/map-source/store.js';
+import { loweringRowsOf } from '../../../src/entries/editor/save/lowering-rows.js';
+import { openMapForEditing } from '../../../src/entries/editor/save/open.js';
+import { createMapSaver } from '../../../src/entries/editor/save/saver.js';
+import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
+import { mapSession } from '../../../src/game/match/session-url.js';
+import { directLink } from '../../entries/editor/save/support.js';
+import { contentDir, hasRealIr, loadContentUnderTest, mapsDir, rawIrUnderTest } from '../helpers.js';
+
+/**
+ * What the editor saves is what the game plays: a served map opened as a copy, edited in its terrain,
+ * a rule and a text, saved into the web library and loaded back through the game's own map source
+ * gives the world a fresh lowering of the edited documents gives.
+ */
+
+vi.mock('../../../src/content/map-source/index.js', async (original) => ({
+  ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
+  // No served map is one the editor saved.
+  findMapSource: async () => null,
+  mapFetch: async () => async (path: string) => {
+    const file = resolve(mapsDir(), path.replace(/^\/maps\//, ''));
+    return existsSync(file) ? new Response(readFileSync(file)) : new Response(null, { status: 404 });
+  },
+}));
+
+/** A multiplayer map with a picture, and a campaign mission with a long script and briefing files. */
+const SAMPLE_MAPS = ['magiczny_las', 'wonder-campaign_03_03'];
+const SAMPLE_TIMEOUT_MS = 600_000;
+const COPY = {
+  id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
+  made: { release: 'dev', at: '2026-11-25T16:00:00Z' },
+  pack: 'ab'.repeat(32),
+};
+const SAVED = { release: 'dev', at: '2026-11-25T17:30:00Z' };
+const STROKE = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
+const RAISED_TO = 200;
+const NEW_TEXT = 'Tekst zmieniony w edytorze';
+
+/** The three edits: a raised cell in the middle of the map, the first rule that has an action
+ *  without its last one, and the first text in Polish. */
+function editMap(model: MapModel): { cell: number; rule: string; actions: number; text: string } {
+  const { terrain, script, strings } = model.main;
+  const cell = Math.floor(terrain.height / 2) * terrain.width + Math.floor(terrain.width / 2);
+  const edit = model.editTerrain(null);
+  edit.set('elevation', cell, RAISED_TO);
+  edit.finish(STROKE);
+  const target = script.folders.flatMap((folder) => folder.rules).find((rule) => rule.actions.length > 1);
+  if (target === undefined) throw new Error('the map has no rule with two actions');
+  const folders = script.folders.map((folder) => ({
+    ...folder,
+    rules: folder.rules.map((rule) =>
+      rule.id === target.id ? { ...rule, actions: rule.actions.slice(0, -1) } : rule,
+    ),
+  }));
+  model.setDocument(null, 'script', { ...script, folders }, ['rules']);
+  const [text] = Object.keys(strings.texts);
+  if (text === undefined) throw new Error('the map has no text');
+  model.setDocument(
+    null,
+    'strings',
+    { ...strings, texts: { ...strings.texts, [text]: { ...strings.texts[text], pol: NEW_TEXT } } },
+    ['texts'],
+  );
+  return { cell, rule: target.id, actions: target.actions.length - 1, text };
+}
+
+describe.skipIf(!hasRealIr())('a map saved from the editor', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(SAMPLE_MAPS)(
+    '%s: is listed by the game and plays as its edited documents lower',
+    async (mapId) => {
+      const ir = rawIrUnderTest() as ContentIr;
+      const names = mapContentNamesOf(ir);
+      if (names === null) throw new Error('the IR under test has no ground rows');
+      const opened = await openMapForEditing(mapId, names, () => COPY);
+      if (typeof opened === 'string') throw new Error(`${mapId} does not open in the editor: ${opened}`);
+      const { model } = opened;
+      const edited = editMap(model);
+
+      const store = createInstalledMapStore(browserInstalledMapStorage(), {
+        budget: MAX_INSTALLED_MAP_BYTES,
+      });
+      const saver = createMapSaver({
+        model,
+        stored: opened.stored,
+        content: loweringRowsOf(ir),
+        connect: () => directLink(() => ({ store, fullOf: 'browser' })),
+        desktopPort: () => null,
+        stamp: () => SAVED,
+      });
+      expect(await saver.save()).toEqual({ saved: true, mapId: COPY.id });
+
+      // The game's own way to a map: the shipped index joined with the library, then its loaders.
+      const shipped = JSON.parse(
+        readFileSync(resolve(contentDir(), 'maps-index.json'), 'utf8'),
+      ) as MapsIndexEntry[];
+      const registry = createMapSourceRegistry({
+        shipped: async () => shipped,
+        store: () => store,
+        irVersion: IR_VERSION,
+      });
+      const source = await registry.find(COPY.id);
+      expect(source).toMatchObject({ editor: true, stale: false, local: { entryId: COPY.id } });
+      expect((await registry.find(mapId))?.editor).toBeUndefined();
+      const fetchFile = await registry.fetchFor(COPY.id);
+      const [terrain, lowered, strings, meta] = await Promise.all([
+        loadTerrainMap(COPY.id, fetchFile),
+        loadMapScript(COPY.id, ir, fetchFile),
+        loadMapStrings(COPY.id, fetchFile),
+        loadMapMeta(COPY.id, fetchFile),
+      ]);
+      if (terrain === null || lowered === null) throw new Error('the saved map does not load');
+
+      // The three edits are in what the game loaded.
+      expect(terrain.elevation[edited.cell]).toBe(RAISED_TO);
+      expect(strings?.texts[edited.text]?.pol).toBe(NEW_TEXT);
+      expect(meta?.origin).toEqual({ kind: 'editor', copyOf: mapId });
+      const fresh = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+      expect(lowered).toEqual(fresh);
+      // The model's terrain as its document holds it: an untinted map stores no tint lane.
+      const document = decodeTerrain(encodeTerrain(decodedTerrainOf(model.main.terrain)));
+      const played = lowerMapTerrain(terrain, ir);
+      expect(played).toEqual(lowerMapTerrain(document, ir));
+
+      // The list shows it among the player's own maps, seated as the game seats it, never as a mission.
+      const row = source?.entry;
+      expect(row?.players).toEqual(mapLobbySlots(lowered.script));
+      expect(row?.campaign).toBeUndefined();
+      expect(row?.mapTypes).toContain(MAP_TYPE.USER_SINGLE_PLAYER_FREE);
+      expect(row?.fingerprint).toBe((await store.list())[0]?.fingerprint);
+
+      const { merge } = await loadContentUnderTest();
+      const world = (script: typeof lowered, map: typeof played) =>
+        buildMapWorldFromInputs({
+          map,
+          ir,
+          script: script.script,
+          entities: script.entities,
+          content: merge.content,
+          session: mapSession(
+            new URLSearchParams({ player: 'observer', seed: '1' }),
+            mapLobbySlots(script.script),
+          ),
+          missions: true,
+          save: null,
+        }).sim;
+      const saved = world(lowered, played);
+      const expected = world(fresh, lowerMapTerrain(document, ir));
+      expect(saved.hashState()).toBe(expected.hashState());
+      expect(saved.nodeFacts()?.facts).toEqual(expected.nodeFacts()?.facts);
+    },
+    SAMPLE_TIMEOUT_MS,
+  );
+});
