@@ -240,6 +240,7 @@ describe('the Odprawy tab', () => {
     click(row('Stara strona'));
     expect(nameField()?.readOnly).toBe(true);
     click(buttonNamed('Zastąp stroną edytora'));
+    expect(document.activeElement).toBe(fields()[0]);
     expect(model.main.briefing.pages[1]).toMatchObject({ id: 'pg2', label: 'Stara strona' });
     expect(rows()[1]).toEqual(['Stara strona', 'strona edytora', 'bez reguł']);
     expect(fields().map((field) => field.value)).toEqual(['', '', 'Stara strona', 'Old page']);

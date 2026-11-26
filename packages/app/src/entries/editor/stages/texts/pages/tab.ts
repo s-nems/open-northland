@@ -151,7 +151,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     preview: () => book.element.scrollIntoView({ block: 'start' }),
     replace() {
       const row = current();
-      if (row !== undefined) deps.commit(replaceConvertedPage(model, row.subMap, row.id));
+      if (row === undefined) return;
+      deps.commit(replaceConvertedPage(model, row.subMap, row.id));
+      editor.focusText('title', required());
     },
     text(part, language, value) {
       const row = current();
