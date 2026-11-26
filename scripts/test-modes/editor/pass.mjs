@@ -3,6 +3,7 @@
 // save the copy the pass worked on into the library and play it.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
+import { passHerds } from './herds.mjs';
 import { passObjects } from './objects.mjs';
 import { boxOf, positionAt } from './page.mjs';
 import { passPlayers } from './players.mjs';
@@ -140,6 +141,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['terrain', passTerrain],
       ['brushes', passBrushes],
       ['objects', passObjects],
+      ['herds', passHerds],
       ['players', passPlayers],
       ['rules', passRules],
       ['texts', passTexts],

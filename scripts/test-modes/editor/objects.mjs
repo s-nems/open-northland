@@ -39,7 +39,7 @@ async function stageWords() {
 }
 
 /** The object the map holds on node `(hx, hy)`: its kind's name and owner, or null for none. */
-const objectOn = ({ hx, hy }) => {
+export const objectOn = ({ hx, hy }) => {
   const { terrain } = window.__opennorthlandEditor.model.main;
   // The half-cell lattice has two nodes a cell each way.
   const node = hy * terrain.width * 2 + hx;
@@ -81,6 +81,23 @@ const minimapWater = ({ overRed, step, stride }) => {
   return { x: box.left + (best.x / width) * box.width, y: box.top + (best.y / height) * box.height };
 };
 
+/** A free node over water in view whose mouse line reads `wanted(line)`, with its screen point; without
+ *  water in view a click of the minimap takes the view to some first. Null when none is found. */
+export async function findWater({ page, fail }, view, wanted) {
+  const water = await findNode(page, view, wanted);
+  if (water !== null) return water;
+  const sea = await page.evaluate(minimapWater, {
+    overRed: WATER_BLUE_OVER_RED,
+    step: WATER_SCAN_STEP_PX,
+    stride: RGBA_STRIDE,
+  });
+  if (sea === null) return null;
+  await page.mouse.click(sea.x, sea.y);
+  await keyboardStays(page, fail, 'objects: a click of the minimap');
+  await frames(page);
+  return findNode(page, view, wanted);
+}
+
 /** The points of the view the pass tries, row by row. */
 function scanPoints(view) {
   const points = [];
@@ -114,9 +131,9 @@ const kindsInFront = ({ hx, hy, side, rows }) => {
  *  the content's tallest trees at the pass's zoom. */
 const FRONT_REACH = { side: 4, rows: 14 };
 
-/** The first point of the view over the map whose node holds no object and where the mouse line reads
- *  `wanted(line)`, with its node; null when none does. */
-async function findNode(page, view, wanted) {
+/** The first point of the view over the map whose node holds no object and where the mouse line and the
+ *  hex line read `wanted(line, hexLine)`, with its node; null when none does. */
+export async function findNode(page, view, wanted) {
   for (const point of scanPoints(view)) {
     const onMap = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
@@ -125,7 +142,9 @@ async function findNode(page, view, wanted) {
     if (!onMap) continue;
     const at = await positionAt(page, point.x, point.y);
     if (typeof at === 'string' || (await page.evaluate(objectOn, at)) !== null) continue;
-    if (wanted((await page.locator(MOUSE_LINE).textContent()) ?? '')) return { ...point, ...at };
+    const mouse = (await page.locator(MOUSE_LINE).textContent()) ?? '';
+    if (wanted(mouse, (await page.locator('.editor-hexline').textContent()) ?? ''))
+      return { ...point, ...at };
   }
   return null;
 }
@@ -260,23 +279,8 @@ export async function passObjects(pass) {
   // A tree refused on water: no step, nothing placed. Without water in view, a click of the minimap
   // takes the view to some.
   const trees = page.locator('.editor-objects__chip', { hasText: words.trees });
-  const onWater = (line) => line.includes(words.onWater);
   await trees.click();
-  let water = await findNode(page, view, onWater);
-  const sea =
-    water === null
-      ? await page.evaluate(minimapWater, {
-          overRed: WATER_BLUE_OVER_RED,
-          step: WATER_SCAN_STEP_PX,
-          stride: RGBA_STRIDE,
-        })
-      : null;
-  if (sea !== null) {
-    await page.mouse.click(sea.x, sea.y);
-    await keyboardStays(page, fail, 'objects: a click of the minimap');
-    await frames(page);
-    water = await findNode(page, view, onWater);
-  }
+  const water = await findWater(pass, view, (line) => line.includes(words.onWater));
   if (water === null) result.warnings.push('objects: no water found to refuse a tree on');
   else {
     // The step the history would undo next, kept in the page to compare by identity.
