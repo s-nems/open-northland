@@ -1,7 +1,6 @@
 import {
   LANGUAGES,
   MAP_TEXT_LANGUAGES,
-  MAP_TYPE,
   type MapMeta,
   type MapMultiplayerGoal,
   type MapProvenance,
@@ -14,6 +13,8 @@ import {
   type Asset,
   type AssetId,
   CampaignPair,
+  LISTING_TYPE_CODES,
+  LISTING_TYPES,
   type ListingType,
   MAP_FORMAT_VERSION,
   MAX_DESCRIPTION_CHARS,
@@ -195,14 +196,9 @@ export function resolveMapMeta(
 }
 
 /** The menu list each `[misc_maptype]` code puts a map in. */
-const LISTING_TYPE_OF_CODE: Readonly<Record<number, ListingType>> = {
-  [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN]: 'campaign',
-  [MAP_TYPE.SINGLE_PLAYER_FREE]: 'singlePlayer',
-  [MAP_TYPE.SINGLE_PLAYER_DEMO]: 'demo',
-  [MAP_TYPE.MULTI_PLAYER_FREE]: 'multiplayer',
-  [MAP_TYPE.USER_SINGLE_PLAYER_FREE]: 'userSinglePlayer',
-  [MAP_TYPE.USER_MULTI_PLAYER_FREE]: 'userMultiplayer',
-};
+const LISTING_TYPE_OF_CODE: ReadonlyMap<number, ListingType> = new Map(
+  LISTING_TYPES.map((type) => [LISTING_TYPE_CODES[type], type]),
+);
 
 /** What a converted map's meta document is made of. */
 export interface MetaSource {
@@ -268,7 +264,7 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
   const lifted = mode === undefined ? undefined : liftMode(mode, warn);
   const place = campaign === undefined ? undefined : campaignPlace(campaign, warn);
   return {
-    types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE[code] ?? []),
+    types: (meta.mapTypes ?? []).flatMap((code) => LISTING_TYPE_OF_CODE.get(code) ?? []),
     ...(meta.multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(music === undefined || !musicFits ? {} : { music }),
     ...(place === undefined ? {} : { campaign: place }),

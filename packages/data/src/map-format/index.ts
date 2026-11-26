@@ -78,6 +78,8 @@ export { lowerTerrain } from './lower/terrain.js';
 export * from './materials.js';
 export {
   FrozenMeta,
+  LISTING_TYPE_CODES,
+  LISTING_TYPES,
   type ListingType,
   listedForMultiplayer,
   MAX_AUTHOR_CHARS,

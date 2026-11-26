@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../languages.js';
 import { MapRoomDefaults } from '../map-modules/additions.js';
-import { MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
+import { MAP_TYPE, MUSIC_TYPE_LIMIT } from '../schema/maps/meta.js';
 import { MapAssets } from './assets.js';
 import { boundedLists, cappedRecord, MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
 import { documentHeader, Header } from './header.js';
@@ -49,6 +49,15 @@ export const LISTING_TYPES = [
   'userMultiplayer',
 ] as const;
 export type ListingType = (typeof LISTING_TYPES)[number];
+/** The `[misc_maptype]` code that puts an original map in each list. */
+export const LISTING_TYPE_CODES: Readonly<Record<ListingType, number>> = {
+  campaign: MAP_TYPE.SINGLE_PLAYER_CAMPAIGN,
+  singlePlayer: MAP_TYPE.SINGLE_PLAYER_FREE,
+  demo: MAP_TYPE.SINGLE_PLAYER_DEMO,
+  multiplayer: MAP_TYPE.MULTI_PLAYER_FREE,
+  userSinglePlayer: MAP_TYPE.USER_SINGLE_PLAYER_FREE,
+  userMultiplayer: MAP_TYPE.USER_MULTI_PLAYER_FREE,
+};
 /** The lists of maps a network plays. */
 const MULTIPLAYER_LISTINGS: ReadonlySet<ListingType> = new Set(['multiplayer', 'userMultiplayer']);
 
