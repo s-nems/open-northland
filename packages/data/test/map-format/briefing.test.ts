@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BriefingDocument } from '../../src/map-format/briefing.js';
+import { BriefingDocument, uniqueLabel } from '../../src/map-format/briefing.js';
+import { MAX_LABEL_CHARS } from '../../src/map-format/ids.js';
 
 const header = { document: 'briefing', format: 1, map: 'magiczny_las' } as const;
 
@@ -45,5 +46,13 @@ describe('briefing pages', () => {
     expect(accepts('0123456789abcdef.png')).toBe(true);
     expect(accepts('abc.png')).toBe(false);
     expect(accepts('mythology_01.png')).toBe(false);
+  });
+
+  it('makes a taken label unique within the label length, never cutting a character in half', () => {
+    const kept = MAX_LABEL_CHARS - ' (2)'.length - 1;
+    const label = `${'a'.repeat(kept)}😀bbb`;
+    expect(label).toHaveLength(MAX_LABEL_CHARS);
+    expect(uniqueLabel(label, new Set([label]))).toBe(`${'a'.repeat(kept)} (2)`);
+    expect(uniqueLabel('Wstęp', new Set(['Wstęp', 'Wstęp (2)']))).toBe('Wstęp (3)');
   });
 });

@@ -2,6 +2,7 @@ import { callbackClip, type HypertextBlock, LANGUAGES, type Language } from '@op
 import {
   type AssetId,
   type BriefingDocument,
+  clipText,
   convertedPictureAsset,
   type LayoutPage,
   MAX_LABEL_CHARS,
@@ -15,7 +16,7 @@ import {
 import type { RecordChange } from '../history/index.js';
 import { type MapContent, nextId, scopeOf } from '../model/index.js';
 import { clearPage } from '../rules/script/delete.js';
-import { clip, type TextEdit, textStep } from './edit.js';
+import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
 type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
@@ -104,7 +105,7 @@ export function renamePage(map: MapContent, subMap: SubMapId | null, id: PageId,
   const { briefing } = scopeOf(map, subMap);
   const page = pageOf(briefing, id);
   const trimmed = wanted.trim();
-  const fitted = clip(trimmed, MAX_LABEL_CHARS);
+  const fitted = clipText(trimmed, MAX_LABEL_CHARS);
   const others = new Set(briefing.pages.filter((each) => each.id !== id).map((each) => each.label));
   const label = fitted === '' ? page.label : uniqueLabel(fitted, others);
   const next = label === page.label ? briefing : withPage(briefing, id, { ...page, label });

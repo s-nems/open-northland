@@ -1,6 +1,7 @@
 import { type Language, MUSIC_TYPE_LIMIT } from '@open-northland/data';
 import {
   type BriefingDocument,
+  clipText,
   MAX_AUTHOR_CHARS,
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
@@ -71,16 +72,6 @@ const PLACE_CHARS: Readonly<Record<TextPlace['kind'], number | null>> = {
   record: null,
 };
 
-const HIGH_SURROGATE_FIRST = 0xd800;
-const HIGH_SURROGATE_LAST = 0xdbff;
-
-/** `text` cut to `max` UTF-16 units, the unit the schemas count, without leaving half a pair. */
-export function clip(text: string, max: number | null): string {
-  if (max === null || text.length <= max) return text;
-  const last = text.charCodeAt(max - 1);
-  return text.slice(0, last >= HIGH_SURROGATE_FIRST && last <= HIGH_SURROGATE_LAST ? max - 1 : max);
-}
-
 const isEmpty = (words: TextWords): boolean => Object.keys(words).length === 0;
 
 /** `meta` with the meta field `field` holding `words`; an optional field without words leaves. */
@@ -135,7 +126,8 @@ export function setText(map: MapContent, entry: MapTextEntry, language: Language
   const step = textStep(language === map.meta.language ? requiredStep(entry) : 'translation');
   const { place } = entry;
   const trimmed = value.trim();
-  const fitted = clip(trimmed, PLACE_CHARS[place.kind]);
+  const max = PLACE_CHARS[place.kind];
+  const fitted = max === null ? trimmed : clipText(trimmed, max);
   const clipped = fitted !== trimmed;
   if (place.kind === 'record') {
     const { strings } = scopeOf(map, place.subMap);
@@ -286,7 +278,7 @@ export function dropText(map: MapContent, subMap: SubMapId | null, text: TextId)
 export function setAuthor(map: MapContent, name: string): TextEdit {
   const base = map.meta;
   const trimmed = name.trim();
-  const fitted = clip(trimmed, MAX_AUTHOR_CHARS);
+  const fitted = clipText(trimmed, MAX_AUTHOR_CHARS);
   const { author: _, ...rest } = base;
   const next =
     (base.author?.name ?? '') === fitted

@@ -29,3 +29,13 @@ export function textLanguages(strings: StringsDocument): Language[] {
   const written = new Set(Object.values(strings.texts).flatMap((text) => Object.keys(text)));
   return LANGUAGES.filter((language) => written.has(language));
 }
+
+const HIGH_SURROGATE_FIRST = 0xd800;
+const HIGH_SURROGATE_LAST = 0xdbff;
+
+/** `text` cut to `max` UTF-16 units, the unit the schemas count, without leaving half a pair. */
+export function clipText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const last = text.charCodeAt(max - 1);
+  return text.slice(0, last >= HIGH_SURROGATE_FIRST && last <= HIGH_SURROGATE_LAST ? max - 1 : max);
+}
