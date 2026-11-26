@@ -43,7 +43,7 @@ export interface MapDatConversion {
   readonly narration: readonly Language[];
   /** What the folder's header says for the menu. */
   readonly meta: MapMeta;
-  /** The emitted `maps/<id>.script.json`, when the map ships a decodable script. */
+  /** The folder's script as its sections decode, when the map ships a decodable one. */
   readonly script?: MapScript;
   /** Whether the map's briefing holds a page. */
   readonly briefing: boolean;

@@ -91,18 +91,15 @@ describe('worldTribes', () => {
     expect(worldTribes(script, entities({}), rows)).toEqual([VIKING, SARACEN, 5, 6]);
   });
 
-  it('loads the dragon a map authors as a Byzantine wooden spearman, raised by its AI too', () => {
+  it('loads the tribe of a settler a map places, and of one its AI raises', () => {
     const DRAGON = 42;
     const dragonRows: AuthoredJoinRows = {
       ...rows,
-      tribes: [...(rows.tribes ?? []), { typeId: 3, id: 'byzantine' }, { typeId: DRAGON, id: 'dragon' }],
-      jobs: [
-        { typeId: 31, id: 'soldier_unarmed' },
-        { typeId: 32, id: 'soldier_spear_wooden' },
-      ],
+      tribes: [...(rows.tribes ?? []), { typeId: DRAGON, id: 'dragon' }],
+      jobs: [{ typeId: 31, id: 'soldier_unarmed' }],
     };
     const placed = entities({
-      humans: [{ tribe: 'byzantine', role: 'soldier_spear_wooden', player: 0, hx: 2, hy: 2 }],
+      humans: [{ tribe: 'dragon', role: 'soldier_unarmed', player: 0, hx: 2, hy: 2 }],
     });
     expect(worldTribes(seats(SARACEN), placed, dragonRows)).toEqual([VIKING, SARACEN, DRAGON]);
     const raised = MapScript.parse({
@@ -118,8 +115,8 @@ describe('worldTribes', () => {
               kind: 'createCreatures',
               priority: 1,
               condition: 0,
-              tribe: 3,
-              job: 32,
+              tribe: DRAGON,
+              job: 31,
               x: 4,
               y: 4,
               missionId: 7,

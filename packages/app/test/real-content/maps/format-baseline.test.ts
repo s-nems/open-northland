@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import {
   type AuthoredJoinRows,
   jsonFingerprint,
+  MAP_AI_DEFAULT_UNIT_LIMIT,
+  type MapScript,
   MapsIndex,
   mapLobbySlots,
   TRANSITION_NONE,
@@ -155,12 +157,116 @@ function readSeams(mapId: string): Seams {
   return seams as Seams;
 }
 
+type Row = Readonly<Record<string, unknown>>;
+
+/** `rows` sorted by `keys`, rows that compare equal in their order. */
+function ordered<R>(rows: readonly R[], ...keys: readonly ((row: R) => number | string)[]): R[] {
+  return [...rows].sort((a, b) => {
+    for (const key of keys) {
+      const [x, y] = [key(a), key(b)];
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  });
+}
+
+/** The first row of each `key`, or the last, in the order the keys first appear. */
+function onePer<R>(rows: readonly R[], key: (row: R) => string | number, keep: 'first' | 'last'): R[] {
+  const kept = new Map<string | number, R>();
+  for (const row of rows) if (keep === 'last' || !kept.has(key(row))) kept.set(key(row), row);
+  return [...kept.values()];
+}
+
+/** How many slots a combined condition reads, where it reads fewer than its line holds. */
+const SLOTS_READ: Readonly<Record<number, number>> = { 3: 1, 4: 2 };
+
+/**
+ * A script with the rows the format stores as sets, or on the things they belong to, in the format's
+ * order, so the baseline compares what plays and not the order a source wrote it in. Each step is a
+ * lossy case of FORMAT.md "Import of original maps" that changes nothing in play:
+ * - `diplomacy`: of two rows for a pair the later counts; pairs ascend.
+ * - `relationFlags`: a row flags its pair both ways, so each pair stands once, lower seat first.
+ * - `humanNames`: the first row of a number counts; `humanPalettes` and `tradeAgreements` stand by
+ *   the number of their group, the rows of one number in their order.
+ * - `permissions`: rows stand by what they name; of two rows for one thing the order is kept.
+ * - `ai`: seats ascend; an absent cap is 0 and a limit of the default is absent; the first condition
+ *   of a slot counts; a `not` reads one slot and an `either` two; the switched-off modules are a set.
+ */
+function inFormatOrder(script: MapScript): MapScript {
+  const kinds = ['notChangeable', 'hide', 'hideDetails'];
+  const flags = script.relationFlags.map(({ kind, a, b }) => ({
+    kind,
+    a: Math.min(a, b),
+    b: Math.max(a, b),
+  }));
+  const { permissions } = script;
+  return {
+    ...script,
+    diplomacy: ordered(
+      onePer(script.diplomacy, (row) => `${row.from}:${row.to}`, 'last'),
+      (row) => row.from,
+      (row) => row.to,
+    ),
+    relationFlags: ordered(
+      onePer(flags, (row) => `${row.kind}:${row.a}:${row.b}`, 'first'),
+      (row) => kinds.indexOf(row.kind),
+      (row) => row.a,
+      (row) => row.b,
+    ),
+    humanNames: ordered(
+      onePer(script.humanNames, (row) => row.humanId, 'first'),
+      (row) => row.humanId,
+    ),
+    humanPalettes: ordered(script.humanPalettes, (row) => row.humanId),
+    tradeAgreements: ordered(script.tradeAgreements, (row) => row.missionId),
+    ...(permissions === undefined
+      ? {}
+      : {
+          permissions: ordered(
+            permissions,
+            (row) => row.player,
+            (row) => row.tribe,
+            (row) => row.kind,
+            (row) => row.typeId,
+          ),
+        }),
+    ai: ordered(script.ai, (seat) => seat.player).map(({ unitLimit, ...seat }) => ({
+      ...seat,
+      ...(unitLimit === undefined || unitLimit === MAP_AI_DEFAULT_UNIT_LIMIT ? {} : { unitLimit }),
+      maxUnitLimit: seat.maxUnitLimit ?? 0,
+      disabledComputerModules: ordered(seat.disabledComputerModules, (module) => module),
+      conditions: onePer(seat.conditions, (condition) => condition.slot, 'first').map((condition) =>
+        condition.kind !== 'onConditions'
+          ? condition
+          : {
+              ...condition,
+              slots: condition.slots.slice(0, SLOTS_READ[condition.mode] ?? condition.slots.length),
+            },
+      ),
+    })),
+  };
+}
+
+/** A resolved line as the format stores it: an `ExploreArea` with a zero in its point or range
+ *  reveals the whole map, which the format writes as three zeros. */
+function storedLine(line: Row): Row {
+  if (line.opcode !== 'ExploreArea') return line;
+  const { point, range } = line as {
+    readonly point: { readonly hx: number; readonly hy: number };
+    readonly range: number;
+  };
+  return point.hx === 0 || point.hy === 0 || range === 0
+    ? { ...line, point: { hx: 0, hy: 0 }, range: 0 }
+    : line;
+}
+
 /** The program, AI rows and modules the built simulation runs, a rule's goal and result lines apart. */
 function scriptSeams(sim: Simulation, put: (seam: string, value: unknown) => void): void {
   for (const [index, { goals, results, ...rule }] of (sim.missions?.missions ?? []).entries()) {
     put(`missions[${index}]`, rule);
     for (const [line, goal] of goals.entries()) put(`missions[${index}].goals[${line}]`, goal);
-    for (const [line, result] of results.entries()) put(`missions[${index}].results[${line}]`, result);
+    for (const [line, result] of results.entries())
+      put(`missions[${index}].results[${line}]`, storedLine(result));
   }
   for (const [index, seat] of (sim.mapAiScript ?? []).entries()) put(`ai[${index}]`, seat);
   put('modules', sim.mapModules ?? null);
@@ -174,7 +280,7 @@ async function seamHashes(mapId: string): Promise<Seams> {
     loadMapScript(mapId, ir, diskFetch),
   ]);
   if (document === null) throw new Error(`${mapId}: the terrain loader refused the map`);
-  const script = lowered?.script ?? null;
+  const script = lowered === null ? null : inFormatOrder(lowered.script);
   const map = lowerMapTerrain(document, ir);
   const { merge } = await loadContentUnderTest();
   const seams: Seams = {};

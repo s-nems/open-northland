@@ -42,17 +42,14 @@ export function worldTribes(
   // The same joins the placements themselves resolve through, so the art loaded and the tribe the sim
   // stamps can never disagree.
   const joins = contentJoins(rows);
-  // A settler's tribe as the sim stamps it: its unit pair first, then its seat's people choice.
-  const settlerTribe = (thing: FlowingThing, tribe: number | undefined, job: number | undefined) => {
-    if (tribe === undefined) return undefined;
-    const unit = job === undefined ? { tribe, job } : joins.unit(tribe, job);
-    return seatTribes.human(thing, unit.job, unit.tribe);
-  };
+  // A settler's tribe as the sim stamps it: its seat's people choice over the tribe it was made as.
+  const settlerTribe = (thing: FlowingThing, tribe: number | undefined, job: number | undefined) =>
+    tribe === undefined ? undefined : seatTribes.human(thing, job, tribe);
   for (const seat of script?.ai ?? []) {
     for (const task of seat.tasks) {
       if (task.kind !== 'createCreatures') continue;
       const raised = { owner: seat.player, missionId: task.missionId, at: { hx: task.x, hy: task.y } };
-      add(settlerTribe(raised, task.tribe, joins.jobId(task.job)));
+      add(settlerTribe(raised, task.tribe, task.job));
     }
   }
   for (const mission of script?.missions ?? []) {

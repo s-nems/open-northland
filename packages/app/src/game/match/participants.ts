@@ -1,12 +1,11 @@
 import { type MapMultiplayerGoal, type MapScript, mapSeatLines } from '@open-northland/data';
+import { SEAT_LINE_KEYS } from '@open-northland/data/map-format';
 import type { MatchGoal, MatchOutcome, MatchRulesView } from '@open-northland/sim';
-
-const NEVER_DIES_KEY = 'playerneverdies';
 
 /** The seats the script's `[playermisc] playerneverdies` rows exempt from dying. */
 export function neverDiesSeats(script: Pick<MapScript, 'misc'>): number[] {
   const seats: number[] = [];
-  for (const line of mapSeatLines(script, NEVER_DIES_KEY)) {
+  for (const line of mapSeatLines(script, SEAT_LINE_KEYS.neverDies)) {
     const seat = Number.parseInt(line.values[0] ?? '', 10);
     if (Number.isInteger(seat) && seat >= 0 && !seats.includes(seat)) seats.push(seat);
   }
