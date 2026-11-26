@@ -41,6 +41,7 @@ async function open(): Promise<Opened> {
     scale: () => 1,
     openRule: () => {},
     openInRules: () => {},
+    openPlayer: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
     sounds: testSoundPlayer(),
