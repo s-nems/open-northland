@@ -2046,11 +2046,6 @@ map as typed. Produces the point, area, square and group marks.
   the places and groups as text; make them links once „Miejsca” and „Grupy” exist.
 - From M6-06b: a hero's point is the same `pointField` (`heroes.<n>.point`) and needs „Wskaż na
   mapie” too.
-- From M7-02: a `{page}` slot picks a page of the rule's scope by its `label`; a new page made from
-  the slot is `addPage(model, subMap, label)` (`packages/editor/src/texts/pages.ts`), `label(n)` the
-  catalogue's `texts.pages.newLabel`, and leaves the trail „Nowa strona odprawy · Wróć do: Reguły”
-  (UI.md). The Rules stage opens a rule at a line through `select(id, { list, index })`, which the
-  Odprawy tab's links use.
 
 #### M6-05 Recipes and how the match ends (medium)
 Goal: the twelve recipes of RULES.md section 5 as functions and forms, and the always-visible
