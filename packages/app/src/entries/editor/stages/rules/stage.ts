@@ -192,6 +192,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const query = (): ListQuery => ({ search: parseSearch(search), filters, uses: uses?.referent ?? null });
   const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, null, edit);
   const bulkSteps = createBulkSteps();
+  /** The rule each text was last written from in the opened rule. */
+  const writtenFrom = new Map<string, RuleId>();
   /** Commit an edit of the bulk selection, which an undo or redo of it selects again. */
   const commitBulk = (edit: ScriptEdit): void => {
     bulkSteps.made(edit, [...picked]);
@@ -230,7 +232,11 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     area: () => right,
     sounds: deps.sounds,
     commit,
-    commitText,
+    commitText(edit) {
+      // An undo or redo of a text the opened rule writes opens that rule while it still names the text.
+      if (selected !== null) for (const text of edit.records.keys()) writtenFrom.set(text, selected);
+      commitText(edit);
+    },
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     choices: deps.choices,
     frame: deps.frame,
@@ -789,7 +795,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
         selectAgain(picks);
         return;
       }
-      const changed = changedByStep(before, scope, index);
+      const changed = changedByStep(before, scope, index, (text) => writtenFrom.get(text));
       // The tab open answers first, so a step it changed lands where the author is.
       const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
       for (const [own, thingTab] of order)

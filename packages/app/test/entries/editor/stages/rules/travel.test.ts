@@ -25,7 +25,9 @@ function watched() {
   model.listen((change) => {
     if (change.kind === 'document' && change.subMap === null) watch.heard();
   });
-  const changed = () => changedByStep(watch.before(), scope, index);
+  /** The rule each text was written from, as the stage remembers it. */
+  const writtenFrom = new Map<string, RuleId>();
+  const changed = () => changedByStep(watch.before(), scope, index, (text) => writtenFrom.get(text));
   const rename = (rule: RuleId, label: string) =>
     commitScriptEdit(model, history, null, setRule(scope.script, rule, { setting: 'label', value: label }));
   const goal = (rule: RuleId, text: string) =>
@@ -35,7 +37,7 @@ function watched() {
       null,
       setGoalText(scope.script, scope.strings, rule, 'pol', text),
     );
-  return { model, history, scope, changed, rename, goal };
+  return { model, history, scope, changed, rename, goal, writtenFrom };
 }
 
 describe('what an undo or redo of the last step changed in the rules', () => {
@@ -66,13 +68,18 @@ describe('what an undo or redo of the last step changed in the rules', () => {
   });
 
   it('reads a step of another stage, and a history a new edit cut after an undo', () => {
-    const { model, history, changed, rename } = watched();
+    const { model, history, changed, rename, writtenFrom } = watched();
     // „Teksty reguł” writes t1, which r2's tribute line names first.
     const entry = mapTexts(model).entryOf({ kind: 'record', subMap: null, text: 't1' });
     if (entry === undefined) throw new Error('no text t1');
     commitTextEdit(model, history, setText(model, entry, 'eng', 'Welcome'));
     history.undo();
     expect(changed()).toEqual({ id: 'r2', focus: { list: 'actions', at: 0 } });
+    // Written last from r4's objective, the shared text opens there while r4 still names it.
+    writtenFrom.set('t1', 'r4');
+    history.redo();
+    expect(changed()).toEqual({ id: 'r4', focus: 'goalText' });
+    history.undo();
     rename('r1', 'Start');
     history.undo();
     rename('r5', 'Pogoda');

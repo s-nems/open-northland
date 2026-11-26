@@ -416,6 +416,23 @@ describe('the opened rule', () => {
     expect(ruleRow(3).getAttribute('aria-current')).toBe('true');
   });
 
+  it('opens on an undo of a shared text the rule it was written from, not the first rule naming it', async () => {
+    const { history, stage } = await openRulesStage();
+    // t1 is r2's tribute text before it is r4's objective.
+    click(ruleRow(4));
+    const field = control('goalText') as HTMLInputElement;
+    field.focus();
+    field.value = 'Wygraj';
+    key(field, { key: 'Enter' });
+    click(ruleRow(3));
+    history.undo();
+    stage.travelled();
+    expect([ruleRow(4).getAttribute('aria-current'), document.activeElement]).toEqual([
+      'true',
+      control('goalText'),
+    ]);
+  });
+
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
     model.setDocument(null, 'strings', { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } }, [

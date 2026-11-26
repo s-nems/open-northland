@@ -48,8 +48,11 @@ export function changedByStep(
   before: RuleDocuments,
   scope: RuleDocuments,
   index: ScriptIndex,
+  writtenFrom: (text: string) => RuleId | undefined,
 ): RuleChange | null {
-  return changedRule(before.script, scope.script) ?? changedText(before.strings, scope.strings, index);
+  return (
+    changedRule(before.script, scope.script) ?? changedText(before.strings, scope.strings, index, writtenFrom)
+  );
 }
 
 /** The first rule of `now` that is not the object it was in `before`, and where: its first line that
@@ -75,13 +78,21 @@ function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | 
 }
 
 /** The first rule that names a text whose record is not the object it was, or went, at the line or
- *  the objective that names it. */
-function changedText(before: StringsDocument, now: StringsDocument, index: ScriptIndex): RuleChange | null {
+ *  the objective that names it: the rule the text was last written from while that rule still names it,
+ *  else the first in run order. */
+function changedText(
+  before: StringsDocument,
+  now: StringsDocument,
+  index: ScriptIndex,
+  writtenFrom: (text: string) => RuleId | undefined,
+): RuleChange | null {
   const was = new Map<string, unknown>(Object.entries(before.texts));
   const is = new Map<string, unknown>(Object.entries(now.texts));
   for (const id of new Set([...was.keys(), ...is.keys()])) {
     if (was.get(id) === is.get(id)) continue;
-    for (const use of index.usesOf(id)) {
+    const from = writtenFrom(id);
+    const uses = index.usesOf(id);
+    for (const use of [...uses.filter((each) => 'rule' in each && each.rule === from), ...uses]) {
       if (use.where === 'line') return { id: use.rule, focus: { list: use.list, at: use.index } };
       if (use.where === 'goalText') return { id: use.rule, focus: GOAL_KEY };
     }
