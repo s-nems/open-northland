@@ -10,6 +10,7 @@ import {
 } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { shownMapText } from '../../shell/map-text.js';
+import { showStored, typedOver, writeStored } from '../../shell/stored-text.js';
 import type { TextRow } from './rows.js';
 
 /** Design px of a row: the „Gdzie” link over the kind of text, and two lines of a text. An editor
@@ -135,9 +136,6 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
   setStyleVar(root, '--editor-texts-row', `${ROW_HEIGHT}px`);
   setStyleVar(root, '--editor-texts-field-max', `${MAX_FIELD_PX}px`);
 
-  /** What each field showed of its stored text, which a browser may change on the way in: only what
-   *  the author typed over it commits. */
-  const shown = new WeakMap<HTMLTextAreaElement, string>();
   let rows: readonly TextRow[] = [];
   let places = new Map<string, number>();
   const drawn = new Map<string, DrawnRow>();
@@ -161,11 +159,9 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     field.style.height = `${Math.min(field.scrollHeight, MAX_FIELD_PX)}px`;
   };
   const showValue = (field: HTMLTextAreaElement, value: string): void => {
-    field.value = value;
-    shown.set(field, field.value);
+    writeStored(field, value);
     fit(field);
   };
-  const unchanged = (field: HTMLTextAreaElement): boolean => field.value === shown.get(field);
 
   const paintCell = (cell: HTMLElement, view: CellView | undefined): void => {
     setHidden(cell, view === undefined);
@@ -197,7 +193,9 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
       field.dataset.language = view.language;
       field.dataset.lines = String(view.lineBreaks);
       // A focused field keeps typing it has not committed; an undo or redo still shows in it.
-      if (moved || document.activeElement !== field || unchanged(field)) showValue(field, view.value);
+      if (moved) writeStored(field, view.value);
+      else showStored(field, view.value);
+      fit(field);
       field.placeholder = view.placeholder;
       setAttribute(field, 'aria-label', view.label);
       if (view.maxLength === null) field.removeAttribute('maxlength');
@@ -375,7 +373,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
   const commitField = (field: HTMLTextAreaElement): void => {
     const parts = drawnOf(field);
     const language = field.dataset.language;
-    if (parts === undefined || language === undefined || unchanged(field)) return;
+    if (parts === undefined || language === undefined || !typedOver(field)) return;
     const view = events.describe(parts.row).cells.find((cell) => cell.language === language);
     if (view === undefined) return;
     const value = view.lineBreaks ? field.value : field.value.replace(/\s*[\r\n]+\s*/g, ' ');
@@ -424,7 +422,7 @@ export function createTextTable(words: EditorMessages['texts']['table'], events:
     }
     const ctrl = event.ctrlKey || event.metaKey;
     const step = CTRL_STEPS[event.key];
-    if (ctrl && step !== undefined && (field === null || unchanged(field))) {
+    if (ctrl && step !== undefined && (field === null || !typedOver(field))) {
       const [rowStep, itemStep] = step;
       const items = itemsOf(parts);
       const at = items.indexOf(target);
