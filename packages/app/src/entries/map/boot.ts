@@ -54,6 +54,7 @@ import { type BootPhase, type BootProgress, mountBootProgress } from '../../view
 import { graphicsShaderWarmup } from '../../view/graphics/shader-warmup.js';
 import { drawMapLandscape } from '../../view/map-objects/landscape.js';
 import { webglAvailable } from '../../view/platform/browser-support.js';
+import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
@@ -380,7 +381,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       renderer.knowStartFogBuildings();
     setDiagGameSession({
       entry: 'map',
-      worldId: mapId,
+      worldId: worldTokenOf({ mapId, subMapId }),
       seed: hosted.seed,
       restoredAtTick: stagedSave !== null ? host.tick : null,
       host,
