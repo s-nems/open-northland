@@ -255,7 +255,7 @@ describe('a slot of the opened rule', () => {
     expect(control('actions:0:flip:replay').textContent).toBe('księga misji będzie się na niej otwierać');
     click(control('actions:0:flip:replay'));
     expect(rulesOf(model)[0]?.actions[0]).toEqual({ op: 'PlayCutscene', page: 'pg1', replay: true });
-    expect(toasts.at(-1)).toContain('Linia czyta teraz: pokaż odprawę');
+    expect(toasts.at(-1)).toContain('Linia brzmi teraz: pokaż odprawę');
     expect(control('actions:0:flip:replay').textContent).toBe(
       'bez: księga misji będzie się na niej otwierać',
     );

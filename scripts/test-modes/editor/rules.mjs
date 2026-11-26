@@ -245,7 +245,7 @@ async function passFlip({ page, fail, shot }) {
     fail(`rules: the flip chip of rule #${found.number} reads „${label}”`);
   await chip.click();
   const toast = ((await page.locator('.editor-toast').last().textContent()) ?? '').trim();
-  if (!toast.startsWith('Linia czyta teraz')) fail(`rules: a flip says „${toast}”`);
+  if (!toast.startsWith('Linia brzmi teraz')) fail(`rules: a flip says „${toast}”`);
   await shot('rules-flip');
   await page.keyboard.press('Control+z');
   if (!(await holdsSoon(page, replayHolds, found))) fail('rules: undoing a flip leaves the line flipped');

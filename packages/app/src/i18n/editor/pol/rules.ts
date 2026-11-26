@@ -386,7 +386,7 @@ export const rules = {
     optionalTip: 'Część dodatkowa, może zostać pusta. Kliknij, żeby ją dopisać do zdania.',
     flip: 'zamień',
     flipTip: 'Zamień na: {sentence}',
-    flipped: 'Linia czyta teraz: {sentence}. Ctrl + Z cofa.',
+    flipped: 'Linia brzmi teraz: {sentence}. Ctrl + Z cofa.',
     flipWithout: 'bez: {words}',
     slotName: '{noun}: {value}',
     unshownTip: 'To pole nie stoi teraz w zdaniu. Kliknij, żeby je ustawić.',
