@@ -1,6 +1,7 @@
 import { encodeTerrain, type MapAssetFile } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import type { MapTransferDocuments } from '../../../../../content/transfer/index.js';
+import { diag } from '../../../../../diag/log.js';
 
 /** Measures the gzip a room sends a joining player for an envelope's documents and files. */
 export interface RoomMeasure {
@@ -97,14 +98,18 @@ export function createRoomSize(model: MapModel, room: RoomMeasure, measured: () 
       const file = model.assetFiles.get(asset.id);
       if (file !== undefined) files.set(asset.id, file);
     }
-    const documents = {
-      map: encodeTerrain(decodedTerrainOf(main.terrain)),
-      script: main.script,
-      strings: main.strings,
-      briefing: main.briefing,
-      meta,
-    };
-    bytes = (await room.measure(meta.identity.id, documents, files)) ?? bytes;
+    try {
+      const documents = {
+        map: encodeTerrain(decodedTerrainOf(main.terrain)),
+        script: main.script,
+        strings: main.strings,
+        briefing: main.briefing,
+        meta,
+      };
+      bytes = (await room.measure(meta.identity.id, documents, files)) ?? bytes;
+    } catch (error) {
+      diag.warn('content', 'room size not measured', { error: String(error) });
+    }
     measuredAt = generation;
     measuring = false;
     if (!disposed) measured();

@@ -139,9 +139,9 @@ function createMeter(): { readonly root: HTMLElement; show(view: MeterView): voi
 
 /**
  * The tab „Pliki” (UI.md „Pliki”): the budget of the map's files and their count against the
- * format's caps, what a room sends a joining player against the relay's limit, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
- * batch's refusals, and the table of the map's files with where each is used and what can be done
- * with it. A recording that converts is a row without actions, and so is a file a replacement for
+ * format's caps, what a room sends a joining player against the relay's limit, the drop area with
+ * „Dodaj plik”, what it takes and how many files convert, the last batch's refusals, and the table
+ * of the map's files with where each is used and what can be done with it. A recording that converts is a row without actions, and so is a file a replacement for
  * converts; a file nothing uses carries the tag „nieużywany”. A picture's row shows it small once the
  * row comes into view. A row takes the keyboard itself after the file before it went.
  */
