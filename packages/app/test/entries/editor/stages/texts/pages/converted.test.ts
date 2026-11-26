@@ -79,6 +79,43 @@ describe('a converted page as its form shows it', () => {
     expect(styled.rows.map(read)).toEqual([['pol: Tytuł'], ['eng: Plain']]);
   });
 
+  it('pairs nothing around a block the two languages could share in more than one way', () => {
+    // The one English picture may be either Polish one, so no stretch has sure ends.
+    const doubted = convertedView(
+      page({
+        pol: [picture(FIRST), text('body', 'Jeden.'), picture(FIRST), text('body', 'Dwa.')],
+        eng: [picture(FIRST), text('body', 'One.'), text('body', 'Two.')],
+      }),
+      'pol',
+      'eng',
+    );
+    expect(doubted.rows.map(read)).toEqual([
+      'picture',
+      ['pol: Jeden.'],
+      'picture',
+      ['pol: Dwa.'],
+      ['eng: One.'],
+      ['eng: Two.'],
+    ]);
+  });
+
+  it('takes no empty line for a block both languages share', () => {
+    // An empty line stands after the first paragraph in Polish and after the second in English: it
+    // bounds no stretch, so the two paragraphs pair in order.
+    const spaced = convertedView(
+      page({
+        pol: [text('body', 'Jeden.'), { kind: 'blank', lines: 1 }, text('body', 'Dwa.')],
+        eng: [text('body', 'One.'), text('body', 'Two.'), { kind: 'blank', lines: 1 }],
+      }),
+      'pol',
+      'eng',
+    );
+    expect(spaced.rows.map(read)).toEqual([
+      ['pol: Jeden.', 'eng: One.'],
+      ['pol: Dwa.', 'eng: Two.'],
+    ]);
+  });
+
   it('marks each picture by its place among the page`s, the views, a recording and a move of the view', () => {
     const view = convertedView(
       page({

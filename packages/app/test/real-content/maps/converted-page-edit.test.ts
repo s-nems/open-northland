@@ -104,6 +104,57 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
     }
   });
 
+  it('pairs none of a page whose languages hold other counts of paragraphs between the blocks they share', () => {
+    const paired = (map: string, id: PageId, required: Language, beside: Language): number => {
+      const page = servedTextDocuments(map).briefing.pages.find((each) => each.id === id);
+      if (page === undefined || !('converted' in page)) throw new Error(`${map} has no converted ${id}`);
+      const rows = convertedView(page, required, beside).rows;
+      expect(rows.some((row) => row.kind === 'paragraph')).toBe(true);
+      return rows.filter((row) => row.kind === 'paragraph' && row.cells.length === 2).length;
+    };
+    // Polish holds three views of the map and a paragraph Russian lacks.
+    expect(paired('cn_0', 'pg513', 'pol', 'rus')).toBe(0);
+    expect(paired('asgard-campaign_01_07', 'pg5', 'pol', 'ger')).toBe(0);
+  });
+
+  it('shows the same pairs for every page read from its end, so none hangs on how a tie between common runs breaks', () => {
+    let views = 0;
+    for (const id of mapIds()) {
+      for (const page of servedTextDocuments(id).briefing.pages) {
+        if (!('converted' in page)) continue;
+        const mirrored = {
+          ...page,
+          converted: Object.fromEntries(
+            Object.entries(page.converted).map(([language, blocks]) => [language, [...blocks].reverse()]),
+          ),
+        };
+        const languages = Object.keys(page.converted) as Language[];
+        for (const [at, required] of languages.entries()) {
+          for (const beside of languages.slice(at + 1)) {
+            const count = page.converted[required]?.length ?? 0;
+            const besideCount = page.converted[beside]?.length ?? 0;
+            const pairs = (of: typeof page, flip: boolean): string[] =>
+              convertedView(of, required, beside)
+                .rows.flatMap((row) =>
+                  row.kind === 'paragraph' && row.cells.length === 2 ? [row.cells] : [],
+                )
+                .map(([left, right]) =>
+                  flip
+                    ? `${count - 1 - left.block}/${besideCount - 1 - (right?.block ?? 0)}`
+                    : `${left.block}/${right?.block}`,
+                )
+                .sort();
+            expect(pairs(mirrored, true), `${id} ${page.id} ${required} ${beside}`).toEqual(
+              pairs(page, false),
+            );
+            views++;
+          }
+        }
+      }
+    }
+    expect(views).toBeGreaterThan(0);
+  });
+
   it.each(SAMPLES)(
     'changes one word of $map and keeps the rest of the page, $holds.kind blocks included',
     ({ map, page: wanted, holds, voiced = 0 }) => {

@@ -52,14 +52,13 @@ export interface ConvertedView {
   readonly absent: readonly Language[];
 }
 
-/** What tells one block that is no paragraph from another: two languages hold the same one where
- *  these are equal. Empty lines are one whatever their count. */
+/** What tells one block that stands between paragraphs from another: two languages hold the same one
+ *  where these are equal. Empty lines tell nothing apart, so they are no such block. */
 function anchorKey(block: HypertextBlock): string | null {
   switch (block.kind) {
     case 'text':
-      return null;
     case 'blank':
-      return 'blank';
+      return null;
     case 'picture':
       return `picture/${block.file}`;
     case 'icons':
@@ -69,15 +68,24 @@ function anchorKey(block: HypertextBlock): string | null {
   }
 }
 
+/** A block both languages surely hold as the same block of the page: its place in each, and its place,
+ *  from 1, in every longest run of blocks the two hold in common. */
+interface SharedAnchor {
+  readonly at: number;
+  readonly otherAt: number;
+  readonly rank: number;
+}
+
 /**
- * The blocks of `lead` and `other` that are the same block of the page, in order: the longest run of
- * equal blocks that are no paragraphs, as pairs of their places. Between two of them, and before the
- * first and after the last, each language holds a stretch of its own paragraphs.
+ * The pictures, views and callbacks of `lead` and `other` that are the same block of the page whichever
+ * way the two are laid beside each other: those every longest common run of such blocks holds at the
+ * same places, in order, and how long such a run is. A block some longest run matches otherwise is
+ * left out, since the page does not say which block of the other language it is.
  */
 function sharedAnchors(
   lead: readonly HypertextBlock[],
   other: readonly HypertextBlock[],
-): readonly (readonly [number, number])[] {
+): { readonly anchors: readonly SharedAnchor[]; readonly length: number } {
   const anchors = (blocks: readonly HypertextBlock[]) =>
     blocks.flatMap((block, at) => {
       const key = anchorKey(block);
@@ -86,31 +94,39 @@ function sharedAnchors(
   const a = anchors(lead);
   const b = anchors(other);
   const width = b.length + 1;
-  // The longest common run from each pair of places on, filled from the end.
-  const longest = new Uint16Array((a.length + 1) * width);
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      longest[i * width + j] =
-        a[i]?.key === b[j]?.key
-          ? (longest[(i + 1) * width + j + 1] ?? 0) + 1
-          : Math.max(longest[(i + 1) * width + j] ?? 0, longest[i * width + j + 1] ?? 0);
+  const cell = (i: number, j: number): number => i * width + j;
+  // The longest common run of the blocks before each pair of places, and of those from it on.
+  const before = new Uint16Array((a.length + 1) * width);
+  const after = new Uint16Array((a.length + 1) * width);
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      before[cell(i, j)] =
+        a[i - 1]?.key === b[j - 1]?.key
+          ? (before[cell(i - 1, j - 1)] ?? 0) + 1
+          : Math.max(before[cell(i - 1, j)] ?? 0, before[cell(i, j - 1)] ?? 0);
     }
   }
-  const pairs: (readonly [number, number])[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    const left = a[i];
-    const right = b[j];
-    if (left === undefined || right === undefined) break;
-    if (left.key === right.key) {
-      pairs.push([left.at, right.at]);
-      i++;
-      j++;
-    } else if ((longest[(i + 1) * width + j] ?? 0) >= (longest[i * width + j + 1] ?? 0)) i++;
-    else j++;
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      after[cell(i, j)] =
+        a[i]?.key === b[j]?.key
+          ? (after[cell(i + 1, j + 1)] ?? 0) + 1
+          : Math.max(after[cell(i + 1, j)] ?? 0, after[cell(i, j + 1)] ?? 0);
+    }
   }
-  return pairs;
+  const length = after[cell(0, 0)] ?? 0;
+  // The pairs some longest run holds, by their place in it: a place one pair alone can take is sure.
+  const ranked = new Map<number, SharedAnchor | null>();
+  for (const [i, left] of a.entries()) {
+    for (const [j, right] of b.entries()) {
+      if (left.key !== right.key) continue;
+      const rank = (before[cell(i, j)] ?? 0) + 1;
+      if (rank + (after[cell(i + 1, j + 1)] ?? 0) !== length) continue;
+      ranked.set(rank, ranked.has(rank) ? null : { at: left.at, otherAt: right.at, rank });
+    }
+  }
+  const sure = [...ranked.values()].filter((anchor) => anchor !== null);
+  return { anchors: sure.sort((x, y) => x.rank - y.rank), length };
 }
 
 /** The paragraphs of `language` with their numbers, by the place of their block. */
@@ -143,9 +159,10 @@ function pictureNumbers(page: ConvertedPage): ReadonlyMap<AssetId, number> {
  * `page` as its form shows it in `required` and `beside`: the paragraphs of the first of them the page
  * holds, top down, with a mark where that language shows a picture or views of the map, starts a
  * recording or moves the main view. The other language's paragraph stands beside one only where the
- * page's own blocks say it is the same paragraph: within a stretch between two blocks both languages
- * hold, where both hold as many paragraphs of the same styles. In any other stretch the other
- * language's paragraphs follow the first one's, each alone.
+ * page's own blocks say it is the same paragraph: within a stretch between two pictures, views or
+ * callbacks both languages surely hold as the same blocks, with no such block in doubt between them,
+ * where both hold as many paragraphs of the same styles. In any other stretch the other language's
+ * paragraphs follow the first one's, each alone.
  */
 export function convertedView(
   page: ConvertedPage,
@@ -179,13 +196,15 @@ export function convertedView(
       else if (target !== null) rows.push({ kind: 'mark', mark: { kind: 'move', target } });
     }
   };
-  /** The rows of one stretch: the lead's blocks from `from` to before `to`, the other's alike. */
-  const stretch = (from: number, to: number, otherFrom: number, otherTo: number): void => {
+  /** The rows of one stretch: the lead's blocks from `from` to before `to`, the other's alike. `sure`
+   *  says both ends are blocks the two languages surely share, with none in doubt between them. */
+  const stretch = (from: number, to: number, otherFrom: number, otherTo: number, sure: boolean): void => {
     const mine = blocks.slice(from, to).flatMap((_, at) => leadCells.get(from + at) ?? []);
     const theirs = otherBlocks
       .slice(otherFrom, otherTo)
       .flatMap((_, at) => otherCells.get(otherFrom + at) ?? []);
-    const same = mine.length === theirs.length && mine.every((cell, at) => cell.style === theirs[at]?.style);
+    const same =
+      sure && mine.length === theirs.length && mine.every((cell, at) => cell.style === theirs[at]?.style);
     let paragraphs = 0;
     for (let at = from; at < to; at++) {
       const block = blocks[at];
@@ -201,15 +220,18 @@ export function convertedView(
     if (!same) for (const cell of theirs) rows.push({ kind: 'paragraph', cells: [cell] });
   };
 
+  const { anchors, length } = sharedAnchors(blocks, otherBlocks);
   let at = 0;
   let otherAt = 0;
-  for (const [anchor, otherAnchor] of sharedAnchors(blocks, otherBlocks)) {
-    stretch(at, anchor, otherAt, otherAnchor);
-    const block = blocks[anchor];
+  let rank = 0;
+  for (const anchor of anchors) {
+    stretch(at, anchor.at, otherAt, anchor.otherAt, anchor.rank === rank + 1);
+    const block = blocks[anchor.at];
     if (block !== undefined) mark(block);
-    at = anchor + 1;
-    otherAt = otherAnchor + 1;
+    at = anchor.at + 1;
+    otherAt = anchor.otherAt + 1;
+    rank = anchor.rank;
   }
-  stretch(at, blocks.length, otherAt, otherBlocks.length);
+  stretch(at, blocks.length, otherAt, otherBlocks.length, rank === length);
   return { rows, absent: shown.filter((language) => !held.includes(language)) };
 }
