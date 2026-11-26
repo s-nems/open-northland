@@ -1,5 +1,11 @@
 import type { UiCue } from '@open-northland/audio';
-import { briefingVoiceKey, callbackVoice, type HypertextBook } from '@open-northland/data';
+import {
+  type BriefingViewTarget,
+  briefingVoiceKey,
+  callbackView,
+  callbackVoice,
+  type HypertextBook,
+} from '@open-northland/data';
 import type { MapViewTarget } from '@open-northland/render';
 import type { MissionInfoRow } from '../../../game/map/info-lines.js';
 import type { MissionBriefingAnswer, MissionReader } from '../../../game/map/mission-brief.js';
@@ -14,15 +20,14 @@ import {
   type MissionBookTranslation,
   type ShownCallback,
 } from './book-window.js';
-import { type BriefingViewTarget, callbackView } from './callbacks.js';
 import { GoalMarks } from './goal-marks.js';
 import { createGoalSlip, type GoalSlip, type GoalSlipDeps } from './goal-slip.js';
 import { ShownPages } from './shown-pages.js';
 import type { MissionHumanLookup } from './user-icons.js';
 import type { BriefingVoicePlayer } from './voice-row.js';
 
+export type { BriefingViewTarget } from '@open-northland/data';
 export type { BookView, MissionBookTranslation } from './book-window.js';
-export type { BriefingViewTarget } from './callbacks.js';
 export type { MissionHumanLookup } from './user-icons.js';
 export type { BriefingVoicePlayer, BriefingVoiceState } from './voice-row.js';
 
