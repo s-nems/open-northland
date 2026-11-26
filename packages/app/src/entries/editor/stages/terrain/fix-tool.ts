@@ -267,8 +267,10 @@ export function createFixTool(deps: FixToolDeps): FixTool {
     tile.button.focus();
   });
 
-  /** Redraws what the change of the map moved round the chosen cell, once an edit. */
+  /** Redraws what the change of the map moved round the chosen cell, once an edit, and while the panel
+   *  hides once it shows again, so another tool's stroke pays nothing for it. */
   let pending: { pictures: boolean } | null = null;
+  let missed = false;
   const touches = (change: ModelChange, reach: { columns: number; rows: number }): boolean => {
     const at = chosen;
     if (at === null || change.kind !== 'cells') return false;
@@ -288,6 +290,10 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       names || (change.kind === 'cells' && PICTURE_LANES.has(change.lane) && touches(change, PICTURE_REACH));
     const stateMoved = change.kind === 'cells' && STATE_LANES.has(change.lane) && touches(change, SHADE_REACH);
     if (!pictures && !stateMoved) return;
+    if (!shown) {
+      missed = true;
+      return;
+    }
     if (pending !== null) {
       pending.pictures ||= pictures;
       return;
@@ -324,6 +330,10 @@ export function createFixTool(deps: FixToolDeps): FixTool {
       if (!next) endShade();
       if (next === shown) return;
       shown = next;
+      if (shown && missed) {
+        missed = false;
+        refresh(true);
+      }
       outline();
     },
     dispose() {

@@ -803,6 +803,19 @@ describe('the Terrain stage', () => {
       expect(history.nextUndo).toBeNull();
     });
 
+    it('reads the chosen cell again when it shows after another tool changed the ground round it', async () => {
+      const { view, key, click } = await stage();
+      key('h');
+      click(9, 8);
+      expect(tilesOf(view)).toHaveLength(12);
+      // Meadow over the pond: the cell above it has no water left under the meadow.
+      key('b');
+      click(9, 9);
+      key('h');
+      expect(tilesOf(view)).toHaveLength(0);
+      expect(stateOf(view)).toContain('Pole przy hexie 18, 16.');
+    });
+
     it('says a cell where no two grounds meet offers no variant, and walks the variants with the arrows', async () => {
       const { view, key, click } = await stage();
       key('h');

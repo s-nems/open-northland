@@ -1,6 +1,6 @@
 // The Teren stage's part of the editor pass: a brush armed, a stroke of ground, of height, of tint and
-// of road and a weather area drawn, each undone and redone in the model, Space grabbing the view after a
-// slider was touched, and the keyboard kept off the page body.
+// of road, a weather area drawn and a cell's transition picked, each undone and redone in the model,
+// Space grabbing the view after a slider was touched, and the keyboard kept off the page body.
 import { boxOf, frames, positionAt } from './page.mjs';
 import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
@@ -19,6 +19,9 @@ const ROAD_TRIES = [
 ];
 /** A weather area's corners as shares of the view. */
 const AREA_CORNERS = { from: { x: 0.35, y: 0.3 }, to: { x: 0.6, y: 0.6 } };
+/** Where „Popraw pole” looks for a cell with variants: a grid of clicks over the middle of the view, as
+ *  shares of it. */
+const FIX_TRIES = { from: 0.3, to: 0.7, steps: 8 };
 
 /** A hash of a terrain lane as the model holds it. */
 const laneHash = (lane) => {
@@ -145,6 +148,7 @@ export async function passBrushes(pass) {
     await shot('terrain-weather');
     await undoRedo(pass, 'terrain: a weather area', 'terrain', areasAre, { after: areas + 1 });
   }
+  await passFix(pass, view);
   await page.keyboard.press('b');
 
   // Space + drag after a slider was touched grabs the view and paints nothing.
@@ -167,4 +171,45 @@ export async function passBrushes(pass) {
     fail('terrain: Space + drag did not move the view after a slider was touched');
   await keyboardStays(page, fail, 'terrain: Space + drag');
   await idle(page);
+}
+
+/** „Popraw pole” chooses a cell that holds a transition, offers its variants, picks one as a step,
+ *  „Rodzaje podłoża” explains the dot, and Esc lets the cell go. */
+async function passFix(pass, view) {
+  const { page, fail, shot } = pass;
+  const pressed = () => page.locator('.editor-tool[aria-pressed="true"]').getAttribute('data-tool');
+  await page.keyboard.press('h');
+  if ((await pressed()) !== 'fix') fail('terrain: the letter H does not arm „Popraw pole”');
+  const variants = page.locator('.editor-fix__variants');
+  let offered = false;
+  const share = (step) => FIX_TRIES.from + ((FIX_TRIES.to - FIX_TRIES.from) * step) / FIX_TRIES.steps;
+  for (let row = 0; row <= FIX_TRIES.steps && !offered; row++) {
+    for (let column = 0; column <= FIX_TRIES.steps && !offered; column++) {
+      await page.mouse.click(view.x + view.width * share(column), view.y + view.height * share(row));
+      offered = (await variants.isVisible()) && (await page.locator('.editor-fix__variant').count()) > 0;
+    }
+  }
+  if (!offered) {
+    fail('terrain: no cell in the middle of the view offers a variant under „Popraw pole”');
+    return;
+  }
+  const picks = await page.evaluate(laneHash, 'picks');
+  await page.locator('.editor-fix__variant:not([aria-pressed="true"])').first().click();
+  const picked = await page.evaluate(laneHash, 'picks');
+  if (picked === picks)
+    fail('terrain: a variant of „Popraw pole” did not put the cell among the picked ones');
+  else {
+    await keyboardStays(page, fail, 'terrain: a variant picked');
+    await idle(page);
+    await page.keyboard.press('v');
+    if ((await page.locator('.editor-legend [data-sign="picked"]').count()) === 0)
+      fail('terrain: „Rodzaje podłoża” does not explain the dot of a picked cell');
+    await shot('terrain-fix');
+    await page.keyboard.press('v');
+    await undoRedo(pass, 'terrain: a picked variant', 'terrain', laneIs, { lane: 'picks', after: picked });
+  }
+  await page.keyboard.press('Escape');
+  if (await page.locator('.editor-fix__variants').isVisible())
+    fail('terrain: Esc does not let the chosen cell go');
+  await keyboardStays(page, fail, 'terrain: the chosen cell let go');
 }
