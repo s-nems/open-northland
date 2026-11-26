@@ -1,8 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type MapScript, mapLobbySlots, PLACEMENT_STRIDE, type TerrainEntities } from '@open-northland/data';
-import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
-import { terrainMapToScene } from '@open-northland/render';
+import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import {
+  type MapObjectSprite,
+  makeBrightnessField,
+  makeElevationField,
+  terrainMapToScene,
+} from '@open-northland/render';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentIr } from '../../../src/content/ir/rows.js';
 import {
@@ -11,8 +16,10 @@ import {
   mapContentNamesOf,
   mapGroundTable,
 } from '../../../src/content/map/loader.js';
+import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object-gfx/objects.js';
+import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
-import { createDrawnLandscape } from '../../../src/entries/editor/view/landscape.js';
+import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
 import { loadMapModel } from '../../../src/entries/editor/view/scene.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
@@ -25,6 +32,16 @@ import { realLoweredScript } from '../real-map-world.js';
  * world the view draws from the map's model equal what a match draws from the same documents, at the
  * start and after an edit of the model.
  */
+
+/** Every atlas loads as one that holds a frame of each bob, so the objects are placed without art. */
+vi.mock('../../../src/content/ir/load.js', async (original) => {
+  const frame = { x: 0, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 };
+  const atlas = { width: 4, height: 4, frames: { get: () => frame } };
+  return {
+    ...(await original<typeof import('../../../src/content/ir/load.js')>()),
+    loadLayer: async () => ({ source: {}, atlas }),
+  };
+});
 
 vi.mock('../../../src/content/map-source/index.js', async (original) => ({
   ...(await original<typeof import('../../../src/content/map-source/index.js')>()),
@@ -107,6 +124,34 @@ function drawnLanes(scene: ReturnType<typeof terrainMapToScene>) {
   };
 }
 
+/** A layer that holds the sprites the landscape put on it. */
+function layerOf(sprites: Set<MapObjectSprite>): LandscapeSurface {
+  return {
+    addMapObjects: (objects) => {
+      for (const object of objects) sprites.add(object);
+    },
+    removeMapObject: (object) => void sprites.delete(object),
+    moveMapObjects: (moves) => {
+      for (const [from, to] of moves) if (sprites.delete(from)) sprites.add(to);
+    },
+  };
+}
+
+/** Where each sprite stands and how the ground lifts and shades it and what it rests as, in map order. */
+function placed(sprites: ReadonlySet<MapObjectSprite>) {
+  return [...sprites]
+    .map((sprite) => [
+      sprite.y,
+      sprite.x,
+      sprite.frames.length,
+      sprite.lift ?? 0,
+      sprite.brightness ?? null,
+      sprite.once?.rest?.lift ?? 0,
+      sprite.once?.rest?.brightness ?? null,
+    ])
+    .sort((a, b) => Number(a[0]) - Number(b[0]) || Number(a[1]) - Number(b[1]));
+}
+
 describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   it.each(SAMPLE_MAPS)(
     '%s: draws the ground, the objects and the world a match draws',
@@ -122,6 +167,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         terrain,
         { addMapObjects: () => {}, removeMapObject: () => {}, moveMapObjects: () => {} },
         async () => ({ sprites: [], byPlacement: new Map() }),
+        0,
       );
       const objects = await landscape.load();
       const named = ({ types, placements, levels }: typeof objects) =>
@@ -144,7 +190,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it.each(SAMPLE_MAPS)(
-    '%s: follows a stroke and a unit edit as a fresh build of the edited documents draws them',
+    '%s: follows a unit edit, a stroke, its undo and redo and an object edit as the edited map loads',
     async (mapId) => {
       const { ir, model } = await openSample(mapId);
       const terrain = model.main.terrain;
@@ -163,26 +209,70 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const fresh = createEditorWorldBuilder(content)({ terrain: { kind: 'whole', terrain }, ...lowered() });
       expect(onKept).toEqual(fresh);
 
-      // A stroke: a hill of STROKE_CELLS x STROKE_CELLS cells at the map's middle, painted with the
-      // pattern of the map's first cell.
+      // A stroke through the bridge: a hill of STROKE_CELLS x STROKE_CELLS cells at the map's middle,
+      // painted with the pattern of the map's first cell.
       const ground = createGroundScene(terrain, mapGroundTable(ir));
-      model.listen((change) => {
-        if (change.kind === 'cells') ground.write(change.lane, change.box);
+      const { width, height } = terrain;
+      const fields = [
+        makeElevationField(ground.drawn.elevation, width, height),
+        makeBrightnessField(ground.drawn.brightness, width, height),
+      ] as const;
+      const drawn = new Set<MapObjectSprite>();
+      const landscape = createDrawnLandscape(
+        terrain,
+        layerOf(drawn),
+        mapObjectLoader(ir, ...fields),
+        walkFootprintReach(ir),
+      );
+      await landscape.load();
+      const bridge = bindModelToView({
+        model,
+        renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {} },
+        ground,
+        landscape,
+        colours: null,
+        world: { request: () => {}, idle: () => Promise.resolve() },
+        onGroundDrawn: () => {},
+        onGroundSettled: () => {},
       });
-      const column0 = Math.floor((terrain.width - STROKE_CELLS) / 2);
-      const row0 = Math.floor((terrain.height - STROKE_CELLS) / 2);
+      /** The lanes and the objects the view holds against a lowering and a load of the map as it stands. */
+      const expectAsLoaded = async (): Promise<void> => {
+        await bridge.idle();
+        const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
+        expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
+        const loaded = new Set<MapObjectSprite>();
+        await createDrawnLandscape(terrain, layerOf(loaded), mapObjectLoader(ir, ...fields), 0).load();
+        expect(placed(drawn)).toEqual(placed(loaded));
+      };
+
+      const column0 = Math.floor((width - STROKE_CELLS) / 2);
+      const row0 = Math.floor((height - STROKE_CELLS) / 2);
       const edit = model.editTerrain(null);
       for (let row = row0; row < row0 + STROKE_CELLS; row++) {
         for (let column = column0; column < column0 + STROKE_CELLS; column++) {
-          const cell = row * terrain.width + column;
+          const cell = row * width + column;
           edit.set('elevation', cell, ((terrain.lanes.elevation[cell] ?? 0) + 60) % 256);
           edit.set('groundA', cell, terrain.lanes.groundA[0] ?? 0);
           edit.set('groundB', cell, terrain.lanes.groundA[0] ?? 0);
         }
       }
-      edit.finish(STEP);
-      const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
-      expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
+      const stroke = edit.finish(STEP);
+      await expectAsLoaded();
+      stroke?.revert();
+      await expectAsLoaded();
+      stroke?.apply();
+      await expectAsLoaded();
+
+      // An object edit: the map's first object leaves its node and stands on the first free one.
+      const { objectType, objectLevel } = terrain.lanes;
+      const from = objectType.findIndex((type) => type !== NO_OBJECT);
+      const to = objectType.indexOf(NO_OBJECT);
+      const moved = model.editTerrain(null);
+      moved.set('objectType', to, objectType[from] ?? 0);
+      moved.set('objectLevel', to, objectLevel[from] ?? 0);
+      moved.set('objectType', from, NO_OBJECT);
+      moved.finish(STEP);
+      await expectAsLoaded();
     },
     SAMPLE_TIMEOUT_MS,
   );
