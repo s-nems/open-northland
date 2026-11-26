@@ -1,4 +1,10 @@
-import { ANIMAL_FLAG, MISSION_BEHAVIOUR, MISSION_CHEST_KINDS } from '@open-northland/data';
+import {
+  ANIMAL_FLAG,
+  MAP_WEATHER_DENSITY_FULL,
+  MISSION_BEHAVIOUR,
+  MISSION_CHEST_KINDS,
+  MISSION_WEATHER_DENSITY_SCALE,
+} from '@open-northland/data';
 import {
   type Group,
   type LineField,
@@ -84,8 +90,9 @@ interface SlotStyle {
 }
 
 const SECONDS_PER_MINUTE = 60;
-/** The percent of the full weather density, which a larger density reads as. */
-const FULL_DENSITY_PERCENT = 100;
+/** A script's density at the full weather density, past which the game clamps it. A density counts
+ *  hundredths of the full one, so this reads as its percent too. */
+const FULL_DENSITY_PERCENT = MAP_WEATHER_DENSITY_FULL / MISSION_WEATHER_DENSITY_SCALE;
 /** Info lines read 1 to 5 from the top, as the player sees them. */
 const FIRST_INFO_LINE = 1;
 
@@ -199,8 +206,10 @@ function mapText(value: unknown, context: SentenceContext): string {
 function integerText(name: string, value: number, style: SlotStyle, context: SentenceContext): string {
   const { values } = context.vocabulary;
   if (name === 'chestKinds') return maskText(value, MISSION_CHEST_KINDS, context.vocabulary.chests, context);
-  // A density counts hundredths of the full density, past which the game clamps it (reading).
-  if (name === 'density') return fill(values.density, { percent: Math.min(value, FULL_DENSITY_PERCENT) });
+  // The game clamps a density to none and the full density (reading).
+  if (name === 'density') {
+    return fill(values.density, { percent: Math.min(Math.max(value, 0), FULL_DENSITY_PERCENT) });
+  }
   if (name === 'tint') return fill(values.tint, { index: value });
   if (style.size && value < 0) return values.largest;
   if (name === 'sound') {

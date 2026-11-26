@@ -69,10 +69,12 @@ describe('line sentences', () => {
     const weather = { op: 'SetWeather', square: 'sq1', snow: true } as const;
     expect(result({ ...weather, density: -5 })).toContain('(clear)');
     expect(result({ ...weather, density: 50 })).toContain('(snow)');
-    // A density counts hundredths of the full one, past which the game clamps it.
-    expect([result({ ...weather, density: 50 }), result({ ...weather, density: 250 })]).toEqual([
+    // A density counts hundredths of the full one, which the game clamps it to, and no less than none.
+    const densities = [50, 250, -5].map((density) => result({ ...weather, density }));
+    expect(densities).toEqual([
       expect.stringContaining('density=50%'),
       expect.stringContaining('density=100%'),
+      expect.stringContaining('density=0%'),
     ]);
     const tint = { op: 'SetVertexColor', area: 'a1', tint: 53 } as const;
     expect(result(tint)).toContain('tint=tint 53');
