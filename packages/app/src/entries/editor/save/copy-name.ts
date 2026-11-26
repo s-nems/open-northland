@@ -4,6 +4,9 @@ import { formatMessage, messages } from '../../../i18n/index.js';
 
 type Title = MetaDocument['title'];
 
+/** The number of the first copy of a name, which its copy name leaves out. */
+const FIRST_COPY = 1;
+
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 const escaped = (text: string): string => text.replace(REGEX_SPECIAL, '\\$&');
 
@@ -32,7 +35,7 @@ function cut(text: string, room: number): string {
  *  would not hold it. */
 function copyName(language: Language, name: string, number: number): string {
   const { first, numbered } = messages(language).mapCatalogue.copyName;
-  const pattern = number === 1 ? first : numbered;
+  const pattern = number === FIRST_COPY ? first : numbered;
   const room = MAX_TITLE_CHARS - formatMessage(pattern, { name: '', number }).length;
   return formatMessage(pattern, { name: cut(name, room), number });
 }
@@ -58,7 +61,7 @@ export function copyTitle(title: Title, taken: readonly Title[]): Title {
       language,
       copyName(language, baseName(language, title[language] ?? ''), number),
     ]);
-  for (let number = 1; ; number++) {
+  for (let number = FIRST_COPY; ; number++) {
     const candidate = named(number);
     if (candidate.every(([language, name]) => !used.has(key(language, name))))
       return Object.fromEntries(candidate);
