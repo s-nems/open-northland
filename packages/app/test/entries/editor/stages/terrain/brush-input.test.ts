@@ -128,9 +128,9 @@ describe('the brush on the map', () => {
     expect(right.told).toEqual(['begin', 'began', 'stamp 2,3', 'cancel', 'cancelled']);
 
     const idle = brush();
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    window.dispatchEvent(escape);
-    expect(escape.defaultPrevented).toBe(false);
+    const escapeKey = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    window.dispatchEvent(escapeKey);
+    expect(escapeKey.defaultPrevented).toBe(false);
     expect(idle.told).toEqual([]);
   });
 

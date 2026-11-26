@@ -102,11 +102,11 @@ describe('the ground palette', () => {
     const { left, search, type } = await palette();
     search.focus();
     type('lod');
-    const escape = (): boolean =>
+    const pressEscape = (): boolean =>
       search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    escape();
+    pressEscape();
     expect([search.value, left]).toEqual(['', []]);
-    escape();
+    pressEscape();
     expect(left).toEqual(['tools']);
   });
 
