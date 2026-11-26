@@ -1,9 +1,8 @@
 import { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
-import { type MapModel, openMapModel } from '../../src/model/index.js';
-import { deleteSeat } from '../../src/players/delete-seat.js';
-import { commitPlayersEdit } from '../../src/players/edit.js';
+import { type MapModel, NO_OBJECT, openMapModel } from '../../src/model/index.js';
+import { commitSeatDeletion, deleteSeat } from '../../src/players/delete-seat.js';
 import { openedFixture } from '../fixtures/map.js';
 import { modulesScript } from '../fixtures/modules.js';
 import { heldPlan, seatRow } from '../fixtures/players.js';
@@ -22,8 +21,7 @@ function mapWith(script: ScriptDocument): MapModel {
 
 /** The script a seat's deletion leaves in place. */
 function deleted(model: MapModel, seat: number): ScriptDocument {
-  const edit = deleteSeat(model, seat);
-  commitPlayersEdit(model, createHistory(), edit);
+  commitSeatDeletion(model, createHistory(), deleteSeat(model, seat));
   return model.main.script;
 }
 
@@ -132,7 +130,7 @@ describe('deleteSeat', () => {
       ['texts'],
     );
     const before = { script: model.main.script, strings: model.main.strings };
-    commitPlayersEdit(model, history, deleteSeat(model, 2));
+    commitSeatDeletion(model, history, deleteSeat(model, 2));
     expect(Object.keys(model.main.strings.texts)).toEqual(['t1']);
     history.undo();
     expect(model.main.script).toBe(before.script);
@@ -196,6 +194,29 @@ describe('deleteSeat', () => {
     expect(last.modules.gearSchedule).toBeUndefined();
     expect(last.modules.deathDrops).toBeUndefined();
     expect(canonicalScript(last)).toEqual(last);
+  });
+
+  it('takes its walls and gates off the map in the same step, which an undo puts back', () => {
+    const model = mapWith(rulesScript());
+    // The fixture's wall at node 20 is seat 1's.
+    const wall = {
+      type: model.main.terrain.lanes.objectType[20],
+      owner: model.main.terrain.lanes.objectOwner[20],
+    };
+    expect(wall.owner).toBe(1);
+    const history = createHistory();
+    const edit = deleteSeat(model, 1);
+    expect(edit.lost.objects).toBe(1);
+    commitSeatDeletion(model, history, edit);
+    expect(model.main.terrain.lanes.objectType[20]).toBe(NO_OBJECT);
+    expect(history.nextUndo?.stage).toBe('players');
+    history.undo();
+    expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 1, 2]);
+    expect({
+      type: model.main.terrain.lanes.objectType[20],
+      owner: model.main.terrain.lanes.objectOwner[20],
+    }).toEqual(wall);
+    expect(history.nextUndo).toBeNull();
   });
 
   it('deletes nothing for a seat the roster lacks', () => {

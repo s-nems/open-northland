@@ -284,7 +284,10 @@ describe('the Players stage', () => {
     );
     click(control('seat.1.remove') as Element);
     const asked = document.querySelector('.editor-dialog');
-    expect(asked?.textContent).toContain('Z mapy znika wszystko, co ma ten gracz: 1 budynek, 2 osoby.');
+    // The fixture's terrain holds a wall of player 1.
+    expect(asked?.textContent).toContain(
+      'Z mapy znika wszystko, co ma ten gracz: 1 budynek, 2 osoby, 1 element muru lub bramy.',
+    );
     expect(asked?.textContent).toContain('Używa go 1 reguła:#1 „Atak”');
     expect(model.main.script.seats).toHaveLength(3);
     click(asked?.querySelector('.on-button--primary') as Element);

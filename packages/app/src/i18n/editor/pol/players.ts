@@ -24,6 +24,11 @@ export const players = {
       animal: forms('{count} zwierzę', '{count} zwierzęta', '{count} zwierząt'),
       vehicle: forms('{count} pojazd', '{count} pojazdy', '{count} pojazdów'),
       signpost: forms('{count} drogowskaz', '{count} drogowskazy', '{count} drogowskazów'),
+      wall: forms(
+        '{count} element muru lub bramy',
+        '{count} elementy murów i bram',
+        '{count} elementów murów i bram',
+      ),
     },
     joiner: ', ',
     links: forms(

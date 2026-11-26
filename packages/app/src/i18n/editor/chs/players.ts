@@ -24,6 +24,7 @@ export const players = {
       animal: counted('{count} 只动物'),
       vehicle: counted('{count} 辆载具'),
       signpost: counted('{count} 个路标'),
+      wall: counted('{count} 段城墙或城门'),
     },
     joiner: '、',
     links: counted('其他单位与它的单位之间的 {count} 个关联会消失：住所、工作、乘员或家庭。'),

@@ -20,6 +20,7 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
   return (
     named ||
     UNIT_KINDS.some((kind) => lost.units[kind] > 0) ||
+    lost.objects > 0 ||
     lost.rules.length > 0 ||
     lost.planLines > 0 ||
     lost.papers > 0 ||
@@ -32,7 +33,7 @@ function losesMore(lost: SeatLosses, named: boolean): boolean {
 /**
  * Delete player `seat` (UI.md "Deleting") as one step. A player that holds anything besides its row,
  * its attitudes and its colour's name is deleted only once the author says so: the question names, with
- * counts, its units, the links and groups they take, its offers, papers, bans and plan, the add-ons that
+ * counts, its units, walls and gates, the links and groups they take, its offers, papers, bans and plan, the add-ons that
  * lose it, and up to {@link SHOWN_RULES} rules whose fields go empty. `done` runs after the deletion,
  * `back` once the question closed without it.
  */
@@ -49,7 +50,7 @@ export function removeSeat(
   const player = seatText(ctx.words.players, view, seat);
   const edit = deleteSeat(ctx.model, seat);
   const run = (): void => {
-    ctx.commit(edit);
+    ctx.deleteSeat(edit);
     ctx.toast(formatMessage(own.done, { player }), { label: ctx.words.shell.undo, run: () => ctx.undo() });
     events.done();
   };
@@ -73,9 +74,12 @@ function lossLines(ctx: PlayersContext, lost: SeatLosses): HTMLElement[] {
   const counted = (forms: Parameters<typeof pluralForm>[1], count: number) =>
     formatMessage(pluralForm(count, forms, tag), { count });
   const lines: HTMLElement[] = [];
-  const units = UNIT_KINDS.filter((kind) => lost.units[kind] > 0).map((kind) =>
-    counted(own.kinds[kind], lost.units[kind]),
-  );
+  const units = [
+    ...UNIT_KINDS.filter((kind) => lost.units[kind] > 0).map((kind) =>
+      counted(own.kinds[kind], lost.units[kind]),
+    ),
+    ...(lost.objects > 0 ? [counted(own.kinds.wall, lost.objects)] : []),
+  ];
   if (units.length > 0) lines.push(noteLine(formatMessage(own.units, { list: units.join(own.joiner) })));
   if (lost.links > 0) lines.push(noteLine(counted(own.links, lost.links)));
   const start = ctx.words.players.start;

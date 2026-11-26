@@ -25,6 +25,7 @@ export const players = {
       animal: counted('{count} animale', '{count} animali'),
       vehicle: counted('{count} veicolo', '{count} veicoli'),
       signpost: counted('{count} cartello', '{count} cartelli'),
+      wall: counted('{count} tratto di mura o porta', '{count} tratti di mura e porte'),
     },
     joiner: ', ',
     links: counted(

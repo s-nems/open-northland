@@ -5,8 +5,8 @@ import {
   type Seat,
   type TextId,
 } from '@open-northland/data/map-format';
-import type { RecordChange } from '../history/index.js';
-import type { MapContent } from '../model/index.js';
+import type { Change, History, RecordChange } from '../history/index.js';
+import { type EditorTerrain, type MapContent, type MapModel, NO_OBJECT } from '../model/index.js';
 import { setWithheldSeat, switchDeathDrops } from '../rules/modules/death-drops.js';
 import { setGearSeat, switchGearSchedule } from '../rules/modules/gear.js';
 import { deleteHero, switchHeroes } from '../rules/modules/heroes.js';
@@ -18,7 +18,7 @@ import { scriptIndex } from '../rules/script/used-by.js';
 import { recordsSwap } from '../texts/records.js';
 import { textUses } from '../texts/uses.js';
 import { isBlankPlan, planOf } from './control.js';
-import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
+import { commitPlayersEdit, type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { removalEffects, withoutUnits } from './units.js';
 
 type Unit = ScriptDocument['units'][number];
@@ -39,6 +39,8 @@ export interface ModuleLoss {
 export interface SeatLosses {
   /** The seat's units by kind. */
   readonly units: Readonly<Record<Unit['kind'], number>>;
+  /** Its walls and gates, the landscape objects that have an owner. */
+  readonly objects: number;
   /** The groups its units leave without a member. */
   readonly emptied: readonly Group[];
   /** The links other units hold to its units: family links, homes, workplaces, crews. */
@@ -57,8 +59,9 @@ export interface SeatLosses {
   readonly modules: readonly ModuleLoss[];
 }
 
-/** A seat's deletion: the documents it makes and what goes. */
-export type SeatDeletion = PlayersEdit & { readonly lost: SeatLosses };
+/** A seat's deletion: the documents it makes, the nodes of the main map whose objects it takes away and
+ *  what goes. */
+export type SeatDeletion = PlayersEdit & { readonly objects: readonly number[]; readonly lost: SeatLosses };
 
 /** The parts of the map model a seat's deletion touches. */
 const DELETE_PARTS = ['seats', 'units', 'rules'] as const;
@@ -74,7 +77,7 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
 /**
  * The main map without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
  * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
- * hold to them, the trade offers of the groups its buildings leave without a building, and its name's
+ * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a building, and its name's
  * texts where nothing else names them. Every rule field that names it goes empty; the siege loses the
  * targets it is in, or goes off with its stronghold; the gear schedule and the death drops leave it
  * out, and its heroes go; an add-on that would keep no seat or hero goes off. No other seat's number
@@ -82,10 +85,10 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
  */
 export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
   const step = playerStep('deleteSeat', { seat });
-  const { script, strings } = map.main;
+  const { script, strings, terrain } = map.main;
   const entry = script.seats.find((row) => row.seat === seat);
-  const lost = losses(script, seat, []);
-  if (entry === undefined) return { step, swaps: [], lost };
+  if (entry === undefined) return { step, swaps: [], objects: [], lost: losses(script, seat, [], []) };
+  const objects = ownedObjects(terrain, seat);
 
   const modules = withoutSeatInModules(script, seat);
   const ids = new Set(script.units.filter((unit) => unit.seat === seat).map((unit) => unit.id));
@@ -130,8 +133,41 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
       scriptSwap(script, next, DELETE_PARTS),
       ...(records.size === 0 ? [] : [recordsSwap(null, strings, records)]),
     ],
-    lost: losses(script, seat, modules.lost, traded),
+    objects,
+    lost: losses(script, seat, objects, modules.lost, traded),
   };
+}
+
+/**
+ * Puts `deletion` in place as one undo step of the Players stage: the walls and gates it takes off the
+ * main map's terrain, then its documents. Refuses a deletion made from other documents than those in
+ * place, before it changes anything.
+ */
+export function commitSeatDeletion(model: MapModel, history: History, deletion: SeatDeletion): void {
+  history.begin(deletion.step);
+  try {
+    if (deletion.objects.length > 0) {
+      const edit = model.editTerrain(null);
+      let change: Change | null = null;
+      try {
+        for (const node of deletion.objects) edit.set('objectType', node, NO_OBJECT);
+      } finally {
+        change = edit.finish({ name: deletion.step, stage: 'players' });
+      }
+      if (change !== null) history.record(change);
+    }
+    commitPlayersEdit(model, history, deletion);
+  } finally {
+    history.end();
+  }
+}
+
+/** The nodes of `terrain` whose object `seat` owns: its walls and gates. */
+function ownedObjects(terrain: EditorTerrain, seat: Seat): number[] {
+  const nodes: number[] = [];
+  const owners = terrain.lanes.objectOwner;
+  for (let node = 0; node < owners.length; node++) if (owners[node] === seat) nodes.push(node);
+  return nodes;
 }
 
 /** The groups of buildings with trade offers that hold a building of `ids` and none besides. */
@@ -157,11 +193,12 @@ function withoutTrades(group: Extract<Group, { kind: 'buildings' }>): Group {
   return rest;
 }
 
-/** What deleting `seat` from `script` takes, the add-ons' losses `modules` and the groups `traded` whose
- *  offers go given. */
+/** What deleting `seat` from `script` takes, the nodes of its walls and gates `objects`, the add-ons'
+ *  losses `modules` and the groups `traded` whose offers go given. */
 function losses(
   script: ScriptDocument,
   seat: Seat,
+  objects: readonly number[],
   modules: readonly ModuleLoss[],
   traded: ReadonlySet<string> = new Set(),
 ): SeatLosses {
@@ -182,6 +219,7 @@ function losses(
   const plan = planOf(script, seat);
   return {
     units,
+    objects: objects.length,
     emptied: effects.emptied,
     links: effects.links,
     offers,

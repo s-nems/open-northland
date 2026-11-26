@@ -1,6 +1,6 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
-import type { PlayersEdit } from '@open-northland/editor/players';
+import type { PlayersEdit, SeatDeletion } from '@open-northland/editor/players';
 import type { ScriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, write } from '../../../../hud/dom/parts/dom.js';
@@ -45,6 +45,8 @@ export interface PlayersContext {
    *  the control the edit came from: what the edit did to the teams is said beside it. Every commit
    *  clears what was said before. */
   commit(edit: PlayersEdit, at?: string): void;
+  /** Put a seat's deletion in place as one undo step, the walls and gates it takes off the map with it. */
+  deleteSeat(deletion: SeatDeletion): void;
   /** Say `text` beside the control of key `at` until the next commit. */
   tell(at: string, text: string): void;
   /** What is said beside the control of key `at`; empty for nothing. */

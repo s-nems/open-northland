@@ -1,7 +1,7 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
-import { commitPlayersEdit, KITS } from '@open-northland/editor/players';
+import { commitPlayersEdit, commitSeatDeletion, KITS } from '@open-northland/editor/players';
 import { readEnding, scriptIndex } from '@open-northland/editor/rules';
 import type { GoodIconPainter } from '../../../../hud/dom/good-art.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -90,6 +90,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       commitPlayersEdit(model, history, edit);
       notices.clear();
       if (at !== undefined) ctx.tell(at, teamNotice(own, before, read()));
+    },
+    deleteSeat(deletion) {
+      commitSeatDeletion(model, history, deletion);
+      notices.clear();
     },
     tell(at, text) {
       if (text === '') return;
