@@ -631,6 +631,15 @@ fifteen scatter preset pictures.
 - From M2-03: one scatter stroke is ONE terrain edit, never an edit an object: an edit allocates a
   lane-length buffer for each object lane it touches (about 24.5 MiB at 1000 x 1000, 1.4 ms and up to
   4.8 ms for one placed object), which a stroke pays once.
+- From M4-03: the Objects stage's census (`objectCensus`, `stages/objects/find.ts`) is one full pass
+  over the object lane per edit, about 7.6 ms on 450 x 550 and projected 30 to 40 ms on 1000 x 1000,
+  and `findHits` runs again per edit. Before a tool that commits per stamp, make it counts per band of
+  node rows recounted for the change box, build the find list when its dropdown opens, and compute the
+  hits again on „Poprzedni”/„Następny” or when the change box meets the hit shown.
+- From M4-03: `brush-input`, `outline` and `path` move from `stages/terrain/` to a shared
+  `entries/editor/brush/`, and `slider` and `number-field` to a folder of controls, as one move commit
+  with their tests, every importer and the path named in `packages/app/AGENTS.md`; the Objects stage's
+  „Gumka” imports them from the Terrain stage until then.
 
 #### M4-03 Animals, fish, object eraser, find (medium)
 Goal: animals as units, fish swarms, the eraser that leaves ground alone, find on map, the walking
