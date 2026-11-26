@@ -773,6 +773,9 @@ export const enSurfaces = {
     unreadableScriptTitle: "The map's script could not be read",
     unreadableScriptDetail:
       "This map's script does not fit this version of the game or its content, so the map cannot be played. If it is a map you installed, install it again.",
+    unknownSubMapTitle: 'This map has no such sub-map',
+    unknownSubMapDetail:
+      'The link names a sub-map this map does not have, so it cannot be played. Open the map from the menu instead.',
     graphicsUnavailableTitle: 'The graphics are not available',
     graphicsUnavailableDetail:
       'The browser gives the game no graphics (WebGL) right now, often after the graphics driver failed. Close the game or the browser completely and start it again; if it happens again, update the graphics driver.',

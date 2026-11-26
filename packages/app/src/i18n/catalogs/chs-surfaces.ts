@@ -741,6 +741,8 @@ export const chsSurfaces = {
     unreadableScriptTitle: '无法读取地图脚本',
     unreadableScriptDetail:
       '这张地图的脚本与当前游戏版本或其内容不符，因此无法游玩。如果这是你安装的地图，请重新安装。',
+    unknownSubMapTitle: '这张地图没有该子地图',
+    unknownSubMapDetail: '链接指向的子地图不属于这张地图，因此无法游玩。请从菜单打开地图。',
     graphicsUnavailableTitle: '图形不可用',
     graphicsUnavailableDetail:
       '浏览器目前无法为游戏提供图形功能（WebGL），通常是在显卡驱动出错之后。请完全关闭游戏或浏览器后重新启动；如果再次发生，请更新显卡驱动。',

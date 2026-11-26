@@ -61,6 +61,7 @@ import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
+  haltOnUnknownSubMap,
   haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world-bootstrap.js';
@@ -284,6 +285,10 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
             ]);
     const subMap =
       subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
+    if (subMapId !== null && subMap === null) {
+      haltOnUnknownSubMap(mapId, subMapId);
+      return null;
+    }
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.

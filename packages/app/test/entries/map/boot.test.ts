@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   haltOnMissingContent: vi.fn(),
   haltOnFailedRestore: vi.fn(),
   haltOnMissingGraphics: vi.fn(),
+  haltOnUnknownSubMap: vi.fn(),
+  meta: vi.fn(),
   realContent: vi.fn(),
   contentHalted: Symbol('content halted'),
   webgl: vi.fn(),
@@ -47,6 +49,16 @@ vi.mock('../../../src/view/runtime/world-bootstrap.js', () => ({
   haltOnMissingContent: mocks.haltOnMissingContent,
   haltOnFailedRestore: mocks.haltOnFailedRestore,
   haltOnMissingGraphics: mocks.haltOnMissingGraphics,
+  haltOnUnknownSubMap: mocks.haltOnUnknownSubMap,
+}));
+vi.mock('../../../src/content/map-source/index.js', () => ({ mapFetch: async () => fetch }));
+vi.mock('../../../src/content/map/loader.js', async (original) => ({
+  ...(await original<typeof import('../../../src/content/map/loader.js')>()),
+  loadTerrainMap: async () => null,
+  loadScriptDocument: async () => null,
+  loadMapMeta: mocks.meta,
+  loadMapBriefing: async () => null,
+  loadMapStrings: async () => null,
 }));
 vi.mock('../../../src/view/platform/browser-support.js', () => ({ webglAvailable: mocks.webgl }));
 
@@ -167,6 +179,16 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     const hostWorld = vi.fn(async () => HOSTED);
     mocks.realContent.mockResolvedValue(mocks.contentHalted);
     expect(await assemble(plan(hostWorld, false))).toBeNull();
+    expect(hostWorld).not.toHaveBeenCalled();
+    expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a sub-map its map does not list before the world is hosted', async () => {
+    const hostWorld = vi.fn(async () => HOSTED);
+    mocks.meta.mockResolvedValue({ subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
+    const cave = { ...plan(hostWorld, false), mapId: 'forest', subMapId: 's99' as const };
+    expect(await assemble(cave)).toBeNull();
+    expect(mocks.haltOnUnknownSubMap).toHaveBeenCalledExactlyOnceWith('forest', 's99');
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
   });

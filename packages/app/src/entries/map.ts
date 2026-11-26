@@ -15,13 +15,13 @@ import {
 import { formatMessage, messages } from '../i18n/index.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
-import { formatSearch, introParam } from '../view/params.js';
+import { formatSearch, introParam, SUB_MAP_PARAM } from '../view/params.js';
 import { bindDisplayMode } from '../view/platform/fullscreen.js';
 import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../view/runtime/save-load/replay.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
-import { haltOnFailedRestore } from '../view/runtime/world-bootstrap.js';
+import { haltOnFailedRestore, haltOnUnknownSubMap } from '../view/runtime/world-bootstrap.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
 import type { MapWorkerBoot, MapWorldDocuments, MapWorldPlacements } from './map/world-inputs.js';
@@ -45,6 +45,13 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   bindDisplayMode(params, undefined, scope.signal);
   const urlMapId = mapIdParam(params);
   const urlSubMapId = subMapIdParam(params);
+  const subMapParam = params.get(SUB_MAP_PARAM);
+  // Refused before the staged session is taken, which a fallback to the main map would consume.
+  if (subMapParam !== null && urlSubMapId === null) {
+    scope.abort();
+    haltOnUnknownSubMap(urlMapId, subMapParam);
+    return;
+  }
   // Consumed before any other boot work: a staged session that fails from here on halts the boot
   // rather than silently starting a fresh world.
   let staged: StagedSession;

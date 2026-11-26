@@ -768,6 +768,9 @@ export const plSurfaces = {
     unreadableScriptTitle: 'Nie udało się odczytać skryptu mapy',
     unreadableScriptDetail:
       'Skrypt tej mapy nie pasuje do tej wersji gry albo jej zawartości, więc mapy nie da się uruchomić. Jeśli to mapa zainstalowana przez ciebie, zainstaluj ją ponownie.',
+    unknownSubMapTitle: 'Ta mapa nie ma takiej mapy dodatkowej',
+    unknownSubMapDetail:
+      'Link wskazuje mapę dodatkową, której ta mapa nie ma, więc nie da się jej uruchomić. Otwórz mapę z menu.',
     graphicsUnavailableTitle: 'Grafika jest niedostępna',
     graphicsUnavailableDetail:
       'Przeglądarka nie daje teraz grze grafiki (WebGL), zwykle po awarii sterownika karty graficznej. Zamknij całkiem grę albo przeglądarkę i uruchom ją ponownie; jeśli to się powtórzy, zaktualizuj sterownik karty graficznej.',

@@ -139,6 +139,15 @@ export function haltOnUnreadableScript(): void {
   ]);
 }
 
+/** Halt a boot whose address names a sub-map its map does not list, or no sub-map id at all. */
+export function haltOnUnknownSubMap(mapId: string | null, subMap: string): void {
+  const copy = messages().common;
+  diag.warn('boot', `no sub-map ${JSON.stringify(subMap)} in map ${JSON.stringify(mapId)}`);
+  dismissBootProgress();
+  releaseDocument();
+  mountMessage(copy.unknownSubMapTitle, copy.unknownSubMapDetail, [navButton(copy.backToMenu, false, '')]);
+}
+
 /** Halt a boot whose staged save failed to restore. The staged bytes are already consumed, so the
  *  next boot of the same URL starts fresh instead of looping the failure. `detail` replaces the
  *  generic line when the boot knows what the player can act on. */

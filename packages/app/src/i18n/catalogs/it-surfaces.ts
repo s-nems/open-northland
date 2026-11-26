@@ -819,6 +819,9 @@ export const itSurfaces = {
     unreadableScriptTitle: 'Impossibile leggere lo script della mappa',
     unreadableScriptDetail:
       "Lo script di questa mappa non è adatto a questa versione del gioco o ai suoi contenuti, quindi la mappa non può essere giocata. Se l'hai installata tu, installala di nuovo.",
+    unknownSubMapTitle: 'Questa mappa non ha questa sottomappa',
+    unknownSubMapDetail:
+      'Il link indica una sottomappa che questa mappa non ha, quindi non può essere giocata. Apri la mappa dal menu.',
     graphicsUnavailableTitle: 'La grafica non è disponibile',
     graphicsUnavailableDetail:
       'Il browser al momento non fornisce grafica (WebGL) al gioco, spesso dopo un errore del driver grafico. Chiudi completamente il gioco o il browser e riavvialo; se succede di nuovo, aggiorna il driver grafico.',

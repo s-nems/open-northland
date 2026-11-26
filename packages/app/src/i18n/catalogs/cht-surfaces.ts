@@ -742,6 +742,8 @@ export const chtSurfaces = {
     unreadableScriptTitle: '無法讀取地圖腳本',
     unreadableScriptDetail:
       '這張地圖的腳本與目前的遊戲版本或其內容不符，因此無法遊玩。如果這是你安裝的地圖，請重新安裝。',
+    unknownSubMapTitle: '這張地圖沒有該子地圖',
+    unknownSubMapDetail: '連結指向的子地圖不屬於這張地圖，因此無法遊玩。請從選單開啟地圖。',
     graphicsUnavailableTitle: '圖形無法使用',
     graphicsUnavailableDetail:
       '瀏覽器目前無法為遊戲提供圖形功能（WebGL），通常是在顯示卡驅動程式出錯之後。請完全關閉遊戲或瀏覽器後重新啟動；如果再次發生，請更新顯示卡驅動程式。',

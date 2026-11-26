@@ -818,6 +818,9 @@ export const deSurfaces = {
     unreadableScriptTitle: 'Das Skript der Karte konnte nicht gelesen werden',
     unreadableScriptDetail:
       'Das Skript dieser Karte passt nicht zu dieser Spielversion oder ihren Inhalten, daher lässt sich die Karte nicht spielen. Wenn du die Karte selbst installiert hast, installiere sie erneut.',
+    unknownSubMapTitle: 'Diese Karte hat keine solche Nebenkarte',
+    unknownSubMapDetail:
+      'Der Link nennt eine Nebenkarte, die diese Karte nicht hat, daher lässt sie sich nicht spielen. Öffne die Karte stattdessen über das Menü.',
     graphicsUnavailableTitle: 'Die Grafik ist nicht verfügbar',
     graphicsUnavailableDetail:
       'Der Browser gibt dem Spiel gerade keine Grafik (WebGL), oft nach einem Absturz des Grafiktreibers. Beende das Spiel oder den Browser vollständig und starte erneut; passiert es wieder, aktualisiere den Grafiktreiber.',
