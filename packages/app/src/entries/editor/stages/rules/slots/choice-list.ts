@@ -27,7 +27,8 @@ export interface ChoiceListWords {
 /**
  * A slot's list (UI.md "Opened rule"): its entries, the chosen one pressed, with a search on top from
  * {@link SEARCH_FROM} entries. Up and down walk the entries and the search, Home and End reach the ends;
- * Enter or a click picks. A list with nothing in it says so.
+ * Enter or a click picks, and Enter in the search picks the one entry it leaves. A list with nothing in
+ * it says so.
  */
 export function choiceList(
   entries: readonly ChoiceEntry[],
@@ -79,6 +80,14 @@ export function choiceList(
       }
       write(note, words.noMatch);
       note.hidden = shown > 0;
+    });
+    // Enter picks the one entry the search leaves.
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const left = rows.filter((each) => !each.item.hidden);
+      if (left.length !== 1) return;
+      event.preventDefault();
+      left[0]?.row.click();
     });
     search = input;
   }

@@ -300,6 +300,7 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
         first.focus();
       });
       opened.toggle();
+      body.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
       // A field to type in takes the keyboard at once; a list's search does too.
       const field = body.querySelector<HTMLInputElement>('input[type="text"], input[type="search"]');
       field?.focus();

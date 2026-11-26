@@ -50,4 +50,23 @@ describe('the entries of a slot list', () => {
     expect(every?.at(-1)).toEqual({ label: '20 (wszyscy gracze)', value: 'every' });
     expect(slotChoices({ kind: 'seat', form: null }, line, from)).toHaveLength(3);
   });
+
+  it('tells two content entries of one name apart by their own names', async () => {
+    const from = await source();
+    const jobs = [
+      { slug: 'soldier_sword_short', name: 'Wojownik' },
+      { slug: 'soldier_sword_long', name: 'Wojownik' },
+      { slug: 'carrier', name: 'Tragarz' },
+    ];
+    const listed = slotChoices(
+      { kind: 'content', content: 'job' },
+      { list: 'actions', line: blankResult('SetHumanX') },
+      { ...from, choices: { ...from.choices, jobs } },
+    );
+    expect(listed?.map((entry) => entry.detail)).toEqual([
+      'soldier_sword_short',
+      'soldier_sword_long',
+      undefined,
+    ]);
+  });
 });

@@ -34,8 +34,16 @@ export interface ChoiceSource {
 const SEAT_FIELD = 'player';
 const LEVEL_FIELD = 'level';
 
-const content = (list: readonly ContentChoice[]): SlotChoice[] =>
-  list.map(({ slug, name }) => ({ label: name, value: slug }));
+/** A content list by name; a name two entries share shows the entry's own name in the content beside it. */
+function content(list: readonly ContentChoice[]): SlotChoice[] {
+  const named = new Map<string, number>();
+  for (const { name } of list) named.set(name, (named.get(name) ?? 0) + 1);
+  return list.map(({ slug, name }) => ({
+    label: name,
+    ...((named.get(name) ?? 0) > 1 ? { detail: slug } : {}),
+    value: slug,
+  }));
+}
 
 /** Where a place lies, as a sentence names a place without a name: „10, 12 (zasięg 5 hexów)”. */
 export function placeWhere(place: Place, source: Pick<ChoiceSource, 'reading' | 'words'>): string {
