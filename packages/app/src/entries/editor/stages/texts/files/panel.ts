@@ -20,14 +20,14 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type DocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import { MAX_MAP_TRANSFER_BYTES } from '../../../../../content/transfer/index.js';
+import { type EnvelopeWriter, MAX_MAP_TRANSFER_BYTES } from '../../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
-import { createRoomSize, type RoomMeasure } from './room-size.js';
+import { createRoomSize } from './room-size.js';
 import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow } from './tab.js';
@@ -43,7 +43,7 @@ export interface FilesPanelDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly uploads: UploadConverter;
-  readonly roomMeasure: RoomMeasure;
+  readonly envelopes: EnvelopeWriter;
   readonly scale: () => number;
   readonly toast: (text: string) => void;
   /** Opens a tab of the stage: a use's place, or „Pliki” on a refusal. */
@@ -124,7 +124,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
 
-  const roomSize = createRoomSize(model, deps.roomMeasure, show);
+  const roomSize = createRoomSize(model, deps.envelopes, show);
   const media = createFileMedia(model.assetFiles, () => {
     show();
     deps.slotsChanged();

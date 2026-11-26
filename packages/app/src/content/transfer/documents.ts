@@ -27,6 +27,7 @@ import type { ContentIr } from '../ir/rows.js';
 import { lowerMapScript } from '../map/loader.js';
 import { mapAssetsProblem } from '../map-source/asset-check.js';
 import { assetFileSuffix, type MapFileSource, mapFilePath, storedMapFetch } from '../map-source/files.js';
+import { readBodyCapped } from '../net.js';
 import { type ContentFetch, contentFetch } from '../url.js';
 
 export const MAX_MAP_TRANSFER_BYTES = MAX_BLOB_BYTES;
@@ -187,33 +188,28 @@ export function rawVerifiedMapDocuments(handle: VerifiedMapDocuments): MapTransf
 }
 
 /** The asset files `handle` holds, in the meta document's order, for a room envelope to carry; null
- *  when it holds none, or when its store cannot give back each file it lists at that file's length. */
+ *  when it holds none. A file its store cannot give back at its listed length is left out, so the
+ *  envelope's check of the files finds it missing. */
 export async function heldMapAssets(
   handle: VerifiedMapDocuments,
 ): Promise<ReadonlyMap<AssetId, MapAssetFile> | null> {
   const { assets, parsed } = retainedOf(handle);
   if (assets.kind !== 'stored') return assets.kind === 'delivered' ? assets.files : null;
   const files = new Map<AssetId, MapAssetFile>();
-  try {
-    for (const asset of parsed.meta?.assets ?? [])
-      files.set(asset.id, await storedAsset(handle.mapId, asset, assets.fetch));
-  } catch (error) {
-    diag.warn('content', 'map files unreadable for a room', { mapId: handle.mapId, error: String(error) });
-    return null;
+  for (const asset of parsed.meta?.assets ?? []) {
+    const bytes = await storedAsset(handle.mapId, asset, assets.fetch).catch(() => null);
+    if (bytes === null || bytes.byteLength !== asset.bytes)
+      diag.warn('content', 'map file unreadable for a room', { mapId: handle.mapId, asset: asset.id });
+    else files.set(asset.id, { type: asset.type, bytes });
   }
   return files;
 }
 
-/** One listed file of a map's store, refused when it declares more than its type's cap and at any
- *  other length than listed. */
-async function storedAsset(mapId: string, asset: Asset, fetchImpl: ContentFetch): Promise<MapAssetFile> {
+/** One listed file of a map's store, null past its type's cap or when the store lacks it. */
+async function storedAsset(mapId: string, asset: Asset, fetchImpl: ContentFetch): Promise<Uint8Array | null> {
   const response = await fetchImpl(mapFilePath(mapId, assetFileSuffix(asset)));
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${asset.id}`);
-  if (Number(response.headers.get('content-length')) > ASSET_MAX_BYTES[asset.type])
-    throw new Error(`${asset.id} exceeds its size limit`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength !== asset.bytes) throw new Error(`${asset.id} is not its listed length`);
-  return { type: asset.type, bytes };
+  if (!response.ok) return null;
+  return readBodyCapped(response, ASSET_MAX_BYTES[asset.type]);
 }
 
 /** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,

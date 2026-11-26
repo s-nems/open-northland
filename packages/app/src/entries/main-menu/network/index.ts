@@ -3,6 +3,7 @@ import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { apiBaseUrl, loadMapSources } from '../../../content/map-source/index.js';
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
+  MapFilesDamagedError,
   MapNotDeliveredError,
   type MapVerifyNotice,
 } from '../../../content/transfer/index.js';
@@ -115,12 +116,14 @@ export function networkScreen(
   };
   const failure = (error: unknown): void =>
     notice(
-      formatMessage(copy.failed, {
-        reason:
-          error instanceof MapNotDeliveredError
-            ? formatMessage(copy.mapNotDelivered, { minutes: MAP_DELIVERY_PATIENCE_MINUTES })
-            : relayFailureText(error),
-      }),
+      error instanceof MapFilesDamagedError
+        ? copy.mapFilesDamaged
+        : formatMessage(copy.failed, {
+            reason:
+              error instanceof MapNotDeliveredError
+                ? formatMessage(copy.mapNotDelivered, { minutes: MAP_DELIVERY_PATIENCE_MINUTES })
+                : relayFailureText(error),
+          }),
     );
   const verifyNotice: MapVerifyNotice = {
     async show() {

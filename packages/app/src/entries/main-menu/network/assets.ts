@@ -20,6 +20,7 @@ import {
   lowerVerifiedMapScript,
   type MapVerifyNotice,
   type VerifiedMapDocuments,
+  workerEnvelopes,
 } from '../../../content/transfer/index.js';
 import { type PreparedNetworkSave, validateNetworkSave } from './save.js';
 
@@ -61,8 +62,11 @@ export function roomAssets(
   let saveRequest = false;
   let uploaded = false;
   let disposed = false;
+  // The creator's envelope is written off the page's thread; the worker starts on the first upload.
+  const envelopes = workerEnvelopes();
   const transfer = (services.transfer ?? createRoomMapTransfer)({
     client,
+    envelopes,
     ...(services.verifyNotice === undefined ? {} : { verifyNotice: services.verifyNotice }),
     onError(error) {
       if (!disposed) onError(error);
@@ -243,6 +247,7 @@ export function roomAssets(
       revision++;
       invalidateValidation();
       transfer.dispose();
+      envelopes.dispose();
       room = null;
       map = null;
       mapSlots = null;

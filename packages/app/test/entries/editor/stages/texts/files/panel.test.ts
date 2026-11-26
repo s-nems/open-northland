@@ -5,7 +5,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
-import type { RoomMeasure } from '../../../../../../src/entries/editor/stages/texts/files/room-size.js';
+import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from '../../../../../../src/content/transfer/index.js';
 import {
   createTextsStage,
   type TextsStage,
@@ -18,7 +18,6 @@ import { buttonNamed, click, stubRulesLayout } from '../../../../../support/rule
 import {
   choose as chooseFile,
   fakeUploads,
-  IN_THREAD_ROOM_MEASURE,
   later,
   picture,
   recording,
@@ -45,7 +44,7 @@ const HELD_FILES = new Map([
 ]);
 const MIB = 1024 * 1024;
 
-async function open(held = false, roomMeasure: RoomMeasure = IN_THREAD_ROOM_MEASURE): Promise<Opened> {
+async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPES): Promise<Opened> {
   const words = await loadEditorMessages('pol');
   const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
@@ -62,7 +61,7 @@ async function open(held = false, roomMeasure: RoomMeasure = IN_THREAD_ROOM_MEAS
     openPlayer: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
-    roomMeasure,
+    envelopes,
     sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);
@@ -354,7 +353,7 @@ describe('the „Pliki” tab', () => {
   });
 
   it('says the size could not be measured when the measure fails before any ended', async () => {
-    await open(false, { measure: async () => null, dispose: () => {} });
+    await open(false, { ...IN_THREAD_ENVELOPES, measure: async () => null });
     click(tabNamed('Pliki'));
     const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
     await vi.waitFor(() => expect(line()).toBe('Pokój: nie udało się policzyć rozmiaru po kompresji.'));

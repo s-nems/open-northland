@@ -79,6 +79,7 @@ export const chtNetwork = {
   banned: '房主已將你移出房間，你無法再加入該房間。',
   retry: '重試',
   saveInvalid: '這個存檔無法用於這張多人地圖。',
+  mapFilesDamaged: '你這份地圖的某個檔案缺失或已損壞：房間將傳送不含圖片和錄音的地圖。',
   mapNotDelivered: '房間建立者在 {minutes} 分鐘內沒有傳送地圖。',
   missingMap: '缺少這張地圖。房間建立者只能傳送使用者地圖與模組地圖。',
   mapLostOnReturn: '此瀏覽器中已沒有房間的地圖，房間也無法傳送這張地圖。',

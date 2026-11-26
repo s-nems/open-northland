@@ -79,6 +79,7 @@ export const chsNetwork = {
   banned: '房主已将你移出房间，你无法再加入该房间。',
   retry: '重试',
   saveInvalid: '此存档不能用于这张多人地图。',
+  mapFilesDamaged: '你这份地图的某个文件缺失或已损坏：房间将发送不含图片和录音的地图。',
   mapNotDelivered: '房间创建者在 {minutes} 分钟内没有发送地图。',
   missingMap: '缺少这张地图。房间创建者只能分发用户地图和模组地图。',
   mapLostOnReturn: '此浏览器中已没有房间的地图，房间也无法发送这张地图。',

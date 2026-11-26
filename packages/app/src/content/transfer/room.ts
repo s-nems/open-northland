@@ -23,6 +23,7 @@ import {
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,
 } from './documents.js';
+import type { EnvelopeWriter } from './envelopes.js';
 
 type Upload = Omit<Extract<ClientMessage, { kind: 'blob' }>, 'kind'>;
 
@@ -49,6 +50,15 @@ export const MAP_DELIVERY_PATIENCE_MS = MAP_DELIVERY_PATIENCE_MINUTES * MS_PER_M
  *  relay would send it again for every ask. */
 const ASK_BACKOFF = 2;
 
+/** The creator's own copy of the room's map has a file that is damaged or missing, so the room sends
+ *  the map without its files. */
+export class MapFilesDamagedError extends Error {
+  constructor(problem: string) {
+    super(`The room's map ${problem}; it goes without its files`);
+    this.name = 'MapFilesDamagedError';
+  }
+}
+
 /** The room's creator sent no map within `MAP_DELIVERY_PATIENCE_MS` of this member's first ask. */
 export class MapNotDeliveredError extends Error {
   constructor() {
@@ -70,6 +80,8 @@ export interface RoomMapTransferOptions {
   /** Fetches the room's announced catalogue map from the catalogue server. */
   readonly catalogInstall?: typeof installAnnouncedCatalogMap;
   readonly verifyNotice?: MapVerifyNotice;
+  /** Writes the envelope the creator uploads; on the calling thread when absent. */
+  readonly envelopes?: EnvelopeWriter;
 }
 
 /** Retains one room's validated documents until handover; asynchronous loads cannot outlive that room. */
@@ -188,7 +200,16 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     if (!asked && !isDepositedOrigin(deliveryOrigin)) return;
     deposited = true;
     const encoded = documents;
-    encodedMap ??= encodeMapTransfer(encoded, { kind: deliveryOrigin });
+    encodedMap ??= encodeMapTransfer(
+      encoded,
+      { kind: deliveryOrigin },
+      {
+        ...(options.envelopes === undefined ? {} : { envelopes: options.envelopes }),
+        filesLeftOut: (reason) => {
+          if (reason.kind === 'damaged') reportError(new MapFilesDamagedError(reason.problem));
+        },
+      },
+    );
     const active = generation;
     encodedMap.then(
       (bytes) => {

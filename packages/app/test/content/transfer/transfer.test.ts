@@ -217,14 +217,23 @@ describe("a room envelope's asset files", () => {
     expect([...((await heldMapAssets(received))?.keys() ?? [])]).toEqual(listing.map((asset) => asset.id));
   });
 
-  it('sends the documents alone when the store lacks a listed file, and the joiner holds none', async () => {
-    const [picture] = FILES;
-    if (picture === undefined) throw new Error('fixture');
-    const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), [picture]));
-    if (local === null) throw new Error('no local map');
-    const received = await decodeMapTransfer(await encodeMapTransfer(local, origin), expected());
-    expect(readVerifiedMapDocuments(received).meta?.assets).toEqual(listing);
-    expect(deliveredMapFiles(received)).toBeNull();
+  it('sends the documents alone, and says why, when its store lacks a listed file or holds a damaged one', async () => {
+    const [picture, recording] = FILES;
+    if (picture === undefined || recording === undefined) throw new Error('fixture');
+    const damaged = {
+      ...recording,
+      bytes: recording.bytes.map((byte, at) => (at === 100 ? byte ^ 1 : byte)),
+    };
+    for (const stored of [[picture], [picture, damaged]]) {
+      const local = await loadVerifiedMapDocuments('island', storedMap(filesMeta(listing), stored));
+      if (local === null) throw new Error('no local map');
+      const heard: unknown[] = [];
+      const blob = await encodeMapTransfer(local, origin, { filesLeftOut: (reason) => heard.push(reason) });
+      expect(heard).toEqual([{ kind: 'damaged', problem: 'assets do not match their listing' }]);
+      const received = await decodeMapTransfer(blob, expected());
+      expect(readVerifiedMapDocuments(received).meta?.assets).toEqual(listing);
+      expect(deliveredMapFiles(received)).toBeNull();
+    }
     await expect(decodeMapTransfer(withFiles(listing, []), expected())).resolves.toBeTruthy();
   });
 

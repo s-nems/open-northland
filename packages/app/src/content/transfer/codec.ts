@@ -7,6 +7,7 @@ import {
   MAX_MAP_DOCUMENT_BYTES,
 } from '@open-northland/data/map-format';
 import { inflateBytes } from '@open-northland/net-client';
+import { diag } from '../../diag/log.js';
 import {
   deliveredMapAssets,
   heldMapAssets,
@@ -23,9 +24,10 @@ import {
   ENVELOPE_VERSION_AT,
   FILE_HEADER_BYTES,
   FILE_LENGTH_AT,
+  type FilesLeftOut,
   MAP_ENVELOPE_VERSION,
-  mapEnvelopeGzip,
 } from './envelope.js';
+import { type EnvelopeWriter, IN_THREAD_ENVELOPES } from './envelopes.js';
 
 export type DeliverableMapOrigin = 'mod' | 'user' | 'catalog';
 const DELIVERABLE_ORIGINS: readonly DeliverableMapOrigin[] = ['mod', 'user', 'catalog'];
@@ -61,21 +63,30 @@ export const MAX_MAP_TRANSFER_TEXT_LENGTH =
 /** RFC 1952's two identification bytes, which open every gzip member. */
 const GZIP_ID = [0x1f, 0x8b] as const;
 
-/** The documents with the asset files the handle holds, or without them when the two do not fit the
- *  relay limit together: the joiner then plays without pictures and recordings. */
+/** How `encodeMapTransfer` writes, and who hears that the files stayed behind. */
+export interface EncodeOptions {
+  readonly envelopes?: EnvelopeWriter;
+  readonly filesLeftOut?: (reason: FilesLeftOut) => void;
+}
+
+/** The documents with the asset files the handle holds, or without them when the files fail the
+ *  checks every receiver runs or the two pass the relay limit together: the joiner then plays without
+ *  pictures and recordings. */
 export async function encodeMapTransfer(
   handle: VerifiedMapDocuments,
   provenance: Pick<MapProvenance, 'kind'>,
+  options: EncodeOptions = {},
 ): Promise<string> {
   if (!mapDeliveryAllowed(provenance)) throw new Error('Map origin does not permit delivery');
   const documents = rawVerifiedMapDocuments(handle);
+  const listing = readVerifiedMapDocuments(handle).meta?.assets ?? [];
   const files = await heldMapAssets(handle);
-  const whole = files === null ? null : await mapEnvelopeGzip(handle.mapId, documents, files);
-  const compressed =
-    whole !== null && whole.byteLength <= MAX_MAP_TRANSFER_BYTES
-      ? whole
-      : await mapEnvelopeGzip(handle.mapId, documents, null);
-  if (compressed.byteLength > MAX_MAP_TRANSFER_BYTES) throw new Error('Map envelope exceeds transfer limit');
+  const envelopes = options.envelopes ?? IN_THREAD_ENVELOPES;
+  const { compressed, leftOut } = await envelopes.write(handle.mapId, documents, listing, files);
+  if (leftOut !== null) {
+    diag.warn('content', 'room map sent without its files', { mapId: handle.mapId, ...leftOut });
+    options.filesLeftOut?.(leftOut);
+  }
   return bytesToBase64(compressed);
 }
 

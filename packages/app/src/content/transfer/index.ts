@@ -23,11 +23,12 @@ export {
   validMapId,
   verifyMapDocuments,
 } from './documents.js';
-export { mapEnvelopeBytes } from './envelope.js';
+export { type EnvelopeWriter, IN_THREAD_ENVELOPES, workerEnvelopes } from './envelopes.js';
 export { loadRoomMapDocuments } from './reload.js';
 export {
   createRoomMapTransfer,
   MAP_DELIVERY_PATIENCE_MINUTES,
+  MapFilesDamagedError,
   MapNotDeliveredError,
   type MapVerifyNotice,
   type RoomMapTransferOptions,

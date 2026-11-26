@@ -599,9 +599,11 @@ in its order, as its id in 16 ASCII hex digits, its byte length and its bytes. N
 the JSON. The fingerprint covers `map` and `script`; `strings`, `briefing` and `meta` are the map's words,
 checked against their schemas and `null` when the map has none, so a member who already holds the map
 under the same fingerprint keeps the words and files of their own copy. No file follows the documents
-when the map lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or the sender's own
-copy cannot give back a listed file; the sender then sends the documents alone and the joiner plays
-without pictures and recordings. The envelope never carries a sub-map's documents.
+when the map lists none, or its documents and files together pass `MAX_BLOB_BYTES`, or a listed file of
+the sender's own copy is missing or fails the checks every receiver runs; the sender then sends the
+documents alone, notes why in its diagnostics, and for a damaged copy tells its player in the lobby,
+and the joiner plays without pictures and recordings. The sender writes the envelope in a worker. The
+envelope never carries a sub-map's documents.
 
 A receiver refuses anything but a gzip stream and stops inflating past the header, `MAX_MAP_DOCUMENT_BYTES`
 plus 1 KiB of documents JSON, `MAX_MAP_ASSET_BYTES` and a file header for each of `MAX_MAP_ASSETS`. It

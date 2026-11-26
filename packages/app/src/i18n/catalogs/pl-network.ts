@@ -80,6 +80,8 @@ export const plNetwork = {
   banned: 'Gospodarz wyrzucił cię z pokoju. Nie możesz do niego wrócić.',
   retry: 'Spróbuj ponownie',
   saveInvalid: 'Tego zapisu nie można użyć do gry wieloosobowej na tej mapie.',
+  mapFilesDamaged:
+    'W twojej kopii tej mapy brakuje pliku albo jest uszkodzony: pokój wyśle mapę bez obrazów i nagrań.',
   mapNotDelivered: 'Twórca pokoju nie przysłał mapy w ciągu {minutes} minut.',
   missingMap: 'Brakuje tej mapy. Twórca może przesłać tylko mapy użytkownika i moda.',
   mapLostOnReturn: 'Ta przeglądarka nie ma już mapy pokoju, a pokój nie może jej przesłać.',

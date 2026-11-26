@@ -6,8 +6,12 @@ import {
   encodeMapTransfer,
   verifyMapDocuments,
 } from '../../../src/content/transfer/index.js';
-import { MAP_DELIVERY_PATIENCE_MS, MapNotDeliveredError } from '../../../src/content/transfer/room.js';
-import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import {
+  MAP_DELIVERY_PATIENCE_MS,
+  MapFilesDamagedError,
+  MapNotDeliveredError,
+} from '../../../src/content/transfer/room.js';
+import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import { tinyTerrainDocument } from '../../support/world-maps.js';
 
 const MAP = tinyTerrainDocument();
@@ -305,4 +309,20 @@ it('asks again for a map that did not come, each wait twice the last, and gives 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('tells the creator when its own copy of the map has a damaged or missing file', async () => {
+  const meta = metaDocument('island', {
+    assets: [{ id: '0123456789abcdef', type: 'image/png', bytes: 3, width: 1, height: 1 }],
+  });
+  const served = transport(true);
+  const fetchImpl: typeof fetch = async (input, init) =>
+    String(input) === '/maps/island.meta.json' ? Response.json(meta) : served(input, init);
+  const s = setup(true, 'Host', fetchImpl);
+  s.transfer.observe(room());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+  expect(s.onError).toHaveBeenCalledWith(expect.any(MapFilesDamagedError));
+  s.transfer.dispose();
 });

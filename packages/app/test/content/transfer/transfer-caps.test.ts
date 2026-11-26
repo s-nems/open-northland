@@ -111,7 +111,9 @@ describe('a room envelope at its caps', () => {
     const meta = filesMeta(files.map((each) => each.asset));
     const local = await loadVerifiedMapDocuments('island', storedMap(meta, files, script));
     if (local === null) throw new Error('no local map');
-    const blob = await encodeMapTransfer(local, origin);
+    const heard: unknown[] = [];
+    const blob = await encodeMapTransfer(local, origin, { filesLeftOut: (reason) => heard.push(reason) });
+    expect(heard).toEqual([{ kind: 'tooLarge' }]);
     const received = await decodeMapTransfer(blob, { ...expected(), fingerprint: local.fingerprint });
     expect(readVerifiedMapDocuments(received).meta?.assets).toHaveLength(pictures.length);
     expect(deliveredMapFiles(received)).toBeNull();

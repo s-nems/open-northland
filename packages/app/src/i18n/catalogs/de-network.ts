@@ -83,6 +83,8 @@ export const deNetwork = {
   banned: 'Der Gastgeber hat dich aus dem Raum entfernt. Du kannst ihm nicht wieder beitreten.',
   retry: 'Erneut versuchen',
   saveInvalid: 'Dieser Spielstand kann für diese Mehrspielerkarte nicht verwendet werden.',
+  mapFilesDamaged:
+    'In deiner Kopie dieser Karte fehlt eine Datei oder sie ist beschädigt: Der Raum sendet die Karte ohne Bilder und Aufnahmen.',
   mapNotDelivered: 'Der Ersteller des Raums hat die Karte nicht innerhalb von {minutes} Minuten gesendet.',
   missingMap:
     'Diese Karte fehlt. Der Raumersteller kann nur benutzererstellte Karten und Mod-Karten bereitstellen.',

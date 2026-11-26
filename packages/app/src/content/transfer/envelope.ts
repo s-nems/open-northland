@@ -1,5 +1,7 @@
-import { ASSET_ID_HEX_DIGITS, type MapAssetFile } from '@open-northland/data/map-format';
+import { ASSET_ID_HEX_DIGITS, type Asset, type MapAssetFile } from '@open-northland/data/map-format';
 import { gzipParts } from '@open-northland/net-client';
+import { MAX_BLOB_BYTES } from '@open-northland/net-protocol';
+import { mapAssetsProblem } from '../map-source/asset-check.js';
 import type { MapTransferDocuments } from './documents.js';
 
 /**
@@ -49,4 +51,42 @@ export async function mapEnvelopeBytes(
   files: ReadonlyMap<string, MapAssetFile>,
 ): Promise<number> {
   return (await mapEnvelopeGzip(mapId, documents, files)).byteLength;
+}
+
+/** Why a room envelope's files stay behind: the sender's copy of one fails the checks of an installed
+ *  map's files, or they and the documents pass the relay limit together. */
+export type FilesLeftOut =
+  | { readonly kind: 'damaged'; readonly problem: string }
+  | { readonly kind: 'tooLarge' };
+
+/** A room envelope's gzip, and why its files stayed behind, null when they travel with it. */
+export interface WrittenEnvelope {
+  readonly compressed: Uint8Array<ArrayBuffer>;
+  readonly leftOut: FilesLeftOut | null;
+}
+
+/**
+ * The envelope a room sends for `documents` and the `files` its meta document lists in `listing`.
+ * The files travel only when they pass the checks every receiver runs and fit the relay limit beside
+ * the documents; otherwise the documents go alone. Throws when even they do not fit.
+ */
+export async function writeRoomEnvelope(
+  mapId: string,
+  documents: MapTransferDocuments,
+  listing: readonly Asset[],
+  files: ReadonlyMap<string, MapAssetFile> | null,
+): Promise<WrittenEnvelope> {
+  let leftOut: FilesLeftOut | null = null;
+  if (files !== null && listing.length > 0) {
+    const problem = mapAssetsProblem(listing, files);
+    if (problem !== null) leftOut = { kind: 'damaged', problem };
+    else {
+      const compressed = await mapEnvelopeGzip(mapId, documents, files);
+      if (compressed.byteLength <= MAX_BLOB_BYTES) return { compressed, leftOut: null };
+      leftOut = { kind: 'tooLarge' };
+    }
+  }
+  const compressed = await mapEnvelopeGzip(mapId, documents, null);
+  if (compressed.byteLength > MAX_BLOB_BYTES) throw new Error('Map envelope exceeds transfer limit');
+  return { compressed, leftOut };
 }
