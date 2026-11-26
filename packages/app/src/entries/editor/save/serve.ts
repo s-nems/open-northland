@@ -125,14 +125,14 @@ function metaRevision({ stored }: SavedMap): number | null {
   return meta === undefined ? null : MetaDocument.parse(JSON.parse(meta)).identity.revision;
 }
 
-/** The store's copy of the session's map; null when the store holds none. Throws
- *  `InstalledMapChangedError` for a copy at another meta revision than `expected`, the one the page
- *  knows: somebody else wrote the map since. */
-async function readStored(session: Session, expected: number): Promise<Stored | null> {
+/** The store's copy of the session's map. Throws `InstalledMapChangedError` when the store holds
+ *  none or one at another meta revision than `expected`, the one the page knows: somebody else
+ *  removed or wrote the map since. */
+async function readStored(session: Session, expected: number): Promise<Stored> {
   const { store } = session.save;
   const mapId = session.map.meta.identity.id;
   const record = (await store.list()).find((item) => item.mapId === mapId && item.source === 'editor');
-  if (record === undefined) return null;
+  if (record === undefined) throw new InstalledMapChangedError();
   const fetchFile = store.fetchFor(record);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const texts = new Map<MapFileSuffix, string>();

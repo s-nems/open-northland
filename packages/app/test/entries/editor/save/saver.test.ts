@@ -289,6 +289,24 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
   });
 
+  it('refuses a map opened from the library that was removed since, and saves it as a new one', async () => {
+    const { storage, open } = watchedStorage();
+    await saverOf(copiedModel(), false, () => directLink(open)).save();
+    const stale = openMapModel((await storedMap(storage, COPY_ID)).map);
+    const library = createInstalledMapStore(storage, { budget: null });
+    await library.remove(COPY_ID);
+
+    const saver = saverOf(stale, true, () => directLink(open));
+    retitle(stale, 'Moja');
+    expect(await saver.save()).toEqual({ saved: false, failure: { kind: 'changed' } });
+    expect(await library.list()).toEqual([]);
+    expect(await saver.saveCopy({ id: OTHER_ID, made: SAVED, pack: PACK })).toEqual({
+      saved: true,
+      mapId: OTHER_ID,
+    });
+    expect((await library.list()).map((record) => record.mapId)).toEqual([OTHER_ID]);
+  });
+
   it('fails the save a dead worker held and saves through a new one, the map as it then stands', async () => {
     const { storage, open } = watchedStorage();
     const model = copiedModel();
