@@ -3,7 +3,6 @@ import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { Camera, ElevationField, SceneTerrain, WorldRenderer } from '@open-northland/render';
 import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
-import { cellColoursOf } from '../../../content/map/minimap-ground.js';
 import { findMapSource } from '../../../content/map-source/index.js';
 import { localizedMapText } from '../../../game/map/strings.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
@@ -17,6 +16,7 @@ import type { Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
+import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { NodeRange } from '../layers/range.js';
@@ -64,8 +64,11 @@ export interface EditorShellDeps {
   readonly renderer: WorldRenderer;
   readonly terrain: SceneTerrain;
   readonly elevation: ElevationField;
-  /** The mean colour of each of the map's ground patterns, or null without ground lanes or pages. */
+  /** The mean colour of each of the map's ground patterns, which gains the colours of the patterns the
+   *  map gains, and each cell's colour mixed from them, rewritten where the ground changes; null
+   *  without ground lanes or pages. */
   readonly patternColours: readonly (number | undefined)[] | null;
+  readonly cellColours: Uint32Array | null;
   readonly camera: CameraController;
   readonly history: History;
   /** The map's documents open for editing; null while the editor opens no documents of the map. */
@@ -78,10 +81,8 @@ export interface EditorShellDeps {
   readonly ruleMaps: readonly MapChoice[];
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
   readonly problems: MapProblems | null;
-  /** The editor world and its facts of every node, which the hex layers and the hex line read. */
-  readonly world: WorldSnapshot;
-  readonly hexes: NodeFactsAnswer;
-  readonly hexNames: HexNames;
+  /** The editor world as the view now shows it. */
+  readonly world: () => ShellWorld;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
   /** The node under a client point of the map, or null off the map or over the interface. */
@@ -90,8 +91,21 @@ export interface EditorShellDeps {
 }
 
 /** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
+/** The editor world and its facts of every node, which the hex layers and the hex line read. */
+export interface ShellWorld {
+  readonly snapshot: WorldSnapshot;
+  readonly hexes: NodeFactsAnswer;
+  readonly hexNames: HexNames;
+}
+
 export interface EditorShell {
   showPosition(position: CursorPosition): void;
+  /** The ground's lanes changed and are drawn: the layers over the ground follow. */
+  groundDrawn(): void;
+  /** An edit of the ground ended and its colours are written: the minimap and the flat layer follow. */
+  groundSettled(): void;
+  /** The view shows another world: the hex layers and the hex line follow. */
+  worldShown(): void;
   /** Whether the map shows: a wide stage's closed pane hides it, and then nothing draws it. */
   mapShown(): boolean;
   /** After each drawn frame: what follows the camera and the history. */
@@ -311,20 +325,30 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   });
   camera.setEdgeHold(frame.dragging);
 
+  // The flat colours of the dictionary and the page colours they were last made from.
+  let flatOf: { readonly patterns: number; readonly colours: number; readonly flat: FlatColours } | null =
+    null;
+  const flatColours = (): FlatColours => {
+    const patterns = deps.terrain.ground?.patterns.length ?? 0;
+    const colours = deps.patternColours?.length ?? 0;
+    if (flatOf === null || flatOf.patterns !== patterns || flatOf.colours !== colours)
+      flatOf = { patterns, colours, flat: flatColoursOf(deps.terrain, deps.patternColours) };
+    return flatOf.flat;
+  };
   const layers = createViewLayers({
     renderer: deps.renderer,
     terrain: deps.terrain,
     elevation: deps.elevation,
-    flatColours: flatColoursOf(deps.terrain, deps.patternColours),
-    hexes: deps.hexes,
-    world: deps.world,
+    flatColours,
+    hexes: () => deps.world().hexes,
+    world: () => deps.world().snapshot,
     ownerColour: deps.ownerColour,
   });
   const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
     terrain: deps.terrain,
-    cellColours: cellColoursOf(deps.terrain, deps.patternColours),
+    cellColours: deps.cellColours,
     frame: readStoredSettings().minimapFrame,
     view: frame.view,
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
@@ -444,9 +468,16 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
-      const hex = node === null ? null : hexAt(deps.hexes, node.col, node.row);
-      status.showHexLine(node === null || hex === null ? '' : hexLineText(hex, node, deps.hexNames, shell));
+      const { hexes, hexNames } = deps.world();
+      const hex = node === null ? null : hexAt(hexes, node.col, node.row);
+      status.showHexLine(node === null || hex === null ? '' : hexLineText(hex, node, hexNames, shell));
     },
+    groundDrawn: () => layers.changed('ground'),
+    groundSettled() {
+      layers.changed('ground');
+      minimap.redraw();
+    },
+    worldShown: () => layers.changed('world'),
     mapShown: () => mapShown,
     afterFrame() {
       tips.refresh();

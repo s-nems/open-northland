@@ -1,13 +1,14 @@
 import { createHistory } from '@open-northland/editor/history';
+import type { MapModel } from '@open-northland/editor/model';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { loadPatternColours } from '../../../content/map/minimap-ground.js';
+import { loadIr } from '../../../content/ir/load.js';
+import { mapContentNamesOf } from '../../../content/map/loader.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
-import { presentationPack } from '../../../presentation/pack.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
@@ -16,17 +17,20 @@ import { menuSearch } from '../../../view/params.js';
 import { clientToTile } from '../../../view/picking.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
-import { haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
+import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
-import { type CursorPosition, mountEditorShell } from '../shell/index.js';
+import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
+import { bindModelToView, settlingHistory } from './bridge.js';
 import { createMapCamera } from './camera.js';
+import { installEditorDebugHandle } from './debug-handle.js';
+import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
-import { buildMapScene, loadMapDocuments, type MapScene } from './scene.js';
+import { buildMapScene, loadMapModel, type MapScene } from './scene.js';
 
 interface ClientPoint {
   readonly x: number;
@@ -61,8 +65,14 @@ export async function openMapView(
   await boot.begin('map');
   // The maps the mode form offers, read while the map loads.
   const maps = loadMapSources();
-  const documents = await loadMapDocuments(mapId);
-  if (documents === null) {
+  const ir = await loadIr();
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) {
+    haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
+    return;
+  }
+  const model = await loadMapModel(mapId, names);
+  if (model === null) {
     dismissBootProgress();
     showEditorNotice(canvas, words, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: mapId }) },
@@ -80,19 +90,17 @@ export async function openMapView(
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let mounted = false;
   try {
-    const scene = await buildMapScene(app, params, documents, boot);
+    const scene = await buildMapScene(app, params, model, ir, boot);
     if (scene === null) return;
     await boot.begin('shaders');
-    await linkWorldPrograms(app.renderer, shaders, scene.canShowNight, () => boot.begin('nightShaders'));
-    // The ground's colours for the shell's flat layer and minimap, read from the original pages as the
-    // match's minimap reads them.
-    const patternColours =
-      presentationPack(params) === null ? await loadPatternColours(scene.terrainGrid, scene.textures) : null;
+    await linkWorldPrograms(app.renderer, shaders, scene.world.canShowNight, () =>
+      boot.begin('nightShaders'),
+    );
     const ruleMaps = mapChoices(
       (await maps).map((source) => source.entry),
       mapTextLanguage(currentLocale()),
     );
-    mountMapView(canvas, app, params, scene, words, mapId, patternColours, ruleMaps);
+    mountMapView(canvas, app, params, model, scene, words, mapId, ruleMaps);
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
@@ -105,20 +113,39 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  { renderer, terrainGrid, elevation, world, tints, hexes, hexNaming, ownerColour }: MapScene,
+  model: MapModel,
+  scene: MapScene,
   words: EditorMessages,
   mapId: string,
-  patternColours: readonly (number | undefined)[] | null,
   ruleMaps: readonly MapChoice[],
 ): void {
+  const { renderer, elevation, world, colours } = scene;
+  const terrainGrid = scene.ground.drawn;
   const lifetime = new AbortController();
   const root = mountHudDomRoot(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
   const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal);
-  const ruleContent = contentNames(hexNaming.content, hexNaming.uiString);
+  const ruleContent = contentNames(scene.content, scene.uiString);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
+  const shellWorldOf = (shown: ShownWorld): ShellWorld => ({
+    snapshot: shown.world.snapshot,
+    hexes: shown.world.hexes,
+    hexNames: createHexNames({ ...scene.hexNaming(shown), words }),
+  });
+  let shellWorld = shellWorldOf(world.shown());
+  const bridge = bindModelToView({
+    model,
+    renderer,
+    ground: scene.ground,
+    landscape: scene.landscape,
+    colours,
+    world: scene.worldHost,
+    onGroundDrawn: () => shell.groundDrawn(),
+    onGroundSettled: () => shell.groundSettled(),
+  });
+  const history = settlingHistory(createHistory(), bridge.settle);
   const shell = mountEditorShell({
     root,
     canvas,
@@ -127,26 +154,29 @@ function mountMapView(
     renderer,
     terrain: terrainGrid,
     elevation,
-    patternColours,
+    patternColours: colours?.patterns ?? null,
+    cellColours: colours?.cells ?? null,
     camera,
-    history: createHistory(),
-    // The editor reads no documents of a map yet, only the world the served map builds, so no stage
-    // edits a model and no check runs on one.
+    history,
+    // The stages edit no model yet, and no check runs on one: the view alone draws the model.
     model: null,
     ruleContent,
-    ruleChoices: contentChoices(hexNaming.content, ruleContent),
+    ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
     problems: null,
-    world,
-    hexes,
-    hexNames: createHexNames({ ...hexNaming, words }),
-    ownerColour,
+    world: () => shellWorld,
+    ownerColour: scene.ownerColour,
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });
       return position === null || position === 'offMap' ? null : position;
     },
     onLeave: () => leave(menuSearch()),
   });
+  const stopWorld = world.listen((shown) => {
+    shellWorld = shellWorldOf(shown);
+    shell.worldShown();
+  });
+  const debug = installEditorDebugHandle({ model, history, idle: bridge.idle });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -182,7 +212,7 @@ function mountMapView(
     app,
     renderer,
     camera,
-    world,
+    world: () => world.shown().world.snapshot,
     signal: lifetime.signal,
     drawn: shell.mapShown,
     afterFrame: () => {
@@ -203,7 +233,11 @@ function mountMapView(
       cameraCtl: camera,
       disposeSession: () => {
         loop.stop();
-        tints.dispose();
+        debug.remove();
+        stopWorld();
+        bridge.dispose();
+        scene.worldHost.dispose();
+        world.dispose();
         lifetime.abort();
         shell.dispose();
         root.dispose();

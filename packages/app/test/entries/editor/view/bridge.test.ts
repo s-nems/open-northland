@@ -1,0 +1,162 @@
+import { groundTable } from '@open-northland/data/map-format';
+import { createHistory } from '@open-northland/editor/history';
+import type { MapModel } from '@open-northland/editor/model';
+import type { CellBox } from '@open-northland/render';
+import { describe, expect, it } from 'vitest';
+import { SUB_MAP } from '../../../../../editor/test/fixtures/map.js';
+import { GROUND_VIEW, openGround, uniformGround } from '../../../../../editor/test/support/ground.js';
+import { bindModelToView, settlingHistory } from '../../../../src/entries/editor/view/bridge.js';
+import { createGroundScene } from '../../../../src/entries/editor/view/ground.js';
+import type { GroundColours } from '../../../../src/entries/editor/view/ground-colours.js';
+
+const WIDTH = 20;
+const HEIGHT = 16;
+const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
+
+/** A bridge over a flat meadow whose renderer, landscape, colours and world tell what they were asked. */
+function bridged() {
+  const { model, terrain } = openGround(uniformGround(WIDTH, HEIGHT, 'meadow green', 'meadow 01'));
+  const told: string[] = [];
+  const box = ({ minCol, maxCol, minRow, maxRow }: CellBox) => `${minCol}..${maxCol} x ${minRow}..${maxRow}`;
+  const colours: GroundColours = {
+    patterns: [],
+    cells: new Uint32Array(0),
+    changed: (changed) => told.push(`colours ${box(changed)}`),
+    settle: async () => {
+      told.push('colours settled');
+      return null;
+    },
+  };
+  const bridge = bindModelToView({
+    model,
+    renderer: {
+      updateTerrainRegion: (region, edit) => told.push(`redraw ${edit} ${box(region)}`),
+      finishTerrainEdit: () => told.push('finish'),
+    },
+    ground: createGroundScene(terrain, groundTable(GROUND_VIEW)),
+    landscape: {
+      load: () => Promise.reject(new Error('unused')),
+      objectsChanged: ({ minHx, maxHx, minHy, maxHy }) =>
+        told.push(`objects ${minHx}..${maxHx} x ${minHy}..${maxHy}`),
+      groundChanged: (moved) => told.push(`moved ${box(moved)}`),
+      setBare: () => undefined,
+      settled: () => Promise.resolve(),
+    },
+    colours,
+    world: { request: (change) => told.push(`world ${change}`), idle: () => Promise.resolve() },
+    onGroundDrawn: () => told.push('drawn'),
+    onGroundSettled: () => told.push('settled'),
+  });
+  return { model, bridge, told };
+}
+
+/** One flush of a terrain edit that raises a cell and paints another, far apart. */
+function raiseAndPaint(model: MapModel) {
+  const edit = model.editTerrain(null);
+  edit.set('elevation', 4 * WIDTH + 4, 50);
+  edit.set('groundA', 10 * WIDTH + 12, edit.nameIndex('patterns', 'mountain 01'));
+  return edit.finish(STEP);
+}
+
+describe('the bridge from the map model to the view', () => {
+  it('draws what one task changed as one region, then the objects on it, before the next task', async () => {
+    const { model, told } = bridged();
+    raiseAndPaint(model);
+    expect(told).toEqual(['colours 12..12 x 10..10']);
+    await Promise.resolve();
+    // The height's shade reach and the triangle's, joined; a ground edit redraws the heights too.
+    expect(told.slice(1)).toEqual(['redraw ground 4..13 x 2..11', 'drawn', 'moved 4..13 x 2..11']);
+  });
+
+  it('places the objects whose lanes changed after the ground is drawn', async () => {
+    const { model, told } = bridged();
+    const edit = model.editTerrain(null);
+    edit.set('objectType', 7 * WIDTH * 2 + 9, edit.nameIndex('objects', 'tree'));
+    edit.set('elevation', 0, 9);
+    edit.finish(STEP);
+    await Promise.resolve();
+    expect(told).toEqual(['redraw height 0..2 x 0..0', 'drawn', 'moved 0..2 x 0..0', 'objects 9..9 x 7..7']);
+  });
+
+  it("asks for the world and finishes the ground at an edit's end, not while it is drawn", async () => {
+    const { model, bridge, told } = bridged();
+    raiseAndPaint(model);
+    await Promise.resolve();
+    expect(told.some((line) => line.startsWith('world') || line === 'finish')).toBe(false);
+    told.length = 0;
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world terrain', 'colours settled', 'finish', 'settled']);
+    told.length = 0;
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual([]);
+  });
+
+  it('builds the world on the kept terrain for a script change, and anew once the terrain changed too', async () => {
+    const { model, bridge, told } = bridged();
+    model.setDocument(null, 'script', model.main.script, ['units']);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world script']);
+    told.length = 0;
+    model.setDocument(null, 'script', model.main.script, ['units']);
+    const edit = model.editTerrain(null);
+    edit.set('roads', 5, 1);
+    edit.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['world terrain']);
+  });
+
+  it('draws nothing for a text change, a hand-picked cell or a sub-map', async () => {
+    const { model, bridge, told } = bridged();
+    model.setDocument(null, 'strings', model.main.strings, ['texts']);
+    const edit = model.editTerrain(null);
+    edit.set('picks', 3, 1);
+    edit.finish(STEP);
+    const below = model.editTerrain(SUB_MAP);
+    below.set('elevation', 0, 77);
+    below.finish(STEP);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual([]);
+  });
+
+  it('hears nothing once disposed', async () => {
+    const { model, bridge, told } = bridged();
+    bridge.dispose();
+    raiseAndPaint(model);
+    await Promise.resolve();
+    expect(told).toEqual([]);
+  });
+});
+
+describe('the history of a view', () => {
+  const change = () => ({ ...STEP, subMap: null, bytes: 1, apply: () => undefined, revert: () => undefined });
+
+  it("settles at every edit's end: a lone change, a group's end, an undo and a redo", () => {
+    let settled = 0;
+    const history = settlingHistory(createHistory(), () => settled++);
+    history.record(change());
+    expect(settled).toBe(1);
+    history.begin(STEP.name);
+    history.record(change());
+    history.record(change());
+    expect(settled).toBe(1);
+    history.end();
+    expect(settled).toBe(2);
+    expect(history.undo()).not.toBeNull();
+    expect(history.redo()).not.toBeNull();
+    expect(settled).toBe(4);
+    expect(history.nextUndo?.name).toEqual(STEP.name);
+  });
+
+  it('does not settle for an undo with nothing to undo', () => {
+    let settled = 0;
+    const history = settlingHistory(createHistory(), () => settled++);
+    expect(history.undo()).toBeNull();
+    expect(history.redo()).toBeNull();
+    expect(settled).toBe(0);
+  });
+});

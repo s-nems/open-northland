@@ -43,6 +43,8 @@ export interface EditorMinimap {
   readonly element: HTMLElement;
   /** The world box the view shows; draws its rectangle over the map. */
   showView(view: Viewport): void;
+  /** The ground or its colours changed: bake the picture again from the terrain as it stands. */
+  redraw(): void;
   dispose(): void;
 }
 
@@ -91,9 +93,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
 
   const context = canvas.getContext('2d');
   const viewContext = viewCanvas.getContext('2d');
-  const baker: MinimapBaker = createWorkerMinimapBaker(
-    minimapBakeScene(terrain, cellColourResolver(deps.cellColours, flatTileColour)),
-  );
+  // A baker holds the scene it was made with, so the ground as it stands takes a new one.
+  const bakerNow = (): MinimapBaker =>
+    createWorkerMinimapBaker(minimapBakeScene(terrain, cellColourResolver(deps.cellColours, flatTileColour)));
+  let baker = bakerNow();
   /** The size the author picked; null keeps the one the view's width gives. */
   let picked: MinimapSize | null = null;
   let layout: MinimapLayout | null = null;
@@ -149,8 +152,15 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     canvas.width = viewCanvas.width = pxW;
     canvas.height = viewCanvas.height = pxH;
     drawView();
-    void baker.bake(pxW, pxH, 'natural').then((picture) => {
-      if (disposed || canvas.width !== pxW || canvas.height !== pxH) return;
+    bake();
+  };
+  /** Bake the ground at the canvas's size; the picture of a baker replaced meanwhile is dropped. */
+  const bake = (): void => {
+    const from = baker;
+    const pxW = canvas.width;
+    const pxH = canvas.height;
+    void from.bake(pxW, pxH, 'natural').then((picture) => {
+      if (disposed || from !== baker || canvas.width !== pxW || canvas.height !== pxH) return;
       ground = new ImageData(new Uint8ClampedArray(picture.rgba), pxW, pxH);
       drawGround();
     });
@@ -201,6 +211,11 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     showView(next) {
       view = next;
       drawView();
+    },
+    redraw() {
+      baker.dispose();
+      baker = bakerNow();
+      if (layout !== null) bake();
     },
     dispose() {
       disposed = true;

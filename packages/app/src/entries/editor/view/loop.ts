@@ -16,8 +16,8 @@ export interface MapViewLoopDeps {
   readonly app: Application;
   readonly renderer: WorldRenderer;
   readonly camera: CameraController;
-  /** The world drawn every frame, never stepped. */
-  readonly world: WorldSnapshot;
+  /** The world drawn every frame, never stepped: the one the view shows now. */
+  readonly world: () => WorldSnapshot;
   /** Ends the loop's listeners on the canvas; the loop itself ends with `stop`. */
   readonly signal: AbortSignal;
   /** Whether the map shows; a hidden map is not drawn. */
@@ -71,7 +71,7 @@ export function startMapViewLoop({
       tick = Math.floor(ticks);
       if (drawn() && !worldHeld())
         renderer.update({
-          snapshot: world,
+          snapshot: world(),
           camera: camera.camera(),
           tick,
           alpha: ticks - tick,

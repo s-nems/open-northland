@@ -49,9 +49,16 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   network worker steps and acknowledges on, holding the ticks for the runtime's return, so the room is
   paced for the tab only while the browser's throttled timers fall behind the clock.
 - `entries/editor/view/world/worker.ts` builds the `?editor` world through the `?map=` world builder,
-  as an observer's match starts, and posts one snapshot without the resource nodes the static layer
-  draws, with the simulation's facts of every node (`Simulation.nodeFacts`); the editor's view draws it
-  and nothing steps it.
+  as an observer's match starts, each time the view posts the map's documents: it lowers a posted
+  terrain as a match does and keeps the collision terrain and the terrain graph for the builds that
+  post none. It posts each world's snapshot without the resource nodes the static layer draws, with the
+  simulation's facts of every node (`Simulation.nodeFacts`); the editor's view draws it and nothing
+  steps it.
+- `entries/editor/view/bridge.ts` is the one way from the editor's map model to the view. It writes a
+  changed box into the scene lanes the renderer reads in place (`ground.ts`), places the landscape
+  objects of a changed box again (`landscape.ts`), and at an edit's end asks the worker for the world
+  of the documents as they stand, which `drawn-world.ts` shows in place of the one before. No stage
+  draws the map itself.
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by

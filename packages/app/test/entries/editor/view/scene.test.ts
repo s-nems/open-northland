@@ -1,35 +1,61 @@
-import { encodeTerrain } from '@open-northland/data/map-format';
+import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadMapDocuments } from '../../../../src/entries/editor/view/scene.js';
-import { scriptDocument } from '../../../support/catalog-maps.js';
-import { decodedTerrain } from '../../../support/world-maps.js';
+import {
+  CONTENT_NAMES,
+  HEIGHT,
+  MAP_ID,
+  storedFiles,
+  WIDTH,
+} from '../../../../../editor/test/fixtures/map.js';
+import { loadMapModel } from '../../../../src/entries/editor/view/scene.js';
 
-const served = vi.hoisted(() => ({ script: (): Promise<Response> => Promise.reject(new Error('unset')) }));
+/** The text each document of the served map answers with; an absent one is a 404. */
+const served = vi.hoisted(() => ({ documents: {} as Partial<Record<string, string>> }));
 
-vi.mock('../../../../src/content/map-source/index.js', () => ({
-  mapFetch: async () => (path: string) =>
-    path.endsWith('.script.json')
-      ? served.script()
-      : Promise.resolve(Response.json(JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(8, 8)))))),
+vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
+  ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
+  mapFetch: async () => async (path: string) => {
+    const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
+      (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
+    );
+    const text = kind === undefined ? undefined : served.documents[kind];
+    return text === undefined ? new Response(null, { status: 404 }) : new Response(text);
+  },
 }));
 
-describe('loadMapDocuments', () => {
+/** The fixture's main map as a store serves it. */
+function mainMap(): Record<MapDocumentKind, string> {
+  const { documents } = storedFiles();
+  const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[] };
+  return { ...documents, meta: JSON.stringify({ ...meta, subMaps: [] }) } as Record<MapDocumentKind, string>;
+}
+
+describe('loadMapModel', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('opens a map with its script document', async () => {
-    served.script = async () => Response.json(scriptDocument('island'));
-    const documents = await loadMapDocuments('island');
-    expect(documents?.terrain.width).toBe(8);
-    expect(documents?.script?.header.map).toBe('island');
+  it('opens the served documents of a map as its model', async () => {
+    served.documents = mainMap();
+    const model = await loadMapModel(MAP_ID, CONTENT_NAMES);
+    expect(model?.main.terrain).toMatchObject({ width: WIDTH, height: HEIGHT });
+    expect(model?.main.script.header.map).toBe(MAP_ID);
+    expect(model?.meta.header.document).toBe('meta');
   });
 
-  it('opens a map without its script when the script was not fetched or cannot be read', async () => {
+  it('opens no model of a map that is not there', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    served.script = () => Promise.reject(new TypeError('Failed to fetch'));
-    expect(await loadMapDocuments('island')).toMatchObject({ script: null });
-    served.script = async () => Response.json({ players: [] });
-    expect(await loadMapDocuments('island')).toMatchObject({ script: null });
+    served.documents = {};
+    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toBeNull();
+  });
+
+  it('refuses a terrain that names more cells than its lanes hold, and does not throw', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const documents = mainMap();
+    const terrain = JSON.parse(documents.terrain) as Record<string, unknown>;
+    served.documents = { ...documents, terrain: JSON.stringify({ ...terrain, width: 1000, height: 1000 }) };
+    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toBeNull();
+    served.documents = { ...documents, terrain: '{"width": 1e9' };
+    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toBeNull();
   });
 });

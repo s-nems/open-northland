@@ -107,7 +107,7 @@ export interface OccupiedLayer {
   dispose(): void;
 }
 
-export function createOccupiedLayer(cells: CellGrid, hexes: NodeFactsAnswer): OccupiedLayer {
+export function createOccupiedLayer(cells: CellGrid, hexesNow: () => NodeFactsAnswer): OccupiedLayer {
   /** The glyphs of each zoom step, drawn on the first ask. */
   const glyphs = new Map<number, { readonly blocks: Texture; readonly taken: Texture }>();
   let step = 0;
@@ -126,6 +126,7 @@ export function createOccupiedLayer(cells: CellGrid, hexes: NodeFactsAnswer): Oc
 
   /** One quad a hex of `range` an object takes, the bodies apart from the rest. */
   const geometries = (range: NodeRange): { readonly blocks: MeshGeometry; readonly taken: MeshGeometry } => {
+    const hexes = hexesNow();
     let bodies = 0;
     let others = 0;
     for (let hy = range.y0; hy <= range.y1; hy++) {

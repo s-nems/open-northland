@@ -1,0 +1,193 @@
+import { HALF_CELLS_PER_CELL, type NodeBox } from '@open-northland/data';
+import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
+import type { CellBox, MapObjectSprite } from '@open-northland/render';
+import type { LoadedMapObjects, MapObjectsData } from '../../../content/object-gfx/objects.js';
+import { diag } from '../../../diag/index.js';
+
+/** The renderer's layer of landscape objects, as the editor writes it. */
+export interface LandscapeSurface {
+  addMapObjects(objects: readonly MapObjectSprite[]): void;
+  removeMapObject(object: MapObjectSprite): void;
+  moveMapObjects(moves: ReadonlyMap<MapObjectSprite, MapObjectSprite>): void;
+}
+
+/** A node's object as it was last placed: what it is, and the sprite that draws it. */
+interface Placed {
+  readonly type: string;
+  readonly level: number;
+  readonly sprite: MapObjectSprite;
+}
+
+/** A box's objects as the loader reads them, placement by placement with its node and type name. */
+interface Listed {
+  readonly objects: MapObjectsData;
+  readonly nodes: readonly number[];
+  readonly typeOf: readonly string[];
+}
+
+/** How far past the edited cells an object is placed again: its node within one cell of them. */
+const MOVED_REACH_CELLS = 1;
+
+/**
+ * The map's landscape objects on the renderer, one per node as the terrain's object lanes hold them.
+ * A change places the objects of its box again through the map's own loader, so its cost follows the
+ * box; the placing waits for art the loader has not read yet, and changes are drawn in the order they
+ * were told. The objects on bare nodes, which the world draws itself or builds over, stay off the layer
+ * until the node is bare no more.
+ */
+export interface DrawnLandscape {
+  /** Draw every object of the map; resolves with the list drawn, in node order, and rejects when the
+   *  loader does. */
+  load(): Promise<MapObjectsData>;
+  /** The object lanes changed inside `box`. */
+  objectsChanged(box: NodeBox): void;
+  /** The heights or the shade changed inside `box`: the objects standing there take the new ground. */
+  groundChanged(box: CellBox): void;
+  /** The nodes the world draws itself or stands on, row-major over the half-cell lattice. */
+  setBare(nodes: ReadonlySet<number>): void;
+  /** Resolves once every change told so far is drawn. */
+  settled(): Promise<void>;
+}
+
+export function createDrawnLandscape(
+  terrain: EditorTerrain,
+  surface: LandscapeSurface,
+  loader: (objects: MapObjectsData) => Promise<LoadedMapObjects>,
+): DrawnLandscape {
+  const { lanes, names } = terrain;
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const nodeHeight = terrain.height * HALF_CELLS_PER_CELL;
+  const placed = new Map<number, Placed>();
+  let bare: ReadonlySet<number> = new Set();
+  let queue: Promise<void> = Promise.resolve();
+
+  /** Run `task` after every task before it, whatever became of them. */
+  const enqueue = (task: () => Promise<void> | void): void => {
+    queue = queue.then(task).catch((error: unknown) => {
+      diag.warn('content', `landscape objects not drawn (${String(error)})`);
+    });
+  };
+
+  /** The objects the lanes hold inside `box` now as a list the loader reads, with the node and the
+   *  type of each. */
+  const listed = (box: NodeBox): Listed => {
+    const types: string[] = [];
+    const typeIndex = new Map<string, number>();
+    const placements: number[] = [];
+    const levels: number[] = [];
+    const nodes: number[] = [];
+    const typeOf: string[] = [];
+    for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+      for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+        const node = hy * nodeWidth + hx;
+        const type = names.objects[lanes.objectType[node] ?? NO_OBJECT];
+        if (type === undefined) continue;
+        let index = typeIndex.get(type);
+        if (index === undefined) {
+          index = types.length;
+          typeIndex.set(type, index);
+          types.push(type);
+        }
+        placements.push(hx, hy, index);
+        levels.push(lanes.objectLevel[node] ?? 0);
+        nodes.push(node);
+        typeOf.push(type);
+      }
+    }
+    return { objects: { types, placements, levels }, nodes, typeOf };
+  };
+
+  const clip = (box: NodeBox): NodeBox => ({
+    minHx: Math.max(0, box.minHx),
+    maxHx: Math.min(nodeWidth - 1, box.maxHx),
+    minHy: Math.max(0, box.minHy),
+    maxHy: Math.min(nodeHeight - 1, box.maxHy),
+  });
+
+  /** Place the objects of `box` again and bring the layer to them; resolves with the list placed. */
+  const refresh = async (asked: NodeBox): Promise<MapObjectsData> => {
+    const box = clip(asked);
+    const { objects, nodes, typeOf } = listed(box);
+    const loaded = nodes.length === 0 ? null : await loader(objects);
+    const stands = new Set(nodes);
+    for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+      for (let hx = box.minHx; hx <= box.maxHx; hx++) {
+        const node = hy * nodeWidth + hx;
+        const before = placed.get(node);
+        if (before === undefined || stands.has(node)) continue;
+        placed.delete(node);
+        if (!bare.has(node)) surface.removeMapObject(before.sprite);
+      }
+    }
+    const moves = new Map<MapObjectSprite, MapObjectSprite>();
+    const added: MapObjectSprite[] = [];
+    for (const [ordinal, node] of nodes.entries()) {
+      const type = typeOf[ordinal] ?? '';
+      const level = objects.levels?.[ordinal] ?? 0;
+      const sprite = loaded?.byPlacement.get(ordinal);
+      const before = placed.get(node);
+      const shown = !bare.has(node);
+      const same = before !== undefined && before.type === type && before.level === level;
+      if (sprite !== undefined && same && standsAlike(before.sprite, sprite)) continue;
+      if (sprite !== undefined && same && shown) moves.set(before.sprite, sprite);
+      else {
+        if (before !== undefined && shown) surface.removeMapObject(before.sprite);
+        if (sprite !== undefined && shown) added.push(sprite);
+      }
+      // A type that draws nothing leaves no sprite.
+      if (sprite === undefined) placed.delete(node);
+      else placed.set(node, { type, level, sprite });
+    }
+    if (moves.size > 0) surface.moveMapObjects(moves);
+    if (added.length > 0) surface.addMapObjects(added);
+    return objects;
+  };
+
+  return {
+    load: () =>
+      new Promise((resolve, reject) => {
+        enqueue(() =>
+          refresh({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 }).then(resolve, reject),
+        );
+      }),
+    objectsChanged: (box) =>
+      enqueue(async () => {
+        await refresh(box);
+      }),
+    groundChanged: (box) =>
+      enqueue(async () => {
+        await refresh({
+          minHx: (box.minCol - MOVED_REACH_CELLS) * HALF_CELLS_PER_CELL,
+          maxHx: (box.maxCol + MOVED_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1,
+          minHy: (box.minRow - MOVED_REACH_CELLS) * HALF_CELLS_PER_CELL,
+          maxHy: (box.maxRow + MOVED_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1,
+        });
+      }),
+    setBare: (next) =>
+      enqueue(() => {
+        const back: MapObjectSprite[] = [];
+        for (const node of bare) {
+          const sprite = next.has(node) ? undefined : placed.get(node)?.sprite;
+          if (sprite !== undefined) back.push(sprite);
+        }
+        for (const node of next) {
+          const sprite = bare.has(node) ? undefined : placed.get(node)?.sprite;
+          if (sprite !== undefined) surface.removeMapObject(sprite);
+        }
+        bare = next;
+        if (back.length > 0) surface.addMapObjects(back);
+      }),
+    settled: () => queue,
+  };
+}
+
+/** Whether two sprites of one object type and level stand on ground of one lift and shade, so the
+ *  first draws what the second would. */
+function standsAlike(a: MapObjectSprite, b: MapObjectSprite): boolean {
+  return (
+    a.lift === b.lift &&
+    a.brightness === b.brightness &&
+    a.once?.rest?.lift === b.once?.rest?.lift &&
+    a.once?.rest?.brightness === b.once?.rest?.brightness
+  );
+}

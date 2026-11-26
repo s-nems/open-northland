@@ -28,6 +28,13 @@ import { createWalkLayer } from './walk.js';
 
 /** A drawn layer reaches this share of the view past each side, so a pan redraws it only now and then. */
 const DRAWN_MARGIN = 0.25;
+/** The parts that draw the ground's lanes, and the ones that draw the editor world. */
+const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers'];
+const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
+
+/** The flat layer lies under the other layers of the ground. */
+const FLAT_CHILD_INDEX = 0;
+
 /** A ground pattern whose page could not be read. An editor design value: a mid grey. */
 const UNREAD_GROUND = 0x808080;
 
@@ -80,11 +87,12 @@ export interface ViewLayersDeps {
   readonly renderer: WorldRenderer;
   readonly terrain: SceneTerrain;
   readonly elevation: ElevationField;
-  readonly flatColours: FlatColours;
-  /** The editor world's facts of every node, which the hex layers draw. */
-  readonly hexes: NodeFactsAnswer;
-  /** The editor world, whose owned things carry the pennants. */
-  readonly world: WorldSnapshot;
+  /** The ground's flat colours; another object once the pattern dictionary gained a name. */
+  readonly flatColours: () => FlatColours;
+  /** The editor world's facts of every node as it now stands, which the hex layers draw. */
+  readonly hexes: () => NodeFactsAnswer;
+  /** The editor world as it now stands, whose owned things carry the pennants. */
+  readonly world: () => WorldSnapshot;
   /** An owner's pennant colour. */
   readonly ownerColour: (player: number) => number;
 }
@@ -103,6 +111,9 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
+  /** The ground or the world changed: the layers that draw it are drawn again where the view shows
+   *  them. The ground's layers take their flat colours anew. */
+  changed(what: 'ground' | 'world'): void;
   dispose(): void;
 }
 
@@ -122,7 +133,8 @@ export function createViewLayers({
     liftAt: (col, row) => elevation.liftAt(col, row),
   };
   const root = new Container();
-  const flat = createFlatLayer(cells, flatColours);
+  let flatFrom = flatColours();
+  let flat = createFlatLayer(cells, flatFrom);
   const lane = terrain.elevation ?? [];
   const range = heightRange(lane);
   const heights = createHeightsLayer(cells, elevation, lane, range);
@@ -215,6 +227,18 @@ export function createViewLayers({
       if (next?.col === hex?.col && next?.row === hex?.row) return;
       hex = next;
       outline();
+    },
+    changed(what) {
+      const colours = flatColours();
+      if (what === 'ground' && colours !== flatFrom) {
+        // Another palette: the dictionary gained a pattern.
+        flat.dispose();
+        flatFrom = colours;
+        flat = createFlatLayer(cells, colours);
+        root.addChildAt(flat.container, FLAT_CHILD_INDEX);
+      }
+      for (const part of what === 'ground' ? GROUND_PARTS : WORLD_PARTS) drawn.delete(part);
+      if (last !== null) redraw(last.view, last.scale);
     },
     dispose() {
       flat.dispose();

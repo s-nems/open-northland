@@ -74,7 +74,7 @@ export interface OwnersLayer {
 }
 
 export function createOwnersLayer(
-  snapshot: WorldSnapshot,
+  snapshotNow: () => WorldSnapshot,
   elevation: ElevationField,
   colourOf: (player: number) => number,
 ): OwnersLayer {
@@ -120,6 +120,7 @@ export function createOwnersLayer(
         minY: range.y0 / NODES_PER_TILE - 1,
         maxY: range.y1 / NODES_PER_TILE + 1,
       };
+      const snapshot = snapshotNow();
       const count = indexesOf(snapshot).get(OWNED_THINGS).collect(box, found);
       const wanted = new Set<number>();
       for (let i = 0; i < count; i++) {

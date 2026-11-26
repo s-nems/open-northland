@@ -1,0 +1,196 @@
+import type { NodeBox } from '@open-northland/data';
+import type { History } from '@open-northland/editor/history';
+import type { MapModel, ModelChange } from '@open-northland/editor/model';
+import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
+import { diag } from '../../../diag/index.js';
+import type { GroundScene } from './ground.js';
+import { type GroundColours, joinedBox } from './ground-colours.js';
+import type { DrawnLandscape } from './landscape.js';
+import type { EditorWorldHost, WorldChange } from './world/index.js';
+
+/** What the bridge draws a model's changes on. */
+export interface BridgeDeps {
+  readonly model: MapModel;
+  readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
+  readonly ground: GroundScene;
+  readonly landscape: DrawnLandscape;
+  /** Null under a ground the map's own pages do not colour. */
+  readonly colours: GroundColours | null;
+  readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
+  /** The ground's lanes changed and the renderer draws them. */
+  readonly onGroundDrawn: () => void;
+  /** An edit that changed the ground ended, and the ground's colours are written. */
+  readonly onGroundSettled: () => void;
+}
+
+/**
+ * Draws the main map's changes of a model without loading the map again. What one task changed is on
+ * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
+ * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
+ * an edit's end needs waits for {@link ModelBridge.settle}: the ground's colours, the tone of grounded
+ * buildings, and the world, which the sim builds again from the documents as they then stand.
+ */
+export interface ModelBridge {
+  /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
+  settle(): void;
+  /** Resolves once everything told so far is drawn, the world of the newest documents included. */
+  idle(): Promise<void>;
+  dispose(): void;
+}
+
+function joinedNodes(a: NodeBox | null, b: NodeBox): NodeBox {
+  if (a === null) return b;
+  return {
+    minHx: Math.min(a.minHx, b.minHx),
+    maxHx: Math.max(a.maxHx, b.maxHx),
+    minHy: Math.min(a.minHy, b.minHy),
+    maxHy: Math.max(a.maxHy, b.maxHy),
+  };
+}
+
+export function bindModelToView(deps: BridgeDeps): ModelBridge {
+  const { model, renderer, ground, landscape, colours, world } = deps;
+  /** What the changes since the last flush ask of the renderer. */
+  let redraw: CellBox | null = null;
+  let edit: TerrainEdit = 'height';
+  /** The cells whose lift or shade moved, and the nodes whose object lanes changed. */
+  let moved: CellBox | null = null;
+  let objects: NodeBox | null = null;
+  let scheduled = false;
+  /** What the changes since the last settle ask of an edit's end. */
+  let groundDrawn = false;
+  let stale: WorldChange | null = null;
+  let settling: Promise<void> = Promise.resolve();
+
+  const flush = (): void => {
+    scheduled = false;
+    if (redraw !== null) {
+      renderer.updateTerrainRegion(redraw, edit);
+      groundDrawn = true;
+      deps.onGroundDrawn();
+    }
+    // After the region redraw, whose shading the objects are graded by.
+    if (moved !== null) landscape.groundChanged(moved);
+    if (objects !== null) landscape.objectsChanged(objects);
+    redraw = null;
+    edit = 'height';
+    moved = null;
+    objects = null;
+  };
+  const schedule = (): void => {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      if (scheduled) flush();
+    });
+  };
+
+  const onChange = (change: ModelChange): void => {
+    // The view shows the main map.
+    if (change.subMap !== null) return;
+    switch (change.kind) {
+      case 'cells': {
+        const drawn = ground.write(change.lane, change.box);
+        if (drawn !== null) {
+          redraw = joinedBox(redraw, drawn.box);
+          if (drawn.edit === 'ground') edit = 'ground';
+          schedule();
+        }
+        if (change.lane === 'groundA' || change.lane === 'groundB') colours?.changed(change.box);
+        if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
+        if (WORLD_CELL_LANES.has(change.lane)) stale = 'terrain';
+        return;
+      }
+      case 'nodes':
+        if (change.lane !== 'roads' && change.lane !== 'roughness') {
+          objects = joinedNodes(objects, change.box);
+          schedule();
+        }
+        stale = 'terrain';
+        return;
+      case 'names':
+        if (change.dictionary === 'patterns' || change.dictionary === 'transitions')
+          ground.renamed(change.dictionary);
+        return;
+      case 'document':
+        if (change.document === 'script') stale ??= 'script';
+        return;
+    }
+  };
+  const stop = model.listen(onChange);
+
+  const settle = async (): Promise<void> => {
+    flush();
+    const drawn = groundDrawn;
+    groundDrawn = false;
+    const asked = stale;
+    stale = null;
+    if (asked !== null) world.request(asked);
+    if (!drawn) return;
+    await colours?.settle();
+    renderer.finishTerrainEdit();
+    deps.onGroundSettled();
+  };
+
+  return {
+    settle() {
+      settling = settling.then(settle).catch((error: unknown) => {
+        diag.warn('content', `an edit's end was not drawn (${String(error)})`);
+      });
+    },
+    idle: async () => {
+      await settling;
+      await world.idle();
+      await landscape.settled();
+    },
+    dispose: stop,
+  };
+}
+
+/** The cell lanes that move a cell's lift or its brightness, which an object standing there takes. */
+const LIFT_OR_SHADE_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'shade']);
+
+/** The cell lanes the sim's terrain reads: the ground, the heights and the tints. */
+const WORLD_CELL_LANES: ReadonlySet<string> = new Set(['groundA', 'groundB', 'elevation', 'tints']);
+
+/**
+ * `history` for the callers of a view: an edit's end, which the model does not tell, settles the
+ * bridge. A group's end, a change recorded outside a group, an undo and a redo each end an edit.
+ */
+export function settlingHistory(history: History, settle: () => void): History {
+  let grouped = false;
+  return {
+    record(change) {
+      history.record(change);
+      if (!grouped) settle();
+    },
+    begin(name) {
+      history.begin(name);
+      grouped = true;
+    },
+    end() {
+      grouped = false;
+      try {
+        history.end();
+      } finally {
+        settle();
+      }
+    },
+    undo() {
+      const step = history.undo();
+      if (step !== null) settle();
+      return step;
+    },
+    redo() {
+      const step = history.redo();
+      if (step !== null) settle();
+      return step;
+    },
+    get nextUndo() {
+      return history.nextUndo;
+    },
+    get nextRedo() {
+      return history.nextRedo;
+    },
+  };
+}

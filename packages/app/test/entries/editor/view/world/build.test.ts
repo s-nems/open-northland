@@ -1,13 +1,15 @@
 import { MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
 import { entitiesWith, NODE_FACT, nodeSetIndexOf } from '@open-northland/sim';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { JOB_SOLDIER_SWORD } from '../../../../../src/catalog/jobs.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
+import { lowerMapTerrain } from '../../../../../src/content/map/loader.js';
 import { buildEditorWorld } from '../../../../../src/entries/editor/view/world/build.js';
+import { createEditorWorldBuilder } from '../../../../../src/entries/editor/view/world/rebuild.js';
 import { buildMapWorldFromInputs } from '../../../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../../../src/game/match/session-url.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../../../support/authored-entities.js';
-import { authoredMapFile, scriptEntities } from '../../../../support/world-maps.js';
+import { authoredMapFile, decodedTerrain, scriptEntities } from '../../../../support/world-maps.js';
 
 const WALL_TYPE = 82;
 const WOOD = 5;
@@ -56,33 +58,70 @@ const SEATS = MapScript.parse({
 });
 const UNITS = scriptEntities(AUTHORED_ENTITIES);
 
+const INPUTS = { map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null };
+const NODE_WIDTH = MAP.width * 2;
+/** Where the wall post of {@link MAP} stands. */
+const POST = { hx: 8, hy: 8 };
+
 it("draws every entity as a match's start has it, its id included", () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
+  const { world } = buildEditorWorld(INPUTS);
   const session = mapSession(new URLSearchParams({ player: 'observer', seed: '1' }), mapLobbySlots(SEATS));
-  const match = buildMapWorldFromInputs({
-    map: MAP,
-    ir: IR,
-    script: SEATS,
-    entities: UNITS,
-    content: null,
-    session,
-    missions: false,
-    save: null,
-  }).sim.snapshot();
-  const statics = new Set<number>(world.harvestablePlacements.map(([entity]) => entity));
-  expect(world.snapshot.entities).toEqual(match.entities.filter((entity) => !statics.has(entity.id)));
+  const match = buildMapWorldFromInputs({ ...INPUTS, session, missions: false, save: null });
+  const statics = new Set<number>(match.extras.harvestablePlacements.map(([entity]) => entity));
+  expect(statics.size).toBe(2);
+  expect(world.snapshot.entities).toEqual(
+    match.sim.snapshot().entities.filter((entity) => !statics.has(entity.id)),
+  );
 });
 
 it('leaves the resource nodes to the static layer and draws the walls as entities', () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
-  expect(world.harvestablePlacements.map(([, placement]) => placement)).toEqual([0, 2]);
+  const { world } = buildEditorWorld(INPUTS);
   expect(entitiesWith(world.snapshot, 'Resource')).toHaveLength(0);
   expect(entitiesWith(world.snapshot, 'Palisade')).toHaveLength(1);
-  expect(world.pooledPlacements).toEqual([1]);
+  expect([...world.pooledNodes]).toEqual([POST.hy * NODE_WIDTH + POST.hx]);
+});
+
+it('builds on the terrain of an earlier world the world a fresh build gives', () => {
+  const first = buildEditorWorld(INPUTS);
+  if (first.terrain === null) throw new Error('a world on a map gives its terrain');
+  const moved = scriptEntities({
+    ...AUTHORED_ENTITIES,
+    humans: [{ tribe: 'viking', role: 'builder', player: 0, hx: 5, hy: 7 }],
+  });
+  const second = buildEditorWorld({ ...INPUTS, entities: moved }, first.terrain);
+  const third = buildEditorWorld(INPUTS, second.terrain ?? undefined);
+  expect(third.terrain?.graph).toBe(first.terrain.graph);
+  expect(second.world).toEqual(buildEditorWorld({ ...INPUTS, entities: moved }).world);
+  expect(second.world.snapshot).not.toEqual(first.world.snapshot);
+  expect(third.world).toEqual(first.world);
+});
+
+describe('the builder of one opened map', () => {
+  const terrain = decodedTerrain(MAP.width, MAP.height);
+  const request = { terrain: null, script: SEATS, entities: UNITS };
+
+  it('keeps the terrain of the build before for a request without one', () => {
+    const build = createEditorWorldBuilder({ ir: IR, content: null });
+    const first = build({ ...request, terrain });
+    expect(build(request)).toEqual(first);
+    expect(first).toEqual(buildEditorWorld({ ...INPUTS, map: lowerMapTerrain(terrain, IR) }).world);
+  });
+
+  it('lowers the terrain a request carries in place of the one it held', () => {
+    const build = createEditorWorldBuilder({ ir: IR, content: null });
+    build({ ...request, terrain });
+    const raised = decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(36).fill(9) });
+    const fresh = createEditorWorldBuilder({ ir: IR, content: null });
+    expect(build({ ...request, terrain: raised })).toEqual(fresh({ ...request, terrain: raised }));
+  });
+
+  it('refuses a first request without a terrain', () => {
+    expect(() => createEditorWorldBuilder({ ir: IR, content: null })(request)).toThrow(/carries the terrain/);
+  });
 });
 
 it('names the resource nodes it leaves out by their good, and the builder by the hex he holds', () => {
-  const world = buildEditorWorld({ map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null });
+  const { world } = buildEditorWorld(INPUTS);
   expect([...world.resourceGoods.values()]).toEqual([WOOD, WOOD]);
   const [builder] = entitiesWith(world.snapshot, 'Settler');
   const { hexes } = world;
@@ -107,7 +146,7 @@ it('starts two seats the map leaves unrelated at peace, so their soldiers stand'
   });
   const entities = scriptEntities({ buildings: [], humans: [soldier(0, 4), soldier(1, 6)], animals: [] });
   const rows = { ...IR, jobs: [{ typeId: JOB_SOLDIER_SWORD, id: 'soldier_sword', name: 'soldier_sword' }] };
-  const { snapshot } = buildEditorWorld({ map, script, entities, ir: rows, content: null });
+  const { snapshot } = buildEditorWorld({ map, script, entities, ir: rows, content: null }).world;
   expect(entitiesWith(snapshot, 'Settler')).toHaveLength(2);
   expect(entitiesWith(snapshot, 'Engagement')).toHaveLength(0);
 });

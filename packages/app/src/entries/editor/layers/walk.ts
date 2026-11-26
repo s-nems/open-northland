@@ -111,7 +111,7 @@ export interface WalkLayer {
 export function createWalkLayer(
   cells: CellGrid,
   elevation: ElevationField,
-  hexes: NodeFactsAnswer,
+  hexesNow: () => NodeFactsAnswer,
 ): WalkLayer {
   const wash = new Container();
   let mesh: Mesh | null = null;
@@ -128,7 +128,7 @@ export function createWalkLayer(
     marks,
     drawWash(range) {
       const box = turnedBox(range);
-      const texture = washTexture(range, box, hexes);
+      const texture = washTexture(range, box, hexesNow());
       const geometry = latticeGeometry(cellsOfNodes(range, cells), cells, elevation, (col, row, uvs, at) => {
         const [hx, hy] = cellNode(col, row);
         writeTurnedUv(hx, hy, box, uvs, at);
@@ -145,6 +145,7 @@ export function createWalkLayer(
       previous.texture.destroy(true);
     },
     drawMarks(range) {
+      const hexes = hexesNow();
       slashes.shape.clear();
       crosses.shape.clear();
       for (let hy = range.y0; hy <= range.y1; hy++) {

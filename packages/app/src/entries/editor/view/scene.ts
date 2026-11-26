@@ -1,250 +1,272 @@
-import type { ContentSet, TerrainMapFile } from '@open-northland/data';
-import type { DecodedTerrain, LoweredScript, ScriptDocument } from '@open-northland/data/map-format';
-import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
+import type { ContentSet } from '@open-northland/data';
 import {
-  type ElevationField,
-  type SceneTerrain,
-  type TerrainTextureSet,
-  terrainMapToScene,
-  type WorldRenderer,
-} from '@open-northland/render';
-import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+  type LoweredScript,
+  MAP_DOCUMENT_SUFFIXES,
+  MAP_DOCUMENTS,
+  type MapContentNames,
+  type MapFiles,
+  validateMap,
+} from '@open-northland/data/map-format';
+import { decodedTerrainOf, type MapModel, openMapModel } from '@open-northland/editor/model';
+import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-northland/render';
 import type { Application } from 'pixi.js';
-import { loadGuiStrings, uiStringLookup } from '../../../content/gui/gfx.js';
-import { loadIr } from '../../../content/ir/load.js';
+import { loadGuiStrings, type UiString, uiStringLookup } from '../../../content/gui/gfx.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
 import {
   groundMaterials,
-  loadScriptDocument,
-  loadTerrainMap,
   lowerMapScript,
-  lowerMapTerrain,
   MapScriptUnreadable,
+  mapGroundTable,
 } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
-import { mapFetch } from '../../../content/map-source/index.js';
-import type { LoadedMapObjects } from '../../../content/object-gfx/objects.js';
+import { mapFetch, mapFilePath } from '../../../content/map-source/index.js';
 import { diag } from '../../../diag/index.js';
 import { playerColour } from '../../../game/map/roster.js';
 import { sandboxContent, sandboxGoods } from '../../../game/sandbox/index.js';
 import { worldTribes } from '../../../game/world-tribes.js';
 import { localeParam } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
-import type { SessionHost } from '../../../session/index.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
 import type { BootProgress } from '../../../view/boot/progress.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
-import { drawMapLandscape } from '../../../view/map-objects/landscape.js';
-import { bindStaticLayer } from '../../../view/map-objects/static-layer.js';
-import { tintParam, weatherParam } from '../../../view/params.js';
-import { nodeBounds } from '../../../view/picking.js';
+import { drawGroundWaves, mapObjectLoader } from '../../../view/map-objects/landscape.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
   haltOnMissingContent,
   loadLocalizedRealContentOrHalt,
 } from '../../../view/runtime/world-bootstrap.js';
-import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../../view/runtime/world-sheet.js';
-import { mountScriptTints, type ScriptTints, worldCanShowNight } from '../../../view/script/tints.js';
+import { loadWorldSpriteSheet, worldBodySheet } from '../../../view/runtime/world-sheet.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
-import { createWeatherFeed } from '../../../view/weather-feed.js';
+import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
+import { createGroundScene, type GroundScene } from './ground.js';
+import { type GroundColours, loadGroundColours } from './ground-colours.js';
 import type { HexNamesDeps } from './hex-names.js';
+import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
-import { buildEditorWorldOffThread } from './world/index.js';
+import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
+import type { EditorWorldRequest } from './world/rebuild.js';
 
-/** The documents the view draws: the terrain, and the script for the map's seats, units and weather
- *  areas. */
-export interface MapDocuments {
-  readonly terrain: DecodedTerrain;
-  readonly script: ScriptDocument | null;
-}
-
-/** The map drawn into a renderer, with what the view's input reads beside it. */
+/** The map drawn into a renderer from its model, with what the view's input and the bridge read. */
 export interface MapScene {
   readonly renderer: WorldRenderer;
-  readonly terrainGrid: SceneTerrain;
-  /** The renderer's height field, which lifted the objects and reads the cursor's node, and which a
+  /** The scene lanes the renderer draws, which follow the model. */
+  readonly ground: GroundScene;
+  /** The renderer's height field, which lifts the objects and reads the cursor's node, and which a
    *  terrain edit raises. */
   readonly elevation: ElevationField;
-  /** The authored units, as the editor's world placed them. */
-  readonly world: WorldSnapshot;
-  /** The map's tints on the ground and the scene light they give, held until the view ends. */
-  readonly tints: ScriptTints;
-  /** Whether the scene light can fall to a night, whose programs then link behind the loading card. */
-  readonly canShowNight: () => Promise<boolean>;
-  /** The ground's pages, which the view's own pictures of the ground read their colours from. */
-  readonly textures: TerrainTextureSet;
-  /** The editor world's facts of every node. */
-  readonly hexes: NodeFactsAnswer;
-  /** What the hex line names things and the ground by, but its words. */
-  readonly hexNaming: Omit<HexNamesDeps, 'words'>;
+  readonly landscape: DrawnLandscape;
+  /** The editor world on the renderer, and the worker that builds it again. */
+  readonly world: DrawnWorld;
+  readonly worldHost: EditorWorldHost;
+  /** The ground's colours from the map's own pages; null under a presentation pack's ground. */
+  readonly colours: GroundColours | null;
+  /** What the hex line names the things of a world and the ground by, but its words. */
+  readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words'>;
+  readonly content: ContentSet;
+  readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
 }
 
-/** Null for a script that was not read: the loader has warned of one the game cannot read, and a
- *  failed fetch is warned of here. The map then draws without its script. */
-function withoutScript(err: unknown): null {
-  if (!(err instanceof MapScriptUnreadable))
-    diag.warn('content', `the map's script was not loaded (${String(err)})`);
-  return null;
+/**
+ * The model of map `mapId` as its store serves it, an installed catalogue map's from its own store:
+ * the documents that pass the format's shape stage, so a map the game refuses to play still opens.
+ * Null when the map is not there or its documents are not a map's. The format's reader bounds every
+ * size the documents name, so a hostile file is refused and never allocated by.
+ */
+export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModel | null> {
+  const fetchFile = await mapFetch(mapId);
+  const texts = await Promise.all(
+    MAP_DOCUMENTS.map(async (kind) => {
+      const response = await fetchFile(mapFilePath(mapId, MAP_DOCUMENT_SUFFIXES[kind]));
+      return [kind, response.ok ? await response.text() : undefined] as const;
+    }),
+  );
+  // The view opens the main map; a sub-map's documents are not read with it.
+  const files: MapFiles = {
+    copy: 'whole',
+    documents: Object.fromEntries(texts),
+    subMaps: new Map(),
+    assets: null,
+  };
+  const read = validateMap(files, content);
+  if (read.map === null) {
+    diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage });
+    return null;
+  }
+  return openMapModel(read.map);
 }
 
-/** The map's documents as a match loads them, an installed catalogue map's from its own store; null
- *  when the map is not there or does not parse. */
-export async function loadMapDocuments(mapId: string): Promise<MapDocuments | null> {
-  const files = await mapFetch(mapId);
-  const [terrain, script] = await Promise.all([
-    loadTerrainMap(mapId, files),
-    loadScriptDocument(mapId, files).catch(withoutScript),
-  ]);
-  return terrain === null ? null : { terrain, script };
+/** The script as the world build reads it, null for one the content cannot lower: the loader has
+ *  warned, and the map draws without its script. */
+function loweredScript(model: MapModel, ir: ContentIr): LoweredScript | null {
+  try {
+    return lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
+  } catch (err) {
+    if (!(err instanceof MapScriptUnreadable)) throw err;
+    return null;
+  }
+}
+
+/** The world of the model's documents as they stand, built off the main thread; `onLater` takes every
+ *  world after the first. */
+function startWorld(
+  model: MapModel,
+  ir: ContentIr,
+  content: ContentSet | null,
+  onLater: (world: EditorWorld, request: EditorWorldRequest) => void,
+): {
+  readonly host: EditorWorldHost;
+  readonly first: Promise<{ world: EditorWorld; request: EditorWorldRequest }>;
+} {
+  let settled = false;
+  let resolve: (first: { world: EditorWorld; request: EditorWorldRequest }) => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
+  const first = new Promise<{ world: EditorWorld; request: EditorWorldRequest }>((onWorld, onError) => {
+    resolve = onWorld;
+    reject = onError;
+  });
+  // A boot that halts before it awaits the world must not report the world's failure as unhandled.
+  first.catch(() => undefined);
+  const host = createEditorWorldHost({
+    ir,
+    content,
+    read(withTerrain) {
+      const lowered = loweredScript(model, ir);
+      return {
+        terrain: withTerrain ? decodedTerrainOf(model.main.terrain) : null,
+        script: lowered?.script ?? null,
+        entities: lowered?.entities ?? null,
+      };
+    },
+    onWorld(world, request) {
+      if (settled) onLater(world, request);
+      else resolve({ world, request });
+      settled = true;
+    },
+    onFailure(error) {
+      // The documents as they stand build no world: the view keeps the one it draws.
+      if (settled) diag.warn('content', `the editor world was not built (${error.message})`);
+      else reject(error);
+      settled = true;
+    },
+  });
+  host.request('terrain');
+  return { host, first };
 }
 
 /**
- * Draw the map as a match's boot does, from the same loaders and through the presentation pack: the
- * ground with the map's tints, every landscape object a static quad, and the units of the editor's
- * world, which its worker builds while the art loads. Null when missing or stale content halted the
- * boot with the game's notice.
+ * Draw the model's main map as a match's boot draws it, through the same loaders and the presentation
+ * pack: the ground with the map's tints, every landscape object a static quad, and the units of the
+ * editor's world, which its worker builds while the art loads. Null when missing or stale content
+ * halted the boot with the game's notice.
  */
 export async function buildMapScene(
   app: Application,
   params: URLSearchParams,
-  { terrain: decoded, script: document }: MapDocuments,
+  model: MapModel,
+  ir: ContentIr,
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
   await boot.begin('content');
-  const [ir, realContent] = await Promise.all([loadIr(), loadLocalizedRealContentOrHalt(params)]);
+  const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
-  if (ir === null) {
-    haltOnMissingContent(new Error('the editor world needs content/ir.json'));
-    return null;
-  }
   const content = realContent?.content ?? null;
-  const map = lowerMapTerrain(decoded, ir);
-  let lowered: LoweredScript | null = null;
-  try {
-    lowered = document === null ? null : lowerMapScript(document, ir);
-  } catch (err) {
-    if (!(err instanceof MapScriptUnreadable)) throw err;
-  }
-  const script = lowered?.script ?? null;
-  const entities = lowered?.entities;
-  const build = buildEditorWorldOffThread({ map, script, entities: entities ?? null, ir, content });
+  const terrain = model.main.terrain;
+  let drawn: DrawnWorld | null = null;
+  const { host, first } = startWorld(model, ir, content, (world, request) => drawn?.show(world, request));
+  let built = false;
   try {
     await boot.begin('sprites');
+    const opened = loweredScript(model, ir);
     const goods = content?.goods ?? sandboxGoods();
-    const tribes = worldTribes(script === null ? null : { players: script.players }, entities, ir);
-    const sheet = await loadWorldSpriteSheet(pack, ir, goods, params, tribes);
+    const tribes = worldTribes(opened?.script ?? null, opened?.entities, ir);
+    const bodies = worldBodySheet(
+      await loadWorldSpriteSheet(pack, ir, goods, params, tribes),
+      pack,
+      terrain,
+      ir,
+    );
     await boot.begin('terrain');
-    let terrain: TerrainTextureSet;
+    let textures: TerrainTextureSet;
     try {
-      terrain = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
+      textures = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
     } catch (err) {
       if (!(err instanceof MissingTerrainError)) throw err;
       haltOnMissingContent(err);
       return null;
     }
     await boot.begin('world');
-    const [world, strings] = await Promise.all([build.world, loadGuiStrings(localeParam(params))]);
-    const renderer = await createWorldRenderer(
-      app,
-      params,
-      withAuthoredBuildingBodies(sheet, pack, map, entities, ir, world.snapshot),
-      (player) => playerColour(script, player),
+    const [{ world, request }, strings] = await Promise.all([first, loadGuiStrings(localeParam(params))]);
+    const scriptNow = () => (drawn === null ? request.script : drawn.shown().script);
+    const renderer = await createWorldRenderer(app, params, bodies.sheet, (player) =>
+      playerColour(scriptNow(), player),
     );
-    const terrainGrid = terrainMapToScene(map);
-    renderer.setTerrain(terrainGrid, terrain);
+    const ground = createGroundScene(terrain, mapGroundTable(ir));
+    renderer.setTerrain(ground.drawn, textures);
     const elevation = renderer.elevationField();
     const settings = readStoredSettings();
     renderer.setDetailMode(detailModeOf(settings.distantDetail));
     renderer.setWeatherEnabled(settings.weather);
     renderer.setWeatherSeed(EDITOR_WORLD_SEED);
-    // The map's own weather areas, as the match lays them at load; no script runs to write more.
-    createWeatherFeed(map, (field) => renderer.setWeatherField(field), weatherParam(params)).writeAll(
-      script?.weather ?? [],
-    );
-    const light = startLight(world);
-    const lightOptions = {
-      pinnedIndex: tintParam(params),
-      dayNight: DEFAULT_DAY_NIGHT_MODE,
-      dayNightShown: settings.dayNight,
-    };
-    const tints = await mountScriptTints(light, renderer, {
-      ...lightOptions,
-      weatherShown: settings.weather,
-      tick: world.snapshot.tick,
-    });
+    // The feet of buildings and walls take the ground's colours, as in a match.
+    const colours =
+      pack === null
+        ? await loadGroundColours(terrain.width, terrain.height, ground.drawn.ground, textures)
+        : null;
+    if (colours !== null) renderer.setGroundColours(colours.cells, terrain.width, terrain.height);
     await boot.begin('objects');
-    const { staticObjects } = await drawMapLandscape(app, renderer, map, entities, ir, elevation, pack);
-    if (staticObjects !== undefined) {
-      const buildings = world.sandboxBuildings ?? content?.buildings ?? [];
-      bindWorldToStaticLayer(renderer, staticObjects, world, buildings, map);
+    const landscape = createDrawnLandscape(
+      terrain,
+      renderer,
+      mapObjectLoader(app, renderer, ir, elevation, pack),
+    );
+    try {
+      const objects = await landscape.load();
+      await drawGroundWaves(renderer, objects, ir, elevation).catch((err: unknown) => {
+        diag.warn('content', `shore waves unavailable: ${String(err)}`);
+      });
+    } catch (err) {
+      diag.warn('content', `map objects unavailable, bare ground fallback: ${String(err)}`);
     }
+    drawn = createDrawnWorld(
+      { renderer, terrain, elevation, landscape, bodies, ir, content, pack, params },
+      world,
+      request,
+    );
     const materials = groundMaterials(ir);
+    const naming = content ?? sandboxContent();
+    const uiString = uiStringLookup(strings);
+    built = true;
     return {
       renderer,
-      terrainGrid,
+      ground,
       elevation,
-      world: world.snapshot,
-      tints,
-      textures: terrain,
-      hexes: world.hexes,
-      hexNaming: {
-        world: world.snapshot,
-        resourceGoods: world.resourceGoods,
-        content: content ?? sandboxContent(),
-        uiString: uiStringLookup(strings),
-        script,
+      landscape,
+      world: drawn,
+      worldHost: host,
+      colours,
+      content: naming,
+      uiString,
+      hexNaming: (shown) => ({
+        world: shown.world.snapshot,
+        resourceGoods: shown.world.resourceGoods,
+        content: naming,
+        uiString,
+        script: shown.script,
         ground:
           materials === null
             ? null
-            : { patterns: { ...map.ground, width: map.width, height: map.height }, materials },
-      },
-      ownerColour: (player) => teamSwatch(playerColour(script, player)),
-      // The world never runs its script, so only the tint it starts with can bring a night.
-      canShowNight: () => worldCanShowNight({ ...light, missions: undefined }, lightOptions),
+            : {
+                patterns: { ...ground.drawn.ground, width: terrain.width, height: terrain.height },
+                materials,
+              },
+      }),
+      ownerColour: (player) => teamSwatch(playerColour(scriptNow(), player)),
     };
   } finally {
-    // The worker has ended already once it posted the world.
-    build.dispose();
+    if (!built) host.dispose();
   }
-}
-
-/** The world's light as a match's host answers it at the start: the map's tints and the script's
- *  whole-map tint writes, with no siege to bring an attack night. */
-function startLight(world: EditorWorld): Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'> {
-  return {
-    missions: world.missions,
-    landscapeEdits: async () => world.landscapeEdits,
-    mapEscalation: () => null,
-  };
-}
-
-/**
- * The static layer as a match binds it at the start: the resource nodes and bushes stay its quads until
- * worked, the world's fields, chests, goods and walls draw as its entities, and the scenery under its
- * buildings and walls leaves. The world never steps, so the
- * binding has no later change to hear.
- */
-function bindWorldToStaticLayer(
-  renderer: WorldRenderer,
-  staticObjects: LoadedMapObjects,
-  world: EditorWorld,
-  buildings: ContentSet['buildings'],
-  map: TerrainMapFile,
-): void {
-  bindStaticLayer(
-    renderer,
-    { placements: map.objects.placements, byPlacement: staticObjects.byPlacement, roads: map.roads },
-    {
-      kind: 'fresh',
-      placementByEntity: world.harvestablePlacements,
-      pooledPlacements: world.pooledPlacements,
-    },
-    { buildings },
-    () => world.snapshot,
-    nodeBounds(map).width,
-    renderer.fogSight,
-  );
 }

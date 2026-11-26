@@ -1,16 +1,19 @@
-import type { TerrainMapFile } from '@open-northland/data';
+import { HumanPalettes, type TerrainMapFile } from '@open-northland/data';
 import {
   type BriefingDocument,
   type DecodedTerrain,
   decodeTerrain,
+  type GroundTable,
   groundTable,
   groundView,
   type LoweredScript,
   lowerScript,
   lowerTerrain,
   MAP_DOCUMENT_SUFFIXES,
+  type MapContentNames,
   type MaterialTable,
   type MetaDocument,
+  mapContentNames,
   materialTable,
   placedDocument,
   placedTextDocument,
@@ -44,13 +47,39 @@ export function decodeTerrainDocument(raw: unknown): DecodedTerrain {
   return decodeTerrain(TerrainDocument.parse(raw));
 }
 
+/** The content's ground rows as a map's computed lanes read them. */
+export function mapGroundTable(ir: ContentIr): GroundTable {
+  return groundTable({ patterns: ir.gfxPatterns ?? [], triangleTypes: ir.trianglePatternTypes ?? [] });
+}
+
+/** The names of the served content, which a map's documents are checked against, or null for an IR
+ *  without the pattern rows; any other lane the IR lacks names nothing. */
+export function mapContentNamesOf(ir: ContentIr): MapContentNames | null {
+  const { gfxPatterns, gfxPatternPointTypes, trianglePatternTypes } = ir;
+  if (gfxPatterns === undefined || gfxPatternPointTypes === undefined || trianglePatternTypes === undefined)
+    return null;
+  const palettes = HumanPalettes.safeParse(ir.humanPalettes);
+  return mapContentNames({
+    tribes: ir.tribes ?? [],
+    animals: ir.animals ?? [],
+    jobs: ir.jobs ?? [],
+    goods: ir.goods ?? [],
+    vehicles: ir.vehicles ?? [],
+    buildings: ir.buildings ?? [],
+    jobExperience: ir.jobExperience ?? [],
+    humanPalettes: palettes.success ? palettes.data : { recipes: [] },
+    buildingBobs: ir.buildingBobs ?? [],
+    landscapeGfx: ir.landscapeGfx ?? [],
+    gfxPatternTransitions: ir.gfxPatternTransitions ?? [],
+    gfxPatterns,
+    gfxPatternPointTypes,
+    trianglePatternTypes,
+  });
+}
+
 /** The game's terrain of a decoded map: its computed lanes over the content's ground rows. */
 export function lowerMapTerrain(terrain: DecodedTerrain, ir: ContentIr): TerrainMapFile {
-  const grounds = groundTable({
-    patterns: ir.gfxPatterns ?? [],
-    triangleTypes: ir.trianglePatternTypes ?? [],
-  });
-  return lowerTerrain(terrain, grounds);
+  return lowerTerrain(terrain, mapGroundTable(ir));
 }
 
 /** The content's ground materials, or null for an IR without the pattern rows. */
