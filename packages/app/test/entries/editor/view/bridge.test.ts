@@ -44,6 +44,7 @@ function bridged() {
       setBare: () => undefined,
       settled: () => Promise.resolve(),
     },
+    waves: { groundChanged: (lifted) => told.push(`waves ${box(lifted)}`) },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve() },
     onGroundDrawn: () => told.push('drawn'),
@@ -96,7 +97,7 @@ describe('the bridge from the map model to the view', () => {
     told.length = 0;
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world', 'colours settled', 'finish', 'settled']);
+    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled', 'finish', 'settled']);
     told.length = 0;
     bridge.settle();
     await bridge.idle();
@@ -141,10 +142,10 @@ describe('the bridge from the map model to the view', () => {
     duringColours(() => bridge.dispose());
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world', 'colours settled']);
+    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled']);
     bridge.settle();
     await bridge.idle();
-    expect(told).toEqual(['world', 'colours settled']);
+    expect(told).toEqual(['waves 4..4 x 4..4', 'world', 'colours settled']);
   });
 
   it('hears nothing once disposed', async () => {

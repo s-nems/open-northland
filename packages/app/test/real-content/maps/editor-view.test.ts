@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type MapScript, mapLobbySlots, PLACEMENT_STRIDE, type TerrainEntities } from '@open-northland/data';
+import { createHistory } from '@open-northland/editor/history';
 import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { type BrushTool, beginBrushStroke, brushFootprint } from '@open-northland/editor/terrain';
 import {
   type MapObjectSprite,
   makeBrightnessField,
@@ -20,7 +22,7 @@ import { mapObjectLoader, walkFootprintReach } from '../../../src/content/object
 import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
 import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
-import { loadMapModel } from '../../../src/entries/editor/view/scene.js';
+import { groundRulesOf, loadMapModel } from '../../../src/entries/editor/view/scene.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
 import { buildMapWorldFromInputs } from '../../../src/entries/map/world-inputs.js';
 import { mapSession } from '../../../src/game/match/session-url.js';
@@ -65,6 +67,9 @@ const SAMPLE_TIMEOUT_MS = 600_000;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 /** The side of the square of cells the synthetic stroke edits. */
 const STROKE_CELLS = 11;
+/** The brush every tool paints with, and how far apart the tools' strokes lie, in cells. */
+const BRUSH = { size: 7, shape: 'circle' } as const;
+const BRUSH_STROKES_APART = 5;
 
 interface Sample {
   readonly ir: ContentIr;
@@ -190,7 +195,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it.each(SAMPLE_MAPS)(
-    '%s: follows a unit edit, a stroke, its undo and redo and an object edit as the edited map loads',
+    '%s: follows a unit edit, a stroke, its undo and redo, the brushes and an object edit as the edited map loads',
     async (mapId) => {
       const { ir, model } = await openSample(mapId);
       const terrain = model.main.terrain;
@@ -230,6 +235,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         renderer: { updateTerrainRegion: () => {}, finishTerrainEdit: () => {} },
         ground,
         landscape,
+        waves: { groundChanged: () => {} },
         colours: null,
         world: { request: () => {}, idle: () => Promise.resolve() },
         onGroundDrawn: () => {},
@@ -238,8 +244,15 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       /** The lanes and the objects the view holds against a lowering and a load of the map as it stands. */
       const expectAsLoaded = async (): Promise<void> => {
         await bridge.idle();
-        const whole = terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir));
-        expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(whole));
+        const whole = drawnLanes(terrainMapToScene(lowerMapTerrain(decodedTerrainOf(terrain), ir)));
+        const held = drawnLanes(ground.drawn);
+        // The scene keeps the names an undo took back at the end of its dictionaries, where no lane
+        // names them.
+        expect({
+          ...held,
+          patterns: held.patterns?.slice(0, whole.patterns?.length),
+          records: held.records?.slice(0, whole.records?.length),
+        }).toEqual(whole);
         const loaded = new Set<MapObjectSprite>();
         await createDrawnLandscape(terrain, layerOf(loaded), mapObjectLoader(ir, ...fields), 0).load();
         expect(placed(drawn)).toEqual(placed(loaded));
@@ -261,6 +274,35 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       stroke?.revert();
       await expectAsLoaded();
       stroke?.apply();
+      await expectAsLoaded();
+
+      // A stroke of each brush beside the hill, overlapping its neighbours: two stamps a row apart.
+      const rules = groundRulesOf(ir);
+      const painted = rules.materials.filter((material) => material.tool === 'ground');
+      const tools: readonly BrushTool[] = [
+        { kind: 'ground', material: painted[0]?.name ?? '' },
+        {
+          kind: 'water',
+          material: rules.materials.find((material) => material.tool === 'water')?.name ?? '',
+        },
+        { kind: 'raise', strength: 3 },
+        { kind: 'ground', material: painted[painted.length - 1]?.name ?? '' },
+        { kind: 'lower', strength: 2 },
+        { kind: 'smooth', strength: 2 },
+        { kind: 'level', height: 90 },
+      ];
+      const history = createHistory();
+      const footprint = brushFootprint(BRUSH, width, height);
+      const options = { protectHandPicked: false, dryGround: painted[0]?.name ?? '' };
+      for (const [at, tool] of tools.entries()) {
+        const column = Math.min(width - 1, column0 + at * BRUSH_STROKES_APART);
+        const brush = beginBrushStroke(model, history, rules, tool, options, STEP.name);
+        brush.stamp(footprint.stamp(column, row0));
+        brush.stamp(footprint.stamp(column, row0 + 1));
+        brush.end();
+      }
+      await expectAsLoaded();
+      while (history.undo() !== null);
       await expectAsLoaded();
 
       // An object edit: the map's first object leaves its node and stands on the first free one.

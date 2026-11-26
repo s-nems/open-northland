@@ -6,6 +6,7 @@ import { diag } from '../../../diag/index.js';
 import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
+import type { DrawnWaves } from './waves.js';
 import type { EditorWorldHost } from './world/index.js';
 
 /** What the bridge draws a model's changes on. */
@@ -14,6 +15,7 @@ export interface BridgeDeps {
   readonly renderer: Pick<WorldRenderer, 'updateTerrainRegion' | 'finishTerrainEdit'>;
   readonly ground: GroundScene;
   readonly landscape: DrawnLandscape;
+  readonly waves: Pick<DrawnWaves, 'groundChanged'>;
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
@@ -27,8 +29,8 @@ export interface BridgeDeps {
  * Draws the main map's changes of a model without loading the map again. What one task changed is on
  * the renderer before the next frame: the scene lanes of each changed box, one region redraw for the
  * boxes joined, the objects standing on moved ground and the objects whose lanes changed. What only
- * an edit's end needs waits for {@link ModelBridge.settle}: the ground's colours, the tone of grounded
- * buildings, and the world, which the sim builds again from the documents as they then stand.
+ * an edit's end needs waits for {@link ModelBridge.settle}: the shore waves on moved ground, the
+ * ground's colours, the tone of grounded buildings, and the world, which the sim builds again from the documents as they then stand.
  */
 export interface ModelBridge {
   /** An edit ended: a stroke, a dialog's change, an undo or a redo. */
@@ -49,7 +51,7 @@ function joinedNodes(a: NodeBox | null, b: NodeBox): NodeBox {
 }
 
 export function bindModelToView(deps: BridgeDeps): ModelBridge {
-  const { model, renderer, ground, landscape, colours, world } = deps;
+  const { model, renderer, ground, landscape, waves, colours, world } = deps;
   /** What the changes since the last flush ask of the renderer. */
   let redraw: CellBox | null = null;
   let edit: TerrainEdit = 'height';
@@ -59,6 +61,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end. */
   let groundDrawn = false;
+  /** The cells whose height changed. */
+  let lifted: CellBox | null = null;
   /** Whether the world is to be built again from the documents. */
   let stale = false;
   let settling: Promise<void> = Promise.resolve();
@@ -99,6 +103,7 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
           schedule();
         }
         if (change.lane === 'groundA' || change.lane === 'groundB') colours?.changed(change.box);
+        if (change.lane === 'elevation') lifted = joinedBox(lifted, change.box);
         if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
         if (WORLD_CELL_LANES.has(change.lane)) stale = true;
         return;
@@ -124,6 +129,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   const settle = async (): Promise<void> => {
     if (disposed) return;
     flush();
+    if (lifted !== null) waves.groundChanged(lifted);
+    lifted = null;
     const drawn = groundDrawn;
     groundDrawn = false;
     const asked = stale;

@@ -141,6 +141,7 @@ function mountMapView(
     renderer,
     ground: scene.ground,
     landscape: scene.landscape,
+    waves: scene.waves,
     colours,
     world: scene.worldHost,
     onGroundDrawn: () => shell.groundDrawn(),

@@ -1,4 +1,4 @@
-import type { ContentSet } from '@open-northland/data';
+import { type ContentSet, HALF_CELLS_PER_CELL } from '@open-northland/data';
 import {
   type Asset,
   assetRefusals,
@@ -17,6 +17,7 @@ import type { ElevationField, TerrainTextureSet, WorldRenderer } from '@open-nor
 import type { Application } from 'pixi.js';
 import { loadGuiStrings, type UiString, uiStringLookup } from '../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
+import { loadGroundWaves } from '../../../content/map/ground-waves.js';
 import {
   groundMaterials,
   lowerMapScript,
@@ -37,7 +38,7 @@ import { presentationPack } from '../../../presentation/pack.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
 import type { BootProgress } from '../../../view/boot/progress.js';
 import { detailModeOf } from '../../../view/graphics/enhancements.js';
-import { drawGroundWaves, landscapeObjectLoader } from '../../../view/map-objects/landscape.js';
+import { landscapeObjectLoader } from '../../../view/map-objects/landscape.js';
 import {
   CONTENT_HALTED,
   createWorldRenderer,
@@ -52,6 +53,7 @@ import { type GroundColours, loadGroundColours } from './ground-colours.js';
 import { loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
 import { createDrawnLandscape, type DrawnLandscape } from './landscape.js';
+import { createDrawnWaves, type DrawnWaves } from './waves.js';
 import { EDITOR_WORLD_SEED, type EditorWorld } from './world/build.js';
 import { createEditorWorldHost, type EditorWorldHost } from './world/index.js';
 import type { EditorWorldRequest } from './world/rebuild.js';
@@ -66,6 +68,8 @@ export interface MapScene {
    *  terrain edit raises. */
   readonly elevation: ElevationField;
   readonly landscape: DrawnLandscape;
+  /** The shore waves, which follow the heights. */
+  readonly waves: DrawnWaves;
   /** The editor world on the renderer, and the worker that builds it again. */
   readonly world: DrawnWorld;
   readonly worldHost: EditorWorldHost;
@@ -147,7 +151,7 @@ async function storedAsset(
 }
 
 /** The rules the ground tools bake by, from the content's pattern rows. */
-function groundRulesOf(ir: ContentIr): GroundRules {
+export function groundRulesOf(ir: ContentIr): GroundRules {
   const view = groundView({
     gfxPatterns: ir.gfxPatterns ?? [],
     gfxPatternPointTypes: ir.gfxPatternPointTypes ?? [],
@@ -295,9 +299,15 @@ export async function buildMapScene(
       landscapeObjectLoader(app, renderer, ir, elevation, pack),
       walkFootprintReach(ir),
     );
+    const waves = createDrawnWaves(
+      renderer,
+      (objects) => loadGroundWaves(objects, ir, elevation),
+      elevation,
+      terrain.width * HALF_CELLS_PER_CELL,
+    );
     try {
       const objects = await landscape.load();
-      await drawGroundWaves(renderer, objects, ir, elevation).catch((err: unknown) => {
+      await waves.load(objects).catch((err: unknown) => {
         diag.warn('content', `shore waves unavailable: ${String(err)}`);
       });
     } catch (err) {
@@ -317,6 +327,7 @@ export async function buildMapScene(
       ground,
       elevation,
       landscape,
+      waves,
       world: drawn,
       worldHost: host,
       colours,
