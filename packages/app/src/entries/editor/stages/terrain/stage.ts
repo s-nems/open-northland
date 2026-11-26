@@ -138,7 +138,6 @@ export interface TerrainStage {
 
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
-const ESCAPE_KEY = 'Escape';
 const ENTER_KEY = 'Enter';
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
@@ -343,7 +342,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     history,
     rules,
     pictures: createCellPictures(deps.groundArt),
-    map: { outline: (view) => map.cells(view) },
+    map: {
+      canvas: map.canvas,
+      cellAt: (x, y) => map.cellAt(x, y),
+      active: () => open && options.tool === 'fix' && !map.armed() && !deps.busy(),
+      outline: (view) => map.cells(view),
+    },
     say: (text) => say(text),
     quiet,
     leave: () => tools.focus(options.tool),
@@ -619,48 +623,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   keepKeyboardOnPanel(map.canvas, root, () => open && !map.armed() && !deps.busy(), lifetime.signal);
 
-  // „Popraw pole” outlines the cell a click would choose, read under the pointer, and the right button
-  // lets go of the chosen one.
-  const fixing = (): boolean => open && options.tool === 'fix' && !map.armed() && !deps.busy();
-  let pointer: { readonly x: number; readonly y: number } | null = null;
-  const hoverCell = (): void =>
-    fix.hover(fixing() && pointer !== null ? map.cellAt(pointer.x, pointer.y) : null);
-  map.canvas.addEventListener(
-    'pointermove',
-    (event) => {
-      pointer = { x: event.clientX, y: event.clientY };
-      hoverCell();
-    },
-    { signal: lifetime.signal },
-  );
-  map.canvas.addEventListener(
-    'pointerleave',
-    () => {
-      pointer = null;
-      hoverCell();
-    },
-    { signal: lifetime.signal },
-  );
-  map.canvas.addEventListener(
-    'contextmenu',
-    (event) => {
-      if (!fixing() || fix.chosen === null || stroking) return;
-      event.preventDefault();
-      fix.choose(null);
-    },
-    { signal: lifetime.signal },
-  );
-
   window.addEventListener(
     'keydown',
     (event) => {
       if (!open || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
-      if (event.key === ESCAPE_KEY && fixing() && fix.chosen !== null && !stroking) {
-        event.preventDefault();
-        fix.choose(null);
-        return;
-      }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
       if ((smaller || larger) && options.tool !== 'weather' && options.tool !== 'fix') {
@@ -694,7 +661,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       hovered = node;
       drawOutline();
       // The camera moved the map under a still pointer.
-      hoverCell();
+      fix.follow();
       if (node === null || !open || options.tool !== 'tint') return;
       const at = vertexOf(node);
       sampleOn(
@@ -704,7 +671,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     },
     armedChanged() {
       drawOutline();
-      hoverCell();
+      fix.follow();
     },
     travelled() {
       weather.travelled();

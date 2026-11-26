@@ -726,7 +726,7 @@ describe('the Terrain stage', () => {
 
     it('chooses a cell, writes a variant as one step and lets the cell go with Esc', async () => {
       const opened = await stage();
-      const { view, terrain, history, key, click, seen, chosenTool, stepName } = opened;
+      const { view, terrain, history, key, click, pointer, seen, chosenTool, stepName } = opened;
       key('h');
       expect(chosenTool()).toBe('fix');
       expect(seen.mouse?.left).toBe('wybiera pole');
@@ -760,6 +760,10 @@ describe('the Terrain stage', () => {
       key('Escape');
       expect(seen.cells?.chosen).toBeNull();
       expect(stateOf(view)).toBe('Kliknij pole na mapie, a potem wybierz dla niego styk podłoży albo cień.');
+      click(9, 8);
+      // The right button lets the cell go as Esc does.
+      pointer('contextmenu', 9, 8, { buttons: 2 });
+      expect(seen.cells?.chosen).toBeNull();
       click(9, 8);
       key('b');
       // A tool put down draws nothing.
