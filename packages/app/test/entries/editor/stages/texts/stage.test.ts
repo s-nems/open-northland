@@ -119,6 +119,34 @@ describe('the Texts stage', () => {
     expect(chip()?.textContent).toBe('English9brakuje');
   });
 
+  it('counts every paragraph of a converted page a language lacks, and says so under „Tylko brakujące” with the way there', async () => {
+    const { model } = await open();
+    const strings = model.main.strings;
+    const all = Object.fromEntries(
+      Object.entries(strings.texts).map(([id, words]) => [
+        id,
+        'pol' in words ? { ...words, ger: 'x' } : words,
+      ]),
+    );
+    model.setDocument(null, 'strings', { ...strings, texts: all }, ['texts']);
+    click(tabNamed('Mapa'));
+    const german = () =>
+      [...document.querySelectorAll<HTMLElement>('.editor-texts__lang-main')].find((each) =>
+        each.textContent?.startsWith('Deutsch'),
+      );
+    // The converted page holds Polish and English: its one paragraph is missing in German.
+    const before = Number(/\d+/.exec(german()?.textContent ?? '')?.[0]);
+    click(tabNamed('Teksty reguł'));
+    click(german() as Element);
+    expect(document.querySelector('.editor-texts__pagesline')?.textContent).toContain(
+      '1 akapit odpraw czeka na tłumaczenie po niemiecku.',
+    );
+    click(buttonNamed('Pokaż pierwszy'));
+    expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
+    click(buttonNamed('Zacznij tłumaczenie z układu: Polski'));
+    expect(Number(/\d+/.exec(german()?.textContent ?? '')?.[0])).toBe(before);
+  });
+
   it('walks the language chips with the arrows as one tab stop, and removes one with Delete', async () => {
     const { model } = await open();
     const strings = model.main.strings;

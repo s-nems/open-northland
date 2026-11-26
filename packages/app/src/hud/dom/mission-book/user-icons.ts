@@ -23,6 +23,18 @@ const HUMAN_VIEW_RAISE = 25;
 /** The card's fill, RGB (196, 192, 159). */
 const FIGURE_CARD_FILL = 0xc4c09f;
 
+/** What a user icon shows, by what its numbers name: the map around a node, the map around the first
+ *  human stamped with a mission id, or that human alone; null for a kind the book draws nothing for. */
+export type UserIconSubject =
+  | { readonly kind: 'node'; readonly hx: number; readonly hy: number }
+  | { readonly kind: 'human' | 'figure'; readonly id: number };
+
+export function userIconSubject([kind, a, b]: HypertextUserIcon): UserIconSubject | null {
+  if (kind === ICON_MAP_AT_NODE) return { kind: 'node', hx: a, hy: b };
+  if (kind === ICON_MAP_AT_HUMAN) return { kind: 'human', id: a };
+  return kind === ICON_FIGURE ? { kind: 'figure', id: a } : null;
+}
+
 /** One icon's box on the page (design px) and the world view drawn into it. */
 export interface UserIconBox {
   readonly w: number;

@@ -14,6 +14,7 @@ const LOSSES: readonly (keyof ConvertedLosses)[] = [
   'pictures',
   'recordings',
   'headings',
+  'titleLines',
   'coloured',
   'centred',
   'justified',

@@ -155,9 +155,15 @@
   max-width: 900px;
 }
 .on-hud .editor-pages__head {
+  /* The page's name and „Podgląd obok” stay in reach while a long form scrolls under them. */
+  position: sticky;
+  top: -12px;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 0;
+  background: var(--deep);
 }
 .on-hud .editor-pages__namenote {
   margin: 2px 0 8px 30px;
@@ -204,6 +210,7 @@
 }
 .on-hud .editor-pages__converted {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 8px;
   margin-bottom: 6px;
@@ -305,10 +312,32 @@
 .on-hud .editor-pages__paragraphs .editor-pages__paragraph {
   grid-template-columns: repeat(auto-fill, minmax(max(240px, 50% - 6px), 1fr));
 }
-/* A paragraph's field is as tall as its text. */
+/* A paragraph's field is as tall as its text, and breaks a word longer than itself, so the form
+   keeps its width. */
 .on-hud .editor-pages__paragraph .editor-texts__field {
   field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   resize: vertical;
+}
+.on-hud .editor-pages__paragraph .editor-texts__pairfield {
+  min-width: 0;
+}
+/* The side of a language that holds no such paragraph. */
+.on-hud .editor-pages__paragraph .editor-texts__gap {
+  align-self: center;
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--wood-lo);
+}
+.on-hud .editor-texts__gap[hidden] {
+  display: none;
+}
+.on-hud .editor-pages__absentafter {
+  flex-basis: 100%;
+  color: var(--text);
+  font-size: 12.5px;
 }
 .on-hud .editor-pages__between {
   display: flex;

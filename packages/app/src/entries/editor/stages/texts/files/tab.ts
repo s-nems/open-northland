@@ -12,6 +12,7 @@ import {
   write,
 } from '../../../../../hud/dom/parts/dom.js';
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
+import { createFlash } from '../../../shell/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
@@ -233,15 +234,18 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   function nameCell(glyph: string, name: string, second: string | null = null): HTMLTableCellElement {
     const node = element('td', '');
     const label = element('span', 'editor-files__name', glyph);
+    // The name and, under it, the name the file came under: beside the glyph and the thumbnail.
+    const names = element('span', 'editor-files__names');
     const bold = element('b', 'editor-maptext');
     write(bold, name);
-    label.append(bold);
-    node.append(label);
+    names.append(bold);
     if (second !== null) {
       const line = element('small', 'editor-files__uploaded');
       write(line, second);
-      node.append(line);
+      names.append(line);
     }
+    label.append(names);
+    node.append(label);
     return node;
   }
 
@@ -341,6 +345,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   }
 
   const fileRows = () => [...body.querySelectorAll<HTMLTableRowElement>('tr[data-asset]')];
+  const flash = createFlash();
   /** The pending rows already shown, so a new one is scrolled into view once. */
   const shownPending = new Set<number>();
 
@@ -461,8 +466,10 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     },
     focusRow(id) {
       const row = body.querySelector<HTMLTableRowElement>(`tr[data-asset="${id}"]`);
-      row?.scrollIntoView({ block: 'nearest' });
+      // Whole in view, clear of the list's edges, and outlined for a moment.
+      row?.scrollIntoView({ block: 'center' });
       row?.focus();
+      flash.show(row);
     },
     focusRowAt(index) {
       const rows = fileRows();
@@ -471,7 +478,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     focusAdd: () => add.focus(),
     focusRefusal(row) {
       const note = row === null ? error.node : body.querySelector(`tr[data-refused="${row}"]`);
-      note?.scrollIntoView({ block: 'nearest' });
+      // In the middle of the list, clear of the toast at the window's foot.
+      note?.scrollIntoView({ block: 'center' });
       note?.querySelector('button')?.focus();
     },
   };

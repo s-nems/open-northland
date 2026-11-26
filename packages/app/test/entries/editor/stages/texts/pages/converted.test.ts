@@ -143,7 +143,13 @@ describe('a converted page as its form shows it', () => {
       { kind: 'picture', asset: SECOND, at: 1, of: 2 },
       { kind: 'picture', asset: FIRST, at: 2, of: 2 },
       { kind: 'picture', asset: SECOND, at: 1, of: 2 },
-      { kind: 'view', count: 2 },
+      {
+        kind: 'view',
+        icons: [
+          [1, 4, 4, 0],
+          [0, 7, 0, 0],
+        ],
+      },
       { kind: 'voice', language: 'pol', clip: 3 },
       { kind: 'move', target: { kind: 'group', group: 'human', id: 7 } },
     ]);
@@ -154,6 +160,6 @@ describe('a converted page as its form shows it', () => {
     const view = convertedView(held, 'ger', 'eng');
     expect(view.absent).toEqual(['ger']);
     expect(view.rows.map(read)).toEqual([['eng: Voyage'], ['eng: We sail.']]);
-    expect(convertedView(held, 'ger', null)).toEqual({ rows: [], absent: ['ger'] });
+    expect(convertedView(held, 'ger', null)).toEqual({ rows: [], languages: [], absent: ['ger'] });
   });
 });

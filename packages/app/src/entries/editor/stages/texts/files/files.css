@@ -290,6 +290,10 @@
 .on-hud .editor-files__rowthumb:not([src]) {
   visibility: hidden;
 }
+.on-hud .editor-files__names {
+  display: grid;
+  min-width: 0;
+}
 .on-hud .editor-files__uploaded {
   display: block;
   color: var(--text);

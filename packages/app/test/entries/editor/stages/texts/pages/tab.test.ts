@@ -312,7 +312,7 @@ describe('the Odprawy tab', () => {
       'Akapit 1, Polski',
       'Akapit 1, English',
     ]);
-    expect(between()).toEqual(['Obraz 1 z 2', 'Obraz 2 z 2', 'Widok mapy']);
+    expect(between()).toEqual(['Obraz 1 z 2', 'Obraz 2 z 2', 'Widok mapy wokół pola x 4, y 4']);
     const before = model.main.briefing.pages[1];
     change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy na północ.');
     const after = model.main.briefing.pages[1];
@@ -345,7 +345,7 @@ describe('the Odprawy tab', () => {
     click(row('Stara strona'));
     expect(paragraphs().map((field) => field.value)).toEqual(['Voyage']);
     expect(document.querySelector('.editor-pages__absent')?.textContent).toContain(
-      'Polski: tej strony nie ma w tym języku. Gracz zobaczy ją w języku English.',
+      'Polski: tej strony nie ma w tym języku. Gracz zobaczy ją po angielsku.',
     );
     change(paragraphs()[0] as HTMLTextAreaElement, 'Journey');
     expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{ text: 'Journey' }] } });
@@ -369,6 +369,70 @@ describe('the Odprawy tab', () => {
     expect(document.querySelector('.editor-pages__absent')?.textContent).toBe('');
   });
 
+  it('keeps a paragraph one language holds alone in that language`s column, the other side saying so', async () => {
+    const { model } = await open();
+    setConverted(model, {
+      pol: [{ kind: 'text', style: 'body', text: 'Jeden.' }],
+      eng: [
+        { kind: 'text', style: 'body', text: 'One.' },
+        { kind: 'text', style: 'body', text: 'Two.' },
+      ],
+    });
+    click(row('Stara strona'));
+    const pairs = [...document.querySelectorAll('.editor-pages__paragraph')].map((pair) => ({
+      caption: pair.querySelector('.editor-texts__caption')?.textContent,
+      fields: [...pair.querySelectorAll('.editor-texts__pairfield')].map((label) =>
+        (label as HTMLElement).hidden ? null : label.querySelector('textarea')?.value,
+      ),
+      gap: pair.querySelector<HTMLElement>('.editor-texts__gap:not([hidden])')?.textContent ?? null,
+    }));
+    expect(pairs).toEqual([
+      {
+        caption: 'Akapit 1 (po polsku)',
+        fields: ['Jeden.', null],
+        gap: 'tylko po polsku: strona po angielsku nie ma tego akapitu',
+      },
+      {
+        caption: 'Akapit 1 (po angielsku)',
+        fields: [null, 'One.'],
+        gap: 'tylko po angielsku: strona po polsku nie ma tego akapitu',
+      },
+      {
+        caption: 'Akapit 2 (po angielsku)',
+        fields: [null, 'Two.'],
+        gap: 'tylko po angielsku: strona po polsku nie ma tego akapitu',
+      },
+    ]);
+    change(paragraphs()[2] as HTMLTextAreaElement, 'Second.');
+    expect(model.main.briefing.pages[1]).toMatchObject({ converted: { eng: [{}, { text: 'Second.' }] } });
+  });
+
+  it('keeps a found paragraph and its page listed after an edit takes the searched word from it', async () => {
+    const { model } = await open();
+    setConverted(model, {
+      pol: Array.from({ length: 9 }, (_, at) => ({
+        kind: 'text' as const,
+        style: 'body' as const,
+        text: at === 4 ? 'Płyniemy na pułnoc.' : `Akapit ${at}.`,
+      })),
+    });
+    const type = (selector: string, value: string) => {
+      const search = document.querySelector<HTMLInputElement>(selector);
+      if (search === null) throw new Error(`no ${selector}`);
+      search.value = value;
+      search.dispatchEvent(new Event('input'));
+    };
+    click(row('Stara strona'));
+    type('.editor-pages__search input', 'pułnoc');
+    type('.editor-pages__findfield input', 'pułnoc');
+    expect(paragraphs().map((field) => field.value)).toEqual(['Płyniemy na pułnoc.']);
+    change(paragraphs()[0] as HTMLTextAreaElement, 'Płyniemy na północ.');
+    expect(paragraphs().map((field) => field.value)).toEqual(['Płyniemy na północ.']);
+    expect(rows()).toEqual([['Stara strona', 'z przekonwertowanej mapy', 'bez reguł']]);
+    type('.editor-pages__findfield input', 'pułno');
+    expect(paragraphs()).toHaveLength(0);
+  });
+
   it('refuses an empty line inside a paragraph beside its field, until the next text it takes', async () => {
     const { model, history } = await open();
     setConverted(model);
@@ -377,7 +441,14 @@ describe('the Odprawy tab', () => {
     change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy.\n\nJutro.');
     expect(refusal()?.textContent).toContain('Akapit nie może mieć pustej linii w środku');
     expect(history.nextUndo).toBeNull();
-    expect(paragraphs()[2]?.value).toBe('Płyniemy na pułnoc.');
+    // What was typed stays for the author to mend, through a redraw too.
+    expect(paragraphs()[2]?.value).toBe('Płyniemy.\n\nJutro.');
+    click(tabNamed('Mapa'));
+    click(tabNamed('Odprawy'));
+    expect(paragraphs()[2]?.value).toBe('Płyniemy.\n\nJutro.');
+    key(paragraphs()[2] as Element, { key: 'Escape' });
+    expect([paragraphs()[2]?.value, refusal()]).toEqual(['Płyniemy na pułnoc.', null]);
+    change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy.\n\nJutro.');
     change(paragraphs()[2] as HTMLTextAreaElement, 'Płyniemy.\nJutro.');
     expect(refusal()).toBeNull();
     expect(history.nextUndo?.name.key).toBe('texts.steps.pageText');

@@ -113,7 +113,9 @@ export function createMapTab(
       kind: kindName,
       rows,
       max,
-      commit: (language, value) => events.text(which, language, value),
+      commit(language, value) {
+        events.text(which, language, value);
+      },
     });
   const name = pair('title', map.name, words.kinds.mapName, null, OFFERED_NAME_CHARS);
   const description = pair(
@@ -130,7 +132,9 @@ export function createMapTab(
     words,
     MAX_AUTHOR_CHARS,
     () => shownView?.author ?? '',
-    (value) => events.author(value),
+    (value) => {
+      events.author(value);
+    },
   );
   author.placeholder = map.authorPlaceholder;
   const authorField = element('label', 'editor-texts__single');

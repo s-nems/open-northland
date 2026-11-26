@@ -1,14 +1,15 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
 import type { BriefingDocument, GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
+import type { AssetStep } from '@open-northland/editor/assets';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
   commitTextEdit,
   dropText,
-  type EmptyParagraph,
-  emptyParagraphs,
   type MapTextEntry,
+  type MissingParagraph,
   mapTexts,
+  missingParagraphs,
   removeLanguage,
   setAuthor,
   setMusic,
@@ -62,7 +63,9 @@ import './texts.css';
 const TEXTS_TABS = ['map', 'ruleTexts', 'pages', 'files'] as const;
 /** The steps of the list of files: a file added there, removed or put in another's place. */
 const FILE_STEPS: ReadonlySet<string> = new Set(
-  (['newFile', 'removeFile', 'removeUnused', 'replaceFile'] as const).map((step) => `texts.steps.${step}`),
+  (['newFile', 'removeFile', 'removeUnused', 'replaceFile'] satisfies readonly AssetStep[]).map(
+    (step) => `texts.steps.${step}`,
+  ),
 );
 type TextsTab = (typeof TEXTS_TABS)[number];
 
@@ -201,13 +204,8 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   const bar = createLanguageBar(own, names, deps.frame, {
     pick(language, byKeyboard) {
       // A language that misses only paragraphs of converted pages: the first of them opens.
-      const [empty] = texts.missingCount(language) === 0 ? emptyIn(language) : [];
-      if (empty !== undefined) {
-        beside = language;
-        besideChosen = true;
-        tab = 'pages';
-        render();
-        pages.revealParagraph(empty.place, language, empty.block);
+      if (texts.missingCount(language) === 0 && missingIn(language).length > 0) {
+        openMissingParagraph(language);
         return;
       }
       const off = tab === 'ruleTexts' && filter === 'missing' && beside === language;
@@ -367,7 +365,17 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
   setTip(unusedButton, table.unusedTip);
   const countLine = element('p', 'editor-note editor-texts__count');
   countLine.setAttribute('aria-live', 'polite');
-  tools.append(searchField.element, missingButton, unusedButton, countLine);
+  // Under „Tylko brakujące”: the paragraphs of briefing pages the language misses, which the table
+  // of the map's texts does not hold, with the way to the first of them.
+  const pagesLine = element('p', 'editor-note editor-texts__pagesline');
+  const pagesCount = element('span', '');
+  const pagesOpen = button('editor-texts__link');
+  write(pagesOpen, table.missingPagesOpen);
+  pagesOpen.addEventListener('click', () => {
+    if (beside !== null) openMissingParagraph(beside);
+  });
+  pagesLine.append(pagesCount, pagesOpen);
+  tools.append(searchField.element, missingButton, unusedButton, countLine, pagesLine);
   const tableView = createTextTable(table, {
     describe: (row) => rowView(row, currentEntry(row), rowContext()),
     commit(row, language, value, joined) {
@@ -560,17 +568,27 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     });
   }
 
-  /** Per briefing read, the paragraphs its converted pages hold without text in each language. */
-  const empties = new WeakMap<BriefingDocument, Map<Language, readonly EmptyParagraph[]>>();
-  /** The paragraphs of converted pages that hold no text in `language`, the main map's first. */
-  function emptyIn(language: Language): { readonly place: PagePlace; readonly block: number }[] {
+  /** Per briefing read, the paragraphs of its converted pages each language misses. */
+  const missed = new WeakMap<BriefingDocument, Map<Language, readonly MissingParagraph[]>>();
+  /** The paragraphs of converted pages a reader of `language` does not read in it, the main map's first. */
+  function missingIn(language: Language): { readonly place: PagePlace; readonly block: number }[] {
     return [model.main, ...model.subMaps.values()].flatMap(({ subMap, briefing }) => {
-      const known = empties.get(briefing) ?? new Map<Language, readonly EmptyParagraph[]>();
-      empties.set(briefing, known);
-      const found = known.get(language) ?? emptyParagraphs(briefing, language);
+      const known = missed.get(briefing) ?? new Map<Language, readonly MissingParagraph[]>();
+      missed.set(briefing, known);
+      const found = known.get(language) ?? missingParagraphs(briefing, language);
       known.set(language, found);
       return found.map(({ page, block }) => ({ place: { subMap, id: page }, block }));
     });
+  }
+  /** Open the first paragraph of a converted page `language` misses, beside the required language. */
+  function openMissingParagraph(language: Language): void {
+    const [first] = missingIn(language);
+    if (first === undefined) return;
+    beside = language;
+    besideChosen = true;
+    tab = 'pages';
+    render();
+    pages.revealParagraph(first.place, language, first.block);
   }
 
   // ---------- drawing ----------
@@ -582,7 +600,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       optional: others.map((language) => ({
         language,
         // A paragraph of a converted page emptied in the language shows the player nothing.
-        missing: texts.missingCount(language) + emptyIn(language).length,
+        missing: texts.missingCount(language) + missingIn(language).length,
       })),
       pressed: tab === 'ruleTexts' && filter === 'missing' ? beside : null,
       beside,
@@ -614,7 +632,18 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     bar.show(barView());
     drawTabs();
     const text = countText(allRows(), listed.length, filter, searchWords(search).length > 0, rowContext());
-    write(countLine, text);
+    const inPages = filter === 'missing' && beside !== null ? missingIn(beside).length : 0;
+    // „Wszystko jest przetłumaczone” would be false beside paragraphs of pages that wait.
+    const onlyPages = inPages > 0 && beside !== null && texts.missingCount(beside) === 0;
+    write(countLine, onlyPages ? '' : text);
+    setHidden(pagesLine, inPages === 0);
+    setHidden(pagesOpen, inPages === 0);
+    if (beside !== null) {
+      write(
+        pagesCount,
+        `${formatMessage(pluralForm(inPages, table.missingPages, tag), { count: inPages, inLanguage: own.inLanguage[beside] })} `,
+      );
+    }
     if (tab === 'map') showMap();
     if (tab === 'pages') pages.show();
     pages.remember();

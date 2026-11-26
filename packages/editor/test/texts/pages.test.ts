@@ -21,8 +21,8 @@ import {
   commitTextEdit,
   convertedReplacement,
   deletePage,
-  emptyParagraphs,
   hasMadeUpLabel,
+  missingParagraphs,
   renamePage,
   replaceConvertedPage,
   setConvertedText,
@@ -329,6 +329,7 @@ describe('what a converted page keeps and loses as an editor page', () => {
     pictures: 0,
     recordings: 0,
     headings: 0,
+    titleLines: 0,
     coloured: 0,
     centred: 0,
     justified: 0,
@@ -425,6 +426,13 @@ describe('what a converted page keeps and loses as an editor page', () => {
       keeps: { title: true, text: true, picture: false, recording: false },
       loses: { ...NOTHING, headings: 2 },
     });
+    // A title set in several lines is joined into one.
+    expect(convertedReplacement(page({ pol: [paragraph('title', 'Wyprawa\n\n na\npółnoc')] })).loses).toEqual(
+      {
+        ...NOTHING,
+        titleLines: 3,
+      },
+    );
     expect(convertedReplacement(page({ pol: [paragraph('body', 'Tekst')] }))).toEqual({
       keeps: { title: false, text: true, picture: false, recording: false },
       loses: NOTHING,
@@ -453,6 +461,12 @@ describe('a translation of a converted page started from its layout', () => {
   it('copies the layout with empty paragraphs in one step, and the map still loads with the same files in use', () => {
     const { model, stored, history } = opened();
     const before = withConverted(model, page);
+    // A language the page lacks misses every paragraph its reader gets in another one.
+    const absent = [
+      { page: 'pg2', block: 0, absent: true },
+      { page: 'pg2', block: 3, absent: true },
+    ];
+    expect(missingParagraphs(model.main.briefing, 'ger')).toEqual(absent);
     const uses = () => JSON.stringify([...assetUses(model)]);
     const usedBefore = uses();
     commitTextEdit(model, history, made(startPageTranslation(model, null, 'pg2', 'ger', 'pol', 'Deutsch')));
@@ -471,11 +485,11 @@ describe('a translation of a converted page started from its layout', () => {
     });
     expect(valid(model, stored)).toBe(true);
     expect(uses()).toBe(usedBefore);
-    expect(emptyParagraphs(model.main.briefing, 'ger')).toEqual([
-      { page: 'pg2', block: 0 },
-      { page: 'pg2', block: 3 },
-    ]);
-    expect(emptyParagraphs(model.main.briefing, 'pol')).toEqual([]);
+    // As many are missing once the translation is started, each an empty paragraph of its own.
+    expect(missingParagraphs(model.main.briefing, 'ger')).toEqual(
+      absent.map((each) => ({ ...each, absent: false })),
+    );
+    expect(missingParagraphs(model.main.briefing, 'pol')).toEqual([]);
     history.undo();
     expect(model.main.briefing).toBe(before);
   });

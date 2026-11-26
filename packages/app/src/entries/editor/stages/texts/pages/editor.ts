@@ -90,6 +90,8 @@ export interface PageEditor {
   /** Put the keyboard on the paragraph block `block` of the converted page holds in `language`; false
    *  when the form shows no such paragraph. */
   focusParagraph(language: Language, block: number): boolean;
+  /** Bring that paragraph of the converted page into view, the keyboard left where it is. */
+  revealParagraph(language: Language, block: number): void;
   /** Put the keyboard on „Zastąp stroną edytora”. */
   focusReplace(): void;
   /** Draw the page's slots alone, as the uploads and the player stand. */
@@ -177,7 +179,9 @@ export function createPageEditor(
       kind: part === 'title' ? words.kinds.pageTitle : words.kinds.pageText,
       rows,
       max,
-      commit: (language, value) => events.text(part, language, value),
+      commit(language, value) {
+        events.text(part, language, value);
+      },
     });
   const title = pair(
     'title',
@@ -286,11 +290,13 @@ export function createPageEditor(
     offerPreview(offered, beside) {
       setHidden(jump, !offered);
       setAttribute(jump, 'aria-pressed', String(beside));
+      write(jump, beside ? own.previewList : own.previewJump);
     },
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);
     },
     focusParagraph: (language, block) => converted.focusParagraph(language, block),
+    revealParagraph: (language, block) => converted.revealParagraph(language, block),
     focusReplace: () => converted.focusReplace(),
     focusPreview: () => jump.focus(),
     showFiles,

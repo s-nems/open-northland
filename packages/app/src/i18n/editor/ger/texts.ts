@@ -113,6 +113,8 @@ export const texts = {
     paragraphTitle: 'Titel',
     paragraphTitleNumbered: 'Titel {number}',
     paragraph: 'Absatz {number}',
+    paragraphAlone: '{caption} ({inLanguage})',
+    paragraphOnly: 'nur {inLanguage}: Die Seite {inOther} hat diesen Absatz nicht',
     paragraphEmpty: 'leerer Absatz: Der Spieler sieht hier nichts',
     paragraphRefusals: {
       emptyLine:
@@ -121,7 +123,11 @@ export const texts = {
     marks: {
       picture: 'Bild',
       pictureOf: 'Bild {at} von {of}',
-      view: counted('Kartenansicht', '{count} Kartenansichten nebeneinander'),
+      view: 'Kartenansicht',
+      viewNode: 'Kartenansicht um Feld x {x}, y {y}',
+      viewHuman: 'Kartenansicht um die Figur der Gruppe {id}',
+      viewFigure: 'Die Figur der Gruppe {id}',
+      viewsJoiner: ', ',
       voice: 'Sprecheraufnahme: {name}',
       voiceNone: 'Eine Sprecheraufnahme, die der Karte in dieser Sprache fehlt',
       moveNode: 'Die Spielansicht schwenkt auf Feld x {x}, y {y}',
@@ -133,9 +139,11 @@ export const texts = {
       inFiles: 'In Dateien zeigen',
     },
     convertedAbsent:
-      '{language}: Diese Seite gibt es in dieser Sprache nicht. Der Spieler sieht sie in der Sprache {shown}.',
+      '{language}: Diese Seite gibt es in dieser Sprache nicht. Der Spieler sieht sie {inShown}.',
     convertedAbsentAll: '{language}: Diese Seite gibt es in keiner Sprache, der Spieler sieht also nichts.',
     startTranslation: 'Übersetzung aus dem Layout beginnen: {language}',
+    startTranslationNote:
+      'Bis zur Übersetzung sieht der Spieler leere Absätze anstelle des Textes {inShown}.',
     find: 'In den Absätzen dieser Seite suchen',
     findTip: 'Zeigt die Absätze, die alle eingegebenen Wörter enthalten, in beiden gezeigten Sprachen',
     found: counted('{matched} von {count} Absatz passt.', '{matched} von {count} Absätzen passen.'),
@@ -195,6 +203,10 @@ export const texts = {
           '{count} Verweis auf eine andere Seite funktioniert nicht mehr',
           '{count} Verweise auf andere Seiten funktionieren nicht mehr',
         ),
+        titleLines: counted(
+          'der Titel aus {count} Zeilen wird eine Zeile',
+          'der Titel aus {count} Zeilen wird eine Zeile',
+        ),
       },
       undo: 'Rückgängig (Strg + Z) holt die Seite zurück.',
       cancel: 'Abbrechen',
@@ -204,6 +216,7 @@ export const texts = {
     previewLanguage: 'Sprache der Vorschau',
     fallbackShown: 'Keine Übersetzung {missing}: Der Text steht {shown}, so wie der Spieler ihn sieht.',
     previewJump: 'Vorschau daneben',
+    previewList: 'Seitenliste zeigen',
     previewJumpTip:
       'Das Buch neben den Feldern anstelle der Seitenliste zeigen; ein zweiter Druck holt die Liste zurück',
     previewNote: 'Das Spiel zeigt diese Seite genauso.',
@@ -344,6 +357,7 @@ export const texts = {
       previousUnused: 'Das vorige Kartenbild „{name}“ bleibt ungenutzt im Reiter Dateien.',
       previousPageUnused: 'Die vorige Datei „{name}“ bleibt ungenutzt im Reiter Dateien.',
       refused: 'Die Datei „{name}“ wurde nicht hinzugefügt.',
+      notReplaced: 'Die Datei „{name}“ wurde nicht ersetzt.',
       pageGone:
         'Die Seite, für die sie gedacht war, gibt es nicht mehr: Die Datei bleibt nur im Reiter Dateien.',
       removedUnused: counted('{count} ungenutzte Datei entfernt.', '{count} ungenutzte Dateien entfernt.'),
@@ -409,7 +423,13 @@ export const texts = {
       '{count} Texte, die das Spiel nicht zeigt.',
     ),
     noUnused: 'Es gibt keine unbenutzten Texte.',
-    noMatch: 'Kein Text passt zur Suche.',
+    noMatch:
+      'Kein Text passt zur Suche. Den Text der Einleitungsseiten durchsuchst du im Reiter Einleitungen.',
+    missingPages: counted(
+      '{count} Absatz der Einleitungen wartet auf eine Übersetzung {inLanguage}.',
+      '{count} Absätze der Einleitungen warten auf eine Übersetzung {inLanguage}.',
+    ),
+    missingPagesOpen: 'Den ersten zeigen',
     untranslated: 'keine Übersetzung',
     noText: 'kein Text',
     toCheck: 'prüfen',

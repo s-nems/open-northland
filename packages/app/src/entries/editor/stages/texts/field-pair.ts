@@ -15,14 +15,15 @@ const COUNTER_FROM_SHARE = 0.8;
 /**
  * `control` as a field of the stage: with `max` its counter shows near the limit; Esc puts the stored
  * text back; a change commits, and the stored text, trimmed or cut, then stands in place of what was
- * typed. With `leave`, Esc in a field that holds nothing typed calls it, to take the keyboard on.
+ * typed; a commit that answers false refused the text, which then stays in the field for the author
+ * to mend. With `leave`, Esc in a field that holds nothing typed calls it, to take the keyboard on.
  */
 export function textField<Field extends Control>(
   control: Field,
   words: TextsWords,
   max: number | null,
   stored: () => string,
-  commit: (value: string) => void,
+  commit: (value: string) => undefined | false,
   leave?: () => void,
 ): { readonly control: Field; readonly counter: HTMLElement } {
   const counter = element('span', 'editor-texts__counter');
@@ -35,8 +36,7 @@ export function textField<Field extends Control>(
   control.spellcheck = false;
   control.addEventListener('input', count);
   control.addEventListener('change', () => {
-    commit(control.value);
-    writeStored(control, stored());
+    if (commit(control.value) !== false) writeStored(control, stored());
     count();
   });
   control.addEventListener('keydown', (event) => {
@@ -62,6 +62,8 @@ export interface PairView {
   readonly stale: { readonly text: string; readonly tip: string } | null;
   /** A shown language of the text holds characters a field hides. */
   readonly hidden: boolean;
+  /** One language holds no such text: its side shows this line in place of its field. */
+  readonly gap?: { readonly side: 0 | 1; readonly note: string };
 }
 
 export interface FieldPairSpec {
@@ -73,7 +75,8 @@ export interface FieldPairSpec {
   /** The lines a multi-line field opens with; null for a one-line field. */
   readonly rows: number | null;
   readonly max: number | null;
-  readonly commit: (language: Language, value: string) => void;
+  /** Answers false for a text it refused, which the field then keeps. */
+  readonly commit: (language: Language, value: string) => undefined | false;
   /** What an empty field says, of either language; absent, the second one says „brak tłumaczenia”. */
   readonly empty?: string;
   /** Esc in a field that holds nothing typed: take the keyboard on to another control. */
@@ -115,7 +118,7 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
       },
       (value) => {
         const language = target(at);
-        if (language !== null) spec.commit(language, value);
+        if (language !== null) return spec.commit(language, value);
       },
       spec.leave,
     );
@@ -133,11 +136,13 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
   const second = element('label', 'editor-texts__pairfield');
   const stale = element('span', 'editor-texts__stale');
   second.append(tags[1], fields[1], made[1].counter, stale);
+  const gap = element('p', 'editor-note editor-texts__gap');
+  setHidden(gap, true);
   const hidden = element('p', 'editor-note editor-texts__hiddennote');
   write(hidden, words.table.hiddenCharactersTip);
   setHidden(hidden, true);
   setHidden(stale, true);
-  root.append(caption, first, second, hidden);
+  root.append(caption, first, second, gap, hidden);
 
   const name = (control: Control, language: Language): void =>
     setAttribute(
@@ -156,7 +161,14 @@ export function createFieldPair(spec: FieldPairSpec): FieldPair {
       write(tags[0], names[required]);
       showStored(fields[0], view.words[required] ?? '');
       name(fields[0], required);
-      setHidden(second, beside === null);
+      // The line of a language that holds no such text stands where its field would.
+      const side = view.gap?.side;
+      setHidden(gap, side === undefined);
+      write(gap, view.gap?.note ?? '');
+      if (side === 0) second.before(gap);
+      else if (side === 1 && second.nextSibling !== gap) second.after(gap);
+      setHidden(first, side === 0);
+      setHidden(second, beside === null || side === 1);
       if (beside === null) return;
       write(tags[1], names[beside]);
       showStored(fields[1], view.words[beside] ?? '');

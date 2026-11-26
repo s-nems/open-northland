@@ -112,6 +112,8 @@ export const texts = {
     paragraphTitle: 'Titolo',
     paragraphTitleNumbered: 'Titolo {number}',
     paragraph: 'Paragrafo {number}',
+    paragraphAlone: '{caption} ({inLanguage})',
+    paragraphOnly: 'solo {inLanguage}: la pagina {inOther} non ha questo paragrafo',
     paragraphEmpty: 'paragrafo vuoto: qui il giocatore non vede nulla',
     paragraphRefusals: {
       emptyLine:
@@ -120,7 +122,11 @@ export const texts = {
     marks: {
       picture: 'Immagine',
       pictureOf: 'Immagine {at} di {of}',
-      view: counted('Vista della mappa', '{count} viste della mappa affiancate'),
+      view: 'Vista della mappa',
+      viewNode: 'Vista della mappa attorno alla casella x {x}, y {y}',
+      viewHuman: 'Vista della mappa attorno al personaggio del gruppo {id}',
+      viewFigure: 'Il personaggio del gruppo {id}',
+      viewsJoiner: ', ',
       voice: 'Registrazione della voce: {name}',
       voiceNone: 'Una registrazione della voce che la mappa non ha in questa lingua',
       moveNode: 'La vista di gioco si sposta sulla casella x {x}, y {y}',
@@ -131,10 +137,12 @@ export const texts = {
       },
       inFiles: 'Mostra in File',
     },
-    convertedAbsent: '{language}: la pagina non esiste in questa lingua. Il giocatore la vedrà in {shown}.',
+    convertedAbsent: '{language}: la pagina non esiste in questa lingua. Il giocatore la vedrà {inShown}.',
     convertedAbsentAll:
       '{language}: la pagina non esiste in nessuna lingua, quindi il giocatore non vedrà nulla.',
     startTranslation: "Inizia la traduzione dall'impaginazione: {language}",
+    startTranslationNote:
+      'Finché non è tradotta, il giocatore vedrà paragrafi vuoti al posto del testo {inShown}.',
     find: 'Cerca nei paragrafi di questa pagina',
     findTip: 'Mostra i paragrafi che contengono tutte le parole digitate, in entrambe le lingue mostrate',
     found: counted(
@@ -200,6 +208,10 @@ export const texts = {
           "{count} collegamento a un'altra pagina smette di funzionare",
           '{count} collegamenti ad altre pagine smettono di funzionare',
         ),
+        titleLines: counted(
+          'il titolo di {count} righe diventa una riga',
+          'il titolo di {count} righe diventa una riga',
+        ),
       },
       undo: 'Annulla (Ctrl + Z) riporta la pagina.',
       cancel: 'Annulla',
@@ -209,6 +221,7 @@ export const texts = {
     previewLanguage: "Lingua dell'anteprima",
     fallbackShown: 'Manca la traduzione {missing}: il testo è {shown}, come lo vedrà il giocatore.',
     previewJump: 'Anteprima a fianco',
+    previewList: "Mostra l'elenco delle pagine",
     previewJumpTip:
       "Mostra il libro accanto ai campi al posto dell'elenco delle pagine; una seconda pressione riporta l'elenco",
     previewNote: 'Il gioco mostra questa pagina allo stesso modo.',
@@ -349,6 +362,7 @@ export const texts = {
       previousUnused: "L'immagine della mappa precedente «{name}» resta nella scheda File come inutilizzata.",
       previousPageUnused: 'Il file precedente «{name}» resta nella scheda File come inutilizzato.',
       refused: 'Il file «{name}» non è stato aggiunto.',
+      notReplaced: 'Il file «{name}» non è stato sostituito.',
       pageGone: "La pagina a cui era destinato non c'è più: il file resta solo nella scheda File.",
       removedUnused: counted('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
@@ -417,7 +431,13 @@ export const texts = {
       '{count} testi che il gioco non mostrerà.',
     ),
     noUnused: 'Non ci sono testi inutilizzati.',
-    noMatch: 'Nessun testo corrisponde alla ricerca.',
+    noMatch:
+      'Nessun testo corrisponde alla ricerca. Cerca il testo delle pagine di briefing nella scheda Briefing.',
+    missingPages: counted(
+      '{count} paragrafo dei briefing attende la traduzione {inLanguage}.',
+      '{count} paragrafi dei briefing attendono la traduzione {inLanguage}.',
+    ),
+    missingPagesOpen: 'Mostra il primo',
     untranslated: 'nessuna traduzione',
     noText: 'nessun testo',
     toCheck: 'da controllare',

@@ -20,6 +20,8 @@ export interface PageListRow {
   /** The rule that shows a page whose label the conversion made up, on a line of its own; null for a
    *  page that needs none. */
   readonly where: string | null;
+  /** The page's whole name, as „Pliki” names it: the row's tip. */
+  readonly tip: string;
   /** „strona edytora”, „brakuje tłumaczenia: English” or „z przekonwertowanej mapy”. */
   readonly state: string;
   /** How many rules show the page. */
@@ -37,7 +39,7 @@ export interface PageListEvents {
 
 export interface PageList {
   readonly element: HTMLElement;
-  /** Draw `rows`, those a search found of the `count` pages the map holds. */
+  /** Draw `rows` under the line `found`, which says how many pages a search found, or nothing. */
   show(rows: readonly PageListRow[], current: string | null, found: string): void;
   /** Put the keyboard on the current row. */
   focusCurrent(): void;
@@ -134,8 +136,8 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
 
   return {
     element: root,
-    show(rows, picked, count) {
-      write(found, count);
+    show(rows, picked, said) {
+      write(found, said);
       shown = rows;
       current = picked;
       const listed: HTMLElement[] = [];
@@ -145,6 +147,8 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
         write(name, shownMapText(row.label));
         write(where, row.where === null ? '' : shownMapText(row.where));
         where.hidden = row.where === null;
+        // The name is cut to two lines: the tip holds it whole.
+        setTip(pick, shownMapText(row.tip));
         write(state, row.state);
         write(rules, row.rules);
         setAttribute(pick, 'aria-current', String(row.key === picked));

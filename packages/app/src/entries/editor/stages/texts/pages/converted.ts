@@ -3,6 +3,7 @@ import {
   callbackClip,
   callbackView,
   type HypertextBlock,
+  type HypertextUserIcon,
   type Language,
 } from '@open-northland/data';
 import { type AssetId, convertedPictureAsset } from '@open-northland/data/map-format';
@@ -29,7 +30,7 @@ export type ConvertedMark =
       readonly of: number;
     }
   /** Views of the map and figures of its people, side by side. */
-  | { readonly kind: 'view'; readonly count: number }
+  | { readonly kind: 'view'; readonly icons: readonly HypertextUserIcon[] }
   /** A recording starts: the clip it speaks in `language`. */
   | { readonly kind: 'voice'; readonly language: Language; readonly clip: number }
   /** The main view moves as the page is read. */
@@ -48,6 +49,8 @@ export type ConvertedRow =
 /** A converted page as its form shows it in the shown languages. */
 export interface ConvertedView {
   readonly rows: readonly ConvertedRow[];
+  /** The shown languages the page holds blocks in, in the order they are shown. */
+  readonly languages: readonly Language[];
   /** The shown languages the page holds no blocks in. */
   readonly absent: readonly Language[];
 }
@@ -173,7 +176,7 @@ export function convertedView(
   const held = shown.filter((language) => page.converted[language] !== undefined);
   const [lead, other] = held;
   const rows: ConvertedRow[] = [];
-  if (lead === undefined) return { rows, absent: shown };
+  if (lead === undefined) return { rows, languages: held, absent: shown };
   const blocks = page.converted[lead] ?? [];
   const otherBlocks = other === undefined ? [] : (page.converted[other] ?? []);
   const leadCells = cellsOf(page, lead);
@@ -188,7 +191,7 @@ export function convertedView(
         mark: { kind: 'picture', asset, at: pictures.get(asset) ?? 1, of: pictures.size },
       });
     } else if (block.kind === 'icons') {
-      rows.push({ kind: 'mark', mark: { kind: 'view', count: block.icons.length } });
+      rows.push({ kind: 'mark', mark: { kind: 'view', icons: block.icons } });
     } else if (block.kind === 'callback') {
       const clip = callbackClip(block.args);
       const target = callbackView(block.args);
@@ -233,5 +236,5 @@ export function convertedView(
     rank = anchor.rank;
   }
   stretch(at, blocks.length, otherAt, otherBlocks.length, rank === length);
-  return { rows, absent: shown.filter((language) => !held.includes(language)) };
+  return { rows, languages: held, absent: shown.filter((language) => !held.includes(language)) };
 }

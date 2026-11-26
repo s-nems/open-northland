@@ -240,7 +240,12 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           if ('refusal' in entered) {
             refusedAt = still ? { kind: 'row', asset: id } : { kind: 'list' };
             refuse(entered.refusal, refusedAt);
-            deps.toast(formatMessage(deps.words().words.toasts.refused, { name: file.name }));
+            const { toasts } = deps.words().words;
+            deps.toast(
+              still
+                ? formatMessage(toasts.notReplaced, { name: oldName })
+                : formatMessage(toasts.refused, { name: file.name }),
+            );
           } else {
             deps.toast(
               still

@@ -34,6 +34,7 @@ import {
 import { voiceRecordings } from '../../../../../content/map-source/briefing-voices.js';
 import { type MissionPage, pageText } from '../../../../../game/map/mission-brief.js';
 import { localizedMapText } from '../../../../../game/map/strings.js';
+import { userIconSubject } from '../../../../../hud/dom/mission-book/user-icons.js';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import { hasWords, searchWords } from '../../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -128,6 +129,8 @@ export interface PagesTab {
   dispose(): void;
 }
 
+/** How long after a keystroke the book shows a paragraph as typed, in ms; an editor design value. */
+const TYPING_PREVIEW_MS = 250;
 const EMPTY_PAGE: MissionPage = { title: '', blocks: [], lang: null };
 
 /**
@@ -185,12 +188,19 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const list = createPageList(own, words.rules.list.recipesNotBuilt, {
     pick(key) {
       selected = key;
+      lastParagraph = null;
       show();
     },
     add,
     search(next) {
       query = next;
-      show();
+      // The pages found now stay listed until the words change, whatever an edit makes of them.
+      const wanted = searchWords(query);
+      found =
+        wanted.length === 0
+          ? null
+          : new Set(rows.filter((row) => hasWords(searchText(row), wanted)).map((row) => row.key));
+      showList();
     },
   });
   const detail = element('div', 'editor-pages__detail');
@@ -201,6 +211,8 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     preview() {
       besidePreview = !besidePreview;
       placePreview();
+      // The form stays at the paragraph the author was in.
+      if (lastParagraph !== null) editor.revealParagraph(lastParagraph.language, lastParagraph.block);
       editor.focusPreview();
     },
     converted: {
@@ -214,13 +226,22 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         return null;
       },
       focused(language, block) {
-        // The book reads the language of the paragraph the keyboard is in, and shows its spread.
-        if (previewLanguage !== language && (language === required() || language === deps.beside())) {
-          previewLanguage = language;
-          const row = current();
-          if (row !== undefined) book.show(bookView(row));
-        }
+        lastParagraph = { language, block };
+        // The book keeps its language until the author types: it only turns to a paragraph it reads.
         if (previewLanguage === language) book.turnTo(block);
+      },
+      typing(language, block, value) {
+        if (typingTimer !== null) clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+          typingTimer = null;
+          const row = current();
+          if (row === undefined) return;
+          typed = { key: row.key, language, block, text: value };
+          // The book reads the language the author writes in, and shows the paragraph as typed.
+          if (language === required() || language === deps.beside()) previewLanguage = language;
+          book.show(bookView(row));
+          if (previewLanguage === language) book.turnTo(block);
+        }, TYPING_PREVIEW_MS);
       },
       startTranslation(language, from) {
         const row = current();
@@ -307,6 +328,20 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const under = book.element.offsetTop > editor.element.offsetTop;
     editor.offerPreview(besidePreview || under, besidePreview);
   }
+  /** The paragraph of a converted page the keyboard was last in, which a change of the layout keeps
+   *  in view. */
+  let lastParagraph: { readonly language: Language; readonly block: number } | null = null;
+  /** What a paragraph's field reads while the author types, which the book shows before it is
+   *  written; it goes with the next write, undo or page. */
+  let typed: {
+    readonly key: string;
+    readonly language: Language;
+    readonly block: number;
+    readonly text: string;
+  } | null = null;
+  let typingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The pages the list's search found when its words last changed; null while it reads nothing. */
+  let found: ReadonlySet<string> | null = null;
   /** Esc in a field that holds nothing typed: the keyboard goes to the page's row, or to „Podgląd
    *  obok” while the list is away. */
   function leaveField(): void {
@@ -489,8 +524,18 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
           thumb: pictureUrl(convertedPictureFile(mark.asset)),
           file: model.meta.assets.some((asset) => asset.id === mark.asset) ? mark.asset : null,
         };
-      case 'view':
-        return { text: counted(marks.view, mark.count), thumb: null, file: null };
+      case 'view': {
+        // Each view by what it shows; one of a kind the book draws nothing for reads plainly.
+        const shown = mark.icons.map((icon) => {
+          const subject = userIconSubject(icon);
+          if (subject === null) return marks.view;
+          if (subject.kind === 'node') return formatMessage(marks.viewNode, { x: subject.hx, y: subject.hy });
+          return formatMessage(subject.kind === 'human' ? marks.viewHuman : marks.viewFigure, {
+            id: subject.id,
+          });
+        });
+        return { text: shown.join(marks.viewsJoiner), thumb: null, file: null };
+      }
       case 'voice': {
         const asset = page.voices?.[mark.language]?.[String(mark.clip)];
         const name = asset === undefined ? null : deps.files.name(asset);
@@ -515,6 +560,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const view = convertedView(page, required(), deps.beside());
     return {
       key: row.key,
+      languages: view.languages,
       rows: view.rows.map((each) =>
         each.kind === 'mark' ? { kind: 'mark', line: markLine(page, each.mark) } : each,
       ),
@@ -545,7 +591,18 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const shown = previewLanguage ?? main;
     const scope = scopeOf(model, row.subMap);
     const { clips, recordings } = voicingOf(scope.briefing);
-    const read = pageText(row.page, { strings: scope.strings, assets: model.meta.assets, clips }, shown);
+    const stored = pageText(row.page, { strings: scope.strings, assets: model.meta.assets, clips }, shown);
+    // A paragraph being typed reads in the book as typed, in the language it is typed in.
+    const typing = typed !== null && typed.key === row.key && typed.language === stored?.lang ? typed : null;
+    const read =
+      stored === null || typing === null
+        ? stored
+        : {
+            ...stored,
+            blocks: stored.blocks.map((block, at) =>
+              at === typing.block && block.kind === 'text' ? { ...block, text: typing.text } : block,
+            ),
+          };
     const blocks = read?.blocks ?? [];
     const spoken = blocks.flatMap((block) => {
       const voice = block.kind === 'callback' ? callbackVoice(read?.lang ?? null, block.args) : null;
@@ -610,21 +667,26 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   function listRows(listed: readonly PageRow[]): PageListRow[] {
     const beside = deps.beside();
-    return listed.map((row, at) => ({
-      key: row.key,
-      label: row.page.label,
-      where: shownWhere(scopeOf(model, row.subMap).briefing, row.page, row.uses),
-      state: !row.made
-        ? own.converted
-        : row.missing && beside !== null
-          ? formatMessage(own.missing, { language: names[beside] })
-          : own.made,
-      rules: row.uses.length === 0 ? own.noRules : counted(own.rules, row.uses.length),
-      heading:
-        row.subMap !== null && listed[at - 1]?.subMap !== row.subMap
-          ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
-          : null,
-    }));
+    return listed.map((row, at) => {
+      const where = shownWhere(scopeOf(model, row.subMap).briefing, row.page, row.uses);
+      const { label } = row.page;
+      return {
+        key: row.key,
+        label,
+        where,
+        tip: where === null ? label : formatMessage(own.named, { label, where }),
+        state: !row.made
+          ? own.converted
+          : row.missing && beside !== null
+            ? formatMessage(own.missing, { language: names[beside] })
+            : own.made,
+        rules: row.uses.length === 0 ? own.noRules : counted(own.rules, row.uses.length),
+        heading:
+          row.subMap !== null && listed[at - 1]?.subMap !== row.subMap
+            ? placeText({ kind: 'subMap', subMap: row.subMap }, null, model, words.texts)
+            : null,
+      };
+    });
   }
 
   function slotPlace(row: PageRow, language: Language | null): PageSlotPlace {
@@ -639,13 +701,22 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     empty.replaceChildren(card, ...(skirmish ? [] : [buttons]));
   }
 
+  /** Draw the list alone, as a search does: the open page and its book stay as they are. */
+  function showList(): void {
+    const kept = found;
+    const listed = kept === null ? rows : rows.filter((row) => kept.has(row.key));
+    const said = kept === null ? '' : counted(own.foundPages, rows.length, { matched: listed.length });
+    list.show(listRows(listed), selected, said);
+  }
+
   function show(): void {
     rows = pageRows(model, texts, indexOf, required(), deps.beside());
     if (current() === undefined) selected = rows[0]?.key ?? null;
-    const wanted = searchWords(query);
-    const listed = wanted.length === 0 ? rows : rows.filter((row) => hasWords(searchText(row), wanted));
-    const found = wanted.length === 0 ? '' : counted(own.foundPages, rows.length, { matched: listed.length });
-    list.show(listRows(listed), selected, found);
+    // What was typed into a paragraph is written or put back by now.
+    if (typingTimer !== null) clearTimeout(typingTimer);
+    typingTimer = null;
+    typed = null;
+    showList();
     placePreview();
     const row = current();
     setHidden(page, row === undefined);
@@ -712,6 +783,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     dispose() {
       dialog?.close();
       sized?.disconnect();
+      if (typingTimer !== null) clearTimeout(typingTimer);
       book.dispose();
     },
   };

@@ -4,6 +4,7 @@ import {
   type HypertextBlock,
   LANGUAGES,
   type Language,
+  textReadingOrder,
 } from '@open-northland/data';
 import {
   type AssetId,
@@ -266,22 +267,35 @@ export function startPageTranslation(
   };
 }
 
-/** A paragraph of a converted page a reader of some language sees nothing of. */
-export interface EmptyParagraph {
+/** A paragraph of a converted page a reader of some language does not read in that language. */
+export interface MissingParagraph {
   readonly page: PageId;
+  /** The paragraph's block in the language, or for a page that lacks the language its block in the
+   *  language the reader gets instead. */
   readonly block: number;
+  /** The page holds no blocks in the language. */
+  readonly absent: boolean;
 }
 
-/** The paragraphs the converted pages of `briefing` hold in `language` without text, in page order:
- *  the book shows nothing in their place, so a language that holds one is not translated whole. */
-export function emptyParagraphs(briefing: BriefingDocument, language: Language): EmptyParagraph[] {
-  return briefing.pages.flatMap((page) =>
-    'converted' in page
-      ? (page.converted[language] ?? []).flatMap((block, at) =>
-          block.kind === 'text' && block.text === '' ? [{ page: page.id, block: at }] : [],
-        )
-      : [],
-  );
+/**
+ * The paragraphs of the converted pages of `briefing` a reader of `language` does not read in it, in
+ * page order: those a page holds in it without text, where the book shows nothing, and every
+ * paragraph of a page that lacks the language, which the reader gets in another one. A translation
+ * started from that one's layout holds as many empty paragraphs, so the count stays as the author
+ * begins. A page no language holds has none.
+ */
+export function missingParagraphs(briefing: BriefingDocument, language: Language): MissingParagraph[] {
+  return briefing.pages.flatMap((page) => {
+    if (!('converted' in page)) return [];
+    const held = page.converted[language];
+    const from = textReadingOrder(language).find((each) => (page.converted[each]?.length ?? 0) > 0);
+    const blocks = held ?? (from === undefined ? [] : (page.converted[from] ?? []));
+    return blocks.flatMap((block, at) =>
+      block.kind === 'text' && (held === undefined || block.text === '')
+        ? [{ page: page.id, block: at, absent: held === undefined }]
+        : [],
+    );
+  });
 }
 
 /** What a converted page holds that the editor's layout has no place for, counted. A count over the
@@ -297,6 +311,8 @@ export interface ConvertedLosses {
   readonly recordings: number;
   /** Headings after the first, which read on as plain text. */
   readonly headings: number;
+  /** The lines of a title set in several, which the layout joins into one; 0 for a title of one line. */
+  readonly titleLines: number;
   /** Paragraphs set in a colour of their own. */
   readonly coloured: number;
   readonly centred: number;
@@ -333,6 +349,7 @@ export function convertedReplacement(page: ConvertedPage): ConvertedReplacement 
     pictures: 0,
     recordings: 0,
     headings: 0,
+    titleLines: 0,
     coloured: 0,
     centred: 0,
     justified: 0,
@@ -354,6 +371,9 @@ export function convertedReplacement(page: ConvertedPage): ConvertedReplacement 
     );
     most('pictures', pictures - (kept.picture !== undefined && kept.picture === picture ? 1 : 0));
     most('headings', Math.max(0, headings - 1));
+    const title = paragraphs.find((block) => block.style === 'title' && block.text.trim() !== '');
+    const lines = count(title?.text.split('\n') ?? [], (line) => line.trim() !== '');
+    most('titleLines', lines > 1 ? lines : 0);
     most(
       'coloured',
       count(paragraphs, (block) => block.color !== undefined),
