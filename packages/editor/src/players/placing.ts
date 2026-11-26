@@ -73,13 +73,14 @@ const PLACED = -1;
 
 /** What the nodes an edit sees hold: the ground buildings keep clear, which no other building's may
  *  share, and the nodes buildings' walls and other units stand on, each by its taker, the index of a
- *  unit that stands or {@link PLACED}; which of those are walls and which nodes are doors; and the units
- *  that stand which the edit may push aside. */
+ *  unit that stands or {@link PLACED}; which of those are walls and which nodes are doors; the standing
+ *  settlers by node; and the units that stand which the edit may push aside. */
 interface Taken {
   readonly kept: Map<number, number>;
   readonly stood: Map<number, number>;
   readonly walls: Set<number>;
   readonly doors: Set<number>;
+  readonly settlers: Map<number, number>;
   readonly pushable: ReadonlySet<number>;
 }
 
@@ -102,15 +103,41 @@ export interface StandingUnit extends PlaceRequest {
 const inMap = (ground: StartGround, hx: number, hy: number): boolean =>
   hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
 
-/** Whether a settler on `(hx, hy)` has a neighbour to walk off to, which the game's load wants of
- *  where it spawns: else it stands the settler elsewhere. */
-function hasWayOut(ground: StartGround, hx: number, hy: number, taken: Taken): boolean {
+/** Whether a settler on `(hx, hy)` has a neighbour to walk off to past the walls that stand and
+ *  `rising`, which the game's load wants of where it spawns: else it stands the settler elsewhere. */
+function hasWayOut(
+  ground: StartGround,
+  hx: number,
+  hy: number,
+  taken: Taken,
+  rising: readonly number[] = [],
+): boolean {
   for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
     const x = hexEdgeNeighbourX(hx, hy, edge);
     const y = hexEdgeNeighbourY(hy, edge);
-    if (inMap(ground, x, y) && ground.walks(x, y) && !taken.walls.has(y * ground.width + x)) return true;
+    const node = y * ground.width + x;
+    if (inMap(ground, x, y) && ground.walks(x, y) && !taken.walls.has(node) && !rising.includes(node))
+      return true;
   }
   return false;
+}
+
+/** The standing settlers beside `walls` whom the walls close into a nook, by index. */
+function closedIn(ground: StartGround, walls: readonly number[], taken: Taken): number[] {
+  const closed: number[] = [];
+  for (const wall of walls) {
+    const hx = wall % ground.width;
+    const hy = Math.floor(wall / ground.width);
+    for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+      const x = hexEdgeNeighbourX(hx, hy, edge);
+      const y = hexEdgeNeighbourY(hy, edge);
+      if (!inMap(ground, x, y)) continue;
+      const settler = taken.settlers.get(y * ground.width + x);
+      if (settler === undefined || closed.includes(settler) || walls.includes(y * ground.width + x)) continue;
+      if (!hasWayOut(ground, x, y, taken, walls)) closed.push(settler);
+    }
+  }
+  return closed;
 }
 
 /** What `shape` takes on `(hx, hy)` beside what `taken` holds; where it does not fit, the standing unit
@@ -166,6 +193,11 @@ function fit(
   if (atDoor !== undefined && !taken.pushable.has(atDoor))
     return { blocker: atDoor === PLACED ? null : atDoor };
   if (atDoor !== undefined) pushed.push(atDoor);
+  // And one the walls close into a nook, as the game's load stands it elsewhere.
+  for (const settler of closedIn(ground, stood, taken)) {
+    if (!taken.pushable.has(settler)) return { blocker: settler };
+    if (!pushed.includes(settler)) pushed.push(settler);
+  }
   // The game's rule: one node of grass under the walls of a building that needs it is enough.
   const { grass, anchor } = footprint;
   if (grass.length > 0 && !grass.some((at) => inMap(ground, at.hx, at.hy) && ground.plants(at.hx, at.hy)))
@@ -242,7 +274,14 @@ export function placeShapes(
   const pushable = new Set(
     standing.flatMap((unit, at) => (unit.pushable && unit.shape.kind !== 'building' ? [at] : [])),
   );
-  const taken: Taken = { kept: new Map(), stood: new Map(), walls: new Set(), doors: new Set(), pushable };
+  const taken: Taken = {
+    kept: new Map(),
+    stood: new Map(),
+    walls: new Set(),
+    doors: new Set(),
+    settlers: new Map(),
+    pushable,
+  };
   const take = (held: Held, taker: number): void => {
     for (const node of held.kept) taken.kept.set(node, taker);
     for (const node of held.stood) taken.stood.set(node, taker);
@@ -266,6 +305,7 @@ export function placeShapes(
       },
       at,
     );
+    if (shape.kind === 'person' || shape.kind === 'animal') taken.settlers.set(index(unit.at), at);
   }
   const nodes: StartNode[] = [];
   const shoved: number[] = [];

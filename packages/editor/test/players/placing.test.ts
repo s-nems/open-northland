@@ -108,6 +108,32 @@ describe('placeShapes', () => {
     expect(at({ hx: 7, hy: 4 })).toMatchObject({ nodes: [{ hx: 7, hy: 4 }] });
   });
 
+  it('a building whose walls close a standing settler into a nook moves a start unit and refuses any other', () => {
+    const open = testGround(12, 12);
+    const nook = { hx: 6, hy: 6 };
+    const ring = [0, 1, 2, 3, 4, 5].map((edge) => ({
+      hx: hexEdgeNeighbourX(nook.hx, nook.hy, edge),
+      hy: hexEdgeNeighbourY(nook.hy, edge),
+    }));
+    // A building walled on the six nodes round its anchor's neighbour west of the nook.
+    const anchor = { hx: 5, hy: 6 };
+    const ground: StartGround = {
+      ...open,
+      footprint: (_house, _level, at) =>
+        at.hx === anchor.hx && at.hy === anchor.hy ? { kept: ring, walls: ring, grass: [] } : null,
+    };
+    const request = [{ shape: { kind: 'building', house: 'ring', level: 0 } as const, at: anchor }];
+    const settler = { shape: PERSON, at: nook };
+    expect(placeShapes(ground, request, [{ ...settler, pushable: false }], true)).toEqual({
+      unplaced: 0,
+      blocker: 0,
+    });
+    const moved = placeShapes(ground, request, [{ ...settler, pushable: true }], true);
+    if (!('nodes' in moved)) throw new Error('the building stands');
+    expect(moved.pushed.get(0)).toBeDefined();
+    expect(moved.pushed.get(0)).not.toEqual(nook);
+  });
+
   it("walls push the edited seat's own units aside and refuse another seat's", () => {
     const ground = testGround(10, 10);
     const hq = [{ shape: HQ, at: { hx: 1, hy: 2 } }];
