@@ -2,7 +2,7 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { type EditorTerrain, type MapScopeModel, NO_OBJECT } from '../model/index.js';
 import type { LandscapeKind, ObjectCategory } from './landscape.js';
-import { type LatticeNode, onLattice } from './nodes.js';
+import { type LatticeNode, nodeIndex, onLattice } from './nodes.js';
 
 type Unit = ScriptDocument['units'][number];
 
@@ -38,7 +38,8 @@ function categoryOf(kinds: ReadonlyMap<string, LandscapeKind>, name: string): Ob
 /**
  * The census of `scope` as the view holds it: its landscape objects by kind and category, its shoals, its
  * animals by species, and its buildings, people, vehicles and signposts as one category; a closed seat's
- * units are left out, as the view leaves them. It costs a pass over the node lane of the objects.
+ * units and what stands off the lattice are left out, as the view leaves them, and shoals sharing a node
+ * count once. It costs a pass over the node lane of the objects.
  */
 export function objectCensus(scope: MapScopeModel, kinds: ReadonlyMap<string, LandscapeKind>): ObjectCensus {
   const { terrain, script } = scope;
@@ -55,12 +56,13 @@ export function objectCensus(scope: MapScopeModel, kinds: ReadonlyMap<string, La
     counted.push({ kind: { thing: 'landscape', name }, count });
     add(categoryOf(kinds, name), count);
   }
-  if (terrain.fish.length > 0) counted.push({ kind: { thing: 'shoal' }, count: terrain.fish.length });
-  add('fish', terrain.fish.length);
+  const shoals = shoalNodes(terrain).length;
+  if (shoals > 0) counted.push({ kind: { thing: 'shoal' }, count: shoals });
+  add('fish', shoals);
   const species = new Map<string, number>();
   const shown = shownUnits(script);
   for (const unit of script.units) {
-    if (!shown(unit)) continue;
+    if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
     if (unit.kind === 'animal') species.set(unit.species, (species.get(unit.species) ?? 0) + 1);
     else add('owned', 1);
   }
@@ -72,9 +74,9 @@ export function objectCensus(scope: MapScopeModel, kinds: ReadonlyMap<string, La
 }
 
 /**
- * The nodes of every object `target` names on `scope`, in reading order, row by row from the north and
- * west to east in a row; a closed seat's units are left out. It costs a pass over the node lane of the
- * objects.
+ * The nodes of every object `target` names on `scope`, each once, in reading order, row by row from the
+ * north and west to east in a row; a closed seat's units and what stands off the lattice are left out. It
+ * costs a pass over the node lane of the objects.
  */
 export function findHits(
   scope: MapScopeModel,
@@ -86,7 +88,7 @@ export function findHits(
   const takes = (category: ObjectCategory, kind: CensusKind): boolean =>
     target.by === 'category' ? target.category === category : sameKind(target.kind, kind);
   landscapeHits(terrain, (name) => takes(categoryOf(kinds, name), { thing: 'landscape', name }), hits);
-  if (takes('fish', { thing: 'shoal' })) for (const { hx, hy } of terrain.fish) hits.push({ hx, hy });
+  if (takes('fish', { thing: 'shoal' })) hits.push(...shoalNodes(terrain));
   const shown = shownUnits(script);
   for (const unit of script.units) {
     if (!shown(unit) || !onLattice(terrain, unit.hx, unit.hy)) continue;
@@ -96,7 +98,18 @@ export function findHits(
         : target.by === 'category' && target.category === 'owned';
     if (found) hits.push({ hx: unit.hx, hy: unit.hy });
   }
-  return hits.sort((a, b) => a.hy - b.hy || a.hx - b.hx);
+  // A node two things of the target stand on is one place to show.
+  const nodes = new Map(hits.map((hit) => [nodeIndex(terrain, hit.hx, hit.hy), hit]));
+  return [...nodes.values()].sort((a, b) => a.hy - b.hy || a.hx - b.hx);
+}
+
+/** The nodes of the terrain's shoals on its lattice, each once: the view holds no shoal off it, and two
+ *  shoals on one node show as one. */
+function shoalNodes(terrain: EditorTerrain): LatticeNode[] {
+  const nodes = new Map<number, LatticeNode>();
+  for (const { hx, hy } of terrain.fish)
+    if (onLattice(terrain, hx, hy)) nodes.set(nodeIndex(terrain, hx, hy), { hx, hy });
+  return [...nodes.values()];
 }
 
 /** Puts the node of each landscape object whose name `takes` into `hits`. */
@@ -113,7 +126,7 @@ function landscapeHits(terrain: EditorTerrain, takes: (name: string) => boolean,
 }
 
 /** Whether two census kinds are one. */
-export function sameKind(a: CensusKind, b: CensusKind): boolean {
+function sameKind(a: CensusKind, b: CensusKind): boolean {
   if (a.thing === 'landscape') return b.thing === 'landscape' && a.name === b.name;
   if (a.thing === 'herd') return b.thing === 'herd' && a.species === b.species;
   return b.thing === 'shoal';

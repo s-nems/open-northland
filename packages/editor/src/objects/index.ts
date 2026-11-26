@@ -4,7 +4,6 @@ export {
   findHits,
   type ObjectCensus,
   objectCensus,
-  sameKind,
 } from './census.js';
 export {
   type ErasedObjects,

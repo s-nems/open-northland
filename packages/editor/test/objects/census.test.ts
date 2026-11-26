@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { MapModel } from '../../src/model/index.js';
+import type { FishShoal, MapModel } from '../../src/model/index.js';
 import { findHits, type LandscapeKind, objectCensus } from '../../src/objects/index.js';
 import { openGround, uniformGround } from '../support/ground.js';
 
@@ -46,6 +46,17 @@ function opened(): MapModel {
 }
 
 describe('the census of the map', () => {
+  it('counts and finds shoals sharing a node once, and none off the lattice', () => {
+    const model = opened();
+    const edit = model.editTerrain(null);
+    edit.addFish({ hx: 4, hy: 4, count: 9 });
+    edit.finish(STEP);
+    // A list the loader would refuse: the census still reads only the lattice.
+    (model.main.terrain.fish as FishShoal[]).push({ hx: NODE_WIDTH, hy: 0, count: 2 });
+    expect(objectCensus(model.main, KINDS).categories.get('fish')).toBe(1);
+    expect(findHits(model.main, KINDS, { by: 'kind', kind: { thing: 'shoal' } })).toEqual([{ hx: 4, hy: 4 }]);
+  });
+
   it('counts each category, animals by head, and leaves out what a closed seat owns', () => {
     const census = objectCensus(opened().main, KINDS);
     expect(Object.fromEntries(census.categories)).toEqual({
