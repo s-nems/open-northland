@@ -28,9 +28,59 @@ export async function inflateText(
   maxDecodedBytes: number,
   what: string,
 ): Promise<string> {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const chunks: string[] = [];
+  await inflate(compressed, maxDecodedBytes, what, (chunk) =>
+    chunks.push(decoder.decode(chunk, { stream: true })),
+  );
+  chunks.push(decoder.decode());
+  return chunks.join('');
+}
+
+/** The bytes of a peer's gzip stream, refused as `inflateText` refuses its text. */
+export async function inflateBytes(
+  compressed: Uint8Array<ArrayBuffer>,
+  maxDecodedBytes: number,
+  what: string,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  const total = await inflate(compressed, maxDecodedBytes, what, (chunk) => chunks.push(chunk));
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/** Hands `take` each inflated chunk of `compressed` and answers their bytes together, refused past
+ *  `maxDecodedBytes` before any allocation when the trailer says so, and while inflating whatever the
+ *  trailer says. */
+async function inflate(
+  compressed: Uint8Array<ArrayBuffer>,
+  maxDecodedBytes: number,
+  what: string,
+  take: (chunk: Uint8Array) => void,
+): Promise<number> {
   if (declaredInflatedSize(compressed) > maxDecodedBytes)
     throw new Error(`${what} inflates past ${maxDecodedBytes} bytes`);
-  return gunzipText(compressed, maxDecodedBytes, what);
+  const reader = streamOf(compressed).pipeThrough(new DecompressionStream('gzip')).getReader();
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return total;
+      total += value.byteLength;
+      if (total > maxDecodedBytes) throw new Error(`${what} inflates past ${maxDecodedBytes} bytes`);
+      take(value);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** The size the gzip trailer declares; a lie is still caught while inflating, this only refuses the
@@ -53,29 +103,14 @@ export async function gzipText(text: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await new Response(compressed).arrayBuffer());
 }
 
-async function gunzipText(
-  bytes: Uint8Array<ArrayBuffer>,
-  maxDecodedBytes: number,
-  what: string,
-): Promise<string> {
-  const reader = streamOf(bytes).pipeThrough(new DecompressionStream('gzip')).getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  const chunks: string[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxDecodedBytes) throw new Error(`${what} inflates past ${maxDecodedBytes} bytes`);
-      chunks.push(decoder.decode(value, { stream: true }));
-    }
-    chunks.push(decoder.decode());
-    return chunks.join('');
-  } catch (error) {
-    await reader.cancel().catch(() => undefined);
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
+/** The gzip of `parts` one after another, streamed as they are, so none is copied into one buffer. */
+export async function gzipParts(parts: readonly Uint8Array<ArrayBuffer>[]): Promise<Uint8Array<ArrayBuffer>> {
+  const stream = new ReadableStream<BufferSource>({
+    start(controller) {
+      for (const part of parts) controller.enqueue(part);
+      controller.close();
+    },
+  });
+  const compressed = stream.pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(compressed).arrayBuffer());
 }

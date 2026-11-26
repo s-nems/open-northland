@@ -908,10 +908,10 @@ interface Asset {
   sub-mission transitions in a network world. When the whole envelope does not fit, it sends the
   documents without assets and the joiner plays without pictures and recordings: the book draws
   neither, never a broken image. The editor shows the map's compressed size against the limit. Assets
-  travel as base64 strings in the JSON, which gzip reclaims, so the gzip is the documents' gzip plus
-  the assets' raw size: the largest corpus map's documents with 24 MiB of assets measured 25.17 MiB
-  of gzip, inside the limit with 6.8 MiB to spare; a 1000 x 1000 map's documents (about 5.8 MiB of
-  gzip) bring it to about 29.9 MiB (computed) ([research/briefing-assets.md](research/briefing-assets.md)).
+  travel as binary after the documents, and gzip cannot shrink them, so the gzip is the documents'
+  gzip plus the assets' raw size: the largest corpus map's documents with 24 MiB of assets make about
+  25 MiB of gzip, inside the limit; a 1000 x 1000 map's documents (about 5.8 MiB of gzip) bring it to
+  about 29.9 MiB (computed) ([research/briefing-assets.md](research/briefing-assets.md)).
 - A delivered asset passes the checks an installed one passes before it is stored or shown; its id,
   the start of its SHA-256, is how the joiner knows it is the file the host's meta document lists, and
   any file that fails refuses the whole delivery ([NETWORK.md](../../NETWORK.md) "Maps").
@@ -1379,11 +1379,11 @@ Replacement for the root `AGENTS.md` section "Persisted state":
     map's changed documents alone and never rewrites its assets (PLAN.md M1-08b). The desktop store
     (manifest version 3) takes the format's documents and asset suffixes; it takes the `.sub-*`
     suffixes and bumps its manifest with the app's record. Medium.
-15. **Room transfer**: envelope version 7 carries the main map's assets and never a sub-map's
-    documents (`packages/app/src/content/transfer/codec.ts`). A received envelope inflates to at most
-    `MAX_MAP_DOCUMENT_BYTES` + 1 KiB, the base64 of 24 MiB of assets (32 MiB) and 40 bytes of entry for
-    each of 512 assets, 100,684,800 bytes; the room map cache (`cache-store.ts`) holds
-    `MAX_CACHED_MAPS` transfer texts of the relay's blob cap, about 170.7 MiB. The travel rule moves off
+15. **Room transfer**: envelope version 7 carries the main map's assets as binary after the documents
+    JSON and never a sub-map's documents (`packages/app/src/content/transfer/envelope.ts`). A received
+    envelope inflates to at most its 12-byte header, `MAX_MAP_DOCUMENT_BYTES` + 1 KiB of JSON, 24 MiB of
+    assets and a 20-byte header for each of 512, 92,285,964 bytes, and the JSON parser never sees more
+    than the documents' bound; the room map cache (`cache-store.ts`) holds `MAX_CACHED_MAPS` maps. The travel rule moves off
     `meta.provenance` to the listing row and installed record, editor maps deliverable
     (`codec.ts:12-22`). Medium.
 16. **Briefing presentation**: editor pages through lowering, recordings and pictures by asset

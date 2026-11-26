@@ -106,40 +106,35 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Own the exact raw documents whose room fingerprint was taken, the map's text beside them, and the
- *  asset files a room `delivered` by asset id. Throws on a document that is not its schema's and on
- *  delivered files that are not exactly the meta document's listing as an install checks it. */
+/** Own the exact raw documents whose room fingerprint was taken, and the map's text beside them.
+ *  Throws on a document that is not its schema's. */
 export function verifyMapDocuments(
   mapId: string,
   map: unknown,
   script: unknown,
   words: MapTextDocuments = NO_TEXT_DOCUMENTS,
-  delivered: ReadonlyMap<AssetId, Uint8Array> | null = null,
 ): VerifiedMapDocuments {
-  return verified(mapId, map, script, words, (meta) =>
-    delivered === null
-      ? NO_ASSETS
-      : { kind: 'delivered', files: deliveredFiles(meta?.assets ?? [], delivered) },
-  );
+  return verified(mapId, map, script, words, NO_ASSETS);
 }
 
-/** The `delivered` files as the `listing` types them, once they are exactly its files and pass the
- *  checks of an installed map's files. */
-function deliveredFiles(
-  listing: readonly Asset[],
+/** `handle` with the asset files a room `delivered` beside it, by asset id, once they are exactly the
+ *  meta document's files and pass the checks of an installed map's files. Throws otherwise. */
+export function deliveredMapAssets(
+  handle: VerifiedMapDocuments,
   delivered: ReadonlyMap<AssetId, Uint8Array>,
-): ReadonlyMap<AssetId, MapAssetFile> {
-  const listed = new Set(listing.map((asset) => asset.id));
-  if ([...delivered.keys()].some((id) => !listed.has(id)))
-    throw new Error('Map files include one the meta document does not list');
+): VerifiedMapDocuments {
+  const own = retainedOf(handle);
+  const listing = own.parsed.meta?.assets ?? [];
   const files = new Map<AssetId, MapAssetFile>();
   for (const { id, type } of listing) {
     const bytes = delivered.get(id);
     if (bytes !== undefined) files.set(id, { type, bytes });
   }
-  const problem = mapAssetsProblem(listing, files);
+  const problem = files.size === delivered.size ? mapAssetsProblem(listing, files) : 'holds an unlisted file';
   if (problem !== null) throw new Error(`Map files refused: ${problem}`);
-  return files;
+  const copy = Object.freeze({ mapId: handle.mapId, fingerprint: handle.fingerprint });
+  retained.set(copy, { ...own, assets: { kind: 'delivered', files } });
+  return copy;
 }
 
 function verified(
@@ -147,7 +142,7 @@ function verified(
   map: unknown,
   script: unknown,
   words: MapTextDocuments,
-  assets: (meta: MetaDocument | null) => HeldAssets,
+  assets: HeldAssets,
 ): VerifiedMapDocuments {
   validMapId(mapId);
   const { strings, briefing, meta } = words;
@@ -169,7 +164,6 @@ function verified(
     briefing: placed(mapId, 'briefing', raw.briefing),
     meta: placed(mapId, 'meta', raw.meta),
   });
-  const held = assets(parsed.meta);
   const handle = Object.freeze({
     mapId,
     fingerprint: roomRulesFingerprint(
@@ -177,7 +171,7 @@ function verified(
       parsed.meta?.subMaps.map((subMap) => subMap.id) ?? [],
     ),
   });
-  retained.set(handle, { raw, parsed, assets: held });
+  retained.set(handle, { raw, parsed, assets });
   return handle;
 }
 
@@ -304,8 +298,5 @@ export async function loadVerifiedMapDocuments(
     return placedTextDocument(kind, value, mapId).ok ? value : null;
   };
   const words = { strings: own('strings'), briefing: own('briefing'), meta: own('meta') };
-  return verified(mapId, map, read.get('script') ?? null, words, () => ({
-    kind: 'stored',
-    fetch: fetchImpl,
-  }));
+  return verified(mapId, map, read.get('script') ?? null, words, { kind: 'stored', fetch: fetchImpl });
 }

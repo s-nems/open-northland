@@ -1,21 +1,31 @@
 import { base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
 import {
-  ASSET_ID_HEX_DIGITS,
-  ASSET_MAX_BYTES,
+  type Asset,
   AssetId,
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
 } from '@open-northland/data/map-format';
-import { inflateText } from '@open-northland/net-client';
+import { inflateBytes } from '@open-northland/net-client';
 import {
+  deliveredMapAssets,
   heldMapAssets,
   MAX_MAP_TRANSFER_BYTES,
   rawVerifiedMapDocuments,
+  readVerifiedMapDocuments,
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from './documents.js';
-import { type EnvelopeAsset, MAP_ENVELOPE_VERSION, mapEnvelopeGzip } from './envelope.js';
+import {
+  ENVELOPE_DOCUMENTS_LENGTH_AT,
+  ENVELOPE_HEADER_BYTES,
+  ENVELOPE_MAGIC,
+  ENVELOPE_VERSION_AT,
+  FILE_HEADER_BYTES,
+  FILE_LENGTH_AT,
+  MAP_ENVELOPE_VERSION,
+  mapEnvelopeGzip,
+} from './envelope.js';
 
 export type DeliverableMapOrigin = 'mod' | 'user' | 'catalog';
 const DELIVERABLE_ORIGINS: readonly DeliverableMapOrigin[] = ['mod', 'user', 'catalog'];
@@ -30,41 +40,24 @@ export function mapDeliveryAllowed(provenance: Pick<MapProvenance, 'kind'> | nul
   return isDeliverableMapOrigin(provenance?.kind);
 }
 
-/** The envelope's keys: the two fingerprinted documents, the map's text documents and its asset files,
- *  of the main map alone, since a network game starts no sub-map. */
-const ENVELOPE_KEYS = ['version', 'mapId', 'map', 'script', 'strings', 'briefing', 'meta', 'assets'];
-const ENVELOPE_ASSET_KEYS = ['id', 'data'];
-/** The envelope's own keys and map id beside documents already bounded by the local limit. */
+/** The documents' keys: the map's id, the two fingerprinted documents and the map's text documents, of
+ *  the main map alone, since a network game starts no sub-map. */
+const DOCUMENT_KEYS = ['mapId', 'map', 'script', 'strings', 'briefing', 'meta'];
+/** The JSON's own keys and map id beside documents already bounded by the local limit. */
 const ENVELOPE_OVERHEAD_BYTES = 1024;
+/** The longest documents JSON a received envelope holds, as long as the documents alone may be. */
+const MAX_DOCUMENTS_JSON_BYTES = MAX_MAP_DOCUMENT_BYTES + ENVELOPE_OVERHEAD_BYTES;
+/** The most bytes a received envelope inflates to, about 88 MiB: its header, the documents JSON at its
+ *  bound, and a map's files at their cap, each with its header. */
+const MAX_INFLATED_MAP_ENVELOPE_BYTES =
+  ENVELOPE_HEADER_BYTES + MAX_DOCUMENTS_JSON_BYTES + MAX_MAP_ASSET_BYTES + MAX_MAP_ASSETS * FILE_HEADER_BYTES;
 const BASE64_GROUP_BYTES = 3;
 const BASE64_GROUP_CHARS = 4;
-const base64Length = (bytes: number): number => Math.ceil(bytes / BASE64_GROUP_BYTES) * BASE64_GROUP_CHARS;
-const BASE64_TEXT = /^[A-Za-z0-9+/]*={0,2}$/;
-const isBase64 = (text: string): boolean => text.length % BASE64_GROUP_CHARS === 0 && BASE64_TEXT.test(text);
-/** The bytes a base64 text of `isBase64` holds, read off its length and padding. */
-const base64Bytes = (text: string): number =>
-  (text.length / BASE64_GROUP_CHARS) * BASE64_GROUP_BYTES -
-  (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0);
-/** What one asset entry holds beside its bytes' base64, as the encoder writes it: the JSON around an id
- *  and an empty `data`, the comma after it, and one more base64 group, the most an entry's own padding
- *  adds past its share of the assets' base64 together. */
-const ASSET_ENTRY_BYTES =
-  JSON.stringify({ id: '0'.repeat(ASSET_ID_HEX_DIGITS), data: '' } satisfies EnvelopeAsset).length +
-  ','.length +
-  BASE64_GROUP_CHARS;
-/** The most text a received envelope inflates to, about 96 MiB: the documents at their cap with the
- *  envelope's keys, and a map's asset files at their cap as entries. `verifyMapDocuments` holds the
- *  documents alone to their cap. */
-const MAX_INFLATED_MAP_ENVELOPE_BYTES =
-  MAX_MAP_DOCUMENT_BYTES +
-  ENVELOPE_OVERHEAD_BYTES +
-  base64Length(MAX_MAP_ASSET_BYTES) +
-  MAX_MAP_ASSETS * ASSET_ENTRY_BYTES;
-/** The most bytes one asset file holds, of the type with the largest cap, and its base64's length. */
-const MAX_ASSET_FILE_BYTES = Math.max(...Object.values(ASSET_MAX_BYTES));
-const MAX_ASSET_DATA_LENGTH = base64Length(MAX_ASSET_FILE_BYTES);
+const isBase64 = (text: string): boolean =>
+  text.length % BASE64_GROUP_CHARS === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(text);
 /** The longest base64 text a map transfer is, also what the room map cache keeps of one map. */
-export const MAX_MAP_TRANSFER_TEXT_LENGTH = base64Length(MAX_MAP_TRANSFER_BYTES);
+export const MAX_MAP_TRANSFER_TEXT_LENGTH =
+  Math.ceil(MAX_MAP_TRANSFER_BYTES / BASE64_GROUP_BYTES) * BASE64_GROUP_CHARS;
 /** RFC 1952's two identification bytes, which open every gzip member. */
 const GZIP_ID = [0x1f, 0x8b] as const;
 
@@ -86,40 +79,60 @@ export async function encodeMapTransfer(
   return bytesToBase64(compressed);
 }
 
+/** The envelope's documents JSON, refused unless the header opens it as this version's and it holds
+ *  no more than the documents' bound; the files start at `filesAt`. */
+function envelopeDocuments(payload: Uint8Array): { readonly text: string; readonly filesAt: number } {
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  if (
+    payload.byteLength < ENVELOPE_HEADER_BYTES ||
+    ENVELOPE_MAGIC.some((byte, at) => payload[at] !== byte) ||
+    view.getUint32(ENVELOPE_VERSION_AT, true) !== MAP_ENVELOPE_VERSION
+  )
+    throw new Error('Map envelope does not match room');
+  const length = view.getUint32(ENVELOPE_DOCUMENTS_LENGTH_AT, true);
+  const filesAt = ENVELOPE_HEADER_BYTES + length;
+  if (length > MAX_DOCUMENTS_JSON_BYTES || filesAt > payload.byteLength)
+    throw new Error('Map envelope documents exceed their bound');
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(
+    payload.subarray(ENVELOPE_HEADER_BYTES, filesAt),
+  );
+  return { text, filesAt };
+}
+
 /**
- * The asset files of a received envelope's `assets` by asset id, null when it carries none. The list
- * and each entry are bounded before anything is decoded: at most `MAX_MAP_ASSETS` entries, each an
- * id of the format's form, once, with base64 of no more bytes than the largest file holds, and the
- * bytes of all of them within `MAX_MAP_ASSET_BYTES`. Whether they are the meta document's files is
- * `verifyMapDocuments`'s to check.
+ * The files after the documents, by asset id, null when none travels. Each is read in the order of the
+ * checks: at most `MAX_MAP_ASSETS` of them, each id of the format's form and once, listed by the meta
+ * document at the length its header gives, before its bytes are read, and all of them within
+ * `MAX_MAP_ASSET_BYTES`. Hash and type are `deliveredMapAssets`'s to check.
  */
-function envelopeAssets(raw: unknown): ReadonlyMap<AssetId, Uint8Array> | null {
-  if (raw === null) return null;
-  if (!Array.isArray(raw) || raw.length > MAX_MAP_ASSETS) throw new Error('Invalid map envelope files');
+function envelopeFiles(
+  payload: Uint8Array,
+  filesAt: number,
+  listing: readonly Asset[],
+): ReadonlyMap<AssetId, Uint8Array> | null {
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  const listed = new Map(listing.map((asset) => [asset.id, asset]));
   const files = new Map<AssetId, Uint8Array>();
   let total = 0;
-  for (const entry of raw as unknown[]) {
-    if (typeof entry !== 'object' || entry === null || Array.isArray(entry))
-      throw new Error('Invalid map file');
-    const keys = Object.keys(entry);
-    const { id, data } = entry as Record<string, unknown>;
-    const parsed = AssetId.safeParse(id);
-    if (
-      keys.length !== ENVELOPE_ASSET_KEYS.length ||
-      keys.some((key) => !ENVELOPE_ASSET_KEYS.includes(key)) ||
-      !parsed.success ||
-      typeof data !== 'string' ||
-      data.length > MAX_ASSET_DATA_LENGTH ||
-      !isBase64(data) ||
-      base64Bytes(data) > MAX_ASSET_FILE_BYTES
-    )
-      throw new Error('Invalid map file');
-    if (files.has(parsed.data)) throw new Error('Map envelope holds one file twice');
-    total += base64Bytes(data);
+  for (let at = filesAt; at < payload.byteLength; ) {
+    if (files.size === MAX_MAP_ASSETS) throw new Error('Map envelope holds too many files');
+    if (at + FILE_HEADER_BYTES > payload.byteLength) throw new Error('Invalid map file');
+    const parsed = AssetId.safeParse(String.fromCharCode(...payload.subarray(at, at + FILE_LENGTH_AT)));
+    if (!parsed.success) throw new Error('Invalid map file');
+    const id = parsed.data;
+    if (files.has(id)) throw new Error('Map envelope holds one file twice');
+    const asset = listed.get(id);
+    if (asset === undefined) throw new Error('Map files include one the meta document does not list');
+    const length = view.getUint32(at + FILE_LENGTH_AT, true);
+    if (length !== asset.bytes) throw new Error('Map file is not its listed length');
+    total += length;
     if (total > MAX_MAP_ASSET_BYTES) throw new Error('Map files exceed their size limit');
-    files.set(parsed.data, base64ToBytes(data));
+    const start = at + FILE_HEADER_BYTES;
+    if (start + length > payload.byteLength) throw new Error('Map file runs past the envelope');
+    files.set(id, payload.slice(start, start + length));
+    at = start + length;
   }
-  return files;
+  return files.size === 0 ? null : files;
 }
 
 export async function decodeMapTransfer(
@@ -136,26 +149,21 @@ export async function decodeMapTransfer(
   const compressed = base64ToBytes(bytes);
   if (compressed.byteLength > MAX_MAP_TRANSFER_BYTES) throw new Error('Map blob exceeds transfer limit');
   if (compressed[0] !== GZIP_ID[0] || compressed[1] !== GZIP_ID[1]) throw new Error('Map blob is not gzip');
-  const raw: unknown = JSON.parse(await inflateText(compressed, MAX_INFLATED_MAP_ENVELOPE_BYTES, 'map blob'));
+  const payload = await inflateBytes(compressed, MAX_INFLATED_MAP_ENVELOPE_BYTES, 'map blob');
+  const { text, filesAt } = envelopeDocuments(payload);
+  const raw: unknown = JSON.parse(text);
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('Invalid map envelope');
   const record = raw as Record<string, unknown>;
   if (
-    Object.keys(record).some((key) => !ENVELOPE_KEYS.includes(key)) ||
-    ENVELOPE_KEYS.some((key) => !Object.hasOwn(record, key)) ||
-    record.version !== MAP_ENVELOPE_VERSION ||
+    Object.keys(record).some((key) => !DOCUMENT_KEYS.includes(key)) ||
+    DOCUMENT_KEYS.some((key) => !Object.hasOwn(record, key)) ||
     record.mapId !== expected.mapId
   ) {
     throw new Error('Map envelope does not match room');
   }
   const { strings, briefing, meta } = record;
-  const files = envelopeAssets(record.assets);
-  const handle = verifyMapDocuments(
-    expected.mapId,
-    record.map,
-    record.script,
-    { strings, briefing, meta },
-    files,
-  );
+  const handle = verifyMapDocuments(expected.mapId, record.map, record.script, { strings, briefing, meta });
   if (handle.fingerprint !== expected.fingerprint) throw new Error('Map fingerprint does not match creator');
-  return handle;
+  const files = envelopeFiles(payload, filesAt, readVerifiedMapDocuments(handle).meta?.assets ?? []);
+  return files === null ? handle : deliveredMapAssets(handle, files);
 }

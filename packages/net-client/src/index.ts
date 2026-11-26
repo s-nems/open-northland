@@ -27,6 +27,8 @@ export { type PreparedInitialSave, prepareInitialSave, verifyInitialSave } from 
 export {
   decodeSnapshot,
   encodeSnapshot,
+  gzipParts,
   gzipText,
+  inflateBytes,
   inflateText,
 } from './world/snapshot-codec.js';

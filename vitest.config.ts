@@ -37,6 +37,7 @@ const SLOW_APP_TESTS = [
   'packages/app/test/session/worker/mirror-truth.test.ts',
   'packages/app/test/session/lockstep-parity.test.ts',
   'packages/app/test/net/relay-slow-display.test.ts',
+  'packages/app/test/content/transfer/transfer-caps.test.ts',
 ];
 const SLOW_CORE_TESTS = [
   'packages/sim/test/systems/movement/army-geometry.test.ts',
