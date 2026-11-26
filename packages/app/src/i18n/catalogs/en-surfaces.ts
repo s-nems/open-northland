@@ -686,6 +686,7 @@ export const enSurfaces = {
     continue: 'Version {version} is out. Reload to keep playing this game on it, from where you are.',
     finishOrReload: 'Version {version} is out and cannot load this game. Finish it, or reload to start over.',
     finishThenReload: 'Version {version} is out. Reload the page after this game.',
+    saveThenReload: 'Version {version} is out. Save the map, then reload the page.',
     manual:
       "The server serves version {version}, this tab still runs {running}. Reload the page; if that does not help, clear this site's data.",
     reloadNow: 'Reload now',

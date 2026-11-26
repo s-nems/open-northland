@@ -2,10 +2,11 @@ import { pauseFreezeWatch } from '../../diag/capture/install.js';
 import type { RouteId } from '../../routes.js';
 
 /**
- * Owns this document's history and keeps a browser accident from ending a running game: while a game
- * holds the document, a history traversal lands on a trap entry the game pushes back, the browser's
- * reload, history and zoom keys are cancelled where a page may, and leaving asks the player first.
- * Without a game, a traversal reloads, so a URL reached that way boots the way a typed one does.
+ * Owns this document's history and keeps a browser accident from ending a running game or losing an
+ * unsaved map of the editor: while either holds the document, a history traversal lands on a trap
+ * entry the holder pushes back, the browser's reload, history and zoom keys are cancelled where a page
+ * may, and leaving asks the player first. Without a holder, a traversal reloads, so a URL reached that
+ * way boots the way a typed one does.
  *
  * Chromium's back button skips entries a page added without a user gesture, so the trap waits for the
  * player's first gesture in the game, and a run of presses that never touches the game ends at the
@@ -35,10 +36,17 @@ export function routeHoldsGame(route: RouteId): boolean {
 
 /** The entry the document runs changed; holds the document for a game route and frees it for others. */
 export function guardEntry(route: RouteId): void {
-  const next = routeHoldsGame(route);
-  if (next) heldHref = window.location.href;
-  if (next === held) return;
-  held = next;
+  holdDocument(routeHoldsGame(route));
+}
+
+/**
+ * An entry outside the game routes holds or frees the document itself: the map editor holds it while
+ * its map has changes no save stored, and frees it once they are saved.
+ */
+export function holdDocument(hold: boolean): void {
+  if (hold) heldHref = window.location.href;
+  if (hold === held) return;
+  held = hold;
   trapPending = held;
 }
 

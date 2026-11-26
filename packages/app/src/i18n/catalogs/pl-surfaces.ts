@@ -682,6 +682,7 @@ export const plSurfaces = {
     finishOrReload:
       'Jest nowa wersja {version}, ale nie wczyta tej gry. Dokończ ją albo przeładuj i zacznij od nowa.',
     finishThenReload: 'Jest nowa wersja {version}. Po tej grze przeładuj stronę.',
+    saveThenReload: 'Jest nowa wersja {version}. Zapisz mapę, a potem przeładuj stronę.',
     manual:
       'Serwer ma wersję {version}, a ta karta wciąż {running}. Przeładuj stronę; jeśli to nie pomoże, wyczyść dane tej strony.',
     reloadNow: 'Przeładuj teraz',

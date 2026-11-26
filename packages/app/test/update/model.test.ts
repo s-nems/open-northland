@@ -36,6 +36,16 @@ describe('updateOffer', () => {
     });
   });
 
+  it('reloads nothing over an unsaved map of the editor, whatever asked for the reload', () => {
+    const unsaved = { place: 'editor' } as const;
+    for (const cause of ['routine', 'staleCode', 'relayRestart'] as const)
+      expect(updateOffer(situation({ ...unsaved, cause }))).toEqual({ kind: 'saveThenReload' });
+    expect(updateOffer(situation({ ...unsaved, reloadedFor: NEW_BUILD }))).toEqual({
+      kind: 'saveThenReload',
+    });
+    expect(updateOffer(situation({ ...unsaved, runningBuild: NEW_BUILD }))).toEqual({ kind: 'none' });
+  });
+
   it('counts down in the menu and leaves a relayed game running', () => {
     expect(updateOffer(situation())).toEqual({ kind: 'countdown' });
     expect(updateOffer(situation({ place: 'relayGame' }))).toEqual({ kind: 'finishThenReload' });

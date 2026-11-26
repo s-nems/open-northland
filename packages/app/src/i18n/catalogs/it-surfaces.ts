@@ -731,6 +731,7 @@ export const itSurfaces = {
     finishOrReload:
       'È uscita la versione {version} e non può caricare questa partita. Finiscila, oppure ricarica per ricominciare.',
     finishThenReload: 'È uscita la versione {version}. Ricarica la pagina dopo questa partita.',
+    saveThenReload: 'È uscita la versione {version}. Salva la mappa, poi ricarica la pagina.',
     manual:
       'Il server fornisce la versione {version}, questa scheda usa ancora la {running}. Ricarica la pagina; se non basta, cancella i dati di questo sito.',
     reloadNow: 'Ricarica ora',

@@ -24,11 +24,13 @@ export function isStaleCodeError(message: string): boolean {
   return MODULE_LOAD_FAILURES.some((pattern) => pattern.test(message));
 }
 
-/** Where the player is, as far as a reload's cost goes. */
-export type UpdatePlace = 'menu' | 'localGame' | 'relayGame';
+/** Where the player is, as far as a reload's cost goes; `editor` is the map editor while its map
+ *  holds changes no save stored. */
+export type UpdatePlace = 'menu' | 'localGame' | 'relayGame' | 'editor';
 
-/** Tools and galleries lose nothing on a reload, so they count as the menu. */
-const PLACE_OF_ROUTE: Readonly<Record<RouteId, UpdatePlace>> = {
+/** Tools and galleries lose nothing on a reload, so they count as the menu, and so does the editor
+ *  with every change saved. */
+const PLACE_OF_ROUTE: Readonly<Record<RouteId, Exclude<UpdatePlace, 'editor'>>> = {
   menu: 'menu',
   checkout: 'menu',
   shot: 'menu',
@@ -41,7 +43,7 @@ const PLACE_OF_ROUTE: Readonly<Record<RouteId, UpdatePlace>> = {
   relay: 'relayGame',
 };
 
-export function placeOfRoute(route: RouteId): UpdatePlace {
+export function placeOfRoute(route: RouteId): Exclude<UpdatePlace, 'editor'> {
   return PLACE_OF_ROUTE[route];
 }
 
@@ -58,6 +60,8 @@ export type UpdateOffer =
   | { readonly kind: 'finishOrReload' }
   /** A relayed game runs on until the relay restarts. */
   | { readonly kind: 'finishThenReload' }
+  /** An unsaved map in the editor: nothing reloads by itself, the author saves first. */
+  | { readonly kind: 'saveThenReload' }
   /** A reload into this build already happened and still left the old one here. */
   | { readonly kind: 'manual' };
 
@@ -76,6 +80,8 @@ export interface UpdateSituation {
 export function updateOffer(situation: UpdateSituation): UpdateOffer {
   const { served, cause, place } = situation;
   if (served.build === situation.runningBuild) return { kind: 'none' };
+  // No reload may take an unsaved map with it, whatever asked for one.
+  if (place === 'editor') return { kind: 'saveThenReload' };
   // A second automatic reload would only loop over whatever keeps serving this tab the old build.
   if (situation.reloadedFor === served.build) return { kind: 'manual' };
   const carries = served.restore !== null && served.restore === situation.carriedRestore;

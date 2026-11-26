@@ -72,6 +72,33 @@ describe('navigation guard', () => {
     expect(window.location.search).toBe('?map=fjord&seed=7');
   });
 
+  it('holds the document for the editor only while its map is unsaved', () => {
+    const EDITOR = '/?editor=fjord';
+    guard.pushEntryUrl(EDITOR);
+    guard.guardEntry('editor');
+    const leaving = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leaving()).toBe(false);
+
+    guard.holdDocument(true);
+    gesture();
+    expect(leaving()).toBe(true);
+    pushState.mockClear();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(pushState).toHaveBeenLastCalledWith(null, '', expect.stringContaining(EDITOR));
+    expect(reload).not.toHaveBeenCalled();
+
+    guard.holdDocument(false);
+    expect(leaving()).toBe(false);
+    // Another entry takes the document: the editor's hold does not outlive it.
+    guard.holdDocument(true);
+    guard.guardEntry('menu');
+    expect(leaving()).toBe(false);
+  });
+
   it('puts the game address back when a traversal skipped below its entries', () => {
     window.history.replaceState(null, '', GAME);
     guard.guardEntry('map');

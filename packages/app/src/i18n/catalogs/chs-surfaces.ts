@@ -660,6 +660,7 @@ export const chsSurfaces = {
     continue: '新版本 {version} 已发布。重新加载后即可在新版本上从当前进度继续这局游戏。',
     finishOrReload: '新版本 {version} 已发布，但无法载入这局游戏。请玩完这局，或重新加载后从头开始。',
     finishThenReload: '新版本 {version} 已发布。请在这局游戏结束后重新加载页面。',
+    saveThenReload: '新版本 {version} 已发布。请先保存地图，再重新加载页面。',
     manual:
       '服务器提供的是版本 {version}，此标签页仍在运行 {running}。请重新加载页面；如果仍无效，请清除此网站的数据。',
     reloadNow: '立即重新加载',

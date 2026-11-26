@@ -44,6 +44,8 @@ export type UpdateContinuation = () => Promise<void>;
 let continuation: UpdateContinuation | null = null;
 /** Relay links that sit in a room: the page is a relayed game wherever its URL points. */
 const relayRooms = new Set<() => boolean>();
+/** Whether the open editor's map holds changes no save stored; null outside the editor. */
+let editorUnsaved: (() => boolean) | null = null;
 let runningBuild: string | null = null;
 let checking = false;
 /** A relay restart that arrived during another check; it runs once that one ends. */
@@ -71,6 +73,14 @@ export function holdRelayPlace(inRoom: () => boolean): () => void {
   relayRooms.add(inRoom);
   return () => {
     relayRooms.delete(inRoom);
+  };
+}
+
+/** The editor registers whether its map holds unsaved changes; the returned call ends the registration. */
+export function holdEditorPlace(unsaved: () => boolean): () => void {
+  editorUnsaved = unsaved;
+  return () => {
+    if (editorUnsaved === unsaved) editorUnsaved = null;
   };
 }
 
@@ -148,6 +158,7 @@ async function fetchServedBuild(): Promise<ServedBuild | null> {
 
 function currentPlace(): UpdatePlace {
   if ([...relayRooms].some((inRoom) => inRoom())) return 'relayGame';
+  if (editorUnsaved?.() === true) return 'editor';
   return placeOfRoute(routeFor(new URLSearchParams(window.location.search)).id);
 }
 
@@ -200,6 +211,9 @@ function show(choice: UpdateOffer, served: ServedBuild, cause: CheckCause): void
       return;
     case 'finishThenReload':
       showUpdateBanner(text(copy.finishThenReload), [dismiss]);
+      return;
+    case 'saveThenReload':
+      showUpdateBanner(text(copy.saveThenReload), [dismiss]);
       return;
     case 'manual':
       showUpdateBanner(text(copy.manual), [reload, dismiss]);

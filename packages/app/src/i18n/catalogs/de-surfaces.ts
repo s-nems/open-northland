@@ -729,6 +729,7 @@ export const deSurfaces = {
     finishOrReload:
       'Version {version} ist verfügbar und kann diese Partie nicht laden. Beende die Partie oder lade neu, um von vorn zu beginnen.',
     finishThenReload: 'Version {version} ist verfügbar. Lade die Seite nach dieser Partie neu.',
+    saveThenReload: 'Version {version} ist verfügbar. Speichere die Karte und lade dann die Seite neu.',
     manual:
       'Der Server verwendet Version {version}, dieser Tab noch {running}. Lade die Seite neu. Falls das nicht hilft, lösche die Daten dieser Website.',
     reloadNow: 'Jetzt neu laden',

@@ -660,6 +660,7 @@ export const chtSurfaces = {
     continue: '{version} 版已推出。重新載入即可在新版本上從目前進度繼續這場遊戲。',
     finishOrReload: '{version} 版已推出，但無法載入這場遊戲。請先玩完，或重新載入後從頭開始。',
     finishThenReload: '{version} 版已推出。請在這場遊戲結束後重新載入頁面。',
+    saveThenReload: '{version} 版已推出。請先儲存地圖，再重新載入頁面。',
     manual:
       '伺服器提供的是 {version} 版，此分頁仍在執行 {running}。請重新載入頁面；若仍無效，請清除此網站的資料。',
     reloadNow: '立即重新載入',
