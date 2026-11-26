@@ -14,7 +14,6 @@ import {
   Signpost,
   Vehicle,
 } from '../components/index.js';
-import { landscapeEditState } from '../components/landscape.js';
 import type { Entity, World } from '../ecs/world.js';
 import { nodeOfPosition } from '../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
@@ -65,8 +64,6 @@ export const GROUND_FACT = {
   build: 2,
   /** Crops grow there, and a well or a hive may stand on it. */
   plant: 4,
-  /** A script closed the node to building. */
-  closed: 8,
 } as const;
 
 /** The bits of a node an object takes. */
@@ -155,7 +152,6 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
   const grid = placementBlockerGrid(world, content, terrain);
   const facts = new Uint8Array(nodeCount);
   const ground = new Uint8Array(nodeCount);
-  const { forbidden } = landscapeEditState(world);
   let takenCount = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -179,8 +175,7 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       ground[node] =
         (terrain.isWalkable(node) ? GROUND_FACT.walk : 0) |
         (terrain.isBuildable(node) ? GROUND_FACT.build : 0) |
-        (terrain.isPlantable(node) ? GROUND_FACT.plant : 0) |
-        (forbidden.has(node) ? GROUND_FACT.closed : 0);
+        (terrain.isPlantable(node) ? GROUND_FACT.plant : 0);
     }
   }
 

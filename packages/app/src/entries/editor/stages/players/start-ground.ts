@@ -77,7 +77,6 @@ export function startGround(world: StartWorld, footprint: FootprintOf, leaving: 
     walks,
     water: (hx, hy) => (factsAt(hx, hy) & NODE_FACT.water) !== 0,
     plants: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.plant) !== 0,
-    closed: (hx, hy) => (groundAt(hx, hy) & GROUND_FACT.closed) !== 0,
     waived,
   };
 }

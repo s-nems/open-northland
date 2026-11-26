@@ -15,7 +15,7 @@ export interface StartNode {
 /** The nodes a building takes with its anchor on a node: the ground it keeps clear, its walls included,
  *  and the walls it stands on; its door, which no settler may stand on; the nodes of which one must be
  *  grass, for a building that needs grass under its walls; and for a building without a footprint its
- *  anchor, which a script may have closed to building. They may lie off the map. */
+ *  anchor, the one node it stands on. They may lie off the map. */
 export interface BuildingGround {
   readonly kept: readonly StartNode[];
   readonly walls: readonly StartNode[];
@@ -48,8 +48,6 @@ export interface StartGround {
   water(hx: number, hy: number): boolean;
   /** Whether the node's ground is grass, which a well or a hive needs. */
   plants(hx: number, hy: number): boolean;
-  /** Whether a script closed the node to building. */
-  closed(hx: number, hy: number): boolean;
 }
 
 /** What placing a unit asks of the ground: a building's house and level, whether a vehicle sails. */
@@ -202,14 +200,8 @@ function fit(
   const { grass, anchor } = footprint;
   if (grass.length > 0 && !grass.some((at) => inMap(ground, at.hx, at.hy) && ground.plants(at.hx, at.hy)))
     return shut;
-  if (anchor !== undefined) {
-    // Without a footprint a building blocks nothing; its anchor only must stay its own.
-    const index = anchor.hy * ground.width + anchor.hx;
-    if (ground.closed(anchor.hx, anchor.hy)) return shut;
-    const taker = taken.kept.get(index);
-    if (taker !== undefined) return { blocker: taker === PLACED ? null : taker };
-    return { held: { kept: [index], stood: [] } };
-  }
+  // Without a footprint a building blocks nothing; it stands on its anchor alone.
+  if (anchor !== undefined) return { held: { kept: [], stood: [anchor.hy * ground.width + anchor.hx] } };
   return {
     held: { kept, stood, walls: true, ...(doorIndex === undefined ? {} : { door: doorIndex }), pushed },
   };

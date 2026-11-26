@@ -40,6 +40,5 @@ export function testGround(
     water: (hx, hy) => wet.has(key(hx, hy)),
     walks: open,
     plants: open,
-    closed: () => false,
   };
 }
