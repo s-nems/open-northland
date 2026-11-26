@@ -373,6 +373,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-06a | Dodatki: the siege form | medium | M0-D2, M6-01a, M6-03a | - | no | done |
 | M6-06b | Dodatki: the other forms and sub-map list | medium | M6-06a | - | no | done |
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | todo |
+| M6-08 | „Miejsca” and „Grupy” tabs | medium | M6-04, M6-07 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
@@ -2136,6 +2137,26 @@ Goal: the „Trybuty i sygnały” tab and the tribute and signal forms of RULES
 Goal: the owner signs off the designed Texts and files stage (UI.md section 7, mockup README
 decision 9) while engine packages run; anything the review changes lands in UI.md and the mockup here.
 - Verify: owner review in the mockup; `npm run check:docs`.
+
+#### M6-08 „Miejsca” and „Grupy” tabs (medium)
+
+The rules stage shows the tabs „Miejsca” and „Grupy” with their counts, and no package builds them.
+Read: UI.md, the rules stage („Miejsca”, „Grupy”, the left column and what is selected on the right).
+
+- „Miejsca”: the lists of points, areas and squares with position and range or half side, „Dodaj
+  punkt”, „Dodaj obszar”, „Dodaj kwadrat” through the map pick of M6-04, rename, change position and
+  size (typed, or picked on the map again), delete with the dialog that names the lines using the
+  place. The selected place is drawn on the map by the marks layer and the view moves to it.
+- „Grupy”: the list by kind with member counts, „Dodaj”, rename, members picked on the map, delete
+  with the same dialog. The selected group's members are drawn on the map.
+- Each form lists the rules that use the thing, as the tribute form does, and the opened rule's
+  „Używa:” line and the sentence chips become links to these forms.
+- One owner per concept: the tab frame, lists, capped use lists, delete dialog and free names of
+  „Trybuty i sygnały” (`stages/rules/signals/`, `stages/rules/listing.ts`) move to a place both use.
+
+Verify: every edit is one undo step and undo opens what changed; a place or group that lines use
+deletes only through the dialog and leaves those slots empty; lists of tens of thousands of places
+draw a window; a script from another player with ids at their bounds opens every form.
 
 #### M7-01 Texts and translations (medium)
 Goal: one required language, optional languages with their missing lists, inline edits shared with
