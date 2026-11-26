@@ -585,6 +585,8 @@ the New Game list at once.
   an editor source kind valid for a map format alone changes that rule, not its readers. A record
   whose listing row has provenance `user` travels through a room (`mapDeliveryAllowed`); a new kind
   must keep that or say why not.
+- From M2-09: `loadMapModel` (`entries/editor/view/scene.ts`) fills `model.assetFiles` with the
+  stored files `meta.assets` lists, by id, so a save of an opened map finds them in the model.
 
 ## M3 Terrain
 
@@ -719,6 +721,10 @@ history.
   minimap's scene and the buildings' tone are made over every cell. The world drawn after a terrain
   stroke arrives 1.7 to 2.1 s later on 650 x 650 and 0.4 s on `magiczny_las`; until then the hex
   layers and the units stand as before the stroke.
+- From M2-09: `mountEditorShell` gets `model: MapModel`, never null; the stage takes `deps.model` and
+  `deps.history` as the other stages do, with no new field. Its part of the live pass is
+  `scripts/test-modes/editor/terrain.mjs`, called from `passMap` (`pass.mjs`), with the helpers of
+  `steps.mjs` and `page.mjs`; run `npm run test:editor` on the six maps before the hand-off.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
@@ -849,6 +855,9 @@ levels, one object per node; walls and gates with owners.
   worker). One object placed as an edit of its own costs the main thread 5.4 ms on 650 x 650 from the
   write to the next task, the model's edit, the sprite and the post to the worker included (headless
   Chromium 159, Apple M2 Pro, load 10 to 16 on 10 cores, median of 12).
+- From M2-09: as for M3-03, the stage takes `deps.model` and `deps.history`; its part of the live pass
+  is `scripts/test-modes/editor/objects.mjs`. A field that shows a map text uses `showStored` and
+  `writeStored` (`entries/editor/shell/stored-text.ts`), so an undo shows in the field the keyboard is in.
 
 From the design audit: this package also builds the view layer „Zasoby złóż” (UI.md, view layers) and replaces the stage card `shell.notBuilt` and `mouse.nothing` for the Objects stage.
 
@@ -930,6 +939,9 @@ kit; kits always place a headquarters.
   deleted unit, from the edit until `DrawnWorld.listen` answers with the world that has it. The stage
   knows the unit's type, tribe and node, so nothing is lowered for it. M5-02b and M5-02c need the
   same hold for their units, buildings and people: build it once, where all three reach it.
+- From M2-09: the Players stage takes the opened model with no null variant. The live pass's
+  `scripts/test-modes/editor/players.mjs` counts the players and renames one and changes its control;
+  the starts and kits add their checks there.
 
 From the design audit: this package also builds the view layer „Okolice startów” and switches it on when the Players stage is entered (UI.md, view layers and the Players stage).
 
@@ -1222,6 +1234,9 @@ check with its stable id.
   rule opens (the tribute form says `rules.signals.neverOpened`), a computer condition waits for a
   signal no rule the game plays sends to its seat, and an opening line asks for more than
   `MISSION_TRIBUTE_GOODS` goods of one tribute (the game drops the rest).
+- From M2-09: every stage edits the opened map and `view/index.ts` still passes `problems: null`. The
+  Check stage's part of the live pass (`npm run test:editor`) joins as
+  `scripts/test-modes/editor/check.mjs`.
 
 From the design audit: add the check row for an object or unit stranded by a stroke (a tree left on new water, a unit on a cell it can no longer stand on; UI.md, terrain strokes). Wiring the checker removes the placeholders `shell.problems.notBuilt`, `stageState.notBuilt`, `check.notRunning`, `check.notRunningWalk` and `rules.list.filters.warningsWait` (`view/index.ts` passes `problems: null` today).
 
@@ -1232,6 +1247,8 @@ exists. `fflate` is already a `map-import` dependency; only unpacking exists tod
 - Verify: a round-trip test (export, import, byte-equal documents and assets); preview on web and
   desktop.
 - From M7-03: the asset bytes are `model.assetFiles.get(id)` for each `meta.assets` entry.
+- From M2-09: an opened map's `model.assetFiles` holds the listed files its store has; a listed file
+  the store lacks is absent from it.
 
 From the design audit: build the Check stage foot with the export note and „Zapisz do pliku (wersja robocza)” (UI.md, Check stage). A zip of a map the library already holds is imported as a copy; there is no replace dialog.
 
@@ -1464,6 +1481,12 @@ where it misses its target.
   so where an upgrade lifted a painted road, the building later fell and the player laid a road there,
   a restore without the layer's memory draws that scenery again on the player's road. The snapshot
   cannot tell that road from the map's own.
+- From M2-09: every script edit rebuilds the editor world, a rule's new name included: the bridge
+  marks any change of the script document stale (`view/bridge.ts`). On wielka_kolonizacja_iii_1_0 a
+  renamed rule reaches `idle()` about 0.5 s later, all of it in the worker, with no main-thread task
+  over 50 ms (headless Chromium, Apple M2 Pro, load about 30 on 10 cores). First find which parts of
+  the script change what the world shows (seats, units, families, start, and add-ons such as the
+  heroes that stand on the map), then skip the rebuild for a change of rules or texts alone.
 
 #### M10-05 Contracts and docs (small)
 Goal: every contract change in "Definition of done" written; documents moved or removed as the owner
