@@ -6,18 +6,21 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { VIEWPORT, verifyDevServer } from '../browser/session.mjs';
-import { passMap } from './editor/pass.mjs';
+import { mapResult, passMap } from './editor/pass.mjs';
 
 /** A campaign map with a long script and many files, a multiplayer map with places, groups and
- *  tributes, a map with add-ons, and the largest map. */
+ *  tributes, a map with add-ons, the largest map, the map with the most rules and the largest script
+ *  file; about two minutes on an Apple M2 Pro under load. */
 const DEFAULT_MAPS = [
   'wonder-campaign_03_03',
   'czarnoksieznik_z_szeolu',
   'specjalna_forteca_ragnarok',
   'lowcypustyni2',
+  'walhalla',
+  'wielka_kolonizacja_iii_1_0',
 ];
-/** Every map's whole pass ends within this, or the run stops: a wedged page never ends by itself. */
-const WATCHDOG_MS = 20 * 60 * 1000;
+/** One map's pass ends within this, or the run stops there: a wedged page never ends by itself. */
+const MAP_WATCHDOG_MS = 6 * 60 * 1000;
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;
 
@@ -49,17 +52,24 @@ mkdirSync(shots, { recursive: true });
 
 // The server is this checkout's, with its current build, over content that holds every map named.
 for (const mapId of maps) await verifyDevServer(new URL(`/?editor=${mapId}`, options.origin));
-const watchdog = setTimeout(() => {
-  console.error(`test:editor: no end after ${WATCHDOG_MS} ms`);
-  process.exit(EXIT_FAILED);
-}, WATCHDOG_MS);
+const writeReport = (results) =>
+  writeFileSync(resolve(shots, 'report.json'), JSON.stringify(results, null, 2));
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--mute-audio'] });
 const results = [];
 try {
   for (const mapId of maps) {
     console.log(`test:editor: ${mapId}`);
-    const result = await passMap(browser, { origin: options.origin, mapId, shots, viewport: VIEWPORT });
+    const result = mapResult(mapId);
     results.push(result);
+    // The partial report names the map and the step it stopped at.
+    const watchdog = setTimeout(() => {
+      result.failures.push(`no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
+      writeReport(results);
+      console.error(`test:editor: ${mapId} made no end within ${MAP_WATCHDOG_MS} ms, at ${result.lastStep}`);
+      process.exit(EXIT_FAILED);
+    }, MAP_WATCHDOG_MS);
+    await passMap(browser, { origin: options.origin, mapId, shots, viewport: VIEWPORT }, result);
+    clearTimeout(watchdog);
     console.log(
       `  boot steps from the link, ms: ${result.phases.map(({ phase, ms }) => `${phase} ${ms}`).join(', ')}`,
     );
@@ -67,11 +77,10 @@ try {
       console.log(`  ${line}`);
   }
 } finally {
-  clearTimeout(watchdog);
   await browser.close();
 }
 
-writeFileSync(resolve(shots, 'report.json'), JSON.stringify(results, null, 2));
+writeReport(results);
 console.log(
   '| map | open ms | Gracze ms | Reguły ms | Teksty ms | players | rules | files held | failures | console errors |',
 );

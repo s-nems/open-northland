@@ -346,17 +346,22 @@ npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvm
 
 `npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
 checkout through the editor on real maps, one fresh headless Chromium page per map, as an author
-would. On each map it moves the pointer over the map and reads „Pozycja”, counts the players, rules,
+would. On each map it reads the size line and „Pozycja” over the map, counts the players, rules,
 groups, briefing pages and files against the opened model, opens every add-on form, chooses a place
 in „Miejsca” and finds the mark of a rule that names it on that node of the map, renames a player and
-changes its control, renames the rule, writes a text of the table and uploads a picture, undoes and
-redoes each, and undoes back across stages to the rule's name. A map fails on any check that does not hold, the keyboard falling to the
-page body, or an error the page logs. It prints when each loading step began, the open time and the
-time each stage took to open, and leaves a screenshot of every step and `report.json` under
-`--shots` (default `bench-out/editor-pass/`). It needs local content, so it never runs in CI.
+changes its control, renames the rule, writes a text of the table with End, typing and Enter and
+checks the next cell stays in view, uploads a picture, undoes and redoes each (after Esc in a cell
+too), chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach”
+and the trail's way back, and undoes back across stages to the rule's name. A map fails on any check
+that does not hold, the keyboard falling to the page body, or an error the page logs. It prints when
+each loading step began, the open time and the time each stage took to open, and leaves a screenshot
+of every step and `report.json` under `--shots` (default `bench-out/editor-pass/`). A map that makes
+no end within six minutes stops the run with the partial report and the step it stopped at. It
+needs local content, so it never runs in CI.
 
-`--maps` takes a comma list; the default is a campaign map with a long script and many files, a
-multiplayer map with places, groups and tributes, a map with add-ons, and the largest map. Each
+`--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
+files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the
+map with the most rules and the largest script file, about two minutes on an Apple M2 Pro. Each
 stage's part of the pass is a module of its own beside `scripts/test-modes/editor/pass.mjs`.
 
 ## Sim worker host

@@ -7,6 +7,8 @@ const RULES_TABS = ['rules', 'places', 'groups', 'signals', 'addons'];
 /** How far from its node a mark's diamond is looked for, and the least of its pixels that counts. */
 const MARK_RADIUS_PX = 12;
 const MIN_MARK_PIXELS = 6;
+/** The opened rule's slots the pass tries for one whose list has an entry chosen. */
+const SLOTS_TRIED = 8;
 
 /** Whether the map holds rule `id` named `label`, as `want` says, and the rule's open name field shows
  *  the name the map holds. */
@@ -94,6 +96,8 @@ async function passRuleMarks(pass, pane) {
   await innerTab('.editor-rules', RULES_TABS, 'rules').click();
   await frames(page, SETTLE_FRAMES);
   const before = await page.screenshot({ clip: pane });
+  await frames(page, SETTLE_FRAMES);
+  const beforeAgain = await page.screenshot({ clip: pane });
   const search = page.locator('.editor-rules input[type="search"]');
   await search.fill(`#${marked.number}`);
   await page.locator(`.editor-rules__row[data-rule="${marked.id}"]`).click();
@@ -106,7 +110,9 @@ async function passRuleMarks(pass, pane) {
   const point = await pointOfNode(page, pane, node);
   if (point === null)
     fail(`rules: place ${marked.place.id} at ${node.hx}, ${node.hy} is not under the map pane`);
-  else if ((await markPixelsNear(page, before, after, pane, point, MARK_RADIUS_PX)) < MIN_MARK_PIXELS)
+  else if (
+    (await markPixelsNear(page, [before, beforeAgain], after, pane, point, MARK_RADIUS_PX)) < MIN_MARK_PIXELS
+  )
     fail(`rules: rule #${marked.number} draws no mark at its place ${marked.place.id}`);
 
   const original = await name.inputValue();
@@ -116,5 +122,22 @@ async function passRuleMarks(pass, pane) {
   if (!(await holdsSoon(page, ruleNamed, { ...pass.renamed, want: true })))
     fail('rules: the typed rule name does not reach the map');
   await undoRedo(pass, 'rules: the rule name', 'rules', ruleNamed, pass.renamed);
+
+  // A slot's entry chosen again is no step: the name stays the next undo.
+  const slots = page.locator('.editor-rule:visible [data-focus*=":slot:"]');
+  for (let at = 0; at < Math.min(await slots.count(), SLOTS_TRIED); at++) {
+    await slots.nth(at).click();
+    const chosen = page.locator(
+      '.editor-slot-menu:not([hidden]) .editor-choices__entry[aria-pressed="true"]',
+    );
+    if ((await chosen.count()) === 0) {
+      await page.keyboard.press('Escape');
+      continue;
+    }
+    await chosen.first().click();
+    const next = await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo?.name.key);
+    if (next !== 'rules.steps.label') fail(`rules: choosing a slot's entry again made the step ${next}`);
+    break;
+  }
   await search.fill('');
 }

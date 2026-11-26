@@ -724,7 +724,7 @@ history.
 - From M2-09: `mountEditorShell` gets `model: MapModel`, never null; the stage takes `deps.model` and
   `deps.history` as the other stages do, with no new field. Its part of the live pass is
   `scripts/test-modes/editor/terrain.mjs`, called from `passMap` (`pass.mjs`), with the helpers of
-  `steps.mjs` and `page.mjs`; run `npm run test:editor` on the six maps before the hand-off.
+  `steps.mjs` and `page.mjs`; run `npm run test:editor` on the default maps before the hand-off.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.

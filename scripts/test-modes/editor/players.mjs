@@ -1,7 +1,7 @@
 // The Gracze stage's part of the editor pass: a row per player of the map, the pointer over the map
 // beside the panel, the other tabs, and a player's new name and control each undone and redone.
 import { boxOf, frames, positionAt } from './page.mjs';
-import { CHANGED_SUFFIX, holdsSoon, undoRedo } from './steps.mjs';
+import { CHANGED_SUFFIX, holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
 const PLAYERS_TABS = ['roster', 'teams', 'room'];
 /** A player's row; a missing seat number stands as a gap row between them. */
@@ -84,4 +84,12 @@ export async function passPlayers(pass) {
     await frames(page);
     await shot(`players-${tab}`);
   }
+
+  // „Zmień w Regułach” opens Reguły and the trail leads back, the keyboard on a control each time.
+  await page.locator('.editor-players__ending .editor-players__link').click();
+  if ((await stageTab('rules').getAttribute('aria-selected')) !== 'true')
+    fail('players: „Zmień w Regułach” does not open Reguły');
+  await keyboardStays(page, fail, 'players: „Zmień w Regułach” opened Reguły');
+  await page.locator('.editor-trail__way:visible').first().click();
+  await keyboardStays(page, fail, 'players: the trail led back from Reguły');
 }

@@ -47,6 +47,7 @@ function readMap(margin) {
   return {
     rules: rules.length,
     seats: script.seats.length,
+    cells: { width: model.main.terrain.width, height: model.main.terrain.height },
     marked,
     groups: script.groups.length,
     pages: model.main.briefing.pages.length,
@@ -60,13 +61,11 @@ function readMap(margin) {
   };
 }
 
-/**
- * Opens `mapId` in the editor at `origin` in a fresh page of `browser` and works it through; every
- * check that fails is a line of `failures`, and the page's errors a line of `errors`.
- */
-export async function passMap(browser, { origin, mapId, shots, viewport }) {
-  const result = {
+/** What a map's pass found, filled as it goes: `lastStep` names where it is. */
+export function mapResult(mapId) {
+  return {
     mapId,
+    lastStep: 'opening',
     openMs: null,
     phases: [],
     stageMs: {},
@@ -76,6 +75,13 @@ export async function passMap(browser, { origin, mapId, shots, viewport }) {
     errors: [],
     warnings: [],
   };
+}
+
+/**
+ * Opens `mapId` in the editor at `origin` in a fresh page of `browser` and works it through into
+ * `result`; every check that fails is a line of `failures`, and the page's errors a line of `errors`.
+ */
+export async function passMap(browser, { origin, mapId, shots, viewport }, result) {
   const page = await browser.newPage({ viewport });
   await seedHarnessSettings(page);
   let openedAt = Date.now();
@@ -91,7 +97,10 @@ export async function passMap(browser, { origin, mapId, shots, viewport }) {
     page,
     result,
     fail: (message) => result.failures.push(message),
-    shot: (name) => page.screenshot({ path: resolve(shots, `${mapId}-${name}.png`) }),
+    shot: (name) => {
+      result.lastStep = name;
+      return page.screenshot({ path: resolve(shots, `${mapId}-${name}.png`) });
+    },
     stageTab: (stage) => page.locator('.editor-stages__tab').nth(STAGE_TABS.indexOf(stage)),
     innerTab: (root, tabs, tab) => page.locator(`${root} .editor-tabs .on-tab`).nth(tabs.indexOf(tab)),
     facts: null,
@@ -113,22 +122,36 @@ export async function passMap(browser, { origin, mapId, shots, viewport }) {
     result.openMs = Date.now() - openedAt;
     pass.facts = await page.evaluate(readMap, EDGE_MARGIN_NODES);
     result.facts = pass.facts;
-    await passTerrain(pass);
-    await passPlayers(pass);
-    await passRules(pass);
-    await passTexts(pass);
-    await passUndoAcross(pass);
+    for (const [step, run] of [
+      ['terrain', passTerrain],
+      ['players', passPlayers],
+      ['rules', passRules],
+      ['texts', passTexts],
+      ['undo across', passUndoAcross],
+    ]) {
+      result.lastStep = step;
+      await run(pass);
+    }
   } catch (error) {
     pass.fail(`stopped: ${error.message.split('\n')[0]}`);
     await pass.shot('stopped').catch(() => undefined);
   } finally {
     await page.close();
   }
-  return result;
 }
 
-/** The pointer reaches the map through every layer over it, and „Pozycja” and the hex line follow. */
-async function passTerrain({ page, fail, shot }) {
+/** The pointer reaches the map through every layer over it, „Pozycja” and the hex line follow, and the
+ *  size line gives cells and the hexes „Pozycja” counts. */
+async function passTerrain({ page, fail, shot, facts }) {
+  const { width, height } = facts.cells;
+  const sizes = await page.locator('.editor-status__item').allTextContents();
+  // The half-cell lattice has two nodes a cell each way.
+  if (
+    !sizes.some(
+      (text) => text.includes(`${width} x ${height}`) && text.includes(`${width * 2} x ${height * 2}`),
+    )
+  )
+    fail(`terrain: no size line gives ${width} x ${height} cells and ${width * 2} x ${height * 2} hexes`);
   const view = await boxOf(page, '.editor-view');
   if (view === null) {
     fail('terrain: the map view does not show');
@@ -162,4 +185,6 @@ async function passUndoAcross(pass) {
     fail('undo across: Reguły does not open the rule the step changed');
   await keyboardStays(page, fail, 'undo across');
   await shot('undo-across');
+  await page.locator('.editor-trail__way:visible').first().click();
+  await keyboardStays(page, fail, 'undo across: the trail led back');
 }

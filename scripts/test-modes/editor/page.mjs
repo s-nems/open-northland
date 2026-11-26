@@ -27,6 +27,16 @@ export async function boxOf(page, selector) {
   return box !== null && box.width > 0 && box.height > 0 ? box : null;
 }
 
+/** Whether the element that holds the keyboard shows wholly inside the box of `selector`. */
+export function focusInside(page, selector) {
+  return page.evaluate((selector) => {
+    const box = document.querySelector(selector)?.getBoundingClientRect();
+    const focused = document.activeElement?.getBoundingClientRect();
+    if (box === undefined || focused === undefined) return false;
+    return focused.top >= box.top && focused.bottom <= box.bottom;
+  }, selector);
+}
+
 /** The node „Pozycja” reads after the pointer moved to `(x, y)`, or its text when it names none. */
 export async function positionAt(page, x, y) {
   await page.mouse.move(x, y);
@@ -61,13 +71,22 @@ export async function pointOfNode(page, view, node) {
   return null;
 }
 
+/** The darkest a mark's gold or parchment gets, per channel: the ground and water stay far darker. */
+const MARK_FLOOR = { red: 200, green: 190, blue: 120 };
+/** How much a pixel may differ between two shots of an unchanged view and still count as still: the
+ *  summed channel difference. */
+const STILL_TOLERANCE = 24;
+/** Red, green, blue and alpha bytes per pixel of `ImageData`. */
+const RGBA_STRIDE = 4;
+
 /**
- * How many pixels within `radius` of `point` turned to the gold or parchment of a rule's mark between
- * the screenshots `before` and `after` of `clip`, decoded in the page.
+ * How many pixels within `radius` of `point` turned to the gold or parchment of a rule's mark in the
+ * screenshot `after` of `clip`. `befores` are two shots of the view before, a few frames apart: a pixel
+ * that moved between them is animated, water or a creature, and does not count. Decoded in the page.
  */
-export function markPixelsNear(page, before, after, clip, point, radius) {
+export function markPixelsNear(page, befores, after, clip, point, radius) {
   return page.evaluate(
-    async ({ images, centre, radius }) => {
+    async ({ images, centre, radius, floor, tolerance, stride }) => {
       const read = async (base64) => {
         const image = new Image();
         image.src = `data:image/png;base64,${base64}`;
@@ -77,22 +96,30 @@ export function markPixelsNear(page, before, after, clip, point, radius) {
         context.drawImage(image, 0, 0);
         return context.getImageData(0, 0, image.width, image.height);
       };
-      const [was, now] = await Promise.all(images.map(read));
-      // The marks' gold and parchment, against which the ground and water stay far darker.
-      const marked = (data, at) => data[at] > 200 && data[at + 1] > 190 && data[at + 2] > 120;
+      const [first, second, now] = await Promise.all(images.map(read));
+      const marked = (data, at) =>
+        data[at] > floor.red && data[at + 1] > floor.green && data[at + 2] > floor.blue;
+      const still = (at) =>
+        Math.abs(first.data[at] - second.data[at]) +
+          Math.abs(first.data[at + 1] - second.data[at + 1]) +
+          Math.abs(first.data[at + 2] - second.data[at + 2]) <=
+        tolerance;
       let count = 0;
       for (let y = Math.max(0, centre.y - radius); y < Math.min(now.height, centre.y + radius); y++) {
         for (let x = Math.max(0, centre.x - radius); x < Math.min(now.width, centre.x + radius); x++) {
-          const at = (y * now.width + x) * 4;
-          if (marked(now.data, at) && !marked(was.data, at)) count++;
+          const at = (y * now.width + x) * stride;
+          if (still(at) && marked(now.data, at) && !marked(first.data, at)) count++;
         }
       }
       return count;
     },
     {
-      images: [before.toString('base64'), after.toString('base64')],
+      images: [...befores, after].map((shot) => shot.toString('base64')),
       centre: { x: Math.round(point.x - clip.x), y: Math.round(point.y - clip.y) },
       radius,
+      floor: MARK_FLOOR,
+      tolerance: STILL_TOLERANCE,
+      stride: RGBA_STRIDE,
     },
   );
 }
