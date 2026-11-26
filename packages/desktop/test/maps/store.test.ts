@@ -69,6 +69,7 @@ function failingDisk(step: number, crash: boolean) {
     link: guard(nodeMapDisk.link),
     copy: guard(nodeMapDisk.copy),
     rename: guard(nodeMapDisk.rename),
+    flushFolder: guard(nodeMapDisk.flushFolder),
     remove: guard(nodeMapDisk.remove),
   };
   return { disk, calls: () => calls };

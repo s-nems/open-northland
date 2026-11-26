@@ -328,6 +328,7 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
             for (const [suffix, bytes] of map.files)
               await disk.create(join(path, `${map.mapId}${suffix}`), bytes);
             for (const from of kept[i] ?? []) await keepFile(from, join(path, basename(from)));
+            await disk.flushFolder(path);
             next.push({
               mapId: map.mapId,
               folder,
@@ -341,7 +342,9 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
             staged.push(folder);
             await disk.mkdir(path);
             nextSources.push(await writeSource(disk, path, sourcePut, folder));
+            await disk.flushFolder(path);
           }
+          await disk.flushFolder(join(root, GENERATIONS));
           await disk.create(
             partial,
             JSON.stringify({ version: MANIFEST_VERSION, maps: next, sources: nextSources }),
@@ -363,7 +366,9 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
           throw error;
         }
         current = { maps: next, sources: nextSources };
-        // Publication already succeeded; failed cleanup must not report a failed installation.
+        // Publication already succeeded: a failed flush of the rename leaves it to the file system to
+        // keep, and a failed cleanup to the next one; neither reports a failed installation.
+        await disk.flushFolder(root).catch(() => undefined);
         await clean(current).catch(() => undefined);
         return 'committed';
       });

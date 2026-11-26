@@ -32,7 +32,8 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   use the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those
   bytes. The shell owns both installed records and immutable file generations in the profile's
   `maps/` directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack
-  once every file it names is flushed; a write may keep a stored map's unchanged files from its live
+  once every file it names and the folders holding them are flushed, and the manifest's folder is
+  flushed after it (not on Windows, which opens no folder for that); a write may keep a stored map's unchanged files from its live
   generation, hard-linked where the file system allows and copied where it does not. Failed writes
   preserve the previous manifest and remove what they staged. A full disk is answered as `full`, and a
   write against a revision the stored map has left as `changed`, rather than as errors, since an IPC

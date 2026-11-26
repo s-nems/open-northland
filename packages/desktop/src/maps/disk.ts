@@ -16,13 +16,14 @@ export interface MapDisk {
   copy(existing: string, path: string): Promise<void>;
   /** Moves a file over another, replacing it. */
   rename(from: string, to: string): Promise<void>;
+  /** Flushes the names a folder holds to the device, so a new entry or a rename in it is kept. */
+  flushFolder(path: string): Promise<void>;
   /** Deletes a file or a folder with its contents; a missing one is not an error. */
   remove(path: string): Promise<void>;
 }
 
-async function flush(path: string): Promise<void> {
-  // Windows flushes only a handle opened for writing.
-  const file = await open(path, 'r+');
+async function flush(path: string, flags: string): Promise<void> {
+  const file = await open(path, flags);
   try {
     await file.sync();
   } finally {
@@ -46,8 +47,14 @@ export const nodeMapDisk: MapDisk = {
   link: (existing, path) => link(existing, path),
   async copy(existing, path) {
     await copyFile(existing, path, constants.COPYFILE_EXCL);
-    await flush(path);
+    // Windows flushes only a file opened for writing.
+    await flush(path, 'r+');
   },
   rename: (from, to) => rename(from, to),
+  async flushFolder(path) {
+    // Windows opens no folder for flushing; NTFS journals the names itself.
+    if (process.platform === 'win32') return;
+    await flush(path, 'r');
+  },
   remove: (path) => rm(path, { recursive: true, force: true }),
 };
