@@ -64,6 +64,7 @@ export interface ThingLists<Kind extends string> {
 /** One list: its rows, the row the keyboard or the choice holds, and what is drawn of it. */
 interface ListState {
   readonly box: HTMLElement;
+  readonly count: HTMLElement;
   readonly scroller: HTMLElement;
   readonly rows: HTMLUListElement;
   readonly add: HTMLButtonElement;
@@ -167,8 +168,9 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     const said = deps.sections[kind];
     const box = element('section', 'editor-things__section');
     const head = element('div', 'editor-things__head');
-    const title = element('h3', 'on-section');
-    write(title, said.title);
+    const title = element('h3', 'on-section editor-things__title');
+    const count = element('span', 'editor-things__count');
+    title.append(said.title, count);
     const add = button('on-button', GLYPH.plus);
     add.append(said.add);
     add.setAttribute('aria-label', said.addTip);
@@ -186,6 +188,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     root.append(box);
     const list: ListState = {
       box,
+      count,
       scroller,
       rows,
       add,
@@ -206,15 +209,21 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     rows.addEventListener('keydown', (event) => {
       if (!keyboard(event)) return;
       const at = list.focused === null ? -1 : (list.places.get(list.focused) ?? -1);
-      const next = list.ids[lineWalk(event.key, at, list.ids.length) ?? -1];
+      const page = Math.max(1, Math.floor(list.scroller.clientHeight / THING_ROW_PX));
+      const next = list.ids[lineWalk(event.key, at, list.ids.length, page) ?? -1];
       if (next === undefined) return;
       event.preventDefault();
       deps.choose(next);
       focusRow(next);
     });
   }
+  // A list that changes its height keeps its chosen row wholly in view.
   const resize = new ResizeObserver(() => {
-    for (const [kind, list] of lists) draw(kind, list, true);
+    for (const [kind, list] of lists) {
+      const at = list.chosen === null ? undefined : list.places.get(list.chosen);
+      if (at !== undefined) bringIntoView(list, at);
+      draw(kind, list, true);
+    }
   });
   for (const list of lists.values()) resize.observe(list.scroller);
 
@@ -237,6 +246,7 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
       if (ids !== list.ids) {
         list.ids = ids;
         list.places = new Map(ids.map((id, at) => [id, at]));
+        write(list.count, String(ids.length));
         setStyleVar(list.box, '--editor-things-rows', `${ids.length * THING_ROW_PX}px`);
       }
       list.chosen = chosen;

@@ -41,6 +41,11 @@
   gap: 8px;
   height: var(--editor-things-head);
 }
+.on-hud .editor-things__count {
+  margin-left: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .on-hud .editor-things__scroll {
   flex: 1 1 auto;
   min-height: 0;

@@ -136,16 +136,18 @@ export function rowWalk(key: string, at: number, count: number): number | null {
   return step === undefined ? null : (at + step + count) % count;
 }
 
+/** The direction Page Up and Page Down step a list in. */
+const PAGE_STEPS: Readonly<Record<string, number>> = { PageUp: -1, PageDown: 1 };
 const LINE_STEPS: Readonly<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowUp: -1 };
 
 /** Where `key` walks a list of `count` lines from line `at` (-1 for none yet): up and down step to the
- *  neighbour without passing an end, Home and End go to the first and the last. Null for a key that
- *  does not walk it. */
-export function lineWalk(key: string, at: number, count: number): number | null {
+ *  neighbour without passing an end, Home and End go to the first and the last, and with `page` lines
+ *  in view Page Up and Page Down step that many. Null for a key that does not walk it. */
+export function lineWalk(key: string, at: number, count: number, page = 0): number | null {
   if (count === 0) return null;
   if (key === FIRST_KEY) return 0;
   if (key === LAST_KEY) return count - 1;
-  const step = LINE_STEPS[key];
+  const step = page > 0 && key in PAGE_STEPS ? (PAGE_STEPS[key] ?? 0) * page : LINE_STEPS[key];
   return step === undefined ? null : Math.min(count - 1, Math.max(0, at + step));
 }
 
