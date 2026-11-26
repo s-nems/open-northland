@@ -58,6 +58,17 @@ export interface PlayersContext {
   readonly goodIcons: GoodIconPainter;
 }
 
+/** A part's title, with how many it holds after it where `count` is given. */
+export function countedLabel(text: string, count?: number): HTMLElement {
+  const title = element('h4', 'editor-players__label');
+  write(title, text);
+  if (count === undefined) return title;
+  const counted = element('span', 'editor-players__count');
+  write(counted, String(count));
+  title.append(' ', counted);
+  return title;
+}
+
 /** A quiet line of words that says what a part does. */
 export function noteLine(text: string): HTMLElement {
   const line = element('p', 'editor-note');

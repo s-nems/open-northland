@@ -396,11 +396,11 @@ describe('the Players stage', () => {
     expect(stock()).toMatchObject({ stock: [{ good: 'wood', count: 10 }] });
     // The keyboard stays on the stepper it pressed.
     expect(document.activeElement).toBe(control('start.stock.wood.more'));
-    const modest = [...document.querySelectorAll('[data-key="start.kit"] button')].find(
-      (option) => option.textContent === 'Skromny',
-    );
-    click(modest as Element);
+    const modest = control('start.kit.modest') as HTMLElement;
+    modest.focus();
+    click(modest);
     await drawn();
+    expect(document.activeElement).toBe(control('start.kit.modest'));
     expect(women()).toBe(10);
     expect(stock()).toMatchObject({ id: 'u1', hx: 100, hy: 100 });
     expect(document.querySelector('[data-key="start.kit"] [aria-pressed="true"]')?.textContent).toBe(
