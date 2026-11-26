@@ -13,6 +13,7 @@ export const shell = {
   firstScreen: 'Tu pojawi się pierwszy ekran: „Pusta mapa” albo „Kopia mapy z gry”.',
   mapUnavailable: 'Nie udało się otworzyć mapy „{map}”.',
   mapUnavailableReason: 'Mapy nie ma albo jest uszkodzona.',
+  mapFilesMissing: 'Brakuje tych plików mapy: {files}.',
   stages: 'Etapy pracy: {stages}',
   armedCancel: 'Anuluj',
   position: 'Pozycja: {x}, {y} (hexy)',

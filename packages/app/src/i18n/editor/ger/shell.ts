@@ -14,6 +14,7 @@ export const shell = {
     'Hier erscheint der erste Bildschirm: eine leere Karte oder die Kopie einer Karte aus dem Spiel.',
   mapUnavailable: 'Die Karte „{map}“ ließ sich nicht öffnen.',
   mapUnavailableReason: 'Die Karte fehlt oder ist beschädigt.',
+  mapFilesMissing: 'Diese Dateien der Karte fehlen: {files}.',
   stages: 'Arbeitsschritte: {stages}',
   armedCancel: 'Abbrechen',
   position: 'Position: {x}, {y} (Hexfelder)',

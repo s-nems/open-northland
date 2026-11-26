@@ -11,6 +11,7 @@ export const shell = {
   firstScreen: 'The first screen will appear here: a blank map or a copy of a game map.',
   mapUnavailable: 'The map "{map}" could not be opened.',
   mapUnavailableReason: 'The map is missing or damaged.',
+  mapFilesMissing: 'These files of the map are missing: {files}.',
   stages: 'Stages of work: {stages}',
   armedCancel: 'Cancel',
   position: 'Position: {x}, {y} (hexes)',

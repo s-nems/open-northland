@@ -83,7 +83,7 @@ async function openSample(mapId: string): Promise<Sample> {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const model = await loadMapModel(mapId, names);
+  const { model } = await loadMapModel(mapId, names);
   if (model === null) throw new Error(`${mapId} does not open in the editor`);
   const lowered = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
   return { ir, model, script: lowered.script, entities: lowered.entities };

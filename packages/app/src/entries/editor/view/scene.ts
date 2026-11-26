@@ -92,18 +92,26 @@ export interface MapScene {
   readonly ownerColour: (player: number) => number;
 }
 
+/** A map's model, or null with the files of its documents the store lacks, by name; none when the
+ *  map is not there at all or its documents are there but are not a map's. */
+export type MapModelLoad =
+  | { readonly model: MapModel }
+  | { readonly model: null; readonly missing: readonly string[] };
+
 /**
  * The model of map `mapId` as its store serves it, an installed catalogue map's from its own store:
  * the documents that pass the format's shape stage, so a map the game refuses to play still opens,
- * and the files of the assets its meta document lists. Null when the map is not there or its
- * documents are not a map's. The format's reader bounds every size the documents name, so a hostile
- * file is refused and never allocated by.
+ * and the files of the assets its meta document lists. The format's reader bounds every size the
+ * documents name, so a hostile file is refused and never allocated by.
  */
-export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModel | null> {
+export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModelLoad> {
   const fetchFile = await mapFetch(mapId);
+  const absent: string[] = [];
   const text = async (suffix: MapFileSuffix): Promise<string | undefined> => {
     const response = await fetchFile(mapFilePath(mapId, suffix));
-    return response.ok ? response.text() : undefined;
+    if (response.ok) return response.text();
+    absent.push(`${mapId}${suffix}`);
+    return undefined;
   };
   const documents = Object.fromEntries(
     await Promise.all(
@@ -131,8 +139,10 @@ export async function loadMapModel(mapId: string, content: MapContentNames): Pro
   const files: MapFiles = { copy: 'whole', documents, subMaps, assets: null };
   const read = validateMap(files, content);
   if (read.map === null) {
-    diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage });
-    return null;
+    // Without its meta document the map is not there; its other files are not worth naming then.
+    const missing = documents.meta === undefined ? [] : absent.sort();
+    diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage, missing });
+    return { model: null, missing };
   }
   const assets = await Promise.all(
     read.map.meta.assets.map(async (asset) => {
@@ -140,7 +150,7 @@ export async function loadMapModel(mapId: string, content: MapContentNames): Pro
       return file === null ? null : ([asset.id, file] as const);
     }),
   );
-  return openMapModel(read.map, new Map(assets.filter((entry) => entry !== null)));
+  return { model: openMapModel(read.map, new Map(assets.filter((entry) => entry !== null))) };
 }
 
 /**

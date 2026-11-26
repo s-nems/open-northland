@@ -12,6 +12,7 @@ export const shell = {
   firstScreen: '这里将显示第一个界面：空白地图，或游戏中地图的副本。',
   mapUnavailable: '无法打开地图“{map}”。',
   mapUnavailableReason: '地图不存在或已损坏。',
+  mapFilesMissing: '地图缺少这些文件：{files}。',
   stages: '工作阶段：{stages}',
   armedCancel: '取消',
   position: '位置：{x}, {y}（格）',

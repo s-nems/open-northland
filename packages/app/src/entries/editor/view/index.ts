@@ -72,15 +72,23 @@ export async function openMapView(
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
     return;
   }
-  const model = await loadMapModel(mapId, names);
-  if (model === null) {
+  const load = await loadMapModel(mapId, names);
+  if (load.model === null) {
+    const { missing } = load;
     dismissBootProgress();
     showEditorNotice(canvas, words, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: mapId }) },
-      { kind: 'note', text: words.shell.mapUnavailableReason },
+      {
+        kind: 'note',
+        text:
+          missing.length === 0
+            ? words.shell.mapUnavailableReason
+            : formatMessage(words.shell.mapFilesMissing, { files: missing.join(', ') }),
+      },
     ]);
     return;
   }
+  const { model } = load;
   await boot.begin('graphics');
   if (!webglAvailable()) {
     haltOnMissingGraphics();

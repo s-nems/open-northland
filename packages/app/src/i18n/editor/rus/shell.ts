@@ -12,6 +12,7 @@ export const shell = {
   firstScreen: 'Здесь появится первый экран: пустая карта или копия карты из игры.',
   mapUnavailable: 'Не удалось открыть карту «{map}».',
   mapUnavailableReason: 'Карты нет или она повреждена.',
+  mapFilesMissing: 'Не хватает этих файлов карты: {files}.',
   stages: 'Этапы работы: {stages}',
   armedCancel: 'Отмена',
   position: 'Позиция: {x}, {y} (гексы)',

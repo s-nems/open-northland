@@ -12,6 +12,7 @@ export const shell = {
   firstScreen: '這裡將顯示第一個畫面：空白地圖，或遊戲中地圖的副本。',
   mapUnavailable: '無法開啟地圖「{map}」。',
   mapUnavailableReason: '地圖不存在或已損壞。',
+  mapFilesMissing: '地圖缺少這些檔案：{files}。',
   stages: '工作階段：{stages}',
   armedCancel: '取消',
   position: '位置：{x}, {y}（格）',
