@@ -1,5 +1,6 @@
 // The Teksty i pliki stage's part of the editor pass: a text of the table undone and redone, the
-// briefing pages with their pictures, and the map's files with an upload undone and redone.
+// briefing pages with their pictures, a paragraph of a converted page written in place, and the map's
+// files with an upload undone and redone.
 import { focusInside, frames, plainPng } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, SETTLE_FRAMES, undoRedo } from './steps.mjs';
 
@@ -64,7 +65,72 @@ export async function passTexts(pass) {
   );
   if (broken > 0) fail(`texts: ${broken} pictures of the briefing do not show`);
   await shot('texts-pages');
+  await passConvertedPage(pass);
   await passFiles(pass);
+}
+
+/** The first converted page of the main map that holds a paragraph in the map's language, as its
+ *  place among the pages; -1 when the map has none. */
+const convertedPageAt = () => {
+  const { model } = window.__opennorthlandEditor;
+  return model.main.briefing.pages.findIndex(
+    (page) =>
+      'converted' in page &&
+      (page.converted[model.meta.language] ?? []).some((block) => block.kind === 'text'),
+  );
+};
+
+/** Every converted page of the main map without the words of its paragraphs: the blocks, pictures,
+ *  views of the map, colours and recordings an edit of a text must keep. */
+const convertedFrames = () => {
+  const { pages } = window.__opennorthlandEditor.model.main.briefing;
+  const framed = (blocks) => blocks.map((block) => (block.kind === 'text' ? { ...block, text: '' } : block));
+  return JSON.stringify(
+    pages.map((page) =>
+      'converted' in page
+        ? [
+            Object.entries(page.converted).map(([language, blocks]) => [language, framed(blocks)]),
+            page.voices,
+          ]
+        : null,
+    ),
+  );
+};
+
+/** A paragraph of a converted page is written in place and is one step: the page keeps every other
+ *  block through the edit, its undo and its redo, and each opens the page on the paragraph. The pass
+ *  leaves the step undone, so the map's history ends as it began. */
+async function passConvertedPage(pass) {
+  const { page, fail, shot } = pass;
+  const at = await page.evaluate(convertedPageAt);
+  if (at < 0) return;
+  await page.locator('.editor-pages__row').nth(at).click();
+  const field = '.editor-pages__paragraphs textarea';
+  const paragraph = page.locator(field).first();
+  await paragraph.waitFor();
+  const frames = await page.evaluate(convertedFrames);
+  const kept = async (when) => {
+    if ((await page.evaluate(convertedFrames)) !== frames)
+      fail(`texts: a converted page ${when} lost a block, a picture or a view of the map`);
+  };
+  await paragraph.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(CHANGED_SUFFIX);
+  const edited = { field, text: (await paragraph.inputValue()).trim() };
+  await page.keyboard.press('Tab');
+  const holds = ({ field, text, want }) => (document.querySelector(field)?.value === text) === want;
+  if (!(await holdsSoon(page, holds, { ...edited, want: true })))
+    fail('texts: the paragraph of a converted page does not take the typed text');
+  await kept('edited');
+  await shot('texts-page-paragraph');
+  await undoRedo(pass, 'texts: a paragraph of a converted page', 'texts', holds, edited);
+  await kept('edited again by a redo');
+  await page.keyboard.press('Control+z');
+  if (!(await holdsSoon(page, holds, { ...edited, want: false })))
+    fail('texts: the paragraph of a converted page is not undone');
+  await kept('with its edit undone');
+  if (!(await page.evaluate((field) => document.activeElement === document.querySelector(field), field)))
+    fail('texts: an undone paragraph does not take the keyboard');
 }
 
 /** Every file of the map is listed with its bytes, a picture previews, a recording plays, and an
