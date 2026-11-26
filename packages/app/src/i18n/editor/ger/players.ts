@@ -43,9 +43,11 @@ export const players = {
   addFull: 'Eine Karte fasst höchstens 16 Spieler, Nummern 0 bis 15.',
   count: {
     missing: counted(
-      'Ohne Startplatz: {count} Spieler. Eine solche Karte lädt das Spiel noch nicht.',
-      'Ohne Startplatz: {count} Spieler. Eine solche Karte lädt das Spiel noch nicht.',
+      'Ohne Startplatz, also ohne Hauptquartier: {count} Spieler.',
+      'Ohne Startplatz, also ohne Hauptquartier: {count} Spieler.',
     ),
+    unloadable:
+      'Ein Spieler ganz ohne Einheiten blockiert das Spiel: eine solche Karte lädt das Spiel noch nicht.',
     started: 'Jeder Spieler, den ein Mensch übernehmen kann, hat einen Startplatz.',
     noPerson: 'Kein Spieler hat die Steuerung „{human}”: ein Szenario braucht einen.',
     inGame: counted(

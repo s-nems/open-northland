@@ -47,9 +47,11 @@ export const players = {
   addFull: 'Una mappa contiene al massimo 16 giocatori, numeri da 0 a 15.',
   count: {
     missing: counted(
-      'Senza punto di partenza: {count} giocatore. Il gioco non carica ancora una mappa così.',
-      'Senza punto di partenza: {count} giocatori. Il gioco non carica ancora una mappa così.',
+      'Senza punto di partenza, cioè senza quartier generale: {count} giocatore.',
+      'Senza punto di partenza, cioè senza quartier generale: {count} giocatori.',
     ),
+    unloadable:
+      'Un giocatore senza alcuna unità blocca la partita: il gioco non carica ancora una mappa così.',
     started: 'Ogni giocatore che una persona può prendere ha dove cominciare.',
     noPerson: 'Nessun giocatore ha il controllo «{human}»: uno scenario ne ha bisogno di uno.',
     inGame: counted(

@@ -41,7 +41,8 @@ export const players = {
   add: '新增玩家',
   addFull: '一張地圖最多容納 16 位玩家，編號 0 到 15。',
   count: {
-    missing: counted('沒有起點：{count} 位玩家。遊戲暫時不會載入這樣的地圖。'),
+    missing: counted('沒有起點（即總部）：{count} 位玩家。'),
+    unloadable: '沒有任何單位的玩家會阻止遊戲：遊戲暫時不會載入這樣的地圖。',
     started: '每位可由真人扮演的玩家都有起點。',
     noPerson: '沒有玩家擁有「{human}」控制：劇本需要一位。',
     inGame: counted('遊戲中：{count} 位玩家，已關閉：{closed}。'),

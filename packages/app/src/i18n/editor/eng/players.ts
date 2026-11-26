@@ -44,9 +44,10 @@ export const players = {
   addFull: 'A map holds at most 16 players, numbers 0 to 15.',
   count: {
     missing: counted(
-      'Without a start: {count} player. The game does not load such a map yet.',
-      'Without a start: {count} players. The game does not load such a map yet.',
+      'Without a start, that is a headquarters: {count} player.',
+      'Without a start, that is a headquarters: {count} players.',
     ),
+    unloadable: 'A player without any unit blocks play: the game does not load such a map yet.',
     started: 'Every player a person may take has somewhere to start.',
     noPerson: 'No player has the control „{human}”: a scenario needs one.',
     inGame: counted(

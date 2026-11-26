@@ -251,7 +251,14 @@ async function passStart(pass) {
     await frames(page);
     placed = await clickUntilStands(page, seat, ready, grid);
   }
-  // Another player without a start would take the next click.
+  // A player has a start when it has a headquarters: while a row still offers „Postaw start”, the chain
+  // arms that player, and the next click would take it.
+  if (placed !== null) {
+    const offered = await page.locator('.editor-seat__place:visible').count();
+    const armedRows = await page.locator('.editor-seat__place[aria-pressed="true"]').count();
+    if (offered > 0 && armedRows !== 1)
+      fail(`players: the placing chain stops while ${offered} rows offer „Postaw start”`);
+  }
   await page.keyboard.press('Escape');
   if (placed === null) {
     fail(`players: no ground the views show takes player ${seat}'s start`);

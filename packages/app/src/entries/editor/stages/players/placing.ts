@@ -202,10 +202,11 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
       : [{ id: PREVIEW_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
   };
 
-  /** The next seat after `seat` in number order without a start that the map shows. */
+  /** The next seat after `seat` in number order whose row offers „Postaw start”: an open one without a
+   *  headquarters. */
   const nextWithout = (view: PlayersView, seat: Seat): Seat | null => {
     const open = view.script.seats.filter(
-      (entry) => !view.holdings.has(entry.seat) && seatControl(view.script, entry) !== 'closed',
+      (entry) => !view.starts.has(entry.seat) && seatControl(view.script, entry) !== 'closed',
     );
     return (open.find((entry) => entry.seat > seat) ?? open[0])?.seat ?? null;
   };

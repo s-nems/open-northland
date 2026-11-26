@@ -362,6 +362,32 @@ describe('the Players stage', () => {
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
   });
 
+  it('a player has a start when it has a headquarters: the chain and the count line go by it', async () => {
+    // Player 1 holds a person but no headquarters.
+    const person = { id: 'u1', kind: 'person', hx: 150, hy: 150, seat: 1, tribe: 'viking', job: 'woman' };
+    const { armed, toasts, words } = await open(
+      {
+        seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red', { type: 'human' })],
+        units: [person],
+      },
+      'skirmish',
+    );
+    const countLine = () => document.querySelector('.editor-players__countline')?.textContent ?? '';
+    expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 2 graczy.');
+    expect(countLine()).toContain(words.players.count.unloadable);
+    click(control('seat.0.place') as Element);
+    armed.current?.picked({ col: 50, row: 50 }, 0);
+    await drawn();
+    expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
+    expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 1 gracz.');
+    expect(countLine()).not.toContain(words.players.count.unloadable);
+    armed.current?.picked({ col: 150, row: 100 }, 0);
+    await drawn();
+    expect(armed.current).toBeNull();
+    expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
+    expect(countLine()).toContain(words.players.count.started);
+  });
+
   it("„Przestaw” moves a start's units together by its headquarters' offset as one step", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },

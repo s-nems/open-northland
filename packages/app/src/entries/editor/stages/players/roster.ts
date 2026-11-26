@@ -275,17 +275,21 @@ export function createRosterTab(
     return held;
   }
 
-  /** „Bez miejsca startu: …” for the players a person may take that own no unit, which block play, and
-   *  the players in the match beside the closed ones. */
+  /** „Bez miejsca startu: …” for the players a person may take without a headquarters, the line that
+   *  one without any unit blocks play, and the players in the match beside the closed ones. */
   function countText(view: PlayersView): string {
     const tag = bcp47Tag();
     const persons = view.script.seats.filter((entry) => seatEligibility(view.script, entry).claimable);
-    const missing = persons.filter((entry) => !view.holdings.has(entry.seat)).length;
+    const missing = persons.filter((entry) => !view.starts.has(entry.seat));
     const closed = view.script.seats.filter((entry) => entry.type === 'none').length;
     const parts: string[] = [];
-    if (missing > 0)
-      parts.push(formatMessage(pluralForm(missing, own.count.missing, tag), { count: missing }));
-    else if (persons.length > 0) parts.push(own.count.started);
+    if (missing.length > 0) {
+      parts.push(
+        formatMessage(pluralForm(missing.length, own.count.missing, tag), { count: missing.length }),
+      );
+      // The game starts a player at its first unit, so only a player with none blocks the load.
+      if (missing.some((entry) => !view.holdings.has(entry.seat))) parts.push(own.count.unloadable);
+    } else if (persons.length > 0) parts.push(own.count.started);
     // A closed person's seat reads closed, so it counts as none.
     if (
       view.kind === 'scenario' &&

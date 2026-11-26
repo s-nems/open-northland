@@ -42,10 +42,11 @@ export const players = {
   addFull: 'Mapa mieści najwyżej 16 graczy, numery od 0 do 15.',
   count: {
     missing: forms(
-      'Bez miejsca startu: {count} gracz. Takiej mapy gra jeszcze nie wczyta.',
-      'Bez miejsca startu: {count} graczy. Takiej mapy gra jeszcze nie wczyta.',
-      'Bez miejsca startu: {count} graczy. Takiej mapy gra jeszcze nie wczyta.',
+      'Bez miejsca startu, czyli kwatery głównej: {count} gracz.',
+      'Bez miejsca startu, czyli kwatery głównej: {count} graczy.',
+      'Bez miejsca startu, czyli kwatery głównej: {count} graczy.',
     ),
+    unloadable: 'Gracz bez żadnej jednostki blokuje grę: takiej mapy gra jeszcze nie wczyta.',
     started: 'Każdy gracz, którym może zagrać człowiek, ma gdzie zacząć.',
     noPerson: 'Żaden gracz nie ma sterowania „{human}”: scenariusz potrzebuje jednego.',
     inGame: forms(
