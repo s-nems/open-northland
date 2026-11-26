@@ -5,6 +5,7 @@ const WORDS = {
   numbered: '{name} {number}',
   snowy: '{name} w śniegu',
   remains: '{name}, resztki',
+  synonyms: {},
   families: {
     beech: 'Buk',
     'stones grey': 'Skała szara',

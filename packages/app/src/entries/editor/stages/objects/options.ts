@@ -10,7 +10,7 @@ import {
   write,
 } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { hasWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { findsWords, searchWords } from '../../../../hud/dom/parts/name-search.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
@@ -127,7 +127,7 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const showLevels = (): void => {
     if (shown === null) return;
     const query = shown.entry.level.kind === 'chest' ? searchWords(chestSearch.input.value) : [];
-    const matching = shown.choices.filter((choice) => hasWords(choice.label, query));
+    const matching = shown.choices.filter((choice) => findsWords(choice.label, query));
     const entry = (choice: LevelChoice) => ({
       id: String(choice.level),
       label: choice.label,

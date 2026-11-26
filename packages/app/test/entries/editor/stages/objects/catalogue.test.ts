@@ -177,6 +177,7 @@ const WORDS = {
     numbered: '{name} {number}',
     snowy: '{name} w śniegu',
     remains: '{name}, resztki',
+    synonyms: { beech: 'drzewo liściaste' },
     families: { beech: 'Buk', 'stones grey': 'Skała szara', flowers: 'Kwiaty', 'gold mine': 'Złoże złota' },
   },
 };
@@ -276,15 +277,21 @@ describe('the objects catalogue', () => {
 
   it('finds kinds folded, by word starts and stems, by their names alone where any name matches', () => {
     const all = entries();
-    const names = (query: string) => searchCatalogue(all, query).map((entry) => entry.kind.name);
+    const names = (query: string) => searchCatalogue(all, query).byName.map((entry) => entry.kind.name);
+    const byCategory = (query: string) =>
+      searchCatalogue(all, query).byCategory.map((entry) => entry.kind.name);
     expect(names('BUK')).toEqual(['beech 01', 'beech 02', 'snow beech 01']);
     expect(names('zloto')).toEqual(['gold mine 01']);
     expect(names('skrzynie')).toEqual(['chest 01']);
     expect(names('beech 02')).toEqual(['beech 02']);
-    // „Inne”'s words name flowers too, but the flowers' own name wins alone.
+    // „Inne”'s words name flowers too: the flowers' own name first, the rest of „Inne” apart.
     expect(names('kwiaty')).toEqual(['flowers 01']);
+    expect(byCategory('kwiaty').length).toBeGreaterThan(1);
     // No name says „mury”, so the heading of the walls' part finds them.
-    expect(names('mury')).toEqual(['door wood open', 'wall 01']);
+    expect([names('mury'), byCategory('mury')]).toEqual([[], ['door wood open', 'wall 01']]);
+    // A query split at underscores, and an everyday word of the family.
+    expect(names('beech_02')).toEqual(names('beech 02'));
+    expect(names('buczek')).toEqual([]);
     expect(names('lost')).toEqual([]);
   });
 });

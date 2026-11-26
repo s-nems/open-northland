@@ -53,7 +53,10 @@ export const objects = {
   search: 'Szukaj: las, ruda, skrzynia',
   searchLabel: 'Szukaj obiektu',
   searchTip: 'Szuka w nazwie, w zwykłych słowach i w oryginalnej nazwie grafiki, we wszystkich kategoriach.',
-  noMatch: 'Nic nie pasuje do „{query}”. Spróbuj krótszego słowa.',
+  noMatch:
+    'Nic nie pasuje do „{query}”. Katalog może nie mieć takiego obiektu: spróbuj innej nazwy albo krótszego słowa.',
+  fromCategories: 'Z pasujących kategorii',
+  onlyHidden: 'Do „{query}” pasują tylko ukryte grafiki, których autor zwykle nie stawia.',
   catalogue: 'Obiekty do postawienia',
   names: {
     numbered: '{name} {number}',
@@ -255,6 +258,23 @@ export const objects = {
       skeleton: 'Szkielet',
       'test block': 'Blokada testowa (niewidoczna w grze)',
     },
+    synonyms: {
+      fir: 'świerk choinka',
+      wall: 'płot ogrodzenie częstokół',
+      gate: 'furtka wrota',
+      'bush fruits': 'jagody owoce borówki',
+      'wreck debris': 'beczka beczki skrzynka',
+      'chest wooden': 'kufer skrzynka',
+      'chest magical': 'kufer',
+      'tree debris big': 'pieniek',
+      'tree debris medium': 'pieniek',
+      'tree debris small': 'pieniek',
+      shipwreck: 'statek łódź okręt',
+      'ship small': 'łódź łódka',
+      'bridge wood': 'kładka',
+      tent: 'obóz jurta',
+      'fx fire': 'płomień',
+    },
   },
   groups: {
     chests: 'Skrzynie i towary',
@@ -266,7 +286,8 @@ export const objects = {
     ruins: 'Ruiny i gruz',
   },
   showAll: 'Pokaż wszystkie',
-  showAllTip: 'Pokazuje też to, czego autor nie stawia: znaki i flagi graczy, znaczniki oraz etapy przejściowe, jak padające drzewo.',
+  showAllTip:
+    'Pokazuje też to, czego autor nie stawia: znaki i flagi graczy, znaczniki oraz etapy przejściowe, jak padające drzewo.',
   sizes: {
     small: { mark: 'M', tip: 'mała' },
     medium: { mark: 'Ś', tip: 'średnia' },

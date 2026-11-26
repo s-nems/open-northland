@@ -144,12 +144,27 @@ export function createPicker(deps: PickerDeps): Picker {
     deps.onChoose(first, true);
   });
   const tiles = createCatalogueTiles(words, deps.sprite, (entry) => deps.onChoose(entry, true));
-  root.append(chips, allRow, recentRow, search.element, tiles.element);
+  const revealAll = button('on-button editor-objects__reveal-all');
+  write(revealAll, words.showAll);
+  revealAll.hidden = true;
+  revealAll.addEventListener('click', () => {
+    showAll = true;
+    draw();
+    tiles.focusFirst();
+  });
+  root.append(chips, allRow, recentRow, search.element, tiles.element, revealAll);
 
-  /** What the tiles show now: the ranked hits of a search, else the category, „Inne” in its parts. */
+  /** What the tiles show now: the ranked hits of a search, those found by their names first and those
+   *  only their category finds apart, else the category, „Inne” in its parts. */
   const groups = (): readonly TileGroup[] => {
     const query = search.input.value.trim();
-    if (query !== '') return [{ heading: null, entries: searchCatalogue(shownKinds(), query) }];
+    if (query !== '') {
+      const hits = searchCatalogue(shownKinds(), query);
+      return [
+        { heading: null, entries: hits.byName },
+        { heading: hits.byName.length > 0 ? words.fromCategories : null, entries: hits.byCategory },
+      ];
+    }
     const entries = shownKinds().filter((entry) => entry.kind.category === category);
     if (category !== 'other') return [{ heading: null, entries }];
     return OTHER_GROUPS.map((group) => ({
@@ -171,8 +186,21 @@ export function createPicker(deps: PickerDeps): Picker {
     setChildren(recentRow, [recentLabel, ...(controls.length === 0 ? [recentNone] : controls)]);
     if (focused instanceof HTMLElement && focused !== document.activeElement && recentRow.contains(focused))
       focused.focus({ preventScroll: true });
-    if (chosen !== null)
-      tiles.show(groups(), chosen, armed, formatMessage(words.noMatch, { query: search.input.value.trim() }));
+    if (chosen === null) return;
+    const query = search.input.value.trim();
+    // A search the shown kinds do not answer may still find hidden ones: say so, with the way to show them.
+    const hidden =
+      query !== '' && !showAll && groups().every((group) => group.entries.length === 0)
+        ? searchCatalogue(catalogue, query)
+        : null;
+    const onlyHidden = hidden !== null && hidden.byName.length + hidden.byCategory.length > 0;
+    tiles.show(
+      groups(),
+      chosen,
+      armed,
+      formatMessage(onlyHidden ? words.onlyHidden : words.noMatch, { query }),
+    );
+    revealAll.hidden = !onlyHidden;
   };
 
   const picker: Picker = {

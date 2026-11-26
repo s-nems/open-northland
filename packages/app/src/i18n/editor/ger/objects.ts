@@ -53,7 +53,10 @@ export const objects = {
   search: 'Suchen: Wald, Erz, Truhe',
   searchLabel: 'Objekt suchen',
   searchTip: 'Sucht im Namen, in Alltagswörtern und im ursprünglichen Grafiknamen, in allen Kategorien.',
-  noMatch: 'Nichts passt zu „{query}“. Versuche ein kürzeres Wort.',
+  noMatch:
+    'Nichts passt zu „{query}“. Der Katalog hat so etwas vielleicht nicht: versuche einen anderen Namen oder ein kürzeres Wort.',
+  fromCategories: 'Aus passenden Kategorien',
+  onlyHidden: 'Zu „{query}“ passen nur ausgeblendete Grafiken, die man nicht setzt.',
   catalogue: 'Objekte zum Setzen',
   names: {
     numbered: '{name} {number}',
@@ -255,6 +258,23 @@ export const objects = {
       skeleton: 'Skelett',
       'test block': 'Testsperre (im Spiel unsichtbar)',
     },
+    synonyms: {
+      fir: 'Fichte Tannenbaum',
+      wall: 'Zaun Holzzaun',
+      gate: 'Pforte',
+      'bush fruits': 'Beeren Beere',
+      'wreck debris': 'Fass Fässer',
+      'chest wooden': 'Kiste Kasten',
+      'chest magical': 'Kiste',
+      'tree debris big': 'Stumpf',
+      'tree debris medium': 'Stumpf',
+      'tree debris small': 'Stumpf',
+      shipwreck: 'Schiff Boot',
+      'ship small': 'Boot',
+      'bridge wood': 'Steg',
+      tent: 'Lager Zelt',
+      'fx fire': 'Flamme',
+    },
   },
   groups: {
     chests: 'Truhen und Waren',
@@ -266,7 +286,8 @@ export const objects = {
     ruins: 'Ruinen und Schutt',
   },
   showAll: 'Alle zeigen',
-  showAllTip: 'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Markierungen und Zwischenstufen wie einen fallenden Baum.',
+  showAllTip:
+    'Zeigt auch, was man nicht setzt: Zeichen und Flaggen der Spieler, Markierungen und Zwischenstufen wie einen fallenden Baum.',
   sizes: {
     small: { mark: 'K', tip: 'klein' },
     medium: { mark: 'M', tip: 'mittel' },

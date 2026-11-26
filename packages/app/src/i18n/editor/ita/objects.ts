@@ -53,7 +53,10 @@ export const objects = {
   search: 'Cerca: bosco, minerale, forziere',
   searchLabel: 'Cerca un oggetto',
   searchTip: 'Cerca nel nome, nelle parole comuni e nel nome originale della grafica, in tutte le categorie.',
-  noMatch: 'Niente corrisponde a «{query}». Prova una parola più corta.',
+  noMatch:
+    'Nessun risultato per «{query}». Il catalogo forse non ha un oggetto simile: prova un altro nome o una parola più corta.',
+  fromCategories: 'Dalle categorie corrispondenti',
+  onlyHidden: 'Per «{query}» corrispondono solo grafiche nascoste, che di solito non si posano.',
   catalogue: 'Oggetti da posare',
   names: {
     numbered: '{name} {number}',
@@ -255,6 +258,23 @@ export const objects = {
       skeleton: 'Scheletro',
       'test block': 'Blocco di prova (invisibile nel gioco)',
     },
+    synonyms: {
+      fir: 'abete rosso',
+      wall: 'recinto staccionata',
+      gate: 'cancello',
+      'bush fruits': 'bacche frutti di bosco',
+      'wreck debris': 'botte barile',
+      'chest wooden': 'cassa baule',
+      'chest magical': 'baule',
+      'tree debris big': 'moncone',
+      'tree debris medium': 'moncone',
+      'tree debris small': 'moncone',
+      shipwreck: 'nave barca',
+      'ship small': 'barca',
+      'bridge wood': 'passerella',
+      tent: 'accampamento',
+      'fx fire': 'fiamma',
+    },
   },
   groups: {
     chests: 'Forzieri e merci',
@@ -266,7 +286,8 @@ export const objects = {
     ruins: 'Rovine e macerie',
   },
   showAll: 'Mostra tutto',
-  showAllTip: 'Mostra anche ciò che non si posa: insegne e bandiere dei giocatori, segnalini e fasi di passaggio come un albero che cade.',
+  showAllTip:
+    'Mostra anche ciò che non si posa: insegne e bandiere dei giocatori, segnalini e fasi di passaggio come un albero che cade.',
   sizes: {
     small: { mark: 'P', tip: 'piccola' },
     medium: { mark: 'M', tip: 'media' },

@@ -11,6 +11,8 @@ export interface FamilyWords {
   readonly snowy: string;
   /** `{name}` of what is left of it: „Skała szara, resztki”. */
   readonly remains: string;
+  /** Everyday words search finds a family by too, by family: „świerk” for the firs. */
+  readonly synonyms: Readonly<Record<string, string>>;
 }
 
 /** The words of a graphic's name that make a variant of its family, not a family of its own. */
@@ -74,4 +76,15 @@ export function familyLabels(graphics: readonly string[], words: FamilyWords): (
     }
     return number === null ? word : formatMessage(words.numbered, { name: word, number });
   });
+}
+
+/** The everyday words of a graphic's family, or of the family it is a snowy or a left-over variant of;
+ *  empty for none. */
+export function familySynonyms(graphic: string, words: FamilyWords): string {
+  const family = familyOf(graphic);
+  const plain = family
+    .split(' ')
+    .filter((part) => part !== SNOW && part !== REST)
+    .join(' ');
+  return words.synonyms[family] ?? words.synonyms[plain] ?? '';
 }

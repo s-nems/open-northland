@@ -1,5 +1,14 @@
-import { expect, it } from 'vitest';
-import { foldText, hasWords, searchWords } from '../../../../src/hud/dom/parts/name-search.js';
+import { describe, expect, it } from 'vitest';
+import {
+  findOf,
+  findsWords,
+  foldText,
+  hasWords,
+  searchWords,
+  textWords,
+  WORD_FINDS,
+  wordRank,
+} from '../../../../src/hud/dom/parts/name-search.js';
 
 const found = (text: string, query: string): boolean => hasWords(text, searchWords(query));
 
@@ -24,4 +33,44 @@ it('keeps a word inside one field of several joined by a line break', () => {
 it('keeps every text for a blank query', () => {
   expect(found('Magazyn', '')).toBe(true);
   expect(found('Magazyn', '   ')).toBe(true);
+});
+
+it('splits a query at underscores as at spaces', () => {
+  expect(searchWords('gate_01')).toEqual(searchWords('gate 01'));
+});
+
+describe('a word found by its start, its stem or inside a word', () => {
+  const finds = (text: string, query: string): boolean => findsWords(text, searchWords(query));
+  const kind = (text: string, query: string): number =>
+    findOf(wordRank(textWords(text), searchWords(query)[0] ?? ''));
+
+  it('finds a Polish plural by its stem and a word by its start, never a near word', () => {
+    expect([finds('Buk 1', 'buki'), finds('Mur lochu', 'mury'), finds('Skrzynia', 'skrzynie')]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([
+      finds('Wrak statku 1', 'statek'),
+      finds('Łódka 2', 'lodz'),
+      finds('Złoże złota', 'zloto'),
+    ]).toEqual([true, true, true]);
+    expect([finds('Drewniane drzewa', 'drzwi'), finds('Złoże gliny', 'zloto')]).toEqual([false, false]);
+  });
+
+  it('finds an English plural and a German compound', () => {
+    expect([
+      finds('Bush 1', 'bushes'),
+      finds('Holztür, offen', 'tür'),
+      finds('Kerkermauer', 'mauer'),
+    ]).toEqual([true, true, true]);
+  });
+
+  it('ranks a start above a stem above a find inside a word', () => {
+    expect([kind('Tür', 'tür'), kind('Buk', 'buki'), kind('Holztür', 'tür')]).toEqual([
+      WORD_FINDS.start,
+      WORD_FINDS.stem,
+      WORD_FINDS.inside,
+    ]);
+  });
 });

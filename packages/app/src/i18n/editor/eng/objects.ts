@@ -51,7 +51,10 @@ export const objects = {
   search: 'Search: forest, ore, chest',
   searchLabel: 'Search for an object',
   searchTip: 'Matches the name, everyday words and the original graphic name, in every category.',
-  noMatch: 'Nothing matches “{query}”. Try a shorter word.',
+  noMatch:
+    'Nothing matches “{query}”. The catalogue may have no such object: try another name or a shorter word.',
+  fromCategories: 'From matching categories',
+  onlyHidden: 'Only hidden graphics match “{query}”, the kind an author does not place.',
   catalogue: 'Objects to place',
   names: {
     numbered: '{name} {number}',
@@ -253,6 +256,23 @@ export const objects = {
       skeleton: 'Skeleton',
       'test block': 'Test blocker (invisible in the game)',
     },
+    synonyms: {
+      fir: 'spruce christmas tree',
+      wall: 'fence stockade',
+      gate: 'gateway',
+      'bush fruits': 'berries berry',
+      'wreck debris': 'barrel barrels crate',
+      'chest wooden': 'box crate',
+      'chest magical': 'box',
+      'tree debris big': 'stump',
+      'tree debris medium': 'stump',
+      'tree debris small': 'stump',
+      shipwreck: 'ship boat',
+      'ship small': 'boat',
+      'bridge wood': 'footbridge',
+      tent: 'camp',
+      'fx fire': 'flame blaze',
+    },
   },
   groups: {
     chests: 'Chests and goods',
@@ -264,7 +284,8 @@ export const objects = {
     ruins: 'Ruins and rubble',
   },
   showAll: 'Show all',
-  showAllTip: 'Also shows what an author does not place: the players\' signs and flags, markers and passing stages such as a falling tree.',
+  showAllTip:
+    "Also shows what an author does not place: the players' signs and flags, markers and passing stages such as a falling tree.",
   sizes: {
     small: { mark: 'S', tip: 'small' },
     medium: { mark: 'M', tip: 'medium' },

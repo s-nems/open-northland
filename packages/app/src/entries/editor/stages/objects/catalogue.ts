@@ -14,12 +14,12 @@ import {
   groundGoodByObjectName,
   harvestGoodByObjectName,
 } from '../../../../content/map/resources.js';
-import { foldText, searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { findOf, searchWords, textWords, wordRank } from '../../../../hud/dom/parts/name-search.js';
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
 import { chestName, resourceName } from '../../../../view/unit-controls/action-hint/nature-name.js';
 import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from './groups.js';
-import { type FamilyWords, familyLabels, familyOf } from './names.js';
+import { type FamilyWords, familyLabels, familyOf, familySynonyms } from './names.js';
 
 /**
  * What a kind's object level means and the values a placement offers (UI.md "Options"): one value for
@@ -59,8 +59,8 @@ export interface CatalogueEntry {
   readonly size: RockSize | null;
   /** The cells its body takes, which orders the rocks. */
   readonly bodyCells: number;
-  /** What search matches: the label and the game's name, the graphic's name, the category's words, each
-   *  as folded words. */
+  /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
+   *  the category's words, each as folded words. */
   readonly search: SearchWords;
 }
 
@@ -215,9 +215,9 @@ export function objectCatalogue(
     const category = words.categories[kind.category];
     const group = entry.group === null ? '' : words.groups[entry.group];
     const search = {
-      name: foldedWords(`${label} ${gameName ?? ''}`),
-      graphic: foldedWords(kind.name),
-      category: foldedWords(`${category.label} ${category.words} ${group}`),
+      name: textWords(`${label} ${gameName ?? ''} ${familySynonyms(kind.name, words.names)}`),
+      graphic: textWords(kind.name),
+      category: textWords(`${category.label} ${category.words} ${group}`),
     };
     return { ...entry, label, search };
   });
@@ -235,57 +235,28 @@ function rockSize(cells: number): RockSize {
   return cells <= SMALL_ROCK_CELLS ? 'small' : cells <= MEDIUM_ROCK_CELLS ? 'medium' : 'large';
 }
 
-/** The words of `text` as search compares them, a graphic's name split at its underscores too. Search
- *  folds through the shared name search; it matches word starts and stems and ranks the parts, where
- *  `hasWords` takes a word anywhere. */
-function foldedWords(text: string): string[] {
-  return foldText(text)
-    .split(/[\s_,.()·-]+/)
-    .filter((word) => word !== '');
-}
-
-/** A query word of five letters or more also finds words that share it but for its last letter, of
- *  seven or more but for its last two, so a plural finds the singular („skały” finds „skała”,
- *  „skrzynie” finds „skrzynia”) while „drzwi” leaves „drzewa” alone. */
-const STEMS = [
-  { from: 7, drops: 2 },
-  { from: 5, drops: 1 },
-] as const;
-/** Scripts written without spaces between words, where a query word may stand inside a word. */
-const UNSPACED = /[぀-ヿ㐀-鿿豈-﫿]/u;
-
-/** How far `query` and the best of an entry's `words` agree: the letters they share from the start,
- *  when that covers the query or, for a long one, its stem (or the query stands inside a word of a script
- *  written without spaces); 0 where none does. */
-function agreement(words: readonly string[], query: string): number {
-  const needed = query.length - (STEMS.find(({ from }) => query.length >= from)?.drops ?? 0);
-  const inside = UNSPACED.test(query);
-  let best = 0;
-  for (const word of words) {
-    let shared = 0;
-    while (shared < query.length && word[shared] === query[shared]) shared++;
-    if (shared >= needed || (inside && word.includes(query))) best = Math.max(best, Math.max(shared, 1));
-  }
-  return best;
-}
-
 /** What a part of an entry weighs where it finds a query word: its name over its graphic's name over
- *  its category's words, whatever the letters shared. */
+ *  its category's words. */
 const PART_WEIGHTS = { name: 3, graphic: 2, category: 1 } as const;
-/** More letters than any query word shares, so a part's weight always outranks them. */
-const WEIGHT_SCALE = 1000;
+/** The weights of a word's rank, so the kind of find outranks the part, which outranks the letters
+ *  shared (a {@link wordRank} keeps the letters below its kind's scale). */
+const FIND_WEIGHT = 1_000_000;
+const PART_WEIGHT = 1000;
+
+/** What a search finds: the entries it finds by their names, then those only their category finds. */
+export interface CatalogueHits {
+  readonly byName: readonly CatalogueEntry[];
+  readonly byCategory: readonly CatalogueEntry[];
+}
 
 /**
- * The entries `query` finds, best first: each of its words, folded, must start a word of the entry's
- * name, its graphic's name or its category's words, or share its stem with one. Where some entry is found
- * by its names alone, only those are; the category's words find kinds only when no name does. An entry
- * ranks by the part each word was found in, the name first, then by the letters shared, then by the
- * catalogue's order.
+ * The entries `query` finds, best first, by the shared rule of {@link wordRank}: each of its words must
+ * be found in the entry's name and everyday words, its graphic's name or its category's words. An entry
+ * every word finds in its names comes first; one that needs its category comes apart. Within each, a
+ * word's start ranks above its stem above a find inside a word, then the name above the graphic above the
+ * category, then the letters shared, then the catalogue's order.
  */
-export function searchCatalogue(
-  entries: readonly CatalogueEntry[],
-  query: string,
-): readonly CatalogueEntry[] {
+export function searchCatalogue(entries: readonly CatalogueEntry[], query: string): CatalogueHits {
   const words = searchWords(query);
   const ranked: {
     readonly entry: CatalogueEntry;
@@ -298,21 +269,27 @@ export function searchCatalogue(
     let byName = true;
     for (const word of words) {
       let best = 0;
+      let inNames = false;
       for (const part of ['name', 'graphic', 'category'] as const) {
-        const shared = agreement(entry.search[part], word);
-        if (shared > 0) best = Math.max(best, PART_WEIGHTS[part] * WEIGHT_SCALE + shared);
+        const found = wordRank(entry.search[part], word);
+        if (found === 0) continue;
+        if (part !== 'category') inNames = true;
+        const weighed =
+          findOf(found) * FIND_WEIGHT + PART_WEIGHTS[part] * PART_WEIGHT + (found % PART_WEIGHT);
+        best = Math.max(best, weighed);
       }
       if (best === 0) {
         rank = -1;
         break;
       }
-      if (best < PART_WEIGHTS.graphic * WEIGHT_SCALE) byName = false;
+      byName &&= inNames;
       rank += best;
     }
     if (rank >= 0) ranked.push({ entry, rank, at, byName });
   }
-  const named = ranked.filter((hit) => hit.byName);
-  return (named.length > 0 ? named : ranked)
-    .sort((a, b) => b.rank - a.rank || a.at - b.at)
-    .map(({ entry }) => entry);
+  const sorted = ranked.sort((a, b) => b.rank - a.rank || a.at - b.at);
+  return {
+    byName: sorted.filter((hit) => hit.byName).map(({ entry }) => entry),
+    byCategory: sorted.filter((hit) => !hit.byName).map(({ entry }) => entry),
+  };
 }
