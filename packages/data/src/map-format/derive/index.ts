@@ -8,7 +8,6 @@ export {
 } from './derived-lanes.js';
 export {
   type GroundLanes,
-  type GroundSource,
   type GroundTable,
   groundLatticeOf,
   groundTable,
