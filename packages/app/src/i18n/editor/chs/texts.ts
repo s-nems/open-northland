@@ -232,6 +232,10 @@ export const texts = {
     budgetLabel: '地图文件占用的空间',
     budgetTip: '一张地图的文件合计最多可占这么多空间。超出后游戏不会加载这张地图。',
     count: '文件数：{count} / {max}',
+    room: '房间：压缩后 {used} / {max}',
+    roomMeasuring: '房间：正在计算压缩后的大小…',
+    roomLabel: '房间发送的地图大小',
+    roomNote: '房间会把这么多内容发送给没有这张地图的玩家；超出上限时只发送文档，不含图片和录音。',
     drop: '把文件拖到这里，或',
     add: '添加文件',
     caps: {

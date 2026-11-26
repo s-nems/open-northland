@@ -307,6 +307,11 @@ export const texts = {
     budgetLabel: 'Miejsce zajęte przez pliki mapy',
     budgetTip: 'Tyle mogą razem zajmować pliki jednej mapy. Ponad limit gra nie wczyta mapy.',
     count: 'Plików: {count} z {max}',
+    room: 'Pokój: {used} z {max} po kompresji',
+    roomMeasuring: 'Pokój: liczę rozmiar po kompresji…',
+    roomLabel: 'Rozmiar mapy wysyłanej w pokoju',
+    roomNote:
+      'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
     drop: 'Przeciągnij tu pliki albo',
     add: 'Dodaj plik',
     caps: {

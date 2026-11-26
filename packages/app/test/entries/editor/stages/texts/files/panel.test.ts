@@ -303,6 +303,36 @@ describe('the „Pliki” tab', () => {
       'Plik nie wczytał się z mapy: zastąp go albo usuń.',
     );
   });
+
+  it('measures what a room sends a joining player, again once a file enters', async () => {
+    const { answers } = await open();
+    click(tabNamed('Pliki'));
+    const room = () => document.querySelectorAll('.editor-files__budget')[1];
+    expect(room()?.querySelector('.editor-files__budgetline')?.textContent).toBe(
+      'Pokój: liczę rozmiar po kompresji…',
+    );
+    // The fixture's documents and its one held picture gzip to a few KiB.
+    await vi.waitFor(() => expect(room()?.textContent).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji/));
+    // A mebibyte gzip cannot shrink, a linear congruential generator's high bytes, travels at its size.
+    let state = 1;
+    const noise = Uint8Array.from({ length: 1024 * 1024 }, () => {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      return state >>> 24;
+    });
+    answers.set(
+      'lektor.ogg',
+      Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise } }),
+    );
+    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
+    await vi.waitFor(() =>
+      expect(room()?.querySelector('.editor-files__budgetline')?.textContent).toBe(
+        'Pokój: 1,0 MiB z 32,0 MiB po kompresji',
+      ),
+    );
+    expect(room()?.querySelector('.editor-note')?.textContent).toBe(
+      'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
+    );
+  });
 });
 
 describe('the map picture slot', () => {

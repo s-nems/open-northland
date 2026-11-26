@@ -284,6 +284,11 @@ export const texts = {
     budgetLabel: "Space the map's files take",
     budgetTip: 'What the files of one map may hold together. Past it the game does not load the map.',
     count: 'Files: {count} of {max}',
+    room: 'Room: {used} of {max} compressed',
+    roomMeasuring: 'Room: measuring the compressed size…',
+    roomLabel: 'Size of the map a room sends',
+    roomNote:
+      'What a room sends a player who does not have the map; past the limit it sends the documents alone, without pictures and recordings.',
     drop: 'Drop files here or',
     add: 'Add file',
     caps: {

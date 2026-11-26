@@ -20,12 +20,14 @@ import {
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type DocumentEdit, type History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
+import { MAX_MAP_TRANSFER_BYTES } from '../../../../../content/transfer/index.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
+import { createRoomSize } from './room-size.js';
 import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow } from './tab.js';
@@ -121,6 +123,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
 
+  const roomSize = createRoomSize(model, show);
   const media = createFileMedia(model.assetFiles, () => {
     show();
     deps.slotsChanged();
@@ -254,6 +257,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     tab.show({
       kind: model.meta.kind,
       budget: assetBudget(model.meta),
+      room: { bytes: roomSize.current(), maxBytes: MAX_MAP_TRANSFER_BYTES },
       rows: model.meta.assets.map((asset) => ({
         asset,
         name: nameOf(asset),
@@ -376,6 +380,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     dispose() {
       dialog?.close();
+      roomSize.dispose();
       media.dispose();
       deps.uploads.dispose();
     },

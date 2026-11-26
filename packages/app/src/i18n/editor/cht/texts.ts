@@ -232,6 +232,10 @@ export const texts = {
     budgetLabel: '地圖檔案佔用的空間',
     budgetTip: '一張地圖的檔案合計最多可佔這麼多空間。超出後遊戲不會載入這張地圖。',
     count: '檔案數：{count} / {max}',
+    room: '房間：壓縮後 {used} / {max}',
+    roomMeasuring: '房間：正在計算壓縮後的大小…',
+    roomLabel: '房間傳送的地圖大小',
+    roomNote: '房間會把這麼多內容傳送給沒有這張地圖的玩家；超出上限時只傳送文件，不含圖片和錄音。',
     drop: '把檔案拖到這裡，或',
     add: '新增檔案',
     caps: {

@@ -91,6 +91,16 @@ function mapEnvelopeGzip(
   return gzipText(JSON.stringify({ version: MAP_ENVELOPE_VERSION, mapId, ...documents, assets }));
 }
 
+/** The bytes of the gzip a room sends a joining player for `documents` and `files`, as
+ *  `encodeMapTransfer` writes it before the relay limit decides whether the files travel. */
+export async function mapEnvelopeBytes(
+  mapId: string,
+  documents: MapTransferDocuments,
+  files: ReadonlyMap<string, MapAssetFile>,
+): Promise<number> {
+  return (await mapEnvelopeGzip(mapId, documents, files)).byteLength;
+}
+
 /** The documents with the asset files the handle holds, or without them when the two do not fit the
  *  relay limit together: the joiner then plays without pictures and recordings. */
 export async function encodeMapTransfer(

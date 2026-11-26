@@ -286,6 +286,11 @@ export const texts = {
     budgetTip:
       'Quanto possono occupare insieme i file di una mappa. Oltre il limite il gioco non carica la mappa.',
     count: 'Numero di file: {count} di {max}',
+    room: 'Stanza: {used} di {max} compressi',
+    roomMeasuring: 'Stanza: calcolo la dimensione compressa…',
+    roomLabel: 'Dimensione della mappa inviata da una stanza',
+    roomNote:
+      'Tanto invia la stanza a un giocatore che non ha la mappa; oltre il limite invia solo i documenti, senza immagini e registrazioni.',
     drop: 'Trascina qui i file oppure',
     add: 'Aggiungi file',
     caps: {

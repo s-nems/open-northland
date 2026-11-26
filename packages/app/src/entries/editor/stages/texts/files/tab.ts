@@ -57,6 +57,9 @@ export interface FilesTabView {
     readonly count: number;
     readonly maxCount: number;
   };
+  /** The gzip a room sends a joining player, null while it is first measured, against the relay's
+   *  limit. */
+  readonly room: { readonly bytes: number | null; readonly maxBytes: number };
   readonly rows: readonly FileRow[];
   readonly pending: readonly PendingUpload[];
   /** The refusals of the last batch shown under the drop area. */
@@ -97,9 +100,46 @@ export interface FilesTab {
   focusRefusal(row: AssetId | null): void;
 }
 
+/** One bar of „Pliki” with its line above and its note below. */
+interface MeterView {
+  /** How full the bar is, 1 at its limit. */
+  readonly share: number;
+  readonly line: string;
+  readonly tip: string | null;
+  readonly label: string;
+  readonly note: string;
+}
+
+/** A bar that fills plain, striped gold from `BUDGET_WARN_SHARE` and striped red at its limit. */
+function createMeter(): { readonly root: HTMLElement; show(view: MeterView): void } {
+  const root = element('div', 'editor-files__budget');
+  const line = element('p', 'editor-files__budgetline');
+  const bar = element('div', 'editor-files__bar');
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', String(PERCENT));
+  const fill = element('i', '');
+  bar.append(fill);
+  const note = element('p', 'editor-note');
+  root.append(line, bar, note);
+  return {
+    root,
+    show(view) {
+      write(line, view.line);
+      if (view.tip !== null) setTip(line, view.tip);
+      root.dataset.state = view.share >= 1 ? 'full' : view.share >= BUDGET_WARN_SHARE ? 'near' : 'ok';
+      const shown = Math.min(1, view.share);
+      fill.style.width = `${shown * PERCENT}%`;
+      setAttribute(bar, 'aria-valuenow', String(Math.round(shown * PERCENT)));
+      setAttribute(bar, 'aria-label', view.label);
+      write(note, view.note);
+    },
+  };
+}
+
 /**
  * The tab „Pliki” (UI.md „Pliki”): the budget of the map's files and their count against the
- * format's caps, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
+ * format's caps, what a room sends a joining player against the relay's limit, the drop area with „Dodaj plik”, what it takes and how many files convert, the last
  * batch's refusals, and the table of the map's files with where each is used and what can be done
  * with it. A recording that converts is a row without actions, and so is a file a replacement for
  * converts; a file nothing uses carries the tag „nieużywany”. A picture's row shows it small once the
@@ -110,16 +150,8 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const box = element('div', 'editor-files__box');
   root.append(box);
 
-  const budget = element('div', 'editor-files__budget');
-  const budgetLine = element('p', 'editor-files__budgetline');
-  const bar = element('div', 'editor-files__bar');
-  bar.setAttribute('role', 'progressbar');
-  bar.setAttribute('aria-valuemin', '0');
-  bar.setAttribute('aria-valuemax', String(PERCENT));
-  const fill = element('i', '');
-  bar.append(fill);
-  const countLine = element('p', 'editor-note');
-  budget.append(budgetLine, bar, countLine);
+  const budget = createMeter();
+  const room = createMeter();
 
   const filePicker = (multiple: boolean, picked: (files: readonly File[]) => void): HTMLInputElement => {
     const input = element('input', '');
@@ -189,7 +221,7 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
   const removeUnused = button('editor-texts__link');
   removeUnused.addEventListener('click', () => events.removeUnused());
   unusedLine.append(unusedText, removeUnused);
-  box.append(budget, drop, error.node, empty, table, unusedLine);
+  box.append(budget.root, room.root, drop, error.node, empty, table, unusedLine);
 
   const cell = (text: string, className = ''): HTMLTableCellElement => {
     const node = element('td', className);
@@ -353,20 +385,25 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
     element: root,
     show(view) {
       const { words, localeTag } = context();
-      const share = view.budget.bytes / view.budget.maxBytes;
-      write(
-        budgetLine,
-        formatMessage(words.budget, {
-          used: budgetSize(view.budget.bytes, context()),
-          max: budgetSize(view.budget.maxBytes, context()),
-        }),
-      );
-      setTip(budgetLine, words.budgetTip);
-      budget.dataset.state = share >= 1 ? 'full' : share >= BUDGET_WARN_SHARE ? 'near' : 'ok';
-      fill.style.width = `${Math.min(1, share) * PERCENT}%`;
-      setAttribute(bar, 'aria-valuenow', String(Math.round(Math.min(1, share) * PERCENT)));
-      setAttribute(bar, 'aria-label', words.budgetLabel);
-      write(countLine, formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }));
+      const size = (bytes: number) => budgetSize(bytes, context());
+      budget.show({
+        share: view.budget.bytes / view.budget.maxBytes,
+        line: formatMessage(words.budget, { used: size(view.budget.bytes), max: size(view.budget.maxBytes) }),
+        tip: words.budgetTip,
+        label: words.budgetLabel,
+        note: formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }),
+      });
+      const sent = view.room.bytes;
+      room.show({
+        share: (sent ?? 0) / view.room.maxBytes,
+        line:
+          sent === null
+            ? words.roomMeasuring
+            : formatMessage(words.room, { used: size(sent), max: size(view.room.maxBytes) }),
+        tip: null,
+        label: words.roomLabel,
+        note: words.roomNote,
+      });
 
       write(dropText, words.drop);
       write(addLabel, words.add);

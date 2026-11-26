@@ -10,6 +10,7 @@ export {
   decodeMapTransfer,
   encodeMapTransfer,
   mapDeliveryAllowed,
+  mapEnvelopeBytes,
 } from './codec.js';
 export {
   deliveredMapFiles,
