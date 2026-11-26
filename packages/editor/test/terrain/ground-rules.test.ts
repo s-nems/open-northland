@@ -5,15 +5,15 @@ import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
 describe('ground rules', () => {
   const rules = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 
-  it('list the materials by priority, with the kind of each and the tool that paints it', () => {
+  it('list the materials by priority and name the tool that paints each', () => {
     expect(rules.materials).toEqual([
-      { name: 'meadow green', kind: 'land', tool: 'ground' },
+      { name: 'meadow green', tool: 'ground' },
       // One pattern and no blocks: valid in a map, painted by no tool.
-      { name: 'mountain all', kind: 'land', tool: null },
-      { name: 'water shallow', kind: 'water', tool: 'water' },
-      { name: 'plaster 1x1', kind: 'land', tool: 'ground' },
-      { name: 'mud 2x2', kind: 'land', tool: 'ground' },
-      { name: 'misc', kind: 'void', tool: 'ground' },
+      { name: 'mountain all', tool: null },
+      { name: 'water shallow', tool: 'water' },
+      { name: 'plaster 1x1', tool: 'ground' },
+      { name: 'mud 2x2', tool: 'ground' },
+      { name: 'misc', tool: 'ground' },
     ]);
   });
 

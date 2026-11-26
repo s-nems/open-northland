@@ -49,6 +49,19 @@ describe('the drawn shore waves', () => {
     expect(drawn[1]?.map((wave) => wave.lift)).toEqual([7, 0]);
   });
 
+  it('follows a box of more nodes than the map has waves the same way', async () => {
+    const lifts = new Map<number, number>();
+    const { view, drawn } = await waves(lifts);
+    lifts.set(2 * NODE_WIDTH + 2, 7);
+    lifts.set(6 * NODE_WIDTH + 9, 3);
+    view.groundChanged({ minCol: 0, maxCol: 4, minRow: 0, maxRow: 5 });
+    expect(drawn[1]?.map((wave) => wave.lift)).toEqual([7, 3]);
+    // A wave's quad reaches one cell: the columns 0 to 2 end at the node 7, short of the wave at 9.
+    lifts.set(6 * NODE_WIDTH + 9, 5);
+    view.groundChanged({ minCol: 0, maxCol: 2, minRow: 0, maxRow: 5 });
+    expect(drawn).toHaveLength(2);
+  });
+
   it('writes nothing where no wave stands or none moved', async () => {
     const { view, drawn } = await waves(new Map());
     view.groundChanged({ minCol: 0, maxCol: 5, minRow: 0, maxRow: 5 });

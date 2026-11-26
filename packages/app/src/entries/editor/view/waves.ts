@@ -48,15 +48,25 @@ export function createDrawnWaves(
       const minHy = Math.max(0, (box.minRow - WAVE_REACH_CELLS) * HALF_CELLS_PER_CELL);
       const maxHy = (box.maxRow + WAVE_REACH_CELLS + 1) * HALF_CELLS_PER_CELL - 1;
       let moved = false;
-      for (let hy = minHy; hy <= maxHy; hy++) {
-        for (let hx = minHx; hx <= maxHx; hx++) {
-          const node = hy * nodeWidth + hx;
-          const wave = byNode.get(node);
-          if (wave === undefined) continue;
-          const lift = elevation.liftAtNode(hx, hy);
-          if (lift === (wave.lift ?? 0)) continue;
-          byNode.set(node, { ...wave, lift });
-          moved = true;
+      const follow = (node: number, wave: GroundWave, hx: number, hy: number): void => {
+        const lift = elevation.liftAtNode(hx, hy);
+        if (lift === (wave.lift ?? 0)) return;
+        byNode.set(node, { ...wave, lift });
+        moved = true;
+      };
+      // The fewer of the two: the box's nodes, or the map's waves.
+      if ((maxHx - minHx + 1) * (maxHy - minHy + 1) <= byNode.size) {
+        for (let hy = minHy; hy <= maxHy; hy++) {
+          for (let hx = minHx; hx <= maxHx; hx++) {
+            const wave = byNode.get(hy * nodeWidth + hx);
+            if (wave !== undefined) follow(hy * nodeWidth + hx, wave, hx, hy);
+          }
+        }
+      } else {
+        for (const [node, wave] of byNode) {
+          const hx = node % nodeWidth;
+          const hy = (node - hx) / nodeWidth;
+          if (hx >= minHx && hx <= maxHx && hy >= minHy && hy <= maxHy) follow(node, wave, hx, hy);
         }
       }
       if (moved) surface.setGroundWaves([...byNode.values()]);
