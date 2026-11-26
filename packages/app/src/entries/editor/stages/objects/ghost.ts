@@ -21,6 +21,7 @@ export interface GhostView {
 const GHOST_ALPHA = 0.6;
 const REFUSED_ALPHA = 0.45;
 const REFUSED_TINT = 0xff6a5a;
+const UNTINTED = 0xffffff;
 const RING_RADIUS = { x: 15, y: 7.5 } as const;
 const RING_WIDTH = 2.5;
 const RING_INK = 0x14110c;
@@ -38,9 +39,11 @@ const LABEL_BACK_ALPHA = 0.9;
 const LABEL_PAD_X_PX = 6;
 const LABEL_PAD_Y_PX = 3;
 const LABEL_GAP_PX = 14;
+const LABEL_EDGE_PX = 1;
 const HALF = 0.5;
 /** A kind that draws no sprite shows as a diamond on its node, half a cell wide. */
 const MARKER_HALF = { x: 17, y: 9.5 } as const;
+const MARKER_OUTLINE = 1.5;
 
 /**
  * The chosen kind under the pointer, over every sprite: its own picture translucent on the node it would
@@ -71,8 +74,9 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   label.anchor.set(HALF, 0);
   badge.addChild(cross, back, label);
   container.addChild(ring, body, marker, badge);
-  /** The sprite the body's texture was drawn from. */
+  /** The sprite the body's texture was drawn from, and the refusal the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
+  let said: string | null = null;
   let scale = 1;
 
   const drawBody = (sprite: MapObjectSprite | null): void => {
@@ -88,12 +92,13 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       marker
         .poly([0, -MARKER_HALF.y, MARKER_HALF.x, 0, 0, MARKER_HALF.y, -MARKER_HALF.x, 0])
         .fill({ color: LIGHT, alpha: GHOST_ALPHA })
-        .stroke({ color: RING_INK, width: 1.5 });
+        .stroke({ color: RING_INK, width: MARKER_OUTLINE });
     }
   };
   const drawBadge = (refusal: string | null): void => {
     badge.visible = refusal !== null;
-    if (refusal === null) return;
+    if (refusal === null || refusal === said) return;
+    said = refusal;
     cross.clear();
     for (const width of [CROSS_INK_WIDTH_PX, CROSS_WIDTH_PX]) {
       const colour = width === CROSS_INK_WIDTH_PX ? REFUSE_RED : LIGHT;
@@ -115,7 +120,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
         label.height + 2 * LABEL_PAD_Y_PX,
       )
       .fill({ color: LABEL_BACK, alpha: LABEL_BACK_ALPHA })
-      .stroke({ color: REFUSE_RED, width: 1 });
+      .stroke({ color: REFUSE_RED, width: LABEL_EDGE_PX });
   };
 
   return {
@@ -126,7 +131,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       drawBody(view.sprite);
       const refused = view.refusal !== null;
       body.alpha = refused ? REFUSED_ALPHA : GHOST_ALPHA;
-      body.tint = refused ? REFUSED_TINT : 0xffffff;
+      body.tint = refused ? REFUSED_TINT : UNTINTED;
       ring.clear();
       if (view.ring !== null) {
         ring
