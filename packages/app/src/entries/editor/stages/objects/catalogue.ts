@@ -18,7 +18,8 @@ import { foldText, searchWords } from '../../../../hud/dom/parts/name-search.js'
 import { compareLabels, formatMessage, messages } from '../../../../i18n/index.js';
 import { goodLabel } from '../../../../view/unit-controls/action-hint/counted-label.js';
 import { chestName, resourceName } from '../../../../view/unit-controls/action-hint/nature-name.js';
-import { type FamilyWords, familyLabels } from './names.js';
+import { displacementSetsOf, hiddenGraphic, type OtherGroup, otherGroupOf } from './groups.js';
+import { type FamilyWords, familyLabels, familyOf } from './names.js';
 
 /**
  * What a kind's object level means and the values a placement offers (UI.md "Options"): one value for
@@ -33,21 +34,12 @@ export type LevelField =
   | { readonly kind: 'size' }
   | { readonly kind: 'chest'; readonly chest: ChestKind };
 
-/** The parts „Inne” shows apart, in their order: chests and goods, walls and gates, decor, the rest. */
-export const OTHER_GROUPS = ['chests', 'walls', 'decor', 'rest'] as const;
-export type OtherGroup = (typeof OTHER_GROUPS)[number];
-
 /** A rock's size by the ground its body takes. */
 export type RockSize = 'small' | 'medium' | 'large';
 /** The most body cells of a small and of a medium rock. Editor design values over the content's rocks,
  *  whose bodies take 4 to 7 cells. */
 const SMALL_ROCK_CELLS = 4;
 const MEDIUM_ROCK_CELLS = 5;
-
-/** The edit groups of graphics an author rarely places, shown only with „Pokaż wszystkie”: the
- *  players' signs, soldiers and markers the game draws for buildings, the engine's dummies and the
- *  debris a ruin leaves. A graphic with a timed end (a falling tree, bones) is hidden too. */
-const RARELY_PLACED_GROUPS: ReadonlySet<string> = new Set(['misc_signs', '_debug', 'ruins_debris']);
 
 /** A kind the catalogue offers. */
 export interface CatalogueEntry {
@@ -137,6 +129,7 @@ export function objectCatalogue(
     ]),
   );
   const goodType = new Map(content.goods.map((good) => [good.id, good.typeId]));
+  const displacementSets = displacementSetsOf(content.landscapeGfx);
   const chestHighest = highestChestContents();
   const hud = messages().hud;
   const named = [...kinds.values()].map((kind) => {
@@ -175,22 +168,20 @@ export function objectCatalogue(
     const group: OtherGroup | null =
       kind.category !== 'other'
         ? null
-        : goods
-          ? 'chests'
-          : kind.ownable
-            ? 'walls'
-            : kind.ground.anywhere
-              ? 'decor'
-              : 'rest';
+        : otherGroupOf({
+            goods,
+            ownable: kind.ownable,
+            editGroups: graphic?.editGroups ?? [],
+            family: familyOf(kind.name),
+            anywhere: kind.ground.anywhere,
+          });
     const bodyCells = fullStateBlockAreaCells(graphic?.walkBlockAreas).length;
     return {
       kind: chest === undefined ? kind : { ...kind, highest: chestHighest },
       gameName,
       level,
       group,
-      rarelyPlaced:
-        graphic?.stageEndTarget !== undefined ||
-        (graphic?.editGroups ?? []).some((editGroup) => RARELY_PLACED_GROUPS.has(editGroup)),
+      rarelyPlaced: graphic !== undefined && hiddenGraphic(graphic, displacementSets),
       size: kind.category === 'rocks' ? rockSize(bodyCells) : null,
       bodyCells,
     };

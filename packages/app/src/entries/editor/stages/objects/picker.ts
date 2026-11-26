@@ -15,7 +15,8 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { createSearchField } from '../../shell/search-field.js';
-import { type CatalogueEntry, defaultLevel, OTHER_GROUPS, searchCatalogue } from './catalogue.js';
+import { type CatalogueEntry, defaultLevel, searchCatalogue } from './catalogue.js';
+import { OTHER_GROUPS } from './groups.js';
 import { createObjectThumbs } from './thumbs.js';
 import { createCatalogueTiles, type TileGroup } from './tiles.js';
 

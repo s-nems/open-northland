@@ -23,6 +23,7 @@ const WALL = 82;
 const CHEST = 85;
 const SKELETON = 87;
 const STONE_PILE = 17;
+const WAVES_BMD = 'waves.bmd';
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
 const frames = (count: number) => Array.from({ length: count }, (_, state) => ({ state, bobIds: [state] }));
 /** A body of `cells` cells in a row, at the full state. */
@@ -39,7 +40,13 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     logicType: number,
     states: number,
     maxValency: number,
-    extra: { editGroups?: string[]; walkBlockAreas?: number[][]; stageEndTarget?: number } = {},
+    extra: {
+      editGroups?: string[];
+      walkBlockAreas?: number[][];
+      stageEndTarget?: number;
+      bmd?: string;
+      userFxMatrix?: boolean;
+    } = {},
   ) => ({
     index,
     editName,
@@ -55,7 +62,8 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     isStatic: true,
     loopAnimation: false,
     dynamicBackground: false,
-    userFxMatrix: false,
+    userFxMatrix: extra.userFxMatrix ?? false,
+    ...(extra.bmd === undefined ? {} : { bmd: extra.bmd }),
     ...(extra.stageEndTarget === undefined ? {} : { stageEndTarget: extra.stageEndTarget }),
   });
   const logic = (typeId: number, id: string, extra: object = {}) => ({
@@ -109,6 +117,12 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(13, 'skeleton 01', SKELETON, 1, 1),
     graphic(14, 'stone pile 01', STONE_PILE, 5, 5),
     graphic(15, 'stone heap 01', STONE_PILE, 5, 5),
+    graphic(16, 'debris stones 01', VOID, 1, 1, { editGroups: ['ruins_debris'] }),
+    graphic(17, 'grass 01', VOID, 1, 1, { editGroups: ['meadows grass'] }),
+    graphic(18, 'door wood open', VOID, 1, 1, { editGroups: ['misc_dungeon'] }),
+    // A shore wave drawn as an effect, and the same bob set drawn plainly: test art.
+    graphic(19, 'fx wave', VOID, 1, 1, { editGroups: ['effects'], bmd: WAVES_BMD, userFxMatrix: true }),
+    graphic(20, 'fx wave solid', VOID, 1, 1, { editGroups: ['effects'], bmd: WAVES_BMD }),
   ];
   const gatheringPipeline = [
     {
@@ -150,7 +164,15 @@ const WORDS = {
     ) as Parameters<typeof objectCatalogue>[1]['categories']),
     other: { label: 'Inne', words: 'inne kwiaty' },
   },
-  groups: { chests: 'Skrzynie i towary', walls: 'Mury i bramy', decor: 'Ozdoby', rest: 'Pozostałe' },
+  groups: {
+    chests: 'Skrzynie i towary',
+    walls: 'Mury i bramy',
+    plants: 'Roślinność',
+    bridges: 'Mosty i przystanie',
+    ruins: 'Ruiny i gruz',
+    decor: 'Ozdoby',
+    rest: 'Pozostałe',
+  },
   names: {
     numbered: '{name} {number}',
     snowy: '{name} w śniegu',
@@ -226,13 +248,25 @@ describe('the objects catalogue', () => {
   it('puts „Inne” in its parts, hides the rarely placed and orders the rocks by size', () => {
     const named = catalogue();
     expect(
-      ['chest 01', 'goods bread', 'wall 01', 'flowers 01', 'skeleton 01', 'beech 01'].map(
-        (name) => named.get(name)?.group,
-      ),
-    ).toEqual(['chests', 'chests', 'walls', 'decor', 'rest', null]);
-    expect([...named.values()].filter((entry) => entry.rarelyPlaced).map((entry) => entry.kind.name)).toEqual(
-      ['beech 01 falling', 'player01 sign 01'],
-    );
+      [
+        'chest 01',
+        'goods bread',
+        'wall 01',
+        'door wood open',
+        'grass 01',
+        'debris stones 01',
+        'flowers 01',
+        'skeleton 01',
+        'beech 01',
+      ].map((name) => named.get(name)?.group),
+    ).toEqual(['chests', 'chests', 'walls', 'walls', 'plants', 'ruins', 'decor', 'rest', null]);
+    // Only the players' signs, passing states and a plain picture of displacement maps hide; debris shows.
+    expect(
+      [...named.values()]
+        .filter((entry) => entry.rarelyPlaced)
+        .map((entry) => entry.kind.name)
+        .sort(),
+    ).toEqual(['beech 01 falling', 'fx wave solid', 'player01 sign 01']);
     const rocks = entries().filter((entry) => entry.kind.category === 'rocks');
     expect(rocks.map((entry) => [entry.kind.name, entry.size])).toEqual([
       ['stones 01 grey', 'small'],
@@ -250,7 +284,7 @@ describe('the objects catalogue', () => {
     // „Inne”'s words name flowers too, but the flowers' own name wins alone.
     expect(names('kwiaty')).toEqual(['flowers 01']);
     // No name says „mury”, so the heading of the walls' part finds them.
-    expect(names('mury')).toEqual(['wall 01']);
+    expect(names('mury')).toEqual(['door wood open', 'wall 01']);
     expect(names('lost')).toEqual([]);
   });
 });
