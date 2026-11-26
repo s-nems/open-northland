@@ -163,6 +163,9 @@ describe('the Miejsca tab', () => {
     expect(model.main.script.places[1]).toMatchObject({ hx: 5, hy: 1 });
     expect(history.nextUndo?.name.key).toBe('rules.steps.moveArea');
     expect(notes()).toEqual(['Przycięto do 5.']);
+    type(keyed('place.hx'), '4');
+    expect(notes()).toEqual([]);
+    expect(model.main.script.places[1]).toMatchObject({ hx: 4, hy: 1 });
     // An undo of the move opens the area with the keyboard on its position.
     click(row('Plaża'));
     history.undo();

@@ -119,6 +119,8 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       note,
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
+      // A value the field took clears what it said before; a cut one says so again.
+      settled: () => setHidden(note.element, true),
     });
     inputs.set(spot, control.input);
     // What the author types is drawn at once; it becomes a step when kept.
