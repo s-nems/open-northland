@@ -90,7 +90,10 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     'editor-objects__chest-search',
     () => showLevels(),
   );
-  levelRow.append(levelLabel, chestSearch.element, levels.root);
+  // How many contents the chest search leaves, as the author types.
+  const chestCount = element('span', 'editor-objects__chest-count');
+  chestCount.setAttribute('aria-live', 'polite');
+  levelRow.append(levelLabel, chestSearch.element, chestCount, levels.root);
   const note = element('p', 'editor-note');
   root.append(ownerRow, levelRow, note);
 
@@ -128,6 +131,11 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     if (shown === null) return;
     const query = shown.entry.level.kind === 'chest' ? searchWords(chestSearch.input.value) : [];
     const matching = shown.choices.filter((choice) => findsWords(choice.label, query));
+    chestCount.hidden = query.length === 0;
+    write(
+      chestCount,
+      formatMessage(words.options.chestMatches, { count: matching.length, total: shown.choices.length }),
+    );
     const entry = (choice: LevelChoice) => ({
       id: String(choice.level),
       label: choice.label,

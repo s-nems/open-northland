@@ -18,7 +18,6 @@ export const objects = {
   },
   categories: {
     label: '放置什麼',
-    notBuilt: '{tip} 它們的工具還在製作中。',
     trees: { label: '樹木', tip: '樹木、灌木、蘑菇和草藥。', words: '樹 樹木 森林 木頭 灌木 植物' },
     rocks: { label: '岩石', tip: '能採出石頭的岩石。', words: '岩石 石頭 採石場' },
     deposits: { label: '礦藏', tip: '鐵、金和黏土的礦。', words: '礦藏 礦石 礦 資源' },
@@ -329,6 +328,7 @@ export const objects = {
     chestSearchLabel: '搜尋寶箱內容',
     chestSearchTip: '把清單縮小到相符的獎勵。',
     chestGroupNothing: '沒有自己的獎勵',
+    chestMatches: '符合：{count}/{total}',
     pile: '多少件',
     size: '大小',
     sizeState: '{level}／{highest}',

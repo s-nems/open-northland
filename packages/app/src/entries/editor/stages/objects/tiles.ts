@@ -28,6 +28,8 @@ export interface CatalogueTiles {
   focusFirst(): boolean;
   /** Scroll `entry`'s tile into view. */
   reveal(entry: CatalogueEntry): void;
+  /** Scroll the list to its top. */
+  top(): void;
   dispose(): void;
 }
 
@@ -180,6 +182,9 @@ export function createCatalogueTiles(
     },
     reveal(entry) {
       tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
+    },
+    top() {
+      root.scrollTop = 0;
     },
     dispose: () => observer.disconnect(),
   };

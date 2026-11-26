@@ -18,7 +18,6 @@ export const objects = {
   },
   categories: {
     label: 'Что ставите',
-    notBuilt: '{tip} Их инструмент ещё в разработке.',
     trees: {
       label: 'Деревья',
       tip: 'Деревья, кусты, грибы и травы.',
@@ -343,6 +342,7 @@ export const objects = {
     chestSearchLabel: 'Искать содержимое сундука',
     chestSearchTip: 'Сужает список до подходящих наград.',
     chestGroupNothing: 'Без своей награды',
+    chestMatches: 'Совпадений: {count} из {total}',
     pile: 'Сколько штук',
     size: 'Размер',
     sizeState: '{level} из {highest}',

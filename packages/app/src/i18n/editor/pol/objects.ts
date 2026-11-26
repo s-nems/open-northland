@@ -18,7 +18,6 @@ export const objects = {
   },
   categories: {
     label: 'Co stawiasz',
-    notBuilt: '{tip} Narzędzie do nich jeszcze powstaje.',
     trees: {
       label: 'Drzewa',
       tip: 'Drzewa, krzaki, grzyby i zioła.',
@@ -343,6 +342,7 @@ export const objects = {
     chestSearchLabel: 'Szukaj zawartości skrzyni',
     chestSearchTip: 'Zawęża listę zawartości skrzyni do pasujących nagród.',
     chestGroupNothing: 'Bez własnej nagrody',
+    chestMatches: 'Pasuje: {count} z {total}',
     pile: 'Ile sztuk',
     size: 'Wielkość',
     sizeState: '{level} z {highest}',

@@ -18,7 +18,6 @@ export const objects = {
   },
   categories: {
     label: 'Was du setzt',
-    notBuilt: '{tip} Ihr Werkzeug entsteht noch.',
     trees: {
       label: 'Bäume',
       tip: 'Bäume, Büsche, Pilze und Kräuter.',
@@ -343,6 +342,7 @@ export const objects = {
     chestSearchLabel: 'Inhalt der Truhe suchen',
     chestSearchTip: 'Engt die Liste auf die passenden Belohnungen ein.',
     chestGroupNothing: 'Ohne eigene Belohnung',
+    chestMatches: 'Treffer: {count} von {total}',
     pile: 'Wie viele Stück',
     size: 'Größe',
     sizeState: '{level} von {highest}',

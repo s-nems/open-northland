@@ -18,7 +18,6 @@ export const objects = {
   },
   categories: {
     label: 'Cosa posi',
-    notBuilt: '{tip} Il loro strumento è ancora in costruzione.',
     trees: {
       label: 'Alberi',
       tip: 'Alberi, cespugli, funghi ed erbe.',
@@ -343,6 +342,7 @@ export const objects = {
     chestSearchLabel: 'Cerca il contenuto del forziere',
     chestSearchTip: 'Restringe la lista alle ricompense che corrispondono.',
     chestGroupNothing: 'Senza ricompensa propria',
+    chestMatches: 'Corrispondenze: {count} su {total}',
     pile: 'Quanti pezzi',
     size: 'Dimensione',
     sizeState: '{level} di {highest}',

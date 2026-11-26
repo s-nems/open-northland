@@ -1,14 +1,6 @@
 import { OBJECT_CATEGORIES, type ObjectCategory } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
-import {
-  button,
-  element,
-  setAttribute,
-  setChildren,
-  setDisabled,
-  setTip,
-  write,
-} from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setChildren, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { pictureSlot } from '../../../../hud/dom/static-picture.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -75,22 +67,21 @@ export function createPicker(deps: PickerDeps): Picker {
   const chips = element('div', 'editor-objects__chips');
   chips.setAttribute('role', 'toolbar');
   chips.setAttribute('aria-label', words.categories.label);
-  const chipOf = OBJECT_CATEGORIES.map((id) => {
+  // A category whose things the stage places with a tool still being built waits off the panel, so the
+  // tiles keep the room.
+  const chipOf = OBJECT_CATEGORIES.filter((id) => PLACED_CATEGORIES.has(id)).map((id) => {
     const chip = button('on-button editor-objects__chip');
     write(chip, words.categories[id].label);
-    const { tip } = words.categories[id];
-    if (PLACED_CATEGORIES.has(id)) setTip(chip, tip);
-    else {
-      setDisabled(chip, true);
-      setTip(chip, formatMessage(words.categories.notBuilt, { tip }));
-    }
+    setTip(chip, words.categories[id].tip);
     chip.addEventListener('click', () => {
-      if (!PLACED_CATEGORIES.has(id)) return;
       category = id;
       search.input.value = '';
       const first = picker.firstOf(id);
       if (first !== undefined && chosen?.kind.category !== id) deps.onChoose(first, false);
       else draw();
+      // The list opens on the armed kind where the category holds it, else at its top.
+      if (chosen?.kind.category === id) tiles.reveal(chosen);
+      else tiles.top();
     });
     return { id, chip };
   });
@@ -125,7 +116,10 @@ export function createPicker(deps: PickerDeps): Picker {
     void deps.sprite(entry.kind.name, level).then((drawn) => {
       if (!thumbs.paint(image, `${entry.kind.name}:${level}`, drawn)) write(control, entry.label);
     });
-    control.addEventListener('click', () => deps.onChoose(entry, true));
+    control.addEventListener('click', () => {
+      deps.onChoose(entry, true);
+      tiles.reveal(entry);
+    });
     recentButtons.set(entry, control);
     return control;
   };

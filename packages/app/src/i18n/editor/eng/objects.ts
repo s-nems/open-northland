@@ -16,7 +16,6 @@ export const objects = {
   },
   categories: {
     label: 'What you place',
-    notBuilt: '{tip} Their tool is still being built.',
     trees: {
       label: 'Trees',
       tip: 'Trees, bushes, mushrooms and herbs.',
@@ -341,6 +340,7 @@ export const objects = {
     chestSearchLabel: 'Search the chest contents',
     chestSearchTip: 'Narrows the chest contents to the matching rewards.',
     chestGroupNothing: 'No reward of its own',
+    chestMatches: 'Matches: {count} of {total}',
     pile: 'How many pieces',
     size: 'Size',
     sizeState: '{level} of {highest}',
