@@ -107,6 +107,9 @@
 .on-hud .editor-terrain__row .on-segmented {
   width: 170px;
 }
+.on-hud .editor-terrain__row--wide .on-segmented {
+  width: 250px;
+}
 .on-hud .editor-terrain .on-segmented > button {
   min-height: var(--editor-min-target);
 }

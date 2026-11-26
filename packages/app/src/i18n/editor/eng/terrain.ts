@@ -97,11 +97,7 @@ export const terrain = {
     swatchTip: '{ground} ({material})',
     noMatch: 'No ground matches "{query}".',
   },
-  water: {
-    kind: 'Kind of water',
-    shallow: 'Shallow',
-    deep: 'Deep',
-  },
+  waterKind: 'Kind of water',
   strength: 'Strength',
   strengthTip: 'How much one stamp of the brush changes the height',
   raiseNote: 'A bottom raised above 0 becomes land.',

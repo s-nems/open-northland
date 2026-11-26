@@ -99,11 +99,7 @@ export const terrain = {
     swatchTip: '{ground} ({material})',
     noMatch: 'Ни одна почва не подходит под «{query}».',
   },
-  water: {
-    kind: 'Вид воды',
-    shallow: 'Мелкая',
-    deep: 'Глубокая',
-  },
+  waterKind: 'Вид воды',
   strength: 'Сила',
   strengthTip: 'Насколько один отпечаток кисти меняет высоту',
   raiseNote: 'Дно, поднятое выше 0, становится сушей.',

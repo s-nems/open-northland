@@ -156,7 +156,9 @@ describe('the Terrain stage', () => {
     expect(chosenTool()).toBe('ground');
     click(9, 9, { altKey: true });
     expect(chosenTool()).toBe('water');
-    expect(view.element.querySelector('.on-segmented [aria-pressed="true"]')?.textContent).toBe('Płytka');
+    expect(view.element.querySelector('.on-segmented [aria-pressed="true"]')?.textContent).toBe(
+      'Płytka woda',
+    );
     expect(history.nextUndo).toBeNull();
   });
 

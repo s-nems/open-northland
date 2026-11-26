@@ -147,11 +147,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const palette = createGroundPalette(words, grounds, (ground) => choose({ ground }));
   void deps.swatches.then((colours) => palette.setColours(colours));
 
-  const [shallow, deep] = waters;
-  const waterKind = createSegmented(['shallow', 'deep'] as const, words.water.kind, (kind) =>
-    choose({ water: (kind === 'shallow' ? shallow : deep) ?? options.water }),
+  const waterKind = createSegmented(waters, words.waterKind, (water) => choose({ water }));
+  const waterRow = row(words.waterKind, waterKind.element);
+  waterRow.classList.add('editor-terrain__row--wide');
+  const waterLabels = Object.fromEntries(
+    waters.map((water) => [water, { label: groundName(words, water) }] as const),
   );
-  const waterRow = row(words.water.kind, waterKind.element);
 
   const strength = createSlider(
     words.strength,
@@ -238,10 +239,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       setHidden(section.node, hides);
     }
     palette.show(options.ground, recent);
-    waterKind.update(
-      { shallow: { label: words.water.shallow }, deep: { label: words.water.deep } },
-      options.water === shallow ? 'shallow' : 'deep',
-    );
+    waterKind.update(waterLabels, options.water);
     strength.show(options.strength);
     height.show(options.height);
     size.show(options.size);

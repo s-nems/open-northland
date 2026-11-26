@@ -99,11 +99,7 @@ export const terrain = {
     swatchTip: '{ground} ({material})',
     noMatch: 'Nessun suolo corrisponde a «{query}».',
   },
-  water: {
-    kind: "Tipo d'acqua",
-    shallow: 'Bassa',
-    deep: 'Profonda',
-  },
+  waterKind: "Tipo d'acqua",
   strength: 'Forza',
   strengthTip: "Quanto un colpo di pennello cambia l'altezza",
   raiseNote: 'Un fondale alzato sopra 0 diventa terra.',

@@ -99,11 +99,7 @@ export const terrain = {
     swatchTip: '{ground} ({material})',
     noMatch: 'Kein Untergrund passt zu „{query}“.',
   },
-  water: {
-    kind: 'Art des Wassers',
-    shallow: 'Flach',
-    deep: 'Tief',
-  },
+  waterKind: 'Art des Wassers',
   strength: 'Stärke',
   strengthTip: 'Wie stark ein Pinselabdruck die Höhe ändert',
   raiseNote: 'Ein über 0 angehobener Grund wird zu Land.',

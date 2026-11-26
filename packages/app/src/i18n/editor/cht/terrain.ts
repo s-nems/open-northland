@@ -99,11 +99,7 @@ export const terrain = {
     swatchTip: '{ground}（{material}）',
     noMatch: '沒有與「{query}」相符的地面。',
   },
-  water: {
-    kind: '水域種類',
-    shallow: '淺水',
-    deep: '深水',
-  },
+  waterKind: '水域種類',
   strength: '力度',
   strengthTip: '畫筆每次落下改變多少高度',
   raiseNote: '抬高到 0 以上的水底會變成陸地。',
