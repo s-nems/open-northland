@@ -32,6 +32,14 @@ afterEach(() => {
 });
 
 describe('the status bar', () => {
+  it('gives the map size in cells and in the hexes the position counts', async () => {
+    const { bar } = await statusBar();
+    const size = [...bar.element.querySelectorAll('.editor-status__item')].find((item) =>
+      item.textContent?.startsWith('Size'),
+    );
+    expect(size?.textContent).toBe('Size: 120 x 80 cells (240 x 160 hexes)');
+  });
+
   it('refuses a zoom past the range and names the bound it stands at', async () => {
     const { bar, zooms, zoomOut, zoomIn } = await statusBar();
     bar.setZoom(EDITOR_ZOOM_RANGE.min);

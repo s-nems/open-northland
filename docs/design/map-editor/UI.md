@@ -166,7 +166,7 @@ zapisać mapy.” with the same lines and buttons.
 
 **Status bar.** Undo, redo; the problem summary („1 problem blokuje grę, 12 uwag”, „mapa w budowie:
 2 kroki do zrobienia”, „gotowa do gry”), which opens Sprawdzenie; the trail; the mouse line;
-„Rozmiar: 120 x 120 pól” (opens resize; tooltip gives cells and hexes); „Pozycja: 224, 264 (hexy)”
+„Rozmiar: 120 x 120 pól (240 x 240 hexów)”, the size in cells and in the hexes „Pozycja” counts (opens resize); „Pozycja: 224, 264 (hexy)”
 with the hex line after it (see "View layers"); zoom buttons and the percentage.
 
 **Map view.** View bar „Widok”: „Siatka”, „Wysokości”, „Zasoby złóż”, „Chodzenie i budowa”, „Zajęte

@@ -78,13 +78,23 @@ export function createStatusBar(
 
   const mouse = createMouseLine(words.mouse);
 
+  // In cells, as the map is made, and in the hexes „Pozycja” counts.
   const cells = element('span', 'editor-status__item');
-  const cellWord = pluralForm(size.height, words.cells, bcp47Tag());
-  writeRich(cells, words.size, { width: size.width, height: size.height, cells: cellWord }, [
-    'width',
-    'height',
-  ]);
   const nodes = nodeBounds(size);
+  const tag = bcp47Tag();
+  writeRich(
+    cells,
+    words.size,
+    {
+      width: size.width,
+      height: size.height,
+      cells: pluralForm(size.height, words.cells, tag),
+      hexWidth: nodes.width,
+      hexHeight: nodes.height,
+      hexes: pluralForm(nodes.height, words.hexes, tag),
+    },
+    ['width', 'height', 'hexWidth', 'hexHeight'],
+  );
   setTip(cells, formatMessage(words.sizeTip, { width: nodes.width, height: nodes.height }));
   const position = createPositionReadout(words, nodes);
   const hexLine = element('span', 'editor-status__item editor-hexline');
