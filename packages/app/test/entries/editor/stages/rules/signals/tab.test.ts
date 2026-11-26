@@ -331,9 +331,11 @@ describe('the Trybuty i sygnały tab', () => {
     const { model, history } = await openTab();
     expect(form().querySelector<HTMLElement>('.editor-thing__lack')?.hidden).toBe(true);
     click(row('Myto'));
-    expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
-      'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.',
-    );
+    const lack = form().querySelector<HTMLElement>('.editor-thing__lack');
+    expect([lack?.hidden, lack?.textContent]).toEqual([
+      false,
+      'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.Dodaj regułę, która czeka na zapłatę',
+    ]);
     click(buttonNamed('Dodaj regułę, która czeka na zapłatę'));
     expect(rulesOf(model).at(-1)).toMatchObject({
       label: 'Po zapłacie trybutu „Myto”',
