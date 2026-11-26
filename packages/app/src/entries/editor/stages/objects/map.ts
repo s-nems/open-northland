@@ -1,0 +1,45 @@
+import type { Tile } from '../../../../view/picking.js';
+import type { NodeRange } from '../../layers/range.js';
+import type { MapPick } from '../../shell/armed.js';
+import type { ToolMouse } from '../../shell/mouse-line.js';
+import type { OutlineCentre, OutlineShape } from '../terrain/outline.js';
+import type { GhostView } from './ghost.js';
+import type { ObjectMarks } from './marks.js';
+
+/** The map as the Obiekty stage's tools use it. */
+export interface ObjectsMap {
+  /** Arm the map for `pick`, ending any pick armed before. */
+  arm(pick: MapPick): void;
+  /** End the armed pick without calling it cancelled. */
+  release(): void;
+  readonly canvas: HTMLCanvasElement;
+  /** The node under a client point of the map, or null off the map or over the interface. */
+  nodeAt(clientX: number, clientY: number): Tile | null;
+  /** What the tool does with the mouse and the keys now, or null once it is put down. */
+  setMouse(mouse: ToolMouse | null): void;
+  /** Bring the nodes of `box` into view when none of them shows. */
+  reveal(box: NodeRange): void;
+  /** Show the ghost, or hide it with null. */
+  ghost(view: GhostView | null): void;
+  /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
+   *  for none: the game clears the landscape objects there when it places the building. */
+  buildingAt(hx: number, hy: number): string | null;
+  /** The node of the landscape object drawn front-most under a client point; null for none. */
+  objectAt(clientX: number, clientY: number): Tile | null;
+  /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
+  walkable(hx: number, hy: number): boolean;
+  /** Whether a held Space gives the left button to grabbing the map. */
+  spaceGrabs(): boolean;
+  /** Whether the map waits for a pick, which takes the left button. */
+  armed(): boolean;
+  /** Outline `shape` round node `at`; null shows no outline. */
+  outline(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** The crosses over the objects „Gumka” marks and the ring round the one „Znajdź na mapie” shows. */
+  readonly marks: Pick<ObjectMarks, 'erasing' | 'found'>;
+  /** Centre the view on node `(hx, hy)`. */
+  centreOn(hx: number, hy: number): void;
+  /** The interface scale of the editor's plane, which a dialog takes. */
+  scale(): number;
+  /** An owner's colour on the map. */
+  ownerColour(player: number): number;
+}

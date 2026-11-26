@@ -2,7 +2,7 @@
 
 import { groundTable } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { openMapModel } from '@open-northland/editor/model';
+import { NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { landscapeKinds } from '@open-northland/editor/objects';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
@@ -28,6 +28,8 @@ const TREE = landscapeKinds({
 }).get('beech 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
+/** „Gumka” among the stage's tool tiles. */
+const ERASE_TOOL = 3;
 
 /** jsdom lays nothing out, so it has no scrolling into view. */
 const scrollIntoView = Element.prototype.scrollIntoView;
@@ -54,7 +56,15 @@ async function openedStage() {
   const model = openMapModel(openedFixture().map);
   const history = createHistory();
   const canvas = document.body.appendChild(document.createElement('canvas'));
-  const seen = { pick: null as MapPick | null, revealed: [] as NodeRange[], mouse: [] as (string | null)[] };
+  canvas.setPointerCapture = () => {};
+  const seen = {
+    pick: null as MapPick | null,
+    released: false,
+    revealed: [] as NodeRange[],
+    mouse: [] as (string | null)[],
+    erasing: [] as (number[] | null)[],
+    toasts: [] as string[],
+  };
   const stage = createObjectsStage({
     words: await loadEditorMessages('pol'),
     model,
@@ -86,7 +96,9 @@ async function openedStage() {
       arm: (pick) => {
         seen.pick = pick;
       },
-      release: () => {},
+      release: () => {
+        seen.released = true;
+      },
       setMouse: (mouse) => seen.mouse.push(mouse?.left ?? null),
       reveal: (box) => seen.revealed.push(box),
       ghost: () => {},
@@ -94,17 +106,75 @@ async function openedStage() {
       objectAt: () => null,
       walkable: () => true,
       ownerColour: () => 0,
+      spaceGrabs: () => false,
+      armed: () => seen.pick !== null && !seen.released,
+      outline: () => {},
+      marks: {
+        erasing: (nodes) => seen.erasing.push(nodes === null ? null : [...nodes]),
+        found: () => {},
+      },
+      centreOn: () => {},
+      scale: () => 1,
     },
-    toast: () => {},
+    toast: (text) => seen.toasts.push(text),
+    busy: () => false,
   });
   document.body.append(stage.element);
   stage.opened();
   const { pick } = seen;
   if (pick === null) throw new Error('the stage armed nothing');
-  return { stage, history, canvas, pick, seen };
+  return { stage, model, history, canvas, pick, seen };
 }
 
+/** A press of the left button at node `(col, row)`, which the stage's map reads as the client point. */
+const press = (canvas: HTMLCanvasElement, type: string, col: number, row: number, buttons = 1): void => {
+  canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button: 0, buttons }));
+};
+
 describe('the Objects stage', () => {
+  it('erases the objects a stroke of Gumka crossed, as one undo step, ground left alone', async () => {
+    const { stage, model, history, canvas, seen } = await openedStage();
+    const eraser = stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL];
+    eraser?.click();
+    expect(seen.released).toBe(true);
+    const { lanes } = model.main.terrain;
+    const ground = [...lanes.groundA];
+    // The fixture's tree stands on node 2 of row 0; a one-cell eraser takes its node alone.
+    const narrower = stage.element.querySelector<HTMLInputElement>(
+      '.editor-objects__eraser input[type="range"]',
+    );
+    if (narrower === null) throw new Error('no eraser size');
+    narrower.value = '1';
+    narrower.dispatchEvent(new Event('input'));
+    press(canvas, 'pointerdown', 1, 0);
+    press(canvas, 'pointermove', 2, 0);
+    expect(seen.erasing.at(-1)).toEqual([2]);
+    expect(lanes.objectType[2]).toBe(0);
+    press(canvas, 'pointerup', 2, 0, 0);
+    expect(lanes.objectType[2]).toBe(NO_OBJECT);
+    expect([...lanes.groundA]).toEqual(ground);
+    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
+    expect(seen.erasing.at(-1)).toBeNull();
+    history.undo();
+    expect(lanes.objectType[2]).toBe(0);
+    stage.dispose();
+  });
+
+  it('takes back the marks of a stroke Esc cancels and erases nothing', async () => {
+    const { stage, model, history, canvas, seen } = await openedStage();
+    stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')[ERASE_TOOL]?.click();
+    press(canvas, 'pointerdown', 2, 0);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    press(canvas, 'pointerup', 2, 0, 0);
+    expect([model.main.terrain.lanes.objectType[2], history.nextUndo, seen.erasing.at(-1)]).toEqual([
+      0,
+      null,
+      null,
+    ]);
+    expect(seen.toasts.at(-1)).toBe('Usuwanie przerwane, nic nie zniknęło.');
+    stage.dispose();
+  });
+
   it('brings an undone or redone placement into view', async () => {
     const { stage, history, pick, seen } = await openedStage();
     pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });

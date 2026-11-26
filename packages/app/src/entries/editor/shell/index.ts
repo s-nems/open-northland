@@ -15,7 +15,7 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import { type EditorMessages, editorText } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import type { CameraController } from '../../../view/camera/index.js';
-import type { Tile } from '../../../view/picking.js';
+import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
@@ -31,6 +31,7 @@ import { createStartMarks } from '../marks/starts.js';
 import type { CopyOf } from '../save/open.js';
 import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
+import { createObjectMarks } from '../stages/objects/marks.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
 import { createPlayersStage } from '../stages/players/stage.js';
@@ -347,16 +348,28 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer.
+  // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer, and the eraser's
+  // marks and the ring of a found object.
   const ghost = createObjectGhost(deps.elevation);
+  const objectMarks = createObjectMarks(deps.elevation, nodeBounds(deps.terrain));
   const objects = createObjectsStage({
     words,
     model: deps.model,
     history,
     content: deps.objects,
     toast: (text) => toasts.show(text),
+    busy: () => keys.openPopover() !== undefined,
     map: {
       canvas: deps.canvas,
+      spaceGrabs: () => camera.spaceGrabs(),
+      armed: () => armed.current() !== null,
+      outline: (at, shape) => brushOutline.show(at, shape),
+      marks: objectMarks,
+      centreOn(hx, hy) {
+        const at = marks.worldOf(hx, hy);
+        camera.centreOn(at.x, at.y);
+      },
+      scale: () => root.currentScale(),
       nodeAt: deps.nodeAt,
       arm: (pick) => armed.arm(pick),
       release: () => armed.release(),
@@ -646,6 +659,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (change.subMap === null && change.kind === 'cells' && change.lane === 'tints') layers.changed('tints');
   });
   deps.renderer.addViewMarks(ghost.container);
+  deps.renderer.addViewMarks(objectMarks.container);
   const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
@@ -856,6 +870,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
       terrain.hover(node);
+      objects.hover(node);
       const offMap = position === 'offMap' && beyond !== null;
       armed.hover(mapShown ? (offMap ? beyond : node) : null, mapShown && offMap);
       const { hexes, hexNames } = deps.world();
@@ -894,6 +909,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         ghost.frame(shown, scale);
         startMarks.frame(shown, scale);
         deps.units.frame(shown, scale);
+        objectMarks.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
@@ -925,6 +941,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.dispose();
       objects.dispose();
       ghost.dispose();
+      objectMarks.dispose();
       sounds.dispose();
       players.dispose();
       armed.dispose();

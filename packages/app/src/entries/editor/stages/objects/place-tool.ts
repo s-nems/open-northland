@@ -19,37 +19,11 @@ import type { MapObjectSprite } from '@open-northland/render';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import type { NodeRange } from '../../layers/range.js';
-import type { MapPick, MapPress } from '../../shell/armed.js';
-import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
+import type { MapPress } from '../../shell/armed.js';
+import type { ToolHint } from '../../shell/mouse-line.js';
 import type { CatalogueEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
-
-/** The map as „Postaw” uses it. */
-export interface ObjectsMap {
-  /** Arm the map for `pick`, ending any pick armed before. */
-  arm(pick: MapPick): void;
-  /** End the armed pick without calling it cancelled. */
-  release(): void;
-  readonly canvas: HTMLElement;
-  /** The node under a client point of the map, or null off the map or over the interface. */
-  nodeAt(clientX: number, clientY: number): Tile | null;
-  /** What the tool does with the mouse and the keys now, or null once it is put down. */
-  setMouse(mouse: ToolMouse | null): void;
-  /** Bring the nodes of `box` into view when none of them shows. */
-  reveal(box: NodeRange): void;
-  /** Show the ghost, or hide it with null. */
-  ghost(view: GhostView | null): void;
-  /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
-   *  for none: the game clears the landscape objects there when it places the building. */
-  buildingAt(hx: number, hy: number): string | null;
-  /** The node of the landscape object drawn front-most under a client point; null for none. */
-  objectAt(clientX: number, clientY: number): Tile | null;
-  /** Whether a settler can walk node `(hx, hy)` in the world the view shows. */
-  walkable(hx: number, hy: number): boolean;
-  /** An owner's colour on the map. */
-  ownerColour(player: number): number;
-}
+import type { ObjectsMap } from './map.js';
 
 /** What Alt + click took off a node: a landscape object with its level and owner, a shoal with its fish,
  *  or an animal's species. */

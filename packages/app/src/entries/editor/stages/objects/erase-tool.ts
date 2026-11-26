@@ -1,0 +1,160 @@
+import type { History } from '@open-northland/editor/history';
+import type { MapModel } from '@open-northland/editor/model';
+import {
+  type EraserFilter,
+  type EraserMarks,
+  eraseObjects,
+  eraserMarks,
+  eraserNodes,
+  type LandscapeKind,
+} from '@open-northland/editor/objects';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import type { Tile } from '../../../../view/picking.js';
+import type { ToolHint } from '../../shell/mouse-line.js';
+import { createBrushInput } from '../terrain/brush-input.js';
+import { brushOutlineShape, type OutlineCentre, type OutlineShape } from '../terrain/outline.js';
+import { stampSpacing, stampsAlong } from '../terrain/path.js';
+import { askAboutGroups } from './group-question.js';
+import type { ObjectsMap } from './map.js';
+
+/** What „Gumka” erases with now. */
+export interface EraserOptions {
+  readonly filter: EraserFilter;
+  /** The brush's width in cells. */
+  readonly size: number;
+}
+
+export interface EraseToolDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly history: History;
+  /** Every landscape kind of the content by name, which the filter reads the category of. */
+  readonly kinds: ReadonlyMap<string, LandscapeKind>;
+  readonly map: ObjectsMap;
+  readonly options: () => EraserOptions;
+  /** Whether the stage is open with „Gumka” chosen, and nothing else holds the keys. */
+  readonly erases: () => boolean;
+  readonly toast: (text: string) => void;
+  /** The question about groups closed: the keyboard goes back to the panel, never the page. */
+  readonly keyboardBack: () => void;
+}
+
+/** „Gumka” on the map: the brush's outline under the pointer and the strokes of the left button. */
+export interface EraseTool {
+  /** The node under the pointer, or null off the map. */
+  hover(node: Tile | null): void;
+  /** The tool was chosen or put away, or the stage opened or closed: the outline and the mouse line
+   *  follow. */
+  refresh(): void;
+  dispose(): void;
+}
+
+const SMALLER_KEY = '[';
+const LARGER_KEY = ']';
+
+/**
+ * „Gumka” (UI.md "Eraser"): a drag marks the objects under the brush that the filter takes, each crossed
+ * out in red until the button comes up; the release takes them off as one undo step, ground left as it
+ * is, after asking about the animals a rule's group holds. Esc and the right button take the marks back
+ * and erase nothing. The brush stamps on the nodes the pointer passes, so a brush one cell wide takes
+ * the object of one node.
+ */
+export function createEraseTool(deps: EraseToolDeps): EraseTool {
+  const { model, map } = deps;
+  const words = deps.words.objects;
+  const { terrain } = model.main;
+  let hovered: OutlineCentre | null = null;
+  let marks: EraserMarks | null = null;
+  /** Whether the outline is shown, so a tool that is put away hides it once and then leaves it be. */
+  let outlined = false;
+
+  const shapeOf = (): OutlineShape => brushOutlineShape({ size: deps.options().size, shape: 'circle' });
+  const sizeKeys: ToolHint = {
+    inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
+    does: words.mouse.eraserSize,
+  };
+  const refresh = (): void => {
+    const erases = deps.erases();
+    if (erases) map.setMouse({ left: words.mouse.erases, keys: [sizeKeys] });
+    else input.end();
+    const shown = erases && !map.armed() && hovered !== null;
+    if (shown || outlined) map.outline(shown ? hovered : null, shapeOf());
+    outlined = shown;
+  };
+  const erase = (marked: EraserMarks): void => {
+    const step = (count: number) =>
+      ({ name: { key: 'objects.steps.erase', params: { count } }, stage: 'objects' }) as const;
+    askAboutGroups({
+      words: deps.words,
+      scope: model.main,
+      erased: marked.marked,
+      scale: map.scale(),
+      erase(erased, count) {
+        eraseObjects(model, deps.history, null, erased, step(count));
+      },
+      closed() {
+        map.marks.erasing(null);
+        deps.keyboardBack();
+      },
+      count: marked.count,
+    });
+  };
+  const input = createBrushInput({
+    canvas: map.canvas,
+    // The brush stamps on the nodes of the lattice, as the objects stand on them.
+    vertexAt(clientX, clientY) {
+      const node = map.nodeAt(clientX, clientY);
+      return node === null ? null : { column: node.col, row: node.row };
+    },
+    spaceGrabs: () => map.spaceGrabs(),
+    paints: () => deps.erases() && !map.armed(),
+    pick: () => {},
+    begin() {
+      const { filter, size } = deps.options();
+      const open = eraserMarks(model.main, deps.kinds, filter);
+      marks = open;
+      // The brush's stamp spacing counted in nodes, half the way it counts in vertices, so a drag of a
+      // brush one cell wide misses no node.
+      const spacing = stampSpacing(size);
+      return {
+        stroke: {
+          end() {
+            marks = null;
+            if (open.count === 0) {
+              map.marks.erasing(null);
+              return;
+            }
+            erase(open);
+          },
+          cancel() {
+            marks = null;
+            map.marks.erasing(null);
+          },
+        },
+        stamp(at) {
+          open.mark(eraserNodes(terrain, { hx: at.column, hy: at.row }, size));
+          map.marks.erasing(open.where);
+        },
+        along: (from, to) => stampsAlong(from, to, spacing),
+        reachesPointer: true,
+        repeatMs: null,
+      };
+    },
+    stroking(state) {
+      if (state === 'cancelled') deps.toast(words.eraser.cancelled);
+    },
+  });
+  return {
+    hover(node) {
+      const next = node === null ? null : { hx: node.col, hy: node.row };
+      if (next?.hx === hovered?.hx && next?.hy === hovered?.hy) return;
+      hovered = next;
+      refresh();
+    },
+    refresh,
+    dispose() {
+      input.dispose();
+      if (marks !== null) map.marks.erasing(null);
+    },
+  };
+}

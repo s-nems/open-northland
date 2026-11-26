@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+
+import { openMapModel } from '@open-northland/editor/model';
+import type { ErasedObjects } from '@open-northland/editor/objects';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import { askAboutGroups } from '../../../../../src/entries/editor/stages/objects/group-question.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+/** The fixture with a deer of group `g1` and a deer of no group. */
+function scopeWithHerd() {
+  const model = openMapModel(openedFixture().map);
+  const { script } = model.main;
+  const deer = (id: `u${number}`, group?: `g${number}`) =>
+    ({
+      id,
+      kind: 'animal',
+      hx: 4,
+      hy: 1,
+      seat: 'wild',
+      species: 'deers',
+      ...(group ? { group } : {}),
+    }) as const;
+  model.setDocument(
+    null,
+    'script',
+    {
+      ...script,
+      groups: [{ id: 'g1', kind: 'animals', number: 7, label: 'Stado króla' }],
+      units: [...script.units, deer('u3', 'g1'), deer('u4')],
+    },
+    ['units'],
+  );
+  return model.main;
+}
+
+const erased: ErasedObjects = { nodes: new Set([2]), shoals: new Set(), animals: new Set(['u3', 'u4']) };
+
+describe('the question before erasing animals of a group', () => {
+  it('names each group with how many marked it holds, and erases only those outside groups when asked', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: { animals: string[]; count: number }[] = [];
+    let closed = 0;
+    askAboutGroups({
+      words,
+      scope: scopeWithHerd(),
+      erased,
+      count: 3,
+      scale: 1,
+      erase: (what, count) => calls.push({ animals: [...what.animals], count }),
+      closed: () => {
+        closed++;
+      },
+    });
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.querySelector('li')?.textContent).toBe(
+      'Grupa „Stado króla”: 1 z zaznaczonych, żadna reguła jej nie używa',
+    );
+    const outside = [...(dialog?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent === 'Tylko te spoza grup',
+    );
+    outside?.click();
+    expect([calls, closed]).toEqual([[{ animals: ['u4'], count: 2 }], 1]);
+  });
+
+  it('erases at once what holds no animal of a group', async () => {
+    const words = await loadEditorMessages('pol');
+    const calls: number[] = [];
+    askAboutGroups({
+      words,
+      scope: openMapModel(openedFixture().map).main,
+      erased: { ...erased, animals: new Set() },
+      count: 1,
+      scale: 1,
+      erase: (_what, count) => calls.push(count),
+      closed: () => {},
+    });
+    expect([calls, document.querySelector('dialog')]).toEqual([[1], null]);
+  });
+});

@@ -23,8 +23,9 @@ const ROW_WEIGHT = 3;
 
 /**
  * The nodes of `terrain` inside the outline of a brush `size` cells wide centred on node `centre`, as
- * indexes into the node lanes: within half a cell past the vertices a stamp of „Koło” covers
- * (`brush.ts`), so the outline's radius is `size` half cells. Its cost is the nodes in the outline's box.
+ * indexes into the node lanes: nearer than half a cell past the vertices a stamp of „Koło” covers
+ * (`brush.ts`), so the outline's radius is `size` half cells and a brush one cell wide takes its node
+ * alone. Its cost is the nodes in the outline's box.
  */
 export function eraserNodes(terrain: EditorTerrain, centre: LatticeNode, size: number): number[] {
   // Across in quarter cells, so an odd node row's quarter cell shift is whole, and down in node rows:
@@ -39,7 +40,7 @@ export function eraserNodes(terrain: EditorTerrain, centre: LatticeNode, size: n
       if (!onLattice(terrain, hx, hy)) continue;
       const dx = across(hx, hy) - centreAcross;
       const dy = hy - centre.hy;
-      if (dx * dx + ROW_WEIGHT * dy * dy <= radius * radius) nodes.push(nodeIndex(terrain, hx, hy));
+      if (dx * dx + ROW_WEIGHT * dy * dy < radius * radius) nodes.push(nodeIndex(terrain, hx, hy));
     }
   }
   return nodes;
@@ -58,6 +59,8 @@ export interface EraserMarks {
   /** Mark what stands on `nodes` and the filter takes. */
   mark(nodes: Iterable<number>): void;
   readonly marked: ErasedObjects;
+  /** The nodes every marked object stands on, as indexes into the node lanes. */
+  readonly where: ReadonlySet<number>;
   /** How many objects are marked: the landscape objects, the shoals and the animals, each one. */
   readonly count: number;
 }
@@ -105,6 +108,7 @@ export function eraserMarks(
   const nodes = new Set<number>();
   const shoals = new Set<number>();
   const animals = new Set<UnitId>();
+  const where = new Set<number>();
   return {
     mark(covered) {
       const { lanes, names } = terrain;
@@ -116,9 +120,11 @@ export function eraserMarks(
           nodes.add(node);
         for (const at of shoalsAt.get(node) ?? []) shoals.add(at);
         for (const id of animalsAt.get(node) ?? []) animals.add(id);
+        if (nodes.has(node) || shoalsAt.has(node) || animalsAt.has(node)) where.add(node);
       }
     },
     marked: { nodes, shoals, animals },
+    where,
     get count() {
       return nodes.size + shoals.size + animals.size;
     },

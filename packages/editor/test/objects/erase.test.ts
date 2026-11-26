@@ -47,16 +47,15 @@ function opened(): MapModel {
 }
 
 describe('the eraser', () => {
-  it('covers a node and its six neighbours with the narrowest brush, and stops at the map', () => {
+  it('covers its node alone at one cell wide, the six neighbours at three, and stops at the map', () => {
     const { terrain } = opened().main;
+    const sorted = (nodes: number[]) => nodes.sort((a, b) => a - b);
+    expect(eraserNodes(terrain, { hx: 6, hy: 6 }, 1)).toEqual([node(6, 6)]);
     // An odd node row lies a quarter cell east, so the neighbours above and below are hx 5 and 6.
-    const covered = eraserNodes(terrain, { hx: 6, hy: 6 }, 1).sort((a, b) => a - b);
-    expect(covered).toEqual(
-      [node(5, 5), node(6, 5), node(5, 6), node(6, 6), node(7, 6), node(5, 7), node(6, 7)].sort(
-        (a, b) => a - b,
-      ),
-    );
-    expect(eraserNodes(terrain, { hx: 0, hy: 0 }, 1).sort((a, b) => a - b)).toEqual([0, 1, node(0, 1)]);
+    const six = [node(5, 5), node(6, 5), node(5, 6), node(6, 6), node(7, 6), node(5, 7), node(6, 7)];
+    expect(sorted(eraserNodes(terrain, { hx: 6, hy: 6 }, 3))).toEqual(expect.arrayContaining(six));
+    expect(eraserNodes(terrain, { hx: 6, hy: 6 }, 3)).not.toContain(node(6, 10));
+    expect(eraserNodes(terrain, { hx: 0, hy: 0 }, 1)).toEqual([0]);
   });
 
   it('takes off what the filter marks in one undo step, and leaves the ground and the people', () => {
@@ -68,6 +67,7 @@ describe('the eraser', () => {
     const marks = eraserMarks(model.main, KINDS, 'all');
     marks.mark(eraserNodes(terrain, { hx: 10, hy: 10 }, 3));
     expect(marks.count).toBe(4);
+    expect([...marks.where].sort((a, b) => a - b)).toEqual([node(10, 10), node(11, 10), node(10, 11)]);
     eraseObjects(model, history, null, marks.marked, STEP);
 
     expect([terrain.lanes.objectType[node(10, 10)], terrain.lanes.objectType[node(11, 10)]]).toEqual([

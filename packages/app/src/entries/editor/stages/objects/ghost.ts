@@ -107,15 +107,7 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     if (refusal === null || refusal === said) return;
     said = refusal;
     cross.clear();
-    for (const width of [CROSS_INK_WIDTH_PX, CROSS_WIDTH_PX]) {
-      const colour = width === CROSS_INK_WIDTH_PX ? REFUSE_RED : LIGHT;
-      cross
-        .moveTo(-CROSS_HALF_PX, -CROSS_HALF_PX)
-        .lineTo(CROSS_HALF_PX, CROSS_HALF_PX)
-        .moveTo(-CROSS_HALF_PX, CROSS_HALF_PX)
-        .lineTo(CROSS_HALF_PX, -CROSS_HALF_PX)
-        .stroke({ color: colour, width });
-    }
+    strokeCross(cross, 0, 0, 1);
     label.text = refusal;
     label.position.set(0, LABEL_GAP_PX);
     back.clear();
@@ -185,6 +177,19 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       container.destroy({ children: true });
     },
   };
+}
+
+/** The cross of a refusal, light in red ink, about `(x, y)` at `1 / scale` of its screen size. */
+export function strokeCross(graphics: Graphics, x: number, y: number, scale: number): void {
+  const half = CROSS_HALF_PX / scale;
+  for (const width of [CROSS_INK_WIDTH_PX, CROSS_WIDTH_PX]) {
+    graphics
+      .moveTo(x - half, y - half)
+      .lineTo(x + half, y + half)
+      .moveTo(x - half, y + half)
+      .lineTo(x + half, y - half)
+      .stroke({ color: width === CROSS_INK_WIDTH_PX ? REFUSE_RED : LIGHT, width: width / scale });
+  }
 }
 
 /** The first frame of `sprite` on a canvas of its own, as a texture; null for none or a page the

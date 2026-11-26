@@ -1,7 +1,8 @@
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import type { LatticeNode } from '@open-northland/editor/objects';
+import type { LandscapeKind, LatticeNode } from '@open-northland/editor/objects';
+import { BRUSH_SIZE } from '@open-northland/editor/terrain';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { ChestKind } from '@open-northland/sim';
 import { localizedMapText } from '../../../../game/map/strings.js';
@@ -9,6 +10,7 @@ import { button, element, setAttribute, setDisabled, setTip, write } from '../..
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
+import type { Tile } from '../../../../view/picking.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { NodeRange } from '../../layers/range.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
@@ -25,9 +27,12 @@ import {
   levelRange,
   rarelyPlaced,
 } from './catalogue.js';
+import { createEraseOptions } from './erase-options.js';
+import { createEraseTool, type EraserOptions } from './erase-tool.js';
+import type { ObjectsMap } from './map.js';
 import { createPlaceOptions, type OwnerChoice } from './options.js';
 import { createPicker } from './picker.js';
-import { createPlaceTool, type ObjectsMap, type Taken } from './place-tool.js';
+import { createPlaceTool, type Taken } from './place-tool.js';
 import './objects.css';
 
 /** The stage's tools (UI.md "Tools"), in their order, with their letters. */
@@ -40,7 +45,13 @@ const TOOLS = [
 type ToolId = (typeof TOOLS)[number]['id'];
 const LEFT_BUTTON = 0;
 /** The tools built so far; the others say they are still being built. */
-const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['place']);
+const BUILT_TOOLS: ReadonlySet<ToolId> = new Set(['place', 'erase']);
+/** „Rozmiar gumki” as the stage opens (UI.md "Tools"). An editor design value. */
+const ERASER_SIZE = 5;
+const SMALLER_KEY = '[';
+const LARGER_KEY = ']';
+const SMALLER_CODE = 'BracketLeft';
+const LARGER_CODE = 'BracketRight';
 
 /** What the stage reads of the content and the view. */
 export interface ObjectsContent {
@@ -64,6 +75,8 @@ export interface ObjectsStageDeps {
   readonly content: ObjectsContent;
   readonly map: ObjectsMap;
   readonly toast: (text: string) => void;
+  /** Whether a popover or a dialog holds the keys. */
+  readonly busy: () => boolean;
 }
 
 /** The Obiekty stage. */
@@ -75,15 +88,18 @@ export interface ObjectsStage {
   left(): void;
   /** An undo or a redo stepped through this stage: what it changed comes into view. */
   travelled(): void;
+  /** The node under the pointer, or null off the map. */
+  hover(node: Tile | null): void;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
 }
 
 /**
- * The Obiekty stage (UI.md "Obiekty"): the four tool tiles, and for „Postaw” the catalogue of the
- * content's landscape objects with the options of the chosen kind. What the author chooses lives for the
- * session; every placement is one undo step.
+ * The Obiekty stage (UI.md "Obiekty"): the four tool tiles; for „Postaw” the catalogue of the content's
+ * landscape objects, animals and the shoal with the options of the chosen kind, and for „Gumka” what it
+ * takes off and its width. What the author chooses lives for the session; every placement and every
+ * stroke is one undo step.
  */
 export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const { model, content } = deps;
@@ -103,6 +119,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       opened: () => {},
       left: () => {},
       travelled: () => {},
+      hover: () => {},
       amounts,
       dispose: () => {},
     };
@@ -115,6 +132,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   let open = false;
   let chosen: CatalogueEntry = first;
   let owner: number | null = null;
+  let eraser: EraserOptions = { filter: 'all', size: ERASER_SIZE };
   /** The number last chosen for each kind: a landscape kind's level, a herd's size, a shoal's fish. */
   const levels = new Map<CatalogueEntry, number>();
   const levelOf = (entry: CatalogueEntry): number => levels.get(entry) ?? defaultLevel(entry);
@@ -176,8 +194,28 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       show();
     },
   });
-  block.append(picker.element, options.element);
+  const eraseOptions = createEraseOptions(words, (next) => {
+    eraser = { ...eraser, ...next };
+    show();
+  });
+  block.append(picker.element, options.element, eraseOptions.element);
   root.append(toolRow, block);
+  const kinds = new Map<string, LandscapeKind>(
+    catalogue.flatMap((entry) =>
+      entry.thing === 'landscape' ? [[entry.kind.name, entry.kind] as const] : [],
+    ),
+  );
+  const eraseTool = createEraseTool({
+    words: deps.words,
+    model,
+    history: deps.history,
+    kinds,
+    map: deps.map,
+    options: () => eraser,
+    erases: () => open && tool === 'erase' && !deps.busy(),
+    toast: deps.toast,
+    keyboardBack: () => root.focus({ preventScroll: true }),
+  });
 
   const placeTool = createPlaceTool({
     words,
@@ -232,14 +270,21 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     for (const { id, tile } of toolTiles) setAttribute(tile, 'aria-pressed', String(id === tool));
     toolRoving.rest();
     const armed = tool === 'place';
+    const erasing = tool === 'erase';
+    picker.element.hidden = erasing;
+    options.element.hidden = erasing;
+    eraseOptions.element.hidden = !erasing;
     picker.show(chosen, armed);
     options.show(chosen, levelOf(chosen), ownable(chosen) ? owner : null, armed);
+    eraseOptions.show(eraser);
     placeTool.refresh();
+    eraseTool.refresh();
   }
   function chooseTool(id: ToolId): void {
     tool = id;
+    if (open && id !== 'place') placeTool.release();
     show();
-    if (open) placeTool.arm();
+    if (open && id === 'place') placeTool.arm();
   }
   /** Place `entry` from now on, with „Postaw” on the map. */
   function select(entry: CatalogueEntry): void {
@@ -280,11 +325,21 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   });
 
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
+  // `[` and `]` change the eraser's width.
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!open || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isFieldKey(event))
+      if (!open || event.ctrlKey || event.metaKey || event.altKey || isFieldKey(event) || deps.busy()) return;
+      const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
+      const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
+      if (tool === 'erase' && (smaller || larger)) {
+        event.preventDefault();
+        const size = eraser.size + (larger ? BRUSH_SIZE.step : -BRUSH_SIZE.step);
+        eraser = { ...eraser, size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
+        show();
         return;
+      }
+      if (event.repeat) return;
       const letter = letterOf(event);
       const found = TOOLS.find(({ key }) => key.toLowerCase() === letter);
       if (found === undefined || !BUILT_TOOLS.has(found.id)) return;
@@ -300,6 +355,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     opened() {
       open = true;
       if (tool === 'place') placeTool.arm();
+      else if (tool === 'erase') eraseTool.refresh();
       else deps.map.setMouse(toolDown);
     },
     left() {
@@ -307,8 +363,10 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       if (!open) return;
       open = false;
       placeTool.release();
+      eraseTool.refresh();
       deps.map.setMouse(null);
     },
+    hover: (node) => eraseTool.hover(node),
     travelled() {
       if (changed !== null) deps.map.reveal(changed);
       changed = null;
@@ -318,6 +376,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       lifetime.abort();
       stopListening();
       placeTool.dispose();
+      eraseTool.dispose();
       picker.dispose();
     },
   };
