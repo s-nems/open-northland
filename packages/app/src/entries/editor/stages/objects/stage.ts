@@ -106,10 +106,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const locale = bcp47Tag();
   const lifetime = new AbortController();
   const compare = compareLabels(locale);
-  const categoryWords = Object.fromEntries(
-    OBJECT_CATEGORIES.map((category) => [category, words.categories[category]]),
-  ) as Readonly<Record<ObjectCategory, (typeof words.categories)[ObjectCategory]>>;
-  const catalogue = [...objectCatalogue(deps.content.catalogue, categoryWords)].sort((a, b) =>
+  const catalogue = [...objectCatalogue(deps.content.catalogue, words.categories)].sort((a, b) =>
     compare(a.label, b.label),
   );
   const byName = new Map(catalogue.map((entry) => [entry.kind.name, entry]));
