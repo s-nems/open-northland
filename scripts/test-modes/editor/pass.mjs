@@ -2,6 +2,7 @@
 // make a change in each as an author would, undo and redo it, and find a rule's marks on the map.
 import { resolve } from 'node:path';
 import { seedHarnessSettings } from '../../browser/harness-settings.mjs';
+import { passObjects } from './objects.mjs';
 import { boxOf, positionAt } from './page.mjs';
 import { passPlayers } from './players.mjs';
 import { passRules, ruleNamed } from './rules.mjs';
@@ -130,6 +131,7 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
     for (const [step, run] of [
       ['terrain', passTerrain],
       ['brushes', passBrushes],
+      ['objects', passObjects],
       ['players', passPlayers],
       ['rules', passRules],
       ['texts', passTexts],

@@ -1,0 +1,219 @@
+// The Obiekty stage's part of the editor pass: „Postaw” taken up as the stage opens, a tree and a wall
+// with an owner placed and each undone and redone, a click on water refused, and Alt + click taking the
+// wall's kind and owner back into the options.
+import { boxOf, frames, positionAt } from './page.mjs';
+import { holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
+
+/** „Postaw” among the stage's tool tiles. */
+const PLACE_TOOL = 1;
+const MOUSE_LINE = '.editor-mouse';
+const CHOSEN_TILE = '.editor-objects__tile[aria-selected="true"]';
+/** The part of the view the pass looks for a node in, as fractions of its box: clear of the view bar
+ *  above and the minimap below on the right. */
+const SCAN = { left: 0.12, right: 0.7, top: 0.18, bottom: 0.8, columns: 14, rows: 10 };
+/** A minimap pixel reads as water when its blue passes its red by this much and its green at all. */
+const WATER_BLUE_OVER_RED = 40;
+/** Minimap pixels the look for water steps by. */
+const WATER_SCAN_STEP_PX = 2;
+const RGBA_STRIDE = 4;
+
+/** The stage's words in the page's language: what the mouse line says over a node the chosen kind can
+ *  take and over water a land kind cannot, and the labels the pass clicks. */
+async function stageWords() {
+  const i18n = await import('/src/i18n/index.ts');
+  const editor = await import('/src/i18n/editor/index.ts');
+  const words = (await editor.loadEditorMessages(i18n.currentLocale())).objects;
+  return {
+    places: i18n.formatMessage(words.mouse.places, { kind: '' }),
+    refused: i18n.formatMessage(words.mouse.refused, { reason: '' }),
+    onWater: i18n.formatMessage(words.mouse.refused, { reason: words.refusals.landOnly }),
+    trees: words.categories.trees.label,
+    other: words.categories.other.label,
+    walls: words.groups.walls,
+  };
+}
+
+/** The object the map holds on node `(hx, hy)`: its kind's name and owner, or null for none. */
+const objectOn = ({ hx, hy }) => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  // The half-cell lattice has two nodes a cell each way.
+  const node = hy * terrain.width * 2 + hx;
+  const name = terrain.names.objects[terrain.lanes.objectType[node]];
+  return name === undefined ? null : { name, owner: terrain.lanes.objectOwner[node] };
+};
+
+/** Whether the map holds an object on node `(hx, hy)`. */
+const objectStands = ({ hx, hy }) => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  return terrain.names.objects[terrain.lanes.objectType[hy * terrain.width * 2 + hx]] !== undefined;
+};
+
+/** Whether the map holds `object` on its node, as `want` says. */
+const objectHeld = ({ hx, hy, name, owner, want }) => {
+  const { terrain } = window.__opennorthlandEditor.model.main;
+  const node = hy * terrain.width * 2 + hx;
+  const held = terrain.names.objects[terrain.lanes.objectType[node]] === name;
+  return (held && (owner === null || terrain.lanes.objectOwner[node] === owner)) === want;
+};
+
+/** The screen point of the minimap's water nearest its middle, where an inner lake or river beats the
+ *  sea at the edge; null for a map the minimap shows no water on. */
+const minimapWater = ({ overRed, step, stride }) => {
+  const canvas = document.querySelector('.editor-minimap__map');
+  if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0 || canvas.height === 0) return null;
+  const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  let best = null;
+  for (let y = 0; y < height; y += step) {
+    for (let x = 0; x < width; x += step) {
+      const at = (y * width + x) * stride;
+      if (data[at + 2] < data[at] + overRed || data[at + 2] < data[at + 1]) continue;
+      const off = (x - width / 2) ** 2 + (y - height / 2) ** 2;
+      if (best === null || off < best.off) best = { x, y, off };
+    }
+  }
+  if (best === null) return null;
+  const box = canvas.getBoundingClientRect();
+  return { x: box.left + (best.x / width) * box.width, y: box.top + (best.y / height) * box.height };
+};
+
+/** The points of the view the pass tries, row by row. */
+function scanPoints(view) {
+  const points = [];
+  for (let row = 0; row < SCAN.rows; row++) {
+    for (let column = 0; column < SCAN.columns; column++) {
+      points.push({
+        x: view.x + view.width * (SCAN.left + ((SCAN.right - SCAN.left) * column) / (SCAN.columns - 1)),
+        y: view.y + view.height * (SCAN.top + ((SCAN.bottom - SCAN.top) * row) / (SCAN.rows - 1)),
+      });
+    }
+  }
+  return points;
+}
+
+/** The first point of the view over the map whose node holds no object and where the mouse line reads
+ *  `wanted(line)`, with its node; null when none does. */
+async function findNode(page, view, wanted) {
+  for (const point of scanPoints(view)) {
+    const onMap = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
+      point,
+    );
+    if (!onMap) continue;
+    const at = await positionAt(page, point.x, point.y);
+    if (typeof at === 'string' || (await page.evaluate(objectOn, at)) !== null) continue;
+    if (wanted((await page.locator(MOUSE_LINE).textContent()) ?? '')) return { ...point, ...at };
+  }
+  return null;
+}
+
+/** Place the chosen kind on a free node the mouse line says it takes; the placed object, or null. */
+async function placeChosen({ page, fail }, view, words, what) {
+  const spot = await findNode(
+    page,
+    view,
+    (line) => line.includes(words.places) && !line.includes(words.refused),
+  );
+  if (spot === null) {
+    fail(`objects: no node in view takes ${what}`);
+    return null;
+  }
+  await page.mouse.click(spot.x, spot.y);
+  if (!(await holdsSoon(page, objectStands, spot))) fail(`objects: a click places no ${what}`);
+  const placed = await page.evaluate(objectOn, spot);
+  return placed === null ? null : { ...spot, ...placed };
+}
+
+export async function passObjects(pass) {
+  const { page, result, fail, shot, stageTab, facts } = pass;
+  const openedAt = Date.now();
+  await stageTab('objects').click();
+  await page.locator('.editor-objects').waitFor();
+  result.stageMs.objects = Date.now() - openedAt;
+  if ((await page.locator('.editor-objects__tool').nth(PLACE_TOOL).getAttribute('aria-pressed')) !== 'true')
+    fail('objects: „Postaw” is not taken up as the stage opens');
+  const view = await boxOf(page, '.editor-view');
+  if (view === null) {
+    fail('objects: the map view does not show');
+    return;
+  }
+  const words = await page.evaluate(stageWords);
+
+  // A tree: the stage opens on the first tree.
+  const tree = await placeChosen(pass, view, words, 'tree');
+  await shot('objects-tree');
+  if (tree !== null) await undoRedo(pass, 'objects: a tree', 'objects', objectHeld, { ...tree, owner: null });
+
+  // A wall of the map's first player.
+  await page.locator('.editor-objects__chip', { hasText: words.other }).click();
+  const walls = page
+    .locator('.editor-objects__heading', { hasText: words.walls })
+    .locator('xpath=following-sibling::div[1]')
+    .locator('.editor-objects__tile');
+  if ((await walls.count()) === 0) fail('objects: „Inne” lists no walls');
+  else {
+    await walls.first().click();
+    const owners = page.locator('.editor-objects__owner');
+    const seat =
+      facts.seats > 0 && (await owners.count()) > 1 ? Number(await owners.nth(1).textContent()) : null;
+    if (facts.seats > 0 && seat === null) fail('objects: a wall offers no player to own it');
+    if (seat !== null) await owners.nth(1).click();
+    const wall = await placeChosen(pass, view, words, 'wall');
+    if (wall !== null && seat !== null && wall.owner !== seat)
+      fail(`objects: the wall belongs to ${wall.owner}, not player ${seat}`);
+    await shot('objects-wall');
+    if (wall !== null) {
+      await undoRedo(pass, 'objects: a wall', 'objects', objectHeld, { ...wall, owner: seat });
+      // Alt + click on the wall, with a tree chosen, takes the wall's kind and owner.
+      await page.locator('.editor-objects__chip', { hasText: words.trees }).click();
+      await page.keyboard.down('Alt');
+      await page.mouse.click(wall.x, wall.y);
+      await page.keyboard.up('Alt');
+      await frames(page);
+      const tip = (await page.locator(CHOSEN_TILE).getAttribute('data-tip')) ?? '';
+      if (!tip.includes(wall.name)) fail(`objects: Alt + click on the wall chose „${tip}”`);
+      if (seat !== null) {
+        const pressed = page.locator('.editor-objects__owner[aria-checked="true"]');
+        if (Number(await pressed.textContent()) !== seat)
+          fail('objects: Alt + click did not take the wall’s owner');
+      }
+      await keyboardStays(page, fail, 'objects: Alt + click');
+    }
+  }
+
+  // A tree refused on water: no step, nothing placed. Without water in view, the minimap's click takes
+  // the view to some, and the tree is chosen again from its chip.
+  const trees = page.locator('.editor-objects__chip', { hasText: words.trees });
+  const onWater = (line) => line.includes(words.onWater);
+  await trees.click();
+  let water = await findNode(page, view, onWater);
+  const sea =
+    water === null
+      ? await page.evaluate(minimapWater, {
+          overRed: WATER_BLUE_OVER_RED,
+          step: WATER_SCAN_STEP_PX,
+          stride: RGBA_STRIDE,
+        })
+      : null;
+  if (sea !== null) {
+    await page.mouse.click(sea.x, sea.y);
+    await trees.click();
+    await frames(page);
+    water = await findNode(page, view, onWater);
+  }
+  if (water === null) result.warnings.push('objects: no water found to refuse a tree on');
+  else {
+    // The step the history would undo next, kept in the page to compare by identity.
+    await page.evaluate(() => {
+      window.__editorPassStep = window.__opennorthlandEditor.history.nextUndo;
+    });
+    await page.mouse.click(water.x, water.y);
+    await frames(page);
+    if (await page.evaluate(objectStands, water)) fail('objects: a tree stands on water');
+    if (
+      !(await page.evaluate(() => window.__opennorthlandEditor.history.nextUndo === window.__editorPassStep))
+    )
+      fail('objects: a refused click made a step');
+    await shot('objects-water');
+    await keyboardStays(page, fail, 'objects: a click on water');
+  }
+}
