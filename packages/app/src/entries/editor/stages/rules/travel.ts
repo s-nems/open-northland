@@ -76,13 +76,16 @@ function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | 
   for (const rule of now.folders.flatMap((folder) => folder.rules)) {
     const held = was.get(rule.id);
     if (held === rule) continue;
-    for (const list of ['conditions', 'actions'] as const) {
-      const lines: readonly (GoalLine | ResultLine)[] = rule[list];
-      const earlier: readonly (GoalLine | ResultLine)[] = held?.[list] ?? [];
+    const tables: readonly LineTable[] = [
+      { list: 'conditions', was: held?.conditions ?? [], now: rule.conditions },
+      { list: 'actions', was: held?.actions ?? [], now: rule.actions },
+    ];
+    for (const table of tables) {
+      const { list, was: earlier, now: lines } = table;
       const at = lines.findIndex((line, n) => line !== earlier[n]);
       const changed = at >= 0 ? at : lines.length < earlier.length ? lines.length - 1 : -1;
       if (changed >= 0) {
-        const field = at >= 0 ? changedField(earlier[at], lines[at], list) : null;
+        const field = at >= 0 ? changedField(table, at) : null;
         return { id: rule.id, focus: { list, at: changed, field } };
       }
     }
@@ -99,19 +102,28 @@ function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | 
   return null;
 }
 
-/** The first field line `now` holds otherwise than `was` did, two lines of one opcode in `list`; null
- *  for a line it made or for lines of two opcodes. */
-function changedField(
-  was: GoalLine | ResultLine | undefined,
-  now: GoalLine | ResultLine | undefined,
-  list: LineList,
-): string | null {
-  if (was === undefined || now === undefined || was.op !== now.op || now.op === 'raw') return null;
-  const fields: readonly LineField[] =
-    list === 'conditions'
-      ? (GOAL_FIELDS[now.op as keyof typeof GOAL_FIELDS] ?? [])
-      : (RESULT_FIELDS[now.op as keyof typeof RESULT_FIELDS] ?? []);
-  const field = fields.find(
+/** One list of a rule as an edit found it and as it left it. */
+type LineTable =
+  | { readonly list: 'conditions'; readonly was: readonly GoalLine[]; readonly now: readonly GoalLine[] }
+  | { readonly list: 'actions'; readonly was: readonly ResultLine[]; readonly now: readonly ResultLine[] };
+
+/** The stored fields of line `at` as the edit left it, none for a raw line or a line it removed. */
+function fieldsAt(table: LineTable, at: number): readonly LineField[] {
+  if (table.list === 'conditions') {
+    const line = table.now[at];
+    return line === undefined || line.op === 'raw' ? [] : GOAL_FIELDS[line.op];
+  }
+  const line = table.now[at];
+  return line === undefined || line.op === 'raw' ? [] : RESULT_FIELDS[line.op];
+}
+
+/** The first field line `at` of `table` holds otherwise than it did, both lines of one opcode; null for
+ *  a line the edit made or for lines of two opcodes. */
+function changedField(table: LineTable, at: number): string | null {
+  const was = table.was[at];
+  const now = table.now[at];
+  if (was === undefined || now === undefined || was.op !== now.op) return null;
+  const field = fieldsAt(table, at).find(
     ({ name }) => JSON.stringify(storedIn(was, name)) !== JSON.stringify(storedIn(now, name)),
   );
   return field?.name ?? null;
