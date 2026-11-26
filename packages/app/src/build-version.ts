@@ -1,6 +1,7 @@
 declare const __GAME_VERSION__: string;
 declare const __CLIENT_BUILD__: string;
 declare const __RESTORE_IDENTITY__: string | null;
+declare const __DATA_PACK__: string | null;
 
 /** What a build made without `ON_VERSION` reports; such a build never compares itself with a host. */
 export const DEV_GAME_VERSION = 'dev';
@@ -16,6 +17,10 @@ export const CLIENT_BUILD = typeof __CLIENT_BUILD__ === 'string' ? __CLIENT_BUIL
 /** What a save must share to restore in another build (`build/game-version.ts`); null when unknown. */
 export const RESTORE_IDENTITY: string | null =
   typeof __RESTORE_IDENTITY__ === 'string' ? __RESTORE_IDENTITY__ : null;
+
+/** The SHA-256 of the data pack this build's content was converted from (`build/game-version.ts`),
+ *  which an editor map records beside its content names; null when the build does not know it. */
+export const DATA_PACK: string | null = typeof __DATA_PACK__ === 'string' ? __DATA_PACK__ : null;
 
 /** A release name as a server reports it: `1.2.3` with an optional short suffix. */
 const RELEASE_NAME = /^\d+\.\d+\.\d+[0-9A-Za-z.+-]{0,20}$/;

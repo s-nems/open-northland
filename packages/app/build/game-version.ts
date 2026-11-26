@@ -26,6 +26,24 @@ export function restoreIdentity(clientBuild: string, contentRoot: string): strin
   return createHash('sha256').update(clientBuild).update('\n').update(readFileSync(ir)).digest('hex');
 }
 
+const BUILD_STAMP = 'build-stamp.json';
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/**
+ * The SHA-256 of the data pack the content tree was converted from, as the content build stamps it
+ * beside the tree. Null for a tree without a readable stamp, such as a bare pipeline output: a build
+ * that cannot name its pack makes no editor map, which records the pack its names were checked against.
+ */
+export function contentDataPack(contentRoot: string): string | null {
+  try {
+    const stamp: unknown = JSON.parse(readFileSync(join(contentRoot, BUILD_STAMP), 'utf8'));
+    const pack = typeof stamp === 'object' && stamp !== null ? Reflect.get(stamp, 'archiveSha256') : null;
+    return typeof pack === 'string' && SHA256_HEX.test(pack) ? pack : null;
+  } catch {
+    return null;
+  }
+}
+
 /** What `version.json` reports beside the build's own entry script: the release, the identity a
  *  running game must share for its save to survive a reload into this build, and the hash of the
  *  content tree it serves under `/c/<content>/` (null without content). */

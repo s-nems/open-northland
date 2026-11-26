@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defaultClientConditions, defineConfig, type Plugin, runnerImport } from 'vite';
 import { clientBuildIdentity, refreshClientBuild } from './build/client-version.js';
 import { contentPrefix, contentTreeHash } from './build/content-hash.js';
-import { emitVersionFile, gameVersion, restoreIdentity } from './build/game-version.js';
+import { contentDataPack, emitVersionFile, gameVersion, restoreIdentity } from './build/game-version.js';
 import { chainPackageSourceMaps, keepSourceMapsAside } from './build/source-maps.js';
 import { devCheckout } from './vite/dev-checkout.js';
 import { gpuBenchmarks } from './vite/gpu-benchmarks.js';
@@ -42,6 +42,7 @@ export default defineConfig(async ({ command }) => {
       __CLIENT_BUILD__: JSON.stringify(clientBuild),
       __GAME_VERSION__: JSON.stringify(version),
       __RESTORE_IDENTITY__: JSON.stringify(restore),
+      __DATA_PACK__: JSON.stringify(contentDataPack(contentRoot)),
       __API_URL__: JSON.stringify(process.env.ON_API_URL ?? null),
       // The translation models download at runtime; `ON_TRANSLATE_MODEL_URL` points dev and tests at
       // a local pack, as `ON_API_URL` does the catalogue server.
