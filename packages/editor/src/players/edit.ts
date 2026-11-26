@@ -3,24 +3,26 @@ import { commitDocumentEdit, type DocumentSwap, type History } from '../history/
 import type { CatalogueText, MapModel } from '../model/index.js';
 
 /** The undo steps of the Players stage, each a key under `players.steps` of the editor catalogue. */
-export type PlayerStep =
-  | 'addPlayers'
-  | 'addPlayer'
-  | 'colour'
-  | 'name'
-  | 'tribe'
-  | 'control'
-  | 'team'
-  | 'stance'
-  | 'bothWays'
-  | 'lock'
-  | 'neverDies'
-  | 'hideInMenu'
-  | 'paper'
-  | 'ban'
-  | 'unban'
-  | 'oreYield'
-  | 'fixedColours';
+export const PLAYER_STEPS = [
+  'addPlayers',
+  'addPlayer',
+  'colour',
+  'name',
+  'tribe',
+  'control',
+  'team',
+  'stance',
+  'bothWays',
+  'lock',
+  'neverDies',
+  'hideInMenu',
+  'paper',
+  'ban',
+  'unban',
+  'oreYield',
+  'fixedColours',
+] as const;
+export type PlayerStep = (typeof PLAYER_STEPS)[number];
 
 export function playerStep(step: PlayerStep, params: CatalogueText['params'] = {}): CatalogueText {
   return { key: `players.steps.${step}`, params };

@@ -123,10 +123,16 @@ export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Sea
       const dies = entry.neverDies === true;
       const hides = hiddenInMenu(view.script, seat);
       neverDies.toggle.update(dies, true);
-      hidden.toggle.update(hides, true);
+      // Nobody picks a scenario's players in a lobby, so there is no list to hide one from.
+      const scenario = view.kind === 'scenario';
+      hidden.toggle.update(hides, !scenario);
       write(
         hidden.note,
-        view.script.lobby === undefined ? own.advanced.hiddenNoLobby : own.advanced.hiddenNote,
+        scenario
+          ? own.advanced.hiddenScenario
+          : view.script.lobby === undefined
+            ? own.advanced.hiddenNoLobby
+            : own.advanced.hiddenNote,
       );
       const on = dies || hides;
       if (openedFor?.seat !== seat) advanced.open = on;

@@ -10,12 +10,13 @@ import {
   stanceOf,
   teamOf,
 } from '@open-northland/editor/players';
-import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setAttribute, setStyleVar, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented, type Segmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { noteLine, type PlayersContext, switchRow } from './context.js';
+import { rovingGrid } from '../../shell/grid.js';
+import { noteLine, noticeLine, type PlayersContext, switchRow } from './context.js';
 import { seatBadge } from './teams.js';
 import { type PlayersView, seatName, seatText } from './view.js';
 
@@ -26,20 +27,28 @@ const SWITCHED_LOCKS = ['notChangeable', 'hide', 'hideDetails'] as const satisfi
 const READ_ONLY_LOCK: LockKind = 'noFirstSeenMessage';
 
 export const cellKey = (from: Seat, to: Seat): string => `grid.${from}.${to}`;
+/** The key a change in the pair editor is said under. */
+const PAIR_KEY = 'pair';
+/** The key of a lock's switch in the pair editor. */
+export const lockKey = (kind: string): string => `pair.lock.${kind}`;
+/** The key of the switch „w obie strony”. */
+export const BOTH_KEY = 'pair.both';
 
 /** The grid of attitudes with its pair editor. */
 export interface RelationsGrid {
   readonly element: HTMLElement;
   show(view: PlayersView): void;
-  /** Select the pair and hand the keyboard to its cell. */
-  reveal(from: Seat, to: Seat): void;
+  /** Select the pair and hand the keyboard to the control of `key` in its editor, or to its cell. */
+  reveal(from: Seat, to: Seat, key?: string): void;
 }
 
 /**
  * „Stosunki” of a scenario (UI.md "Drużyny i stosunki"): a grid, rows who and columns toward whom, its
- * cells „P”, „N” and „W” told apart by letter and outline as well as colour; a click selects the pair.
- * Under it the pair editor: the three attitudes, „w obie strony” and „Blokady tej pary”. A pair of one
- * team stays friendly and its editor says so. Every change is one undo step.
+ * cells „P”, „N” and „W” told apart by letter and outline as well as colour, its headers staying in
+ * view; one tab stop walked with the arrows, and a click or Enter selects the pair. Under it the pair
+ * editor: the three attitudes, „w obie strony” and „Blokady tej pary”, for team mates too, so an ally
+ * may be locked; beside the attitudes it says which teams a change made or broke up. Every change is
+ * one undo step.
  */
 export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   const own = ctx.words.players.teams;
@@ -53,6 +62,11 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
   const legend = element('p', 'editor-players__legend');
   const pair = element('div', 'editor-players__pair');
   root.append(noteLine(own.gridNote), scroll, legend, pair);
+  const roving = rovingGrid(table, () =>
+    [...table.querySelectorAll('tbody tr')].map((line) => [
+      ...line.querySelectorAll<HTMLElement>('.editor-players__cell'),
+    ]),
+  );
 
   /** The selected pair, and pairs whose directions the author set apart this session. */
   let selected: { readonly from: Seat; readonly to: Seat } | null = null;
@@ -65,6 +79,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     const script = ctx.model.main.script;
     ctx.commit(
       scriptEdit(playerStep('stance', { from, to }), script, setStance(script, from, to, stance, both)),
+      PAIR_KEY,
     );
   };
 
@@ -100,6 +115,9 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     const tbody = element('tbody', '');
     tbody.append(...body);
     table.replaceChildren(thead, tbody);
+    // The row names take the room the cells leave in the panel.
+    setStyleVar(table, '--editor-players-seats', String(seats.length));
+    roving.rest();
     legend.replaceChildren(
       ...STANCES.map((stance) => {
         const item = element('span', '');
@@ -133,13 +151,7 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       ((selected.from === from && selected.to === to) ||
         (selected.from === to && selected.to === from && !apart.has(pairId(from, to))));
     setAttribute(control, 'aria-pressed', String(chosen));
-    control.addEventListener('click', () => {
-      selected = { from, to };
-      drawnGrid = [];
-      drawnPair = [];
-      show(ctx.read());
-      focusKey(root, cellKey(from, to), root);
-    });
+    control.addEventListener('click', () => pick(from, to));
     return control;
   }
 
@@ -158,16 +170,14 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       a: seatText(ctx.words.players, view, from, true),
       b: seatText(ctx.words.players, view, to),
     };
-    if (teamOf(view.teams, from)?.includes(to) === true) {
-      pair.replaceChildren(noteLine(formatMessage(own.sameTeam, players)));
-      return;
-    }
     const title = element('p', 'editor-players__pairtitle');
     write(title, formatMessage(own.pair, players));
+    const together = teamOf(view.teams, from)?.includes(to) === true;
     const there = stanceOf(view.script, from, to);
     const back = stanceOf(view.script, to, from);
     const both = there === back && !apart.has(pairId(from, to));
     const nodes: HTMLElement[] = [title];
+    if (together) nodes.push(noteLine(formatMessage(own.inTeam, players)));
     const strip = (a: Seat, b: Seat, stance: Stance, together: boolean): Segmented<Stance> => {
       const segments = createSegmented<Stance>(
         STANCES,
@@ -206,13 +216,20 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       const next = setStance(script, from, to, stanceOf(script, from, to), true);
       ctx.commit(
         scriptEdit(playerStep('bothWays', { a: Math.min(from, to), b: Math.max(from, to) }), script, next),
+        PAIR_KEY,
       );
       drawnPair = [];
       show(ctx.read());
     });
-    bothSwitch.element.setAttribute(KEY_ATTRIBUTE, 'pair.both');
+    bothSwitch.element.setAttribute(KEY_ATTRIBUTE, BOTH_KEY);
     bothSwitch.update(both, true);
-    nodes.push(switchRow(own.bothWays, own.bothWaysNote, bothSwitch.element).row, locks(view, from, to));
+    const notice = noticeLine();
+    notice.show(ctx.told(PAIR_KEY));
+    nodes.push(
+      notice.element,
+      switchRow(own.bothWays, own.bothWaysNote, bothSwitch.element).row,
+      locks(view, from, to),
+    );
     pair.replaceChildren(...nodes);
   }
 
@@ -244,11 +261,11 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
         formatMessage(own.locks.key, { key: LOCK_LINE_KEYS[kind] }),
         (next) => {
           const script = ctx.model.main.script;
-          const step = playerStep('lock', { a: Math.min(a, b), b: Math.max(a, b) });
+          const step = playerStep('lock', { a: Math.min(a, b), b: Math.max(a, b), kind });
           ctx.commit(scriptEdit(step, script, setLock(script, kind, a, b, next)));
         },
       );
-      toggle.element.setAttribute(KEY_ATTRIBUTE, `pair.lock.${kind}`);
+      toggle.element.setAttribute(KEY_ATTRIBUTE, lockKey(kind));
       toggle.update(lockOn(view.script, kind, a, b), true);
       box.append(switchRow(label, formatMessage(own.locks.notes[kind], window), toggle.element).row);
     }
@@ -281,13 +298,14 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
       view.teams,
       view.strings,
       selected,
+      ctx.told(PAIR_KEY),
     ];
     if (!pairNow.every((held, at) => held === drawnPair[at])) {
       drawnPair = pairNow;
       drawPair(view);
     }
     if (key === null || root.contains(document.activeElement)) return;
-    // A pair that became one team loses its editor: the keyboard goes to the pair's cell.
+    // A control the pair no longer shows gives the keyboard to the pair's cell.
     const cell =
       selected === null
         ? null
@@ -295,15 +313,27 @@ export function createRelationsGrid(ctx: PlayersContext): RelationsGrid {
     focusKey(root, key, cell ?? root);
   }
 
+  /** Select the pair, keep the keyboard on its cell and bring its editor into view. */
+  function pick(from: Seat, to: Seat): void {
+    selected = { from, to };
+    drawnGrid = [];
+    drawnPair = [];
+    show(ctx.read());
+    root
+      .querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${cellKey(from, to)}"]`)
+      ?.focus({ preventScroll: true });
+    pair.scrollIntoView({ block: 'nearest' });
+  }
+
   return {
     element: root,
     show,
-    reveal(from, to) {
+    reveal(from, to, key) {
       selected = { from, to };
       drawnGrid = [];
       drawnPair = [];
       show(ctx.read());
-      focusKey(root, cellKey(from, to), root);
+      focusKey(root, key ?? cellKey(from, to), root);
     },
   };
 }

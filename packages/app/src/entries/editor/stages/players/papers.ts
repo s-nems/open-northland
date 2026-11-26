@@ -18,7 +18,7 @@ import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
-const ADD_KEY = 'papers.add';
+export const ADD_PAPER_KEY = 'papers.add';
 /** The kinds whose paper names a building the author picks in its row. */
 const NAMED_KINDS: ReadonlySet<PaperKind> = new Set<PaperKind>(['placeHouse', 'placeStockedHouse']);
 /** The kinds whose paper names a building. */
@@ -132,7 +132,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
         add.setActive('');
       },
     });
-    add.button.setAttribute(KEY_ATTRIBUTE, ADD_KEY);
+    add.button.setAttribute(KEY_ATTRIBUTE, ADD_PAPER_KEY);
     add.setDisabled(full);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
@@ -157,7 +157,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
       const key = focusedKey(root);
       draw(view, entry);
       if (key !== null)
-        focusKey(root, key, root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${ADD_KEY}"]`) ?? root);
+        focusKey(root, key, root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${ADD_PAPER_KEY}"]`) ?? root);
     },
   };
 }

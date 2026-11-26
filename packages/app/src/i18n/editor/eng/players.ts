@@ -9,12 +9,15 @@ export const players = {
   unavailable:
     "The editor does not read this map's players yet: that part is still being built. You can already look at the map.",
   /** A player in running text, by number and by the name the author gave it or its lobby colour. */
+  notBuilt:
+    'Placing starts, the kits, the people, buildings and stock of a start, and deleting a player are still being built. For now a player starts where the map already has its headquarters or its first unit.',
   seat: 'player {seat} ({name})',
   seatStart: 'Player {seat} ({name})',
   missingSeat: 'not on the map',
   objects: counted('{count} object', '{count} objects'),
   ending: {
     line: 'How the match ends:',
+    trail: 'How the match ends',
     waiting: '{choice}, waiting for players',
     change: 'Change in Rules',
     choices: {
@@ -41,10 +44,11 @@ export const players = {
   addFull: 'A map holds at most 16 players, numbers 0 to 15.',
   count: {
     missing: counted(
-      'Without a start: {count} player. The game will not load the map until it has one.',
-      'Without a start: {count} players. The game will not load the map until each has one.',
+      'Without a start: {count} player. The game does not load such a map yet.',
+      'Without a start: {count} players. The game does not load such a map yet.',
     ),
     started: 'Every player a person may take has somewhere to start.',
+    noPerson: 'No player has the control „{human}”: a scenario needs one.',
     inGame: counted(
       'In the match: {count} player, {closed} closed.',
       'In the match: {count} players, {closed} closed.',
@@ -53,7 +57,26 @@ export const players = {
   },
   skirmishTribe:
     'The room lets a person play any player as another civilization, so a tribe here is only what the room starts with.',
-  controls: { room: 'The room decides', closed: 'Closed' },
+  controls: {
+    room: 'The room decides',
+    closed: 'Closed',
+    details: {
+      human: 'a person plays it',
+      computer: "lobby: „{mapAi}”, the game's computer plays it",
+      mapAi: "lobby: „{mapAi}”, the computer plays it by the map's plan",
+      room: 'a person or the computer, as the room decides',
+      closed: 'not in the match or the lobby',
+    },
+    says: {
+      human: 'A person plays this player: in the lobby it is the seat a player takes.',
+      computer:
+        "No person can take this player. The game's computer plays it, and the lobby shows it as „{mapAi}”.",
+      mapAi:
+        "No person can take this player. The computer plays it by the map's plan, and the lobby shows it as „{mapAi}”.",
+      room: 'A person can take this player. When nobody does, „{computer}” plays it, and the room can also choose „{absent}”.',
+      idle: 'No person can take this player and the computer does not play it: the lobby shows it as „{idle}”.',
+    },
+  },
   row: {
     number: 'Player number in the script: {seat}. Lobby colour: {colour}.',
     numberClosed: 'Player number in the script: {seat}. Lobby colour: {colour}. Closed.',
@@ -73,15 +96,31 @@ export const players = {
     closedLine: 'Closed: not in the match or the lobby.',
     closedHolds: ' On the map it has: {objects}. None of it is made, and the map does not show it.',
     closedSkirmish: '„{closed}” turns the player off for good. For the room to decide, choose „{room}”.',
+    blankName: 'Spaces alone are no name. Clear the field to name the player by its colour.',
+    bansMoved: counted(
+      '{count} map ban moved to the tribe {tribe}.',
+      '{count} map bans moved to the tribe {tribe}.',
+    ),
+    liftsStale: counted(
+      '{count} rule lifts them for the tribe {tribe}, so it no longer lifts them.',
+      '{count} rules lift them for the tribe {tribe}, so they no longer lift them.',
+    ),
     gap: 'Number {seat} is free. Numbers do not change.',
   },
-  team: { none: 'no team', with: 'new team with {player}' },
+  team: {
+    none: 'no team',
+    with: 'new team with {player}',
+    formed: 'New team: {players}.',
+    broken: 'Team broken up: {players}.',
+    renumbered: 'The teams took other numbers.',
+  },
   toasts: {
     planRemoved:
       '{player}: the computer plan was removed with the control „{computer}”. Undo brings it back.',
     closed:
       '{player} is closed: not in the match or the lobby. What it owns left the map view but stays saved.',
-    noPerson: 'No player has the control „{human}” now. A scenario needs one.',
+    demoted: '{player} now has the control „{control}”: a scenario has one person.',
+    reopened: '{player} is back in the match: {control}.',
   },
   detail: {
     heading: 'Start: {player}',
@@ -103,6 +142,8 @@ export const players = {
       hidden: 'Hidden in the player list',
       hiddenNote: 'The map card and the lobby do not list this player, and nobody can take it.',
       hiddenNoLobby: 'This map has no lobby table, so nothing in the game hides the player for this setting.',
+      hiddenScenario:
+        "Nobody picks a scenario's players in a lobby, so there is no list to hide this player from.",
       key: 'Script key: {key}',
     },
   },
@@ -153,8 +194,7 @@ export const players = {
     cellTeam: '(same team)',
     letters: { friend: 'F', neutral: 'N', enemy: 'H' },
     pickPair: 'Click a cell of the grid to change the attitude of that pair.',
-    sameTeam:
-      '{a} and {b} are in one team, so they are friendly toward each other. Change a team to set another attitude.',
+    inTeam: '{a} and {b} are in one team. Any attitude other than friendly both ways breaks the team up.',
     pair: '{a} and {b}',
     direction: '{from} toward {to}',
     bothWays: 'both ways',
@@ -179,7 +219,9 @@ export const players = {
   room: {
     fixedColours: 'Colours from the map',
     fixedColoursTip: 'Script key: playerfixcolors',
-    fixedColoursNote: "The room's colour pickers are locked: every player keeps the colour of its row.",
+    fixedColoursOn: "The room's colour pickers are locked: every player keeps the colour of its row.",
+    fixedColoursOff:
+      'The room lets players change their colours. Switched on, it locks the pickers and every player keeps the colour of its row.',
     roomChoice: 'The room decides',
     oreNote: 'The room opens with this value and may change it.',
     others:

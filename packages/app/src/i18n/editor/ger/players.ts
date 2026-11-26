@@ -8,12 +8,15 @@ export const players = {
   summary: 'Wer spielt, womit und wo er beginnt.',
   unavailable:
     'Der Editor liest die Spieler dieser Karte noch nicht: Dieser Teil ist noch im Bau. Die Karte kannst du dir schon ansehen.',
+  notBuilt:
+    'Starts setzen, die Ausstattungen, Leute, Gebäude und Vorräte eines Starts und das Löschen eines Spielers sind noch im Bau. Vorerst beginnt ein Spieler dort, wo die Karte schon sein Hauptquartier oder seine erste Einheit hat.',
   seat: 'Spieler {seat} ({name})',
   seatStart: 'Spieler {seat} ({name})',
   missingSeat: 'nicht auf der Karte',
   objects: counted('{count} Objekt', '{count} Objekte'),
   ending: {
     line: 'Wie das Spiel endet:',
+    trail: 'Wie das Spiel endet',
     waiting: '{choice}, wartet auf Spieler',
     change: 'In den Regeln ändern',
     choices: {
@@ -40,10 +43,11 @@ export const players = {
   addFull: 'Eine Karte fasst höchstens 16 Spieler, Nummern 0 bis 15.',
   count: {
     missing: counted(
-      'Ohne Startplatz: {count} Spieler. Das Spiel lädt die Karte erst, wenn er einen hat.',
-      'Ohne Startplatz: {count} Spieler. Das Spiel lädt die Karte erst, wenn jeder einen hat.',
+      'Ohne Startplatz: {count} Spieler. Eine solche Karte lädt das Spiel noch nicht.',
+      'Ohne Startplatz: {count} Spieler. Eine solche Karte lädt das Spiel noch nicht.',
     ),
     started: 'Jeder Spieler, den ein Mensch übernehmen kann, hat einen Startplatz.',
+    noPerson: 'Kein Spieler hat die Steuerung „{human}”: ein Szenario braucht einen.',
     inGame: counted(
       'Im Spiel: {count} Spieler, geschlossen: {closed}.',
       'Im Spiel: {count} Spieler, geschlossen: {closed}.',
@@ -52,7 +56,26 @@ export const players = {
   },
   skirmishTribe:
     'Der Raum lässt jeden Spieler als andere Zivilisation spielen, der Stamm ist hier also nur die Wahl, mit der der Raum beginnt.',
-  controls: { room: 'Der Raum entscheidet', closed: 'Geschlossen' },
+  controls: {
+    room: 'Der Raum entscheidet',
+    closed: 'Geschlossen',
+    details: {
+      human: 'ein Mensch spielt ihn',
+      computer: 'in der Lobby „{mapAi}”: der Computer des Spiels spielt ihn',
+      mapAi: 'in der Lobby „{mapAi}”: der Computer nach dem Plan der Karte',
+      room: 'ein Mensch oder der Computer, wie der Raum entscheidet',
+      closed: 'nicht im Spiel und nicht in der Lobby',
+    },
+    says: {
+      human: 'Ein Mensch spielt diesen Spieler: In der Lobby ist das der Platz, den ein Spieler einnimmt.',
+      computer:
+        'Niemand kann diesen Spieler übernehmen. Der Computer des Spiels spielt ihn, und die Lobby zeigt ihn als „{mapAi}”.',
+      mapAi:
+        'Niemand kann diesen Spieler übernehmen. Der Computer spielt ihn nach dem Plan der Karte, und die Lobby zeigt ihn als „{mapAi}”.',
+      room: 'Ein Mensch kann diesen Spieler übernehmen. Tut es niemand, spielt ihn „{computer}”, und der Raum kann auch „{absent}” wählen.',
+      idle: 'Niemand kann diesen Spieler übernehmen, und der Computer spielt ihn nicht: Die Lobby zeigt ihn als „{idle}”.',
+    },
+  },
   row: {
     number: 'Nummer des Spielers im Skript: {seat}. Farbe in der Lobby: {colour}.',
     numberClosed: 'Nummer des Spielers im Skript: {seat}. Farbe in der Lobby: {colour}. Geschlossen.',
@@ -73,15 +96,32 @@ export const players = {
     closedHolds: ' Auf der Karte hat er: {objects}. Nichts davon entsteht, und die Karte zeigt es nicht.',
     closedSkirmish:
       '„{closed}” schaltet den Spieler für immer ab. Damit der Raum entscheidet, wähle „{room}”.',
+    blankName:
+      'Leerzeichen allein sind kein Name. Leere das Feld, damit der Spieler den Namen seiner Farbe trägt.',
+    bansMoved: counted(
+      '{count} Kartenverbot ging auf den Stamm {tribe} über.',
+      '{count} Kartenverbote gingen auf den Stamm {tribe} über.',
+    ),
+    liftsStale: counted(
+      '{count} Regel hebt sie für den Stamm {tribe} auf und hebt sie darum nicht mehr auf.',
+      '{count} Regeln heben sie für den Stamm {tribe} auf und heben sie darum nicht mehr auf.',
+    ),
     gap: 'Nummer {seat} ist frei. Nummern ändern sich nicht.',
   },
-  team: { none: 'ohne Team', with: 'neues Team mit {player}' },
+  team: {
+    none: 'ohne Team',
+    with: 'neues Team mit {player}',
+    formed: 'Neues Team: {players}.',
+    broken: 'Team aufgelöst: {players}.',
+    renumbered: 'Die Teams haben jetzt andere Nummern.',
+  },
   toasts: {
     planRemoved:
       '{player}: Die Steuerung „{computer}” hat den Computerplan entfernt. Rückgängig holt ihn zurück.',
     closed:
       '{player} ist geschlossen: nicht im Spiel und nicht in der Lobby. Was er besitzt, ist aus der Kartenansicht verschwunden, bleibt aber gespeichert.',
-    noPerson: 'Kein Spieler hat jetzt die Steuerung „{human}”. Ein Szenario braucht einen.',
+    demoted: '{player} hat jetzt die Steuerung „{control}”: Ein Szenario hat einen Menschen.',
+    reopened: '{player} ist wieder im Spiel: {control}.',
   },
   detail: {
     heading: 'Start: {player}',
@@ -104,6 +144,8 @@ export const players = {
       hiddenNote: 'Kartenkarte und Lobby nennen diesen Spieler nicht, und niemand kann ihn übernehmen.',
       hiddenNoLobby:
         'Diese Karte hat keine Lobbytabelle, also verbirgt nichts im Spiel den Spieler wegen dieser Einstellung.',
+      hiddenScenario:
+        'Die Spieler eines Szenarios wählt niemand in einer Lobby, also gibt es keine Liste, aus der man ihn verbergen könnte.',
       key: 'Schlüssel im Skript: {key}',
     },
   },
@@ -157,8 +199,8 @@ export const players = {
     cellTeam: '(dasselbe Team)',
     letters: { friend: 'F', neutral: 'N', enemy: 'G' },
     pickPair: 'Klicke ein Feld der Tabelle, um das Verhältnis dieses Paars zu ändern.',
-    sameTeam:
-      '{a} und {b} sind in einem Team und darum einander freundlich. Ändere ein Team, um ein anderes Verhältnis zu setzen.',
+    inTeam:
+      '{a} und {b} sind in einem Team. Jedes Verhältnis außer freundlich in beide Richtungen löst das Team auf.',
     pair: '{a} und {b}',
     direction: '{from} zu {to}',
     bothWays: 'in beide Richtungen',
@@ -184,7 +226,9 @@ export const players = {
   room: {
     fixedColours: 'Farben der Karte',
     fixedColoursTip: 'Schlüssel im Skript: playerfixcolors',
-    fixedColoursNote: 'Die Farbwahl im Raum ist gesperrt: Jeder Spieler behält die Farbe seiner Zeile.',
+    fixedColoursOn: 'Die Farbwahl im Raum ist gesperrt: Jeder Spieler behält die Farbe seiner Zeile.',
+    fixedColoursOff:
+      'Der Raum lässt die Spieler ihre Farben ändern. Eingeschaltet sperrt es die Wahl, und jeder Spieler behält die Farbe seiner Zeile.',
     roomChoice: 'Der Raum entscheidet',
     oreNote: 'Der Raum öffnet die Karte mit diesem Wert und kann ihn ändern.',
     others:

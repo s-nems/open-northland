@@ -8,12 +8,15 @@ export const players = {
   summary: 'Chi gioca, con che cosa e dove comincia.',
   unavailable:
     "L'editor non legge ancora i giocatori di questa mappa: questa parte è ancora in costruzione. La mappa puoi già guardarla.",
+  notBuilt:
+    "Il posizionamento delle partenze, le dotazioni, le persone, gli edifici e le scorte di una partenza e l'eliminazione di un giocatore sono ancora in costruzione. Per ora un giocatore parte dove la mappa ha già il suo quartier generale o la sua prima unità.",
   seat: 'giocatore {seat} ({name})',
   seatStart: 'Giocatore {seat} ({name})',
   missingSeat: 'non sulla mappa',
   objects: counted('{count} oggetto', '{count} oggetti'),
   ending: {
     line: 'Come finisce la partita:',
+    trail: 'Come finisce la partita',
     waiting: '{choice}, in attesa dei giocatori',
     change: 'Cambia nelle Regole',
     choices: {
@@ -44,10 +47,11 @@ export const players = {
   addFull: 'Una mappa contiene al massimo 16 giocatori, numeri da 0 a 15.',
   count: {
     missing: counted(
-      'Senza punto di partenza: {count} giocatore. Il gioco non carica la mappa finché non ne ha uno.',
-      'Senza punto di partenza: {count} giocatori. Il gioco non carica la mappa finché ognuno non ne ha uno.',
+      'Senza punto di partenza: {count} giocatore. Il gioco non carica ancora una mappa così.',
+      'Senza punto di partenza: {count} giocatori. Il gioco non carica ancora una mappa così.',
     ),
     started: 'Ogni giocatore che una persona può prendere ha dove cominciare.',
+    noPerson: 'Nessun giocatore ha il controllo «{human}»: uno scenario ne ha bisogno di uno.',
     inGame: counted(
       'In partita: {count} giocatore, chiusi: {closed}.',
       'In partita: {count} giocatori, chiusi: {closed}.',
@@ -56,7 +60,26 @@ export const players = {
   },
   skirmishTribe:
     "La stanza permette di giocare ogni giocatore con un'altra civiltà, quindi qui la tribù è solo la scelta da cui la stanza parte.",
-  controls: { room: 'Decide la stanza', closed: 'Chiuso' },
+  controls: {
+    room: 'Decide la stanza',
+    closed: 'Chiuso',
+    details: {
+      human: 'lo gioca una persona',
+      computer: 'nella lobby «{mapAi}»: lo gioca il computer del gioco',
+      mapAi: 'nella lobby «{mapAi}»: il computer secondo il piano della mappa',
+      room: 'una persona o il computer, come decide la stanza',
+      closed: 'non è né in partita né nella lobby',
+    },
+    says: {
+      human: 'Questo giocatore lo gioca una persona: nella lobby è il posto che un giocatore occupa.',
+      computer:
+        'Nessuno può prendere questo giocatore. Lo gioca il computer del gioco, e la lobby lo mostra come «{mapAi}».',
+      mapAi:
+        'Nessuno può prendere questo giocatore. Lo gioca il computer secondo il piano della mappa, e la lobby lo mostra come «{mapAi}».',
+      room: 'Una persona può prendere questo giocatore. Se nessuno lo prende, lo gioca «{computer}», e la stanza può anche scegliere «{absent}».',
+      idle: 'Nessuno può prendere questo giocatore e il computer non lo gioca: la lobby lo mostra come «{idle}».',
+    },
+  },
   row: {
     number: 'Numero del giocatore nello script: {seat}. Colore nella lobby: {colour}.',
     numberClosed: 'Numero del giocatore nello script: {seat}. Colore nella lobby: {colour}. Chiuso.',
@@ -76,14 +99,31 @@ export const players = {
     closedLine: 'Chiuso: non è né in partita né nella lobby.',
     closedHolds: ' Sulla mappa ha: {objects}. Niente di tutto questo nasce, e la mappa non lo mostra.',
     closedSkirmish: '«{closed}» spegne il giocatore per sempre. Perché decida la stanza, scegli «{room}».',
+    blankName:
+      'Solo spazi non sono un nome. Svuota il campo perché il giocatore porti il nome del suo colore.',
+    bansMoved: counted(
+      '{count} divieto della mappa è passato alla tribù {tribe}.',
+      '{count} divieti della mappa sono passati alla tribù {tribe}.',
+    ),
+    liftsStale: counted(
+      '{count} regola li toglie per la tribù {tribe}, quindi non li toglie più.',
+      '{count} regole li tolgono per la tribù {tribe}, quindi non li tolgono più.',
+    ),
     gap: 'Il numero {seat} è libero. I numeri non cambiano.',
   },
-  team: { none: 'nessuna squadra', with: 'nuova squadra con: {player}' },
+  team: {
+    none: 'nessuna squadra',
+    with: 'nuova squadra con: {player}',
+    formed: 'Nuova squadra: {players}.',
+    broken: 'Squadra sciolta: {players}.',
+    renumbered: 'Le squadre hanno ora altri numeri.',
+  },
   toasts: {
     planRemoved: '{player}: il controllo «{computer}» ha tolto il piano del computer. Annulla lo riporta.',
     closed:
       '{player} è chiuso: non è né in partita né nella lobby. Ciò che possiede è sparito dalla vista della mappa, ma resta salvato.',
-    noPerson: 'Ora nessun giocatore ha il controllo «{human}». Uno scenario ne ha bisogno di uno.',
+    demoted: '{player} ha ora il controllo «{control}»: uno scenario ha una sola persona.',
+    reopened: '{player} è di nuovo in partita: {control}.',
   },
   detail: {
     heading: 'Partenza: {player}',
@@ -106,6 +146,8 @@ export const players = {
       hiddenNote: 'La scheda della mappa e la lobby non elencano questo giocatore, e nessuno può prenderlo.',
       hiddenNoLobby:
         'Questa mappa non ha una tabella della lobby, quindi niente nel gioco nasconde il giocatore per questa impostazione.',
+      hiddenScenario:
+        "Nessuno sceglie i giocatori di uno scenario in una lobby, quindi non c'è un elenco da cui nasconderlo.",
       key: 'Chiave nello script: {key}',
     },
   },
@@ -159,8 +201,8 @@ export const players = {
     cellTeam: '(stessa squadra)',
     letters: { friend: 'A', neutral: 'N', enemy: 'O' },
     pickPair: "Fai clic su una casella della tabella per cambiare l'atteggiamento di quella coppia.",
-    sameTeam:
-      "{a} e {b} sono nella stessa squadra, quindi sono amichevoli l'uno verso l'altro. Cambia una squadra per impostare un altro atteggiamento.",
+    inTeam:
+      '{a} e {b} sono nella stessa squadra. Ogni atteggiamento diverso da amichevole in entrambi i sensi scioglie la squadra.',
     pair: '{a} e {b}',
     direction: '{from} verso {to}',
     bothWays: 'in entrambi i sensi',
@@ -187,8 +229,10 @@ export const players = {
   room: {
     fixedColours: 'Colori della mappa',
     fixedColoursTip: 'Chiave nello script: playerfixcolors',
-    fixedColoursNote:
+    fixedColoursOn:
       'La scelta dei colori nella stanza è bloccata: ogni giocatore tiene il colore della sua riga.',
+    fixedColoursOff:
+      'La stanza lascia che i giocatori cambino colore. Se lo attivi, la scelta si blocca e ogni giocatore tiene il colore della sua riga.',
     roomChoice: 'Decide la stanza',
     oreNote: 'La stanza apre la mappa con questo valore e può cambiarlo.',
     others:

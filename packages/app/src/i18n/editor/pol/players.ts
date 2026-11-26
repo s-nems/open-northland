@@ -6,12 +6,15 @@ export const players = {
   name: 'Gracze',
   summary: 'Kto gra, czym i gdzie zaczyna.',
   unavailable: 'Edytor nie czyta jeszcze graczy tej mapy: ta część jest w budowie. Mapę możesz już oglądać.',
+  notBuilt:
+    'Stawianie startów, zestawy, ludzie, budynki i zapasy startu oraz usuwanie gracza dopiero powstają. Na razie gracz zaczyna tam, gdzie mapa ma już jego kwaterę główną albo pierwszą jednostkę.',
   seat: 'gracz {seat} ({name})',
   seatStart: 'Gracz {seat} ({name})',
   missingSeat: 'nie ma na mapie',
   objects: forms('{count} obiekt', '{count} obiekty', '{count} obiektów'),
   ending: {
     line: 'Jak kończy się gra:',
+    trail: 'Jak kończy się gra',
     waiting: '{choice}, czeka na graczy',
     change: 'Zmień w Regułach',
     choices: {
@@ -38,11 +41,12 @@ export const players = {
   addFull: 'Mapa mieści najwyżej 16 graczy, numery od 0 do 15.',
   count: {
     missing: forms(
-      'Bez miejsca startu: {count} gracz. Gra nie wczyta mapy, dopóki go nie dostanie.',
-      'Bez miejsca startu: {count} graczy. Gra nie wczyta mapy, dopóki każdy go nie dostanie.',
-      'Bez miejsca startu: {count} graczy. Gra nie wczyta mapy, dopóki każdy go nie dostanie.',
+      'Bez miejsca startu: {count} gracz. Takiej mapy gra jeszcze nie wczyta.',
+      'Bez miejsca startu: {count} graczy. Takiej mapy gra jeszcze nie wczyta.',
+      'Bez miejsca startu: {count} graczy. Takiej mapy gra jeszcze nie wczyta.',
     ),
     started: 'Każdy gracz, którym może zagrać człowiek, ma gdzie zacząć.',
+    noPerson: 'Żaden gracz nie ma sterowania „{human}”: scenariusz potrzebuje jednego.',
     inGame: forms(
       'W grze: {count} gracz, zamkniętych: {closed}.',
       'W grze: {count} graczy, zamkniętych: {closed}.',
@@ -52,7 +56,25 @@ export const players = {
   },
   skirmishTribe:
     'Pokój pozwala zagrać każdym graczem innym cywilizowanym plemieniem, więc plemię jest tu tylko wyborem, od którego pokój zaczyna.',
-  controls: { room: 'Wybiera pokój', closed: 'Zamknięte' },
+  controls: {
+    room: 'Wybiera pokój',
+    closed: 'Zamknięte',
+    details: {
+      human: 'gra nim człowiek',
+      computer: 'w lobby „{mapAi}”: gra nim komputer gry',
+      mapAi: 'w lobby „{mapAi}”: komputer według planu mapy',
+      room: 'człowiek albo komputer, jak zdecyduje pokój',
+      closed: 'nie ma go w grze ani w lobby',
+    },
+    says: {
+      human: 'Tym graczem gra człowiek: w lobby to miejsce, które zajmuje gracz.',
+      computer: 'Nikt nie może zająć tego gracza. Gra nim komputer gry, a lobby pokazuje go jako „{mapAi}”.',
+      mapAi:
+        'Nikt nie może zająć tego gracza. Gra nim komputer według planu mapy, a lobby pokazuje go jako „{mapAi}”.',
+      room: 'Tego gracza może zająć człowiek. Gdy nikt go nie zajmie, gra nim „{computer}”, a pokój może też wybrać „{absent}”.',
+      idle: 'Nikt nie może zająć tego gracza i komputer nim nie gra: lobby pokazuje go jako „{idle}”.',
+    },
+  },
   row: {
     number: 'Numer gracza w skrypcie: {seat}. Kolor w lobby: {colour}.',
     numberClosed: 'Numer gracza w skrypcie: {seat}. Kolor w lobby: {colour}. Gracz zamknięty.',
@@ -72,14 +94,32 @@ export const players = {
     closedLine: 'Zamknięty: nie ma go w grze ani w lobby.',
     closedHolds: ' Ma na mapie: {objects}. Nic z tego nie powstaje i nie widać tego na mapie.',
     closedSkirmish: '„{closed}” wyłącza gracza na stałe. Żeby zdecydował pokój, wybierz „{room}”.',
+    blankName: 'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
+    bansMoved: forms(
+      '{count} zakaz mapy przeszedł na plemię {tribe}.',
+      '{count} zakazy mapy przeszły na plemię {tribe}.',
+      '{count} zakazów mapy przeszło na plemię {tribe}.',
+    ),
+    liftsStale: forms(
+      '{count} reguła zdejmuje je dla plemienia {tribe}, więc już ich nie zdejmie.',
+      '{count} reguły zdejmują je dla plemienia {tribe}, więc już ich nie zdejmą.',
+      '{count} reguł zdejmuje je dla plemienia {tribe}, więc już ich nie zdejmą.',
+    ),
     gap: 'Numer {seat} jest wolny. Numery się nie zmieniają.',
   },
-  team: { none: 'bez drużyny', with: 'nowa drużyna z: {player}' },
+  team: {
+    none: 'bez drużyny',
+    with: 'nowa drużyna z: {player}',
+    formed: 'Nowa drużyna: {players}.',
+    broken: 'Rozpadła się drużyna: {players}.',
+    renumbered: 'Drużyny mają teraz inne numery.',
+  },
   toasts: {
     planRemoved: '{player}: sterowanie „{computer}” usunęło plan komputera. Cofnij przywraca go.',
     closed:
       '{player} jest zamknięty: nie ma go w grze ani w lobby. To, co ma, zniknęło z widoku mapy, ale zostaje zapisane.',
-    noPerson: 'Żaden gracz nie ma teraz sterowania „{human}”. Scenariusz potrzebuje jednego.',
+    demoted: '{player} ma teraz sterowanie „{control}”: scenariusz ma jednego człowieka.',
+    reopened: '{player} jest znów w grze: {control}.',
   },
   detail: {
     heading: 'Start: {player}',
@@ -100,6 +140,8 @@ export const players = {
       hiddenNote: 'Karta mapy i lobby nie wymieniają tego gracza i nikt nie może nim zagrać.',
       hiddenNoLobby:
         'Ta mapa nie ma tabeli lobby, więc nic w grze nie ukrywa gracza za sprawą tego ustawienia.',
+      hiddenScenario:
+        'Graczy scenariusza nikt nie wybiera w lobby, więc nie ma listy, z której można by go ukryć.',
       key: 'Klucz w skrypcie: {key}',
     },
   },
@@ -154,8 +196,8 @@ export const players = {
     cellTeam: '(ta sama drużyna)',
     letters: { friend: 'P', neutral: 'N', enemy: 'W' },
     pickPair: 'Kliknij pole w tabeli, żeby zmienić stosunek tej pary.',
-    sameTeam:
-      '{a} i {b} są w jednej drużynie, więc są wobec siebie przyjaźni. Zmień drużynę, żeby ustawić inny stosunek.',
+    inTeam:
+      '{a} i {b} są w jednej drużynie. Każdy stosunek inny niż przyjazny w obie strony rozwiąże drużynę.',
     pair: '{a} i {b}',
     direction: '{from} wobec: {to}',
     bothWays: 'w obie strony',
@@ -180,7 +222,9 @@ export const players = {
   room: {
     fixedColours: 'Kolory z mapy',
     fixedColoursTip: 'Klucz w skrypcie: playerfixcolors',
-    fixedColoursNote: 'Wybór kolorów w pokoju jest zablokowany: każdy gracz ma kolor ze swojego wiersza.',
+    fixedColoursOn: 'Wybór kolorów w pokoju jest zablokowany: każdy gracz ma kolor ze swojego wiersza.',
+    fixedColoursOff:
+      'Pokój pozwala graczom zmieniać kolory. Włączone blokuje wybór: każdy gracz ma kolor ze swojego wiersza.',
     roomChoice: 'Wybiera pokój',
     oreNote: 'Pokój otwiera mapę z tą wartością i może ją zmienić.',
     others:

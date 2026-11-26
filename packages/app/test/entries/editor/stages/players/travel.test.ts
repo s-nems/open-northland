@@ -1,60 +1,60 @@
-import type { ScriptDocument } from '@open-northland/data/map-format';
-import { teamsOf } from '@open-northland/editor/players';
+import { playerStep } from '@open-northland/editor/players';
 import { describe, expect, it } from 'vitest';
-import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
-import { playersScript, seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import { travelTarget } from '../../../../../src/entries/editor/stages/players/travel.js';
 
-const { meta } = openedFixture().map;
-const strings = { header: { document: 'strings', format: 1, map: meta.header.map }, texts: {} } as const;
-const view = (
-  script: ScriptDocument,
-  texts: Readonly<Record<string, Readonly<Record<string, string>>>> = {},
-) => ({
-  meta,
-  script,
-  strings: { ...strings, texts },
-  kind: meta.kind,
-  teams: teamsOf(script),
-});
-const friends = (a: number, b: number) => [
-  { from: a, to: b, stance: 'friend' },
-  { from: b, to: a, stance: 'friend' },
-];
-const seats = [seatRow(0, 'blue', { name: 't1' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
-const before = playersScript({ seats });
+const seats = new Set([0, 1, 2]);
 
 describe('travelTarget', () => {
-  it("a seat's change lands on the row control or detail block that shows it", () => {
-    const changed = (fields: Readonly<Record<string, unknown>>) =>
-      travelTarget(view(before), view(playersScript({ seats, ...fields })));
-    expect(changed({ seats: [seats[0], seatRow(1, 'green'), seats[2]] })).toEqual({
+  it("a seat's step lands on the row control or detail block that shows it, players added on the list", () => {
+    expect(travelTarget(playerStep('colour', { seat: 1 }), seats, 'teams')).toEqual({
       tab: 'roster',
       seat: 1,
       row: 'colour',
     });
-    expect(changed({ seats: [seats[0], seats[1], seatRow(2, 'yellow', { type: 'none' })] })).toEqual({
-      tab: 'roster',
-      seat: 2,
-      row: 'control',
-    });
-    expect(changed({ start: { papers: [{ seat: 2, kind: 2 }], permissions: [], weather: [] } })).toEqual({
+    expect(travelTarget(playerStep('paper', { seat: 2 }), seats, 'roster')).toEqual({
       tab: 'roster',
       seat: 2,
       key: 'papers.add',
     });
-    expect(changed({ seats: seats.slice(0, 2) })).toEqual({ tab: 'roster', add: true });
-    expect(travelTarget(view(before), view(before, { t1: { pol: 'Osada' } }))).toEqual({
+    // Undone or redone, adding players lands on the list, not on what the added rows changed.
+    expect(travelTarget(playerStep('addPlayers', { count: 4 }), seats, 'room')).toEqual({
       tab: 'roster',
-      seat: 0,
-      row: 'name',
+      list: true,
+    });
+    // A seat the step took away has no row to land on.
+    expect(travelTarget(playerStep('addPlayer', { seat: 3 }), seats, 'roster')).toEqual({
+      tab: 'roster',
+      list: true,
     });
   });
 
-  it("a pair's change lands on the team select where the teams changed, else on the pair's cell", () => {
-    const teamed = playersScript({ seats, relations: friends(0, 2) });
-    expect(travelTarget(view(before), view(teamed))).toEqual({ tab: 'teams', team: 0 });
-    const stance = playersScript({ seats, relations: [{ from: 2, to: 1, stance: 'neutral' }] });
-    expect(travelTarget(view(before), view(stance))).toEqual({ tab: 'teams', from: 2, to: 1 });
+  it("a team step lands on the seat's own team select, a pair's step on the control it changed", () => {
+    expect(travelTarget(playerStep('team', { seat: 2 }), seats, 'teams')).toEqual({ tab: 'teams', team: 2 });
+    expect(travelTarget(playerStep('team', { seat: 2 }), seats, 'roster')).toEqual({
+      tab: 'roster',
+      seat: 2,
+      row: 'team',
+    });
+    expect(travelTarget(playerStep('stance', { from: 2, to: 1 }), seats, 'teams')).toEqual({
+      tab: 'teams',
+      from: 2,
+      to: 1,
+    });
+    expect(travelTarget(playerStep('bothWays', { a: 0, b: 2 }), seats, 'teams')).toEqual({
+      tab: 'teams',
+      from: 0,
+      to: 2,
+      key: 'pair.both',
+    });
+    expect(travelTarget(playerStep('lock', { a: 0, b: 2, kind: 'notChangeable' }), seats, 'teams')).toEqual({
+      tab: 'teams',
+      from: 0,
+      to: 2,
+      key: 'pair.lock.notChangeable',
+    });
+  });
+
+  it("another stage's step goes nowhere", () => {
+    expect(travelTarget({ key: 'rules.steps.add', params: {} }, seats, 'roster')).toBeNull();
   });
 });

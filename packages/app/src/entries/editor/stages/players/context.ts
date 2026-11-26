@@ -1,6 +1,7 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import type { PlayersEdit } from '@open-northland/editor/players';
+import type { ScriptIndex } from '@open-northland/editor/rules';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
 import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
@@ -13,10 +14,18 @@ export interface PlayersContext {
   readonly words: EditorMessages;
   readonly model: MapModel;
   readonly choices: PlayerChoices;
+  /** What names what in the main map's script, which the stage reads the rules through. */
+  readonly rules: ScriptIndex;
   /** The main map as it stands now. */
   read(): PlayersView;
-  /** Put `edit` in place as one undo step; an edit that changes nothing records none. */
-  commit(edit: PlayersEdit): void;
+  /** Put `edit` in place as one undo step; an edit that changes nothing records none. `at` is the key of
+   *  the control the edit came from: what the edit did to the teams is said beside it. Every commit
+   *  clears what was said before. */
+  commit(edit: PlayersEdit, at?: string): void;
+  /** Say `text` beside the control of key `at` until the next commit. */
+  tell(at: string, text: string): void;
+  /** What is said beside the control of key `at`; empty for nothing. */
+  told(at: string): string;
   /** Undo the last step, as Ctrl + Z does. */
   undo(): void;
   toast(text: string, action?: ToastAction): void;
@@ -57,4 +66,17 @@ export function withHeld(
   label: string,
 ): DropdownChoice<string>[] {
   return choices.some((choice) => choice.id === active) ? choices : [...choices, { id: active, label }];
+}
+
+/** A line beside a control that says what the last edit there did; it keeps no line while silent. */
+export function noticeLine(): { readonly element: HTMLElement; show(text: string): void } {
+  const line = element('p', 'editor-note editor-players__notice');
+  line.setAttribute('role', 'status');
+  return {
+    element: line,
+    show(text) {
+      write(line, text);
+      line.hidden = text === '';
+    },
+  };
 }

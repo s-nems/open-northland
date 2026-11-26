@@ -8,18 +8,20 @@ import {
   reopenSeat,
   SEAT_LIMIT,
   scriptEdit,
+  seatControl,
   seatEligibility,
   setControl,
   setSeatName,
   type WrittenControl,
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
-import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
+import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { notBuiltCard } from '../../shell/panels.js';
 import type { PlayersContext } from './context.js';
 import { createSeatDetail } from './detail.js';
-import { createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
+import { controlName, createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';
 
 /** The numbers of players the first question offers (UI.md "Empty state"). Editor design values. */
@@ -72,8 +74,12 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   add.setAttribute(KEY_ATTRIBUTE, ADD_KEY);
   add.append(own.add);
   add.addEventListener('click', () => addPlayers(1));
-  foot.append(add);
+  const full = element('span', 'editor-note');
+  write(full, own.addFull);
+  foot.append(add, full);
   const countLine = element('p', 'editor-note editor-players__countline');
+  // Placing starts, kits and deleting a player come later: the stage says so where they will stand.
+  const building = notBuiltCard(ctx.words.shell.notBuiltTitle, own.notBuilt).card;
   const roomNote = element('p', 'editor-note');
   const detail = createSeatDetail(ctx, {
     reopen(seat) {
@@ -83,7 +89,7 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     },
   });
   const roster = element('div', 'editor-players__body');
-  roster.append(list, foot, countLine, roomNote, detail.element);
+  roster.append(list, foot, countLine, roomNote, building, detail.element);
   root.append(question, roster);
 
   let selected: Seat | null = null;
@@ -93,19 +99,21 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   const rows = new Map<Seat, SeatRow>();
   const gaps = new Map<Seat, HTMLElement>();
   const events = {
-    select(seat: Seat, centre: boolean) {
+    select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }) {
       if (selected !== seat) {
         selected = seat;
         show(ctx.read());
       }
+      if (how.reveal) detail.element.scrollIntoView({ block: 'nearest' });
       const start = ctx.read().holdings.get(seat)?.start;
-      if (centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
+      if (how.centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
     },
     control: (seat: Seat, control: WrittenControl) => changeControl(seat, control),
-    name(seat: Seat, typed: string) {
+    name(seat: Seat, typed: string): string | null {
       const edit = setSeatName(ctx.model, seat, typed);
-      if (edit.refused !== null) ctx.toast(ctx.words.shell.noFreeId);
-      else ctx.commit(edit);
+      if (edit.refused !== null) return ctx.words.shell.noFreeId;
+      ctx.commit(edit);
+      return null;
     },
   };
 
@@ -130,9 +138,34 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     if (control === 'closed' && entry.type !== 'none') beforeClosing.set(seat, entry.type);
     const after = ctx.read();
     const player = seatText(own, after, seat, true);
-    if (change.removedPlan !== null && !isBlankPlan(change.removedPlan)) {
-      ctx.toast(formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer }), undo);
-    } else if (control === 'closed') ctx.toast(formatMessage(own.toasts.closed, { player }));
+    // What else the change did, each undone with it.
+    const alsoDid = [
+      ...(change.removedPlan !== null && !isBlankPlan(change.removedPlan)
+        ? [formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer })]
+        : []),
+      ...demotedWords(change.demoted),
+    ];
+    if (alsoDid.length > 0) ctx.toast(alsoDid.join(' '), undo);
+    else if (control === 'closed') {
+      ctx.toast(formatMessage(own.toasts.closed, { player }));
+      // The closed player's detail holds „Otwórz gracza”.
+      selected = seat;
+      show(after);
+    }
+  }
+
+  /** A scenario keeps one person: words naming each player a new person's seat turned over to the
+   *  computer, and what it reads as now. */
+  function demotedWords(seats: readonly Seat[]): string[] {
+    const view = ctx.read();
+    return seats.map((seat) => {
+      const entry = view.script.seats.find((row) => row.seat === seat);
+      const control = entry === undefined ? 'computer' : seatControl(view.script, entry);
+      return formatMessage(own.toasts.demoted, {
+        player: seatText(own, view, seat, true),
+        control: controlName(ctx, control),
+      });
+    });
   }
 
   /** „Otwórz gracza”: `seat` takes back the type it had when closed this session, else the computer's,
@@ -143,6 +176,19 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
     beforeClosing.delete(seat);
+    if (change.demoted.length > 0) ctx.toast(demotedWords(change.demoted).join(' '), undo);
+    else {
+      // In place of the toast that said it was closed.
+      const after = ctx.read();
+      const entry = after.script.seats.find((row) => row.seat === seat);
+      const control = entry === undefined ? 'computer' : seatControl(after.script, entry);
+      ctx.toast(
+        formatMessage(own.toasts.reopened, {
+          player: seatText(own, after, seat, true),
+          control: controlName(ctx, control),
+        }),
+      );
+    }
   }
 
   function reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void {
@@ -193,7 +239,7 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
 
     const free = SEAT_LIMIT - seats.length;
     add.disabled = free === 0;
-    setTip(add, free === 0 ? own.addFull : '');
+    setHidden(full, free > 0);
     write(countLine, countText(view));
     setHidden(roomNote, view.kind !== 'skirmish');
     write(roomNote, own.skirmishTribe);
@@ -223,6 +269,12 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     if (missing > 0)
       parts.push(formatMessage(pluralForm(missing, own.count.missing, tag), { count: missing }));
     else if (persons.length > 0) parts.push(own.count.started);
+    // A closed person's seat reads closed, so it counts as none.
+    if (
+      view.kind === 'scenario' &&
+      !view.script.seats.some((entry) => seatControl(view.script, entry) === 'human')
+    )
+      parts.push(formatMessage(own.count.noPerson, { human: lobby.human }));
     if (closed > 0) {
       const playing = view.script.seats.length - closed;
       parts.push(formatMessage(pluralForm(playing, own.count.inGame, tag), { count: playing, closed }));

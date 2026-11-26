@@ -36,6 +36,8 @@ interface Opened {
   readonly model: MapModel;
   readonly history: History;
   readonly stage: PlayersStage;
+  /** The toasts the stage showed, each with its action's label. */
+  readonly toasts: { readonly text: string; readonly action: string | undefined }[];
 }
 
 async function open(
@@ -47,19 +49,20 @@ async function open(
   const meta = MetaDocument.parse({ ...map.meta, kind });
   const model = openMapModel({ ...map, meta, main: { ...map.main, script: playersScript(fields) } });
   const history = createHistory();
+  const toasts: { text: string; action: string | undefined }[] = [];
   const stage = createPlayersStage({
     words,
     model,
     history,
     choices: CHOICES,
-    toast: () => {},
-    openStage: () => {},
+    toast: (text, action) => toasts.push({ text, action: action?.label }),
+    openEnding: () => {},
     openRule: () => {},
     centreOn: () => {},
     undo: () => history.undo(),
   });
   document.body.append(stage.element);
-  return { words, model, history, stage };
+  return { words, model, history, stage, toasts };
 }
 
 const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -141,8 +144,9 @@ describe('the Players stage', () => {
     pick('room.oreYield', '×5');
     await drawn();
     click(document.querySelectorAll('.editor-players .on-tab')[0] as Element);
-    history.undo();
-    stage.travelled();
+    const step = history.undo();
+    if (step === null) throw new Error('nothing to undo');
+    stage.travelled(step.name);
     expect(document.querySelector('.editor-players .on-tab[aria-selected="true"]')?.textContent).toBe(
       'Ustawienia pokoju',
     );
@@ -155,5 +159,85 @@ describe('the Players stage', () => {
     expect(shown('seat.0.tribe')).toBe('dragonkin (nie ma w grze)');
     expect((control('seat.0.tribe') as HTMLButtonElement).disabled).toBe(false);
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('each control says who plays the player and what the lobby shows, the selected row in a sentence', async () => {
+    await open({ seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] }, 'scenario');
+    const option = [
+      ...document.querySelectorAll('[data-key="seat.1.control"] ~ [role="listbox"] [role="option"]'),
+    ]
+      .map((node) => node.textContent)
+      .find((text) => text?.startsWith('Komputer'));
+    expect(option).toContain('w lobby „AI mapy”');
+    click(control('seat.1.number') as Element);
+    await drawn();
+    const says = document.querySelector<HTMLElement>('[data-seat="1"] .editor-seat__says');
+    expect({ hidden: says?.hidden, text: says?.textContent }).toEqual({
+      hidden: false,
+      text: 'Nikt nie może zająć tego gracza. Gra nim komputer gry, a lobby pokazuje go jako „AI mapy”.',
+    });
+    // What the stage cannot do yet stands in its own card, not in the count line.
+    expect(document.querySelector('.editor-stage__note')?.textContent).toContain('Stawianie startów');
+  });
+
+  it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {
+    const { toasts } = await open(
+      { seats: [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red')] },
+      'scenario',
+    );
+    pick('seat.1.control', 'Człowiek');
+    await drawn();
+    expect([shown('seat.0.control'), toasts.at(-1)]).toEqual([
+      'Komputer',
+      {
+        text: 'Gracz 0 (niebieski) ma teraz sterowanie „Komputer”: scenariusz ma jednego człowieka.',
+        action: 'Cofnij',
+      },
+    ]);
+    pick('seat.1.control', 'Zamknięte');
+    await drawn();
+    expect(document.querySelector('.editor-players__countline')?.textContent).toContain(
+      'Żaden gracz nie ma sterowania „Człowiek”',
+    );
+  });
+
+  it('a pair made friendly both ways keeps its attitudes and locks and says the team it formed', async () => {
+    const seats = [0, 1, 2, 3].map((seat) =>
+      seatRow(seat, ['blue', 'red', 'yellow', 'green'][seat] ?? 'grey'),
+    );
+    const { model } = await open({ seats }, 'scenario');
+    click(document.querySelectorAll('.editor-players .on-tab')[1] as Element);
+    click(control('grid.2.3') as Element);
+    click(control('pair.2.3.friend') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-players__pair .editor-players__notice')?.textContent).toBe(
+      'Nowa drużyna: gracz 2 (żółty), gracz 3 (zielony).',
+    );
+    expect(control('pair.2.3.neutral')).not.toBeNull();
+    click(control('pair.lock.notChangeable') as Element);
+    await drawn();
+    expect(model.main.script.relationLocks).toEqual([{ a: 2, b: 3, kind: 'notChangeable' }]);
+  });
+
+  it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
+    const permissions = [{ seat: 0, tribe: 'viking', kind: 'job', name: 'smith', allowed: false }];
+    await open({ seats: [seatRow(0, 'blue')], start: { papers: [], permissions, weather: [] } }, 'skirmish');
+    const name = control('seat.0.name') as HTMLInputElement;
+    name.value = '   ';
+    name.dispatchEvent(new Event('change'));
+    await drawn();
+    expect([name.value, document.querySelector('[data-seat="0"] .editor-fieldnote')?.textContent]).toEqual([
+      '',
+      'Same spacje nie są nazwą. Wyczyść pole, żeby gracz nosił nazwę koloru.',
+    ]);
+    name.value = '  Osada  ';
+    name.dispatchEvent(new Event('change'));
+    await drawn();
+    expect(name.value).toBe('Osada');
+    pick('seat.0.tribe', 'Frank');
+    await drawn();
+    expect(document.querySelector('[data-seat="0"] .editor-players__notice')?.textContent).toBe(
+      '1 zakaz mapy przeszedł na plemię Frank.',
+    );
   });
 });

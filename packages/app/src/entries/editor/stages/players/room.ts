@@ -42,7 +42,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
     ctx.commit(scriptEdit(playerStep('fixedColours'), script, setFixedColours(script, on)));
   });
   colours.element.setAttribute(KEY_ATTRIBUTE, COLOURS_KEY);
-  const coloursRow = switchRow(own.fixedColours, own.fixedColoursNote, colours.element).row;
+  const coloursRow = switchRow(own.fixedColours, '', colours.element);
 
   const oreLabel = element('label', 'editor-players__label');
   write(oreLabel, lobby.oreYield.label);
@@ -70,7 +70,7 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
   const oreRow = element('div', 'editor-players__setting');
   oreRow.append(oreLabel, oreField);
   root.append(
-    coloursRow,
+    coloursRow.row,
     oreRow,
     noteLine(`${lobby.oreYield.detail} ${own.oreNote}`),
     noteLine(
@@ -85,8 +85,10 @@ export function createRoomTab(ctx: PlayersContext): RoomTab {
   return {
     element: root,
     show(view) {
-      setHidden(coloursRow, view.kind !== 'skirmish');
-      colours.update(view.script.lobby?.fixedColours === true, true);
+      setHidden(coloursRow.row, view.kind !== 'skirmish');
+      const fixed = view.script.lobby?.fixedColours === true;
+      colours.update(fixed, true);
+      write(coloursRow.note, fixed ? own.fixedColoursOn : own.fixedColoursOff);
       const preset = oreYieldOf(view.meta);
       ore.setActive(preset === null ? ROOM_CHOICE : String(preset));
     },

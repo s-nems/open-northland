@@ -2,9 +2,9 @@ import type { Seat } from '@open-northland/data/map-format';
 import { element, setHidden, setStyleVar, write } from '../../../../hud/dom/parts/dom.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatChipOf } from '../../shell/seat-ink.js';
-import { noteLine, type PlayersContext } from './context.js';
+import { noteLine, noticeLine, type PlayersContext } from './context.js';
 import { createRelationsGrid } from './grid.js';
-import { createTeamPick, type TeamPick } from './team-pick.js';
+import { createTeamPick } from './team-pick.js';
 import { type PlayersView, seatName } from './view.js';
 
 /** The key of a player's team select in this tab. */
@@ -15,7 +15,9 @@ export interface TeamsTab {
   readonly element: HTMLElement;
   show(view: PlayersView): void;
   /** Hand the keyboard to the team select of `seat`, or to the grid's cell of the pair. */
-  reveal(target: { readonly team: Seat } | { readonly from: Seat; readonly to: Seat }): void;
+  reveal(
+    target: { readonly team: Seat } | { readonly from: Seat; readonly to: Seat; readonly key?: string },
+  ): void;
   focusFirst(): void;
 }
 
@@ -60,10 +62,7 @@ export function createTeamsTab(ctx: PlayersContext): TeamsTab {
     grid.element,
   );
 
-  const picks = new Map<
-    Seat,
-    { readonly row: HTMLElement; readonly label: HTMLElement; readonly pick: TeamPick }
-  >();
+  const picks = new Map<Seat, ReturnType<typeof teamRow>>();
 
   function show(view: PlayersView): void {
     const seats = [...view.script.seats].sort((a, b) => a.seat - b.seat);
@@ -84,6 +83,7 @@ export function createTeamsTab(ctx: PlayersContext): TeamsTab {
         held.label.append(tag);
       }
       held.pick.show(view);
+      held.notice.show(ctx.told(teamKey(entry.seat)));
       return held.row;
     });
     if (rows.some((row, at) => list.children[at] !== row) || list.children.length !== rows.length)
@@ -100,8 +100,9 @@ export function createTeamsTab(ctx: PlayersContext): TeamsTab {
     const row = element('li', 'editor-players__teamrow');
     const label = element('span', 'editor-players__who');
     const pick = createTeamPick(ctx, seat, teamKey(seat));
-    row.append(label, pick.element);
-    return { row, label, pick };
+    const notice = noticeLine();
+    row.append(label, pick.element, notice.element);
+    return { row, label, pick, notice };
   }
 
   return {
@@ -111,7 +112,7 @@ export function createTeamsTab(ctx: PlayersContext): TeamsTab {
       show(ctx.read());
       if ('team' in target)
         root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${teamKey(target.team)}"]`)?.focus();
-      else grid.reveal(target.from, target.to);
+      else grid.reveal(target.from, target.to, target.key);
     },
     focusFirst() {
       root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}^="teams."]`)?.focus();

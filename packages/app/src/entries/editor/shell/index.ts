@@ -273,7 +273,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     history,
     choices: deps.playerChoices,
     toast: (text, action) => toasts.show(text, action),
-    openStage: (next) => openStage(next),
+    openEnding() {
+      openStage('rules');
+      trailBack('players', words.players.ending.trail, () => players.returned());
+    },
     openRule(rule) {
       openStage('rules');
       rules.select(rule);
@@ -430,7 +433,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       openStage(step.stage);
       travelled = { entry: trail.show(said, from), on: step.stage };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
-    if (step.stage === 'players') players.travelled();
+    if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled();
     // The stage is named only where the step took the author to it.

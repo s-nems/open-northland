@@ -220,8 +220,20 @@
 }
 .on-hud .editor-players__foot {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin: 10px 0 6px;
+}
+.on-hud .editor-players__foot .editor-note {
+  margin: 0;
+}
+/* What the last edit at a control did, or who plays the selected player. */
+.on-hud .editor-players__notice,
+.on-hud .editor-seat__says {
+  margin: 4px 0 0;
+}
+.on-hud .editor-players__notice {
+  color: var(--text);
 }
 .on-hud .editor-players__countline + .editor-note {
   margin-top: 6px;
@@ -400,10 +412,13 @@
   font-size: 12px;
 }
 /* The grid scrolls sideways within the panel where sixteen players do not fit. */
+/* The grid scrolls in its own box, so its column and row headers stay in view over the cells. */
 .on-hud .editor-players__gridbox {
   max-width: 100%;
+  max-height: min(420px, 55vh);
   margin: 8px 0 4px;
-  overflow-x: auto;
+  overflow: auto;
+  container-type: inline-size;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
@@ -420,8 +435,9 @@
   text-align: left;
   white-space: nowrap;
 }
+/* A row name takes what the cells (32 px and a 3 px gap each) leave of the grid's box, at least 90 px. */
 .on-hud .editor-players__rowhead {
-  max-width: 120px;
+  max-width: max(90px, calc(100cqi - var(--editor-players-seats) * 35px - 8px));
   overflow: hidden;
   text-align: left;
   text-overflow: ellipsis;
@@ -429,6 +445,22 @@
 }
 .on-hud .editor-players__rowhead .editor-players__badge {
   margin-right: 6px;
+}
+.on-hud .editor-players__grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--deep);
+}
+.on-hud .editor-players__grid .editor-players__rowhead {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--deep);
+}
+.on-hud .editor-players__grid thead .editor-players__corner {
+  left: 0;
+  z-index: 2;
 }
 /* „P” on a round light green cell, „N” on a dashed cell, „W” on a square red cell. */
 .on-hud .editor-players__cell {

@@ -15,6 +15,7 @@ export {
 export {
   commitPlayersEdit,
   metaSwap,
+  PLAYER_STEPS,
   type PlayerStep,
   type PlayersEdit,
   playerStep,

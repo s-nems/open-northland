@@ -1,4 +1,4 @@
-import type { RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import { type RuleId, type ScriptDocument, storedIn } from '@open-northland/data/map-format';
 import {
   addBan,
   type BanKind,
@@ -7,7 +7,7 @@ import {
   removeBan,
   scriptEdit,
 } from '@open-northland/editor/players';
-import { type GoalOp, type ResultOp, type ScriptIndex, scriptIndex } from '@open-northland/editor/rules';
+import type { GoalOp, ResultOp, ScriptIndex } from '@open-northland/editor/rules';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
@@ -19,18 +19,51 @@ import { noteLine, type PlayersContext } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
+type Permission = ScriptDocument['start']['permissions'][number];
 
-const ADD_KEY = 'bans.add';
+export const ADD_BAN_KEY = 'bans.add';
 const BAN_KINDS: readonly BanKind[] = ['job', 'house', 'good'];
 const NAME_KIND: Readonly<Record<BanKind, NamedKind>> = { job: 'job', house: 'houseType', good: 'good' };
-/** The actions that lift a map ban („zdejmij zakaz mapy”, RULES.md R29, R30, R42). */
-const LIFTING_OPS: ReadonlySet<GoalOp | ResultOp> = new Set<ResultOp>([
-  'AllowJob',
-  'AllowHouse',
-  'AllowGood',
+/** What each action that lifts a map ban lifts („zdejmij zakaz mapy”, RULES.md R29, R30, R42): the kind
+ *  of ban and the field that names the thing. */
+const LIFTS: ReadonlyMap<GoalOp | ResultOp, { readonly kind: BanKind; readonly field: string }> = new Map<
+  ResultOp,
+  { readonly kind: BanKind; readonly field: string }
+>([
+  ['AllowJob', { kind: 'job', field: 'job' }],
+  ['AllowHouse', { kind: 'house', field: 'houseType' }],
+  ['AllowGood', { kind: 'good', field: 'good' }],
 ]);
 /** The field of a lifting action that names the player. */
 const PLAYER_FIELD = 'player';
+
+/** One lift of a map ban a rule the game plays makes for a seat: of one thing, for one tribe. */
+export interface Lift {
+  readonly rule: RuleId;
+  readonly kind: BanKind;
+  readonly tribe: unknown;
+  readonly name: unknown;
+}
+
+/** The lifts of `seat`'s map bans that the rules of `index` make, in rule order. */
+export function liftsOf(index: ScriptIndex, seat: number): readonly Lift[] {
+  return index.usesOf(seat).flatMap((use): Lift[] => {
+    if (use.where !== 'line' || use.list !== 'actions' || use.skipped || use.field !== PLAYER_FIELD)
+      return [];
+    const lift = LIFTS.get(use.op);
+    const line = index.rule(use.rule)?.rule.actions[use.index];
+    if (lift === undefined || line === undefined || line.op === 'raw') return [];
+    const { kind, field } = lift;
+    return [{ rule: use.rule, kind, tribe: storedIn(line, 'tribe'), name: storedIn(line, field) }];
+  });
+}
+
+/** Whether `lift` lifts the ban `row`: the same kind, tribe and thing, as the game matches them. */
+export const lifts = (
+  lift: Lift,
+  row: { readonly kind: BanKind; readonly tribe: string; readonly name: string },
+) => lift.kind === row.kind && lift.tribe === row.tribe && lift.name === row.name;
+
 /** The lifting rules the note links to by name; the rest it counts. Editor design value. */
 const SHOWN_RULES = 8;
 const SEPARATOR = ':';
@@ -51,7 +84,7 @@ export interface BansBlock {
 export function createBansBlock(ctx: PlayersContext): BansBlock {
   const own = ctx.words.players.bans;
   const root = element('section', 'editor-players__block');
-  const index: ScriptIndex = scriptIndex(ctx.model.main);
+  const index = ctx.rules;
   let drawn: readonly unknown[] = [];
 
   const commit = (seat: number, step: 'ban' | 'unban', next: (script: ScriptDocument) => ScriptDocument) => {
@@ -125,25 +158,21 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
         add.setActive('');
       },
     });
-    add.button.setAttribute(KEY_ATTRIBUTE, ADD_KEY);
+    add.button.setAttribute(KEY_ATTRIBUTE, ADD_BAN_KEY);
     const addField = element('span', 'on-res-field editor-players__select editor-players__adder');
     addField.append(add.root);
-    nodes.push(addField, noteLine(own.note), liftingNote(seat));
+    nodes.push(addField, noteLine(own.note), liftingNote(seat, bans));
     root.replaceChildren(...nodes);
   }
 
-  /** The rules the game plays that lift a ban of `seat`, by number and name, each a link to the rule. */
-  function liftingNote(seat: number): HTMLElement {
+  /** The rules the game plays that lift one of `bans`, by number and name, each a link to the rule. */
+  function liftingNote(seat: number, bans: readonly { readonly row: Permission }[]): HTMLElement {
     const line = element('p', 'editor-note editor-players__lifting');
     const rules = [
       ...new Set(
-        index
-          .usesOf(seat)
-          .flatMap((use) =>
-            use.where === 'line' && !use.skipped && LIFTING_OPS.has(use.op) && use.field === PLAYER_FIELD
-              ? [use.rule]
-              : [],
-          ),
+        liftsOf(index, seat)
+          .filter((lift) => bans.some(({ row }) => lifts(lift, row)))
+          .map((lift) => lift.rule),
       ),
     ];
     if (rules.length === 0) {
@@ -165,7 +194,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const found = index.rule(rule);
     const number = (found?.run ?? 0) + 1;
     const label = found?.rule.label;
-    const link = button('editor-link editor-players__rule');
+    const link = button('editor-players__link editor-players__rule');
     link.setAttribute(KEY_ATTRIBUTE, `bans.rule.${rule}`);
     write(
       link,
@@ -186,7 +215,7 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
       const key = focusedKey(root);
       draw(view, entry);
       if (key !== null)
-        focusKey(root, key, root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${ADD_KEY}"]`) ?? root);
+        focusKey(root, key, root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}="${ADD_BAN_KEY}"]`) ?? root);
     },
   };
 }

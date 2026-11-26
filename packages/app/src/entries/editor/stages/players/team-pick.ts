@@ -1,7 +1,8 @@
 import type { Seat } from '@open-northland/data/map-format';
-import { playerStep, scriptEdit, setTeam, teamOf } from '@open-northland/editor/players';
+import { playerStep, scriptEdit, setTeam, teamChange, teamOf } from '@open-northland/editor/players';
 import { element, setTip } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { PlayersContext } from './context.js';
@@ -39,7 +40,7 @@ export function createTeamPick(ctx: PlayersContext, seat: Seat, key: string): Te
           : [];
       const others = mates.filter((mate) => mate !== seat);
       const next = setTeam(view.script, view.kind, seat, others);
-      ctx.commit(scriptEdit(playerStep('team', { seat }), view.script, next));
+      ctx.commit(scriptEdit(playerStep('team', { seat }), view.script, next), key);
     },
   });
   dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
@@ -68,4 +69,21 @@ export function createTeamPick(ctx: PlayersContext, seat: Seat, key: string): Te
       dropdown.setActive(held === undefined ? NO_TEAM : `${TEAM_PREFIX}${view.teams.indexOf(held)}`);
     },
   };
+}
+
+/** What a change from `before` to `after` did to the teams, in words naming the players: the teams it
+ *  made and broke up, and whether the teams took other numbers; empty when it did nothing to them. */
+export function teamNotice(
+  words: EditorMessages['players'],
+  before: PlayersView,
+  after: PlayersView,
+): string {
+  const change = teamChange(before.teams, after.teams);
+  const players = (view: PlayersView, team: readonly Seat[]) =>
+    team.map((seat) => seatText(words, view, seat)).join(words.bans.joiner);
+  return [
+    ...change.formed.map((team) => formatMessage(words.team.formed, { players: players(after, team) })),
+    ...change.broken.map((team) => formatMessage(words.team.broken, { players: players(before, team) })),
+    ...(change.renumbered ? [words.team.renumbered] : []),
+  ].join(' ');
 }

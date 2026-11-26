@@ -24,8 +24,10 @@ import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
+import { createNote } from '../../shell/note.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
-import { type PlayersContext, withHeld } from './context.js';
+import { lifts, liftsOf } from './bans.js';
+import { noticeLine, type PlayersContext, withHeld } from './context.js';
 import { createTeamPick } from './team-pick.js';
 import { contentName, type PlayersView, typedName } from './view.js';
 
@@ -43,11 +45,23 @@ export interface SeatRow {
   show(view: PlayersView, entry: SeatEntry, selected: boolean): void;
 }
 
-/** What a row asks of the roster: select its player, change who plays it, name it. */
+/** What a row asks of the roster: select its player (bring its detail into view, centre the map on its
+ *  start), change who plays it, name it. Naming says why the map refused the name, or null. */
 export interface SeatRowEvents {
-  select(seat: Seat, centre: boolean): void;
+  select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }): void;
   control(seat: Seat, control: WrittenControl): void;
-  name(seat: Seat, typed: string): void;
+  name(seat: Seat, typed: string): string | null;
+}
+
+/** A line naming the lobby's own words for the seat: „AI mapy”, „Komputer”, „Brak”, „Bezczynny”. */
+function lobbyWords(text: string): string {
+  const lobby = messages().mainMenu.lobby;
+  return formatMessage(text, {
+    mapAi: lobby.vacantMapAi,
+    computer: lobby.vacantComputer,
+    absent: lobby.vacantAbsent,
+    idle: lobby.vacantIdle,
+  });
 }
 
 /** The words of each control, the lobby's for those the lobby shows. */
@@ -104,14 +118,22 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   const head = element('div', 'editor-seat__head');
   const number = button('editor-seat__number');
   number.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'number'));
-  number.addEventListener('click', () => events.select(seat, true));
+  number.addEventListener('click', () => events.select(seat, { reveal: true, centre: true }));
   const name = quietTextField(element('input', 'editor-seat__name'));
   name.type = 'text';
   name.spellcheck = false;
   name.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'name'));
   name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
-  name.addEventListener('focus', () => events.select(seat, false));
-  name.addEventListener('change', () => events.name(seat, name.value));
+  name.addEventListener('focus', () => events.select(seat, { reveal: false, centre: false }));
+  const nameNote = createNote();
+  name.addEventListener('change', () => {
+    const typed = name.value.trim();
+    // Spaces alone name nothing: an emptied field gives the player its colour name, a blank one is refused.
+    const refused = typed === '' && name.value !== '' ? own.row.blankName : events.name(seat, typed);
+    name.value = refused === null ? typed : name.defaultValue;
+    if (refused === null) setHidden(nameNote.element, true);
+    else nameNote.say(refused);
+  });
   name.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || name.value === name.defaultValue) return;
     event.stopPropagation();
@@ -119,7 +141,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
     name.select();
   });
   const start = button('editor-seat__start');
-  start.addEventListener('click', () => events.select(seat, true));
+  start.addEventListener('click', () => events.select(seat, { reveal: true, centre: true }));
   const noStart = element('span', 'editor-seat__nostart');
 
   const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
@@ -128,10 +150,9 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
     if (picked !== undefined)
       ctx.commit(scriptEdit(playerStep('colour', { seat }), script, setColour(script, seat, picked)));
   });
-  const tribe = pickField(rowKey(seat, 'tribe'), formatMessage(own.row.tribeLabel, { seat }), (id) => {
-    const script = ctx.model.main.script;
-    ctx.commit(scriptEdit(playerStep('tribe', { seat }), script, setTribe(script, seat, id)));
-  });
+  const tribe = pickField(rowKey(seat, 'tribe'), formatMessage(own.row.tribeLabel, { seat }), (id) =>
+    changeTribe(id),
+  );
   const control = pickField(rowKey(seat, 'control'), formatMessage(own.row.controlLabel, { seat }), (id) => {
     const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
     if (choice !== undefined) events.control(seat, choice);
@@ -141,13 +162,49 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   head.append(number, name, colour.root, start, noStart);
   const selects = element('div', 'editor-seat__selects');
   selects.append(tribe.root, control.root, team.element);
+  const notice = noticeLine();
+  const says = element('p', 'editor-note editor-seat__says');
   const closedLine = element('p', 'editor-seat__closed');
-  row.append(head, selects, closedLine);
+  row.append(head, nameNote.element, selects, notice.element, says, closedLine);
+  nameNote.clearsOnLeaving(head);
   // A click on the row outside its controls selects it.
   row.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('button, input, .on-res-field') === null)
-      events.select(seat, false);
+      events.select(seat, { reveal: true, centre: false });
   });
+
+  /** The tribe changes as one undo step; beside it the row says which map bans moved with it and how
+   *  many rules no longer lift them, since a rule lifts a ban for the tribe it names. */
+  function changeTribe(next: string): void {
+    const view = ctx.read();
+    const held = view.script.seats.find((entry) => entry.seat === seat)?.tribe;
+    if (held === undefined || held === next) return;
+    const moved = view.script.start.permissions.filter(
+      (row) => row.seat === seat && row.tribe === held && !row.allowed,
+    );
+    const stale = new Set(
+      liftsOf(ctx.rules, seat)
+        .filter((lift) => moved.some((row) => lifts(lift, row)))
+        .map((lift) => lift.rule),
+    ).size;
+    const at = rowKey(seat, 'tribe');
+    ctx.commit(scriptEdit(playerStep('tribe', { seat }), view.script, setTribe(view.script, seat, next)), at);
+    const tag = bcp47Tag();
+    const name = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
+    if (moved.length > 0)
+      ctx.tell(
+        at,
+        formatMessage(pluralForm(moved.length, own.row.bansMoved, tag), {
+          count: moved.length,
+          tribe: name(next),
+        }),
+      );
+    if (stale > 0)
+      ctx.tell(
+        at,
+        formatMessage(pluralForm(stale, own.row.liftsStale, tag), { count: stale, tribe: name(held) }),
+      );
+  }
 
   return {
     element: row,
@@ -218,10 +275,21 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       tribe.dropdown.setDisabled(monster);
       setTip(tribe.root, monster ? own.row.monsterTip : '');
 
-      const offered = OFFERED_CONTROLS[view.kind].map((id) => ({ id, label: controlName(ctx, id) }));
+      const offered = OFFERED_CONTROLS[view.kind].map((id) => ({
+        id,
+        label: controlName(ctx, id),
+        detail: lobbyWords(own.controls.details[id]),
+      }));
       control.dropdown.setEntries(withHeld(offered, reads, controlName(ctx, reads)));
       control.dropdown.setActive(reads);
       team.show(view);
+      notice.show(
+        [ctx.told(rowKey(seat, 'team')), ctx.told(rowKey(seat, 'tribe'))]
+          .filter((text) => text !== '')
+          .join(' '),
+      );
+      write(says, reads === 'closed' ? '' : lobbyWords(own.controls.says[reads]));
+      setHidden(says, !selected || reads === 'closed');
 
       setHidden(closedLine, !closed);
       if (closed) {

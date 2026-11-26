@@ -1,12 +1,12 @@
 import type { RuleId, Seat } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
-import type { MapModel, StageId } from '@open-northland/editor/model';
+import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import { commitPlayersEdit } from '@open-northland/editor/players';
-import { readEnding } from '@open-northland/editor/rules';
+import { readEnding, scriptIndex } from '@open-northland/editor/rules';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
-import { focusedKey, focusKey } from '../../shell/control-key.js';
+import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
@@ -14,12 +14,15 @@ import type { PlayerChoices } from './choices.js';
 import type { PlayersContext } from './context.js';
 import { createRoomTab } from './room.js';
 import { createRosterTab } from './roster.js';
+import { teamNotice } from './team-pick.js';
 import { createTeamsTab } from './teams.js';
 import { travelTarget } from './travel.js';
-import { createViewReader, type PlayersView } from './view.js';
+import { createViewReader } from './view.js';
 import './players.css';
 
 const PLAYERS_TABS = ['roster', 'teams', 'room'] as const;
+/** The key of the link to how the match ends, which the way back from Reguły returns to. */
+const ENDING_KEY = 'ending.change';
 type PlayersTab = (typeof PLAYERS_TABS)[number];
 
 export interface PlayersStageDeps {
@@ -29,8 +32,8 @@ export interface PlayersStageDeps {
   readonly history: History;
   readonly choices: PlayerChoices;
   readonly toast: (text: string, action?: ToastAction) => void;
-  /** Open another stage of the editor. */
-  readonly openStage: (stage: StageId) => void;
+  /** Open Reguły on how the match ends, leaving the way back here. */
+  readonly openEnding: () => void;
   /** Open rule `rule` in Reguły, leaving the way back here. */
   readonly openRule: (rule: RuleId) => void;
   /** Centre the map on node `(hx, hy)`. */
@@ -42,12 +45,12 @@ export interface PlayersStageDeps {
 /** The Gracze stage. */
 export interface PlayersStage {
   readonly element: HTMLElement;
-  /** After an undo or redo of a Gracze step: open the tab it changed and put the keyboard on the
+  /** After an undo or redo of Gracze step `step`: open the tab it changed and put the keyboard on the
    *  control that shows the change. */
-  travelled(): void;
+  travelled(step: CatalogueText): void;
   /** Open the roster on the name of `seat`, as a player's row of „Teksty reguł” leads here. */
   openSeat(seat: Seat): void;
-  /** Back from a rule a link led to: the keyboard returns to the link. */
+  /** Back from Reguły, where a link led: the keyboard returns to the link. */
   returned(): void;
   dispose(): void;
 }
@@ -74,12 +77,26 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
   const read = createViewReader(model, deps.choices);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */
   let left: { readonly tab: PlayersTab; readonly key: string } | null = null;
+  /** What is said beside a control about the last edit made there, by the control's key. */
+  const notices = new Map<string, string>();
   const ctx: PlayersContext = {
     words,
     model,
     choices: deps.choices,
+    rules: scriptIndex(model.main),
     read,
-    commit: (edit) => commitPlayersEdit(model, history, edit),
+    commit(edit, at) {
+      const before = read();
+      commitPlayersEdit(model, history, edit);
+      notices.clear();
+      if (at !== undefined) ctx.tell(at, teamNotice(own, before, read()));
+    },
+    tell(at, text) {
+      if (text === '') return;
+      const held = notices.get(at);
+      notices.set(at, held === undefined ? text : `${held} ${text}`);
+    },
+    told: (at) => notices.get(at) ?? '',
     undo: deps.undo,
     toast: deps.toast,
     centreOn: deps.centreOn,
@@ -99,11 +116,16 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
   endingText.append(own.ending.line, ' ', endingChoice);
   const toRules = button('editor-players__link');
   write(toRules, own.ending.change);
-  toRules.addEventListener('click', () => deps.openStage('rules'));
+  toRules.setAttribute(KEY_ATTRIBUTE, ENDING_KEY);
+  toRules.addEventListener('click', () => {
+    left = { tab, key: ENDING_KEY };
+    deps.openEnding();
+  });
   ending.append(endingText, toRules);
   let tab: PlayersTab = 'roster';
   const tabs = createTabRow(PLAYERS_TABS, own.tabs, own.tabsLabel, (next) => {
     tab = next;
+    notices.clear();
     render();
   });
   const roster = createRosterTab(ctx);
@@ -118,12 +140,8 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
   body.append(...Object.values(panels));
   root.append(ending, tabs.element, body);
 
-  /** The main map as last drawn, which an undo is compared with. */
-  let drawn: PlayersView = read();
-
   function render(): void {
     const view = read();
-    drawn = view;
     const reading = readEnding(view.meta, view.script);
     const choice =
       reading.choice === 'eliminate' && view.kind === 'scenario'
@@ -153,15 +171,16 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
 
   return {
     element: root,
-    travelled() {
-      const target = travelTarget(drawn, read());
+    travelled(step) {
+      const seats = new Set(read().script.seats.map((entry) => entry.seat));
+      const target = travelTarget(step, seats, tab);
       if (target === null) return;
       tab = target.tab;
       render();
       if (target.tab === 'roster') {
-        if ('add' in target) roster.focusFirst();
+        if ('list' in target) roster.focusFirst();
         else roster.reveal(target.seat, 'row' in target ? { row: target.row } : { key: target.key });
-      } else if (target.tab === 'teams') teams.reveal('team' in target ? { team: target.team } : target);
+      } else if (target.tab === 'teams') teams.reveal(target);
       else room.focus(target.key);
     },
     openSeat(seat) {
@@ -173,7 +192,7 @@ function createPlayersWorkspace(deps: PlayersStageDeps, model: MapModel): Player
       if (left === null) return;
       tab = left.tab;
       render();
-      focusKey(panels[tab], left.key, root);
+      focusKey(root, left.key, root);
       left = null;
     },
     dispose: unlisten,
