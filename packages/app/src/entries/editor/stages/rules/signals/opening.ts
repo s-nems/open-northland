@@ -28,6 +28,7 @@ import {
   createNote,
   field,
   KEY_ATTRIBUTE,
+  NOTE_CLASS,
   numberControl,
   selectControl,
 } from '../addons/fields.js';
@@ -167,8 +168,11 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   };
   const payer = seatField('payer', own.payer);
   const receiver = seatField('receiver', own.receiver);
-  payer.append(noteLine(own.payerHint, 'editor-note editor-addon__hint'));
-  receiver.append(noteLine(own.receiverHint, 'editor-note editor-addon__hint'));
+  // A seat's hint stands under its field, the line its refusal keeps under the hint.
+  const hinted = (seat: HTMLElement, hint: string): void =>
+    seat.querySelector(`.${NOTE_CLASS}`)?.before(noteLine(hint, 'editor-note editor-addon__hint'));
+  hinted(payer, own.payerHint);
+  hinted(receiver, own.receiverHint);
 
   const textLabel = formatMessage(own.text, { language: deps.languageTag });
   const text = quietTextField(element('input', 'editor-addon__input editor-addon__text'));
