@@ -1,4 +1,11 @@
-import { assetIdOf, MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
+import {
+  assetIdOf,
+  MAP_DOCUMENT_SUFFIXES,
+  type MapDocumentKind,
+  SUB_MAP_DOCUMENTS,
+  SubMapId,
+  subMapDocumentSuffix,
+} from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTENT_NAMES,
@@ -111,6 +118,26 @@ describe('loadMapModel', () => {
     const said = diag.entries().map((entry) => entry.message);
     for (const bytes of [longer, other, broken])
       expect(said.some((message) => message.includes(assetIdOf(bytes)))).toBe(true);
+  });
+
+  it('opens a map with the sub-maps its meta lists, and none whose sub-map is not there', async () => {
+    const { documents, subMaps } = storedFiles();
+    served.documents = documents;
+    for (const [subMap, texts] of subMaps) {
+      for (const kind of SUB_MAP_DOCUMENTS) {
+        const text = texts[kind];
+        if (text !== undefined)
+          served.files.set(
+            subMapDocumentSuffix(SubMapId.parse(subMap), kind),
+            new TextEncoder().encode(text),
+          );
+      }
+    }
+    const model = await loadMapModel(MAP_ID, CONTENT_NAMES);
+    expect([...(model?.subMaps.keys() ?? [])]).toEqual([...subMaps.keys()]);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    served.files.clear();
+    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toBeNull();
   });
 
   it('opens no model of a map that is not there', async () => {

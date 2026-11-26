@@ -8,7 +8,12 @@ import {
   MAP_DOCUMENTS,
   type MapAssetFile,
   type MapContentNames,
+  type MapFileSuffix,
   type MapFiles,
+  placedTextDocument,
+  SUB_MAP_DOCUMENTS,
+  type SubMapId,
+  subMapDocumentSuffix,
   validateMap,
 } from '@open-northland/data/map-format';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
@@ -96,19 +101,34 @@ export interface MapScene {
  */
 export async function loadMapModel(mapId: string, content: MapContentNames): Promise<MapModel | null> {
   const fetchFile = await mapFetch(mapId);
-  const texts = await Promise.all(
-    MAP_DOCUMENTS.map(async (kind) => {
-      const response = await fetchFile(mapFilePath(mapId, MAP_DOCUMENT_SUFFIXES[kind]));
-      return [kind, response.ok ? await response.text() : undefined] as const;
-    }),
-  );
-  // The view opens the main map; a sub-map's documents are not read with it.
-  const files: MapFiles = {
-    copy: 'whole',
-    documents: Object.fromEntries(texts),
-    subMaps: new Map(),
-    assets: null,
+  const text = async (suffix: MapFileSuffix): Promise<string | undefined> => {
+    const response = await fetchFile(mapFilePath(mapId, suffix));
+    return response.ok ? response.text() : undefined;
   };
+  const documents = Object.fromEntries(
+    await Promise.all(
+      MAP_DOCUMENTS.map(async (kind) => [kind, await text(MAP_DOCUMENT_SUFFIXES[kind])] as const),
+    ),
+  );
+  // The model holds every sub-map the meta lists, which the validator requires of a whole copy.
+  const subMaps = new Map(
+    await Promise.all(
+      listedSubMaps(mapId, documents.meta).map(
+        async (subMap) =>
+          [
+            subMap,
+            Object.fromEntries(
+              await Promise.all(
+                SUB_MAP_DOCUMENTS.map(
+                  async (kind) => [kind, await text(subMapDocumentSuffix(subMap, kind))] as const,
+                ),
+              ),
+            ),
+          ] as const,
+      ),
+    ),
+  );
+  const files: MapFiles = { copy: 'whole', documents, subMaps, assets: null };
   const read = validateMap(files, content);
   if (read.map === null) {
     diag.warn('content', `map ${mapId} does not open`, { stage: read.ok ? null : read.stage });
@@ -158,6 +178,20 @@ export function groundRulesOf(ir: ContentIr): GroundRules {
     trianglePatternTypes: ir.trianglePatternTypes ?? [],
   });
   return groundRules(view, ir.gfxPatternTransitions ?? []);
+}
+
+/** The sub-maps the meta document `text` of map `mapId` lists; none for one that does not read as
+ *  that map's meta, which the validator then refuses. */
+function listedSubMaps(mapId: string, text: string | undefined): readonly SubMapId[] {
+  if (text === undefined) return [];
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const read = placedTextDocument('meta', raw, mapId);
+  return read.ok ? read.document.subMaps.map((subMap) => subMap.id) : [];
 }
 
 /** The script as the world build reads it, null for one the content cannot lower: the loader has
