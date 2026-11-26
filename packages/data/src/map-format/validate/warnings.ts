@@ -1,5 +1,5 @@
 import { mapHoldsNode } from '../../map-modules/fit.js';
-import type { ComputerSeat } from '../computer.js';
+import { computerSeats } from '../computer.js';
 import type { MapDocuments } from '../files.js';
 import { AssetId, SEAT_MAX } from '../ids.js';
 import { holdsTime, type LineValue, SEAT_VALUES, storedIn } from '../lines.js';
@@ -174,25 +174,8 @@ function scriptWarnings(
   }
   for (const [row, computer] of script.computer.entries()) {
     seat(['computer', row, 'seat'], computer.seat);
-    for (const [path, value] of computerSeats(computer)) seat(['computer', row, ...path], value);
+    for (const { path, value } of computerSeats(computer)) seat(['computer', row, ...path], value);
   }
-}
-
-/** The seats a computer seat's conditions and tasks name; a named form is no seat. */
-function computerSeats(computer: ComputerSeat): (readonly [FindingPath, number | string])[] {
-  const seats: (readonly [FindingPath, number | string])[] = [];
-  for (const [row, condition] of computer.conditions.entries()) {
-    const path = ['conditions', row];
-    if (condition.kind === 'onDiplomacyChange') {
-      seats.push([[...path, 'from'], condition.from], [[...path, 'to'], condition.to]);
-    } else if (condition.kind === 'onPlayerSeen') {
-      seats.push([[...path, 'seer'], condition.seer], [[...path, 'seen'], condition.seen]);
-    } else if ('player' in condition) seats.push([[...path, 'player'], condition.player]);
-  }
-  for (const [row, task] of computer.tasks.entries()) {
-    if (task.kind === 'changeDiplomacy') seats.push([['tasks', row, 'player'], task.player]);
-  }
-  return seats;
 }
 
 /**

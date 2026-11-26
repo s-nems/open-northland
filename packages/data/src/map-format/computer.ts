@@ -220,3 +220,29 @@ export function computerReferences(computer: ComputerSeat): ComputerReference[] 
   }
   return references;
 }
+
+/** The seats a computer seat's conditions and tasks name, each with its path; a named form such as
+ *  `any` is no seat. */
+export function computerSeats(
+  computer: ComputerSeat,
+): { readonly path: ComputerPath; readonly value: number | string }[] {
+  const seats: { path: ComputerPath; value: number | string }[] = [];
+  for (const [row, condition] of computer.conditions.entries()) {
+    const path = ['conditions', row];
+    if (condition.kind === 'onDiplomacyChange') {
+      seats.push(
+        { path: [...path, 'from'], value: condition.from },
+        { path: [...path, 'to'], value: condition.to },
+      );
+    } else if (condition.kind === 'onPlayerSeen') {
+      seats.push(
+        { path: [...path, 'seer'], value: condition.seer },
+        { path: [...path, 'seen'], value: condition.seen },
+      );
+    } else if ('player' in condition) seats.push({ path: [...path, 'player'], value: condition.player });
+  }
+  for (const [row, task] of computer.tasks.entries()) {
+    if (task.kind === 'changeDiplomacy') seats.push({ path: ['tasks', row, 'player'], value: task.player });
+  }
+  return seats;
+}

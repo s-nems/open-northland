@@ -32,6 +32,7 @@ export {
   AiTask,
   type ComputerSeat,
   computerReferences,
+  computerSeats,
 } from './computer.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
