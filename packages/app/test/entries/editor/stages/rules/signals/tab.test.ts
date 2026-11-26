@@ -511,6 +511,8 @@ describe('the Trybuty i sygnały tab', () => {
       tributes: [{ id: 'tr999999999', slot: 4, label: 'Ostatni' }],
     });
     expect(rows()[0]).toEqual(['Ostatni', 'nr 4', 'bez reguł']);
+    // Free slots leave „Dodaj” open: only the press finds no id, and says so.
+    expect(buttonNamed('Dodaj').getAttribute('aria-disabled')).toBeNull();
     click(buttonNamed('Dodaj'));
     expect(model.main.script.tributes).toHaveLength(1);
     expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
