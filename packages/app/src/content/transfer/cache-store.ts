@@ -3,10 +3,7 @@ import { type DeliverableMapOrigin, isDeliverableMapOrigin } from './codec.js';
 import { isMapId } from './documents.js';
 
 export const MAX_CACHED_MAPS = 4;
-const MIB = 1024 * 1024;
-/** Room for `MAX_CACHED_MAPS` envelopes of a map with its assets at their cap, about 35.2 MiB of
- *  text each (computed from 26.4 MiB of gzip); an editor design value. */
-export const MAX_CACHED_MAP_BYTES = 144 * MIB;
+export const MAX_CACHED_MAP_BYTES = 64 * 1024 * 1024;
 export interface CachedMapMeta {
   readonly key: string;
   readonly mapId: string;

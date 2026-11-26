@@ -47,9 +47,9 @@ function paddedEnvelope(length: number): string {
   const text = JSON.stringify(envelope());
   return `{${' '.repeat(length - text.length)}${text.slice(1)}`;
 }
-/** The most text a received envelope inflates to, computed by hand: the 64 MiB document cap, 1 KiB of
- *  the envelope's own keys, the 32 MiB base64 of the 24 MiB asset cap and 64 bytes for each of 512 assets. */
-const ENVELOPE_INFLATE_BOUND = 100_697_088;
+/** The most text a received envelope inflates to, computed by hand: the 64 MiB document cap and 1 KiB
+ *  of the envelope's own keys. */
+const ENVELOPE_INFLATE_BOUND = 67_109_888;
 /** Where a gzip member's trailer declares its inflated size (RFC 1952 ISIZE), from its end. */
 const GZIP_ISIZE_FROM_END = 4;
 /** How far past the bound a lying member inflates, more than the last chunks the trailer check sees. */

@@ -1,5 +1,5 @@
 import { base64ToBytes, bytesToBase64, type MapProvenance } from '@open-northland/data';
-import { MAX_MAP_ASSET_BYTES, MAX_MAP_ASSETS, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
+import { MAX_MAP_DOCUMENT_BYTES } from '@open-northland/data/map-format';
 import { gzipText, inflateText } from '@open-northland/net-client';
 import {
   MAX_MAP_TRANSFER_BYTES,
@@ -31,19 +31,9 @@ const ENVELOPE_KEYS = ['version', 'mapId', 'map', 'script', 'strings', 'briefing
 const ENVELOPE_OVERHEAD_BYTES = 1024;
 const BASE64_GROUP_BYTES = 3;
 const BASE64_GROUP_CHARS = 4;
-const base64Length = (bytes: number): number => Math.ceil(bytes / BASE64_GROUP_BYTES) * BASE64_GROUP_CHARS;
-/** At most what one asset's entry holds beside its bytes' base64: its id, its type, the padding of its
- *  own base64 and the JSON around them. */
-const ASSET_ENTRY_BYTES = 64;
-/** The most text a received envelope inflates to, about 96 MiB: the documents at their cap with the
- *  envelope's keys, and room for a map's assets as base64 at theirs. `verifyMapDocuments` holds the
- *  documents alone to their cap. */
-const MAX_ENVELOPE_BYTES =
-  MAX_MAP_DOCUMENT_BYTES +
-  ENVELOPE_OVERHEAD_BYTES +
-  base64Length(MAX_MAP_ASSET_BYTES) +
-  MAX_MAP_ASSETS * ASSET_ENTRY_BYTES;
-const MAX_BLOB_TEXT_LENGTH = base64Length(MAX_MAP_TRANSFER_BYTES);
+/** The most text a received envelope inflates to. */
+const MAX_INFLATED_MAP_ENVELOPE_BYTES = MAX_MAP_DOCUMENT_BYTES + ENVELOPE_OVERHEAD_BYTES;
+const MAX_BLOB_TEXT_LENGTH = Math.ceil(MAX_MAP_TRANSFER_BYTES / BASE64_GROUP_BYTES) * BASE64_GROUP_CHARS;
 /** RFC 1952's two identification bytes, which open every gzip member. */
 const GZIP_ID = [0x1f, 0x8b] as const;
 
@@ -79,7 +69,7 @@ export async function decodeMapTransfer(
   const compressed = base64ToBytes(bytes);
   if (compressed.byteLength > MAX_MAP_TRANSFER_BYTES) throw new Error('Map blob exceeds transfer limit');
   if (compressed[0] !== GZIP_ID[0] || compressed[1] !== GZIP_ID[1]) throw new Error('Map blob is not gzip');
-  const raw: unknown = JSON.parse(await inflateText(compressed, MAX_ENVELOPE_BYTES, 'map blob'));
+  const raw: unknown = JSON.parse(await inflateText(compressed, MAX_INFLATED_MAP_ENVELOPE_BYTES, 'map blob'));
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('Invalid map envelope');
   const record = raw as Record<string, unknown>;
   if (
