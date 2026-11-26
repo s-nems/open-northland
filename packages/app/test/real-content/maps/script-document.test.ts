@@ -218,11 +218,12 @@ const REPEAT_PACES: Tally = { interval: 116, pause: 4, unpaced: 407 };
 /** The corpus's action rows of two lines, by shortcut. */
 const SHORTCUT_PAIRS: Tally = { bothWays: 225, unlockHouse: 6, unlockJob: 6 };
 /** What `readEnding` reads for the corpus, by map kind, choice and what is written for it: every
- *  scenario ends by its own rules, and a skirmish by elimination unless its goal table hands the
- *  verdict to the rules (11 maps) or its rules declare a player won or lost (18 maps, among them
- *  `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing rule. */
+ *  scenario ends by its own rules, and a skirmish by elimination unless its rules declare a player won
+ *  or lost (28 maps, among them `czarnoksieznik_z_szeolu`), where the game adds no last-one-standing
+ *  rule. `battle_for_the_four_hills_multiplayer` ends by elimination beside a row waiting for a win
+ *  that no rule declares. */
 const ENDING_READINGS: Tally = {
   'scenario ownRules current': 134,
-  'skirmish eliminate current': 16,
-  'skirmish ownRules current': 29,
+  'skirmish eliminate current': 17,
+  'skirmish ownRules current': 28,
 };

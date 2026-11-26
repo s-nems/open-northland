@@ -217,7 +217,11 @@ describe('liftMeta', () => {
       ]).ending,
     ).toEqual({ choice: 'soldiers' });
     expect(skirmish([{ kind: 'goods', goods: [] }]).ending).toEqual({ choice: 'goods' });
-    expect(skirmish([{ kind: 'wonByMission' }]).ending).toEqual({ choice: 'ownRules' });
+    expect(skirmish([{ kind: 'wonByMission' }, { kind: 'goods', goods: [] }]).ending).toEqual({
+      choice: 'ownRules',
+    });
+    // A row waiting for a verdict no rule gives leaves the game's last-one-standing rule in force.
+    expect(skirmish([{ kind: 'wonByMission' }]).ending).toEqual({ choice: 'eliminate' });
   });
 
   it('reads a skirmish without a goal table whose rules declare a defeat as its own rules', () => {
@@ -232,6 +236,12 @@ describe('liftMeta', () => {
     expect(ruled('MissionFailed')).toEqual({ choice: 'ownRules' });
     expect(ruled('MissionWon')).toEqual({ choice: 'ownRules' });
     expect(ruled('ExploreMap')).toEqual({ choice: 'eliminate' });
+    const handed = MapScript.parse({
+      multiplayer: {},
+      multiplayerGoals: [{ kind: 'wonByMission' }],
+      missions: [{ results: [{ key: 'result', values: ['MissionWon', '0'] }] }],
+    });
+    expect(lift({ script: handed }).meta.ending).toEqual({ choice: 'ownRules' });
   });
 
   it('lists the header`s menu lists, music, campaign, mode and room defaults', () => {

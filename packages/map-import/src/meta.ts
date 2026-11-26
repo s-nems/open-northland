@@ -246,22 +246,21 @@ export function liftMeta(source: MetaSource, warn: (message: string) => void): M
 const VERDICTS: ReadonlySet<string> = new Set(['MissionWon', 'MissionFailed']);
 
 /**
- * How a skirmish ends, read off its goal table and its rules as the game plays them: the first goods
- * or inhabitants row names its choice, and a row that hands the verdict to the rules is the author's
- * own rules. Without such a row, rules that declare a player won or lost are the author's own rules
- * too, since the game then adds no last-one-standing rule; with none of these the match is the game's
- * own last-one-standing rule.
+ * How a skirmish ends, read off its goal table and its rules as the game plays them: a first goods or
+ * inhabitants row names its choice. The game lets the last seats standing win only where no rule
+ * declares a player won or lost and no row counts goods or people, also beside a row that waits for
+ * a verdict no rule gives: that is the game's own last-one-standing rule, any other the author's own.
  */
 function skirmishEnding(script: MapScript | undefined): MetaDocument['ending']['choice'] {
-  for (const goal of script?.multiplayerGoals ?? []) {
-    if (goal.kind === 'goods') return 'goods';
-    if (goal.kind === 'inhabitants') return goal.soldiers ? 'soldiers' : 'inhabitants';
-    return 'ownRules';
-  }
+  const goals = script?.multiplayerGoals ?? [];
+  const [first] = goals;
+  if (first?.kind === 'goods') return 'goods';
+  if (first?.kind === 'inhabitants') return first.soldiers ? 'soldiers' : 'inhabitants';
+  const counts = goals.some((goal) => goal.kind === 'goods' || goal.kind === 'inhabitants');
   const verdict = script?.missions.some((mission) =>
     mission.results.some((line) => VERDICTS.has(decodeMissionResult(line).opcode)),
   );
-  return verdict === true ? 'ownRules' : 'eliminate';
+  return counts || verdict === true ? 'ownRules' : 'eliminate';
 }
 
 function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocument['listing'] {
