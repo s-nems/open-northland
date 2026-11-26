@@ -117,6 +117,8 @@ export interface RuleList {
   focus(): void;
   /** Put the keyboard in the name of folder `id`'s heading, its text selected for typing over. */
   rename(id: FolderId): void;
+  /** Put the keyboard on folder `id`'s heading, scrolled into view; none for a folder it does not show. */
+  focusFolder(id: FolderId): void;
   dispose(): void;
 }
 
@@ -582,6 +584,10 @@ export function createRuleList(
       else lines.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
     },
     rename: startRenaming,
+    focusFolder(id) {
+      const at = places.get(`f ${id}`);
+      if (at !== undefined) walkTo(at);
+    },
     dispose() {
       resize.disconnect();
       twoLines?.removeEventListener('change', onWidth);

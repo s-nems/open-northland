@@ -1,4 +1,5 @@
 import {
+  type FolderId,
   GOAL_FIELDS,
   type GoalLine,
   type LineField,
@@ -100,6 +101,27 @@ function changedRule(before: ScriptDocument, now: ScriptDocument): RuleChange | 
     return { id: rule.id, focus: null };
   }
   return null;
+}
+
+/**
+ * The folder heading a step that changed no rule leads to: the first folder of `now` it named anew or
+ * brought back, else, for a folder it removed, the folder that now holds that folder's first rule or
+ * the one before its place. Null when no folder's name changed and the folders stayed.
+ */
+export function changedFolder(before: ScriptDocument, now: ScriptDocument): FolderId | null {
+  const was = new Map(before.folders.map((folder) => [folder.id, folder]));
+  const named = now.folders.find((folder) => {
+    const held = was.get(folder.id);
+    return held === undefined || held.label !== folder.label;
+  });
+  if (named !== undefined) return named.id;
+  const kept = new Set(now.folders.map((folder) => folder.id));
+  const at = before.folders.findIndex((folder) => !kept.has(folder.id));
+  const gone = before.folders[at];
+  if (gone === undefined) return null;
+  const first = gone.rules[0]?.id;
+  const joined = now.folders.find((folder) => folder.rules.some((rule) => rule.id === first));
+  return (joined ?? now.folders[Math.max(at - 1, 0)])?.id ?? null;
 }
 
 /** One list of a rule as an edit found it and as it left it. */

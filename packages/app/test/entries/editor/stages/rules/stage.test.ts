@@ -290,7 +290,7 @@ describe('the Rules stage', () => {
   });
 
   it('renames a folder in its heading, removes one into its neighbour and says what moving rules renumbers', async () => {
-    const { model, history, toasts } = await open();
+    const { model, history, toasts, stage } = await open();
     const headings = () =>
       [...document.querySelectorAll('.editor-rules__line--folder .editor-rules__folder-name')].map(
         (node) => node.textContent,
@@ -327,6 +327,25 @@ describe('the Rules stage', () => {
       'rules.steps.removeFolder',
     ]);
     expect(tool(0, 'Reguły mają')?.getAttribute('aria-disabled')).toBe('true');
+    // Undo brings the removed folder's heading back with the keyboard on it, and of a rename too.
+    const onHeading = () =>
+      document.activeElement
+        ?.closest('.editor-rules__line--folder')
+        ?.querySelector('.editor-rules__folder-name')?.textContent;
+    click(row(1));
+    history.undo();
+    stage.travelled();
+    expect([headings(), onHeading()]).toEqual([['Start', 'Finał'], 'Finał']);
+    // The two moves and then the rename, the first step.
+    history.undo();
+    history.undo();
+    history.undo();
+    stage.travelled();
+    expect([headings(), history.nextUndo, onHeading()]).toEqual([['Start', 'Koniec'], null, 'Koniec']);
+    // Redone, the removal leads to the folder its rules joined.
+    for (let step = 0; step < 4; step++) history.redo();
+    stage.travelled();
+    expect([headings(), onHeading()]).toEqual([['Start'], 'Start']);
   });
 
   it('clears the search and the filters to show a rule it adds', async () => {

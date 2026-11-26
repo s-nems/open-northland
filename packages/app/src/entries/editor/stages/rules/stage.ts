@@ -72,7 +72,7 @@ import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
 import type { ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
-import { changedByStep, createBulkSteps } from './travel.js';
+import { changedByStep, changedFolder, createBulkSteps } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
 
@@ -871,7 +871,13 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
       for (const [own, thingTab] of order)
         if (thingTab.travelled(before.script, script(), tab === own, changed?.id ?? null)) return;
-      if (tab !== 'rules' || changed === null || index.rule(changed.id) === undefined) return;
+      if (tab !== 'rules') return;
+      const folder = changed === null ? changedFolder(before.script, script()) : null;
+      if (folder !== null) {
+        ruleList.focusFolder(folder);
+        return;
+      }
+      if (changed === null || index.rule(changed.id) === undefined) return;
       if (selected !== changed.id) selectRule(changed.id);
       const { focus } = changed;
       if (focus === null) opened.focusName();
