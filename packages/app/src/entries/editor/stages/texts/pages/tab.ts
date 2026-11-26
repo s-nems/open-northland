@@ -218,13 +218,13 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       selected = (rows[at + 1] ?? rows[at - 1])?.key ?? null;
       deps.commit(deletePage(model, row.subMap, row.id));
       list.focusCurrent();
-    };
-    if (row.uses.length === 0) {
-      run();
       deps.toast(formatMessage(own.deleted, { label: shownMapText(row.page.label) }), {
         label: words.shell.undo,
         run: deps.undo,
       });
+    };
+    if (row.uses.length === 0) {
+      run();
       return;
     }
     dialog = openPageDeleteDialog({

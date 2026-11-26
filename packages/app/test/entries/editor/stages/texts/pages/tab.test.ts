@@ -161,6 +161,7 @@ describe('the Odprawy tab', () => {
     click(deleteButton());
     click(buttonNamed('Usuń stronę'));
     expect(pageIds(model)).toEqual([]);
+    expect(toasts.at(-1)).toBe('Usunięto stronę „Wstęp”.');
     expect(shownPages(model.main.script)).toEqual([null, null, null]);
     history.undo();
     await settled();
