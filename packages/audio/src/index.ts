@@ -59,6 +59,7 @@ export {
   type MurmurGroups,
   type MurmurPools,
   type SoundIndex,
+  staticGroupsByLogicSoundType,
   TRIBE_MURMUR_GROUPS,
 } from './data/bank/bank.js';
 export { defaultBindings } from './data/bank/bindings.js';

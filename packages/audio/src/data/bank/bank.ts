@@ -5,6 +5,7 @@ import {
   type HumanVoices,
   type SoundBank,
   type SoundSfx,
+  type SoundStaticGroup,
   type TerrainPattern,
   VOICE_CLASSES,
   type VoiceClass,
@@ -160,6 +161,20 @@ function audibleFiles(sfx: readonly SoundSfx[]): readonly string[] {
 }
 
 /**
+ * The static group each `LogicSoundType` id plays. Original behavior: each `LogicSoundType` line of a
+ * named group binds it, a later group taking a repeated id (one known collision: 44, tribe variants of
+ * the generic female voice).
+ */
+export function staticGroupsByLogicSoundType(sounds: SoundBank): ReadonlyMap<number, SoundStaticGroup> {
+  const bound = new Map<number, SoundStaticGroup>();
+  for (const group of sounds.staticGroups) {
+    if (group.name.trim() === '') continue;
+    for (const id of group.logicSoundTypes) bound.set(id, group);
+  }
+  return bound;
+}
+
+/**
  * Tribe slug -> the tribe whose voice rows it speaks with when the data gives it none. Authored
  * approximation: the mod's Egypt ships without voices, so it borrows the Saracens' Arabic pools.
  */
@@ -237,17 +252,21 @@ export function buildSoundIndex(
   const groupsByLogicSoundType = new Map<number, readonly string[]>();
   const poolGains = new Map<readonly string[], number>();
   const wavGains = new Map<string, number>();
+  const filesOf = new Map<SoundStaticGroup, readonly string[]>();
   for (const g of sounds.staticGroups) {
     if (g.name.trim() === '') continue;
     const files = audibleFiles(g.sfx);
+    filesOf.set(g, files);
     poolGains.set(files, authoredVolumeGain(groupVolume(g.sfx)));
     for (const s of g.sfx) {
       if (s.file !== SILENT_PLACEHOLDER_FILE && !wavGains.has(s.file))
         wavGains.set(s.file, authoredVolumeGain(s.params[VOLUME_PARAM] ?? DEFAULT_AUTHORED_VOLUME));
     }
     groupsByName.set(g.name.toLowerCase(), files);
-    // Original behavior: each `LogicSoundType` line binds its group, a later group taking a repeated id.
-    for (const id of g.logicSoundTypes) groupsByLogicSoundType.set(id, files);
+  }
+  for (const [id, group] of staticGroupsByLogicSoundType(sounds)) {
+    const files = filesOf.get(group);
+    if (files !== undefined) groupsByLogicSoundType.set(id, files);
   }
 
   const jinglesByMusicType = new Map<number, readonly string[]>();

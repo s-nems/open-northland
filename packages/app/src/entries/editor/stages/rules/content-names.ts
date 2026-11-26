@@ -1,3 +1,4 @@
+import { staticGroupsByLogicSoundType } from '@open-northland/audio';
 import type { ContentSet } from '@open-northland/data';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { localizedBuildingName } from '../../../../catalog/building-i18n.js';
@@ -27,7 +28,8 @@ const byId = <Row extends Typed>(rows: readonly Row[]): ReadonlyMap<string, Row>
  * The names of `content` in the shown language: a tribe, good or building as the game's catalogues
  * name it, a species, age or job as the game's string tables do, a building record with its level as
  * the catalogue names that level. A landscape graphic and a sound keep the data's own name, which no
- * catalogue translates. A name the content lacks reads as it is stored.
+ * catalogue translates; a sound id names the group the game plays for it. A name the content lacks
+ * reads as it is stored.
  */
 export function contentNames(content: ContentSet, uiString: UiString): ContentNames {
   const tribes = byId(content.tribes);
@@ -43,13 +45,7 @@ export function contentNames(content: ContentSet, uiString: UiString): ContentNa
     const levels = houses.get(editName) ?? new Map<number, number>();
     houses.set(editName, levels.set(level, typeId));
   }
-  // A script's sound id plays the group the game binds it to: each `LogicSoundType` line of a named
-  // group binds it, a later group taking a repeated id (`buildSoundIndex`).
-  const sounds = new Map<number, string>();
-  for (const group of content.sounds.staticGroups) {
-    if (group.name.trim() === '') continue;
-    for (const id of group.logicSoundTypes) sounds.set(id, group.name);
-  }
+  const sounds = staticGroupsByLogicSoundType(content.sounds);
   const tribeNames: Readonly<Record<number, string | undefined>> = messages().tribeNames;
   const buildingName = (row: Typed): string => localizedBuildingName(row.id, row.name ?? row.id);
 
@@ -98,6 +94,6 @@ export function contentNames(content: ContentSet, uiString: UiString): ContentNa
       return row === undefined ? house : buildingName(row);
     },
     stance: (stance) => diplomacyStanceText(uiString, stance),
-    sound: (id) => sounds.get(id),
+    sound: (id) => sounds.get(id)?.name,
   };
 }
