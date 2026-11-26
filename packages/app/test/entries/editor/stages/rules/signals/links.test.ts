@@ -10,12 +10,12 @@ import {
 } from '../../../../../../src/entries/editor/stages/rules/signals/links.js';
 
 /** The fixture with r4 asking goods of `tr1`, withdrawing it and the signal, r5 waiting for the payment
- *  and sending the signal to seat 2, r3 left out of the game and sending it to seat 1, and a second
+ *  and sending the signal to seat 2, r3 left out of the game and sending it to seat 0, and a second
  *  computer seat whose plan waits for the signal raised at the start. */
 function named(): ScriptDocument {
   const base = rulesScript();
   const lines: Readonly<Record<string, { conditions?: readonly object[]; actions?: readonly object[] }>> = {
-    r3: { actions: [{ op: 'SetExternalFlag', player: 1, signal: 'sg1', flag: true }] },
+    r3: { actions: [{ op: 'SetExternalFlag', player: 0, signal: 'sg1', flag: true }] },
     r4: {
       actions: [
         { op: 'AddTributeGoods', tribute: 'tr1', good: 'wood', amount: 20 },
@@ -81,7 +81,7 @@ describe('what the rules and the computers do with a tribute or a signal', () =>
       ['r5', false],
     ]);
     expect(lines.get('withdraws')?.map((line) => line.rule)).toEqual(['r4']);
-    // The rule left out of the game sends to seat 1 for nobody; r2 still does.
+    // The rule left out of the game sends to seat 0 for nobody.
     expect([...sentTo].sort()).toEqual([1, 2]);
   });
 
