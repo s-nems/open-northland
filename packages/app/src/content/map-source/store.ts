@@ -68,6 +68,32 @@ function rawMapId(raw: unknown): string | null {
   return typeof mapId === 'string' && isMapId(mapId) ? mapId : null;
 }
 
+/** What the storage holds, as this build reads it. */
+interface StoredRecords {
+  readonly valid: readonly InstalledMapRecord[];
+  /** Map ids of the records this build cannot read. */
+  readonly broken: readonly string[];
+  readonly sources: readonly LocalSourceRecord[];
+}
+
+/** The maps and local sources that leave with `entries`, and every record this build cannot read. */
+function leaving(
+  stored: StoredRecords,
+  entries: ReadonlySet<string>,
+): { readonly maps: readonly string[]; readonly sources: readonly string[] } {
+  const sources = stored.sources.filter((item) => entries.has(item.entryId));
+  return {
+    maps: [
+      ...new Set([
+        ...stored.broken,
+        ...stored.valid.filter((record) => entries.has(record.entryId)).map((record) => record.mapId),
+        ...sources.flatMap((item) => item.maps.map((map) => map.mapId)),
+      ]),
+    ],
+    sources: sources.map((item) => item.entryId),
+  };
+}
+
 export class LocalSourceChangedError extends Error {
   constructor() {
     super('Local source changed during conversion');
@@ -93,7 +119,7 @@ export function createInstalledMapStore(
 ): InstalledMapStore {
   // One object URL per stored picture, so a list redrawn after an install does not leak them.
   const pictures = new Map<string, Promise<string | null>>();
-  const read = async () => {
+  const read = async (): Promise<StoredRecords> => {
     const raw = await storage.records();
     const valid: InstalledMapRecord[] = [];
     const broken: string[] = [];
@@ -156,7 +182,8 @@ export function createInstalledMapStore(
             source.record.maps.some((item) => !maps.some((map) => map.record.mapId === item.mapId)))
         )
           throw new Error('Source does not describe the installed map pack');
-        const { valid, broken, sources } = await read();
+        const stored = await read();
+        const { valid, sources } = stored;
         if (expectedSource !== undefined) {
           const current = sources.find((item) => item.entryId === entryId);
           if (
@@ -178,40 +205,28 @@ export function createInstalledMapStore(
                 sources,
                 source?.record,
               );
-        const dropEntries = new Set(
-          valid
-            .filter((record) => record.entryId === entryId || (keep !== null && !keep.has(record.entryId)))
-            .map((record) => record.entryId),
+        const drop = leaving(
+          stored,
+          new Set([
+            entryId,
+            ...valid
+              .filter((record) => keep !== null && !keep.has(record.entryId))
+              .map((record) => record.entryId),
+          ]),
         );
-        dropEntries.add(entryId);
-        const drop = new Set([
-          ...broken,
-          ...valid.filter((record) => dropEntries.has(record.entryId)).map((record) => record.mapId),
-          ...sources
-            .filter((item) => dropEntries.has(item.entryId))
-            .flatMap((item) => item.maps.map((map) => map.mapId)),
-        ]);
-        await storage.commit([...drop], maps, {
-          drop: sources.filter((item) => dropEntries.has(item.entryId)).map((item) => item.entryId),
+        await storage.commit(drop.maps, maps, {
+          drop: drop.sources,
           ...(source === undefined ? {} : { put: source }),
           ...(expectedSource === undefined ? {} : { expected: expectedSource }),
         });
-        forgetPictures([...drop]);
+        forgetPictures(drop.maps);
       });
     },
     remove(entryId) {
       return mutate(async () => {
-        const { valid, broken, sources } = await read();
-        const source = sources.find((item) => item.entryId === entryId);
-        const drop = [
-          ...new Set([
-            ...broken,
-            ...valid.filter((record) => record.entryId === entryId).map((record) => record.mapId),
-            ...(source?.maps.map((map) => map.mapId) ?? []),
-          ]),
-        ];
-        await storage.commit(drop, [], { drop: source === undefined ? [] : [entryId] });
-        forgetPictures(drop);
+        const drop = leaving(await read(), new Set([entryId]));
+        await storage.commit(drop.maps, [], { drop: drop.sources });
+        forgetPictures(drop.maps);
       });
     },
     fetchFor(record) {
