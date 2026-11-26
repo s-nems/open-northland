@@ -327,7 +327,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M1-09 | v1 fixture and remaining format contracts | small | M1-06b | - | no | todo |
 | M1-10 | Road seeding | medium | M1-04c, S5 | `sim/src/systems/roads`, goldens | no | done |
 | M1-11 | Ground-kind table in the IR | small | S1 | `IR_VERSION` | no | done |
-| M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | todo |
+| M1-12 | `docs/formats/MAP-FOLDER.md` for v1 | small | M1-06a | - | no | done |
 | M2-01 | `packages/editor` scaffold | small | - | `package-lock.json` | yes, first | done |
 | M2-02 | Route, menu button, lazy editor catalogue | medium | - | main-menu, i18n | yes | done |
 | M2-03 | Editor map model | medium | M2-01, M1-03c | - | no | done |
