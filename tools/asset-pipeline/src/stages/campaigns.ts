@@ -19,6 +19,7 @@ import {
   type MapDatTerrainFile,
   type MapTree,
   NO_IMPORT_LIMITS,
+  type SubMapPlace,
   treeFromFolder,
 } from '@open-northland/map-import';
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
@@ -222,15 +223,15 @@ export function isCampaignStage(campaign: CampaignSource, map: ConvertedMap): bo
 
 /**
  * The index entry of `campaign`, publishing its pictures and films into `campaigns/<id>/`. Its text
- * languages are read over all its maps, its sub-maps' included; a map in `subMapOf` joined another
- * map and leaves its list of maps.
+ * languages are read over all its maps, its sub-maps' included; a map `joined` names became a
+ * sub-map of another and leaves its list of maps.
  */
 async function campaignEntry(
   roots: SourceRoots,
   packRoot: string,
   outDir: string,
   { source: campaign, maps }: ConvertedCampaign,
-  subMapOf: ReadonlyMap<string, string>,
+  joined: ReadonlyMap<string, SubMapPlace>,
 ): Promise<Campaign> {
   const asset = (file: string): Promise<string> => publish(packRoot, outDir, campaign.id, file);
   const film = async (source: CampaignFilmSource, slot: string) => {
@@ -293,7 +294,7 @@ async function campaignEntry(
     title: campaignTitle(roots, campaign),
     languages,
     maps: maps
-      .filter((map) => !subMapOf.has(map.id))
+      .filter((map) => !joined.has(map.id))
       .map((map) => {
         const missionId = missionOf(map);
         if (missionId === undefined) throw new Error(`${map.id}: no mission slot`);
@@ -333,7 +334,7 @@ export async function convertCampaignMaps(
 
 /**
  * Publishes the campaigns' pictures and films into `campaigns/<id>/` and returns the index the
- * campaign screen reads; a map in `subMapOf` joined another map and is listed in none. This stage is
+ * campaign screen reads; a map `joined` names became a sub-map and is listed in none. This stage is
  * the only writer under `campaigns/`.
  */
 export async function writeCampaignIndex(
@@ -341,11 +342,11 @@ export async function writeCampaignIndex(
   packRoot: string,
   outDir: string,
   campaigns: readonly ConvertedCampaign[],
-  subMapOf: ReadonlyMap<string, string>,
+  joined: ReadonlyMap<string, SubMapPlace>,
 ): Promise<CampaignIndex> {
   await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
   const entries: Campaign[] = [];
   for (const campaign of campaigns)
-    entries.push(await campaignEntry(roots, packRoot, outDir, campaign, subMapOf));
+    entries.push(await campaignEntry(roots, packRoot, outDir, campaign, joined));
   return CampaignIndex.parse({ version: CAMPAIGN_INDEX_VERSION, campaigns: entries });
 }

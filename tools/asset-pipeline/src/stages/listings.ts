@@ -7,7 +7,8 @@ import {
   type CampaignIndex,
   type MapsIndexEntry,
 } from '@open-northland/data';
-import type { ScriptLiftReport } from '@open-northland/map-import';
+import { subMapStem } from '@open-northland/data/map-format';
+import type { ScriptLiftReport, SubMapPlace } from '@open-northland/map-import';
 import { statIfExists } from '../files.js';
 import { BOBS_DIR, INDEXED_ATLAS_SUFFIX, writeJsonFile } from './content-tree.js';
 import type { MapDatConversion } from './maps/index.js';
@@ -27,10 +28,19 @@ export function mapsIndexEntries(maps: readonly MapDatConversion[]): MapsIndexEn
   return [...byId.values()].sort((a, b) => byCodeUnit(a.id, b.id));
 }
 
-/** Each converted map's lift report by id, ids ascending, the last conversion of an id winning. */
-export function scriptLiftReports(maps: readonly MapDatConversion[]): Record<string, ScriptLiftReport> {
-  const byId = new Map(maps.map((map) => [map.id, map.scriptReport]));
-  return Object.fromEntries([...byId].sort(([a], [b]) => byCodeUnit(a, b)));
+/** Each converted map's lift report under the name its documents are served by, ascending: a map's
+ *  id, or for a map `joined` names its sub-map's stem; the last conversion of an id wins. */
+export function scriptLiftReports(
+  maps: readonly MapDatConversion[],
+  joined: ReadonlyMap<string, SubMapPlace>,
+): Record<string, ScriptLiftReport> {
+  const byStem = new Map(
+    maps.map((map) => {
+      const place = joined.get(map.id);
+      return [place === undefined ? map.id : subMapStem(place.mapId, place.subMap), map.scriptReport];
+    }),
+  );
+  return Object.fromEntries([...byStem].sort(([a], [b]) => byCodeUnit(a, b)));
 }
 
 /** Every viewable atlas in `bobs/atlases.json` whose sheet exists, sorted by (base, variant). */

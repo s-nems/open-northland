@@ -25,11 +25,17 @@ export interface SubMapJoinRules {
   readonly onWarning?: (message: string) => void;
 }
 
+/** Where a joined target went: the map it became a sub-map of, and its sub-map id there. */
+export interface SubMapPlace {
+  readonly mapId: string;
+  readonly subMap: SubMapId;
+}
+
 export interface JoinedSubMaps {
   /** The source's maps in their order, each parent with its targets joined, the targets left out. */
   readonly maps: readonly ConvertedMap[];
-  /** The id of the map each joined target became a sub-map of. */
-  readonly parents: ReadonlyMap<string, string>;
+  /** Each joined target's place, by its id. */
+  readonly joined: ReadonlyMap<string, SubMapPlace>;
 }
 
 type CampaignPair = { readonly campaign: number; readonly mission: number };
@@ -124,7 +130,7 @@ function joinedMap(
   parent: ConvertedMap,
   targets: readonly ConvertedMap[],
   rules: SubMapJoinRules,
-): { readonly map: ConvertedMap; readonly joined: readonly ConvertedMap[] } {
+): { readonly map: ConvertedMap; readonly joined: ReadonlyMap<ConvertedMap, SubMapId> } {
   const listed = new Map<AssetId, Asset>(parent.documents.meta.assets.map((asset) => [asset.id, asset]));
   const assets = new Map(parent.assets);
   const joined: ConvertedMap[] = [];
@@ -195,7 +201,7 @@ function joinedMap(
       minimap: parent.index.minimap,
     }),
   };
-  return { map, joined };
+  return { map, joined: ids };
 }
 
 /** `script` with each start of a pair `ids` holds naming its sub-map id instead. */
@@ -222,15 +228,15 @@ function withSubMapStarts(script: ScriptDocument, ids: ReadonlyMap<string, SubMa
  * a target that stays separate keeps its listing, and its parent's start keeps its pair.
  */
 export function joinSubMaps(maps: readonly ConvertedMap[], rules: SubMapJoinRules): JoinedSubMaps {
-  const parents = new Map<string, string>();
+  const places = new Map<string, SubMapPlace>();
   const replaced = new Map<ConvertedMap, ConvertedMap>();
   for (const [parent, targets] of joinTargets(maps, rules)) {
     const { map, joined } = joinedMap(parent, targets, rules);
     replaced.set(parent, map);
-    for (const target of joined) parents.set(target.id, parent.id);
+    for (const [target, subMap] of joined) places.set(target.id, { mapId: parent.id, subMap });
   }
   return {
-    maps: maps.filter((map) => !parents.has(map.id)).map((map) => replaced.get(map) ?? map),
-    parents,
+    maps: maps.filter((map) => !places.has(map.id)).map((map) => replaced.get(map) ?? map),
+    joined: places,
   };
 }

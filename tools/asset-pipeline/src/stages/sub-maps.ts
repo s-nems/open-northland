@@ -1,12 +1,17 @@
-import { type ConversionTables, type ConvertedMap, joinSubMaps } from '@open-northland/map-import';
+import {
+  type ConversionTables,
+  type ConvertedMap,
+  joinSubMaps,
+  type SubMapPlace,
+} from '@open-northland/map-import';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
 import { writeMapTree } from './maps/index.js';
 
 export interface ShippedMaps {
   /** Every shipped map the content tree serves, base maps first, the joined targets left out. */
   readonly maps: readonly ConvertedMap[];
-  /** The id of the map each joined target became a sub-map of. */
-  readonly parents: ReadonlyMap<string, string>;
+  /** Each joined target's place, by its id. */
+  readonly joined: ReadonlyMap<string, SubMapPlace>;
 }
 
 /**

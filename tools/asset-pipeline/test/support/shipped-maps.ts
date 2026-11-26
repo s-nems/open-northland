@@ -36,6 +36,6 @@ export async function shipCampaigns(
 ): Promise<{ readonly maps: readonly MapDatConversion[]; readonly index: CampaignIndex }> {
   const converted = await convertCampaignMaps(roots, packRoot, campaigns, baseMapIds, tables);
   const shipped = await writeShippedMaps(outDir, [], converted, tables);
-  const index = await writeCampaignIndex(roots, packRoot, outDir, converted, shipped.parents);
+  const index = await writeCampaignIndex(roots, packRoot, outDir, converted, shipped.joined);
   return { maps: shipped.maps.map(summarizeConversion), index };
 }

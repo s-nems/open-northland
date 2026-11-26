@@ -235,11 +235,11 @@ export async function runPipeline(args: Args): Promise<void> {
     ...campaignMaps.flatMap((campaign) => campaign.maps.map(summarizeConversion)),
   ];
   const shipped = await writeShippedMaps(args.out, baseMaps, campaignMaps, tables);
-  const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.parents);
+  const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined);
   console.log(
     `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
       `${converted.length - terrains.length} map(s) into ${join(args.out, CAMPAIGNS_DIR)}; ` +
-      `${shipped.maps.length} map(s) into ${join(args.out, MAPS_DIR)}, ${shipped.parents.size} joined as sub-maps`,
+      `${shipped.maps.length} map(s) into ${join(args.out, MAPS_DIR)}, ${shipped.joined.size} joined as sub-maps`,
   );
 
   const music = await renderMusicStage(roots, args.out);
@@ -257,7 +257,7 @@ export async function runPipeline(args: Args): Promise<void> {
   );
 
   if (args.scriptReport !== undefined) {
-    const reports = scriptLiftReports(converted);
+    const reports = scriptLiftReports(converted, shipped.joined);
     await writeFileWithParents(args.scriptReport, `${JSON.stringify(reports)}\n`);
     console.log(`[pipeline] script lift report -> ${args.scriptReport}`);
   }

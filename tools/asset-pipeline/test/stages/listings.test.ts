@@ -105,12 +105,16 @@ describe('bobsIndexEntries', () => {
 });
 
 describe('scriptLiftReports', () => {
-  it('gives the import report of each script by map id, ids ascending', () => {
+  it('gives the import report of each script by the name its documents are served by, ascending', () => {
     const counted = { ...NO_REPORT, sourceUnits: 4, dropped: { unitOffMap: 1 } };
-    const reports = scriptLiftReports([converted('zamek', { scriptReport: counted }), converted('arena')]);
+    const reports = scriptLiftReports(
+      [converted('zamek', { scriptReport: counted }), converted('arena'), converted('loch')],
+      new Map([['loch', { mapId: 'zamek', subMap: 's1' as const }]]),
+    );
     expect(Object.entries(reports)).toEqual([
       ['arena', NO_REPORT],
       ['zamek', counted],
+      ['zamek.sub-s1', NO_REPORT],
     ]);
   });
 });

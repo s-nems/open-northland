@@ -112,12 +112,12 @@ function storedFiles(map: ConvertedMap) {
 
 describe('joinSubMaps', () => {
   it("joins the one map a start's pair names into the map that starts it", async () => {
-    const { maps, parents } = await joined({
+    const { maps, joined: places } = await joined({
       valley: starting('Dolina', CAVE_PAIR),
       cave: reachedBy('Jaskinia', CAVE_PAIR),
     });
     expect(maps.map((map) => map.id)).toEqual(['valley']);
-    expect(parents).toEqual(new Map([['cave', 'valley']]));
+    expect(places).toEqual(new Map([['cave', { mapId: 'valley', subMap: 's1' }]]));
     const [valley] = maps;
     if (valley === undefined) throw new Error('no joined map');
     expect(valley.documents.meta.subMaps).toEqual([
