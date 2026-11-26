@@ -408,10 +408,22 @@ describe('the Terrain stage', () => {
     atNode('pointermove', 14, 5);
     atNode('pointerup', 14, 5);
     expect(model.main.script.start.weather[0]?.max).toEqual({ hx: 14, hy: 8 });
+    // A drag from inside an area makes another over it; a click on one selects it.
+    atNode('pointerdown', 5, 5);
+    atNode('pointermove', 7, 9);
+    atNode('pointerup', 7, 9);
+    expect(model.main.script.start.weather[1]).toMatchObject({
+      min: { hx: 5, hy: 5 },
+      max: { hx: 7, hy: 9 },
+    });
+    atNode('pointerdown', 12, 4);
+    atNode('pointerup', 12, 4);
+    const rows = [...view.element.querySelectorAll<HTMLElement>('.editor-weather__area')];
+    expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
     view.element.querySelector<HTMLElement>('.editor-weather [data-remove]')?.click();
-    expect(model.main.script.start.weather).toEqual([]);
+    expect(model.main.script.start.weather).toHaveLength(1);
     expect(stepName()).toBe('usunięcie obszaru pogody');
     history.undo();
-    expect(model.main.script.start.weather).toHaveLength(1);
+    expect(model.main.script.start.weather).toHaveLength(2);
   });
 });

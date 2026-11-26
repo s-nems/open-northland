@@ -97,8 +97,9 @@ export interface WeatherInput {
 }
 
 /**
- * The left button on the map as „Obszar pogody” (UI.md "Teren"): a drag from free ground makes an
- * area, a press on an area selects it, and a drag from an edge of the selected one moves that edge.
+ * The left button on the map as „Obszar pogody” (UI.md "Teren"): a drag makes an area, over the
+ * others too since areas may overlap, a click on an area selects it, and a drag from an edge of the
+ * selected one moves that edge.
  * The release ends a drag, and so does a release the canvas never hears of; Esc and the right button
  * take it back, and with no drag let the selection go. The camera keeps the wheel, the middle button
  * and a Space grab.
@@ -112,6 +113,8 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
     readonly from: Tile;
     /** The selected area whose side moves, or null for a new area. */
     readonly edge: { readonly index: number; readonly side: RectSide; readonly rect: NodeRect } | null;
+    /** The area a click there selects, null on free ground. */
+    readonly hit: number | null;
     rect: NodeRect;
     moved: boolean;
   } | null = null;
@@ -126,9 +129,9 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
       if (ending.moved) deps.made(ending.rect, ending.edge.index);
       return;
     }
-    // A click on free ground lets the selection go.
+    // A click selects the area under it, and on free ground lets the selection go.
     if (ending.moved) deps.made(ending.rect, null);
-    else deps.select(null);
+    else deps.select(ending.hit);
   };
   const edgeUnder = (at: Tile) => {
     const index = deps.selected();
@@ -145,17 +148,11 @@ export function createWeatherInput(deps: WeatherInputDeps): WeatherInput {
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
       const edge = edgeUnder(at);
-      if (edge === null) {
-        const hit = rectAt(deps.areas(), at);
-        if (hit !== null) {
-          deps.select(hit);
-          return;
-        }
-      }
       drag = {
         pointer: event.pointerId,
         from: at,
         edge,
+        hit: edge === null ? rectAt(deps.areas(), at) : null,
         rect: edge?.rect ?? rectBetween(at, at),
         moved: false,
       };
