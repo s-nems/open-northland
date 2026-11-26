@@ -141,6 +141,8 @@ export interface Player {
   /** The close the relay ended its socket with, null while open. */
   readonly closed: () => readonly [number, string] | null;
   readonly errors: Error[];
+  /** The map copies the player uploaded. */
+  readonly uploads: () => number;
   leave(): void;
 }
 
@@ -182,10 +184,14 @@ export async function player(
   let verifiedAt: number | null = null;
   let roomId: string | null = null;
   const errors: Error[] = [];
+  let uploads = 0;
   const transfer = createRoomMapTransfer({
     client: {
       nick,
-      sendBlob: (upload) => send({ kind: 'blob', ...upload }),
+      sendBlob: (upload) => {
+        uploads++;
+        send({ kind: 'blob', ...upload });
+      },
       requestMap: () => {
         askedAt ??= performance.now();
         send({ kind: 'requestMap' });
@@ -225,6 +231,7 @@ export async function player(
     verifiedAt: () => verifiedAt,
     closed: () => closed,
     errors,
+    uploads: () => uploads,
     roomId: () => roomId,
     leave: () => {
       transfer.dispose();
@@ -240,5 +247,42 @@ export async function until(test: () => boolean, timeoutMs: number): Promise<voi
   while (!test()) {
     if (performance.now() - start > timeoutMs) throw new Error('timed out');
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
+/** A member on `port` that joins room `roomId`, asks for the map and leaves before a copy can land,
+ *  `times` over, `pauseMs` apart: each time a new member to the relay. It stops once the room refuses
+ *  it, as a room its creator left does. */
+export async function joinAskLeave(
+  port: number,
+  roomId: string,
+  times: number,
+  pauseMs: number,
+): Promise<void> {
+  const ASK_TO_LEAVE_MS = 100;
+  for (let at = 0; at < times; at++) {
+    const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+    socket.on('error', () => undefined);
+    await once(socket, 'open');
+    const send = (message: unknown) => socket.send(JSON.stringify(message));
+    const joined = new Promise<boolean>((resolve) => {
+      socket.on('message', (data) => {
+        const message = JSON.parse(String(data)) as ServerMessage;
+        if (message.kind === 'room') resolve(true);
+        else if (message.kind === 'rejected' && message.of === 'joinRoom') resolve(false);
+      });
+      socket.on('close', () => resolve(false));
+    });
+    send({ kind: 'hello', protocol: PROTOCOL_VERSION, token: `token-looper-${at}-0123456789`, nick: 'Lech' });
+    send({ kind: 'joinRoom', roomId });
+    const inRoom = await joined;
+    if (inRoom) {
+      send({ kind: 'requestMap' });
+      await new Promise((resolve) => setTimeout(resolve, ASK_TO_LEAVE_MS));
+      send({ kind: 'leaveRoom' });
+    }
+    socket.close();
+    if (!inRoom) return;
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
   }
 }

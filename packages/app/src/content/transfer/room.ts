@@ -117,6 +117,9 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   /** What the creator uploaded in this room: the map's fingerprint, and whether nothing was left out.
    *  It outlives a load, so „Sprawdź pliki ponownie” sends no second copy the relay already keeps. */
   let sent: { readonly roomId: string; readonly fingerprint: string; readonly whole: boolean } | null = null;
+  /** The relay refused a copy for a member who had left: from then on the creator deposits, which the
+   *  relay cannot refuse, so a member who joins, asks and leaves again costs it no further upload. */
+  let depositOnly = false;
   /** Whether the room's map is in the page's own maps index. */
   let shipped = false;
   let disposed = false;
@@ -185,7 +188,8 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
    * deposit, addressed to the creator itself, once the lobby settles on it; a map every page or the
    * catalogue server serves goes to the first member who asks. However many ask while it uploads,
    * nothing more is sent, so the creator never has more than one map in flight; a copy the relay
-   * already keeps from this room is not sent again.
+   * already keeps from this room is not sent again, and one refused for a member who had left goes
+   * again at once as a deposit, so a room costs at most two uploads.
    */
   function upload() {
     if (
@@ -211,9 +215,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     const roomId = room.id;
     const fingerprint = documents.fingerprint;
     if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.whole) return;
-    const to = room.members.some((member) => member.nick === asker && member.connected)
-      ? (asker ?? options.client.nick)
-      : options.client.nick;
+    const to =
+      !depositOnly && room.members.some((member) => member.nick === asker && member.connected)
+        ? (asker ?? options.client.nick)
+        : options.client.nick;
     const encoded = documents;
     const active = generation;
     const current = () => !disposed && generation === active;
@@ -362,6 +367,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         // of a member who left, so what was sent is forgotten.
         stopAsking();
         sent = null;
+        depositOnly = false;
         generation++;
         abort?.abort();
         documents = null;
@@ -401,10 +407,12 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         if (message.kind === 'rejected') {
           if (message.of === 'requestMap') refusedAsk(message.reason.code);
           // The member the creator's copy was addressed to left before it arrived: the relay kept
-          // nothing, so the next ask uploads again.
+          // nothing, so the copy goes up again at once, as a deposit.
           if (message.of === 'blob' && message.reason.code === 'noRecipient') {
             uploaded = false;
             sent = null;
+            depositOnly = true;
+            upload();
           }
           return;
         }

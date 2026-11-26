@@ -331,7 +331,7 @@ it('asks again after the cooldown when an ask was refused as too soon, and not a
   }
 });
 
-it('sends no second copy for „Sprawdź pliki ponownie”, but again once its copy found no one', async () => {
+it('sends no second copy for „Sprawdź pliki ponownie”, and deposits at once a copy that found no one', async () => {
   const s = setup(true, 'Host');
   s.transfer.observe(room());
   await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
@@ -342,9 +342,13 @@ it('sends no second copy for „Sprawdź pliki ponownie”, but again once its c
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(s.client.sendBlob).toHaveBeenCalledOnce();
+  // A copy refused for a member who had left goes up again at once, as a deposit, and no more after.
   s.transfer.observeBlob({ kind: 'rejected', of: 'blob', reason: { code: 'noRecipient', nick: 'Guest' } });
-  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(2));
+  expect(s.client.sendBlob).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'Host' }));
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(s.client.sendBlob).toHaveBeenCalledTimes(2);
   s.transfer.dispose();
 });
 
