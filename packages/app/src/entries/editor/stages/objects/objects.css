@@ -250,12 +250,19 @@
   color: var(--ink);
   font-weight: 700;
 }
+/* How many chest contents the search leaves, on a line of its own. */
+.on-hud .editor-objects__chest-count {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
 /* The parts laid out as flex or grid still leave when hidden. */
 .on-hud
   :is(
     .editor-objects__field,
     .editor-objects__tiles,
     .editor-objects__chest-search,
+    .editor-objects__chest-count,
     .editor-objects__list
   )[hidden] {
   display: none;
