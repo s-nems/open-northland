@@ -90,7 +90,6 @@ export interface EditorShellDeps {
   readonly onLeave: () => void;
 }
 
-/** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
 /** The editor world and its facts of every node, which the hex layers and the hex line read. */
 export interface ShellWorld {
   readonly snapshot: WorldSnapshot;
@@ -98,6 +97,7 @@ export interface ShellWorld {
   readonly hexNames: HexNames;
 }
 
+/** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
 export interface EditorShell {
   showPosition(position: CursorPosition): void;
   /** The ground's lanes changed and are drawn: the layers over the ground follow. */
