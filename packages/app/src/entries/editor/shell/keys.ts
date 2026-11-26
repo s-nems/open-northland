@@ -103,7 +103,8 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   if (key === null) return;
   const open = actions.openPopover();
   if (key === 'escape') {
-    (open ?? actions.armed())?.close();
+    // A control that answered Esc itself, as a search field emptying its text, keeps it.
+    if (!event.defaultPrevented) (open ?? actions.armed())?.close();
     return;
   }
   event.preventDefault();

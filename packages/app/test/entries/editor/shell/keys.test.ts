@@ -138,8 +138,9 @@ describe('handleShellKey', () => {
       flatView: () => done.push('flat'),
       mapPane: () => done.push('pane'),
     };
-    const press = (init: KeyboardEventInit): boolean => {
+    const press = (init: KeyboardEventInit, answered = false): boolean => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      if (answered) event.preventDefault();
       handleShellKey(event, actions, TYPING);
       return event.defaultPrevented;
     };
@@ -172,6 +173,14 @@ describe('handleShellKey', () => {
     const armed = shell(false, true);
     armed.press({ key: 'Escape', code: 'Escape' });
     expect(armed.done).toEqual(['disarm']);
+  });
+
+  it('leaves an Esc a control answered itself, as a search field emptying its text, to it', () => {
+    const { done, press } = shell(false, true);
+    press({ key: 'Escape', code: 'Escape' }, true);
+    expect(done).toEqual([]);
+    press({ key: 'Escape', code: 'Escape' });
+    expect(done).toEqual(['disarm']);
   });
 
   it('undoes and redoes through a continuous pick, which goes on', () => {
