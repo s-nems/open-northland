@@ -730,7 +730,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         brushOutline.setScale(scale);
         weatherOutline.frame(shown, scale);
       }
-      roadMarks.frame(camera.uncoveredView(), camera.camera().scale ?? 1);
+      roadMarks.frame(camera.uncoveredView());
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
         shownRedo = history.nextRedo;
