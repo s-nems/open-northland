@@ -91,7 +91,7 @@ function tintEffectText(words: TintWords, { light, hue }: TintEffect): string {
 /**
  * The entries the palette offers (UI.md "Teren", „Barwa”): one per colour of entries 1 to 255 other
  * than the neutral colour of entry 0, each the lowest entry of its colour, by their group and, in a
- * group, from dark to bright and round the hues.
+ * group, from the mildest to the strongest and round the hues.
  */
 function tintSwatches(
   palette: readonly number[],
@@ -108,7 +108,7 @@ function tintSwatches(
   return swatches.sort(
     (a, b) =>
       TINT_GROUPS.indexOf(a.effect.group) - TINT_GROUPS.indexOf(b.effect.group) ||
-      a.effect.mean - b.effect.mean ||
+      Math.abs(a.effect.mean) - Math.abs(b.effect.mean) ||
       a.effect.angle - b.effect.angle,
   );
 }
@@ -162,16 +162,16 @@ export function createTintPalette(
   const recentRow = element('div', 'editor-palette__recent-row');
   const recentEmpty = element('p', 'editor-note');
   write(recentEmpty, own.recentEmpty);
-  recentLine.append(recentLabel, recentRow, recentEmpty);
   const none = button('on-button editor-tints__none');
   write(none, own.none);
   setTip(none, own.noneTip);
   none.addEventListener('click', () => pick(NO_TINT));
+  recentLine.append(recentLabel, recentRow, recentEmpty, none);
   const list = element('div', 'editor-tints__groups');
   list.setAttribute('role', 'toolbar');
   list.setAttribute('aria-label', own.palette);
   const note = element('p', 'editor-note editor-tints__note');
-  root.append(recentLine, none, list, note);
+  root.append(recentLine, list, note);
 
   let colours: readonly number[] = [];
   let offered: readonly { readonly entry: number; readonly effect: TintEffect }[] = [];

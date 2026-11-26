@@ -258,8 +258,8 @@
 /* The groups of swatches take the panel's free height, at least as much as the ground palette, and
    scroll under „Ostatnie” and „Bez barwy”, so the brush stays in sight. */
 .on-hud .editor-tints {
-  flex: 1 1 280px;
-  min-height: 280px;
+  flex: 1 1 300px;
+  min-height: 300px;
 }
 .on-hud .editor-tints__groups {
   flex: 1;
@@ -284,7 +284,8 @@
   height: 24px;
 }
 .on-hud .editor-tints__none {
-  align-self: start;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 /* ---------- „Obszar pogody” ---------- */
