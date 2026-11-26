@@ -3,6 +3,7 @@ import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { seatText } from '../names.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
 import { rulesNaming, type ThingLine } from '../things/lines.js';
@@ -46,7 +47,6 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   root.tabIndex = -1;
   let shown: Signal | null = null;
   const head = createThingHead({
-    label: own.signalName,
     deleteLabel: words.things.delete,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
@@ -75,26 +75,19 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   const noWaits = element('p', 'editor-note');
   write(noWaits, own.noWaits);
   const later = element('p', 'editor-note editor-addon__hint');
-  write(later, own.waitsLater);
+  write(later, words.things.computerLater);
   waits.append(waitsHeading, waitList, noWaits, later);
   const unsent = lackLine(own.unsent, own.addSendingRule, () => {
     if (shown !== null) deps.addSending(shown);
   });
   root.append(head.element, lead, uses.element, unsent.element, waits);
 
-  /** A seat as a sentence names it, or as one the map lacks. */
-  const seatText = (seat: number): string => {
-    const name = reading.names.seatName(seat);
-    return name === undefined
-      ? formatMessage(words.addons.form.missingSeat, { seat })
-      : formatMessage(values.seat, { number: seat, name });
-  };
-
   return {
     element: root,
     show(signal) {
       shown = signal;
       head.show({
+        field: own.signalName,
         label: signal.label,
         unnamed: words.slots.signalUnnamed,
         number: formatMessage(words.slots.slot, { slot: signal.slot }),
@@ -112,7 +105,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         waiting,
         (wait) => {
           const item = element('li', 'editor-thing__use');
-          const where = { seat: seatText(wait.seat), slot: signal.slot };
+          const where = { seat: seatText(reading.names, words, wait.seat), slot: signal.slot };
           const line = element('span', '');
           write(
             line,

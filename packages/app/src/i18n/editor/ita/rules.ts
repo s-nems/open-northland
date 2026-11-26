@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -164,6 +165,7 @@ export const rules = {
         seat: 'giocatore',
         point: 'punto',
         area: 'area',
+        square: 'quadrato',
         group: 'gruppo',
         tribute: 'tributo',
         signal: 'segnale',
@@ -1011,4 +1013,5 @@ export const rules = {
   slots,
   signals,
   things,
+  places,
 } as const satisfies EditorMessages['rules'];

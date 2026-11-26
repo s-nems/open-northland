@@ -45,7 +45,6 @@ export const signals = {
   raisedAtStart: 'nadany na starcie',
   notSent: 'żadna reguła nie nadaje go temu graczowi',
   noWaits: 'Plan żadnego komputera nie czeka na ten sygnał.',
-  waitsLater: 'Plan komputera zmienisz w etapie Gracze, który jeszcze powstaje.',
   opening: {
     title: 'Dodaj regułę otwierającą',
     openedTitle: 'Reguła otwierająca',

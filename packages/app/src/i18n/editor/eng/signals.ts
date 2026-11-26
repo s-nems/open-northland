@@ -45,7 +45,6 @@ export const signals = {
   raisedAtStart: 'sent at the start',
   notSent: 'no rule sends it to this player',
   noWaits: 'No computer’s plan waits for this signal.',
-  waitsLater: 'You change a computer’s plan in the Players stage, which is still being built.',
   opening: {
     title: 'Add an opening rule',
     openedTitle: 'Opening rule',

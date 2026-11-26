@@ -44,7 +44,6 @@ export const signals = {
   raisedAtStart: '開局時已發出',
   notSent: '沒有規則向這位玩家發出它',
   noWaits: '沒有電腦的計畫在等待這個訊號。',
-  waitsLater: '電腦的計畫在「玩家」階段中修改，該階段仍在製作中。',
   opening: {
     title: '新增開啟規則',
     openedTitle: '開啟規則',

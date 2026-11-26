@@ -3,7 +3,8 @@ import type { MetaDocument, RuleId, ScriptDocument, TextId } from '@open-northla
 import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
-import { bcp47Tag, messages } from '../../../../i18n/index.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../../../i18n/index.js';
 import { teamSwatch } from '../../../../view/accessibility/team-colour.js';
 import { seatInk } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
@@ -105,4 +106,12 @@ export function mapNames(
     },
     text,
   };
+}
+
+/** A seat as running text names it, „1 (czerwony)”, or as one the map lacks: „4 (nie ma na mapie)”. */
+export function seatText(names: MapNames, words: EditorMessages['rules'], seat: number): string {
+  const name = names.seatName(seat);
+  return name === undefined
+    ? formatMessage(words.addons.form.missingSeat, { seat })
+    : formatMessage(words.vocabulary.values.seat, { number: seat, name });
 }

@@ -78,9 +78,9 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   readonly row: (thing: Thing) => ThingRowView;
   /** Why „Dodaj” of `kind` makes nothing now, or null. */
   readonly refusal: (script: ScriptDocument, kind: Kind) => string | null;
-  /** Make a thing of `kind`: `made` hears of it once it is in the script, and `note` says beside „Dodaj”
-   *  why none was made. */
-  readonly add: (kind: Kind, note: Note, made: (id: Thing['id']) => void) => void;
+  /** Make a thing of `kind`: `made` hears of it once it is in the script, `note` says beside „Dodaj” why
+   *  none was made, and `back` gives „Dodaj” the keyboard again. */
+  readonly add: (kind: Kind, note: Note, made: (id: Thing['id']) => void, back: () => void) => void;
   readonly detail: ThingDetail<Thing>;
   /** What a step from `before` to `now` changed among the tab's things; null for nothing. */
   readonly changed: (before: ScriptDocument, now: ScriptDocument) => ThingChange<Thing> | null;
@@ -91,6 +91,8 @@ export interface ThingTabSpec<Kind extends string, Thing extends ListedThing> {
   readonly shown?: (thing: Thing | null, anew: boolean) => void;
   /** `thing` goes: what the form held for it goes too. */
   readonly forget?: (thing: Thing) => void;
+  /** A dialog the tab's own picks opened, while one is open. */
+  readonly dialog?: () => { close(): void } | null;
 }
 
 /** What a tab's forms ask of the tab. */
@@ -197,12 +199,17 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       draw();
     },
     add: (kind, note) =>
-      spec.add(kind, note, (id) => {
-        chosen = id;
-        draw();
-        const made = thingOf(id);
-        if (made !== undefined) spec.detail.focusName(made);
-      }),
+      spec.add(
+        kind,
+        note,
+        (id) => {
+          chosen = id;
+          draw();
+          const made = thingOf(id);
+          if (made !== undefined) spec.detail.focusName(made);
+        },
+        () => lists.focusAdd(kind),
+      ),
   });
 
   /** The row beside `id` in its list, else null, which leaves the first row of the tab chosen. */
@@ -325,7 +332,7 @@ export function createThingTab<Kind extends string, Thing extends ListedThing>(
       if (!spec.detail.focusRule(touched)) spec.detail.focusOpened(thing);
       return true;
     },
-    dialog: () => dialog,
+    dialog: () => dialog ?? spec.dialog?.() ?? null,
     dispose() {
       dialog?.close();
       lists.dispose();

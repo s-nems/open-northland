@@ -1,0 +1,77 @@
+import type { EditorMessages } from '../eng/index.js';
+
+const forms = (one: string, few: string, many: string) => ({ one, few, many });
+
+export const places = {
+  intro: {
+    title: 'Miejsca',
+    text: 'Punkt, obszar i kwadrat to nazwane miejsca mapy, które wskazują reguły. Wybierz jedno z listy albo dodaj nowe: wskażesz je na mapie i nazwiesz.',
+  },
+  sections: {
+    point: { title: 'Punkty', label: 'Punkty mapy', none: 'Mapa nie ma jeszcze punktów.' },
+    area: { title: 'Obszary', label: 'Obszary mapy', none: 'Mapa nie ma jeszcze obszarów.' },
+    square: { title: 'Kwadraty', label: 'Kwadraty mapy', none: 'Mapa nie ma jeszcze kwadratów.' },
+  },
+  addTips: {
+    point: 'Kliknij na mapie miejsce punktu, potem go nazwiesz.',
+    area: 'Kliknij na mapie środek obszaru i przeciągnij, żeby ustawić zasięg, potem go nazwiesz.',
+    square: 'Kliknij na mapie środek kwadratu i przeciągnij, żeby ustawić pół boku, potem go nazwiesz.',
+  },
+  unnamed: { point: 'Punkt bez nazwy', area: 'Obszar bez nazwy', square: 'Kwadrat bez nazwy' },
+  names: { point: 'Nazwa punktu', area: 'Nazwa obszaru', square: 'Nazwa kwadratu' },
+  where: {
+    point: 'x {x}, y {y}',
+    area: 'x {x}, y {y}, zasięg {range}',
+    square: 'x {x}, y {y}, pół boku {half}',
+  },
+  offMap: '{where}, poza mapą',
+  about: 'Nazwę widzi tylko autor: tak to miejsce nazywają zdania reguł.',
+  leads: {
+    point:
+      'Punkt to jeden węzeł mapy. Reguła stawia w nim ludzi, budynki albo skrzynie, wysyła tam ludzi albo przesuwa tam widok gracza.',
+    area: 'Obszar to środek i zasięg: każdy hex nie dalej od środka niż zasięg, razem z brzegiem. Reguła sprawdza, kto w nim stoi, albo go odkrywa.',
+    square:
+      'Kwadrat to środek i pół boku: tyle węzłów od środka w każdą stronę. Reguła zmienia w nim pogodę.',
+  },
+  offMapWarning:
+    'To miejsce leży poza mapą, więc reguły nic w nim nie znajdą. Wpisz położenie albo wskaż je na mapie od nowa.',
+  sizes: { area: 'Zasięg', square: 'Pół boku' },
+  repick: 'Wskaż na mapie od nowa',
+  repickBanners: {
+    point: 'Wskaż na mapie nowe miejsce punktu {name}',
+    area: 'Wskaż na mapie nowy środek obszaru {name}',
+    square: 'Wskaż na mapie nowy środek kwadratu {name}',
+  },
+  repickTips: {
+    point: 'Kliknij nowe miejsce. Reguły, które używają tego punktu, pójdą za nim.',
+    area: 'Kliknij nowy środek albo przeciągnij od niego, żeby ustawić też zasięg. Reguły, które używają tego obszaru, pójdą za nim.',
+    square:
+      'Kliknij nowy środek albo przeciągnij od niego, żeby ustawić też pół boku. Reguły, które używają tego kwadratu, pójdą za nim.',
+  },
+  usedBy: 'Używają go reguły',
+  unused: {
+    point: 'Żadna reguła nie używa tego punktu.',
+    area: 'Żadna reguła nie używa tego obszaru.',
+    square: 'Żadna reguła nie używa tego kwadratu.',
+  },
+  computer: 'Używa go też plan komputera: {seats}.',
+  deleting: {
+    titles: {
+      point: 'Usunąć punkt {name}?',
+      area: 'Usunąć obszar {name}?',
+      square: 'Usunąć kwadrat {name}?',
+    },
+    confirms: { point: 'Usuń punkt', area: 'Usuń obszar', square: 'Usuń kwadrat' },
+    deleted: {
+      point: 'Usunięto punkt {name}.',
+      area: 'Usunięto obszar {name}.',
+      square: 'Usunięto kwadrat {name}.',
+    },
+    lines: forms(
+      'Używa go {count} linia reguł.',
+      'Używają go {count} linie reguł.',
+      'Używa go {count} linii reguł.',
+    ),
+    computer: 'Plan komputera ({seats}) straci to miejsce: jego pole zostanie puste.',
+  },
+} as const satisfies EditorMessages['rules']['places'];

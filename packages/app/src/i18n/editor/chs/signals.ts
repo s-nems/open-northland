@@ -44,7 +44,6 @@ export const signals = {
   raisedAtStart: '开局时已发出',
   notSent: '没有规则向这位玩家发出它',
   noWaits: '没有电脑的计划在等待这个信号。',
-  waitsLater: '电脑的计划在“玩家”阶段中修改，该阶段仍在制作中。',
   opening: {
     title: '添加开启规则',
     openedTitle: '开启规则',

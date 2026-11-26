@@ -48,7 +48,6 @@ export const signals = {
   raisedAtStart: 'zu Beginn gesendet',
   notSent: 'keine Regel sendet es an diesen Spieler',
   noWaits: 'Kein Computerplan wartet auf dieses Signal.',
-  waitsLater: 'Den Plan eines Computers änderst du in der Stufe Spieler, die noch im Bau ist.',
   opening: {
     title: 'Eröffnungsregel hinzufügen',
     openedTitle: 'Eröffnungsregel',

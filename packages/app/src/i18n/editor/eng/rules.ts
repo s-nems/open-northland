@@ -1,6 +1,7 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { RuleStep, RuleVocabulary, Shortcut, SlotName } from '@open-northland/editor/rules';
 import { addons } from './addons.js';
+import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -162,6 +163,7 @@ export const rules = {
         seat: 'player',
         point: 'point',
         area: 'area',
+        square: 'square',
         group: 'group',
         tribute: 'tribute',
         signal: 'signal',
@@ -992,4 +994,5 @@ export const rules = {
   slots,
   signals,
   things,
+  places,
 } as const;

@@ -6,8 +6,6 @@ import { createNote } from '../addons/fields.js';
 
 /** What the head of a thing's form names and does. */
 export interface ThingHeadDeps {
-  /** The name field's own name: „Nazwa trybutu”. */
-  readonly label: string;
   readonly deleteLabel: string;
   /** What the note under the field says of an emptied name and of a name another one has. */
   readonly empty: string;
@@ -19,9 +17,11 @@ export interface ThingHeadDeps {
   readonly home: () => HTMLElement;
 }
 
-/** What the head shows of a thing: its name, what the field shows while it has none („Trybut bez
- *  nazwy”), the number the game knows it by beside the name, if any, and the line under the head. */
+/** What the head shows of a thing: the name field's own name („Nazwa trybutu”), the thing's name, what
+ *  the field shows while it has none („Trybut bez nazwy”), the number the game knows it by beside the
+ *  name, if any, and the line under the head. */
 export interface HeadView {
+  readonly field: string;
   readonly label: string | undefined;
   readonly unnamed: string;
   readonly number: string | null;
@@ -47,7 +47,6 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
   const name = quietTextField(element('input', 'editor-rule__name editor-thing__name'));
   name.type = 'text';
   name.maxLength = MAX_LABEL_CHARS;
-  name.setAttribute('aria-label', deps.label);
   const number = element('span', 'editor-thing__slot');
   const remove = button('on-button');
   write(remove, deps.deleteLabel);
@@ -91,6 +90,7 @@ export function createThingHead(deps: ThingHeadDeps): ThingHead {
       held = view.label ?? '';
       if (!typing) setValue(name, held);
       name.placeholder = view.unnamed;
+      name.setAttribute('aria-label', view.field);
       write(number, view.number ?? '');
       setHidden(number, view.number === null);
       write(about, view.about);

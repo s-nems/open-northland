@@ -1,5 +1,6 @@
 import type { EditorMessages } from '../eng/index.js';
 import { addons } from './addons.js';
+import { places } from './places.js';
 import { signals } from './signals.js';
 import { slots } from './slots.js';
 import { things } from './things.js';
@@ -150,7 +151,15 @@ export const rules = {
       usesNone: '这张地图上没有这样的对象。',
       chosen: '{kind}：{name}',
       remove: '取下',
-      kinds: { seat: '玩家', point: '点', area: '区域', group: '群组', tribute: '贡品', signal: '信号' },
+      kinds: {
+        seat: '玩家',
+        point: '点',
+        area: '区域',
+        square: '方形区域',
+        group: '群组',
+        tribute: '贡品',
+        signal: '信号',
+      },
     },
     bulk: {
       picked: '已选择 {count} 条',
@@ -869,4 +878,5 @@ export const rules = {
   slots,
   signals,
   things,
+  places,
 } as const satisfies EditorMessages['rules'];

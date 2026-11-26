@@ -5,9 +5,9 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { MapNames } from './names.js';
 
-/** The kinds of thing whose users the list shows: „Które używają” offers the first four (UI.md "Rule
- *  list"), a tribute's or a signal's „Pokaż te reguły na liście” the other two. */
-export type UseKind = 'seat' | 'point' | 'area' | 'group' | 'tribute' | 'signal';
+/** The kinds of thing whose users the list shows: „Które używają” offers seats, points, areas and
+ *  groups (UI.md "Rule list"), a thing's „Pokaż te reguły na liście” any of them. */
+export type UseKind = 'seat' | 'point' | 'area' | 'square' | 'group' | 'tribute' | 'signal';
 
 /** A thing whose users the list can show, as the author finds it by name. */
 export interface UseCandidate {

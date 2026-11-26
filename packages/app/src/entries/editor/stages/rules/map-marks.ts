@@ -6,7 +6,7 @@ import {
   type ScriptDocument,
   type Unit,
 } from '@open-northland/data/map-format';
-import type { ScriptIndex } from '@open-northland/editor/rules';
+import { groupMembers, placeSize, type ScriptIndex } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { type MapMarks, type MemberMark, NO_MARKS, type PlaceMark } from '../../marks/layer.js';
@@ -99,9 +99,16 @@ const ROUND_KINDS: ReadonlySet<string> = new Set(['person', 'animal']);
 
 /** A place as its mark shows it: its size, and its name or, without one, where it lies. */
 function placeMark(place: Place, label: string, lit: boolean): PlaceMark {
-  const size = place.kind === 'area' ? place.range : place.kind === 'square' ? place.half : 0;
-  return { kind: place.kind, hx: place.hx, hy: place.hy, size, label, lit };
+  return { kind: place.kind, hx: place.hx, hy: place.hy, size: placeSize(place), label, lit };
 }
+
+/** What the map shows in place of the open rule's places while another tab is open: the points of the
+ *  add-on form shown, the place or the group chosen, or nothing. */
+export type TabMarks =
+  | { readonly kind: 'points'; readonly points: readonly FormPoint[] }
+  | { readonly kind: 'place'; readonly place: Place }
+  | { readonly kind: 'group'; readonly group: Group }
+  | { readonly kind: 'none' };
 
 export interface RuleMarksDeps {
   readonly map: RulesMap;
@@ -121,23 +128,18 @@ export interface RuleMarks {
   preview(mark: PlaceMark | null): void;
   /** Light group `id`'s members while they are picked; null for none. */
   lightGroup(id: string | null): void;
-  /** Show the points of the form that shows in place of the rule's, or with null the rule's again. */
-  showForm(points: readonly FormPoint[] | null): void;
+  /** Show `marks` in place of the rule's, or with null the rule's again. */
+  showTab(marks: TabMarks | null): void;
 }
 
 /** The placed units of each group, read again only when the units change. */
 function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<string, readonly Unit[]> {
   let held: ScriptDocument['units'] | undefined;
-  let byGroup = new Map<string, Unit[]>();
+  let byGroup: ReadonlyMap<string, readonly Unit[]> = new Map();
   return (units) => {
-    if (units === held) return byGroup;
-    held = units;
-    byGroup = new Map();
-    for (const unit of units) {
-      if (!('group' in unit) || unit.group === undefined) continue;
-      const members = byGroup.get(unit.group) ?? [];
-      members.push(unit);
-      byGroup.set(unit.group, members);
+    if (units !== held) {
+      held = units;
+      byGroup = groupMembers(units);
     }
     return byGroup;
   };
@@ -152,13 +154,14 @@ function membersByGroup(): (units: ScriptDocument['units']) => ReadonlyMap<strin
 export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
   let rule: RuleId | null = null;
   let lit: string | null = null;
-  let form: readonly PlaceMark[] | null = null;
+  let tab: TabMarks | null = null;
   let drawnFrom: readonly unknown[] = [];
   const membersOf = membersByGroup();
   const groupName = (group: Group): string =>
     group.label ?? formatMessage(deps.words.slots.groupNumber, { number: group.number });
 
-  const members = (groups: readonly Group[]): MemberMark[] => {
+  /** The placed members of `groups`, those of `litGroup` lit. */
+  const members = (groups: readonly Group[], litGroup: string | null): MemberMark[] => {
     const byGroup = membersOf(deps.script().units);
     return groups.flatMap((group) =>
       (byGroup.get(group.id) ?? []).map((unit, at) => ({
@@ -167,17 +170,60 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
         round: ROUND_KINDS.has(unit.kind),
         colour: deps.map.ownerColour(unit.seat === 'wild' ? NAMED_SEAT_PLAYER : unit.seat),
         label: at === 0 ? groupName(group) : null,
-        lit: group.id === lit,
+        lit: group.id === litGroup,
       })),
     );
   };
 
+  const placeLabel = (place: Place): string => place.label ?? deps.where(place);
+  /** The marks of `shown`, a tab's own. */
+  const tabMarks = (shown: TabMarks): MapMarks => {
+    switch (shown.kind) {
+      case 'points':
+        return shown.points.length === 0
+          ? NO_MARKS
+          : {
+              places: shown.points.map(({ label, point }) => ({
+                kind: 'point',
+                hx: point.x,
+                hy: point.y,
+                size: 0,
+                label,
+                lit: false,
+              })),
+              members: [],
+            };
+      case 'place':
+        return { places: [placeMark(shown.place, placeLabel(shown.place), true)], members: [] };
+      case 'group':
+        return { places: [], members: members([shown.group], shown.group.id) };
+      case 'none':
+        return NO_MARKS;
+    }
+  };
+
+  /** What a tab's marks are drawn from, the same while a tab shows the same thing anew. */
+  const tabSource = (shown: TabMarks | null): unknown => {
+    switch (shown?.kind) {
+      case undefined:
+        return null;
+      case 'points':
+        return shown.points;
+      case 'place':
+        return shown.place;
+      case 'group':
+        return shown.group;
+      case 'none':
+        return shown.kind;
+    }
+  };
+
   const draw = (): void => {
-    const from = [rule, deps.script(), lit, form];
+    const from = [rule, deps.script(), lit, tabSource(tab)];
     if (from.every((each, at) => each === drawnFrom[at])) return;
     drawnFrom = from;
-    if (form !== null) {
-      deps.map.show(form.length === 0 ? NO_MARKS : { places: form, members: [] });
+    if (tab !== null) {
+      deps.map.show(tabMarks(tab));
       return;
     }
     const places: PlaceMark[] = [];
@@ -185,13 +231,12 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
     const things =
       rule === null || deps.index.rule(rule) === undefined ? [] : usedThings(deps.index, deps.names, rule);
     for (const thing of things) {
-      if (thing.kind === 'place')
-        places.push(placeMark(thing.place, thing.place.label ?? deps.where(thing.place), false));
+      if (thing.kind === 'place') places.push(placeMark(thing.place, placeLabel(thing.place), false));
       else groups.push(thing.group);
     }
     const litGroup = lit === null ? undefined : deps.names.group(lit);
     if (litGroup !== undefined && !groups.includes(litGroup)) groups.push(litGroup);
-    const shown = groups.length === 0 ? [] : members(groups);
+    const shown = groups.length === 0 ? [] : members(groups, lit);
     deps.map.show(places.length === 0 && shown.length === 0 ? NO_MARKS : { places, members: shown });
   };
 
@@ -205,16 +250,8 @@ export function createRuleMarks(deps: RuleMarksDeps): RuleMarks {
       lit = id;
       draw();
     },
-    showForm(points) {
-      form =
-        points?.map(({ label, point }) => ({
-          kind: 'point',
-          hx: point.x,
-          hy: point.y,
-          size: 0,
-          label,
-          lit: false,
-        })) ?? null;
+    showTab(marks) {
+      tab = marks;
       draw();
     },
   };

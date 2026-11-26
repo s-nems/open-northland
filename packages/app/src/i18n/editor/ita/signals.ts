@@ -47,7 +47,6 @@ export const signals = {
   raisedAtStart: "inviato all'inizio",
   notSent: 'nessuna regola lo invia a questo giocatore',
   noWaits: 'Il piano di nessun computer aspetta questo segnale.',
-  waitsLater: 'Il piano del computer si modifica nella fase Giocatori, ancora in costruzione.',
   opening: {
     title: 'Aggiungi una regola di apertura',
     openedTitle: 'Regola di apertura',

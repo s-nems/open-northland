@@ -60,7 +60,6 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
   root.tabIndex = -1;
   let shown: Tribute | null = null;
   const head = createThingHead({
-    label: own.tributeName,
     deleteLabel: words.things.delete,
     empty: words.things.nameEmpty,
     taken: words.slots.taken,
@@ -110,6 +109,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     show(tribute) {
       shown = tribute;
       head.show({
+        field: own.tributeName,
         label: tribute.label,
         unnamed: words.slots.tributeUnnamed,
         number: formatMessage(words.slots.slot, { slot: tribute.slot }),

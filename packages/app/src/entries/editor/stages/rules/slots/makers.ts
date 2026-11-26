@@ -6,9 +6,7 @@ import {
   addSignal,
   addTribute,
   goalSentence,
-  joinGroup,
   labelTaken,
-  leaveGroup,
   type NewPlace,
   type NewThing,
   resultSentence,
@@ -164,7 +162,11 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           // A place made off the part of the map in view is brought into it.
           deps.map.reveal(spot.hx, spot.hy);
         };
-        const texts = { slot: target.noun, sentence: sentenceOf(editing), proposed };
+        const texts = {
+          purpose: formatMessage(slots.banners.place, { slot: target.noun }),
+          detail: formatMessage(slots.bannerTips[place], { sentence: sentenceOf(editing) }),
+          proposed,
+        };
         const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
         return [wide(slots.picks[place], () => editing.leaveFor(run), true)];
       }
@@ -182,24 +184,14 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           ),
         );
         if (held === undefined) return [newGroup, note(slots.groupHint)];
-        const label = formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(held) });
         const quoted = (other: Group): string =>
           formatMessage(words.rules.vocabulary.values.quoted, { text: groupName(other) });
-        // Each click is an edit the pick makes, which keeps the map armed.
         const members = () =>
-          pickMembers(pickDeps, held, label, () => scope.script, {
-            join(unit) {
-              const placed = scope.script.units.find((each) => each.id === unit);
-              const from = placed !== undefined && 'group' in placed ? placed.group : undefined;
-              deps.map.own(() => deps.commit(joinGroup(scope.script, unit, held.id)));
-              const left = from === undefined ? undefined : reading.names.group(from);
-              if (left !== undefined) deps.toast(formatMessage(slots.movedFrom, { group: quoted(left) }));
-            },
-            leave(unit) {
-              deps.map.own(() => deps.commit(leaveGroup(scope.script, unit)));
-              deps.toast(formatMessage(slots.removedFrom, { group: label }));
-            },
-            missed: () => deps.toast(slots.noMember),
+          pickMembers(pickDeps, held, {
+            script: () => scope.script,
+            commit: deps.commit,
+            toast: deps.toast,
+            quoted,
             ended: target.refocus,
           });
         return [wide(slots.pickMembers, () => editing.leaveFor(members)), newGroup, note(slots.groupHint)];

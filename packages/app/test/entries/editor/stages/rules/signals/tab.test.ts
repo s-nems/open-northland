@@ -61,18 +61,20 @@ async function openTab(script: ScriptDocument = tributes()) {
 }
 
 const rows = () =>
-  [...document.querySelectorAll('.editor-things__row')].map((row) =>
+  [...document.querySelectorAll('.editor-things:not([hidden]) .editor-things__row')].map((row) =>
     [...row.children].map((part) => part.textContent),
   );
 const row = (name: string) => {
-  const found = [...document.querySelectorAll<HTMLButtonElement>('.editor-things__row')].find(
-    (each) => each.querySelector('b')?.textContent === name,
-  );
+  const found = [
+    ...document.querySelectorAll<HTMLButtonElement>('.editor-things:not([hidden]) .editor-things__row'),
+  ].find((each) => each.querySelector('b')?.textContent === name);
   if (found === undefined) throw new Error(`no row ${name}`);
   return found;
 };
 const form = () => {
-  const found = document.querySelector<HTMLElement>('.editor-thing-detail > .editor-thing:not([hidden])');
+  const found = document.querySelector<HTMLElement>(
+    '.editor-thing-detail:not([hidden]) > .editor-thing:not([hidden])',
+  );
   if (found === null) throw new Error('no form shown');
   return found;
 };
@@ -347,7 +349,11 @@ describe('the Trybuty i sygnały tab', () => {
     expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
 
     showTab('Trybuty i sygnały');
-    const add = [...document.querySelectorAll<HTMLButtonElement>('.editor-things__head .on-button')].at(-1);
+    const add = [
+      ...document.querySelectorAll<HTMLButtonElement>(
+        '.editor-things:not([hidden]) .editor-things__head .on-button',
+      ),
+    ].at(-1);
     click(add as Element);
     expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
       'nada go skutek „nadaj sygnał”',

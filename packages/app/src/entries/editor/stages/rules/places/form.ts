@@ -1,0 +1,268 @@
+import type { Place, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import {
+  type Bounds,
+  type PlaceSpot,
+  placeSize,
+  RANGE_MAX,
+  type ScriptEdit,
+  type ScriptIndex,
+  setPlaceSpot,
+} from '@open-northland/editor/rules';
+import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../../../i18n/editor/index.js';
+import { formatMessage } from '../../../../../i18n/index.js';
+import type { NodeGrid } from '../../../layers/range.js';
+import { createNote, field, HOME_ATTRIBUTE, KEY_ATTRIBUTE, numberControl } from '../addons/fields.js';
+import { rangedLabel, typedTexts } from '../addons/parts.js';
+import type { GuardedMap, RuleMarks } from '../map-marks.js';
+import type { RuleReading } from '../reading.js';
+import { DRAGS, MIN_SIZE, previewOf } from '../slots/map-picks.js';
+import { createThingHead } from '../things/head.js';
+import {
+  computerSeats,
+  computerUsers,
+  type LineUse,
+  lineOf,
+  rulesNaming,
+  type ThingLine,
+} from '../things/lines.js';
+import type { ThingActions } from '../things/tab.js';
+import { createUsesView } from '../things/uses.js';
+
+/** The numbers of a place the form edits, each its field's key. */
+type Spot = 'hx' | 'hy' | 'size';
+const WHOLE = /^\s*\d+\s*$/;
+
+export interface PlaceFormDeps {
+  readonly words: EditorMessages['rules'];
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  readonly script: () => ScriptDocument;
+  /** The map's lattice, which bounds a position. */
+  readonly nodes: NodeGrid;
+  readonly actions: ThingActions;
+  readonly commit: (edit: ScriptEdit) => void;
+  readonly open: (line: ThingLine) => void;
+  readonly showAll: (place: Place) => void;
+  readonly map: GuardedMap;
+  readonly marks: RuleMarks;
+  /** A place as running text names it: „„Plaża””, or where it lies without a name. */
+  readonly name: (place: Place) => string;
+}
+
+export interface PlaceForm {
+  readonly element: HTMLElement;
+  show(place: Place): void;
+  focusName(): void;
+  /** After an undo or redo took `was` to `place`: the keyboard on its name, or on the number that
+   *  changed. */
+  focusChanged(was: Place | undefined, place: Place): void;
+  focusRule(rule: RuleId): boolean;
+}
+
+/** Whether a place lies on the map's lattice. */
+export function onMap(place: Place, nodes: NodeGrid): boolean {
+  return place.hx >= 0 && place.hy >= 0 && place.hx < nodes.width && place.hy < nodes.height;
+}
+
+/**
+ * A place's form (UI.md "Points, areas, groups, recipes"): its name, what a place of its kind is, x, y
+ * and the range or half side in hexes, drawn on the map while typed, „Wskaż na mapie od nowa”, where a
+ * click sets the centre and a drag the size, and the rules and computer plans that use it. Each number
+ * kept is one undo step, and the rules that name the place follow it.
+ */
+export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
+  const { words, reading, index, nodes } = deps;
+  const own = words.places;
+  const { form } = words.addons;
+  const root = element('article', 'editor-thing editor-place');
+  root.tabIndex = -1;
+  root.setAttribute(HOME_ATTRIBUTE, '');
+  let shown: Place | null = null;
+
+  const head = createThingHead({
+    deleteLabel: words.things.delete,
+    empty: words.things.nameEmpty,
+    taken: words.slots.taken,
+    rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
+    delete: () => {
+      if (shown !== null) deps.actions.delete(shown.id);
+    },
+    home: () => root,
+  });
+  const lead = element('p', 'editor-note editor-thing__lead');
+  const offMap = element('p', 'editor-thing__warning');
+  write(offMap, own.offMapWarning);
+
+  // ---------- where it lies and how far it reaches ----------
+  const bounds: Readonly<Record<Spot, Bounds>> = {
+    hx: { min: 0, max: nodes.width - 1 },
+    hy: { min: 0, max: nodes.height - 1 },
+    size: { min: MIN_SIZE, max: RANGE_MAX },
+  };
+  const numberOf = (place: Place, spot: Spot): number => (spot === 'size' ? placeSize(place) : place[spot]);
+  const writeSpot = (change: Partial<Record<Spot, number>>): void => {
+    if (shown === null) return;
+    deps.marks.preview(null);
+    const { hx, hy, size } = { hx: shown.hx, hy: shown.hy, size: placeSize(shown), ...change };
+    deps.commit(setPlaceSpot(deps.script(), shown.id, { hx, hy, size }));
+  };
+  const inputs = new Map<Spot, HTMLInputElement>();
+  const numbers = (spot: Spot, label: string) => {
+    const note = createNote(true);
+    const control = numberControl<Place>({
+      key: `place.${spot}`,
+      label,
+      read: (place) => numberOf(place, spot),
+      bounds: () => bounds[spot],
+      tip: form.bounds,
+      note,
+      texts: typedTexts(form, 'number'),
+      write: (value) => writeSpot({ [spot]: value }),
+    });
+    inputs.set(spot, control.input);
+    // What the author types is drawn at once; it becomes a step when kept.
+    control.input.addEventListener('input', preview);
+    const shownField = field(
+      rangedLabel(form, label, bounds[spot], false),
+      control.element,
+      form.units.hexes,
+      note,
+    );
+    return { control, element: shownField.element, label: shownField.label };
+  };
+  const x = numbers('hx', words.slots.fields.x);
+  const y = numbers('hy', words.slots.fields.y);
+  const size = numbers('size', own.sizes.area);
+  const grid = element('div', 'editor-addon__grid editor-place__numbers');
+  grid.append(x.element, y.element, size.element);
+  grid.addEventListener('focusout', (event) => {
+    if (!(event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)))
+      deps.marks.preview(null);
+  });
+  const hint = element('p', 'editor-note editor-addon__hint');
+  write(hint, words.slots.fields.hint);
+  const repick = button('on-button');
+  write(repick, own.repick);
+  repick.addEventListener('click', repickOnMap);
+
+  /** The place as the fields hold it now, a field that holds no number the place's own. */
+  function typed(place: Place): PlaceSpot {
+    const read = (spot: Spot): number => {
+      const text = inputs.get(spot)?.value ?? '';
+      const value = WHOLE.test(text) ? Number(text) : numberOf(place, spot);
+      return Math.min(bounds[spot].max, Math.max(bounds[spot].min, value));
+    };
+    return { hx: read('hx'), hy: read('hy'), size: read('size') };
+  }
+  function preview(): void {
+    if (shown === null) return;
+    const at = typed(shown);
+    deps.marks.preview(previewOf(shown.kind, { col: at.hx, row: at.hy }, at.size ?? 0, deps.name(shown)));
+  }
+
+  /** „Wskaż na mapie od nowa”: a click moves the place, a drag from its new centre sets its size too. */
+  function repickOnMap(): void {
+    const place = shown;
+    if (place === null) return;
+    const { kind } = place;
+    const sized = (dragged: number): number =>
+      dragged === 0 ? placeSize(place) : Math.max(MIN_SIZE, dragged);
+    deps.map.arm({
+      purpose: formatMessage(own.repickBanners[kind], { name: deps.name(place) }),
+      detail: own.repickTips[kind],
+      mouse: words.slots.mice[kind],
+      drag: DRAGS[kind],
+      dragging: (at, dragged) => deps.marks.preview(previewOf(kind, at, sized(dragged), deps.name(place))),
+      dropped: () => deps.marks.preview(null),
+      picked: (at, dragged) => {
+        deps.marks.preview(null);
+        deps.commit(setPlaceSpot(deps.script(), place.id, { hx: at.col, hy: at.row, size: sized(dragged) }));
+        repick.focus();
+      },
+      stays: false,
+      cancelled: () => {
+        deps.marks.preview(null);
+        repick.focus();
+      },
+    });
+  }
+
+  // ---------- who uses it ----------
+  const uses = createUsesView({
+    words,
+    heading: own.usedBy,
+    reading,
+    open: deps.open,
+    showAll: () => {
+      if (shown !== null) deps.showAll(shown);
+    },
+    home: () => root,
+  });
+  const computer = element('section', 'editor-thing__waits');
+  const computerLine = element('p', '');
+  const later = element('p', 'editor-note editor-addon__hint');
+  write(later, words.things.computerLater);
+  computer.append(computerLine, later);
+
+  root.append(head.element, lead, offMap, grid, hint, repick, uses.element, computer);
+
+  const focusSpot = (spot: Spot): void => {
+    const input = root.querySelector<HTMLInputElement>(`[${KEY_ATTRIBUTE}="place.${spot}"]`);
+    input?.focus();
+    input?.select();
+  };
+
+  return {
+    element: root,
+    show(place) {
+      const kind = place.kind;
+      shown = place;
+      head.show({
+        field: own.names[kind],
+        label: place.label,
+        unnamed: own.unnamed[kind],
+        number: null,
+        about: own.about,
+      });
+      write(lead, own.leads[kind]);
+      setHidden(offMap, onMap(place, nodes));
+      x.control.show(place, true);
+      y.control.show(place, true);
+      if (kind !== 'point') {
+        const label = own.sizes[kind];
+        size.control.show(place, true);
+        size.control.input.setAttribute('aria-label', label);
+        write(size.label, rangedLabel(form, label, bounds.size, false));
+      }
+      setHidden(size.element, kind === 'point');
+      const lines = index
+        .usesOf(place.id)
+        .filter((use): use is LineUse => use.where === 'line')
+        .map((use) => lineOf(use));
+      uses.show(
+        [
+          { title: words.things.roles.conditions, lines: lines.filter((line) => line.list === 'conditions') },
+          { title: words.things.roles.actions, lines: lines.filter((line) => line.list === 'actions') },
+        ],
+        rulesNaming(index, place.id),
+        own.unused[kind],
+      );
+      const seats = computerUsers(index, place.id);
+      write(
+        computerLine,
+        formatMessage(own.computer, {
+          seats: computerSeats(seats, reading.names, words),
+        }),
+      );
+      setHidden(computer, seats.length === 0);
+    },
+    focusName: () => head.focusName(),
+    focusChanged(was, place) {
+      if (was === undefined || was.label !== place.label) head.focusName();
+      else if (was.hx !== place.hx || was.hy !== place.hy) focusSpot('hx');
+      else focusSpot('size');
+    },
+    focusRule: (rule) => uses.focusRule(rule),
+  };
+}
