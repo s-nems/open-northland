@@ -1,23 +1,18 @@
-import {
-  type NodeBox,
-  TRIANGLE_A_NODES,
-  TRIANGLE_B_NODES,
-  TRIANGLE_NODE_SPAN,
-} from '../../ground-lattice.js';
+import { type NodeBox, TRIANGLE_A_NODES, TRIANGLE_B_NODES } from '../../ground-lattice.js';
 import { HALF_CELLS_PER_CELL } from '../../schema/maps/terrain/file.js';
 import { ROAD_RESISTANCE } from '../../schema/maps/terrain/layers.js';
 import { continentLabels, MIN_CONTINENT_NODES, NO_CONTINENT } from './continents.js';
-import { type GroundLanes, type GroundTable, groundLatticeOf, patternGrounds } from './ground.js';
+import {
+  type GroundLanes,
+  type GroundTable,
+  groundLatticeOf,
+  groundWindow,
+  patternGrounds,
+  TRIANGLE_REACH_NODES,
+} from './ground.js';
 
 /** The roughness of a node no continent holds: void, and land or water too small to be a continent. */
 const UNREACHED_ROUGHNESS = 0;
-
-/** A triangle touches the nodes up to this far from its cell's centre node. */
-const TRIANGLE_REACH_NODES = Math.max(
-  TRIANGLE_NODE_SPAN.west,
-  TRIANGLE_NODE_SPAN.east,
-  TRIANGLE_NODE_SPAN.south,
-);
 /**
  * The cells on each side of a node's cell that decide its roughness: whether a continent holds the
  * node shows within {@link MIN_CONTINENT_NODES} nodes of it, the kinds of those nodes and of the ones
@@ -98,35 +93,10 @@ export function roughnessLane(
  * nodes inside the box.
  */
 export function roughnessInBox(terrain: RoughnessSource, table: GroundTable, box: NodeBox): Uint8Array {
-  const { ground } = terrain;
-  const firstColumn = Math.max(0, Math.floor(box.minHx / HALF_CELLS_PER_CELL) - ROUGHNESS_REACH_CELLS);
-  // An even first row keeps every row's half-cell shift.
-  const firstRow = Math.max(0, Math.floor(box.minHy / HALF_CELLS_PER_CELL) - ROUGHNESS_REACH_CELLS) & ~1;
-  const endColumn = Math.min(
-    terrain.width,
-    Math.floor(box.maxHx / HALF_CELLS_PER_CELL) + ROUGHNESS_REACH_CELLS + 1,
-  );
-  const endRow = Math.min(
-    terrain.height,
-    Math.floor(box.maxHy / HALF_CELLS_PER_CELL) + ROUGHNESS_REACH_CELLS + 1,
-  );
-  const width = endColumn - firstColumn;
-  const height = endRow - firstRow;
-  const a = new Uint16Array(width * height);
-  const b = new Uint16Array(width * height);
-  for (let y = 0; y < height; y++) {
-    const from = (firstRow + y) * terrain.width + firstColumn;
-    for (let x = 0; x < width; x++) {
-      a[y * width + x] = ground.a[from + x] ?? 0;
-      b[y * width + x] = ground.b[from + x] ?? 0;
-    }
-  }
-  const around = { width, height, ground: { patterns: ground.patterns, a, b } };
+  const around = groundWindow(terrain, box, ROUGHNESS_REACH_CELLS);
+  const { width, height, local } = around;
   const nodeWidth = width * HALF_CELLS_PER_CELL;
   const mapNodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  /** The node `(hx, hy)` of the map among the nodes of the cells around the box. */
-  const local = (hx: number, hy: number): number =>
-    (hy - firstRow * HALF_CELLS_PER_CELL) * nodeWidth + (hx - firstColumn * HALF_CELLS_PER_CELL);
   const roads: number[] = [];
   for (let i = 0; i < terrain.roads.nodes.length; i++) {
     const node = terrain.roads.nodes[i] ?? 0;

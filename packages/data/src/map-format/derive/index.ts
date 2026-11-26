@@ -8,9 +8,11 @@ export {
 } from './derived-lanes.js';
 export {
   type GroundLanes,
+  type GroundSource,
   type GroundTable,
   groundLatticeOf,
   groundTable,
+  nodeKindsInBox,
   type TriangleGround,
 } from './ground.js';
 export { roughnessInBox } from './roughness.js';
