@@ -101,14 +101,8 @@ export const texts = {
     body: 'Testo',
     bodyPlaceholder: 'Cosa deve sapere il giocatore prima di iniziare.',
     picture: 'Immagine',
-    pictureSize: "La pagina ha un'immagine di {width} × {height} px.",
-    noPicture: 'Nessuna immagine.',
-    pictureLater:
-      "Sceglierai immagine e registrazioni quando sarà pronta la scheda File; allora le mostrerà anche l'anteprima.",
     voice: 'Registrazione del narratore',
-    voiceSet: 'registrata',
-    noVoice: 'nessuna registrazione',
-    voiceNote: 'Una registrazione è un di più: senza, il giocatore legge semplicemente il testo.',
+    voiceIn: 'Registrazione del narratore, {language}',
     uses: 'Regole che la mostrano',
     usesNone:
       "Nessuna regola mostra questa pagina, quindi il giocatore non la vedrà. Aggiungi a una regola l'effetto «mostra il briefing».",
@@ -248,6 +242,7 @@ export const texts = {
       batch: 'Aggiunti {added} file su {count}.',
       replaced: 'Sostituito: i punti di «{old}» ora usano «{name}».',
       previousUnused: "L'immagine della mappa precedente «{name}» resta nella scheda File come inutilizzata.",
+      previousPageUnused: 'Il file precedente «{name}» resta nella scheda File come inutilizzato.',
       removedUnused: counted('Rimosso {count} file inutilizzato.', 'Rimossi {count} file inutilizzati.'),
     },
     refusals: {
@@ -276,6 +271,7 @@ export const texts = {
     },
     slot: {
       none: 'nessuna immagine',
+      noRecording: 'nessuna registrazione',
       unavailable: 'nessuna anteprima',
       entry: '{name} · {size}',
       converting: 'Converto…',

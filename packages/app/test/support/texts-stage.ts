@@ -8,7 +8,7 @@ import {
   type RuleOpening,
   type TextsStage,
 } from '../../src/entries/editor/stages/texts/stage.js';
-import type { UploadConverter } from '../../src/entries/editor/uploads/convert.js';
+import type { UploadConverter, UploadOutcome } from '../../src/entries/editor/uploads/convert.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/editor/index.js';
 
 /** Design px the table's view is tall: every row of the fixture fits. */
@@ -53,6 +53,48 @@ export const NO_UPLOADS: UploadConverter = {
   convert: () => Promise.reject(new Error('no upload in this test')),
   dispose: () => {},
 };
+
+/** A converter that answers each upload by its file's name, as the test sets it in `answers`. */
+export function fakeUploads() {
+  const answers = new Map<string, Promise<UploadOutcome>>();
+  const converter: UploadConverter = {
+    convert: (file) => answers.get(file.name) ?? Promise.reject(new Error(`no answer for ${file.name}`)),
+    dispose: () => {},
+  };
+  return { answers, converter };
+}
+
+/** A converted picture of `width` by `height` px, scaled from `source`. */
+export const picture = (
+  width: number,
+  height: number,
+  source: { width: number; height: number },
+): UploadOutcome => ({
+  kind: 'converted',
+  upload: { kind: 'picture', png: new Uint8Array([width, height, 1]), width, height, source },
+});
+
+/** A converted recording of `bytes` bytes, whose bytes, and so its id, follow from the count. */
+export const recording = (bytes: number): UploadOutcome => ({
+  kind: 'converted',
+  upload: { kind: 'recording', ogg: new Uint8Array(bytes).fill(bytes % 251) },
+});
+
+/** An answer the test settles when it likes. */
+export function later() {
+  let settle = (_: UploadOutcome) => {};
+  const answer = new Promise<UploadOutcome>((resolve) => {
+    settle = resolve;
+  });
+  return { answer, settle };
+}
+
+/** Picks `file` in the hidden file input `input`. */
+export function choose(input: HTMLInputElement | null, file: File): void {
+  if (input === null) throw new Error('no file input');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new Event('change'));
+}
 
 /** The Texts stage in Polish over `documents`, by default the texts fixture, appended to the page,
  *  converting uploads with `uploads`. */

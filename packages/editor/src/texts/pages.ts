@@ -270,6 +270,14 @@ export function replaceConvertedPage(map: MapContent, subMap: SubMapId | null, i
   };
 }
 
+/** The picture an editor page shows and the recording it plays in each language, as the editor's one
+ *  layout reads them; none for a converted page. */
+export function pageFiles(page: Page): { readonly picture: AssetId | undefined; readonly voices: Voices } {
+  if (!('layout' in page)) return { picture: undefined, voices: {} };
+  const { picture, voices } = readLayout(page);
+  return { picture, voices };
+}
+
 /**
  * The map with editor page `id` of scope `subMap` showing `picture`, one of the map's pictures, or none
  * for null, written in the editor's one layout; the step names the picture `name`. Null when the scope

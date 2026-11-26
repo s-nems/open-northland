@@ -195,6 +195,10 @@
   height: 100%;
   object-fit: contain;
 }
+.on-hud .editor-files__thumbglyph .on-glyph {
+  width: 24px;
+  height: 24px;
+}
 .on-hud .editor-files__preview {
   display: block;
   max-width: 100%;

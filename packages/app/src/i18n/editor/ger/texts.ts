@@ -102,14 +102,8 @@ export const texts = {
     body: 'Text',
     bodyPlaceholder: 'Was der Spieler wissen soll, bevor er anfängt.',
     picture: 'Bild',
-    pictureSize: 'Die Seite hat ein Bild von {width} × {height} px.',
-    noPicture: 'Kein Bild.',
-    pictureLater:
-      'Bild und Aufnahmen wählst du, sobald der Reiter Dateien fertig ist; dann zeigt sie auch die Vorschau.',
     voice: 'Sprecheraufnahme',
-    voiceSet: 'aufgenommen',
-    noVoice: 'keine Aufnahme',
-    voiceNote: 'Eine Aufnahme ist eine Zugabe: Ohne sie liest der Spieler einfach den Text.',
+    voiceIn: 'Sprecheraufnahme, {language}',
     uses: 'Regeln, die sie zeigen',
     usesNone:
       'Keine Regel zeigt diese Seite, also sieht der Spieler sie nicht. Gib einer Regel die Wirkung „zeige die Einleitung“.',
@@ -249,6 +243,7 @@ export const texts = {
       batch: '{added} von {count} Dateien hinzugefügt.',
       replaced: 'Ersetzt: Die Stellen von „{old}“ verwenden jetzt „{name}“.',
       previousUnused: 'Das vorige Kartenbild „{name}“ bleibt ungenutzt im Reiter Dateien.',
+      previousPageUnused: 'Die vorige Datei „{name}“ bleibt ungenutzt im Reiter Dateien.',
       removedUnused: counted('{count} ungenutzte Datei entfernt.', '{count} ungenutzte Dateien entfernt.'),
     },
     refusals: {
@@ -276,6 +271,7 @@ export const texts = {
     },
     slot: {
       none: 'kein Bild',
+      noRecording: 'keine Aufnahme',
       unavailable: 'keine Vorschau',
       entry: '{name} · {size}',
       converting: 'Wandle um…',

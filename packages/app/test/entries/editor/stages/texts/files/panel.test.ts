@@ -5,37 +5,19 @@ import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
 import { createTextsStage } from '../../../../../../src/entries/editor/stages/texts/stage.js';
-import type { UploadConverter, UploadOutcome } from '../../../../../../src/entries/editor/uploads/convert.js';
+import type { UploadOutcome } from '../../../../../../src/entries/editor/uploads/convert.js';
 import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../../../support/rules-stage.js';
+import {
+  choose as chooseFile,
+  fakeUploads,
+  later,
+  picture,
+  recording,
+} from '../../../../../support/texts-stage.js';
 
 /** The texts fixture's picture on page „Wstęp”. */
 const PICTURE = '0123456789abcdef';
-
-/** A converter that answers each upload by its file's name, as the test sets it. */
-function fakeUploads() {
-  const answers = new Map<string, Promise<UploadOutcome>>();
-  const converter: UploadConverter = {
-    convert: (file) => answers.get(file.name) ?? Promise.reject(new Error(`no answer for ${file.name}`)),
-    dispose: () => {},
-  };
-  return { answers, converter };
-}
-
-const picture = (
-  width: number,
-  height: number,
-  source: { width: number; height: number },
-): UploadOutcome => ({
-  kind: 'converted',
-  upload: {
-    kind: 'picture',
-    png: new Uint8Array([width, height, 1]),
-    width,
-    height,
-    source,
-  },
-});
 
 interface Opened {
   readonly model: MapModel;
@@ -91,24 +73,8 @@ const rowButton = (name: string, label: string) => {
   return found;
 };
 /** Picks `file` in the hidden file input `selector`. */
-const choose = (selector: string, file: File) => {
-  const input = document.querySelector<HTMLInputElement>(selector);
-  if (input === null) throw new Error(`no input ${selector}`);
-  Object.defineProperty(input, 'files', { value: [file], configurable: true });
-  input.dispatchEvent(new Event('change'));
-};
-const recording = (bytes: number): UploadOutcome => ({
-  kind: 'converted',
-  upload: { kind: 'recording', ogg: new Uint8Array(bytes).fill(bytes % 251) },
-});
-/** An answer the test settles when it likes. */
-function later() {
-  let settle = (_: UploadOutcome) => {};
-  const answer = new Promise<UploadOutcome>((resolve) => {
-    settle = resolve;
-  });
-  return { answer, settle };
-}
+const choose = (selector: string, file: File) =>
+  chooseFile(document.querySelector<HTMLInputElement>(selector), file);
 const text = (selector: string) => document.querySelector(selector)?.textContent;
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 

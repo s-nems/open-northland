@@ -109,14 +109,8 @@ export const texts = {
     body: 'Text',
     bodyPlaceholder: 'What the player should know before starting.',
     picture: 'Picture',
-    pictureSize: 'The page has a picture of {width} × {height} px.',
-    noPicture: 'No picture.',
-    pictureLater:
-      'You will pick the picture and the recordings once the Files tab is built; the preview will then show them too.',
     voice: 'Narrator recording',
-    voiceSet: 'recorded',
-    noVoice: 'no recording',
-    voiceNote: 'A recording is an extra: without it the player simply reads the text.',
+    voiceIn: 'Narrator recording, {language}',
     uses: 'Rules that show it',
     usesNone:
       'No rule shows this page, so the player will not see it. Add the action "show briefing" to a rule.',
@@ -254,6 +248,7 @@ export const texts = {
       batch: 'Added {added} of {count} files.',
       replaced: 'Replaced: the places of "{old}" now use "{name}".',
       previousUnused: 'The previous map picture "{name}" stays in Files as unused.',
+      previousPageUnused: 'The previous file "{name}" stays in Files as unused.',
       removedUnused: counted('Removed {count} unused file.', 'Removed {count} unused files.'),
     },
     refusals: {
@@ -281,6 +276,7 @@ export const texts = {
     },
     slot: {
       none: 'no picture',
+      noRecording: 'no recording',
       unavailable: 'no preview',
       entry: '{name} · {size}',
       converting: 'Converting…',

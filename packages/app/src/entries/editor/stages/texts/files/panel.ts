@@ -1,5 +1,5 @@
 import type { Language } from '@open-northland/data';
-import { ASSET_MAX_BYTES, type Asset, MAX_PICTURE_SIDE } from '@open-northland/data/map-format';
+import { ASSET_MAX_BYTES, type Asset, type AssetId, MAX_PICTURE_SIDE } from '@open-northland/data/map-format';
 import {
   type AssetUse,
   assetBudget,
@@ -15,9 +15,9 @@ import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import type { EditorDialog } from '../../../shell/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
-import { createFileMedia } from './media.js';
-import { createFileSession } from './session.js';
-import { createFileSlot } from './slot.js';
+import { createFileMedia, type FileMedia } from './media.js';
+import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
+import { createFileSlot, type FileSlotView, type SlotKind } from './slot.js';
 import { createFilesTab, type FileRow } from './tab.js';
 import { type FileWordsContext, fileName, fileSize, sourceText, useText } from './words.js';
 
@@ -37,6 +37,26 @@ export interface FilesPanelDeps {
   readonly open: (tab: FilesLeadTo) => void;
   /** Whether „Pliki” is the open tab, the only time it is drawn. */
   readonly shown: () => boolean;
+  /** The uploads, the refusals or the recording that plays changed: the page's slots follow. */
+  readonly slotsChanged: () => void;
+  /** An upload into a page's slot was refused: the keyboard goes to the refusal while it shows. */
+  readonly pageRefused: (place: PageSlotPlace) => void;
+  /** Opens the page a file is used on, the keyboard on the slot that holds it. */
+  readonly openPage: (place: PageSlotPlace) => void;
+}
+
+/** The map's files as a page of „Odprawy” takes them: its slots, and the pictures and recordings its
+ *  preview shows and plays. */
+export interface PageFiles {
+  readonly context: () => FileWordsContext;
+  readonly media: FileMedia;
+  /** How the slot of `kind` that holds `chosen` and uploads into `place` stands. */
+  view(kind: SlotKind, chosen: AssetId | null, place: SlotPlace): FileSlotView;
+  upload(file: File, place: SlotPlace): void;
+  /** Dismisses the refusals every slot shows. */
+  dismiss(): void;
+  /** How the step that puts file `id`, or none, in a slot of `kind` names it. */
+  pickName(kind: SlotKind, id: AssetId | null): string;
 }
 
 /** The map's files in the Texts stage: the tab „Pliki” and the menu picture's slot on „Mapa”. */
@@ -49,8 +69,12 @@ export interface FilesPanel {
   showSlot(): string | null;
   /** The dialog the files opened, which takes the keys. */
   readonly dialog: EditorDialog | null;
+  readonly pages: PageFiles;
   dispose(): void;
 }
+
+/** The menu picture's place. */
+const MAP_PICTURE: SlotPlace = { kind: 'mapPicture' };
 
 /**
  * The map's files of the Texts stage (UI.md „Pliki”, "File slot"): uploads through the session,
@@ -68,7 +92,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
 
-  const media = createFileMedia(model.assetFiles, () => show());
+  const media = createFileMedia(model.assetFiles, () => {
+    show();
+    deps.slotsChanged();
+  });
   const session = createFileSession({
     model,
     history,
@@ -78,12 +105,14 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     changed: () => {
       show();
       showSlot();
+      deps.slotsChanged();
     },
     refused(anchor) {
-      if (anchor === 'slot') {
+      if (anchor.kind !== 'slot') deps.open('files');
+      else if (anchor.place.kind === 'mapPicture') {
         showSlot();
         slot.focusRefusal();
-      } else deps.open('files');
+      } else deps.pageRefused(anchor.place);
     },
     replaced(id) {
       show();
@@ -127,19 +156,18 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       if (use.kind === 'mapPicture') {
         deps.open('map');
         slot.focus();
-      } else deps.open('pages');
+      } else deps.openPage({ kind: 'page', subMap: use.subMap, page: use.page, language: use.language });
     },
   });
-  const slot = createFileSlot(context, words.map.picture, {
-    pick: (id) => {
-      const picked = model.meta.assets.find((asset) => asset.id === id);
-      commit(setMapPicture(model, id, picked === undefined ? own.slot.none : nameOf(picked)));
-    },
-    upload: (file) => session.upload([file], { kind: 'mapPicture' }),
+  const slot = createFileSlot(context, 'picture', words.map.picture, {
+    pick: (id) => commit(setMapPicture(model, id, pickName('picture', id))),
+    upload: (file) => session.upload([file], MAP_PICTURE),
     dismiss() {
       session.dismiss();
       slot.focus();
     },
+    play: (id) => media.play(id),
+    stop: () => media.stop(),
   });
 
   function nameOf(asset: Asset): string {
@@ -177,20 +205,36 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   }
 
   function showSlot(): string | null {
-    const { picture } = model.meta;
-    const url = picture === undefined ? null : media.url(picture);
-    slot.show({
-      choices: model.meta.assets.flatMap((asset) =>
-        asset.type === 'image/png'
-          ? [{ id: asset.id, name: nameOf(asset), size: fileSize(asset.bytes, context()) }]
-          : [],
+    const view = slotView('picture', model.meta.picture ?? null, MAP_PICTURE);
+    slot.show(view);
+    return view.url;
+  }
+
+  function slotView(kind: SlotKind, chosen: AssetId | null, place: SlotPlace): FileSlotView {
+    const type = kind === 'picture' ? 'image/png' : 'audio/ogg';
+    const choices = model.meta.assets.filter((asset) => asset.type === type);
+    // A file the map does not list as the slot's kind has nothing to show or play.
+    const fits = choices.some((asset) => asset.id === chosen);
+    return {
+      choices: choices.map((asset) => ({
+        id: asset.id,
+        name: nameOf(asset),
+        size: fileSize(asset.bytes, context()),
+      })),
+      chosen,
+      url: chosen !== null && fits ? media.url(chosen) : null,
+      converting: session.pending.some((upload) => samePlace(upload.place, place)),
+      refusals: session.refusals.flatMap((note) =>
+        note.anchor.kind === 'slot' && samePlace(note.anchor.place, place) ? [note.text] : [],
       ),
-      chosen: picture ?? null,
-      url,
-      converting: session.pending.some((upload) => upload.place.kind === 'mapPicture'),
-      refusals: session.refusals.filter((note) => note.anchor.kind === 'slot').map((note) => note.text),
-    });
-    return url;
+      playing: chosen !== null && media.playing === chosen,
+    };
+  }
+
+  function pickName(kind: SlotKind, id: AssetId | null): string {
+    const picked = model.meta.assets.find((asset) => asset.id === id);
+    if (picked !== undefined) return nameOf(picked);
+    return kind === 'picture' ? own.slot.none : own.slot.noRecording;
   }
 
   function remove(row: FileRow): void {
@@ -222,6 +266,14 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     showSlot,
     get dialog() {
       return dialog;
+    },
+    pages: {
+      context,
+      media,
+      view: slotView,
+      upload: (file, place) => session.upload([file], place),
+      dismiss: () => session.dismiss(),
+      pickName,
     },
     dispose() {
       dialog?.close();

@@ -103,13 +103,8 @@ export const texts = {
     body: 'Tekst',
     bodyPlaceholder: 'Co gracz ma wiedzieć, zanim zacznie.',
     picture: 'Obraz',
-    pictureSize: 'Strona ma obraz {width} × {height} px.',
-    noPicture: 'Bez obrazu.',
-    pictureLater: 'Obraz i nagrania wybierzesz, gdy powstanie zakładka Pliki; wtedy podgląd też je pokaże.',
     voice: 'Nagranie lektora',
-    voiceSet: 'jest nagranie',
-    noVoice: 'bez nagrania',
-    voiceNote: 'Nagranie jest dodatkiem: bez niego gracz po prostu czyta tekst.',
+    voiceIn: 'Nagranie lektora, {language}',
     uses: 'Używają jej reguły',
     usesNone:
       'Żadna reguła nie pokazuje tej strony, więc gracz jej nie zobaczy. Dodaj w regule skutek „pokaż odprawę”.',
@@ -255,6 +250,7 @@ export const texts = {
       batch: 'Dodano {added} z {count} plików.',
       replaced: 'Zastąpiono: miejsca pliku „{old}” używają teraz pliku „{name}”.',
       previousUnused: 'Poprzedni obraz mapy „{name}” zostaje w zakładce Pliki jako nieużywany.',
+      previousPageUnused: 'Poprzedni plik „{name}” zostaje w zakładce Pliki jako nieużywany.',
       removedUnused: {
         one: 'Usunięto {count} nieużywany plik.',
         few: 'Usunięto {count} nieużywane pliki.',
@@ -285,6 +281,7 @@ export const texts = {
     },
     slot: {
       none: 'bez obrazu',
+      noRecording: 'bez nagrania',
       unavailable: 'bez podglądu',
       entry: '{name} · {size}',
       converting: 'Konwertuję…',

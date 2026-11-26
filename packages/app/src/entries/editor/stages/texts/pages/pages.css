@@ -159,26 +159,24 @@
   border-color: var(--bronze-lo);
   background: #0004;
 }
-.on-hud .editor-pages__line {
-  margin: 0 0 4px;
-  color: var(--text-hi);
-}
 .on-hud .editor-pages__voices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+  display: grid;
+  gap: 6px;
   margin-bottom: 4px;
 }
+/* A recording slot per language, each behind its language's tag, the slots starting at one x. */
 .on-hud .editor-pages__voice {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  margin: 0;
-  color: var(--text-hi);
 }
 .on-hud .editor-pages__voice .editor-texts__tag {
-  padding-top: 0;
-  line-height: var(--editor-min-target);
+  min-width: 64px;
+  margin-top: 8px;
+}
+.on-hud .editor-pages__voice .editor-files__slotbox {
+  flex: 1;
+  margin-bottom: 0;
 }
 .on-hud .editor-pages__converted {
   display: grid;

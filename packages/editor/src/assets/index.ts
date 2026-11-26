@@ -4,6 +4,7 @@ export {
   type AssetRefusal,
   type AssetStep,
   addAsset,
+  assetAt,
   assetBudget,
   removeAsset,
   removeUnusedAssets,

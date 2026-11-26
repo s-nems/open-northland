@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 
-import type { MapDocuments, PageId, Rule } from '@open-northland/data/map-format';
+import type { MapDocuments, Page, PageId, Rule } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
 import {
   buttonNamed,
+  choose,
   click,
+  fakeUploads,
   key,
+  later,
   openTextsStage,
+  picture,
+  recording,
   settled,
   stubTextsLayout,
   tabNamed,
@@ -286,5 +291,195 @@ describe('the Odprawy tab', () => {
     click(link as Element);
     expect(current()).toBe('Wstęp');
     expect(document.activeElement).toBe(fields()[3]);
+  });
+});
+
+describe('the slots of a page`s files', () => {
+  const PICTURE = '0123456789abcdef';
+  const VOICE_PL = '1111111111111111';
+  const VOICE_EN = '2222222222222222';
+  /** The picture's slot of the open page. */
+  const pictureSlot = () => {
+    const slot = document.querySelector<HTMLElement>('.editor-pages__made > .editor-files__slotbox');
+    if (slot === null) throw new Error('no picture slot');
+    return slot;
+  };
+  /** The recording's slot of the language shown as `name`. */
+  const voiceSlot = (name: string) => {
+    const row = [...document.querySelectorAll<HTMLElement>('.editor-pages__voice')].find(
+      (each) => each.querySelector('.editor-texts__tag')?.textContent === name,
+    );
+    const slot = row?.querySelector<HTMLElement>('.editor-files__slotbox');
+    if (slot === undefined || slot === null) throw new Error(`no recording slot ${name}`);
+    return slot;
+  };
+  const chosen = (slot: HTMLElement) => slot.querySelector('.on-res-select-btn')?.textContent;
+  const select = (slot: HTMLElement) => slot.querySelector('.on-res-select-btn');
+  const pickIn = (slot: HTMLElement, label: string) => {
+    const option = [...slot.querySelectorAll('[role="option"]')].find((each) =>
+      each.textContent?.startsWith(label),
+    );
+    if (option === undefined) throw new Error(`no choice ${label}`);
+    click(option);
+  };
+  const upload = (slot: HTMLElement, file: string, type: string) =>
+    choose(slot.querySelector('input[type="file"]'), new File([new Uint8Array(4)], file, { type }));
+  const blocksOf = (model: { main: { briefing: { pages: readonly Page[] } } }) => {
+    const page = model.main.briefing.pages[0];
+    return page !== undefined && 'layout' in page ? page.layout : [];
+  };
+  const voicesOf = (model: { main: { briefing: { pages: readonly Page[] } } }) =>
+    blocksOf(model).find((block) => block.kind === 'voice');
+  const ticks = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  async function openWithUploads(map: MapDocuments = documents()) {
+    const uploads = fakeUploads();
+    const opened = await openTextsStage(map, uploads.converter);
+    click(tabNamed('Odprawy'));
+    return { ...opened, answers: uploads.answers };
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} }),
+    );
+  });
+
+  it('sets the picture and each language`s recording from the map`s files, one undo step each', async () => {
+    const { model, history, stage } = await openWithUploads();
+    expect([chosen(pictureSlot()), chosen(voiceSlot('Polski')), chosen(voiceSlot('English'))]).toEqual([
+      'obraz 01234567 · 1 KiB',
+      'nagranie 11111111 · 1 KiB',
+      'nagranie 22222222 · 1 KiB',
+    ]);
+    pickIn(pictureSlot(), 'bez obrazu');
+    expect(blocksOf(model).some((block) => block.kind === 'picture')).toBe(false);
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.pagePicture',
+      params: { name: 'bez obrazu' },
+    });
+    expect(document.activeElement).toBe(select(pictureSlot()));
+    pickIn(voiceSlot('English'), 'nagranie 11111111');
+    expect(voicesOf(model)).toEqual({ kind: 'voice', assets: { pol: VOICE_PL, eng: VOICE_PL } });
+    expect(history.nextUndo?.name).toEqual({
+      key: 'texts.steps.pageVoice',
+      params: { name: 'nagranie 11111111' },
+    });
+
+    click(tabNamed('Mapa'));
+    history.undo();
+    stage.travelled();
+    expect(tabNamed('Odprawy').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(select(voiceSlot('English')));
+    history.undo();
+    stage.travelled();
+    expect(document.activeElement).toBe(select(pictureSlot()));
+    await settled();
+    expect(chosen(pictureSlot())).toBe('obraz 01234567 · 1 KiB');
+  });
+
+  it('uploads into a slot in one step, converting there alone, and names the file it left unused', async () => {
+    const { model, history, toasts, answers } = await openWithUploads();
+    const slow = later();
+    answers.set('lektor.wav', slow.answer);
+    upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
+    await ticks();
+    expect(voiceSlot('English').querySelector('.editor-files__thumb')?.textContent).toBe('Konwertuję…');
+    expect(voiceSlot('Polski').querySelector('.editor-files__thumb')?.getAttribute('data-converting')).toBe(
+      'false',
+    );
+    slow.settle(recording(50));
+    await ticks();
+    const voice = model.meta.assets.at(-1)?.id;
+    expect(voicesOf(model)).toEqual({ kind: 'voice', assets: { pol: VOICE_PL, eng: voice } });
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageVoice', params: { name: 'lektor.wav' } });
+    // The English recording before it still plays on the converted page.
+    expect(toasts.at(-1)).toBe('Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB.');
+    expect(chosen(voiceSlot('English'))).toBe('lektor.wav · 1 KiB');
+
+    answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
+    upload(pictureSlot(), 'fiord.png', 'image/png');
+    await ticks();
+    expect(toasts.at(-1)).toBe(
+      'Obraz „fiord.png” zapisano jako PNG: 1 KiB. Poprzedni plik „obraz 01234567” zostaje w zakładce Pliki jako nieużywany.',
+    );
+    expect(pictureSlot().querySelector('img')?.getAttribute('src')).toBe('blob:file');
+    const fiord = model.meta.assets.at(-1)?.id;
+    history.undo();
+    expect(model.meta.assets.map((asset) => asset.id)).not.toContain(fiord);
+    expect(blocksOf(model)).toContainEqual({ kind: 'picture', asset: PICTURE });
+  });
+
+  it('refuses a file of the other kind beside its slot alone, the keyboard on „Rozumiem” and back', async () => {
+    const { model, answers } = await openWithUploads();
+    answers.set('lektor.wav', Promise.resolve(recording(30)));
+    upload(pictureSlot(), 'lektor.wav', 'audio/wav');
+    await ticks();
+    const refusal = pictureSlot().querySelector<HTMLElement>('.editor-files__error');
+    expect(refusal?.textContent).toContain('Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.');
+    expect(voiceSlot('Polski').querySelector<HTMLElement>('.editor-files__error')?.hidden).toBe(true);
+    expect(document.activeElement).toBe(refusal?.querySelector('button'));
+    expect(model.meta.assets).toHaveLength(3);
+    click(refusal?.querySelector('button') as Element);
+    expect(refusal?.hidden).toBe(true);
+    expect(document.activeElement).toBe(select(pictureSlot()));
+  });
+
+  it('plays a slot`s recording, empties the slot when „Pliki” removes its file, and leads there from „Gdzie używany”', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const { answers } = await openWithUploads();
+    const play = () => voiceSlot('English').querySelector<HTMLButtonElement>('.editor-files__slotplay');
+    expect(play()?.getAttribute('aria-disabled')).toBe('true');
+    answers.set('lektor.wav', Promise.resolve(recording(40)));
+    upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
+    await ticks();
+    click(play() as Element);
+    expect(play()?.textContent).toBe('Zatrzymaj');
+    click(play() as Element);
+    expect(play()?.textContent).toBe('Odtwórz');
+
+    click(tabNamed('Pliki'));
+    const row = [...document.querySelectorAll('.editor-files__row')].find(
+      (each) => each.querySelector('b')?.textContent === 'nagranie 11111111',
+    );
+    const link = [...(row?.querySelectorAll('button') ?? [])].find((each) =>
+      each.textContent?.startsWith('odprawa „Wstęp”'),
+    );
+    click(link as Element);
+    expect([current(), document.activeElement]).toEqual(['Wstęp', select(voiceSlot('Polski'))]);
+
+    click(tabNamed('Pliki'));
+    const remove = [...(row?.querySelectorAll('button') ?? [])].find((each) => each.textContent === 'Usuń');
+    click(remove as Element);
+    click(buttonNamed('Usuń plik'));
+    await settled();
+    click(tabNamed('Odprawy'));
+    expect(chosen(voiceSlot('Polski'))).toBe('bez nagrania');
+  });
+
+  it('shows a page naming a file the map lacks or of the other kind without a preview, and plays nothing', async () => {
+    const map = documents();
+    const pages = map.main.briefing.pages.map((page) =>
+      page.id === 'pg1' && 'layout' in page
+        ? {
+            ...page,
+            layout: page.layout.map((block) =>
+              block.kind === 'picture'
+                ? { ...block, asset: VOICE_EN }
+                : block.kind === 'voice'
+                  ? { ...block, assets: { pol: 'ffffffffffffffff', eng: PICTURE } }
+                  : block,
+            ),
+          }
+        : page,
+    );
+    await openWithUploads({ ...map, main: { ...map.main, briefing: { ...map.main.briefing, pages } } });
+    expect(pictureSlot().querySelector('.editor-files__thumb')?.textContent).toBe('bez podglądu');
+    for (const name of ['Polski', 'English']) {
+      const play = voiceSlot(name).querySelector('.editor-files__slotplay');
+      expect(play?.getAttribute('aria-disabled')).toBe('true');
+    }
   });
 });

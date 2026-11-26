@@ -14,8 +14,11 @@ import {
   deletePage,
   type MapTextEntry,
   type MapTexts,
+  pageFiles,
   renamePage,
   replaceConvertedPage,
+  setPagePicture,
+  setPageVoice,
   type TextEdit,
   type TextWords,
 } from '@open-northland/editor/texts';
@@ -30,13 +33,15 @@ import { hasHiddenCharacters, shownMapText } from '../../../shell/map-text.js';
 import { notBuiltCard } from '../../../shell/panels.js';
 import type { ToastAction } from '../../../shell/toast.js';
 import type { PairView } from '../field-pair.js';
+import type { PageFiles } from '../files/panel.js';
+import type { PageSlotPlace } from '../files/session.js';
 import { placeText } from '../row-words.js';
 import { placeKey } from '../rows.js';
 import type { StaleMarks } from '../stale.js';
 import { createPageBook, type PageBookView } from './book.js';
 import { type PageChange, pageChange, seenPages } from './changes.js';
 import { openPageDeleteDialog } from './delete-dialog.js';
-import { createPageEditor, type PageEditorView, type PagePart } from './editor.js';
+import { createPageEditor, type PageEditorView, type PageFilesView, type PagePart } from './editor.js';
 import { createPageList, type PageListRow } from './list.js';
 import { type PagePlace, type PageRow, type PageUse, pageKey, pageRows, pageTexts } from './rows.js';
 import './pages.css';
@@ -66,6 +71,8 @@ export interface PagesTabDeps {
   readonly openRule: (rule: RuleId, line: RuleLineAt, trail: string) => void;
   readonly toast: (text: string, action?: ToastAction) => void;
   readonly undo: () => void;
+  /** The map's files the page's slots and its preview take. */
+  readonly files: PageFiles;
 }
 
 export interface PagesTab {
@@ -78,8 +85,14 @@ export interface PagesTab {
   remember(): void;
   /** What the documents' change since {@link remember} did to the pages; null when no page changed. */
   changed(): PageChange | null;
-  /** Open the page `change` touched, the keyboard on the text it wrote or else on its row. */
+  /** Open the page `change` touched, the keyboard on the text or the slot it wrote or else on its row. */
   open(change: PageChange): void;
+  /** Draw the open page's file slots alone, as the uploads and the player stand. */
+  showFiles(): void;
+  /** An upload into `place` was refused: the keyboard goes to the refusal while its page is open. */
+  refused(place: PageSlotPlace): void;
+  /** Open the page of `place`, the keyboard on its slot, or on its row where no slot shows. */
+  revealFile(place: PageSlotPlace): void;
   /** The dialog that is open, which takes the keys. */
   dialog(): EditorDialog | null;
   /** Back from a rule a link led to: the keyboard returns to the link. */
@@ -145,7 +158,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   });
   const detail = element('div', 'editor-pages__detail');
   const page = element('article', 'editor-pages__page');
-  const editor = createPageEditor(words.texts, names, {
+  const editor = createPageEditor(words.texts, names, deps.files.context, {
     rename,
     delete: remove,
     preview: () => book.element.scrollIntoView({ block: 'start' }),
@@ -170,6 +183,28 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
       deps.openRule(use.rule, { list: use.list, index: use.index }, trail);
     },
+    files: {
+      pick(language, id) {
+        const row = current();
+        if (row === undefined) return;
+        const name = deps.files.pickName(language === null ? 'picture' : 'recording', id);
+        const edit =
+          language === null
+            ? setPagePicture(model, row.subMap, row.id, id, name)
+            : setPageVoice(model, row.subMap, row.id, language, id, name);
+        if (edit !== null) deps.commit(edit);
+      },
+      upload(language, file) {
+        const row = current();
+        if (row !== undefined) deps.files.upload(file, slotPlace(row, language));
+      },
+      dismiss(language) {
+        deps.files.dismiss();
+        editor.focusFile(language);
+      },
+      play: (id) => deps.files.media.play(id),
+      stop: () => deps.files.media.stop(),
+    },
   });
   const book = createPageBook(own, (language) => {
     previewLanguage = language;
@@ -189,6 +224,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   root.append(list.element, detail);
 
   const current = (): PageRow | undefined => rows.find((row) => row.key === selected);
+  /** The keyboard on the open page's slot of `language`, or on its row where no slot shows. */
+  const focusFile = (language: Language | null): void => {
+    if (current()?.editable !== true || !editor.focusFile(language)) list.focusCurrent();
+  };
 
   function add(): void {
     const made = addPage(model, null, (number) => formatMessage(own.newLabel, { number }));
@@ -265,26 +304,26 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
 
   function editorView(row: PageRow): PageEditorView {
     const { title, body } = pageTexts(row.page);
-    const layout = 'layout' in row.page ? row.page.layout : [];
-    const picture = layout.find((block) => block.kind === 'picture');
-    const asset =
-      picture?.kind === 'picture' ? model.meta.assets.find((each) => each.id === picture.asset) : undefined;
-    const voice = layout.find((block) => block.kind === 'voice');
-    const shown = [required(), deps.beside()].filter((language) => language !== null);
     return {
       label: row.page.label,
       editable: row.editable,
       title: pairView(row.subMap, title, false),
       body: pairView(row.subMap, body, true),
-      picture:
-        asset?.type === 'image/png'
-          ? formatMessage(own.pictureSize, { width: asset.width, height: asset.height })
-          : own.noPicture,
-      voices: shown.map((language) => ({
-        language: names[language],
-        text: voice?.kind === 'voice' && voice.assets[language] !== undefined ? own.voiceSet : own.noVoice,
-      })),
+      files: filesView(row),
       uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use), leads: row.subMap === null })),
+    };
+  }
+
+  /** The page's picture slot, and a recording slot for the required language and the one beside it. */
+  function filesView(row: PageRow): PageFilesView {
+    const { picture, voices } = pageFiles(row.page);
+    const shown = [required(), deps.beside()].filter((language) => language !== null);
+    return {
+      picture: deps.files.view('picture', picture ?? null, slotPlace(row, null)),
+      voices: shown.map((language) => ({
+        language,
+        slot: deps.files.view('recording', voices[language] ?? null, slotPlace(row, language)),
+      })),
     };
   }
 
@@ -362,6 +401,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     }));
   }
 
+  function slotPlace(row: PageRow, language: Language | null): PageSlotPlace {
+    return { kind: 'page', subMap: row.subMap, page: row.id, language };
+  }
+
   function showEmpty(): void {
     const skirmish = model.meta.kind === 'skirmish';
     const { card } = notBuiltCard(own.empty.title, skirmish ? own.empty.skirmish : own.empty.scenario);
@@ -400,8 +443,24 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     open(change) {
       selected = change.place === null ? null : pageKey(change.place);
       show();
-      if (change.text === undefined) list.focusCurrent();
+      if (change.file !== undefined) focusFile(change.file.language);
+      else if (change.text === undefined) list.focusCurrent();
       else editor.focusText(change.text.part, change.text.language ?? required());
+    },
+    showFiles() {
+      const row = current();
+      if (row?.editable === true) editor.showFiles(filesView(row));
+    },
+    refused(place) {
+      const row = current();
+      if (row?.editable !== true || row.subMap !== place.subMap || row.id !== place.page) return;
+      editor.showFiles(filesView(row));
+      editor.focusRefusal(place.language);
+    },
+    revealFile(place) {
+      selected = pageKey({ subMap: place.subMap, id: place.page });
+      show();
+      focusFile(place.language);
     },
     dialog: () => dialog,
     returned() {

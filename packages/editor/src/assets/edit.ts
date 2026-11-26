@@ -16,7 +16,7 @@ import {
 import type { DocumentEdit, DocumentSwap } from '../history/index.js';
 import type { CatalogueText, MapContent } from '../model/index.js';
 import type { TextEdit } from '../texts/edit.js';
-import { setPagePicture, setPageVoice } from '../texts/pages.js';
+import { pageFiles, setPagePicture, setPageVoice } from '../texts/pages.js';
 import { assetUses } from './uses.js';
 
 /** The undo steps of the map's files, each a key under `texts.steps` of the editor catalogue. */
@@ -64,6 +64,24 @@ function placeType(place: AssetPlace): Asset['type'] | null {
       return 'image/png';
     case 'page':
       return place.language === null ? 'image/png' : 'audio/ogg';
+  }
+}
+
+/** The file `place` holds now: the menu picture, or a page's picture or its recording in a language;
+ *  null for the list and for a place that holds none. */
+export function assetAt(map: MapContent, place: AssetPlace): AssetId | null {
+  switch (place.kind) {
+    case 'list':
+      return null;
+    case 'mapPicture':
+      return map.meta.picture ?? null;
+    case 'page': {
+      const scope = place.subMap === null ? map.main : map.subMaps.get(place.subMap);
+      const page = scope?.briefing.pages.find((each) => each.id === place.page);
+      if (page === undefined) return null;
+      const files = pageFiles(page);
+      return (place.language === null ? files.picture : files.voices[place.language]) ?? null;
+    }
   }
 }
 

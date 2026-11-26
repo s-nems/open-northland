@@ -3,6 +3,7 @@ import {
   type AssetEditResult,
   type AssetPlace,
   addAsset,
+  assetAt,
   assetUses,
   replaceAsset,
 } from '@open-northland/editor/assets';
@@ -24,12 +25,22 @@ export interface PendingUpload {
   readonly row: boolean;
 }
 
-/** Where a refusal shows: in the list under the drop area, beside the slot, or under the row of the
- *  file a replacement was for. */
+/** A place a file slot uploads into, and of those a page's. */
+export type SlotPlace = Exclude<AssetPlace, { readonly kind: 'list' }>;
+export type PageSlotPlace = Extract<AssetPlace, { readonly kind: 'page' }>;
+
+/** Where a refusal shows: in the list under the drop area, beside the slot of its place, or under the
+ *  row of the file a replacement was for. */
 export type RefusalAnchor =
   | { readonly kind: 'list' }
-  | { readonly kind: 'slot' }
+  | { readonly kind: 'slot'; readonly place: SlotPlace }
   | { readonly kind: 'row'; readonly asset: AssetId };
+
+/** Whether two places are one: the same kind, and for a page the same page and language. */
+export function samePlace(a: AssetPlace, b: AssetPlace): boolean {
+  if (a.kind !== 'page' || b.kind !== 'page') return a.kind === b.kind;
+  return a.subMap === b.subMap && a.page === b.page && a.language === b.language;
+}
 
 export interface RefusalNote {
   readonly key: number;
@@ -54,9 +65,8 @@ export interface FileSession {
   readonly pending: readonly PendingUpload[];
   readonly refusals: readonly RefusalNote[];
   source(id: AssetId): FileSource | undefined;
-  /** Converts each file, then enters them in the order they were picked, one step each; with
-   *  `place` the menu picture, the file entering the map and its place in one step. A batch ends
-   *  with one toast. */
+  /** Converts each file, then enters them in the order they were picked, one step each; with a slot's
+   *  `place`, the file entering the map and its place in one step. A batch ends with one toast. */
   upload(files: readonly File[], place: AssetPlace): void;
   /** Converts `file` and puts it in place of the map's file `id` wherever that is used. */
   replace(id: AssetId, file: File): void;
@@ -72,7 +82,7 @@ export interface FileSessionDeps {
   /** The pending uploads or the refusals changed. */
   readonly changed: () => void;
   /** A batch left refusals anchored at `anchor`. */
-  readonly refused: (anchor: RefusalAnchor['kind']) => void;
+  readonly refused: (anchor: RefusalAnchor) => void;
   /** A replacement landed: the keyboard goes to the row of the file now in place. */
   readonly replaced: (id: AssetId) => void;
 }
@@ -152,19 +162,19 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       }));
       deps.changed();
       void (async () => {
-        const anchor: RefusalAnchor = { kind: place.kind === 'mapPicture' ? 'slot' : 'list' };
+        const anchor: RefusalAnchor = place.kind === 'list' ? { kind: 'list' } : { kind: 'slot', place };
         let added = 0;
         let last = '';
         try {
           // Each file enters in the order it was picked, whichever converted first.
           for (const { file, entry, outcome } of jobs) {
-            const before = model.meta.picture;
+            const before = assetAt(model, place);
             const entered = take(file, await outcome, (asset) => addAsset(model, asset, place, file.name));
             settle(entry);
             if ('refusal' in entered) refuse(entered.refusal, anchor);
             else {
               added++;
-              last = withPreviousPicture(entered.text, before);
+              last = withPrevious(entered.text, place, before);
             }
             deps.changed();
           }
@@ -176,7 +186,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         if (jobs.length > 1)
           deps.toast(formatMessage(context.words.toasts.batch, { added, count: jobs.length }));
         else if (added === 1) deps.toast(last);
-        if (refusals.length > 0) deps.refused(anchor.kind);
+        if (refusals.length > 0) deps.refused(anchor);
       })();
     },
     replace(id, file) {
@@ -199,8 +209,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           );
           settle(entry);
           if ('refusal' in entered) {
-            refuse(entered.refusal, still ? { kind: 'row', asset: id } : { kind: 'list' });
-            deps.refused(still ? 'row' : 'list');
+            const anchor: RefusalAnchor = still ? { kind: 'row', asset: id } : { kind: 'list' };
+            refuse(entered.refusal, anchor);
+            deps.refused(anchor);
             return;
           }
           const name = entered.asset === undefined ? file.name : nameOf(entered.asset);
@@ -220,13 +231,16 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     },
   };
 
-  /** `text`, and when a new menu picture left the one before it unused, a sentence that says so. */
-  function withPreviousPicture(text: string, before: AssetId | undefined): string {
-    const now = model.meta.picture;
-    if (before === undefined || now === before || assetUses(model).has(before)) return text;
+  /** `text`, and when the file put in a slot's place left the one it held unused, a sentence that
+   *  says so. */
+  function withPrevious(text: string, place: AssetPlace, before: AssetId | null): string {
+    if (place.kind === 'list' || before === null || assetAt(model, place) === before) return text;
+    if (assetUses(model).has(before)) return text;
     const previous = model.meta.assets.find((asset) => asset.id === before);
     if (previous === undefined) return text;
-    return `${text} ${formatMessage(deps.words().words.toasts.previousUnused, { name: nameOf(previous) })}`;
+    const { toasts } = deps.words().words;
+    const sentence = place.kind === 'mapPicture' ? toasts.previousUnused : toasts.previousPageUnused;
+    return `${text} ${formatMessage(sentence, { name: nameOf(previous) })}`;
   }
 }
 

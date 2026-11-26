@@ -1,4 +1,5 @@
 import type { Language } from '@open-northland/data';
+import type { AssetId } from '@open-northland/data/map-format';
 import {
   button,
   element,
@@ -12,6 +13,8 @@ import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
 import { createFieldPair, type PairView, showValue, textField } from '../field-pair.js';
+import { createFileSlot, type FileSlot, type FileSlotView } from '../files/slot.js';
+import type { FileWordsContext } from '../files/words.js';
 
 type TextsWords = EditorMessages['texts'];
 
@@ -41,10 +44,25 @@ export interface PageEditorView {
   /** The page's title and text with their translations; null where the page holds none. */
   readonly title: PairView | null;
   readonly body: PairView | null;
-  readonly picture: string;
-  /** Each shown language with whether the page holds a recording in it. */
-  readonly voices: readonly { readonly language: string; readonly text: string }[];
+  readonly files: PageFilesView;
   readonly uses: readonly PageUseView[];
+}
+
+/** An editor page's picture and recordings as its slots show them. */
+export interface PageFilesView {
+  readonly picture: FileSlotView;
+  /** A recording slot for each shown language. */
+  readonly voices: readonly { readonly language: Language; readonly slot: FileSlotView }[];
+}
+
+/** What the page's file slots ask for; `language` null is the picture's slot, else the recording's slot
+ *  of that language. */
+export interface PageFileEvents {
+  pick(language: Language | null, id: AssetId | null): void;
+  upload(language: Language | null, file: File): void;
+  dismiss(language: Language | null): void;
+  play(id: AssetId): void;
+  stop(): void;
 }
 
 export interface PageEditorEvents {
@@ -56,6 +74,7 @@ export interface PageEditorEvents {
   text(part: PagePart, language: Language, value: string): void;
   /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
   openUse(rule: string, from: HTMLElement): void;
+  readonly files: PageFileEvents;
 }
 
 export interface PageEditor {
@@ -65,19 +84,27 @@ export interface PageEditor {
   focusName(): void;
   /** Put the keyboard on the field of `part` in `language`. */
   focusText(part: PagePart, language: Language): void;
+  /** Draw the page's slots alone, as the uploads and the player stand. */
+  showFiles(files: PageFilesView): void;
+  /** Put the keyboard on the picture's slot, or on the recording's slot of `language`; false when
+   *  that language shows no slot. */
+  focusFile(language: Language | null): boolean;
+  /** Put the keyboard on the refusal beside that slot. */
+  focusRefusal(language: Language | null): void;
   /** Offer „Podgląd” beside the name while the preview is out of view. */
   offerPreview(offered: boolean): void;
 }
 
 /**
  * The open page of „Odprawy” (UI.md "Tab „Odprawy”"): its name over „Usuń”, then for a page made in
- * the editor its title and text beside their translations, its picture and recordings; for a converted
- * page the note that it keeps its own layout and „Zastąp stroną edytora”; then the rules that show it.
- * A field commits when it is left.
+ * the editor its title and text beside their translations, the slot of its picture and a recording
+ * slot per shown language; for a converted page the note that it keeps its own layout and „Zastąp
+ * stroną edytora”; then the rules that show it. A field commits when it is left.
  */
 export function createPageEditor(
   words: TextsWords,
   names: Readonly<Record<Language, string>>,
+  files: () => FileWordsContext,
   events: PageEditorEvents,
 ): PageEditor {
   const own = words.pages;
@@ -147,19 +174,41 @@ export function createPageEditor(
   );
   const body = pair('body', own.body, BODY_ROWS, null);
   body.fields[0].placeholder = own.bodyPlaceholder;
-  const picture = element('p', 'editor-pages__line');
+  const slotEvents = (language: Language | null) => ({
+    pick: (id: AssetId | null) => events.files.pick(language, id),
+    upload: (file: File) => events.files.upload(language, file),
+    dismiss: () => events.files.dismiss(language),
+    play: (id: AssetId) => events.files.play(id),
+    stop: () => events.files.stop(),
+  });
+  const picture = createFileSlot(files, 'picture', own.picture, slotEvents(null));
   const voices = element('div', 'editor-pages__voices');
+  /** Each language's recording slot, kept while the editor lives so a redraw keeps the keyboard. */
+  const voiceSlots = new Map<Language, { readonly row: HTMLElement; readonly slot: FileSlot }>();
+  const voiceSlot = (language: Language) => {
+    const known = voiceSlots.get(language);
+    if (known !== undefined) return known;
+    const row = element('div', 'editor-pages__voice');
+    const tag = element('span', 'editor-texts__tag');
+    write(tag, names[language]);
+    const label = formatMessage(own.voiceIn, { language: names[language] });
+    const slot = createFileSlot(files, 'recording', label, slotEvents(language));
+    row.append(tag, slot.element);
+    const made = { row, slot };
+    voiceSlots.set(language, made);
+    return made;
+  };
+  const showFiles = (view: PageFilesView): void => {
+    picture.show(view.picture);
+    const rows = view.voices.map(({ language, slot }) => {
+      const made = voiceSlot(language);
+      made.slot.show(slot);
+      return made.row;
+    });
+    setChildren(voices, rows);
+  };
   const made = element('div', 'editor-pages__made');
-  made.append(
-    title.root,
-    body.root,
-    heading(own.picture),
-    picture,
-    note(own.pictureLater),
-    heading(own.voice),
-    voices,
-    note(own.voiceNote),
-  );
+  made.append(title.root, body.root, heading(own.picture), picture.element, heading(own.voice), voices);
 
   const converted = element('div', 'editor-pages__converted');
   const replace = button('on-button');
@@ -217,18 +266,7 @@ export function createPageEditor(
       if (view.title !== null) title.show(view.title);
       setHidden(body.root, view.body === null);
       if (view.body !== null) body.show(view.body);
-      write(picture, view.picture);
-      voices.replaceChildren(
-        ...view.voices.map(({ language, text }) => {
-          const row = element('p', 'editor-pages__voice');
-          const tag = element('span', 'editor-texts__tag');
-          write(tag, language);
-          const state = element('span', '');
-          write(state, text);
-          row.append(tag, state);
-          return row;
-        }),
-      );
+      showFiles(view.files);
       showUses(view);
     },
     focusName() {
@@ -240,6 +278,20 @@ export function createPageEditor(
     },
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);
+    },
+    showFiles,
+    focusFile(language) {
+      if (language === null) {
+        picture.focus();
+        return true;
+      }
+      const slot = voiceSlots.get(language)?.slot;
+      if (slot === undefined || !voices.contains(slot.element)) return false;
+      slot.focus();
+      return true;
+    },
+    focusRefusal(language) {
+      (language === null ? picture : voiceSlots.get(language)?.slot)?.focusRefusal();
     },
   };
 }

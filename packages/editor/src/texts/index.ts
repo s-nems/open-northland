@@ -22,6 +22,7 @@ export {
   addPage,
   deletePage,
   type NewPage,
+  pageFiles,
   renamePage,
   replaceConvertedPage,
   setPagePicture,

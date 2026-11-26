@@ -250,6 +250,17 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       render();
     },
     shown: () => tab === 'files',
+    slotsChanged() {
+      if (tab === 'pages') pages.showFiles();
+    },
+    pageRefused(place) {
+      if (tab === 'pages') pages.refused(place);
+    },
+    openPage(place) {
+      tab = 'pages';
+      render();
+      pages.revealFile(place);
+    },
   });
   panels.files.append(files.tab);
 
@@ -296,6 +307,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
     },
     toast: deps.toast,
     undo: () => history.undo(),
+    files: files.pages,
   });
   panels.pages.append(pages.element);
 
