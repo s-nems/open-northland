@@ -107,6 +107,7 @@ export const texts = {
     previewNote:
       '一頁一種排版：標題、圖片、正文。缺少翻譯時，預覽會顯示玩家看到的內容：地圖另一種語言的文本。',
     convertedPreview: '預覽只是近似效果：編輯器不會在書中繪製地圖檢視。',
+    emptyText: '這一頁還沒有正文。',
     pictureNotShown: '「檔案」標籤頁完成後，圖片會顯示在預覽中。',
     voiceShown: '旁白會朗讀這一頁。試聽功能將隨「檔案」標籤頁推出。',
     empty: {

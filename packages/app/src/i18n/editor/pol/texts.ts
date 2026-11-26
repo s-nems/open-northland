@@ -120,6 +120,7 @@ export const texts = {
     previewNote:
       'Jedna strona, jeden układ: tytuł, obraz, tekst. Gdy brakuje tłumaczenia, podgląd pokazuje to, co zobaczy gracz: tekst w innym języku mapy.',
     convertedPreview: 'Podgląd jest przybliżony: widoków mapy edytor w księdze nie rysuje.',
+    emptyText: 'Strona nie ma jeszcze tekstu.',
     pictureNotShown: 'Obraz pokaże się w podglądzie, gdy powstanie zakładka Pliki.',
     voiceShown: 'Lektor czyta tę stronę. Odsłuch przyjdzie z zakładką Pliki.',
     empty: {

@@ -268,16 +268,20 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     readonly lang: string | null;
     /** The language the prose sets its `lang` attribute by: a translated page's app language. */
     readonly proseLang: string | null;
+    /** The map's fallback text, which says so where it holds nothing; a briefing page never does. */
+    readonly fallback: boolean;
   } => {
     const list = chapters();
     const shown = deps.page(list[Math.min(index, list.length - 1)] ?? null);
     const page = pageSegments(shown.blocks);
+    const fallback = shown.title !== '';
     // The fallback text is headed by the map's name; a page without its own title gets none.
     return {
       page,
-      title: shown.title !== '' ? shown.title : page.title,
+      title: fallback ? shown.title : page.title,
       lang: shown.lang,
       proseLang: shown.proseLang ?? shown.lang,
+      fallback,
     };
   };
 
@@ -309,7 +313,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
   const briefMarkup = (): string => {
     const count = chapters().length;
     const index = Math.min(reading.chapter, count - 1);
-    const { page, title, lang, proseLang } = chapterPage(index);
+    const { page, title, lang, proseLang, fallback } = chapterPage(index);
     callbacks = page.callbacks;
     callbackLang = lang;
     shownVoice = chapterVoice(page, lang, deps.voice);
@@ -327,7 +331,7 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
         : `<p class="on-book__when">${escapeHtml(mission)}</p>`;
     const head = `<p class="on-book__kicker">${fresh}${escapeHtml(formatMessage(copy.chapter, { n: roman(index + 1) }))}</p>${when}${titleMarkup(title)}`;
     const flow =
-      page.segments.length === 0
+      page.segments.length === 0 && fallback
         ? `<p class="on-book__p">${escapeHtml(copy.noBriefing)}</p>`
         : flowMarkup(page, flowContext());
     const foot = `<span class="on-book__foot-chapter">${escapeHtml(formatMessage(copy.chapterOf, { n: index + 1, count }))}</span>

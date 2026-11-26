@@ -125,6 +125,7 @@ export const texts = {
     previewNote:
       'One page, one layout: title, picture, text. Where a translation is missing, the preview shows what the player sees: the text in another language of the map.',
     convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',
+    emptyText: 'The page has no text yet.',
     pictureNotShown: 'The picture shows in the preview once the Files tab is built.',
     voiceShown: 'A narrator reads this page. Listening comes with the Files tab.',
     empty: {

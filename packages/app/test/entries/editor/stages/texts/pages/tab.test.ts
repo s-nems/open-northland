@@ -262,6 +262,9 @@ describe('the Odprawy tab', () => {
     expect(notes()).toContain('Lektor czyta tę stronę.');
     click(row('Stara strona'));
     expect(notes()).toContain('Podgląd jest przybliżony');
+    click(buttonNamed('Nowa strona'));
+    expect(notes()).toContain('Strona nie ma jeszcze tekstu.');
+    expect(book()?.textContent).not.toContain('Ta mapa nie ma odprawy.');
   });
 
   it('is where a page`s missing text of „Tylko brakujące” leads, the keyboard on its field', async () => {

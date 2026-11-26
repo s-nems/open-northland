@@ -304,7 +304,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         : Object.values(row.page.converted).some((blocks) =>
             blocks.some((block) => block.kind === 'picture'),
           );
+    const texted = (read?.blocks ?? []).some((block) => block.kind === 'text' && block.style === 'body');
     const notes = [
+      ...(row.editable && !texted ? [own.emptyText] : []),
       row.editable ? own.previewNote : own.convertedPreview,
       ...(pictured ? [own.pictureNotShown] : []),
       ...(voiced ? [own.voiceShown] : []),

@@ -119,6 +119,7 @@ export const texts = {
     previewNote:
       'Eine Seite, ein Layout: Titel, Bild, Text. Fehlt eine Übersetzung, zeigt die Vorschau, was der Spieler sieht: den Text in einer anderen Sprache der Karte.',
     convertedPreview: 'Die Vorschau ist ungefähr: Kartenansichten zeichnet der Editor im Buch nicht.',
+    emptyText: 'Die Seite hat noch keinen Text.',
     pictureNotShown: 'Das Bild erscheint in der Vorschau, sobald der Reiter Dateien fertig ist.',
     voiceShown: 'Ein Sprecher liest diese Seite vor. Anhören kommt mit dem Reiter Dateien.',
     empty: {

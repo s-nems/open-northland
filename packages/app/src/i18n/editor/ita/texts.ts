@@ -118,6 +118,7 @@ export const texts = {
     previewNote:
       "Una pagina, un'impaginazione: titolo, immagine, testo. Dove manca una traduzione, l'anteprima mostra ciò che vede il giocatore: il testo in un'altra lingua della mappa.",
     convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
+    emptyText: 'La pagina non ha ancora un testo.',
     pictureNotShown: "L'immagine comparirà nell'anteprima quando sarà pronta la scheda File.",
     voiceShown: 'Un narratore legge questa pagina. Ascoltarla sarà possibile con la scheda File.',
     empty: {
