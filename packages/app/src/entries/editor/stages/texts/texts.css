@@ -191,6 +191,20 @@
   align-items: flex-start;
   gap: 6px;
 }
+/* Both languages' fields start at one x whatever their names, and the tag „do sprawdzenia” sits on the
+   field's top edge rather than beside it, so it never narrows the field. */
+.on-hud .editor-texts__pairfield {
+  position: relative;
+}
+.on-hud .editor-texts__pairfield .editor-texts__tag {
+  min-width: 64px;
+}
+.on-hud .editor-texts__pairfield .editor-texts__stale {
+  position: absolute;
+  top: -9px;
+  right: 6px;
+  background: #1b2823;
+}
 .on-hud .editor-texts__counter {
   flex-shrink: 0;
   align-self: center;
