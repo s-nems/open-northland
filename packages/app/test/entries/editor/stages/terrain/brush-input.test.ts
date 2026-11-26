@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBrushInput } from '../../../../../src/entries/editor/stages/terrain/brush-input.js';
-import type { Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
+import { stampsAlong, type Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
 
 interface Options {
   readonly grabs?: boolean;
@@ -30,7 +30,7 @@ function brush(options: Options = {}) {
       return {
         stroke: { stamp: () => {}, end: () => told.push('end'), cancel: () => told.push('cancel') },
         stamp: (at) => told.push(`stamp ${at.column},${at.row}`),
-        spacing: options.spacing ?? 1,
+        along: (from, to) => stampsAlong(from, to, options.spacing ?? 1),
         reachesPointer: options.reachesPointer !== false,
         repeatMs: options.repeatMs ?? null,
       };
@@ -106,7 +106,7 @@ describe('the brush on the map', () => {
 
     const captured = brush();
     captured.pointer('pointerdown', 2, 3);
-    captured.pointer('lostpointercapture', 2, 3);
+    captured.pointer('lostpointercapture', 2, 3, { buttons: 0 });
     captured.pointer('pointermove', 5, 3);
     expect(captured.told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
 
@@ -115,6 +115,19 @@ describe('the brush on the map', () => {
     window.dispatchEvent(new Event('blur'));
     left.pointer('pointermove', 5, 3, { buttons: 0 });
     expect(left.told).toEqual(['begin', 'began', 'stamp 2,3', 'end', 'ended']);
+  });
+
+  it('waits through a capture the camera took while the left button stays down, and takes it back', () => {
+    const { told, pointer, canvas } = brush();
+    const capture = vi.spyOn(canvas, 'setPointerCapture');
+    pointer('pointerdown', 2, 3);
+    pointer('lostpointercapture', 2, 3, { buttons: 5 });
+    pointer('pointermove', 6, 3, { buttons: 5 });
+    pointer('pointermove', 8, 4);
+    pointer('pointermove', 9, 4);
+    pointer('pointerup', 9, 4);
+    expect(told).toEqual(['begin', 'began', 'stamp 2,3', 'stamp 8,4', 'stamp 9,4', 'end', 'ended']);
+    expect(capture).toHaveBeenCalledTimes(2);
   });
 
   it('cancels a stroke in progress on Esc and on the right button, and leaves Esc alone otherwise', () => {

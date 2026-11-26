@@ -1,3 +1,6 @@
+import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
+import { NODE_STEP_X, NODE_STEP_Y } from '../../layers/range.js';
+
 /** A vertex of the map's cell grid. */
 export interface Vertex {
   readonly column: number;
@@ -30,6 +33,43 @@ export function stampsAlong(from: Vertex, to: Vertex, spacing: number): Vertex[]
     stamps.push({ column: Math.round((along - (row & 1)) / 2), row });
   }
   return stamps;
+}
+
+/** A row of nodes lies this far below the one above, in half node steps across. */
+const NODE_ROW_HALVES = (2 * NODE_STEP_Y) / NODE_STEP_X;
+
+/**
+ * The nodes of the half-cell lattice a drag passes on its way from node `from` to node `to`, each a
+ * neighbour of the one before, `from` left out and `to` the last: the next is always the neighbour
+ * nearest the end on screen. A node is a `Vertex` of the node lattice, whose odd rows lie half a node
+ * east as the vertices' do.
+ */
+export function nodesAlong(from: Vertex, to: Vertex): Vertex[] {
+  const target = { x: halves(to), y: to.row * NODE_ROW_HALVES };
+  const nodes: Vertex[] = [];
+  const distanceOf = (node: Vertex): number =>
+    Math.hypot(halves(node) - target.x, node.row * NODE_ROW_HALVES - target.y);
+  let at = from;
+  while (at.column !== to.column || at.row !== to.row) {
+    let best: Vertex = at;
+    let nearest = distanceOf(at);
+    for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+      const next = {
+        column: hexEdgeNeighbourX(at.column, at.row, edge),
+        row: hexEdgeNeighbourY(at.row, edge),
+      };
+      const distance = distanceOf(next);
+      if (distance < nearest) {
+        nearest = distance;
+        best = next;
+      }
+    }
+    // Some neighbour always lies nearer on the lattice; the guard keeps the walk finite whatever.
+    if (best === at) break;
+    nodes.push(best);
+    at = best;
+  }
+  return nodes;
 }
 
 /** The vertex nearest the half-cell node `(hx, hy)` on a map of `width x height` cells. */

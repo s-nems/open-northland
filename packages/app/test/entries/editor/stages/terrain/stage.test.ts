@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -425,5 +426,51 @@ describe('the Terrain stage', () => {
     expect(stepName()).toBe('usunięcie obszaru pogody');
     history.undo();
     expect(model.main.script.start.weather).toHaveLength(2);
+  });
+
+  it('keeps a road one node wide joined on a slant', async () => {
+    const { terrain, key, atNode } = await stage();
+    key('a');
+    atNode('pointerdown', 4, 4);
+    atNode('pointermove', 9, 9);
+    atNode('pointermove', 5, 13);
+    atNode('pointerup', 5, 13);
+    const nodesX = 2 * WIDTH;
+    const laid = new Set<number>();
+    terrain.lanes.roads.forEach((value, node) => {
+      if (value === 1) laid.add(node);
+    });
+    // Every laid node reaches the first through laid neighbours.
+    const reached = new Set([4 * nodesX + 4]);
+    const queue = [4 * nodesX + 4];
+    for (let node = queue.shift(); node !== undefined; node = queue.shift()) {
+      const hx = node % nodesX;
+      const hy = (node - hx) / nodesX;
+      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+        const next = hexEdgeNeighbourY(hy, edge) * nodesX + hexEdgeNeighbourX(hx, hy, edge);
+        if (laid.has(next) && !reached.has(next)) {
+          reached.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    expect(reached.size).toBe(laid.size);
+    expect(laid.has(9 * nodesX + 9) && laid.has(13 * nodesX + 5)).toBe(true);
+  });
+
+  it('goes on with a ground stroke through a pan the camera took, as one step', async () => {
+    const { history, terrain, key, pointer } = await stage();
+    key('t');
+    pointer('pointerdown', 2, 2);
+    pointer('lostpointercapture', 2, 2, { buttons: 5 });
+    pointer('pointermove', 4, 2, { buttons: 5 });
+    pointer('pointermove', 6, 6);
+    pointer('pointerup', 6, 6);
+    expect(terrain.lanes.elevation[2 * WIDTH + 2]).toBe(50);
+    expect(terrain.lanes.elevation[6 * WIDTH + 6]).toBe(50);
+    // The pan's way is not painted.
+    expect(terrain.lanes.elevation[2 * WIDTH + 4]).toBe(20);
+    history.undo();
+    expect(history.nextUndo).toBeNull();
   });
 });

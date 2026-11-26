@@ -40,7 +40,7 @@ import {
 } from './options.js';
 import { brushOutlineShape, type OutlineCentre, type OutlineShape, roadOutlineShape } from './outline.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
-import { stampSpacing, type Vertex, vertexOfNode } from './path.js';
+import { nodesAlong, stampSpacing, stampsAlong, type Vertex, vertexOfNode } from './path.js';
 import { createSlider } from './slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
 import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
@@ -124,8 +124,6 @@ const LARGER_CODE = 'BracketRight';
 /** The ground a tint swatch is multiplied over when the map's pages give none: the meadow's. */
 const TINT_SAMPLE_GROUND = 'meadow green';
 const FALLBACK_TINT_SAMPLE = 0x6f9a48;
-/** A road stroke stamps on every node the pointer passes. */
-const ROAD_SPACING = 1;
 
 function joinedRange(a: NodeRange | null, b: NodeRange): NodeRange {
   if (a === null) return b;
@@ -421,7 +419,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       return {
         stroke,
         stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
-        spacing: ROAD_SPACING,
+        // Node by node, so a road one node wide stays joined on a slant.
+        along: nodesAlong,
         reachesPointer: true,
         repeatMs: null,
       };
@@ -439,10 +438,11 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     );
     const stamps = footprint;
     const adds = ADDING_TOOLS.has(tool);
+    const spacing = stampSpacing(options.size);
     return {
       stroke,
       stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
-      spacing: stampSpacing(options.size),
+      along: (from, to) => stampsAlong(from, to, spacing),
       reachesPointer: !adds,
       repeatMs: adds ? STAMP_REPEAT_MS : null,
     };
