@@ -6,6 +6,7 @@ import { mapFetch } from '../../content/map-source/index.js';
 import { assertMultiplayerMap } from '../../game/map/multiplayer.js';
 import { sessionRuleOverrides, withMapOreYield } from '../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, seedParam } from '../../game/match/session-url.js';
+import { messages } from '../../i18n/index.js';
 import { floatParam } from '../../view/params.js';
 import {
   authoredVacantMode,
@@ -30,10 +31,8 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
     loadMapStrings(mapId, files),
     loadIr(),
   ]);
-  const script =
-    document === null || ir === null
-      ? null
-      : (lowerMapScript(document, ir, { strings, meta })?.script ?? null);
+  if (ir === null) throw new Error(messages().common.missingContentTitle);
+  const script = document === null ? null : lowerMapScript(document, ir, { strings, meta }).script;
   assertMultiplayerMap(script);
   return {
     settings: {

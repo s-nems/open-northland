@@ -44,7 +44,7 @@ export async function launchNetworkGame(
   if (!current()) return;
   const ir = await loadIr();
   if (!current()) return;
-  if (ir === null) throw new Error('Missing game content');
+  if (ir === null) throw new Error(messages().common.missingContentTitle);
   assertMapRoomSeats(room.seats, lowerVerifiedMapScript(map, ir)?.script ?? null);
   stageNetworkHandover({ connection, map, initialSave: assets.initialSave() }, abandoned);
   const search = new URLSearchParams({ relay: connection.url, room: room.id, network: '1' });

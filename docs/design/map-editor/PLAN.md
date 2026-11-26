@@ -1365,8 +1365,9 @@ Goal: an edit to the model reaches the screen without a full reload.
   editor's scene calls it once the IR is in (`entries/editor/view/scene.ts`), passing `entities`
   to `EditorWorldInputs`. Lowering is whole-document: no part of it lowers one unit or one rule.
   A document with an empty field, an id that names nothing or a name the content lacks throws
-  `ScriptNotLowered` (`reason`, `where`), which `lowerMapScript` turns into null and a warning, so
-  a draft draws as a map without a script until the bridge decides what a draft shows.
+  `ScriptNotLowered` (`reason`, `where`), which `lowerMapScript` throws on as `MapScriptUnreadable`,
+  the failure a match tells the player of. The editor's scene catches it, so a draft draws as a map
+  without a script until the bridge decides what a draft shows.
 
 #### M2-09 `test:boot` on the editor route (small)
 Goal: the boot check opens `?editor=<id>` as it opens `?map=`.

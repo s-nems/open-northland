@@ -816,6 +816,9 @@ export const itSurfaces = {
     loadFailedTitle: 'Caricamento del salvataggio non riuscito',
     loadFailedDetail:
       'Questo mondo non ha potuto accettare la partita salvata. Di solito significa che il salvataggio è stato fatto con contenuti di gioco diversi o con una mappa più vecchia; ricaricarlo fallirà allo stesso modo.',
+    unreadableScriptTitle: 'Impossibile leggere lo script della mappa',
+    unreadableScriptDetail:
+      "Lo script di questa mappa non è adatto a questa versione del gioco o ai suoi contenuti, quindi la mappa non può essere giocata. Se l'hai installata tu, installala di nuovo.",
     graphicsUnavailableTitle: 'La grafica non è disponibile',
     graphicsUnavailableDetail:
       'Il browser al momento non fornisce grafica (WebGL) al gioco, spesso dopo un errore del driver grafico. Chiudi completamente il gioco o il browser e riavvialo; se succede di nuovo, aggiorna il driver grafico.',

@@ -26,6 +26,7 @@ import {
   loadTerrainMap,
   lowerMapScript,
   lowerMapTerrain,
+  MapScriptUnreadable,
 } from '../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../content/map/terrain.js';
 import { mapFetch } from '../../content/map-source/index.js';
@@ -54,6 +55,7 @@ import {
   haltOnFailedRestore,
   haltOnMissingContent,
   haltOnMissingGraphics,
+  haltOnUnreadableScript,
   loadLocalizedRealContentOrHalt,
 } from '../../view/runtime/world-bootstrap.js';
 import { loadWorldSpriteSheet, withAuthoredBuildingBodies } from '../../view/runtime/world-sheet.js';
@@ -395,6 +397,11 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       staticObjects,
       groundWaves,
     };
+  } catch (err) {
+    // A relayed world's failure is its entry's to show.
+    if (!(err instanceof MapScriptUnreadable) || plan.multiplayer === true) throw err;
+    haltOnUnreadableScript();
+    return null;
   } finally {
     if (!assembled) {
       app.destroy(false, { children: true });

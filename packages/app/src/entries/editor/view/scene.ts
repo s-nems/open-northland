@@ -1,5 +1,5 @@
 import type { ContentSet, TerrainMapFile } from '@open-northland/data';
-import type { DecodedTerrain, ScriptDocument } from '@open-northland/data/map-format';
+import type { DecodedTerrain, LoweredScript, ScriptDocument } from '@open-northland/data/map-format';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
 import {
   type ElevationField,
@@ -18,6 +18,7 @@ import {
   loadTerrainMap,
   lowerMapScript,
   lowerMapTerrain,
+  MapScriptUnreadable,
 } from '../../../content/map/loader.js';
 import { loadRealTerrain, MissingTerrainError } from '../../../content/map/terrain.js';
 import { mapFetch } from '../../../content/map-source/index.js';
@@ -79,13 +80,20 @@ export interface MapScene {
   readonly ownerColour: (player: number) => number;
 }
 
+/** Null for a script the game cannot read, which the loader has warned of; any other failure is thrown. */
+function withoutUnreadableScript(err: unknown): null {
+  if (!(err instanceof MapScriptUnreadable)) throw err;
+  return null;
+}
+
 /** The map's documents as a match loads them, an installed catalogue map's from its own store; null
  *  when the map is not there or does not parse. */
 export async function loadMapDocuments(mapId: string): Promise<MapDocuments | null> {
   const files = await mapFetch(mapId);
   const [terrain, script] = await Promise.all([
     loadTerrainMap(mapId, files),
-    loadScriptDocument(mapId, files),
+    // A script that is no script document draws as a map without one.
+    loadScriptDocument(mapId, files).catch(withoutUnreadableScript),
   ]);
   return terrain === null ? null : { terrain, script };
 }
@@ -112,7 +120,12 @@ export async function buildMapScene(
   }
   const content = realContent?.content ?? null;
   const map = lowerMapTerrain(decoded, ir);
-  const lowered = document === null ? null : lowerMapScript(document, ir);
+  let lowered: LoweredScript | null = null;
+  try {
+    lowered = document === null ? null : lowerMapScript(document, ir);
+  } catch (err) {
+    withoutUnreadableScript(err);
+  }
   const script = lowered?.script ?? null;
   const entities = lowered?.entities;
   const build = buildEditorWorldOffThread({ map, script, entities: entities ?? null, ir, content });

@@ -5,6 +5,7 @@ import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
+import { MapScriptUnreadable } from '../../../../src/content/map/loader.js';
 import {
   type RoomMapTransferOptions,
   type VerifiedMapDocuments,
@@ -82,7 +83,10 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 }
 
-function harness(verify = vi.fn(async () => SAVE)) {
+/** The content a verified map's script lowers over. */
+const CONTENT = { tribes: [{ typeId: 1, id: 'viking' }] };
+
+function harness(verify = vi.fn(async () => SAVE), content = async () => CONTENT) {
   const client = new RelayClient({
     token: 'token-0123456789abcdef',
     nick: 'Ania',
@@ -121,7 +125,7 @@ function harness(verify = vi.fn(async () => SAVE)) {
       compatibility: load,
       verifySave: verify,
       validateSave: validate,
-      content: async () => ({ tribes: [{ typeId: 1, id: 'viking' }] }),
+      content,
     },
     changed,
   );
@@ -158,6 +162,70 @@ describe('room assets coordinator', () => {
     h.assets.observe(null);
     expect(h.assets.mapSlots()).toBeNull();
   });
+  it('seats only the map that is still the room`s once the content is in', async () => {
+    let loaded: (ir: typeof CONTENT) => void = () => undefined;
+    const pending = new Promise<typeof CONTENT>((resolve) => {
+      loaded = resolve;
+    });
+    const h = harness(undefined, () => pending);
+    h.assets.observe(room());
+    const seated = (seat: number) =>
+      verifyMapDocuments(
+        'forest',
+        FOREST,
+        scriptDocument('forest', { seats: [{ seat, type: 'human', tribe: 'viking', colour: 'blue' }] }),
+      );
+    h.deliver(seated(3));
+    h.deliver(seated(5));
+    expect(h.assets.mapSlots()).toBeNull();
+    loaded(CONTENT);
+    await settle();
+    // The first map's seats never show: the second replaced it while the content loaded.
+    expect(h.assets.mapSlots()?.map((slot) => slot.player)).toEqual([5]);
+    expect(h.changed).toHaveBeenCalledOnce();
+  });
+
+  it('seats nothing and reports nothing for a map delivered before the room was left', async () => {
+    let loaded: (ir: typeof CONTENT) => void = () => undefined;
+    const h = harness(
+      undefined,
+      () =>
+        new Promise<typeof CONTENT>((resolve) => {
+          loaded = resolve;
+        }),
+    );
+    h.assets.observe(room());
+    h.deliver(verifyMapDocuments('forest', FOREST, scriptDocument('forest')));
+    h.assets.dispose();
+    loaded(CONTENT);
+    await settle();
+    expect(h.assets.mapSlots()).toBeNull();
+    expect(h.changed).not.toHaveBeenCalled();
+    expect(h.failed).not.toHaveBeenCalled();
+  });
+
+  it('reports a map whose content does not load, or whose script the content cannot read', async () => {
+    const offline = harness(undefined, async () => {
+      throw new Error('offline');
+    });
+    offline.assets.observe(room());
+    offline.deliver(verifyMapDocuments('forest', FOREST, scriptDocument('forest')));
+    await settle();
+    expect(offline.failed).toHaveBeenCalledWith(expect.objectContaining({ message: 'offline' }));
+    expect(offline.assets.mapSlots()).toBeNull();
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const h = harness();
+    h.assets.observe(room());
+    const goths = scriptDocument('forest', {
+      seats: [{ seat: 0, type: 'human', tribe: 'goths', colour: 'blue' }],
+    });
+    h.deliver(verifyMapDocuments('forest', FOREST, goths));
+    await settle();
+    expect(h.failed).toHaveBeenCalledWith(expect.any(MapScriptUnreadable));
+    vi.restoreAllMocks();
+  });
+
   it('asks for the initial save once per room, whatever the relay answers, until Retry', async () => {
     const h = harness();
     const requests = () =>

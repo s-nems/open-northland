@@ -12,6 +12,7 @@ import {
 import { assertMultiplayerMap } from '../../../game/map/multiplayer.js';
 import { withMapOreYield } from '../../../game/match/session-rules.js';
 import { DEFAULT_SESSION_SPEED, drawSessionSeed, mapSession } from '../../../game/match/session-url.js';
+import { messages } from '../../../i18n/index.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import {
   authoredVacantMode,
@@ -40,7 +41,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   if (handle === null) throw new Error('Missing map');
   const world = save === null ? ({ kind: 'map', mapId } as const) : savedMapWorld(save, mapId);
   const ir = await loadIr();
-  if (ir === null) throw new Error('Missing game content');
+  if (ir === null) throw new Error(messages().common.missingContentTitle);
   const script = lowerVerifiedMapScript(handle, ir)?.script ?? null;
   assertMultiplayerMap(script);
   const metadata = playable?.entry;

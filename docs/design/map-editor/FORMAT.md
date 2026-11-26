@@ -989,7 +989,8 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
 
 Lowering refuses a document with a reason and the path of the value (`ScriptNotLowered`): an empty
 field, an id that names nothing, an id used twice, a name the content has no record for. The game
-then plays the map without its script, as it plays a map whose script file does not parse.
+then does not start the map and tells the player its script could not be read, in a match and when
+a room is made for it; so it does for a script file that is no script document.
 
 A map made in the editor or the generator whose typed names include one the running data pack lacks
 is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`. A converted

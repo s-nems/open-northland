@@ -129,6 +129,16 @@ export function haltOnMissingGraphics(): void {
   ]);
 }
 
+/** Halt a boot whose map has a script the game cannot read, rather than play the map without it. */
+export function haltOnUnreadableScript(): void {
+  const copy = messages().common;
+  dismissBootProgress();
+  releaseDocument();
+  mountMessage(copy.unreadableScriptTitle, copy.unreadableScriptDetail, [
+    navButton(copy.backToMenu, false, ''),
+  ]);
+}
+
 /** Halt a boot whose staged save failed to restore. The staged bytes are already consumed, so the
  *  next boot of the same URL starts fresh instead of looping the failure. `detail` replaces the
  *  generic line when the boot knows what the player can act on. */

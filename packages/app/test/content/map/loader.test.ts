@@ -4,9 +4,17 @@ import {
   loadMapBriefing,
   loadMapMeta,
   loadMapStrings,
+  loadScriptDocument,
   loadTerrainMap,
+  lowerMapScript,
+  MapScriptUnreadable,
 } from '../../../src/content/map/loader.js';
-import { briefingDocument, metaDocument, stringsDocument } from '../../support/catalog-maps.js';
+import {
+  briefingDocument,
+  metaDocument,
+  scriptDocument,
+  stringsDocument,
+} from '../../support/catalog-maps.js';
 import { decodedTerrain } from '../../support/world-maps.js';
 
 /**
@@ -127,5 +135,41 @@ describe('loadMapStrings', () => {
     const fetchImpl = vi.fn();
     expect(await loadMapStrings('../ir', fetchImpl as unknown as typeof fetch)).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadScriptDocument and lowerMapScript', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const served = (body: unknown, ok = true) =>
+    vi.fn(async () => jsonResponse(body, ok, ok ? 200 : 404)) as unknown as typeof fetch;
+  const IR = { tribes: [{ typeId: 1, id: 'viking' }] };
+
+  it('reads the script document, and nothing from a 404', async () => {
+    const document = scriptDocument('cn_1');
+    expect(await loadScriptDocument('cn_1', served(document))).toEqual(document);
+    expect(await loadScriptDocument('cn_1', served(null, false))).toBeNull();
+  });
+
+  it('says the script cannot be read for a file that is no script document of the map', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(loadScriptDocument('cn_1', served({ players: [] }))).rejects.toBeInstanceOf(
+      MapScriptUnreadable,
+    );
+    await expect(loadScriptDocument('cn_1', served(scriptDocument('cn_2')))).rejects.toBeInstanceOf(
+      MapScriptUnreadable,
+    );
+  });
+
+  it('lowers a document over the content, and says so where the content cannot', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const seated = (tribe: string) =>
+      scriptDocument('cn_1', { seats: [{ seat: 0, type: 'human', tribe, colour: 'blue' }] });
+    expect(lowerMapScript(seated('viking'), IR).script.players).toEqual([
+      { player: 0, type: 'human', tribeId: 1, colorId: 0 },
+    ]);
+    expect(() => lowerMapScript(seated('goths'), IR)).toThrow(MapScriptUnreadable);
   });
 });

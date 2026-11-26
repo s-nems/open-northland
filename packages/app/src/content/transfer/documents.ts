@@ -143,8 +143,8 @@ export function readVerifiedMapDocuments(
   return retainedOf(handle).parsed;
 }
 
-/** The verified script as the world build reads it over the content `ir`; null when the map has none
- *  or it does not lower. */
+/** The verified script as the world build reads it over the content `ir`; null when the map has none.
+ *  Throws `MapScriptUnreadable` for one the content cannot lower. */
 export function lowerVerifiedMapScript(
   handle: VerifiedMapDocuments,
   ir: ContentIr,
