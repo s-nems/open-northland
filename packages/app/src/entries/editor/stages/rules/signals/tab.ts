@@ -18,7 +18,6 @@ import {
   hasFreeSlot,
   type LinedRuleStep,
   type ListedLine,
-  labelTaken,
   type ScriptEdit,
   type ScriptIndex,
   setSlotThingLabel,
