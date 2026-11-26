@@ -309,6 +309,8 @@ export const texts = {
     count: 'Plików: {count} z {max}',
     room: 'Pokój: {used} z {max} po kompresji',
     roomMeasuring: 'Pokój: liczę rozmiar po kompresji…',
+    roomFailed: 'Pokój: nie udało się policzyć rozmiaru po kompresji.',
+    roomMissing: 'Brakuje pliku „{name}”: pokój wyśle mapę bez obrazów i nagrań.',
     roomLabel: 'Rozmiar mapy wysyłanej w pokoju',
     roomNote:
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',

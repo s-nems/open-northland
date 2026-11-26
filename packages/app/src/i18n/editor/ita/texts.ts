@@ -288,6 +288,8 @@ export const texts = {
     count: 'Numero di file: {count} di {max}',
     room: 'Stanza: {used} di {max} compressi',
     roomMeasuring: 'Stanza: calcolo la dimensione compressa…',
+    roomFailed: 'Stanza: non è stato possibile calcolare la dimensione compressa.',
+    roomMissing: 'Manca il file «{name}»: la stanza invierà la mappa senza immagini e registrazioni.',
     roomLabel: 'Dimensione della mappa inviata da una stanza',
     roomNote:
       'Tanto invia la stanza a un giocatore che non ha la mappa; oltre il limite invia solo i documenti, senza immagini e registrazioni.',

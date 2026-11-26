@@ -258,7 +258,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     tab.show({
       kind: model.meta.kind,
       budget: assetBudget(model.meta),
-      room: { bytes: roomSize.current(), maxBytes: MAX_MAP_TRANSFER_BYTES },
+      room: { size: roomSize.current(), maxBytes: MAX_MAP_TRANSFER_BYTES, missing: missingName() },
       rows: model.meta.assets.map((asset) => ({
         asset,
         name: nameOf(asset),
@@ -280,6 +280,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         recording: ASSET_MAX_BYTES['audio/ogg'],
       },
     });
+  }
+
+  /** The name of the first listed file the editor lacks the bytes of. */
+  function missingName(): string | null {
+    const id = roomSize.missing();
+    const asset = id === null ? undefined : model.meta.assets.find((each) => each.id === id);
+    return asset === undefined ? null : nameOf(asset);
   }
 
   function showSlot(): string | null {

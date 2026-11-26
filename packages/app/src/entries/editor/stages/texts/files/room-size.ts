@@ -1,4 +1,4 @@
-import { encodeTerrain, type MapAssetFile } from '@open-northland/data/map-format';
+import { type AssetId, encodeTerrain, type MapAssetFile } from '@open-northland/data/map-format';
 import { decodedTerrainOf, type MapModel } from '@open-northland/editor/model';
 import type { MapTransferDocuments } from '../../../../../content/transfer/index.js';
 import { diag } from '../../../../../diag/log.js';
@@ -70,34 +70,48 @@ export function workerRoomMeasure(): RoomMeasure {
   };
 }
 
-/** What a room would send a joining player for the map as it stands: the bytes of its gzip. */
+/** How the measure of what a room sends stands: under way before the first one ends, failed before
+ *  any ended, or the bytes of the last one. */
+export type RoomSizeState =
+  | { readonly kind: 'measuring' }
+  | { readonly kind: 'failed' }
+  | { readonly kind: 'measured'; readonly bytes: number };
+
+/** What a room would send a joining player for the map as it stands. */
 export interface RoomSize {
-  /** The last measure, null before the first ends; asks for a new one when the map changed since. */
-  current(): number | null;
+  /** The last measure; asks for a new one when the map changed since. */
+  current(): RoomSizeState;
+  /** The first file the map lists whose bytes the editor lacks: the room then sends the documents
+   *  alone, and that is what is measured. */
+  missing(): AssetId | null;
   dispose(): void;
 }
 
 /**
  * The compressed size of the room envelope of `model`'s main map and the files it lists (UI.md
- * „Pliki”, the bar „Pokój”), measured again after a change once asked, off the documents and files
- * the editor holds; `measured` hears each new measure. A listed file whose bytes the editor lacks
- * travels in no envelope and is not counted.
+ * „Pliki”, the bar „Pokój”), off the documents and files the editor holds. It is measured again once
+ * asked after a change and the last measure stays meanwhile; `measured` hears each new one. When a
+ * listed file's bytes are missing the room sends no file, and the documents alone are measured.
  */
 export function createRoomSize(model: MapModel, room: RoomMeasure, measured: () => void): RoomSize {
-  let bytes: number | null = null;
-  /** The generation the last measure took, and the one a measure under way takes. */
+  let state: RoomSizeState = { kind: 'measuring' };
+  /** The generation of the map the last measure took. */
   let measuredAt: number | null = null;
   let measuring = false;
   let disposed = false;
+  const missing = (): AssetId | null =>
+    model.meta.assets.find((asset) => model.assetFiles.get(asset.id) === undefined)?.id ?? null;
 
   async function measure(generation: number): Promise<void> {
     measuring = true;
     const { main, meta } = model;
     const files = new Map<string, MapAssetFile>();
-    for (const asset of meta.assets) {
-      const file = model.assetFiles.get(asset.id);
-      if (file !== undefined) files.set(asset.id, file);
-    }
+    if (missing() === null)
+      for (const asset of meta.assets) {
+        const file = model.assetFiles.get(asset.id);
+        if (file !== undefined) files.set(asset.id, file);
+      }
+    let bytes: number | null = null;
     try {
       const documents = {
         map: encodeTerrain(decodedTerrainOf(main.terrain)),
@@ -106,10 +120,12 @@ export function createRoomSize(model: MapModel, room: RoomMeasure, measured: () 
         briefing: main.briefing,
         meta,
       };
-      bytes = (await room.measure(meta.identity.id, documents, files)) ?? bytes;
+      bytes = await room.measure(meta.identity.id, documents, files);
     } catch (error) {
       diag.warn('content', 'room size not measured', { error: String(error) });
     }
+    if (bytes !== null) state = { kind: 'measured', bytes };
+    else if (state.kind === 'measuring') state = { kind: 'failed' };
     measuredAt = generation;
     measuring = false;
     if (!disposed) measured();
@@ -119,8 +135,9 @@ export function createRoomSize(model: MapModel, room: RoomMeasure, measured: () 
     current() {
       const generation = model.generation;
       if (!disposed && measuredAt !== generation && !measuring) void measure(generation);
-      return bytes;
+      return state;
     },
+    missing,
     dispose() {
       disposed = true;
       room.dispose();

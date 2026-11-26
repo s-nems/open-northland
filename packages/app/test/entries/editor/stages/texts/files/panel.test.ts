@@ -5,6 +5,7 @@ import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../../../editor/test/fixtures/texts.js';
+import type { RoomMeasure } from '../../../../../../src/entries/editor/stages/texts/files/room-size.js';
 import {
   createTextsStage,
   type TextsStage,
@@ -12,6 +13,7 @@ import {
 import type { UploadOutcome } from '../../../../../../src/entries/editor/uploads/convert.js';
 import { loadEditorMessages } from '../../../../../../src/i18n/editor/index.js';
 import { testSoundPlayer } from '../../../../../support/game-sounds.js';
+import { noise } from '../../../../../support/noise.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../../../support/rules-stage.js';
 import {
   choose as chooseFile,
@@ -35,9 +37,17 @@ interface Opened {
   readonly stage: TextsStage;
 }
 
-async function open(): Promise<Opened> {
+/** Bytes standing in for the fixture's files, which the session holds when a test asks. */
+const HELD_FILES = new Map([
+  [PICTURE, { type: 'image/png' as const, bytes: new Uint8Array([1, 2, 3]) }],
+  ['1111111111111111', { type: 'audio/ogg' as const, bytes: new Uint8Array([4, 5]) }],
+  ['2222222222222222', { type: 'audio/ogg' as const, bytes: new Uint8Array([6, 7]) }],
+]);
+const MIB = 1024 * 1024;
+
+async function open(held = false, roomMeasure: RoomMeasure = IN_THREAD_ROOM_MEASURE): Promise<Opened> {
   const words = await loadEditorMessages('pol');
-  const model = openMapModel(textsFixture().map);
+  const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
   const toasts: string[] = [];
   const { answers, converter } = fakeUploads();
@@ -52,7 +62,7 @@ async function open(): Promise<Opened> {
     openPlayer: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
-    roomMeasure: IN_THREAD_ROOM_MEASURE,
+    roomMeasure,
     sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);
@@ -307,33 +317,47 @@ describe('the „Pliki” tab', () => {
   });
 
   it('measures what a room sends a joining player, again once a file enters', async () => {
-    const { answers } = await open();
+    const { answers } = await open(true);
     click(tabNamed('Pliki'));
-    const room = () => document.querySelectorAll('.editor-files__budget')[1];
-    expect(room()?.querySelector('.editor-files__budgetline')?.textContent).toBe(
-      'Pokój: liczę rozmiar po kompresji…',
-    );
-    // The fixture's documents and its one held picture gzip to a few KiB.
-    await vi.waitFor(() => expect(room()?.textContent).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji/));
-    // A mebibyte gzip cannot shrink, a linear congruential generator's high bytes, travels at its size.
-    let state = 1;
-    const noise = Uint8Array.from({ length: 1024 * 1024 }, () => {
-      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-      return state >>> 24;
-    });
-    answers.set(
-      'lektor.ogg',
-      Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise } }),
-    );
-    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
-    await vi.waitFor(() =>
-      expect(room()?.querySelector('.editor-files__budgetline')?.textContent).toBe(
-        'Pokój: 1,0 MiB z 32,0 MiB po kompresji',
-      ),
-    );
-    expect(room()?.querySelector('.editor-note')?.textContent).toBe(
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    expect(line()).toBe('Pokój: liczę rozmiar po kompresji…');
+    // The fixture's documents and its three held files gzip to a few KiB.
+    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+    expect(note()?.textContent).toBe(
       'Tyle pokój wysyła graczowi, który nie ma mapy; ponad limit wysyła same dokumenty, bez obrazów i nagrań.',
     );
+    // A mebibyte gzip cannot shrink travels at its size.
+    const ogg = noise(MIB);
+    answers.set('lektor.ogg', Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg } }));
+    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
+    await vi.waitFor(() => expect(line()).toBe('Pokój: 1,0 MiB z 32,0 MiB po kompresji'));
+  });
+
+  it('measures the documents alone while a listed file is missing, and says so', async () => {
+    const { answers } = await open();
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    const note = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('.editor-note');
+    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+    expect(note()?.textContent).toBe(
+      'Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.',
+    );
+    // The room would send no file, so a mebibyte more changes nothing it sends.
+    answers.set(
+      'lektor.ogg',
+      Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise(MIB) } }),
+    );
+    drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
+    await vi.waitFor(() => expect(names()).toContain('lektor.ogg'));
+    await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
+  });
+
+  it('says the size could not be measured when the measure fails before any ended', async () => {
+    await open(false, { measure: async () => null, dispose: () => {} });
+    click(tabNamed('Pliki'));
+    const line = () => document.querySelectorAll('.editor-files__budget')[1]?.querySelector('p')?.textContent;
+    await vi.waitFor(() => expect(line()).toBe('Pokój: nie udało się policzyć rozmiaru po kompresji.'));
   });
 });
 

@@ -286,6 +286,8 @@ export const texts = {
     count: 'Files: {count} of {max}',
     room: 'Room: {used} of {max} compressed',
     roomMeasuring: 'Room: measuring the compressed size…',
+    roomFailed: 'Room: the compressed size could not be measured.',
+    roomMissing: 'The file “{name}” is missing: the room sends the map without pictures and recordings.',
     roomLabel: 'Size of the map a room sends',
     roomNote:
       'What a room sends a player who does not have the map; past the limit it sends the documents alone, without pictures and recordings.',

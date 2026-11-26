@@ -234,6 +234,8 @@ export const texts = {
     count: '檔案數：{count} / {max}',
     room: '房間：壓縮後 {used} / {max}',
     roomMeasuring: '房間：正在計算壓縮後的大小…',
+    roomFailed: '房間：無法計算壓縮後的大小。',
+    roomMissing: '缺少檔案「{name}」：房間將傳送不含圖片和錄音的地圖。',
     roomLabel: '房間傳送的地圖大小',
     roomNote: '房間會把這麼多內容傳送給沒有這張地圖的玩家；超出上限時只傳送文件，不含圖片和錄音。',
     drop: '把檔案拖到這裡，或',

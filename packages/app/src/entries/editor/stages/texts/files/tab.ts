@@ -14,6 +14,7 @@ import {
 import { formatMessage, pluralForm } from '../../../../../i18n/index.js';
 import { createFlash } from '../../../shell/flash.js';
 import { SHELL_GLYPH } from '../../../shell/glyphs.js';
+import type { RoomSizeState } from './room-size.js';
 import type { PendingUpload } from './session.js';
 import { budgetSize, type FileWordsContext, fileSize, mib, recordingMinutes, useText } from './words.js';
 import './files.css';
@@ -57,9 +58,9 @@ export interface FilesTabView {
     readonly count: number;
     readonly maxCount: number;
   };
-  /** The gzip a room sends a joining player, null while it is first measured, against the relay's
-   *  limit. */
-  readonly room: { readonly bytes: number | null; readonly maxBytes: number };
+  /** What a room sends a joining player, against the relay's limit, and the name of a listed file
+   *  the editor lacks, for which the room sends the documents alone. */
+  readonly room: { readonly size: RoomSizeState; readonly maxBytes: number; readonly missing: string | null };
   readonly rows: readonly FileRow[];
   readonly pending: readonly PendingUpload[];
   /** The refusals of the last batch shown under the drop area. */
@@ -141,9 +142,10 @@ function createMeter(): { readonly root: HTMLElement; show(view: MeterView): voi
  * The tab „Pliki” (UI.md „Pliki”): the budget of the map's files and their count against the
  * format's caps, what a room sends a joining player against the relay's limit, the drop area with
  * „Dodaj plik”, what it takes and how many files convert, the last batch's refusals, and the table
- * of the map's files with where each is used and what can be done with it. A recording that converts is a row without actions, and so is a file a replacement for
- * converts; a file nothing uses carries the tag „nieużywany”. A picture's row shows it small once the
- * row comes into view. A row takes the keyboard itself after the file before it went.
+ * of the map's files with where each is used and what can be done with it. A recording that converts
+ * is a row without actions, and so is a file a replacement for converts; a file nothing uses carries
+ * the tag „nieużywany”. A picture's row shows it small once the row comes into view. A row takes the
+ * keyboard itself after the file before it went.
  */
 export function createFilesTab(context: () => FileWordsContext, events: FilesTabEvents): FilesTab {
   const root = element('div', 'editor-texts__scrollbox editor-files');
@@ -393,16 +395,21 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
         label: words.budgetLabel,
         note: formatMessage(words.count, { count: view.budget.count, max: view.budget.maxCount }),
       });
-      const sent = view.room.bytes;
+      const sent = view.room.size;
       room.show({
-        share: (sent ?? 0) / view.room.maxBytes,
+        share: sent.kind === 'measured' ? sent.bytes / view.room.maxBytes : 0,
         line:
-          sent === null
-            ? words.roomMeasuring
-            : formatMessage(words.room, { used: size(sent), max: size(view.room.maxBytes) }),
+          sent.kind === 'measured'
+            ? formatMessage(words.room, { used: size(sent.bytes), max: size(view.room.maxBytes) })
+            : sent.kind === 'failed'
+              ? words.roomFailed
+              : words.roomMeasuring,
         tip: null,
         label: words.roomLabel,
-        note: words.roomNote,
+        note:
+          view.room.missing === null
+            ? words.roomNote
+            : formatMessage(words.roomMissing, { name: view.room.missing }),
       });
 
       write(dropText, words.drop);

@@ -283,6 +283,8 @@ export const texts = {
     count: 'Anzahl: {count} von {max}',
     room: 'Raum: {used} von {max} komprimiert',
     roomMeasuring: 'Raum: Größe nach der Komprimierung wird berechnet…',
+    roomFailed: 'Raum: Die Größe nach der Komprimierung ließ sich nicht berechnen.',
+    roomMissing: 'Die Datei „{name}“ fehlt: Der Raum sendet die Karte ohne Bilder und Aufnahmen.',
     roomLabel: 'Größe der Karte, die ein Raum sendet',
     roomNote:
       'So viel sendet ein Raum einem Spieler, der die Karte nicht hat; über dem Limit sendet er nur die Dokumente, ohne Bilder und Aufnahmen.',
