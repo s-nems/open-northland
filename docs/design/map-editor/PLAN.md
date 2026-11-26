@@ -354,7 +354,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M3-07 | Tint, road and weather tools | medium | M3-03, M1-06b | M3-03 files | no | todo |
 | M3-08 | Selection fills and height noise | small | M3-05a | M3-03 files | no | todo |
 | M4-D | Objects stage sign-off | small | - | UI.md, mockup files | yes | done |
-| M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | todo |
+| M4-01 | Landscape objects | medium | M4-D, M2-03, M2-05, M2-06, M2-08 | - | no | done |
 | M4-02 | Scatter brushes | medium | M4-01 | - | no | todo |
 | M4-03 | Animals, fish, object eraser, find | medium | M4-01 | - | no | todo |
 | M4-04 | Object selection, properties, clipboard and the jump to a thing's stage | medium | M4-01, M4-03, M5-02a, M6-08 | - | no | todo |
@@ -632,63 +632,6 @@ Goal: „Wypełnij podłożem…”, „Zamień podłoże…”, „Ustaw wysoko
   seed gives the same heights; preview of a whole-map replace on a 650 x 650 map.
 
 ## M4 Objects
-
-#### M4-01 Landscape objects (medium)
-Goal: place and remove single trees, stones, deposits, chests and the other landscape objects with
-levels, one object per node; walls and gates with owners.
-- Read: UI.md section 4; FORMAT.md "Terrain document".
-- Scope: `packages/app/src/entries/editor/stages/objects/`, `packages/editor/src/objects/landscape.ts`;
-  the categories of UI.md, chosen by IR kind; sprites through `MapObjectLayer.add` / `remove` and
-  `loadMapObjects` over a one-placement list. Produces the four Objects tool icons.
-- Verify: unit tests that a second object on a taken node is refused and that an owner is accepted only
-  on walls and gates; the `bench:editor` script placing window against "Measuring"; preview.
-- From the design gaps: the object level has a field per kind (UI.md section 4 "Options"): „Wzrost”
-  for a growing object, „Zawartość skrzyni” for a chest (1 to 96, the editor's names), „Ile sztuk”
-  for a pile of goods. The eraser's filter has one chip per category, eight with „Efekty” and „Inne”.
-- From M2-03: the object lanes are `objectType` (`NO_OBJECT` where none stands), `objectLevel` and
-  `objectOwner` (`NO_OWNER`), dense over the nodes. Removing an object clears its level and owner, and
-  a level or owner where no object stands is refused. One placement as an edit of its own costs
-  0.56 ms on 650 x 650 and 1.43 ms (up to 4.8) on 1000 x 1000, most of it the recorder's lane-length
-  buffers (about 24.5 MiB for the object lanes at 1000 x 1000); anything that places or removes many
-  objects at once is one edit.
-- From M2-08: the stage writes the object lanes and ends its history step; the bridge draws them. It
-  places the objects of each changed node box again through the map's own loader
-  (`DrawnLandscape`, `entries/editor/view/landscape.ts`; `landscapeObjectLoader`, which reads a
-  type's art on first use), so the stage calls neither `MapObjectLayer.add` nor `loadMapObjects`. The
-  view keeps its sprites by node; no placement ordinal outlives an edit. An object on a node the
-  world draws itself (a field, a chest, goods, a wall) or builds over stays off the static layer, and
-  which nodes those are comes with the world rebuilt at the edit's end: a chest just placed shows as
-  its static picture until then. An object edit is a terrain change to the world, so that rebuild
-  makes the collision terrain anew (1.7 to 2.1 s on 650 x 650, 0.35 s on `magiczny_las`, in the
-  worker). One object placed as an edit of its own costs the main thread 5.4 ms on 650 x 650 from the
-  write to the next task, the model's edit, the sprite and the post to the worker included (headless
-  Chromium 159, Apple M2 Pro, load 10 to 16 on 10 cores, median of 12).
-- From M2-09: as for M3-03, the stage takes `deps.model` and `deps.history`; its part of the live pass
-  is `scripts/test-modes/editor/objects.mjs`. A field that shows a map text uses `showStored` and
-  `writeStored` (`entries/editor/shell/stored-text.ts`), so an undo shows in the field the keyboard is in.
-
-- From M3-03: the Terrain stage landed the shell seams a map tool needs; reuse them, never a second
-  copy. Space pan is one rule of the camera (`holdSpace`, `view/camera/controller.ts`): with the
-  pointer over the map Space grabs it whatever control holds the focus, a catalogue tile included,
-  except a text field, and a slider keeps only the keys that move it (`isFieldKey`); a tool only
-  asks `camera.spaceGrabs()` before it takes a left press and handles no Space of its own. The mouse
-  line is `StatusBar.setMouse(left, toolHints)`, fed by the shell's `showMouse` from the open
-  stage's `map.setMouse({ left, keys })` (`ToolMouse`, `ToolHint`); an armed pick's hint wins and
-  hides the tool's keys. `meetsView(box)` beside `fitNodes` (`shell/index.ts`) moves the view to an
-  undone edit only when none of it shows. A search folds case and Polish marks through
-  `searchWords` and `hasWords` (`hud/dom/parts/name-search.ts`), as the ground palette does.
-  `createTwoToneLine` (`layers/lines.ts`) draws a light line in a dark halo, as the hover outline
-  and the brush outline (`stages/terrain/outline.ts`, any `Brush`) do. The shore waves are
-  `scene.waves` (`view/waves.ts`): they follow heights by themselves, and an edit that adds or
-  removes a wave object calls `waves.load(objects)` with the landscape's list again. For a brush:
-  `brushFootprint` and `BRUSH_SIZE` (`@open-northland/editor/terrain`), `createBrushInput`
-  (`stages/terrain/brush-input.ts`: a stroke ends on a release the canvas never hears of, Esc and
-  the right button cancel it, a held adding tool repeats), `stampSpacing`, `createSlider`,
-  `createNumberField`, `walkStripWithArrows`; move one to `shell/` when the Objects stage takes it.
-  `Toasts.show` returns the function that takes its toast down, for a refusal that clears on the
-  next accepted pick. After a press on the map the stage's panel takes the keyboard, never the page.
-
-From the design audit: this package also builds the view layer „Zasoby złóż” (UI.md, view layers) and replaces the stage card `shell.notBuilt` and `mouse.nothing` for the Objects stage.
 
 #### M4-02 Scatter brushes (medium)
 Goal: one stroke places a natural group, from presets kept as data
