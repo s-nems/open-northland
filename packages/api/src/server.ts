@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_ID } from '@open-northland/data';
+import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_FORMAT_HEADER, CATALOG_MAP_ID } from '@open-northland/data';
 import type { CatalogSnapshot } from './catalog/snapshot.js';
 import { bytesBody, jsonBody } from './catalog/snapshot.js';
 import type { Log } from './catalog/thumbnails.js';
@@ -142,7 +142,12 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
     const headers = { ...V1_HEADERS, 'cache-control': CATALOG_CACHE };
     if (path === CATALOG_PATH) {
       const named = gameVersion === null ? {} : { [CATALOG_GAME_VERSION_HEADER]: gameVersion };
-      send(request, response, OK, snapshot.catalog, { ...headers, ...named });
+      // The content route serves the catalogue's conversions, so its map format is theirs.
+      const format =
+        options.content === undefined
+          ? {}
+          : { [CATALOG_MAP_FORMAT_HEADER]: String(options.content.mapFormat) };
+      send(request, response, OK, snapshot.catalog, { ...headers, ...named, ...format });
       return;
     }
     const match = MAP_PATH.exec(path);

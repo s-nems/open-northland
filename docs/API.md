@@ -96,7 +96,7 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | Path | Response |
 | --- | --- |
 | `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`); 503 until a catalogue is loaded |
-| `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set |
+| `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set, and `X-Map-Format` the map format version the conversions are written in |
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
 | `/v1/maps/<id>/file` | Original archive as an attachment, or 404 |
@@ -111,8 +111,8 @@ Map suffixes: `.json`, `.meta.json`, `.strings.json`, `.script.json`, `.briefing
 
 HTTP behavior:
 
-- `/v1` reads allow all CORS origins and expose `ETag` and `X-Game-Version`. `OPTIONS` returns 204 and
-  allows `GET`, `HEAD`, `If-None-Match`.
+- `/v1` reads allow all CORS origins and expose `ETag`, `X-Game-Version` and `X-Map-Format`. `OPTIONS`
+  returns 204 and allows `GET`, `HEAD`, `If-None-Match`.
 - Resources have SHA-256 ETags and cache policies. Matching `If-None-Match` returns 304.
   Errors are non-cacheable JSON: `{ "error": "..." }`.
 - The list supports precompressed gzip, `Vary: Accept-Encoding` and a separate ETag per representation.

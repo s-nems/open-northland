@@ -1,5 +1,6 @@
 import {
   CATALOG_GAME_VERSION_HEADER,
+  CATALOG_MAP_FORMAT_HEADER,
   CatalogBrowseEntry,
   type CatalogConvertedMap,
   CatalogEntry,
@@ -93,6 +94,16 @@ export interface CatalogListing {
   readonly entries: readonly CatalogBrowseEntry[];
   /** The game release the server converts its maps for; null when it names none. */
   readonly gameVersion: string | null;
+  /** The map format the server writes its converted maps in; null when it names none. */
+  readonly mapFormat: number | null;
+}
+
+/** A map format version as a header spells it: a positive decimal without leading zeros. */
+const MAP_FORMAT_TEXT = /^[1-9][0-9]{0,8}$/;
+
+function servedMapFormat(header: string | null): number | null {
+  const text = header?.trim() ?? '';
+  return MAP_FORMAT_TEXT.test(text) ? Number(text) : null;
 }
 
 /** The catalogue, keeping every entry this build reads; throws when the server cannot be reached. */
@@ -114,7 +125,11 @@ export async function fetchCatalog(
   }
   // A newer server may add entry shapes this build does not know; the rest still list.
   if (skipped > 0) diag.warn('content', 'map catalogue: skipped entries this build cannot read', { skipped });
-  return { entries, gameVersion: otherRelease(response.headers.get(CATALOG_GAME_VERSION_HEADER)?.trim()) };
+  return {
+    entries,
+    gameVersion: otherRelease(response.headers.get(CATALOG_GAME_VERSION_HEADER)?.trim()),
+    mapFormat: servedMapFormat(response.headers.get(CATALOG_MAP_FORMAT_HEADER)),
+  };
 }
 
 /** One entry, or null when the server does not know it; throws when the server cannot be reached. */

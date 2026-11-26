@@ -6,6 +6,7 @@ import {
   type MapsIndexEntry,
   type MapTextLanguage,
 } from '@open-northland/data';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import type { LocalSourceRecord } from '../../../content/local-import/source.js';
 import { convertedFor, type InstalledMapRecord } from '../../../content/map-source/index.js';
 import { titleKey } from './fold.js';
@@ -17,7 +18,8 @@ import { titleKey } from './fold.js';
  *   and unpacks it by hand;
  * - `failed`: the server could not fetch or convert it and kept no file; only its reason shows;
  * - `pending`: the server has not converted it yet; nothing is clickable;
- * - `gameTooOld` / `serverTooOld`: converted for another content version than this build's;
+ * - `gameTooOld` / `serverTooOld`: converted for another content version or map format than this
+ *   build's;
  * - `available`: downloadable; `installed`: playable; `updatable`: playable, with a newer conversion;
  * - `redownload`: installed for an older content version, downloadable again;
  * - `inGame`: every map of the pack ships with the game, same documents; Play starts the shipped map;
@@ -153,13 +155,21 @@ export function playerCount(index: MapsIndexEntry | null): number {
   return index?.players?.filter((slot) => !slot.hidden).length ?? 0;
 }
 
-function serverStatus(entry: CatalogBrowseEntry, irVersion: number): CatalogueStatus {
+/** `serverFormat` is the map format the server names for its conversions; one that names none is
+ *  compared by content version alone. */
+function serverStatus(
+  entry: CatalogBrowseEntry,
+  irVersion: number,
+  serverFormat: number | null,
+): CatalogueStatus {
   if (entry.file.kind === 'external') return 'external';
   const conversion = entry.conversion;
   if (conversion === undefined || conversion.verdict === 'pending') return 'pending';
   if (conversion.verdict === 'failed') return entry.file.path === undefined ? 'failed' : 'manual';
   if (conversion.irVersion > irVersion) return 'gameTooOld';
   if (conversion.irVersion < irVersion) return 'serverTooOld';
+  if (serverFormat !== null && serverFormat > MAP_FORMAT_VERSION) return 'gameTooOld';
+  if (serverFormat !== null && serverFormat < MAP_FORMAT_VERSION) return 'serverTooOld';
   return 'available';
 }
 
@@ -183,18 +193,19 @@ function packFacts(maps: readonly CatalogBrowseMap[]) {
 }
 
 /** One row per entry, its status joined from the server's conversion, the installed maps and the maps
- *  the game ships. */
+ *  the game ships. `serverFormat` is the map format the server names, null when it names none. */
 export function catalogueRow(
   entry: CatalogBrowseEntry,
   installed: readonly InstalledMapRecord[],
   irVersion: number,
   shipped: ShippedMaps = NO_SHIPPED_MAPS,
+  serverFormat: number | null = null,
 ): CatalogueRow {
   const maps = entry.conversion?.verdict === 'ok' ? entry.conversion.maps : [];
   const current = installed.filter(
     (record) => record.entryId === entry.id && convertedFor(record, irVersion),
   );
-  const served = serverStatus(entry, irVersion);
+  const served = serverStatus(entry, irVersion, serverFormat);
   const installedMain = mainCatalogMap(current);
   const mainMapId = entry.conversion?.verdict === 'ok' ? entry.conversion.mainMapId : null;
   const serverMain = maps.find((map) => map.mapId === mainMapId) ?? null;
@@ -240,7 +251,7 @@ export function catalogueRow(
         playableIndex: index,
       };
   }
-  // Fingerprints compare only within one content version, which `available` guarantees.
+  // Fingerprints compare only within one content version and map format, which `available` guarantees.
   const inGame = served === 'available' ? shippedState(maps, serverMain, shipped) : null;
   if (inGame?.status === 'inGame') {
     const { index } = inGame.shipped;
@@ -261,10 +272,11 @@ export function catalogueRows(
   installed: readonly InstalledMapRecord[],
   irVersion: number,
   shipped: ShippedMaps = NO_SHIPPED_MAPS,
+  serverFormat: number | null = null,
 ): readonly CatalogueRow[] {
   return entries
     .filter((entry) => !isMapless(entry))
-    .map((entry) => catalogueRow(entry, installed, irVersion, shipped));
+    .map((entry) => catalogueRow(entry, installed, irVersion, shipped, serverFormat));
 }
 
 /** Whether the row offers a download: a fresh install, an update, a re-download or the catalogue's

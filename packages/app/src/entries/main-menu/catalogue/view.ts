@@ -86,6 +86,8 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
   let entries: readonly CatalogBrowseEntry[] | null = null;
   /** The release the server converts its maps for, as it names it. */
   let serverVersion: string | null = null;
+  /** The map format the server writes its converted maps in, as it names it. */
+  let serverFormat: number | null = null;
   let failure: unknown = null;
   let installed: readonly InstalledMapRecord[] = [];
   let localSources: readonly LocalSourceRecord[] = [];
@@ -356,7 +358,7 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
 
   /** Rows and every view over them again, after the catalogue or the installed maps changed. */
   function refreshAll(): void {
-    rows = entries === null ? [] : catalogueRows(entries, installed, IR_VERSION, shipped);
+    rows = entries === null ? [] : catalogueRows(entries, installed, IR_VERSION, shipped, serverFormat);
     filters.setRows(rows);
     render();
   }
@@ -461,7 +463,11 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     entries = null;
     refreshAll();
     try {
-      ({ entries, gameVersion: serverVersion } = await fetchCatalog(api, fetch, scope.signal));
+      ({
+        entries,
+        gameVersion: serverVersion,
+        mapFormat: serverFormat,
+      } = await fetchCatalog(api, fetch, scope.signal));
     } catch (error) {
       failure = error;
     }

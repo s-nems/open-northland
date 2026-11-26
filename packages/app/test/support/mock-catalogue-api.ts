@@ -14,6 +14,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import {
+  CATALOG_MAP_FORMAT_HEADER,
   type CatalogConvertedMap,
   type CatalogEntry,
   type CatalogKind,
@@ -547,18 +548,28 @@ export function mockCatalogue(options: MockCatalogueOptions) {
 }
 
 function serve(port: number, catalogue: ReturnType<typeof mockCatalogue>): void {
-  const cors = { 'access-control-allow-origin': '*' };
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-expose-headers': CATALOG_MAP_FORMAT_HEADER,
+  };
   createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://mock');
-    const send = (status: number, body: string | Buffer, type = 'application/json'): void => {
-      response.writeHead(status, { ...cors, 'content-type': type });
+    const send = (
+      status: number,
+      body: string | Buffer,
+      type = 'application/json',
+      headers: Record<string, string> = {},
+    ): void => {
+      response.writeHead(status, { ...cors, ...headers, 'content-type': type });
       response.end(body);
     };
     const republish = /^\/mock\/republish\/([^/]+)$/.exec(url.pathname);
     if (republish !== null && request.method === 'POST')
       return send(catalogue.republish(republish[1] ?? '') ? 200 : 404, '{}');
     if (url.pathname === '/v1/catalog')
-      return send(200, JSON.stringify(catalogue.entries.map(catalogBrowseEntry)));
+      return send(200, JSON.stringify(catalogue.entries.map(catalogBrowseEntry)), 'application/json', {
+        [CATALOG_MAP_FORMAT_HEADER]: String(MAP_FORMAT_VERSION),
+      });
     if (url.pathname === '/v1/news') return send(200, JSON.stringify(EMPTY_NEWS_DOCUMENT));
     if (url.pathname === '/releases/feed.json') return send(200, JSON.stringify(EMPTY_RELEASE_FEED));
     const thumbnail = /^\/v1\/maps\/([^/]+)\/thumbnail$/.exec(url.pathname);

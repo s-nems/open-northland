@@ -27,6 +27,10 @@ export const CatalogBrowse = z.array(CatalogBrowseEntry);
  *  its deployment names none. */
 export const CATALOG_GAME_VERSION_HEADER = 'x-game-version';
 
+/** The `/v1/catalog` response header naming the `MAP_FORMAT_VERSION` the API writes its converted
+ *  maps in, which a game compares beside each conversion's `irVersion`. */
+export const CATALOG_MAP_FORMAT_HEADER = 'x-map-format';
+
 export function catalogBrowseEntry(entry: CatalogEntry): CatalogBrowseEntry {
   const { conversion, ...fields } = entry;
   if (conversion?.verdict !== 'ok') return { ...fields, conversion };

@@ -150,6 +150,19 @@ describe('catalogue rows', () => {
     expect(canDownload('redownload') && canDownload('updatable') && !canDownload('pending')).toBe(true);
   });
 
+  it("compares the map format the server names beside each conversion's content version", () => {
+    const status = (serverFormat: number | null, records: InstalledMapRecord[] = []) =>
+      catalogueRow(converted('x'), records, IR, undefined, serverFormat).status;
+    expect(status(MAP_FORMAT_VERSION + 1)).toBe('gameTooOld');
+    expect(status(MAP_FORMAT_VERSION - 1)).toBe('serverTooOld');
+    expect(status(MAP_FORMAT_VERSION)).toBe('available');
+    expect(status(null)).toBe('available');
+    expect(status(MAP_FORMAT_VERSION, [installed('x', 'x')])).toBe('installed');
+    // A copy written in another map format downloads again, as one for another content version does.
+    const otherFormat = { ...installed('x', 'x'), mapFormat: MAP_FORMAT_VERSION - 1 };
+    expect(status(MAP_FORMAT_VERSION, [otherFormat])).toBe('redownload');
+  });
+
   it('never lists an entry that holds no map', () => {
     const mapless = catalogEntry('cn-norway', [], {
       file: { kind: 'archive', bytes: KIB, path: '/v1/maps/cn-norway/file' },

@@ -181,6 +181,12 @@ describe('content route', () => {
     }
   });
 
+  it('names the map format of its conversions on the catalogue', async () => {
+    const response = await raw('/v1/catalog');
+    expect(response.status).toBe(200);
+    expect(response.headers['x-map-format']).toBe(String(MAP_FORMAT_VERSION));
+  });
+
   it('misses a bad suffix, an unknown or invalid id and a traversal attempt', async () => {
     for (const path of [
       `${CONTENT}/${MAP_ID}.map.png`,

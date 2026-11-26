@@ -1,4 +1,9 @@
-import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry, type MapTextLanguage } from '@open-northland/data';
+import {
+  CATALOG_GAME_VERSION_HEADER,
+  CATALOG_MAP_FORMAT_HEADER,
+  catalogBrowseEntry,
+  type MapTextLanguage,
+} from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { ASSET_MAX_BYTES, assetIdOf } from '@open-northland/data/map-format';
 import { encodePng } from '@open-northland/formats/png';
@@ -88,6 +93,7 @@ describe('the catalogue server address', () => {
     const listing = await fetchCatalog(API, server);
     expect(listing.entries.map((item) => item.id)).toEqual(['cn-a']);
     expect(listing.gameVersion).toBeNull();
+    expect(listing.mapFormat).toBeNull();
     await expect(fetchCatalog(API, async () => new Response(null, { status: 503 }))).rejects.toThrow(/503/);
   });
 
@@ -98,6 +104,17 @@ describe('the catalogue server address', () => {
         Response.json([], { headers: { [CATALOG_GAME_VERSION_HEADER]: value } });
     expect((await fetchCatalog(API, named('0.8.0'))).gameVersion).toBe('0.8.0');
     expect((await fetchCatalog(API, named('<html>oops</html>'))).gameVersion).toBeNull();
+  });
+
+  it('reads the map format the server converts in, and drops a header that is no format', async () => {
+    const named =
+      (value: string): typeof fetch =>
+      async () =>
+        Response.json([], { headers: { [CATALOG_MAP_FORMAT_HEADER]: value } });
+    expect((await fetchCatalog(API, named('3'))).mapFormat).toBe(3);
+    for (const value of ['0', '01', '1.5', '-1', '1e3', 'x']) {
+      expect((await fetchCatalog(API, named(value))).mapFormat, value).toBeNull();
+    }
   });
 });
 
