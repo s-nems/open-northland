@@ -73,11 +73,15 @@ applies; the design lives in [`docs/design/map-editor/`](../../docs/design/map-e
   „Kwadrat” covers as many rows as columns and measures by the farther of the two.
 - One stroke of a brush is one terrain edit and one undo step (`beginBrushStroke`): it makes the
   upkeep, writes each stamp, tells the listeners, and settles before the edit finishes, also when a
-  stamp threw. „Woda” paints its material as „Podłoże” does and sets the covered heights to 0.
-- A height tool leaves a water vertex at its height, except „Podnieś”: a water vertex raised above
-  0 takes the land material most of its six neighbours hold, from the shore inwards, without the
-  stamp's step to its neighbours, and far from land the material the caller names. A stamp reads
-  every height before it writes one.
+  stamp threw. A stroke that changed nothing leaves no step, and a cancelled one takes back what it
+  wrote and leaves none.
+- Water is a ground like any other and its height is free, as on the content maps: the height tools
+  move a water vertex as they move land, and no height turns water into land. „Woda” paints its
+  material as „Podłoże” does and levels the covered vertices to the height the vertex under the
+  brush's centre had when the stroke began.
+- A height tool reads every height of a stamp before it writes one, tells the upkeep only heights
+  it changed, and writes nothing above 250; a vertex an imported map holds higher stays until a
+  tool lowers it (`cappedHeight`).
 - The ground rules are observations on the content maps, each named as one where it is written
   (`docs/design/map-editor/research/derived-lanes.md` holds the rates). The computed lanes' rules
   live in `@open-northland/data/map-format` (`derive/`); the editor calls them at a cell or over a
