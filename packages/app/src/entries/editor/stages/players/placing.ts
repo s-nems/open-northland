@@ -161,6 +161,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     if (!('refused' in change)) return null;
     if (change.refused === 'noFreeId') return ctx.words.shell.noFreeId;
     if (change.refused === 'noRoom') return own.noRoom;
+    if (change.refused === 'edge') return own.reasons.edge;
     const name = change.by === undefined ? null : unitName(change.by);
     return name === null ? own.reasons.takenUnknown : formatMessage(own.reasons.taken, { thing: name });
   };

@@ -105,6 +105,10 @@ describe("a start's reach", () => {
       units.filter((unit) => !['u1', 'u3'].includes(unit.id)),
     );
     expect(moveStart(scriptOf([person('u3', 1, 1)]), 0, ANCHOR, ground, isHeadquarters)).toBeNull();
+    // The person three nodes east of the headquarters would stand past the map's east edge.
+    expect(moveStart(script, 0, { hx: SIZE - 3, hy: 51 }, ground, isHeadquarters)).toEqual({
+      refused: 'edge',
+    });
   });
 
   it("another kit replaces the start's people and stock, keeps the headquarters and leaves the rest", () => {

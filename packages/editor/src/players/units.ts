@@ -25,9 +25,9 @@ export interface WantedUnit {
   readonly at: StartNode;
 }
 
-/** Why an edit of a start changed nothing: the units' ids ran out, a unit found no node to stand on, or
- *  a unit of the map stands where the start must. */
-export type StartRefusal = IdRefusal | 'noRoom' | 'taken';
+/** Why an edit of a start changed nothing: the units' ids ran out, a unit found no node to stand on, a
+ *  unit of the map stands where the start must, or a moved unit would leave the map. */
+export type StartRefusal = IdRefusal | 'noRoom' | 'taken' | 'edge';
 
 /** A start's edit: the script it makes and the units it put on a node they did not hold, or why not,
  *  with the unit in the way of a start that must stand where it was put. */

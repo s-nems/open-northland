@@ -126,7 +126,7 @@ export function placeStart(
 /**
  * `script` with the units of `seat`'s start moved as its headquarters moves to `anchor`, which it must
  * stand on, the start's other buildings before the rest, each on its moved node or the nearest the ground
- * lets it. Null for a seat without a start.
+ * lets it; refused when a moved node lies off the map. Null for a seat without a start.
  */
 export function moveStart(
   script: ScriptDocument,
@@ -144,6 +144,10 @@ export function moveStart(
     ...rest.filter((unit) => unit.kind === 'building'),
     ...rest.filter((unit) => unit.kind !== 'building'),
   ];
+  const targets = order.map((unit) => shiftedNode(unit, headquarters, anchor));
+  // A unit is never moved to the edge of the map in place of a node past it.
+  const onMap = ({ hx, hy }: StartNode) => hx >= 0 && hy >= 0 && hx < ground.width && hy < ground.height;
+  if (!targets.every(onMap)) return { refused: 'edge' };
   const leaving = new Set(order);
   const standing = script.units.filter((unit) => !leaving.has(unit));
   const placing = placeShapes(
