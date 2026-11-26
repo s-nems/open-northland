@@ -1131,9 +1131,9 @@ form everywhere; no reader finishes a conversion another one started.
   pairs of corpus maps share one, so it never identified a map). Of two `diplomacy` rows for one
   pair the later stance is stored, of two name lines for one seat and of two `setname` rows for one
   number the first, each as the game reads them; a first-sighting pair written again (58 lines) is
-  stored once. A placement of a player that is neither a seat nor 20 is stored `wild`, as the game
-  gives it no owner, and a vehicle or signpost of such a player is dropped, as the game skips it
-  (none in the corpus). Nothing the game runs is left out: every reason a row is dropped for
+  stored once. A building, person or animal of a player that is neither a seat nor 20 is stored
+  `wild`, as the game gives it no owner. A vehicle or signpost of a player that is no seat, 20
+  included, is dropped, as the game places one only for a seat (none in the corpus). Nothing the game runs is left out: every reason a row is dropped for
   (`DropReason`, `packages/map-import/src/script/report.ts`) says why the game gives the row no
   effect.
 - **A rule that never holds**: a rule whose `successfullif` is none of 0..3 holds in the game for no
