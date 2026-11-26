@@ -219,6 +219,15 @@ describe('deleteSeat', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('refuses a deletion made from other documents before it takes a wall off the map', () => {
+    const model = mapWith(rulesScript());
+    const stale = deleteSeat(model, 1);
+    model.setDocument(null, 'script', { ...model.main.script, relations: [] }, ['seats']);
+    const wall = model.main.terrain.lanes.objectType[20];
+    expect(() => commitSeatDeletion(model, createHistory(), stale)).toThrow();
+    expect(model.main.terrain.lanes.objectType[20]).toBe(wall);
+  });
+
   it('deletes nothing for a seat the roster lacks', () => {
     expect(deleteSeat(mapWith(rulesScript()), 9).swaps).toEqual([]);
   });

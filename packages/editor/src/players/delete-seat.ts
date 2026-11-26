@@ -77,11 +77,11 @@ const NO_UNITS: Readonly<Record<Unit['kind'], number>> = {
 /**
  * The main map without seat `seat` (UI.md "Deleting"), as one step: its roster row, its attitudes and
  * their locks, its lobby rows, start papers, map bans and plan, its units with every link other units
- * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a building, and its name's
- * texts where nothing else names them. Every rule field that names it goes empty; the siege loses the
- * targets it is in, or goes off with its stronghold; the gear schedule and the death drops leave it
- * out, and its heroes go; an add-on that would keep no seat or hero goes off. No other seat's number
- * changes. A seat the roster lacks deletes nothing.
+ * hold to them, its walls and gates, the trade offers of the groups its buildings leave without a
+ * building, and its name's texts where nothing else names them. Every rule field that names it goes
+ * empty; the siege loses the targets it is in, or goes off with its stronghold; the gear schedule and
+ * the death drops leave it out, and its heroes go; an add-on that would keep no seat or hero goes off.
+ * No other seat's number changes. A seat the roster lacks deletes nothing.
  */
 export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
   const step = playerStep('deleteSeat', { seat });
@@ -101,7 +101,7 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
   const { lobby, start } = cleared;
   const next: ScriptDocument = {
     ...cleared,
-    seats: cleared.seats.filter((row) => row !== entry),
+    seats: cleared.seats.filter((row) => row.seat !== seat),
     relations: cleared.relations.filter((row) => row.from !== seat && row.to !== seat),
     relationLocks: cleared.relationLocks.filter((row) => row.a !== seat && row.b !== seat),
     ...(lobby === undefined
@@ -139,24 +139,23 @@ export function deleteSeat(map: MapContent, seat: Seat): SeatDeletion {
 }
 
 /**
- * Puts `deletion` in place as one undo step of the Players stage: the walls and gates it takes off the
- * main map's terrain, then its documents. Refuses a deletion made from other documents than those in
+ * Puts `deletion` in place as one undo step of the Players stage: its documents, then the walls and gates
+ * it takes off the main map's terrain. Refuses a deletion made from other documents than those in
  * place, before it changes anything.
  */
 export function commitSeatDeletion(model: MapModel, history: History, deletion: SeatDeletion): void {
   history.begin(deletion.step);
   try {
-    if (deletion.objects.length > 0) {
-      const edit = model.editTerrain(null);
-      let change: Change | null = null;
-      try {
-        for (const node of deletion.objects) edit.set('objectType', node, NO_OBJECT);
-      } finally {
-        change = edit.finish({ name: deletion.step, stage: 'players' });
-      }
-      if (change !== null) history.record(change);
-    }
     commitPlayersEdit(model, history, deletion);
+    if (deletion.objects.length === 0) return;
+    const edit = model.editTerrain(null);
+    let change: Change | null = null;
+    try {
+      for (const node of deletion.objects) edit.set('objectType', node, NO_OBJECT);
+    } finally {
+      change = edit.finish({ name: deletion.step, stage: 'players' });
+    }
+    if (change !== null) history.record(change);
   } finally {
     history.end();
   }
