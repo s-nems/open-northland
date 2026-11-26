@@ -342,6 +342,22 @@ npm run test:boot -- --docker                                        # Linux Swi
 npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvmpipe, slow by design
 ```
 
+## Editor pass
+
+`npm run test:editor -- --origin=http://127.0.0.1:<port>` drives a running dev server of this
+checkout through the editor on real maps, one fresh headless Chromium page per map, as an author
+would. On each map it moves the pointer over the map and reads „Pozycja”, counts the rules, groups,
+briefing pages and files against the opened model, opens every add-on form, chooses a place in
+„Miejsca” and finds the mark of a rule that names it on that node of the map, renames the rule,
+writes a text of the table and uploads a picture, undoes and redoes each, and undoes back across
+stages to the rule's name. A map fails on any check that does not hold, the keyboard falling to the
+page body, or an error the page logs. It prints when each loading step began, the open time and the
+time each stage took to open, and leaves a screenshot of every step and `report.json` under
+`--shots` (default `bench-out/editor-pass/`). It needs local content, so it never runs in CI.
+
+`--maps` takes a comma list; the default is a campaign map with a long script and many files, a
+multiplayer map with places, groups and tributes, a map with add-ons, and the largest map.
+
 ## Sim worker host
 
 Paths are under `packages/app/test/`.
@@ -652,6 +668,7 @@ area the fix touched.
 | The relay or the lockstep seams, with local content | `npm run test:content` with `ON_RELAY_PARITY=on`; `ON_RELAY_TICKS=10000` lengthens the relayed-session runs |
 | Sort comparators, the local float allowance, or the state hash | standard gates plus `npm run test:engines` when local content and the Playwright browsers exist |
 | The original-game gate, the settings store or the entry redirect | `npm run test:gate` |
+| The editor's shell, view or stages (`packages/app/src/entries/editor`), with local content | standard gates plus `npm run test:editor` against a dev server |
 | Desktop boot or protocol, window mode, or save/load wiring | `npm run test:desktop` |
 | The web image (`deploy/web`) or the content URL layout | `npm run build`, `npm run web:image`, then `node deploy/web/smoke-image.mjs`: on a read-only root, the image serves the build's `/c/<content>/` tree immutable, redirects another hash to the bare path, and revalidates the bare paths ([web image](BUILDING.md#web-image)) |
 | Visual or audio work | matching automated checks plus a stated human review step |
