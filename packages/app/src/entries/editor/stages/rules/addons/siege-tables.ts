@@ -10,6 +10,7 @@ import {
   siegeTableState,
 } from '@open-northland/editor/rules';
 import { setAttribute } from '../../../../../hud/dom/parts/dom.js';
+import { formatMessage } from '../../../../../i18n/index.js';
 import { type Control, type Note, selectControl } from './fields.js';
 import { choicesOf } from './parts.js';
 import type { SiegeFormContext, SiegeWords } from './siege-form.js';
@@ -145,7 +146,7 @@ export function jobColumn(
           label: `${label} ${row + 1}`,
           read: (siege) => read(siege, row),
           choices: () => choicesOf(ctx.choices.fighters),
-          unknown: ctx.form.missingName,
+          unknown: (name) => formatMessage(ctx.form.missingName, { name }),
           write: (job) => ctx.commit(setSiegeCell(ctx.script(), cell(row, job)), note),
         }),
       ),

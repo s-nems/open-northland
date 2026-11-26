@@ -130,7 +130,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
             draft[gap] = Number(id);
             refresh();
           },
-          unknown: formatMessage(form.missingSeat, { seat: '{name}' }),
+          unknown: (seat) => formatMessage(form.missingSeat, { seat }),
         }),
       ).element,
       null,

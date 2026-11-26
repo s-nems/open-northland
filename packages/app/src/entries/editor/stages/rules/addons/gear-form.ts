@@ -244,7 +244,7 @@ function stepCard(
           label: `${columns[column]} ${row + 1}`,
           read: (gear) => gear.steps[at]?.weaponUpgrades[row]?.[column],
           choices: () => choicesOf(ctx.choices.weapons),
-          unknown: ctx.form.missingName,
+          unknown: (name) => formatMessage(ctx.form.missingName, { name }),
           write: (value) =>
             ctx.commit(setGearCell(ctx.script(), { table: 'upgrades', step: at, row, column, value }), note),
         }),

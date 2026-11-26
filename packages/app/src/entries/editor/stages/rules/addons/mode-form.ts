@@ -66,7 +66,7 @@ function modeSection(
     label: words.fields.of,
     read: (mode) => mode.of,
     choices: (mode) => (mode.of === '' ? [placeholder, ...choices] : choices),
-    unknown: ctx.form.missingName,
+    unknown: (name) => formatMessage(ctx.form.missingName, { name }),
     write: (id) => {
       const meta = ctx.meta();
       // While the mode is off, picking its map switches it on.
