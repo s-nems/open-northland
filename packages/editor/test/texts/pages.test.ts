@@ -155,7 +155,7 @@ describe('deleting a briefing page', () => {
 
 describe('replacing a converted page with an editor page', () => {
   it('keeps the title and text of each language, the first picture and each first recording', () => {
-    const { model, history } = opened();
+    const { model, stored, history } = opened();
     const text = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
     const converted: BriefingDocument = {
       ...model.main.briefing,
@@ -194,5 +194,10 @@ describe('replacing a converted page with an editor page', () => {
     expect(model.main.strings.texts.t14).toEqual({ pol: 'Wyprawa na północ', eng: 'Voyage' });
     expect(model.main.strings.texts.t15).toEqual({ pol: 'Linia 1\nLinia 2\n\n\nAkapit', eng: 'Line' });
     expect(shownPages(model)).toEqual(['pg1', 'pg2', 'pg1']);
+    expect(valid(model, stored)).toBe(true);
+
+    history.undo();
+    expect(model.main.briefing.pages[1]).toEqual(converted.pages[1]);
+    expect(model.main.strings.texts.t14).toBeUndefined();
   });
 });
