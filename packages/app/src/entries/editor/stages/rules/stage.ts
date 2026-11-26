@@ -36,7 +36,7 @@ import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
 import type { ContentChoices, MapChoice } from './addons/choices.js';
 import type { FormPoint } from './addons/form.js';
-import { createAddonsTab } from './addons/tab.js';
+import { type Addon, createAddonsTab } from './addons/tab.js';
 import { createBulkBar } from './bulk.js';
 import type { ContentNames } from './content-names.js';
 import { openDeleteDialog } from './delete-dialog.js';
@@ -112,6 +112,10 @@ export interface RulesStage {
   /** After an undo or redo of a Reguły step: open the rule it changed and put the keyboard on the
    *  first line that changed, or on the rule's name. */
   travelled(): void;
+  /** Open group `id` of the main map in „Grupy”, the keyboard in its form; any other id is left alone. */
+  openGroup(id: string): void;
+  /** Open add-on `addon` in „Dodatki”, the keyboard in its form. */
+  openAddon(addon: Addon): void;
   /** The stage's popover or dialog that is open, which takes the keys. */
   openPopover(): { close(): void } | undefined;
   dispose(): void;
@@ -134,6 +138,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       showProblems: () => {},
       select: () => {},
       travelled: () => {},
+      openGroup: () => {},
+      openAddon: () => {},
       openPopover: () => undefined,
       dispose: () => {},
     };
@@ -796,6 +802,12 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (selected !== changed.id) selectRule(changed.id);
       if (changed.line === null) opened.focusName();
       else opened.focusLine(changed.line.list, changed.line.at);
+    },
+    openGroup: (id) => groupsTab.open(id),
+    openAddon(addon) {
+      tab = 'addons';
+      drawTabs();
+      addons.open(addon);
     },
     openPopover() {
       if (dialog !== null) return dialog;

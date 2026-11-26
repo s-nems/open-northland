@@ -6,6 +6,7 @@ import { textsFixture } from '../../../editor/test/fixtures/texts.js';
 import {
   createTextsStage,
   type RuleOpening,
+  type RulesThing,
   type TextsStage,
 } from '../../src/entries/editor/stages/texts/stage.js';
 import type { UploadConverter, UploadOutcome } from '../../src/entries/editor/uploads/convert.js';
@@ -44,6 +45,8 @@ export interface OpenedTexts {
   readonly stage: TextsStage;
   /** Each rule the stage asked the Rules stage to open, with where and the trail back. */
   readonly opened: readonly { readonly rule: string; readonly from: RuleOpening }[];
+  /** Each group or add-on the stage asked the Rules stage to open. */
+  readonly openedThings: readonly RulesThing[];
   /** Every toast the stage showed, in order. */
   readonly toasts: readonly string[];
 }
@@ -106,6 +109,7 @@ export async function openTextsStage(
   const model = openMapModel(documents);
   const history = createHistory();
   const opened: { rule: string; from: RuleOpening }[] = [];
+  const openedThings: RulesThing[] = [];
   const toasts: string[] = [];
   const stage = createTextsStage({
     words,
@@ -114,11 +118,12 @@ export async function openTextsStage(
     frame: () => document.body,
     scale: () => 1,
     openRule: (rule, from) => opened.push({ rule, from }),
+    openInRules: (thing) => openedThings.push(thing),
     toast: (text) => toasts.push(text),
     uploads,
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, opened, toasts };
+  return { words, model, history, stage, opened, openedThings, toasts };
 }
 
 export const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));

@@ -63,7 +63,12 @@ export type RowWhere =
       readonly label: string | undefined;
     }
   | { readonly kind: 'player'; readonly seat: number }
-  | { readonly kind: 'group'; readonly number: number; readonly label: string | undefined }
+  | {
+      readonly kind: 'group';
+      readonly group: GroupId;
+      readonly number: number;
+      readonly label: string | undefined;
+    }
   | { readonly kind: 'addon'; readonly addon: AddonWithTexts }
   | { readonly kind: 'page'; readonly label: string }
   | { readonly kind: 'map' }
@@ -158,7 +163,7 @@ function useWhere(use: TextUse, names: ScriptNames): RowWhere {
       return { kind: 'player', seat: use.seat };
     case 'groupName': {
       const group = names.groups.get(use.group);
-      return { kind: 'group', number: group?.number ?? 0, label: group?.label };
+      return { kind: 'group', group: use.group, number: group?.number ?? 0, label: group?.label };
     }
     case 'module': {
       const addon = use.path[0];

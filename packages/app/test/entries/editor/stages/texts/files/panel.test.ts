@@ -39,6 +39,7 @@ async function open(): Promise<Opened> {
     frame: () => document.body,
     scale: () => 1,
     openRule: () => {},
+    openInRules: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
   });

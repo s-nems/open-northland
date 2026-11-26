@@ -65,6 +65,7 @@ describe('the Texts stage', () => {
       frame: () => document.body,
       scale: () => 1,
       openRule: () => {},
+      openInRules: () => {},
       toast: () => {},
       uploads: NO_UPLOADS,
     });
@@ -85,6 +86,34 @@ describe('the Texts stage', () => {
     ]);
     click(document.querySelector('.editor-texts__link:not([hidden])') as Element);
     expect(opened.map(({ rule }) => rule)).toEqual(['r1']);
+  });
+
+  it('leads from a people group’s name to its group and from an add-on’s text to its form', async () => {
+    const { map } = textsFixture();
+    const { script } = map.main;
+    // Without the line that names the group with it, the name is the group's own.
+    const folders = script.folders.map((folder) => ({
+      ...folder,
+      rules: folder.rules.map((rule) => ({
+        ...rule,
+        actions: rule.actions.filter((line) => line.op !== 'SetHumanName'),
+      })),
+    }));
+    const { openedThings } = await openTextsStage({
+      ...map,
+      main: { ...map.main, script: { ...script, folders } },
+    });
+    click(tabNamed('Teksty reguł'));
+    const link = (where: string) =>
+      [...document.querySelectorAll('.editor-texts__row')]
+        .find((row) => row.querySelector('.editor-texts__where')?.textContent?.startsWith(where))
+        ?.querySelector('.editor-texts__link:not([hidden])');
+    click(link('Grupa 200') as Element);
+    click(link('Dodatki') as Element);
+    expect(openedThings).toEqual([
+      { kind: 'group', group: 'g1' },
+      { kind: 'addon', addon: 'gearSchedule' },
+    ]);
   });
 
   it('opens the missing texts of a language from its chip, the count the same as the list', async () => {

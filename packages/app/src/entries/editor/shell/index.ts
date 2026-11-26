@@ -181,16 +181,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openRule(rule, from) {
       openStage('rules');
       rules.select(rule, from.line);
-      const back = (): void => {
-        openStage('texts');
-        texts.returned();
-      };
-      const label = formatMessage(shell.trailBack, { stage: stageName('texts') });
-      trail.show(from.trail, 'texts', { steps: [], back: { label, run: back } });
+      trailBackToTexts(from.trail);
+    },
+    openInRules(thing, label) {
+      openStage('rules');
+      if (thing.kind === 'group') rules.openGroup(thing.group);
+      else rules.openAddon(thing.addon);
+      trailBackToTexts(label);
     },
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
   });
+  /** The trail `label` that leads back to the Texts stage as the author left it. */
+  function trailBackToTexts(label: string): void {
+    const back = (): void => {
+      openStage('texts');
+      texts.returned();
+    };
+    const way = formatMessage(shell.trailBack, { stage: stageName('texts') });
+    trail.show(label, 'texts', { steps: [], back: { label: way, run: back } });
+  }
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
     rules: { body: rules.element, ...(rules.head === null ? {} : { head: rules.head }) },

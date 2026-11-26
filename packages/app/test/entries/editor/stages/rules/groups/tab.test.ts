@@ -3,7 +3,14 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
-import { click, key, openRulesStage, ruleRow, rulesOf, stubRulesLayout } from '../../../../../support/rules-stage.js';
+import {
+  click,
+  key,
+  openRulesStage,
+  ruleRow,
+  rulesOf,
+  stubRulesLayout,
+} from '../../../../../support/rules-stage.js';
 
 /** The fixture with a second people group „Fala” holding person `u3`, and an animal group sharing the
  *  buildings group's number. */
@@ -238,5 +245,17 @@ describe('the Grupy tab', () => {
     );
     click(open as Element);
     expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
+  });
+
+  it('opens a group or an add-on another stage leads to', async () => {
+    const { stage } = await openRulesStage(grouped());
+    stage.openGroup('g3');
+    expect([nameField().value, document.activeElement]).toEqual(['Fala', nameField()]);
+    stage.openAddon('gearSchedule');
+    const form = document.querySelector('.editor-addons__detail .editor-addon:not([hidden])');
+    expect([form?.querySelector('.editor-addon__title')?.textContent, document.activeElement]).toEqual([
+      'Dostawy uzbrojenia w czasie',
+      form,
+    ]);
   });
 });

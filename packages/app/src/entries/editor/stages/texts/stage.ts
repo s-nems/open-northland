@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { PageId, RuleId } from '@open-northland/data/map-format';
+import type { GroupId, PageId, RuleId } from '@open-northland/data/map-format';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
@@ -40,6 +40,7 @@ import { createPagesTab, type RuleLineAt } from './pages/tab.js';
 import { openRemovalDialog } from './removal-dialog.js';
 import { countText, type RowContext, rowLeads, rowSearchText, rowView } from './row-words.js';
 import {
+  type AddonWithTexts,
   createRowMaker,
   filteredRows,
   placeKey,
@@ -67,11 +68,19 @@ export interface TextsStageDeps {
   /** Open the Rules stage on a rule of the main map, at a line of it when `from` names one, leaving
    *  the trail `from.trail` back here. */
   readonly openRule: (rule: RuleId, from: RuleOpening) => void;
+  /** Open the Rules stage on a people group or an add-on of the main map, leaving the trail `trail`
+   *  back here. */
+  readonly openInRules: (thing: RulesThing, trail: string) => void;
   /** Show a passing note, with at most one action. */
   readonly toast: (text: string, action?: ToastAction) => void;
   /** Converts the files the author uploads; the stage stops it when it goes. */
   readonly uploads: UploadConverter;
 }
+
+/** What else of the Rules stage a text belongs to: a people group's name, an add-on's text. */
+export type RulesThing =
+  | { readonly kind: 'group'; readonly group: GroupId }
+  | { readonly kind: 'addon'; readonly addon: AddonWithTexts };
 
 /** Where a rule opens and the trail that leads back. */
 export interface RuleOpening {
@@ -403,9 +412,17 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
 
   function openRow(row: TextRow): void {
     if (!rowLeads(row)) return;
-    if (row.where.kind === 'rule') {
+    const { where } = row;
+    if (where.kind === 'rule' || where.kind === 'group' || where.kind === 'addon') {
       left = tableView.focused() ?? { key: row.key, slot: 0 };
-      deps.openRule(row.where.rule, { trail: table.trail });
+      if (where.kind === 'rule') deps.openRule(where.rule, { trail: table.trail });
+      else
+        deps.openInRules(
+          where.kind === 'group'
+            ? { kind: 'group', group: where.group }
+            : { kind: 'addon', addon: where.addon },
+          table.trail,
+        );
       return;
     }
     const page = row.entry.uses.find((use) => use.kind === 'page');

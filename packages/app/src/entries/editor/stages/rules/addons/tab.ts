@@ -18,7 +18,7 @@ import './addons.css';
 
 /** The add-ons a map switches on (UI.md "Dodatki"), in the order the tab lists them. */
 const ADDONS = ['siege', 'gearSchedule', 'heroes', 'deathDrops', 'demobilizedStart', 'mode'] as const;
-type Addon = (typeof ADDONS)[number];
+export type Addon = (typeof ADDONS)[number];
 
 export interface AddonsTabDeps {
   readonly words: EditorMessages['rules']['addons'];
@@ -38,6 +38,8 @@ export interface AddonsTabDeps {
 export interface AddonsTab {
   readonly list: HTMLElement;
   readonly detail: HTMLElement;
+  /** Choose add-on `addon` and put the keyboard in its form. */
+  open(addon: Addon): void;
   dispose(): void;
 }
 
@@ -161,5 +163,13 @@ export function createAddonsTab(deps: AddonsTabDeps): AddonsTab {
     if (change.kind === 'document' && change.subMap === null) draw();
   });
   draw();
-  return { list, detail, dispose: unlisten };
+  return {
+    list,
+    detail,
+    open(addon) {
+      choose(addon);
+      formOf(addon).element.focus();
+    },
+    dispose: unlisten,
+  };
 }

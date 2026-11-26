@@ -121,12 +121,13 @@ function offeredLength(row: TextRow): number | null {
   }
 }
 
-/** Whether „Gdzie” leads somewhere: a rule of the main map, a briefing page, or the map's name or
- *  description. */
+/** Whether „Gdzie” leads somewhere: a rule, a people group or an add-on of the main map, a briefing
+ *  page, or the map's name or description. */
 export function rowLeads(row: TextRow): boolean {
+  const { kind } = row.where;
   return (
-    (row.where.kind === 'rule' && row.subMap === null) ||
-    row.where.kind === 'page' ||
+    ((kind === 'rule' || kind === 'group' || kind === 'addon') && row.subMap === null) ||
+    kind === 'page' ||
     row.kind === 'mapName' ||
     row.kind === 'mapDescription'
   );
