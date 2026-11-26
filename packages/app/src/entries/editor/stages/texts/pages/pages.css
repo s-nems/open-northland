@@ -88,12 +88,16 @@
   border: 2px solid #f6ecd4;
   border-radius: 1px 5px 1px 1px;
 }
+/* Two lines, so a name that ends with the rule showing the page still reads; the tip holds it whole. */
 .on-hud .editor-pages__name {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
   color: var(--text-hi);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .on-hud .editor-pages__state {
   grid-column: 2;

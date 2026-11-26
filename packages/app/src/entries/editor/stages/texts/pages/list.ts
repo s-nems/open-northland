@@ -15,6 +15,8 @@ type PagesWords = EditorMessages['texts']['pages'];
 /** A row of the page list as it reads. */
 export interface PageListRow {
   readonly key: string;
+  /** The page's name as the author reads it: its label, with the rule that shows it after a label
+   *  the conversion made up. */
   readonly label: string;
   /** „strona edytora”, „brakuje tłumaczenia: English” or „z przekonwertowanej mapy”. */
   readonly state: string;
@@ -125,6 +127,7 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
         if (row.heading !== null) listed.push(headingNode(row.heading));
         const { item, pick, name, state, rules } = rowNodes(row.key);
         write(name, shownMapText(row.label));
+        setTip(pick, shownMapText(row.label));
         write(state, row.state);
         write(rules, row.rules);
         setAttribute(pick, 'aria-current', String(row.key === picked));
