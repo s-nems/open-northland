@@ -48,7 +48,13 @@ export type {
   ScriptLiftReport,
   UnparsedReason,
 } from './script/report.js';
-export { type JoinedSubMaps, joinSubMaps, type SubMapJoinRules, type SubMapPlace } from './sub-maps.js';
+export {
+  type JoinedSubMaps,
+  joinSubMaps,
+  joinsSubMaps,
+  type SubMapJoinRules,
+  type SubMapPlace,
+} from './sub-maps.js';
 export { type ConversionTables, conversionTables } from './tables.js';
 export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
 export { liftTerrain } from './terrain/lift.js';

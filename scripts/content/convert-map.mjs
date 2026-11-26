@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Re-converts one base map from the unpacked data pack into an existing content directory, through
 // the pipeline's source and map-string corrections and the translation overlays, and refreshes its
-// maps-index.json row. This is
-// the fast path for checking a correction on the map it fixes: a full `npm run build:content`
-// converts every map and all other lanes. Campaign maps come from the campaigns stage, and a map that
-// starts a sub-mission or is one joins its sub-maps there, so both need the full build. Only the map's own files and index row change: `ir.json` keeps the map headers the full
-// build decoded, which the app does not read at runtime. Validating the pack re-hashes its inventory,
-// a few seconds.
+// maps-index.json row. This is the fast path for checking a correction on the map it fixes: a full
+// `npm run build:content` converts every map and all other lanes. Campaign maps come from the
+// campaigns stage, and a map that starts a sub-mission or is one joins its sub-maps there, so both
+// need the full build. Only the map's own files and index row change: `ir.json` keeps the map headers
+// the full build decoded, which the app does not read at runtime. Validating the pack re-hashes its
+// inventory, a few seconds.
 //
 // Usage: node scripts/content/convert-map.mjs <map id> [--content <dir>] [--data-root <unpacked pack>]
 //   --content    the content directory to write (default: ON_CONTENT_DIR or content/). It must be
@@ -182,14 +182,8 @@ console.log(
 );
 if (map.id !== mapId) throw new Error(`folder ${folder} converted to id ${map.id}, not ${mapId}`);
 
-// The full build joins a sub-mission map into the map that starts it: converted alone, a map that
-// starts one would come apart from its sub-maps, and one only a sub-mission reaches would stand beside
-// its parent.
-const startsSubMissions = map.scriptDocument.folders.some((folder) =>
-  folder.rules.some((rule) => rule.actions.some((line) => line.op === 'StartSubMission')),
-);
-const { types, campaign } = map.documents.meta.listing;
-if (startsSubMissions || (campaign !== undefined && types.length === 1 && types[0] === 'campaign')) {
+// The full build joins a sub-mission map into the map that starts it, which needs the whole source.
+if (mapImport.joinsSubMaps(map)) {
   console.error(
     `[convert-map] ${mapId} starts or is a sub-mission, which joins at the full build; run npm run build:content`,
   );

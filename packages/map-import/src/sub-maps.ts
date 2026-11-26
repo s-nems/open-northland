@@ -76,6 +76,13 @@ function reachedOnlyByPair(map: ConvertedMap): boolean {
   return types.length === 1 && types[0] === CAMPAIGN_LISTING;
 }
 
+/** Whether a join may change `map`: it starts a sub-mission by a pair, or only its pair reaches it.
+ *  Converted without the rest of its source, such a map parts from its sub-maps or stands beside its
+ *  parent. */
+export function joinsSubMaps(map: ConvertedMap): boolean {
+  return startedPairs(map.scriptDocument).length > 0 || (listingPair(map) !== null && reachedOnlyByPair(map));
+}
+
 /** The assets a sub-map's pages name, which the joined map lists; its menu picture goes with its menu. */
 function pageAssets(map: ConvertedMap): readonly Asset[] {
   const named = new Set(
@@ -122,9 +129,9 @@ function joinTargets(
 
 /**
  * `parent` with `targets` joined as its sub-maps `s1`, `s2`, ... in that order, each target's four
- * documents re-headed into it and its title and music moved to `meta.subMaps`; the parent's starts
- * of a joined target name its sub-map id. A target whose pages' assets would take the joined map
- * past a map's caps stays separate, with a warning.
+ * documents re-headed into it and its title, description and music moved to `meta.subMaps`; the
+ * parent's starts of a joined target name its sub-map id. A target whose pages' assets would take
+ * the joined map past a map's caps stays separate, with a warning.
  */
 function joinedMap(
   parent: ConvertedMap,

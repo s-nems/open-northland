@@ -14,7 +14,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { type ConvertedMap, convertMapTree, renamedMap } from '../src/convert.js';
 import { mapFiles } from '../src/files.js';
-import { joinSubMaps, type SubMapJoinRules } from '../src/sub-maps.js';
+import { joinSubMaps, joinsSubMaps, type SubMapJoinRules } from '../src/sub-maps.js';
 import { treeOf } from './support/folder.js';
 import { loweredScript, plaintextMap, TABLES, under } from './support/maps.js';
 import { testOpus } from './support/opus.js';
@@ -196,6 +196,19 @@ describe('joinSubMaps', () => {
     const maps = await converted({ valley, cave });
     const refused = joinSubMaps(maps, { ...everyMap(maps), joinable: () => false });
     expect(refused.maps.map((map) => map.id)).toEqual(['cave', 'valley']);
+  });
+
+  it('tells which maps a join may change: a starter of a sub-mission, and a map only its pair reaches', async () => {
+    const maps = await converted({
+      valley: starting('Dolina', CAVE_PAIR),
+      cave: reachedBy('Jaskinia', CAVE_PAIR),
+      plain: plaintextMap('Równina'),
+    });
+    expect(maps.map((map) => [map.id, joinsSubMaps(map)])).toEqual([
+      ['cave', true],
+      ['plain', false],
+      ['valley', true],
+    ]);
   });
 
   it("keeps a target separate whose pages' assets would take the joined map past a map's caps", async () => {
