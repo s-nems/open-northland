@@ -1,16 +1,18 @@
 import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { type DeliverableMapOrigin, isDeliverableMapOrigin, MAX_MAP_TRANSFER_TEXT_LENGTH } from './codec.js';
 import { isMapId } from './documents.js';
+import { MAP_ENVELOPE_VERSION } from './envelope.js';
 
+/** The newest verified maps the cache keeps. Each is the transfer text it arrived as, at most
+ *  `MAX_MAP_TRANSFER_TEXT_LENGTH`, so the count alone bounds the cache, at about 171 MiB. */
 export const MAX_CACHED_MAPS = 4;
-/** The transfer text the cache keeps, `MAX_CACHED_MAPS` maps each as large as the relay carries, about
- *  171 MiB. */
-export const MAX_CACHED_MAP_BYTES = MAX_CACHED_MAPS * MAX_MAP_TRANSFER_TEXT_LENGTH;
 export interface CachedMapMeta {
   readonly key: string;
   readonly mapId: string;
   readonly fingerprint: string;
   readonly origin: DeliverableMapOrigin;
+  /** The envelope version of the text; an entry of another one is deleted when first met. */
+  readonly envelope: typeof MAP_ENVELOPE_VERSION;
   readonly storedAt: number;
   readonly size: number;
 }
@@ -18,6 +20,7 @@ export interface MapCacheStorage {
   list(): Promise<unknown[]>;
   read(key: string): Promise<unknown>;
   write(meta: CachedMapMeta, bytes: string): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 export function cacheMeta(raw: unknown): CachedMapMeta | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -29,10 +32,11 @@ export function cacheMeta(raw: unknown): CachedMapMeta | null {
     !/^[a-f0-9]{64}$/.test(r.fingerprint) ||
     !isDeliverableMapOrigin(r.origin) ||
     r.key !== `${r.mapId}:${r.fingerprint}:${r.origin}` ||
+    r.envelope !== MAP_ENVELOPE_VERSION ||
     typeof r.size !== 'number' ||
     !Number.isSafeInteger(r.size) ||
     r.size < 1 ||
-    r.size > MAX_CACHED_MAP_BYTES ||
+    r.size > MAX_MAP_TRANSFER_TEXT_LENGTH ||
     typeof r.storedAt !== 'number' ||
     !Number.isSafeInteger(r.storedAt) ||
     r.storedAt < 0
@@ -43,22 +47,17 @@ export function cacheMeta(raw: unknown): CachedMapMeta | null {
     mapId: r.mapId,
     fingerprint: r.fingerprint,
     origin: r.origin,
+    envelope: MAP_ENVELOPE_VERSION,
     storedAt: r.storedAt,
     size: r.size,
   };
 }
+/** The keys of the newest `MAX_CACHED_MAPS` entries. */
 export function retainedCacheKeys(entries: readonly CachedMapMeta[]): ReadonlySet<string> {
   const ordered = [...entries].sort(
     (a, b) => b.storedAt - a.storedAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
-  const keep = new Set<string>();
-  let bytes = 0;
-  for (const entry of ordered) {
-    if (keep.size === MAX_CACHED_MAPS || bytes + entry.size > MAX_CACHED_MAP_BYTES) continue;
-    keep.add(entry.key);
-    bytes += entry.size;
-  }
-  return keep;
+  return new Set(ordered.slice(0, MAX_CACHED_MAPS).map((entry) => entry.key));
 }
 const META = 'meta';
 const BYTES = 'bytes';
@@ -87,6 +86,17 @@ export function browserMapCacheStorage(): MapCacheStorage {
         const req = txn.objectStore(BYTES).get(key);
         await completed(txn);
         return req.result;
+      } finally {
+        db.close();
+      }
+    },
+    async delete(key) {
+      const db = await open();
+      try {
+        const txn = db.transaction([META, BYTES], 'readwrite');
+        txn.objectStore(META).delete(key);
+        txn.objectStore(BYTES).delete(key);
+        await completed(txn);
       } finally {
         db.close();
       }

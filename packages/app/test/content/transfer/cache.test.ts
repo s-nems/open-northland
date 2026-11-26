@@ -5,7 +5,7 @@ import { createMapCache } from '../../../src/content/transfer/cache.js';
 import {
   type CachedMapMeta,
   cacheMeta,
-  MAX_CACHED_MAP_BYTES,
+  MAX_CACHED_MAPS,
   type MapCacheStorage,
   retainedCacheKeys,
 } from '../../../src/content/transfer/cache-store.js';
@@ -23,6 +23,9 @@ function storage() {
     write: async (meta, bytes) => {
       entries.set(meta.key, { meta, bytes });
     },
+    delete: async (key) => {
+      entries.delete(key);
+    },
   };
   return { store, entries };
 }
@@ -39,10 +42,24 @@ it('revalidates durable envelopes after recreating the cache and isolates finger
   expect(await cache.read('island', { fingerprint: map.fingerprint, origin: 'mod' })).toBeNull();
   const entry = [...entries.values()][0];
   if (entry === undefined) throw Error('missing fixture');
-  entry.bytes = 'A'.repeat(entry.bytes.length);
-  expect(await cache.read('island')).toBeNull();
   entry.meta = { ...entry.meta, origin: 'base' as 'user' };
   expect(await cache.read('island')).toBeNull();
+});
+it('deletes an entry of another envelope version or with a corrupt text when it first meets it', async () => {
+  const { store, entries } = storage();
+  const map = handle();
+  await createMapCache(store, () => 1).write(map, 'user');
+  const [entry] = entries.values();
+  if (entry === undefined) throw Error('missing fixture');
+  entries.set(entry.meta.key, { ...entry, meta: { ...entry.meta, envelope: 6 as 7 } });
+  expect(await createMapCache(store).read('island')).toBeNull();
+  expect(entries.size).toBe(0);
+  await createMapCache(store, () => 2).write(map, 'user');
+  const [written] = entries.values();
+  if (written === undefined) throw Error('missing fixture');
+  written.bytes = 'A'.repeat(written.bytes.length);
+  expect(await createMapCache(store).read('island')).toBeNull();
+  expect(entries.size).toBe(0);
 });
 it('selects newest validated version but skips corrupt metadata and never persists forbidden origins', async () => {
   const { store } = storage();
@@ -54,24 +71,18 @@ it('selects newest validated version but skips corrupt metadata and never persis
   await expect(createMapCache(store).write(a, 'base' as 'user')).rejects.toThrow();
   expect(cacheMeta({ mapId: '../escape' })).toBeNull();
 });
-it('evicts oldest entries by both count and total byte budget', () => {
-  const meta = (i: number, size: number): CachedMapMeta => ({
+it('keeps the newest entries up to the count', () => {
+  const meta = (i: number): CachedMapMeta => ({
     key: String(i),
     mapId: 'island',
     fingerprint: '0'.repeat(64),
     origin: 'user',
+    envelope: 7,
     storedAt: i,
-    size,
+    size: 1,
   });
-  expect([...retainedCacheKeys(Array.from({ length: 5 }, (_, i) => meta(i, 1)))]).toEqual([
-    '4',
-    '3',
-    '2',
-    '1',
-  ]);
-  expect([
-    ...retainedCacheKeys([meta(1, MAX_CACHED_MAP_BYTES / 2), meta(2, MAX_CACHED_MAP_BYTES / 2), meta(3, 1)]),
-  ]).toEqual(['3', '2']);
+  const entries = Array.from({ length: MAX_CACHED_MAPS + 1 }, (_, i) => meta(i));
+  expect([...retainedCacheKeys(entries)]).toEqual(['4', '3', '2', '1']);
 });
 /** A running room whose creator reported the map `fingerprint`. */
 function runningRoom(fingerprint: string): RoomView {

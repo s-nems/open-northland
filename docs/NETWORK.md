@@ -617,10 +617,10 @@ files the creator's copy lists. A file the meta document does not list, a listed
 fails a check refuses the whole envelope, as a fingerprint mismatch does: nothing of it is stored or
 shown, and the member sees the delivery fail.
 
-A client keeps the custom maps it verified in browser storage, up to `MAX_CACHED_MAPS` maps and
-`MAX_CACHED_MAP_BYTES` of encoded transfer text (a delivered map is stored as the text it arrived in,
-files included), and validates a copy again against its fingerprint and permitted origin before playing
-it; base and unknown origins are never served from that store. A catalogue map fetched from the
+A client keeps the custom maps it verified in browser storage, the newest `MAX_CACHED_MAPS` of them, each
+as the transfer text it arrived in, files included, and validates a copy again against its fingerprint
+and permitted origin before playing it; an entry of another envelope version, or one that no longer
+validates, is deleted when first met. Base and unknown origins are never served from that store. A catalogue map fetched from the
 catalogue's server joins the player's installed catalogue maps.
 
 ### Saves
@@ -831,7 +831,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
 | `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. |
-| `MAX_CACHED_MAPS`, `MAX_CACHED_MAP_BYTES` [app] | 4, about 170.7 MiB | Verified custom maps in browser storage: four transfer texts of `MAX_BLOB_BYTES` each. |
+| `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
 | `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 64 MiB, 24 MiB, 512 | A map's documents, its files and their count; with the headers and the JSON's keys, 92,285,964 bytes of inflated map envelope. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |

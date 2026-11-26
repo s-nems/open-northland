@@ -7,6 +7,7 @@ import {
 } from './cache-store.js';
 import { type DeliverableMapOrigin, decodeMapTransfer, encodeMapTransfer } from './codec.js';
 import type { VerifiedMapDocuments } from './documents.js';
+import { MAP_ENVELOPE_VERSION } from './envelope.js';
 
 const origins = new WeakMap<VerifiedMapDocuments, DeliverableMapOrigin>();
 export function persistedMapOrigin(handle: VerifiedMapDocuments): DeliverableMapOrigin | undefined {
@@ -22,24 +23,34 @@ export interface PersistedMapExpected {
   readonly fingerprint?: string;
   readonly origin: DeliverableMapOrigin;
 }
+/** Whether `entry` is a copy `expected` accepts; without a fingerprint the newest copy of the origin. */
+function matches(entry: CachedMapMeta, expected: PersistedMapExpected | undefined): boolean {
+  return (
+    expected === undefined ||
+    ((expected.fingerprint === undefined || entry.fingerprint === expected.fingerprint) &&
+      entry.origin === expected.origin)
+  );
+}
+
 export function createMapCache(storage: MapCacheStorage, now: () => number = Date.now) {
+  const forget = async (raw: unknown): Promise<void> => {
+    const key = typeof raw === 'object' && raw !== null ? Reflect.get(raw, 'key') : undefined;
+    if (typeof key === 'string') await storage.delete(key);
+  };
   return {
     async read(mapId: string, expected?: PersistedMapExpected): Promise<PersistedMap | null> {
-      const entries = (await storage.list())
-        .map(cacheMeta)
-        .filter(
-          (entry): entry is CachedMapMeta =>
-            entry !== null &&
-            entry.mapId === mapId &&
-            (expected === undefined ||
-              ((expected.fingerprint === undefined || entry.fingerprint === expected.fingerprint) &&
-                entry.origin === expected.origin)),
-        )
-        .sort((a, b) => b.storedAt - a.storedAt);
+      const entries: CachedMapMeta[] = [];
+      for (const raw of await storage.list()) {
+        const entry = cacheMeta(raw);
+        // An entry of another envelope version, or one this build cannot read, goes when first met.
+        if (entry === null) await forget(raw);
+        else if (entry.mapId === mapId && matches(entry, expected)) entries.push(entry);
+      }
+      entries.sort((a, b) => b.storedAt - a.storedAt);
       for (const entry of entries) {
         const bytes = await storage.read(entry.key);
-        if (typeof bytes !== 'string' || bytes.length !== entry.size) continue;
         try {
+          if (typeof bytes !== 'string' || bytes.length !== entry.size) throw new Error('Cached map text');
           const handle = await decodeMapTransfer(bytes, {
             mapId,
             fingerprint: entry.fingerprint,
@@ -48,7 +59,8 @@ export function createMapCache(storage: MapCacheStorage, now: () => number = Dat
           origins.set(handle, entry.origin);
           return { handle, origin: entry.origin };
         } catch {
-          /* Cache corruption never becomes boot input. */
+          // Cache corruption never becomes boot input, and it is not read again.
+          await storage.delete(entry.key);
         }
       }
       return null;
@@ -62,6 +74,7 @@ export function createMapCache(storage: MapCacheStorage, now: () => number = Dat
           mapId: handle.mapId,
           fingerprint: handle.fingerprint,
           origin,
+          envelope: MAP_ENVELOPE_VERSION,
           storedAt: now(),
           size: bytes.length,
         },
