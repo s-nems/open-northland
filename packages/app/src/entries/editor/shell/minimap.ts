@@ -39,11 +39,29 @@ const LEFT_BUTTON = 0;
 /** The view rectangle on the map. */
 const VIEW_RECT_COLOUR = '#fff5d6';
 const VIEW_RECT_PX = 1.25;
+/** A start's disc on the minimap in frame px, with its player's number from this radius. Editor design
+ *  values after the map's start marks. */
+const START_RADIUS_PX = 4;
+const START_NUMBERED_RADIUS_PX = 6;
+const START_INK = '#14110c';
+const START_NUMBER_FONT = '700 9px "Alegreya Sans", sans-serif';
+/** The large minimap's starts carry their numbers. */
+const NUMBERED_SIDE_PX = 300;
+
+/** A start as the minimap marks it: where it stands in world px, its player's number and colour. */
+export interface MinimapStart {
+  readonly x: number;
+  readonly y: number;
+  readonly seat: number;
+  readonly colour: number;
+}
 
 export interface EditorMinimap {
   readonly element: HTMLElement;
   /** The world box the view shows; draws its rectangle over the map. */
   showView(view: Viewport): void;
+  /** The players' starts, each a disc in its colour. */
+  showStarts(starts: readonly MinimapStart[]): void;
   /** The ground or its colours changed: bake the picture again from the terrain as it stands. */
   redraw(): void;
   dispose(): void;
@@ -110,6 +128,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     if (context === null || ground === null) return;
     if (ground.width === canvas.width && ground.height === canvas.height) context.putImageData(ground, 0, 0);
   };
+  let starts: readonly MinimapStart[] = [];
   const drawView = (): void => {
     if (viewContext === null) return;
     viewContext.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
@@ -126,6 +145,33 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       rect.w * sx,
       rect.h * sy,
     );
+    // The starts over the view's rectangle, numbered where the minimap is large enough to read them.
+    const numbered = layout.map.w >= NUMBERED_SIDE_PX;
+    const radius = (numbered ? START_NUMBERED_RADIUS_PX : START_RADIUS_PX) * window.devicePixelRatio;
+    for (const start of starts) {
+      const at = viewportRectOnMinimap(layout, bounds, {
+        minX: start.x,
+        maxX: start.x,
+        minY: start.y,
+        maxY: start.y,
+      });
+      if (at === null) continue;
+      const x = (at.x - layout.map.x) * sx;
+      const y = (at.y - layout.map.y) * sy;
+      viewContext.beginPath();
+      viewContext.arc(x, y, radius, 0, Math.PI * 2);
+      viewContext.fillStyle = `#${start.colour.toString(16).padStart(6, '0')}`;
+      viewContext.fill();
+      viewContext.lineWidth = window.devicePixelRatio;
+      viewContext.strokeStyle = START_INK;
+      viewContext.stroke();
+      if (!numbered) continue;
+      viewContext.font = START_NUMBER_FONT;
+      viewContext.textAlign = 'center';
+      viewContext.textBaseline = 'middle';
+      viewContext.fillStyle = START_INK;
+      viewContext.fillText(String(start.seat), x, y);
+    }
   };
 
   /** Lay the frame out for the size and bake the ground at the map's size in device px. */
@@ -219,6 +265,10 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
     element: wrap,
     showView(next) {
       view = next;
+      drawView();
+    },
+    showStarts(next) {
+      starts = next;
       drawView();
     },
     redraw() {

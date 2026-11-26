@@ -373,6 +373,18 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const ys = corners.map((at) => at.y);
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   }
+  /** The world's starts on the minimap. */
+  function showMinimapStarts(): void {
+    minimap.showStarts(
+      deps
+        .world()
+        .starts.map((start) => ({
+          ...marks.worldOf(start.hx, start.hy),
+          seat: start.seat,
+          colour: start.colour,
+        })),
+    );
+  }
   /** Centre the view on node `(hx, hy)` unless it shows already. */
   function revealNode(hx: number, hy: number): void {
     const at = marks.worldOf(hx, hy);
@@ -579,6 +591,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     onJump: (worldX, worldY) => camera.centreOn(worldX, worldY),
   });
   frame.view.append(viewBar.element, minimap.element);
+  showMinimapStarts();
   const toasts = createToasts(frame.element);
 
   const library = createPopover(frame.element, top.library, 'editor-library', shell.library);
@@ -772,6 +785,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       status.setWorldStale(false);
       layers.changed('world');
       armed.refresh();
+      showMinimapStarts();
     },
     mapShown: () => mapShown,
     afterFrame() {
