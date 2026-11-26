@@ -327,6 +327,36 @@ describe('the Trybuty i sygnały tab', () => {
     expect([amount.value, notes()]).toEqual(['5', []]);
   });
 
+  it('offers a rule that waits for a payment no rule waits for, and one that sends a signal nobody sends', async () => {
+    const { model, history } = await openTab();
+    expect(form().querySelector<HTMLElement>('.editor-thing__lack')?.hidden).toBe(true);
+    click(row('Myto'));
+    expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
+      'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.',
+    );
+    click(buttonNamed('Dodaj regułę, która czeka na zapłatę'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      label: 'Po zapłacie trybutu „Myto”',
+      conditions: [{ op: 'PayTribute', tribute: 'tr2' }],
+      actions: [],
+    });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.paidRule');
+    expect(ruleRow(6).getAttribute('aria-current')).toBe('true');
+    expect((document.activeElement as HTMLElement).dataset.focus).toMatch(/^conditions:0:/);
+
+    showTab('Trybuty i sygnały');
+    const add = [...document.querySelectorAll<HTMLButtonElement>('.editor-signals__head .on-button')].at(-1);
+    click(add as Element);
+    expect(form().querySelector('.editor-thing__lack')?.textContent).toContain(
+      'nada go skutek „nadaj sygnał”',
+    );
+    click(buttonNamed('Dodaj regułę, która go nadaje'));
+    expect(rulesOf(model).at(-1)).toMatchObject({
+      label: 'Nadaj sygnał „Sygnał 2”',
+      actions: [{ op: 'SetExternalFlag', signal: 'sg2', player: null, flag: true }],
+    });
+  });
+
   it('caps the goods at five, keeping the pick out of reach while full', async () => {
     const choices = {
       ...NO_CHOICES,

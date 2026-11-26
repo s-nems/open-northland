@@ -6,7 +6,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from './head.js';
 import { rulesNaming, SIGNAL_ROLES, signalLines, signalWaits, type ThingLine } from './links.js';
-import { createUsesView, thingList } from './uses.js';
+import { createUsesView, lackLine, thingList } from './uses.js';
 
 type Signal = ScriptDocument['signals'][number];
 
@@ -19,6 +19,8 @@ export interface SignalFormDeps {
   readonly delete: (id: SignalId) => void;
   readonly open: (line: ThingLine) => void;
   readonly showAll: (signal: Signal) => void;
+  /** Add a rule that sends `signal`. */
+  readonly addSending: (signal: Signal) => void;
 }
 
 export interface SignalForm {
@@ -76,7 +78,10 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   const later = element('p', 'editor-note editor-addon__hint');
   write(later, own.waitsLater);
   waits.append(waitsHeading, waitList, noWaits, later);
-  root.append(head.element, lead, uses.element, waits);
+  const unsent = lackLine(own.unsent, own.addSendingRule, () => {
+    if (shown !== null) deps.addSending(shown);
+  });
+  root.append(head.element, lead, uses.element, unsent.element, waits);
 
   /** A seat as a sentence names it, or as one the map lacks. */
   const seatText = (seat: number): string => {
@@ -97,6 +102,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         rulesNaming(index, signal.id),
         own.unusedSignal,
       );
+      unsent.show((lines.get('sends')?.length ?? 0) === 0);
       const waiting = signalWaits(deps.script(), signal.slot);
       const drawn = thingList(
         waiting,

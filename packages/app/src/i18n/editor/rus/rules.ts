@@ -66,6 +66,8 @@ export const rules = {
     tributeLabel: 'переименование дани',
     signalLabel: 'переименование сигнала',
     openTribute: 'правило, открывающее дань',
+    paidRule: 'правило, ждущее оплаты',
+    sendingRule: 'правило, подающее сигнал',
     joinGroup: 'добавление в группу',
     leaveGroup: 'удаление из группы',
     duplicateRule: 'копирование правила',

@@ -66,6 +66,8 @@ export const rules = {
     tributeLabel: 'nazwa trybutu',
     signalLabel: 'nazwa sygnału',
     openTribute: 'reguła otwierająca trybut',
+    paidRule: 'reguła czekająca na zapłatę',
+    sendingRule: 'reguła nadająca sygnał',
     joinGroup: 'dodanie do grupy',
     leaveGroup: 'usunięcie z grupy',
     duplicateRule: 'powielenie reguły',

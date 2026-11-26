@@ -24,9 +24,9 @@ export const signals = {
   nameEmpty: 'Der Name darf nicht leer sein.',
   delete: 'Löschen',
   tributeLead:
-    'Ein Tribut nimmt einem Spieler Waren ab, sobald er ihn im Diplomatiefenster bezahlt. Der Spieler, bei dem der Tribut dort steht, bekommt nichts.',
+    'Der zahlende Spieler sieht den Tribut im Diplomatiefenster als Forderung nach Waren und kann ihn bezahlen. Die Zahlung allein ändert nichts: Etwas geschieht erst in einer Regel, die auf die Bedingung „Tribut ist gezahlt“ wartet.',
   signalLead:
-    'Ein Signal ist ein Zeichen für den Computer eines Spielers: Eine Regel sendet oder widerruft es, und der Plan des Computers wartet darauf mit einer Bedingung derselben Nummer.',
+    'Ein Signal ist ein Zeichen für den Computer eines Spielers. Sendet eine Regel es mit der Wirkung „sende Signal“, gilt im Plan dieses Computers die Bedingung, die auf diese Nummer wartet, und der Computer tut, was der Plan daran knüpft.',
   usedBy: 'Regeln, die ihn verwenden',
   showUsers: 'Diese Regeln in der Liste zeigen ({count})',
   tributeRoles: {
@@ -38,7 +38,13 @@ export const signals = {
   signalRoles: { sends: 'Senden es', withdraws: 'Widerrufen es' },
   unusedTribute:
     'Keine Regel verwendet diesen Tribut. Der Spieler sieht ihn erst, wenn eine Regel ihn öffnet.',
-  unusedSignal: 'Keine Regel sendet dieses Signal.',
+  unusedSignal: 'Keine Regel verwendet dieses Signal.',
+  unpaid: 'Keine Regel wartet auf die Zahlung, also ändert die Zahlung nichts.',
+  addPaidRule: 'Regel hinzufügen, die auf die Zahlung wartet',
+  paidRuleName: 'Nach Zahlung des Tributs {name}',
+  unsent: 'Keine Regel sendet dieses Signal: Die Wirkung „sende Signal“ in einer Regel sendet es.',
+  addSendingRule: 'Regel hinzufügen, die es sendet',
+  sendingRuleName: 'Signal {name} senden',
   neverOpened:
     'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „ist bezahlt“ ist nie erfüllt.',
   waits: 'Computer, die darauf warten',

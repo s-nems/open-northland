@@ -22,9 +22,9 @@ export const signals = {
   nameEmpty: 'Nazwa nie może być pusta.',
   delete: 'Usuń',
   tributeLead:
-    'Trybut zabiera graczowi towary, gdy ten zapłaci go w oknie dyplomacji. Gracz, przy którym trybut tam stoi, niczego nie dostaje.',
+    'Gracz, który płaci, widzi trybut w oknie dyplomacji jako żądanie towarów i może je zapłacić. Sama zapłata niczego nie zmienia: coś dzieje się dopiero w regule, która czeka na warunek „trybut jest zapłacony”.',
   signalLead:
-    'Sygnał to znak dla komputera gracza: reguła go nadaje albo cofa, a plan komputera czeka na niego warunkiem o tym samym numerze.',
+    'Sygnał to znak dla komputera gracza. Gdy reguła nada go skutkiem „nadaj sygnał”, w planie komputera tego gracza spełnia się warunek, który czeka na ten numer, a komputer robi to, co plan do niego przypisał.',
   usedBy: 'Używają go reguły',
   showUsers: 'Pokaż te reguły na liście ({count})',
   tributeRoles: {
@@ -35,7 +35,13 @@ export const signals = {
   },
   signalRoles: { sends: 'Nadają go', withdraws: 'Cofają go' },
   unusedTribute: 'Żadna reguła nie używa tego trybutu. Gracz zobaczy go dopiero, gdy reguła go otworzy.',
-  unusedSignal: 'Żadna reguła nie nadaje tego sygnału.',
+  unusedSignal: 'Żadna reguła nie używa tego sygnału.',
+  unpaid: 'Żadna reguła nie czeka na zapłatę, więc zapłata niczego nie zmieni.',
+  addPaidRule: 'Dodaj regułę, która czeka na zapłatę',
+  paidRuleName: 'Po zapłacie trybutu {name}',
+  unsent: 'Żadna reguła nie nadaje tego sygnału: nada go skutek „nadaj sygnał” w regule.',
+  addSendingRule: 'Dodaj regułę, która go nadaje',
+  sendingRuleName: 'Nadaj sygnał {name}',
   neverOpened:
     'Żadna reguła nie otwiera tego trybutu, więc gracz go nie zobaczy, a „jest zapłacony” nigdy nie będzie spełnione.',
   waits: 'Czekają na niego komputery',

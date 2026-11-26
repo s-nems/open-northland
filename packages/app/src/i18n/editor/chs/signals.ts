@@ -21,8 +21,10 @@ export const signals = {
     '名称只有作者能看到。游戏把这个信号识别为 {slot} 号，编号由编辑器自动分配：电脑中编号相同的条件等待它。',
   nameEmpty: '名称不能为空。',
   delete: '删除',
-  tributeLead: '玩家在外交窗口中支付贡品时，贡品会拿走他的货物。贡品在那里所在的那位玩家什么也得不到。',
-  signalLead: '信号是给某个玩家电脑的暗号：规则发出或撤回它，电脑的计划用编号相同的条件等待它。',
+  tributeLead:
+    '支付的玩家在外交窗口中把贡品看作一项货物要求，并可以支付。支付本身不会改变任何事：只有等待“贡品已支付”条件的规则才会让事情发生。',
+  signalLead:
+    '信号是给某个玩家电脑的暗号。当规则用“发出信号”效果发出它时，该玩家电脑计划中等待这个编号的条件就会成立，电脑便执行计划为它安排的事。',
   usedBy: '使用它的规则',
   showUsers: '在列表中显示这些规则（{count}）',
   tributeRoles: {
@@ -33,7 +35,13 @@ export const signals = {
   },
   signalRoles: { sends: '发出它', withdraws: '撤回它' },
   unusedTribute: '没有规则使用这个贡品。只有规则开启它之后，玩家才能看到它。',
-  unusedSignal: '没有规则发出这个信号。',
+  unusedSignal: '没有规则使用这个信号。',
+  unpaid: '没有规则等待支付，所以支付不会改变任何事。',
+  addPaidRule: '添加等待支付的规则',
+  paidRuleName: '贡品 {name} 支付之后',
+  unsent: '没有规则发出这个信号：规则中的“发出信号”效果会发出它。',
+  addSendingRule: '添加发出它的规则',
+  sendingRuleName: '发出信号 {name}',
   neverOpened: '没有规则开启这个贡品，所以玩家永远看不到它，“已支付”也永远不会成立。',
   waits: '等待它的电脑',
   wait: '玩家 {seat}，条件 {slot} 号',

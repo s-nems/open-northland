@@ -10,11 +10,14 @@ import {
 } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import {
+  addRuleWith,
   addSignal,
   addTribute,
   addTributeOpening,
   deleteFromScript,
   hasFreeSlot,
+  type LinedRuleStep,
+  type ListedLine,
   labelTaken,
   type ScriptEdit,
   type ScriptIndex,
@@ -255,6 +258,12 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     folder: deps.folder,
     folderName: deps.folderName,
     addOpening,
+    addWaiting: (tribute) =>
+      addLinedRule(
+        formatMessage(own.paidRuleName, { name: nameOf(tribute) }),
+        { list: 'conditions', line: { op: 'PayTribute', tribute: tribute.id } },
+        'paidRule',
+      ),
   });
   const signals = createSignalForm({
     words: words.rules,
@@ -265,6 +274,12 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     delete: askToDelete,
     open: deps.openLine,
     showAll: (signal) => showAll('signal', signal),
+    addSending: (signal) =>
+      addLinedRule(
+        formatMessage(own.sendingRuleName, { name: nameOf(signal) }),
+        { list: 'actions', line: { op: 'SetExternalFlag', player: null, signal: signal.id, flag: true } },
+        'sendingRule',
+      ),
   });
   detail.append(intro, tributes.element, signals.element);
 
@@ -292,6 +307,18 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
       holder === undefined ? '' : formatMessage(values.quoted, { text: deps.folderName(holder, at) });
     deps.toast(formatMessage(own.opening.added, { rule: reading.title(edit.rule), folder: folderText }));
     return edit.rule;
+  }
+
+  /** A new rule at the end of the folder a new rule goes into, named `label` where a rule can carry it,
+   *  holding `line` alone; opened on the Reguły tab with the keyboard on that line. */
+  function addLinedRule(label: string, line: ListedLine, step: LinedRuleStep): void {
+    const current = script();
+    const folder = current.folders.find((each) => each.id === deps.folder()) ?? current.folders.at(-1);
+    if (folder === undefined) return;
+    const named = Label.safeParse(label).success ? label : undefined;
+    const edit = addRuleWith(current, { folder: folder.id, at: folder.rules.length }, named, line, step);
+    deps.commit(edit);
+    deps.openLine({ rule: edit.rule, list: line.list, index: 0, skipped: false });
   }
 
   /** A new tribute or signal under the first „Trybut n” no other has, opened with its name selected. */

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addEntry,
   addLine,
+  addRuleWith,
   blankGoal,
   blankResult,
   deleteLine,
@@ -147,5 +148,28 @@ describe('rule lines', () => {
       'ExploreArea',
     ]);
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
+  });
+
+  it('writes a new rule, on at start, that holds one line for the author to finish, as one named step', () => {
+    const script = rulesScript();
+    const paid: GoalLine = { op: 'PayTribute', tribute: 'tr1' };
+    const edit = addRuleWith(
+      script,
+      { folder: 'f2', at: 2 },
+      'Po zapłacie',
+      { list: 'conditions', line: paid },
+      'paidRule',
+    );
+    expect(ruleOf(edit.script, edit.rule)).toEqual({
+      id: edit.rule,
+      label: 'Po zapłacie',
+      active: true,
+      visible: false,
+      require: 'all',
+      conditions: [paid],
+      actions: [],
+    });
+    expect(edit.step.key).toBe('rules.steps.paidRule');
+    expect(edit.script.folders[0]).toBe(script.folders[0]);
   });
 });

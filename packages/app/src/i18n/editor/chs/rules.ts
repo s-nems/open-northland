@@ -49,6 +49,8 @@ export const rules = {
     tributeLabel: '重命名贡品',
     signalLabel: '重命名信号',
     openTribute: '开启贡品的规则',
+    paidRule: '等待支付的规则',
+    sendingRule: '发出信号的规则',
     joinGroup: '加入群组',
     leaveGroup: '移出群组',
     duplicateRule: '复制规则',

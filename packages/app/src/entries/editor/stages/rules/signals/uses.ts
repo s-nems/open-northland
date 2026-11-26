@@ -2,7 +2,7 @@ import type { RuleId } from '@open-northland/data/map-format';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { cappedList } from '../listing.js';
+import { cappedList, noteLine } from '../listing.js';
 import type { RuleReading } from '../reading.js';
 import type { ThingLine } from './links.js';
 
@@ -19,6 +19,22 @@ export function thingList<Item>(
   return cappedList('editor-thing__list', items, item, SHOWN_LINES, (count) =>
     formatMessage(andMore, { count }),
   );
+}
+
+/** A line that says what the rules lack and a button that adds a rule that has it, shown while they
+ *  lack it. */
+export function lackLine(text: string, label: string, run: () => void) {
+  const root = element('div', 'editor-thing__lack');
+  const add = button('on-button');
+  write(add, label);
+  add.addEventListener('click', run);
+  root.append(noteLine(text), add);
+  return {
+    element: root,
+    show(lacking: boolean): void {
+      setHidden(root, !lacking);
+    },
+  };
 }
 
 /** The lines that do one thing with a tribute or a signal, under their heading. */

@@ -36,7 +36,16 @@ import {
   takesNoSecondTime,
   withPause,
 } from './repeat.js';
-import { inserted, removedAt, ruleEdit, ruleOf, withRule } from './rules.js';
+import {
+  addRule,
+  inserted,
+  type RulePlace,
+  removedAt,
+  ruleEdit,
+  ruleOf,
+  setRule,
+  withRule,
+} from './rules.js';
 import { actionRowAt, entryWrites, shortcutLines } from './shortcuts.js';
 
 /** A catalogue row of any opcode, as far as its neutral values go. */
@@ -219,6 +228,25 @@ export function addShortcut(
     return { ...rule, actions: inserted(once, once.length, lines[1], MAX_LIST_ENTRIES) };
   });
   return ruleEdit(script, next, ruleStep('newAction'));
+}
+
+/** The steps of a new rule that holds one line for the author to finish: a rule that waits for a
+ *  tribute's payment, or one that sends a signal. */
+export type LinedRuleStep = 'paidRule' | 'sendingRule';
+
+/** The script with a new rule at `place` named `label`, on at the start, holding `added` alone; one step
+ *  named `step`. */
+export function addRuleWith(
+  script: ScriptDocument,
+  place: RulePlace,
+  label: string | undefined,
+  added: ListedLine,
+  step: LinedRuleStep,
+): ScriptEdit & { readonly rule: RuleId } {
+  const made = addRule(script, place);
+  const named = setRule(made.script, made.rule, { setting: 'label', value: label }).script;
+  const lined = addLine(named, made.rule, added).script;
+  return { ...ruleEdit(script, lined, ruleStep(step)), rule: made.rule };
 }
 
 /**

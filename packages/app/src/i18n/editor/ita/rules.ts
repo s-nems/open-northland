@@ -52,6 +52,8 @@ export const rules = {
     tributeLabel: 'rinomina di un tributo',
     signalLabel: 'rinomina di un segnale',
     openTribute: 'regola che apre un tributo',
+    paidRule: 'regola che aspetta il pagamento',
+    sendingRule: 'regola che invia un segnale',
     joinGroup: 'aggiunta a un gruppo',
     leaveGroup: 'rimozione da un gruppo',
     duplicateRule: 'duplicazione di una regola',

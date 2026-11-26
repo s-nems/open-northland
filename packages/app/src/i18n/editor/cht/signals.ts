@@ -21,8 +21,10 @@ export const signals = {
     '名稱只有作者能看到。遊戲把這個訊號識別為 {slot} 號，編號由編輯器自動分配：電腦中編號相同的條件等待它。',
   nameEmpty: '名稱不能為空。',
   delete: '刪除',
-  tributeLead: '玩家在外交視窗中支付貢品時，貢品會拿走他的貨物。貢品在那裡所在的那位玩家什麼也得不到。',
-  signalLead: '訊號是給某個玩家電腦的暗號：規則發出或撤回它，電腦的計畫用編號相同的條件等待它。',
+  tributeLead:
+    '支付的玩家在外交視窗中把貢品看作一項貨物要求，並可以支付。支付本身不會改變任何事：只有等待「貢品已支付」條件的規則才會讓事情發生。',
+  signalLead:
+    '訊號是給某個玩家電腦的暗號。當規則用「發出訊號」效果發出它時，該玩家電腦計畫中等待這個編號的條件就會成立，電腦便執行計畫為它安排的事。',
   usedBy: '使用它的規則',
   showUsers: '在清單中顯示這些規則（{count}）',
   tributeRoles: {
@@ -33,7 +35,13 @@ export const signals = {
   },
   signalRoles: { sends: '發出它', withdraws: '撤回它' },
   unusedTribute: '沒有規則使用這個貢品。只有規則開啟它之後，玩家才能看到它。',
-  unusedSignal: '沒有規則發出這個訊號。',
+  unusedSignal: '沒有規則使用這個訊號。',
+  unpaid: '沒有規則等待支付，所以支付不會改變任何事。',
+  addPaidRule: '新增等待支付的規則',
+  paidRuleName: '貢品 {name} 支付之後',
+  unsent: '沒有規則發出這個訊號：規則中的「發出訊號」效果會發出它。',
+  addSendingRule: '添加發出它的規則',
+  sendingRuleName: '發出訊號 {name}',
   neverOpened: '沒有規則開啟這個貢品，所以玩家永遠看不到它，「已支付」也永遠不會成立。',
   waits: '等待它的電腦',
   wait: '玩家 {seat}，條件 {slot} 號',

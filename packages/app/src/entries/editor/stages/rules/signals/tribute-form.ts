@@ -7,7 +7,7 @@ import type { RuleReading } from '../reading.js';
 import { createThingHead } from './head.js';
 import { rulesNaming, type ThingLine, TRIBUTE_ROLES, tributeLines } from './links.js';
 import { createOpeningSection } from './opening.js';
-import { createUsesView } from './uses.js';
+import { createUsesView, lackLine } from './uses.js';
 
 type Tribute = ScriptDocument['tributes'][number];
 
@@ -25,6 +25,8 @@ export interface TributeFormDeps {
   readonly folder: () => FolderId | undefined;
   readonly folderName: (folder: Folder, at: number) => string;
   readonly addOpening: (opening: TributeOpening, folder: FolderId) => RuleId;
+  /** Add a rule that waits for the payment of `tribute`. */
+  readonly addWaiting: (tribute: Tribute) => void;
 }
 
 export interface TributeForm {
@@ -46,7 +48,8 @@ export interface TributeForm {
  * A tribute's form (RULES.md section 4 "Tributes and signals"): its name and number, what a tribute
  * does in the game, the lines of the rules that open it, ask goods of it, wait for its payment and
  * withdraw it, each a link, and „Dodaj regułę otwierającą”. Lines that wait for a tribute no rule opens
- * hear that it never shows.
+ * hear that it never shows; while no rule waits for its payment the form says the payment changes
+ * nothing and offers a rule that waits for it.
  */
 export function createTributeForm(deps: TributeFormDeps): TributeForm {
   const { words, reading, index } = deps;
@@ -96,7 +99,10 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     title: reading.title,
     open: deps.open,
   });
-  root.append(head.element, lead, warning, uses.element, opening.element);
+  const unpaid = lackLine(own.unpaid, own.addPaidRule, () => {
+    if (shown !== null) deps.addWaiting(shown);
+  });
+  root.append(head.element, lead, warning, uses.element, unpaid.element, opening.element);
 
   let opens = false;
   return {
@@ -107,6 +113,7 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
       const lines = tributeLines(index, tribute.id);
       opens = (lines.get('opens')?.length ?? 0) > 0;
       setHidden(warning, opens || lines.size === 0);
+      unpaid.show((lines.get('paid')?.length ?? 0) === 0);
       uses.show(
         TRIBUTE_ROLES.map((role) => ({ title: own.tributeRoles[role], lines: lines.get(role) ?? [] })),
         rulesNaming(index, tribute.id),

@@ -54,6 +54,8 @@ export type RuleStep =
   | 'tributeLabel'
   | 'signalLabel'
   | 'openTribute'
+  | 'paidRule'
+  | 'sendingRule'
   | 'joinGroup'
   | 'leaveGroup'
   | 'duplicateRule'

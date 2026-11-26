@@ -23,9 +23,9 @@ export const signals = {
   nameEmpty: 'The name cannot be empty.',
   delete: 'Delete',
   tributeLead:
-    'A tribute takes goods from a player once they pay it in the diplomacy window. The player it stands beside there gets nothing.',
+    'The paying player sees the tribute in the diplomacy window as a demand for goods and can pay it. Paying alone changes nothing: something happens only in a rule that waits for the condition "tribute is paid".',
   signalLead:
-    'A signal is a sign for a player’s computer: a rule sends or withdraws it, and the computer’s plan waits for it with a condition of the same number.',
+    'A signal is a sign for the computer of a player. When a rule sends it with the effect "send signal", the condition of that computer plan that waits for this number holds, and the computer does what the plan ties to it.',
   usedBy: 'Rules that use it',
   showUsers: 'Show these rules in the list ({count})',
   tributeRoles: {
@@ -36,7 +36,13 @@ export const signals = {
   },
   signalRoles: { sends: 'Send it', withdraws: 'Withdraw it' },
   unusedTribute: 'No rule uses this tribute. The player sees it only once a rule opens it.',
-  unusedSignal: 'No rule sends this signal.',
+  unusedSignal: 'No rule uses this signal.',
+  unpaid: 'No rule waits for the payment, so paying changes nothing.',
+  addPaidRule: 'Add a rule that waits for the payment',
+  paidRuleName: 'After tribute {name} is paid',
+  unsent: 'No rule sends this signal: the effect "send signal" in a rule sends it.',
+  addSendingRule: 'Add a rule that sends it',
+  sendingRuleName: 'Send signal {name}',
   neverOpened: 'No rule opens this tribute, so the player never sees it and "is paid" never holds.',
   waits: 'Computers that wait for it',
   wait: 'player {seat}, condition no. {slot}',

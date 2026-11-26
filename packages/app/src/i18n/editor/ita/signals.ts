@@ -24,9 +24,9 @@ export const signals = {
   nameEmpty: 'Il nome non può essere vuoto.',
   delete: 'Elimina',
   tributeLead:
-    'Un tributo toglie merci a un giocatore quando lo paga nella finestra della diplomazia. Il giocatore accanto al quale il tributo compare lì non riceve nulla.',
+    'Il giocatore che paga vede il tributo nella finestra della diplomazia come una richiesta di merci e può pagarlo. Il pagamento da solo non cambia nulla: succede qualcosa solo in una regola che aspetta la condizione «il tributo è stato pagato».',
   signalLead:
-    'Un segnale è un avviso per il computer di un giocatore: una regola lo invia o lo ritira, e il piano del computer lo aspetta con una condizione dello stesso numero.',
+    "Un segnale è un avviso per il computer di un giocatore. Quando una regola lo invia con l'effetto «invia il segnale», nel piano di quel computer vale la condizione che aspetta questo numero, e il computer fa ciò che il piano vi collega.",
   usedBy: 'Regole che lo usano',
   showUsers: "Mostra queste regole nell'elenco ({count})",
   tributeRoles: {
@@ -37,7 +37,13 @@ export const signals = {
   },
   signalRoles: { sends: 'Lo inviano', withdraws: 'Lo ritirano' },
   unusedTribute: 'Nessuna regola usa questo tributo. Il giocatore lo vedrà solo quando una regola lo aprirà.',
-  unusedSignal: 'Nessuna regola invia questo segnale.',
+  unusedSignal: 'Nessuna regola usa questo segnale.',
+  unpaid: 'Nessuna regola aspetta il pagamento, quindi pagare non cambia nulla.',
+  addPaidRule: 'Aggiungi una regola che aspetta il pagamento',
+  paidRuleName: 'Dopo il pagamento del tributo {name}',
+  unsent: "Nessuna regola invia questo segnale: lo invia l'effetto «invia il segnale» in una regola.",
+  addSendingRule: 'Aggiungi una regola che lo invia',
+  sendingRuleName: 'Invia il segnale {name}',
   neverOpened:
     'Nessuna regola apre questo tributo, quindi il giocatore non lo vedrà mai e «è pagato» non sarà mai vero.',
   waits: 'Computer che lo aspettano',
