@@ -1,13 +1,13 @@
-import { GROUND_LAND, GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { GROUND_LAND, GROUND_WATER } from '@open-northland/data';
 import {
   type GroundTable,
   MAX_DICTIONARY_NAMES,
-  nodeKindsInBox,
   SEAT_MAX,
   type SubMapId,
 } from '@open-northland/data/map-format';
 import type { Change, History } from '../history/index.js';
 import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
+import { groundKindAt, nodeIndex, onLattice } from './nodes.js';
 
 /** The categories of the Objects stage's catalogue (UI.md "Catalogue"), in the order of their chips. */
 export const OBJECT_CATEGORIES = [
@@ -182,21 +182,15 @@ export function landscapeRefusal(
   place: LandscapePlacement,
 ): LandscapeRefusal | null {
   const { hx, hy } = place;
-  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
-  if (hx < 0 || hy < 0 || hx >= nodeWidth || hy >= terrain.height * HALF_CELLS_PER_CELL) return 'outsideMap';
+  if (!onLattice(terrain, hx, hy)) return 'outsideMap';
   // The ground answers first: a tree over water stays off it whatever stands there.
   if (!kind.ground.anywhere) {
-    const source = {
-      width: terrain.width,
-      height: terrain.height,
-      ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
-    };
-    const [nodeKind] = nodeKindsInBox(source, grounds, { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy });
+    const nodeKind = groundKindAt(terrain, grounds, hx, hy);
     const takes =
       (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
     if (!takes) return groundRefusal(kind.ground);
   }
-  if (terrain.lanes.objectType[hy * nodeWidth + hx] !== NO_OBJECT) return 'taken';
+  if (terrain.lanes.objectType[nodeIndex(terrain, hx, hy)] !== NO_OBJECT) return 'taken';
   if (!Number.isInteger(place.level) || place.level < 1 || place.level > kind.highest) return 'level';
   const { owner } = place;
   if (owner !== null && (!kind.ownable || !Number.isInteger(owner) || owner < 0 || owner > SEAT_MAX))
@@ -222,7 +216,7 @@ export function placeLandscapeObject(
   const { terrain } = scopeOf(model, subMap);
   const refusal = landscapeRefusal(terrain, grounds, kind, place);
   if (refusal !== null) return refusal;
-  const node = place.hy * terrain.width * HALF_CELLS_PER_CELL + place.hx;
+  const node = nodeIndex(terrain, place.hx, place.hy);
   const edit = model.editTerrain(subMap);
   let change: Change | null = null;
   try {
