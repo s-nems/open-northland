@@ -62,6 +62,7 @@ const LABEL_PAD_Y_PX = 2;
 const LABEL_GAP_PX = 16;
 const LABEL_BACK_ALPHA = 0.85;
 const HALF = 0.5;
+const SHARED_LABEL_GAP = ' · ';
 /** The marks are drawn this share of the view past each side, so a pan redraws them now and then. */
 const DRAWN_MARGIN = 0.25;
 
@@ -370,13 +371,21 @@ function createDrawing(
     used = 0;
     for (const dot of dotPool) dot.visible = false;
     dotsUsed = 0;
+    // Places with one centre share one badge, their names joined.
+    const centres = new Map<string, { hx: number; hy: number; labels: string[]; lit: boolean }>();
     for (const place of marks.places) {
       if (range !== null && place.kind !== 'point') outlineCover(runsOf(place), range, scale, place.lit);
-      const made = placeBadge(place.hx, place.hy, scale, place.label, place.lit);
-      made.shape
-        .clear()
+      const key = `${place.hx},${place.hy}`;
+      const centre = centres.get(key) ?? { hx: place.hx, hy: place.hy, labels: [], lit: false };
+      if (!centre.labels.includes(place.label)) centre.labels.push(place.label);
+      centre.lit ||= place.lit;
+      centres.set(key, centre);
+    }
+    for (const { hx, hy, labels, lit } of centres.values()) {
+      placeBadge(hx, hy, scale, labels.join(SHARED_LABEL_GAP), lit)
+        .shape.clear()
         .poly([0, -POINT_HALF_H_PX, POINT_HALF_W_PX, 0, 0, POINT_HALF_H_PX, -POINT_HALF_W_PX, 0])
-        .fill(place.lit ? GOLD : PARCHMENT)
+        .fill(lit ? GOLD : PARCHMENT)
         .stroke({ color: INK, width: OUTLINE_PX });
     }
     for (const member of marks.members) {
