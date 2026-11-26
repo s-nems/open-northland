@@ -378,7 +378,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | done |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
-| M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | todo |
+| M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | done |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
