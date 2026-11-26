@@ -28,6 +28,7 @@ import {
   cloneTree,
   contentIsCurrent,
   currentIrVersion,
+  currentMapFormatVersion,
   main,
   obtainPinnedArchive,
   obtainPinnedDataRoot,
@@ -261,13 +262,14 @@ test('skips the prompt with ON_DATA_ACCEPT and reports an unattended run', async
   assert.equal(output.text(), '');
 });
 
-test('--if-stale keeps a tree stamped with the pinned archive and current IR version', async (t) => {
+test('--if-stale keeps a tree stamped with the pinned archive, current IR version and map format', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'content-stamp-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const outDir = join(dir, 'content');
   const stamp = {
     archiveSha256: pinnedSha256,
     irVersion: await currentIrVersion(),
+    mapFormat: await currentMapFormatVersion(),
     translations: await translationsDigest(),
   };
   assert.equal(await contentIsCurrent(outDir, stamp), false);
@@ -276,6 +278,7 @@ test('--if-stale keeps a tree stamped with the pinned archive and current IR ver
   await writeFile(join(outDir, 'build-stamp.json'), JSON.stringify(stamp));
   assert.equal(await contentIsCurrent(outDir, stamp), true);
   assert.equal(await contentIsCurrent(outDir, { ...stamp, irVersion: stamp.irVersion + 1 }), false);
+  assert.equal(await contentIsCurrent(outDir, { ...stamp, mapFormat: stamp.mapFormat + 1 }), false);
   assert.equal(await contentIsCurrent(outDir, { ...stamp, translations: 'b'.repeat(64) }), false);
 
   const logs = [];
@@ -405,6 +408,7 @@ test('--if-stale in a worktree clones the primary tree built from the same input
   const stamp = {
     archiveSha256: pinnedSha256,
     irVersion: await currentIrVersion(),
+    mapFormat: await currentMapFormatVersion(),
     translations: await translationsDigest(),
   };
   const primaryOutDir = join(dir, 'primary', 'content');
