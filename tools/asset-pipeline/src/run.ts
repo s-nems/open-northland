@@ -23,7 +23,13 @@ import { convertGoodsStage } from './stages/goods/index.js';
 import { convertGuiStage } from './stages/gui/index.js';
 import { writeIr } from './stages/ir/index.js';
 import { loadVehicleGraphicsBindings } from './stages/ir/vehicle-graphics.js';
-import { BOBS_INDEX_FILE, CAMPAIGNS_INDEX_FILE, MAPS_INDEX_FILE, writeListings } from './stages/listings.js';
+import {
+  BOBS_INDEX_FILE,
+  CAMPAIGNS_INDEX_FILE,
+  MAPS_INDEX_FILE,
+  scriptLiftReports,
+  writeListings,
+} from './stages/listings.js';
 import { assertStaticVerbsKnown, convertMapDatTree, summarizeMapOverlays } from './stages/maps/index.js';
 import { createMinimapSynthesizer } from './stages/maps/synth-minimap.js';
 import { renderMusicStage } from './stages/music/index.js';
@@ -236,6 +242,12 @@ export async function runPipeline(args: Args): Promise<void> {
   console.log(
     `[pipeline] listings: ${MAPS_INDEX_FILE}, ${BOBS_INDEX_FILE}, ${CAMPAIGNS_INDEX_FILE} into ${args.out}`,
   );
+
+  if (args.scriptReport !== undefined) {
+    const reports = scriptLiftReports([...terrains, ...campaigns.maps]);
+    await writeFileWithParents(args.scriptReport, `${JSON.stringify(reports)}\n`);
+    console.log(`[pipeline] script lift report -> ${args.scriptReport}`);
+  }
 
   corrections.assertApplied();
   stringCorrections.assertApplied();

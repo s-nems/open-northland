@@ -5,6 +5,9 @@ export interface Args {
   /** Unpacked source data pack, including its manifest. */
   dataRoot: string;
   out: string;
+  /** Where to write what the import made of each map's script; absent writes no report. It is a
+   *  record of the build for its checks, so it lies outside `out`, which is served whole. */
+  scriptReport?: string;
 }
 
 export function parseArgs(argv: readonly string[]): Args {
@@ -14,9 +17,16 @@ export function parseArgs(argv: readonly string[]): Args {
   };
   const dataRoot = get('--data-root');
   if (dataRoot === undefined) {
-    throw new Error('usage: pipeline --data-root <dir> [--out <dir>] - unpacked data.zip with manifest.json');
+    throw new Error(
+      'usage: pipeline --data-root <dir> [--out <dir>] [--script-report <file>] - unpacked data.zip with manifest.json',
+    );
   }
-  return { dataRoot, out: get('--out') ?? 'content' };
+  const scriptReport = get('--script-report');
+  return {
+    dataRoot,
+    out: get('--out') ?? 'content',
+    ...(scriptReport === undefined ? {} : { scriptReport }),
+  };
 }
 
 /**
@@ -29,6 +39,7 @@ export function resolveArgs(args: Args, baseDir: string): Args {
     ...args,
     dataRoot: resolve(baseDir, args.dataRoot),
     out: resolve(baseDir, args.out),
+    ...(args.scriptReport === undefined ? {} : { scriptReport: resolve(baseDir, args.scriptReport) }),
   };
 }
 

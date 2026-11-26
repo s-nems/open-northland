@@ -412,7 +412,7 @@ deliberately unavailable; synthetic fixtures remain the committed regression tes
 | Command | Runs | Use for |
 | --- | --- | --- |
 | `npm run test:content` | code paths that consume an existing generated content set | loaders, id joins, overlay behavior, scenarios based on real extracted rows |
-| `npm run test:pipeline` | a fresh conversion into a temporary directory, then the real-content checks against that result, with the checks that read the original's map files from the pack; reads the unpacked data pack at `ON_DATA_ROOT`, `.cache/data/unpacked` by default | source parsing, schemas, decoders, map conversion, output layout |
+| `npm run test:pipeline` | a fresh conversion into a temporary directory, then the real-content checks against that result, with the checks that read the original's map files from the pack and the ones over what the import made of each map's script, which the run writes beside its output (`ON_SCRIPT_REPORT`); reads the unpacked data pack at `ON_DATA_ROOT`, `.cache/data/unpacked` by default | source parsing, schemas, decoders, map conversion, output layout |
 
 The relayed-session runs in `test:content` play a few hundred ticks by default; `ON_RELAY_TICKS=10000`
 lengthens them. `relay-map-parity.test.ts` is more than half of the suite's runtime, so `test:content`

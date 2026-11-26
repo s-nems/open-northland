@@ -18,7 +18,7 @@ import {
   CAMPAIGNS_INDEX_FILE,
   MAPS_INDEX_FILE,
   mapsIndexEntries,
-  SCRIPT_LIFT_REPORT_FILE,
+  scriptLiftReports,
   writeListings,
 } from '../../src/stages/listings.js';
 import type { MapDatConversion } from '../../src/stages/maps/index.js';
@@ -184,28 +184,31 @@ describe('bobsIndexEntries', () => {
   });
 });
 
+describe('scriptLiftReports', () => {
+  it('gives the import report of each script by map id, ids ascending', () => {
+    const counted = { ...NO_REPORT, sourceUnits: 4, dropped: { unitOffMap: 1 } };
+    const reports = scriptLiftReports([converted('zamek', { scriptReport: counted }), converted('arena')]);
+    expect(Object.entries(reports)).toEqual([
+      ['arena', NO_REPORT],
+      ['zamek', counted],
+    ]);
+  });
+});
+
 describe('writeListings', () => {
   it('writes every listing at the content root in the shapes the app parses', async () => {
     await outputWith({ 'body.bear01': 'a.webp' }, ['a.webp']);
     await writeListings(
       out,
-      [
-        converted('zamek', { scriptReport: { ...NO_REPORT, sourceUnits: 4, dropped: { unitOffMap: 1 } } }),
-        converted('arena', { script }),
-      ],
+      [converted('arena', { script })],
       CampaignIndex.parse({ version: 3, campaigns: [] }),
     );
-    // The import's report of each script, by map id, ids ascending.
-    expect(JSON.parse(await readFile(join(out, SCRIPT_LIFT_REPORT_FILE), 'utf8'))).toEqual({
-      arena: NO_REPORT,
-      zamek: { ...NO_REPORT, sourceUnits: 4, dropped: { unitOffMap: 1 } },
-    });
     const maps = MapsIndex.parse(JSON.parse(await readFile(join(out, MAPS_INDEX_FILE), 'utf8')));
     const bobs = BobsIndex.parse(JSON.parse(await readFile(join(out, BOBS_INDEX_FILE), 'utf8')));
     const campaigns = CampaignIndex.parse(
       JSON.parse(await readFile(join(out, CAMPAIGNS_INDEX_FILE), 'utf8')),
     );
-    expect(maps.map((entry) => entry.id)).toEqual(['arena', 'zamek']);
+    expect(maps.map((entry) => entry.id)).toEqual(['arena']);
     expect(bobs).toEqual([{ stem: 'body.bear01', image: 'a.webp', base: 'body', variant: 'bear01' }]);
     expect(campaigns).toEqual({ version: 3, campaigns: [] });
   });

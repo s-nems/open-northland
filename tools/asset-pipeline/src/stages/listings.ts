@@ -15,10 +15,6 @@ import type { MapDatConversion } from './maps/index.js';
 export const MAPS_INDEX_FILE = 'maps-index.json';
 export const BOBS_INDEX_FILE = 'bobs-index.json';
 export const CAMPAIGNS_INDEX_FILE = 'campaigns-index.json';
-/** What the import made of each map's script, by map id: a record of the build no reader of the
- *  game needs, which the content checks hold the corpus to. */
-export const SCRIPT_LIFT_REPORT_FILE = 'maps-script-report.json';
-
 /** Code-unit order: the one string order every JavaScript host agrees on. */
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -57,14 +53,13 @@ export async function bobsIndexEntries(outDir: string): Promise<BobsIndexEntry[]
   return entries.sort((a, b) => byCodeUnit(a.base, b.base) || byCodeUnit(a.variant, b.variant));
 }
 
-/** Writes the listings the app reads instead of scanning the tree, and the import's script report. */
+/** Writes the listings the app reads instead of scanning the tree. */
 export async function writeListings(
   outDir: string,
   maps: readonly MapDatConversion[],
   campaigns: CampaignIndex,
 ): Promise<void> {
   await writeJsonFile(outDir, MAPS_INDEX_FILE, mapsIndexEntries(maps));
-  await writeJsonFile(outDir, SCRIPT_LIFT_REPORT_FILE, scriptLiftReports(maps));
   await writeJsonFile(outDir, BOBS_INDEX_FILE, await bobsIndexEntries(outDir));
   await writeJsonFile(outDir, CAMPAIGNS_INDEX_FILE, campaigns);
 }

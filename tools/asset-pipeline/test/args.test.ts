@@ -10,6 +10,11 @@ describe('parseArgs', () => {
   it('reads --data-root/--out and defaults out to content', () => {
     expect(parseArgs(['--data-root', 'm', '--out', 'o'])).toEqual({ dataRoot: 'm', out: 'o' });
     expect(parseArgs(['--data-root', 'm'])).toEqual({ dataRoot: 'm', out: 'content' });
+    expect(parseArgs(['--data-root', 'm', '--script-report', 'r.json'])).toEqual({
+      dataRoot: 'm',
+      out: 'content',
+      scriptReport: 'r.json',
+    });
   });
 
   it('throws the usage when --data-root is missing', () => {

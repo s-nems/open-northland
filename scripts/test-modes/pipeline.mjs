@@ -24,7 +24,19 @@ const run = (cmd, args, extraEnv = {}) =>
   spawnSync(cmd, args, { stdio: 'inherit', cwd: repoRoot, env: { ...process.env, ...extraEnv } });
 
 console.log(`test:pipeline - running the pipeline against "${dataRoot}" into ${outDir}`);
-const pipeline = run('npm', ['run', 'pipeline', '--', '--data-root', dataRoot, '--out', outDir]);
+// What the import made of each map's script, beside the output: the content tree is served whole.
+const scriptReport = `${outDir}.script-report.json`;
+const pipeline = run('npm', [
+  'run',
+  'pipeline',
+  '--',
+  '--data-root',
+  dataRoot,
+  '--out',
+  outDir,
+  '--script-report',
+  scriptReport,
+]);
 if (pipeline.status !== 0) {
   console.error(`pipeline run failed; partial output kept at ${outDir}`);
   process.exit(pipeline.status ?? 1);
@@ -60,6 +72,7 @@ if (dm2 !== undefined) {
 const suite = run('node', ['scripts/test-modes/content.mjs'], {
   ON_CONTENT_DIR: outDir,
   ON_DATA_ROOT: dataRoot,
+  ON_SCRIPT_REPORT: scriptReport,
 });
 if (suite.status !== 0) {
   console.error(`real-content suite failed over the fresh output; kept at ${outDir}`);
@@ -67,4 +80,5 @@ if (suite.status !== 0) {
 }
 
 rmSync(outDir, { recursive: true, force: true });
+rmSync(scriptReport, { force: true });
 console.log('test:pipeline green - the fresh pipeline output passed the real-content suite.');

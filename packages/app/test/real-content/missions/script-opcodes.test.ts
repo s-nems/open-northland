@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { decodeMissionGoal, decodeMissionResult, type MissionDecodeWarning } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { contentDir, hasRealIr } from '../helpers.js';
-import { scriptLiftReports } from '../maps/served-documents.js';
+import { hasScriptLiftReports, scriptLiftReports } from '../maps/served-documents.js';
 import { realLoweredScripts } from '../real-map-world.js';
 
 /**
@@ -79,15 +79,18 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'maps')))(
       expect(unknownLines / lines).toBeLessThan(0.005);
     });
 
-    it('reads the declared token count on all but a fraction of the source lines', () => {
-      // A mistyped arity in the tables would put thousands of lines on the wrong parameters; the real
-      // corpus only strays on the shapes MISSIONS.md records (a `SetHuman` with a token to spare,
-      // an `AddGoodsToMapArea` without its trailing player). The import counted them over the source.
-      let strays = 0;
-      for (const report of scriptLiftReports().values()) strays += report.changed.tokenCount ?? 0;
-      expect(strays).toBeGreaterThan(0);
-      expect(strays / decodeCorpus().lines).toBeLessThan(0.02);
-    });
+    it.runIf(hasScriptLiftReports())(
+      'reads the declared token count on all but a fraction of the source lines',
+      () => {
+        // A mistyped arity in the tables would put thousands of lines on the wrong parameters; the real
+        // corpus only strays on the shapes MISSIONS.md records (a `SetHuman` with a token to spare,
+        // an `AddGoodsToMapArea` without its trailing player). The import counted them over the source.
+        let strays = 0;
+        for (const report of scriptLiftReports().values()) strays += report.changed.tokenCount ?? 0;
+        expect(strays).toBeGreaterThan(0);
+        expect(strays / decodeCorpus().lines).toBeLessThan(0.02);
+      },
+    );
 
     it(
       'addresses authored placements: a result names an object id a sethouse carries',

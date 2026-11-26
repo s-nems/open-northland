@@ -6,7 +6,12 @@ import { actionRows, readEnding, repeatTimes, scriptIndex } from '@open-northlan
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hasRealIr, mapIds, mapsDir, rawIrUnderTest } from '../helpers.js';
-import { scriptLiftReports, servedScript, servedTextDocuments } from './served-documents.js';
+import {
+  hasScriptLiftReports,
+  scriptLiftReports,
+  servedScript,
+  servedTextDocuments,
+} from './served-documents.js';
 
 /**
  * Every v1 script document the content serves, over the same run's IR. The counts are those of the
@@ -70,26 +75,29 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     expect(maps.filter((map) => linesOf(map.script).some((line) => line.op === 'raw'))).toHaveLength(17);
   });
 
-  it('keep raw only the lines of four reasons, as the import read the source', () => {
-    const reports = scriptLiftReports();
-    expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
-    expect(total(reports, 'rawLines')).toEqual({
-      unknownOpcode: 34,
-      playerNotASeat: 34,
-      stanceUnreadable: 28,
-      ruleOutOfScript: 2,
-    });
-    // The served documents hold exactly the raw lines the import counted.
-    for (const map of maps) {
-      const counted = Object.values(reports.get(map.id)?.rawLines ?? {}).reduce((sum, n) => sum + n, 0);
-      expect(
-        linesOf(map.script).filter((line) => line.op === 'raw'),
-        map.id,
-      ).toHaveLength(counted);
-    }
-  });
+  it.runIf(hasScriptLiftReports())(
+    'keep raw only the lines of four reasons, as the import read the source',
+    () => {
+      const reports = scriptLiftReports();
+      expect([...reports.keys()]).toEqual(maps.map((map) => map.id));
+      expect(total(reports, 'rawLines')).toEqual({
+        unknownOpcode: 34,
+        playerNotASeat: 34,
+        stanceUnreadable: 28,
+        ruleOutOfScript: 2,
+      });
+      // The served documents hold exactly the raw lines the import counted.
+      for (const map of maps) {
+        const counted = Object.values(reports.get(map.id)?.rawLines ?? {}).reduce((sum, n) => sum + n, 0);
+        expect(
+          linesOf(map.script).filter((line) => line.op === 'raw'),
+          map.id,
+        ).toHaveLength(counted);
+      }
+    },
+  );
 
-  it('keep as lines or leave out only the source rows of these reasons', () => {
+  it.runIf(hasScriptLiftReports())('keep as lines or leave out only the source rows of these reasons', () => {
     const reports = scriptLiftReports();
     expect(total(reports, 'unparsed')).toEqual({
       // 124 `startposition` lines, 4 `setpalette` under `[misc_humannames]`, 8 stray lines, 2 lobby
@@ -114,7 +122,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     });
   });
 
-  it('change the form of these source rows and nothing else', () => {
+  it.runIf(hasScriptLiftReports())('change the form of these source rows and nothing else', () => {
     expect(total(scriptLiftReports(), 'changed')).toEqual({
       repeat: 527,
       wholeMap: 403,
@@ -125,14 +133,17 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('v1 script documents of the
     });
   });
 
-  it('hold every placement of the source as a unit, or count it left out', () => {
-    const reports = scriptLiftReports();
-    for (const map of maps) {
-      const report = reports.get(map.id);
-      const dropped = UNIT_DROPS.reduce((sum, reason) => sum + (report?.dropped[reason] ?? 0), 0);
-      expect(map.script.units.length + dropped, map.id).toBe(report?.sourceUnits);
-    }
-  });
+  it.runIf(hasScriptLiftReports())(
+    'hold every placement of the source as a unit, or count it left out',
+    () => {
+      const reports = scriptLiftReports();
+      for (const map of maps) {
+        const report = reports.get(map.id);
+        const dropped = UNIT_DROPS.reduce((sum, reason) => sum + (report?.dropped[reason] ?? 0), 0);
+        expect(map.script.units.length + dropped, map.id).toBe(report?.sourceUnits);
+      }
+    },
+  );
 
   it('store every settler as the tribe and trade the content plays it as, so joining again moves none', () => {
     const joins = contentJoins(rawIrUnderTest() as AuthoredJoinRows);
