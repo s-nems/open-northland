@@ -57,6 +57,7 @@ import { loadWorldSpriteSheet, worldBodySheet } from '../../../view/runtime/worl
 import { readStoredSettings } from '../../../view/settings/store.js';
 import { createDrawnWorld, type DrawnWorld, type ShownWorld } from './drawn-world.js';
 import { createGroundScene, type GroundScene } from './ground.js';
+import { type GroundArt, groundArt } from './ground-art.js';
 import { type GroundColours, loadGroundColours } from './ground-colours.js';
 import { type GroundSwatch, loadGroundSwatches } from './ground-swatches.js';
 import type { HexNamesDeps } from './hex-names.js';
@@ -87,6 +88,8 @@ export interface MapScene {
    *  presentation pack's ground. */
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** The pages the ground is drawn from; null under a presentation pack's ground. */
+  readonly groundArt: GroundArt | null;
   /** What the hex line names the things of a world and the ground by, but its words. */
   readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words' | 'graphicLabel'>;
   readonly content: ContentSet;
@@ -387,6 +390,7 @@ export async function buildMapScene(
       colours,
       groundRules: rules,
       groundSwatches,
+      groundArt: pack === null ? groundArt(textures) : null,
       content: naming,
       uiString,
       hexNaming: (shown) => ({

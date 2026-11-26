@@ -55,6 +55,7 @@ export const terrain = {
     fix: {
       name: 'Feld korrigieren',
       tip: 'Wählt den Übergang der Untergründe oder den Schatten eines Feldes von Hand',
+      mouse: 'wählt ein Feld',
     },
     raise: {
       name: 'Anheben',
@@ -147,6 +148,7 @@ export const terrain = {
     noTintHere: 'dieses Feld hat keine Tönung',
     rightButton: 'Rechts',
     cancels: 'bricht ab',
+    dropCell: 'gibt das Feld frei',
   },
   unpaintable: 'Kein Werkzeug malt „{ground}“, also wurde nichts übernommen.',
   heightExact: 'Höhe als Zahl',
@@ -236,6 +238,31 @@ export const terrain = {
     dragCancelled: 'Ziehen abgebrochen: Kein Gebiet hat sich geändert.',
     label: '{kind} {density}',
   },
+  fix: {
+    idle: 'Klicke auf ein Feld der Karte und wähle dann seinen Übergang der Untergründe oder seinen Schatten.',
+    chosen: 'Feld beim Hexfeld {x}, {y}.',
+    automatic: 'Übergang und Schatten sind automatisch gewählt.',
+    picked: 'Der Übergang ist von Hand gewählt.',
+    imported: 'Der in der Karte gespeicherte Übergang weicht von der automatischen Wahl ab.',
+    shaded: 'Der Schatten ist von Hand gesetzt.',
+    variants: 'Übergang der Untergründe in diesem Feld',
+    noVariants:
+      'In diesem Feld treffen keine zwei Untergründe aufeinander, daher gibt es keinen Übergang zur Wahl. Den Schatten kannst du setzen.',
+    variant: 'Übergang an den Ecken: {corners} (Muster {pattern})',
+    corners: {
+      topLeft: 'oben links',
+      topRight: 'oben rechts',
+      bottomRight: 'unten rechts',
+      bottomLeft: 'unten links',
+    },
+    shade: 'Hangschatten',
+    shadeTip:
+      'Helligkeit des Feldes von {least} bis {most}. {flat} ist ebener Boden, weniger ist Schatten, mehr ein Hang in der Sonne',
+    restore: 'Automatische Wahl wiederherstellen',
+    restoreTip: 'Das Feld bekommt Übergang und Schatten wieder aus der Regel, wie die Felder um es herum',
+    alreadyAutomatic: 'Dieses Feld hat schon die automatische Wahl, daher hat sich nichts geändert.',
+    note: 'Von Hand korrigierte Felder zeigt die Ansicht „Untergrundarten“ (Taste V). Der Pinsel lässt sie aus, solange „Von Hand korrigierte Felder schützen“ eingeschaltet ist.',
+  },
   steps: {
     ground: 'Malen von Untergrund ({ground})',
     water: 'Malen von Wasser ({water})',
@@ -250,5 +277,8 @@ export const terrain = {
     weatherAdded: 'Wettergebiet ({kind})',
     weatherChanged: 'Ändern eines Wettergebiets',
     weatherRemoved: 'Entfernen eines Wettergebiets',
+    fixTransition: 'Wahl eines Übergangs der Untergründe',
+    fixShade: 'Ändern des Hangschattens',
+    fixRestore: 'automatische Wahl eines Feldes',
   },
 } as const satisfies EditorMessages['terrain'];

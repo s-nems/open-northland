@@ -20,6 +20,7 @@ import { readStoredSettings } from '../../../view/settings/store.js';
 import { createTooltip } from '../../../view/tooltip.js';
 import { createCheckStage, type MapProblems } from '../check/stage.js';
 import { GROUND_WASH_PARTNER, type LegendSign, type ViewLayerId } from '../layers/catalogue.js';
+import type { GridCell } from '../layers/cells.js';
 import type { FlatColours } from '../layers/flat.js';
 import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
@@ -38,6 +39,7 @@ import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
 import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
+import { createCellOutline } from '../stages/terrain/cell-outline.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
 import { vertexOfNode } from '../stages/terrain/path.js';
 import { createRoadMarks, laysRoad } from '../stages/terrain/road-marks.js';
@@ -45,6 +47,7 @@ import { createTerrainStage } from '../stages/terrain/stage.js';
 import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
+import type { GroundArt } from '../view/ground-art.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
 import type { HexNames } from '../view/hex-names.js';
 import type { UnitPreview } from '../view/unit-preview.js';
@@ -108,6 +111,8 @@ export interface EditorShellDeps {
   /** The rules the ground tools bake by, and the colour of each ground they paint. */
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** The pages the ground is drawn from, for „Popraw pole”'s pictures; null under a presentation pack. */
+  readonly groundArt: GroundArt | null;
   /** The game's vertex colour table „Barwa” paints from, null when the content has none. */
   readonly tintTable: Promise<readonly number[] | null>;
   readonly camera: CameraController;
@@ -136,6 +141,9 @@ export interface EditorShellDeps {
   readonly ownerColour: (player: number) => number;
   /** The node under a client point of the map, or null off the map or over the interface. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  /** The cell whose ground is drawn under a client point of the map, or null off it or over the
+   *  interface. */
+  readonly cellAt: (clientX: number, clientY: number) => GridCell | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   readonly objectAt: (clientX: number, clientY: number) => Tile | null;
   /** The saves of the open map. */
@@ -253,6 +261,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   deps.renderer.addViewMarks(brushOutline.container);
   const weatherOutline = createWeatherOutline(cells);
   deps.renderer.addViewMarks(weatherOutline.container);
+  const cellOutline = createCellOutline(cells);
+  deps.renderer.addViewMarks(cellOutline.container);
   const roadMarks = createRoadMarks(cells, deps.elevation, deps.model, () => deps.world().hexes);
   deps.renderer.addViewMarks(roadMarks.container);
   const terrain = createTerrainStage({
@@ -262,6 +272,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     rules: deps.groundRules,
     swatches: deps.groundSwatches,
     tintTable: deps.tintTable,
+    groundArt: deps.groundArt,
     busy: () => keys.openPopover() !== undefined,
     say: (text) => toasts.show(text),
     map: {
@@ -289,6 +300,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       reveal(box) {
         if (!meetsView(box)) fitNodes(box);
       },
+      cellAt: deps.cellAt,
+      cells: (view) => cellOutline.show(view),
     },
   });
   // The players' starts and the ghost of the one being placed, shown on the Gracze stage alone.
@@ -888,6 +901,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       layers.changed('ground');
       brushOutline.groundDrawn();
       weatherOutline.groundDrawn();
+      cellOutline.groundDrawn();
     },
     groundSettled() {
       layers.changed('ground');
@@ -919,6 +933,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         status.setZoom(scale);
         viewBar.setZoom(scale);
         brushOutline.setScale(scale);
+        cellOutline.setScale(scale);
         weatherOutline.frame(shown, scale);
       }
       roadMarks.frame(camera.uncoveredView());
@@ -940,6 +955,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       terrain.dispose();
       brushOutline.dispose();
       weatherOutline.dispose();
+      cellOutline.dispose();
       roadMarks.dispose();
       stopTints();
       rules.dispose();

@@ -6,6 +6,7 @@ import {
   beginBrushStroke,
   beginRoadStroke,
   brushFootprint,
+  type Cell,
   type GroundRules,
   HEIGHT_RANGE,
   NO_TINT,
@@ -26,8 +27,12 @@ import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
+import type { GroundArt } from '../../view/ground-art.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
 import { createBrushInput, type OpenStroke } from './brush-input.js';
+import type { CellOutlineView } from './cell-outline.js';
+import { createCellPictures } from './cell-picture.js';
+import { createFixTool } from './fix-tool.js';
 import { createNumberField } from './number-field.js';
 import {
   brushOf,
@@ -90,6 +95,10 @@ export interface TerrainMap {
   materialAt(node: Tile): string | null;
   /** Bring the nodes of `box` into view when none of them shows. */
   reveal(box: NodeRange): void;
+  /** The cell whose ground is drawn under a client point, or null off the map or over the interface. */
+  cellAt(clientX: number, clientY: number): Cell | null;
+  /** Outline the cells „Popraw pole” works on; null outlines none. */
+  cells(view: CellOutlineView | null): void;
 }
 
 export interface TerrainStageDeps {
@@ -102,6 +111,9 @@ export interface TerrainStageDeps {
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** The game's vertex colour table, null when the content has none. */
   readonly tintTable: Promise<readonly number[] | null>;
+  /** The pages the map's ground is drawn from, which „Popraw pole” pictures its variants with; null
+   *  under a ground the content's pages do not draw. */
+  readonly groundArt: GroundArt | null;
   readonly map: TerrainMap;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
@@ -126,6 +138,7 @@ export interface TerrainStage {
 
 const ALT_KEY = 'Alt';
 const ESC_KEY = 'Esc';
+const ESCAPE_KEY = 'Escape';
 const ENTER_KEY = 'Enter';
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
@@ -176,6 +189,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const say = (text: string): void => {
     unsay?.();
     unsay = deps.say(text);
+  };
+  const quiet = (): void => {
+    unsay?.();
+    unsay = null;
   };
   const palette = createGroundPalette(words, grounds, {
     pick: (ground) => choose({ ground }),
@@ -318,10 +335,18 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
     leave: () => tools.focus(options.tool),
     say: (text) => say(text),
-    quiet: () => {
-      unsay?.();
-      unsay = null;
-    },
+    quiet,
+  });
+  const fix = createFixTool({
+    words,
+    model,
+    history,
+    rules,
+    pictures: createCellPictures(deps.groundArt),
+    map: { outline: (view) => map.cells(view) },
+    say: (text) => say(text),
+    quiet,
+    leave: () => tools.focus(options.tool),
   });
 
   const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [
@@ -335,6 +360,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     { node: brushBox, tools: BRUSH_TOOLS },
     { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'level'] },
     { node: weather.panel, tools: ['weather'] },
+    { node: fix.panel, tools: ['fix'] },
   ];
   root.append(tools.element, title, ...sections.map((section) => section.node));
 
@@ -357,6 +383,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
         does: words.mouse.cancels,
       };
       return { left: words.tools.weather.mouse, keys: [onArea, cancel] };
+    }
+    if (tool === 'fix') {
+      const drop: ToolHint = {
+        inputs: [{ key: words.mouse.rightButton }, { joint: '/' }, { key: ESC_KEY }],
+        does: words.mouse.dropCell,
+      };
+      return { left: words.tools.fix.mouse, keys: [drop] };
     }
     const picks = TOOL_PICKS[tool];
     const pick: ToolHint = {
@@ -383,7 +416,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   const drawOutline = (): void => {
     const { tool } = options;
-    const at = open && !map.armed() && tool !== 'weather' ? hovered : null;
+    // „Popraw pole” outlines whole cells.
+    const at = open && !map.armed() && tool !== 'weather' && tool !== 'fix' ? hovered : null;
     // „Droga” outlines the hexes its stamp covers, a brush its ring round the vertex nearest the pointer.
     if (at !== null && tool === 'road') {
       const { nodes } = roadFootprint(options.roadWidth, terrain.width, terrain.height).stamp(at.col, at.row);
@@ -427,6 +461,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     protect.update(options.protect, true);
     landOnly.update(options.landOnly, true);
     weather.setShown(open && tool === 'weather');
+    fix.setShown(open && tool === 'fix');
     map.roads(open && tool === 'road');
     if (open) map.setMouse(mouseOf());
     drawOutline();
@@ -440,8 +475,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     options = { ...options, ...next };
     if (before.size !== options.size || before.shape !== options.shape)
       footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
-    unsay?.();
-    unsay = null;
+    quiet();
     show();
   }
 
@@ -478,10 +512,20 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   /** The road stroke in progress, whose skipped water nodes its end tells of. */
   let road: RoadStroke | null = null;
   const beginStroke = (): OpenStroke => {
-    unsay?.();
-    unsay = null;
+    quiet();
     tintedSome = false;
     const { tool } = options;
+    // „Popraw pole” chooses the cell under the pointer, the last one a drag reaches.
+    if (tool === 'fix') {
+      const before = fix.chosen;
+      return {
+        stroke: { end: () => {}, cancel: () => fix.choose(before) },
+        stamp: (at) => fix.choose(at),
+        along: () => [],
+        reachesPointer: true,
+        repeatMs: null,
+      };
+    }
     if (tool === 'road') {
       const stroke = beginRoadStroke(model, history, rules, options.road, strokeName(options, 'road', words));
       const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
@@ -545,15 +589,20 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   const input = createBrushInput({
     canvas: map.canvas,
-    // „Droga” stamps on the nodes of the lattice, every other brush on the vertices of the cells.
+    // „Droga” stamps on the nodes of the lattice, „Popraw pole” on the cell under the pointer, every
+    // other brush on the vertices of the cells.
     vertexAt(clientX, clientY) {
+      if (options.tool === 'fix') return map.cellAt(clientX, clientY);
       const node = map.nodeAt(clientX, clientY);
       if (node === null) return null;
       return options.tool === 'road' ? { column: node.col, row: node.row } : vertexOf(node);
     },
     spaceGrabs: () => map.spaceGrabs(),
     paints: () => open && options.tool !== 'weather' && !map.armed() && !deps.busy(),
-    pick: (at) => pick(options.tool === 'road' ? { col: at.column, row: at.row } : nodeOfVertex(at)),
+    pick(at) {
+      if (options.tool === 'fix') fix.choose(at);
+      else pick(options.tool === 'road' ? { col: at.column, row: at.row } : nodeOfVertex(at));
+    },
     begin: beginStroke,
     stroking(state) {
       stroking = state === 'began';
@@ -561,7 +610,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       changed = null;
       const ended = road;
       road = null;
-      if (state === 'cancelled') say(words.strokeCancelled);
+      if (state === 'cancelled' && options.tool !== 'fix') say(words.strokeCancelled);
       else if (ended !== null) sayRoadLeft(ended);
       else if (options.tool === 'tint' && options.landOnly && !tintedSome) say(words.tint.nothingTinted);
       show();
@@ -570,14 +619,51 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
 
   keepKeyboardOnPanel(map.canvas, root, () => open && !map.armed() && !deps.busy(), lifetime.signal);
 
+  // „Popraw pole” outlines the cell a click would choose, read under the pointer, and the right button
+  // lets go of the chosen one.
+  const fixing = (): boolean => open && options.tool === 'fix' && !map.armed() && !deps.busy();
+  let pointer: { readonly x: number; readonly y: number } | null = null;
+  const hoverCell = (): void =>
+    fix.hover(fixing() && pointer !== null ? map.cellAt(pointer.x, pointer.y) : null);
+  map.canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      hoverCell();
+    },
+    { signal: lifetime.signal },
+  );
+  map.canvas.addEventListener(
+    'pointerleave',
+    () => {
+      pointer = null;
+      hoverCell();
+    },
+    { signal: lifetime.signal },
+  );
+  map.canvas.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (!fixing() || fix.chosen === null || stroking) return;
+      event.preventDefault();
+      fix.choose(null);
+    },
+    { signal: lifetime.signal },
+  );
+
   window.addEventListener(
     'keydown',
     (event) => {
       if (!open || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
+      if (event.key === ESCAPE_KEY && fixing() && fix.chosen !== null && !stroking) {
+        event.preventDefault();
+        fix.choose(null);
+        return;
+      }
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if ((smaller || larger) && options.tool !== 'weather') {
+      if ((smaller || larger) && options.tool !== 'weather' && options.tool !== 'fix') {
         event.preventDefault();
         choose(steppedSize(options, larger ? 1 : -1));
         return;
@@ -607,6 +693,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       if (node?.col === hovered?.col && node?.row === hovered?.row) return;
       hovered = node;
       drawOutline();
+      // The camera moved the map under a still pointer.
+      hoverCell();
       if (node === null || !open || options.tool !== 'tint') return;
       const at = vertexOf(node);
       sampleOn(
@@ -614,7 +702,10 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       );
       if (options.tint === NO_TINT) map.setMouse(mouseOf());
     },
-    armedChanged: drawOutline,
+    armedChanged() {
+      drawOutline();
+      hoverCell();
+    },
     travelled() {
       weather.travelled();
       const box = changed;
@@ -625,6 +716,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       lifetime.abort();
       input.dispose();
       weather.dispose();
+      fix.dispose();
       stopListening();
     },
   };

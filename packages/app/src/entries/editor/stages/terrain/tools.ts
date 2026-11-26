@@ -21,6 +21,7 @@ export const USABLE_TOOLS = [
   'water',
   'tint',
   'road',
+  'fix',
   'raise',
   'lower',
   'smooth',

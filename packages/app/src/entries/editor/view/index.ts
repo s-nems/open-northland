@@ -30,6 +30,7 @@ import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
+import { type CellGrid, cellUnder } from '../layers/cells.js';
 import { showEditorNotice } from '../notice.js';
 import { EDITOR_PARAM } from '../param.js';
 import { copyTitle } from '../save/copy-name.js';
@@ -197,15 +198,16 @@ function mountMapView(
     };
   };
   const buildings = new Map(scene.content.buildings.map((row) => [row.typeId, row]));
+  const cells: CellGrid = {
+    width: terrainGrid.width,
+    height: terrainGrid.height,
+    liftAt: (col, row) => elevation.liftAt(col, row),
+  };
   const units = createUnitPreview({
     renderer,
     world,
     units: () => model.main.script.units,
-    cells: {
-      width: terrainGrid.width,
-      height: terrainGrid.height,
-      liftAt: (col, row) => elevation.liftAt(col, row),
-    },
+    cells,
     elevation,
     houseType: choices.houseType,
     plotAt: makeGhostPlotAt((typeId, tribe, record) => {
@@ -271,6 +273,7 @@ function mountMapView(
     cellColours: colours?.cells ?? null,
     groundRules: scene.groundRules,
     groundSwatches: scene.groundSwatches,
+    groundArt: scene.groundArt,
     tintTable: loadVertexPalette(),
     camera,
     history,
@@ -289,6 +292,11 @@ function mountMapView(
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });
       return position === null || position === 'offMap' ? null : position;
+    },
+    cellAt(x, y) {
+      if (root.claims(x, y)) return null;
+      const at = worldAt({ x, y });
+      return cellUnder(at.x, at.y, cells, elevation.maxLift);
     },
     objectAt(x, y) {
       if (root.claims(x, y)) return null;

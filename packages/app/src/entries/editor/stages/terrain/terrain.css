@@ -352,3 +352,35 @@
     linear-gradient(0deg, transparent 44%, #fff 44% 56%, transparent 56%),
     linear-gradient(90deg, transparent 44%, #fff 44% 56%, transparent 56%), #c4161c;
 }
+
+/* ---------- „Popraw pole” ---------- */
+.on-hud .editor-fix__variants {
+  display: grid;
+  grid-template-columns: repeat(var(--editor-fix-columns), max-content);
+  justify-content: space-between;
+  gap: 6px 0;
+}
+.on-hud .editor-fix__variants[hidden],
+.on-hud .editor-fix :is(.editor-terrain__label, .editor-fix__restore)[hidden] {
+  display: none;
+}
+/* A variant is its picture in a frame that lights when it is the cell's. */
+.on-hud .editor-fix__variant {
+  display: block;
+  padding: 2px;
+  border: 1px solid #0009;
+  border-radius: 3px;
+  background: #0004;
+  line-height: 0;
+}
+.on-hud .editor-fix__variant:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-fix__variant[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f40;
+  box-shadow: 0 0 0 1px var(--bronze-hi);
+}
+.on-hud .editor-fix__restore {
+  min-height: var(--editor-min-target);
+}

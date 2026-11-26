@@ -55,6 +55,7 @@ export const terrain = {
     fix: {
       name: 'Popraw pole',
       tip: 'Ręczny wybór styku podłoży lub cienia w jednym polu',
+      mouse: 'wybiera pole',
     },
     raise: {
       name: 'Podnieś',
@@ -147,6 +148,7 @@ export const terrain = {
     noTintHere: 'to pole nie ma barwy',
     rightButton: 'Prawy',
     cancels: 'anuluje',
+    dropCell: 'odznacza pole',
   },
   unpaintable: 'Podłoża „{ground}” nie maluje żadne narzędzie, więc nic nie pobrano.',
   heightExact: 'Wysokość jako liczba',
@@ -234,6 +236,30 @@ export const terrain = {
     dragCancelled: 'Przeciąganie anulowane: żaden obszar się nie zmienił.',
     label: '{kind} {density}',
   },
+  fix: {
+    idle: 'Kliknij pole na mapie, a potem wybierz dla niego styk podłoży albo cień.',
+    chosen: 'Pole przy hexie {x}, {y}.',
+    automatic: 'Styk i cień są dobrane automatycznie.',
+    picked: 'Styk wybrany ręcznie.',
+    imported: 'Styk zapisany w mapie różni się od doboru automatycznego.',
+    shaded: 'Cień ustawiony ręcznie.',
+    variants: 'Styk podłoży w tym polu',
+    noVariants: 'W tym polu nie stykają się dwa podłoża, więc nie ma styku do wyboru. Cień można ustawić.',
+    variant: 'Styk w rogach: {corners} (wzór {pattern})',
+    corners: {
+      topLeft: 'lewy górny',
+      topRight: 'prawy górny',
+      bottomRight: 'prawy dolny',
+      bottomLeft: 'lewy dolny',
+    },
+    shade: 'Cień zbocza',
+    shadeTip:
+      'Jasność pola od {least} do {most}. {flat} to płaski teren, mniej to cień, więcej to zbocze w słońcu',
+    restore: 'Przywróć dobór automatyczny',
+    restoreTip: 'Pole znów dostaje styk i cień z reguły, tak jak pola wokół niego',
+    alreadyAutomatic: 'To pole ma już dobór automatyczny, więc nic się nie zmieniło.',
+    note: 'Ręcznie poprawione pola widać w widoku „Rodzaje podłoża” (klawisz V). Pędzel je omija, póki „Chroń ręcznie poprawione pola” jest włączone.',
+  },
   steps: {
     ground: 'malowanie podłoża ({ground})',
     water: 'malowanie wody ({water})',
@@ -248,5 +274,8 @@ export const terrain = {
     weatherAdded: 'obszar pogody ({kind})',
     weatherChanged: 'zmiana obszaru pogody',
     weatherRemoved: 'usunięcie obszaru pogody',
+    fixTransition: 'wybór styku podłoży',
+    fixShade: 'zmiana cienia zbocza',
+    fixRestore: 'dobór automatyczny pola',
   },
 } as const satisfies EditorMessages['terrain'];

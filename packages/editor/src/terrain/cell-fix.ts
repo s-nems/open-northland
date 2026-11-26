@@ -1,4 +1,4 @@
-import { SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
+import { BRIGHTNESS_NEUTRAL, SHADE_MAX, TRANSITION_PAIRS } from '@open-northland/data';
 import { overlayValue, shadeRule, transitionRef } from '@open-northland/data/map-format';
 import { growBox } from '@open-northland/render/data';
 import type { History } from '../history/index.js';
@@ -61,8 +61,8 @@ export interface CellFix {
   readonly automatic: boolean;
 }
 
-/** The shades „Cień zbocza” sets: the format's brightness (FORMAT.md `shade`). */
-export const SHADE_RANGE = { least: 0, most: SHADE_MAX } as const;
+/** The shades „Cień zbocza” sets: the format's brightness (FORMAT.md `shade`), `flat` on level ground. */
+export const SHADE_RANGE = { least: 0, most: SHADE_MAX, flat: BRIGHTNESS_NEUTRAL } as const;
 
 /** Each layer of a cell, in the order the rule gives them. */
 const CELL_LAYERS = [

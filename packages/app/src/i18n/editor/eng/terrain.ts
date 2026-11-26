@@ -53,6 +53,7 @@ export const terrain = {
     fix: {
       name: 'Fix a cell',
       tip: 'Picks the ground transition or the shade of one cell by hand',
+      mouse: 'chooses a cell',
     },
     raise: {
       name: 'Raise',
@@ -145,6 +146,7 @@ export const terrain = {
     noTintHere: 'this field has no tint',
     rightButton: 'Right',
     cancels: 'cancels',
+    dropCell: 'lets go of the cell',
   },
   unpaintable: 'No tool paints "{ground}", so nothing was picked.',
   heightExact: 'Height as a number',
@@ -233,6 +235,31 @@ export const terrain = {
     dragCancelled: 'Drag cancelled: no area changed.',
     label: '{kind} {density}',
   },
+  fix: {
+    idle: 'Click a cell on the map, then choose its ground transition or its shade.',
+    chosen: 'Cell at hex {x}, {y}.',
+    automatic: 'Its transition and shade are chosen automatically.',
+    picked: 'Its transition is picked by hand.',
+    imported: 'The transition stored in the map differs from the automatic one.',
+    shaded: 'Its shade is set by hand.',
+    variants: 'Ground transition in this cell',
+    noVariants:
+      'No two grounds meet in this cell, so there is no transition to choose. The shade can still be set.',
+    variant: 'Transition on the corners: {corners} (pattern {pattern})',
+    corners: {
+      topLeft: 'top left',
+      topRight: 'top right',
+      bottomRight: 'bottom right',
+      bottomLeft: 'bottom left',
+    },
+    shade: 'Slope shade',
+    shadeTip:
+      'The brightness of the cell, from {least} to {most}. {flat} is level ground, less is shadow, more a slope in the sun',
+    restore: 'Restore automatic choice',
+    restoreTip: 'The cell takes its transition and shade from the rule again, like the cells around it',
+    alreadyAutomatic: 'This cell already has the automatic choice, so nothing changed.',
+    note: 'Hand-fixed cells show in the "Ground kinds" view (key V). The brush leaves them while "Protect hand-fixed cells" is on.',
+  },
   steps: {
     ground: 'painting ground ({ground})',
     water: 'painting water ({water})',
@@ -247,5 +274,8 @@ export const terrain = {
     weatherAdded: 'weather area ({kind})',
     weatherChanged: 'changing a weather area',
     weatherRemoved: 'removing a weather area',
+    fixTransition: 'picking a ground transition',
+    fixShade: 'setting a slope shade',
+    fixRestore: "restoring a cell's automatic choice",
   },
 } as const;

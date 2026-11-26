@@ -6,6 +6,7 @@ import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   bakedGround,
+  drawnLayer,
   GROUND_TRANSITIONS,
   GROUND_VIEW,
   openGround,
@@ -13,13 +14,14 @@ import {
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
+import type { CellOutlineView } from '../../../../../src/entries/editor/stages/terrain/cell-outline.js';
 import type {
   OutlineCentre,
   OutlineShape,
 } from '../../../../../src/entries/editor/stages/terrain/outline.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
-import { focusArrivesBy } from '../../../../support/keyboard-focus.js';
+import { focusArrivesBy, pressOnFocus } from '../../../../support/keyboard-focus.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const WIDTH = 12;
@@ -57,7 +59,17 @@ async function stage() {
     pick: MapPick | null;
     revealed: NodeRange[];
     said: string[];
-  } = { mouse: null, outline: null, footprint: [], roads: false, pick: null, revealed: [], said: [] };
+    cells: CellOutlineView | null;
+  } = {
+    mouse: null,
+    outline: null,
+    footprint: [],
+    roads: false,
+    pick: null,
+    revealed: [],
+    said: [],
+    cells: null,
+  };
   const view = createTerrainStage({
     words,
     model,
@@ -65,6 +77,7 @@ async function stage() {
     rules: RULES,
     swatches: Promise.resolve(new Map()),
     tintTable: Promise.resolve(TINT_TABLE),
+    groundArt: null,
     busy: () => false,
     say(text) {
       seen.said.push(text);
@@ -97,6 +110,11 @@ async function stage() {
       // The hex line names the vertex's own material on this map.
       materialAt: () => null,
       reveal: (box) => seen.revealed.push(box),
+      // The cell whose vertex is at the client point, as `pointer` gives it.
+      cellAt: (x, y) => ({ column: (x - ((y / 2) & 1)) / 2, row: y / 2 }),
+      cells: (view) => {
+        seen.cells = view;
+      },
     },
   });
   document.body.append(view.element);
@@ -693,5 +711,115 @@ describe('the Terrain stage', () => {
     expect(seen.said).toEqual([
       'Nic się nie zmieniło: pola mają już tę barwę albo to woda, którą „Tylko ląd” omija.',
     ]);
+  });
+
+  describe('„Popraw pole”', () => {
+    /** The cell (9, 8) above the pond, whose water triangle A the rule lays meadow over. */
+    const SHORE = 8 * WIDTH + 9;
+    const stateOf = (view: { element: HTMLElement }) =>
+      view.element.querySelector('.editor-fix .editor-note')?.textContent ?? '';
+    const tilesOf = (view: { element: HTMLElement }) => [
+      ...view.element.querySelectorAll<HTMLButtonElement>('.editor-fix__variant'),
+    ];
+    /** The panel reads the cell again once the edit ended. */
+    const settled = () => Promise.resolve();
+
+    it('chooses a cell, writes a variant as one step and lets the cell go with Esc', async () => {
+      const opened = await stage();
+      const { view, terrain, history, key, click, seen, chosenTool, stepName } = opened;
+      key('h');
+      expect(chosenTool()).toBe('fix');
+      expect(seen.mouse?.left).toBe('wybiera pole');
+      expect(seen.mouse?.keys.map((hint) => hint.does)).toEqual(['odznacza pole']);
+      expect(stateOf(view)).toBe('Kliknij pole na mapie, a potem wybierz dla niego styk podłoży albo cień.');
+      click(9, 8);
+      expect(seen.cells?.chosen).toEqual({ column: 9, row: 8 });
+      // The map stores no overlay there, and the rule lays meadow.
+      expect(stateOf(view)).toBe(
+        'Pole przy hexie 18, 16. Styk zapisany w mapie różni się od doboru automatycznego.',
+      );
+      const tiles = tilesOf(view);
+      expect(tiles).toHaveLength(12);
+      expect(tiles.map((tile) => tile.getAttribute('aria-label')).slice(0, 4)).toEqual([
+        'Styk w rogach: lewy górny (wzór 1)',
+        'Styk w rogach: lewy górny (wzór 2)',
+        'Styk w rogach: prawy górny, prawy dolny i lewy dolny (wzór 1)',
+        'Styk w rogach: prawy górny, prawy dolny i lewy dolny (wzór 2)',
+      ]);
+      const before = [terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]];
+      tiles[1]?.click();
+      expect(stepName()).toBe('wybór styku podłoży');
+      expect(drawnLayer(terrain, terrain.lanes.transitionsA1[SHORE] ?? 0)).toBe('meadow 2 5');
+      expect(drawnLayer(terrain, terrain.lanes.transitionsB1[SHORE] ?? 0)).toBe('meadow 2 5');
+      expect(terrain.lanes.picks[SHORE]).toBe(1);
+      await settled();
+      expect(tilesOf(view)[1]?.getAttribute('aria-pressed')).toBe('true');
+      expect(stateOf(view)).toBe('Pole przy hexie 18, 16. Styk wybrany ręcznie.');
+      history.undo();
+      expect([terrain.lanes.transitionsA1[SHORE], terrain.lanes.picks[SHORE]]).toEqual(before);
+      key('Escape');
+      expect(seen.cells?.chosen).toBeNull();
+      expect(stateOf(view)).toBe('Kliknij pole na mapie, a potem wybierz dla niego styk podłoży albo cień.');
+      click(9, 8);
+      key('b');
+      // A tool put down draws nothing.
+      expect(seen.cells).toBeNull();
+    });
+
+    it('restores the automatic choice as one step, and says where the cell has it already', async () => {
+      const { view, terrain, history, key, click, seen, stepName } = await stage();
+      key('h');
+      click(9, 8);
+      const restore = () => view.element.querySelector<HTMLButtonElement>('.editor-fix__restore')?.click();
+      restore();
+      expect(stepName()).toBe('dobór automatyczny pola');
+      expect(drawnLayer(terrain, terrain.lanes.transitionsA1[SHORE] ?? 0)).toMatch(/^meadow [12] \d$/);
+      await settled();
+      expect(stateOf(view)).toBe('Pole przy hexie 18, 16. Styk i cień są dobrane automatycznie.');
+      const step = history.nextUndo;
+      restore();
+      expect(history.nextUndo).toBe(step);
+      expect(seen.said).toEqual(['To pole ma już dobór automatyczny, więc nic się nie zmieniło.']);
+      tilesOf(view)[0]?.click();
+      expect(seen.said).toEqual([]);
+    });
+
+    it('sets „Cień zbocza” as one step a run of the slider', async () => {
+      const { view, terrain, history, key, click, stepName } = await stage();
+      key('h');
+      click(4, 4);
+      const slider = view.element.querySelector<HTMLInputElement>('.editor-fix input[type="range"]');
+      for (const value of ['200', '210']) {
+        if (slider !== null) slider.value = value;
+        slider?.dispatchEvent(new Event('input'));
+      }
+      slider?.dispatchEvent(new Event('change'));
+      expect(stepName()).toBe('zmiana cienia zbocza');
+      expect(terrain.lanes.shade[4 * WIDTH + 4]).toBe(210);
+      await settled();
+      expect(stateOf(view)).toContain('Cień ustawiony ręcznie.');
+      history.undo();
+      expect(terrain.lanes.shade[4 * WIDTH + 4]).toBe(0xffff);
+      expect(history.nextUndo).toBeNull();
+    });
+
+    it('says a cell where no two grounds meet offers no variant, and walks the variants with the arrows', async () => {
+      const { view, key, click } = await stage();
+      key('h');
+      click(3, 3);
+      expect(tilesOf(view)).toHaveLength(0);
+      expect(view.element.querySelector('.editor-fix__variants')?.hasAttribute('hidden')).toBe(true);
+      click(9, 8);
+      focusArrivesBy('keyboard');
+      const tiles = tilesOf(view);
+      tiles[0]?.focus();
+      expect(pressOnFocus('ArrowRight')).toBe(true);
+      expect(document.activeElement).toBe(tiles[1]);
+      expect(pressOnFocus('ArrowDown')).toBe(true);
+      expect(document.activeElement).toBe(tiles[5]);
+      // A cell the keyboard's variant goes with hands the keyboard to the tool's tile.
+      key('Escape');
+      expect((document.activeElement as HTMLElement | null)?.dataset.tool).toBe('fix');
+    });
   });
 });

@@ -55,6 +55,7 @@ export const terrain = {
     fix: {
       name: 'Ritocca casella',
       tip: "Scelta a mano del raccordo tra i suoli o dell'ombra di una casella",
+      mouse: 'sceglie una casella',
     },
     raise: {
       name: 'Alza',
@@ -147,6 +148,7 @@ export const terrain = {
     noTintHere: 'questa casella non ha tinta',
     rightButton: 'Destro',
     cancels: 'annulla',
+    dropCell: 'lascia la casella',
   },
   unpaintable: 'Nessuno strumento dipinge «{ground}», quindi non è stato preso nulla.',
   heightExact: 'Altezza come numero',
@@ -236,6 +238,31 @@ export const terrain = {
     dragCancelled: 'Trascinamento annullato: nessuna area è cambiata.',
     label: '{kind} {density}',
   },
+  fix: {
+    idle: 'Fai clic su una casella della mappa, poi scegli il suo raccordo tra i suoli o la sua ombra.',
+    chosen: "Casella all'esagono {x}, {y}.",
+    automatic: 'Raccordo e ombra sono scelti automaticamente.',
+    picked: 'Il raccordo è scelto a mano.',
+    imported: 'Il raccordo salvato nella mappa è diverso dalla scelta automatica.',
+    shaded: "L'ombra è impostata a mano.",
+    variants: 'Raccordo tra i suoli in questa casella',
+    noVariants:
+      "In questa casella non si incontrano due suoli, quindi non c'è un raccordo da scegliere. L'ombra si può impostare.",
+    variant: 'Raccordo negli angoli: {corners} (motivo {pattern})',
+    corners: {
+      topLeft: 'in alto a sinistra',
+      topRight: 'in alto a destra',
+      bottomRight: 'in basso a destra',
+      bottomLeft: 'in basso a sinistra',
+    },
+    shade: 'Ombra del pendio',
+    shadeTip:
+      'Luminosità della casella da {least} a {most}. {flat} è terreno piano, meno è ombra, di più un pendio al sole',
+    restore: 'Ripristina la scelta automatica',
+    restoreTip: "La casella riprende dalla regola il raccordo e l'ombra, come le caselle intorno",
+    alreadyAutomatic: 'Questa casella ha già la scelta automatica, quindi non è cambiato nulla.',
+    note: 'Le caselle ritoccate a mano si vedono nella vista «Tipi di suolo» (tasto V). Il pennello le salta finché «Proteggi le caselle ritoccate a mano» è attivo.',
+  },
   steps: {
     ground: 'pittura del suolo ({ground})',
     water: "pittura dell'acqua ({water})",
@@ -250,5 +277,8 @@ export const terrain = {
     weatherAdded: 'area meteo ({kind})',
     weatherChanged: "modifica di un'area meteo",
     weatherRemoved: "rimozione di un'area meteo",
+    fixTransition: 'scelta di un raccordo tra i suoli',
+    fixShade: "modifica dell'ombra del pendio",
+    fixRestore: 'scelta automatica di una casella',
   },
 } as const satisfies EditorMessages['terrain'];
