@@ -2412,6 +2412,9 @@ back in the pause menu to the same stage.
   preview round trip on web and desktop.
 - From the design gaps: while the last write was refused, „Zagraj” opens „Mapa nie jest zapisana”
   and does not start the match (UI.md "„Nie zapisano”").
+- From M7-05: an editor page's picture and recording, set in its slots, show and play in the match's
+  book once the documents and the files of `model.assetFiles` reach it: the book reads both by asset
+  id, as the match probe of the M7-05 report shows on a rewritten shipped map.
 
 #### M9-04 Sub-maps in the editor (medium)
 Goal: add, switch, rename and delete sub-maps; rules pick their target; export packs them.
@@ -2427,6 +2430,8 @@ Goal: add, switch, rename and delete sub-maps; rules pick their target; export p
 - From M7-02: „Odprawy” lists every scope's pages, a sub-map's under its title, and edits them;
   „Nowa strona” adds to the main map (`pages/tab.ts` `add`), and the links to a sub-map's rules lead
   nowhere (`leads: row.subMap === null`). With the sub-map switch, add to the scope shown.
+- From M7-05: a page's slots already write a sub-map's page: an upload's place
+  (`AssetPlace` `{ kind: 'page', subMap, page, language }`) and its step carry the page's scope.
 
 #### M9-05 Original-format maps from disk (medium)
 Goal: an author picks or drops a map folder or archive in the original game's format; the editor
