@@ -43,6 +43,8 @@ export const signals = {
   waitsLater: '电脑的计划在“玩家”阶段中修改，该阶段仍在制作中。',
   opening: {
     title: '添加开启规则',
+    openedTitle: '开启规则',
+    once: '一个贡品由一条规则开启：再次开启会让它从头开始，之前索要的货物不再保留。',
     lead: '一条开局时启用的新规则会开启这个贡品，并立即索要它的货物。',
     payer: '由玩家',
     payerHint: '这位玩家缴纳贡品。',

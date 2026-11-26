@@ -46,6 +46,8 @@ export const signals = {
   waitsLater: 'You change a computer’s plan in the Players stage, which is still being built.',
   opening: {
     title: 'Add an opening rule',
+    openedTitle: 'Opening rule',
+    once: 'One rule opens a tribute: every further opening starts it anew, without the goods it asked for.',
     lead: 'A new rule, on at the start, opens this tribute and at once asks for its goods.',
     payer: 'From player',
     payerHint: 'This player pays the tribute.',

@@ -329,6 +329,8 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     const waiting = kind === 'signal' && signalWaits(script(), thing.slot).length > 0;
     const run = (): void => {
       const next = besides(id);
+      const tribute = script().tributes.find((each) => each.id === id);
+      if (tribute !== undefined) tributes.forget(tribute);
       chosen = next;
       deps.commit(deleteFromScript(script(), id));
       draw();

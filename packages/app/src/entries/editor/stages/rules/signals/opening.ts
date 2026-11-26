@@ -36,6 +36,9 @@ import { rangedLabel, typedTexts } from '../addons/parts.js';
 import { tableHead } from '../addons/tables.js';
 import { noteLine } from '../listing.js';
 import type { MapNames } from '../names.js';
+import type { ThingLine } from './links.js';
+
+type Tribute = ScriptDocument['tributes'][number];
 
 /** A good a tribute asks none of asks nothing, so an amount starts at one, as a new good's does (RULES.md
  *  section 3 "Amount 0"). */
@@ -77,12 +80,20 @@ export interface OpeningDeps {
   readonly add: (opening: TributeOpening, folder: FolderId) => RuleId;
   /** After rule `rule` was added. */
   readonly added: (rule: RuleId) => void;
+  /** „#12 „Sklep otwarty””. */
+  readonly title: (rule: RuleId) => string;
+  /** Open the rule of `line`, the keyboard on that line. */
+  readonly open: (line: ThingLine) => void;
 }
 
 export interface OpeningSection {
   readonly element: HTMLElement;
-  /** Show what the author filled in for tribute `id`. */
-  show(id: TributeId): void;
+  /** Show what the author filled in for `tribute`, or, where `openers` open it already, the first of
+   *  them. */
+  show(tribute: Tribute, openers: readonly ThingLine[]): void;
+  /** Keep what the author filled in for `tribute`, which goes, apart: it comes back with the very row
+   *  an undo brings back, and a new tribute under its id starts empty. */
+  forget(tribute: Tribute): void;
   /** Put the keyboard on the first field. */
   focus(): void;
 }
@@ -91,8 +102,9 @@ export interface OpeningSection {
  * „Dodaj regułę otwierającą” of a tribute's form (RULES.md section 4): who pays, beside whom the
  * diplomacy window lists the tribute, its description in the map's language, up to the five goods it
  * asks for, and the folder. The button writes one rule, on at start, as one undo step; it waits, saying
- * what is missing, until every part is filled in and the two seats differ. What the author filled in
- * stays for the editor session, per tribute, until the rule is written.
+ * what is missing, until every part is filled in. A tribute a rule opens already shows that rule in
+ * place of the form, since a second opening would start the tribute anew without its goods. What the
+ * author filled in stays for the editor session, per tribute, so an undone opening rule leaves it.
  */
 export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const { words, names } = deps;
@@ -100,14 +112,22 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const form = words.addons.form;
   const amounts = amountBounds();
   const drafts = new Map<TributeId, Draft>();
+  const dropped = new WeakMap<Tribute, Draft>();
   let tribute: TributeId | null = null;
   let draft: Draft = blank();
 
   const root = element('section', 'editor-thing__opening');
   const heading = element('h4', 'on-section');
-  write(heading, own.title);
   const lead = element('p', 'editor-note');
   write(lead, own.lead);
+  // A tribute a rule opens shows that rule in place of the form.
+  const opened = element('div', 'editor-thing__opened');
+  const openedLink = button('editor-thing__link');
+  let openedBy: ThingLine | null = null;
+  openedLink.addEventListener('click', () => {
+    if (openedBy !== null) deps.open(openedBy);
+  });
+  opened.append(noteLine(own.once), openedLink);
 
   const seats = (): DropdownChoice<string>[] => [
     { id: NO_CHOICE, label: own.choose, disabled: true },
@@ -223,7 +243,9 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   });
   const grid = element('div', 'editor-addon__grid');
   grid.append(payer, receiver);
-  root.append(heading, lead, grid, description, goods, folderField, missing, add);
+  const fields = element('div', 'editor-thing__fields');
+  fields.append(lead, grid, description, goods, folderField, missing, add);
+  root.append(heading, opened, fields);
 
   function blank(): Draft {
     return { payer: null, receiver: null, text: '', goods: [], folder: null };
@@ -257,9 +279,6 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
       { tribute: id, payer: draft.payer, receiver: draft.receiver, text: draft.text, goods: draft.goods },
       folder,
     );
-    draft = blank();
-    drafts.set(id, draft);
-    refresh();
     deps.added(rule);
   }
 
@@ -361,14 +380,27 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
 
   return {
     element: root,
-    show(id) {
-      if (id !== tribute) {
-        tribute = id;
-        draft = drafts.get(id) ?? blank();
-        drafts.set(id, draft);
+    show(shown, openers) {
+      if (shown.id !== tribute) {
+        tribute = shown.id;
+        // The very row an undo brought back takes back what was filled in for it.
+        draft = dropped.get(shown) ?? drafts.get(shown.id) ?? blank();
+        dropped.delete(shown);
+        drafts.set(shown.id, draft);
         drawnGoods = null;
       }
-      refresh();
+      openedBy = openers[0] ?? null;
+      write(heading, openedBy === null ? own.title : own.openedTitle);
+      setHidden(opened, openedBy === null);
+      setHidden(fields, openedBy !== null);
+      if (openedBy !== null) write(openedLink, deps.title(openedBy.rule));
+      else refresh();
+    },
+    forget(gone) {
+      const held = drafts.get(gone.id);
+      if (held !== undefined) dropped.set(gone, held);
+      drafts.delete(gone.id);
+      if (tribute === gone.id) tribute = null;
     },
     focus: () => focusKey('opening.payer'),
   };

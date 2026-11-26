@@ -229,7 +229,31 @@ describe('the Trybuty i sygnały tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.openTribute');
     expect(toasts.at(-1)).toBe('Dodano regułę #6 „Otwórz trybut „Myto”” w folderze „Koniec”.');
     expect(document.activeElement?.textContent).toBe('#6 „Otwórz trybut „Myto””');
+    // Opened once, the tribute shows its opening rule in place of the form.
+    const opening = form().querySelector('.editor-thing__opening');
+    expect(opening?.querySelector<HTMLElement>('.editor-thing__fields')?.hidden).toBe(true);
+    expect(opening?.querySelector('.editor-thing__opened .editor-thing__link')?.textContent).toBe(
+      '#6 „Otwórz trybut „Myto””',
+    );
+    history.undo();
+    expect(keyed<HTMLInputElement>('opening.text').value).toBe('Opłata za most');
+    expect(keyed('opening.goods.0.amount')).not.toBeNull();
+  });
+
+  it('starts a new tribute under a deleted one`s id empty, and an undone deletion brings its fields back', async () => {
+    const { history } = await openTab();
+    click(row('Myto'));
+    const text = keyed<HTMLInputElement>('opening.text');
+    text.value = 'Myto za most';
+    text.dispatchEvent(new Event('input'));
+    click(deleteButton());
+    click(buttonNamed('Dodaj'));
+    expect(nameField().value).toBe('Trybut 2');
     expect(keyed<HTMLInputElement>('opening.text').value).toBe('');
+    history.undo();
+    history.undo();
+    click(row('Myto'));
+    expect(keyed<HTMLInputElement>('opening.text').value).toBe('Myto za most');
   });
 
   it('opens what an undo or redo changed: a renamed tribute, an opening rule written from its form', async () => {
@@ -306,6 +330,7 @@ describe('the Trybuty i sygnały tab', () => {
     };
     await openRulesStage(tributes(), choices);
     showTab('Trybuty i sygnały');
+    click(row('Myto'));
     for (let n = 0; n < 5; n++) pick('opening.goods.add', `Towar ${n}`);
     expect(keyed('opening.goods.add').closest<HTMLElement>('.editor-addon__pick')?.hidden).toBe(true);
     expect(form().textContent).toContain('Trybut prosi najwyżej o 5 towarów.');

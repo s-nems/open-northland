@@ -43,6 +43,8 @@ export const signals = {
   waitsLater: '電腦的計畫在「玩家」階段中修改，該階段仍在製作中。',
   opening: {
     title: '新增開啟規則',
+    openedTitle: '開啟規則',
+    once: '一個貢品由一條規則開啟：再次開啟會讓它從頭開始，之前索要的貨物不再保留。',
     lead: '一條開局時啟用的新規則會開啟這個貢品，並立即索要它的貨物。',
     payer: '由玩家',
     payerHint: '這位玩家繳納貢品。',

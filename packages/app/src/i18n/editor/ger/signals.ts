@@ -49,6 +49,8 @@ export const signals = {
   waitsLater: 'Den Plan eines Computers änderst du in der Stufe Spieler, die noch im Bau ist.',
   opening: {
     title: 'Eröffnungsregel hinzufügen',
+    openedTitle: 'Eröffnungsregel',
+    once: 'Eine Regel öffnet einen Tribut: Jedes weitere Öffnen beginnt ihn von vorn, ohne die geforderten Waren.',
     lead: 'Eine neue Regel, zu Beginn eingeschaltet, öffnet diesen Tribut und fordert sofort seine Waren.',
     payer: 'Von Spieler',
     payerHint: 'Dieser Spieler zahlt den Tribut.',

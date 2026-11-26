@@ -37,6 +37,9 @@ export interface TributeForm {
   focusRule(rule: RuleId): boolean;
   /** Whether a rule opens the tribute shown. */
   opened(): boolean;
+  /** Keep what the author filled in for `tribute`, which goes, apart from the tribute that may come
+   *  under its id. */
+  forget(tribute: Tribute): void;
 }
 
 /**
@@ -90,6 +93,8 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
     added: (rule) => {
       if (!uses.focusRule(rule)) root.focus();
     },
+    title: reading.title,
+    open: deps.open,
   });
   root.append(head.element, lead, warning, uses.element, opening.element);
 
@@ -107,11 +112,12 @@ export function createTributeForm(deps: TributeFormDeps): TributeForm {
         rulesNaming(index, tribute.id),
         own.unusedTribute,
       );
-      opening.show(tribute.id);
+      opening.show(tribute, lines.get('opens') ?? []);
     },
     focusName: () => head.focusName(),
     focusOpening: () => opening.focus(),
     focusRule: (rule) => uses.focusRule(rule),
     opened: () => opens,
+    forget: (gone) => opening.forget(gone),
   };
 }

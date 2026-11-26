@@ -48,6 +48,8 @@ export const signals = {
   waitsLater: 'Il piano del computer si modifica nella fase Giocatori, ancora in costruzione.',
   opening: {
     title: 'Aggiungi una regola di apertura',
+    openedTitle: 'Regola di apertura',
+    once: 'Una sola regola apre un tributo: ogni nuova apertura lo ricomincia da capo, senza le merci che chiedeva.',
     lead: "Una nuova regola, attiva all'inizio, apre questo tributo e chiede subito le sue merci.",
     payer: 'Dal giocatore',
     payerHint: 'Questo giocatore paga il tributo.',

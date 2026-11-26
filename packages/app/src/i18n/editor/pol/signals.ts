@@ -47,6 +47,8 @@ export const signals = {
   waitsLater: 'Plan komputera zmienisz w etapie Gracze, który jeszcze powstaje.',
   opening: {
     title: 'Dodaj regułę otwierającą',
+    openedTitle: 'Reguła otwierająca',
+    once: 'Trybut otwiera jedna reguła: każde kolejne otwarcie zaczyna go od nowa, bez towarów, o które prosił.',
     lead: 'Nowa reguła, włączona na starcie, otworzy ten trybut i od razu poprosi o jego towary.',
     payer: 'Od gracza',
     payerHint: 'Ten gracz płaci trybut.',
