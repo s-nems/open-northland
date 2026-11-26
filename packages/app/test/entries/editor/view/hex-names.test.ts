@@ -12,7 +12,14 @@ const HOUSE = 1;
 const SIGNPOST = 2;
 const HEAP = 4;
 const TREE = 3;
+const BEECH = 5;
 const ROCK = 690;
+const FLOWERS = 700;
+/** The Obiekty stage's names of two graphics: a beech a resource node stands as, and flowers. */
+const GRAPHIC_LABELS: ReadonlyMap<number, string> = new Map([
+  [BEECH, 'Buk 1'],
+  [FLOWERS, 'Kwiaty 3'],
+]);
 
 /** Meadow, the old `water all` set no tool paints, and void. */
 const VIEW: Pick<MapConversionView, 'patterns' | 'pointTypes'> = {
@@ -49,7 +56,12 @@ async function editorNames() {
     words,
     names: createHexNames({
       world,
-      resourceGoods: new Map([[TREE, wood.typeId]]),
+      resourceGoods: new Map([
+        [TREE, wood.typeId],
+        [BEECH, wood.typeId],
+      ]),
+      resourceGraphics: new Map([[BEECH, BEECH]]),
+      graphicLabel: (index) => GRAPHIC_LABELS.get(index) ?? null,
       content,
       uiString: (_table, _id, fallback) => fallback,
       script: { players: [{ player: 0, type: 'human', tribeId: 1, colorId: 2 }] },
@@ -60,7 +72,7 @@ async function editorNames() {
 }
 
 describe('the hex names', () => {
-  it('names a building with its level and owner, a resource the static layer draws by its good, and a landscape', async () => {
+  it('names a building with its level and owner, a resource and a landscape by the stage’s label, else by its good or as a landscape', async () => {
     const { names, words } = await editorNames();
     expect(names.thing({ kind: 'entity', id: HOUSE })).toMatchObject({
       name: expect.stringMatching(/, poziom 2$/),
@@ -68,6 +80,8 @@ describe('the hex names', () => {
     });
     expect(names.thing({ kind: 'entity', id: SIGNPOST })).toEqual({ name: 'Drogowskaz', owner: 0 });
     expect(names.thing({ kind: 'entity', id: TREE })).toEqual({ name: 'Drewno', owner: null });
+    expect(names.thing({ kind: 'entity', id: BEECH })).toEqual({ name: 'Buk 1', owner: null });
+    expect(names.thing({ kind: 'landscape', typeId: FLOWERS })?.name).toBe('Kwiaty 3');
     expect(names.thing({ kind: 'landscape', typeId: ROCK })?.name).toBe(words.shell.hexLine.landscape);
     // A kind the line does not name leaves the hex to its ground.
     expect(names.thing({ kind: 'entity', id: HEAP })).toBeNull();

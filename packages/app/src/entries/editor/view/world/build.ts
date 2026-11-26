@@ -44,6 +44,8 @@ export interface EditorWorld {
   /** The good each resource node the static layer draws yields, by entity id: the snapshot leaves them
    *  out, and {@link hexes} names them. */
   readonly resourceGoods: ReadonlyMap<number, number>;
+  /** The landscape graphic each of those nodes stands as, by entity id, where it names one. */
+  readonly resourceGraphics: ReadonlyMap<number, number>;
 }
 
 /** A built editor world with the terrain a later world of the same map and content takes over. */
@@ -76,11 +78,14 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
   const hexes = sim.nodeFacts();
   if (hexes === null) throw new Error('the editor world is built on a map, so it has nodes');
   const resourceGoods = new Map<number, number>();
+  const resourceGraphics = new Map<number, number>();
   for (const entity of entities) {
-    const good = statics.has(entity.id)
-      ? num((entity.components.Resource as { goodType?: unknown })?.goodType)
-      : undefined;
+    if (!statics.has(entity.id)) continue;
+    const resource = entity.components.Resource as { goodType?: unknown; gfxIndex?: unknown } | undefined;
+    const good = num(resource?.goodType);
+    const graphic = num(resource?.gfxIndex);
     if (good !== undefined) resourceGoods.set(entity.id, good);
+    if (graphic !== undefined) resourceGraphics.set(entity.id, graphic);
   }
   return {
     world: {
@@ -91,6 +96,7 @@ export function buildEditorWorld(inputs: EditorWorldInputs, terrain?: WorldTerra
       landscapeEdits: sim.landscapeEdits(),
       hexes,
       resourceGoods,
+      resourceGraphics,
     },
     terrain: built.terrain,
   };

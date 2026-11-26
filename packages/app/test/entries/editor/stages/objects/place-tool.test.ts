@@ -31,6 +31,9 @@ const ROCK = landscapeKinds({
 const TREE_NODE = { col: 2, row: 0 };
 const FREE_NODE = { col: 0, row: 0 };
 const BUILDING_NODE = { col: 4, row: 0 };
+const DRAWN_WALL = { x: 9, y: 9 };
+const CLICK = { alt: false, clientX: 0, clientY: 0 };
+const ALT_CLICK = { ...CLICK, alt: true };
 
 /** The tool over the fixture, arming `arm` (by default a stand-in that keeps the pick). */
 async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
@@ -43,7 +46,11 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
     label: 'Skała',
     gameName: null,
     level: { kind: 'fixed' },
-    search: '',
+    group: null,
+    rarelyPlaced: false,
+    size: null,
+    bodyCells: 0,
+    search: { name: [], graphic: [], category: [] },
   };
   const seen = {
     hints: [] as string[],
@@ -65,10 +72,14 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
       release: () => release?.(),
       hint: (mouse) => seen.hints.push(mouse),
       ghost: (view) => seen.ghosts.push(view),
-      buildingAt: (hx, hy) => hx === BUILDING_NODE.col && hy === BUILDING_NODE.row,
+      buildingAt: (hx, hy) => (hx === BUILDING_NODE.col && hy === BUILDING_NODE.row ? 'Koszary' : null),
+      // The pointer at client point (9, 9) is on the wall of node 20.
+      objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
       ownerColour: () => 0,
     },
     sprite: async () => null,
+    labelOf: (name) => (name === 'tree 01' ? 'Drzewo 1' : name),
+    amount: () => null,
     toast: () => {},
     placing: () => ({ entry, level: 4, owner: null }),
     took: (...taken) => seen.took.push(taken),
@@ -90,34 +101,44 @@ async function armedTool() {
 describe('the place tool', () => {
   it('shows the ghost with the reason where a click places nothing, and the hint says it', async () => {
     const { pick, seen } = await armedTool();
-    pick.hovering?.(TREE_NODE);
-    expect(seen.ghosts.at(-1)?.refusal).toBe('to miejsce jest zajęte');
-    expect(seen.hints.at(-1)).toBe('nic nie stawia: to miejsce jest zajęte');
-    pick.hovering?.(BUILDING_NODE);
-    expect(seen.ghosts.at(-1)?.refusal).toBe('to miejsce jest zajęte');
-    pick.hovering?.(FREE_NODE);
+    pick.hovering?.(TREE_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: Drzewo 1');
+    expect(seen.hints.at(-1)).toBe('nic nie stawia: zajęte: Drzewo 1');
+    pick.hovering?.(BUILDING_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: Koszary');
+    pick.hovering?.({ col: -2, row: 0 }, true);
+    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([
+      'poza mapą',
+      'nic nie stawia: poza mapą',
+    ]);
+    pick.hovering?.(FREE_NODE, false);
     expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1)]).toEqual([null, 'stawia: Skała']);
   });
 
-  it('places one undo step a click, hides the ghost over it until the pointer moves, and refuses a taken node', async () => {
+  it('places one undo step a click, hides the ghost over it until the pointer moves or the history steps', async () => {
     const { model, history, pick, seen } = await armedTool();
-    pick.hovering?.(FREE_NODE);
-    pick.picked(FREE_NODE, 0, false);
+    pick.hovering?.(FREE_NODE, false);
+    pick.picked(FREE_NODE, 0, CLICK);
     const { lanes, names } = model.main.terrain;
     expect([names.objects[lanes.objectType[0] ?? NO_OBJECT], lanes.objectLevel[0]]).toEqual(['rock 01', 4]);
     expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Skała' } });
-    expect(seen.ghosts.at(-1)).toBeNull();
-    pick.picked(TREE_NODE, 0, false);
-    pick.picked(BUILDING_NODE, 0, false);
+    // The hint says what a click there does now, the ghost waits for the pointer to leave.
+    expect([seen.ghosts.at(-1), seen.hints.at(-1)]).toEqual([null, 'nic nie stawia: zajęte: rock 01']);
+    pick.picked(TREE_NODE, 0, CLICK);
+    pick.picked(BUILDING_NODE, 0, CLICK);
     expect([lanes.objectType[2], lanes.objectType[4]]).toEqual([0, NO_OBJECT]);
     history.undo();
-    expect([lanes.objectType[0], history.nextUndo]).toEqual([NO_OBJECT, null]);
+    expect([lanes.objectType[0], history.nextUndo, seen.ghosts.at(-1)?.refusal]).toEqual([
+      NO_OBJECT,
+      null,
+      null,
+    ]);
   });
 
-  it('takes the kind, level and owner of the object on a node on Alt + click', async () => {
+  it('takes the kind, level and owner of the object drawn under Alt + click, else of the node’s', async () => {
     const { model, pick, seen } = await armedTool();
-    pick.picked(TREE_NODE, 0, true);
-    pick.picked({ col: 2, row: 3 }, 0, true);
+    pick.picked(TREE_NODE, 0, ALT_CLICK);
+    pick.picked(FREE_NODE, 0, { ...ALT_CLICK, clientX: DRAWN_WALL.x, clientY: DRAWN_WALL.y });
     expect(seen.took).toEqual([
       ['tree 01', 3, null],
       ['wall 01', 100, 1],
@@ -145,7 +166,7 @@ describe('the place tool', () => {
     );
     tool.arm();
     tool.arm();
-    map.hover(FREE_NODE);
+    map.hover(FREE_NODE, false);
     expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1), seen.putDowns]).toEqual([
       null,
       'stawia: Skała',
@@ -159,5 +180,14 @@ describe('the place tool', () => {
     press('pointerup');
     expect(model.main.terrain.lanes.objectType[0]).not.toBe(NO_OBJECT);
     document.body.replaceChildren();
+  });
+
+  it('says it takes the kind while Alt is held, and hides the ghost meanwhile', async () => {
+    const { pick, seen } = await armedTool();
+    pick.hovering?.(FREE_NODE, false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
+    expect([seen.hints.at(-1), seen.ghosts.at(-1)]).toEqual(['pobiera rodzaj', null]);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
+    expect(seen.hints.at(-1)).toBe('stawia: Skała');
   });
 });

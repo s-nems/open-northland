@@ -1,5 +1,4 @@
 import type { ChestKind } from '@open-northland/sim';
-import { authoredDepositUnits } from '../../../../game/sandbox/map-spawn.js';
 import {
   button,
   element,
@@ -10,12 +9,14 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { type DropdownEntry, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../i18n/index.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
+import { createSearchField } from '../../shell/search-field.js';
 import { seatInk } from '../../shell/seat-ink.js';
-import { type CatalogueEntry, highestLevel, type LevelField } from './catalogue.js';
+import { depositUnits } from './amounts.js';
+import { type CatalogueEntry, folded, type LevelField } from './catalogue.js';
 
 /** A player a placed wall may belong to: its script number, its lobby colour and its name. */
 export interface OwnerChoice {
@@ -37,17 +38,27 @@ export interface PlaceOptionsDeps {
 
 export interface PlaceOptions {
   readonly element: HTMLElement;
-  /** Show the options of `entry` at `level` and `owner`. */
-  show(entry: CatalogueEntry, level: number, owner: number | null): void;
+  /** Show the options of `entry` at `level` and `owner`, and whether the tool is taken up. */
+  show(entry: CatalogueEntry, level: number, owner: number | null, armed: boolean): void;
+}
+
+/** A level the field offers: its value, its words, and whether it belongs to the chest types without a
+ *  reward of their own. */
+interface LevelChoice {
+  readonly level: number;
+  readonly label: string;
+  readonly unrewarded: boolean;
 }
 
 /**
  * The options of „Postaw” (UI.md "Options"): „Właściciel” for a kind that can have one, with „niczyje”
  * and one chip per player on the player's colour; the object level under its own word for a kind with
- * more than one; and the line that says how the tool works.
+ * more than one, a chest's contents with a search and the types without a reward of their own apart;
+ * and the line that says how the tool works, or how to take it up again once it is put down.
  */
 export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
   const { words } = deps;
+  const locale = bcp47Tag();
   const root = element('div', 'editor-objects__options');
   const ownerRow = element('div', 'editor-objects__field');
   const ownerLabel = element('span', 'editor-objects__caption');
@@ -70,9 +81,17 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     active: '',
     onPick: (id) => deps.onLevel(Number(id)),
   });
-  levelRow.append(levelLabel, levels.root);
+  const chestSearch = createSearchField(
+    {
+      placeholder: words.options.chestSearch,
+      label: words.options.chestSearchLabel,
+      tip: words.options.chestSearchTip,
+    },
+    'editor-objects__chest-search',
+    () => showLevels(),
+  );
+  levelRow.append(levelLabel, chestSearch.element, levels.root);
   const note = element('p', 'editor-note');
-  write(note, words.options.note);
   root.append(ownerRow, levelRow, note);
 
   /** Each chip made so far by the seat it picks, null for „niczyje”: a chip stays while its player does,
@@ -99,9 +118,39 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
     setTip(control, formatMessage(words.options.ownerTip, { player: choice.seat, name: choice.name }));
   };
 
+  /** The levels of the kind shown and the one chosen, which a chest's search narrows. */
+  let shown: {
+    readonly entry: CatalogueEntry;
+    readonly choices: readonly LevelChoice[];
+    readonly level: number;
+  } | null = null;
+  const showLevels = (): void => {
+    if (shown === null) return;
+    const query = shown.entry.level.kind === 'chest' ? folded(chestSearch.input.value.trim(), locale) : '';
+    const matching = shown.choices.filter(
+      (choice) => query === '' || folded(choice.label, locale).includes(query),
+    );
+    const entry = (choice: LevelChoice) => ({
+      id: String(choice.level),
+      label: choice.label,
+      ...(choice.unrewarded
+        ? { short: formatMessage(words.options.chestNothing, { contents: choice.level }) }
+        : {}),
+    });
+    const rewarded = matching.filter((choice) => !choice.unrewarded).map(entry);
+    const unrewarded = matching.filter((choice) => choice.unrewarded).map(entry);
+    const entries: DropdownEntry<string>[] =
+      unrewarded.length === 0
+        ? rewarded
+        : [...rewarded, { group: words.options.chestGroupNothing, choices: unrewarded }];
+    levels.setEntries(entries);
+    levels.setActive(String(shown.level));
+  };
+
   return {
     element: root,
-    show(entry, level, owner) {
+    show(entry, level, owner, armed) {
+      write(note, armed ? words.options.note : words.options.toolDown);
       const ownable = entry.kind.ownable;
       setHidden(ownerRow, !ownable);
       if (ownable) {
@@ -119,12 +168,19 @@ export function createPlaceOptions(deps: PlaceOptionsDeps): PlaceOptions {
       }
       const field = entry.level;
       setHidden(levelRow, field.kind === 'fixed');
-      if (field.kind === 'fixed') return;
+      setHidden(chestSearch.element, field.kind !== 'chest');
+      if (field.kind === 'fixed') {
+        shown = null;
+        chestSearch.input.value = '';
+        return;
+      }
       const caption = captionOf(words, field);
       write(levelLabel, caption);
       levels.button.setAttribute('aria-label', caption);
-      levels.setEntries(levelChoices(words, entry, field, deps.chestReward));
-      levels.setActive(String(level));
+      // Another kind starts with the whole list.
+      if (shown?.entry !== entry) chestSearch.input.value = '';
+      shown = { entry, choices: levelChoices(words, entry, field, deps.chestReward), level };
+      showLevels();
     },
   };
 }
@@ -134,7 +190,7 @@ function captionOf(words: EditorMessages['objects'], field: Exclude<LevelField, 
     case 'growth':
       return words.options.growth;
     case 'amount':
-      return formatMessage(words.options.amount, { good: field.good });
+      return words.options.amount;
     case 'pile':
       return words.options.pile;
     case 'size':
@@ -150,28 +206,31 @@ function levelChoices(
   entry: CatalogueEntry,
   field: Exclude<LevelField, { kind: 'fixed' }>,
   chestReward: PlaceOptionsDeps['chestReward'],
-): DropdownChoice<string>[] {
-  const highest = highestLevel(entry);
+): LevelChoice[] {
+  const highest = entry.kind.highest;
   const { options } = words;
-  const labelOf = (level: number): string => {
+  const choiceOf = (level: number): LevelChoice => {
+    const plain = (label: string): LevelChoice => ({ level, label, unrewarded: false });
     switch (field.kind) {
       case 'growth':
-        return formatMessage(level === highest ? options.grown : options.growthState, { level, highest });
-      case 'amount': {
-        const amount = authoredDepositUnits(entry.kind.highest, level, entry.kind.states);
-        return formatMessage(options.amountLevel, { level, amount });
-      }
+        return plain(
+          formatMessage(level === highest ? options.grown : options.growthState, { level, highest }),
+        );
+      case 'amount':
+        return plain(
+          formatMessage(options.amountLevel, { amount: depositUnits(entry.kind, level), good: field.good }),
+        );
       case 'pile':
-        return String(level);
+        return plain(String(level));
       case 'size':
-        return formatMessage(options.sizeState, { level, highest });
+        return plain(formatMessage(options.sizeState, { level, highest }));
       case 'chest': {
         const reward = chestReward(field.chest, level);
         return reward === null
-          ? formatMessage(options.chestNothing, { contents: level })
-          : formatMessage(options.chestReward, { contents: level, reward });
+          ? { level, label: String(level), unrewarded: true }
+          : plain(formatMessage(options.chestReward, { contents: level, reward }));
       }
     }
   };
-  return Array.from({ length: highest }, (_, at) => ({ id: String(at + 1), label: labelOf(at + 1) }));
+  return Array.from({ length: highest }, (_, at) => choiceOf(at + 1));
 }

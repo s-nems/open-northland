@@ -1,14 +1,43 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { type EditorTerrain, NO_OBJECT } from '@open-northland/editor/model';
+import type { LandscapeKind } from '@open-northland/editor/objects';
 import { authoredDepositUnits } from '../../../../game/sandbox/map-spawn.js';
 import type { AmountSource } from '../../layers/amounts.js';
 import type { CatalogueEntry } from './catalogue.js';
 
-/** How much each deposit of `terrain` holds, as the game sizes it from the deposit's level, and how many
- *  fish each shoal has: what „Zasoby złóż” writes beside them. */
+/** The colour an amount takes by its resource, so a field of numbers reads at a glance. Editor design
+ *  values; a resource without one stays white. */
+const RESOURCE_TINTS: Readonly<Record<string, number>> = {
+  stone: 0xd6d1c4,
+  iron: 0xa8cdf0,
+  gold: 0xffd75a,
+  mud: 0xe0a66a,
+};
+const FISH_TINT = 0x8fe3ff;
+const NO_TINT = 0xffffff;
+
+/** The tint of a deposit's resource. */
+export function resourceTint(goodId: string): number {
+  return RESOURCE_TINTS[goodId] ?? NO_TINT;
+}
+
+/** What a deposit of `kind` at `level` holds as the game sizes it: a level of one of its states holds
+ *  that share, and any other level, 0 included, the full deposit. */
+export function depositUnits(kind: LandscapeKind, level: number): number {
+  return level >= 1 && level <= kind.states
+    ? authoredDepositUnits(kind.highest, level, kind.states)
+    : kind.highest;
+}
+
+/** How much each deposit of `terrain` holds and how many fish each shoal has: what „Zasoby złóż” writes
+ *  beside them, tinted by resource. */
 export function depositAmounts(terrain: EditorTerrain, catalogue: readonly CatalogueEntry[]): AmountSource {
   const deposits = new Map(
-    catalogue.filter((entry) => entry.level.kind === 'amount').map((entry) => [entry.kind.name, entry.kind]),
+    catalogue.flatMap((entry) =>
+      entry.level.kind === 'amount'
+        ? [[entry.kind.name, { kind: entry.kind, tint: resourceTint(entry.level.goodId) }]]
+        : [],
+    ),
   );
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   return (range, visit) => {
@@ -17,13 +46,14 @@ export function depositAmounts(terrain: EditorTerrain, catalogue: readonly Catal
       for (let hx = range.x0; hx <= range.x1; hx++) {
         const node = hy * nodeWidth + hx;
         const type = lanes.objectType[node] ?? NO_OBJECT;
-        const kind = type === NO_OBJECT ? undefined : deposits.get(names.objects[type] ?? '');
-        if (kind !== undefined)
-          visit(hx, hy, authoredDepositUnits(kind.highest, lanes.objectLevel[node] ?? 0, kind.states));
+        const deposit = type === NO_OBJECT ? undefined : deposits.get(names.objects[type] ?? '');
+        if (deposit !== undefined)
+          visit(hx, hy, depositUnits(deposit.kind, lanes.objectLevel[node] ?? 0), deposit.tint);
       }
     }
     for (const { hx, hy, count } of terrain.fish) {
-      if (hx >= range.x0 && hx <= range.x1 && hy >= range.y0 && hy <= range.y1) visit(hx, hy, count);
+      if (hx >= range.x0 && hx <= range.x1 && hy >= range.y0 && hy <= range.y1)
+        visit(hx, hy, count, FISH_TINT);
     }
   };
 }

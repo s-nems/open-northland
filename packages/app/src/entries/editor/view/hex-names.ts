@@ -49,8 +49,12 @@ export interface HexNames {
 
 export interface HexNamesDeps {
   readonly world: WorldSnapshot;
-  /** The goods of the resource nodes the snapshot leaves to the static layer. */
+  /** The goods of the resource nodes the snapshot leaves to the static layer, and the landscape graphics
+   *  they stand as. */
   readonly resourceGoods: ReadonlyMap<number, number>;
+  readonly resourceGraphics: ReadonlyMap<number, number>;
+  /** The name the Obiekty stage gives a landscape graphic by its content index; null for none. */
+  readonly graphicLabel: (index: number) => string | null;
   readonly content: ContentSet;
   readonly uiString: UiString;
   readonly script: Pick<MapScript, 'players'> | null;
@@ -62,6 +66,8 @@ export interface HexNamesDeps {
 export function createHexNames({
   world,
   resourceGoods,
+  resourceGraphics,
+  graphicLabel,
   content,
   uiString,
   script,
@@ -96,7 +102,11 @@ export function createHexNames({
       : (ground.materials.names[nodeMaterial(ground.patterns, ground.materials, hx, hy)] ?? null);
   return {
     thing(taker) {
-      if (taker.kind === 'landscape') return { name: words.shell.hexLine.landscape, owner: null };
+      if (taker.kind === 'landscape')
+        return { name: graphicLabel(taker.typeId) ?? words.shell.hexLine.landscape, owner: null };
+      const graphic = resourceGraphics.get(taker.id);
+      const label = graphic === undefined ? null : graphicLabel(graphic);
+      if (label !== null) return { name: label, owner: null };
       const good = resourceGoods.get(taker.id);
       if (good !== undefined) return { name: resourceName(content, uiString, good), owner: null };
       const thing = entityById(world, taker.id);

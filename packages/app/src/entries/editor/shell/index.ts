@@ -1,6 +1,6 @@
 import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
-import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
+import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
 import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
@@ -103,6 +103,8 @@ export interface EditorShellDeps {
   readonly ownerColour: (player: number) => number;
   /** The node under a client point of the map, or null off the map or over the interface. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
+  /** The node of the landscape object drawn front-most under a client point; null for none. */
+  readonly objectAt: (clientX: number, clientY: number) => Tile | null;
   readonly onLeave: () => void;
 }
 
@@ -115,7 +117,8 @@ export interface ShellWorld {
 
 /** The frame around the map view: stages, panels, bars, layers, minimap, help and the keys. */
 export interface EditorShell {
-  showPosition(position: CursorPosition): void;
+  /** The cursor's position; past the map's edge, `beyond` is the node it would be on. */
+  showPosition(position: CursorPosition, beyond: Tile | null): void;
   /** The ground's lanes changed and are drawn: the layers over the ground follow. */
   groundDrawn(): void;
   /** An edit of the ground ended and its colours are written: the minimap and the flat layer follow. */
@@ -247,9 +250,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  // The chosen kind under the pointer on the Obiekty stage, over every sprite.
+  // The chosen kind under the pointer on the Obiekty stage, over every sprite and layer.
   const ghost = createObjectGhost(deps.elevation);
-  deps.renderer.addViewMarks(ghost.container);
   const objects = createObjectsStage({
     words,
     model: deps.model,
@@ -262,11 +264,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       hint: (mouse) => armed.hint(mouse),
       ghost: (view) => ghost.show(view),
       buildingAt(hx, hy) {
-        const { hexes, snapshot } = deps.world();
+        const { hexes, snapshot, hexNames } = deps.world();
         const taker = hexAt(hexes, hx, hy)?.taker;
         const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
-        return thing !== undefined && isBuilding(thing);
+        if (taker == null || thing === undefined || !isBuilding(thing)) return null;
+        return hexNames.thing(taker)?.name ?? null;
       },
+      objectAt: deps.objectAt,
       ownerColour: deps.ownerColour,
     },
   });
@@ -463,6 +467,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     ownerColour: deps.ownerColour,
     amounts: (range, visit) => objects.amounts(range, visit),
   });
+  deps.renderer.addViewMarks(ghost.container);
   const viewBar = createViewBar(shell, layers.heights, frame.view, (layer, on) => layers.set(layer, on));
   const minimap = createEditorMinimap({
     words: shell,
@@ -584,6 +589,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   };
   window.addEventListener('resize', rescale, { signal: lifetime.signal });
 
+  /** The node box the map's objects changed in since the layers last heard, told them once a task. */
+  let changedObjects: NodeRange | null = null;
+  const objectsChanged = (box: NodeBox): void => {
+    const told = changedObjects;
+    changedObjects = {
+      x0: Math.min(told?.x0 ?? box.minHx, box.minHx),
+      x1: Math.max(told?.x1 ?? box.maxHx, box.maxHx),
+      y0: Math.min(told?.y0 ?? box.minHy, box.minHy),
+      y1: Math.max(told?.y1 ?? box.maxHy, box.maxHy),
+    };
+    if (told !== null) return;
+    queueMicrotask(() => {
+      const box = changedObjects;
+      changedObjects = null;
+      if (box !== null) layers.objectsChanged(box);
+    });
+  };
   // The open map's name is „Nazwa mapy” of Teksty i pliki, in the map's required language.
   const { model } = deps;
   const showMapName = (meta: MetaDocument): void =>
@@ -591,7 +613,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const unlistenName = model.listen((change) => {
     if (change.kind === 'document' && change.document === 'meta') showMapName(model.meta);
     if (change.kind === 'nodes' && change.subMap === null && OBJECT_LANES.has(change.lane))
-      layers.changed('objects');
+      objectsChanged(change.box);
   });
   showMapName(model.meta);
   openStage(OPENING_STAGE);
@@ -602,12 +624,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const stepName = (step: StepInfo | null): string | null =>
     step === null ? null : editorText(words, step.name);
   return {
-    showPosition(position) {
+    showPosition(position, beyond) {
       status.showPosition(position);
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
       terrain.hover(node);
-      armed.hover(mapShown ? node : null);
+      const offMap = position === 'offMap' && beyond !== null;
+      armed.hover(mapShown ? (offMap ? beyond : node) : null, mapShown && offMap);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell));
@@ -636,7 +659,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const shown = camera.uncoveredView();
         layers.frame(shown, scale);
         marks.frame(shown, scale);
-        ghost.rescale(scale);
+        ghost.frame(shown, scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);

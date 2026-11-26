@@ -24,9 +24,9 @@ export interface MapPick {
   readonly dragging?: (at: Tile, size: number) => void;
   /** The press was taken back before the button came up: what `dragging` showed goes. */
   readonly dropped?: () => void;
-  /** The button came up: the node pressed, the size dragged (0 for a click without a drag) and whether
-   *  Alt was held at the press. */
-  readonly picked: (at: Tile, size: number, alt: boolean) => void;
+  /** The button came up: the node pressed, the size dragged (0 for a click without a drag) and the
+   *  press itself. */
+  readonly picked: (at: Tile, size: number, press: MapPress) => void;
   /** The map stays armed after a pick, until Esc, as member picking does. */
   readonly stays: boolean;
   /** The pick goes on through undo and redo, which step back and forth through what it made, as member
@@ -40,10 +40,19 @@ export interface MapPick {
   /** A stage's tool, armed while the author keeps it chosen (UI.md "Tools"): no banner, no gold edge and
    *  no change of layout, and the keyboard stays where it is. */
   readonly tool?: boolean;
-  /** The node under the pointer while the pick is armed, null off the map: what a tool's ghost follows. */
-  readonly hovering?: (at: Tile | null) => void;
+  /** The node under the pointer while the pick is armed, null over the interface or out of the window:
+   *  what a tool's ghost follows. Past the map's edge `at` is the node the pointer would be on and
+   *  `offMap` is set. */
+  readonly hovering?: (at: Tile | null, offMap: boolean) => void;
   /** Esc, the right button, „Anuluj”, another stage or another pick ended it before it landed. */
   readonly cancelled: () => void;
+}
+
+/** A press on the map: whether Alt was held, and where on the page it landed. */
+export interface MapPress {
+  readonly alt: boolean;
+  readonly clientX: number;
+  readonly clientY: number;
 }
 
 export interface ArmedMapDeps {
@@ -71,8 +80,9 @@ export interface ArmedMap {
   /** The armed pick, which Esc cancels, and whether it goes on through undo and redo; null while the map
    *  is not armed. */
   current(): { close(): void; readonly continuous: boolean } | null;
-  /** The node under the pointer, null off the map: the armed pick follows it. */
-  hover(at: Tile | null): void;
+  /** The node under the pointer, or past the map's edge the node it would be on with `offMap` set; null
+   *  over the interface: the armed pick follows it. */
+  hover(at: Tile | null, offMap: boolean): void;
   /** What the left button does now for the armed tool, as it says why a click there places nothing. */
   hint(mouse: string): void;
   dispose(): void;
@@ -108,7 +118,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   let pressed: {
     readonly at: Tile;
     readonly pointer: number;
-    readonly alt: boolean;
+    readonly press: MapPress;
     readonly focused: Element | null;
   } | null = null;
 
@@ -147,7 +157,8 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       if (pick === null || event.button !== LEFT_BUTTON || deps.spaceGrabs()) return;
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
-      pressed = { at, pointer: event.pointerId, alt: event.altKey, focused: document.activeElement };
+      const press = { alt: event.altKey, clientX: event.clientX, clientY: event.clientY };
+      pressed = { at, pointer: event.pointerId, press, focused: document.activeElement };
       deps.canvas.setPointerCapture(event.pointerId);
       pick.dragging?.(at, 0);
     },
@@ -169,10 +180,10 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       const landing = pick;
       if (landing === null || pressed === null || pressed.pointer !== event.pointerId) return;
       const to = deps.nodeAt(event.clientX, event.clientY) ?? pressed.at;
-      const { at, alt, focused } = pressed;
+      const { at, press, focused } = pressed;
       pressed = null;
       if (!landing.stays) end();
-      landing.picked(at, sizeOf(landing.drag, at, to), alt);
+      landing.picked(at, sizeOf(landing.drag, at, to), press);
       // A pick that stays keeps the keyboard on its banner, which the press on the map took it from; a
       // tool gives it back to the control that held it.
       if (pick !== landing) return;
@@ -223,7 +234,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     cancel,
     release: end,
     current: () => (pick === null ? null : { close: cancel, continuous: pick.continuous === true }),
-    hover: (at) => pick?.hovering?.(at),
+    hover: (at, offMap) => pick?.hovering?.(at, offMap),
     hint(mouse) {
       if (pick?.tool === true) deps.hint(mouse);
     },

@@ -16,6 +16,9 @@ export const HEIGHT_NUMBERS_FROM_ZOOM = 1.5;
 /** „Chodzenie i budowa” marks inside a hex from the grid's zoom, a hex 12 px wide, since under it only
  *  the colour carries the state. An editor design value. */
 export const HEX_MARKS_FROM_ZOOM = GRID_FROM_ZOOM;
+/** „Zasoby złóż” writes its numbers from this zoom, where a crowded deposit field still reads. An editor
+ *  design value. */
+export const AMOUNTS_FROM_ZOOM = 0.5;
 /** „Właściciele” writes the owner's number in a pennant from this zoom. An editor design value. */
 export const OWNER_NUMBERS_FROM_ZOOM = 0.5;
 

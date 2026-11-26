@@ -148,9 +148,11 @@ describe('the builder of one opened map', () => {
   });
 });
 
-it('names the resource nodes it leaves out by their good, and the builder by the hex he holds', () => {
+it('names the resource nodes it leaves out by their good and graphic, and the builder by the hex he holds', () => {
   const { world } = buildEditorWorld(INPUTS);
   expect([...world.resourceGoods.values()]).toEqual([WOOD, WOOD]);
+  // Both trees stand as the record of index 10.
+  expect([...world.resourceGraphics.values()]).toEqual([10, 10]);
   const [builder] = entitiesWith(world.snapshot, 'Settler');
   const { hexes } = world;
   expect((hexes.facts[BUILDER.hy * hexes.width + BUILDER.hx] ?? 0) & NODE_FACT.held).toBe(NODE_FACT.held);

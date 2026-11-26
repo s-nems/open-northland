@@ -2,16 +2,12 @@ import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { GroundTable } from '@open-northland/data/map-format';
 import type { History } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, NO_OWNER } from '@open-northland/editor/model';
-import {
-  type LandscapeRefusal,
-  landscapeRefusal,
-  placeLandscapeObject,
-} from '@open-northland/editor/objects';
+import { landscapeRefusal, placeLandscapeObject } from '@open-northland/editor/objects';
 import type { MapObjectSprite } from '@open-northland/render';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
-import type { MapPick } from '../../shell/armed.js';
+import type { MapPick, MapPress } from '../../shell/armed.js';
 import type { CatalogueEntry } from './catalogue.js';
 import type { GhostView } from './ghost.js';
 
@@ -25,9 +21,11 @@ export interface ObjectsMap {
   hint(mouse: string): void;
   /** Show the ghost, or hide it with null. */
   ghost(view: GhostView | null): void;
-  /** Whether a building's walls stand on node `(hx, hy)` in the world the view shows: the game clears the
-   *  landscape objects there when it places the building. */
-  buildingAt(hx: number, hy: number): boolean;
+  /** The name of the building whose walls stand on node `(hx, hy)` in the world the view shows, null
+   *  for none: the game clears the landscape objects there when it places the building. */
+  buildingAt(hx: number, hy: number): string | null;
+  /** The node of the landscape object drawn front-most under a client point; null for none. */
+  objectAt(clientX: number, clientY: number): Tile | null;
   /** An owner's colour on the map. */
   ownerColour(player: number): number;
 }
@@ -47,6 +45,11 @@ export interface PlaceToolDeps {
   readonly map: ObjectsMap;
   /** The sprite the map's loader gives a kind at a level. */
   readonly sprite: (name: string, level: number) => Promise<MapObjectSprite | null>;
+  /** The label of the kind of a graphic name, the graphic name itself where the catalogue lacks it. */
+  readonly labelOf: (name: string) => string;
+  /** The amount a deposit of the placing's kind holds at its level, as the game sizes it, with its
+   *  resource's tint; null for a kind that is no deposit. */
+  readonly amount: (placing: Placing) => GhostView['amount'];
   readonly toast: (text: string) => void;
   readonly placing: () => Placing;
   /** Alt + click took the object standing on a node: its kind, level and owner. */
@@ -67,29 +70,41 @@ export interface PlaceTool {
 
 /**
  * „Postaw” (UI.md "Tools"): each click places one object of the chosen kind, level and owner as one
- * undo step and the tool stays armed; a spot the placement refuses shows the ghost red with the reason,
- * which also replaces the left button's hint, and a click there places nothing. Alt + click takes the
- * kind, level and owner of the object on the node. The ghost hides over the object just placed until
- * the pointer leaves its node.
+ * undo step and the tool stays armed; a spot the placement refuses, off the map too, shows the ghost
+ * with a cross and the reason, naming what stands there, which also replaces the left button's hint, and
+ * a click there places nothing. Alt + click takes the kind, level and owner of the object drawn
+ * front-most under the pointer, and while Alt is held the hint says so. The ghost hides over the object
+ * just placed until the pointer leaves its node or the history steps.
  */
 export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
   const { words, model, map } = deps;
   const { terrain } = model.main;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  const lifetime = new AbortController();
   let armed = false;
-  let hover: Tile | null = null;
+  let hover: { readonly at: Tile; readonly offMap: boolean } | null = null;
   /** The node of the object just placed, until the pointer leaves it or the history steps. */
   let placedAt: Tile | null = null;
   /** Set while the tool's own placement changes the map. */
   let ownEdit = false;
+  let altHeld = false;
   /** The sprite of the kind and level the ghost shows, by `name:level`. */
   let sprite: { readonly key: string; readonly sprite: MapObjectSprite | null } | null = null;
   let wanted = '';
 
-  const refusalAt = (at: Tile, placing: Placing): LandscapeRefusal | null => {
+  /** Why a click on `at` places nothing, naming what stands there; null where it places. */
+  const refusalAt = (at: Tile, placing: Placing): string | null => {
     const place = { hx: at.col, hy: at.row, level: placing.level, owner: placing.owner };
     const refusal = landscapeRefusal(terrain, deps.grounds, placing.entry.kind, place);
-    return refusal ?? (map.buildingAt(at.col, at.row) ? 'taken' : null);
+    if (refusal === 'taken') {
+      const name = terrain.names.objects[terrain.lanes.objectType[at.row * nodeWidth + at.col] ?? NO_OBJECT];
+      return name === undefined
+        ? words.refusals.taken
+        : formatMessage(words.refusals.takenBy, { thing: deps.labelOf(name) });
+    }
+    if (refusal !== null) return words.refusals[refusal];
+    const building = map.buildingAt(at.col, at.row);
+    return building === null ? null : formatMessage(words.refusals.takenBy, { thing: building });
   };
   const draw = (): void => {
     if (!armed) return;
@@ -104,23 +119,28 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
       });
     }
     const placesText = formatMessage(words.mouse.places, { kind: placing.entry.label });
-    const same =
-      hover !== null && placedAt !== null && hover.col === placedAt.col && hover.row === placedAt.row;
-    if (hover === null || same) {
-      map.hint(placesText);
+    if (hover === null) {
+      map.hint(altHeld ? words.mouse.takes : placesText);
       map.ghost(null);
       return;
     }
-    const refusal = refusalAt(hover, placing);
-    const reason = refusal === null ? null : words.refusals[refusal];
-    map.hint(reason === null ? placesText : formatMessage(words.mouse.refused, { reason }));
-    map.ghost({
-      sprite: sprite?.key === key ? sprite.sprite : null,
-      hx: hover.col,
-      hy: hover.row,
-      ring: placing.owner === null ? null : map.ownerColour(placing.owner),
-      refusal: reason,
-    });
+    const { at, offMap } = hover;
+    const reason = offMap ? words.refusals.outsideMap : refusalAt(at, placing);
+    const refusedText = reason === null ? null : formatMessage(words.mouse.refused, { reason });
+    map.hint(altHeld ? words.mouse.takes : (refusedText ?? placesText));
+    const overPlaced = placedAt !== null && at.col === placedAt.col && at.row === placedAt.row;
+    map.ghost(
+      overPlaced || altHeld
+        ? null
+        : {
+            sprite: sprite?.key === key ? sprite.sprite : null,
+            hx: at.col,
+            hy: at.row,
+            ring: placing.owner === null ? null : map.ownerColour(placing.owner),
+            amount: deps.amount(placing),
+            refusal: reason,
+          },
+    );
   };
   const place = (at: Tile): void => {
     const placing = deps.placing();
@@ -148,8 +168,10 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     placedAt = at;
     draw();
   };
-  const take = (at: Tile): void => {
-    const node = at.row * nodeWidth + at.col;
+  /** Take the object drawn under the press, else the one on its node. */
+  const take = (at: Tile, press: MapPress): void => {
+    const drawn = map.objectAt(press.clientX, press.clientY) ?? at;
+    const node = drawn.row * nodeWidth + drawn.col;
     const type = terrain.lanes.objectType[node] ?? NO_OBJECT;
     const name = terrain.names.objects[type];
     if (type === NO_OBJECT || name === undefined) {
@@ -165,6 +187,15 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     if (!ownEdit) placedAt = null;
     draw();
   });
+  const holdAlt = (held: boolean): void => {
+    if (altHeld === held) return;
+    altHeld = held;
+    draw();
+  };
+  const options = { signal: lifetime.signal };
+  window.addEventListener('keydown', (event) => event.key === 'Alt' && holdAlt(true), options);
+  window.addEventListener('keyup', (event) => event.key === 'Alt' && holdAlt(false), options);
+  window.addEventListener('blur', () => holdAlt(false), options);
 
   return {
     arm() {
@@ -182,14 +213,14 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
         stays: true,
         continuous: true,
         tool: true,
-        hovering(at) {
+        hovering(at, offMap) {
           if (at?.col !== placedAt?.col || at?.row !== placedAt?.row) placedAt = null;
-          hover = at;
+          hover = at === null ? null : { at, offMap };
           draw();
         },
-        picked(at, _size, alt) {
-          if (alt) take(at);
-          else place(at);
+        picked(at, _size, press) {
+          if (press.alt) take(at, press);
+          else if (hover?.offMap !== true) place(at);
         },
         cancelled() {
           armed = false;
@@ -208,6 +239,7 @@ export function createPlaceTool(deps: PlaceToolDeps): PlaceTool {
     refresh: draw,
     dispose() {
       armed = false;
+      lifetime.abort();
       stop();
       map.ghost(null);
     },

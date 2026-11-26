@@ -37,7 +37,7 @@ function pick(drag: MapPick['drag'], stays = false) {
     purpose: 'Wskaż punkt',
     mouse: 'wskazuje punkt',
     drag,
-    picked: (at, size, alt) => picked.push([at, size, alt]),
+    picked: (at, size, press) => picked.push([at, size, press.alt]),
     stays,
     cancelled,
   };
@@ -127,21 +127,26 @@ describe('the armed map', () => {
     const { view, map, hints, toolHints, pointer } = await armedMap();
     const control = document.body.appendChild(document.createElement('button'));
     control.focus();
-    const hovered: (Tile | null)[] = [];
+    const hovered: [Tile | null, boolean][] = [];
     const place = pick(null, true);
-    map.arm({ ...place.spec, tool: true, hovering: (at) => hovered.push(at) });
+    map.arm({ ...place.spec, tool: true, hovering: (at, offMap) => hovered.push([at, offMap]) });
     expect([
       view.querySelector<HTMLElement>('.editor-armed')?.hidden,
       view.hasAttribute('data-armed'),
     ]).toEqual([true, false]);
-    map.hover({ col: 4, row: 2 });
-    map.hover(null);
+    map.hover({ col: 4, row: 2 }, false);
+    map.hover({ col: -3, row: 2 }, true);
+    map.hover(null, false);
     map.hint('nic nie stawia: poza mapą');
     pointer('pointerdown', 5, 6, 0, true);
     // A press on the canvas takes the focus from the control, as the browser does.
     control.blur();
     pointer('pointerup', 5, 6);
-    expect(hovered).toEqual([{ col: 4, row: 2 }, null]);
+    expect(hovered).toEqual([
+      [{ col: 4, row: 2 }, false],
+      [{ col: -3, row: 2 }, true],
+      [null, false],
+    ]);
     expect(place.picked).toEqual([[{ col: 5, row: 6 }, 0, true]]);
     expect(document.activeElement).toBe(control);
     map.current()?.close();

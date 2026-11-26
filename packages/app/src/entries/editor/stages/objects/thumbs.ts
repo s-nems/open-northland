@@ -4,10 +4,13 @@ import { createStaticPictures, showPicture } from '../../../../hud/dom/static-pi
 
 /** A thumbnail's square in design px. An editor design value. */
 export const THUMB_PX = 44;
+/** A frame this narrow or this low reads as nothing in a thumbnail. An editor design value. */
+const BLANK_FRAME_PX = 3;
 
 /** The kinds' pictures for the catalogue's tiles, each drawn once from the map loader's sprite. */
 export interface ObjectThumbs {
-  /** Show `sprite`'s first frame in `image` under `key`; false when there is nothing to draw. */
+  /** Show `sprite`'s first frame in `image` under `key`; false when there is nothing to draw or the
+   *  frame is too small to read. */
   paint(image: HTMLImageElement, key: string, sprite: MapObjectSprite | null): boolean;
 }
 
@@ -19,6 +22,7 @@ export function createObjectThumbs(): ObjectThumbs {
       const frame = sprite?.frames[0];
       const drawable = sprite === null || frame === undefined ? null : drawableFrame(sprite.source, frame);
       if (frame === undefined || drawable === null) return false;
+      if (frame.width <= BLANK_FRAME_PX || frame.height <= BLANK_FRAME_PX) return false;
       const picture = pictures.picture(key, size, size, (context) => {
         const fit = thumbFit(frame, size, THUMB_BACKING_SCALE);
         context.imageSmoothingEnabled = true;

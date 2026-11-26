@@ -85,7 +85,7 @@ export interface MapScene {
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
   /** What the hex line names the things of a world and the ground by, but its words. */
-  readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words'>;
+  readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words' | 'graphicLabel'>;
   readonly content: ContentSet;
   readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
@@ -382,6 +382,7 @@ export async function buildMapScene(
       hexNaming: (shown) => ({
         world: shown.world.snapshot,
         resourceGoods: shown.world.resourceGoods,
+        resourceGraphics: shown.world.resourceGraphics,
         content: naming,
         uiString,
         script: shown.script,

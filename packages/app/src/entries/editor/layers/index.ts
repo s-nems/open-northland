@@ -10,6 +10,7 @@ import { Container, Graphics } from 'pixi.js';
 import { nodeBounds, type Tile } from '../../../view/picking.js';
 import { type AmountSource, createAmountsLayer } from './amounts.js';
 import {
+  AMOUNTS_FROM_ZOOM,
   GRID_FROM_ZOOM,
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_LAYERS,
@@ -33,7 +34,6 @@ const DRAWN_MARGIN = 0.25;
  *  world. */
 const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
-const OBJECT_PARTS: readonly LayerPart[] = ['amounts'];
 
 /** The flat layer lies under the other layers of the ground. */
 const FLAT_CHILD_INDEX = 0;
@@ -117,9 +117,11 @@ export interface ViewLayers {
   frame(view: Viewport, scale: number): void;
   /** The hex under the cursor, outlined while a hex layer is on; null over no hex. */
   hover(hex: Tile | null): void;
-  /** The ground, the world or the map's objects changed: the layers that draw it are drawn again where
-   *  the view shows them. The ground's layers take their flat colours anew. */
-  changed(what: 'ground' | 'world' | 'objects'): void;
+  /** The ground or the world changed: the layers that draw it are drawn again where the view shows
+   *  them. The ground's layers take their flat colours anew. */
+  changed(what: 'ground' | 'world'): void;
+  /** The map's objects changed inside `box`: what the layers draw of them there is drawn again. */
+  objectsChanged(box: NodeRange): void;
   dispose(): void;
 }
 
@@ -201,8 +203,9 @@ export function createViewLayers({
     if (thick !== thickGrid) drawn.delete('grid');
     thickGrid = thick;
     if (outlined) keep('grid', visible, (range) => drawGrid(grid, range, cells, thick));
-    amountNumbers.container.visible = on.has('amounts');
-    if (on.has('amounts')) keep('amounts', visible, (range) => amountNumbers.draw(range));
+    const amounted = on.has('amounts') && scale >= AMOUNTS_FROM_ZOOM;
+    amountNumbers.container.visible = amounted;
+    if (amounted) keep('amounts', visible, (range) => amountNumbers.draw(range));
     walk.wash.visible = on.has('walk');
     if (on.has('walk')) keep('walk', visible, (range) => walk.drawWash(range));
     const marked = on.has('walk') && scale >= HEX_MARKS_FROM_ZOOM;
@@ -255,9 +258,11 @@ export function createViewLayers({
         flat = createFlatLayer(cells, colours);
         root.addChildAt(flat.container, FLAT_CHILD_INDEX);
       }
-      const parts = what === 'ground' ? GROUND_PARTS : what === 'world' ? WORLD_PARTS : OBJECT_PARTS;
-      for (const part of parts) drawn.delete(part);
+      for (const part of what === 'ground' ? GROUND_PARTS : WORLD_PARTS) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
+    },
+    objectsChanged(box) {
+      if (amountNumbers.container.visible) amountNumbers.redraw(box);
     },
     dispose() {
       flat.dispose();

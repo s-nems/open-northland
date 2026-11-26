@@ -111,7 +111,8 @@ export const shell = {
     },
     amounts: {
       name: '礦藏儲量',
-      tip: '每處礦藏有多少資源，每個魚群有多少條魚',
+      tip: '每處礦藏有多少資源，每個魚群有多少條魚。縮放到{zoom}起顯示數字',
+      later: '縮放到{zoom}起顯示數字（目前{now}）。',
     },
     walk: {
       name: '通行與建造',

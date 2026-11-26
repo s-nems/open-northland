@@ -2,9 +2,12 @@ import type { ContentSet } from '@open-northland/data';
 import type { UiString } from '../../../../content/gui/gfx.js';
 import type { ContentIr } from '../../../../content/ir/rows.js';
 import { mapGroundTable } from '../../../../content/map/loader.js';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { bcp47Tag } from '../../../../i18n/index.js';
 import { buildingLabelsFromContent } from '../../../../view/game-tool-panel.js';
 import { chestRewardLabel } from '../../../../view/unit-controls/action-hint/chest-contents.js';
 import type { DrawnLandscape } from '../../view/landscape.js';
+import { objectCatalogue } from './catalogue.js';
 import type { ObjectsContent } from './stage.js';
 
 /** What the Obiekty stage reads of the content and of the map's drawn landscape. A chest's reward
@@ -14,6 +17,7 @@ export function objectsContent(
   content: ContentSet,
   uiString: UiString,
   landscape: Pick<DrawnLandscape, 'sprite'>,
+  words: EditorMessages['objects'],
 ): ObjectsContent {
   let buildings: ReadonlyMap<number, string> | null = null;
   const naming = {
@@ -25,10 +29,18 @@ export function objectsContent(
     },
     papersBanned: () => false,
   };
+  const catalogue = objectCatalogue({ ir, content, uiString }, words, bcp47Tag());
+  const labels = new Map(catalogue.map((entry) => [entry.kind.name, entry.label]));
+  const names = new Map(
+    content.landscapeGfx.flatMap(({ index, editName }) =>
+      editName === undefined ? [] : [[index, editName]],
+    ),
+  );
   return {
-    catalogue: { ir, content, uiString },
+    catalogue,
     grounds: mapGroundTable(ir),
     sprite: (name, level) => landscape.sprite(name, level),
     chestReward: (kind, contents) => chestRewardLabel(naming, kind, contents),
+    graphicLabel: (index) => labels.get(names.get(index) ?? '') ?? null,
   };
 }

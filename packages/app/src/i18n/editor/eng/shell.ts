@@ -114,7 +114,8 @@ export const shell = {
     },
     amounts: {
       name: 'Deposit amounts',
-      tip: 'How much each deposit holds and how many fish each shoal has',
+      tip: 'How much each deposit holds and how many fish each shoal has. The numbers show from {zoom} zoom',
+      later: 'The numbers show from {zoom} zoom (now {now}).',
     },
     walk: {
       name: 'Walking and building',

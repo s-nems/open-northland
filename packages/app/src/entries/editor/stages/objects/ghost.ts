@@ -3,17 +3,20 @@ import {
   type ElevationField,
   halfCellToScreen,
   type MapObjectSprite,
+  type Viewport,
 } from '@open-northland/render';
 import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
 
 /** Where the ghost stands and what it says: the sprite the map's loader gives the chosen kind (null for a
- *  kind that draws no sprite), its node, the ring of its owner's colour, and why a click there places
- *  nothing (null where it places). */
+ *  kind that draws no sprite), its node, the ring of its owner's colour, the amount a deposit will hold
+ *  with its resource's tint, and why a click there places nothing (null where it places). */
 export interface GhostView {
   readonly sprite: MapObjectSprite | null;
   readonly hx: number;
   readonly hy: number;
   readonly ring: number | null;
+  readonly amount: { readonly value: number; readonly tint: number } | null;
   readonly refusal: string | null;
 }
 
@@ -41,9 +44,11 @@ const LABEL_PAD_Y_PX = 3;
 const LABEL_GAP_PX = 14;
 const LABEL_EDGE_PX = 1;
 const HALF = 0.5;
-/** A kind that draws no sprite shows as a diamond on its node, half a cell wide. */
+/** Every ghost stands on its node's diamond, half a cell wide and half a cell tall, so a small or dull
+ *  kind shows where it lands. */
 const MARKER_HALF = { x: 17, y: 9.5 } as const;
 const MARKER_OUTLINE = 1.5;
+const MARKER_FILL_ALPHA = 0.28;
 
 /**
  * The chosen kind under the pointer, over every sprite: its own picture translucent on the node it would
@@ -53,8 +58,9 @@ const MARKER_OUTLINE = 1.5;
 export interface ObjectGhost {
   readonly container: Container;
   show(view: GhostView | null): void;
-  /** The view's zoom changed. */
-  rescale(scale: number): void;
+  /** The view moved: `view` is the world box the uncovered part of the screen shows, at `scale`. The
+   *  reason under a refused ghost stays inside it. */
+  frame(view: Viewport, scale: number): void;
   dispose(): void;
 }
 
@@ -64,6 +70,11 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   const ring = new Graphics();
   const body = new Sprite();
   const marker = new Graphics();
+  marker
+    .poly([0, -MARKER_HALF.y, MARKER_HALF.x, 0, 0, MARKER_HALF.y, -MARKER_HALF.x, 0])
+    .fill({ color: LIGHT, alpha: MARKER_FILL_ALPHA })
+    .stroke({ color: RING_INK, width: MARKER_OUTLINE });
+  const digit = amountNumber();
   const badge = new Container();
   const cross = new Graphics();
   const back = new Graphics();
@@ -73,11 +84,12 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
   });
   label.anchor.set(HALF, 0);
   badge.addChild(cross, back, label);
-  container.addChild(ring, body, marker, badge);
+  container.addChild(marker, ring, body, digit, badge);
   /** The sprite the body's texture was drawn from, and the refusal the badge says. */
   let drawnFrom: MapObjectSprite | null = null;
   let said: string | null = null;
   let scale = 1;
+  let view: Viewport | null = null;
 
   const drawBody = (sprite: MapObjectSprite | null): void => {
     if (sprite === drawnFrom) return;
@@ -87,13 +99,6 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
     if (old !== Texture.EMPTY) old.destroy(true);
     const frame = sprite?.frames[0];
     body.position.set(frame?.offsetX ?? 0, frame?.offsetY ?? 0);
-    marker.clear();
-    if (body.texture === Texture.EMPTY) {
-      marker
-        .poly([0, -MARKER_HALF.y, MARKER_HALF.x, 0, 0, MARKER_HALF.y, -MARKER_HALF.x, 0])
-        .fill({ color: LIGHT, alpha: GHOST_ALPHA })
-        .stroke({ color: RING_INK, width: MARKER_OUTLINE });
-    }
   };
   const drawBadge = (refusal: string | null): void => {
     badge.visible = refusal !== null;
@@ -123,6 +128,18 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
       .stroke({ color: REFUSE_RED, width: LABEL_EDGE_PX });
   };
 
+  /** The badge and the digit keep their screen size, and the reason stays inside the view. */
+  const fit = (): void => {
+    badge.scale.set(1 / scale);
+    digit.scale.set(1 / scale);
+    digit.position.set(AMOUNT_BESIDE_X_PX / scale, AMOUNT_BESIDE_Y_PX / scale);
+    const reach = (label.width * HALF + LABEL_PAD_X_PX) / scale;
+    const x = container.position.x;
+    badge.x =
+      view === null || !badge.visible
+        ? 0
+        : Math.min(Math.max(0, view.minX + reach - x), view.maxX - reach - x);
+  };
   return {
     container,
     show(view) {
@@ -141,13 +158,19 @@ export function createObjectGhost(elevation: ElevationField): ObjectGhost {
           .stroke({ color: view.ring, width: RING_WIDTH });
       }
       drawBadge(view.refusal);
+      digit.visible = view.amount !== null;
+      if (view.amount !== null) {
+        if (digit.text !== String(view.amount.value)) digit.text = String(view.amount.value);
+        digit.tint = view.amount.tint;
+      }
       const at = halfCellToScreen(view.hx, view.hy);
       container.position.set(at.x, at.y - elevation.liftAtNode(view.hx, view.hy));
-      badge.scale.set(1 / scale);
+      fit();
     },
-    rescale(next) {
-      scale = next;
-      badge.scale.set(1 / scale);
+    frame(next, nextScale) {
+      view = next;
+      scale = nextScale;
+      fit();
     },
     dispose() {
       if (body.texture !== Texture.EMPTY) body.texture.destroy(true);

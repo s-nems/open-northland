@@ -66,15 +66,19 @@
   font-size: 13px;
 }
 .on-hud.editor .editor-objects__recent-kind {
-  display: block;
-  flex-shrink: 1;
-  min-width: 0;
-  text-align: start;
-  padding: 4px 7px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--editor-min-target);
+  min-width: var(--editor-min-target);
+  padding: 2px;
   overflow: hidden;
-  font-size: 12.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11px;
+}
+.on-hud .editor-objects__recent-kind img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 .on-hud .editor-objects .editor-objects__search {
   flex: 0 0 auto;
@@ -91,6 +95,26 @@
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
 }
+.on-hud .editor-objects__picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.on-hud .editor-objects__all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.on-hud .editor-objects__heading {
+  margin: 6px 6px 0;
+  color: var(--muted);
+  font: 700 11.5px var(--font-caps);
+  letter-spacing: 0.08em;
+}
 .on-hud .editor-objects__tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -98,6 +122,7 @@
   padding: 4px;
 }
 .on-hud .editor-objects__tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,6 +145,35 @@
   border-color: var(--bronze-hi);
   background: #e8c47926;
   font-weight: 700;
+}
+/* With the tool put down the chosen kind is only chosen: a dashed edge, no glow. */
+.on-hud .editor-objects__catalogue[data-armed="false"] .editor-objects__tile[aria-selected="true"] {
+  border-style: dashed;
+  background: none;
+}
+/* A rock's size, in the tile's corner. */
+.on-hud .editor-objects__size {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  min-width: 14px;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #0d100dd9;
+  color: #fff6de;
+  font: 700 10.5px / 14px var(--font-body);
+}
+/* A kind that draws nothing shows a star where its picture would be. */
+.on-hud .editor-objects__blank {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--bronze-hi);
+}
+.on-hud .editor-objects__blank .on-glyph {
+  width: 26px;
+  height: 26px;
 }
 .on-hud .editor-objects__tile:focus-visible {
   outline: 2px solid #fff6de;
@@ -157,6 +211,10 @@
   flex: 1;
   min-width: 0;
 }
+.on-hud .editor-objects .editor-objects__chest-search {
+  flex: 1 0 100%;
+  min-height: 32px;
+}
 .on-hud .editor-objects__owners {
   display: flex;
   flex-wrap: wrap;
@@ -181,6 +239,12 @@
   font-weight: 700;
 }
 /* The parts laid out as flex or grid still leave when hidden. */
-.on-hud :is(.editor-objects__field, .editor-objects__tiles)[hidden] {
+.on-hud
+  :is(
+    .editor-objects__field,
+    .editor-objects__tiles,
+    .editor-objects__chest-search,
+    .editor-objects__list
+  )[hidden] {
   display: none;
 }

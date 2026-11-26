@@ -116,7 +116,8 @@ export const shell = {
     },
     amounts: {
       name: 'Quantità dei giacimenti',
-      tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco',
+      tip: 'Quanto contiene ogni giacimento e quanti pesci ha ogni banco. I numeri si vedono da {zoom} di ingrandimento',
+      later: 'I numeri compaiono da {zoom} di ingrandimento (ora {now}).',
     },
     walk: {
       name: 'Passaggio e costruzione',

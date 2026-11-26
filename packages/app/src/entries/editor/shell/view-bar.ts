@@ -2,6 +2,7 @@ import { button, element, setAttribute, setHidden, setTip, write } from '../../.
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage } from '../../../i18n/index.js';
 import {
+  AMOUNTS_FROM_ZOOM,
   GRID_FROM_ZOOM,
   HEIGHT_NUMBERS_FROM_ZOOM,
   HEX_MARKS_FROM_ZOOM,
@@ -95,6 +96,7 @@ export function createViewBar(
   const waits: Readonly<Partial<Record<ViewLayerId, { readonly from: number; readonly later: string }>>> = {
     grid: { from: GRID_FROM_ZOOM, later: words.layers.grid.later },
     heights: { from: HEIGHT_NUMBERS_FROM_ZOOM, later: words.layers.heights.later },
+    amounts: { from: AMOUNTS_FROM_ZOOM, later: words.layers.amounts.later },
     walk: { from: HEX_MARKS_FROM_ZOOM, later: words.layers.walk.later },
     occupied: { from: GRID_FROM_ZOOM, later: words.layers.occupied.later },
     owners: { from: OWNER_NUMBERS_FROM_ZOOM, later: words.layers.owners.later },

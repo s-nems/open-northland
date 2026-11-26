@@ -115,7 +115,8 @@ export const shell = {
     },
     amounts: {
       name: 'Zasoby złóż',
-      tip: 'Ile surowca jest w każdym złożu i ile ryb w każdej ławicy',
+      tip: 'Ile surowca jest w każdym złożu i ile ryb w każdej ławicy. Liczby widać od powiększenia {zoom}',
+      later: 'Liczby pojawią się od powiększenia {zoom} (teraz {now}).',
     },
     walk: {
       name: 'Chodzenie i budowa',

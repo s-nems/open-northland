@@ -1,29 +1,34 @@
 import type { ContentSet } from '@open-northland/data';
 import { OBJECT_CATEGORIES } from '@open-northland/editor/objects';
+import { systems } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../../sim/test/fixtures/content.js';
 import type { UiString } from '../../../../../src/content/gui/gfx.js';
 import type { ContentIr } from '../../../../../src/content/ir/rows.js';
 import {
   type CatalogueEntry,
-  CHEST_CONTENTS_TYPES,
   defaultLevel,
-  highestLevel,
   objectCatalogue,
   searchCatalogue,
 } from '../../../../../src/entries/editor/stages/objects/catalogue.js';
 
 const VOID = 1;
 const TREE = 4;
+const TREE_FALLING = 5;
 const ROCK = 15;
+const GOLD_MINE = 21;
 const BREAD_PILE = 42;
 const WALL = 82;
 const CHEST = 85;
+const SKELETON = 87;
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
 const frames = (count: number) => Array.from({ length: count }, (_, state) => ({ state, bobIds: [state] }));
+/** A body of `cells` cells in a row, at the full state. */
+const body = (cells: number) => [[1, 0, 0, cells]];
 
-/** Two trees, a rock, a chest, a wall, a bread pile, flowers and a decor rock of four sizes, with the
- *  logic rows and the wood and stone pipelines that name them. */
+/** Trees and their falling stage, two rocks of two sizes, a gold mine, a chest, a wall, a bread pile,
+ *  flowers, a player's sign, a skeleton and a decor rock of four sizes, with the logic rows and the
+ *  wood and stone pipelines that name them. */
 function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   const base = testContent();
   const graphic = (
@@ -32,15 +37,16 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     logicType: number,
     states: number,
     maxValency: number,
+    extra: { editGroups?: string[]; walkBlockAreas?: number[][]; stageEndTarget?: number } = {},
   ) => ({
     index,
     editName,
     logicType,
     maxValency,
     frames: frames(states),
-    editGroups: [],
+    editGroups: extra.editGroups ?? [],
     isWorkable: false,
-    walkBlockAreas: [],
+    walkBlockAreas: (extra.walkBlockAreas ?? []) as [number, number, number, number][],
     buildBlockAreas: [],
     workAreas: [],
     attachAreas: [],
@@ -48,6 +54,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     loopAnimation: false,
     dynamicBackground: false,
     userFxMatrix: false,
+    ...(extra.stageEndTarget === undefined ? {} : { stageEndTarget: extra.stageEndTarget }),
   });
   const logic = (typeId: number, id: string, extra: object = {}) => ({
     typeId,
@@ -69,7 +76,9 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   const landscape = [
     logic(VOID, 'void', { maxValency: 100, allowedOnLand: false, allowedOnEverything: true }),
     logic(TREE, 'tree'),
+    logic(TREE_FALLING, 'tree_falling'),
     logic(ROCK, 'rock', { maxValency: 6 }),
+    logic(GOLD_MINE, 'gold_mine', { maxValency: 6 }),
     logic(BREAD_PILE, 'bread'),
     logic(WALL, 'wall', {
       maxValency: 100,
@@ -78,29 +87,36 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
       transitions: [WALL_STRIKE],
     }),
     logic(CHEST, 'chest_wooden', { maxValency: 100 }),
+    logic(SKELETON, 'skeleton_falling', { maxValency: 1 }),
   ];
   const landscapeGfx = [
     graphic(0, 'beech 01', TREE, 3, 3),
     graphic(1, 'beech 02', TREE, 3, 3),
-    graphic(2, 'stones 01 grey', ROCK, 4, 4),
+    graphic(2, 'stones 02 grey', ROCK, 4, 4, { walkBlockAreas: body(6) }),
     graphic(3, 'chest 01', CHEST, 1, 100),
     graphic(4, 'wall 01', WALL, 5, 100),
     graphic(5, 'goods bread', BREAD_PILE, 5, 5),
     graphic(6, 'flowers 01', VOID, 1, 1),
     graphic(7, 'stones 01 Water', VOID, 4, 4),
+    graphic(8, 'stones 01 grey', ROCK, 4, 4, { walkBlockAreas: body(4) }),
+    graphic(9, 'snow beech 01', TREE, 3, 3),
+    graphic(10, 'beech 01 falling', TREE_FALLING, 1, 5, { stageEndTarget: 11 }),
+    graphic(11, 'player01 sign 01', VOID, 1, 1, { editGroups: ['misc_signs'] }),
+    graphic(12, 'gold mine 01', GOLD_MINE, 5, 5),
+    graphic(13, 'skeleton 01', SKELETON, 1, 1),
   ];
   const gatheringPipeline = [
     {
       goodType: wood.typeId,
       goodId: 'wood',
       bioLandscape: true,
-      harvest: { landscapeType: TREE, gfxIndices: [0, 1] },
+      harvest: { landscapeType: TREE, gfxIndices: [0, 1, 9] },
     },
     {
       goodType: stone.typeId,
       goodId: 'stone',
       bioLandscape: false,
-      harvest: { landscapeType: ROCK, gfxIndices: [2] },
+      harvest: { landscapeType: ROCK, gfxIndices: [2, 8] },
     },
   ];
   const goods = [
@@ -117,38 +133,61 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
   };
 }
 
-/** The game's tables name every resource and chest by a word of their own. */
-const strings: UiString = (table, id, fallback) => (table === 'misc' ? `misc ${id}` : fallback);
-const categories = Object.fromEntries(
-  OBJECT_CATEGORIES.map((category) => [category, { label: category, words: `${category} words` }]),
-) as Parameters<typeof objectCatalogue>[1];
+/** The game's tables: the wood and stone resources and the wooden chest by words of their own. */
+const strings: UiString = (table, id, fallback) =>
+  table !== 'misc' ? fallback : id === 112 ? 'Skrzynia drewniana' : `misc ${id}`;
+const WORDS = {
+  categories: {
+    ...(Object.fromEntries(
+      OBJECT_CATEGORIES.map((category) => [category, { label: category, words: `${category} words` }]),
+    ) as Parameters<typeof objectCatalogue>[1]['categories']),
+    other: { label: 'Inne', words: 'inne kwiaty' },
+  },
+  groups: { chests: 'Skrzynie i towary', walls: 'Mury i bramy', decor: 'Ozdoby', rest: 'Pozostałe' },
+  names: {
+    numbered: '{name} {number}',
+    snowy: '{name} w śniegu',
+    remains: '{name}, resztki',
+    families: { beech: 'Buk', 'stones grey': 'Skała szara', flowers: 'Kwiaty', 'gold mine': 'Złoże złota' },
+  },
+};
+
+function entries(): readonly CatalogueEntry[] {
+  return objectCatalogue({ ...content(), uiString: strings }, WORDS, 'pl');
+}
 
 function catalogue(): ReadonlyMap<string, CatalogueEntry> {
-  const entries = objectCatalogue({ ...content(), uiString: strings }, categories);
-  return new Map(entries.map((entry) => [entry.kind.name, entry]));
+  return new Map(entries().map((entry) => [entry.kind.name, entry]));
 }
 
 describe('the objects catalogue', () => {
-  it('labels a kind by the game’s name where no other kind shares it, else by its graphic', () => {
-    const entries = catalogue();
+  it('labels a kind by the game’s name no other kind shares, else by its family’s word, else by its graphic', () => {
+    const named = catalogue();
     expect(
-      ['beech 01', 'stones 01 grey', 'chest 01', 'goods bread', 'flowers 01'].map((name) => {
-        const entry = entries.get(name);
-        return [entry?.label, entry?.gameName];
-      }),
+      [
+        'chest 01',
+        'beech 01',
+        'snow beech 01',
+        'stones 02 grey',
+        'gold mine 01',
+        'flowers 01',
+        'skeleton 01',
+      ].map((name) => named.get(name)?.label),
     ).toEqual([
-      ['beech 01', 'misc 100'],
-      ['misc 103', 'misc 103'],
-      ['misc 112', 'misc 112'],
-      [expect.any(String), expect.any(String)],
-      ['flowers 01', null],
+      'Skrzynia drewniana',
+      'Buk 1',
+      'Buk w śniegu 1',
+      'Skała szara 2',
+      'Złoże złota 1',
+      'Kwiaty 1',
+      'skeleton 01',
     ]);
-    expect(entries.get('goods bread')?.label).not.toBe('goods bread');
+    expect(named.get('goods bread')?.label).not.toBe('goods bread');
   });
 
-  it('gives each kind the level field its object level means', () => {
-    const entries = catalogue();
-    const field = (name: string) => entries.get(name)?.level.kind;
+  it('gives each kind the level field its object level means, a chest the contents the game names', () => {
+    const named = catalogue();
+    const field = (name: string) => named.get(name)?.level.kind;
     expect(
       [
         'beech 01',
@@ -160,20 +199,42 @@ describe('the objects catalogue', () => {
         'stones 01 Water',
       ].map(field),
     ).toEqual(['growth', 'amount', 'chest', 'fixed', 'pile', 'fixed', 'size']);
-    const chest = entries.get('chest 01');
-    const wall = entries.get('wall 01');
+    const chest = named.get('chest 01');
+    const wall = named.get('wall 01');
     if (chest === undefined || wall === undefined) throw new Error('missing kinds');
-    expect([defaultLevel(chest), highestLevel(chest)]).toEqual([1, CHEST_CONTENTS_TYPES]);
-    expect([defaultLevel(wall), highestLevel(wall), wall.kind.ownable]).toEqual([100, 100, true]);
+    const contents = Math.max(...systems.CHEST_CONTENTS.keys());
+    expect([defaultLevel(chest), chest.kind.highest]).toEqual([1, contents]);
+    expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
   });
 
-  it('finds kinds by every word of the query in their label, game name, graphic name or category', () => {
-    const entries = [...catalogue().values()];
-    const names = (query: string) => searchCatalogue(entries, query, 'pl').map((entry) => entry.kind.name);
-    expect(names('BEECH')).toEqual(['beech 01', 'beech 02']);
+  it('puts „Inne” in its parts, hides the rarely placed and orders the rocks by size', () => {
+    const named = catalogue();
+    expect(
+      ['chest 01', 'goods bread', 'wall 01', 'flowers 01', 'skeleton 01', 'beech 01'].map(
+        (name) => named.get(name)?.group,
+      ),
+    ).toEqual(['chests', 'chests', 'walls', 'decor', 'rest', null]);
+    expect([...named.values()].filter((entry) => entry.rarelyPlaced).map((entry) => entry.kind.name)).toEqual(
+      ['beech 01 falling', 'player01 sign 01'],
+    );
+    const rocks = entries().filter((entry) => entry.kind.category === 'rocks');
+    expect(rocks.map((entry) => [entry.kind.name, entry.size])).toEqual([
+      ['stones 01 grey', 'small'],
+      ['stones 02 grey', 'large'],
+    ]);
+  });
+
+  it('finds kinds folded, by word starts and stems, their names before their category', () => {
+    const all = entries();
+    const names = (query: string) => searchCatalogue(all, query, 'pl').map((entry) => entry.kind.name);
+    expect(names('BUK')).toEqual(['beech 01', 'beech 02', 'snow beech 01']);
+    expect(names('zloto')).toEqual(['gold mine 01']);
+    expect(names('mury')).toEqual(['wall 01']);
+    // The chest by its name, the bread pile by the heading of its part of „Inne”.
+    expect(names('skrzynie')).toEqual(['chest 01', 'goods bread']);
     expect(names('beech 02')).toEqual(['beech 02']);
-    expect(names('misc 103')).toEqual(['stones 01 grey']);
-    expect(names('rocks words')).toEqual(['stones 01 grey']);
+    expect(names('kwiaty')[0]).toBe('flowers 01');
+    expect(names('kwiaty').length).toBeGreaterThan(1);
     expect(names('lost')).toEqual([]);
   });
 });

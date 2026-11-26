@@ -118,7 +118,8 @@ export const shell = {
     },
     amounts: {
       name: 'Vorkommensmengen',
-      tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat',
+      tip: 'Wie viel jedes Vorkommen enthält und wie viele Fische jeder Schwarm hat. Die Zahlen erscheinen ab {zoom} Zoom',
+      later: 'Die Zahlen erscheinen ab {zoom} Zoom (jetzt {now}).',
     },
     walk: {
       name: 'Gehen und Bauen',

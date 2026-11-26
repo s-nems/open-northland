@@ -12,10 +12,11 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
+import { clientToScreen } from '../../../view/camera/index.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
 import { menuSearch } from '../../../view/params.js';
-import { clientToTile } from '../../../view/picking.js';
+import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from '../../../view/picking.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
@@ -152,8 +153,9 @@ function mountMapView(
   const shellWorldOf = (shown: ShownWorld): ShellWorld => ({
     snapshot: shown.world.snapshot,
     hexes: shown.world.hexes,
-    hexNames: createHexNames({ ...scene.hexNaming(shown), words }),
+    hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
   });
+  const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
   let shellWorld = shellWorldOf(world.shown());
   const bridge = bindModelToView({
     model,
@@ -186,7 +188,7 @@ function mountMapView(
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
-    objects: objectsContent(ir, scene.content, scene.uiString, scene.landscape),
+    objects,
     playerChoices: playerChoices(scene.content, ruleContent),
     // No check runs on the model yet.
     problems: null,
@@ -195,6 +197,13 @@ function mountMapView(
     nodeAt(x, y) {
       const position = cursorPosition({ x, y });
       return position === null || position === 'offMap' ? null : position;
+    },
+    objectAt(x, y) {
+      if (root.claims(x, y)) return null;
+      const at = worldAt({ x, y });
+      const node = scene.landscape.objectAt(at.x, at.y, elevation.maxLift);
+      const nodeWidth = nodeBounds(terrainGrid).width;
+      return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
     onLeave: () => leave(menuSearch()),
   });
@@ -220,16 +229,27 @@ function mountMapView(
     },
     { signal: lifetime.signal },
   );
+  const mapView = () => ({
+    canvas,
+    resolution: app.renderer.resolution,
+    camera: camera.camera(),
+    elevation,
+    mapSize: terrainGrid,
+  });
   const cursorPosition = (at: ClientPoint | null): CursorPosition => {
     if (at === null || root.claims(at.x, at.y)) return null;
-    const mapView = {
-      canvas,
-      resolution: app.renderer.resolution,
-      camera: camera.camera(),
-      elevation,
-      mapSize: terrainGrid,
-    };
-    return clientToTile(mapView, at.x, at.y) ?? 'offMap';
+    return clientToTile(mapView(), at.x, at.y) ?? 'offMap';
+  };
+  /** The world point under a client point. */
+  const worldAt = (at: ClientPoint): { readonly x: number; readonly y: number } => {
+    const view = mapView();
+    const screen = clientToScreen(view.canvas, view.resolution, at.x, at.y);
+    return screenToWorld(view.camera, screen.x, screen.y);
+  };
+  /** The node a client point past the map's edge would be on. */
+  const beyondAt = (at: ClientPoint): Tile => {
+    const world = worldAt(at);
+    return worldToTile(world.x, world.y, elevation);
   };
   // The position is read again only when the pointer or the camera moved.
   let readAt: ClientPoint | null | undefined;
@@ -247,7 +267,8 @@ function mountMapView(
       if (pointer === readAt && view === readView) return;
       readAt = pointer;
       readView = view;
-      shell.showPosition(cursorPosition(pointer));
+      const position = cursorPosition(pointer);
+      shell.showPosition(position, position === 'offMap' && pointer !== null ? beyondAt(pointer) : null);
     },
   });
 
