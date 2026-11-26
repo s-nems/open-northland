@@ -4,13 +4,14 @@ import {
   Label,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
+  type MetaDocument,
   type Rule,
   type RuleId,
   type ScriptDocument,
   type TextId,
 } from '@open-northland/data/map-format';
 import { type CatalogueText, freeId, type IdRefusal } from '../../model/index.js';
-import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
+import { type MetaScriptEdit, type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 
 /** A place among the rules: a folder and the position in it. */
 export interface RulePlace {
@@ -236,9 +237,11 @@ export function addFolder(
 /**
  * The script without folder `id`, its rules joined to the end of the folder before it, or to the start
  * of the folder after it for the first folder, so no rule moves in the run order and none changes its
- * number. The only folder of a script stays, since a script holds at least one.
+ * number. The only folder of a script stays, since a script holds at least one. A folder the ending
+ * was written into leaves the meta document's ending without a folder, so no later folder of that id
+ * passes for it: its rules stay as the author's own.
  */
-export function removeFolder(script: ScriptDocument, id: FolderId): ScriptEdit {
+export function removeFolder(meta: MetaDocument, script: ScriptDocument, id: FolderId): MetaScriptEdit {
   const at = folderAt(script, id);
   const removed = script.folders[at];
   const into = at > 0 ? at - 1 : at + 1;
@@ -253,7 +256,13 @@ export function removeFolder(script: ScriptDocument, id: FolderId): ScriptEdit {
   const folders = script.folders.flatMap((folder, index) =>
     index === at ? [] : index === into ? [{ ...folder, rules }] : [folder],
   );
-  return ruleEdit(script, { ...script, folders }, ruleStep('removeFolder'));
+  const { folder: written, ...ending } = meta.ending;
+  const next = written === id ? { ...meta, ending } : meta;
+  return {
+    ...ruleEdit(script, { ...script, folders }, ruleStep('removeFolder')),
+    baseMeta: meta,
+    meta: next,
+  };
 }
 
 /** Folder `id` named `label`; an empty or undefined label leaves it unnamed. */

@@ -5,6 +5,7 @@ import {
   type ScriptDocument,
 } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { readEnding, setEnding } from '../../../src/rules/script/ending.js';
 import { addLine } from '../../../src/rules/script/lines.js';
 import {
   addFolder,
@@ -17,6 +18,7 @@ import {
   setRule,
   withRule,
 } from '../../../src/rules/script/rules.js';
+import { openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
 
@@ -123,12 +125,30 @@ describe('rule edits', () => {
 
   it('removes a folder, its rules joined to the folder before it, or after it for the first', () => {
     const script = rulesScript();
+    const meta = openedFixture().map.meta;
     const order = (of: typeof script) =>
       of.folders.map((folder) => [folder.id, folder.rules.map((rule) => rule.id).join(' ')]);
-    expect(order(removeFolder(script, 'f2').script)).toEqual([['f1', 'r1 r2 r3 r4 r5']]);
-    expect(order(removeFolder(script, 'f1').script)).toEqual([['f2', 'r1 r2 r3 r4 r5']]);
-    expect(removeFolder(script, 'f2').step.key).toBe('rules.steps.removeFolder');
-    expect(() => removeFolder(removeFolder(script, 'f2').script, 'f1')).toThrow(RangeError);
+    expect(order(removeFolder(meta, script, 'f2').script)).toEqual([['f1', 'r1 r2 r3 r4 r5']]);
+    expect(order(removeFolder(meta, script, 'f1').script)).toEqual([['f2', 'r1 r2 r3 r4 r5']]);
+    expect(removeFolder(meta, script, 'f2').step.key).toBe('rules.steps.removeFolder');
+    expect(() => removeFolder(meta, removeFolder(meta, script, 'f2').script, 'f1')).toThrow(RangeError);
+  });
+
+  it("lets go of the ending folder it removes, so a later folder of that id stays the author's", () => {
+    const written = setEnding(openedFixture().map.meta, rulesScript(), { choice: 'eliminate' }, 'Koniec');
+    expect(written.meta.ending).toEqual({ choice: 'eliminate', folder: 'f3' });
+    // The ending's rule r6 joins f2 and stays the author's own rule.
+    const removed = removeFolder(written.meta, written.script, 'f3');
+    expect([removed.meta.ending, removed.baseMeta]).toEqual([{ choice: 'eliminate' }, written.meta]);
+    expect(readEnding(removed.meta, removed.script).written).toBe('none');
+    // A new folder takes the free id f3 again; writing the ending again keeps r6 and its new folder.
+    const added = addFolder(removed.script, removed.script.folders.length);
+    expect(added.folder).toBe('f3');
+    const again = setEnding(removed.meta, added.script, { choice: 'eliminate' }, 'Koniec');
+    const rules = again.script.folders.flatMap((folder) => folder.rules.map((rule) => rule.id));
+    expect(rules).toContain('r6');
+    expect(again.meta.ending.folder).not.toBe('f3');
+    expect(again.script.folders.find((folder) => folder.id === 'f3')?.rules).toEqual([]);
   });
 
   it('refuses a new rule or folder once their ids ran out, the script as it was', () => {

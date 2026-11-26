@@ -13,6 +13,7 @@ import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
   addFolder,
   addRule,
+  commitEndingEdit,
   commitScriptAndPageEdit,
   commitScriptAndTextsEdit,
   commitScriptEdit,
@@ -421,7 +422,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const folders = createFolderActions({
     words,
     script,
+    meta: () => model.meta,
     commit,
+    commitMeta: (edit) => commitEndingEdit(model, history, edit),
     toast: deps.toast,
     scale: deps.scale,
     folderName,
