@@ -91,33 +91,8 @@ export function bindFootprintClearing<Sprite>(
     }
   };
 
-  const clearUnder = (building: SnapshotEntity): void => {
-    const type = buildingTypeOf(building);
-    const pos = positionOf(building);
-    if (type === undefined || pos === undefined) return;
-    const def = buildingsByType.get(type);
-    const cells =
-      (def === undefined
-        ? undefined
-        : buildingFootprintFor(def, buildingTribeOf(building), buildingRecordOf(building))
-      )?.blocked ?? [];
-    const { hx, hy } = nodeOfPosition(pos.x, pos.y);
-    for (const cell of cells) clearAt(hx + footprintCellDx(hy, cell), hy + cell.dy);
-  };
-
   const bound = snapshot();
-  for (const entity of bound.entities) {
-    if (isBuilding(entity)) clearUnder(entity);
-    else clearUnderLine(entity, clearAt);
-  }
-  const painted = new Set(mapRoads);
-  for (const carrier of entitiesWith(bound, 'RoadShard')) {
-    for (const node of roadShardOf(carrier)?.nodes ?? []) {
-      if (painted.has(node)) continue;
-      const hx = node % nodeWidth;
-      clearAt(hx, (node - hx) / nodeWidth);
-    }
-  }
+  forEachBareNode(bound, buildingsByType, new Set(mapRoads), nodeWidth, clearAt);
   deferred = true;
 
   return (events) => {
@@ -130,9 +105,53 @@ export function bindFootprintClearing<Sprite>(
       if (event.kind !== 'buildingPlaced' && event.kind !== 'buildingUpgraded') continue;
       snap ??= snapshot();
       const building = entityById(snap, event.entity);
-      if (building !== undefined) clearUnder(building);
+      if (building !== undefined) clearUnder(building, buildingsByType, clearAt);
     }
   };
+}
+
+/**
+ * Call `clearAt` with every node of `snapshot` that is bare ground: under a building's walk-block
+ * footprint, a road site or a wall, and on a road the map did not paint itself (`paintedRoads`,
+ * row-major half-cell ids on a lattice `nodeWidth` wide). A node may be named more than once.
+ */
+export function forEachBareNode(
+  snapshot: WorldSnapshot,
+  buildingsByType: ReadonlyMap<number, FootprintBuildingType>,
+  paintedRoads: { has(node: number): boolean },
+  nodeWidth: number,
+  clearAt: (hx: number, hy: number) => void,
+): void {
+  for (const entity of snapshot.entities) {
+    if (isBuilding(entity)) clearUnder(entity, buildingsByType, clearAt);
+    else clearUnderLine(entity, clearAt);
+  }
+  for (const carrier of entitiesWith(snapshot, 'RoadShard')) {
+    for (const node of roadShardOf(carrier)?.nodes ?? []) {
+      if (paintedRoads.has(node)) continue;
+      const hx = node % nodeWidth;
+      clearAt(hx, (node - hx) / nodeWidth);
+    }
+  }
+}
+
+/** The nodes of a building's walk-block footprint. */
+function clearUnder(
+  building: SnapshotEntity,
+  buildingsByType: ReadonlyMap<number, FootprintBuildingType>,
+  clearAt: (hx: number, hy: number) => void,
+): void {
+  const type = buildingTypeOf(building);
+  const pos = positionOf(building);
+  if (type === undefined || pos === undefined) return;
+  const def = buildingsByType.get(type);
+  const cells =
+    (def === undefined
+      ? undefined
+      : buildingFootprintFor(def, buildingTribeOf(building), buildingRecordOf(building))
+    )?.blocked ?? [];
+  const { hx, hy } = nodeOfPosition(pos.x, pos.y);
+  for (const cell of cells) clearAt(hx + footprintCellDx(hy, cell), hy + cell.dy);
 }
 
 /** The nodes a road site or a wall stands on: a site's own node, a wall's placement body. */
