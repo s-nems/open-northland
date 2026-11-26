@@ -106,3 +106,15 @@ it('starts a rebuilt map neutral and ignores border vertices outside the lattice
   expect(channels.every((channel) => channel === 1 || channel === TINT[0])).toBe(true);
   layer.destroy();
 });
+
+it('compares only the nodes of a box it is given', () => {
+  const layer = new TerrainLayer();
+  layer.set(terrain);
+  // Node (64, 0) changed outside the box: the layer takes the box's word and leaves it.
+  layer.applyVertexColors(colorsWith([0, 0], [64, 0]), { minHx: 0, maxHx: 3, minHy: 0, maxHy: 1 });
+  const [left, right] = meshes(layer);
+  if (left === undefined || right === undefined) throw new Error('expected two chunk meshes');
+  for (const copy of colorsAtNode(left, 0, 0)) expect(copy).toEqual(TINT);
+  for (const copy of colorsAtNode(right, 64, 0)) expect(copy).toEqual([1, 1, 1]);
+  layer.destroy();
+});

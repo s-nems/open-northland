@@ -1,3 +1,4 @@
+import type { NodeBox } from '@open-northland/data';
 import type { Buffer, MeshGeometry } from 'pixi.js';
 
 const RGB = 3;
@@ -183,28 +184,35 @@ export class TerrainVertexColors {
 
   /**
    * Write `colors` (RGB per node id) to every vertex on a node whose multiplier differs from the last
-   * applied one, and upload only the buffers that changed.
+   * applied one, and upload only the buffers that changed. With `within`, only its nodes are compared,
+   * so an edit of a box costs the box: the caller vouches that no node outside it changed.
    */
-  apply(colors: Float32Array): void {
+  apply(colors: Float32Array, within?: NodeBox): void {
     const applied = this.appliedColors();
     const nodes = Math.min(this.nodesX * this.nodesY, Math.floor(colors.length / RGB));
     const box = emptySpan();
-    for (let node = 0; node < nodes; node++) {
-      const at = node * RGB;
-      const r = colors[at] ?? 1;
-      const g = colors[at + 1] ?? 1;
-      const b = colors[at + 2] ?? 1;
-      if (applied[at] === r && applied[at + 1] === g && applied[at + 2] === b) continue;
-      applied[at] = r;
-      applied[at + 1] = g;
-      applied[at + 2] = b;
-      this.changed[node] = 1;
-      const hy = Math.floor(node / this.nodesX);
-      const hx = node - hy * this.nodesX;
-      box.minHx = Math.min(box.minHx, hx);
-      box.maxHx = Math.max(box.maxHx, hx);
-      box.minHy = Math.min(box.minHy, hy);
-      box.maxHy = Math.max(box.maxHy, hy);
+    const firstRow = within === undefined ? 0 : Math.max(0, within.minHy);
+    const lastRow = within === undefined ? this.nodesY - 1 : Math.min(this.nodesY - 1, within.maxHy);
+    const firstColumn = within === undefined ? 0 : Math.max(0, within.minHx);
+    const lastColumn = within === undefined ? this.nodesX - 1 : Math.min(this.nodesX - 1, within.maxHx);
+    for (let hy = firstRow; hy <= lastRow; hy++) {
+      for (let hx = firstColumn; hx <= lastColumn; hx++) {
+        const node = hy * this.nodesX + hx;
+        if (node >= nodes) break;
+        const at = node * RGB;
+        const r = colors[at] ?? 1;
+        const g = colors[at + 1] ?? 1;
+        const b = colors[at + 2] ?? 1;
+        if (applied[at] === r && applied[at + 1] === g && applied[at + 2] === b) continue;
+        applied[at] = r;
+        applied[at + 1] = g;
+        applied[at + 2] = b;
+        this.changed[node] = 1;
+        box.minHx = Math.min(box.minHx, hx);
+        box.maxHx = Math.max(box.maxHx, hx);
+        box.minHy = Math.min(box.minHy, hy);
+        box.maxHy = Math.max(box.maxHy, hy);
+      }
     }
     if (box.minHy > box.maxHy) return;
     const dirty = new Set<ColorMesh>();

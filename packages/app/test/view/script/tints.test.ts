@@ -1,4 +1,4 @@
-import { VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
+import { type NodeBox, VERTEX_PALETTE_ENTRIES } from '@open-northland/data';
 import { type LightGrade, shownGrade } from '@open-northland/render/data';
 import { type LandscapeEditView, TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,12 +170,14 @@ function surface() {
     lights: [] as (LightGrade | null)[],
     snaps: [] as boolean[],
     colors: [] as Float32Array[],
+    boxes: [] as (NodeBox | undefined)[],
     setSceneLight(target: LightGrade | null, snap = false) {
       this.lights.push(target === null ? null : [...target]);
       this.snaps.push(snap);
     },
-    applyTerrainVertexColors(colors: Float32Array) {
+    applyTerrainVertexColors(colors: Float32Array, within?: NodeBox) {
       this.colors.push(colors.slice());
+      this.boxes.push(within);
     },
   };
 }
@@ -357,6 +359,57 @@ describe('mountScriptTints', () => {
     expect(drawn.lights).toEqual([[0.5, 0.5, 0.5]]);
     expect(drawn.snaps).toEqual([true]);
     scriptTints.dispose();
+  });
+
+  describe('a changed box of cells', () => {
+    /** A map of two rows of five cells whose tints the host answers live. */
+    const live = (lane: Uint8Array) => ({
+      missions: undefined,
+      landscapeEdits: () => Promise.resolve({ ...edits(lane), tintColumns: 5 }),
+    });
+    const mounted = async (lane: Uint8Array) => {
+      const drawn = surface();
+      const scriptTints = await mountScriptTints(live(lane), drawn);
+      await landed();
+      return { drawn, scriptTints };
+    };
+
+    it('redraws only the box, as a load of the changed tints draws them', async () => {
+      const lane = tints.slice();
+      const { drawn, scriptTints } = await mounted(lane);
+      lane[8] = WARM;
+      scriptTints.cellsChanged(lane, { minCol: 3, maxCol: 3, minRow: 1, maxRow: 1 });
+      expect(drawn.boxes.at(-1)).toEqual({ minHx: 6, maxHx: 7, minHy: 2, maxHy: 2 });
+      expect(drawn.lights).toHaveLength(1);
+      const loaded = await mounted(lane.slice());
+      expect(drawn.colors.at(-1)).toEqual(loaded.drawn.colors.at(-1));
+      scriptTints.dispose();
+    });
+
+    it('draws the map again when the change moves the whole-map tint', async () => {
+      const lane = tints.slice();
+      const { drawn, scriptTints } = await mounted(lane);
+      lane.fill(NEUTRAL, 0, 2);
+      scriptTints.cellsChanged(lane, { minCol: 0, maxCol: 1, minRow: 0, maxRow: 0 });
+      await landed();
+      // Five dark cells of ten are no whole-map tint: the scene goes back to daylight.
+      expect(drawn.lights).toEqual([[0.5, 0.5, 0.5], null]);
+      expect(drawn.boxes.at(-1)).toBeUndefined();
+      scriptTints.dispose();
+    });
+
+    it('shows the first tint of a map that had none', async () => {
+      const lane = new Uint8Array(10);
+      const { drawn, scriptTints } = await mounted(lane);
+      expect(drawn.colors).toHaveLength(0);
+      lane[0] = TORCH;
+      scriptTints.cellsChanged(lane, { minCol: 0, maxCol: 0, minRow: 0, maxRow: 0 });
+      await landed();
+      expect(rgbAt(drawn.colors.at(-1) ?? new Float32Array(0), 0)).toEqual(
+        rgbAt(splitScriptTints(lane, palette).colors, 0),
+      );
+      scriptTints.dispose();
+    });
   });
 
   it('fetches no palette for a map that neither its author nor its script tints', async () => {

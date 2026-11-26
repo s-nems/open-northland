@@ -1,3 +1,4 @@
+import type { NodeBox } from '@open-northland/data';
 import {
   type ConstructionPlot,
   type FogView,
@@ -448,9 +449,10 @@ export class WorldRenderer {
     return this.fog.roads;
   }
 
-  /** The script's local ground tints: RGB multipliers per half-cell node id, 3 per node. */
-  applyTerrainVertexColors(colors: Float32Array): void {
-    this.terrain.applyVertexColors(colors);
+  /** The script's local ground tints: RGB multipliers per half-cell node id, 3 per node; with
+   *  `within`, only its nodes changed. */
+  applyTerrainVertexColors(colors: Float32Array, within?: NodeBox): void {
+    this.terrain.applyVertexColors(colors, within);
   }
 
   /** The script's whole-map tint, faded toward on game time over everything drawn, or taken at once

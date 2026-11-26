@@ -1,3 +1,4 @@
+import type { NodeBox } from '@open-northland/data';
 import { Container, Mesh } from 'pixi.js';
 import { aabbIntersects, type Viewport } from '../../data/projection/index.js';
 import type { RoadChanges, SceneTerrain } from '../../data/scene/index.js';
@@ -213,9 +214,10 @@ export class TerrainLayer {
     this.cover.setClock(gameSeconds, rainFalling);
   }
 
-  /** RGB multipliers per half-cell node id, 3 per node; only the nodes that changed are rewritten. */
-  applyVertexColors(colors: Float32Array): void {
-    this.vertexColors.apply(colors);
+  /** RGB multipliers per half-cell node id, 3 per node; only the nodes that changed are rewritten, and
+   *  with `within` only its nodes are compared. */
+  applyVertexColors(colors: Float32Array, within?: NodeBox): void {
+    this.vertexColors.apply(colors, within);
   }
 
   /** The opaque backdrop the details-panel portrait inset clears to: the colour {@link setGroundColour}

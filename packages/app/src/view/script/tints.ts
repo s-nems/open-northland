@@ -1,6 +1,7 @@
-import { VERTEX_PALETTE_ENTRIES, type VertexPalette } from '@open-northland/data';
+import { type NodeBox, VERTEX_PALETTE_ENTRIES, type VertexPalette } from '@open-northland/data';
 import type { DayNightMode } from '@open-northland/lockstep';
 import {
+  type CellBox,
   gradeLuma,
   type LightGrade,
   NEUTRAL_GRADE,
@@ -27,6 +28,8 @@ const NEUTRAL_CHANNEL = 128;
 /** A scene channel this dark or darker divides a local tint as one palette step, not as zero. */
 const MIN_SCENE_CHANNEL = 1 / NEUTRAL_CHANNEL;
 const RGB = 3;
+/** A cell's corner node is `(2c + (r & 1), 2r)` on the half-cell lattice. */
+const CORNERS_PER_CELL = 2;
 /** Share of a brightening local tint's excess over 1 the ground keeps under a scene tint. Tuned by eye. */
 const LOCAL_GLOW_SHARE = 0.2;
 
@@ -58,13 +61,41 @@ function darkenedBy(cycle: LightGrade, tint: LightGrade | null): LightGrade | nu
   return scene.every((channel) => channel === 1) ? null : scene;
 }
 
-/** The palette index covering at least {@link WHOLE_MAP_SHARE} of `tints`, or null. */
-function dominantIndex(tints: Uint8Array): number | null {
+/** How many cells of `tints` hold each palette index. */
+function indexCounts(tints: Uint8Array): Uint32Array {
   const counts = new Uint32Array(VERTEX_PALETTE_ENTRIES);
   for (const value of tints) counts[value] = (counts[value] ?? 0) + 1;
-  const needed = tints.length * WHOLE_MAP_SHARE;
+  return counts;
+}
+
+/** The palette index `counts` give at least {@link WHOLE_MAP_SHARE} of `cells`, or null. */
+function dominantOf(counts: Uint32Array, cells: number): number | null {
+  const needed = cells * WHOLE_MAP_SHARE;
   for (let index = 0; index < counts.length; index++) if ((counts[index] ?? 0) >= needed) return index;
   return null;
+}
+
+/** The palette index covering at least {@link WHOLE_MAP_SHARE} of `tints`, or null. */
+function dominantIndex(tints: Uint8Array): number | null {
+  return dominantOf(indexCounts(tints), tints.length);
+}
+
+/** What a split gives every palette index: the scene's grade, and the RGB multipliers a cell of the
+ *  index takes, for the dominant index and the scene index it was made for. */
+interface TintTable {
+  readonly dominant: number | null;
+  readonly chosen: number | null;
+  readonly scene: LightGrade | null;
+  readonly byIndex: Float32Array;
+}
+
+/** Writes the multipliers `table` gives the cell `cell` of `tints` into `colors`. */
+function writeCellColor(tints: Uint8Array, table: TintTable, colors: Float32Array, cell: number): void {
+  const from = (tints[cell] ?? NEUTRAL_INDEX) * RGB;
+  const to = cell * RGB;
+  colors[to] = table.byIndex[from] ?? 1;
+  colors[to + 1] = table.byIndex[from + 1] ?? 1;
+  colors[to + 2] = table.byIndex[from + 2] ?? 1;
 }
 
 /**
@@ -87,7 +118,18 @@ export function splitScriptTints(
   cycle: LightGrade | null = null,
 ): ScriptTintSplit {
   const colors = out?.length === tints.length * RGB ? out : new Float32Array(tints.length * RGB);
-  const dominant = dominantIndex(tints);
+  const table = tintTable(dominantIndex(tints), palette, sceneFor, cycle);
+  for (let cell = 0; cell < tints.length; cell++) writeCellColor(tints, table, colors, cell);
+  return { scene: table.scene, colors };
+}
+
+/** The table {@link splitScriptTints} paints the cells by, for the map's dominant index `dominant`. */
+function tintTable(
+  dominant: number | null,
+  palette: readonly number[],
+  sceneFor: (dominant: number | null) => number | null,
+  cycle: LightGrade | null,
+): TintTable {
   const chosen = sceneFor(dominant);
   const writtenColor = chosen === null ? undefined : palette[chosen];
   const written = chosen !== NEUTRAL_INDEX && writtenColor !== undefined ? channels(writtenColor) : null;
@@ -115,14 +157,7 @@ export function splitScriptTints(
             : want / Math.max(MIN_SCENE_CHANNEL, Math.min(1, divisor[c] ?? 1));
     }
   }
-  for (let cell = 0; cell < tints.length; cell++) {
-    const from = (tints[cell] ?? NEUTRAL_INDEX) * RGB;
-    const to = cell * RGB;
-    colors[to] = byIndex[from] ?? 1;
-    colors[to + 1] = byIndex[from + 1] ?? 1;
-    colors[to + 2] = byIndex[from + 2] ?? 1;
-  }
-  return { scene, colors };
+  return { dominant, chosen, scene, byIndex };
 }
 
 /**
@@ -134,17 +169,21 @@ export function cellColorsToCorners(
   cellColors: Float32Array,
   columns: number,
   out?: Float32Array,
+  within?: CellBox,
 ): Float32Array {
   const rows = columns === 0 ? 0 : cellColors.length / RGB / columns;
-  const nodesX = 2 * columns;
-  const size = nodesX * 2 * rows * RGB;
-  const colors = out?.length === size ? out : new Float32Array(size);
-  colors.fill(1);
-  for (let cy = 0; cy < rows; cy++) {
-    const hy = 2 * cy;
-    for (let cx = 0; cx < columns; cx++) {
+  const nodesX = CORNERS_PER_CELL * columns;
+  const size = nodesX * CORNERS_PER_CELL * rows * RGB;
+  const fits = out?.length === size;
+  const colors = fits ? out : new Float32Array(size);
+  // A box rewrites its own corners of colours made before; their other nodes stay neutral.
+  const box = fits && within !== undefined ? within : null;
+  if (box === null) colors.fill(1);
+  for (let cy = box?.minRow ?? 0; cy <= (box?.maxRow ?? rows - 1); cy++) {
+    const hy = CORNERS_PER_CELL * cy;
+    for (let cx = box?.minCol ?? 0; cx <= (box?.maxCol ?? columns - 1); cx++) {
       const from = (cy * columns + cx) * RGB;
-      const to = (hy * nodesX + 2 * cx + (cy & 1)) * RGB;
+      const to = (hy * nodesX + CORNERS_PER_CELL * cx + (cy & 1)) * RGB;
       for (let c = 0; c < RGB; c++) colors[to + c] = cellColors[from + c] ?? 1;
     }
   }
@@ -154,7 +193,8 @@ export function cellColorsToCorners(
 interface ScriptTintSurface {
   /** `snap` takes the grade at once instead of fading: the state the world was loaded in. */
   setSceneLight(target: LightGrade | null, snap?: boolean): void;
-  applyTerrainVertexColors(colors: Float32Array): void;
+  /** `within`: only its nodes changed since the colours applied before. */
+  applyTerrainVertexColors(colors: Float32Array, within?: NodeBox): void;
 }
 
 /** The map's tints kept on the surface: the author's and the script's, synced on the script's events,
@@ -168,6 +208,9 @@ export interface ScriptTints {
   /** Whether weather shows: the match's rule and the player's setting. Off clears the tints of a
    *  script's weather. */
   readonly setWeatherShown: (shown: boolean) => void;
+  /** The cells of `box` of the map's tints, `tints` as the host now answers them, changed: a change
+   *  that keeps the scene's tint redraws the box alone, any other the map. */
+  readonly cellsChanged: (tints: Uint8Array, box: CellBox) => void;
   readonly dispose: () => void;
 }
 
@@ -323,43 +366,106 @@ export async function mountScriptTints(
     if (paletteLoad === null) {
       const tinted =
         scripted || ownCycle || pinnedIndex !== null || tints.some((index) => index !== NEUTRAL_INDEX);
-      paletteLoad = tinted ? loadVertexPalette() : Promise.resolve(null);
+      // An untinted map asks again once a cell takes a tint.
+      if (!tinted) return Promise.resolve(null);
+      paletteLoad = loadVertexPalette();
     }
     return paletteLoad;
   };
   let cellColors: Float32Array = new Float32Array(0);
   let nodeColors: Float32Array = new Float32Array(0);
+  /** What the colours on the surface were made from, which a change of a few cells redraws by. */
+  let applied: {
+    readonly palette: VertexPalette;
+    readonly table: TintTable;
+    /** The tints the colours show, and how many cells hold each index. */
+    readonly seen: Uint8Array;
+    readonly counts: Uint32Array;
+    readonly columns: number;
+  } | null = null;
   // Each answer is the whole tint state, so only the latest asked is applied, and none once disposed
   // or once the map proved to have no tint to show.
   let asked = 0;
+  let answered = 0;
   let disposed = false;
   let untinted = false;
   // The first answer applied is the state the world was loaded in, not a step to fade into, even
   // when a script's first-tick write made an earlier answer stale.
-  let applied = false;
+  let snapped = false;
+  /** The scene index the map's dominant index gives under the light as it now stands. */
+  const sceneIndexOf = (palette: readonly number[]) => (dominant: number | null) =>
+    pinnedIndex ??
+    (heldAtDaylight(scriptLight(palette), dayNight, cycleShown, weatherOn) ? NEUTRAL_INDEX : dominant);
+  const cycleOf = (palette: readonly number[]): LightGrade | null => {
+    const color =
+      ownCycle && cycleShown && pinnedIndex === null && scriptLight(palette) !== 'cycle'
+        ? palette[step.index]
+        : undefined;
+    return color === undefined ? null : channels(color);
+  };
   const sync = (): void => {
     if (untinted) return;
     const request = ++asked;
     void host.landscapeEdits().then(async (edits) => {
       const palette = await paletteFor(edits.tints);
       untinted = palette === null;
-      if (palette === null || request !== asked || disposed) return;
-      const lit = scriptLight(palette);
-      const held = heldAtDaylight(lit, dayNight, cycleShown, weatherOn);
-      const cycleColor =
-        ownCycle && cycleShown && pinnedIndex === null && lit !== 'cycle' ? palette[step.index] : undefined;
-      const split = splitScriptTints(
-        edits.tints,
+      if (request !== asked || disposed) return;
+      answered = request;
+      if (palette === null) return;
+      const counts = indexCounts(edits.tints);
+      const table = tintTable(
+        dominantOf(counts, edits.tints.length),
         palette,
-        cellColors,
-        (dominant) => pinnedIndex ?? (held ? NEUTRAL_INDEX : dominant),
-        cycleColor === undefined ? null : channels(cycleColor),
+        sceneIndexOf(palette),
+        cycleOf(palette),
       );
-      cellColors = split.colors;
+      if (cellColors.length !== edits.tints.length * RGB)
+        cellColors = new Float32Array(edits.tints.length * RGB);
+      for (let cell = 0; cell < edits.tints.length; cell++)
+        writeCellColor(edits.tints, table, cellColors, cell);
       nodeColors = cellColorsToCorners(cellColors, edits.tintColumns, nodeColors);
-      surface.setSceneLight(split.scene, !applied);
-      applied = true;
+      applied = { palette, table, seen: edits.tints.slice(), counts, columns: edits.tintColumns };
+      surface.setSceneLight(table.scene, !snapped);
+      snapped = true;
       surface.applyTerrainVertexColors(nodeColors);
+    });
+  };
+  /** Redraws the cells of `box` by the table the colours were made with, or the map when the change
+   *  moved the scene's tint; nothing while a whole answer is on its way, which reads them too. */
+  const cellsChanged = (tints: Uint8Array, box: CellBox): void => {
+    if (disposed || asked !== answered) return;
+    const shown = applied;
+    if (shown === null || shown.seen.length !== tints.length) {
+      untinted = false;
+      sync();
+      return;
+    }
+    const { seen, counts, columns, table, palette } = shown;
+    for (let row = box.minRow; row <= box.maxRow; row++) {
+      for (let cell = row * columns + box.minCol; cell <= row * columns + box.maxCol; cell++) {
+        const was = seen[cell] ?? NEUTRAL_INDEX;
+        const now = tints[cell] ?? NEUTRAL_INDEX;
+        if (was === now) continue;
+        counts[was] = (counts[was] ?? 0) - 1;
+        counts[now] = (counts[now] ?? 0) + 1;
+        seen[cell] = now;
+      }
+    }
+    const dominant = dominantOf(counts, tints.length);
+    if (dominant !== table.dominant || sceneIndexOf(palette)(dominant) !== table.chosen) {
+      sync();
+      return;
+    }
+    for (let row = box.minRow; row <= box.maxRow; row++) {
+      for (let cell = row * columns + box.minCol; cell <= row * columns + box.maxCol; cell++)
+        writeCellColor(tints, table, cellColors, cell);
+    }
+    cellColorsToCorners(cellColors, columns, nodeColors, box);
+    surface.applyTerrainVertexColors(nodeColors, {
+      minHx: CORNERS_PER_CELL * box.minCol,
+      maxHx: CORNERS_PER_CELL * box.maxCol + 1,
+      minHy: CORNERS_PER_CELL * box.minRow,
+      maxHy: CORNERS_PER_CELL * box.maxRow,
     });
   };
   sync();
@@ -384,6 +490,7 @@ export async function mountScriptTints(
       weatherOn = next;
       sync();
     },
+    cellsChanged,
     dispose: () => {
       disposed = true;
     },
