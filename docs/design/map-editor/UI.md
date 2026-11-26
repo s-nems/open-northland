@@ -689,32 +689,40 @@ removes the player's units with it. If rules use the player, a dialog lists up t
 rest as a count, says those fields become empty and that Sprawdzenie lists them as blocking play, and offers „Anuluj” and „Usuń gracza”. Attitudes of the player
 are removed with it. One undo step.
 
-**Start detail** (selected player, under the list). A start is the player's headquarters building unit,
-or its first unit when it has no headquarters (FORMAT.md "Places, groups, units"); everything else the
-kit places are ordinary units of the player. A kit always places a headquarters; a scenario start of
-people only is made by removing it from „Budynki” or by placing people in Obiekty.
+**Start detail** (selected player, under the list). For its edits a start is the player's first
+headquarters and the player's units within the start's surroundings (`START_SURROUNDINGS_HEXES`, the
+radius „Okolice startów” draws, in `packages/editor/src/players/`) that no group holds and no line of
+the script names (a family link, a home or workplace, a crew). A kit change, „Przestaw” and „Skopiuj
+start innym graczom” touch only those; everything else of the player stays where it is, and a line
+beside the controls says so („12 jednostek gracza poza startem zostaje na miejscu…”). A player without
+a headquarters has no start to move or give another kit: the detail says so and offers „Postaw start”,
+which places a kit and leaves the player's units where they are. A kit always places a headquarters; a
+scenario player of people only is made by removing it from „Budynki” or by placing people in Obiekty.
+(FORMAT.md "Places, groups, units" keeps the game's own start, the first unit where a player has no
+headquarters, which decides whether the game loads the map.)
 
 - Position line „Pozycja: 60, 68 (hexy)” with „Przestaw na mapie”, or „Jeszcze bez miejsca na mapie.”
-  with „Postaw start”. „Przestaw” moves all of the start's units by the same offset, whether or
-  not a headquarters is among them.
+  with „Postaw start”. „Przestaw” moves the start's units by the headquarters' offset.
 - „Zestaw”: segmented „Skromny”, „Zwykły” (default), „Bogaty”. Choosing one replaces the start's people,
   buildings and stock. A kit is a row of the data table `packages/editor/src/players/kits.ts`: the
-  buildings, people and stock of one shipped skirmish map's start, each unit with its node offset from
-  the headquarters node, translated per tribe by building and job slug. Source basis: „Zwykły” is seat
-  0's start of `magiczny_las`; „Skromny” and „Bogaty” are the seat-0 starts with the fewest and the most
-  units among the shipped multiplayer maps; the table names each source map. The kit is not stored: on
+  headquarters' stock and the people of one shipped skirmish map's start, translated per tribe by
+  building and job slug. Source basis: „Zwykły” is seat 0's start of `magiczny_las`; „Skromny” and
+  „Bogaty” are the seat-0 starts with the fewest and the most units among the shipped multiplayer maps
+  that start at a headquarters with its people round it; the table names each source map. The kit is not stored: on
   reload the editor shows the kit whose units the start matches, else no segment and „Zestaw zmieniony
   ręcznie”. Any manual change shows the same note; the footprint keeps the size of the last chosen kit.
-- Placing a kit puts each unit at its offset; a unit whose node is taken or cannot hold it moves to the
-  nearest free node that can, searching outward ring by ring. Stock is the headquarters' stock
-  („Zapasy”); people added in „Ludzie” stand at the next free nodes around the headquarters.
+- Placing a kit puts its headquarters on the clicked node and its people in rings round it: each on the
+  nearest free node that can hold it, searching outward ring by ring, so the kits of two starts 36 hexes
+  apart never mix. Every unit of the map that stays keeps its ground, those of a closed player included.
+  Stock is the headquarters' stock („Zapasy”); people added in „Ludzie” stand at the next free nodes
+  around the headquarters.
 - „Ludzie”, „Zapasy”: one row per profession or good with the game's name and icon, a stepper
   (minus, number field, plus; people 0 to 99 in steps of 1, stock 0 to 999 in steps of 5; 0 removes
   the row) and a select „Dodaj zawód…” / „Dodaj towar…” that lists what is not there yet.
 - „Budynki”: a list, the first entry „Kwatera główna” („w środku startu”); every entry has a remove
-  button, and removing the headquarters asks first, then leaves a start of people only; „Dodaj
-  budynek…” adds one (the same building may be added twice). Stock without a headquarters goes to the
-  first remaining building, and „Zapasy” is disabled when none remains.
+  button, and removing the headquarters asks first, naming the groups it leaves empty and the lines
+  that name it, then leaves the player without a start; „Dodaj budynek…” adds one (the same building
+  may be added twice).
 - „Papiery” (FORMAT.md `start.papers`, the game's word for them): the papers the player holds from
   the first tick, a list in the order the game hands them out, at most 100 a player. A row is the
   paper under the game's own name with a remove button; „Dodaj papier…” offers the three kinds the
@@ -740,8 +748,10 @@ people only is made by removing it from „Budynki” or by placing people in Ob
   the same tribe, and links to them. A tribe change moves the bans to the new tribe, and a line beside
   the tribe says how many moved and how many rules, naming the old tribe, no longer lift them. Undo
   names „zakaz mapy: gracz 0”, „zdjęcie zakazu mapy: gracz 0”.
-- „Skopiuj start innym graczom”: copies kit, people, buildings, stock, papers and bans to every
-  other player, never the position and never trade offers. One undo step, one toast with the count.
+- „Skopiuj start innym graczom”: copies the start's people, buildings and stock and the player's papers
+  and bans to every other player, round that player's headquarters, never the position and never trade
+  offers; a player without a headquarters takes the papers and bans alone. One undo step, one toast with
+  the count.
 - „Oferty handlowe” (FORMAT.md `trades` of a buildings group; the game's word in the trade window):
   the format knows no agreement between two players. An offer belongs to a building: a merchant who
   comes there gives N of one good and gets M of another, and the game lets every player trade there
@@ -777,10 +787,13 @@ once and disarms. Esc, right click, „Anuluj”, a tab change or a stage change
 
 **Error state.** Where the ground cannot hold the kit the ghost is red with a cross, its label and
 the status line give the reason, and a click places nothing and repeats the reason in a toast.
-Reasons: „woda”, „skała, na której nie da się budować”, „strome zbocze”, „za blisko brzegu mapy”,
-„za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The 36-hex gap is an editor
-design value (`MIN_START_GAP_HEXES` in `kits.ts`). The refusal happens at the cursor, never later in
-Sprawdzenie.
+Reasons, the game's placement rule for the headquarters' footprint: „woda”, „za blisko brzegu mapy”,
+„za blisko: Dąb” (a thing stands on or keeps clear the ground the headquarters needs, in the world or
+only in the documents, as a closed player's units are), the ground the hex line names where that ground
+takes no building („Skała: tu nie da się budować”), else „podłoże, na którym nie da się budować”, and
+„za blisko startu, który ma gracz 0 (niebieski): mniej niż 36 hexów”. The game's placement reads no
+height, so there is no slope reason. The 36-hex gap is an editor design value (`MIN_START_GAP_HEXES` in
+`kits.ts`). The refusal happens at the cursor, never later in Sprawdzenie.
 
 ### Drużyny i stosunki
 
