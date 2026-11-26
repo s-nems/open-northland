@@ -377,12 +377,14 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M6-07 | Tribute and signal forms | small | M6-04 | - | no | done |
 | M6-08 | „Miejsca” and „Grupy” tabs | medium | M6-04, M6-07 | - | no | done |
 | M6-09 | Goal text, „Przesuń czasy” and sound preview in the rules stage | small | M6-04, M7-01 | - | no | done |
+| M6-10 | Rules stage on real maps | medium | M2-09, M4-01 | - | no | todo |
 | M7-D | Texts and files sign-off | small | - | UI.md, mockup files | yes | done |
 | M7-01 | Texts and translations | medium | M7-D, M1-05, M2-03, M2-05 | - | no | done |
 | M7-02 | Briefing pages | medium | M7-01 | - | no | done |
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | done |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
 | M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | done |
+| M7-06 | Texts and files on real maps | medium | M2-09 | - | no | todo |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
@@ -1047,6 +1049,40 @@ match-end setting. Produces the recipe pictures.
   `require` to its `successfullif` code; a `MissionWon` or `MissionFailed` is found in the lowered
   program as before.
 
+#### M6-10 Rules stage on real maps (medium)
+Goal: an author can read and change the rules of a converted map with hundreds of rules and
+places. Each point below was found by working on real maps (a campaign map with 125 rules, maps
+with 526 rules, 347 points and 108 areas); verify each on such maps and add it to the browser
+pass of the editor.
+- „Miejsca”: one scrolling list with a search instead of a three-row box per section; the
+  coordinates are the title of a place without a name; hiding the map gives the list the room.
+- Slot popovers: the list takes the popover's height (29 groups showed in two rows); hovering an
+  entry marks it on the map; groups in numeric order.
+- A rule row's tooltip is its full sentence, as UI.md says.
+- Following a rule to its place and back: opening a rule brings its marks into view or says they
+  are out of sight; the „Używa” link leaves a trail back to the rule; an undone coordinate edit
+  moves the map back.
+- How the game ends: „Zmień w Regułach” from the players stage opens the rules that end the game
+  (a filter for win and loss rules, the ending line). Verify the reading on a map with several
+  win rules that the players stage reads as „Ostatni na mapie”, and fix the one that is wrong.
+- Folders: rename and delete; a new folder takes focus for its name; moving rules says that
+  their numbers changed.
+- Search: phrase match („gracz 3” must not hit every rule with a 3), and the hit is shown.
+- Names instead of raw values: object labels from the objects stage's names for „postaw obiekt
+  ...”; a unit or a name for bare numbers (tint, intensity, a tribute's number, a group's
+  number) where the content has one; an unnamed player reads with its number and colour so equal
+  colours stay apart, in sentences, add-on forms and the status bar; a tribute without a name is
+  titled by what it pays.
+- A rule shown in the mission goals with an empty goal text is marked and says what the player
+  sees. Find what a leading „@” in a goal text does in the game and show or explain it.
+- The „+ zamień” chip names what it switches to and does not change a line on one stray click
+  without saying so.
+- Small: an empty slot's ring must not cover the letter before it; one focus rule after undo for
+  slots and switches; no two equal entries in „Które używają”; the selected row never half
+  hidden under the sticky folder header; a slot's accessible name says what it is, not only its
+  value.
+- Verify: standard gates; the editor pass on the default maps; shots at 1366 and 1920.
+
 ## M7 Texts and files
 
 #### M7-04 A room sends the map's files (medium)
@@ -1088,6 +1124,20 @@ Goal: a joining player receives pictures and voices with the documents, inside t
   `packages/app/test/content/transfer/transfer.test.ts` holds the exact-bound test (decodes at the
   bound, refused one byte past, a lying gzip ISIZE refused) with the bound written out by hand
   (`ENVELOPE_INFLATE_BOUND`); it pads the envelope's JSON with whitespace and moves with the bound.
+
+#### M7-06 Texts and files on real maps (medium)
+Goal: an author can correct a converted map's briefing and find its files. Every briefing page of
+every converted map is a converted page, so this is the common case.
+- A converted briefing page: its title and text are editable in place per language and the page
+  keeps its layout, map views, colours and pictures. „Zastąp stroną edytora” asks first and
+  lists what this page would lose.
+- A converted file is named by where it is used (the page or the rule) until the author names
+  it, never by its hash; a page without a title shows where it is used.
+- One rejected upload says so where the author looks, also when the list is scrolled.
+- After a file is removed focus goes to a sensible place, not to the neighbour's „Usuń”.
+- Verify: standard gates; the editor pass on the default maps with a page edit that keeps the
+  page's views and pictures after undo and redo; a real-content test that an edited converted
+  page lowers to the same book except for the changed text; shots at 1366 and 1920.
 
 ## M8 Check and export
 
