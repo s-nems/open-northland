@@ -8,8 +8,7 @@ import { type BriefingVoice, briefingVoiceKey, isLanguage } from '@open-northlan
 import { type AssetId, type BriefingDocument, editorPageClips } from '@open-northland/data/map-format';
 import { diag } from '../../diag/log.js';
 import type { ContentFetch } from '../url.js';
-import { assetFileSuffix, mapFilePath } from './files.js';
-import { findMapSource, type MapSource } from './sources.js';
+import { assetFileSuffix, type MapFileSource, mapFilePath } from './files.js';
 
 /** A map's briefing recordings: which clips it holds, and each one's encoded bytes, or null when it
  *  holds none. */
@@ -33,17 +32,13 @@ export type NarrationSink = Pick<
 
 const SILENT: BriefingVoiceLoader = { has: () => false, load: async () => null };
 
-/** `mapId`'s briefing recordings, the ones its pages list. A map awaiting a rebuild or download has
- *  none. */
-export async function mapBriefingVoices(
-  mapId: string | null,
+/** A map's briefing recordings, the ones its pages list, read from its `files`; none without files. */
+export function mapBriefingVoices(
   briefing: BriefingDocument | null,
-  find: (mapId: string) => Promise<MapSource | null> = findMapSource,
-): Promise<BriefingVoiceLoader> {
-  if (mapId === null || briefing === null) return SILENT;
-  const source = await find(mapId);
-  if (source === null || source.stale) return SILENT;
-  return recordedVoices(source.entry.id, voiceRecordings(briefing), source.fetch);
+  files: MapFileSource | null,
+): BriefingVoiceLoader {
+  if (briefing === null || files === null) return SILENT;
+  return recordedVoices(files.mapId, voiceRecordings(briefing), files.fetch);
 }
 
 /** The recording each clip a page speaks plays, by `briefingVoiceKey`. A converted map numbers its

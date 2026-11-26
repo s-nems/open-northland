@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { mapBriefingPictures } from '../../../src/content/map-source/briefing-pictures.js';
-import * as mapSources from '../../../src/content/map-source/sources.js';
+import { mapFileSource } from '../../../src/content/map-source/sources.js';
 import { briefingDocument, catalogEntry } from '../../support/catalog-maps.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -20,14 +20,14 @@ it('resolves installed catalogue pictures to owned blob URLs and releases them w
   const fetchFile = vi.fn<typeof fetch>(
     async () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } }),
   );
-  vi.spyOn(mapSources, 'findMapSource').mockResolvedValue({
+  const files = mapFileSource({
     entry: map.index,
     catalog: { entryId: entry.id, fingerprint: map.fingerprint, irVersion: entry.conversion.irVersion },
     stale: false,
     fetch: fetchFile,
   });
   const revoke = vi.spyOn(URL, 'revokeObjectURL');
-  const pictures = await mapBriefingPictures(map.mapId, briefing);
+  const pictures = await mapBriefingPictures(briefing, files);
   const url = pictures.url(picture(ASSET).file);
   expect(url).toMatch(/^blob:/);
   expect(fetchFile).toHaveBeenCalledExactlyOnceWith(`/maps/${map.mapId}.asset-${ASSET}.png`);
@@ -36,11 +36,15 @@ it('resolves installed catalogue pictures to owned blob URLs and releases them w
 });
 
 /** A map the content tree ships: its listing row, served from the page origin. */
-async function shippedSource(): Promise<mapSources.MapSource> {
-  const entry = catalogEntry('cn-shipped');
+function shippedSource() {
+  const entry = catalogEntry('wyspa');
   const index = entry.conversion?.verdict === 'ok' ? entry.conversion.maps[0]?.index : undefined;
   if (index === undefined) throw new Error('fixture');
-  return { entry: index, stale: false, fetch: async () => new Response(null, { status: 404 }) };
+  return mapFileSource({
+    entry: index,
+    stale: false,
+    fetch: async () => new Response(null, { status: 404 }),
+  });
 }
 
 it('shows a shipped map`s page pictures from its served assets and any other picture as the history book`s', async () => {
@@ -48,7 +52,7 @@ it('shows a shipped map`s page pictures from its served assets and any other pic
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
     { id: 'pg1', label: 'Strona 1', layout: [{ kind: 'picture', asset: ASSET }] },
   ]);
-  const pictures = await mapBriefingPictures('wyspa', briefing, shippedSource);
+  const pictures = await mapBriefingPictures(briefing, shippedSource());
   expect(pictures.url(picture(OTHER).file)).toBe(`/maps/wyspa.asset-${OTHER}.png`);
   expect(pictures.url(picture(ASSET).file)).toBe(`/maps/wyspa.asset-${ASSET}.png`);
   expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
@@ -58,7 +62,7 @@ it('shows no page picture for a copy without a store, as a room guest holds, and
   const briefing = briefingDocument('wyspa', [
     { id: 'pg0', label: 'Strona 0', converted: { pol: [picture(OTHER)] } },
   ]);
-  const pictures = await mapBriefingPictures('wyspa', briefing, async () => null);
+  const pictures = await mapBriefingPictures(briefing, null);
   expect(pictures.url(picture(OTHER).file)).toBeNull();
   expect(pictures.url('mythology_01.png')).toBe('/gui/hypertext/mythology_01.png');
 });

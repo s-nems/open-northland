@@ -1,9 +1,9 @@
 import type { NarrationCue, NarrationState } from '@open-northland/audio';
-import type { Language, MapsIndexEntry } from '@open-northland/data';
+import type { Language } from '@open-northland/data';
 import type { AssetId, BriefingDocument } from '@open-northland/data/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { briefingVoicePlayer, mapBriefingVoices } from '../../../src/content/map-source/briefing-voices.js';
-import type { MapSource } from '../../../src/content/map-source/sources.js';
+import { mapFileSource } from '../../../src/content/map-source/sources.js';
 import { diag } from '../../../src/diag/log.js';
 
 const FINGERPRINT = '0'.repeat(64);
@@ -18,19 +18,19 @@ function briefing(voices: Partial<Record<Language, Record<string, AssetId>>>): B
   };
 }
 
-function source(files: typeof fetch, extra: Partial<MapsIndexEntry> = {}, stale = false): MapSource {
-  return {
-    entry: { id: 'island', fingerprint: FINGERPRINT, minimap: false, ...extra },
+function source(files: typeof fetch, stale = false) {
+  return mapFileSource({
+    entry: { id: 'island', fingerprint: FINGERPRINT, minimap: false },
     stale,
     fetch: files,
-  };
+  });
 }
 
 describe('mapBriefingVoices', () => {
   it('reads the recording a page lists for a clip through the map`s own fetch once', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
     const listed = briefing({ pol: { '1': RECORDING }, eng: { '2': RECORDING } });
-    const voices = await mapBriefingVoices('island', listed, async () => source(files));
+    const voices = mapBriefingVoices(listed, source(files));
     expect(voices.has({ lang: 'pol', id: 1 })).toBe(true);
     expect(voices.has({ lang: 'eng', id: 1 })).toBe(false);
     expect(await voices.load({ lang: 'pol', id: 1 })).toEqual(new Uint8Array([7, 8]));
@@ -48,7 +48,7 @@ describe('mapBriefingVoices', () => {
         { id: 'pg1', label: 'Wstęp', layout: [{ kind: 'voice', assets: { eng: OTHER_RECORDING } }] },
       ],
     };
-    const voices = await mapBriefingVoices('island', made, async () => source(files));
+    const voices = mapBriefingVoices(made, source(files));
     expect(voices.has({ lang: 'eng', id: 4 })).toBe(true);
     expect(voices.has({ lang: 'pol', id: 4 })).toBe(false);
     await voices.load({ lang: 'eng', id: 4 });
@@ -57,9 +57,7 @@ describe('mapBriefingVoices', () => {
 
   it('notes a listed recording the map`s files lack', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(null, { status: 404 }));
-    const voices = await mapBriefingVoices('island', briefing({ pol: { '1': RECORDING } }), async () =>
-      source(files),
-    );
+    const voices = mapBriefingVoices(briefing({ pol: { '1': RECORDING } }), source(files));
     const before = diag.entries().length;
     expect(await voices.load({ lang: 'pol', id: 1 })).toBeNull();
     expect(diag.entries().slice(before)).toEqual([
@@ -75,17 +73,11 @@ describe('mapBriefingVoices', () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([1])));
     const voice = { lang: 'pol', id: 1 } as const;
     const pol = briefing({ pol: { '1': RECORDING } });
-    const unlisted = await mapBriefingVoices(
-      'island',
-      briefing({ eng: { '1': OTHER_RECORDING } }),
-      async () => source(files),
-    );
+    const unlisted = mapBriefingVoices(briefing({ eng: { '1': OTHER_RECORDING } }), source(files));
     expect(await unlisted.load(voice)).toBeNull();
-    const stale = await mapBriefingVoices('island', pol, async () => source(files, {}, true));
-    expect(await stale.load(voice)).toBeNull();
-    expect(await (await mapBriefingVoices('island', pol, async () => null)).load(voice)).toBeNull();
-    expect(await (await mapBriefingVoices('island', null, async () => source(files))).load(voice)).toBeNull();
-    expect(await (await mapBriefingVoices(null, pol)).load(voice)).toBeNull();
+    expect(await mapBriefingVoices(pol, source(files, true)).load(voice)).toBeNull();
+    expect(await mapBriefingVoices(pol, null).load(voice)).toBeNull();
+    expect(await mapBriefingVoices(null, source(files)).load(voice)).toBeNull();
     expect(files).not.toHaveBeenCalled();
   });
 });
@@ -233,9 +225,7 @@ describe('briefingVoicePlayer', () => {
 
   it('drives a plain map`s clip: pause, resume, seek, and a replay once the line went idle', async () => {
     const files = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([5])));
-    const voices = await mapBriefingVoices('island', briefing({ eng: { '2': RECORDING } }), async () =>
-      source(files),
-    );
+    const voices = mapBriefingVoices(briefing({ eng: { '2': RECORDING } }), source(files));
     const sink = fakeSink();
     const player = briefingVoicePlayer(voices, sink);
     const voice = { lang: 'eng', id: 2 } as const;

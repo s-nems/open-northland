@@ -34,6 +34,14 @@ export function mapFileContentType(suffix: MapFileSuffix): string {
   return assetOfSuffix(suffix)?.type ?? JSON_TYPE;
 }
 
+/** Where one map's files load from: `fetch` serves its `/maps/<mapId><suffix>` paths, and a served
+ *  map's files are the page's own content, which a picture shows from by its URL. */
+export interface MapFileSource {
+  readonly mapId: string;
+  readonly fetch: ContentFetch;
+  readonly served: boolean;
+}
+
 /** Reads one stored file of a map, or null when the map has none with that suffix. */
 export type StoredMapFileReader = (suffix: MapFileSuffix) => Promise<Uint8Array | null>;
 

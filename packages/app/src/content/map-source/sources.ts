@@ -3,6 +3,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { diag } from '../../diag/log.js';
 import { loadMapList } from '../map/maps-index.js';
 import { type ContentFetch, contentFetch } from '../url.js';
+import type { MapFileSource } from './files.js';
 import { convertedFor, type InstalledMapRecord } from './installed.js';
 import { type InstalledMapStore, installedMapStore } from './store.js';
 
@@ -64,6 +65,14 @@ export function mergeMapSources(
     });
   }
   return sources;
+}
+
+/** Where `source`'s files load from; none for a map awaiting a rebuild or download. A map neither
+ *  installed nor imported is served with the page. */
+export function mapFileSource(source: MapSource | null): MapFileSource | null {
+  if (source === null || source.stale) return null;
+  const served = source.catalog === undefined && source.local === undefined;
+  return { mapId: source.entry.id, fetch: source.fetch, served };
 }
 
 export interface MapSourceDeps {

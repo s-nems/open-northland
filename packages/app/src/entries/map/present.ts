@@ -18,6 +18,7 @@ import { loadMapGroundColours, NO_GROUND_COLOURS } from '../../content/map/minim
 import { loadScriptLandscapeSprites } from '../../content/map/script-landscape-sprites.js';
 import { mapBriefingPictures } from '../../content/map-source/briefing-pictures.js';
 import { mapBriefingVoices } from '../../content/map-source/briefing-voices.js';
+import { findMapSource, mapFileSource } from '../../content/map-source/sources.js';
 import { loadFellingClips } from '../../content/object-gfx/felling-clips.js';
 import { mapFootfallGround } from '../../content/object-gfx/footfall.js';
 import { loadMapObjects, type MapObjectsData } from '../../content/object-gfx/objects.js';
@@ -252,13 +253,14 @@ export async function presentMapWorld(
   const shown = new Promise<true>((resolve) => {
     markShown = () => resolve(true);
   });
-  const pictures = await mapBriefingPictures(mapId, world.briefing);
+  const mapFiles = mapId === null ? null : mapFileSource(await findMapSource(mapId));
+  const pictures = await mapBriefingPictures(world.briefing, mapFiles);
   const pageSources: PageSources = {
     strings: world.strings,
     assets: meta?.assets ?? [],
     clips: world.briefing === null ? new Map() : editorPageClips(world.briefing),
   };
-  const missionVoices = await mapBriefingVoices(mapId, world.briefing);
+  const missionVoices = mapBriefingVoices(world.briefing, mapFiles);
   const campaign =
     runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
   const view = await startGameView({
