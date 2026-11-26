@@ -8,7 +8,7 @@ type Unit = ScriptDocument['units'][number];
 
 /** What copying a start did: the script, the units it put on the map, the units no target's tribe
  *  raises, and the seats without a start, which took the papers and the bans alone. */
-export type CopyChange =
+type CopyChange =
   | {
       readonly script: ScriptDocument;
       readonly placed: readonly Unit[];
