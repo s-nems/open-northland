@@ -39,12 +39,16 @@ export function stampsAlong(from: Vertex, to: Vertex, spacing: number): Vertex[]
 const NODE_ROW_HALVES = (2 * NODE_STEP_Y) / NODE_STEP_X;
 
 /**
- * The nodes of the half-cell lattice a drag passes on its way from node `from` to node `to`, each a
- * neighbour of the one before, `from` left out and `to` the last: the next is always the neighbour
- * nearest the end on screen. A node is a `Vertex` of the node lattice, whose odd rows lie half a node
- * east as the vertices' do.
+ * The nodes of the half-cell lattice of `bounds` a drag passes on its way from node `from` to node
+ * `to`, both on the map, each a neighbour of the one before, `from` left out and `to` the last: the
+ * next is always the neighbour on the map nearest the end on screen. A node is a `Vertex` of the node
+ * lattice, whose odd rows lie half a node east as the vertices' do.
  */
-export function nodesAlong(from: Vertex, to: Vertex): Vertex[] {
+export function nodesAlong(
+  from: Vertex,
+  to: Vertex,
+  bounds: { readonly width: number; readonly height: number },
+): Vertex[] {
   const target = { x: halves(to), y: to.row * NODE_ROW_HALVES };
   const nodes: Vertex[] = [];
   const distanceOf = (node: Vertex): number =>
@@ -58,13 +62,17 @@ export function nodesAlong(from: Vertex, to: Vertex): Vertex[] {
         column: hexEdgeNeighbourX(at.column, at.row, edge),
         row: hexEdgeNeighbourY(at.row, edge),
       };
+      const onMap =
+        next.column >= 0 && next.row >= 0 && next.column < bounds.width && next.row < bounds.height;
+      if (!onMap) continue;
       const distance = distanceOf(next);
       if (distance < nearest) {
         nearest = distance;
         best = next;
       }
     }
-    // Some neighbour always lies nearer on the lattice; the guard keeps the walk finite whatever.
+    // Some neighbour on the map always lies nearer while the end is on it; the guard keeps the walk
+    // finite whatever.
     if (best === at) break;
     nodes.push(best);
     at = best;

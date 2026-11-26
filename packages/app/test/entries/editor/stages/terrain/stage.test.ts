@@ -447,6 +447,31 @@ describe('the Terrain stage', () => {
     expect(model.main.script.start.weather).toHaveLength(2);
   });
 
+  it('keeps a road one node wide on the map up and down its side edges', async () => {
+    const { terrain, key, atNode, seen } = await stage();
+    key('a');
+    const nodesX = 2 * WIDTH;
+    for (const [column, from, to] of [
+      [0, 6, 2],
+      [nodesX - 1, 1, 7],
+    ] as const) {
+      atNode('pointerdown', column, from);
+      atNode('pointermove', column, to);
+      atNode('pointerup', column, to);
+    }
+    const laid: [number, number][] = [];
+    terrain.lanes.roads.forEach((value, node) => {
+      if (value === 1) laid.push([node % nodesX, Math.floor(node / nodesX)]);
+    });
+    // Each edge's road keeps to its own edge, every row of the way laid, and nothing was skipped.
+    const west = laid.filter(([hx]) => hx <= 1);
+    const east = laid.filter(([hx]) => hx >= nodesX - 2);
+    expect(west.length + east.length).toBe(laid.length);
+    expect(new Set(west.map(([, hy]) => hy))).toEqual(new Set([2, 3, 4, 5, 6]));
+    expect(new Set(east.map(([, hy]) => hy))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]));
+    expect(seen.said).toEqual([]);
+  });
+
   it('keeps a road one node wide joined on a slant', async () => {
     const { terrain, key, atNode } = await stage();
     key('a');

@@ -47,8 +47,8 @@ export interface RoadStamp {
 
 /** A road width laid out over the nodes of a map. */
 export interface RoadFootprint {
-  /** The stamp centred on the node `(hx, hy)`, which lies on the map, less the nodes off the map. Its
-   *  array is written again by the next stamp. */
+  /** The stamp centred on the node `(hx, hy)`, less the nodes off the map; a centre off the map is
+   *  refused. Its array is written again by the next stamp. */
   stamp(hx: number, hy: number): RoadStamp;
 }
 
@@ -61,6 +61,9 @@ export function roadFootprint(width: number, mapWidth: number, mapHeight: number
   const nodes = new Uint32Array(reach.length + 1);
   return {
     stamp(hx, hy) {
+      // An index off the map would wrap to the opposite edge.
+      if (hx < 0 || hy < 0 || hx >= nodeWidth || hy >= nodeHeight)
+        throw new RangeError(`road footprint: node (${hx}, ${hy}) lies off the map`);
       nodes[0] = hy * nodeWidth + hx;
       let count = 1;
       const box = { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy };

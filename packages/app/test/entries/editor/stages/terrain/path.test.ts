@@ -61,11 +61,33 @@ describe("a stroke's path", () => {
     for (let dx = -4; dx <= 4; dx++) {
       for (let dy = -4; dy <= 4; dy++) {
         const to = { column: 10 + dx, row: 10 + dy };
-        const way = nodesAlong(from, to);
+        const way = nodesAlong(from, to, { width: 24, height: 24 });
         expect(way.at(-1) ?? from).toEqual(to);
         [from, ...way].slice(1).forEach((node, at) => {
           expect(neighbours([from, ...way][at] ?? from, node)).toBe(true);
         });
+      }
+    }
+  });
+
+  it('keeps to the map up and down both side edges', () => {
+    // A map of 12 x 12 cells has 24 x 24 nodes.
+    const bounds = { width: 24, height: 24 };
+    for (const column of [0, bounds.width - 1]) {
+      for (const [from, to] of [
+        [6, 2],
+        [1, 7],
+        [2, 6],
+        [7, 1],
+      ] as const) {
+        const start = { column, row: from };
+        const way = nodesAlong(start, { column, row: to }, bounds);
+        expect(way.at(-1)).toEqual({ column, row: to });
+        for (const [at, node] of way.entries()) {
+          expect(node.column >= 0 && node.column < bounds.width).toBe(true);
+          expect(Math.abs(node.column - column)).toBeLessThanOrEqual(1);
+          expect(neighbours(way[at - 1] ?? start, node)).toBe(true);
+        }
       }
     }
   });

@@ -49,6 +49,8 @@ describe('road footprint', () => {
   it('leaves out the nodes off the map, and refuses a width it lacks', () => {
     expect(roadFootprint(3, WIDTH, WIDTH).stamp(0, 0).nodes.length).toBe(3);
     expect(() => roadFootprint(4, WIDTH, WIDTH)).toThrow(RangeError);
+    expect(() => roadFootprint(1, WIDTH, WIDTH).stamp(-1, 5)).toThrow(RangeError);
+    expect(() => roadFootprint(1, WIDTH, WIDTH).stamp(2 * WIDTH, 5)).toThrow(RangeError);
   });
 });
 

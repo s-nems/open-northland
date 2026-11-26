@@ -20,7 +20,7 @@ import { createSwitch } from '../../../../hud/dom/parts/switch.js';
 import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
-import type { Tile } from '../../../../view/picking.js';
+import { nodeBounds, type Tile } from '../../../../view/picking.js';
 import { joinedRange, type NodeRange } from '../../layers/range.js';
 import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
@@ -479,12 +479,13 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     if (tool === 'road') {
       const stroke = beginRoadStroke(model, history, rules, options.road, strokeName(options, 'road', words));
       const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
+      const bounds = nodeBounds(terrain);
       road = stroke;
       return {
         stroke,
         stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
         // Node by node, so a road one node wide stays joined on a slant.
-        along: nodesAlong,
+        along: (from, to) => nodesAlong(from, to, bounds),
         reachesPointer: true,
         repeatMs: null,
       };
