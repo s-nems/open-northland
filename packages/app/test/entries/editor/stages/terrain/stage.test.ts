@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { createHistory } from '@open-northland/editor/history';
-import type { Brush } from '@open-northland/editor/terrain';
 import { groundRules } from '@open-northland/editor/terrain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -13,7 +12,10 @@ import {
 import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
 import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
 import type { ToolMouse } from '../../../../../src/entries/editor/shell/mouse-line.js';
-import type { Vertex } from '../../../../../src/entries/editor/stages/terrain/path.js';
+import type {
+  OutlineCentre,
+  OutlineShape,
+} from '../../../../../src/entries/editor/stages/terrain/outline.js';
 import { createTerrainStage } from '../../../../../src/entries/editor/stages/terrain/stage.js';
 import { editorText, loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
 import { focusArrivesBy } from '../../../../support/keyboard-focus.js';
@@ -23,6 +25,13 @@ const WIDTH = 12;
 const MEADOW = RULES.rankOf('meadow green');
 const MOUNTAIN = RULES.rankOf('mountain all');
 const WATER = RULES.rankOf('water shallow');
+const DARK = 5;
+const DARK_AGAIN = 7;
+const TORCH = 9;
+/** A colour table of neutral grey but for a dark colour at 5 and 7 and a warm one at 9. */
+const TINT_TABLE = Array.from({ length: 256 }, (_, entry) =>
+  entry === DARK || entry === DARK_AGAIN ? 0x404040 : entry === TORCH ? 0xc08040 : 0x808080,
+);
 
 /**
  * The stage open over a 12 x 12 meadow at height 20, with a pond in the cell (9, 9) and, at (10, 2),
@@ -41,7 +50,7 @@ async function stage() {
   canvas.setPointerCapture = () => {};
   const seen: {
     mouse: ToolMouse | null;
-    outline: { at: Vertex | null; brush: Brush } | null;
+    outline: { at: OutlineCentre | null; shape: OutlineShape } | null;
     pick: MapPick | null;
     revealed: NodeRange[];
     said: string[];
@@ -52,6 +61,7 @@ async function stage() {
     history,
     rules: RULES,
     swatches: Promise.resolve(new Map()),
+    tintTable: Promise.resolve(TINT_TABLE),
     busy: () => false,
     say(text) {
       seen.said.push(text);
@@ -62,9 +72,11 @@ async function stage() {
       nodeAt: (x, y) => ({ col: x, row: y }),
       spaceGrabs: () => false,
       armed: () => seen.pick !== null,
-      outline: (at, brush) => {
-        seen.outline = { at, brush };
+      zoom: () => 1,
+      outline: (at, shape) => {
+        seen.outline = { at, shape };
       },
+      weather: () => {},
       setMouse: (mouse) => {
         seen.mouse = mouse;
       },
@@ -88,6 +100,11 @@ async function stage() {
         ...init,
       }),
     );
+  /** A pointer event at the node `(hx, hy)`, which „Droga” and „Obszar pogody” take. */
+  const atNode = (type: string, hx: number, hy: number, init: MouseEventInit = {}) =>
+    canvas.dispatchEvent(
+      new MouseEvent(type, { clientX: hx, clientY: hy, bubbles: true, buttons: 1, ...init }),
+    );
   const click = (column: number, row: number, init: MouseEventInit = {}): void => {
     pointer('pointerdown', column, row, init);
     pointer('pointerup', column, row, init);
@@ -98,7 +115,10 @@ async function stage() {
     view.element.querySelector<HTMLElement>('.editor-tool[aria-pressed="true"]')?.dataset.tool;
   const stepName = (): string | null =>
     history.nextUndo === null ? null : editorText(words, history.nextUndo.name, 'pl');
-  return { view, terrain, history, seen, pointer, click, key, chosenTool, stepName };
+  // The colour table's swatches are made once it has loaded.
+  await Promise.resolve();
+  await Promise.resolve();
+  return { view, model, terrain, history, seen, pointer, atNode, click, key, chosenTool, stepName };
 }
 
 afterEach(() => {
@@ -147,13 +167,14 @@ describe('the Terrain stage', () => {
   it('steps the brush with [ and ] inside its range and outlines it under the pointer', async () => {
     const { view, key, seen } = await stage();
     view.hover({ col: 8, row: 6 });
-    expect(seen.outline).toEqual({ at: { column: 4, row: 3 }, brush: { size: 3, shape: 'circle' } });
+    // A size 3 brush on the vertex of the cell (4, 3), half a cell past its outermost vertices.
+    expect(seen.outline).toEqual({ at: { hx: 9, hy: 6 }, shape: { reach: 1.5, shape: 'circle' } });
     key(']');
-    expect(seen.outline?.brush.size).toBe(5);
+    expect(seen.outline?.shape.reach).toBe(2.5);
     key('[');
     key('[');
     key('[');
-    expect(seen.outline?.brush.size).toBe(1);
+    expect(seen.outline?.shape.reach).toBe(0.5);
     view.shown(false);
     expect(seen.outline?.at).toBeNull();
     expect(seen.mouse).toBeNull();
@@ -243,7 +264,9 @@ describe('the Terrain stage', () => {
     click(5, 5);
     key('t');
     click(5, 5, { altKey: true });
-    expect(view.element.querySelector('.editor-terrain__section output')?.textContent).toBe('25');
+    expect(view.element.querySelector('.editor-terrain__section:not([hidden]) output')?.textContent).toBe(
+      '25',
+    );
     key('t');
     view.element.querySelector<HTMLElement>('.editor-terrain__pick')?.click();
     const pick = seen.pick;
@@ -252,14 +275,18 @@ describe('the Terrain stage', () => {
     click(7, 7);
     expect(terrain.lanes.elevation[7 * WIDTH + 7]).toBe(20);
     seen.pick?.picked({ col: 4, row: 4 }, 0, { alt: false, clientX: 0, clientY: 0 });
-    expect(view.element.querySelector('.editor-terrain__section output')?.textContent).toBe('50');
+    expect(view.element.querySelector('.editor-terrain__section:not([hidden]) output')?.textContent).toBe(
+      '50',
+    );
   });
 
   it('hands the keyboard to the tool when its letter hides the focused option', async () => {
     const { view, key } = await stage();
     key('r');
     focusArrivesBy('keyboard');
-    const strength = view.element.querySelector<HTMLInputElement>('.editor-slider input');
+    const strength = view.element.querySelector<HTMLInputElement>(
+      ':scope > .editor-slider:not([hidden]) input',
+    );
     strength?.focus();
     key('b');
     const focused = document.activeElement;
@@ -278,13 +305,13 @@ describe('the Terrain stage', () => {
     view.hover({ col: 8, row: 6 });
     focusArrivesBy('keyboard');
     const strip = [
-      ...view.element.querySelectorAll<HTMLElement>('.editor-terrain__section .on-segmented'),
+      ...view.element.querySelectorAll<HTMLElement>('.editor-terrain__section:not([hidden]) .on-segmented'),
     ].at(-1);
     const [circle, square] = strip === undefined ? [] : [...strip.querySelectorAll('button')];
     expect([circle?.tabIndex, square?.tabIndex]).toEqual([0, -1]);
     circle?.focus();
     circle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    expect(seen.outline?.brush.shape).toBe('square');
+    expect(seen.outline?.shape.shape).toBe('square');
     expect(document.activeElement).toBe(square);
     const level = view.element.querySelector<HTMLElement>('[data-tool="level"]');
     level?.focus();
@@ -305,5 +332,86 @@ describe('the Terrain stage', () => {
     history.undo();
     view.travelled();
     expect(seen.revealed).toEqual([{ x0: 6, x1: 11, y0: 6, y1: 10 }]);
+  });
+
+  it('paints „Barwa” with a swatch of the table and takes it off with „Bez barwy”', async () => {
+    const { view, terrain, key, click, chosenTool, stepName } = await stage();
+    key('c');
+    expect(chosenTool()).toBe('tint');
+    // One swatch a colour: 7 repeats 5, and the neutral entries have none.
+    const swatches = [...view.element.querySelectorAll<HTMLElement>('.editor-tints__grid .editor-swatch')];
+    expect(swatches.map((swatch) => swatch.dataset.tint)).toEqual([String(DARK), String(TORCH)]);
+    swatches[1]?.click();
+    click(4, 4);
+    expect(terrain.lanes.tints[4 * WIDTH + 4]).toBe(TORCH);
+    expect(stepName()).toBe('malowanie barwy (9)');
+    view.element.querySelector<HTMLElement>('.editor-tints__none')?.click();
+    click(4, 4);
+    expect(terrain.lanes.tints[4 * WIDTH + 4]).toBe(0);
+    expect(stepName()).toBe('zdjęcie barwy');
+  });
+
+  it("takes with Alt the swatch of a cell's colour, and says when the cell has none", async () => {
+    const { view, model, key, click, seen } = await stage();
+    const edit = model.editTerrain(null);
+    edit.set('tints', 3 * WIDTH + 3, DARK_AGAIN);
+    edit.finish({ name: { key: 'test', params: {} }, stage: 'terrain' });
+    key('c');
+    click(3, 3, { altKey: true });
+    const chosen = view.element.querySelector<HTMLElement>('.editor-tints__grid [aria-pressed="true"]');
+    expect(chosen?.dataset.tint).toBe(String(DARK));
+    click(6, 6, { altKey: true });
+    expect(seen.said).toEqual(['To pole nie ma barwy, więc wybrano „Bez barwy”.']);
+  });
+
+  it('lays „Droga” on the nodes it passes, skips the water and says so, and widens with ]', async () => {
+    const { terrain, key, atNode, stepName, seen, chosenTool } = await stage();
+    key('a');
+    expect(chosenTool()).toBe('road');
+    expect(seen.mouse?.left).toBe('kładzie drogę');
+    const nodes = 2 * WIDTH;
+    atNode('pointerdown', 4, 6);
+    atNode('pointermove', 8, 6);
+    atNode('pointerup', 8, 6);
+    expect([4, 5, 6, 7, 8].map((hx) => terrain.lanes.roads[6 * nodes + hx])).toEqual([1, 1, 1, 1, 1]);
+    expect(stepName()).toBe('położenie drogi');
+    expect(seen.said).toEqual([]);
+    // The pond's vertex, of the cell (9, 9) on an odd row, touches water alone.
+    atNode('pointerdown', 19, 18);
+    atNode('pointerup', 19, 18);
+    expect(terrain.lanes.roads[18 * nodes + 19]).toBe(0);
+    expect(seen.said).toEqual(['Droga leży tylko na lądzie: na wodzie jej nie położono.']);
+    key(']');
+    expect(seen.outline?.shape.reach).toBe(0.5);
+  });
+
+  it('draws a weather area with a drag, changes the selected one and removes it, each a step', async () => {
+    const { view, model, history, key, atNode, stepName, terrain } = await stage();
+    key('p');
+    const before = Array.from(terrain.lanes.elevation);
+    atNode('pointerdown', 2, 2);
+    atNode('pointermove', 10, 8);
+    atNode('pointerup', 10, 8);
+    expect(model.main.script.start.weather).toEqual([
+      { weather: 'rain', min: { hx: 2, hy: 2 }, max: { hx: 10, hy: 8 }, density: 5000 },
+    ]);
+    expect(stepName()).toBe('obszar pogody (Deszcz)');
+    expect(Array.from(terrain.lanes.elevation)).toEqual(before);
+    const snow = [...view.element.querySelectorAll<HTMLElement>('.editor-weather .on-segmented button')].find(
+      (option) => option.textContent === 'Śnieg',
+    );
+    snow?.click();
+    expect(model.main.script.start.weather[0]?.weather).toBe('snow');
+    expect(stepName()).toBe('zmiana obszaru pogody');
+    // The east edge of the selected area drags.
+    atNode('pointerdown', 10, 5);
+    atNode('pointermove', 14, 5);
+    atNode('pointerup', 14, 5);
+    expect(model.main.script.start.weather[0]?.max).toEqual({ hx: 14, hy: 8 });
+    view.element.querySelector<HTMLElement>('.editor-weather [data-remove]')?.click();
+    expect(model.main.script.start.weather).toEqual([]);
+    expect(stepName()).toBe('usunięcie obszaru pogody');
+    history.undo();
+    expect(model.main.script.start.weather).toHaveLength(1);
   });
 });

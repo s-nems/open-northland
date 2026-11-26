@@ -253,3 +253,61 @@
 .on-hud .editor-palette__water[hidden] {
   display: none;
 }
+
+/* ---------- „Barwa” ---------- */
+/* The swatches scroll under „Ostatnie” and „Bez barwy”, so the brush stays in sight. */
+.on-hud .editor-tints__grid {
+  flex: 1;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-content: start;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--wood-lo);
+  background: #0003;
+  overflow-y: auto;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-swatch--tint {
+  padding: 2px;
+}
+.on-hud .editor-swatch--tint .editor-swatch__chip {
+  height: 24px;
+}
+.on-hud .editor-tints__none {
+  align-self: start;
+}
+
+/* ---------- „Obszar pogody” ---------- */
+.on-hud .editor-weather__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-weather__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-weather__area {
+  min-height: var(--editor-min-target);
+  padding: 4px 8px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: #0003;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.on-hud .editor-weather__area:hover {
+  border-color: var(--bronze-lo);
+}
+.on-hud .editor-weather__area[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #efd28f26;
+  color: var(--text-hi);
+  font-weight: 700;
+}

@@ -12,12 +12,13 @@ export interface Slider {
 }
 
 /** A named value on a slider with its number beside it; `onInput` takes each value the author drags
- *  or steps to. */
+ *  or steps to, and `onCommit` the value the author lets go of or steps to. */
 export function createSlider(
   label: string,
   tip: string,
   range: SliderRange,
   onInput: (value: number) => void,
+  onCommit?: (value: number) => void,
 ): Slider {
   const root = element('label', 'editor-slider');
   const caption = element('span', '');
@@ -31,6 +32,7 @@ export function createSlider(
   setTip(root, tip);
   root.append(caption, input, output);
   input.addEventListener('input', () => onInput(Number(input.value)));
+  if (onCommit !== undefined) input.addEventListener('change', () => onCommit(Number(input.value)));
   return {
     element: root,
     show(value) {

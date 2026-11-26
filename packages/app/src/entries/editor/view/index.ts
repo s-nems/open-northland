@@ -6,6 +6,7 @@ import { loadIr } from '../../../content/ir/load.js';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
+import { loadVertexPalette } from '../../../content/vertex-palette.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
 import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
@@ -183,6 +184,7 @@ function mountMapView(
     cellColours: colours?.cells ?? null,
     groundRules: scene.groundRules,
     groundSwatches: scene.groundSwatches,
+    tintTable: loadVertexPalette(),
     camera,
     history,
     model,

@@ -79,7 +79,10 @@ export function roadFootprint(width: number, mapWidth: number, mapHeight: number
   };
 }
 
-export type RoadStroke = Stroke<RoadStamp>;
+export interface RoadStroke extends Stroke<RoadStamp> {
+  /** How many covered nodes laying left without the road for not being land. */
+  readonly skipped: number;
+}
 
 /**
  * Begins a stroke of „Droga” on the main map of `model`, as the step `name` of `history`: one terrain
@@ -98,7 +101,8 @@ export function beginRoadStroke(
   const { lanes } = terrain;
   const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
   const to = mode === 'lay' ? IN_SET : OUT_OF_SET;
-  return beginStroke(model, history, name, (open) => {
+  let skipped = 0;
+  const stroke = beginStroke<RoadStamp>(model, history, name, (open) => {
     // A road stroke covers no vertex, so the hand-picked cells are not its to free.
     const upkeep = terrainUpkeep(terrain, open, rules, { protectHandPicked: true });
     const changed: number[] = [];
@@ -110,7 +114,10 @@ export function beginRoadStroke(
         for (const node of nodes) {
           if (lanes.roads[node] === to) continue;
           const hx = node % nodeWidth;
-          if (kinds !== null && kinds.kindAt(hx, (node - hx) / nodeWidth) !== GROUND_LAND) continue;
+          if (kinds !== null && kinds.kindAt(hx, (node - hx) / nodeWidth) !== GROUND_LAND) {
+            skipped++;
+            continue;
+          }
           open.set('roads', node, to);
           changed.push(node);
         }
@@ -118,4 +125,10 @@ export function beginRoadStroke(
       },
     };
   });
+  return {
+    ...stroke,
+    get skipped() {
+      return skipped;
+    },
+  };
 }

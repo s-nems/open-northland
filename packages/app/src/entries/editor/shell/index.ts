@@ -31,6 +31,7 @@ import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
+import { createWeatherOutline } from '../stages/terrain/weather-outline.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
@@ -86,6 +87,8 @@ export interface EditorShellDeps {
   /** The rules the ground tools bake by, and the colour of each ground they paint. */
   readonly groundRules: GroundRules;
   readonly groundSwatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** The game's vertex colour table „Barwa” paints from, null when the content has none. */
+  readonly tintTable: Promise<readonly number[] | null>;
   readonly camera: CameraController;
   readonly history: History;
   /** The map's documents open for editing, which every stage edits and the view draws. */
@@ -203,12 +206,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The brush's outline, over every sprite.
   const brushOutline = createBrushOutline(cells);
   deps.renderer.addViewMarks(brushOutline.container);
+  const weatherOutline = createWeatherOutline(cells);
+  deps.renderer.addViewMarks(weatherOutline.container);
   const terrain = createTerrainStage({
     words,
     model: deps.model,
     history,
     rules: deps.groundRules,
     swatches: deps.groundSwatches,
+    tintTable: deps.tintTable,
     busy: () => keys.openPopover() !== undefined,
     say: (text) => toasts.show(text),
     map: {
@@ -216,7 +222,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       nodeAt: deps.nodeAt,
       spaceGrabs: () => camera.spaceGrabs(),
       armed: () => armed.current() !== null,
-      outline: (at, brush) => brushOutline.show(at, brush),
+      zoom: () => camera.camera().scale ?? 1,
+      outline: (at, shape) => brushOutline.show(at, shape),
+      weather: (view) => weatherOutline.show(view),
       setMouse(mouse) {
         toolMouse = mouse;
         showMouse();
@@ -663,6 +671,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     groundDrawn() {
       layers.changed('ground');
       brushOutline.groundDrawn();
+      weatherOutline.groundDrawn();
     },
     groundSettled() {
       layers.changed('ground');
@@ -689,6 +698,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         status.setZoom(scale);
         viewBar.setZoom(scale);
         brushOutline.setScale(scale);
+        weatherOutline.setScale(scale);
       }
       if (history.nextUndo !== shownUndo || history.nextRedo !== shownRedo) {
         shownUndo = history.nextUndo;
@@ -706,6 +716,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       check.dispose();
       terrain.dispose();
       brushOutline.dispose();
+      weatherOutline.dispose();
       rules.dispose();
       texts.dispose();
       objects.dispose();

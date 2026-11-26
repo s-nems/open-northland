@@ -1,15 +1,18 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import type { History } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
 import {
   BRUSH_SIZE,
-  type Brush,
   beginBrushStroke,
+  beginRoadStroke,
   brushFootprint,
   type GroundRules,
   HEIGHT_RANGE,
+  NO_TINT,
+  ROAD_WIDTH,
+  roadFootprint,
   STRENGTHS,
 } from '@open-northland/editor/terrain';
-import type { CellBox } from '@open-northland/render';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
 import { createSwitch } from '../../../../hud/dom/parts/switch.js';
@@ -22,9 +25,8 @@ import { focusBack, type MapPick } from '../../shell/armed.js';
 import { letterOf } from '../../shell/keys.js';
 import type { ToolHint, ToolMouse } from '../../shell/mouse-line.js';
 import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
-import { joinedBox } from '../../view/ground-colours.js';
 import type { GroundSwatch } from '../../view/ground-swatches.js';
-import { createBrushInput } from './brush-input.js';
+import { createBrushInput, type OpenStroke } from './brush-input.js';
 import { createNumberField } from './number-field.js';
 import {
   brushOf,
@@ -36,19 +38,25 @@ import {
   strokeName,
   type TerrainOptions,
 } from './options.js';
+import { brushOutlineShape, type OutlineCentre, type OutlineShape, roadOutlineShape } from './outline.js';
 import { createGroundPalette, groupedGrounds, withRecent } from './palette.js';
 import { stampSpacing, type Vertex, vertexOfNode } from './path.js';
 import { createSlider } from './slider.js';
 import { walkStripWithArrows } from './strip-keys.js';
+import { createTintPalette, swatchEntryOf, withRecentTint } from './tint-palette.js';
 import { createToolGrid } from './tool-grid.js';
 import {
   ADDING_TOOLS,
   BRUSH_TOOLS,
-  type BrushToolId,
+  isBrushTool,
   STAMP_REPEAT_MS,
   TOOL_LETTERS,
   TOOL_PICKS,
+  USABLE_TOOLS,
+  type UsableToolId,
 } from './tools.js';
+import type { WeatherOutlineView } from './weather-outline.js';
+import { createWeatherTool } from './weather-tool.js';
 import './terrain.css';
 
 /** What the stage asks of the map view. */
@@ -60,8 +68,12 @@ export interface TerrainMap {
   spaceGrabs(): boolean;
   /** Whether the map waits for a pick, which takes the left button. */
   armed(): boolean;
-  /** Outline `brush` round the vertex `at` on the map; null shows no outline. */
-  outline(at: Vertex | null, brush: Brush): void;
+  /** The view's scale. */
+  zoom(): number;
+  /** Outline `shape` round the node `at` on the map; null shows no outline. */
+  outline(at: OutlineCentre | null, shape: OutlineShape): void;
+  /** Draw the weather areas over the map; null draws none. */
+  weather(view: WeatherOutlineView | null): void;
   /** What the tool does now, or null once the stage is left. */
   setMouse(mouse: ToolMouse | null): void;
   arm(pick: MapPick): void;
@@ -79,6 +91,8 @@ export interface TerrainStageDeps {
   readonly rules: GroundRules;
   /** Each ground's colour, as the map's pages give it. */
   readonly swatches: Promise<ReadonlyMap<string, GroundSwatch>>;
+  /** The game's vertex colour table, null when the content has none. */
+  readonly tintTable: Promise<readonly number[] | null>;
   readonly map: TerrainMap;
   /** Whether a popover or a dialog holds the keys. */
   readonly busy: () => boolean;
@@ -102,10 +116,26 @@ export interface TerrainStage {
 }
 
 const ALT_KEY = 'Alt';
+const ESC_KEY = 'Esc';
 const SMALLER_KEY = '[';
 const LARGER_KEY = ']';
 const SMALLER_CODE = 'BracketLeft';
 const LARGER_CODE = 'BracketRight';
+/** The ground a tint swatch is multiplied over when the map's pages give none: the meadow's. */
+const TINT_SAMPLE_GROUND = 'meadow green';
+const FALLBACK_TINT_SAMPLE = 0x6f9a48;
+/** A road stroke stamps on every node the pointer passes. */
+const ROAD_SPACING = 1;
+
+function joinedRange(a: NodeRange | null, b: NodeRange): NodeRange {
+  if (a === null) return b;
+  return {
+    x0: Math.min(a.x0, b.x0),
+    x1: Math.max(a.x1, b.x1),
+    y0: Math.min(a.y0, b.y0),
+    y1: Math.max(a.y1, b.y1),
+  };
+}
 
 export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const { model, history, rules, map } = deps;
@@ -117,14 +147,24 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const grounds = groupedGrounds(materialsOf(rules, 'ground')).flatMap((group) => group.materials);
   let options: TerrainOptions = openingOptions(rules, grounds[0] ?? '');
   let recent: readonly string[] = [];
+  let recentTints: readonly number[] = [];
+  let tintTable: readonly number[] | null = null;
   let open = false;
   let stroking = false;
-  let hovered: Vertex | null = null;
+  let hovered: Tile | null = null;
   let footprint = brushFootprint(brushOf(options), terrain.width, terrain.height);
-  /** The cells the model changed since the stage last looked, which an undo brings into view. */
-  let changed: CellBox | null = null;
+  /** The nodes the model changed since the stage last looked, which an undo brings into view. */
+  let changed: NodeRange | null = null;
   const stopListening = model.listen((change) => {
-    if (change.kind === 'cells' && change.subMap === null) changed = joinedBox(changed, change.box);
+    if (change.subMap !== null) return;
+    if (change.kind === 'cells') {
+      const { minCol, maxCol, minRow, maxRow } = change.box;
+      const nodes = { x0: 2 * minCol, x1: 2 * maxCol + 1, y0: 2 * minRow, y1: 2 * maxRow };
+      changed = joinedRange(changed, nodes);
+    } else if (change.kind === 'nodes' && change.lane === 'roads') {
+      const { minHx, maxHx, minHy, maxHy } = change.box;
+      changed = joinedRange(changed, { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy });
+    }
   });
 
   // ---------- the panel ----------
@@ -133,13 +173,22 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const title = element('h3', 'editor-terrain__title');
   /** Takes down the note of the last pick the map refused. */
   let unsay: (() => void) | null = null;
+  const say = (text: string): void => {
+    unsay?.();
+    unsay = deps.say(text);
+  };
   const palette = createGroundPalette(words, grounds, {
     pick: (ground) => choose({ ground }),
     // A search for water finds its tool.
     waterTool: waters.length === 0 ? null : { names: waters, open: () => choose({ tool: 'water' }) },
     leave: () => tools.focus(options.tool),
   });
-  void deps.swatches.then((swatches) => palette.setSwatches(swatches));
+  const tints = createTintPalette(words, (tint) => choose({ tint }));
+  void Promise.all([deps.swatches, deps.tintTable]).then(([swatches, table]) => {
+    palette.setSwatches(swatches);
+    tintTable = table;
+    tints.setTable(table, swatches.get(TINT_SAMPLE_GROUND)?.colour ?? FALLBACK_TINT_SAMPLE);
+  });
 
   const waterKind = createSegmented(waters, words.waterKind, (water) => choose({ water }));
   const syncWaterKeys = walkStripWithArrows(waterKind.element);
@@ -148,6 +197,16 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
   const waterLabels = Object.fromEntries(
     waters.map((water) => [water, { label: groundName(words, water) }] as const),
   );
+
+  const roadMode = createSegmented(['lay', 'remove'] as const, words.road.mode, (road) => choose({ road }));
+  const syncRoadKeys = walkStripWithArrows(roadMode.element);
+  const roadWidth = createSlider(words.road.width, words.road.widthTip, { ...ROAD_WIDTH, step: 1 }, (value) =>
+    choose({ roadWidth: value }),
+  );
+  const roadNote = element('p', 'editor-note');
+  write(roadNote, words.road.note);
+  const roadBox = element('div', 'editor-terrain__section');
+  roadBox.append(row(words.road.mode, roadMode.element), roadWidth.element, roadNote);
 
   const strength = createSlider(
     words.strength,
@@ -195,34 +254,85 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     choose({ shape: next }),
   );
   const syncShapeKeys = walkStripWithArrows(shape.element);
-  const protect = createSwitch(words.protect, words.protectTip, (next) => choose({ protect: next }));
   const brushBox = element('div', 'editor-terrain__section');
-  brushBox.append(size.element, row(words.shape, shape.element), row(words.protect, protect.element));
+  brushBox.append(size.element, row(words.shape, shape.element));
+  const protect = createSwitch(words.protect, words.protectTip, (next) => choose({ protect: next }));
+  const protectRow = row(words.protect, protect.element);
+  const landOnly = createSwitch(words.tint.landOnly, words.tint.landOnlyTip, (next) =>
+    choose({ landOnly: next }),
+  );
+  const landOnlyRow = row(words.tint.landOnly, landOnly.element);
+  setTip(landOnlyRow, words.tint.landOnlyTip);
 
-  const sections: readonly { readonly node: HTMLElement; readonly tools: readonly BrushToolId[] }[] = [
+  const weather = createWeatherTool({
+    words,
+    model,
+    history,
+    map: {
+      canvas: map.canvas,
+      nodeAt: (x, y) => map.nodeAt(x, y),
+      spaceGrabs: () => map.spaceGrabs(),
+      zoom: () => map.zoom(),
+      reveal: (box) => map.reveal(box),
+      show: (view) => map.weather(view),
+    },
+    draws: () => open && options.tool === 'weather' && !map.armed() && !deps.busy(),
+    leave: () => tools.focus(options.tool),
+  });
+
+  const sections: readonly { readonly node: HTMLElement; readonly tools: readonly UsableToolId[] }[] = [
     { node: palette.element, tools: ['ground'] },
     { node: waterRow, tools: ['water'] },
+    { node: tints.element, tools: ['tint'] },
+    { node: roadBox, tools: ['road'] },
     { node: strength.element, tools: ['raise', 'lower', 'smooth'] },
     { node: heightBox, tools: ['level'] },
     { node: brushBox, tools: BRUSH_TOOLS },
+    { node: protectRow, tools: ['ground', 'water', 'raise', 'lower', 'smooth', 'level'] },
+    { node: landOnlyRow, tools: ['tint'] },
+    { node: weather.panel, tools: ['weather'] },
   ];
   root.append(tools.element, title, ...sections.map((section) => section.node));
 
   /** What the tool does with the mouse, as the status bar says it. */
   const mouseOf = (): ToolMouse => {
-    const picks = TOOL_PICKS[options.tool];
+    const { tool } = options;
+    const brushSize: ToolHint = {
+      inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
+      does: tool === 'road' ? words.mouse.roadWidth : words.mouse.brushSize,
+    };
+    if (tool === 'road')
+      return {
+        left: options.road === 'lay' ? words.tools.road.mouse : words.mouse.removeRoad,
+        keys: [brushSize],
+      };
+    if (tool === 'weather') {
+      const onArea: ToolHint = { inputs: [{ mouse: 'left' }], does: words.mouse.onArea };
+      const deselect: ToolHint = { inputs: [{ key: ESC_KEY }], does: words.mouse.deselect };
+      return { left: words.tools.weather.mouse, keys: [onArea, deselect] };
+    }
+    const picks = TOOL_PICKS[tool];
     const pick: ToolHint = {
       inputs: [{ key: ALT_KEY }, { joint: '+' }, { mouse: 'left' }],
-      does: picks === 'ground' ? words.mouse.pickGround : words.mouse.pickHeight,
+      does:
+        picks === 'ground'
+          ? words.mouse.pickGround
+          : picks === 'tint'
+            ? words.mouse.pickTint
+            : words.mouse.pickHeight,
     };
-    const brush: ToolHint = {
-      inputs: [{ key: SMALLER_KEY }, { joint: '/' }, { key: LARGER_KEY }],
-      does: words.mouse.brushSize,
-    };
-    return { left: words.tools[options.tool].mouse, keys: [pick, brush] };
+    const left = tool === 'tint' && options.tint === NO_TINT ? words.mouse.untint : words.tools[tool].mouse;
+    return { left, keys: [pick, brushSize] };
   };
 
-  const drawOutline = (): void => map.outline(open && !map.armed() ? hovered : null, brushOf(options));
+  const drawOutline = (): void => {
+    const { tool } = options;
+    const at = open && !map.armed() && tool !== 'weather' ? hovered : null;
+    // „Droga” stands on the node under the pointer, a brush on the vertex nearest it.
+    const centre = at === null || tool === 'road' ? at : nodeOfVertex(vertexOf(at));
+    const shape = tool === 'road' ? roadOutlineShape(options.roadWidth) : brushOutlineShape(brushOf(options));
+    map.outline(centre === null ? null : { hx: centre.col, hy: centre.row }, shape);
+  };
 
   const show = (): void => {
     const { tool } = options;
@@ -236,8 +346,12 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       setHidden(section.node, hides);
     }
     palette.show(options.ground, recent);
+    tints.show(options.tint, recentTints);
     waterKind.update(waterLabels, options.water);
     syncWaterKeys();
+    roadMode.update({ lay: { label: words.road.lay }, remove: { label: words.road.remove } }, options.road);
+    syncRoadKeys();
+    roadWidth.show(options.roadWidth);
     strength.show(options.strength);
     height.show(options.height);
     exactHeight.show(options.height);
@@ -245,6 +359,8 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     shape.update({ circle: { label: words.circle }, square: { label: words.square } }, options.shape);
     syncShapeKeys();
     protect.update(options.protect, true);
+    landOnly.update(options.landOnly, true);
+    weather.setShown(open && tool === 'weather');
     if (open) map.setMouse(mouseOf());
     drawOutline();
   };
@@ -262,11 +378,24 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     show();
   }
 
-  /** Alt + click: take from the vertex the ground the hex line names there, or its height. */
-  const pick = (at: Vertex): void => {
+  /** Alt + click: take from the vertex the ground the hex line names there, its tint or its height. */
+  const pick = (node: Tile): void => {
+    const { tool } = options;
+    if (!isBrushTool(tool)) {
+      if (tool === 'road') say(words.road.noPick);
+      return;
+    }
+    const at = vertexOf(node);
     const cell = at.row * terrain.width + at.column;
-    if (TOOL_PICKS[options.tool] === 'height') {
+    if (TOOL_PICKS[tool] === 'height') {
       choose({ height: terrain.lanes.elevation[cell] ?? options.height });
+      return;
+    }
+    if (TOOL_PICKS[tool] === 'tint') {
+      const entry =
+        tintTable === null ? NO_TINT : swatchEntryOf(tintTable, terrain.lanes.tints[cell] ?? NO_TINT);
+      choose({ tint: entry });
+      if (entry === NO_TINT) say(words.tint.noTint);
       return;
     }
     const material =
@@ -276,46 +405,69 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
     const paintedBy = rules.materials[rules.rankOf(material)]?.tool ?? null;
     if (paintedBy === 'ground') choose({ tool: 'ground', ground: material });
     else if (paintedBy === 'water') choose({ tool: 'water', water: material });
-    else {
-      unsay?.();
-      unsay = deps.say(formatMessage(words.unpaintable, { ground: groundName(words, material) }));
+    else say(formatMessage(words.unpaintable, { ground: groundName(words, material) }));
+  };
+
+  /** The road stroke in progress, whose skipped water nodes its end tells of. */
+  let road: ReturnType<typeof beginRoadStroke> | null = null;
+  const beginStroke = (): OpenStroke => {
+    unsay?.();
+    unsay = null;
+    const { tool } = options;
+    if (tool === 'road') {
+      const stroke = beginRoadStroke(model, history, rules, options.road, strokeName(options, 'road', words));
+      const stamps = roadFootprint(options.roadWidth, terrain.width, terrain.height);
+      road = stroke;
+      return {
+        stroke,
+        stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
+        spacing: ROAD_SPACING,
+        reachesPointer: true,
+        repeatMs: null,
+      };
     }
+    if (!isBrushTool(tool)) throw new Error(`terrain stage: ${tool} paints with no brush`);
+    if (tool === 'ground') recent = withRecent(recent, options.ground);
+    if (tool === 'tint' && options.tint !== NO_TINT) recentTints = withRecentTint(recentTints, options.tint);
+    const stroke = beginBrushStroke(
+      model,
+      history,
+      rules,
+      brushToolOf(options, tool),
+      { protectHandPicked: options.protect },
+      strokeName(options, tool, words),
+    );
+    const stamps = footprint;
+    const adds = ADDING_TOOLS.has(tool);
+    return {
+      stroke,
+      stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
+      spacing: stampSpacing(options.size),
+      reachesPointer: !adds,
+      repeatMs: adds ? STAMP_REPEAT_MS : null,
+    };
   };
 
   const input = createBrushInput({
     canvas: map.canvas,
+    // „Droga” stamps on the nodes of the lattice, every other brush on the vertices of the cells.
     vertexAt(clientX, clientY) {
       const node = map.nodeAt(clientX, clientY);
-      return node === null ? null : vertexOf(node);
+      if (node === null) return null;
+      return options.tool === 'road' ? { column: node.col, row: node.row } : vertexOf(node);
     },
     spaceGrabs: () => map.spaceGrabs(),
-    paints: () => open && !map.armed() && !deps.busy(),
-    pick,
-    begin() {
-      if (options.tool === 'ground') recent = withRecent(recent, options.ground);
-      const stroke = beginBrushStroke(
-        model,
-        history,
-        rules,
-        brushToolOf(options),
-        { protectHandPicked: options.protect },
-        strokeName(options, words),
-      );
-      const stamps = footprint;
-      const adds = ADDING_TOOLS.has(options.tool);
-      return {
-        stroke,
-        stamp: (at) => stroke.stamp(stamps.stamp(at.column, at.row)),
-        spacing: stampSpacing(options.size),
-        reachesPointer: !adds,
-        repeatMs: adds ? STAMP_REPEAT_MS : null,
-      };
-    },
+    paints: () => open && options.tool !== 'weather' && !map.armed() && !deps.busy(),
+    pick: (at) => pick(options.tool === 'road' ? { col: at.column, row: at.row } : nodeOfVertex(at)),
+    begin: beginStroke,
     stroking(state) {
       stroking = state === 'began';
       if (stroking) return;
       changed = null;
+      const skipped = road?.skipped ?? 0;
+      road = null;
       if (state === 'cancelled') deps.say(words.strokeCancelled);
+      else if (skipped > 0) say(words.road.onWater);
       show();
     },
   });
@@ -329,15 +481,15 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       if (isFieldKey(event) || deps.busy() || map.armed()) return;
       const smaller = event.key === SMALLER_KEY || event.code === SMALLER_CODE;
       const larger = event.key === LARGER_KEY || event.code === LARGER_CODE;
-      if (smaller || larger) {
+      if ((smaller || larger) && options.tool !== 'weather') {
         event.preventDefault();
-        choose({ size: steppedSize(options.size, larger ? 1 : -1) });
+        choose(steppedSize(options, larger ? 1 : -1));
         return;
       }
       // A held letter chooses its tool once (UI.md "Keyboard").
       if (event.shiftKey || event.repeat) return;
       const letter = letterOf(event);
-      const tool = BRUSH_TOOLS.find((id) => TOOL_LETTERS[id] === letter);
+      const tool = USABLE_TOOLS.find((id) => TOOL_LETTERS[id] === letter);
       if (tool === undefined) return;
       event.preventDefault();
       choose({ tool });
@@ -353,27 +505,32 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       open = next;
       if (!next) input.end();
       map.setMouse(next ? mouseOf() : null);
-      drawOutline();
+      show();
     },
     hover(node) {
-      const next = node === null ? null : vertexOf(node);
-      if (next?.column === hovered?.column && next?.row === hovered?.row) return;
-      hovered = next;
+      if (node?.col === hovered?.col && node?.row === hovered?.row) return;
+      hovered = node;
       drawOutline();
     },
     armedChanged: drawOutline,
     travelled() {
+      weather.travelled();
       const box = changed;
       changed = null;
-      if (box === null) return;
-      map.reveal({ x0: 2 * box.minCol, x1: 2 * box.maxCol + 1, y0: 2 * box.minRow, y1: 2 * box.maxRow });
+      if (box !== null) map.reveal(box);
     },
     dispose() {
       lifetime.abort();
       input.dispose();
+      weather.dispose();
       stopListening();
     },
   };
+}
+
+/** The node a cell's vertex stands on. */
+function nodeOfVertex({ column, row }: Vertex): Tile {
+  return { col: HALF_CELLS_PER_CELL * column + (row & 1), row: HALF_CELLS_PER_CELL * row };
 }
 
 /** A named control on one line. */

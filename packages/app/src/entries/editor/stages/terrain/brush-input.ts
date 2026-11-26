@@ -8,7 +8,7 @@ const RIGHT_HELD = 2;
 
 /** A stroke the pointer paints: its brush, and how its stamps follow a drag. */
 export interface OpenStroke {
-  readonly stroke: BrushStroke;
+  readonly stroke: Pick<BrushStroke, 'end' | 'cancel'>;
   /** Writes the stamp centred on a vertex. */
   readonly stamp: (at: Vertex) => void;
   /** How many vertices the pointer travels between two stamps. */
@@ -23,7 +23,8 @@ export interface OpenStroke {
 
 export interface BrushInputDeps {
   readonly canvas: HTMLCanvasElement;
-  /** The vertex under a client point of the map, or null off the map or over the interface. */
+  /** The vertex under a client point of the map, or the node for a tool that stamps on nodes; null
+   *  off the map or over the interface. */
   readonly vertexAt: (clientX: number, clientY: number) => Vertex | null;
   /** Whether a held Space gives the left button to grabbing the map, as the camera decides. */
   readonly spaceGrabs: () => boolean;

@@ -22,14 +22,15 @@ function coast() {
   return openGround(bakedGround(RULES, WIDTH, WIDTH, cells));
 }
 
-/** A stroke of `mode` along node row 8 from column 2 to column 15, a road `width` nodes wide. */
+/** A stroke of `mode` along node row 8 from column 2 to column 15, a road `width` nodes wide, and how
+ *  many nodes it left for not being land. */
 function drag(map: ReturnType<typeof coast>, mode: RoadMode, width = 1) {
   const history = createHistory();
   const footprint = roadFootprint(width, WIDTH, WIDTH);
   const road = beginRoadStroke(map.model, history, RULES, mode, NAME);
   for (let hx = 2; hx <= 15; hx++) road.stamp(footprint.stamp(hx, 8));
   road.end();
-  return history;
+  return { history, skipped: road.skipped };
 }
 
 describe('road footprint', () => {
@@ -55,10 +56,11 @@ describe('road stroke', () => {
   it('lays the road on land nodes and skips water, as one undo step', () => {
     const map = coast();
     const { roads } = map.terrain.lanes;
-    const history = drag(map, 'lay');
+    const { history, skipped } = drag(map, 'lay');
     // Node column 8 is the vertex of cell column 4, the last land; the node past it touches water alone.
     const laid = Array.from({ length: 14 }, (_, at) => roads[node(2 + at, 8)]);
     expect(laid).toEqual([...Array(7).fill(IN_SET), ...Array(7).fill(OUT_OF_SET)]);
+    expect(skipped).toBe(7);
     history.undo();
     expect(Array.from(roads).every((value) => value === OUT_OF_SET)).toBe(true);
     expect(history.nextUndo).toBeNull();
@@ -69,7 +71,7 @@ describe('road stroke', () => {
     drag(map, 'lay', 3);
     drag(map, 'remove', 3);
     expect(Array.from(map.terrain.lanes.roads).every((value) => value === OUT_OF_SET)).toBe(true);
-    expect(drag(map, 'remove').nextUndo).toBeNull();
+    expect(drag(map, 'remove').history.nextUndo).toBeNull();
   });
 
   it('drops a roughness exception the road makes the rule give, and keeps any other', () => {

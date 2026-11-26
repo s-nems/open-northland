@@ -6,15 +6,18 @@ import {
   type BrushTool,
   type GroundRules,
   HEIGHT_RANGE,
+  NO_TINT,
+  ROAD_WIDTH,
+  type RoadMode,
   type Strength,
 } from '@open-northland/editor/terrain';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import type { BrushToolId } from './tools.js';
+import type { BrushToolId, UsableToolId } from './tools.js';
 
 /** The tool and its options, kept while the editor is open (UI.md "Stored in the map or only in the
  *  session"). */
 export interface TerrainOptions {
-  readonly tool: BrushToolId;
+  readonly tool: UsableToolId;
   /** The material „Podłoże” paints. */
   readonly ground: string;
   /** The material „Woda” paints. */
@@ -25,6 +28,12 @@ export interface TerrainOptions {
   /** The height „Ustaw wysokość” sets. */
   readonly height: number;
   readonly protect: boolean;
+  /** The entry of the colour table „Barwa” paints, and „Tylko ląd”. */
+  readonly tint: number;
+  readonly landOnly: boolean;
+  /** Whether „Droga” lays the road or lifts it, and its width in nodes. */
+  readonly road: RoadMode;
+  readonly roadWidth: number;
 }
 
 /** The materials a tool offers, in the content's order. */
@@ -44,29 +53,41 @@ export function openingOptions(rules: GroundRules, ground: string): TerrainOptio
     strength: 1,
     height: HEIGHT_RANGE.initial,
     protect: true,
+    tint: NO_TINT,
+    landOnly: false,
+    road: 'lay',
+    roadWidth: ROAD_WIDTH.initial,
   };
 }
 
-/** The brush size a step of `[` or `]` from `size` gives, inside the brush's range. */
-export function steppedSize(size: number, direction: 1 | -1): number {
-  return Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size + direction * BRUSH_SIZE.step));
+/** The options a step of `[` or `]` from `options` gives: the road's width under „Droga”, else the
+ *  brush's size, inside its range. */
+export function steppedSize(options: TerrainOptions, direction: 1 | -1): Partial<TerrainOptions> {
+  if (options.tool === 'road') {
+    const width = options.roadWidth + direction;
+    return { roadWidth: Math.min(ROAD_WIDTH.most, Math.max(ROAD_WIDTH.least, width)) };
+  }
+  const size = options.size + direction * BRUSH_SIZE.step;
+  return { size: Math.min(BRUSH_SIZE.most, Math.max(BRUSH_SIZE.least, size)) };
 }
 
 export function brushOf({ size, shape }: TerrainOptions): Brush {
   return { size, shape };
 }
 
-/** What the brush does at each stamp under `options`. */
-export function brushToolOf(options: TerrainOptions): BrushTool {
-  switch (options.tool) {
+/** What the brush does at each stamp under `options`, whose tool is `tool`. */
+export function brushToolOf(options: TerrainOptions, tool: BrushToolId): BrushTool {
+  switch (tool) {
     case 'ground':
       return { kind: 'ground', material: options.ground };
     case 'water':
       return { kind: 'water', material: options.water };
+    case 'tint':
+      return { kind: 'tint', entry: options.tint, landOnly: options.landOnly };
     case 'level':
       return { kind: 'level', height: options.height };
     default:
-      return { kind: options.tool, strength: options.strength };
+      return { kind: tool, strength: options.strength };
   }
 }
 
@@ -76,16 +97,26 @@ export function groundName(words: EditorMessages['terrain'], material: string): 
   return names[material] ?? material;
 }
 
-/** The name of the undo step a stroke under `options` leaves (UI.md "Undo"). */
-export function strokeName(options: TerrainOptions, words: EditorMessages['terrain']): CatalogueText {
-  switch (options.tool) {
+/** The name of the undo step a stroke of `tool` under `options` leaves (UI.md "Undo"). */
+export function strokeName(
+  options: TerrainOptions,
+  tool: BrushToolId | 'road',
+  words: EditorMessages['terrain'],
+): CatalogueText {
+  switch (tool) {
     case 'ground':
       return { key: 'terrain.steps.ground', params: { ground: groundName(words, options.ground) } };
     case 'water':
       return { key: 'terrain.steps.water', params: { water: groundName(words, options.water) } };
+    case 'tint':
+      return options.tint === NO_TINT
+        ? { key: 'terrain.steps.untint', params: {} }
+        : { key: 'terrain.steps.tint', params: { entry: options.tint } };
+    case 'road':
+      return { key: options.road === 'lay' ? 'terrain.steps.road' : 'terrain.steps.roadRemoved', params: {} };
     case 'level':
       return { key: 'terrain.steps.level', params: { height: options.height } };
     default:
-      return { key: `terrain.steps.${options.tool}`, params: {} };
+      return { key: `terrain.steps.${tool}`, params: {} };
   }
 }

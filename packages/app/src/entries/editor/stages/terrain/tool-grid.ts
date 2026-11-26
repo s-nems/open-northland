@@ -4,13 +4,13 @@ import { formatMessage } from '../../../../i18n/index.js';
 import { type GridPlace, gridWalk, keyboardFocusWithin } from '../../shell/keys.js';
 import { TOOL_GLYPH } from './glyphs.js';
 import {
-  type BrushToolId,
-  isBrushTool,
+  isUsableTool,
   TOOL_COLUMNS,
   TOOL_IDS,
   TOOL_LETTERS,
   TOOL_ROWS,
   type ToolId,
+  type UsableToolId,
 } from './tools.js';
 
 const FIRST_KEY = 'Home';
@@ -19,9 +19,9 @@ const LAST_KEY = 'End';
 export interface ToolGrid {
   readonly element: HTMLElement;
   /** Light the tile of `tool`. */
-  show(tool: BrushToolId): void;
+  show(tool: UsableToolId): void;
   /** Hand the keyboard to the tile of `tool`. */
-  focus(tool: BrushToolId): void;
+  focus(tool: UsableToolId): void;
 }
 
 /**
@@ -31,7 +31,7 @@ export interface ToolGrid {
  */
 export function createToolGrid(
   words: EditorMessages['terrain'],
-  onPick: (tool: BrushToolId) => void,
+  onPick: (tool: UsableToolId) => void,
 ): ToolGrid {
   const grid = element('div', 'editor-tools');
   grid.setAttribute('role', 'toolbar');
@@ -54,7 +54,7 @@ export function createToolGrid(
         tile.append(name);
         tile.dataset.tool = id;
         const key = TOOL_LETTERS[id].toUpperCase();
-        if (isBrushTool(id)) {
+        if (isUsableTool(id)) {
           setTip(tile, formatMessage(words.toolTip, { tip: words.tools[id].tip, key }));
           tile.addEventListener('click', () => onPick(id));
         } else {
