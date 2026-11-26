@@ -9,8 +9,10 @@ import { isFieldKey } from '../../../../hud/hotkeys.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../../i18n/index.js';
 import type { AmountSource } from '../../layers/amounts.js';
+import type { NodeRange } from '../../layers/range.js';
 import { type GridLines, rovingGrid } from '../../shell/grid.js';
 import { letterOf } from '../../shell/keys.js';
+import { keepKeyboardOnPanel } from '../../shell/panel-keyboard.js';
 import { seatColourName } from '../../shell/seat-ink.js';
 import { depositAmounts, depositUnits, resourceTint } from './amounts.js';
 import { type CatalogueEntry, defaultLevel } from './catalogue.js';
@@ -61,6 +63,8 @@ export interface ObjectsStage {
   opened(): void;
   /** Another stage opened: the tool lets go of the map. */
   left(): void;
+  /** An undo or a redo stepped through this stage: what it changed comes into view. */
+  travelled(): void;
   /** The map's deposits and shoals with how much each holds, for „Zasoby złóż”. */
   readonly amounts: AmountSource;
   dispose(): void;
@@ -82,7 +86,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
   const first =
     catalogue.find((entry) => entry.kind.category === 'trees' && !entry.rarelyPlaced) ?? catalogue[0];
   if (first === undefined)
-    return { element: root, opened: () => {}, left: () => {}, amounts, dispose: () => {} };
+    return {
+      element: root,
+      opened: () => {},
+      left: () => {},
+      travelled: () => {},
+      amounts,
+      dispose: () => {},
+    };
 
   /** What the author chose, for the session. */
   let tool: ToolId | null = 'place';
@@ -203,6 +214,15 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
     if (tool !== 'place') chooseTool('place');
   }
 
+  keepKeyboardOnPanel(deps.map.canvas, root, () => open, lifetime.signal);
+  /** The nodes the last change of the map's objects touched, which an undo or a redo brings into view. */
+  let changed: NodeRange | null = null;
+  const stopListening = model.listen((change) => {
+    if (change.kind !== 'nodes' || change.subMap !== null || change.lane !== 'objectType') return;
+    const { minHx, maxHx, minHy, maxHy } = change.box;
+    changed = { x0: minHx, x1: maxHx, y0: minHy, y1: maxHy };
+  });
+
   // The tool's letter, as UI.md "Keyboard" gives each tool one; the others' letters wait for their tools.
   window.addEventListener(
     'keydown',
@@ -229,9 +249,14 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       open = false;
       placeTool.release();
     },
+    travelled() {
+      if (changed !== null) deps.map.reveal(changed);
+      changed = null;
+    },
     amounts,
     dispose() {
       lifetime.abort();
+      stopListening();
       placeTool.dispose();
       picker.dispose();
     },

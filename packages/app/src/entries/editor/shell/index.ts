@@ -555,6 +555,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       };
     } else if (travelled?.on === step.stage && travelled.entry.current) travelled.entry.relabel(said);
     if (step.stage === 'terrain') terrain.travelled();
+    if (step.stage === 'objects') objects.travelled();
     if (step.stage === 'players') players.travelled(step.name);
     if (step.stage === 'rules') rules.travelled();
     if (step.stage === 'texts') texts.travelled(step.name);

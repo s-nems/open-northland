@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+
+import { groundTable } from '@open-northland/data/map-format';
+import { createHistory } from '@open-northland/editor/history';
+import { openMapModel } from '@open-northland/editor/model';
+import { landscapeKinds } from '@open-northland/editor/objects';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openedFixture } from '../../../../../../editor/test/fixtures/map.js';
+import type { NodeRange } from '../../../../../src/entries/editor/layers/range.js';
+import type { MapPick } from '../../../../../src/entries/editor/shell/armed.js';
+import { createObjectsStage } from '../../../../../src/entries/editor/stages/objects/stage.js';
+import { loadEditorMessages } from '../../../../../src/i18n/editor/index.js';
+
+/** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
+const GROUNDS = groundTable({
+  patterns: [
+    { editName: 'meadow 01', logicType: 2 },
+    { editName: 'water 01', logicType: 1 },
+  ],
+  triangleTypes: [
+    { type: 1, isWater: true, humanCanWalkOn: false },
+    { type: 2, isWater: false, humanCanWalkOn: true },
+  ],
+});
+const TREE = landscapeKinds({
+  landscape: [{ typeId: 4, id: 'tree', maxValency: 3, allowedOnEverything: true }],
+  landscapeGfx: [{ editName: 'beech 01', logicType: 4, maxValency: 3, frames: [0, 1, 2] }],
+}).get('beech 01');
+/** The fixture's node 0 holds nothing. */
+const FREE_NODE = { col: 0, row: 0 };
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+async function openedStage() {
+  if (TREE === undefined) throw new Error('no tree kind');
+  const model = openMapModel(openedFixture().map);
+  const history = createHistory();
+  const canvas = document.body.appendChild(document.createElement('canvas'));
+  const seen = { pick: null as MapPick | null, revealed: [] as NodeRange[] };
+  const stage = createObjectsStage({
+    words: await loadEditorMessages('pol'),
+    model,
+    history,
+    content: {
+      catalogue: [
+        {
+          kind: TREE,
+          label: 'Buk 1',
+          gameName: null,
+          level: { kind: 'growth' },
+          group: null,
+          rarelyPlaced: false,
+          size: null,
+          bodyCells: 0,
+          search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
+        },
+      ],
+      grounds: GROUNDS,
+      sprite: async () => null,
+      chestReward: () => null,
+      graphicLabel: () => null,
+    },
+    map: {
+      canvas,
+      arm: (pick) => {
+        seen.pick = pick;
+      },
+      release: () => {},
+      setMouse: () => {},
+      reveal: (box) => seen.revealed.push(box),
+      ghost: () => {},
+      buildingAt: () => null,
+      objectAt: () => null,
+      ownerColour: () => 0,
+    },
+    toast: () => {},
+  });
+  document.body.append(stage.element);
+  stage.opened();
+  const { pick } = seen;
+  if (pick === null) throw new Error('the stage armed nothing');
+  return { stage, history, canvas, pick, seen };
+}
+
+describe('the Objects stage', () => {
+  it('brings an undone or redone placement into view', async () => {
+    const { stage, history, pick, seen } = await openedStage();
+    pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
+    history.undo();
+    stage.travelled();
+    history.redo();
+    stage.travelled();
+    const node = { x0: FREE_NODE.col, x1: FREE_NODE.col, y0: FREE_NODE.row, y1: FREE_NODE.row };
+    expect(seen.revealed).toEqual([node, node]);
+    stage.dispose();
+  });
+
+  it('keeps the keyboard on its panel after a press on the map, never on the page', async () => {
+    const { stage, canvas } = await openedStage();
+    (document.activeElement as HTMLElement | null)?.blur();
+    canvas.dispatchEvent(new Event('pointerup'));
+    expect(document.activeElement).toBe(stage.element);
+    stage.dispose();
+  });
+});
