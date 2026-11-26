@@ -120,10 +120,12 @@
   color: var(--text);
   font-style: italic;
 }
+/* Wide enough for a name the editor gives a file, so only a longer name breaks inside a word. */
 .on-hud .editor-files__name {
   display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 150px;
   overflow-wrap: anywhere;
 }
 .on-hud .editor-files__name .on-glyph {
