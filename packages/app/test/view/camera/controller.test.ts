@@ -926,7 +926,9 @@ describe('createCameraController view options', () => {
 
     // With the pointer over the map Space grabs it, whatever control holds the focus.
     const overMap = installView();
-    Object.assign(overMap.doc, { activeElement: button });
+    const Control = globalThis.HTMLElement as unknown as new () => object;
+    const held = Object.assign(new Control(), { matches: (query: string) => query === ':focus-visible' });
+    Object.assign(overMap.doc, { activeElement: held });
     overMap.move(400, 300);
     overMap.press('Space');
     expect(leftDragPans(overMap)).toBe(true);
