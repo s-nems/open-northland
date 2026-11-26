@@ -189,7 +189,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       pick(language, id) {
         const row = current();
         if (row === undefined) return;
-        const name = deps.files.pickName(language === null ? 'picture' : 'recording', id);
+        const name = deps.files.pickName(slotPlace(row, language), id);
         const edit =
           language === null
             ? setPagePicture(model, row.subMap, row.id, id, name)
@@ -332,10 +332,10 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     const { picture, voices } = pageFiles(row.page);
     const shown = [required(), deps.beside()].filter((language) => language !== null);
     return {
-      picture: deps.files.view('picture', picture ?? null, slotPlace(row, null)),
+      picture: deps.files.view(picture ?? null, slotPlace(row, null)),
       voices: shown.map((language) => ({
         language,
-        slot: deps.files.view('recording', voices[language] ?? null, slotPlace(row, language)),
+        slot: deps.files.view(voices[language] ?? null, slotPlace(row, language)),
       })),
     };
   }

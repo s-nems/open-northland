@@ -56,7 +56,7 @@ export type AssetPlace =
     };
 
 /** The type of file `place` takes; null where either type goes. */
-function placeType(place: AssetPlace): Asset['type'] | null {
+export function placeType(place: AssetPlace): Asset['type'] | null {
   switch (place.kind) {
     case 'list':
       return null;

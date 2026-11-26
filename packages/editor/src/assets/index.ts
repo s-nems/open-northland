@@ -6,6 +6,7 @@ export {
   addAsset,
   assetAt,
   assetBudget,
+  placeType,
   removeAsset,
   removeUnusedAssets,
   replaceAsset,
