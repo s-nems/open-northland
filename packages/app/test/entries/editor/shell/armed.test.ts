@@ -28,6 +28,11 @@ async function armedMap(grabs = false) {
   return { view, canvas, map, hints, kept, pointer };
 }
 
+/** Pointer `buttons`: the left alone, the middle alone, and both. */
+const LEFT = 1;
+const MIDDLE = 4;
+const LEFT_AND_MIDDLE = LEFT | MIDDLE;
+
 function pick(drag: MapPick['drag'], stays = false) {
   const picked: [Tile, number, boolean][] = [];
   const cancelled = vi.fn();
@@ -95,6 +100,28 @@ describe('the armed map', () => {
     pointer('pointerdown', 1, 1);
     pointer('pointercancel', 1, 1);
     expect(dropped).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a press with another button held to the camera, and drops one another button joins', async () => {
+    const { canvas, map } = await armedMap();
+    const dropped = vi.fn();
+    const point = pick(null, true);
+    map.arm({ ...point.spec, dropped });
+    const press = (type: string, col: number, buttons: number) =>
+      canvas.dispatchEvent(
+        new MouseEvent(type, { clientX: col, clientY: 1, button: 0, buttons, bubbles: true }),
+      );
+    // The middle button pans while the left goes down.
+    press('pointerdown', 1, LEFT_AND_MIDDLE);
+    press('pointerup', 1, MIDDLE);
+    // The middle button joins a press of the left.
+    press('pointerdown', 2, LEFT);
+    press('pointermove', 2, LEFT_AND_MIDDLE);
+    press('pointerup', 2, MIDDLE);
+    expect([point.picked, dropped.mock.calls.length]).toEqual([[], 1]);
+    press('pointerdown', 3, LEFT);
+    press('pointerup', 3, 0);
+    expect(point.picked).toEqual([[{ col: 3, row: 1 }, 0, false]]);
   });
 
   it('waits on the banner, picks the middle of the view on Enter, and says whether the pane stays', async () => {

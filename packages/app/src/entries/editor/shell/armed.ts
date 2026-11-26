@@ -4,6 +4,8 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import type { Tile } from '../../../view/picking.js';
 
 const LEFT_BUTTON = 0;
+/** The left button in a pointer event's `buttons`; any other bit is another button held. */
+const LEFT_HELD = 1;
 
 /**
  * What the next click on the map means while it is armed (UI.md "Toasts and the trail": the armed
@@ -149,7 +151,9 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   deps.canvas.addEventListener(
     'pointerdown',
     (event) => {
-      if (pick === null || event.button !== LEFT_BUTTON || deps.spaceGrabs()) return;
+      // Another button held with the left gives the press to the camera, as a Space grab does.
+      const otherHeld = (event.buttons & ~LEFT_HELD) !== 0;
+      if (pick === null || event.button !== LEFT_BUTTON || otherHeld || deps.spaceGrabs()) return;
       const at = deps.nodeAt(event.clientX, event.clientY);
       if (at === null) return;
       const press = { alt: event.altKey, clientX: event.clientX, clientY: event.clientY };
@@ -162,8 +166,14 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   deps.canvas.addEventListener(
     'pointermove',
     (event) => {
-      if (pick === null || pressed === null || pressed.pointer !== event.pointerId || pick.drag === null)
+      if (pick === null || pressed === null || pressed.pointer !== event.pointerId) return;
+      // Another button joined the press: the view moves under it, and the press is taken back.
+      if ((event.buttons & ~LEFT_HELD) !== 0) {
+        pressed = null;
+        pick.dropped?.();
         return;
+      }
+      if (pick.drag === null) return;
       const to = deps.nodeAt(event.clientX, event.clientY);
       if (to !== null) pick.dragging?.(pressed.at, sizeOf(pick.drag, pressed.at, to));
     },
