@@ -63,9 +63,8 @@ export function createBansBlock(ctx: PlayersContext): BansBlock {
     const { seat, tribe } = entry;
     const rows = permissionsOf(view.script, seat);
     const bans = rows.filter(({ row }) => !row.allowed);
-    const name = (kind: BanKind, slug: string) =>
-      contentName(ctx.words.players, ctx.choices, NAME_KIND[kind], slug);
-    const tribeName = (slug: string) => contentName(ctx.words.players, ctx.choices, 'tribe', slug);
+    const name = (kind: BanKind, slug: string) => contentName(ctx.words, ctx.choices, NAME_KIND[kind], slug);
+    const tribeName = (slug: string) => contentName(ctx.words, ctx.choices, 'tribe', slug);
 
     const title = element('h4', 'editor-players__label');
     write(title, own.title);

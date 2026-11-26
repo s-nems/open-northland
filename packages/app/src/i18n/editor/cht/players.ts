@@ -10,7 +10,6 @@ export const players = {
   seat: '玩家 {seat}（{name}）',
   seatStart: '玩家 {seat}（{name}）',
   missingSeat: '不在地圖上',
-  unknownName: '{name}（遊戲中沒有）',
   objects: counted('{count} 個物體'),
   ending: {
     line: '遊戲如何結束：',

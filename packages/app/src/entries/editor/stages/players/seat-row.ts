@@ -20,12 +20,12 @@ import {
   setTip,
   write,
 } from '../../../../hud/dom/parts/dom.js';
-import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
+import { dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { quietTextField } from '../../../../hud/dom/parts/text-field.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
-import type { PlayersContext } from './context.js';
+import { type PlayersContext, withHeld } from './context.js';
 import { createTeamPick } from './team-pick.js';
 import { contentName, type PlayersView, typedName } from './view.js';
 
@@ -89,15 +89,6 @@ function pickField(key: string, label: string, onPick: (id: string) => void) {
   const root = element('span', 'on-res-field editor-players__select');
   root.append(dropdown.root);
   return { root, dropdown };
-}
-
-/** `choices` with `active` after them where they lack it, named by `label`. */
-function withHeld(
-  choices: DropdownChoice<string>[],
-  active: string,
-  label: string,
-): DropdownChoice<string>[] {
-  return choices.some((choice) => choice.id === active) ? choices : [...choices, { id: active, label }];
 }
 
 /**
@@ -221,7 +212,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
         !known.some((choice) => choice.id === entry.tribe) &&
         ctx.choices.name('tribe', entry.tribe) !== undefined;
       tribe.dropdown.setEntries(
-        withHeld(known, entry.tribe, contentName(own, ctx.choices, 'tribe', entry.tribe)),
+        withHeld(known, entry.tribe, contentName(ctx.words, ctx.choices, 'tribe', entry.tribe)),
       );
       tribe.dropdown.setActive(entry.tribe);
       tribe.dropdown.setDisabled(monster);

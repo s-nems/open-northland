@@ -2,6 +2,7 @@ import type { RuleId } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
 import type { PlayersEdit } from '@open-northland/editor/players';
 import { element, write } from '../../../../hud/dom/parts/dom.js';
+import type { DropdownChoice } from '../../../../hud/dom/parts/dropdown.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { PlayerChoices } from './choices.js';
@@ -47,4 +48,13 @@ export function switchRow(
   words.append(caption, line);
   row.append(words, toggle);
   return { row, note: line };
+}
+
+/** `choices` with `active` after them where they lack it, named by `label`. */
+export function withHeld(
+  choices: DropdownChoice<string>[],
+  active: string,
+  label: string,
+): DropdownChoice<string>[] {
+  return choices.some((choice) => choice.id === active) ? choices : [...choices, { id: active, label }];
 }

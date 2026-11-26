@@ -72,10 +72,10 @@ export function seatText(
 
 /** A content name as the game names it, or one the content lacks as „<slug> (nie ma w grze)”. */
 export function contentName(
-  words: EditorMessages['players'],
+  words: EditorMessages,
   choices: PlayerChoices,
   kind: NamedKind,
   slug: string,
 ): string {
-  return choices.name(kind, slug) ?? formatMessage(words.unknownName, { name: slug });
+  return choices.name(kind, slug) ?? formatMessage(words.rules.addons.form.missingName, { name: slug });
 }

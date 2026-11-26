@@ -9,7 +9,6 @@ export const players = {
   seat: 'gracz {seat} ({name})',
   seatStart: 'Gracz {seat} ({name})',
   missingSeat: 'nie ma na mapie',
-  unknownName: '{name} (nie ma w grze)',
   objects: forms('{count} obiekt', '{count} obiekty', '{count} obiektów'),
   ending: {
     line: 'Jak kończy się gra:',

@@ -13,7 +13,7 @@ import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
 import { formatMessage, messages } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { noteLine, type PlayersContext } from './context.js';
+import { noteLine, type PlayersContext, withHeld } from './context.js';
 import { contentName, type PlayersView } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -59,7 +59,8 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     const { seat } = entry;
     const papers = papersOf(view.script, seat);
     const buildings = ctx.choices.buildingsOf(entry.tribe);
-    const houseName = (slug: string) => contentName(ctx.words.players, ctx.choices, 'houseType', slug);
+    const houseName = (slug: string) => contentName(ctx.words, ctx.choices, 'houseType', slug);
+    const houses = buildings.map((building) => ({ id: building.slug, label: building.name }));
     const title = element('h4', 'editor-players__label');
     write(title, own.title);
     const count = element('span', 'editor-players__count');
@@ -82,7 +83,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
         const pick = dropdownControl<string>({
           label: formatMessage(own.houseLabel, { paper: label }),
           className: 'on-res-select',
-          entries: withHeld(buildings, row.house, houseName),
+          entries: row.house === undefined ? houses : withHeld(houses, row.house, houseName(row.house)),
           active: row.house ?? '',
           onPick: (house) => commit(seat, (script) => setPaperHouse(script, index, house)),
         });
@@ -164,16 +165,4 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
 /** A paper under the game's name, naming `name` where its kind names something. */
 function paperName(kind: PaperKind, name: string): string {
   return formatMessage(messages().hud.papers[kind], { name: name === '' ? '…' : name });
-}
-
-/** The buildings to pick, with a stored one the list lacks after them. */
-function withHeld(
-  buildings: readonly { readonly slug: string; readonly name: string }[],
-  held: string | undefined,
-  name: (slug: string) => string,
-): DropdownChoice<string>[] {
-  const entries = buildings.map((building) => ({ id: building.slug, label: building.name }));
-  return held === undefined || entries.some((entry) => entry.id === held)
-    ? entries
-    : [...entries, { id: held, label: name(held) }];
 }

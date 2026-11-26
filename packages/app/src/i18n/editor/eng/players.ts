@@ -12,7 +12,6 @@ export const players = {
   seat: 'player {seat} ({name})',
   seatStart: 'Player {seat} ({name})',
   missingSeat: 'not on the map',
-  unknownName: '{name} (not in the game)',
   objects: counted('{count} object', '{count} objects'),
   ending: {
     line: 'How the match ends:',
