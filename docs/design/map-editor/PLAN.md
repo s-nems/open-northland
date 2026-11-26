@@ -729,6 +729,18 @@ briefing pages and the files open with the map's own content; a changed rule, te
 and redo; the map marks of an opened rule stand where the map has them; no console error.
 Record the pass as a probe under `scripts/` or the acceptance scenes, as TESTING.md says.
 
+From M2-08: the view already opens the model and draws from it. `loadMapModel(mapId, names)`
+(`entries/editor/view/scene.ts`) reads the five served documents of the main map through
+`validateMap` and opens what passes the shape stage, a map the game refuses included; it loads no
+asset file and no sub-map, so a map whose meta lists a sub-map does not open yet (no content map
+lists one). `openMapView` holds that model and still gives `mountEditorShell` `model: null`: this
+package passes the model and its asset files on. Keep the one `History` the view makes
+(`settlingHistory`, `view/bridge.ts`) for every stage: its `end()`, `undo()`, `redo()` and a `record()`
+outside a group tell the bridge an edit ended, which no stage does itself. The bridge draws the
+main map only (`subMap` null). A probe edits through `window.__opennorthlandEditor` (`model`,
+`history`, `idle()`), as `bench:editor`'s unit edit row does. A script the content cannot lower draws
+as a map without a script, and the loader warns of it at every rebuild.
+
 #### M3-03 Ground, height and water brushes (medium)
 Goal: the Terrain stage's brushes with size, the height tools, water, the outline, all through the
 history.
@@ -815,6 +827,23 @@ history.
   through a narrow interface of its own, as the Rules stage's `RulesMap` (`stages/rules/map-marks.ts`)
   does. The marks over the sprites are `marks/layer.ts` (`PlaceMark`, `MemberMark`, drawn per change
   and per view range, screen-sized badges).
+- From M2-08: a brush writes the model and ends its history group, nothing else: no call to the
+  renderer or the bridge. `bindModelToView` (`entries/editor/view/bridge.ts`) writes each flushed lane
+  box into the scene lanes at once and, in a microtask of the same task, redraws the boxes joined in
+  one `updateTerrainRegion` (`'ground'` when a ground or transition lane is among them), then places
+  the objects on the moved ground again, so ground and objects are on the renderer before the next
+  frame. One task is one region redraw: stamp once per frame. The shell's ground layers are drawn
+  again at each redraw; the ground's cell colours, `finishTerrainEdit`, the minimap's rebake and the
+  world's rebuild run when `history.end()` settles the bridge. The legend of „Wysokości” keeps the
+  range the map opened with, and the shore waves do not follow, as M3-02b says. Measured through the
+  bridge, model writes included, from a stamp to the next task, headless Chromium 159 on an Apple M2
+  Pro at a load of 10 to 16 on 10 cores, medians of 30 stamps in forest: on 650 x 650 a radius-5
+  height stamp 1.5 ms and a radius-16 one 10.2 ms, a radius-5 ground stamp 3.0 ms and a radius-16 one
+  4.4 ms; on `magiczny_las` 2.2, 29.7, 1.7 and 3.8 ms. A stroke's end costs the main thread 28 to 33 ms
+  on 650 x 650 (56 to 90 ms on 1000 x 1000, taken before the object loader kept its types): the
+  minimap's scene and the buildings' tone are made over every cell. The world drawn after a terrain
+  stroke arrives 1.7 to 2.1 s later on 650 x 650 and 0.4 s on `magiczny_las`; until then the hex
+  layers and the units stand as before the stroke.
 
 #### M3-04 Popraw pole and hand-picked cells (medium)
 Goal: pick a transition or a shade in one cell; show hand-picked cells; keep them as FORMAT.md says.
@@ -933,6 +962,18 @@ levels, one object per node; walls and gates with owners.
   0.56 ms on 650 x 650 and 1.43 ms (up to 4.8) on 1000 x 1000, most of it the recorder's lane-length
   buffers (about 24.5 MiB for the object lanes at 1000 x 1000); anything that places or removes many
   objects at once is one edit.
+- From M2-08: the stage writes the object lanes and ends its history step; the bridge draws them. It
+  places the objects of each changed node box again through the map's own loader
+  (`DrawnLandscape`, `entries/editor/view/landscape.ts`; `landscapeObjectLoader`, which reads a
+  type's art on first use), so the stage calls neither `MapObjectLayer.add` nor `loadMapObjects`. The
+  view keeps its sprites by node; no placement ordinal outlives an edit. An object on a node the
+  world draws itself (a field, a chest, goods, a wall) or builds over stays off the static layer, and
+  which nodes those are comes with the world rebuilt at the edit's end: a chest just placed shows as
+  its static picture until then. An object edit is a terrain change to the world, so that rebuild
+  makes the collision terrain anew (1.7 to 2.1 s on 650 x 650, 0.35 s on `magiczny_las`, in the
+  worker). One object placed as an edit of its own costs the main thread 5.4 ms on 650 x 650 from the
+  write to the next task, the model's edit, the sprite and the post to the worker included (headless
+  Chromium 159, Apple M2 Pro, load 10 to 16 on 10 cores, median of 12).
 
 From the design audit: this package also builds the view layer „Zasoby złóż” (UI.md, view layers) and replaces the stage card `shell.notBuilt` and `mouse.nothing` for the Objects stage.
 
@@ -1048,6 +1089,23 @@ kit; kits always place a headquarters.
 - From M6-04: „Postaw start” arms the map through `shell/armed.ts` (`MapPick` with `drag: null`,
   `stays` for arming the next player); a start's mark can join `marks/layer.ts` as a `PlaceMark` of
   kind `point` or a mark of its own beside it.
+- From M2-08: a unit edit is one `model.setDocument(null, 'script', ...)` inside a history step. At the
+  step's end the bridge posts the lowered script to the world's worker, which builds the world again
+  on the collision terrain and the terrain graph it kept, and `DrawnWorld.show`
+  (`entries/editor/view/drawn-world.ts`) puts it in place of the one drawn: the snapshot, the authored
+  building bodies, the landscape objects under the buildings, the weather areas, the tints, the
+  ambient swarms, the hex layers and the hex line. Edits made while a world builds are answered by
+  one build of the newest documents. From the edit to the frame that draws the rebuilt world,
+  medians of six moves of one building, headless Chromium 159 on an Apple M2 Pro at a load of 7 to
+  10 on 10 cores: `magiczny_las` 236 ms, `lowcypustyni2` 139 ms, `wielka_kolonizacja_iii_1_0` 474 ms,
+  650 x 650 mirrored 801 ms (776 ms headed in `bench:editor`, its load gate not met), 1000 x 1000
+  mirrored 1,776 ms. The 300 ms target is missed on the large maps: the worker's build is 760 of the
+  801 ms, spent spawning the map's harvestables from its 600,000 objects and not in the caches the
+  second sim seam names, so that seam was not built; the main thread holds no task over 50 ms. Not
+  built: the building ghost and the node markers between a unit edit and the rebuilt world, which
+  need one unit lowered alone and the lowering is whole-document. The sprite sheet holds the tribes
+  the opened map fields, so a unit of another tribe draws without its art until the map is opened
+  again. Documents that build no world leave the drawn one and warn.
 
 From the design audit: this package also builds the view layer „Okolice startów” and switches it on when the Players stage is entered (UI.md, view layers and the Players stage).
 
