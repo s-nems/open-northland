@@ -3,6 +3,10 @@
 .on-hud .editor-rule {
   max-width: 900px;
 }
+/* Room under „Powiązania” for a toast, which shows over the bottom of the column. */
+.on-hud .editor-rule__about {
+  padding-bottom: 64px;
+}
 .on-hud .editor-rule[hidden] {
   display: none;
 }
