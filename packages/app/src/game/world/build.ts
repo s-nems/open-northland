@@ -17,6 +17,7 @@ import {
   type MissionScript,
   Simulation,
   systems,
+  type TerrainGraph,
   type TerrainMap,
 } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
@@ -84,12 +85,14 @@ export function newWorldSim(
   map: TerrainMap,
   content: ContentSet,
   script: MapScriptWorld = {},
+  graph?: TerrainGraph,
 ): Simulation {
   const diplomacy = script.diplomacy ?? [];
   const sim = new Simulation({
     seed,
     content,
     map,
+    ...(graph !== undefined ? { terrain: graph } : {}),
     ...(script.missions !== undefined ? { missions: script.missions } : {}),
     ...(script.ai !== undefined && script.ai.length > 0 ? { mapAiScript: script.ai } : {}),
     ...(script.modules !== undefined ? { mapModules: script.modules } : {}),

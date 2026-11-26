@@ -24,7 +24,7 @@ import {
   type ReplayDocument,
   replayRefusalOn,
 } from '../../view/runtime/save-load/replay.js';
-import { buildMapWorld, restoreMapWorld } from './world.js';
+import { buildMapWorld, restoreMapWorld, type WorldTerrain } from './world.js';
 
 /**
  * What the `?map=` world is built from: the documents the boot loaded and the session. Plain
@@ -57,8 +57,17 @@ export interface MapWorldPlacements {
 
 const NO_PLACEMENTS: MapWorldPlacements = { harvestablePlacements: [], pooledPlacements: [] };
 
-/** Build or restore the world standing at a tick boundary; throws when a save does not fit it. */
-export function buildMapWorldFromInputs(inputs: MapWorldInputs): BuiltWorld<MapWorldPlacements> {
+/** A built map world with what a later world of the same map and content takes over; a restored
+ *  world and the demo strip give none. */
+export interface BuiltMapWorld extends BuiltWorld<MapWorldPlacements> {
+  readonly terrain: WorldTerrain | null;
+}
+
+/**
+ * Build or restore the world standing at a tick boundary; throws when a save does not fit it. A fresh
+ * world takes over `terrain`, which an earlier world of the same map, IR and content gave.
+ */
+export function buildMapWorldFromInputs(inputs: MapWorldInputs, terrain?: WorldTerrain): BuiltMapWorld {
   const { ir, map, script, session, save } = inputs;
   if (script?.modules !== undefined && map !== null)
     assertMapModulesFitMap(script.modules, map, {
@@ -83,17 +92,20 @@ export function buildMapWorldFromInputs(inputs: MapWorldInputs): BuiltWorld<MapW
     // from map data.
     demoOwner: localPlayerOf(session),
   };
-  if (save !== null) return { sim: restoreMapWorld(worldOptions, save).sim, extras: NO_PLACEMENTS };
+  if (save !== null)
+    return { sim: restoreMapWorld(worldOptions, save).sim, extras: NO_PLACEMENTS, terrain: null };
   const world = buildMapWorld({
     ...worldOptions,
     ...sessionWorldOptions(session, script, missionWorld),
     seed: session.seed,
     missions: inputs.missions,
     seatTribes: seated.remap,
+    ...(terrain === undefined ? {} : { terrain }),
   });
   return {
     sim: world.sim,
     extras: { harvestablePlacements: world.harvestablePlacements, pooledPlacements: world.pooledPlacements },
+    terrain: world.terrain,
   };
 }
 

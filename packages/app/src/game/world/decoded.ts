@@ -1,5 +1,5 @@
 import type { AuthoredJoinRows } from '@open-northland/data';
-import type { Simulation, TerrainMap } from '@open-northland/sim';
+import type { Simulation, TerrainGraph, TerrainMap } from '@open-northland/sim';
 import { diag } from '../../diag/index.js';
 import { MAP_TRIBES, type SeatTribeRemap, seatedPlacements } from '../match/seat-tribes.js';
 import { resolveWorldContent, type WorldContentOptions } from '../sandbox/index.js';
@@ -17,8 +17,9 @@ export function runBareMap(
   map: TerrainMap,
   options: WorldContentOptions = {},
   script: MapScriptWorld = {},
+  graph?: TerrainGraph,
 ): Simulation {
-  return newWorldSim(seed, map, resolveWorldContent(map, options), script);
+  return newWorldSim(seed, map, resolveWorldContent(map, options), script, graph);
 }
 
 /**
@@ -37,6 +38,7 @@ export function runAuthoredMap(
   script: MapScriptWorld = {},
   absentSeats: readonly number[] = [],
   seatTribes: SeatTribeRemap = MAP_TRIBES,
+  graph?: TerrainGraph,
 ): Simulation | null {
   const { placements, familyLinks, skipped, droppedGoods, droppedPicks, droppedAttachments, skippedAnimals } =
     resolveAuthoredPlacements(entities, rows, map, script);
@@ -49,7 +51,7 @@ export function runAuthoredMap(
   }
 
   const content = resolveWorldContent(map, options, authoredCatalogExtras(placements, rows));
-  const sim = newWorldSim(seed, map, content, script);
+  const sim = newWorldSim(seed, map, content, script, graph);
   // The catalog above still counts an absent seat's placements, so a restore resolves the same content
   // without knowing the roster.
   const absent = new Set(absentSeats);

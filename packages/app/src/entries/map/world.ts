@@ -13,6 +13,7 @@ import {
   restoreSimulation,
   type SaveGame,
   type Simulation,
+  type TerrainGraph,
   type TerrainMap,
   TICKS_PER_MINUTE,
   warmWorldIndexes,
@@ -98,6 +99,19 @@ export interface MapWorldOptions extends SimSessionRules {
   readonly demoOwner?: number;
   /** True as the entry runs it. The headless harness turns bushes off for scenarios that ignore food. */
   readonly berryBushes?: boolean;
+  /** The terrain of an earlier world of this `map`, `ir` and content, which is stepped no more: the
+   *  world takes it over instead of making its own. */
+  readonly terrain?: WorldTerrain;
+}
+
+/**
+ * The parts of a map world that read only the map's ground, heights, water and landscape objects and
+ * the content's landscape types, so a later world of the same map and content can take them over.
+ */
+export interface WorldTerrain {
+  /** The map at the collision resolution the sim runs on. */
+  readonly collision: TerrainMap;
+  readonly graph: TerrainGraph;
 }
 
 export interface MapWorld {
@@ -108,6 +122,8 @@ export interface MapWorld {
   readonly harvestablePlacements: readonly (readonly [Entity, number])[];
   /** Fields, chests and ground-goods placements, whose entities the sim draws from tick zero. */
   readonly pooledPlacements: readonly number[];
+  /** What a later world of the same map and content takes over; null for the demo strip. */
+  readonly terrain: WorldTerrain | null;
 }
 
 /** Placements are queued commands: one tick drains them, so the start-camera focus sees entities a
@@ -126,7 +142,7 @@ export function buildMapWorld(options: MapWorldOptions): MapWorld {
     machineSeats: options.machineSeats.filter((seat) => !absent.has(seat)),
     assistantSeats: options.assistantSeats.filter((seat) => !absent.has(seat)),
   };
-  const terrain = collisionTerrain(options.map, options.ir);
+  const terrain = options.terrain?.collision ?? collisionTerrain(options.map, options.ir);
   const { sim, kind } = runWorld(options, terrain);
   setupPlacementTribes(sim, options.playerRoster);
   applySessionRules(sim, options);
@@ -134,7 +150,14 @@ export function buildMapWorld(options: MapWorldOptions): MapWorld {
   sim.step();
   warmWorldIndexes(sim);
   enableScript(sim, options);
-  return { sim, kind, harvestablePlacements, pooledPlacements };
+  const graph = sim.terrain;
+  return {
+    sim,
+    kind,
+    harvestablePlacements,
+    pooledPlacements,
+    terrain: terrain === null || graph === undefined ? null : { collision: terrain, graph },
+  };
 }
 
 /** Whether the world runs its map's `[MissionData]` script; `?missions=off` keeps it off. */
@@ -179,10 +202,11 @@ function runWorld(
       script,
       options.absentSeats,
       options.seatTribes,
+      options.terrain?.graph,
     );
     if (authored !== null) return { sim: authored, kind: 'authored' };
   }
-  return { sim: runBareMap(seed, terrain, content, script), kind: 'bare' };
+  return { sim: runBareMap(seed, terrain, content, script, options.terrain?.graph), kind: 'bare' };
 }
 
 function applySessionRules(sim: Simulation, options: MapWorldOptions): void {
