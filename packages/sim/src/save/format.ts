@@ -10,7 +10,7 @@ export const SAVE_KIND = 'open-northland-save';
 
 /** Single monotonic version of the whole persisted layout; any layout change bumps it. A reader accepts
  *  exactly this version and rejects any other, never migrating. */
-export const SAVE_FORMAT_VERSION = 213;
+export const SAVE_FORMAT_VERSION = 214;
 
 /** The single key wrapping a serialized `Map`'s entry pairs; reserved, so a plain record carrying it
  *  is rejected at export. */
@@ -32,6 +32,9 @@ export interface SaveGameHeader {
   readonly savedAt: number | null;
   /** Provenance of the decoded map the run loaded, or null for scenes and mapless sims. */
   readonly mapId: string | null;
+  /** The sub-map of that map the run loaded, opaque to the sim like `mapId`; null for its main map
+   *  and for a run with no map. */
+  readonly subMapId: string | null;
   readonly mapFingerprint: string | null;
   /** Caller-recorded relaunch token, opaque to the sim like `mapId`; the app stores the entry URL
    *  search that reboots the session. Null when the caller records none. */

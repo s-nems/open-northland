@@ -74,7 +74,11 @@ describe('exportSaveGame header', () => {
     const content = testContent();
     const sim = new Simulation({ seed: 42, content, map: grassCellMap(4, 4) });
     sim.run(3);
-    const save = exportSaveGame(sim, { mapId: 'campaign_01', entry: '?map=campaign_01&player=2' });
+    const save = exportSaveGame(sim, {
+      mapId: 'campaign_01',
+      subMapId: 's2',
+      entry: '?map=campaign_01&subMap=s2&player=2',
+    });
     expect(save.header).toEqual({
       kind: SAVE_KIND,
       formatVersion: SAVE_FORMAT_VERSION,
@@ -85,8 +89,9 @@ describe('exportSaveGame header', () => {
       mapModulesFingerprint: null,
       savedAt: null,
       mapId: 'campaign_01',
+      subMapId: 's2',
       mapFingerprint: sim.mapFingerprint,
-      entry: '?map=campaign_01&player=2',
+      entry: '?map=campaign_01&subMap=s2&player=2',
       session: null,
       view: null,
       seed: 42,
@@ -97,6 +102,7 @@ describe('exportSaveGame header', () => {
   it('records null provenance for a mapless scene sim', () => {
     const save = exportSaveGame(new Simulation({ seed: 1, content: testContent() }));
     expect(save.header.mapId).toBeNull();
+    expect(save.header.subMapId).toBeNull();
     expect(save.header.mapFingerprint).toBeNull();
     expect(save.header.entry).toBeNull();
   });

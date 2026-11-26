@@ -27,6 +27,9 @@ export interface ExportSaveOptions {
   /** The caller's world identity token (the app uses the decoded map id, or `scene:<id>`), recorded
    *  so a loader can match the save to the world it boots. Omit for a world with no identity. */
   mapId?: string;
+  /** The sub-map of the `mapId` world the run plays (the app uses the map format's sub-map id). Omit
+   *  for its main map. */
+  subMapId?: string;
   /** The caller's relaunch token (the app uses the entry URL search), recorded so a loader can
    *  reboot the session the save came from. Omit when there is nothing to reboot into. */
   entry?: string;
@@ -123,6 +126,7 @@ function captureSave(
       mapModulesFingerprint: sim.mapModules === undefined ? null : jsonFingerprint(sim.mapModules),
       savedAt,
       mapId: opts.mapId ?? null,
+      subMapId: opts.subMapId ?? null,
       mapFingerprint: sim.mapFingerprint ?? null,
       entry: opts.entry ?? null,
       session: copyCallerMetadata(opts.session ?? null, 'session'),
