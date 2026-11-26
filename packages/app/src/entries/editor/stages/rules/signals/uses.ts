@@ -2,12 +2,24 @@ import type { RuleId } from '@open-northland/data/map-format';
 import { button, element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
+import { cappedList } from '../listing.js';
 import type { RuleReading } from '../reading.js';
 import type { ThingLine } from './links.js';
 
 /** Editor design value: the lines a group lists before it counts the rest, which „Pokaż te reguły na
  *  liście” shows all of. */
 export const SHOWN_LINES = 20;
+
+/** A list of the form, {@link SHOWN_LINES} of `items` and then `andMore` counting the rest. */
+export function thingList<Item>(
+  items: readonly Item[],
+  item: (each: Item) => HTMLElement,
+  andMore: string,
+): HTMLElement {
+  return cappedList('editor-thing__list', items, item, SHOWN_LINES, (count) =>
+    formatMessage(andMore, { count }),
+  );
+}
 
 /** The lines that do one thing with a tribute or a signal, under their heading. */
 export interface LineGroup {
@@ -69,14 +81,7 @@ export function createUsesView(deps: UsesDeps): UsesView {
     const block = element('div', 'editor-thing__group');
     const caption = element('h5', 'editor-thing__caption');
     write(caption, title);
-    const list = element('ul', 'editor-thing__list');
-    list.append(...lines.slice(0, SHOWN_LINES).map(link));
-    if (lines.length > SHOWN_LINES) {
-      const rest = element('li', 'editor-note');
-      write(rest, formatMessage(words.list.delete.andMore, { count: lines.length - SHOWN_LINES }));
-      list.append(rest);
-    }
-    block.append(caption, list);
+    block.append(caption, thingList(lines, link, words.list.delete.andMore));
     return block;
   };
   const linkTo = (rule: string): HTMLElement | null =>

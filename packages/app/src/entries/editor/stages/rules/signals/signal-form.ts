@@ -6,7 +6,7 @@ import { formatMessage } from '../../../../../i18n/index.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from './head.js';
 import { rulesNaming, SIGNAL_ROLES, signalLines, signalWaits, type ThingLine } from './links.js';
-import { createUsesView, SHOWN_LINES } from './uses.js';
+import { createUsesView, thingList } from './uses.js';
 
 type Signal = ScriptDocument['signals'][number];
 
@@ -70,7 +70,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
   const waits = element('section', 'editor-thing__waits');
   const waitsHeading = element('h4', 'on-section');
   write(waitsHeading, own.waits);
-  const waitList = element('ul', 'editor-thing__list');
+  let waitList: HTMLElement = element('ul', 'editor-thing__list');
   const noWaits = element('p', 'editor-note');
   write(noWaits, own.noWaits);
   const later = element('p', 'editor-note editor-addon__hint');
@@ -98,10 +98,9 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         own.unusedSignal,
       );
       const waiting = signalWaits(deps.script(), signal.slot);
-      const rest = element('li', 'editor-note');
-      write(rest, formatMessage(words.list.delete.andMore, { count: waiting.length - SHOWN_LINES }));
-      waitList.replaceChildren(
-        ...waiting.slice(0, SHOWN_LINES).map((wait) => {
+      const drawn = thingList(
+        waiting,
+        (wait) => {
           const item = element('li', 'editor-thing__use');
           const where = { seat: seatText(wait.seat), slot: signal.slot };
           const line = element('span', '');
@@ -125,9 +124,11 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
             item.append(aside);
           }
           return item;
-        }),
-        ...(waiting.length > SHOWN_LINES ? [rest] : []),
+        },
+        words.list.delete.andMore,
       );
+      waitList.replaceWith(drawn);
+      waitList = drawn;
       setHidden(noWaits, waiting.length > 0);
     },
     focusName: () => head.focusName(),

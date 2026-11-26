@@ -5,11 +5,12 @@ import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, type PluralForms, pluralForm } from '../../../../i18n/index.js';
 import { openEditorDialog } from '../../shell/dialog.js';
 import type { Deletion, NamingLine } from './deletion.js';
+import { cappedList, noteLine } from './listing.js';
 
-/** Design px of the dialog's width, an editor design value. */
-const DIALOG_WIDTH = 560;
-/** Editor design value: the rules and lines the dialog names before it counts the rest. */
-const LISTED = 8;
+/** Design px of a deletion dialog's width, an editor design value. */
+export const DELETE_DIALOG_WIDTH = 560;
+/** Editor design value: the things and lines a deletion dialog names before it counts the rest. */
+export const DELETE_DIALOG_LISTED = 8;
 
 export interface DeleteDialogDeps {
   readonly words: EditorMessages['rules']['list']['delete'];
@@ -52,25 +53,8 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
         ? words.unnamedOne
         : words.unnamedMany
       : counted(one ? words.namedOne : words.namedMany, named);
-  const listOf = <Item>(items: readonly Item[], text: (item: Item) => string): HTMLElement => {
-    const list = element('ul', 'editor-dialog__list');
-    for (const item of items.slice(0, LISTED)) {
-      const entry = element('li', '');
-      write(entry, text(item));
-      list.append(entry);
-    }
-    if (items.length > LISTED) {
-      const rest = element('li', 'editor-note');
-      write(rest, formatMessage(words.andMore, { count: items.length - LISTED }));
-      list.append(rest);
-    }
-    return list;
-  };
-  const note = (text: string, className = 'editor-note'): HTMLElement => {
-    const paragraph = element('p', className);
-    write(paragraph, text);
-    return paragraph;
-  };
+  const listOf = <Item>(items: readonly Item[], text: (item: Item) => string): HTMLElement =>
+    dialogList(items, text, words.andMore);
   const body: HTMLElement[] = [listOf(deletion.rules, deps.title)];
   if (named > 0) {
     const heading = element('h3', 'on-section');
@@ -88,18 +72,18 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
     body.push(
       heading,
       listOf(deletion.lines, deps.line),
-      note(words.keep, 'editor-dialog__choice'),
-      note(formatMessage(words.remove, { what: removed }), 'editor-dialog__choice'),
+      noteLine(words.keep, 'editor-dialog__choice'),
+      noteLine(formatMessage(words.remove, { what: removed }), 'editor-dialog__choice'),
     );
   }
-  body.push(note(words.undo));
+  body.push(noteLine(words.undo));
 
   // Without naming lines both choices delete alike.
   const choose = (lines: DeletedLines) => () => deps.confirm(lines);
   const dialog = openEditorDialog({
     title,
     subtitle,
-    width: DIALOG_WIDTH,
+    width: DELETE_DIALOG_WIDTH,
     scale: deps.scale,
     closeLabel: deps.closeLabel,
     closed: deps.closed,
@@ -114,4 +98,21 @@ export function openDeleteDialog(deps: DeleteDialogDeps): DeleteDialog {
   });
   dialog.body.append(...body);
   return { close: dialog.close };
+}
+
+/** The things or lines a deletion dialog names, one per line, the first {@link DELETE_DIALOG_LISTED} of
+ *  them and then `andMore` counting the rest. */
+export function dialogList<Item>(
+  items: readonly Item[],
+  text: (item: Item) => string,
+  andMore: string,
+): HTMLElement {
+  const entry = (item: Item): HTMLElement => {
+    const line = element('li', '');
+    write(line, text(item));
+    return line;
+  };
+  return cappedList('editor-dialog__list', items, entry, DELETE_DIALOG_LISTED, (count) =>
+    formatMessage(andMore, { count }),
+  );
 }
