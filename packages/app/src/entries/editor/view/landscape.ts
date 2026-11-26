@@ -53,8 +53,6 @@ export interface DrawnLandscape {
   /** Draw every object of the map; resolves with the list drawn, in node order, and rejects when the
    *  loader does. */
   load(): Promise<MapObjectsData>;
-  /** The list of every object of the map as the lanes hold it now, in node order, drawing nothing. */
-  list(): MapObjectsData;
   /** The object lanes changed inside `box`. */
   objectsChanged(box: NodeBox): void;
   /** The heights or the shade changed inside `box`: the objects whose node or walk footprint lies on
@@ -189,7 +187,6 @@ export function createDrawnLandscape(
           refresh({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 }).then(resolve, reject),
         );
       }),
-    list: () => listed({ minHx: 0, maxHx: nodeWidth - 1, minHy: 0, maxHy: nodeHeight - 1 }).objects,
     objectsChanged: (box) =>
       enqueue(async () => {
         await refresh(box);

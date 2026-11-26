@@ -18,8 +18,8 @@ export interface DrawnWaves {
   load(objects: MapObjectsData): Promise<void>;
   /** The heights changed inside `box`. */
   groundChanged(box: CellBox): void;
-  /** The object lanes changed inside `box`: where a wave came or went there, the landscape's waves are
-   *  drawn again. */
+  /** The object lanes changed inside `box`: the waves standing there now are made, the ones gone are
+   *  dropped, and the others stay as they are. */
   objectsChanged(box: NodeBox): void;
 }
 
@@ -27,10 +27,10 @@ export interface DrawnWaves {
 export interface WaveLandscape {
   /** The type of the object on node `node`, row-major over the half-cell lattice; undefined for none. */
   typeAt(node: number): string | undefined;
+  /** The level of the object on node `node`. */
+  levelAt(node: number): number;
   /** Whether objects of `type` are shore waves. */
   isWave(type: string): boolean;
-  /** The landscape's list of the map's objects as they stand now. */
-  list(): MapObjectsData;
 }
 
 /** A wave's quad reaches the ground of the cells beside its node. */
@@ -62,18 +62,42 @@ export function createDrawnWaves(
   return {
     load,
     objectsChanged(box) {
-      let touched = false;
-      for (let hy = box.minHy; hy <= box.maxHy && !touched; hy++) {
-        for (let hx = box.minHx; hx <= box.maxHx && !touched; hx++) {
+      const types: string[] = [];
+      const placements: number[] = [];
+      const levels: number[] = [];
+      const nodes: number[] = [];
+      let dropped = false;
+      for (let hy = box.minHy; hy <= box.maxHy; hy++) {
+        for (let hx = box.minHx; hx <= box.maxHx; hx++) {
           const node = hy * nodeWidth + hx;
+          dropped = byNode.delete(node) || dropped;
           const type = landscape.typeAt(node);
-          touched = byNode.has(node) || (type !== undefined && landscape.isWave(type));
+          if (type === undefined || !landscape.isWave(type)) continue;
+          let index = types.indexOf(type);
+          if (index < 0) index = types.push(type) - 1;
+          placements.push(hx, hy, index);
+          levels.push(landscape.levelAt(node));
+          nodes.push(node);
         }
       }
-      if (!touched) return;
-      void load(landscape.list()).catch((error: unknown) => {
-        diag.warn('content', `shore waves not drawn again: ${String(error)}`);
-      });
+      if (dropped && nodes.length === 0) surface.setGroundWaves([...byNode.values()]);
+      if (nodes.length === 0) return;
+      void loader({ types, placements, levels }).then(
+        ({ byPlacement }) => {
+          for (const [placement, wave] of byPlacement) {
+            const node = nodes[placement];
+            // A wave changed again while its art loaded is made by that later change.
+            if (
+              node === undefined ||
+              landscape.typeAt(node) !== types[placements[placement * PLACEMENT_STRIDE + 2] ?? -1]
+            )
+              continue;
+            byNode.set(node, wave);
+          }
+          surface.setGroundWaves([...byNode.values()]);
+        },
+        (error: unknown) => diag.warn('content', `shore waves not drawn again: ${String(error)}`),
+      );
     },
     groundChanged(box) {
       if (byNode.size === 0) return;

@@ -352,8 +352,8 @@ export async function buildMapScene(
       terrain.width * HALF_CELLS_PER_CELL,
       {
         typeAt: (node) => terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT],
+        levelAt: (node) => terrain.lanes.objectLevel[node] ?? 0,
         isWave: (type) => records.get(type)?.userFxMatrix === true,
-        list: () => landscape.list(),
       },
     );
     try {
