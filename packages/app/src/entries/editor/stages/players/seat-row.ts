@@ -8,6 +8,7 @@ import {
   seatControl,
   setColour,
   setTribe,
+  type WrittenControl,
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import {
@@ -44,7 +45,7 @@ export interface SeatRow {
 /** What a row asks of the roster: select its player, change who plays it, name it. */
 export interface SeatRowEvents {
   select(seat: Seat, centre: boolean): void;
-  control(seat: Seat, control: SeatControl): void;
+  control(seat: Seat, control: WrittenControl): void;
   name(seat: Seat, typed: string): void;
 }
 
@@ -63,6 +64,8 @@ export function controlName(ctx: PlayersContext, control: SeatControl): string {
       return own.room;
     case 'closed':
       return own.closed;
+    case 'idle':
+      return lobby.vacantIdle;
   }
 }
 

@@ -15,7 +15,7 @@ import {
   setTribe,
 } from '../../src/players/seats.js';
 import { openedFixture } from '../fixtures/map.js';
-import { playersScript, seatRow } from '../fixtures/players.js';
+import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
 const controls = (script: ScriptDocument) => script.seats.map((entry) => seatControl(script, entry));
 
@@ -35,6 +35,13 @@ describe('addSeats', () => {
     ]);
     // The map has its person, so the new players are the computer's.
     expect(controls(next)).toEqual(['computer', 'human', 'computer']);
+  });
+
+  it('a new player at a number the map holds a program for plays it, so no program is dropped', () => {
+    const script = playersScript({ seats: [seatRow(0, 'blue', { type: 'human' })], computer: [heldPlan(1)] });
+    const next = addSeats(script, 'scenario', 1);
+    expect(controls(next)).toEqual(['human', 'mapAi']);
+    expect(next.computer).toEqual(script.computer);
   });
 
   it('a skirmish leaves each new player to the room; a scenario gives its first to a person', () => {
@@ -76,8 +83,11 @@ describe('seat settings', () => {
     const hidden = setHiddenInMenu(script, 0, true);
     expect(hidden.seats[0]?.hideInMenu).toBe(true);
     expect(hidden.lobby?.hidden).toEqual([0, 3]);
-    // Shown again by either: the flag and the table both let it go.
+    // On a map with a lobby table the table alone hides a seat, as the game reads it.
     expect(hiddenInMenu(script, 3)).toBe(true);
+    const flagOnly = playersScript({ seats: [seatRow(0, 'blue', { hideInMenu: true })], lobby });
+    expect(hiddenInMenu(flagOnly, 0)).toBe(false);
+    expect(hiddenInMenu(playersScript({ seats: [seatRow(0, 'blue', { hideInMenu: true })] }), 0)).toBe(true);
     const shown = setHiddenInMenu(script, 3, false);
     expect([hiddenInMenu(shown, 3), shown.lobby?.hidden]).toEqual([false, []]);
   });

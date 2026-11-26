@@ -2,11 +2,13 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
 import {
+  isBlankPlan,
   type MapKind,
   reopenedControl,
-  type SeatControl,
+  reopenSeat,
   seatControl,
   setControl,
+  type WrittenControl,
 } from '../../src/players/control.js';
 import { heldPlan, playersScript, seatRow } from '../fixtures/players.js';
 
@@ -37,7 +39,7 @@ const twoSeats = (fields: Readonly<Record<string, unknown>> = {}) =>
 
 describe('setControl', () => {
   it('writes each control as FORMAT.md says, and the lobby then shows the seat as designed', () => {
-    const cases: readonly [MapKind, SeatControl, ReturnType<typeof written>, string][] = [
+    const cases: readonly [MapKind, WrittenControl, ReturnType<typeof written>, string][] = [
       ['scenario', 'human', { type: 'human', offers: null, plan: false }, 'person'],
       ['scenario', 'computer', { type: 'computer', offers: null, plan: false }, 'mapAi'],
       ['skirmish', 'computer', { type: 'computer', offers: ['computer'], plan: false }, 'mapAi'],
@@ -66,6 +68,7 @@ describe('setControl', () => {
         seatRow(3, 'cyan'),
         seatRow(4, 'green'),
         seatRow(5, 'purple', { type: 'none' }),
+        seatRow(6, 'grey'),
       ],
       lobby: {
         offers: [
@@ -73,6 +76,7 @@ describe('setControl', () => {
           { seat: 2, allowed: ['human', 'none'] },
           { seat: 4, allowed: ['human', 'computer', 'none'] },
           { seat: 5, allowed: ['human', 'computer', 'none'] },
+          { seat: 6, allowed: ['none'] },
         ],
         hidden: [],
         fixedColours: false,
@@ -87,20 +91,78 @@ describe('setControl', () => {
       'mapAi',
       'room',
       'closed',
+      // No person may take it and the computer may not play it: the lobby leaves it idle.
+      'idle',
     ]);
   });
 
-  it('closing keeps the lobby row and the plan, so reopening reads the control back from them', () => {
-    const room = setControl(twoSeats(), 'skirmish', 1, 'room').script;
-    const closedRoom = setControl(room, 'skirmish', 1, 'closed').script;
-    expect(closedRoom.lobby).toEqual(room.lobby);
-    expect(reopenedControl(closedRoom, 1)).toBe('room');
+  it('reopening gives back the type alone, so a converted seat reads by its row and plan as before', () => {
+    const lobby = {
+      offers: [
+        { seat: 1, allowed: ['human'] },
+        { seat: 2, allowed: ['human', 'none'] },
+      ],
+      hidden: [],
+      fixedColours: false,
+      unparsed: [],
+    };
+    const script = playersScript({
+      seats: [
+        seatRow(0, 'blue'),
+        seatRow(1, 'red', { type: 'human' }),
+        seatRow(2, 'yellow', { type: 'human' }),
+      ],
+      lobby,
+      computer: [heldPlan(0)],
+    });
+    for (const seat of [0, 1, 2]) {
+      const entry = script.seats[seat];
+      if (entry === undefined || entry.type === 'none') throw new Error('fixture seat');
+      const closed = setControl(script, 'skirmish', seat, 'closed').script;
+      expect({ seat, reads: reopenedControl(closed, seat, entry.type) }).toEqual({
+        seat,
+        reads: seatControl(script, entry),
+      });
+      expect(reopenSeat(closed, 'skirmish', seat, entry.type).script).toEqual(script);
+    }
+  });
 
-    const planned = setControl(twoSeats({ computer: [heldPlan(1)] }), 'scenario', 1, 'mapAi').script;
-    const closedPlan = setControl(planned, 'scenario', 1, 'closed').script;
-    expect(closedPlan.computer).toEqual(planned.computer);
-    expect(reopenedControl(closedPlan, 1)).toBe('mapAi');
-    expect(reopenedControl(setControl(twoSeats(), 'scenario', 1, 'closed').script, 1)).toBe('computer');
+  it('a seat closed before the session reopens as the computer, read by the row and plan it kept', () => {
+    const script = playersScript({
+      seats: [
+        seatRow(0, 'blue', { type: 'none' }),
+        seatRow(1, 'red', { type: 'none' }),
+        seatRow(2, 'yellow', { type: 'none' }),
+      ],
+      lobby: {
+        offers: [{ seat: 1, allowed: ['human', 'none'] }],
+        hidden: [],
+        fixedColours: false,
+        unparsed: [],
+      },
+      computer: [heldPlan(0)],
+    });
+    expect([0, 1, 2].map((seat) => reopenedControl(script, seat, 'computer'))).toEqual([
+      'mapAi',
+      'room',
+      'computer',
+    ]);
+  });
+
+  it('a person given back on a scenario turns the other person over to the computer', () => {
+    const script = twoSeats();
+    const closed = setControl(
+      setControl(script, 'scenario', 0, 'closed').script,
+      'scenario',
+      1,
+      'human',
+    ).script;
+    const change = reopenSeat(closed, 'scenario', 0, 'human');
+    expect(change.demoted).toEqual([1]);
+    expect(change.script.seats.map((entry) => seatControl(change.script, entry))).toEqual([
+      'human',
+      'computer',
+    ]);
   });
 
   it('a scenario keeps one person: the former person goes to the computer and keeps its plan', () => {
@@ -108,6 +170,11 @@ describe('setControl', () => {
     const change = setControl(script, 'scenario', 1, 'human');
     expect(change.demoted).toEqual([0]);
     expect(change.script.seats.map((entry) => seatControl(change.script, entry))).toEqual(['mapAi', 'human']);
+  });
+
+  it('a plan with only a switch set holds something, so taking it away is not silent', () => {
+    expect(isBlankPlan({ ...heldPlan(1), conditions: [] })).toBe(true);
+    expect(isBlankPlan({ ...heldPlan(1), conditions: [], computerDisabled: true })).toBe(false);
   });
 
   it('„Komputer” takes a plan away and says which, and an unchanged control writes nothing', () => {

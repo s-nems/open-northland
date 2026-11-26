@@ -2,8 +2,8 @@ import { type ScriptDocument, SEAT_LINE_KEYS, type Seat } from '@open-northland/
 import {
   hiddenInMenu,
   playerStep,
+  type ReopenedType,
   reopenedControl,
-  type SeatControl,
   scriptEdit,
   setHiddenInMenu,
   setNeverDies,
@@ -27,9 +27,9 @@ export const FLAG_KEYS = { neverDies: 'detail.neverDies', hideInMenu: 'detail.hi
 /** The selected player's start detail. */
 export interface SeatDetail {
   readonly element: HTMLElement;
-  /** Show `entry`'s detail, or the line that asks for a player; `remembered` is the control it had when
-   *  it was closed this session. */
-  show(view: PlayersView, entry: SeatEntry | null, remembered: SeatControl | undefined): void;
+  /** Show `entry`'s detail, or the line that asks for a player; a closed player is given back
+   *  `reopenAs`. */
+  show(view: PlayersView, entry: SeatEntry | null, reopenAs: ReopenedType): void;
 }
 
 /**
@@ -37,10 +37,7 @@ export interface SeatDetail {
  * that says what it holds and „Otwórz gracza”, then its papers, its map bans and „Dla wprawnych”, which
  * opens by itself while one of its switches is on.
  */
-export function createSeatDetail(
-  ctx: PlayersContext,
-  events: { reopen(seat: Seat, control: SeatControl): void },
-): SeatDetail {
+export function createSeatDetail(ctx: PlayersContext, events: { reopen(seat: Seat): void }): SeatDetail {
   const own = ctx.words.players.detail;
   const root = element('section', 'editor-players__detail');
   const heading = element('h3', 'on-section editor-players__heading');
@@ -86,9 +83,8 @@ export function createSeatDetail(
   root.append(heading, pick, closed, papers.element, bans.element, advanced);
 
   let shown: SeatEntry | null = null;
-  let reopenAs: SeatControl = 'computer';
   open.addEventListener('click', () => {
-    if (shown !== null) events.reopen(shown.seat, reopenAs);
+    if (shown !== null) events.reopen(shown.seat);
   });
   /** The player last shown: the disclosure opens by itself for a new one while a switch is on, and a
    *  switch turned off leaves it as the author left it. */
@@ -96,7 +92,7 @@ export function createSeatDetail(
 
   return {
     element: root,
-    show(view, entry, remembered) {
+    show(view, entry, reopenAs) {
       shown = entry;
       const parts = [closed, papers.element, bans.element, advanced];
       setHidden(heading, entry === null);
@@ -117,8 +113,8 @@ export function createSeatDetail(
                 objects: formatMessage(pluralForm(count, ctx.words.players.objects, bcp47Tag()), { count }),
               });
         write(closedBody, `${own.closed.text} ${holds} ${own.closed.kept}`);
-        reopenAs = remembered ?? reopenedControl(view.script, seat);
-        write(open, formatMessage(own.closed.open, { control: controlName(ctx, reopenAs) }));
+        const control = controlName(ctx, reopenedControl(view.script, seat, reopenAs));
+        write(open, formatMessage(own.closed.open, { control }));
       }
       papers.show(view, entry);
       bans.show(view, entry);

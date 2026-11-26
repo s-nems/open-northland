@@ -1,15 +1,17 @@
-import type { ComputerSeat, Seat } from '@open-northland/data/map-format';
+import type { Seat } from '@open-northland/data/map-format';
 import {
   addSeats,
   freeSeats,
+  isBlankPlan,
   playerStep,
+  type ReopenedType,
+  reopenSeat,
   SEAT_LIMIT,
-  type SeatControl,
   scriptEdit,
-  seatControl,
   seatEligibility,
   setControl,
   setSeatName,
+  type WrittenControl,
 } from '@open-northland/editor/players';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, setTip, write } from '../../../../hud/dom/parts/dom.js';
@@ -73,8 +75,8 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   const countLine = element('p', 'editor-note editor-players__countline');
   const roomNote = element('p', 'editor-note');
   const detail = createSeatDetail(ctx, {
-    reopen(seat, control) {
-      changeControl(seat, control);
+    reopen(seat) {
+      reopen(seat);
       // The note and its button go with the closed state: the keyboard moves to the control it set.
       reveal(seat, { row: 'control' });
     },
@@ -84,8 +86,9 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   root.append(question, roster);
 
   let selected: Seat | null = null;
-  /** The control each player had when it was closed this session, which „Otwórz gracza” gives back. */
-  const beforeClosing = new Map<Seat, SeatControl>();
+  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo() };
+  /** The type each player had when it was closed this session, which „Otwórz gracza” gives back. */
+  const beforeClosing = new Map<Seat, ReopenedType>();
   const rows = new Map<Seat, SeatRow>();
   const gaps = new Map<Seat, HTMLElement>();
   const events = {
@@ -97,7 +100,7 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
       const start = ctx.read().holdings.get(seat)?.start;
       if (centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
     },
-    control: (seat: Seat, control: SeatControl) => changeControl(seat, control),
+    control: (seat: Seat, control: WrittenControl) => changeControl(seat, control),
     name(seat: Seat, typed: string) {
       const edit = setSeatName(ctx.model, seat, typed);
       if (edit.refused !== null) ctx.toast(ctx.words.shell.noFreeId);
@@ -116,29 +119,29 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
   }
 
   /** Who plays `seat` changes as one undo step; the toast says what else the change did. */
-  function changeControl(seat: Seat, control: SeatControl): void {
+  function changeControl(seat: Seat, control: WrittenControl): void {
     const view = ctx.read();
     const entry = view.script.seats.find((row) => row.seat === seat);
     if (entry === undefined) return;
-    const before = seatControl(view.script, entry);
     const change = setControl(view.script, view.kind, seat, control);
     if (change.script === view.script) return;
     ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
-    if (control === 'closed') beforeClosing.set(seat, before);
-    else beforeClosing.delete(seat);
+    if (control === 'closed' && entry.type !== 'none') beforeClosing.set(seat, entry.type);
     const after = ctx.read();
     const player = seatText(own, after, seat, true);
-    if (change.removedPlan !== null && heldLines(change.removedPlan) > 0) {
-      ctx.toast(formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer }), {
-        label: ctx.words.shell.undo,
-        run: () => ctx.undo(),
-      });
+    if (change.removedPlan !== null && !isBlankPlan(change.removedPlan)) {
+      ctx.toast(formatMessage(own.toasts.planRemoved, { player, computer: lobby.vacantComputer }), undo);
     } else if (control === 'closed') ctx.toast(formatMessage(own.toasts.closed, { player }));
-    else if (
-      after.kind === 'scenario' &&
-      !after.script.seats.some((row) => seatControl(after.script, row) === 'human')
-    )
-      ctx.toast(formatMessage(own.toasts.noPerson, { human: lobby.human }));
+  }
+
+  /** „Otwórz gracza”: `seat` takes back the type it had when closed this session, else the computer's,
+   *  so its lobby row and plan read as they did. */
+  function reopen(seat: Seat): void {
+    const view = ctx.read();
+    const change = reopenSeat(view.script, view.kind, seat, beforeClosing.get(seat) ?? 'computer');
+    if (change.script === view.script) return;
+    ctx.commit(scriptEdit(playerStep('control', { seat }), view.script, change.script));
+    beforeClosing.delete(seat);
   }
 
   function reveal(seat: Seat, focus: { readonly row: RowControl } | { readonly key: string }): void {
@@ -194,7 +197,11 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
     setHidden(roomNote, view.kind !== 'skirmish');
     write(roomNote, own.skirmishTribe);
     const entry = seats.find((each) => each.seat === selected);
-    detail.show(view, entry ?? null, entry === undefined ? undefined : beforeClosing.get(entry.seat));
+    detail.show(
+      view,
+      entry ?? null,
+      entry === undefined ? 'computer' : (beforeClosing.get(entry.seat) ?? 'computer'),
+    );
   }
 
   function gap(seat: Seat): HTMLElement {
@@ -232,9 +239,4 @@ export function createRosterTab(ctx: PlayersContext): RosterTab {
       (empty ? counts : list).querySelector<HTMLElement>('button')?.focus();
     },
   };
-}
-
-/** The lines a plan holds: its conditions, tasks and the lines kept as written. */
-function heldLines(plan: ComputerSeat): number {
-  return plan.conditions.length + plan.tasks.length + plan.unparsed.length;
 }

@@ -2,7 +2,7 @@ import { MAP_PLAYER_COLORS } from '@open-northland/data';
 import { type ScriptDocument, SEAT_MAX, type Seat } from '@open-northland/data/map-format';
 import type { IdRefusal, MapContent } from '../model/index.js';
 import { newTextId, recordsSwap, writeRecord } from '../texts/records.js';
-import { type MapKind, seatControl, setControl } from './control.js';
+import { type MapKind, planOf, seatControl, setControl } from './control.js';
 import { type PlayersEdit, playerStep, scriptSwap } from './edit.js';
 import { bothWays, DEFAULT_STANCE, rosterSeats, withStances } from './relations.js';
 
@@ -40,7 +40,7 @@ function freeColour(seats: readonly SeatEntry[]): SeatColour {
  * `script` with `count` new players at the lowest free numbers, as many as are free: each in the first
  * lobby colour no other player wears, of tribe {@link NEW_SEAT_TRIBE}, hostile both ways toward every
  * other player. On a skirmish each is the room's choice; on a scenario the first is the person's seat
- * while the map has none, the others the computer's.
+ * while the map has none, the others the computer's, with the plan the map holds for that number.
  */
 export function addSeats(script: ScriptDocument, kind: MapKind, count: number): ScriptDocument {
   const added = freeSeats(script).slice(0, Math.max(0, count));
@@ -60,7 +60,9 @@ export function addSeats(script: ScriptDocument, kind: MapKind, count: number): 
   );
   const hasPerson = script.seats.some((entry) => seatControl(script, entry) === 'human');
   for (const [at, seat] of added.entries()) {
-    const control = kind === 'skirmish' ? 'room' : at === 0 && !hasPerson ? 'human' : 'computer';
+    // A program the map holds for a number no seat had stays: the new seat plays it.
+    const computer = planOf(next, seat) === undefined ? 'computer' : 'mapAi';
+    const control = kind === 'skirmish' ? 'room' : at === 0 && !hasPerson ? 'human' : computer;
     next = setControl(next, kind, seat, control).script;
   }
   return next;
@@ -106,9 +108,11 @@ export function setNeverDies(script: ScriptDocument, seat: Seat, on: boolean): S
   };
 }
 
-/** Whether `seat` is hidden in the player list: by its own flag, or by the lobby table. */
+/** Whether `seat` is hidden in the player list: on a map with a lobby table by the table alone, which
+ *  is what the game reads, else by the seat's own flag. */
 export function hiddenInMenu(script: ScriptDocument, seat: Seat): boolean {
-  return seatEntry(script, seat)?.hideInMenu === true || script.lobby?.hidden.includes(seat) === true;
+  if (script.lobby !== undefined) return script.lobby.hidden.includes(seat);
+  return seatEntry(script, seat)?.hideInMenu === true;
 }
 
 /** `script` with `seat` hidden in the player list or shown: its own flag, and its place in the lobby

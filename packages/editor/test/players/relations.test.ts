@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { lockOn, setLock, setStance, setTeam, stanceOf, teamsOf } from '../../src/players/relations.js';
+import {
+  lockOn,
+  setLock,
+  setStance,
+  setTeam,
+  stanceOf,
+  teamChange,
+  teamsOf,
+} from '../../src/players/relations.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 
 const COLOURS = ['blue', 'red', 'yellow', 'cyan', 'green', 'purple'];
@@ -42,6 +50,19 @@ describe('teams', () => {
     expect([stanceOf(moved, 0, 1), stanceOf(moved, 1, 0)]).toEqual(['enemy', 'enemy']);
     // A scenario leaves the seat's other pairs as they were.
     expect(stanceOf(moved, 1, 3)).toBe('neutral');
+  });
+
+  it('a change of the relations names the teams it made and broke up, and whether a team took another number', () => {
+    expect(teamChange([[1, 2]], [[0, 2]])).toEqual({ formed: [[0, 2]], broken: [[1, 2]], renumbered: false });
+    expect(
+      teamChange(
+        [[1, 2]],
+        [
+          [0, 3],
+          [1, 2],
+        ],
+      ),
+    ).toEqual({ formed: [[0, 3]], broken: [], renumbered: true });
   });
 
   it('a skirmish writes hostile between players of different teams', () => {

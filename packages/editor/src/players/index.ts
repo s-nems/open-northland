@@ -1,15 +1,16 @@
 export {
-  blankPlan,
   type ControlChange,
-  lobbyRow,
+  isBlankPlan,
   type MapKind,
   OFFERED_CONTROLS,
-  planOf,
+  type ReopenedType,
   reopenedControl,
+  reopenSeat,
   type SeatControl,
   seatControl,
   seatEligibility,
   setControl,
+  type WrittenControl,
 } from './control.js';
 export {
   commitPlayersEdit,
@@ -20,7 +21,6 @@ export {
   scriptEdit,
 } from './edit.js';
 export {
-  DEFAULT_STANCE,
   type LockKind,
   lockOn,
   rosterSeats,
@@ -29,6 +29,8 @@ export {
   setStance,
   setTeam,
   stanceOf,
+  type TeamChange,
+  teamChange,
   teamOf,
   teamsOf,
 } from './relations.js';
@@ -37,10 +39,7 @@ export {
   addSeats,
   freeSeats,
   hiddenInMenu,
-  type NameEdit,
   SEAT_LIMIT,
-  type SeatColour,
-  seatEntry,
   setColour,
   setHiddenInMenu,
   setNeverDies,

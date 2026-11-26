@@ -1,5 +1,11 @@
 import { mapSlotEligibility } from '@open-northland/data';
-import type { ComputerSeat, MetaDocument, ScriptDocument, Seat } from '@open-northland/data/map-format';
+import {
+  type ComputerSeat,
+  type MetaDocument,
+  type ScriptDocument,
+  SEAT_PLAYER_TYPES,
+  type Seat,
+} from '@open-northland/data/map-format';
 
 type SeatEntry = ScriptDocument['seats'][number];
 type Lobby = NonNullable<ScriptDocument['lobby']>;
@@ -9,12 +15,17 @@ export type MapKind = MetaDocument['kind'];
 /**
  * Who plays a seat, as the Players stage names it (UI.md "Gracze i starty"): a person (`human`), the
  * engine's computer player (`computer`), that player with the map's plan (`mapAi`), the room's choice
- * (`room`), or nobody (`closed`).
+ * (`room`), nobody (`closed`), or, on a converted map, a seat no person may take and the computer may
+ * not play (`idle`), which the editor reads and never writes.
  */
-export type SeatControl = 'human' | 'computer' | 'mapAi' | 'room' | 'closed';
+export type SeatControl = WrittenControl | 'idle';
+/** The controls the editor writes. */
+export type WrittenControl = 'human' | 'computer' | 'mapAi' | 'room' | 'closed';
+/** The type a closed seat is given back. */
+export type ReopenedType = 'human' | 'computer';
 
 /** The controls each kind of map offers, in the select's order. */
-export const OFFERED_CONTROLS: Readonly<Record<MapKind, readonly SeatControl[]>> = {
+export const OFFERED_CONTROLS: Readonly<Record<MapKind, readonly WrittenControl[]>> = {
   skirmish: ['room', 'computer', 'mapAi', 'closed'],
   scenario: ['human', 'computer', 'mapAi', 'closed'],
 };
@@ -27,8 +38,6 @@ const COMPUTER_OFFERS: readonly LobbyControl[] = ['computer'];
 const CONTROL_ORDER: readonly LobbyControl[] = ['human', 'computer', 'none'];
 /** A lobby table without rows, which a skirmish's first lobby setting writes. */
 export const EMPTY_LOBBY: Lobby = { offers: [], hidden: [], fixedColours: false, unparsed: [] };
-/** The lobby's word for a seat's type: the game calls the computer `ai`. */
-const LOBBY_TYPE = { human: 'human', computer: 'ai', none: 'none' } as const;
 
 /** The first lobby row of `seat`, the one the game reads. */
 export function lobbyRow(script: ScriptDocument, seat: Seat): Lobby['offers'][number] | undefined {
@@ -42,20 +51,21 @@ export function planOf(script: ScriptDocument, seat: Seat): ComputerSeat | undef
 
 /** What the lobby lets a person and the machine do with a seat (FORMAT.md "Seats and the lobby"). */
 export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
-  const allowed = lobbyRow(script, entry.seat)?.allowed.map((control) => LOBBY_TYPE[control]);
-  return mapSlotEligibility(LOBBY_TYPE[entry.type], allowed);
+  const allowed = lobbyRow(script, entry.seat)?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
+  return mapSlotEligibility(SEAT_PLAYER_TYPES[entry.type], allowed);
 }
 
 /**
  * The control a seat reads as, by the first row of FORMAT.md's order that it matches: closed; reserved
  * for the computer, with a plan or without one; a person's seat with no lobby row or a row that offers
  * only a person; any other seat a person may take. A seat that is none of these (not closed, no person
- * may take it, the machine not allowed) is left to its lobby row, as the room's choice.
+ * may take it, the machine not allowed) stays idle, as the lobby leaves it.
  */
 export function seatControl(script: ScriptDocument, entry: SeatEntry): SeatControl {
   if (entry.type === 'none') return 'closed';
   const { claimable, aiAllowed } = seatEligibility(script, entry);
-  if (!claimable && aiAllowed) return planOf(script, entry.seat) === undefined ? 'computer' : 'mapAi';
+  if (!claimable && !aiAllowed) return 'idle';
+  if (!claimable) return planOf(script, entry.seat) === undefined ? 'computer' : 'mapAi';
   const row = lobbyRow(script, entry.seat);
   const personOnly = row === undefined || (row.allowed.length === 1 && row.allowed[0] === 'human');
   return claimable && personOnly ? 'human' : 'room';
@@ -72,6 +82,15 @@ export function blankPlan(seat: Seat): ComputerSeat {
     tasks: [],
     unparsed: [],
   };
+}
+
+/** Whether `plan` holds nothing a blank one lacks: no switch, limit, place or line. */
+export function isBlankPlan(plan: ComputerSeat): boolean {
+  const blank = blankPlan(plan.seat);
+  const fields = new Set([...Object.keys(plan), ...Object.keys(blank)]);
+  return [...fields].every(
+    (field) => JSON.stringify(Reflect.get(plan, field)) === JSON.stringify(Reflect.get(blank, field)),
+  );
 }
 
 /** `script` with the seat's lobby row `allowed`, or without any row of it for undefined; a missing
@@ -117,6 +136,23 @@ function withType(script: ScriptDocument, seat: Seat, type: SeatEntry['type']): 
   };
 }
 
+/** `next` with every seat but `seat` that reads as a person's in `before` turned over to the computer,
+ *  each keeping its plan, and those seats. */
+function demoteOtherPersons(
+  before: ScriptDocument,
+  next: ScriptDocument,
+  seat: Seat,
+): { readonly script: ScriptDocument; readonly demoted: readonly Seat[] } {
+  let script = next;
+  const demoted: Seat[] = [];
+  for (const other of before.seats) {
+    if (other.seat === seat || seatControl(before, other) !== 'human') continue;
+    demoted.push(other.seat);
+    script = withLobbyRow(withType(script, other.seat, 'computer'), other.seat, undefined);
+  }
+  return { script, demoted };
+}
+
 /** A change of a seat's control: the script it leaves, the plan it took away, and the seats a scenario's
  *  new person's seat turned over to the computer. */
 export interface ControlChange {
@@ -138,7 +174,7 @@ export function setControl(
   script: ScriptDocument,
   kind: MapKind,
   seat: Seat,
-  control: SeatControl,
+  control: WrittenControl,
 ): ControlChange {
   const entry = script.seats.find((row) => row.seat === seat);
   const unchanged: ControlChange = { script, removedPlan: null, demoted: [] };
@@ -163,24 +199,36 @@ export function setControl(
       return { ...unchanged, script: withPlan(next, seat, plan ?? blankPlan(seat)) };
     }
     case 'human': {
-      let next = withLobbyRow(withType(script, seat, 'human'), seat, undefined);
-      const demoted: Seat[] = [];
-      if (kind === 'scenario') {
-        for (const other of script.seats) {
-          if (other.seat === seat || seatControl(script, other) !== 'human') continue;
-          demoted.push(other.seat);
-          next = withLobbyRow(withType(next, other.seat, 'computer'), other.seat, undefined);
-        }
-      }
-      return { script: next, removedPlan: null, demoted };
+      const next = withLobbyRow(withType(script, seat, 'human'), seat, undefined);
+      if (kind === 'skirmish') return { ...unchanged, script: next };
+      return { ...demoteOtherPersons(script, next, seat), removedPlan: null };
     }
   }
 }
 
-/** The control „Otwórz gracza” gives a closed seat back when the session does not remember its own
- *  (UI.md "Zamknięty gracz"): „AI mapy” with a plan, the room's choice with a lobby row that offers a
- *  person, otherwise „Komputer”. */
-export function reopenedControl(script: ScriptDocument, seat: Seat): SeatControl {
-  if (planOf(script, seat) !== undefined) return 'mapAi';
-  return lobbyRow(script, seat)?.allowed.includes('human') === true ? 'room' : 'computer';
+/**
+ * `script` with closed `seat` played again as `type`: the type alone changes, so the lobby row and the
+ * plan it kept while closed decide its control as they did (UI.md "Zamknięty gracz"). A person's seat
+ * given back on a scenario turns the other person's seat over to the computer, as „Człowiek” does. The
+ * same script for a seat that is not closed.
+ */
+export function reopenSeat(
+  script: ScriptDocument,
+  kind: MapKind,
+  seat: Seat,
+  type: ReopenedType,
+): ControlChange {
+  const entry = script.seats.find((row) => row.seat === seat);
+  const unchanged: ControlChange = { script, removedPlan: null, demoted: [] };
+  if (entry?.type !== 'none') return unchanged;
+  const next = withType(script, seat, type);
+  if (kind === 'skirmish' || type !== 'human') return { ...unchanged, script: next };
+  return { ...demoteOtherPersons(script, next, seat), removedPlan: null };
+}
+
+/** The control closed `seat` reads as once {@link reopenSeat} gives it back `type`. */
+export function reopenedControl(script: ScriptDocument, seat: Seat, type: ReopenedType): SeatControl {
+  const reopened = withType(script, seat, type);
+  const entry = reopened.seats.find((row) => row.seat === seat);
+  return entry === undefined ? 'closed' : seatControl(reopened, entry);
 }

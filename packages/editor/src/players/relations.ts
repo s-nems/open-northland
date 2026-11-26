@@ -73,11 +73,14 @@ export function teamsOf(script: ScriptDocument): readonly (readonly Seat[])[] {
 }
 
 /** The largest set of `seats` whose every pair is `allied`, the first in ascending order among equals:
- *  sets are tried as ascending lists in lexicographic order, and only a larger one replaces the best. */
+ *  sets are tried as ascending lists in lexicographic order, only a larger one replaces the best, and a
+ *  branch that cannot grow past the best is not tried. A team is a clique, not a connected group: the
+ *  format counts a seat friendly with one member and hostile to another in no team. */
 function largestTeam(seats: readonly Seat[], allied: (a: Seat, b: Seat) => boolean): Seat[] {
   let best: Seat[] = [];
   const extend = (team: Seat[], from: number): void => {
     if (team.length > best.length) best = [...team];
+    if (team.length + seats.length - from <= best.length) return;
     for (let at = from; at < seats.length; at += 1) {
       const seat = seats[at] as Seat;
       if (!team.every((member) => allied(member, seat))) continue;
@@ -155,4 +158,30 @@ export function setLock(
       )
     : others;
   return { ...script, relationLocks };
+}
+
+/** What a change of the relations did to the teams: the teams it made, the teams it broke up, and
+ *  whether a team that stayed took another number. */
+export interface TeamChange {
+  readonly formed: readonly (readonly Seat[])[];
+  readonly broken: readonly (readonly Seat[])[];
+  readonly renumbered: boolean;
+}
+
+/** The change from the teams `before` to the teams `after`, both as {@link teamsOf} reads them. */
+export function teamChange(
+  before: readonly (readonly Seat[])[],
+  after: readonly (readonly Seat[])[],
+): TeamChange {
+  const key = (team: readonly Seat[]) => team.join(':');
+  const held = new Map(before.map((team, at) => [key(team), at]));
+  const kept = new Set(after.map(key));
+  return {
+    formed: after.filter((team) => !held.has(key(team))),
+    broken: before.filter((team) => !kept.has(key(team))),
+    renumbered: after.some((team, at) => {
+      const was = held.get(key(team));
+      return was !== undefined && was !== at;
+    }),
+  };
 }
