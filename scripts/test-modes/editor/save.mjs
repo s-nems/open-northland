@@ -1,8 +1,10 @@
 // The save's part of the editor pass: the map the pass edited is a copy of the game's, so the first
-// save says so before it stores it, later saves write over the copy, the copy opens again from the
-// library, and the game lists it and plays it with the edit in it. The copy leaves the library at the
-// end, so the game's maps stay untouched and the next run starts as this one did.
+// save says so before it stores it and names the copy, typing a field has not committed counts as
+// unsaved, later saves write over the copy, the copy opens again from the library, the game lists it
+// and plays it with the edit in it, and a save after it left the library says so. The copy leaves the
+// library at the end, so the game's maps stay untouched and the next run starts as this one did.
 import { frames } from './page.mjs';
+import { PLAYERS_TABS } from './players.mjs';
 import { CHANGED_SUFFIX, holdsSoon } from './steps.mjs';
 
 const DATABASE = 'open-northland-installed-maps';
@@ -83,9 +85,60 @@ const savedNow = () => {
   return saver.status !== 'saving' && saver.status !== 'unsaved';
 };
 
-export async function passSave({ page, fail, shot, shotFile, result }) {
+/** The map's title in its own language, and what the top bar and the newest toast show. */
+const shownTitle = () => {
+  const { model } = window.__opennorthlandEditor;
+  return {
+    title: model.meta.title[model.meta.language] ?? null,
+    bar: document.querySelector('.editor-mapname')?.textContent ?? null,
+    toast: [...document.querySelectorAll('.editor-toast')].at(-1)?.textContent ?? '',
+  };
+};
+
+/** Takes the map's record out of the library, as another window removing the map does. */
+const removeRecord = ({ database, mapId }) =>
+  new Promise((resolve) => {
+    const opening = indexedDB.open(database);
+    opening.onerror = () => resolve(false);
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const removing = db.transaction('records', 'readwrite');
+      removing.objectStore('records').delete(mapId);
+      removing.oncomplete = () => {
+        db.close();
+        resolve(true);
+      };
+      removing.onerror = () => resolve(false);
+    };
+  });
+
+/** A player's name typed into its field, which keeps the keyboard and has not committed it, counts as
+ *  unsaved: the mark shows it and the way out asks first. */
+async function passTyping({ page, fail, shot, stageTab, innerTab }) {
+  await stageTab('players').click();
+  await innerTab('.editor-players', PLAYERS_TABS, 'roster').click();
+  const name = page.locator('.editor-seat__name').first();
+  if ((await name.count()) === 0) return;
+  await name.fill(`${await name.inputValue()}${CHANGED_SUFFIX}`);
+  const typing = await holdsSoon(page, () => {
+    const { saver } = window.__opennorthlandEditor;
+    return saver.unsaved && document.querySelector('.editor-save')?.dataset.state === 'unsaved';
+  });
+  if (!typing) fail('save: typing a field has not committed does not show as unsaved');
+  // A click from the page itself, which leaves the keyboard in the field.
+  await page.evaluate(() => document.querySelector('.editor-leave')?.click());
+  if ((await page.locator('dialog[open]').count()) === 0)
+    fail('save: leaving with typing a field has not committed asks nothing');
+  await shot('save-typing-leave');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+s');
+  if (!(await holdsSoon(page, savedNow))) fail('save: the save after the typing does not end');
+}
+
+export async function passSave(pass) {
+  const { page, fail, shot, shotFile, result } = pass;
   const mapId = result.mapId;
-  const before = await page.evaluate(saveState);
+  const before = { ...(await page.evaluate(saveState)), title: (await page.evaluate(shownTitle)).title };
   if (before.stored || before.shown !== 'copy' || !UUID.test(before.mapId) || before.opened !== mapId)
     fail(`save: a game map does not open as a copy the library lacks (${JSON.stringify(before)})`);
   if ((await page.evaluate(libraryRecords, DATABASE)).length > 0)
@@ -104,6 +157,13 @@ export async function passSave({ page, fail, shot, shotFile, result }) {
   if (!(await holdsSoon(page, savedNow))) fail('save: the save does not end');
   await frames(page);
   const saved = await page.evaluate(saveState);
+  // The first save names the copy as one: the top bar and the toast say the new name.
+  const named = await page.evaluate(shownTitle);
+  const edited = `${before.title}${CHANGED_SUFFIX}`;
+  if (named.title === null || named.title === edited || !named.title.startsWith(edited))
+    fail(`save: the first save does not name the map a copy (${JSON.stringify(named)})`);
+  else if (named.bar !== named.title || !named.toast.includes(named.title))
+    fail(`save: the top bar and the toast do not name the copy (${JSON.stringify(named)})`);
   if (saved.status !== 'saved' || !saved.stored || saved.shown !== 'saved' || saved.opened !== saved.mapId)
     fail(`save: the copy is not saved under its own address (${JSON.stringify(saved)})`);
   const [record, ...others] = await page.evaluate(libraryRecords, DATABASE);
@@ -115,6 +175,7 @@ export async function passSave({ page, fail, shot, shotFile, result }) {
   )
     fail(`save: the library does not hold the copy alone as the author's map (${JSON.stringify(record)})`);
   await shot('saved');
+  await passTyping(pass);
 
   // A later save writes over the copy at once.
   const again = await page.evaluate(editMap, { suffix: CHANGED_SUFFIX, height: RAISED_TO - 1 });
@@ -137,6 +198,22 @@ export async function passSave({ page, fail, shot, shotFile, result }) {
   else if (!(await page.evaluate(saveState)).stored) fail('save: the reopened copy is not the stored map');
   const subMap = await page.evaluate(() => window.__opennorthlandEditor.model.meta.subMaps[0]?.id ?? null);
   await passGame(page, { fail, shotFile, mapId: saved.mapId, edited: again, subMap });
+
+  // Once another window removed the map, a save says it is gone and offers only a new map.
+  if (!(await page.evaluate(removeRecord, { database: DATABASE, mapId: saved.mapId })))
+    fail('save: the stored copy could not be taken out of the library');
+  await page.evaluate(editMap, { suffix: CHANGED_SUFFIX, height: RAISED_TO - 2 });
+  await page.keyboard.press('Control+s');
+  const refused = await holdsSoon(page, () => window.__opennorthlandEditor.saver.failure?.kind === 'removed');
+  if (!refused) fail('save: a save of a removed map does not say it was removed');
+  await page.locator('.editor-save').click();
+  const offered = await page
+    .locator('.editor-savestate:visible .editor-savestate__actions button')
+    .allTextContents();
+  if (offered.join('|') !== 'Zapisz jako nową mapę')
+    fail(`save: a removed map offers more than a save as a new map (${offered.join(', ')})`);
+  await shot('save-removed');
+  await page.keyboard.press('Escape');
 
   // The copy leaves the library, so a second run starts as this one did.
   const left = await page.evaluate(

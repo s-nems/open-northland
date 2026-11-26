@@ -366,14 +366,17 @@ edit, its undo and its redo, uploads a picture, undoes and redoes each (after Es
 chooses a slot's entry again and checks it made no step, follows „Gdzie”, „Zmień w Regułach” and the
 trail's way back, and undoes back across stages to the rule's name. Last it saves: the map the pass
 edited is a copy of the game's, so the first Ctrl+S says so and stores nothing, the second stores
-the copy as the author's own map, a further save writes over it, the reloaded page opens the copy
-with its edits, the game's New Game lists name it, a match on it shows a cell the pass raised and
-the copy's first sub-map starts; the copy then leaves the library, which the context held alone. A
-map fails on any check that does not hold, the keyboard falling to the page body, or an error the
-page logs. It prints when each loading step began, the open time and the time each stage took to
-open, and leaves a screenshot of every step and `report.json` under `--shots` (default
-`bench-out/editor-pass/`). A map that makes no end within six minutes stops the run with the partial
-report and the step it stopped at. It needs local content, so it never runs in CI.
+the copy as the author's own map under its copy name, which the top bar and the toast show; a
+player's name typed and left in its field shows as unsaved and the way out asks first; a further
+save writes over the copy, the reloaded page opens it with its edits, the game's New Game lists name
+it, a match on it shows a cell the pass raised and the copy's first sub-map starts; once the copy's
+record is taken out of the library a save says the map was removed and offers „Zapisz jako nową
+mapę” alone; the copy then leaves the library, which the context held alone. A map fails on any
+check that does not hold, the keyboard falling to the page body, or an error the page logs. It
+prints when each loading step began, the open time and the time each stage took to open, and leaves
+a screenshot of every step and `report.json` under `--shots` (default `bench-out/editor-pass/`). A
+map that makes no end within six minutes stops the run with the partial report and the step it
+stopped at. It needs local content, so it never runs in CI.
 
 `--maps` takes a comma list; the default is six maps: a campaign map with a long script and many
 files, a multiplayer map with places, groups and tributes, a map with add-ons, the largest map, the

@@ -4,7 +4,8 @@
 import { boxOf, frames, pointOfNode, positionAt, zoomScale } from './page.mjs';
 import { CHANGED_SUFFIX, holdsSoon, keyboardStays, undoRedo } from './steps.mjs';
 
-const PLAYERS_TABS = ['roster', 'teams', 'room'];
+/** The tabs of the Gracze stage; the roster holds the players' names. */
+export const PLAYERS_TABS = ['roster', 'teams', 'room'];
 /** A player's row; a missing seat number stands as a gap row between them. */
 const PLAYER_ROW = '.editor-seat:not(.editor-seat--gap)';
 /** What lies over the map, where a click places nothing. */
