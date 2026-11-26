@@ -312,8 +312,8 @@ export const rules = {
     showGoal: 'In den Missionszielen zeigen',
     showGoalTip: 'Im Skript: visible, description',
     showGoalNote: 'Der Spieler sieht diesen Text im Missionsbuch, solange die Regel wartet.',
-    noGoalText: 'Die Regel hat noch keinen Zieltext.',
-    goalTextLater: 'Den Zieltext änderst du in der Stufe Texte und Dateien, die noch im Bau ist.',
+    goalText: 'Zieltext ({language})',
+    goalPlaceholder: 'Was der Spieler tun soll, zum Beispiel: Baue eine Siedlung an der Bucht',
     links: 'Verknüpfungen',
     linkKinds: {
       on: 'Eingeschaltet von:',
@@ -344,7 +344,9 @@ export const rules = {
     foldWhole: 'Satz einklappen',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'In Texte schreiben',
+    writeInTexts: 'In Texte übersetzen',
+    writeInTextsTip:
+      'Die Zeile dieses Textes in der Stufe Texte und Dateien, wo seine anderen Sprachen stehen',
     copyName: '{name} (Kopie)',
     pauseUnpacedRemoved:
       'Entfernt: „{line}“. Ohne Abstand löst die Regel bei jeder Prüfung aus, alle {time}, solange die Bedingungen erfüllt sind.',

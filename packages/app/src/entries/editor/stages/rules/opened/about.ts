@@ -1,17 +1,28 @@
-import type { Rule, RuleId, ScriptDocument } from '@open-northland/data/map-format';
+import type { Language } from '@open-northland/data';
+import type { Rule, RuleId, ScriptDocument, StringsDocument, TextId } from '@open-northland/data/map-format';
 import {
   groupText,
   placeText,
   type ScriptEdit,
   type ScriptIndex,
+  setGoalText,
   setRule,
+  type TextScriptEdit,
 } from '@open-northland/editor/rules';
+import { localizedMapText } from '../../../../../game/map/strings.js';
 import { button, element, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
 import { createSwitch } from '../../../../../hud/dom/parts/switch.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
+import { bcp47Tag, formatMessage } from '../../../../../i18n/index.js';
+import { createNote, field, textControl } from '../addons/fields.js';
 import type { RuleReading } from '../reading.js';
 import { LINK_KINDS, ruleLinks, usedThings } from './links.js';
+
+/** The focus keys of „Pokaż w celach misji”, of the objective's text and of the way to its row in
+ *  Teksty i pliki. */
+export const VISIBLE_KEY = 'visible';
+export const GOAL_KEY = 'goalText';
+const TEXTS_KEY = 'goalTexts';
 
 /** What „Cele misji” and „Powiązania” read, change and lead to. */
 export interface AboutDeps {
@@ -19,11 +30,17 @@ export interface AboutDeps {
   readonly reading: RuleReading;
   readonly index: ScriptIndex;
   readonly script: () => ScriptDocument;
+  /** The main map's texts and the language the editor writes them in, the map's required one. */
+  readonly strings: () => StringsDocument;
+  readonly language: () => Language;
   readonly commit: (edit: ScriptEdit) => void;
+  /** Commit an edit of the main map's script and texts as one undo step. */
+  readonly commitText: (edit: TextScriptEdit) => void;
   /** Open rule `id`, in the list too. */
   readonly select: (id: RuleId) => void;
-  /** Open the Texts and files stage, where the objective's text is written. */
-  readonly openTexts: () => void;
+  /** Open text `text`'s row in Teksty i pliki, where its other languages are written; `back` gives the
+   *  keyboard back here. */
+  readonly openText: (text: TextId, back: () => void) => void;
   /** Open place or group `id` in its tab. */
   readonly openThing: (id: string) => void;
 }
@@ -40,8 +57,12 @@ export interface RulePart {
   update(rule: Rule): void;
 }
 
-/** „Cele misji” (UI.md "Opened rule"): „Pokaż w celach misji” and the objective's text in the shown
- *  language, which the Texts and files stage edits; without a text, the way there. */
+/**
+ * „Cele misji” (UI.md "Opened rule"): „Pokaż w celach misji” and, while it is on or the rule has a
+ * text there, the objective's text in the map's required language, written with the rule as one undo
+ * step; a text the map has no id left for is refused with a note under the field. A rule with a text
+ * leads to its row in Teksty i pliki, where its translations are.
+ */
 export function createObjectives(deps: AboutDeps, current: () => Rule | undefined): RulePart {
   const opened = deps.words.rules.opened;
   const row = element('label', 'editor-rule__switch editor-rule__goal');
@@ -54,27 +75,62 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
     const rule = current();
     if (rule !== undefined) deps.commit(setRule(deps.script(), rule.id, { setting: 'visible', value: on }));
   });
-  visible.element.dataset.focus = 'visible';
+  visible.element.dataset.focus = VISIBLE_KEY;
   row.append(text, visible.element);
-  const shown = element('p', 'editor-rule__goaltext');
-  setTip(shown, opened.goalTextLater);
+
+  const refusal = createNote();
+  const label = formatMessage(opened.goalText, { language: bcp47Tag(deps.language()).toUpperCase() });
+  const goal = textControl<Rule>({
+    key: GOAL_KEY,
+    label,
+    read(rule) {
+      const record = rule.goalText === undefined ? undefined : deps.strings().texts[rule.goalText];
+      const written = record?.[deps.language()] ?? '';
+      // A text the map holds in other languages only shows as the player would read it.
+      const fallback = written === '' ? localizedMapText(record, deps.language()) : undefined;
+      return { text: written, fallback: fallback ?? opened.goalPlaceholder };
+    },
+    open: () => true,
+    waits: '',
+    note: refusal,
+    emptied: null,
+    write(typed) {
+      const rule = current();
+      if (rule === undefined) return;
+      const edit = setGoalText(deps.script(), deps.strings(), rule.id, deps.language(), typed);
+      if (edit.refused !== null) {
+        refusal.say(deps.words.shell.noFreeId);
+        return;
+      }
+      setHidden(refusal.element, true);
+      deps.commitText(edit);
+    },
+  });
+  goal.element.dataset.focus = GOAL_KEY;
+  const goalField = field(label, goal.element, null, refusal).element;
+  goalField.classList.add('editor-rule__goaltext');
+
   const toTexts = button('editor-link');
-  toTexts.dataset.focus = 'goalText';
+  toTexts.dataset.focus = TEXTS_KEY;
   write(toTexts, opened.writeInTexts);
-  toTexts.addEventListener('click', () => deps.openTexts());
-  const missing = element('p', 'editor-rule__goaltext');
-  const lacking = element('span', '');
-  write(lacking, opened.noGoalText);
-  missing.append(lacking, ' ', toTexts);
+  setTip(toTexts, opened.writeInTextsTip);
+  toTexts.addEventListener('click', () => {
+    const shown = current()?.goalText;
+    if (shown !== undefined) deps.openText(shown, () => toTexts.focus());
+  });
+  const translations = element('p', 'editor-rule__translate');
+  translations.append(toTexts);
+  let shownRule: RuleId | null = null;
   return {
-    elements: [sectionHeading(opened.objectives), row, shown, missing],
+    elements: [sectionHeading(opened.objectives), row, goalField, translations],
     update(rule) {
       visible.update(rule.visible, true);
-      const goal = rule.goalText === undefined ? undefined : deps.reading.names.text(rule.goalText);
-      const asked = rule.visible || rule.goalText !== undefined;
-      write(shown, goal ?? '');
-      setHidden(shown, !asked || goal === undefined);
-      setHidden(missing, !asked || goal !== undefined);
+      // A refusal belongs to the rule it was said for.
+      if (rule.id !== shownRule) setHidden(refusal.element, true);
+      shownRule = rule.id;
+      goal.show(rule, true);
+      setHidden(goalField, !rule.visible && rule.goalText === undefined);
+      setHidden(translations, rule.goalText === undefined);
     },
   };
 }

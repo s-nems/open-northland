@@ -325,8 +325,8 @@ export const rules = {
     showGoal: 'Pokaż w celach misji',
     showGoalTip: 'W skrypcie: visible, description',
     showGoalNote: 'Gracz widzi ten tekst w księdze misji, dopóki reguła czeka.',
-    noGoalText: 'Reguła nie ma jeszcze tekstu celu.',
-    goalTextLater: 'Tekst celu zmienisz w etapie Teksty i pliki, który jeszcze powstaje.',
+    goalText: 'Tekst celu ({language})',
+    goalPlaceholder: 'Co gracz ma zrobić, na przykład: Zbuduj osadę nad zatoką',
     links: 'Powiązania',
     linkKinds: {
       on: 'Włączają ją:',
@@ -357,7 +357,8 @@ export const rules = {
     foldWhole: 'Zwiń zdanie',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'Napisz w Tekstach',
+    writeInTexts: 'Przetłumacz w Tekstach',
+    writeInTextsTip: 'Wiersz tego tekstu w etapie Teksty i pliki, gdzie są jego inne języki',
     copyName: '{name} (kopia)',
     pauseUnpacedRemoved:
       'Usunięto „{line}”: bez odstępu reguła zadziała przy każdym sprawdzeniu, co {time}, dopóki warunki są spełnione.',

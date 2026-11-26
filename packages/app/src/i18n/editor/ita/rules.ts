@@ -312,8 +312,8 @@ export const rules = {
     showGoal: 'Mostra negli obiettivi della missione',
     showGoalTip: 'Nello script: visible, description',
     showGoalNote: 'Il giocatore vede questo testo nel libro della missione finché la regola aspetta.',
-    noGoalText: "La regola non ha ancora un testo dell'obiettivo.",
-    goalTextLater: "Il testo dell'obiettivo si modifica nella fase Testi e file, ancora in costruzione.",
+    goalText: "Testo dell'obiettivo ({language})",
+    goalPlaceholder: 'Cosa deve fare il giocatore, per esempio: Costruisci un insediamento sulla baia',
     links: 'Collegamenti',
     linkKinds: {
       on: 'La attivano:',
@@ -344,7 +344,8 @@ export const rules = {
     foldWhole: 'Riduci la frase',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'Scrivilo in Testi',
+    writeInTexts: 'Traduci in Testi',
+    writeInTextsTip: 'La riga di questo testo nella fase Testi e file, dove sono le sue altre lingue',
     copyName: '{name} (copia)',
     pauseUnpacedRemoved:
       'Tolta «{line}»: senza intervallo la regola scatta a ogni controllo, ogni {time}, finché le condizioni sono soddisfatte.',

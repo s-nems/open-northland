@@ -310,8 +310,8 @@ export const rules = {
     showGoal: 'Show in mission objectives',
     showGoalTip: 'In the script: visible, description',
     showGoalNote: 'The player sees this text in the mission book while the rule waits.',
-    noGoalText: 'The rule has no objective text yet.',
-    goalTextLater: 'The objective text is edited in the Texts and files stage, which is still being built.',
+    goalText: 'Objective text ({language})',
+    goalPlaceholder: 'What the player has to do, for example: Build a settlement by the bay',
     links: 'Links',
     linkKinds: {
       on: 'Switched on by:',
@@ -341,7 +341,8 @@ export const rules = {
     foldWhole: 'Fold the sentence',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'Write it in Texts',
+    writeInTexts: 'Translate in Texts',
+    writeInTextsTip: "This text's row in the Texts and files stage, where its other languages are",
     copyName: '{name} (copy)',
     pauseUnpacedRemoved:
       'Removed "{line}": without a pause the rule fires at every check, every {time}, while its conditions hold.',

@@ -5,6 +5,7 @@ import {
   type Rule,
   RuleId,
   type ScriptDocument,
+  type TextId,
 } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History } from '@open-northland/editor/history';
@@ -61,6 +62,7 @@ import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
 import type { ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
+import { changedByStep, createStepWatch } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
 
@@ -88,6 +90,9 @@ export interface RulesStageDeps {
   /** Open briefing page `page` in Teksty i pliki, leaving the trail back here, where `back` gives the
    *  keyboard back. */
   readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open text `text`'s row in Teksty i pliki, leaving the trail back here, where `back` gives the
+   *  keyboard back. */
+  readonly openText: (text: TextId, back: () => void) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** The map the stage draws its marks on and picks places from. */
@@ -228,6 +233,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     switchedOnByOthers,
     openStage: deps.openStage,
     openPage: deps.openPage,
+    openText: deps.openText,
     openTribute: (id) => things.signals.open(id),
     openThing: (id) => things.openThing(id),
   });
@@ -695,15 +701,10 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
   // included: the script, and the texts, briefing and meta document its sentences read.
-  // The script before the last change and now, which tell what an undo or redo changed.
-  let prior = script();
-  let latest = prior;
+  const steps = createStepWatch(scope, history);
   const unlisten = model.listen((change) => {
     if (change.kind !== 'document' || change.subMap !== null) return;
-    if (script() !== latest) {
-      prior = latest;
-      latest = script();
-    }
+    steps.heard();
     render();
   });
   render();
@@ -723,15 +724,18 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (line !== undefined) opened.focusLine(line.list, line.index);
     },
     travelled() {
-      const changed = changedRule(prior, latest);
+      const before = steps.before();
+      const changed = changedByStep(before, scope, index);
       // The tab open answers first, so a step it changed lands where the author is.
       const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
       for (const [own, thingTab] of order)
-        if (thingTab.travelled(prior, latest, tab === own, changed?.id ?? null)) return;
+        if (thingTab.travelled(before.script, script(), tab === own, changed?.id ?? null)) return;
       if (tab !== 'rules' || changed === null || index.rule(changed.id) === undefined) return;
       if (selected !== changed.id) selectRule(changed.id);
-      if (changed.line === null) opened.focusName();
-      else opened.focusLine(changed.line.list, changed.line.at);
+      const { focus } = changed;
+      if (focus === null) opened.focusName();
+      else if (typeof focus === 'string') opened.focusControl(focus);
+      else opened.focusLine(focus.list, focus.at);
     },
     openGroup: (id) => things.groups.open(id),
     openAddon(addon) {
@@ -761,28 +765,6 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       ruleList.dispose();
     },
   };
-}
-
-/** The first rule of `now` that is not the object it was in `before`, and its first line that is not;
- *  a line that went names the line before it. The documents share what an edit left unchanged. */
-function changedRule(
-  before: ScriptDocument,
-  now: ScriptDocument,
-): { readonly id: RuleId; readonly line: { readonly list: LineList; readonly at: number } | null } | null {
-  const was = new Map(before.folders.flatMap((folder) => folder.rules.map((rule) => [rule.id, rule])));
-  for (const rule of now.folders.flatMap((folder) => folder.rules)) {
-    const held = was.get(rule.id);
-    if (held === rule) continue;
-    for (const list of ['conditions', 'actions'] as const) {
-      const lines: readonly unknown[] = rule[list];
-      const earlier: readonly unknown[] = held?.[list] ?? [];
-      const at = lines.findIndex((line, n) => line !== earlier[n]);
-      const changed = at >= 0 ? at : lines.length < earlier.length ? lines.length - 1 : -1;
-      if (changed >= 0) return { id: rule.id, line: { list, at: changed } };
-    }
-    return { id: rule.id, line: null };
-  }
-  return null;
 }
 
 /** The warnings of each rule of the main map: the findings of warning rows about it. */

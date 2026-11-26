@@ -302,12 +302,75 @@ describe('the opened rule', () => {
     expect(rulesOf(model)[0]?.actions.map((line) => line.op)).toEqual(['PlayCutscene', 'ActivateMission']);
   });
 
-  it('leads to the texts stage from an objective without text', async () => {
-    const { opens, words } = await openRulesStage();
+  it('writes the objective text in place with the rule as one step, and leads to its row in the texts', async () => {
+    const { model, history, opens, words } = await openRulesStage();
+    click(ruleRow(2));
+    expect(control('goalText')?.closest<HTMLElement>('.editor-addon__field')?.hidden).toBe(true);
+    click(control('visible') as Element);
+    expect(control('goalTexts')?.closest('p')?.hidden).toBe(true);
+    const field = control('goalText') as HTMLInputElement;
+    expect(field.closest('.editor-addon__field')?.textContent).toContain('Tekst celu (PL)');
+    field.focus();
+    field.value = ' Zbuduj osadę ';
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[1]?.goalText).toBe('t2');
+    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
+    expect(history.nextUndo?.name.key).toBe('rules.steps.goalText');
+    // The field stays the one the keyboard is in.
+    expect(document.activeElement).toBe(field);
+    click(buttonNamed(words.rules.opened.writeInTexts));
+    expect(opens).toEqual(['text:t2']);
+    history.undo();
+    expect(rulesOf(model)[1]?.goalText).toBeUndefined();
+    expect(field.value).toBe('');
+  });
+
+  it('opens the rule whose objective text an undo or redo changed, the keyboard in that text', async () => {
+    const { model, history, stage } = await openRulesStage();
+    const write = (text: string) => {
+      const field = control('goalText') as HTMLInputElement;
+      field.focus();
+      field.value = text;
+      key(field, { key: 'Enter' });
+    };
     click(ruleRow(2));
     click(control('visible') as Element);
-    click(buttonNamed(words.rules.opened.writeInTexts));
-    expect(opens).toEqual(['texts']);
+    write('Zbuduj osadę');
+    click(ruleRow(1));
+    click(control('actions:2:up') as Element);
+    click(ruleRow(2));
+    // Only the text changes now, the script stays as the step before left it.
+    write('Zbuduj gród');
+    click(ruleRow(3));
+    history.undo();
+    stage.travelled();
+    expect(model.main.strings.texts.t2).toEqual({ pol: 'Zbuduj osadę' });
+    expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
+    expect(document.activeElement).toBe(control('goalText'));
+    click(ruleRow(3));
+    history.redo();
+    stage.travelled();
+    expect([ruleRow(2).getAttribute('aria-current'), document.activeElement]).toEqual([
+      'true',
+      control('goalText'),
+    ]);
+  });
+
+  it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
+    const { model, words } = await openRulesStage();
+    model.setDocument(null, 'strings', { ...model.main.strings, texts: { t999999999: { pol: 'Ostatni' } } }, [
+      'texts',
+    ]);
+    click(ruleRow(2));
+    click(control('visible') as Element);
+    const field = control('goalText') as HTMLInputElement;
+    field.focus();
+    field.value = 'Cel';
+    key(field, { key: 'Enter' });
+    expect(rulesOf(model)[1]?.goalText).toBeUndefined();
+    const note = field.closest('.editor-addon__field')?.querySelector<HTMLElement>('.editor-addon__note');
+    expect([note?.hidden, note?.textContent]).toEqual([false, words.shell.noFreeId]);
+    expect(document.activeElement).toBe(field);
   });
 
   it("lists the Check stage's remarks about the rule", async () => {

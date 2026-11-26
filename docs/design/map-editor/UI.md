@@ -951,7 +951,10 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   co [1 min]” (default 1 min when „Powtarzaj” is switched on; removable, which brings the warning
   „Powtarza się co 3 s…”). Adding a time condition removes the pause with a toast; removing the last
   time condition puts the default pause back.
-- „Cele misji”: „Pokaż w celach misji” with one text in the required language. „Notatka”: editor only.
+- „Cele misji”: „Pokaż w celach misji” with one text in the required language, its tag „PL”, written in
+  place as one undo step with the rule („tekst w celach misji”); emptying it leaves the rule without a
+  text and the text to „Nieużywane”. A rule with a text leads to its row of „Teksty reguł” („Przetłumacz
+  w Tekstach”), where its other languages are written. „Notatka”: editor only.
   „Powiązania”: which rules switch it on or off or wait for it, as links, and „Używa:” its places and groups.
 
 ### Picker

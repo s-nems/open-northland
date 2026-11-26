@@ -139,6 +139,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     deps.elevation,
   );
   deps.renderer.addViewMarks(marks.container);
+  /** The trail `label` leaves on Teksty i pliki back to Reguły, where `back` gives the keyboard back. */
+  const trailToRules = (label: string, back: () => void): void => {
+    const run = (): void => {
+      openStage('rules');
+      back();
+    };
+    const way = formatMessage(shell.trailBack, { stage: stageName('rules') });
+    trail.show(label, 'rules', { steps: [], back: { label: way, run } });
+  };
   const rules = createRulesStage({
     words,
     model: deps.model,
@@ -152,12 +161,12 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openPage(page, back) {
       openStage('texts');
       texts.openPage(page);
-      const label = formatMessage(shell.trailBack, { stage: stageName('rules') });
-      const run = (): void => {
-        openStage('rules');
-        back();
-      };
-      trail.show(words.rules.slots.newPage, 'rules', { steps: [], back: { label, run } });
+      trailToRules(words.rules.slots.newPage, back);
+    },
+    openText(text, back) {
+      openStage('texts');
+      texts.openText(text);
+      trailToRules(words.rules.opened.objectives, back);
     },
     scale: () => root.currentScale(),
     map: {

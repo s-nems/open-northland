@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@open-northland/data';
-import type { GroupId, PageId, RuleId } from '@open-northland/data/map-format';
+import type { GroupId, PageId, RuleId, TextId } from '@open-northland/data/map-format';
 import { type History, swapChanges } from '@open-northland/editor/history';
 import type { CatalogueText, MapModel } from '@open-northland/editor/model';
 import {
@@ -103,6 +103,9 @@ export interface TextsStage {
   /** Open page `page` of the main map in „Odprawy”, the keyboard on its title in the required
    *  language. */
   openPage(page: PageId): void;
+  /** Open text `text` of the main map in „Teksty reguł”, the keyboard on its row in the second
+   *  language shown, else in the required one. */
+  openText(text: TextId): void;
   dispose(): void;
 }
 
@@ -124,6 +127,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       travelled: () => {},
       left: () => {},
       openPage: () => {},
+      openText: () => {},
       dispose: () => deps.uploads.dispose(),
     };
   }
@@ -658,6 +662,16 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       tab = 'pages';
       render();
       pages.reveal({ subMap: null, id: page }, 'title', required());
+    },
+    openText(text) {
+      tab = 'ruleTexts';
+      filter = 'rules';
+      clearSearch();
+      relist();
+      tableView.focus({
+        key: placeKey({ kind: 'record', subMap: null, text }),
+        slot: beside === null ? 0 : 1,
+      });
     },
     dispose() {
       unlisten();

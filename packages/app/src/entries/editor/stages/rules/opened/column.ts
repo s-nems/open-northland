@@ -1,4 +1,4 @@
-import type { PageId, RuleId, TributeId } from '@open-northland/data/map-format';
+import type { PageId, RuleId, TextId, TributeId } from '@open-northland/data/map-format';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { MapModel, StageId } from '@open-northland/editor/model';
 import {
@@ -73,6 +73,8 @@ export interface RuleColumnDeps {
   readonly openStage: (stage: StageId) => void;
   /** Open briefing page `page` in Teksty i pliki, with the trail back to the slot `back` refocuses. */
   readonly openPage: (page: PageId, back: () => void) => void;
+  /** Open text `text`'s row in Teksty i pliki, with the trail back to the control `back` refocuses. */
+  readonly openText: (text: TextId, back: () => void) => void;
   /** Open tribute `id`'s form, made from a slot whose line waits for it or withdraws it. */
   readonly openTribute: (id: TributeId) => void;
   /** Open place or group `id` in its tab. */
@@ -97,6 +99,8 @@ export interface RuleColumn {
   focusName(): void;
   /** Put the keyboard on line `at` of the open rule's `list`. */
   focusLine(list: LineList, at: number): void;
+  /** Put the keyboard on the open rule's control with focus key `key`, else on its name. */
+  focusControl(key: string): void;
   /** The picker, or a slot's popover or dialog, while it is open. */
   picker(): { close(): void } | null;
   dispose(): void;
@@ -146,8 +150,11 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     reading,
     index,
     script,
+    strings: () => scope.strings,
+    language: () => model.meta.language,
     documents: () => [scope.script, scope.strings, scope.briefing, model.meta],
     commit: deps.commit,
+    commitText: deps.commitText,
     commitPaced,
     select: deps.select,
     duplicated: deps.duplicated,
@@ -155,7 +162,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     pick: (id, list) => openRulePicker(id, list, ''),
     openSlot: (target) => slots.open(target),
     switchedOnByOthers: deps.switchedOnByOthers,
-    openTexts: () => deps.openStage('texts'),
+    openText: deps.openText,
     openThing: deps.openThing,
     toast: deps.toast,
   });
@@ -299,6 +306,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     },
     focusName: () => editor.focusName(),
     focusLine: (list, at) => editor.focusLine(list, at),
+    focusControl: (key) => editor.focusControl(key),
     picker: () => picker ?? slots.current(),
     dispose() {
       picker?.close();

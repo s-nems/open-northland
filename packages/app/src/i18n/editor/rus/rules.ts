@@ -333,8 +333,8 @@ export const rules = {
     showGoal: 'Показать в целях миссии',
     showGoalTip: 'В скрипте: visible, description',
     showGoalNote: 'Игрок видит этот текст в книге миссии, пока правило ждёт.',
-    noGoalText: 'У правила ещё нет текста цели.',
-    goalTextLater: 'Текст цели меняется на этапе «Тексты и файлы», который ещё в разработке.',
+    goalText: 'Текст цели ({language})',
+    goalPlaceholder: 'Что должен сделать игрок, например: Построй поселение у залива',
     links: 'Связи',
     linkKinds: {
       on: 'Включают его:',
@@ -365,7 +365,8 @@ export const rules = {
     foldWhole: 'Свернуть предложение',
     fillGroup: '{line}: ',
     groupJoiner: ' · ',
-    writeInTexts: 'Написать в «Текстах»',
+    writeInTexts: 'Перевести в «Текстах»',
+    writeInTextsTip: 'Строка этого текста на этапе «Тексты и файлы», где его другие языки',
     copyName: '{name} (копия)',
     pauseUnpacedRemoved:
       'Удалено «{line}»: без промежутка правило сработает при каждой проверке, раз в {time}, пока условия выполняются.',

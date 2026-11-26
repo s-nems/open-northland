@@ -283,8 +283,8 @@ export const rules = {
     showGoal: '在任務目標中顯示',
     showGoalTip: '腳本中：visible, description',
     showGoalNote: '規則等待期間，玩家會在任務書中看到這段文字。',
-    noGoalText: '這條規則還沒有目標文字。',
-    goalTextLater: '目標文字在「文本和檔案」階段中修改，該階段仍在製作中。',
+    goalText: '目標文字（{language}）',
+    goalPlaceholder: '玩家要做什麼，例如：在海灣邊建立定居點',
     links: '關聯',
     linkKinds: {
       on: '啟用它的規則：',
@@ -314,7 +314,8 @@ export const rules = {
     foldWhole: '收起句子',
     fillGroup: '{line}：',
     groupJoiner: ' · ',
-    writeInTexts: '在「文本」中填寫',
+    writeInTexts: '在「文本」中翻譯',
+    writeInTextsTip: '此文字在「文本和檔案」階段中的行，其他語言都在那裡',
     copyName: '{name}（副本）',
     pauseUnpacedRemoved:
       '已刪除「{line}」：沒有間隔時，條件成立期間規則會在每次檢查時觸發，每隔 {time} 一次。',

@@ -267,11 +267,8 @@
   color: var(--muted);
   font-size: 12.5px;
 }
-.on-hud .editor-rule__goaltext {
+.on-hud :is(.editor-rule__goaltext, .editor-rule__translate) {
   margin: 4px 0;
-  padding: 6px 10px;
-  border-left: 3px solid var(--bronze-lo);
-  color: var(--text);
 }
 .on-hud .editor-rule__links {
   margin: 4px 0;

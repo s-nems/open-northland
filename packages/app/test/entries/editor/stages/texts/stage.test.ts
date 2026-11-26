@@ -216,6 +216,18 @@ describe('the Texts stage', () => {
     expect(Object.keys(model.main.strings.texts)).not.toContain('t12');
   });
 
+  it('opens a rule text the Rules stage asks for on its row, the keyboard in the second language', async () => {
+    const { stage } = await open();
+    click(buttonNamed('Nieużywane'));
+    const search = document.querySelector('.editor-texts__search input') as HTMLInputElement;
+    search.value = 'gracz';
+    search.dispatchEvent(new Event('input'));
+    stage.openText('t8');
+    expect(search.value).toBe('');
+    expect(places()).toHaveLength(8);
+    expect(document.activeElement).toBe(cell('#2 „Stary cel”', 'eng'));
+  });
+
   it('adds a language for the session as an undo step, and asks before removing one with texts', async () => {
     const { history } = await open();
     click(buttonNamed('Dodaj język'));
