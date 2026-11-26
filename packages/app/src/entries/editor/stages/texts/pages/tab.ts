@@ -194,19 +194,23 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         // The recording the slot gave up stops playing.
         if (before !== id && before !== undefined && deps.files.media.current === before)
           deps.files.media.stop();
-        const name = deps.files.pickName(slotPlace(row, language), id);
+        const place = slotPlace(row, language);
+        const name = deps.files.pickName(place, id);
         const edit =
           language === null
             ? setPagePicture(model, row.subMap, row.id, id, name)
             : setPageVoice(model, row.subMap, row.id, language, id, name);
-        if (edit !== null) deps.commit(edit);
+        if (edit === null) return;
+        deps.commit(edit);
+        deps.files.dismiss(place);
       },
       upload(language, file) {
         const row = current();
         if (row !== undefined) deps.files.upload(file, slotPlace(row, language));
       },
       dismiss(language) {
-        deps.files.dismiss();
+        const row = current();
+        if (row !== undefined) deps.files.dismiss(slotPlace(row, language));
         editor.focusFile(language);
       },
       toggle: (id) => deps.files.media.toggle(id),

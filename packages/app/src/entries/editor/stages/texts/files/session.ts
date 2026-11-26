@@ -58,8 +58,9 @@ export interface FileSource {
 
 /**
  * The map's files as the session knows them beyond the map (UI.md „Pliki”): the uploads that convert,
- * what each file was before it entered the map, which the format does not store, and the refusals of
- * the last batch until they are dismissed or the next batch starts.
+ * what each file was before it entered the map, which the format does not store, and the refusals.
+ * „Pliki” shows those of its last batch until they are dismissed or its next upload; each slot shows
+ * those of its own last upload until they are dismissed, its next upload or an undo or redo.
  */
 export interface FileSession {
   readonly pending: readonly PendingUpload[];
@@ -70,7 +71,10 @@ export interface FileSession {
   upload(files: readonly File[], place: AssetPlace): void;
   /** Converts `file` and puts it in place of the map's file `id` wherever that is used. */
   replace(id: AssetId, file: File): void;
-  dismiss(): void;
+  /** Dismisses the refusals of slot `place`, or of „Pliki” for null. */
+  dismiss(place: SlotPlace | null): void;
+  /** Dismisses every slot's refusals, as an undo or redo does. */
+  dismissSlots(): void;
 }
 
 export interface FileSessionDeps {
@@ -117,6 +121,12 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   const refuse = (text: string, anchor: RefusalAnchor): void => {
     refusals = [...refusals, { key: nextKey++, text, anchor }];
   };
+  /** Whether `anchor` stands beside slot `place`, or for null on „Pliki”. */
+  const shownAt = (anchor: RefusalAnchor, place: SlotPlace | null): boolean =>
+    anchor.kind === 'slot' ? place !== null && samePlace(anchor.place, place) : place === null;
+  const forget = (place: SlotPlace | null): void => {
+    refusals = refusals.filter((note) => !shownAt(note.anchor, place));
+  };
 
   /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
    *  join the session's files only once the map took it. */
@@ -156,7 +166,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
     source: (id) => sources.get(id),
     upload(files, place) {
       if (files.length === 0) return;
-      refusals = [];
+      forget(place.kind === 'list' ? null : place);
       const jobs = files.map((file) => ({
         file,
         entry: start(file, place, null),
@@ -193,7 +203,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
       })();
     },
     replace(id, file) {
-      refusals = [];
+      forget(null);
       const old = model.meta.assets.find((each) => each.id === id);
       if (old === undefined) return;
       const oldName = nameOf(old);
@@ -229,8 +239,12 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         }
       })();
     },
-    dismiss() {
-      refusals = [];
+    dismiss(place) {
+      forget(place);
+      deps.changed();
+    },
+    dismissSlots() {
+      refusals = refusals.filter((note) => note.anchor.kind !== 'slot');
       deps.changed();
     },
   };

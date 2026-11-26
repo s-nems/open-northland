@@ -425,6 +425,24 @@ describe('the slots of a page`s files', () => {
     expect(document.activeElement).toBe(select(pictureSlot()));
   });
 
+  it('keeps one refusal per slot standing until that slot is set, dismissed, or a step is undone', async () => {
+    const { history, stage, answers } = await openWithUploads();
+    const refusal = (slot: HTMLElement) => slot.querySelector<HTMLElement>('.editor-files__error');
+    answers.set('lektor.wav', Promise.resolve(recording(30)));
+    answers.set('fiord.png', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
+    upload(pictureSlot(), 'lektor.wav', 'audio/wav');
+    await ticks();
+    upload(voiceSlot('English'), 'fiord.png', 'image/png');
+    await ticks();
+    expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([false, false]);
+    pickIn(pictureSlot(), 'bez obrazu');
+    expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([true, false]);
+    history.undo();
+    stage.travelled();
+    await settled();
+    expect(refusal(voiceSlot('English'))?.hidden).toBe(true);
+  });
+
   it('plays a slot`s recording, empties the slot when „Pliki” removes its file, and leads there from „Gdzie używany”', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});

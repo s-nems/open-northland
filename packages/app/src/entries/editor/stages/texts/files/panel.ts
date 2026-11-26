@@ -54,8 +54,8 @@ export interface PageFiles {
   /** How the slot that holds `chosen` and uploads into `place` stands. */
   view(chosen: AssetId | null, place: SlotPlace): FileSlotView;
   upload(file: File, place: SlotPlace): void;
-  /** Dismisses the refusals every slot shows. */
-  dismiss(): void;
+  /** Dismisses the refusals slot `place` shows. */
+  dismiss(place: SlotPlace): void;
   /** How the step that puts file `id`, or none, in `place` names it. */
   pickName(place: SlotPlace, id: AssetId | null): string;
 }
@@ -71,6 +71,8 @@ export interface FilesPanel {
   /** The dialog the files opened, which takes the keys. */
   readonly dialog: EditorDialog | null;
   readonly pages: PageFiles;
+  /** An undo or redo changed the map: the slots' refusals go. */
+  travelled(): void;
   dispose(): void;
 }
 
@@ -126,7 +128,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   const tab = createFilesTab(context, {
     add: (files) => session.upload(files, { kind: 'list' }),
     dismiss() {
-      session.dismiss();
+      session.dismiss(null);
       tab.focusAdd();
     },
     preview(row) {
@@ -164,10 +166,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
   });
   const slot = createFileSlot(context, { kind: 'picture' }, words.map.picture, {
-    pick: (id) => commit(setMapPicture(model, id, pickName(MAP_PICTURE, id))),
+    pick(id) {
+      commit(setMapPicture(model, id, pickName(MAP_PICTURE, id)));
+      session.dismiss(MAP_PICTURE);
+    },
     upload: (file) => session.upload([file], MAP_PICTURE),
     dismiss() {
-      session.dismiss();
+      session.dismiss(MAP_PICTURE);
       slot.focus();
     },
   });
@@ -269,12 +274,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     get dialog() {
       return dialog;
     },
+    travelled: () => session.dismissSlots(),
     pages: {
       context,
       media,
       view: slotView,
       upload: (file, place) => session.upload([file], place),
-      dismiss: () => session.dismiss(),
+      dismiss: (place) => session.dismiss(place),
       pickName,
     },
     dispose() {

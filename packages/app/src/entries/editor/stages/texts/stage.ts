@@ -618,6 +618,7 @@ function createTextsWorkspace(deps: TextsStageDeps, model: MapModel): TextsStage
       left = null;
     },
     travelled() {
+      files.travelled();
       const change = pages.changed();
       if (change === null) return;
       tab = 'pages';
