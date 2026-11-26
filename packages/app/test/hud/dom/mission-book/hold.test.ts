@@ -58,6 +58,7 @@ function mount(pauseStopsClock = true, briefing: MissionBriefingAnswer = { histo
     },
     refresh: () => undefined,
     rebuild: () => undefined,
+    turnToSegment: () => undefined,
     views: () => [],
     dispose: () => undefined,
   };

@@ -138,30 +138,35 @@ export function flowMarkup(page: BookPage, ctx: FlowContext): string {
       if (callback.before === at) out.push(callbackMarker(index));
     });
   };
+  /** Each segment's element names its place on the page, which finds the spread a segment stands on. */
+  const set = (at: number, html: string): void => {
+    out.push(html.replace(/^<[a-z0-9]+/u, (tag) => `${tag} data-segment="${at}"`));
+  };
   for (const [at, s] of page.segments.entries()) {
     callbacksBefore(at);
     switch (s.kind) {
       case 'heading':
-        out.push(
+        set(
+          at,
           `<h4 class="on-book__sub${s.tone === undefined ? '' : ` on-book__sub--${s.tone}`}${spaceClass(s)}">${escapeHtml(s.text)}</h4>`,
         );
         break;
       case 'para':
-        out.push(paragraph(s, first));
+        set(at, paragraph(s, first));
         first = false;
         break;
       case 'speech':
-        out.push(speech(s, ctx));
+        set(at, speech(s, ctx));
         first = false;
         break;
       case 'picture':
-        out.push(figure(s.picture, ctx.pictureUrl(s.picture.file)));
+        set(at, figure(s.picture, ctx.pictureUrl(s.picture.file)));
         break;
       case 'icons':
-        out.push(views(s.icons, ctx));
+        set(at, views(s.icons, ctx));
         break;
       case 'signature':
-        out.push(`<p class="on-book__sign${spaceClass(s)}">${escapeHtml(s.text)}</p>`);
+        set(at, `<p class="on-book__sign${spaceClass(s)}">${escapeHtml(s.text)}</p>`);
         break;
     }
   }

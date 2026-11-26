@@ -143,6 +143,9 @@ export interface BookWindow {
   refresh(): void;
   /** Rebuild the shown page, for a chapter or a named human that landed anew. */
   rebuild(): void;
+  /** Show the spread of the open chapter that segment `segment` of its page stands on, with no leaf
+   *  turned; its first spread for a segment the flow does not hold. */
+  turnToSegment(segment: number): void;
   views(): readonly BookView[];
   dispose(): void;
 }
@@ -779,6 +782,24 @@ export function createBookWindow(deps: BookWindowDeps): BookWindow {
     },
     rebuild(): void {
       if (!scene.hidden) render();
+    },
+    turnToSegment(segment: number): void {
+      const flow = spreadEl.querySelector<HTMLElement>('[data-col="left"] .on-book__flow');
+      const target = flow?.querySelector(`[data-segment="${segment}"]`);
+      let column = 0;
+      if (flow !== null && flow !== undefined && target !== null && target !== undefined) {
+        // The flow is shifted to its spread and drawn at the book's scale: both leave the count of
+        // columns between its start and the segment as it is.
+        const box = flow.getBoundingClientRect();
+        const step =
+          box.width + Number.parseFloat(getComputedStyle(flow).columnGap) * (box.width / flow.offsetWidth);
+        if (Number.isFinite(step) && step > 0)
+          column = Math.round((target.getBoundingClientRect().left - box.left) / step);
+      }
+      const spread = Math.max(0, Math.floor(column / 2));
+      if (spread === reading.spread) return;
+      reading = { ...reading, spread };
+      layout();
     },
     views(): readonly BookView[] {
       if (!stillsDue || shownViews.length === 0) return shownViews;
