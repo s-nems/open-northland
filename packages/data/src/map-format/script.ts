@@ -37,6 +37,21 @@ const MAX_BUILDING_LEVEL = 255;
 export const FIRST_FIGHT_TRACK = 71;
 export const LAST_FIGHT_TRACK = 78;
 
+/** The `[playermisc]` line each field of a seat is read from and lowers to. */
+export const SEAT_LINE_KEYS = {
+  name: 'nametribe',
+  shortName: 'nametribeshort',
+  neverDies: 'playerneverdies',
+  hideInMenu: 'playerhideinmenu',
+} as const;
+/** The `[playermisc]` line of a `noFirstSeenMessage` lock. */
+export const FIRST_SEEN_KEY = 'noseenfirstmessage';
+/** How many of a rule's conditions must hold, by its `successfullif` code. */
+export const RULE_REQUIREMENTS = ['all', 'any', 'half', 'none'] as const;
+
+/** The `description` value of a rule without a goal text. */
+export const NO_GOAL_TEXT = -1;
+
 /** An optional list is left out when empty, so equal content keeps one form. */
 const someOf = <Item extends z.ZodType>(item: Item) => z.array(item).min(1).optional();
 const bySeat = (row: { readonly seat: number }) => row.seat;
@@ -232,7 +247,7 @@ const Rule = z.strictObject({
   /** `description`; absent lists nothing. */
   goalText: TextId.optional(),
   /** `successfullif` 0..3: how many conditions must hold. */
-  require: z.enum(['all', 'any', 'half', 'none']),
+  require: z.enum(RULE_REQUIREMENTS),
   conditions: z.array(GoalLine),
   actions: z.array(ResultLine),
   /** The rule switches itself on again as its last action, which the world build appends. */

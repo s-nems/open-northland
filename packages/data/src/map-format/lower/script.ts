@@ -1,0 +1,268 @@
+import type { TerrainEntities } from '../../schema/maps/entities.js';
+import {
+  MAP_PLAYER_COLORS,
+  type MapMission,
+  type MapScript,
+  type MapSectionLine,
+} from '../../schema/maps/script.js';
+import type { MapText } from '../../schema/maps/strings.js';
+import { emptyScriptRows, foldScriptSection, type ScriptRows } from '../../script-lines/sections.js';
+import { decimalCode, safeInt } from '../../script-lines/tokens.js';
+import { idNumber } from '../ids.js';
+import {
+  FIRST_SEEN_KEY,
+  type Group,
+  NO_GOAL_TEXT,
+  type RawSection,
+  RULE_REQUIREMENTS,
+  type Rule,
+  type ScriptDocument,
+  SEAT_LINE_KEYS,
+} from '../script.js';
+import type { StringsDocument } from '../strings.js';
+import { lowerComputerSeat } from './computer.js';
+import { type LineScope, lowerLine } from './lines.js';
+import { lowerModules } from './modules.js';
+import { type LoweringNames, type LoweringRows, loweringNames } from './names.js';
+import { byId } from './refusal.js';
+import { lowerUnits } from './units.js';
+
+/** What a script document is lowered beside: the map's other documents. */
+export interface ScriptSurroundings {
+  /** The texts of the map's strings document, which a seat's name is read from; none names no seat. */
+  readonly texts?: StringsDocument['texts'];
+  /** The ids of the map's sub-maps, in the order of its meta document. */
+  readonly subMaps?: readonly string[];
+}
+
+/** A script document as the world build reads it. */
+export interface LoweredScript {
+  readonly script: MapScript;
+  /** The authored placements, each kind in the order of the document's units. */
+  readonly entities: TerrainEntities;
+}
+
+type SeatEntry = ScriptDocument['seats'][number];
+type PlayerType = MapScript['players'][number]['type'];
+
+/** The script sections whose lines the lowering writes. */
+const SEAT_LINE_SECTION = 'playermisc';
+const AI_SECTION = 'aidata';
+/** The rule header lines a rule's `unparsed` holds for the fields that could not hold them. */
+const LABEL_KEY = 'debuginfo';
+const GOAL_TEXT_KEY = 'description';
+const REQUIRE_KEY = 'successfullif';
+/** The action a repeating rule ends on, naming the rule itself. */
+const REPEAT_OPCODE = 'ActivateMission';
+
+/** The roster type of a seat's control: the game calls the computer `ai`. */
+function playerType(control: SeatEntry['type']): PlayerType {
+  return control === 'computer' ? 'ai' : control;
+}
+
+/** A text of the strings document as a map text; undefined for a record without a language. */
+function textOf(texts: StringsDocument['texts'] | undefined, id: string): MapText | undefined {
+  const text = texts?.[id as keyof StringsDocument['texts']];
+  return text === undefined || Object.keys(text).length === 0 ? undefined : text;
+}
+
+function lowerRoster(
+  document: ScriptDocument,
+  names: LoweringNames,
+  texts: StringsDocument['texts'] | undefined,
+  rows: ScriptRows,
+): void {
+  const seatLine = (key: string, ...values: number[]): void => {
+    rows.misc.push({ section: SEAT_LINE_SECTION, key, values: values.map(String) });
+  };
+  for (const [index, entry] of document.seats.entries()) {
+    const { seat } = entry;
+    if (rows.seats.has(seat)) continue;
+    rows.seats.add(seat);
+    const name = entry.name === undefined ? undefined : textOf(texts, entry.name);
+    rows.players.push({
+      player: seat,
+      type: playerType(entry.type),
+      tribeId: names.seatTribe(entry.tribe, `seats.${index}.tribe`),
+      colorId: MAP_PLAYER_COLORS.indexOf(entry.colour),
+      ...(name === undefined ? {} : { name }),
+    });
+    if (entry.name !== undefined) seatLine(SEAT_LINE_KEYS.name, seat, idNumber(entry.name));
+    if (entry.shortName !== undefined) seatLine(SEAT_LINE_KEYS.shortName, seat, idNumber(entry.shortName));
+    if (entry.neverDies === true) seatLine(SEAT_LINE_KEYS.neverDies, seat);
+    if (entry.hideInMenu === true) seatLine(SEAT_LINE_KEYS.hideInMenu, seat);
+  }
+  for (const { from, to, stance } of document.relations) rows.diplomacy.push({ from, to, state: stance });
+  for (const { kind, a, b } of document.relationLocks) {
+    if (kind === 'noFirstSeenMessage') seatLine(FIRST_SEEN_KEY, a, b);
+    else rows.relationFlags.push({ kind, a, b });
+  }
+
+  const { lobby } = document;
+  if (lobby !== undefined) {
+    rows.multiplayer = {
+      slotOptions: lobby.offers.map(({ seat, allowed }) => ({
+        player: seat,
+        allowed: allowed.map(playerType),
+      })),
+      hiddenSlots: [...lobby.hidden],
+      ...(lobby.fixedColours ? { fixedColors: true } : {}),
+      other: [],
+    };
+  }
+  if (document.goals !== undefined) {
+    rows.multiplayerGoals = document.goals.map((goal, index) =>
+      goal.kind !== 'goods'
+        ? goal
+        : {
+            kind: 'goods',
+            goods: goal.goods.map(({ good, amount }, at) => ({
+              good: names.good(good, `goals.${index}.goods.${at}.good`),
+              amount,
+            })),
+          },
+    );
+  }
+
+  const { papers, permissions, weather } = document.start;
+  for (const [index, { seat, kind, house }] of papers.entries()) {
+    const param = house === undefined ? 0 : names.houseType(house, `start.papers.${index}.house`);
+    rows.specialItems.push({ player: seat, kind, param });
+  }
+  for (const [index, row] of permissions.entries()) {
+    const where = `start.permissions.${index}`;
+    const typeOf = row.kind === 'job' ? names.job : row.kind === 'house' ? names.houseType : names.good;
+    rows.permissions.push({
+      player: row.seat,
+      tribe: names.seatTribe(row.tribe, `${where}.tribe`),
+      kind: row.kind,
+      typeId: typeOf(row.name, `${where}.name`),
+      allowed: row.allowed,
+    });
+  }
+  for (const rectangle of weather) rows.weather.push(rectangle);
+}
+
+/** The names, palettes and trades the groups carry, as the rows of their sections. */
+function lowerGroupRows(groups: readonly Group[], names: LoweringNames, rows: ScriptRows): void {
+  for (const [index, group] of groups.entries()) {
+    if (group.kind === 'people') {
+      if (group.name !== undefined)
+        rows.humanNames.push({ humanId: group.number, stringId: idNumber(group.name) });
+      for (const recipe of group.palettes ?? []) rows.humanPalettes.push({ humanId: group.number, recipe });
+    } else if (group.kind === 'buildings') {
+      for (const [at, trade] of (group.trades ?? []).entries()) {
+        const where = `groups.${index}.trades.${at}`;
+        rows.tradeAgreements.push({
+          missionId: group.number,
+          giveGood: names.good(trade.give, `${where}.give`),
+          giveAmount: trade.giveAmount,
+          takeGood: names.good(trade.take, `${where}.take`),
+          takeAmount: trade.takeAmount,
+        });
+      }
+    }
+  }
+}
+
+/** A skipped rule: one that does nothing, so every other rule keeps its index. */
+const SKIPPED_RULE: MapMission = {
+  descriptionStringId: NO_GOAL_TEXT,
+  active: false,
+  visible: false,
+  successfullIf: 0,
+  goals: [],
+  results: [],
+  other: [],
+};
+
+function lowerRule(scope: LineScope, rule: Rule, index: number, where: string): MapMission {
+  if (rule.skip === true) return SKIPPED_RULE;
+  const header = (key: string): string | undefined =>
+    rule.unparsed?.find((line) => line.key === key)?.values[0];
+  const label = rule.label ?? header(LABEL_KEY);
+  const goalText = rule.goalText === undefined ? safeInt(header(GOAL_TEXT_KEY)) : idNumber(rule.goalText);
+  const results = rule.actions.map((line, at) => lowerLine(scope, 'result', line, `${where}.actions.${at}`));
+  if (rule.repeat === true) results.push({ key: 'result', values: [REPEAT_OPCODE, String(index)] });
+  return {
+    ...(label === undefined ? {} : { debugName: label }),
+    descriptionStringId: goalText ?? NO_GOAL_TEXT,
+    active: rule.active,
+    visible: rule.visible,
+    successfullIf: RULE_REQUIREMENTS.indexOf(rule.require),
+    goals: rule.conditions.map((line, at) => lowerLine(scope, 'goal', line, `${where}.conditions.${at}`)),
+    results,
+    other: (rule.unparsed ?? [])
+      .filter(({ key }) => key !== LABEL_KEY && key !== GOAL_TEXT_KEY && key !== REQUIRE_KEY)
+      .map(({ key, values }) => ({ key, values: [...values] })),
+  };
+}
+
+/** Reads the rows kept as lines back into `rows`, each as the original's reader reads its section; a
+ *  line of a section that is none of the script's stays a line. */
+function foldKeptLines(rows: ScriptRows, lines: readonly RawSection[]): void {
+  for (const { section, key, values } of lines) {
+    const line: MapSectionLine = { section, key, values: [...values] };
+    if (!foldScriptSection(rows, section, [line], decimalCode)) rows.misc.push(line);
+  }
+}
+
+/**
+ * A script document as the world build reads it: the roster, relations, lobby, goals, start rows and
+ * computer programs with names as type ids, every rule as a `[MissionData]` trigger whose lines are
+ * the tokens the mission decoder reads, and the units as authored placements. The lines the
+ * document keeps unparsed are read back as the original's reader reads them, after the typed rows
+ * of their section: a computer seat's and the script's `aidata` lines into the seats' programs, any
+ * other into its row, and what makes no row into `misc`. A rule header its fields could not hold
+ * lowers from the rule's `unparsed`, except `successfullif`, whose rule holds a condition in its
+ * place. Throws `ScriptNotLowered` for an empty field, an id that names nothing, a repeated id and a
+ * name `content` lacks.
+ */
+export function lowerScript(
+  document: ScriptDocument,
+  content: LoweringRows,
+  surroundings: ScriptSurroundings = {},
+): LoweredScript {
+  const names = loweringNames(content);
+  const rows = emptyScriptRows();
+  lowerRoster(document, names, surroundings.texts, rows);
+  lowerGroupRows(document.groups, names, rows);
+
+  const rules = document.folders.flatMap((folder) => folder.rules);
+  const groups = byId(document.groups, 'groups');
+  const scope: LineScope = {
+    places: byId(document.places, 'places'),
+    groups,
+    rules: new Map([...byId(rules, 'rules').keys()].map((id, index) => [id, index])),
+    signals: byId(document.signals, 'signals'),
+    tributes: byId(document.tributes, 'tributes'),
+    subMaps: surroundings.subMaps ?? [],
+  };
+  const missions = rules.map((rule, index) => lowerRule(scope, rule, index, `rules.${rule.id}`));
+
+  for (const [index, seat] of document.computer.entries()) {
+    rows.ai.push(lowerComputerSeat(scope, names, seat, `computer.${index}`));
+  }
+  if (document.lobby !== undefined) foldKeptLines(rows, document.lobby.unparsed);
+  foldKeptLines(rows, document.unparsed);
+  for (const seat of document.computer) {
+    foldKeptLines(
+      rows,
+      seat.unparsed.map((line) => ({ section: AI_SECTION, ...line })),
+    );
+  }
+
+  const modules = lowerModules(document.modules);
+  const { seats: _seats, permissions, multiplayer, multiplayerGoals, ...lowered } = rows;
+  return {
+    script: {
+      ...lowered,
+      ...(permissions.length === 0 ? {} : { permissions }),
+      ...(multiplayer === undefined ? {} : { multiplayer }),
+      ...(multiplayerGoals === undefined ? {} : { multiplayerGoals }),
+      missions,
+      ...(modules === undefined ? {} : { modules }),
+    },
+    entities: lowerUnits(document.units, document.families, groups, names),
+  };
+}

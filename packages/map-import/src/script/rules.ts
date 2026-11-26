@@ -13,7 +13,9 @@ import {
   MAX_LABEL_CHARS,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
+  NO_GOAL_TEXT,
   RESULT_FIELDS,
+  RULE_REQUIREMENTS,
   type Rule,
   TextId,
 } from '@open-northland/data/map-format';
@@ -21,10 +23,6 @@ import { cutTokens, keptLines } from './kept-lines.js';
 import { type LineContext, liftLine } from './lines.js';
 import { ScriptRefused, withinCap } from './report.js';
 
-/** How many of a rule's conditions must hold, by its `successfullif` code. */
-const REQUIRE = ['all', 'any', 'half', 'none'] as const satisfies readonly Rule['require'][];
-/** The `description` value a rule without a goal text writes. */
-const NO_GOAL_TEXT = -1;
 /**
  * The seconds of the time condition a rule that never holds gets: the longest time the format stores,
  * about 68 years of play. Approximation: in the game a rule whose `successfullif` is none of 0..3
@@ -91,7 +89,7 @@ function liftRule(context: LineContext, mission: MapMission, index: number): Rul
   }
 
   const code = mission.successfullIf ?? 0;
-  const require = REQUIRE[code];
+  const require = RULE_REQUIREMENTS[code];
   const never: GoalLine[] = [];
   if (require === undefined) {
     header.push({ key: 'successfullif', values: [String(code)] });

@@ -10,6 +10,17 @@ import { AreaId, GroupId, Label, PointId, Seat, seatOr } from './ids.js';
 import { UnparsedLine } from './lines.js';
 import { ContentName, Count, Stance } from './values.js';
 
+/** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
+export const AI_ALWAYS_REFERENCE = 100000;
+export const AI_NEVER_REFERENCE = 100001;
+/** The combinator of an `OnConditions` line, by its code; any other code never holds. */
+export const AI_COMBINATORS = ['never', 'all', 'any', 'not', 'either'] as const;
+/** The stance an attack's soldiers are given, by its `MILITARY_MODE_*` code. */
+export const AI_ATTACK_STANCES = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
+/** The house type code of a house condition that takes any house, and the name it is stored by. */
+export const AI_ANY_HOUSE_TYPE = 0;
+export const AI_ANY_HOUSE = 'any';
+
 /** `not` reads exactly one slot and `either` exactly two. */
 const NOT_SLOTS = 1;
 const EITHER_SLOTS = 2;
@@ -128,7 +139,7 @@ export const AiTask = z.discriminatedUnion('kind', [
     ...soldiers,
     /** Where a scattered band regroups. */
     rally: AiPoint,
-    stance: z.enum(['none', 'attack', 'defend', 'ignore', 'flee']),
+    stance: z.enum(AI_ATTACK_STANCES),
   }),
   z.strictObject({
     kind: z.literal('createCreatures'),

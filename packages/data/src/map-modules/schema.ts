@@ -411,11 +411,14 @@ export function mapModuleSchemas<
   return { notice, siege, gearSchedule, hero, heroes, deathDrops, demobilizedStart, modules };
 }
 
+/** The contract revision of every module of this build. */
+export const MAP_MODULE_REVISION = 1;
+
 /** The modules as the IR holds them: each carries its own revision, and texts are string ids. */
 const IR_MODULES = mapModuleSchemas({
   text: stringId,
   heroName: { nameStringId: stringId.optional() },
-  carried: { version: revision(1) },
+  carried: { version: revision(MAP_MODULE_REVISION) },
 });
 
 export const MapNotice = IR_MODULES.notice;

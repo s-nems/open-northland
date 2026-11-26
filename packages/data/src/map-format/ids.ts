@@ -68,6 +68,15 @@ export const UNTAGGED_GROUP_NUMBER = 0;
  *  matches' ids alone for (reading). */
 export const KEEP_GROUP_NUMBER = 12345;
 
+/** The campaign number a lowered `StartSubMission` names a sub-map of its own map by, with the
+ *  sub-map's place in the map's list, counted from 1, as its mission number. */
+export const SUB_MAP_CAMPAIGN_ID = 2 ** 31 - 1;
+
+/** The number of a numbered id: `12` of `t12`. */
+export function idNumber(id: string): number {
+  return Number(id.replace(/^\D+/, ''));
+}
+
 /** A seat, or a named form of script player 20 where the game reads 20 that way: `wild` the owner of
  *  wild animals, `every` every existing player, `any` any player. */
 export function seatOr<const Form extends 'wild' | 'every' | 'any'>(form: Form) {

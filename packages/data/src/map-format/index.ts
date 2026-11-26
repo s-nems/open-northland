@@ -20,7 +20,18 @@ export {
   uniqueLabel,
 } from './briefing.js';
 export { writeMapDocument } from './canonical.js';
-export { AiCondition, AiTask, type ComputerSeat, computerReferences } from './computer.js';
+export {
+  AI_ALWAYS_REFERENCE,
+  AI_ANY_HOUSE,
+  AI_ANY_HOUSE_TYPE,
+  AI_ATTACK_STANCES,
+  AI_COMBINATORS,
+  AI_NEVER_REFERENCE,
+  AiCondition,
+  AiTask,
+  type ComputerSeat,
+  computerReferences,
+} from './computer.js';
 export * from './content-names.js';
 export * from './conversion-view.js';
 export * from './derive/index.js';
@@ -51,7 +62,10 @@ export {
   type TypedGoal,
   type TypedResult,
 } from './lines.js';
-export { lowerTerrain } from './lower.js';
+export type { LoweringRows } from './lower/names.js';
+export { type LowerRefusal, ScriptNotLowered } from './lower/refusal.js';
+export { type LoweredScript, lowerScript, type ScriptSurroundings } from './lower/script.js';
+export { lowerTerrain } from './lower/terrain.js';
 export {
   editorPageClips,
   type LayoutPage,
@@ -73,13 +87,17 @@ export { type ModuleText, moduleTexts } from './module-texts.js';
 export {
   type Family,
   FIRST_FIGHT_TRACK,
+  FIRST_SEEN_KEY,
   type Folder,
   type Group,
   LAST_FIGHT_TRACK,
+  NO_GOAL_TEXT,
   type Place,
   type RawSection,
+  RULE_REQUIREMENTS,
   type Rule,
   ScriptDocument,
+  SEAT_LINE_KEYS,
   Unit,
 } from './script.js';
 export { clipText, StringsDocument, textLanguages } from './strings.js';
@@ -109,5 +127,14 @@ export {
   type StageRefusals,
   validateMap,
 } from './validate/validate.js';
-export { Amount, ContentName, INT32_MAX, INT32_MIN, Stance, UINT32_MAX } from './values.js';
+export {
+  Amount,
+  ContentName,
+  INT32_MAX,
+  INT32_MIN,
+  Stance,
+  stanceCode,
+  stanceOfCode,
+  UINT32_MAX,
+} from './values.js';
 export * from './version.js';

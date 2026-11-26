@@ -1,9 +1,9 @@
-import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '../schema/maps/terrain/file.js';
-import type { MapFishSwarm } from '../schema/maps/terrain/fish.js';
-import { PLACEMENT_STRIDE, type TerrainObjects } from '../schema/maps/terrain/layers.js';
-import { NO_CONTINENT } from './derive/continents.js';
-import { derivedLanes, type GroundTable, groundLatticeOf } from './derive/index.js';
-import type { DecodedTerrain } from './terrain-lanes.js';
+import { HALF_CELLS_PER_CELL, type TerrainMapFile } from '../../schema/maps/terrain/file.js';
+import type { MapFishSwarm } from '../../schema/maps/terrain/fish.js';
+import { PLACEMENT_STRIDE, type TerrainObjects } from '../../schema/maps/terrain/layers.js';
+import { NO_CONTINENT } from '../derive/continents.js';
+import { derivedLanes, type GroundTable, groundLatticeOf } from '../derive/index.js';
+import type { DecodedTerrain } from '../terrain-lanes.js';
 
 /**
  * The game's terrain of a decoded terrain document whose ground reads through `grounds`: the lanes as

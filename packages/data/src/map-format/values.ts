@@ -24,3 +24,16 @@ export const Stance = MapDiplomacy.shape.state;
 /** A content record by name: an IR slug, a `[GfxHouse]` EditName or a `[GfxLandscape]` EditName.
  *  Whether the running data pack holds it is checked apart from the document's shape. */
 export const ContentName = z.string().min(1).max(MAX_NAME_CHARS);
+
+/** The `DIPLOMACY_STATE_*` code of the first stance; the others follow in order. */
+const FIRST_STANCE_CODE = 1;
+
+/** The `DIPLOMACY_STATE_*` code of `stance`. */
+export function stanceCode(stance: z.infer<typeof Stance>): number {
+  return Stance.options.indexOf(stance) + FIRST_STANCE_CODE;
+}
+
+/** The stance of `DIPLOMACY_STATE_*` code `code`, or undefined when it is none. */
+export function stanceOfCode(code: number): z.infer<typeof Stance> | undefined {
+  return Stance.options[code - FIRST_STANCE_CODE];
+}

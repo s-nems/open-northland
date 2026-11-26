@@ -7,12 +7,19 @@ import {
   type MapSectionLine,
 } from '@open-northland/data';
 import {
+  AI_ALWAYS_REFERENCE,
+  AI_ANY_HOUSE,
+  AI_ANY_HOUSE_TYPE,
+  AI_ATTACK_STANCES,
+  AI_COMBINATORS,
+  AI_NEVER_REFERENCE,
   AiCondition,
   AiTask,
   type ComputerSeat,
   MAX_LIST_ENTRIES,
   NAMED_SEAT_PLAYER,
   type RawSection,
+  stanceOfCode,
 } from '@open-northland/data/map-format';
 import {
   type ComputerLine,
@@ -38,19 +45,8 @@ export interface ComputerContext {
 /** Notes a change of form a row makes, which counts once the row is typed. */
 type Note = (change: ChangeKind) => void;
 
-/** The loader's two fixed answers a task or a combined condition may name in place of a slot. */
-const ALWAYS_REFERENCE = 100000;
-const NEVER_REFERENCE = 100001;
-/** The combinator of an `OnConditions` line, by its code; any other code never holds. */
-const COMBINATORS = ['never', 'all', 'any', 'not', 'either'] as const;
 /** How many slots each combinator reads, where it reads fewer than the line may hold. */
-const SLOTS_READ: Readonly<Partial<Record<(typeof COMBINATORS)[number], number>>> = { not: 1, either: 2 };
-/** `DIPLOMACY_STATE_*` codes 1..3. */
-const STANCES = ['friend', 'neutral', 'enemy'] as const;
-/** `MILITARY_MODE_*` codes 0..4. */
-const ATTACK_STANCES = ['none', 'attack', 'defend', 'ignore', 'flee'] as const;
-/** The house type code of a house condition that takes any house. */
-const ANY_HOUSE_TYPE = 0;
+const SLOTS_READ: Readonly<Partial<Record<(typeof AI_COMBINATORS)[number], number>>> = { not: 1, either: 2 };
 const AI_SECTION = 'aidata';
 
 /** The player an undecoded `[AIData]` line names, or undefined when it names none. */
@@ -189,8 +185,8 @@ function stored<Value>(fits: boolean, value: Value): Value {
 
 /** A reference to a condition: a slot, or one of the loader's fixed answers. */
 function reference(note: Note, value: number): number | 'always' | 'never' {
-  if (value === ALWAYS_REFERENCE) return 'always';
-  if (value === NEVER_REFERENCE) return 'never';
+  if (value === AI_ALWAYS_REFERENCE) return 'always';
+  if (value === AI_NEVER_REFERENCE) return 'never';
   if (Number.isInteger(value) && value >= 0 && value < MAP_AI_CONDITION_SLOTS) return value;
   note('neverHolds');
   return 'never';
@@ -221,8 +217,8 @@ function liftCondition(context: ComputerContext, note: Note, condition: MapAiCon
   const { slot, kind } = condition;
   switch (kind) {
     case 'onConditions': {
-      const mode = COMBINATORS[condition.mode] ?? 'never';
-      if (COMBINATORS[condition.mode] === undefined) note('neverHolds');
+      const mode = AI_COMBINATORS[condition.mode] ?? 'never';
+      if (AI_COMBINATORS[condition.mode] === undefined) note('neverHolds');
       const read = SLOTS_READ[mode] ?? condition.slots.length;
       if (condition.slots.length > read) note('surplusConditionSlots');
       const slots = condition.slots.slice(0, read).map((value) => reference(note, value));
@@ -230,7 +226,7 @@ function liftCondition(context: ComputerContext, note: Note, condition: MapAiCon
     }
     case 'onDiplomacyChange': {
       const { state, ...rest } = condition;
-      return checked(AiCondition, { ...rest, stance: STANCES[state - 1] });
+      return checked(AiCondition, { ...rest, stance: stanceOfCode(state) });
     }
     case 'onCreatureInRange':
     case 'onHouseInRange': {
@@ -240,8 +236,8 @@ function liftCondition(context: ComputerContext, note: Note, condition: MapAiCon
           ? {}
           : {
               houseType:
-                condition.houseType === ANY_HOUSE_TYPE
-                  ? 'any'
+                condition.houseType === AI_ANY_HOUSE_TYPE
+                  ? AI_ANY_HOUSE
                   : recorded(names.houseType.typed(condition.houseType)).slug,
             };
       return checked(AiCondition, {
@@ -281,7 +277,7 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask
         condition,
         area: registry.area(x, y, range),
         rally: registry.point(rallyX, rallyY),
-        stance: ATTACK_STANCES[stance],
+        stance: AI_ATTACK_STANCES[stance],
       });
     }
     case 'createCreatures': {
@@ -300,7 +296,7 @@ function liftTask(context: ComputerContext, note: Note, task: MapAiTask): AiTask
     }
     case 'changeDiplomacy': {
       const { state, ...rest } = task;
-      return checked(AiTask, { ...rest, condition, stance: STANCES[state - 1] });
+      return checked(AiTask, { ...rest, condition, stance: stanceOfCode(state) });
     }
     case 'selfDestroyPlayer':
       return checked(AiTask, { kind: task.kind, condition });

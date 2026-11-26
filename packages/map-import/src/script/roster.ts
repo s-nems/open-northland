@@ -7,10 +7,13 @@ import {
   type MapSectionLine,
 } from '@open-northland/data';
 import {
+  FIRST_SEEN_KEY,
   MAX_LIST_ENTRIES,
   MAX_LONG_LIST_ENTRIES,
   type RawSection,
   type ScriptDocument,
+  SEAT_LINE_KEYS,
+  stanceCode,
   TextId,
 } from '@open-northland/data/map-format';
 import { cutTokens, keptLines } from './kept-lines.js';
@@ -44,25 +47,22 @@ const SEAT_CONTROLS = { none: 'none', human: 'human', ai: 'computer' } as const 
   PlayerType,
   SeatControl
 >;
-/** The `DIPLOMACY_STATE_*` code of each stance. */
-const STANCE_CODES = { friend: 1, neutral: 2, enemy: 3 } as const;
 /** The `[playermisc]` key of each lock a relation row of the script makes. */
 const LOCK_KEYS = {
   notChangeable: 'relationnotchangeable',
   hide: 'relationhide',
   hideDetails: 'relationhidedetails',
 } as const;
-const FIRST_SEEN_KEY = 'noseenfirstmessage';
 /** The seat lines the game reads from `misc` today. */
-const GAME_READ_KEYS: ReadonlySet<string> = new Set(['nametribe', 'playerneverdies']);
+const GAME_READ_KEYS: ReadonlySet<string> = new Set([SEAT_LINE_KEYS.name, SEAT_LINE_KEYS.neverDies]);
 /** The seat field each `[playermisc]` name line and flag line sets. */
 const SEAT_NAME_FIELDS: ReadonlyMap<string, 'name' | 'shortName'> = new Map([
-  ['nametribe', 'name'],
-  ['nametribeshort', 'shortName'],
+  [SEAT_LINE_KEYS.name, 'name'],
+  [SEAT_LINE_KEYS.shortName, 'shortName'],
 ]);
 const SEAT_FLAG_FIELDS: ReadonlyMap<string, 'neverDies' | 'hideInMenu'> = new Map([
-  ['playerneverdies', 'neverDies'],
-  ['playerhideinmenu', 'hideInMenu'],
+  [SEAT_LINE_KEYS.neverDies, 'neverDies'],
+  [SEAT_LINE_KEYS.hideInMenu, 'hideInMenu'],
 ]);
 const GOALS_SECTION = 'misc_multiplayer_goals';
 const GOODS_GOAL_KEY = 'goalwonwhengoods';
@@ -130,8 +130,8 @@ export function liftRoster(context: RosterContext, script: MapScript): Roster {
   const relations = new Map<string, ScriptDocument['relations'][number]>();
   for (const { from, to, state } of script.diplomacy) {
     if (!isSeat(from) || !isSeat(to))
-      keep('seatPastSeats', 'playerdata', 'diplomacy', [from, to, STANCE_CODES[state]]);
-    else if (from === to) keep('pairOfOneSeat', 'playerdata', 'diplomacy', [from, to, STANCE_CODES[state]]);
+      keep('seatPastSeats', 'playerdata', 'diplomacy', [from, to, stanceCode(state)]);
+    else if (from === to) keep('pairOfOneSeat', 'playerdata', 'diplomacy', [from, to, stanceCode(state)]);
     else {
       // A pair written again takes the later stance, as the world build reads it.
       if (relations.has(`${from}:${to}`)) tally.dropped('repeatedRow');
