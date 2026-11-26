@@ -3,7 +3,9 @@ import { createHistory, type History, type StepInfo } from '@open-northland/edit
 import { type MapModel, openMapModel } from '@open-northland/editor/model';
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
+import { mapEnvelopeBytes } from '../../src/content/transfer/index.js';
 import type { GameSoundPlayer } from '../../src/entries/editor/shell/game-sound.js';
+import type { RoomMeasure } from '../../src/entries/editor/stages/texts/files/room-size.js';
 import {
   createTextsStage,
   type RuleOpening,
@@ -60,6 +62,9 @@ export const NO_UPLOADS: UploadConverter = {
   convert: () => Promise.reject(new Error('no upload in this test')),
   dispose: () => {},
 };
+
+/** Measures in the test's own thread, through the envelope writer the worker runs. */
+export const IN_THREAD_ROOM_MEASURE: RoomMeasure = { measure: mapEnvelopeBytes, dispose: () => {} };
 
 /** A converter that answers each upload by its file's name, as the test sets it in `answers`. */
 export function fakeUploads() {
@@ -128,6 +133,7 @@ export async function openTextsStage(
     openPlayer: (seat) => openedPlayers.push(seat),
     toast: (text) => toasts.push(text),
     uploads,
+    roomMeasure: IN_THREAD_ROOM_MEASURE,
     sounds,
   });
   document.body.append(stage.element);

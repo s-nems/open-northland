@@ -16,6 +16,7 @@ import { buttonNamed, click, stubRulesLayout } from '../../../../../support/rule
 import {
   choose as chooseFile,
   fakeUploads,
+  IN_THREAD_ROOM_MEASURE,
   later,
   picture,
   recording,
@@ -51,6 +52,7 @@ async function open(): Promise<Opened> {
     openPlayer: () => {},
     toast: (text) => toasts.push(text),
     uploads: converter,
+    roomMeasure: IN_THREAD_ROOM_MEASURE,
     sounds: testSoundPlayer(),
   });
   document.body.append(stage.element);

@@ -27,7 +27,7 @@ import type { EditorDialog } from '../../../shell/dialog.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
 import { createFileMedia, type FileMedia } from './media.js';
-import { createRoomSize } from './room-size.js';
+import { createRoomSize, type RoomMeasure } from './room-size.js';
 import { createFileSession, type PageSlotPlace, type SlotPlace, samePlace } from './session.js';
 import { createFileSlot, type FileSlotView } from './slot.js';
 import { createFilesTab, type FileRow } from './tab.js';
@@ -43,6 +43,7 @@ export interface FilesPanelDeps {
   readonly model: MapModel;
   readonly history: History;
   readonly uploads: UploadConverter;
+  readonly roomMeasure: RoomMeasure;
   readonly scale: () => number;
   readonly toast: (text: string) => void;
   /** Opens a tab of the stage: a use's place, or „Pliki” on a refusal. */
@@ -123,7 +124,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   };
   const commit = (edit: DocumentEdit): void => commitDocumentEdit(model, history, edit);
 
-  const roomSize = createRoomSize(model, show);
+  const roomSize = createRoomSize(model, deps.roomMeasure, show);
   const media = createFileMedia(model.assetFiles, () => {
     show();
     deps.slotsChanged();

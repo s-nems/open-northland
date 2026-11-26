@@ -39,6 +39,7 @@ import { createTabRow } from '../../shell/tab-row.js';
 import type { ToastAction } from '../../shell/toast.js';
 import type { UploadConverter } from '../../uploads/convert.js';
 import { createFilesPanel } from './files/panel.js';
+import type { RoomMeasure } from './files/room-size.js';
 import { createLanguageBar } from './language-bar.js';
 import { createMapTab, mapTabView } from './map-tab.js';
 import type { PagePlace } from './pages/rows.js';
@@ -91,6 +92,8 @@ export interface TextsStageDeps {
   readonly toast: (text: string, action?: ToastAction) => void;
   /** Converts the files the author uploads; the stage stops it when it goes. */
   readonly uploads: UploadConverter;
+  /** Measures what a room sends a joining player; the stage stops it when it goes. */
+  readonly roomMeasure: RoomMeasure;
   /** The player of the game's sounds, which the music piece plays through. */
   readonly sounds: GameSoundPlayer;
 }
@@ -267,6 +270,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     model,
     history,
     uploads: deps.uploads,
+    roomMeasure: deps.roomMeasure,
     scale: deps.scale,
     toast: (text) => deps.toast(text),
     open(next) {

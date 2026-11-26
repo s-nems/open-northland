@@ -6,17 +6,16 @@ import {
   MAX_MAP_ASSET_BYTES,
   MAX_MAP_ASSETS,
   MAX_MAP_DOCUMENT_BYTES,
-  type MapAssetFile,
 } from '@open-northland/data/map-format';
-import { gzipText, inflateText } from '@open-northland/net-client';
+import { inflateText } from '@open-northland/net-client';
 import {
   heldMapAssets,
   MAX_MAP_TRANSFER_BYTES,
-  type MapTransferDocuments,
   rawVerifiedMapDocuments,
   type VerifiedMapDocuments,
   verifyMapDocuments,
 } from './documents.js';
+import { type EnvelopeAsset, MAP_ENVELOPE_VERSION, mapEnvelopeGzip } from './envelope.js';
 
 export type DeliverableMapOrigin = 'mod' | 'user' | 'catalog';
 const DELIVERABLE_ORIGINS: readonly DeliverableMapOrigin[] = ['mod', 'user', 'catalog'];
@@ -31,17 +30,9 @@ export function mapDeliveryAllowed(provenance: Pick<MapProvenance, 'kind'> | nul
   return isDeliverableMapOrigin(provenance?.kind);
 }
 
-/** The envelope's JSON travels and is cached as its gzip, base64 encoded; the relay limit bounds the
- *  compressed bytes. */
-const MAP_ENVELOPE_VERSION = 7;
 /** The envelope's keys: the two fingerprinted documents, the map's text documents and its asset files,
  *  of the main map alone, since a network game starts no sub-map. */
 const ENVELOPE_KEYS = ['version', 'mapId', 'map', 'script', 'strings', 'briefing', 'meta', 'assets'];
-/** One asset file in the envelope: its id and its bytes as base64. */
-interface EnvelopeAsset {
-  readonly id: string;
-  readonly data: string;
-}
 const ENVELOPE_ASSET_KEYS = ['id', 'data'];
 /** The envelope's own keys and map id beside documents already bounded by the local limit. */
 const ENVELOPE_OVERHEAD_BYTES = 1024;
@@ -76,30 +67,6 @@ const MAX_ASSET_DATA_LENGTH = base64Length(MAX_ASSET_FILE_BYTES);
 export const MAX_MAP_TRANSFER_TEXT_LENGTH = base64Length(MAX_MAP_TRANSFER_BYTES);
 /** RFC 1952's two identification bytes, which open every gzip member. */
 const GZIP_ID = [0x1f, 0x8b] as const;
-
-/** The gzip of the envelope of `documents` and the asset `files` in their order; `assets` is null when
- *  no file travels. */
-function mapEnvelopeGzip(
-  mapId: string,
-  documents: MapTransferDocuments,
-  files: ReadonlyMap<string, MapAssetFile> | null,
-): Promise<Uint8Array<ArrayBuffer>> {
-  const assets =
-    files === null || files.size === 0
-      ? null
-      : [...files].map(([id, file]): EnvelopeAsset => ({ id, data: bytesToBase64(file.bytes) }));
-  return gzipText(JSON.stringify({ version: MAP_ENVELOPE_VERSION, mapId, ...documents, assets }));
-}
-
-/** The bytes of the gzip a room sends a joining player for `documents` and `files`, as
- *  `encodeMapTransfer` writes it before the relay limit decides whether the files travel. */
-export async function mapEnvelopeBytes(
-  mapId: string,
-  documents: MapTransferDocuments,
-  files: ReadonlyMap<string, MapAssetFile>,
-): Promise<number> {
-  return (await mapEnvelopeGzip(mapId, documents, files)).byteLength;
-}
 
 /** The documents with the asset files the handle holds, or without them when the two do not fit the
  *  relay limit together: the joiner then plays without pictures and recordings. */

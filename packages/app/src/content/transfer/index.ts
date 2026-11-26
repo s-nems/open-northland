@@ -10,7 +10,6 @@ export {
   decodeMapTransfer,
   encodeMapTransfer,
   mapDeliveryAllowed,
-  mapEnvelopeBytes,
 } from './codec.js';
 export {
   deliveredMapFiles,
@@ -18,10 +17,12 @@ export {
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,
   MAX_MAP_TRANSFER_BYTES,
+  type MapTransferDocuments,
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,
   validMapId,
   verifyMapDocuments,
 } from './documents.js';
+export { mapEnvelopeBytes } from './envelope.js';
 export { loadRoomMapDocuments } from './reload.js';
 export { createRoomMapTransfer, type MapVerifyNotice, type RoomMapTransferOptions } from './room.js';

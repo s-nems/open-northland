@@ -30,6 +30,7 @@ import type { ContentNames } from '../stages/rules/content-names.js';
 import { createRulesStage } from '../stages/rules/stage.js';
 import { createBrushOutline } from '../stages/terrain/outline.js';
 import { createTerrainStage } from '../stages/terrain/stage.js';
+import { workerRoomMeasure } from '../stages/texts/files/room-size.js';
 import { createTextsStage } from '../stages/texts/stage.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import type { GroundSwatch } from '../view/ground-swatches.js';
@@ -324,6 +325,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
     toast: (text, action) => toasts.show(text, action),
     uploads: createUploadConverter(),
+    roomMeasure: workerRoomMeasure(),
     sounds,
   });
   /** The world box the nodes of `box` stand in. */
