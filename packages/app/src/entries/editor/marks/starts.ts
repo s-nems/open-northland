@@ -73,11 +73,13 @@ const LABEL_GAP_PX = 22;
 /** The ghost's label stands this far right of and below the pointer, and this far inside the view. */
 const GHOST_LABEL_OFFSET_PX = 18;
 const GHOST_LABEL_MARGIN_PX = 8;
-/** The view bar and the armed banner under it, at the top of the view: 64 px down, about 46 px tall. */
-const ARMED_TOP_PX = 112;
 /** A start's name shows from this zoom; the selected start's and the ghost's always. */
 const LABEL_FROM_ZOOM = 0.6;
 const HALF = 0.5;
+/** A label's text is drawn white and coloured by its tint; the blocker's rings and the cross have a
+ *  white halo under their colour. */
+const TINTED_FILL = 0xffffff;
+const HALO = 0xffffff;
 
 export interface StartMarks {
   readonly container: Container;
@@ -94,7 +96,9 @@ export interface StartMarks {
  * the same size on screen at every zoom: each start a disc in its player's colour with the number, the
  * selected one ringed in gold with its ground; a closed player's hollow and dashed.
  */
-export function createStartMarks(world: NodeWorld): StartMarks {
+/** `world` places the nodes; `covers` gives the world boxes of what lies over the view (the view bar, the
+ *  armed banner, the legend), which the ghost's label keeps clear of. */
+export function createStartMarks(world: NodeWorld, covers: () => readonly WorldBox[]): StartMarks {
   const container = new Container();
   const shapes = new Graphics();
   const labels = new Container();
@@ -120,7 +124,7 @@ export function createStartMarks(world: NodeWorld): StartMarks {
     if (made === undefined) {
       const text = new Text({
         text: '',
-        style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: 0xffffff },
+        style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: TINTED_FILL },
       });
       text.anchor.set(HALF);
       made = { box: new Container(), back: new Graphics(), text };
@@ -212,7 +216,7 @@ export function createStartMarks(world: NodeWorld): StartMarks {
         const arm = CROSS_ARM_PX / scale;
         for (const [width, color] of [
           [CROSS_PX + INK_PX, INK],
-          [CROSS_PX, 0xffffff],
+          [CROSS_PX, HALO],
         ] as const) {
           shapes
             .moveTo(at.x - arm, at.y - arm)
@@ -227,7 +231,7 @@ export function createStartMarks(world: NodeWorld): StartMarks {
         for (const radius of BLOCKER_RADII_PX) {
           shapes
             .circle(node.x, node.y, radius / scale)
-            .stroke({ color: 0xffffff, width: (CROSS_PX + INK_PX) / scale });
+            .stroke({ color: HALO, width: (CROSS_PX + INK_PX) / scale });
           shapes
             .circle(node.x, node.y, radius / scale)
             .stroke({ color: REFUSED_FILL, width: CROSS_PX / scale });
@@ -239,12 +243,19 @@ export function createStartMarks(world: NodeWorld): StartMarks {
       const halfH = (made.height / 2 + LABEL_PAD_Y_PX) / scale;
       let x = at.x + GHOST_LABEL_OFFSET_PX / scale + halfW;
       let y = at.y + GHOST_LABEL_OFFSET_PX / scale + halfH;
+      const margin = GHOST_LABEL_MARGIN_PX / scale;
+      // Under what covers the view's top, the bar, the banner and the legend, then inside the view.
+      for (const cover of covers()) {
+        const meets =
+          x + halfW > cover.minX &&
+          x - halfW < cover.maxX &&
+          y + halfH > cover.minY &&
+          y - halfH < cover.maxY;
+        if (meets) y = cover.maxY + halfH + margin;
+      }
       if (view !== null) {
-        const margin = GHOST_LABEL_MARGIN_PX / scale;
         x = Math.min(Math.max(x, view.minX + halfW + margin), view.maxX - halfW - margin);
-        // The view bar and the armed banner hold the top of the view while a start is placed.
-        const top = view.minY + ARMED_TOP_PX / scale;
-        y = Math.min(Math.max(y, top + halfH + margin), view.maxY - halfH - margin);
+        y = Math.min(Math.max(y, view.minY + halfH + margin), view.maxY - halfH - margin);
       }
       made.box.position.set(x, y);
       labels.setChildIndex(made.box, labels.children.length - 1);

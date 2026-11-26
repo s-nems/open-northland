@@ -45,7 +45,8 @@ const VIEW_RECT_PX = 1.25;
 const START_RADIUS_PX = 4;
 const START_NUMBERED_RADIUS_PX = 6;
 const START_INK = '#14110c';
-const START_NUMBER_FONT = '700 9px "Alegreya Sans", sans-serif';
+const START_NUMBER_PX = 9;
+const START_NUMBER_FAMILY = '"Alegreya Sans", sans-serif';
 /** The large minimap's starts carry their numbers. */
 const NUMBERED_SIDE_PX = 300;
 
@@ -161,7 +162,7 @@ export function createEditorMinimap(deps: EditorMinimapDeps): EditorMinimap {
       viewContext.strokeStyle = START_INK;
       viewContext.stroke();
       if (!numbered) continue;
-      viewContext.font = START_NUMBER_FONT;
+      viewContext.font = `700 ${START_NUMBER_PX * window.devicePixelRatio}px ${START_NUMBER_FAMILY}`;
       viewContext.textAlign = 'center';
       viewContext.textBaseline = 'middle';
       viewContext.fillStyle = START_INK;

@@ -24,6 +24,7 @@ import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { NodeRange } from '../layers/range.js';
 import type { WorldStart } from '../layers/surroundings.js';
+import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
@@ -276,7 +277,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     },
   });
   // The players' starts and the ghost of the one being placed, shown on the Gracze stage alone.
-  const startMarks = createStartMarks((hx, hy) => marks.worldOf(hx, hy));
+  const startMarks = createStartMarks(
+    (hx, hy) => marks.worldOf(hx, hy),
+    () => coveringWorld(),
+  );
   deps.renderer.addViewMarks(startMarks.container);
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map((sound) => [sound.id, sound.clips]));
@@ -384,6 +388,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const xs = corners.map((at) => at.x);
     const ys = corners.map((at) => at.y);
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  }
+  /** The world boxes of what lies over the map's top: the view bar, the armed banner and the legend. */
+  function coveringWorld(): WorldBox[] {
+    const area = frame.view.getBoundingClientRect();
+    const view = camera.uncoveredView();
+    if (area.width === 0 || area.height === 0) return [];
+    const sx = (view.maxX - view.minX) / area.width;
+    const sy = (view.maxY - view.minY) / area.height;
+    return [...frame.view.querySelectorAll<HTMLElement>('.editor-viewbar, .editor-armed, .editor-legend')]
+      .map((cover) => cover.getBoundingClientRect())
+      .filter((box) => box.width > 0 && box.height > 0)
+      .map((box) => ({
+        minX: view.minX + (box.left - area.left) * sx,
+        maxX: view.minX + (box.right - area.left) * sx,
+        minY: view.minY + (box.top - area.top) * sy,
+        maxY: view.minY + (box.bottom - area.top) * sy,
+      }));
   }
   /** The world's starts on the minimap. */
   function showMinimapStarts(): void {
