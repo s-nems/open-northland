@@ -4,7 +4,7 @@ import type { BrushStamp } from './brush.js';
 import type { GroundRules } from './ground-rules.js';
 import { groundStroke } from './ground-stroke.js';
 import { cappedHeight, type HeightTool, heightStroke } from './height-stroke.js';
-import { terrainUpkeep } from './terrain-upkeep.js';
+import { type TerrainUpkeep, terrainUpkeep } from './terrain-upkeep.js';
 
 /** What a brush does at each stamp: „Podłoże” and „Woda” with their material, or a height tool. */
 export type BrushTool =
@@ -17,32 +17,35 @@ export interface BrushStrokeOptions {
   readonly protectHandPicked: boolean;
 }
 
-/** One stroke of a brush on the main map: one terrain edit and one undo step. */
-export interface BrushStroke {
+/** One stroke of a tool on the main map, of stamps of `Stamp`: one terrain edit and one undo step. */
+export interface Stroke<Stamp> {
   /** Writes one stamp and tells the model's listeners what it changed. */
-  stamp(stamp: BrushStamp): void;
+  stamp(stamp: Stamp): void;
   /** Ends the stroke, which leaves one undo step, or none when it changed nothing. */
   end(): void;
   /** Ends the stroke and takes back everything it wrote: the map is as before it, and no step is left. */
   cancel(): void;
 }
 
+export type BrushStroke = Stroke<BrushStamp>;
+
+/** What a stroke writes through its edit: each stamp, and what follows from them once, before the edit
+ *  finishes. */
+export interface StrokeWrites<Stamp> {
+  write(stamp: Stamp): void;
+  readonly upkeep: TerrainUpkeep;
+}
+
 /**
- * Begins a stroke of `tool` on the main map of `model`, as the step `name` of `history`. „Woda”
- * writes its material on the covered vertices as „Podłoże” does and levels those that were not
- * water before the stroke to the height the vertex under the brush's centre had when it began, so
- * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, a material the content lacks among it, and then leaves no
- * step open.
+ * Begins a stroke on the main map of `model`, as the step `name` of `history`: `open` makes its writes
+ * over the stroke's one terrain edit. Throws what `open` refuses, and then leaves no step open.
  */
-export function beginBrushStroke(
+export function beginStroke<Stamp>(
   model: MapModel,
   history: History,
-  rules: GroundRules,
-  tool: BrushTool,
-  options: BrushStrokeOptions,
   name: CatalogueText,
-): BrushStroke {
-  const { terrain } = model.main;
+  open: (edit: TerrainEdit) => StrokeWrites<Stamp>,
+): Stroke<Stamp> {
   history.begin(name);
   let ended = false;
   let edit: TerrainEdit | null = null;
@@ -62,41 +65,14 @@ export function beginBrushStroke(
     }
   };
   try {
-    const open = model.editTerrain(null);
-    edit = open;
-    const upkeep = terrainUpkeep(terrain, open, rules, options);
-    const { elevation } = terrain.lanes;
-    const wasWater = (cell: number): boolean =>
-      rules.isWater(terrain.names.materials[open.before('materials', cell)] ?? '');
-    let write: (stamp: BrushStamp) => void;
-    if (tool.kind === 'ground' || tool.kind === 'water') {
-      const ground = groundStroke(terrain, open, rules, upkeep, { material: tool.material, spread: true });
-      const floods = tool.kind === 'water';
-      /** The height the water lies at, read under the first stamp's centre before it writes. */
-      let level: number | null = null;
-      write = (stamp) => {
-        level ??= elevation[stamp.cells[0] ?? 0] ?? 0;
-        ground.paint(stamp.cells);
-        if (!floods) return;
-        let changed = false;
-        for (const cell of stamp.cells) {
-          const now = elevation[cell] ?? 0;
-          const to = wasWater(cell) ? now : cappedHeight(now, level);
-          if (to === now) continue;
-          open.set('elevation', cell, to);
-          changed = true;
-        }
-        if (changed) upkeep.elevationChanged(stamp.box);
-      };
-    } else {
-      const heights = heightStroke(terrain, open, upkeep, tool);
-      write = (stamp) => heights.stamp(stamp);
-    }
+    const opened = model.editTerrain(null);
+    edit = opened;
+    const { write, upkeep } = open(opened);
     return {
       stamp(stamp) {
-        if (ended) throw new Error('brush stroke: stamped after its end');
+        if (ended) throw new Error('stroke: stamped after its end');
         write(stamp);
-        open.flush();
+        opened.flush();
       },
       end: () => finish(() => upkeep.settle(), true),
       cancel: () => finish(() => {}, false),
@@ -105,4 +81,51 @@ export function beginBrushStroke(
     finish(() => {}, false);
     throw error;
   }
+}
+
+/**
+ * Begins a stroke of `tool` on the main map of `model`, as the step `name` of `history`. „Woda”
+ * writes its material on the covered vertices as „Podłoże” does and levels those that were not
+ * water before the stroke to the height the vertex under the brush's centre had when it began, so
+ * new water lies flat at the level of the place and a sea keeps its floor. Throws what the tool refuses, a material the content lacks among it, and then leaves no
+ * step open.
+ */
+export function beginBrushStroke(
+  model: MapModel,
+  history: History,
+  rules: GroundRules,
+  tool: BrushTool,
+  options: BrushStrokeOptions,
+  name: CatalogueText,
+): BrushStroke {
+  const { terrain } = model.main;
+  return beginStroke(model, history, name, (open) => {
+    const upkeep = terrainUpkeep(terrain, open, rules, options);
+    const { elevation } = terrain.lanes;
+    const wasWater = (cell: number): boolean =>
+      rules.isWater(terrain.names.materials[open.before('materials', cell)] ?? '');
+    if (tool.kind !== 'ground' && tool.kind !== 'water') {
+      const heights = heightStroke(terrain, open, upkeep, tool);
+      return { write: (stamp) => heights.stamp(stamp), upkeep };
+    }
+    const ground = groundStroke(terrain, open, rules, upkeep, { material: tool.material, spread: true });
+    const floods = tool.kind === 'water';
+    /** The height the water lies at, read under the first stamp's centre before it writes. */
+    let level: number | null = null;
+    const write = (stamp: BrushStamp): void => {
+      level ??= elevation[stamp.cells[0] ?? 0] ?? 0;
+      ground.paint(stamp.cells);
+      if (!floods) return;
+      let changed = false;
+      for (const cell of stamp.cells) {
+        const now = elevation[cell] ?? 0;
+        const to = wasWater(cell) ? now : cappedHeight(now, level);
+        if (to === now) continue;
+        open.set('elevation', cell, to);
+        changed = true;
+      }
+      if (changed) upkeep.elevationChanged(stamp.box);
+    };
+    return { write, upkeep };
+  });
 }
