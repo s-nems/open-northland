@@ -237,15 +237,18 @@ describe("a room envelope's asset files", () => {
     await expect(decodeMapTransfer(withFiles(listing, []), expected())).resolves.toBeTruthy();
   });
 
-  it('refuses a file the meta does not list, a listed one missing, and one id twice', async () => {
+  it('refuses a file the meta does not list, a listed one missing, one out of order and one id twice', async () => {
     await expect(decodeMapTransfer(withFiles(listing, entries), expected())).resolves.toBeTruthy();
     const unlisted = file(pictureOf(PICTURE.length, 1));
     await expect(decodeMapTransfer(withFiles(listing, [...entries, unlisted]), expected())).rejects.toThrow(
       /does not list/,
     );
     await expect(decodeMapTransfer(wire(documents(), entries), expected())).rejects.toThrow(/does not list/);
-    await expect(decodeMapTransfer(withFiles(listing, entries.slice(1)), expected())).rejects.toThrow(
+    await expect(decodeMapTransfer(withFiles(listing, entries.slice(0, 1)), expected())).rejects.toThrow(
       /match their listing/,
+    );
+    await expect(decodeMapTransfer(withFiles(listing, [...entries].reverse()), expected())).rejects.toThrow(
+      /order/,
     );
     await expect(
       decodeMapTransfer(withFiles(listing, [...entries, ...entries.slice(0, 1)]), expected()),
@@ -286,10 +289,17 @@ describe("a room envelope's asset files", () => {
       ).rejects.toThrow(/bounded Ogg Opus/);
   });
 
-  it('refuses an id outside the format and a file header cut short', async () => {
+  it('refuses an id outside the format, a file header cut short and bytes after the last file', async () => {
     const [first] = entries;
     if (first === undefined) throw new Error('fixture');
-    for (const id of [first.id.toUpperCase(), '../../etc/passwd', 'g'.repeat(first.id.length)])
+    const ids = [
+      first.id.toUpperCase(),
+      '../../etc/passwd',
+      'g'.repeat(16),
+      '\u0000'.repeat(16),
+      'é'.repeat(8),
+    ];
+    for (const id of ids)
       await expect(decodeMapTransfer(withFiles(listing, [{ ...first, id }]), expected())).rejects.toThrow(
         /Invalid map file/,
       );
@@ -297,6 +307,27 @@ describe("a room envelope's asset files", () => {
       payload(documents({ meta: filesMeta(listing) }), [first]).subarray(0, -PICTURE.length - 4),
     );
     await expect(decodeMapTransfer(bytesToBase64(cutHeader), expected())).rejects.toThrow(/Invalid map file/);
+    const whole = payload(documents({ meta: filesMeta(listing) }), entries);
+    for (const trailing of [3, 25]) {
+      const longer = new Uint8Array(whole.length + trailing);
+      longer.set(whole);
+      await expect(decodeMapTransfer(bytesToBase64(gzipSync(longer)), expected())).rejects.toThrow(
+        /Invalid map file/,
+      );
+    }
+  });
+
+  it('refuses documents of no length and a length that splits a character', async () => {
+    await expect(decodeMapTransfer(wire(documents(), [], { length: 0 }), expected())).rejects.toThrow(
+      SyntaxError,
+    );
+    const titled = documents({ meta: metaDocument('island', { title: { pol: 'Wyspa ż' } }) });
+    const text = new TextEncoder().encode(JSON.stringify(titled));
+    const splitAt = text.indexOf(0xc5) + 1;
+    // The UTF-8 decoder refuses the cut character before the JSON parser sees the text.
+    await expect(decodeMapTransfer(wire(titled, [], { length: splitAt }), expected())).rejects.toThrow(
+      TypeError,
+    );
   });
 
   it('compares the room fingerprint before it reads a file', async () => {

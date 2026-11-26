@@ -16,6 +16,8 @@ const VERSION = 7;
 const HEADER_BYTES = 12;
 const ID_BYTES = 16;
 const FILE_HEADER_BYTES = 20;
+/** What pads an id of fewer bytes, an underscore, which no id holds. */
+const PAD = 0x5f;
 
 export const MAP = tinyTerrainDocument();
 export const SCRIPT = scriptDocument('island');
@@ -63,7 +65,9 @@ export function payload(
   bytes.set(text, HEADER_BYTES);
   let at = HEADER_BYTES + text.length;
   for (const each of files) {
-    bytes.set(new TextEncoder().encode(each.id.padEnd(ID_BYTES, '_').slice(0, ID_BYTES)), at);
+    const id = new Uint8Array(ID_BYTES).fill(PAD);
+    id.set(new TextEncoder().encode(each.id).subarray(0, ID_BYTES));
+    bytes.set(id, at);
     view.setUint32(at + ID_BYTES, each.length ?? each.bytes.length, true);
     bytes.set(each.bytes, at + FILE_HEADER_BYTES);
     at += FILE_HEADER_BYTES + each.bytes.length;

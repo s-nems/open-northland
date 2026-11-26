@@ -113,8 +113,8 @@ function envelopeDocuments(payload: Uint8Array): { readonly text: string; readon
 /**
  * The files after the documents, by asset id, null when none travels. Each is read in the order of the
  * checks: at most `MAX_MAP_ASSETS` of them, each id of the format's form and once, listed by the meta
- * document at the length its header gives, before its bytes are read, and all of them within
- * `MAX_MAP_ASSET_BYTES`. Hash and type are `deliveredMapAssets`'s to check.
+ * document and in its order, at the length its header gives, before its bytes are read, and all of
+ * them within `MAX_MAP_ASSET_BYTES`. Hash and type are `deliveredMapAssets`'s to check.
  */
 function envelopeFiles(
   payload: Uint8Array,
@@ -134,6 +134,7 @@ function envelopeFiles(
     if (files.has(id)) throw new Error('Map envelope holds one file twice');
     const asset = listed.get(id);
     if (asset === undefined) throw new Error('Map files include one the meta document does not list');
+    if (listing[files.size]?.id !== id) throw new Error('Map files are not in the order the meta lists');
     const length = view.getUint32(at + FILE_LENGTH_AT, true);
     if (length !== asset.bytes) throw new Error('Map file is not its listed length');
     total += length;
