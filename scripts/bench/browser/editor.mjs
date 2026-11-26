@@ -273,8 +273,8 @@ function readStrokeProbe(page) {
 /**
  * Drag each stroke row's brush over the middle of the map with the mouse, as an author does, and time
  * every stamp on the page thread: from the pointer event to the end of the region redraw the bridge
- * runs in that task, and on to the next task, which the frame's render comes before. Each stroke is
- * undone before the next.
+ * runs in that task, and on to the next task, which the frame's render comes before. A stroke is
+ * undone before the next unless its row keeps it.
  */
 async function measureStrokes(page) {
   const search = new URLSearchParams({
@@ -420,6 +420,7 @@ async function measureStrokes(page) {
       `${row.name}: ${stamp.stamps} stamps, median ${fixed(stamp.medianMs, 2)} ms, worst ${fixed(stamp.maxMs, 2)} ms, target ${STROKE.targetStampMs} ms`,
     );
     reports.push(report);
+    if (row.keeps) continue;
     await page.keyboard.press('Control+z');
     await page.evaluate(() => window.__opennorthlandEditor.idle());
   }

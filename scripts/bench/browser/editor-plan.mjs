@@ -41,7 +41,9 @@ export function unitEditSummary(times) {
  * The stroke rows: a drag of `stamps` stamps over `dragMs` at the map's middle, a tool by its key and a
  * brush width in cells, the widths of radius 5 and of the widest brush. A stamp is held to the map
  * editor plan's target for its page-thread time, and the drag's frame intervals to the plan's p95. The
- * drag goes back and forth across `spanPx` of the view at zoom `zoom`.
+ * drag goes back and forth across `spanPx` of the view at zoom `zoom`. A row that `keeps` its stroke
+ * leaves it for the rows after it: the wide ground stroke lays land under the height and water rows,
+ * so they measure the same ground whatever the map holds there.
  */
 export const STROKE = {
   stamps: 30,
@@ -51,11 +53,11 @@ export const STROKE = {
   targetStampMs: 8,
   targetP95Ms: 33,
   rows: [
-    { name: 'ground, radius 5', key: 'b', size: 11 },
-    { name: 'ground, radius 12', key: 'b', size: 25 },
-    { name: 'water, radius 5', key: 'w', size: 11 },
-    { name: 'height, radius 5', key: 'r', size: 11 },
-    { name: 'height, radius 12', key: 'r', size: 25 },
+    { name: 'ground, radius 5', key: 'b', size: 11, keeps: false },
+    { name: 'ground, radius 12', key: 'b', size: 25, keeps: true },
+    { name: 'height, radius 5', key: 'r', size: 11, keeps: false },
+    { name: 'height, radius 12', key: 'r', size: 25, keeps: false },
+    { name: 'water, radius 5', key: 'w', size: 11, keeps: false },
   ],
 };
 
