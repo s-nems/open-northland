@@ -24,7 +24,12 @@ export interface RuleToolbar {
   showFilters(active: number): void;
 }
 
-export function createRuleToolbar(words: EditorMessages['rules']['list'], onSearch: () => void): RuleToolbar {
+/** The tools over the rule list; Esc in the empty search gives the keyboard to `leave`. */
+export function createRuleToolbar(
+  words: EditorMessages['rules']['list'],
+  onSearch: () => void,
+  leave: () => void,
+): RuleToolbar {
   const bar = element('div', 'editor-rules__tools');
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', words.toolsLabel);
@@ -32,6 +37,7 @@ export function createRuleToolbar(words: EditorMessages['rules']['list'], onSear
     { placeholder: words.search, label: words.searchLabel, tip: words.searchTip },
     'editor-rules__search',
     onSearch,
+    leave,
   );
   const filters = button('on-button');
   const add = button('on-button on-button--primary', GLYPH.plus);

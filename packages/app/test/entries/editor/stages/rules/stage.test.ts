@@ -390,6 +390,36 @@ describe('the Rules stage', () => {
     expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
   });
 
+  it('keeps the keyboard in the list after Esc ends a selection or leaves the empty search', async () => {
+    const { words } = await open();
+    click(row(1), { ctrlKey: true });
+    click(row(2), { ctrlKey: true });
+    const skip = buttonNamed(words.rules.list.bulk.skip);
+    skip.focus();
+    key(skip, { key: 'Escape' });
+    expect([picks(), document.activeElement?.closest('.editor-rules__lines')]).toEqual([
+      [],
+      expect.anything(),
+    ]);
+    const field = document.querySelector<HTMLInputElement>('.editor-rules__tools input[type="search"]');
+    field?.focus();
+    key(field as Element, { key: 'Escape' });
+    expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
+  });
+
+  it('removes the folder of a heading Delete is pressed on, whatever rules are selected', async () => {
+    const { model } = await open();
+    click(row(1), { ctrlKey: true });
+    const heading = document.querySelectorAll<HTMLElement>(
+      '.editor-rules__line--folder .editor-rules__folder',
+    )[1];
+    heading?.focus();
+    key(heading as Element, { key: 'Delete' });
+    click(buttonNamed('Usuń folder'));
+    expect([model.main.script.folders.length, rulesOf(model)]).toHaveLength(2);
+    expect(model.main.script.folders.map((folder) => folder.rules.length)).toEqual([5]);
+  });
+
   it('moves the selection to a folder as one step that counts it', async () => {
     const { model, history, words } = await open();
     click(row(1), { ctrlKey: true });

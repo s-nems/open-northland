@@ -353,7 +353,11 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     ruleList.focus();
   }
 
-  const tools = createRuleToolbar(list, () => onSearch());
+  const tools = createRuleToolbar(
+    list,
+    () => onSearch(),
+    () => ruleList.focus(),
+  );
   const bulk = createBulkBar({
     words: list.bulk,
     frame: deps.frame,
@@ -410,10 +414,10 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
         for (const item of items) if (item.kind === 'rule') picked.add(item.rule);
         render();
       },
+      // A folder's heading is about its folder alone, whatever rules are selected.
       delete(line) {
-        if (picked.size > 0) askToDelete(pickedInRunOrder());
-        else if ('rule' in line) askToDelete([line.rule]);
-        else folders.remove(line.folder);
+        if ('folder' in line) folders.remove(line.folder);
+        else askToDelete(picked.size > 0 ? pickedInRunOrder() : [line.rule]);
       },
       renameFolder: (id, typed) => folders.rename(id, typed),
       removeFolder: (id) => folders.remove(id),
@@ -821,6 +825,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     if (filterPopover.open || bulk.openPopover() !== undefined) return;
     picked.clear();
     render();
+    // A tool of the selection the keyboard stood on went with it.
+    const from = event.target;
+    if (!(from instanceof Element) || !from.isConnected || from.closest('[hidden]') !== null) ruleList.focus();
   });
 
   // The list follows the main map's documents in place, an undo or redo of another stage's step
