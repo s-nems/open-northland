@@ -293,6 +293,15 @@ it('words the relay refusal of the kept map instead of showing its code', async 
   screen.dispose();
 });
 
+it('shows nothing for a map request the relay refused in the lobby, which the transfer asks again itself', () => {
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn());
+  fake.relay({ kind: 'room', room: room('lobby') });
+  fake.relay({ kind: 'rejected', of: 'requestMap', reason: { code: 'retryTooSoon' } });
+  expect(screen.element.textContent).not.toContain(messages().networkRelay.reasons.retryTooSoon);
+  screen.dispose();
+});
+
 it("asks a locked room's password in its row, keeps the typing through a repaint and retypes after a refusal", () => {
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
