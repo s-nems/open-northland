@@ -8,7 +8,7 @@ import {
   StringsDocument,
 } from '@open-northland/data/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
-import { mapsDir } from '../helpers.js';
+import { mapOfStem, mapsDir } from '../helpers.js';
 
 /** A served document of map `id` as its file holds it. */
 function servedText(id: string, suffix: string): string {
@@ -21,10 +21,11 @@ export function servedScript(id: string): { readonly text: string; readonly docu
   return { text, document: ScriptDocument.parse(JSON.parse(text)) };
 }
 
-/** Map `id`'s served meta, strings and briefing documents, each as its text and as its schema parses it. */
+/** The served meta, strings and briefing documents of `id`, a map's or a sub-map's stem, each as its
+ *  text and as its schema parses it; a sub-map's meta is its map's. */
 export function servedTextDocuments(id: string) {
   const texts = {
-    meta: servedText(id, MAP_DOCUMENT_SUFFIXES.meta),
+    meta: servedText(mapOfStem(id), MAP_DOCUMENT_SUFFIXES.meta),
     strings: servedText(id, MAP_DOCUMENT_SUFFIXES.strings),
     briefing: servedText(id, MAP_DOCUMENT_SUFFIXES.briefing),
   };

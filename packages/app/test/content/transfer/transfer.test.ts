@@ -85,6 +85,31 @@ describe('verified map documents and bounded transfer', () => {
     expect(readVerifiedMapDocuments(received)).toMatchObject(WORDS);
     expect(readVerifiedMapDocuments(handle())).toMatchObject({ strings: null, briefing: null, meta: null });
   });
+  it('joins a room on a map with a sub-map by the copies the room holds, whatever their sub-maps hold', async () => {
+    const listed = metaDocument('island', { subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] });
+    /** A whole stored copy of the island: its documents and those of its one sub-map. */
+    const copy = (cave: unknown) => {
+      const files: Record<string, unknown> = {
+        '/maps/island.json': MAP,
+        '/maps/island.script.json': SCRIPT,
+        '/maps/island.meta.json': listed,
+        '/maps/island.sub-s1.json': cave,
+        '/maps/island.sub-s1.script.json': scriptDocument('island'),
+      };
+      return async (path: string) =>
+        Object.hasOwn(files, path)
+          ? new Response(JSON.stringify(files[path]))
+          : new Response('', { status: 404 });
+    };
+    const host = await loadVerifiedMapDocuments('island', copy(tinyTerrainDocument()));
+    const member = await loadVerifiedMapDocuments('island', copy(tinyTerrainDocument(1)));
+    if (host === null || member === null) throw new Error('no local map');
+    expect(member.fingerprint).toBe(host.fingerprint);
+    const expectedRoom = { mapId: 'island', fingerprint: host.fingerprint, provenance: origin };
+    const sent = await decodeMapTransfer(await encodeMapTransfer(host, origin), expectedRoom);
+    expect(sent.fingerprint).toBe(host.fingerprint);
+    expect(readVerifiedMapDocuments(sent).meta?.subMaps).toEqual(listed.subMaps);
+  });
   it('names a map with sub-maps by their order, which numbers its sub-map starts', () => {
     const listing = (ids: readonly ('s1' | 's2')[]) =>
       verifyMapDocuments('island', MAP, SCRIPT, {
