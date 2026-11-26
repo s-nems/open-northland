@@ -140,7 +140,7 @@ describe('convertMapFolder with translation overlays', () => {
     expect(mapOverlays).toHaveBeenCalledWith(bytesToHex(sha256(mapDat())));
     expect(map.datDigest).toBe(bytesToHex(sha256(mapDat())));
     expect(stringsIn(map, 'chs')).toEqual({ '0': '北行' });
-    expect(map.meta.name).toEqual({ pol: 'Wyprawa', chs: '北行' });
+    expect(map.documents.meta.title).toEqual({ pol: 'Wyprawa', chs: '北行' });
     expect(pageText(map, 'chs')).toBe('Na polnoc\n船在等待');
     expect(pageText(map, 'pol')).toBe('Na polnoc\nStatki czekaja');
     expect(map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: false }]);
@@ -192,7 +192,7 @@ describe('convertMapFolder with translation overlays', () => {
     });
     const { map } = await convert(briefedMap(), new Map([['pol', [pol]]]));
     expect(stringsIn(map, 'pol')).toEqual({ '0': 'Wyprawa na polnoc', '1': 'Opis' });
-    expect(map.meta.description).toEqual({ pol: 'Opis' });
+    expect(map.documents.meta.description).toEqual({ pol: 'Opis' });
     expect(pageText(map, 'pol')).toBe('Na polnoc\nStatki juz czekaja');
   });
 

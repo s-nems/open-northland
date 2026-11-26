@@ -82,6 +82,6 @@ describe('map-import in a browser', () => {
         (menuPicture === undefined ? undefined : map?.assets.get(menuPicture)?.bytes.subarray(1, 4)) ?? [],
       ),
     ).toEqual(Array.from(new TextEncoder().encode('PNG')));
-    expect(maps[0]?.meta.name).toEqual({ pol: 'Wyspa' });
+    expect(maps[0]?.documents.meta.title).toEqual({ pol: 'Wyspa' });
   });
 });

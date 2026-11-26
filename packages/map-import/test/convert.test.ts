@@ -23,7 +23,7 @@ import { DEFAULT_IMPORT_LIMITS, NO_IMPORT_LIMITS } from '../src/limits.js';
 import type { MapDatTerrainFile } from '../src/terrain/index.js';
 import { treeFromFolder } from '../src/tree.js';
 import { latin1, treeOf } from './support/folder.js';
-import { liftableMapDat, mapDat, plaintextMap, TABLES, under } from './support/maps.js';
+import { liftableMapDat, loweredScript, mapDat, plaintextMap, TABLES, under } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 
 async function failure(promise: Promise<unknown>): Promise<{ kind: MapImportFailure; message: string }> {
@@ -106,24 +106,24 @@ describe('convertMapTree', () => {
       ['glowna_sub1', 'Kampania/Glowna_SUB1'],
     ]);
     const [main, sub] = maps;
-    expect(main?.meta).toEqual({
+    if (main === undefined || sub === undefined) throw new Error('no maps');
+    expect(main.index).toMatchObject({
       name: { pol: 'Glowna' },
       description: { pol: 'Opis' },
       mapTypes: [2],
       provenance: { kind: 'catalog', folder: 'Kampania/Glowna' },
     });
-    expect(sub?.meta.campaign).toEqual({ campaignId: 0, missionId: 7 });
-    expect([sub?.terrainDocument.width, sub?.terrainDocument.height]).toEqual([2, 1]);
-    expect(sub?.script?.players.map((p) => p.player)).toEqual([0, 1]);
-    expect(sub?.script?.source?.file).toBe('Kampania/Glowna_SUB1/player.inc+mission.inc+misc.inc');
-    expect(sub?.index).toMatchObject({
+    expect([sub.terrainDocument.width, sub.terrainDocument.height]).toEqual([2, 1]);
+    expect(loweredScript(sub).players.map((p) => p.player)).toEqual([0, 1]);
+    expect(sub.documents.meta.origin).toEqual({ kind: 'original', folder: 'Kampania/Glowna_SUB1' });
+    expect(sub.index).toMatchObject({
       id: 'glowna_sub1',
       campaign: { campaignId: 0, missionId: 7 },
       name: { pol: 'Wyprawa' },
       minimap: false,
     });
-    expect(sub?.index.picture).toBeUndefined();
-    expect(sub?.documents.strings.texts).toEqual({ t0: { pol: 'Wyprawa' }, t1: { pol: 'Opis' } });
+    expect(sub.index.picture).toBeUndefined();
+    expect(sub.documents.strings.texts).toEqual({ t0: { pol: 'Wyprawa' }, t1: { pol: 'Opis' } });
   });
 
   it('fingerprints one map the same under two folder paths, as the served documents hash', async () => {
@@ -143,7 +143,7 @@ describe('convertMapTree', () => {
       })
     ).maps;
     if (first === undefined || second === undefined) throw new Error('no map');
-    expect(first.script?.source?.file).not.toBe(second.script?.source?.file);
+    expect(first.documents.meta.origin).not.toEqual(second.documents.meta.origin);
     expect(first.index.fingerprint).toBe(second.index.fingerprint);
     const served = mapFiles(first);
     const read = (name: string): unknown => {
@@ -167,7 +167,7 @@ describe('convertMapTree', () => {
       rootName: 'Wyspa Egejska',
     });
     expect(maps[0]?.id).toBe('wyspa_egejska');
-    expect(maps[0]?.meta.provenance).toEqual({ kind: 'user', folder: 'Wyspa Egejska' });
+    expect(maps[0]?.index.provenance).toEqual({ kind: 'user', folder: 'Wyspa Egejska' });
   });
 
   it('converts the map of a .c2m nested in a zip under the export name', async () => {
@@ -594,7 +594,7 @@ it('serves the authored units in the script document, also when no script decode
     opus: testOpus,
     provenance: 'user',
   });
-  expect(unscripted.script).toBeUndefined();
+  expect(unscripted.index.players).toBeUndefined();
   expect(unscripted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
   expect(unscripted.scriptDocument.seats).toEqual([]);
 });
@@ -624,7 +624,12 @@ it('corrects map CIF by source folder path even when the published campaign id i
   });
   expect(hook).toHaveBeenCalledOnce();
   expect(converted.id).toBe('published-stage');
-  expect(converted.script?.missions[0]?.goals[0]?.values).toEqual(['GoodsGlobal', '0', 'crockery', '1']);
+  expect(loweredScript(converted).missions[0]?.goals[0]?.values).toEqual([
+    'GoodsGlobal',
+    '0',
+    'crockery',
+    '1',
+  ]);
   expect(converted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
 });
 

@@ -7,7 +7,7 @@ import {
   type CampaignIndex,
   type MapsIndexEntry,
 } from '@open-northland/data';
-import { mapsIndexEntry, type ScriptLiftReport } from '@open-northland/map-import';
+import type { ScriptLiftReport } from '@open-northland/map-import';
 import { statIfExists } from '../files.js';
 import { BOBS_DIR, INDEXED_ATLAS_SUFFIX, writeJsonFile } from './content-tree.js';
 import type { MapDatConversion } from './maps/index.js';
@@ -23,7 +23,7 @@ function byCodeUnit(a: string, b: string): number {
 /** One entry per converted map id, the last conversion of a repeated id winning like its files did. */
 export function mapsIndexEntries(maps: readonly MapDatConversion[]): MapsIndexEntry[] {
   const byId = new Map<string, MapsIndexEntry>();
-  for (const map of maps) byId.set(map.id, mapsIndexEntry(map));
+  for (const map of maps) byId.set(map.id, map.index);
   return [...byId.values()].sort((a, b) => byCodeUnit(a.id, b.id));
 }
 

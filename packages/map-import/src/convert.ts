@@ -1,6 +1,5 @@
 import {
   HALF_CELLS_PER_CELL,
-  type MapMeta,
   type MapProvenance,
   type MapScript,
   type MapsIndexEntry,
@@ -9,8 +8,8 @@ import {
   type AssetId,
   decodeTerrain,
   type MapAssetFile,
-  mapRulesFingerprint,
   type ScriptDocument,
+  ScriptNotLowered,
   type TerrainDocument,
 } from '@open-northland/data/map-format';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
@@ -30,13 +29,13 @@ import {
 } from '@open-northland/formats/ini';
 import { DecodeLimitError } from '@open-northland/formats/limit';
 import { additionsMeta, readMapAdditions, scriptWithModules, terrainWithObjectEdits } from './additions.js';
-import { cutsceneIdsOf, narratedLanguages, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
+import { cutsceneIdsOf, type ResolvedBriefing, resolveMapBriefing } from './briefing.js';
 import { sha256Hex } from './digest.js';
 import { type ConvertedDocuments, liftMapDocuments } from './documents.js';
 import { errorMessage, MapImportError } from './errors.js';
 import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
 import { findMapFolders, mapIdFromFolderName } from './folders.js';
-import { mapsIndexEntry } from './index-entry.js';
+import { type MapsIndexSource, mapsIndexEntry } from './index-entry.js';
 import { MAP_CIF_FILE, MAP_DAT_FILE, PICTURE_PATH, STATIC_OBJECT_FILES } from './layout.js';
 import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from './limits.js';
 import { loadMapStringTables, type MapStringTables, resolveMapMeta } from './meta.js';
@@ -141,11 +140,6 @@ export interface ConvertedMap {
   readonly folder: string;
   /** `maps/<id>.json`. */
   readonly terrainDocument: TerrainDocument;
-  /** What the folder's header says for the menu, which its listing row reads. */
-  readonly meta: MapMeta;
-  /** The folder's script as its sections decode, which the listing row reads; absent when the map
-   *  ships no decodable script. */
-  readonly script?: MapScript;
   /** `maps/<id>.script.json`: the script and the authored units. */
   readonly scriptDocument: ScriptDocument;
   /** What the lift of the folder's script kept raw, kept as lines, left out and changed. */
@@ -156,7 +150,7 @@ export interface ConvertedMap {
   readonly assets: ReadonlyMap<AssetId, MapAssetFile>;
   /** `maps/<id>.map.png`, the minimap rasterized from the terrain. */
   readonly minimap?: Uint8Array;
-  /** The map's `maps-index.json` row. */
+  /** The map's `maps-index.json` row, read off its documents. */
   readonly index: MapsIndexEntry;
   /** The `[StaticObjects]` verbs the decoder skipped because it does not know them, sorted. */
   readonly unknownStaticVerbs: readonly string[];
@@ -276,9 +270,14 @@ function liftFolderScript(
   return lifted;
 }
 
-/** The rules fingerprint of the lifted documents, which a reader of the served files takes alike. */
-function servedFingerprint(terrain: TerrainDocument, script: ScriptDocument): string {
-  return mapRulesFingerprint({ terrain: decodeTerrain(terrain), script });
+/** The listing row of `source`; a script its content cannot lower refuses the map as `decode-failed`. */
+function listingRow(folder: MapFolder, source: MapsIndexSource): MapsIndexEntry {
+  try {
+    return mapsIndexEntry(source);
+  } catch (err) {
+    if (!(err instanceof ScriptNotLowered)) throw err;
+    throw new MapImportError('decode-failed', `${folder.rel}: its script does not lower: ${err.message}`);
+  }
 }
 
 /** A decoder's refusal of an over-limit header as the import's `too-large`; anything else unchanged. */
@@ -467,21 +466,18 @@ export async function convertMapFolder(
     id,
     folder: folder.path,
     terrainDocument,
-    meta,
-    ...(script === undefined ? {} : { script }),
     scriptDocument: lifted.document,
     scriptReport: lifted.report,
     documents,
     assets,
     ...(minimap === undefined ? {} : { minimap }),
-    index: mapsIndexEntry({
-      id,
-      fingerprint: servedFingerprint(terrainDocument, lifted.document),
-      meta,
-      ...(script === undefined ? {} : { script }),
-      picture: documents.meta.picture,
+    index: listingRow(folder, {
+      provenance,
+      terrain: decodeTerrain(terrainDocument),
+      script: lifted.document,
+      documents,
+      content: options.tables.lowering,
       minimap: minimap !== undefined,
-      narration: narratedLanguages(documents.briefing),
     }),
     unknownStaticVerbs,
     datDigest,

@@ -154,7 +154,8 @@ describe('convertMapDatTree', () => {
 
   it('emits provenance metadata even without text, picture or minimap', async () => {
     const done = await convertMapDatTree({ data: game }, out, TABLES);
-    expect(done.find((d) => d.id === 'forteca')).toMatchObject({ picture: undefined, minimap: false });
+    const index = done.find((d) => d.id === 'forteca')?.index;
+    expect([index?.picture, index?.minimap]).toEqual([undefined, false]);
     const meta = await metaOf('forteca');
     expect(meta).toMatchObject({
       title: { pol: 'forteca' },
@@ -181,7 +182,7 @@ describe('convertMapDatTree', () => {
       encodePcx({ width: 2, height: 1, pixels: Uint8Array.from([1, 2]), palette: rampPalette() }),
     );
     const done = await convertMapDatTree({ data: game }, out, TABLES);
-    const picture = done.find((d) => d.id === 'tutorial_002')?.picture;
+    const picture = done.find((d) => d.id === 'tutorial_002')?.index.picture;
     expect(picture).toBeDefined();
     const meta = JSON.parse(await readFile(join(out, 'maps', 'tutorial_002.meta.json'), 'utf8'));
     expect(meta).toMatchObject({ title: { pol: 'BŁĘKIT' }, description: { pol: 'Opis mapy' }, picture });
@@ -198,18 +199,18 @@ describe('convertMapDatTree', () => {
     );
     const synthesized = Uint8Array.of(7, 7, 7);
     const done = await convertMapDatTree({ data: game }, out, TABLES, async () => synthesized);
-    expect(done.map(({ id, picture, minimap }) => ({ id, picture: picture !== undefined, minimap }))).toEqual(
-      [
-        { id: 'forteca', picture: false, minimap: true },
-        { id: 'tutorial_002', picture: true, minimap: true },
-      ],
-    );
+    expect(
+      done.map(({ id, index }) => ({ id, picture: index.picture !== undefined, minimap: index.minimap })),
+    ).toEqual([
+      { id: 'forteca', picture: false, minimap: true },
+      { id: 'tutorial_002', picture: true, minimap: true },
+    ]);
     expect(new Uint8Array(await readFile(join(out, 'maps', 'forteca.map.png')))).toEqual(synthesized);
     expect(new Uint8Array(await readFile(join(out, 'maps', 'tutorial_002.map.png')))).toEqual(synthesized);
     expect((await readdir(join(out, 'maps'))).filter((file) => file.startsWith('forteca.asset-'))).toEqual(
       [],
     );
-    const asset = done.find((d) => d.id === 'tutorial_002')?.picture;
+    const asset = done.find((d) => d.id === 'tutorial_002')?.index.picture;
     const picture = await decodePng(await readFile(join(out, 'maps', `tutorial_002.asset-${asset}.png`)));
     expect({ width: picture.width, height: picture.height }).toEqual({ width: 2, height: 1 });
   });

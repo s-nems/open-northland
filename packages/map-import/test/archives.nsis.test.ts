@@ -6,7 +6,7 @@ import { detectArchiveFormat, openArchive, openNsis } from '../src/archives/open
 import { convertMapTree } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
-import { mapDat, plaintextMap, TABLES, under } from './support/maps.js';
+import { loweredScript, mapDat, plaintextMap, TABLES, under } from './support/maps.js';
 import { encodeNsis2, NSIS_VAR_TEMP, type NsisSetupFile } from './support/nsis.js';
 import { testOpus } from './support/opus.js';
 import { encodeTar } from './support/tar.js';
@@ -93,9 +93,10 @@ describe('openNsis', () => {
     expect(conversion.skipped).toEqual([]);
     const [map] = conversion.maps;
     expect(map?.id).toBe('vvv');
-    expect(map?.script?.players.length).toBe(2);
-    expect(map?.script?.missions.length).toBeGreaterThan(0);
-    expect(map?.meta.name?.pol).toBe('Veni Vidi Vici');
+    if (map === undefined) throw new Error('no map');
+    expect(loweredScript(map).players.length).toBe(2);
+    expect(loweredScript(map).missions.length).toBeGreaterThan(0);
+    expect(map.documents.meta.title.pol).toBe('Veni Vidi Vici');
   });
 
   it('opens a setup installer that ships one editor .c2m one level deeper', async () => {

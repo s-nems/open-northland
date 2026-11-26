@@ -1,62 +1,66 @@
 import {
-  type Language,
-  type MapMeta,
-  type MapScript,
+  type MapProvenance,
   type MapsIndexEntry,
   mapLobbySlots,
   mapSeatRelations,
 } from '@open-northland/data';
-import type { AssetId } from '@open-northland/data/map-format';
+import {
+  type DecodedTerrain,
+  LISTING_TYPE_CODES,
+  type LoweringRows,
+  lowerScript,
+  mapRulesFingerprint,
+  type ScriptDocument,
+} from '@open-northland/data/map-format';
+import { narratedLanguages } from './briefing.js';
+import type { ConvertedDocuments } from './documents.js';
 
-/** What a `maps-index.json` row is built from. */
+/** What a `maps-index.json` row is built from: a map's documents, and what only its converter knows. */
 export interface MapsIndexSource {
-  readonly id: string;
-  /** The `mapRulesFingerprint` of the terrain and script documents. */
-  readonly fingerprint: string;
-  readonly meta: MapMeta;
-  readonly script?: MapScript;
-  /** The menu picture's asset. */
-  readonly picture: AssetId | undefined;
+  /** Where the map's files came from. */
+  readonly provenance: MapProvenance;
+  readonly terrain: DecodedTerrain;
+  readonly script: ScriptDocument;
+  readonly documents: ConvertedDocuments;
+  /** The content rows the script's names lower through, as the game's lobby lowers them. */
+  readonly content: LoweringRows;
   /** Whether the rasterized minimap `maps/<id>.map.png` exists. */
   readonly minimap: boolean;
-  /** The languages the briefing's recordings speak. */
-  readonly narration: readonly Language[];
 }
 
-/** One map's `maps-index.json` row, the menu's view of it without loading the map. */
+/**
+ * One map's `maps-index.json` row, the menu's view of it without loading the map: its seats as the
+ * game's lobby reads them off the lowered script, the rest off the meta and briefing documents.
+ * Throws `ScriptNotLowered` for a script the content cannot lower.
+ */
 export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
-  const {
-    provenance,
-    campaign,
-    name,
-    description,
-    mapTypes,
-    multiplayerOnly,
-    mode,
-    game,
-    author,
-    roomDefaults,
-  } = map.meta;
-  const players = map.script === undefined ? [] : mapLobbySlots(map.script);
-  const relations = map.script === undefined ? [] : mapSeatRelations(map.script);
+  const { meta, strings, briefing } = map.documents;
+  const { types, campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
+  const { script } = lowerScript(map.script, map.content, {
+    texts: strings.texts,
+    subMaps: meta.subMaps.map((subMap) => subMap.id),
+  });
+  const players = mapLobbySlots(script);
+  const relations = mapSeatRelations(script);
+  const narration = narratedLanguages(briefing);
   return {
-    id: map.id,
-    fingerprint: map.fingerprint,
-    ...(provenance === undefined ? {} : { provenance }),
-    ...(campaign === undefined ? {} : { campaign }),
-    ...(name === undefined ? {} : { name }),
-    ...(description === undefined ? {} : { description }),
-    ...(map.picture === undefined ? {} : { picture: map.picture }),
+    id: meta.identity.id,
+    fingerprint: mapRulesFingerprint({ terrain: map.terrain, script: map.script }),
+    provenance: map.provenance,
+    ...(campaign === undefined
+      ? {}
+      : { campaign: { campaignId: campaign.campaign, missionId: campaign.mission } }),
+    name: meta.title,
+    ...(meta.description === undefined ? {} : { description: meta.description }),
+    ...(meta.picture === undefined ? {} : { picture: meta.picture }),
     minimap: map.minimap,
-    ...(map.narration.length > 0 ? { narration: [...map.narration] } : {}),
+    ...(narration.length > 0 ? { narration } : {}),
     ...(players.length > 0 ? { players } : {}),
     ...(relations.length > 0 ? { relations } : {}),
-    ...(map.script?.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),
-    ...(mapTypes === undefined ? {} : { mapTypes }),
+    ...(script.multiplayer?.fixedColors === true ? { fixedColors: true } : {}),
+    ...(types.length > 0 ? { mapTypes: types.map((type) => LISTING_TYPE_CODES[type]) } : {}),
     ...(multiplayerOnly === true ? { multiplayerOnly: true } : {}),
     ...(mode === undefined ? {} : { mode }),
-    ...(game === undefined ? {} : { game }),
-    ...(author === undefined ? {} : { author }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
   };
 }

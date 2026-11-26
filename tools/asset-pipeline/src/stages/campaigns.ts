@@ -113,10 +113,9 @@ async function convertCampaignMap(
     ...(overlays === undefined ? {} : { overlays }),
     onWarning: (message) => console.warn(`[pipeline] ${message}`),
   });
-  if (converted.meta.campaign?.campaignId !== campaign.campaignId)
-    throw new Error(
-      `${folder}: map.cif names campaign ${converted.meta.campaign?.campaignId}, not ${campaign.campaignId}`,
-    );
+  const named = converted.documents.meta.listing.campaign?.campaign;
+  if (named !== campaign.campaignId)
+    throw new Error(`${folder}: map.cif names campaign ${named}, not ${campaign.campaignId}`);
   return converted;
 }
 
@@ -156,6 +155,11 @@ async function publishSubtitles(
     subtitles[language] = `/${CAMPAIGNS_DIR}/${campaignId}/films/${language}/${slot}.srt`;
   }
   return Object.keys(subtitles).length > 0 ? subtitles : undefined;
+}
+
+/** The mission slot a campaign map's listing places it in. */
+function missionOf(map: ConvertedMap): number | undefined {
+  return map.documents.meta.listing.campaign?.mission;
 }
 
 /** A stage's title is its map's name in the campaign's languages. */
@@ -242,7 +246,7 @@ async function convertCampaign(
   const languages = campaignLanguages(campaign, maps);
   const stages: Campaign['stages'][number][] = [];
   for (const stage of campaign.stages) {
-    const map = maps.find((candidate) => candidate.meta.campaign?.missionId === stage.missionId);
+    const map = maps.find((candidate) => missionOf(candidate) === stage.missionId);
     if (map === undefined) throw new Error(`${campaign.id}: no map for mission ${stage.missionId}`);
     const { route } = stage;
     stages.push({
@@ -289,7 +293,7 @@ async function convertCampaign(
       title: campaignTitle(roots, campaign),
       languages,
       maps: maps.map((map) => {
-        const missionId = map.meta.campaign?.missionId;
+        const missionId = missionOf(map);
         if (missionId === undefined) throw new Error(`${map.id}: no mission slot`);
         return { id: map.id, missionId };
       }),

@@ -9,6 +9,7 @@ import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/sup
 import { loadSourceCorrections } from '../../src/corrections.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
+import { servedScript } from '../support/served-script.js';
 
 const FILE = 'maps/community/sample/map.cif';
 const LINES = [
@@ -89,7 +90,8 @@ describe('decoded CIF source corrections', () => {
     await writeFile(join(data, 'maps/community/sample/map.dat'), groundedMapDat(1, 1, [2, 2, 2, 2]));
     const corrections = await load();
     const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TABLES);
-    expect(map?.script?.missions[0]?.goals).toEqual([
+    expect(map?.id).toBe('sample');
+    expect((await servedScript(join(temp.path, 'out'), 'sample')).missions[0]?.goals).toEqual([
       { key: 'goal', values: ['GoodsGlobal', '0', 'crockery', '1'] },
     ]);
     const script = ScriptDocument.parse(

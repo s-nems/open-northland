@@ -22,6 +22,7 @@ import { testContent } from '../../../../../packages/sim/test/fixtures/content.j
 import { loadSourceCorrections } from '../../../src/corrections.js';
 import { convertMapDatTree } from '../../../src/stages/maps/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
+import { servedScript } from '../../support/served-script.js';
 
 /** Synthetic scaffold at the correction's pinned line numbers; no source map is copied into tests. */
 async function correctedScript() {
@@ -59,7 +60,8 @@ async function correctedScript() {
     const corrections = await loadSourceCorrections(dir, data);
     const [map] = await convertMapDatTree({ data, corrections }, join(temp.path, 'out'), TABLES);
     corrections.assertApplied();
-    const resolved = resolveMissionScript(map?.script?.missions ?? [], {
+    if (original === undefined || map === undefined) throw new Error('no map');
+    const resolved = resolveMissionScript((await servedScript(join(temp.path, 'out'), map.id)).missions, {
       jobs: [
         { typeId: 1, id: 'baby_female' },
         { typeId: 2, id: 'baby_male' },
@@ -69,7 +71,10 @@ async function correctedScript() {
     expect(resolved.tokenMismatches).toBe(0);
     return {
       corrected: resolved.script,
-      original: resolveMissionScript(original?.script?.missions ?? [], {}).script,
+      original: resolveMissionScript(
+        (await servedScript(join(temp.path, 'original'), original.id)).missions,
+        {},
+      ).script,
     };
   } finally {
     await temp.cleanup();

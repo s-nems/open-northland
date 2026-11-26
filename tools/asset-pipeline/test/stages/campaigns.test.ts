@@ -10,6 +10,7 @@ import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
 import { campaignMapId, convertCampaignStage } from '../../src/stages/campaigns.js';
 import { makeTempDir } from '../support/game-tree.js';
+import { servedScript } from '../support/served-script.js';
 
 /** The synthetic map.cif's `mapcampaignid` pair. */
 const CAMPAIGN_SLOT = 100;
@@ -205,7 +206,9 @@ describe('convertCampaignStage', () => {
       new Set(),
       TABLES,
     );
-    expect(result.maps[0]?.script?.missions[0]?.results).toEqual([
+    const [map] = result.maps;
+    if (map === undefined) throw new Error('no map');
+    expect((await servedScript(out, map.id)).missions[0]?.results).toEqual([
       { key: 'result', values: ['PlayCutscene', '500', '1'] },
     ]);
     expect(() => corrections.assertApplied()).not.toThrow();

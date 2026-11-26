@@ -203,14 +203,14 @@ export async function runPipeline(args: Args): Promise<void> {
   const tables = conversionTables(view);
   const terrains = await convertMapDatTree(roots, args.out, tables, synthesizeMinimap);
   const totalCells = terrains.reduce((sum, t) => sum + t.width * t.height, 0);
-  const mapPictures = terrains.filter((t) => t.picture).length;
-  const minimaps = terrains.filter((t) => t.minimap).length;
-  const scripts = terrains.filter((t) => t.script !== undefined).length;
+  const mapPictures = terrains.filter((t) => t.index.picture !== undefined).length;
+  const minimaps = terrains.filter((t) => t.index.minimap).length;
+  const seated = terrains.filter((t) => t.index.players !== undefined).length;
   const briefings = terrains.filter((t) => t.briefing).length;
   const stringTables = terrains.filter((t) => t.strings).length;
   console.log(
     `[pipeline] map.dat -> terrain: ${terrains.length} map grid(s) ` +
-      `(${totalCells} cells total, ${mapPictures} picture(s), ${minimaps} minimap(s), ${scripts} script sidecar(s), ` +
+      `(${totalCells} cells total, ${mapPictures} picture(s), ${minimaps} minimap(s), ${seated} with seats, ` +
       `${stringTables} with texts, ${briefings} with briefing pages) into ${join(args.out, MAPS_DIR)}`,
   );
 

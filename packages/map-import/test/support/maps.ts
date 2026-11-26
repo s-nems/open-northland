@@ -1,4 +1,5 @@
-import type { MapConversionView } from '@open-northland/data/map-format';
+import type { MapScript } from '@open-northland/data';
+import { lowerScript, type MapConversionView } from '@open-northland/data/map-format';
 import {
   encodeMapDat,
   encodeMapSize,
@@ -6,6 +7,7 @@ import {
   packX6elLayer,
 } from '@open-northland/formats/mapdat/index';
 import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
+import type { ConvertedMap } from '../../src/convert.js';
 import { type ConversionTables, conversionTables } from '../../src/tables.js';
 import type { TerrainTables } from '../../src/terrain/lift.js';
 
@@ -118,6 +120,11 @@ export const CONVERSION_VIEW: MapConversionView = {
  *  walked at 2. */
 export const TABLES: ConversionTables = conversionTables(CONVERSION_VIEW);
 export const TERRAIN_TABLES: TerrainTables = TABLES.terrain;
+
+/** A converted map's script as the world build reads it: its document lowered through {@link TABLES}. */
+export function loweredScript(map: Pick<ConvertedMap, 'scriptDocument' | 'documents'>): MapScript {
+  return lowerScript(map.scriptDocument, TABLES.lowering, { texts: map.documents.strings.texts }).script;
+}
 
 /**
  * A 2 x 2 map.dat (16 half-cell nodes) with every lane the terrain lift reads: meadow ground with

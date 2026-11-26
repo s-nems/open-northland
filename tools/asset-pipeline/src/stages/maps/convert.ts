@@ -1,7 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type Language, MAP_ADDITIONS_FILE, type MapMeta, type MapScript } from '@open-northland/data';
-import type { AssetId } from '@open-northland/data/map-format';
+import { MAP_ADDITIONS_FILE, type MapsIndexEntry } from '@open-northland/data';
 import {
   type ConversionTables,
   type ConvertedMap,
@@ -30,22 +29,12 @@ import { mapProvenanceKind, takesSourceLanguageOverlays } from './provenance.js'
 export interface MapDatConversion {
   /** The map's slug id, the same key as its `map.cif` `MapInfo`. */
   readonly id: string;
-  /** The terrain and script documents' `mapRulesFingerprint`. */
-  readonly fingerprint: string;
+  /** The map's `maps-index.json` row. */
+  readonly index: MapsIndexEntry;
   readonly width: number;
   readonly height: number;
   /** The terrain JSON's path relative to `outDir`. */
   readonly output: string;
-  /** The asset the authored `minimap.pcx` picture was converted to, the map's menu picture. */
-  readonly picture: AssetId | undefined;
-  /** Whether a terrain minimap was rasterized from the decoded cells into `maps/<id>.map.png`. */
-  readonly minimap: boolean;
-  /** The languages the briefing's recordings speak. */
-  readonly narration: readonly Language[];
-  /** What the folder's header says for the menu. */
-  readonly meta: MapMeta;
-  /** The folder's script as its sections decode, when the map ships a decodable one. */
-  readonly script?: MapScript;
   /** What the lift of the map's script kept raw, kept as lines, left out and changed. */
   readonly scriptReport: ScriptLiftReport;
   /** Whether the map's briefing holds a page. */
@@ -75,15 +64,10 @@ export function assertStaticVerbsKnown(maps: readonly MapDatConversion[]): void 
 export function summarizeConversion(map: ConvertedMap): MapDatConversion {
   return {
     id: map.id,
-    fingerprint: map.index.fingerprint,
+    index: map.index,
     width: map.terrainDocument.width,
     height: map.terrainDocument.height,
     output: `${MAPS_DIR}/${map.id}.json`,
-    picture: map.documents.meta.picture,
-    minimap: map.minimap !== undefined,
-    narration: map.index.narration ?? [],
-    meta: map.meta,
-    ...(map.script === undefined ? {} : { script: map.script }),
     scriptReport: map.scriptReport,
     briefing: map.documents.briefing.pages.length > 0,
     strings: Object.keys(map.documents.strings.texts).length > 0,

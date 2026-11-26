@@ -10,7 +10,7 @@ import { type ConvertedMap, convertMapFolder, convertMapTree } from '../../src/c
 import { liftScript } from '../../src/script/lift.js';
 import { liftWarnings } from '../../src/script/report.js';
 import { treeOf } from '../support/folder.js';
-import { groundedMapDat, plaintextMap, TABLES, under } from '../support/maps.js';
+import { groundedMapDat, loweredScript, plaintextMap, TABLES, under } from '../support/maps.js';
 import { testOpus } from '../support/opus.js';
 import { LATTICE, liftIni, ruleOf, scriptOf } from '../support/script.js';
 
@@ -83,7 +83,7 @@ describe('liftScript in a conversion', () => {
     expect(refusalsOf(map)).toEqual([]);
     expect(warnings).toEqual([expect.stringContaining('script lines kept as raw lines: unknownOpcode 1')]);
     // The game still reads the script as before.
-    expect(map.script?.missions).toHaveLength(1);
+    expect(loweredScript(map).missions).toHaveLength(1);
   });
 
   it('lifts a map without a script to a document that holds its units', async () => {

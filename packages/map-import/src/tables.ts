@@ -1,4 +1,4 @@
-import type { MapConversionView } from '@open-northland/data/map-format';
+import type { LoweringRows, MapConversionView } from '@open-northland/data/map-format';
 import { type ScriptNames, scriptNames } from './script/names.js';
 import { type TerrainTables, terrainTables } from './terrain/lift.js';
 
@@ -7,9 +7,11 @@ export interface ConversionTables {
   readonly terrain: TerrainTables;
   /** The names a script holds, joined to the content's slugs. */
   readonly script: ScriptNames;
+  /** The rows a lifted script's slugs lower back through, as the game lowers them. */
+  readonly lowering: LoweringRows;
 }
 
 /** The tables of `view`, built once per conversion. */
 export function conversionTables(view: MapConversionView): ConversionTables {
-  return { terrain: terrainTables(view), script: scriptNames(view.joins) };
+  return { terrain: terrainTables(view), script: scriptNames(view.joins), lowering: view.joins };
 }

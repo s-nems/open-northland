@@ -8,6 +8,7 @@ import { readSourceFile } from '../../src/roots.js';
 import { extractIniTables } from '../../src/stages/ir/tables.js';
 import { convertMapDatTree } from '../../src/stages/maps/index.js';
 import { makeTempDir, type TempDir } from '../support/game-tree.js';
+import { servedScript } from '../support/served-script.js';
 
 const MAP_FOLDER = 'maps/community/Swapped Camps';
 const AI_INC = `${MAP_FOLDER}/ai.inc`;
@@ -271,7 +272,9 @@ describe('source corrections', () => {
     const roots = { data: mod, corrections: await loadSourceCorrections(dir, mod) };
 
     const [map] = await convertMapDatTree(roots, join(temp.path, 'out'), TABLES);
-    expect(map?.script?.ai.map((row) => [row.player, row.defaultPosition])).toEqual([
+    if (map === undefined) throw new Error('no map');
+    const script = await servedScript(join(temp.path, 'out'), map.id);
+    expect(script.ai.map((row) => [row.player, row.defaultPosition])).toEqual([
       [1, { x: 10, y: 90, range: 55 }],
       [2, { x: 40, y: 2, range: 50 }],
     ]);

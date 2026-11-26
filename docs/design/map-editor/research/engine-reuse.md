@@ -36,7 +36,7 @@ Which package owns what:
 | `data` | document schemas, `mapRulesFingerprint`, `mapLobbySlots`, `assertMapModulesFitMap`, IR row schemas |
 | `sim` | `Simulation`, `halfCellMapFromCells`, `restoreSimulation`, landscape placements, snapshot indexes |
 | `render` | `terrainMapToScene`, elevation and brightness fields, `WorldRenderer`, terrain texture types, atlas loading |
-| `map-import` | archive conversion, `mapsIndexEntry` (`index-entry.ts:25`), `mapFiles` (`files.ts:26`), minimap |
+| `map-import` | archive conversion, `mapsIndexEntry` (`index-entry.ts`), `mapFiles` (`files.ts:26`), minimap |
 | `app` | every join of documents to IR and every spawn: `content/map`, `content/ir`, `content/object-gfx`, `content/sprite-sheet`, `game/world`, `game/sandbox`, `game/match`, `entries/map/world*.ts`; content URLs; the map store; the presentation pack |
 
 An editor mode would need from app internals: the five loaders and `mapFetch`, `loadIr` and the

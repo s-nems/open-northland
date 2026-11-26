@@ -4,7 +4,7 @@ import { convertMapFolder } from '../src/convert.js';
 import { MapImportError } from '../src/errors.js';
 import { mapIdFromFolderName } from '../src/folders.js';
 import { treeOf } from './support/folder.js';
-import { mapDat, plaintextMap, TABLES } from './support/maps.js';
+import { loweredScript, mapDat, plaintextMap, TABLES } from './support/maps.js';
 import { testOpus } from './support/opus.js';
 
 const NAME = 'Forteca Ragnarok';
@@ -69,7 +69,7 @@ async function refusal(promise: Promise<unknown>): Promise<MapImportError> {
 }
 
 describe('a map folder with opennorthland.json', () => {
-  it('puts the modules into the script and the mode, game, author and room defaults into meta and the index', async () => {
+  it('puts the modules into the script and the mode and room defaults into meta and the index', async () => {
     const map = await convert(additions());
     const mode = {
       of: mapIdFromFolderName(BASE_FOLDER),
@@ -77,25 +77,9 @@ describe('a map folder with opennorthland.json', () => {
       detail: { pol: 'Opis' },
     };
 
-    expect(map.script?.modules).toEqual(MapModules.parse(MODULES));
-    expect(map.meta).toMatchObject({
-      mode,
-      game: GAME,
-      author: AUTHOR,
-      roomDefaults: { oreYield: ORE_YIELD },
-    });
-    expect(map.index).toMatchObject({
-      mode,
-      game: GAME,
-      author: AUTHOR,
-      roomDefaults: { oreYield: ORE_YIELD },
-    });
-  });
-
-  it("keeps a mode without a base map as the name of the map's own rules", async () => {
-    const map = await convert(additions({ mode: { name: NAME_STRING } }));
-
-    expect(map.index.mode).toEqual({ name: { pol: NAME } });
+    expect(loweredScript(map).modules).toEqual(MapModules.parse(MODULES));
+    expect(map.documents.meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
+    expect(map.index).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
   });
 
   it('fails the map on a file it cannot take', async () => {
@@ -139,8 +123,8 @@ describe('a map folder with opennorthland.json', () => {
       tables: TABLES,
       provenance: 'mod',
     });
-    expect(map.script?.modules).toBeUndefined();
-    expect(map.meta.mode).toBeUndefined();
+    expect(loweredScript(map).modules).toBeUndefined();
+    expect(map.documents.meta.listing.mode).toBeUndefined();
     expect(map.index.mode).toBeUndefined();
   });
 });
