@@ -27,11 +27,15 @@ const byId = <Row extends Typed>(rows: readonly Row[]): ReadonlyMap<string, Row>
 /**
  * The names of `content` in the shown language: a tribe, good or building as the game's catalogues
  * name it, a species, age or job as the game's string tables do, a building record with its level as
- * the catalogue names that level. A landscape graphic and a sound keep the data's own name, which no
- * catalogue translates; a sound id names the group the game plays for it. A name the content lacks
- * reads as it is stored.
+ * the catalogue names that level, a landscape graphic as the Obiekty catalogue labels it
+ * (`landscapeLabel`). A sound keeps the data's own name, which no catalogue translates; a sound id names
+ * the group the game plays for it. A name the content lacks reads as it is stored.
  */
-export function contentNames(content: ContentSet, uiString: UiString): ContentNames {
+export function contentNames(
+  content: ContentSet,
+  uiString: UiString,
+  landscapeLabel: (graphic: string) => string | undefined,
+): ContentNames {
   const tribes = byId(content.tribes);
   const jobs = byId(content.jobs);
   const vehicles = byId(content.vehicles);
@@ -83,7 +87,7 @@ export function contentNames(content: ContentSet, uiString: UiString): ContentNa
         case 'houseType':
           return named(buildings, name, buildingName);
         case 'landscape':
-          return name;
+          return landscapeLabel(name) ?? name;
       }
     },
     building(house, level) {

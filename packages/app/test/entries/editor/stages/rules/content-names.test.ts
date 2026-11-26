@@ -49,7 +49,7 @@ const strings: UiString = (table, id, fallback) =>
   table === 'tribes' && id === WOLVES ? 'Wilk' : table === 'jobs' && id === SOLDIER ? 'Żołnierz' : fallback;
 
 describe("the content's names in a rule's sentence", () => {
-  const names = contentNames(content(), strings);
+  const names = contentNames(content(), strings, (graphic) => (graphic === 'beech 01' ? 'Buk 1' : undefined));
 
   it("names a tribe by the game's catalogue and a species by its string table", () => {
     expect(names.content('tribe', 'viking')).toBe('Wiking');
@@ -66,6 +66,8 @@ describe("the content's names in a rule's sentence", () => {
     expect(names.content('good', 'no_such_good')).toBe('no_such_good');
     expect(names.building('egypt smithy', 0)).toBe('egypt smithy');
     expect(names.content('landscape', 'tree 01')).toBe('tree 01');
+    // A landscape graphic reads as the Obiekty catalogue labels it.
+    expect(names.content('landscape', 'beech 01')).toBe('Buk 1');
     expect(names.sound(56)).toBe('Magic Horn');
     expect(names.sound(57)).toBeUndefined();
   });

@@ -154,7 +154,6 @@ function mountMapView(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
   const camera = createMapCamera(canvas, app, params, terrainGrid, lifetime.signal);
-  const ruleContent = contentNames(scene.content, scene.uiString);
   // Over the interface the wheel and a drag stay its own, and edge scrolling narrows as over the HUD.
   camera.setPointerGuard(root.claims);
   const choices = playerChoices(scene.content, ruleContent);
@@ -199,6 +198,9 @@ function mountMapView(
     ownerColour: scene.ownerColour,
   });
   const objects = objectsContent(ir, scene.content, scene.uiString, scene.landscape, words.objects);
+  // A rule names a landscape graphic as the Obiekty catalogue labels it.
+  const objectLabels = new Map(objects.catalogue.map((entry) => [entry.kind.name, entry.label]));
+  const ruleContent = contentNames(scene.content, scene.uiString, (graphic) => objectLabels.get(graphic));
   let shellWorld = shellWorldOf(world.shown());
   const bridge = bindModelToView({
     model,
