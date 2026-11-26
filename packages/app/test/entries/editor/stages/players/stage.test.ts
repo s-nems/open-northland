@@ -348,9 +348,9 @@ describe('the Players stage', () => {
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
   });
 
-  it("„Przestaw” moves a start's units together by the start's offset as one step", async () => {
+  it("„Przestaw” moves a start's units together by its headquarters' offset as one step", async () => {
     const units = [
-      { id: 'u1', kind: 'person', hx: 40, hy: 40, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
     ];
     const { model, history, armed } = await open({ seats: [seatRow(0, 'blue')], units }, 'scenario');
@@ -406,5 +406,28 @@ describe('the Players stage', () => {
     expect(document.querySelector('[data-key="start.kit"] [aria-pressed="true"]')?.textContent).toBe(
       'Skromny',
     );
+  });
+
+  it("says how many of a seat's units stay outside its start, and offers a start where there is no headquarters", async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'person', hx: 42, hy: 40, seat: 0, tribe: 'viking', job: 'woman', group: 'g1' },
+      { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, tribe: 'viking', job: 'woman' },
+      { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, tribe: 'viking', job: 'woman' },
+    ];
+    const groups = [{ id: 'g1', kind: 'people', number: 1 }];
+    await open({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'scenario');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-players__start')?.textContent).toContain(
+      '2 jednostki gracza poza startem zostają na miejscu',
+    );
+    click(control('seat.1.number') as Element);
+    await drawn();
+    expect(shown('start.place')).toBe('Postaw start');
+    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
+      'Gracz nie ma kwatery głównej',
+    );
+    expect(shown('seat.1.place')).toBe('Postaw start');
   });
 });

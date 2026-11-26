@@ -287,7 +287,8 @@ export const players = {
     kitSize: 'Una dotazione più grande occupa più spazio: lo vedi mentre posizioni la partenza.',
     kitChanged: 'Dotazione cambiata a mano. Scegliere una dotazione sostituisce persone, edifici e scorte.',
     kitFirst: 'Questa dotazione va sulla mappa insieme alla partenza.',
-    needsStart: 'Persone, edifici e scorte stanno sulla mappa, quindi prima posiziona la partenza.',
+    needsStart:
+      'Persone, edifici e scorte di una partenza stanno attorno al suo quartier generale, quindi prima posiziona la partenza.',
     people: 'Persone',
     addPerson: 'Aggiungi un mestiere…',
     buildings: 'Edifici',
@@ -297,16 +298,13 @@ export const players = {
     noRecord: 'La tribù di questo giocatore non ha questo edificio.',
     stock: 'Scorte',
     addGood: 'Aggiungi una merce…',
-    stockElsewhere:
-      'Il giocatore non ha un quartier generale, quindi le scorte stanno nel suo primo edificio.',
-    noStockHolder: 'Le scorte stanno in un edificio della partenza, e questo giocatore non ne ha nessuno.',
     less: 'Meno: {name}',
     more: 'Più: {name}',
     atMost: 'Al massimo {max}.',
     notCount: 'Scrivi un numero.',
     askTitle: 'Rimuovere il quartier generale?',
     askText:
-      'La partenza resta con le sole persone. In uno scenario va bene, ma in una schermaglia questo giocatore parte senza alcun edificio.',
+      "Le persone del giocatore restano sulla mappa, ma senza quartier generale non c'è una partenza: non puoi spostarla né cambiarne la dotazione finché non ne posizioni una nuova. In una schermaglia questo giocatore parte senza alcun edificio.",
     askRemove: 'Rimuovi il quartier generale',
     askKeep: 'Annulla',
     copy: 'Copia la partenza agli altri giocatori',
@@ -317,6 +315,18 @@ export const players = {
     copiedUnplaced:
       'Giocatori senza partenza che hanno avuto solo i documenti e i divieti della mappa: {count}.',
     copiedSkipped: 'Edifici tralasciati perché la tribù di un altro giocatore non li ha: {count}.',
+    noHeadquarters:
+      "Il giocatore non ha un quartier generale, quindi non c'è una partenza da spostare né una dotazione da cambiare.",
+    askGroup: 'Il gruppo «{group}» resta vuoto.',
+    groupNumber: 'n. {number}',
+    outside: counted(
+      "{count} unità del giocatore fuori dalla partenza resta dov'è: le modifiche alla partenza non la spostano, non la sostituiscono e non la copiano.",
+      '{count} unità del giocatore fuori dalla partenza restano dove sono: le modifiche alla partenza non le spostano, non le sostituiscono e non le copiano.',
+    ),
+    askLinks: counted(
+      'Sparisce {count} legame con esso: casa, lavoro, equipaggio o famiglia.',
+      'Spariscono {count} legami con esso: case, lavori, equipaggi o famiglie.',
+    ),
   },
   steps: {
     addPlayers: 'aggiunta di giocatori ({count})',

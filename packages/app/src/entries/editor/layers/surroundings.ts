@@ -1,7 +1,7 @@
+import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { BitmapText, Container, Graphics } from 'pixi.js';
 import { dashedOutline, hexagonCorners, type NodeWorld } from '../marks/hexagon.js';
 import { seatInk } from '../shell/seat-ink.js';
-import { START_SURROUNDINGS_HEXES } from './catalogue.js';
 
 /** A start of the map as the view draws it: its player's number and colour and its node. */
 export interface WorldStart {

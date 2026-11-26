@@ -21,8 +21,6 @@ export const GROUND_WASH_PARTNER: Readonly<Partial<Record<ViewLayerId, ViewLayer
   walk: 'starts',
   starts: 'walk',
 };
-/** „Okolice startów” rings the ground this many hexes round each start. An editor design value. */
-export const START_SURROUNDINGS_HEXES = 30;
 
 /** The layers that read single hexes: while one is on, the hex under the cursor is outlined. */
 export const HEX_LAYERS: ReadonlySet<ViewLayerId> = new Set(['grid', 'walk', 'occupied']);

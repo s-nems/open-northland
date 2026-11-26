@@ -1,4 +1,4 @@
-import type { ScriptDocument, Seat, UnitId } from '@open-northland/data/map-format';
+import type { ScriptDocument, UnitId } from '@open-northland/data/map-format';
 import { freeId, type IdRefusal } from '../model/index.js';
 import {
   type PlacedShape,
@@ -10,6 +10,7 @@ import {
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<Unit, { kind: 'person' }>;
+type Group = ScriptDocument['groups'][number];
 
 /** A unit as the script holds it but for its id and node, each kind's own fields kept. */
 export type NewUnit = Unit extends infer Each
@@ -48,11 +49,6 @@ export function placementRefusal(
   return by === undefined ? { refused: 'noRoom' } : { refused: 'taken', by };
 }
 
-/** The units of `seat`, in the script's order. */
-export function seatUnits(script: ScriptDocument, seat: Seat): readonly Unit[] {
-  return script.units.filter((unit) => unit.seat === seat);
-}
-
 /** What `unit` asks of the ground; a vehicle sails where it stands on water. */
 export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: StartNode): PlacedShape {
   switch (unit.kind) {
@@ -63,6 +59,57 @@ export function shapeOf(unit: Unit | NewUnit, ground: StartGround, at: StartNode
     default:
       return { kind: unit.kind };
   }
+}
+
+/** The group `unit` belongs to; a signpost belongs to none. */
+export const groupOf = (unit: Unit): string | undefined =>
+  unit.kind === 'signpost' ? undefined : unit.group;
+
+/** The units a line of the script names: in a family link, as a person's home or workplace, or as the
+ *  vehicle a person crews. */
+export function namedUnits(script: ScriptDocument): Set<string> {
+  const named = new Set<string>();
+  for (const link of script.families) {
+    if (link.kind === 'marry') named.add(link.woman).add(link.man);
+    else named.add(link.child).add(link.woman);
+  }
+  for (const unit of script.units) {
+    if (unit.kind !== 'person') continue;
+    for (const id of unit.attachedTo ?? []) named.add(id);
+    if (unit.crews !== undefined) named.add(unit.crews.vehicle);
+  }
+  return named;
+}
+
+/** What taking the units of `ids` off the map takes with them, which the author is told before: the
+ *  groups left without a member, and the lines that name them (family links, homes, workplaces, crews). */
+export function removalEffects(
+  script: ScriptDocument,
+  ids: ReadonlySet<string>,
+): { readonly emptied: readonly Group[]; readonly links: number } {
+  const members = new Map<string, number>();
+  for (const unit of script.units) {
+    const group = groupOf(unit);
+    if (group !== undefined && !ids.has(unit.id)) members.set(group, (members.get(group) ?? 0) + 1);
+  }
+  const held = new Set(
+    script.units.flatMap((unit) => {
+      const group = groupOf(unit);
+      return ids.has(unit.id) && group !== undefined ? [group] : [];
+    }),
+  );
+  const emptied = script.groups.filter((group) => held.has(group.id) && !members.has(group.id));
+  let links = script.families.filter((link) =>
+    link.kind === 'marry'
+      ? ids.has(link.woman) || ids.has(link.man)
+      : ids.has(link.child) || ids.has(link.woman),
+  ).length;
+  for (const unit of script.units) {
+    if (unit.kind !== 'person' || ids.has(unit.id)) continue;
+    links += (unit.attachedTo ?? []).filter((id) => ids.has(id)).length;
+    if (unit.crews !== undefined && ids.has(unit.crews.vehicle)) links += 1;
+  }
+  return { emptied, links };
 }
 
 /**

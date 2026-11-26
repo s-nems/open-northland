@@ -1,11 +1,10 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
-import { type StartGround, type StartNode, shiftedNode } from './placing.js';
-import { type HouseOf, startUnitOf, withStock } from './start-units.js';
+import { type StartGround, shiftedNode } from './placing.js';
+import { type HouseOf, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
-import { type NewUnit, replaceUnits, type StartRefusal, seatUnits, type WantedUnit } from './units.js';
+import { type NewUnit, replaceUnits, type StartRefusal, type WantedUnit } from './units.js';
 
 type Unit = ScriptDocument['units'][number];
-type Building = Extract<Unit, { kind: 'building' }>;
 
 /** What copying a start did: the script, the units it put on the map, the units no target's tribe
  *  raises, and the seats without a start, which took the papers and the bans alone. */
@@ -33,10 +32,12 @@ function copiedUnit(unit: Unit, seat: Seat, tribe: string, houses: HouseOf): New
 }
 
 /**
- * „Skopiuj start innym graczom”: every other seat takes `from`'s people, buildings, stock, papers and map
- * bans, never its place and never its trade offers. A seat with a start keeps its headquarters on its
- * node with `from`'s stock and takes the rest round it, as `from`'s stand round its start; its other
- * buildings and people go. A seat without a start takes the papers and the bans alone.
+ * „Skopiuj start innym graczom”: every other seat takes the people, buildings and stock of `from`'s
+ * start and `from`'s papers and map bans, never its place and never its trade offers. A seat with a
+ * start keeps its headquarters on its node with the stock of `from`'s and takes the rest round it, as
+ * `from`'s stand round its headquarters; the other buildings and people of its start go, and its units
+ * outside its start stay. A seat without a start, or every seat where `from` has none, takes the papers
+ * and the bans alone. Each seat's copy stands before the next one's is placed.
  */
 export function copyStart(
   script: ScriptDocument,
@@ -45,14 +46,15 @@ export function copyStart(
   groundOf: (seat: Seat) => StartGround,
   isHeadquarters: HeadquartersTest,
 ): CopyChange {
-  const source = startUnitOf(script, from, isHeadquarters);
+  const startIn = (now: ScriptDocument, seat: Seat) => {
+    const { width, height } = groundOf(seat);
+    return startOf(now, seat, isHeadquarters, width, height);
+  };
+  const source = startIn(script, from);
   const sourceTribe = script.seats.find((entry) => entry.seat === from)?.tribe;
-  const isStartHeadquarters = (unit: Unit | null): unit is Building =>
-    unit?.kind === 'building' && isHeadquarters(unit.house, unit.level);
-  const sourceHeadquarters = isStartHeadquarters(source) ? source : null;
-  const copied = seatUnits(script, from).filter(
-    (unit) => unit !== sourceHeadquarters && (unit.kind === 'building' || unit.kind === 'person'),
-  );
+  const copied = (source?.units ?? [])
+    .slice(1)
+    .filter((unit) => unit.kind === 'building' || unit.kind === 'person');
   let next = script;
   const placed: Unit[] = [];
   const unplaced: Seat[] = [];
@@ -60,27 +62,24 @@ export function copyStart(
   for (const entry of script.seats) {
     if (entry.seat === from) continue;
     next = withStartRows(next, from, entry.seat, sourceTribe, entry.tribe);
-    const start = startUnitOf(next, entry.seat, isHeadquarters);
+    const start = startIn(next, entry.seat);
     if (start === null || source === null) {
       unplaced.push(entry.seat);
       continue;
     }
-    const headquarters = isStartHeadquarters(start) ? start : null;
     const wanted: WantedUnit[] = [];
-    const take = (unit: Unit, at: StartNode): void => {
+    for (const unit of copied) {
       const made = copiedUnit(unit, entry.seat, entry.tribe, houses);
       if (made === null) skipped += 1;
-      else wanted.push({ unit: made, at });
-    };
-    if (headquarters === null && sourceHeadquarters !== null) take(sourceHeadquarters, start);
-    for (const unit of copied) take(unit, shiftedNode(unit, source, start));
+      else wanted.push({ unit: made, at: shiftedNode(unit, source.headquarters, start.headquarters) });
+    }
     const removed = new Set(
-      seatUnits(next, entry.seat)
-        .filter((unit) => unit !== headquarters && (unit.kind === 'building' || unit.kind === 'person'))
+      start.units
+        .slice(1)
+        .filter((unit) => unit.kind === 'building' || unit.kind === 'person')
         .map((unit) => unit.id),
     );
-    const stocked =
-      headquarters === null ? next : withStock(next, headquarters.id, sourceHeadquarters?.stock ?? []);
+    const stocked = withStock(next, start.headquarters.id, source.headquarters.stock ?? []);
     const change = replaceUnits(stocked, removed, wanted, groundOf(entry.seat));
     if ('refused' in change) return change;
     next = change.script;

@@ -97,7 +97,7 @@ describe('copying a start', () => {
       seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green')],
       units: [
         building('u1', 0, 0, 40),
-        building('u2', 0, 10, 10),
+        building('u2', 0, 10, 30),
         building('u3', 1, 20, 40),
         building('u4', 2, 22, 40),
       ],

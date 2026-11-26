@@ -1,7 +1,7 @@
 import { buildingFootprintFor } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import type { MapModel } from '@open-northland/editor/model';
-import { seatHoldings } from '@open-northland/editor/players';
+import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
@@ -160,15 +160,24 @@ function mountMapView(
   const choices = playerChoices(scene.content, ruleContent);
   const shellWorldOf = (shown: ShownWorld): ShellWorld => {
     const { script } = model.main;
-    const open = new Set(script.seats.flatMap((entry) => (entry.type === 'none' ? [] : [entry.seat])));
     return {
       snapshot: shown.world.snapshot,
       hexes: shown.world.hexes,
       hexNames: createHexNames({ ...scene.hexNaming(shown), words, graphicLabel: objects.graphicLabel }),
       // A closed player is not in the match, so its start is not either.
-      starts: [...seatHoldings(script.units, choices.isHeadquarters)].flatMap(([seat, { start }]) =>
-        open.has(seat) ? [{ seat, hx: start.hx, hy: start.hy, colour: scene.ownerColour(seat) }] : [],
-      ),
+      starts: script.seats.flatMap((entry) => {
+        const headquarters = headquartersOf(script.units, entry.seat, choices.isHeadquarters);
+        return entry.type === 'none' || headquarters === undefined
+          ? []
+          : [
+              {
+                seat: entry.seat,
+                hx: headquarters.hx,
+                hy: headquarters.hy,
+                colour: scene.ownerColour(entry.seat),
+              },
+            ];
+      }),
     };
   };
   const buildings = new Map(scene.content.buildings.map((row) => [row.typeId, row]));

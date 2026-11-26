@@ -1,7 +1,13 @@
 import type { Language } from '@open-northland/data';
 import type { MetaDocument, ScriptDocument, Seat, StringsDocument } from '@open-northland/data/map-format';
 import type { MapModel } from '@open-northland/editor/model';
-import { type SeatHoldings, seatHoldings, teamsOf } from '@open-northland/editor/players';
+import {
+  type SeatHoldings,
+  type Start,
+  seatHoldings,
+  startOf,
+  teamsOf,
+} from '@open-northland/editor/players';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../i18n/index.js';
 import { shownMapText } from '../../shell/map-text.js';
@@ -20,13 +26,21 @@ export interface PlayersView {
   readonly language: Language;
   /** What each seat that owns a unit owns. */
   readonly holdings: ReadonlyMap<Seat, SeatHoldings>;
+  /** Each seat's start, of a seat with a headquarters. */
+  readonly starts: ReadonlyMap<Seat, Start>;
   readonly teams: readonly (readonly Seat[])[];
 }
 
-/** Reads the main map; the holdings and teams are read again only when their lists are new. */
-export function createViewReader(model: MapModel, choices: PlayerChoices): () => PlayersView {
+/** Reads the main map; the holdings, starts and teams are read again only when their lists are new.
+ *  `lattice` is the size in nodes of the world the starts stand in. */
+export function createViewReader(
+  model: MapModel,
+  choices: PlayerChoices,
+  lattice: () => { readonly width: number; readonly height: number },
+): () => PlayersView {
   let units: ScriptDocument['units'] | undefined;
   let holdings: ReadonlyMap<Seat, SeatHoldings> = new Map();
+  let starts: ReadonlyMap<Seat, Start> = new Map();
   let relations: ScriptDocument['relations'] | undefined;
   let seats: ScriptDocument['seats'] | undefined;
   let teams: readonly (readonly Seat[])[] = [];
@@ -35,6 +49,13 @@ export function createViewReader(model: MapModel, choices: PlayerChoices): () =>
     if (script.units !== units) {
       units = script.units;
       holdings = seatHoldings(units, choices.isHeadquarters);
+      const { width, height } = lattice();
+      starts = new Map(
+        script.seats.flatMap(({ seat }) => {
+          const start = startOf(script, seat, choices.isHeadquarters, width, height);
+          return start === null ? [] : [[seat, start] as const];
+        }),
+      );
     }
     if (script.relations !== relations || script.seats !== seats) {
       relations = script.relations;
@@ -42,7 +63,7 @@ export function createViewReader(model: MapModel, choices: PlayerChoices): () =>
       teams = teamsOf(script);
     }
     const { meta } = model;
-    return { meta, script, strings, kind: meta.kind, language: meta.language, holdings, teams };
+    return { meta, script, strings, kind: meta.kind, language: meta.language, holdings, starts, teams };
   };
 }
 

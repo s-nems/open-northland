@@ -12,7 +12,7 @@ export {
   setControl,
   type WrittenControl,
 } from './control.js';
-export { type CopyChange, copyStart } from './copy-start.js';
+export { copyStart } from './copy-start.js';
 export {
   commitPlayersEdit,
   metaSwap,
@@ -29,15 +29,14 @@ export {
   type Kit,
   type KitId,
   MIN_START_GAP_HEXES,
+  START_SURROUNDINGS_HEXES,
 } from './kits.js';
 export {
   type BuildingGround,
-  FREE_NODE_RINGS,
   offsetNode,
   type PlacedShape,
   type StartGround,
   type StartNode,
-  shiftedNode,
 } from './placing.js';
 export {
   type LockKind,
@@ -79,24 +78,20 @@ export {
 export {
   addBuilding,
   type HouseOf,
+  headquartersOf,
   kitOf,
-  kitUnits,
   moveStart,
   placeStart,
+  type Start,
   setKit,
   setPeople,
   setStock,
-  startUnitOf,
-  stockHolder,
+  startOf,
 } from './start-units.js';
 export { type HeadquartersTest, type SeatHoldings, seatHoldings } from './starts.js';
 export {
-  type NewUnit,
-  replaceUnits,
+  removalEffects,
   type StartChange,
   type StartRefusal,
-  seatUnits,
-  shapeOf,
-  type WantedUnit,
   withoutUnits,
 } from './units.js';

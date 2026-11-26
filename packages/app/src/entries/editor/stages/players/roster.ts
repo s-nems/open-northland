@@ -114,7 +114,7 @@ export function createRosterTab(
         selectionChanged();
       }
       if (how.reveal) detail.element.scrollIntoView({ block: 'nearest' });
-      const start = ctx.read().holdings.get(seat)?.start;
+      const start = ctx.read().starts.get(seat)?.headquarters;
       if (how.centre && start !== undefined) ctx.centreOn(start.hx, start.hy);
     },
     control: (seat: Seat, control: WrittenControl) => changeControl(seat, control),

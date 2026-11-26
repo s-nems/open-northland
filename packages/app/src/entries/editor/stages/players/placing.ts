@@ -6,15 +6,12 @@ import {
   kitOf,
   MIN_START_GAP_HEXES,
   moveStart,
-  type PlacedShape,
   placeStart,
   playerStep,
   type StartChange,
-  type StartGround,
   type StartNode,
   scriptEdit,
   seatControl,
-  shapeOf,
 } from '@open-northland/editor/players';
 import { formatMessage } from '../../../../i18n/index.js';
 import type { Tile } from '../../../../view/picking.js';
@@ -61,8 +58,10 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
   const chosen = new Map<Seat, KitId>();
   let armedSeat: Seat | null = null;
 
-  const kitFor = (view: PlayersView, seat: Seat): KitId =>
-    chosen.get(seat) ?? kitOf(view.script, seat, ctx.choices.isHeadquarters) ?? DEFAULT_KIT;
+  const kitFor = (view: PlayersView, seat: Seat): KitId => {
+    const start = view.starts.get(seat);
+    return chosen.get(seat) ?? (start === undefined ? null : kitOf(start)) ?? DEFAULT_KIT;
+  };
 
   const chip = (view: PlayersView, seat: Seat): string => {
     const entry = view.script.seats.find((row) => row.seat === seat);
@@ -98,18 +97,20 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
 
   /** The starts of the other seats, which a start keeps its gap from. */
   const othersOf = (view: PlayersView, seat: Seat): OtherStart[] =>
-    [...view.holdings].flatMap(([other, { start }]) =>
-      other === seat ? [] : [{ seat: other, hx: start.hx, hy: start.hy }],
+    [...view.starts].flatMap(([other, { headquarters }]) =>
+      other === seat ? [] : [{ seat: other, hx: headquarters.hx, hy: headquarters.hy }],
     );
 
-  /** What the start of `seat` would stand as on `ground`: the unit it starts at, or the kit's
-   *  headquarters of its tribe. Null for a tribe without one. */
-  const startShape = (view: PlayersView, seat: Seat, ground: StartGround): PlacedShape | null => {
-    const start = view.holdings.get(seat)?.start;
-    if (start !== undefined) return shapeOf(start, ground, start);
+  /** The headquarters the start of `seat` stands as: its own, or the kit's of its tribe. Undefined for a
+   *  tribe without one. */
+  const headquartersFor = (
+    view: PlayersView,
+    seat: Seat,
+  ): { readonly house: string; readonly level: number } | undefined => {
+    const start = view.starts.get(seat);
+    if (start !== undefined) return start.headquarters;
     const tribe = view.script.seats.find((row) => row.seat === seat)?.tribe;
-    const headquarters = tribe === undefined ? undefined : ctx.choices.houses.headquarters(tribe);
-    return headquarters === undefined ? null : { kind: 'building', ...headquarters };
+    return tribe === undefined ? undefined : ctx.choices.houses.headquarters(tribe);
   };
 
   /** The start of `seat` on `at`: why it may not stand there, or the edit that puts it there. */
@@ -118,10 +119,11 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     seat: Seat,
     at: StartNode,
   ): { readonly refusal: StartRefusal | string } | { readonly change: StartChange } => {
-    const moving = view.holdings.has(seat);
+    const moving = view.starts.has(seat);
     const ground = startGround(ctx.map.world(), ctx.choices.footprint, moving ? seat : null);
-    const shape = startShape(view, seat, ground);
-    if (shape === null) return { refusal: own.noHeadquarters };
+    const headquarters = headquartersFor(view, seat);
+    if (headquarters === undefined) return { refusal: own.noHeadquarters };
+    const shape = { kind: 'building', house: headquarters.house, level: headquarters.level } as const;
     const refusal = startRefusal(ground, ctx.map.world(), shape, at, othersOf(view, seat));
     if (refusal !== null) return { refusal };
     const change = moving
@@ -174,17 +176,9 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
     return refused === null ? mouse : formatMessage(own.refusedMouse, { reason: refused });
   };
 
-  /** The headquarters a refused start shows red at `at`; none for a start that is not one. */
+  /** The headquarters a refused start shows red at `at`. */
   const refusedStart = (view: PlayersView, seat: Seat, at: StartNode): Unit[] => {
-    const start = view.holdings.get(seat)?.start;
-    const tribe = view.script.seats.find((row) => row.seat === seat)?.tribe;
-    const house =
-      start?.kind === 'building'
-        ? start
-        : start === undefined && tribe !== undefined
-          ? ctx.choices.houses.headquarters(tribe)
-          : undefined;
-    // Only a building shows as a ghost; the stage's ghost names why for any other start.
+    const house = headquartersFor(view, seat);
     return house === undefined
       ? []
       : [{ id: PREVIEW_ID, kind: 'building', seat, house: house.house, level: house.level, ...at }];
@@ -207,7 +201,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
 
   const place = (seat: Seat, at: Tile): void => {
     const view = ctx.read();
-    const moving = view.holdings.has(seat);
+    const moving = view.starts.has(seat);
     const tried = trial(view, seat, { hx: at.col, hy: at.row });
     const refused =
       'refusal' in tried
@@ -241,7 +235,7 @@ export function createStartPlacing(ctx: PlayersContext, events: PlacingEvents): 
 
   function arm(seat: Seat): void {
     const view = ctx.read();
-    const moving = view.holdings.has(seat);
+    const moving = view.starts.has(seat);
     const player = seatText(ctx.words.players, view, seat);
     const mouse = formatMessage(moving ? own.moveMouse : own.placeMouse, { player });
     ctx.map.arm({

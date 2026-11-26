@@ -284,7 +284,8 @@ export const players = {
     kitChanged:
       'Ausstattung von Hand geändert. Eine Ausstattung zu wählen ersetzt Leute, Gebäude und Vorräte.',
     kitFirst: 'Diese Ausstattung kommt mit dem Start auf die Karte.',
-    needsStart: 'Leute, Gebäude und Vorräte stehen auf der Karte, also setze zuerst den Start.',
+    needsStart:
+      'Leute, Gebäude und Vorräte eines Starts stehen rund um sein Hauptquartier, also setze zuerst den Start.',
     people: 'Leute',
     addPerson: 'Beruf hinzufügen…',
     buildings: 'Gebäude',
@@ -294,15 +295,13 @@ export const players = {
     noRecord: 'Der Stamm dieses Spielers hat kein solches Gebäude.',
     stock: 'Vorräte',
     addGood: 'Ware hinzufügen…',
-    stockElsewhere: 'Der Spieler hat kein Hauptquartier, also hält sein erstes Gebäude die Vorräte.',
-    noStockHolder: 'Die Vorräte liegen in einem Gebäude des Starts, und dieser Spieler hat keins.',
     less: 'Weniger: {name}',
     more: 'Mehr: {name}',
     atMost: 'Höchstens {max}.',
     notCount: 'Gib eine Zahl ein.',
     askTitle: 'Hauptquartier entfernen?',
     askText:
-      'Der Start behält nur seine Leute. Im Szenario ist das in Ordnung, im Gefecht beginnt so ein Spieler aber ohne jedes Gebäude.',
+      'Die Leute des Spielers bleiben auf der Karte, aber ohne Hauptquartier gibt es keinen Start: du kannst ihn weder versetzen noch seine Ausstattung wechseln, bis du einen neuen setzt. Im Gefecht beginnt so ein Spieler ohne jedes Gebäude.',
     askRemove: 'Hauptquartier entfernen',
     askKeep: 'Abbrechen',
     copy: 'Start den anderen Spielern kopieren',
@@ -312,6 +311,18 @@ export const players = {
       'Start ({player}) den anderen Spielern kopiert: {count}. Die Plätze auf der Karte blieben gleich.',
     copiedUnplaced: 'Spieler ohne Start bekamen nur die Briefe und Kartenverbote: {count}.',
     copiedSkipped: 'Ausgelassene Gebäude, die der Stamm eines anderen Spielers nicht hat: {count}.',
+    noHeadquarters:
+      'Der Spieler hat kein Hauptquartier, also gibt es keinen Start zum Versetzen und keine Ausstattung zum Wechseln.',
+    askGroup: 'Die Gruppe „{group}“ bleibt leer.',
+    groupNumber: 'Nr. {number}',
+    outside: counted(
+      '{count} Einheit des Spielers außerhalb des Starts bleibt, wo sie ist: die Änderungen am Start versetzen, ersetzen oder kopieren sie nicht.',
+      '{count} Einheiten des Spielers außerhalb des Starts bleiben, wo sie sind: die Änderungen am Start versetzen, ersetzen oder kopieren sie nicht.',
+    ),
+    askLinks: counted(
+      '{count} Verbindung zu ihm fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
+      '{count} Verbindungen zu ihm fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
+    ),
   },
   steps: {
     addPlayers: 'Spieler hinzufügen ({count})',

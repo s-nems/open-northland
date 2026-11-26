@@ -1,6 +1,6 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
-import { replaceUnits, withoutUnits } from '../../src/players/units.js';
+import { removalEffects, replaceUnits, withoutUnits } from '../../src/players/units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
 import { testGround } from '../fixtures/start-ground.js';
 
@@ -60,5 +60,29 @@ describe('units of a seat', () => {
       refused: 'taken',
       by: theirs,
     });
+  });
+
+  it('says which groups a removal leaves empty and how many lines name what goes', () => {
+    const units: Unit[] = [
+      { id: 'u1', kind: 'building', hx: 5, hy: 5, seat: 0, house: 'hq', level: 0, group: 'g1' },
+      { id: 'u2', kind: 'building', hx: 9, hy: 5, seat: 0, house: 'hq', level: 0, group: 'g2' },
+      { id: 'u3', kind: 'building', hx: 9, hy: 9, seat: 0, house: 'hq', level: 0, group: 'g2' },
+      {
+        id: 'u4',
+        kind: 'person',
+        hx: 6,
+        hy: 6,
+        seat: 0,
+        tribe: 'viking',
+        job: 'woman',
+        attachedTo: ['u1', 'u2'],
+      },
+    ];
+    const groups = [
+      { id: 'g1', kind: 'buildings', number: 1 },
+      { id: 'g2', kind: 'buildings', number: 2 },
+    ];
+    const script = scriptOf(units, { groups });
+    expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });
   });
 });

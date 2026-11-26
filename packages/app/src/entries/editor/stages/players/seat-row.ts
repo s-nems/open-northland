@@ -238,9 +238,9 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       showStored(name, typed);
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
-      const held = view.holdings.get(seat);
+      // A start stands at its headquarters; a closed player is placed only once it is open.
+      const held = view.starts.get(seat)?.headquarters;
       setHidden(start, held === undefined);
-      // A closed player is placed only once it is open.
       setHidden(noStart, held !== undefined || !closed);
       setHidden(place, held !== undefined || closed);
       write(noStart, own.row.noStart);
@@ -248,7 +248,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
       write(place, armed ? own.start.armed : own.start.place);
       setAttribute(place, 'aria-pressed', String(armed));
       if (held !== undefined) {
-        const at = { x: held.start.hx, y: held.start.hy };
+        const at = { x: held.hx, y: held.hy };
         start.innerHTML = closed ? '' : GLYPH.check;
         start.append(formatMessage(closed ? own.row.startHidden : own.row.start, at));
         setTip(start, closed ? own.row.startHiddenTip : own.row.startTip);
@@ -306,7 +306,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
 
       setHidden(closedLine, !closed);
       if (closed) {
-        const count = held?.units ?? 0;
+        const count = view.holdings.get(seat)?.units ?? 0;
         const holds =
           count === 0
             ? ''

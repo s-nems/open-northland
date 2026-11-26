@@ -69,7 +69,7 @@ export interface PlayersStage {
 export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   const { words, history, model } = deps;
   const own = words.players;
-  const read = createViewReader(model, deps.choices);
+  const read = createViewReader(model, deps.choices, () => deps.map.world().hexes);
   /** The keyboard's place when a link led to another stage, which `returned` gives back. */
   let left: { readonly tab: PlayersTab; readonly key: string } | null = null;
   /** What is said beside a control about the last edit made there, by the control's key. */
@@ -161,7 +161,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
   function showStarts(view: PlayersView): void {
     const selected = roster.selected();
     deps.map.starts(
-      [...view.holdings].flatMap(([seat, { start }]) => {
+      [...view.starts].flatMap(([seat, { headquarters: start }]) => {
         const entry = view.script.seats.find((row) => row.seat === seat);
         if (entry === undefined) return [];
         const closed = entry.type === 'none';

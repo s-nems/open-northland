@@ -11,7 +11,7 @@ import {
 } from '@open-northland/editor/players';
 import { button, element, setAttribute, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { createSegmented } from '../../../../hud/dom/parts/segmented.js';
-import { formatMessage } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, pluralForm } from '../../../../i18n/index.js';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
@@ -62,20 +62,25 @@ export function createStartBlock(
   function draw(view: PlayersView, entry: SeatEntry): void {
     const { seat } = entry;
     const closed = seatControl(view.script, entry) === 'closed';
-    const held = view.holdings.get(seat);
+    const start = view.starts.get(seat);
+    const owns = view.holdings.has(seat);
     const nodes: HTMLElement[] = [];
 
-    // Where the player starts.
+    // Where the player starts: at its headquarters.
     const position = element('div', 'editor-players__position');
     const where = element('span', '');
     write(
       where,
-      held === undefined ? own.nowhere : formatMessage(own.position, { x: held.start.hx, y: held.start.hy }),
+      start !== undefined
+        ? formatMessage(own.position, { x: start.headquarters.hx, y: start.headquarters.hy })
+        : owns
+          ? own.noHeadquarters
+          : own.nowhere,
     );
     const armed = placing.armed() === seat;
-    const place = button(held === undefined ? 'on-button on-button--primary' : 'on-button');
+    const place = button(start === undefined ? 'on-button on-button--primary' : 'on-button');
     place.setAttribute(KEY_ATTRIBUTE, START_KEYS.place);
-    write(place, armed ? own.armed : held === undefined ? own.place : own.move);
+    write(place, armed ? own.armed : start === undefined ? own.place : own.move);
     setAttribute(place, 'aria-pressed', String(armed));
     place.disabled = closed;
     setTip(place, closed ? own.closedTip : '');
@@ -85,18 +90,28 @@ export function createStartBlock(
     });
     position.append(where, place);
     nodes.push(position);
+    // What the start's edits leave where it stands.
+    const outside = (): HTMLElement[] =>
+      start === undefined || start.outside === 0
+        ? []
+        : [
+            noteLine(
+              formatMessage(pluralForm(start.outside, own.outside, bcp47Tag()), { count: start.outside }),
+            ),
+          ];
+    nodes.push(...outside());
 
     // „Zestaw”.
-    const matched = kitOf(view.script, seat, isHeadquarters);
-    const lit: KitId | null = held === undefined ? placing.kitOf(view, seat) : matched;
+    const matched = start === undefined ? null : kitOf(start);
+    const lit: KitId | null = start === undefined ? placing.kitOf(view, seat) : matched;
     const kitNote = createNote();
     const kits = createSegmented(KIT_IDS, own.kitLabel, (kit) => {
       placing.chose(seat, kit);
-      if (held === undefined) {
+      if (start === undefined) {
         show(ctx.read(), entry, true);
         return;
       }
-      const change = setKit(ctx.read().script, seat, kit, ctx.choices.houses, ground(seat), isHeadquarters);
+      const change = setKit(ctx.read().script, seat, kit, ground(seat), isHeadquarters);
       const refused =
         change === null ? refusals.noHeadquarters : placing.commit(ctx.read(), change, ['kit', { seat }]);
       if (refused !== null) kitNote.say(refused);
@@ -111,7 +126,7 @@ export function createStartBlock(
     nodes.push(countedLabel(own.kit), kits.element, kitNote.element);
     nodes.push(
       noteLine(
-        held === undefined
+        start === undefined
           ? own.kitFirst
           : matched === null
             ? own.kitChanged
@@ -127,7 +142,8 @@ export function createStartBlock(
     const copy = button('on-button editor-players__copy');
     copy.setAttribute(KEY_ATTRIBUTE, START_KEYS.copy);
     write(copy, own.copy);
-    copy.disabled = others < 1;
+    copy.disabled = others < 1 || start === undefined;
+    setTip(copy, start === undefined ? own.needsStart : '');
     const copyNote = createNote();
     copy.addEventListener('click', () => {
       const now = ctx.read();
@@ -145,11 +161,11 @@ export function createStartBlock(
       if (change.skipped > 0) parts.push(formatMessage(own.copiedSkipped, { count: change.skipped }));
       ctx.toast(parts.join(' '));
     });
-    copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote));
+    copyRoot.replaceChildren(copy, copyNote.element, noteLine(own.copyNote), ...outside());
   }
 
   function show(view: PlayersView, entry: SeatEntry, force = false): void {
-    const now = [entry, view.script.units, view.script.seats, placing.armed()];
+    const now = [entry, view.starts, view.script.seats, placing.armed()];
     if (!force && now.every((held, at) => held === drawn[at])) return;
     drawn = now;
     const key = focusedKey(root) ?? focusedKey(copyRoot);

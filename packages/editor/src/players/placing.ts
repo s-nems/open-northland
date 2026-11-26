@@ -55,7 +55,7 @@ export interface PlaceRequest {
 
 /** How many rings round its own node a unit looks for a node to stand on before the edit is refused. An
  *  editor design value: the ring the rich kit keeps buildable. */
-export const FREE_NODE_RINGS = 16;
+const FREE_NODE_RINGS = 16;
 
 /** The taker of a node an edit placed a unit on, beside the indexes of the units that stand. */
 const PLACED = -1;
@@ -118,6 +118,31 @@ function fit(
 /** The node `cell` names from `anchor`: a footprint cell's offset, in the even-row frame. */
 export function offsetNode(anchor: StartNode, cell: FootprintCell): StartNode {
   return { hx: anchor.hx + footprintCellDx(anchor.hy, cell), hy: anchor.hy + cell.dy };
+}
+
+/** The nodes of a `width` x `height` lattice within `range` hexes of `centre`, as `hy * width + hx`:
+ *  the rings of the six neighbours out from it, which is how a script's range counts hexes. */
+export function nodesWithin(centre: StartNode, range: number, width: number, height: number): Set<number> {
+  const inside = (hx: number, hy: number) => hx >= 0 && hy >= 0 && hx < width && hy < height;
+  const within = new Set<number>();
+  let ring: StartNode[] = [centre];
+  const seen = new Set<number>([centre.hy * width + centre.hx]);
+  for (let rings = 0; rings <= range && ring.length > 0; rings++) {
+    const next: StartNode[] = [];
+    for (const node of ring) {
+      if (inside(node.hx, node.hy)) within.add(node.hy * width + node.hx);
+      for (let edge = 0; edge < HEX_EDGE_COUNT; edge++) {
+        const hx = hexEdgeNeighbourX(node.hx, node.hy, edge);
+        const hy = hexEdgeNeighbourY(node.hy, edge);
+        const key = hy * width + hx;
+        if (!inside(hx, hy) || seen.has(key)) continue;
+        seen.add(key);
+        next.push({ hx, hy });
+      }
+    }
+    ring = next;
+  }
+  return within;
 }
 
 /** `node` moved as `from` moves to `to`, the lattice's shape kept: odd rows sit half a node east. */

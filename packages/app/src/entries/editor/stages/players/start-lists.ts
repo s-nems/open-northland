@@ -2,21 +2,21 @@ import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import {
   addBuilding,
   playerStep,
+  removalEffects,
   type StartChange,
   scriptEdit,
-  seatUnits,
   setPeople,
   setStock,
-  stockHolder,
   withoutUnits,
 } from '@open-northland/editor/players';
 import { goodIconMarkup } from '../../../../hud/dom/good-art.js';
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setTip, write } from '../../../../hud/dom/parts/dom.js';
 import { type DropdownChoice, dropdownControl } from '../../../../hud/dom/parts/dropdown.js';
-import { formatMessage, messages } from '../../../../i18n/index.js';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
 import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import { openEditorDialog } from '../../shell/dialog.js';
+import { shownMapText } from '../../shell/map-text.js';
 import { createNote } from '../../shell/note.js';
 import { countedLabel, noteLine, type PlayersContext } from './context.js';
 import type { StartPlacing } from './placing.js';
@@ -63,14 +63,16 @@ export function createStartLists(
   const own = ctx.words.players.start;
   const ground = (seat: Seat) => startGround(ctx.map.world(), ctx.choices.footprint, seat);
   const isHeadquarters = ctx.choices.isHeadquarters;
-  /** Put `change` in place as `step` of `seat`, saying `said` beside control `at` once it is taken. */
+  /** Put `change` in place as `step` of `seat`, saying `said` beside control `at` once it is taken; a
+   *  seat without a start has no lists to edit. */
   const take = (
-    change: StartChange,
+    change: StartChange | null,
     step: Parameters<typeof playerStep>[0],
     seat: Seat,
     at: string,
     said = '',
-  ) => {
+  ): string | null => {
+    if (change === null) return own.needsStart;
     const refused = placing.commit(ctx.read(), change, [step, { seat }]);
     if (refused === null && said !== '') ctx.tell(at, said);
     return refused;
@@ -78,13 +80,21 @@ export function createStartLists(
   const edit = (next: ScriptDocument, step: Parameters<typeof playerStep>[0], seat: Seat): void => {
     ctx.commit(scriptEdit(playerStep(step, { seat }), ctx.read().script, next));
   };
+  /** `count` of `good` in the stock of `seat`'s headquarters, `said` beside `at` once it is taken. */
+  const stockEdit = (seat: Seat, good: string, count: number, at: string, said: string): string | null => {
+    const start = ctx.read().starts.get(seat);
+    if (start === undefined) return own.needsStart;
+    edit(setStock(ctx.read().script, start.headquarters.id, good, count), 'stock', seat);
+    if (said !== '') ctx.tell(at, said);
+    return null;
+  };
 
   function draw(view: PlayersView, entry: SeatEntry): HTMLElement[] {
     const { seat } = entry;
-    const held = view.holdings.get(seat);
+    const start = view.starts.get(seat);
     const nodes: HTMLElement[] = [];
-    const units = seatUnits(view.script, seat);
-    const blocked = held === undefined;
+    const units = start?.units ?? [];
+    const blocked = start === undefined;
     if (blocked) nodes.push(noteLine(own.needsStart));
 
     // „Ludzie”.
@@ -93,6 +103,8 @@ export function createStartLists(
     for (const person of people) byJob.set(person.job, (byJob.get(person.job) ?? 0) + 1);
     nodes.push(countedLabel(own.people, people.length));
     const peopleList = element('ul', 'editor-players__items');
+    const peopleTo = (job: string, count: number) =>
+      setPeople(ctx.read().script, seat, job, count, ground(seat), isHeadquarters);
     for (const [job, count] of byJob) {
       const name = contentName(ctx.words, ctx.choices, 'job', job);
       const key = `start.people.${job}`;
@@ -106,14 +118,7 @@ export function createStartLists(
             value: count,
             enabled: !blocked,
             said: ctx.told(key),
-            set: (next, said) =>
-              take(
-                setPeople(ctx.read().script, seat, job, next, ground(seat), isHeadquarters),
-                'people',
-                seat,
-                key,
-                said,
-              ),
+            set: (next, said) => take(peopleTo(job, next), 'people', seat, key, said),
           }),
         ),
       );
@@ -125,13 +130,7 @@ export function createStartLists(
         own.addPerson,
         ctx.choices.people.filter((job) => !byJob.has(job.slug)),
         blocked,
-        (job) =>
-          take(
-            setPeople(ctx.read().script, seat, job, 1, ground(seat), isHeadquarters),
-            'people',
-            seat,
-            LIST_KEYS.people,
-          ),
+        (job) => take(peopleTo(job, 1), 'people', seat, LIST_KEYS.people),
       ),
     );
 
@@ -145,7 +144,7 @@ export function createStartLists(
       const type = ctx.choices.houseType(building.house, building.level);
       const name =
         type === undefined ? building.house : contentName(ctx.words, ctx.choices, 'houseType', type.building);
-      const middle = building === held?.start;
+      const middle = building === start?.headquarters;
       const text = element('span', 'editor-players__paper');
       write(text, name);
       if (middle) {
@@ -160,8 +159,9 @@ export function createStartLists(
       setTip(remove, removeLabel);
       remove.addEventListener('click', () => {
         const gone = () => edit(withoutUnits(ctx.read().script, new Set([building.id])), 'buildings', seat);
-        if (!middle || !isHeadquarters(building.house, building.level)) gone();
-        else askHeadquarters(view, seat, gone, remove);
+        // Only the headquarters may belong to a group or be named by a line: its removal asks first.
+        if (!middle) gone();
+        else askHeadquarters(view, seat, building.id, gone, remove);
       });
       const item = element('li', 'editor-players__item');
       item.append(text, remove);
@@ -184,16 +184,14 @@ export function createStartLists(
       }),
     );
 
-    // „Zapasy”.
-    const holder = stockHolder(view.script, seat, isHeadquarters);
-    const stock = holder?.stock ?? [];
+    // „Zapasy”: the headquarters' stock.
+    const stock = start?.headquarters.stock ?? [];
     nodes.push(
       countedLabel(
         own.stock,
         stock.reduce((sum, row) => sum + row.count, 0),
       ),
     );
-    if (holder !== null && holder !== held?.start) nodes.push(noteLine(own.stockElsewhere));
     const stockList = element('ul', 'editor-players__items');
     for (const { good, count } of stock) {
       const name = contentName(ctx.words, ctx.choices, 'good', good);
@@ -206,15 +204,9 @@ export function createStartLists(
             name,
             range: STOCK,
             value: count,
-            enabled: holder !== null,
+            enabled: !blocked,
             said: ctx.told(key),
-            set(next, said) {
-              const at = stockHolder(ctx.read().script, seat, isHeadquarters);
-              if (at === null) return own.noStockHolder;
-              edit(setStock(ctx.read().script, at.id, good, next), 'stock', seat);
-              if (said !== '') ctx.tell(key, said);
-              return null;
-            },
+            set: (next, said) => stockEdit(seat, good, next, key, said),
           }),
           good,
         ),
@@ -227,21 +219,23 @@ export function createStartLists(
         LIST_KEYS.stock,
         own.addGood,
         goods,
-        holder === null,
-        (good) => {
-          const at = stockHolder(ctx.read().script, seat, isHeadquarters);
-          if (at === null) return own.noStockHolder;
-          edit(setStock(ctx.read().script, at.id, good, STOCK.step), 'stock', seat);
-          return null;
-        },
+        blocked,
+        (good) => stockEdit(seat, good, STOCK.step, LIST_KEYS.stock, ''),
         true,
       ),
     );
-    if (holder === null) nodes.push(noteLine(own.noStockHolder));
     return nodes;
   }
 
-  function askHeadquarters(view: PlayersView, seat: Seat, gone: () => void, from: HTMLElement): void {
+  /** Ask before the headquarters `id` of `seat` goes, saying what goes with it: the groups it leaves
+   *  without a member and the lines that name it. */
+  function askHeadquarters(
+    view: PlayersView,
+    seat: Seat,
+    id: string,
+    gone: () => void,
+    from: HTMLElement,
+  ): void {
     const dialog = openEditorDialog({
       title: own.askTitle,
       subtitle: seatText(ctx.words.players, view, seat, true),
@@ -258,7 +252,24 @@ export function createStartLists(
         startOn: 'cancel',
       },
     });
-    dialog.body.append(noteLine(own.askText));
+    const effects = removalEffects(view.script, new Set([id]));
+    const tag = bcp47Tag();
+    dialog.body.append(
+      noteLine(own.askText),
+      ...effects.emptied.map((group) =>
+        noteLine(
+          formatMessage(own.askGroup, {
+            group:
+              group.label === undefined
+                ? formatMessage(own.groupNumber, { number: group.number })
+                : shownMapText(group.label),
+          }),
+        ),
+      ),
+      ...(effects.links === 0
+        ? []
+        : [noteLine(formatMessage(pluralForm(effects.links, own.askLinks, tag), { count: effects.links }))]),
+    );
   }
 
   /** A list's row: the thing's name, a good's after its icon, and its control. */

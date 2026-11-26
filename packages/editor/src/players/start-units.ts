@@ -1,13 +1,14 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
-import { KIT_IDS, KITS, type Kit, type KitId, type KitStock } from './kits.js';
-import { offsetNode, placeShapes, type StartGround, type StartNode, shiftedNode } from './placing.js';
-import { type HeadquartersTest, seatHoldings } from './starts.js';
+import { KIT_IDS, KITS, type Kit, type KitId, type KitStock, START_SURROUNDINGS_HEXES } from './kits.js';
+import { nodesWithin, placeShapes, type StartGround, type StartNode, shiftedNode } from './placing.js';
+import type { HeadquartersTest } from './starts.js';
 import {
+  groupOf,
   type NewUnit,
+  namedUnits,
   placementRefusal,
   replaceUnits,
   type StartChange,
-  seatUnits,
   shapeOf,
   standingOf,
   type WantedUnit,
@@ -31,41 +32,77 @@ export interface HouseOf {
   ): { readonly house: string; readonly level: number } | undefined;
 }
 
-/** The unit `seat` starts at (FORMAT.md "Places, groups, units"); null for a seat without a unit. */
-export function startUnitOf(
+/** A seat's start: its headquarters and the units round it that belong to it. */
+export interface Start {
+  readonly headquarters: Building;
+  /** The headquarters, then the seat's units within {@link START_SURROUNDINGS_HEXES} of it that no group
+   *  holds and no line of the script names, in the script's order. */
+  readonly units: readonly Unit[];
+  /** How many of the seat's units are not the start's: they stay where they are whatever the start's
+   *  edits do. */
+  readonly outside: number;
+}
+
+/** The first headquarters of `seat` in the script's order; undefined for a seat without one. */
+export function headquartersOf(
+  units: readonly Unit[],
+  seat: Seat,
+  isHeadquarters: HeadquartersTest,
+): Building | undefined {
+  return units.find(
+    (unit): unit is Building =>
+      unit.seat === seat && unit.kind === 'building' && isHeadquarters(unit.house, unit.level),
+  );
+}
+
+/**
+ * The start of `seat` (PLAN.md M5-02a, the owner's ruling): its first headquarters and the seat's units
+ * round it that a start's edits may move, replace or copy, so they never empty a group nor leave a line
+ * naming a unit that is gone. Null for a seat without a headquarters, which has no start to move or to
+ * give another kit. `width` and `height` are the lattice's nodes.
+ */
+export function startOf(
   script: ScriptDocument,
   seat: Seat,
   isHeadquarters: HeadquartersTest,
-): Unit | null {
-  return seatHoldings(seatUnits(script, seat), isHeadquarters).get(seat)?.start ?? null;
+  width: number,
+  height: number,
+): Start | null {
+  const headquarters = headquartersOf(script.units, seat, isHeadquarters);
+  if (headquarters === undefined) return null;
+  const around = nodesWithin(headquarters, START_SURROUNDINGS_HEXES, width, height);
+  const named = namedUnits(script);
+  const own = script.units.filter((unit) => unit.seat === seat);
+  const units = own.filter(
+    (unit) =>
+      unit === headquarters ||
+      (groupOf(unit) === undefined && !named.has(unit.id) && around.has(unit.hy * width + unit.hx)),
+  );
+  return {
+    headquarters,
+    units: [headquarters, ...units.filter((unit) => unit !== headquarters)],
+    outside: own.length - units.length,
+  };
 }
 
-/** The units of `kit` for a start of `tribe` on `anchor`: its headquarters there with the kit's stock,
- *  then its people at their offsets. Null for a tribe without a headquarters. */
-export function kitUnits(
-  kit: Kit,
-  seat: Seat,
-  tribe: string,
-  houses: HouseOf,
-  anchor: StartNode,
-): readonly WantedUnit[] | null {
-  const headquarters = houses.headquarters(tribe);
-  if (headquarters === undefined) return null;
-  return [
-    { unit: { kind: 'building', seat, ...headquarters, ...stockField(kit.stock) }, at: anchor },
-    ...kit.people.map(({ job, at, gathers }) => ({
-      unit: { kind: 'person' as const, seat, tribe, job, ...(gathers === undefined ? {} : { gathers }) },
-      at: offsetNode(anchor, at),
-    })),
-  ];
+/** The kit's people of `tribe` for a start on `anchor`, each to stand on the free ground nearest it. */
+function kitPeople(kit: Kit, seat: Seat, tribe: string, anchor: StartNode): WantedUnit[] {
+  return kit.people.map(({ job, gathers }) => ({
+    unit: { kind: 'person' as const, seat, tribe, job, ...(gathers === undefined ? {} : { gathers }) },
+    at: anchor,
+  }));
 }
 
 const stockField = (stock: readonly KitStock[]): { stock?: Stock } =>
   stock.length === 0 ? {} : { stock: stock.map(({ good, count }) => ({ good, count })) };
 
+const tribeOf = (script: ScriptDocument, seat: Seat) =>
+  script.seats.find((entry) => entry.seat === seat)?.tribe;
+
 /**
- * `script` with `seat`'s start of `kit` on `anchor`, which the caller found its headquarters fits: the
- * seat holds no unit yet. Null for a tribe without a headquarters.
+ * `script` with a start of `kit` for `seat` on `anchor`: the kit's headquarters there with the kit's
+ * stock, which must stand on that node, then its people in rings round it. The seat's other units stay.
+ * Null for a seat whose tribe has no headquarters.
  */
 export function placeStart(
   script: ScriptDocument,
@@ -75,15 +112,20 @@ export function placeStart(
   anchor: StartNode,
   ground: StartGround,
 ): StartChange | null {
-  const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe;
-  const units = tribe === undefined ? null : kitUnits(KITS[kit], seat, tribe, houses, anchor);
-  return units === null ? null : replaceUnits(script, new Set(), units, ground, true);
+  const tribe = tribeOf(script, seat);
+  const headquarters = tribe === undefined ? undefined : houses.headquarters(tribe);
+  if (tribe === undefined || headquarters === undefined) return null;
+  const units: WantedUnit[] = [
+    { unit: { kind: 'building', seat, ...headquarters, ...stockField(KITS[kit].stock) }, at: anchor },
+    ...kitPeople(KITS[kit], seat, tribe, anchor),
+  ];
+  return replaceUnits(script, new Set(), units, ground, true);
 }
 
 /**
- * `script` with every unit of `seat` moved as its start moves to `anchor`, the start first and its
- * buildings before the rest, each on its moved node or the nearest the ground lets it. The caller found
- * the start fits on `anchor`.
+ * `script` with the units of `seat`'s start moved as its headquarters moves to `anchor`, which it must
+ * stand on, the start's other buildings before the rest, each on its moved node or the nearest the ground
+ * lets it. Null for a seat without a start.
  */
 export function moveStart(
   script: ScriptDocument,
@@ -91,20 +133,24 @@ export function moveStart(
   anchor: StartNode,
   ground: StartGround,
   isHeadquarters: HeadquartersTest,
-): StartChange {
-  const start = startUnitOf(script, seat, isHeadquarters);
-  if (start === null) return { script, placed: [] };
-  const units = seatUnits(script, seat);
+): StartChange | null {
+  const start = startOf(script, seat, isHeadquarters, ground.width, ground.height);
+  if (start === null) return null;
+  const { headquarters } = start;
+  const rest = start.units.slice(1);
   const order = [
-    start,
-    ...units.filter((unit) => unit !== start && unit.kind === 'building'),
-    ...units.filter((unit) => unit !== start && unit.kind !== 'building'),
+    headquarters,
+    ...rest.filter((unit) => unit.kind === 'building'),
+    ...rest.filter((unit) => unit.kind !== 'building'),
   ];
   const leaving = new Set(order);
   const standing = script.units.filter((unit) => !leaving.has(unit));
   const placing = placeShapes(
     ground,
-    order.map((unit) => ({ shape: shapeOf(unit, ground, unit), at: shiftedNode(unit, start, anchor) })),
+    order.map((unit) => ({
+      shape: shapeOf(unit, ground, unit),
+      at: shiftedNode(unit, headquarters, anchor),
+    })),
     standingOf(standing, ground),
     true,
   );
@@ -121,32 +167,38 @@ export function moveStart(
   return placed.length === 0 ? { script, placed } : { script: { ...script, units: next }, placed };
 }
 
+/** The start's buildings and people but its headquarters: what a kit replaces. */
+const replaced = (start: Start): Set<string> =>
+  new Set(
+    start.units
+      .slice(1)
+      .filter((unit) => unit.kind === 'building' || unit.kind === 'person')
+      .map((unit) => unit.id),
+  );
+
 /**
- * `script` with `seat`'s people, buildings and stock those of `kit`, round the seat's start: the start's
- * headquarters stays on its node with the kit's stock, or the kit's stands there where the start had
- * none; every other building and person of the seat goes. Its vehicles, animals and signposts stay.
+ * `script` with the people, buildings and stock of `seat`'s start those of `kit`: its headquarters stays
+ * on its node with the kit's stock, the start's other buildings and people go and the kit's people stand
+ * in rings round it. The seat's units outside the start, and the start's vehicles, animals and signposts,
+ * stay. Null for a seat without a start.
  */
 export function setKit(
   script: ScriptDocument,
   seat: Seat,
   kit: KitId,
-  houses: HouseOf,
   ground: StartGround,
   isHeadquarters: HeadquartersTest,
 ): StartChange | null {
-  const start = startUnitOf(script, seat, isHeadquarters);
-  const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe;
+  const start = startOf(script, seat, isHeadquarters, ground.width, ground.height);
+  const tribe = tribeOf(script, seat);
   if (start === null || tribe === undefined) return null;
-  const units = kitUnits(KITS[kit], seat, tribe, houses, start);
-  if (units === null) return null;
-  const headquarters = start.kind === 'building' && isHeadquarters(start.house, start.level) ? start : null;
-  const removed = new Set(
-    seatUnits(script, seat)
-      .filter((unit) => unit !== headquarters && (unit.kind === 'building' || unit.kind === 'person'))
-      .map((unit) => unit.id),
+  const stocked = withStock(script, start.headquarters.id, KITS[kit].stock);
+  return replaceUnits(
+    stocked,
+    replaced(start),
+    kitPeople(KITS[kit], seat, tribe, start.headquarters),
+    ground,
   );
-  const stocked = headquarters === null ? script : withStock(script, headquarters.id, KITS[kit].stock);
-  return replaceUnits(stocked, removed, headquarters === null ? units : units.slice(1), ground);
 }
 
 /** `script` with the stock of building `id` set to `stock`, rows of no goods left out. */
@@ -159,18 +211,6 @@ export function withStock(script: ScriptDocument, id: string, stock: readonly Ki
       return { ...rest, ...stockField(stock.filter((row) => row.count > 0)) };
     }),
   };
-}
-
-/** The building that holds `seat`'s stock (UI.md „Zapasy”): its start's headquarters, else its first
- *  building; null without one. */
-export function stockHolder(
-  script: ScriptDocument,
-  seat: Seat,
-  isHeadquarters: HeadquartersTest,
-): Building | null {
-  const start = startUnitOf(script, seat, isHeadquarters);
-  if (start?.kind === 'building' && isHeadquarters(start.house, start.level)) return start;
-  return seatUnits(script, seat).find((unit): unit is Building => unit.kind === 'building') ?? null;
 }
 
 /** `script` with `count` of `good` in the stock of building `id`; 0 takes the good out. */
@@ -189,7 +229,7 @@ export function setStock(script: ScriptDocument, id: string, good: string, count
 
 /**
  * `script` with `count` people of trade `job` in `seat`'s start: the last of them go, or new ones of the
- * seat's tribe stand at the free nodes nearest the start.
+ * seat's tribe stand on the free ground nearest its headquarters. Null for a seat without a start.
  */
 export function setPeople(
   script: ScriptDocument,
@@ -198,21 +238,21 @@ export function setPeople(
   count: number,
   ground: StartGround,
   isHeadquarters: HeadquartersTest,
-): StartChange {
-  const start = startUnitOf(script, seat, isHeadquarters);
-  const tribe = script.seats.find((entry) => entry.seat === seat)?.tribe;
-  if (start === null || tribe === undefined) return { script, placed: [] };
-  const held = seatUnits(script, seat).filter((unit) => unit.kind === 'person' && unit.job === job);
+): StartChange | null {
+  const start = startOf(script, seat, isHeadquarters, ground.width, ground.height);
+  const tribe = tribeOf(script, seat);
+  if (start === null || tribe === undefined) return null;
+  const held = start.units.filter((unit) => unit.kind === 'person' && unit.job === job);
   if (count <= held.length) {
     return { script: withoutUnits(script, new Set(held.slice(count).map((unit) => unit.id))), placed: [] };
   }
   const person: NewUnit = { kind: 'person', seat, tribe, job };
-  const added = Array.from({ length: count - held.length }, () => ({ unit: person, at: start }));
+  const added = Array.from({ length: count - held.length }, () => ({ unit: person, at: start.headquarters }));
   return replaceUnits(script, new Set(), added, ground);
 }
 
-/** `script` with a building of record `house` at `level` for `seat`, on the free ground nearest its
- *  start. */
+/** `script` with a building of record `house` at `level` in `seat`'s start, on the free ground nearest
+ *  its headquarters. Null for a seat without a start. */
 export function addBuilding(
   script: ScriptDocument,
   seat: Seat,
@@ -220,27 +260,24 @@ export function addBuilding(
   level: number,
   ground: StartGround,
   isHeadquarters: HeadquartersTest,
-): StartChange {
-  const start = startUnitOf(script, seat, isHeadquarters);
-  if (start === null) return { script, placed: [] };
+): StartChange | null {
+  const headquarters = headquartersOf(script.units, seat, isHeadquarters);
+  if (headquarters === undefined) return null;
   return replaceUnits(
     script,
     new Set(),
-    [{ unit: { kind: 'building', seat, house, level }, at: start }],
+    [{ unit: { kind: 'building', seat, house, level }, at: headquarters }],
     ground,
   );
 }
 
 /**
- * The kit whose people, buildings and stock `seat`'s start holds: one headquarters with the kit's stock
+ * The kit whose people, buildings and stock `start` holds: its headquarters alone with the kit's stock
  * and the kit's people by trade and gathered good, wherever they stand. Null for a start changed by hand.
  */
-export function kitOf(script: ScriptDocument, seat: Seat, isHeadquarters: HeadquartersTest): KitId | null {
-  const units = seatUnits(script, seat);
-  const buildings = units.filter((unit): unit is Building => unit.kind === 'building');
-  const [only] = buildings;
-  if (buildings.length !== 1 || only === undefined || !isHeadquarters(only.house, only.level)) return null;
-  const people = units.flatMap((unit) =>
+export function kitOf(start: Start): KitId | null {
+  if (start.units.some((unit) => unit.kind === 'building' && unit !== start.headquarters)) return null;
+  const people = start.units.flatMap((unit) =>
     unit.kind === 'person' ? [`${unit.job}:${unit.gathers ?? ''}`] : [],
   );
   const stock = (rows: readonly KitStock[]) =>
@@ -248,7 +285,7 @@ export function kitOf(script: ScriptDocument, seat: Seat, isHeadquarters: Headqu
       .map(({ good, count }) => `${good}:${count}`)
       .sort()
       .join();
-  const held = stock(only.stock ?? []);
+  const held = stock(start.headquarters.stock ?? []);
   const shown = people.sort().join();
   return (
     KIT_IDS.find(
