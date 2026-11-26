@@ -75,6 +75,8 @@ export interface RuleColumnDeps {
   readonly openPage: (page: PageId, back: () => void) => void;
   /** Open tribute `id`'s form, made from a slot whose line waits for it or withdraws it. */
   readonly openTribute: (id: TributeId) => void;
+  /** Open place or group `id` in its tab. */
+  readonly openThing: (id: string) => void;
   readonly map: GuardedMap;
   /** What the map shows of the open rule. */
   readonly marks: RuleMarks;
@@ -132,6 +134,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openStage: deps.openStage,
     openPage: deps.openPage,
     openTribute: deps.openTribute,
+    openThing: deps.openThing,
     toast: deps.toast,
     map: deps.map,
     marks: deps.marks,
@@ -153,6 +156,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     openSlot: (target) => slots.open(target),
     switchedOnByOthers: deps.switchedOnByOthers,
     openTexts: () => deps.openStage('texts'),
+    openThing: deps.openThing,
     toast: deps.toast,
   });
   const column = element('div', 'editor-rules__opened');

@@ -38,6 +38,8 @@ export const slots = {
   cancel: 'Anuluj',
   newPage: 'Nowa strona odprawy',
   goToRule: 'Przejdź do tej reguły',
+  openPlace: 'Pokaż w zakładce Miejsca',
+  openGroup: 'Pokaż w zakładce Grupy',
   singlePlayer:
     'Mapy podrzędne działają tylko w grze jednoosobowej. Inną mapę podaje się numerem kampanii i numerem mapy.',
   pair: { campaign: 'Kampania', mission: 'Mapa' },

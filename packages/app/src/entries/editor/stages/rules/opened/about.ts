@@ -24,6 +24,8 @@ export interface AboutDeps {
   readonly select: (id: RuleId) => void;
   /** Open the Texts and files stage, where the objective's text is written. */
   readonly openTexts: () => void;
+  /** Open place or group `id` in its tab. */
+  readonly openThing: (id: string) => void;
 }
 
 export function sectionHeading(text: string): HTMLElement {
@@ -79,8 +81,8 @@ export function createObjectives(deps: AboutDeps, current: () => Rule | undefine
 
 /**
  * „Powiązania” (UI.md "Opened rule"): the rules that switch rule `id` on or off, show it among the
- * objectives or wait for it, each a link that opens it, then „Używa:” with its places and groups. It
- * is drawn anew only when what it says changed.
+ * objectives or wait for it, each a link that opens it, then „Używa:” with its places and groups, each
+ * a link to its form. It is drawn anew only when what it says changed.
  */
 export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; update(id: RuleId): void } {
   const { reading } = deps;
@@ -111,12 +113,18 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
       });
       const things = usedThings(deps.index, reading.names, id).map((thing) =>
         thing.kind === 'place'
-          ? formatMessage(opened.usedThings[thing.place.kind], {
-              name: placeText(thing.place.id, reading.context),
-            })
-          : formatMessage(opened.usedThings[thing.group.kind], {
-              name: groupText(thing.group.id, reading.context),
-            }),
+          ? {
+              id: thing.place.id,
+              text: formatMessage(opened.usedThings[thing.place.kind], {
+                name: placeText(thing.place.id, reading.context),
+              }),
+            }
+          : {
+              id: thing.group.id,
+              text: formatMessage(opened.usedThings[thing.group.kind], {
+                name: groupText(thing.group.id, reading.context),
+              }),
+            },
       );
       const saying = JSON.stringify([kinds, things]);
       if (saying === said) return;
@@ -136,7 +144,15 @@ export function createLinks(deps: AboutDeps): { readonly element: HTMLElement; u
         write(none, opened.noLinks);
         parts.push(none);
       }
-      if (things.length > 0) parts.push(paragraph(opened.uses, things));
+      if (things.length > 0) {
+        const links = things.map(({ id: thing, text }) => {
+          const control = button('editor-link');
+          write(control, text);
+          control.addEventListener('click', () => deps.openThing(thing));
+          return control;
+        });
+        parts.push(paragraph(opened.uses, links));
+      }
       body.replaceChildren(sectionHeading(opened.links), ...parts);
     },
   };

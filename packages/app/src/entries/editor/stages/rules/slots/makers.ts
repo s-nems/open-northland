@@ -162,13 +162,17 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
           // A place made off the part of the map in view is brought into it.
           deps.map.reveal(spot.hx, spot.hy);
         };
+        const shown =
+          typeof value === 'string' && reading.names.place(value) !== undefined
+            ? [wide(slots.openPlace, () => editing.leaveFor(() => deps.openThing(value)))]
+            : [];
         const texts = {
           purpose: formatMessage(slots.banners.place, { slot: target.noun }),
           detail: formatMessage(slots.bannerTips[place], { sentence: sentenceOf(editing) }),
           proposed,
         };
         const run = () => pickPlace(pickDeps, place, texts, made, target.refocus);
-        return [wide(slots.picks[place], () => editing.leaveFor(run), true)];
+        return [wide(slots.picks[place], () => editing.leaveFor(run), true), ...shown];
       }
       case 'group': {
         const { group } = pick;
@@ -194,7 +198,13 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
             quoted,
             ended: target.refocus,
           });
-        return [wide(slots.pickMembers, () => editing.leaveFor(members)), newGroup, note(slots.groupHint)];
+        const shown = wide(slots.openGroup, () => editing.leaveFor(() => deps.openThing(held.id)));
+        return [
+          wide(slots.pickMembers, () => editing.leaveFor(members)),
+          shown,
+          newGroup,
+          note(slots.groupHint),
+        ];
       }
       case 'tribute': {
         const proposed = freeLabel(scope.script.tributes, (number) =>

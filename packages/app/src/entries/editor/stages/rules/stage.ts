@@ -222,6 +222,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     openStage: deps.openStage,
     openPage: deps.openPage,
     openTribute: (id) => signalsTab.open(id),
+    openThing: (id) => placesTab.open(id) || groupsTab.open(id),
   });
   // The right column shows the opened rule, or what the Dodatki or Trybuty i sygnały tab has chosen.
   const right = element('div', 'editor-rules__right');

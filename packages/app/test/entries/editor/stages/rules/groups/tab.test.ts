@@ -3,7 +3,7 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../../../editor/test/fixtures/rules.js';
-import { click, key, openRulesStage, rulesOf, stubRulesLayout } from '../../../../../support/rules-stage.js';
+import { click, key, openRulesStage, ruleRow, rulesOf, stubRulesLayout } from '../../../../../support/rules-stage.js';
 
 /** The fixture with a second people group „Fala” holding person `u3`, and an animal group sharing the
  *  buildings group's number. */
@@ -218,5 +218,25 @@ describe('the Grupy tab', () => {
     expect(
       document.querySelector('.editor-things:not([hidden]) .editor-addon__note:not([hidden])')?.textContent,
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+  });
+
+  it('opens a group from the opened rule: its „Używa:” link and its slot', async () => {
+    await openRulesStage(grouped());
+    click(ruleRow(3));
+    const link = [...document.querySelectorAll('.editor-rule__links .editor-link')].find(
+      (each) => each.textContent === 'grupa „Bjarni”',
+    );
+    click(link as Element);
+    expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
+    showTab('Reguły');
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
+      (each) => each.dataset.focus === 'actions:0:slot:people',
+    );
+    click(slot as Element);
+    const open = [...document.querySelectorAll('button')].find(
+      (each) => each.textContent === 'Pokaż w zakładce Grupy',
+    );
+    click(open as Element);
+    expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
   });
 });

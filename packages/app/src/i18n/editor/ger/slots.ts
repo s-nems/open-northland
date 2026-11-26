@@ -38,6 +38,8 @@ export const slots = {
   cancel: 'Abbrechen',
   newPage: 'Neue Seite der Einleitung',
   goToRule: 'Zu dieser Regel',
+  openPlace: 'Im Reiter Orte zeigen',
+  openGroup: 'Im Reiter Gruppen zeigen',
   singlePlayer:
     'Unterkarten gibt es nur im Einzelspieler. Eine andere Karte wird mit der Nummer ihrer Kampagne und ihrer eigenen Nummer angegeben.',
   pair: { campaign: 'Kampagne', mission: 'Karte' },

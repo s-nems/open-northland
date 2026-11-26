@@ -60,6 +60,8 @@ export interface SlotMenuDeps {
   readonly openPage: (page: PageId, back: () => void) => void;
   /** Open tribute `id`'s form. */
   readonly openTribute: (id: TributeId) => void;
+  /** Open place or group `id` in its tab. */
+  readonly openThing: (id: string) => void;
   readonly toast: (text: string) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;

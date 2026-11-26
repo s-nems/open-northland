@@ -37,6 +37,8 @@ export const slots = {
   cancel: 'Cancel',
   newPage: 'New briefing page',
   goToRule: 'Go to this rule',
+  openPlace: 'Show in the Places tab',
+  openGroup: 'Show in the Groups tab',
   singlePlayer: 'Sub-maps play in single player only. Another map is named by its campaign and its number.',
   pair: { campaign: 'Campaign', mission: 'Map' },
   sizes: 'size 0 to {largest}',

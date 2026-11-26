@@ -8,6 +8,7 @@ import {
   click,
   key,
   openRulesStage,
+  ruleRow,
   ruleRows,
   rulesOf,
   stubRulesLayout,
@@ -242,5 +243,22 @@ describe('the Miejsca tab', () => {
     expect(
       form().closest('.editor-rules')?.querySelector('.editor-addon__note:not([hidden])')?.textContent,
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+  });
+
+  it('opens a place from the opened rule: its „Używa:” link and its slot', async () => {
+    await openRulesStage(placed());
+    click(ruleRow(3));
+    const link = [...document.querySelectorAll('.editor-rule__links .editor-link')].find(
+      (each) => each.textContent === 'punkt „Plaża”',
+    );
+    click(link as Element);
+    expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
+    showTab('Reguły');
+    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
+      (each) => each.dataset.focus === 'actions:0:slot:point',
+    );
+    click(slot as Element);
+    click(buttonNamed('Pokaż w zakładce Miejsca'));
+    expect([nameField().value, document.activeElement]).toEqual(['Plaża', nameField()]);
   });
 });

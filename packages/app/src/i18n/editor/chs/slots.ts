@@ -38,6 +38,8 @@ export const slots = {
   cancel: '取消',
   newPage: '新建简报页',
   goToRule: '转到这条规则',
+  openPlace: '在“地点”标签页中显示',
+  openGroup: '在“群组”标签页中显示',
   singlePlayer: '子地图只在单人游戏中进行。其他地图用战役编号和地图编号来指定。',
   pair: { campaign: '战役', mission: '地图' },
   sizes: '大小 0 到 {largest}',
