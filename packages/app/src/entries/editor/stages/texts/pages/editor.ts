@@ -9,8 +9,8 @@ type TextsWords = EditorMessages['texts'];
 
 /** The longest page name and title the editor offers, editor design values (FORMAT.md "Briefing
  *  document", UI.md "Tab „Odprawy”"); the format holds longer ones. */
-export const OFFERED_LABEL_CHARS = 64;
-export const OFFERED_PAGE_TITLE_CHARS = 60;
+const OFFERED_LABEL_CHARS = 64;
+const OFFERED_PAGE_TITLE_CHARS = 60;
 /** Lines the page's text opens with, an editor design value. */
 const BODY_ROWS = 7;
 

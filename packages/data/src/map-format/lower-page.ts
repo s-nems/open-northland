@@ -48,10 +48,11 @@ export interface PageSources {
   readonly assets: readonly Asset[];
 }
 
-/** An editor page as the mission book reads it, and the language its text is shown in. */
-export interface LoweredPage {
+/** A briefing page as the mission book reads it, and the language its text is shown in; null for a
+ *  text written in the reader's own language. */
+export interface PageText {
   readonly blocks: readonly HypertextBlock[];
-  readonly lang: Language;
+  readonly lang: Language | null;
 }
 
 /** A line that holds no more than spaces separates paragraphs. */
@@ -110,7 +111,7 @@ export function lowerPage(
   { strings, assets }: PageSources,
   clips: readonly number[],
   lang: Language,
-): LoweredPage {
+): PageText {
   const order = textReadingOrder(lang);
   const read = (id: TextId): { readonly text: string; readonly lang: Language } | null => {
     const words = strings?.texts[id];

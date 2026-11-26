@@ -6,6 +6,7 @@ import {
   type MetaDocument,
   type Page,
   type PageSources,
+  type PageText,
 } from '@open-northland/data/map-format';
 import {
   type MatchOutcome,
@@ -48,16 +49,10 @@ export interface MissionPage {
   readonly proseLang?: string;
 }
 
-/** A briefing page and the map text language it was found in. */
-export interface BriefingText {
-  readonly blocks: readonly HypertextBlock[];
-  readonly lang: string | null;
-}
-
 /** Where a world's briefs come from: its pages, the fallback text, and whether a match runs. */
 export interface MissionBriefSource {
   /** The briefing page for a cutscene id, in the player's language; null when the map ships none. */
-  readonly page: (id: number) => BriefingText | null;
+  readonly page: (id: number) => PageText | null;
   /**
    * What the task tab shows with no page: the map's menu name and description. `lang` names the
    * language they read in, or null for the app's; absent for a scene's own summary, which the app
@@ -127,7 +122,7 @@ export function briefingPage(
   sources: PageSources,
   lang: MapTextLanguage,
   id: number | null,
-): BriefingText | null {
+): PageText | null {
   const page = id === null ? undefined : briefing?.pages.find((candidate) => candidate.id === `pg${id}`);
   return briefing === null || page === undefined ? null : pageText(briefing, page, sources, lang);
 }
@@ -139,7 +134,7 @@ export function pageText(
   page: Page,
   sources: PageSources,
   lang: MapTextLanguage,
-): BriefingText | null {
+): PageText | null {
   if ('layout' in page) return lowerPage(page, sources, editorPageClips(briefing).get(page.id) ?? [], lang);
   for (const candidate of textReadingOrder(lang)) {
     const blocks = page.converted[candidate];

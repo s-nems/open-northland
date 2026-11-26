@@ -1,9 +1,8 @@
 import type { HypertextBlock, Language } from '@open-northland/data';
-import type { BriefingDocument, PageSources } from '@open-northland/data/map-format';
+import type { BriefingDocument, PageSources, PageText } from '@open-northland/data/map-format';
 import type { MissionStatus } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
-  type BriefingText,
   briefingPage,
   type MissionBriefSource,
   mapBriefFallback,
@@ -84,7 +83,7 @@ describe('briefingPage and missionBrief', () => {
   const briefing = briefingOf({ pol: POLISH, eng: ENGLISH });
 
   /** The first block of a page, when it is text: every fixture page here opens on a paragraph. */
-  const firstText = (page: BriefingText | null): string | undefined => {
+  const firstText = (page: PageText | null): string | undefined => {
     const first = page?.blocks[0];
     return first?.kind === 'text' ? first.text : undefined;
   };

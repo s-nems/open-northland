@@ -44,9 +44,9 @@ export { lowerTerrain } from './lower.js';
 export {
   editorPageClips,
   type LayoutPage,
-  type LoweredPage,
   lowerPage,
   type PageSources,
+  type PageText,
 } from './lower-page.js';
 export * from './materials.js';
 export {
