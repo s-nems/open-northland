@@ -35,17 +35,25 @@ export type StartChange =
   | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
   | { readonly refused: StartRefusal; readonly by?: Unit };
 
-/** The units of `units` as the placement takes those that stand: those of `seat` it may push aside. */
+/** The units of `units` as the placement takes those that stand: those of `start`, the start being
+ *  edited, it may push aside; any other in the way refuses the edit. */
 export function standingOf(
   units: readonly Unit[],
   ground: StartGround,
-  seat: Unit['seat'] | null,
+  start: ReadonlySet<string>,
 ): StandingUnit[] {
   return units.map((unit) => ({
     shape: shapeOf(unit, ground, unit),
     at: unit,
-    pushable: unit.seat === seat,
+    pushable: start.has(unit.id),
   }));
+}
+
+/** How a start's edit places its units: the first on its own node or none, and the ids of the start's
+ *  units the new ones may push aside. */
+export interface PlaceOptions {
+  readonly exactFirst?: boolean;
+  readonly start?: ReadonlySet<string>;
 }
 
 /** `units` with each of `standing` that `pushed` names on its new node, and the units that moved. */
@@ -171,21 +179,22 @@ export function withoutUnits(script: ScriptDocument, ids: ReadonlySet<string>): 
 /**
  * `script` without the units of `removed` and with `added` standing on their nodes or the nearest the
  * ground and every unit of the map that stays let them, each under a new id; with `exactFirst` the first
- * stands on its own node or the edit is refused, naming the unit in its way. Refused when the ids run
- * out or a unit finds no node.
+ * stands on its own node or the edit is refused, naming the unit in its way. A unit of the `start` being
+ * edited that a new building covers moves aside; any other refuses the edit, named. Refused when the ids
+ * run out or a unit finds no node.
  */
 export function replaceUnits(
   script: ScriptDocument,
   removed: ReadonlySet<string>,
   added: readonly WantedUnit[],
   ground: StartGround,
-  exactFirst = false,
+  { exactFirst = false, start = new Set() }: PlaceOptions = {},
 ): StartChange {
   const standing = script.units.filter((unit) => !removed.has(unit.id));
   const placing = placeShapes(
     ground,
     added.map(({ unit, at }) => ({ shape: shapeOf(unit, ground, at), at })),
-    standingOf(standing, ground, added[0]?.unit.seat ?? null),
+    standingOf(standing, ground, start),
     exactFirst,
   );
   if ('unplaced' in placing) return placementRefusal(placing, standing);

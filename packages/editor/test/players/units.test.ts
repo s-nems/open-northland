@@ -56,7 +56,9 @@ describe('units of a seat', () => {
     if ('refused' in change) throw new Error('the woman finds a node');
     expect(change.placed.map(({ hx, hy }) => [hx, hy])).not.toContainEqual([10, 10]);
     const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
-    expect(replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 11, hy: 10 } }], ground, true)).toEqual({
+    expect(
+      replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 11, hy: 10 } }], ground, { exactFirst: true }),
+    ).toEqual({
       refused: 'taken',
       by: theirs,
     });
@@ -86,24 +88,27 @@ describe('units of a seat', () => {
     expect(removalEffects(script, new Set(['u1', 'u2']))).toEqual({ emptied: [groups[0]], links: 2 });
   });
 
-  it("a building moves the seat's own person off its walls in the same edit, and refuses over another seat's", () => {
+  it("a building moves a unit of the edited start off its walls, and refuses over any other, the seat's own included", () => {
     const ground = testGround(40, 40);
     const hq = { kind: 'building' as const, seat: 0, house: 'hq', level: 0 };
     const mine: Unit = { id: 'u2', kind: 'person', hx: 11, hy: 10, seat: 0, tribe: 'viking', job: 'woman' };
-    const change = replaceUnits(
-      scriptOf([mine]),
-      new Set(),
-      [{ unit: hq, at: { hx: 10, hy: 10 } }],
-      ground,
-      true,
-    );
+    const wanted = [{ unit: hq, at: { hx: 10, hy: 10 } }];
+    const change = replaceUnits(scriptOf([mine]), new Set(), wanted, ground, {
+      exactFirst: true,
+      start: new Set(['u2']),
+    });
     if ('refused' in change) throw new Error('the headquarters stands');
     const moved = change.script.units.find((unit) => unit.id === 'u2');
     expect(moved === undefined ? null : [moved.hx, moved.hy]).not.toEqual([11, 10]);
     expect(change.placed.map((unit) => unit.id)).toContain('u2');
+    // The seat's own unit outside the start stays, and so does another seat's.
+    expect(replaceUnits(scriptOf([mine]), new Set(), wanted, ground, { exactFirst: true })).toEqual({
+      refused: 'taken',
+      by: mine,
+    });
     const theirs: Unit = { ...mine, seat: 1 };
     const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] });
-    expect(replaceUnits(script, new Set(), [{ unit: hq, at: { hx: 10, hy: 10 } }], ground, true)).toEqual({
+    expect(replaceUnits(script, new Set(), wanted, ground, { exactFirst: true })).toEqual({
       refused: 'taken',
       by: theirs,
     });

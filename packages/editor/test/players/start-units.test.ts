@@ -1,5 +1,6 @@
 import type { ScriptDocument } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { copyStart } from '../../src/players/copy-start.js';
 import { KITS, MIN_START_GAP_HEXES } from '../../src/players/kits.js';
 import { nodesWithin } from '../../src/players/placing.js';
 import {
@@ -119,6 +120,37 @@ describe("a start's reach", () => {
     expect(kitted.units.some((unit) => unit.id === 'u3')).toBe(false);
     for (const kept of ['u2', 'u4', 'u5', 'u6', 'u7'])
       expect(kitted.units.some((unit) => unit.id === kept)).toBe(true);
+  });
+});
+
+describe('a unit no start holds', () => {
+  it('stays as it is through a placed, a moved and a copied start: the first two name it in their refusal', () => {
+    const grouped = person('u9', 51, 51, { group: 'g1' });
+    // A start of seat 0 whose headquarters would move onto the grouped person's node.
+    const script = scriptOf([HQ, grouped]);
+    expect(moveStart(script, 0, { hx: 50, hy: 51 }, ground, isHeadquarters)).toEqual({
+      refused: 'taken',
+      by: grouped,
+    });
+    const empty = scriptOf([grouped]);
+    expect(placeStart(empty, 0, 'modest', houses, { hx: 50, hy: 51 }, ground)).toEqual({
+      refused: 'taken',
+      by: grouped,
+    });
+    // Seat 1's start takes a copy of seat 0's second hall onto its own grouped person.
+    const hall: Unit = { ...HQ, id: 'u2', hx: 110 };
+    const theirs = { ...person('u8', 160, 150, { group: 'g2' }), seat: 1 } as Unit;
+    const other: Unit = { ...HQ, id: 'u3', hx: 150, hy: 150, seat: 1 };
+    const vikings = playersScript({
+      seats: [seatRow(0, 'blue'), seatRow(1, 'red')],
+      units: [HQ, hall, other, theirs],
+    });
+    const copied = copyStart(vikings, 0, houses, () => ground, isHeadquarters);
+    // The copied hall stands beside it instead.
+    if ('refused' in copied) throw new Error('the copy is refused');
+    expect(copied.script.units.find((unit) => unit.id === 'u8')).toEqual(theirs);
+    const copiedHall = copied.placed.find((unit) => unit.seat === 1 && unit.kind === 'building');
+    expect(copiedHall === undefined ? null : [copiedHall.hx, copiedHall.hy]).not.toEqual([160, 150]);
   });
 });
 

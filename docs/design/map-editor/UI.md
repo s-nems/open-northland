@@ -692,7 +692,8 @@ are removed with it. One undo step.
 **Start detail** (selected player, under the list). For its edits a start is the player's first
 headquarters and the player's units within the start's surroundings (`START_SURROUNDINGS_HEXES`, the
 radius „Okolice startów” draws, in `packages/editor/src/players/`) that no group holds and no line of
-the script names (a family link, a home or workplace, a crew). A kit change, „Przestaw” and „Skopiuj
+the script names (a family link, a home or workplace, a crew). The headquarters is part of the start
+even when a group holds it, and a move keeps it in its group. A kit change, „Przestaw” and „Skopiuj
 start innym graczom” touch only those; everything else of the player stays where it is, and a line
 beside the controls says so („12 jednostek gracza poza startem zostaje na miejscu…”). A player without
 a headquarters has no start to move or give another kit: the detail says so and offers „Postaw start”,
@@ -714,6 +715,9 @@ headquarters, which decides whether the game loads the map.)
 - Placing a kit puts its headquarters on the clicked node and its people in rings round it: each on the
   nearest free node that can hold it, searching outward ring by ring, so the kits of two starts 36 hexes
   apart never mix. Every unit of the map that stays keeps its ground, those of a closed player included.
+  A building the edit places moves only a unit of the start being edited from under its walls or door;
+  over any other unit, another player's or one of this player's outside the start, the edit refuses
+  and names it.
   Stock is the headquarters' stock („Zapasy”); people added in „Ludzie” stand at the next free nodes
   around the headquarters.
 - „Ludzie”, „Zapasy”: one row per profession or good with the game's name and icon, a stepper

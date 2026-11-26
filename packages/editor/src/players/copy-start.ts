@@ -1,6 +1,6 @@
 import type { ScriptDocument, Seat } from '@open-northland/data/map-format';
 import { type StartGround, shiftedNode } from './placing.js';
-import { type HouseOf, startOf, withStock } from './start-units.js';
+import { type HouseOf, idsOf, startOf, withStock } from './start-units.js';
 import type { HeadquartersTest } from './starts.js';
 import { type NewUnit, replaceUnits, type StartRefusal, type WantedUnit } from './units.js';
 
@@ -83,7 +83,7 @@ export function copyStart(
         .map((unit) => unit.id),
     );
     const stocked = withStock(next, start.headquarters.id, source.headquarters.stock ?? []);
-    const change = replaceUnits(stocked, removed, wanted, groundOf(entry.seat));
+    const change = replaceUnits(stocked, removed, wanted, groundOf(entry.seat), { start: idsOf(start) });
     if ('refused' in change) return change;
     next = change.script;
     placed.push(...change.placed);
