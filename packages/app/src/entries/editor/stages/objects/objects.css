@@ -163,6 +163,18 @@
   color: #fff6de;
   font: 700 10.5px / 14px var(--font-body);
 }
+/* A kind the game draws with another kind's picture, in the tile's other corner. */
+.on-hud .editor-objects__alike {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  min-width: 14px;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #0d100dd9;
+  color: #fff6de;
+  font: 700 11px / 14px var(--font-body);
+}
 /* A kind that draws nothing shows a star where its picture would be. */
 .on-hud .editor-objects__blank {
   display: grid;

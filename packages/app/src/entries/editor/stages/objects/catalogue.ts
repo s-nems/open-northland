@@ -59,6 +59,9 @@ export interface CatalogueEntry {
   readonly size: RockSize | null;
   /** The cells its body takes, which orders the rocks. */
   readonly bodyCells: number;
+  /** The label of the kind whose very picture the game draws for it, where that kind is another thing:
+   *  the pack draws fish, sausage and wild bees as the gold bars. Null for a picture of its own. */
+  readonly alike: string | null;
   /** What search matches: the label, the game's name and the family's everyday words, the graphic's name,
    *  the category's words, each as folded words. */
   readonly search: SearchWords;
@@ -219,16 +222,45 @@ export function objectCatalogue(
       graphic: textWords(kind.name),
       category: textWords(`${category.label} ${category.words} ${group}`),
     };
-    return { ...entry, label, search };
+    return { ...entry, label, search, alike: null };
   });
+  const alikeEntries = withAlikes(entries, pictureKeys(ir));
   const compare = compareLabels(locale);
   const order = (entry: CatalogueEntry): number => OBJECT_CATEGORIES.indexOf(entry.kind.category);
-  return entries.sort(
+  return alikeEntries.sort(
     (a, b) =>
       order(a) - order(b) ||
       (a.size !== null && b.size !== null ? a.bodyCells - b.bodyCells : 0) ||
       compare(a.label, b.label),
   );
+}
+
+/** Each graphic's picture as the game draws it, by name: its bob set, palette and every state's bobs. */
+function pictureKeys(ir: ContentIr): ReadonlyMap<string, string> {
+  const keys = new Map<string, string>();
+  for (const row of ir.landscapeGfx ?? []) {
+    if (row.editName === undefined || keys.has(row.editName)) continue;
+    const states = (row.frames ?? []).map((frame) => frame.bobIds.join(',')).join(';');
+    keys.set(row.editName, `${row.bmd ?? ''}|${row.paletteName ?? ''}|${states}`);
+  }
+  return keys;
+}
+
+/** `entries` with the kind each draws the picture of, where the first kind of a picture is another thing
+ *  the game names otherwise. */
+function withAlikes(entries: readonly CatalogueEntry[], keys: ReadonlyMap<string, string>): CatalogueEntry[] {
+  const owners = new Map<string, CatalogueEntry>();
+  return entries.map((entry) => {
+    const key = keys.get(entry.kind.name);
+    if (key === undefined) return entry;
+    const owner = owners.get(key);
+    if (owner === undefined) {
+      owners.set(key, entry);
+      return entry;
+    }
+    const other = owner.gameName !== null && entry.gameName !== owner.gameName;
+    return other ? { ...entry, alike: owner.label } : entry;
+  });
 }
 
 function rockSize(cells: number): RockSize {

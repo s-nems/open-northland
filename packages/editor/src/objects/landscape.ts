@@ -23,7 +23,8 @@ export const OBJECT_CATEGORIES = [
 export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
 
 /** The IR kinds (`landscapetypes.ini` slugs) a category other than „Inne” takes. Editor design values:
- *  „Drzewa” holds the standing trees, bushes, mushrooms and herbs, not the felling stages. */
+ *  „Drzewa” holds the standing trees, bushes, mushrooms, herbs, wild bees and growing wheat, the things
+ *  gatherers take, not the felling stages. */
 const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
   tree: 'trees',
   bush: 'trees',
@@ -32,14 +33,33 @@ const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
   bush_with_fruits: 'trees',
   mushroommine: 'trees',
   herbmine: 'trees',
+  honeymine: 'trees',
+  wheat_growing: 'trees',
   rock: 'rocks',
   iron_mine: 'deposits',
   gold_mine: 'deposits',
   mud_mine: 'deposits',
 };
 
-/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke (GLOSSARY.md). */
+/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke (GLOSSARY.md). Of them a
+ *  still picture, one bob that does not loop as the crystals of the eighth wonder, is an object. */
 const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_effects']);
+
+/** Whether a graphic's picture moves: it loops, or a state of it shows more than one bob. */
+function moves(graphic: {
+  readonly loopAnimation?: boolean | undefined;
+  readonly frames?: readonly unknown[] | undefined;
+}): boolean {
+  if (graphic.loopAnimation === true) return true;
+  return (graphic.frames ?? []).some(
+    (frame) =>
+      typeof frame === 'object' &&
+      frame !== null &&
+      'bobIds' in frame &&
+      Array.isArray(frame.bobIds) &&
+      frame.bobIds.length > 1,
+  );
+}
 
 /** The landscape rows the catalogue reads, which the content's rows satisfy. */
 export interface LandscapeRows {
@@ -58,6 +78,7 @@ export interface LandscapeRows {
     readonly logicType: number;
     readonly maxValency?: number | undefined;
     readonly frames?: readonly unknown[] | undefined;
+    readonly loopAnimation?: boolean | undefined;
   }[];
 }
 
@@ -96,7 +117,8 @@ export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, Landsca
     if (editName === undefined || kinds.has(editName)) continue;
     const type = logic.get(graphic.logicType);
     const ofType = type?.maxValency ?? 0;
-    const effect = (graphic.editGroups ?? []).some((group) => EFFECT_EDIT_GROUPS.has(group));
+    const effect =
+      (graphic.editGroups ?? []).some((group) => EFFECT_EDIT_GROUPS.has(group)) && moves(graphic);
     kinds.set(editName, {
       name: editName,
       category: effect ? 'effects' : (CATEGORY_OF_KIND[type?.id ?? ''] ?? 'other'),

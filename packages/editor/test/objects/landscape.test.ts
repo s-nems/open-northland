@@ -47,7 +47,16 @@ const ROWS: LandscapeRows = {
     { editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] },
     { editName: 'gold mine 01', logicType: 21, maxValency: 5, frames: [0, 1, 2, 3, 4] },
     { editName: 'wall 01', logicType: 82, maxValency: 100, frames: [0] },
-    { editName: 'fx fog', editGroups: ['effects'], logicType: 1, maxValency: 1, frames: [0] },
+    {
+      editName: 'fx fog',
+      editGroups: ['effects'],
+      logicType: 1,
+      maxValency: 1,
+      frames: [0],
+      loopAnimation: true,
+    },
+    // A still picture of an effect group: an object.
+    { editName: 'crystal 01', editGroups: ['xMissionCD_effects'], logicType: 1, frames: [{ bobIds: [0] }] },
     { editName: 'flowers 01', editGroups: ['meadows flowers'], logicType: 1, frames: [0] },
     { editName: 'lost 01', logicType: 99 },
     { editName: 'tree 01', logicType: 15 },
@@ -77,12 +86,12 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
 }
 
 describe('landscape kinds', () => {
-  it('sorts each graphic into a category by its IR kind, and the effects by their edit group', () => {
+  it('sorts each graphic into a category by its IR kind, and the moving effects by their edit group', () => {
     expect(
-      ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'flowers 01', 'lost 01'].map(
+      ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01', 'lost 01'].map(
         (name) => kind(name).category,
       ),
-    ).toEqual(['trees', 'rocks', 'deposits', 'other', 'effects', 'other', 'other']);
+    ).toEqual(['trees', 'rocks', 'deposits', 'other', 'effects', 'other', 'other', 'other']);
   });
 
   it('takes the ground, the owner and the highest level from the graphic and its logic row', () => {

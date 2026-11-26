@@ -45,37 +45,39 @@ function familyWord(family: string, words: FamilyWords): string | null {
 }
 
 /**
- * The graphics' names for an author, in their order: each family's word with the graphic's number
- * („Buk 1” for `beech 01`), the word alone for a graphic without one; null for a family without a word,
- * which keeps the graphic's own name. A family whose graphics' numbers repeat, as variants under one
- * word do (`grass flower 01`, `grass flower_2 01`), numbers them from one in their order instead.
+ * The graphics' names for an author, in their order: each family's word with the graphic's place in its
+ * family, counted from one by variant and then by the graphic's own number („Buk 1” for `beech 01`,
+ * „Kwiaty 13” for `grass flower_3 01`), and the word alone for a family of one; null for a family without
+ * a word, which keeps the graphic's own name.
  */
 export function familyLabels(graphics: readonly string[], words: FamilyWords): (string | null)[] {
-  const named = graphics.map((graphic) => {
+  const named = graphics.map((graphic, at) => {
     const word = familyWord(familyOf(graphic), words);
-    const number = graphic.match(NUMBERS)?.at(-1);
-    return { word, number: number === undefined ? null : Number(number) };
+    const numbers = graphic.match(NUMBERS);
+    const number = numbers?.at(-1);
+    // The name without its last number keeps a family's variants apart: `grass flower` before
+    // `grass flower_2`.
+    const variant = number === undefined ? graphic : graphic.slice(0, graphic.lastIndexOf(number));
+    return { at, variant, word, number: number === undefined ? Number.POSITIVE_INFINITY : Number(number) };
   });
-  const numbersOf = new Map<string, (number | null)[]>();
-  for (const { word, number } of named) {
-    if (word === null) continue;
-    const numbers = numbersOf.get(word) ?? [];
-    numbers.push(number);
-    numbersOf.set(word, numbers);
+  const members = new Map<string, (typeof named)[number][]>();
+  for (const member of named) {
+    if (member.word === null) continue;
+    const family = members.get(member.word) ?? [];
+    family.push(member);
+    members.set(member.word, family);
   }
-  const repeating = new Set(
-    [...numbersOf].filter(([, numbers]) => new Set(numbers).size < numbers.length).map(([word]) => word),
-  );
-  const counted = new Map<string, number>();
-  return named.map(({ word, number }) => {
-    if (word === null) return null;
-    if (repeating.has(word)) {
-      const next = (counted.get(word) ?? 0) + 1;
-      counted.set(word, next);
-      return formatMessage(words.numbered, { name: word, number: next });
+  const labels: (string | null)[] = graphics.map(() => null);
+  for (const [word, family] of members) {
+    if (family.length === 1) {
+      labels[family[0]?.at ?? 0] = word;
+      continue;
     }
-    return number === null ? word : formatMessage(words.numbered, { name: word, number });
-  });
+    family.sort((a, b) => (a.variant < b.variant ? -1 : a.variant > b.variant ? 1 : a.number - b.number));
+    for (const [place, member] of family.entries())
+      labels[member.at] = formatMessage(words.numbered, { name: word, number: place + 1 });
+  }
+  return labels;
 }
 
 /** The everyday words of a graphic's family, or of the family it is a snowy or a left-over variant of;

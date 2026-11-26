@@ -65,6 +65,7 @@ async function openedStage() {
           rarelyPlaced: false,
           size: null,
           bodyCells: 0,
+          alike: null,
           search: { name: ['buk', '1'], graphic: ['beech', '01'], category: [] },
         },
       ],

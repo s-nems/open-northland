@@ -24,6 +24,7 @@ const CHEST = 85;
 const SKELETON = 87;
 const STONE_PILE = 17;
 const WAVES_BMD = 'waves.bmd';
+const GOODS_PICTURE = { bmd: 'goods.bmd', paletteName: 'goods' };
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
 const frames = (count: number) => Array.from({ length: count }, (_, state) => ({ state, bobIds: [state] }));
 /** A body of `cells` cells in a row, at the full state. */
@@ -45,6 +46,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
       walkBlockAreas?: number[][];
       stageEndTarget?: number;
       bmd?: string;
+      paletteName?: string;
       userFxMatrix?: boolean;
     } = {},
   ) => ({
@@ -64,6 +66,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     dynamicBackground: false,
     userFxMatrix: extra.userFxMatrix ?? false,
     ...(extra.bmd === undefined ? {} : { bmd: extra.bmd }),
+    ...(extra.paletteName === undefined ? {} : { paletteName: extra.paletteName }),
     ...(extra.stageEndTarget === undefined ? {} : { stageEndTarget: extra.stageEndTarget }),
   });
   const logic = (typeId: number, id: string, extra: object = {}) => ({
@@ -106,7 +109,7 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(2, 'stones 02 grey', ROCK, 4, 4, { walkBlockAreas: body(6) }),
     graphic(3, 'chest 01', CHEST, 1, 100),
     graphic(4, 'wall 01', WALL, 5, 100),
-    graphic(5, 'goods bread', BREAD_PILE, 5, 5),
+    graphic(5, 'goods bread', BREAD_PILE, 5, 5, GOODS_PICTURE),
     graphic(6, 'flowers 01', VOID, 1, 1),
     graphic(7, 'stones 01 Water', VOID, 4, 4),
     graphic(8, 'stones 01 grey', ROCK, 4, 4, { walkBlockAreas: body(4) }),
@@ -115,7 +118,8 @@ function content(): { readonly content: ContentSet; readonly ir: ContentIr } {
     graphic(11, 'player01 sign 01', VOID, 1, 1, { editGroups: ['misc_signs'] }),
     graphic(12, 'gold mine 01', GOLD_MINE, 5, 5),
     graphic(13, 'skeleton 01', SKELETON, 1, 1),
-    graphic(14, 'stone pile 01', STONE_PILE, 5, 5),
+    // The pack draws the stone pile with the bread's picture.
+    graphic(14, 'stone pile 01', STONE_PILE, 5, 5, GOODS_PICTURE),
     graphic(15, 'stone heap 01', STONE_PILE, 5, 5),
     graphic(16, 'debris stones 01', VOID, 1, 1, { editGroups: ['ruins_debris'] }),
     graphic(17, 'grass 01', VOID, 1, 1, { editGroups: ['meadows grass'] }),
@@ -206,10 +210,10 @@ describe('the objects catalogue', () => {
     ).toEqual([
       'Skrzynia drewniana',
       'Buk 1',
-      'Buk w śniegu 1',
+      'Buk w śniegu',
       'Skała szara 2',
-      'Złoże złota 1',
-      'Kwiaty 1',
+      'Złoże złota',
+      'Kwiaty',
       'skeleton 01',
     ]);
     expect(named.get('goods bread')?.label).not.toBe('goods bread');
@@ -222,6 +226,11 @@ describe('the objects catalogue', () => {
     expect(
       ['stones 01 grey', 'stone pile 01', 'stone heap 01'].map((name) => named.get(name)?.label),
     ).toEqual(['Skała szara 1', `${stone} 1`, `${stone} 2`]);
+    // The pile the pack draws as bread says so.
+    expect([named.get('stone pile 01')?.alike, named.get('goods bread')?.alike]).toEqual([
+      named.get('goods bread')?.label,
+      null,
+    ]);
   });
 
   it('gives each kind the level field its object level means, a chest the contents the game names', () => {

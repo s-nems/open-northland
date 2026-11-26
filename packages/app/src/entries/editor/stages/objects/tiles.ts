@@ -10,6 +10,8 @@ import { createObjectThumbs } from './thumbs.js';
 
 /** Tiles to a line (UI.md "Catalogue"). */
 const TILES_PER_LINE = 3;
+/** The corner mark of a kind the game draws with another kind's picture. */
+const ALIKE_MARK = '≈';
 
 /** Tiles under a heading; a null heading shows none. */
 export interface TileGroup {
@@ -85,6 +87,13 @@ export function createCatalogueTiles(
       write(mark, size.mark);
       tile.append(mark);
       tip = `${tip} · ${formatMessage(words.sizeTip, { size: size.tip })}`;
+    }
+    if (entry.alike !== null) {
+      // The game draws it with another kind's picture: the tile says so, so it is not taken for that kind.
+      const mark = element('span', 'editor-objects__alike');
+      write(mark, ALIKE_MARK);
+      tile.append(mark);
+      tip = `${tip} · ${formatMessage(words.alikeTip, { kind: entry.alike })}`;
     }
     setTip(tile, tip);
     tile.addEventListener('click', () => onChoose(entry));

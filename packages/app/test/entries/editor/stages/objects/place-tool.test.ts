@@ -50,6 +50,7 @@ async function toolOver(arm?: (pick: MapPick) => void, release?: () => void) {
     rarelyPlaced: false,
     size: null,
     bodyCells: 0,
+    alike: null,
     search: { name: [], graphic: [], category: [] },
   };
   const seen = {
