@@ -115,6 +115,8 @@ export const texts = {
       'Tytuł, tekst, pierwszy obraz i nagranie zostaną, a układ będzie zwykły. Widoki mapy, kolory i dalsze obrazy znikną.',
     preview: 'Tak wygląda w księdze misji',
     previewLanguage: 'Język podglądu',
+    previewJump: 'Podgląd',
+    previewJumpTip: 'Przewiń do podglądu w księdze misji',
     previewNote:
       'Jedna strona, jeden układ: tytuł, obraz, tekst. Gdy brakuje tłumaczenia, podgląd pokazuje to, co zobaczy gracz: tekst w innym języku mapy.',
     convertedPreview: 'Podgląd jest przybliżony: widoków mapy edytor w księdze nie rysuje.',

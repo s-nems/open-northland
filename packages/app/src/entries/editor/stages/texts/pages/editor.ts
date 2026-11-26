@@ -50,6 +50,8 @@ export interface PageEditorView {
 export interface PageEditorEvents {
   rename(value: string): void;
   delete(): void;
+  /** Bring the preview into view. */
+  preview(): void;
   replace(): void;
   text(part: PagePart, language: Language, value: string): void;
   /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
@@ -63,6 +65,8 @@ export interface PageEditor {
   focusName(): void;
   /** Put the keyboard on the field of `part` in `language`. */
   focusText(part: PagePart, language: Language): void;
+  /** Offer „Podgląd” beside the name while the preview is out of view. */
+  offerPreview(offered: boolean): void;
 }
 
 /**
@@ -105,7 +109,12 @@ export function createPageEditor(
   write(remove, own.delete);
   setTip(remove, own.deleteTip);
   remove.addEventListener('click', () => events.delete());
-  head.append(mark, name, remove);
+  const jump = button('on-button editor-pages__jump');
+  write(jump, own.previewJump);
+  setTip(jump, own.previewJumpTip);
+  jump.addEventListener('click', () => events.preview());
+  setHidden(jump, true);
+  head.append(mark, name, jump, remove);
 
   const pair = (part: PagePart, caption: string, rows: number | null, max: number | null) =>
     createFieldPair({
@@ -211,6 +220,9 @@ export function createPageEditor(
     focusName() {
       name.focus();
       name.select();
+    },
+    offerPreview(offered) {
+      setHidden(jump, !offered);
     },
     focusText(part, language) {
       (part === 'title' ? title : body).focus(language);

@@ -102,6 +102,8 @@ export const texts = {
       '標題、正文、第一張圖片和第一段錄音會保留，排版變為常規排版。地圖檢視、顏色和其餘圖片會消失。',
     preview: '在任務書中的樣子',
     previewLanguage: '預覽語言',
+    previewJump: '預覽',
+    previewJumpTip: '捲動到任務書中的預覽',
     previewNote:
       '一頁一種排版：標題、圖片、正文。缺少翻譯時，預覽會顯示玩家看到的內容：地圖另一種語言的文本。',
     convertedPreview: '預覽只是近似效果：編輯器不會在書中繪製地圖檢視。',

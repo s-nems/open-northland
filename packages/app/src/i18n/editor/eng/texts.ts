@@ -120,6 +120,8 @@ export const texts = {
       'The title, the text, the first picture and recording stay, and the layout becomes the usual one. Map views, colours and further pictures go.',
     preview: 'How it looks in the mission book',
     previewLanguage: 'Preview language',
+    previewJump: 'Preview',
+    previewJumpTip: 'Scroll to the preview in the mission book',
     previewNote:
       'One page, one layout: title, picture, text. Where a translation is missing, the preview shows what the player sees: the text in another language of the map.',
     convertedPreview: 'The preview is approximate: the editor draws no map views in the book.',

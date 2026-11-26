@@ -148,6 +148,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
   const editor = createPageEditor(words.texts, names, {
     rename,
     delete: remove,
+    preview: () => book.element.scrollIntoView({ block: 'start' }),
     replace() {
       const row = current();
       if (row !== undefined) deps.commit(replaceConvertedPage(model, row.subMap, row.id));
@@ -173,6 +174,14 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     show();
   });
   page.append(editor.element, book.element);
+  // „Podgląd” shows while the preview is scrolled out of the column.
+  const inView =
+    typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([seen]) => editor.offerPreview(seen?.isIntersecting === false), {
+          root: detail,
+        });
+  inView?.observe(book.element);
   const empty = element('div', 'editor-pages__empty');
   detail.append(page, empty);
   root.append(list.element, detail);
@@ -380,6 +389,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
     },
     dispose() {
       dialog?.close();
+      inView?.disconnect();
       book.dispose();
     },
   };

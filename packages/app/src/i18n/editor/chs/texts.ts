@@ -102,6 +102,8 @@ export const texts = {
       '标题、正文、第一张图片和第一段录音会保留，排版变为常规排版。地图视图、颜色和其余图片会消失。',
     preview: '在任务书中的样子',
     previewLanguage: '预览语言',
+    previewJump: '预览',
+    previewJumpTip: '滚动到任务书中的预览',
     previewNote:
       '一页一种排版：标题、图片、正文。缺少翻译时，预览会显示玩家看到的内容：地图另一种语言的文本。',
     convertedPreview: '预览只是近似效果：编辑器不会在书中绘制地图视图。',

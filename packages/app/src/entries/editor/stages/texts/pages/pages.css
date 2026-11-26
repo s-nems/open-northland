@@ -17,6 +17,7 @@
     .editor-pages__empty,
     .editor-pages__made,
     .editor-pages__converted,
+    .editor-pages__jump,
     .editor-pages__previewhead .on-segmented
   )[hidden] {
   display: none;
@@ -108,10 +109,12 @@
 }
 
 /* ---------- the open page: its fields, then the book beside them or under them ---------- */
+/* A size container, so the book fits the column's height. */
 .on-hud .editor-pages__detail {
   min-width: 0;
   min-height: 0;
   padding: 12px 18px 18px;
+  container-type: size;
   overflow-y: auto;
   scrollbar-color: var(--bronze-lo) transparent;
   scrollbar-width: thin;
@@ -231,16 +234,20 @@
 .on-hud .editor-pages__previewhead .on-section {
   flex: 1;
 }
-/* The book's own size, 990 x 620, with room above for the knot of its frame; its scene stacks inside
-   the box, under the editor's popovers. */
+/* The book's own size, 990 x 620, no taller than the column leaves beside the heading and a note: the
+   book shrinks to the box. Its scene stacks inside the box, under the editor's popovers, and its shadow
+   stays in it, off the notes. */
 .on-hud .editor-pages__book {
   position: relative;
   width: 100%;
+  max-height: calc(100cqh - 96px);
   aspect-ratio: 990 / 620;
-  margin: 24px 0 6px;
+  margin: 6px 0;
+  overflow: hidden;
   isolation: isolate;
 }
-.on-hud .editor-pages__book :is(.on-book__tabs, .on-book__close) {
+/* The tabs, the close medallion and the knot that reads as a grip belong to a match's window. */
+.on-hud .editor-pages__book :is(.on-book__tabs, .on-book__close, .on-book__trim) {
   display: none;
 }
 .on-hud .editor-pages__previewnotes {

@@ -114,6 +114,8 @@ export const texts = {
       'Titel, Text, das erste Bild und die erste Aufnahme bleiben, das Layout wird das übliche. Kartenansichten, Farben und weitere Bilder fallen weg.',
     preview: 'So sieht sie im Missionsbuch aus',
     previewLanguage: 'Sprache der Vorschau',
+    previewJump: 'Vorschau',
+    previewJumpTip: 'Zur Vorschau im Missionsbuch blättern',
     previewNote:
       'Eine Seite, ein Layout: Titel, Bild, Text. Fehlt eine Übersetzung, zeigt die Vorschau, was der Spieler sieht: den Text in einer anderen Sprache der Karte.',
     convertedPreview: 'Die Vorschau ist ungefähr: Kartenansichten zeichnet der Editor im Buch nicht.',

@@ -63,7 +63,7 @@ const current = () =>
   document.querySelector('.editor-pages__row[aria-current="true"] .editor-pages__name')?.textContent;
 const nameField = () => document.querySelector<HTMLInputElement>('.editor-pages__name-field');
 /** „Usuń” of the open page. */
-const deleteButton = () => document.querySelector('.editor-pages__head .on-button') as Element;
+const deleteButton = () => document.querySelector('.editor-pages__head .on-button:last-child') as Element;
 /** The fields of the open page's title and text, the required language's first. */
 const fields = () => [
   ...document.querySelectorAll<HTMLInputElement>('.editor-pages__made .editor-texts__field'),

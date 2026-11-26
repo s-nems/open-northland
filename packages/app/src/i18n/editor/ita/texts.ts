@@ -113,6 +113,8 @@ export const texts = {
       "Titolo, testo, la prima immagine e la prima registrazione restano, e l'impaginazione diventa quella solita. Viste della mappa, colori e altre immagini spariscono.",
     preview: 'Così appare nel libro della missione',
     previewLanguage: "Lingua dell'anteprima",
+    previewJump: 'Anteprima',
+    previewJumpTip: "Scorri fino all'anteprima nel libro della missione",
     previewNote:
       "Una pagina, un'impaginazione: titolo, immagine, testo. Dove manca una traduzione, l'anteprima mostra ciò che vede il giocatore: il testo in un'altra lingua della mappa.",
     convertedPreview: "L'anteprima è approssimativa: l'editor non disegna nel libro le viste della mappa.",
