@@ -12,6 +12,7 @@ async function armedMap(grabs = false) {
   canvas.setPointerCapture = () => {};
   const hints: (string | null)[] = [];
   const kept: boolean[] = [];
+  const toolHints: (string | null)[] = [];
   const map = createArmedMap({
     words: (await loadEditorMessages('pol')).shell,
     view,
@@ -22,20 +23,21 @@ async function armedMap(grabs = false) {
       hints.push(mouse);
       kept.push(keepPane);
     },
+    hint: (mouse) => toolHints.push(mouse),
   });
-  const pointer = (type: string, col: number, row: number, button = 0) =>
-    canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button, bubbles: true }));
-  return { view, canvas, map, hints, kept, pointer };
+  const pointer = (type: string, col: number, row: number, button = 0, altKey = false) =>
+    canvas.dispatchEvent(new MouseEvent(type, { clientX: col, clientY: row, button, altKey, bubbles: true }));
+  return { view, canvas, map, hints, kept, toolHints, pointer };
 }
 
 function pick(drag: MapPick['drag'], stays = false) {
-  const picked: [Tile, number][] = [];
+  const picked: [Tile, number, boolean][] = [];
   const cancelled = vi.fn();
   const spec: MapPick = {
     purpose: 'Wskaż punkt',
     mouse: 'wskazuje punkt',
     drag,
-    picked: (at, size) => picked.push([at, size]),
+    picked: (at, size, alt) => picked.push([at, size, alt]),
     stays,
     cancelled,
   };
@@ -53,7 +55,7 @@ describe('the armed map', () => {
     expect(view.hasAttribute('data-armed')).toBe(true);
     pointer('pointerdown', 10, 10);
     pointer('pointerup', 13, 10);
-    expect(area.picked).toEqual([[{ col: 10, row: 10 }, 3]]);
+    expect(area.picked).toEqual([[{ col: 10, row: 10 }, 3, false]]);
     expect(hints).toEqual(['wskazuje punkt', null]);
     expect(map.current()).toBeNull();
   });
@@ -64,7 +66,7 @@ describe('the armed map', () => {
     map.arm(square.spec);
     pointer('pointerdown', 10, 10);
     pointer('pointerup', 12, 15);
-    expect(square.picked).toEqual([[{ col: 10, row: 10 }, 5]]);
+    expect(square.picked).toEqual([[{ col: 10, row: 10 }, 5, false]]);
     expect(map.current()).not.toBeNull();
     map.current()?.close();
     expect(square.cancelled).toHaveBeenCalledOnce();
@@ -119,5 +121,30 @@ describe('the armed map', () => {
     pointer('pointerdown', 3, 3);
     pointer('pointerup', 3, 3);
     expect(document.activeElement).toBe(cancel);
+  });
+
+  it('arms a tool without a banner, tells it the pointer and Alt, and gives the keyboard back', async () => {
+    const { view, map, hints, toolHints, pointer } = await armedMap();
+    const control = document.body.appendChild(document.createElement('button'));
+    control.focus();
+    const hovered: (Tile | null)[] = [];
+    const place = pick(null, true);
+    map.arm({ ...place.spec, tool: true, hovering: (at) => hovered.push(at) });
+    expect([view.querySelector<HTMLElement>('.editor-armed')?.hidden, view.hasAttribute('data-armed')]).toEqual([
+      true,
+      false,
+    ]);
+    map.hover({ col: 4, row: 2 });
+    map.hover(null);
+    map.hint('nic nie stawia: poza mapą');
+    pointer('pointerdown', 5, 6, 0, true);
+    // A press on the canvas takes the focus from the control, as the browser does.
+    control.blur();
+    pointer('pointerup', 5, 6);
+    expect(hovered).toEqual([{ col: 4, row: 2 }, null]);
+    expect(place.picked).toEqual([[{ col: 5, row: 6 }, 0, true]]);
+    expect(document.activeElement).toBe(control);
+    map.current()?.close();
+    expect([hints, toolHints]).toEqual([[], ['wskazuje punkt', 'nic nie stawia: poza mapą', null]]);
   });
 });

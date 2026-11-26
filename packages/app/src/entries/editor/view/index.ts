@@ -3,6 +3,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
 import { loadIr } from '../../../content/ir/load.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
 import { mapContentNamesOf } from '../../../content/map/loader.js';
 import { loadMapSources } from '../../../content/map-source/index.js';
 import { mountHudDomRoot } from '../../../hud/dom/root.js';
@@ -22,6 +23,7 @@ import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
+import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
 import { contentChoices, type MapChoice, mapChoices } from '../stages/rules/addons/choices.js';
 import { contentNames } from '../stages/rules/content-names.js';
@@ -117,7 +119,7 @@ export async function openMapView(
       (await maps).map((source) => source.entry),
       mapTextLanguage(currentLocale()),
     );
-    mountMapView(canvas, app, params, model, scene, words, mapId, ruleMaps);
+    mountMapView(canvas, app, params, model, ir, scene, words, mapId, ruleMaps);
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
@@ -131,6 +133,7 @@ function mountMapView(
   app: Application,
   params: URLSearchParams,
   model: MapModel,
+  ir: ContentIr,
   scene: MapScene,
   words: EditorMessages,
   mapId: string,
@@ -183,6 +186,7 @@ function mountMapView(
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent),
     ruleMaps,
+    objects: objectsContent(ir, scene.content, scene.uiString, scene.landscape),
     playerChoices: playerChoices(scene.content, ruleContent),
     // No check runs on the model yet.
     problems: null,

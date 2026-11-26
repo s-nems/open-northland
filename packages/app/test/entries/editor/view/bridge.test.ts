@@ -45,6 +45,7 @@ function bridged() {
       groundChanged: (moved) => told.push(`moved ${box(moved)}`),
       setBare: () => undefined,
       settled: () => Promise.resolve(),
+      sprite: () => Promise.reject(new Error('unused')),
     },
     waves: { groundChanged: (lifted) => told.push(`waves ${box(lifted)}`) },
     colours,

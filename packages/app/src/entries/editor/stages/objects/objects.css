@@ -1,0 +1,184 @@
+/* The Obiekty stage (UI.md "Obiekty"): the tool tiles, then the tool's block, whose catalogue alone
+   scrolls and shrinks first so the options under it stay in view. */
+
+.on-hud .editor-stage__body.editor-objects {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.on-hud .editor-objects__tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+.on-hud.editor .editor-objects__tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 2px;
+  font-size: 13px;
+}
+/* Missing art: a dashed box with the tool's letter until the tool icons are drawn (PLAN.md "Pictures"). */
+.on-hud .editor-objects__art {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  border: 1px dashed currentColor;
+  border-radius: 2px;
+  font: 700 12px var(--font-caps);
+  opacity: 0.85;
+}
+.on-hud .editor-objects__block {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--bronze) 45%, transparent);
+}
+.on-hud .editor-objects__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.on-hud.editor .editor-objects__chip {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.on-hud .editor-objects__recent {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-height: var(--editor-min-target);
+  overflow: hidden;
+}
+.on-hud .editor-objects__caption {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.on-hud.editor .editor-objects__recent-kind {
+  flex-shrink: 1;
+  min-width: 0;
+  padding: 4px 7px;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-objects .editor-objects__search {
+  flex: 0 0 auto;
+  min-height: 34px;
+}
+/* The one part that scrolls, never under 84 px high (UI.md "Obiekty"). */
+.on-hud .editor-objects__catalogue {
+  flex: 1 1 0;
+  min-height: 84px;
+  overflow-y: auto;
+  border: 1px solid #0006;
+  border-radius: 3px;
+  background: #0003;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-objects__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+}
+.on-hud .editor-objects__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font: 12px / 1.15 var(--font-body);
+  cursor: pointer;
+}
+.on-hud .editor-objects__tile:hover {
+  border-color: #fff3;
+  background: #fff1;
+}
+.on-hud .editor-objects__tile[aria-selected="true"] {
+  border-color: var(--bronze-hi);
+  background: #e8c47926;
+  font-weight: 700;
+}
+.on-hud .editor-objects__tile:focus-visible {
+  outline: 2px solid #fff6de;
+  box-shadow: 0 0 0 5px #14110c;
+}
+.on-hud .editor-objects__tile img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.on-hud .editor-objects__label {
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.on-hud .editor-objects__none {
+  padding: 10px 8px;
+}
+.on-hud .editor-objects__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.on-hud .editor-objects__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-objects__field .on-res-select {
+  flex: 1;
+  min-width: 0;
+}
+.on-hud .editor-objects__owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* A player's chip: the script number on the player's colour, which a dark or light ink reads on. */
+.on-hud.editor .editor-objects__owner[style*="--editor-seat"] {
+  min-width: var(--editor-min-target);
+  border-color: #000a;
+  background: var(--editor-seat);
+  color: var(--editor-seat-ink);
+  font-weight: 700;
+}
+.on-hud.editor .editor-objects__owner[aria-checked="true"] {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 1px;
+  box-shadow: inset 0 1px 3px #0006;
+}
+.on-hud.editor .editor-objects__owner:not([style*="--editor-seat"])[aria-checked="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+}
+/* The parts laid out as flex or grid still leave when hidden. */
+.on-hud :is(.editor-objects__field, .editor-objects__tiles)[hidden] {
+  display: none;
+}

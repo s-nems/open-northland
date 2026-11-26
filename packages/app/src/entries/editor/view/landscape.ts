@@ -50,6 +50,9 @@ export interface DrawnLandscape {
   setBare(nodes: ReadonlySet<number>): void;
   /** Resolves once every change told so far is drawn. */
   settled(): Promise<void>;
+  /** The sprite the loader gives an object of `type` at `level`, standing on the map's first node; null
+   *  for a type that draws none. Its frames are what a placed one draws. */
+  sprite(type: string, level: number): Promise<MapObjectSprite | null>;
 }
 
 export function createDrawnLandscape(
@@ -182,6 +185,8 @@ export function createDrawnLandscape(
         if (back.length > 0) surface.addMapObjects(back);
       }),
     settled: () => queue,
+    sprite: async (type, level) =>
+      (await loader({ types: [type], placements: [0, 0, 0], levels: [level] })).byPlacement.get(0) ?? null,
   };
 }
 

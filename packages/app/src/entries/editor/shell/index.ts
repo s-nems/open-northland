@@ -3,7 +3,8 @@ import type { History, StepInfo } from '@open-northland/editor/history';
 import { type MapModel, STAGES, type StageId } from '@open-northland/editor/model';
 import type { GroundRules } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
-import type { NodeFactsAnswer, WorldSnapshot } from '@open-northland/sim';
+import { entityById, type NodeFactsAnswer, type WorldSnapshot } from '@open-northland/sim';
+import { isBuilding } from '../../../game/snapshot/index.js';
 import { element, write } from '../../../hud/dom/parts/dom.js';
 import { attachTipLayer } from '../../../hud/dom/parts/tip-layer.js';
 import type { HudDomRoot } from '../../../hud/dom/root.js';
@@ -20,6 +21,8 @@ import { hexAt } from '../layers/hexes.js';
 import { createViewLayers, flatColoursOf } from '../layers/index.js';
 import type { NodeRange } from '../layers/range.js';
 import { createMarksLayer } from '../marks/layer.js';
+import { createObjectGhost } from '../stages/objects/ghost.js';
+import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
 import { createPlayersStage } from '../stages/players/stage.js';
 import type { ContentChoices, MapChoice } from '../stages/rules/addons/choices.js';
@@ -86,6 +89,8 @@ export interface EditorShellDeps {
   readonly ruleChoices: ContentChoices;
   /** The maps the game lists, which the mode form offers. */
   readonly ruleMaps: readonly MapChoice[];
+  /** What the Obiekty stage places, and how the map draws it. */
+  readonly objects: ObjectsContent;
   /** What the Players stage offers and names from the content. */
   readonly playerChoices: PlayerChoices;
   /** The map's problems, which the Check stage lists; null while no check runs on the map. */
@@ -240,6 +245,29 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
+  // The chosen kind under the pointer on the Obiekty stage, over every sprite.
+  const ghost = createObjectGhost(deps.elevation);
+  deps.renderer.addViewMarks(ghost.container);
+  const objects = createObjectsStage({
+    words,
+    model: deps.model,
+    history,
+    content: deps.objects,
+    toast: (text) => toasts.show(text),
+    map: {
+      arm: (pick) => armed.arm(pick),
+      release: () => armed.release(),
+      hint: (mouse) => armed.hint(mouse),
+      ghost: (view) => ghost.show(view),
+      buildingAt(hx, hy) {
+        const { hexes, snapshot } = deps.world();
+        const taker = hexAt(hexes, hx, hy)?.taker;
+        const thing = taker?.kind === 'entity' ? entityById(snapshot, taker.id) : undefined;
+        return thing !== undefined && isBuilding(thing);
+      },
+      ownerColour: deps.ownerColour,
+    },
+  });
   const texts = createTextsStage({
     words,
     model: deps.model,
@@ -340,6 +368,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const markOf = (id: StageId): StageMark => stageMark(id, check.rows(), STARTED.has(id));
   const panels = createStagePanels(words, () => frame.togglePane(), {
     terrain: { body: terrain.element },
+    objects: { body: objects.element },
     players: { body: players.element },
     rules: { body: rules.element, head: rules.head },
     texts: { body: texts.element },
@@ -405,6 +434,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       showMouse();
       terrain.armedChanged();
     },
+    hint(mouse) {
+      toolMouse = mouse === null ? null : { left: mouse, keys: [] };
+      showMouse();
+    },
   });
   camera.setEdgeHold(frame.dragging);
 
@@ -455,6 +488,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   function openStage(next: StageId): void {
     for (const popover of popovers) popover.close();
+    // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
+    if (next !== 'objects') objects.left();
     // A pick waits for a click of the stage that armed it.
     if (next !== stage) armed.cancel();
     if (next !== 'texts') texts.left();
@@ -466,6 +501,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     panels.show(next);
     showProblems();
     trail.stageOpened(next);
+    if (next === 'objects') objects.opened();
     keepKeyboard();
   }
 
@@ -566,6 +602,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const node = position === null || position === 'offMap' ? null : position;
       layers.hover(mapShown ? node : null);
       terrain.hover(node);
+      armed.hover(mapShown ? node : null);
       const { hexes, hexNames } = deps.world();
       const hex = node === null ? null : hexAt(hexes, node.col, node.row);
       status.showHexLine(node === null || hex === null ? null : hexLineText(hex, node, hexNames, shell));
@@ -594,6 +631,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
         const shown = camera.uncoveredView();
         layers.frame(shown, scale);
         marks.frame(shown, scale);
+        ghost.rescale(scale);
         minimap.showView(shown);
         status.setZoom(scale);
         viewBar.setZoom(scale);
@@ -617,6 +655,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       brushOutline.dispose();
       rules.dispose();
       texts.dispose();
+      objects.dispose();
+      ghost.dispose();
       sounds.dispose();
       players.dispose();
       armed.dispose();

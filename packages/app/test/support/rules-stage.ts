@@ -120,7 +120,7 @@ export function fakeMap(): FakeMap {
       const landing = armed;
       if (landing === null) throw new Error('the map is not armed');
       if (!landing.stays) armed = null;
-      landing.picked({ col, row }, size);
+      landing.picked({ col, row }, size, false);
     },
   };
 }

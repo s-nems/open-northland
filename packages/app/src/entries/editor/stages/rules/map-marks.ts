@@ -83,9 +83,9 @@ export function guardPicks(
       const { enter } = pick;
       map.arm({
         ...pick,
-        picked(at, size) {
+        picked(at, size, alt) {
           if (!pick.stays) armedFor = null;
-          pick.picked(at, size);
+          pick.picked(at, size, alt);
         },
         ...(enter === undefined
           ? {}
