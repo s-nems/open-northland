@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { lstat, readdir, readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { MAX_MAP_FILES, type MapFileSuffix } from '@open-northland/data/map-format';
+import { type MapDisk, nodeMapDisk } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
   MAX_INSTALLED_MAP_RECORD_BYTES,
@@ -20,21 +22,34 @@ import {
 
 const MANIFEST_VERSION = 4;
 const MANIFEST = 'installed.json';
+const PARTIAL_MANIFEST = `${MANIFEST}.partial`;
 const GENERATIONS = 'files';
 /** Bounds one IPC request, not the total installed collection. */
 const MAX_COMMIT_BYTES = 512 * 1024 * 1024;
 const MAX_COMMIT_MAPS = 5000;
+/** The error codes of a disk, or a user's disk quota, with no room left. */
+const FULL_DISK_CODES: ReadonlySet<string> = new Set(['ENOSPC', 'EDQUOT']);
+
+/** What a commit answers the page. A full disk is an answer, not a failure: an IPC rejection reaches the
+ *  page with its message alone. */
+export type MapCommitOutcome = 'committed' | 'full';
 
 interface StoredMap {
   readonly mapId: string;
   readonly folder: string;
   readonly record: Record<string, unknown>;
-  readonly suffixes: readonly string[];
+  readonly suffixes: readonly MapFileSuffix[];
+}
+/** The files of the stored map a write keeps from its live generation, which must be at `revision`. */
+interface KeptFiles {
+  readonly revision: string;
+  readonly suffixes: readonly MapFileSuffix[];
 }
 interface MapWrite {
   readonly mapId: string;
   readonly record: Record<string, unknown>;
-  readonly files: readonly (readonly [string, Uint8Array])[];
+  readonly files: readonly (readonly [MapFileSuffix, Uint8Array])[];
+  readonly keep?: KeptFiles;
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -53,6 +68,17 @@ function metadata(value: unknown): Record<string, unknown> {
     throw new Error('Map metadata exceeds the size limit');
   return JSON.parse(json) as Record<string, unknown>;
 }
+function keptFiles(raw: unknown): KeptFiles {
+  const value = object(raw);
+  if (
+    typeof value.revision !== 'string' ||
+    !INSTALLED_MAP_GENERATION.test(value.revision) ||
+    !Array.isArray(value.suffixes) ||
+    value.suffixes.length > MAX_MAP_FILES
+  )
+    throw new Error('Invalid kept map files');
+  return { revision: value.revision, suffixes: value.suffixes.map(parseInstalledMapSuffix) };
+}
 function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
   if (!Array.isArray(raw) || raw.length > MAX_COMMIT_MAPS) throw new Error('Invalid map batch');
   let total = sourceBytes;
@@ -65,9 +91,12 @@ function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
     const mapId = parseInstalledMapId(record.mapId);
     if (ids.has(mapId)) throw new Error('Duplicate map id');
     ids.add(mapId);
-    if (!Array.isArray(value.files) || value.files.length === 0) throw new Error('Invalid map files');
-    const seen = new Set<string>();
-    const files = value.files.map((pair: unknown): readonly [string, Uint8Array] => {
+    const keep = value.keep === undefined ? undefined : keptFiles(value.keep);
+    if (!Array.isArray(value.files) || (value.files.length === 0 && keep === undefined))
+      throw new Error('Invalid map files');
+    const seen = new Set<string>(keep?.suffixes);
+    if (seen.size !== (keep?.suffixes.length ?? 0)) throw new Error('Duplicate map file');
+    const files = value.files.map((pair: unknown): readonly [MapFileSuffix, Uint8Array] => {
       if (!Array.isArray(pair) || pair.length !== 2) throw new Error('Invalid map file');
       const parsed = parseInstalledMapFileWrite(mapId, pair[0], pair[1]);
       if (seen.has(parsed.suffix)) throw new Error('Duplicate map file');
@@ -77,8 +106,13 @@ function writes(raw: unknown, sourceBytes = 0): MapWrite[] {
       return [parsed.suffix, parsed.bytes.slice()];
     });
     if (!seen.has('.json')) throw new Error('Map terrain is missing');
-    return { mapId, record, files };
+    return { mapId, record, files, ...(keep === undefined ? {} : { keep }) };
   });
+}
+
+function isFullDisk(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return code !== undefined && FULL_DISK_CODES.has(code);
 }
 
 interface Manifest {
@@ -86,19 +120,27 @@ interface Manifest {
   readonly sources: StoredSource[];
 }
 
-async function manifest(root: string): Promise<Manifest> {
+/** The manifest on disk, and whether the generation folders beside it are this build's to clean. */
+interface LiveManifest {
+  readonly manifest: Manifest;
+  readonly owned: boolean;
+}
+
+async function manifest(root: string): Promise<LiveManifest> {
   let text: string;
   try {
     text = await readFile(join(root, MANIFEST), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { maps: [], sources: [] };
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+      return { manifest: { maps: [], sources: [] }, owned: true };
     throw error;
   }
   const data = object(JSON.parse(text));
   // An older version names files this build does not read: its catalogue maps install again, a
   // player's local maps must be imported again, and the next commit cleans the old files away. A
   // newer version belongs to a newer build, whose files this one must not touch.
-  if (typeof data.version === 'number' && data.version < MANIFEST_VERSION) return { maps: [], sources: [] };
+  if (typeof data.version === 'number' && data.version < MANIFEST_VERSION)
+    return { manifest: { maps: [], sources: [] }, owned: false };
   if (data.version !== MANIFEST_VERSION || !Array.isArray(data.maps) || !Array.isArray(data.sources))
     throw new Error('Invalid installed-map manifest');
   const maps = data.maps.map((raw: unknown) => {
@@ -117,30 +159,78 @@ async function manifest(root: string): Promise<Manifest> {
       throw new Error('Invalid installed-map files');
     return { mapId, record, folder: map.folder, suffixes };
   });
-  return { maps, sources: data.sources.map(parseStoredSource) };
+  return { manifest: { maps, sources: data.sources.map(parseStoredSource) }, owned: true };
 }
 
-/** Files are immutable per generation; publishing one manifest commits both metadata and the pack.
- * Reads and writes share a queue so cleanup cannot remove a generation while a snapshot reads it. */
-export function createDesktopMapStore(root: string) {
+/** The live files a write keeps, or a refusal when the stored map is not the one it was made against. */
+function keptPaths(
+  root: string,
+  live: Manifest,
+  map: MapWrite,
+  drop: ReadonlySet<string>,
+): readonly string[] {
+  if (map.keep === undefined) return [];
+  const { revision, suffixes } = map.keep;
+  const stored = live.maps.find((item) => item.mapId === map.mapId);
+  if (
+    stored === undefined ||
+    drop.has(map.mapId) ||
+    stored.record.revision !== revision ||
+    suffixes.some((suffix) => !stored.suffixes.includes(suffix))
+  )
+    throw new Error('Installed map changed before writing');
+  return suffixes.map((suffix) => join(root, GENERATIONS, stored.folder, `${map.mapId}${suffix}`));
+}
+
+/** A folder of the store itself, never a symbolic link out of the profile. */
+async function storageFolder(path: string): Promise<boolean> {
+  const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  if (info?.isSymbolicLink()) throw new Error('Symbolic storage directory');
+  return info !== undefined;
+}
+
+/**
+ * Files are immutable per generation; publishing one manifest commits both metadata and the pack, and
+ * a write may keep a stored map's other files from its live generation. Every file a manifest names is
+ * flushed before the manifest replaces the previous one. Reads and writes share a queue so cleanup
+ * cannot remove a generation while a snapshot reads it.
+ */
+export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk) {
   let pending: Promise<unknown> = Promise.resolve();
   // One shell owns this profile. Listing thumbnails must not reparse the whole manifest per image.
   let current: Manifest | undefined;
-  const liveMaps = async (): Promise<Manifest> => (current ??= await manifest(root));
+  /** Removes what the live manifest does not name: a staged generation or partial manifest a crash or a
+   *  failed commit left, and generations a commit replaced. */
+  const clean = async (live: Manifest): Promise<void> => {
+    if (!(await storageFolder(root)) || !(await storageFolder(join(root, GENERATIONS)))) return;
+    const keep = new Set([...live.maps, ...live.sources].map((map) => map.folder));
+    const folders = await readdir(join(root, GENERATIONS));
+    await Promise.all([
+      disk.remove(join(root, PARTIAL_MANIFEST)),
+      ...folders
+        .filter((folder) => INSTALLED_MAP_GENERATION.test(folder) && !keep.has(folder))
+        .map((folder) => disk.remove(join(root, GENERATIONS, folder))),
+    ]);
+  };
+  const liveMaps = async (): Promise<Manifest> => {
+    if (current !== undefined) return current;
+    const read = await manifest(root);
+    // A cleanup that fails leaves its folders to the next one.
+    if (read.owned) await clean(read.manifest).catch(() => undefined);
+    current = read.manifest;
+    return current;
+  };
   const serial = <T>(run: () => Promise<T>): Promise<T> => {
     const result = pending.then(run);
     pending = result.catch(() => undefined);
     return result;
   };
-  const clean = async (live: Manifest): Promise<void> => {
-    const keep = new Set([...live.maps, ...live.sources].map((map) => map.folder));
-    const folders = await readdir(join(root, GENERATIONS)).catch(() => []);
-    await Promise.all(
-      folders
-        .filter((folder) => INSTALLED_MAP_GENERATION.test(folder) && !keep.has(folder))
-        .map((folder) => rm(join(root, GENERATIONS, folder), { recursive: true, force: true })),
-    );
-  };
+  // A file system without hard links (FAT, exFAT, some network shares) keeps a flushed copy instead.
+  const keepFile = (from: string, to: string): Promise<void> =>
+    disk.link(from, to).catch(() => disk.copy(from, to));
   return {
     list: () =>
       serial(async () => {
@@ -183,7 +273,11 @@ export function createDesktopMapStore(root: string) {
         return { record: map.record, files };
       });
     },
-    commit: (rawDrop: unknown, rawPut: unknown, rawSources: unknown = { drop: [] }) => {
+    commit: (
+      rawDrop: unknown,
+      rawPut: unknown,
+      rawSources: unknown = { drop: [] },
+    ): Promise<MapCommitOutcome> => {
       const changes = object(rawSources);
       if (!Array.isArray(changes.drop) || changes.drop.length > MAX_COMMIT_MAPS)
         throw new Error('Invalid source removals');
@@ -208,60 +302,53 @@ export function createDesktopMapStore(root: string) {
           ) !== JSON.stringify(expected)
         )
           throw new Error('Local source changed during conversion');
+        const kept = put.map((map) => keptPaths(root, previous, map, drop));
         const nextSources = previous.sources.filter(
           (item) => !sourceDrop.has(item.record.entryId) && item.record.entryId !== sourcePut?.record.entryId,
         );
         const next = previous.maps.filter(
           (map) => !drop.has(map.mapId) && !put.some((item) => item.mapId === map.mapId),
         );
-        for (const path of [root, join(root, GENERATIONS)]) {
-          const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-            if (error.code === 'ENOENT') return undefined;
-            throw error;
-          });
-          if (info?.isSymbolicLink()) throw new Error('Symbolic storage directory');
-          await mkdir(path, { recursive: true });
-        }
-        const staged: string[] = [];
-        const partial = join(root, `${MANIFEST}.partial`);
+        for (const path of [root, join(root, GENERATIONS)])
+          if (!(await storageFolder(path))) await disk.mkdir(path);
         try {
-          for (const map of put) {
+          for (const [i, map] of put.entries()) {
             const folder = randomUUID();
             const path = join(root, GENERATIONS, folder);
-            staged.push(path);
-            await mkdir(path);
+            await disk.mkdir(path);
             for (const [suffix, bytes] of map.files)
-              await writeFile(join(path, `${map.mapId}${suffix}`), bytes, { flag: 'wx' });
+              await disk.create(join(path, `${map.mapId}${suffix}`), bytes);
+            for (const from of kept[i] ?? []) await keepFile(from, join(path, basename(from)));
             next.push({
               mapId: map.mapId,
               folder,
               record: map.record,
-              suffixes: map.files.map(([suffix]) => suffix),
+              suffixes: [...map.files.map(([suffix]) => suffix), ...(map.keep?.suffixes ?? [])],
             });
           }
           if (sourcePut !== undefined) {
             const folder = randomUUID();
             const path = join(root, GENERATIONS, folder);
-            staged.push(path);
-            await mkdir(path);
-            nextSources.push(await writeSource(path, sourcePut, folder));
+            await disk.mkdir(path);
+            nextSources.push(await writeSource(disk, path, sourcePut, folder));
           }
-          await writeFile(
+          const partial = join(root, PARTIAL_MANIFEST);
+          await disk.create(
             partial,
             JSON.stringify({ version: MANIFEST_VERSION, maps: next, sources: nextSources }),
-            { flag: 'wx' },
           );
-          await rename(partial, join(root, MANIFEST));
-          current = { maps: next, sources: nextSources };
+          await disk.rename(partial, join(root, MANIFEST));
         } catch (error) {
-          await Promise.allSettled([
-            ...staged.map((path) => rm(path, { recursive: true, force: true })),
-            rm(partial, { force: true }),
-          ]);
+          // The manifest on disk says what is published; reading it again cleans what this commit staged.
+          current = undefined;
+          await liveMaps().catch(() => undefined);
+          if (isFullDisk(error)) return 'full';
           throw error;
         }
+        current = { maps: next, sources: nextSources };
         // Publication already succeeded; failed cleanup must not report a failed installation.
-        await clean({ maps: next, sources: nextSources }).catch(() => undefined);
+        await clean(current).catch(() => undefined);
+        return 'committed';
       });
     },
   };

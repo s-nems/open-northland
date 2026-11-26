@@ -124,12 +124,11 @@ function groups(records: readonly InstalledMapRecord[]): EntryGroup[] {
   return [...byEntry.values()];
 }
 
+/** The one error a full store reaches the page as, on every platform: the web budget, the browser's
+ *  quota or a full disk under the desktop store. */
 export class MapStorageFullError extends Error {
-  constructor(
-    readonly requiredBytes: number,
-    readonly availableBytes: number,
-  ) {
-    super('Not enough space in the map storage budget');
+  constructor(options?: ErrorOptions) {
+    super('No space left to store the map', options);
     this.name = 'MapStorageFullError';
   }
 }
@@ -170,7 +169,7 @@ export function retainedEntries(
       protectedBytes += group.size;
     }
   const available = Math.max(0, budget - protectedBytes);
-  if (incomingSize > available) throw new MapStorageFullError(incomingSize, available);
+  if (incomingSize > available) throw new MapStorageFullError();
   let bytes = protectedBytes + incomingSize;
   const evictable = [...older.values()]
     .filter((group) => !group.protected)

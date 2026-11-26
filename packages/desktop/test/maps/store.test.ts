@@ -1,17 +1,78 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import { createDesktopMapStore } from '../../src/maps/store.js';
 
 /** A menu picture named by its asset id, as the app's store names one. */
 const PICTURE = '.asset-0123456789abcdef.png';
 
+const encode = (text: string) => new TextEncoder().encode(text);
+
 const pack = (mapId: string, text: string) => ({
   record: { mapId, revision: randomUUID() },
-  files: [['.json', new TextEncoder().encode(text)]] as const,
+  files: [['.json', encode(text)]] as const,
 });
+
+type Files = readonly (readonly [string, Uint8Array])[];
+type Store = ReturnType<typeof createDesktopMapStore>;
+
+/** A map with a terrain, a script and a picture, every file holding its own text. */
+function fullPack(mapId: string, text: string) {
+  return {
+    record: { mapId, revision: randomUUID() },
+    files: [
+      ['.json', encode(`${text} terrain`)],
+      ['.script.json', encode(`${text} script`)],
+      [PICTURE, encode(`${text} picture`)],
+    ] as Files,
+  };
+}
+
+/** `files` with the script replaced: what a one-document write stores. */
+const withScript = (files: Files, text: string): Files =>
+  files.map(([suffix, bytes]) => [suffix, suffix === '.script.json' ? encode(text) : bytes] as const);
+
+const byName = (files: Files) => new Map(files.map(([suffix, bytes]) => [suffix, [...bytes]]));
+
+const fullDisk = () => Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+
+/** The real disk, failing its `step`-th change with a full disk; after a crash every later change fails
+ *  too, so the store cannot clean up behind it. */
+function failingDisk(step: number, crash: boolean) {
+  let calls = 0;
+  const guard =
+    <A extends unknown[]>(change: (...args: A) => Promise<void>) =>
+    (...args: A): Promise<void> => {
+      calls++;
+      return calls === step || (crash && calls > step) ? Promise.reject(fullDisk()) : change(...args);
+    };
+  const disk: MapDisk = {
+    mkdir: guard(nodeMapDisk.mkdir),
+    create: guard(nodeMapDisk.create),
+    link: guard(nodeMapDisk.link),
+    copy: guard(nodeMapDisk.copy),
+    rename: guard(nodeMapDisk.rename),
+    remove: guard(nodeMapDisk.remove),
+  };
+  return { disk, calls: () => calls };
+}
+
+/** The generation folders on disk. */
+async function generations(root: string): Promise<string[]> {
+  return (await readdir(join(root, 'files'))).sort();
+}
+
+/** How many generation folders the manifest on disk names. */
+async function named(root: string): Promise<number> {
+  const manifest = JSON.parse(await readFile(join(root, 'installed.json'), 'utf8')) as {
+    maps: unknown[];
+    sources: unknown[];
+  };
+  return manifest.maps.length + manifest.sources.length;
+}
 
 describe('desktop installed packs', () => {
   let root: string;
@@ -23,7 +84,7 @@ describe('desktop installed packs', () => {
   it('publishes a whole pack and its records, survives restart, and removes it', async () => {
     const store = createDesktopMapStore(root);
     const first = pack('cn-a', 'old');
-    await store.commit([], [first]);
+    expect(await store.commit([], [first])).toBe('committed');
     const snapshot = await store.readMap('cn-a');
     expect(await store.readFile('cn-a', '.json')).toEqual(first.files[0][1]);
     expect(await store.readFile('cn-a', PICTURE)).toBeNull();
@@ -43,7 +104,7 @@ describe('desktop installed packs', () => {
 
   it("keeps a sub-map's documents beside the map's across a restart", async () => {
     const map = pack('cn-a', 'terrain');
-    const subMap = new TextEncoder().encode('sub-map terrain');
+    const subMap = encode('sub-map terrain');
     await createDesktopMapStore(root).commit(
       [],
       [{ ...map, files: [...map.files, ['.sub-s1.json', subMap]] }],
@@ -68,18 +129,91 @@ describe('desktop installed packs', () => {
     await expect(store.readMap('cn-a')).rejects.toThrow();
   });
 
-  it('retains the previous pack if publishing metadata fails after writing new files', async () => {
+  it('writes one document and keeps the same files on disk for the others', async () => {
     const store = createDesktopMapStore(root);
-    const original = pack('cn-a', 'old');
-    await store.commit([], [original]);
-    await mkdir(join(root, 'installed.json.partial'));
-    await expect(store.commit(['cn-a'], [pack('cn-a', 'new'), pack('cn-b', 'other')])).rejects.toThrow();
-    expect(await createDesktopMapStore(root).list()).toEqual([original.record]);
-    expect((await store.readMap('cn-a')).files).toEqual(original.files);
-    expect(await readdir(join(root, 'files'))).toHaveLength(1);
-    await rm(join(root, 'installed.json.partial'), { recursive: true });
-    await store.commit(['cn-a'], [pack('cn-b', 'next')]);
-    expect((await store.readMap('cn-a')).record).toBeNull();
+    const old = fullPack('cn-a', 'old');
+    await store.commit([], [old]);
+    const [before] = await generations(root);
+    const kept = ['.json', PICTURE];
+    const inodes = async (folder: string | undefined) =>
+      Promise.all(
+        kept.map(
+          async (suffix) =>
+            (await stat(join(root, 'files', String(folder), `cn-a${suffix}`), { bigint: true })).ino,
+        ),
+      );
+    const linked = await inodes(before);
+    const record = { mapId: 'cn-a', revision: randomUUID() };
+    const script = encode('new script');
+    expect(
+      await store.commit(
+        [],
+        [
+          {
+            record,
+            files: [['.script.json', script]],
+            keep: { revision: old.record.revision, suffixes: kept },
+          },
+        ],
+      ),
+    ).toBe('committed');
+    const restarted = createDesktopMapStore(root);
+    const stored = await restarted.readMap('cn-a');
+    expect(stored.record).toEqual(record);
+    expect(byName(stored.files)).toEqual(byName(withScript(old.files, 'new script')));
+    const [after, ...others] = await generations(root);
+    expect(others).toEqual([]);
+    expect(after).not.toBe(before);
+    expect(await inodes(after)).toEqual(linked);
+  });
+
+  it('keeps the other files by copy on a file system without hard links', async () => {
+    const old = fullPack('cn-a', 'old');
+    await createDesktopMapStore(root).commit([], [old]);
+    const noLinks: MapDisk = {
+      ...nodeMapDisk,
+      link: async () => {
+        throw Object.assign(new Error('ENOTSUP: operation not supported'), { code: 'ENOTSUP' });
+      },
+    };
+    const record = { mapId: 'cn-a', revision: randomUUID() };
+    await createDesktopMapStore(root, noLinks).commit(
+      [],
+      [
+        {
+          record,
+          files: [['.script.json', encode('new script')]],
+          keep: { revision: old.record.revision, suffixes: ['.json', PICTURE] },
+        },
+      ],
+    );
+    const stored = await createDesktopMapStore(root).readMap('cn-a');
+    expect(byName(stored.files)).toEqual(byName(withScript(old.files, 'new script')));
+  });
+
+  it('refuses a write against another revision or a file the stored map lacks, and keeps the map whole', async () => {
+    const store = createDesktopMapStore(root);
+    const old = fullPack('cn-a', 'old');
+    await store.commit([], [old]);
+    const write = (revision: string, suffixes: readonly string[], drop: string[] = []) =>
+      store.commit(drop, [
+        {
+          record: { mapId: 'cn-a', revision: randomUUID() },
+          files: [['.script.json', encode('new script')]],
+          keep: { revision, suffixes },
+        },
+      ]);
+    await expect(write(randomUUID(), ['.json'])).rejects.toThrow(/changed/);
+    await expect(write(old.record.revision, ['.json', '.strings.json'])).rejects.toThrow(/changed/);
+    await expect(write(old.record.revision, ['.json'], ['cn-a'])).rejects.toThrow(/changed/);
+    expect(() => write(old.record.revision, ['.json', '/../escape'])).toThrow(/suffix/);
+    expect(() => write(old.record.revision, ['.json', '.script.json'])).toThrow(/Duplicate/);
+    expect(() => write('not-a-revision', ['.json'])).toThrow(/kept/);
+    expect(() => write(old.record.revision, [])).toThrow(/terrain/);
+    const restarted = createDesktopMapStore(root);
+    expect((await restarted.readMap('cn-a')).record).toEqual(old.record);
+    expect(byName((await restarted.readMap('cn-a')).files)).toEqual(byName(old.files));
+    expect(await generations(root)).toHaveLength(1);
   });
 
   it('serializes concurrent replacements and validates the complete batch before changing disk', async () => {
@@ -97,7 +231,108 @@ describe('desktop installed packs', () => {
   });
 });
 
-it('commits source and map generations atomically, guards stale rebuilds, and survives relaunch', async () => {
+describe('a failure at any step of a commit', () => {
+  const roots: string[] = [];
+  afterEach(async () => {
+    await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  });
+
+  /**
+   * Fails each change of `commit` in turn, once as a refused write and once as a crash, over a store
+   * `seed` filled, until a commit makes fewer changes than the step. After each, a restarted store must
+   * hold `stored` of either the old or the new state and no folder its manifest does not name, and the
+   * outcome must say which.
+   */
+  async function everyStep<T>(options: {
+    readonly seed: (store: Store) => Promise<unknown>;
+    readonly commit: (store: Store) => Promise<unknown>;
+    readonly stored: (store: Store) => Promise<T>;
+    readonly before: T;
+    readonly after: T;
+  }): Promise<number> {
+    for (let step = 1; ; step++) {
+      let calls = 0;
+      for (const crash of [false, true]) {
+        const root = await mkdtemp(join(tmpdir(), 'on-map-store-step-'));
+        roots.push(root);
+        await options.seed(createDesktopMapStore(root));
+        const failing = failingDisk(step, crash);
+        const outcome = await options.commit(createDesktopMapStore(root, failing.disk));
+        calls = failing.calls();
+        const label = `step ${step}${crash ? ', crash' : ''}`;
+        expect(calls < step ? ['committed'] : ['committed', 'full'], label).toContain(outcome);
+        // A refused write cleans up at once; a crash leaves its folders to the next start.
+        if (!crash && outcome === 'full')
+          expect(await generations(root), label).toHaveLength(await named(root));
+        const restarted = createDesktopMapStore(root);
+        expect(await options.stored(restarted), label).toEqual(
+          outcome === 'committed' ? options.after : options.before,
+        );
+        expect(await generations(root), label).toHaveLength((await restarted.list()).length);
+        expect((await readdir(root)).sort(), label).toEqual(['files', 'installed.json']);
+      }
+      if (calls < step) return step - 1;
+    }
+  }
+
+  it('leaves a one-document write wholly old or wholly new, and a full disk answers full', async () => {
+    const old = fullPack('cn-a', 'old');
+    const record = { mapId: 'cn-a', revision: randomUUID() };
+    const steps = await everyStep({
+      seed: (store) => store.commit([], [old]),
+      commit: (store) =>
+        store.commit(
+          [],
+          [
+            {
+              record,
+              files: [['.script.json', encode('new script')]],
+              keep: { revision: old.record.revision, suffixes: ['.json', PICTURE] },
+            },
+          ],
+        ),
+      stored: async (store) => {
+        const map = await store.readMap('cn-a');
+        return { record: map.record, files: byName(map.files) };
+      },
+      before: { record: old.record, files: byName(old.files) },
+      after: { record, files: byName(withScript(old.files, 'new script')) },
+    });
+    // A folder, one written file, two kept, the manifest, its rename and the old folder's removal.
+    expect(steps).toBeGreaterThanOrEqual(6);
+  });
+
+  it('leaves a local map and its source wholly old or wholly new', async () => {
+    const source = (bytes: number[]) => ({
+      record: {
+        kind: 'local-source',
+        version: 1,
+        entryId: 'user-test',
+        name: 'test.zip',
+        fingerprint: 'a'.repeat(64),
+        size: bytes.length,
+        maps: [{ folder: 'test', mapId: 'user-test-1' }],
+      },
+      input: { kind: 'archive' as const, name: 'test.zip', bytes: new Uint8Array(bytes) },
+    });
+    const oldMap = pack('user-test-1', 'old');
+    const newMap = pack('user-test-1', 'new');
+    const state = async (store: Store) => {
+      const map = await store.readMap('user-test-1');
+      return { record: map.record, files: byName(map.files), source: await store.readSource('user-test') };
+    };
+    await everyStep({
+      seed: (store) => store.commit([], [oldMap], { drop: [], put: source([1, 2, 3]) }),
+      commit: (store) =>
+        store.commit(['user-test-1'], [newMap], { drop: ['user-test'], put: source([4, 5, 6]) }),
+      stored: state,
+      before: { record: oldMap.record, files: byName(oldMap.files), source: source([1, 2, 3]) },
+      after: { record: newMap.record, files: byName(newMap.files), source: source([4, 5, 6]) },
+    });
+  });
+});
+
+it('guards stale rebuilds of a local source and removes it with its maps', async () => {
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-source-'));
   try {
     const store = createDesktopMapStore(root);
@@ -117,16 +352,6 @@ it('commits source and map generations atomically, guards stale rebuilds, and su
     await store.commit([], [original], { drop: [], put: source });
     expect(await createDesktopMapStore(root).readSource('user-test')).toEqual(source);
     expect(await store.list()).toEqual([original.record, source.record]);
-    await mkdir(join(root, 'installed.json.partial'));
-    await expect(
-      store.commit(['user-test-1'], [pack('user-test-1', 'new')], {
-        drop: ['user-test'],
-        put: { ...source, input: { ...source.input, bytes: new Uint8Array([4, 5, 6]) } },
-      }),
-    ).rejects.toThrow();
-    expect(await store.readSource('user-test')).toEqual(source);
-    expect((await store.readMap('user-test-1')).record).toEqual(original.record);
-    await rm(join(root, 'installed.json.partial'), { recursive: true });
     await expect(
       store.commit([], [], { drop: [], expected: { ...source.record, fingerprint: 'b'.repeat(64) } }),
     ).rejects.toThrow(/changed/);
@@ -142,15 +367,20 @@ it('reads an older manifest as empty and installs again, but refuses a newer or 
   const root = await mkdtemp(join(tmpdir(), 'on-desktop-obsolete-'));
   try {
     for (const version of [1, 2, 3]) {
+      const older = randomUUID();
+      await mkdir(join(root, 'files', older), { recursive: true });
       await writeFile(
         join(root, 'installed.json'),
         JSON.stringify({ version, maps: [{ invalid: 'old schema must not be interpreted' }], sources: [] }),
       );
       const store = createDesktopMapStore(root);
       expect(await store.list()).toEqual([]);
+      // Starting is not committing: an older build's files stay until this one writes.
+      expect(await readdir(join(root, 'files'))).toContain(older);
       const map = pack('catalogue-reinstall', 'terrain');
       await store.commit([], [map]);
       expect((await createDesktopMapStore(root).readMap('catalogue-reinstall')).record).toEqual(map.record);
+      expect(await readdir(join(root, 'files'))).not.toContain(older);
     }
     await writeFile(join(root, 'installed.json'), JSON.stringify({ version: 4, maps: [] }));
     await expect(createDesktopMapStore(root).list()).rejects.toThrow(/manifest/);

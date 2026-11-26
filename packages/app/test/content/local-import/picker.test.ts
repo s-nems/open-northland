@@ -69,7 +69,7 @@ describe('local map input', () => {
   it('maps typed failures and quota failures to player-facing messages', () => {
     const text = messages().mapCatalogue.localImport;
     expect(localImportMessage(new LocalImportError('no-map', 'decoder details')).text).toBe(text.noMap);
-    expect(localImportMessage(new MapStorageFullError(100, 0))).toEqual({ text: text.full, full: true });
+    expect(localImportMessage(new MapStorageFullError())).toEqual({ text: text.full, full: true });
     expect(localImportMessage(new DOMException('internal quota details', 'QuotaExceededError'))).toEqual({
       text: text.full,
       full: true,

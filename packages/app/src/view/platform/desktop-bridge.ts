@@ -18,6 +18,15 @@ export interface DesktopSourceChanges {
   readonly put?: { readonly record: unknown; readonly input: DesktopLocalMapInput };
   readonly expected?: unknown;
 }
+/** One map's files to publish; `keep` names the files the stored map keeps from its live generation,
+ *  which must be at `revision`. */
+export interface DesktopMapWrite {
+  readonly record: unknown;
+  readonly files: readonly (readonly [string, Uint8Array])[];
+  readonly keep?: { readonly revision: string; readonly suffixes: readonly string[] };
+}
+/** A full disk is an answer rather than a rejection, whose message alone would reach the page. */
+export type DesktopMapCommit = 'committed' | 'full';
 
 /** The shell publishes installed files and metadata together and returns coherent file snapshots. */
 export interface DesktopMaps {
@@ -34,9 +43,9 @@ export interface DesktopMaps {
   ): Promise<{ readonly record: unknown; readonly files: readonly (readonly [string, Uint8Array])[] }>;
   commit(
     drop: readonly string[],
-    put: readonly { readonly record: unknown; readonly files: readonly (readonly [string, Uint8Array])[] }[],
+    put: readonly DesktopMapWrite[],
     sources?: DesktopSourceChanges,
-  ): Promise<void>;
+  ): Promise<DesktopMapCommit>;
 }
 
 export function desktopMaps(): DesktopMaps | null {

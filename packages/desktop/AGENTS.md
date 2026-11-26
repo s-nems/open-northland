@@ -13,9 +13,10 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
   subscribe), `window.desktop.cursorConfine` (set the mode; present only where the shell holds the
   cursor), `window.desktop.originalGame` (status, pick a folder), `window.desktop.maps`
   (pick/drop/cancel a local file or folder, list records, read a map snapshot, file or retained source,
-  commit maps and source together) and `window.desktop.faults` (pending faults, clear by id, build
-  versions and machine facts, how the previous run ended), which the app feature-detects. Keep that bridge narrow,
-  validate every IPC argument and sender, and keep sandbox and context isolation on.
+  commit maps, or one map's changed files, and source together) and `window.desktop.faults` (pending
+  faults, clear by id, build versions and machine facts, how the previous run ended), which the app
+  feature-detects. Keep that bridge narrow, validate every IPC argument and sender, and keep sandbox
+  and context isolation on.
   Saves live in the page's IndexedDB like in a browser. A page or mail link the game opens goes to
   the system browser or mail client, never a second window.
 - `src/cursor/` keeps the system cursor inside the focused game window in the mode the page sets
@@ -30,12 +31,16 @@ converted content over the `app://` protocol. The root [`AGENTS.md`](../../AGENT
 - Serve the app and generated content through `app://` as read-only static files. Installed maps
   use the snapshot IPC: the app's map-source store serves their logical `/maps/` URLs from those
   bytes. The shell owns both installed records and immutable file generations in the profile's
-  `maps/` directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack;
-  failed writes preserve the previous manifest. Reads and commits share one queue, and cleanup
-  follows publication. Original input paths are metadata; retained bytes use numeric file slots in
-  immutable generations. Native picks enforce shared import limits before reading and refuse symlinks.
-  The app owns the record schema; the shell validates IPC shapes, paths, revisions and per-request sizes.
-  There is no aggregate desktop storage budget.
+  `maps/` directory (`src/maps/store.ts`). One atomic manifest replacement publishes a complete pack
+  once every file it names is flushed; a write may keep a stored map's unchanged files from its live
+  generation, hard-linked where the file system allows and copied where it does not. Failed writes
+  preserve the previous manifest, and a full disk is answered as `full` rather than as an error,
+  since an IPC rejection keeps only its message. Reads and commits share one queue; cleanup follows
+  publication, and the first read of the manifest removes what a crash left. Original input paths
+  are metadata; retained bytes use numeric file slots in immutable generations. Native picks enforce
+  shared import limits before reading and refuse symlinks. The app owns the record schema; the shell
+  validates IPC shapes, paths, revisions and per-request sizes. There is no aggregate desktop storage
+  budget.
 - The shell writes only window state, `original-game.json`, installed-map storage, recorded
   faults and its run file in its profile; Electron's crash reporter keeps local minidumps. Saves
   remain in the page's IndexedDB.

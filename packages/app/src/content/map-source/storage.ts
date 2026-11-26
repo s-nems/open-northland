@@ -4,6 +4,7 @@ import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';
+import { MapStorageFullError } from './installed.js';
 import type { InstalledMapStorage, SourceChanges } from './store.js';
 
 const DB_NAME = 'open-northland-installed-maps';
@@ -146,7 +147,7 @@ export function desktopInstalledMapStorage(maps: DesktopMaps): InstalledMapStora
       return { record, input: localInputFromDesktop(source.input) };
     },
     async commit(drop, put, sources) {
-      await maps.commit(
+      const outcome = await maps.commit(
         drop,
         put.map(({ record, files }) => ({ record, files: [...files] })),
         {
@@ -157,6 +158,7 @@ export function desktopInstalledMapStorage(maps: DesktopMaps): InstalledMapStora
           ...(sources.expected === undefined ? {} : { expected: sources.expected }),
         },
       );
+      if (outcome === 'full') throw new MapStorageFullError();
     },
   };
 }

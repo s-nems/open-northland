@@ -1,12 +1,20 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { describe, expect, it } from 'vitest';
+import { type MapDisk, nodeMapDisk } from '../../../../desktop/src/maps/disk.js';
+import { createDesktopMapStore } from '../../../../desktop/src/maps/store.js';
 import {
   createInstalledMapStore,
   INSTALLED_MAP_RECORD_VERSION,
   type InstalledMapRecord,
   installedRecord,
+  MapStorageFullError,
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
+import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
+import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
 const BUDGET = 100;
@@ -70,7 +78,9 @@ describe('the web budget', () => {
       'mid',
       'new',
     ]);
-    expect(() => retainedEntries(stored, [record('huge', 'huge', 4, BUDGET + 1)], BUDGET)).toThrow(/budget/);
+    expect(() => retainedEntries(stored, [record('huge', 'huge', 4, BUDGET + 1)], BUDGET)).toThrow(
+      MapStorageFullError,
+    );
     expect(() => retainedEntries([], [record('a', 'a', 1, 1), record('b', 'b', 1, 1)], BUDGET)).toThrow(
       /one/,
     );
@@ -152,5 +162,44 @@ describe('an installed map store', () => {
       { record: record('a', 'a', 1, 2), files: new Map([['.json', new Uint8Array([123, 125])]]) },
     ]);
     expect(await (await kept.fetchFor(record('a', 'a', 1, 2))('/maps/a.json')).json()).toEqual({});
+  });
+});
+
+describe('an installed map store over the desktop shell', () => {
+  /** The page's bridge to a shell store rooted in `root`, writing through `disk`. */
+  const bridge = (root: string, disk: MapDisk = nodeMapDisk): DesktopMaps => ({
+    ...createDesktopMapStore(root, disk),
+    pick: async () => ({ kind: 'cancelled' }),
+    drop: async () => ({ kind: 'cancelled' }),
+    cancelPick: async () => {},
+  });
+  const fullDisk: MapDisk = {
+    ...nodeMapDisk,
+    create: async () => {
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    },
+  };
+
+  it('answers a full disk with the error a full web store gives, and keeps the stored map', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-full-'));
+    try {
+      const first = record('a', 'a', 1, 1);
+      await createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), { budget: null }).install('a', [
+        install(first),
+      ]);
+      const full = createInstalledMapStore(desktopInstalledMapStorage(bridge(root, fullDisk)), {
+        budget: null,
+      });
+      await expect(
+        full.install('a', [
+          install({ ...record('a', 'a', 2, 1), revision: '00000000-0000-0000-0000-000000000002' }),
+        ]),
+      ).rejects.toBeInstanceOf(MapStorageFullError);
+      expect(
+        await createInstalledMapStore(desktopInstalledMapStorage(bridge(root)), { budget: null }).list(),
+      ).toEqual([first]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

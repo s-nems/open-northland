@@ -1,8 +1,8 @@
-import type { Asset } from './assets.js';
+import { type Asset, MAX_MAP_ASSETS } from './assets.js';
 import type { BriefingDocument } from './briefing.js';
 import { MAP_DOCUMENTS, type MapDocumentKind } from './header.js';
 import { ASSET_ID_HEX_DIGITS, type AssetId, SubMapId } from './ids.js';
-import type { MetaDocument } from './meta.js';
+import { MAX_SUB_MAPS, type MetaDocument } from './meta.js';
 import type { ScriptDocument } from './script.js';
 import type { StringsDocument } from './strings.js';
 import type { DecodedTerrain } from './terrain-lanes.js';
@@ -16,6 +16,9 @@ export type SubMapDocumentKind = Exclude<MapDocumentKind, 'meta'>;
 export const SUB_MAP_DOCUMENTS: readonly SubMapDocumentKind[] = MAP_DOCUMENTS.filter(
   (kind): kind is SubMapDocumentKind => kind !== 'meta',
 );
+
+/** The most files one map is stored as: its documents, each sub-map's and its assets. */
+export const MAX_MAP_FILES = MAP_DOCUMENTS.length + MAX_SUB_MAPS * SUB_MAP_DOCUMENTS.length + MAX_MAP_ASSETS;
 
 /** The JSON text of each document of one map or sub-map; a document its store lacks is absent. */
 export type DocumentTexts<Kind extends MapDocumentKind> = { readonly [K in Kind]?: string | undefined };

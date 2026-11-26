@@ -1,6 +1,6 @@
-import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import/input';
+import type { MapDisk } from './disk.js';
 import {
   INSTALLED_MAP_GENERATION,
   MAX_INSTALLED_MAP_RECORD_BYTES,
@@ -76,11 +76,15 @@ export function parseSourceWrite(raw: unknown): SourceWrite {
 }
 
 /** Original paths are metadata only: disk filenames are generated numeric slots. */
-export async function writeSource(path: string, source: SourceWrite, folder: string): Promise<StoredSource> {
+export async function writeSource(
+  disk: MapDisk,
+  path: string,
+  source: SourceWrite,
+  folder: string,
+): Promise<StoredSource> {
   const files =
     source.input.kind === 'archive' ? [{ path: '', bytes: source.input.bytes }] : source.input.files;
-  for (const [i, file] of files.entries())
-    await writeFile(join(path, `${i}.source`), file.bytes, { flag: 'wx' });
+  for (const [i, file] of files.entries()) await disk.create(join(path, `${i}.source`), file.bytes);
   return { record: source.record, folder, kind: source.input.kind, paths: files.map((file) => file.path) };
 }
 
