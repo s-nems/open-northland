@@ -3,6 +3,8 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Редактор карт',
   noFreeId: 'Номера этого вида на карте закончились: ничего нового добавить нельзя.',
+  seat: 'игрок {seat} ({name})',
+  missingSeat: 'нет на карте',
   preview: {
     play: 'Воспроизвести: {name}',
     stop: 'Остановить: {name}',

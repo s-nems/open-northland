@@ -17,7 +17,7 @@ describe('the death drops form', () => {
     });
     const opened = await openAddons(script, DROPS);
     const missing = control<HTMLButtonElement>('seats.7');
-    expect(missing.textContent).toBe('7 (nie ma na mapie)');
+    expect(missing.textContent).toBe('gracz 7 (nie ma na mapie)');
     expect(missing.getAttribute('aria-pressed')).toBe('true');
     click(missing);
     expect(opened.model.main.script.modules.deathDrops?.withheldSeats).toEqual([1]);

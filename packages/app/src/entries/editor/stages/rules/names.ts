@@ -4,16 +4,17 @@ import type { ScopeDocuments } from '@open-northland/editor/model';
 import type { ScriptIndex, SentenceNames } from '@open-northland/editor/rules';
 import { localizedMapText } from '../../../../game/map/strings.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../i18n/index.js';
-import { type SeatChip, seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { type SeatChip, seatChipOf, seatColourName, seatText } from '../../shell/seat-ink.js';
 import type { ContentNames } from './content-names.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
 
-/** The names a rule's sentence takes from the map, and a seat's chip. */
+/** The names a rule's sentence takes from the map, a seat's chip and a seat in running text. */
 export interface MapNames extends SentenceNames {
   /** Undefined for a seat the roster lacks. */
   seatChip(seat: number): SeatChip | undefined;
+  /** „gracz 8 (czarny)”, or „gracz 4 (nie ma na mapie)” for a seat the roster lacks (`seatText`). */
+  seatText(seat: number): string;
 }
 
 /** One lookup per list of the script, made again only when that list is new. */
@@ -42,6 +43,7 @@ export function mapNames(
   index: ScriptIndex,
   content: ContentNames,
   language: MapTextLanguage,
+  words: EditorMessages['shell'],
 ): MapNames {
   const seats = keyed((seat: SeatEntry) => seat.seat);
   const places = keyed((place: ScriptDocument['places'][number]) => place.id as string);
@@ -53,12 +55,18 @@ export function mapNames(
   const text = (id: string): string | undefined =>
     localizedMapText(scope.strings.texts[id as TextId], language);
 
+  /** Seat `number`'s authored name, undefined without one. */
+  const authored = (entry: SeatEntry): string | undefined =>
+    entry.name === undefined ? undefined : text(entry.name);
   return {
     ...content,
     seatName(number) {
       const entry = seat(number);
-      if (entry === undefined) return undefined;
-      return (entry.name === undefined ? undefined : text(entry.name)) ?? seatColourName(entry.colour);
+      return entry === undefined ? undefined : (authored(entry) ?? seatColourName(entry.colour));
+    },
+    seatText(number) {
+      const entry = seat(number);
+      return seatText(words, number, entry && { name: authored(entry), colour: entry.colour });
     },
     seatTribe: (number) => seat(number)?.tribe,
     seatChip(number) {
@@ -86,12 +94,4 @@ export function mapNames(
     },
     text,
   };
-}
-
-/** A seat as running text names it, „1 (czerwony)”, or as one the map lacks: „4 (nie ma na mapie)”. */
-export function seatText(names: MapNames, words: EditorMessages['rules'], seat: number): string {
-  const name = names.seatName(seat);
-  return name === undefined
-    ? formatMessage(words.addons.form.missingSeat, { seat })
-    : formatMessage(words.vocabulary.values.seat, { number: seat, name });
 }

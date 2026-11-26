@@ -41,8 +41,8 @@ export const signals = {
   neverOpened:
     'Keine Regel öffnet diesen Tribut, daher sieht der Spieler ihn nie, und „Tribut ist gezahlt“ ist nie erfüllt.',
   waits: 'Computer, die darauf warten',
-  wait: 'Spieler {seat}, Bedingung Nr. {slot}',
-  waitNamed: 'Spieler {seat}, Bedingung Nr. {slot} {name}',
+  wait: '{seat}, Bedingung Nr. {slot}',
+  waitNamed: '{seat}, Bedingung Nr. {slot} {name}',
   raisedAtStart: 'zu Beginn gesendet',
   notSent: 'keine Regel sendet es an diesen Spieler',
   noWaits: 'Kein Computerplan wartet auf dieses Signal.',

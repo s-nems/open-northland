@@ -129,7 +129,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
     { id: NO_CHOICE, label: own.choose, disabled: true },
     ...deps.script().seats.map(({ seat }) => ({
       id: String(seat),
-      label: formatMessage(form.seatLabel, { seat, name: names.seatName(seat) ?? '' }),
+      label: names.seatText(seat),
     })),
   ];
   const controls: Control<Draft>[] = [];
@@ -157,7 +157,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
         draft[gap] = seat;
         refresh();
       },
-      unknown: (seat) => formatMessage(form.missingSeat, { seat }),
+      unknown: (seat) => names.seatText(Number(seat)),
     });
     return field(label, control(select).element, null, note).element;
   };

@@ -65,7 +65,7 @@ export function seatToggles<Value, Refusal extends string>(
         const control = shown.get(seat);
         if (control === undefined) continue;
         const missing = !onMap.includes(seat);
-        write(control, missing ? formatMessage(ctx.form.missingSeat, { seat }) : seatText(ctx, seat));
+        write(control, seatText(ctx, seat));
         setAttribute(control, 'aria-pressed', String(listed.includes(seat)));
         setAttribute(control, 'data-missing', String(missing));
         control.disabled = !enabled;

@@ -3,7 +3,6 @@ import type { LabelRefusal, ScriptIndex } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
-import { seatText } from '../names.js';
 import type { RuleReading } from '../reading.js';
 import { createThingHead } from '../things/head.js';
 import { rulesNaming, type ThingLine } from '../things/lines.js';
@@ -105,7 +104,7 @@ export function createSignalForm(deps: SignalFormDeps): SignalForm {
         waiting,
         (wait) => {
           const item = element('li', 'editor-thing__use');
-          const where = { seat: seatText(reading.names, words, wait.seat), slot: signal.slot };
+          const where = { seat: reading.names.seatText(wait.seat), slot: signal.slot };
           const line = element('span', '');
           write(
             line,

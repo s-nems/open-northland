@@ -98,7 +98,14 @@ export function ruleReading(
 ): RuleReading {
   const list = words.rules.list;
   const tag = bcp47Tag();
-  const names = mapNames(model.main, () => model.meta, index, content, mapTextLanguage(currentLocale()));
+  const names = mapNames(
+    model.main,
+    () => model.meta,
+    index,
+    content,
+    mapTextLanguage(currentLocale()),
+    words.shell,
+  );
   const context: SentenceContext = {
     vocabulary: words.rules.vocabulary,
     names,

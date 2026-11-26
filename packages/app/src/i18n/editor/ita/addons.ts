@@ -61,7 +61,6 @@ export const addons = {
     timeTip: 'Tempo di gioco come mm:ss, h:mm:ss o in secondi, da {min} a {max}',
     pointTip: 'Un nodo della mappa in esagoni: x da 0 a {x}, y da 0 a {y}',
     pickPoint: 'Indica sulla mappa',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',
       title: 'Avviso ({language})',
@@ -79,7 +78,6 @@ export const addons = {
       time: 'Scrivi un tempo come mm:ss, h:mm:ss o in secondi, per esempio 30:00.',
       point: 'Scrivi un numero intero, o «x, y» per entrambi.',
     },
-    missingSeat: '{seat} (non sulla mappa)',
     missingName: '{name} (non nel gioco)',
     goods: { add: 'Aggiungi una merce', remove: 'Elimina: {name}' },
   },

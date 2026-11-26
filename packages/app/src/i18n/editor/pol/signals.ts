@@ -38,8 +38,8 @@ export const signals = {
   neverOpened:
     'Żadna reguła nie otwiera tego trybutu, więc gracz go nie zobaczy, a „jest zapłacony” nigdy nie będzie spełnione.',
   waits: 'Czekają na niego komputery',
-  wait: 'gracz {seat}, warunek nr {slot}',
-  waitNamed: 'gracz {seat}, warunek nr {slot} {name}',
+  wait: '{seat}, warunek nr {slot}',
+  waitNamed: '{seat}, warunek nr {slot} {name}',
   raisedAtStart: 'nadany na starcie',
   notSent: 'żadna reguła nie nadaje go temu graczowi',
   noWaits: 'Plan żadnego komputera nie czeka na ten sygnał.',

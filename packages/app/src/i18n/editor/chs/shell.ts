@@ -3,6 +3,8 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: '地图编辑器',
   noFreeId: '地图上这类编号已用完：无法再添加新的。',
+  seat: '玩家 {seat}（{name}）',
+  missingSeat: '不在地图上',
   preview: {
     play: '播放：{name}',
     stop: '停止：{name}',

@@ -57,8 +57,8 @@ describe('a bulk replacement', () => {
     click(ruleRow(3), { ctrlKey: true });
     click(buttonNamed(words.rules.list.bulk.more));
     click(buttonNamed(words.rules.list.bulk.changeSeat));
-    expect(labels(0)).toEqual(['2 (żółty)']);
-    pick(1, '1 (czerwony)');
+    expect(labels(0)).toEqual(['gracz 2 (żółty)']);
+    pick(1, 'gracz 1 (czerwony)');
     click(primary() as HTMLButtonElement);
     expect(rulesOf(model)[2]?.conditions[0]).toEqual({ op: 'PlayerDied', player: 1 });
     click(ruleRow(1));

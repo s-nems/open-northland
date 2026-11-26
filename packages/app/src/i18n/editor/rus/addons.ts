@@ -56,7 +56,6 @@ export const addons = {
     timeTip: 'Время игры как мм:сс, ч:мм:сс или в секундах, от {min} до {max}',
     pointTip: 'Узел карты в гексах: x от 0 до {x}, y от 0 до {y}',
     pickPoint: 'Указать на карте',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',
       title: 'Сообщение ({language})',
@@ -74,7 +73,6 @@ export const addons = {
       time: 'Введите время как мм:сс, ч:мм:сс или в секундах, например 30:00.',
       point: 'Введите целое число или «x, y» для обоих.',
     },
-    missingSeat: '{seat} (нет на карте)',
     missingName: '{name} (нет в игре)',
     goods: { add: 'Добавить товар', remove: 'Удалить: {name}' },
   },

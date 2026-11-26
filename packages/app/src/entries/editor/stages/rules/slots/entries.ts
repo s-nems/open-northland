@@ -65,9 +65,8 @@ function seats(source: ChoiceSource, form: 'wild' | 'every' | null): SlotChoice[
   const { values } = words.vocabulary;
   const seated = source.script.seats.map(({ seat, tribe, type }) => {
     const chip = reading.names.seatChip(seat);
-    const name = reading.names.seatName(seat) ?? '';
     return {
-      label: formatMessage(values.seat, { number: seat, name }),
+      label: reading.names.seatText(seat),
       detail: `${reading.names.content('tribe', tribe)} · ${words.slots.controls[type]}`,
       ...(chip === undefined ? {} : { swatch: chip.fill }),
       value: seat,

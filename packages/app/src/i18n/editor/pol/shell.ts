@@ -3,6 +3,8 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Edytor map',
   noFreeId: 'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
+  seat: 'gracz {seat} ({name})',
+  missingSeat: 'nie ma na mapie',
   preview: {
     play: 'Odtwórz: {name}',
     stop: 'Zatrzymaj: {name}',

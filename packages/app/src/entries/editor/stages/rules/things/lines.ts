@@ -1,8 +1,7 @@
 import type { RuleId } from '@open-northland/data/map-format';
 import type { ScriptIndex, Use } from '@open-northland/editor/rules';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
-import { formatMessage } from '../../../../../i18n/index.js';
-import { type MapNames, seatText } from '../names.js';
+import type { MapNames } from '../names.js';
 
 /** A line of a rule that names a place, a group, a tribute or a signal, and whether the game leaves its
  *  rule out. */
@@ -37,7 +36,5 @@ export function computerSeats(
   names: MapNames,
   words: EditorMessages['rules'],
 ): string {
-  return seats
-    .map((seat) => formatMessage(words.things.computerSeat, { seat: seatText(names, words, seat) }))
-    .join(words.vocabulary.values.list);
+  return seats.map((seat) => names.seatText(seat)).join(words.vocabulary.values.list);
 }

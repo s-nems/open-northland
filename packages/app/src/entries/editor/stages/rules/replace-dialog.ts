@@ -47,12 +47,11 @@ export interface ReplaceDialogDeps {
 function offered(deps: ReplaceDialogDeps): readonly Offered[] {
   const { script, names, context, words } = deps;
   if (deps.kind === 'seat') {
-    const { values } = words.vocabulary;
     return script.seats.map(({ seat }) => ({
       id: String(seat),
       value: seat,
       kind: 'seat',
-      label: formatMessage(values.seat, { number: seat, name: names.seatName(seat) ?? '' }),
+      label: names.seatText(seat),
     }));
   }
   const things = words.opened.usedThings;

@@ -197,7 +197,7 @@ function heroCard(ctx: HeroContext, words: HeroWords, row: number): HTMLElement 
         const own = heroes.placed[row]?.seat;
         return own === undefined || seats.some((seat) => seat.id === String(own))
           ? seats
-          : [...seats, { id: String(own), label: formatMessage(ctx.form.missingSeat, { seat: own }) }];
+          : [...seats, { id: String(own), label: seatText(ctx, own) }];
       },
       write: (id) =>
         ctx.commit(setHeroCell(ctx.script(), { row, column: 'seat', value: Number(id) }), seatNote),

@@ -204,14 +204,14 @@ describe('the Trybuty i sygnały tab', () => {
     expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
       'Brakuje: od gracza, dla gracza, opis, towar.',
     );
-    pick('opening.payer', '0');
-    pick('opening.receiver', '0');
+    pick('opening.payer', 'gracz 0');
+    pick('opening.receiver', 'gracz 0');
     // The payer's own seat is refused beside the field, which keeps what it held.
     expect(notes()).toEqual(['Gracz nie może płacić trybutu samemu sobie.']);
     expect(form().querySelector('.editor-thing__missing')?.textContent).toBe(
       'Brakuje: dla gracza, opis, towar.',
     );
-    pick('opening.receiver', '2');
+    pick('opening.receiver', 'gracz 2');
     expect(notes()).toEqual([]);
     const text = keyed<HTMLInputElement>('opening.text');
     text.value = 'Opłata za most';
@@ -273,8 +273,8 @@ describe('the Trybuty i sygnały tab', () => {
     expect([nameField().value, document.activeElement]).toEqual(['Okup', nameField()]);
 
     click(row('Myto'));
-    pick('opening.payer', '0');
-    pick('opening.receiver', '1');
+    pick('opening.payer', 'gracz 0');
+    pick('opening.receiver', 'gracz 1');
     const text = keyed<HTMLInputElement>('opening.text');
     text.value = 'Myto';
     text.dispatchEvent(new Event('input'));
@@ -369,8 +369,8 @@ describe('the Trybuty i sygnały tab', () => {
   it('refuses the opening rule once the rule or text ids ran out, saying so and keeping the form', async () => {
     const fill = () => {
       click(row('Myto'));
-      pick('opening.payer', '0');
-      pick('opening.receiver', '1');
+      pick('opening.payer', 'gracz 0');
+      pick('opening.receiver', 'gracz 1');
       const text = keyed<HTMLInputElement>('opening.text');
       text.value = 'Myto';
       text.dispatchEvent(new Event('input'));

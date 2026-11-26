@@ -61,7 +61,6 @@ export const addons = {
     timeTip: 'Match time as mm:ss, h:mm:ss or in seconds, from {min} to {max}',
     pointTip: 'A node of the map in hexes: x from 0 to {x}, y from 0 to {y}',
     pickPoint: 'Pick on the map',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',
       title: 'Notice ({language})',
@@ -79,7 +78,6 @@ export const addons = {
       time: 'Type a time as mm:ss, h:mm:ss or in seconds, for example 30:00.',
       point: 'Type a whole number, or "x, y" for both.',
     },
-    missingSeat: '{seat} (not on the map)',
     missingName: '{name} (not in the game)',
     goods: { add: 'Add a good', remove: 'Delete: {name}' },
   },

@@ -50,7 +50,6 @@ export const addons = {
     timeTip: 'Czas gry jako mm:ss, h:mm:ss albo w sekundach, od {min} do {max}',
     pointTip: 'Węzeł mapy w hexach: x od 0 do {x}, y od 0 do {y}',
     pickPoint: 'Wskaż na mapie',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',
       title: 'Komunikat ({language})',
@@ -68,7 +67,6 @@ export const addons = {
       time: 'Wpisz czas jako mm:ss, h:mm:ss albo w sekundach, na przykład 30:00.',
       point: 'Wpisz liczbę całkowitą albo „x, y” dla obu naraz.',
     },
-    missingSeat: '{seat} (nie ma na mapie)',
     missingName: '{name} (nie ma w grze)',
     goods: { add: 'Dodaj towar', remove: 'Usuń: {name}' },
   },

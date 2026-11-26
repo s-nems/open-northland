@@ -80,7 +80,7 @@ describe('the heroes form', () => {
       ScriptDocument.parse({ ...script, modules: { heroes: { placed: [{ ...hero, seat: 9, job }] } } }),
       HEROES,
     );
-    expect(control<HTMLButtonElement>('heroes.0.seat').textContent).toBe('9 (nie ma na mapie)');
+    expect(control<HTMLButtonElement>('heroes.0.seat').textContent).toBe('gracz 9 (nie ma na mapie)');
     expect(control<HTMLButtonElement>('heroes.0.job').textContent).toBe('no_such_job (nie ma w grze)');
     const tags = [...shownForm().querySelectorAll('[data-row="heroes.0"] .editor-addon__tag')];
     expect(tags.map((tag) => tag.textContent)).toEqual(['sword_long', 'armor_plate (nie ma w grze)']);

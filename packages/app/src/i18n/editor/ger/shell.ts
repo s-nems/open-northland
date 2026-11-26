@@ -3,6 +3,8 @@ import type { EditorMessages } from '../eng/index.js';
 export const shell = {
   title: 'Karteneditor',
   noFreeId: 'Die Nummern dieser Art sind auf der Karte aufgebraucht: Neues lässt sich nicht hinzufügen.',
+  seat: 'Spieler {seat} ({name})',
+  missingSeat: 'nicht auf der Karte',
   preview: {
     play: 'Abspielen: {name}',
     stop: 'Anhalten: {name}',

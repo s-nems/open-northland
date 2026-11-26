@@ -57,7 +57,6 @@ export const addons = {
     timeTip: 'Spielzeit als mm:ss, h:mm:ss oder in Sekunden, von {min} bis {max}',
     pointTip: 'Ein Knoten der Karte in Hexfeldern: x von 0 bis {x}, y von 0 bis {y}',
     pickPoint: 'Auf der Karte zeigen',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name} ({language})',
       title: 'Meldung ({language})',
@@ -76,7 +75,6 @@ export const addons = {
       time: 'Gib eine Zeit als mm:ss, h:mm:ss oder in Sekunden ein, zum Beispiel 30:00.',
       point: 'Gib eine ganze Zahl ein oder „x, y“ für beide.',
     },
-    missingSeat: '{seat} (nicht auf der Karte)',
     missingName: '{name} (nicht im Spiel)',
     goods: { add: 'Ware hinzufügen', remove: 'Löschen: {name}' },
   },

@@ -124,11 +124,11 @@ describe('a slot of the opened rule', () => {
     click(ruleRow(1));
     click(control('actions:3:slot:player'));
     expect(entries()).toEqual([
-      '0 (niebieski)viking · człowiek',
-      '1 (czerwony)viking · komputer',
-      '2 (żółty)frank · komputer',
+      'gracz 0 (niebieski)viking · człowiek',
+      'gracz 1 (czerwony)viking · komputer',
+      'gracz 2 (żółty)frank · komputer',
     ]);
-    click(entry('2 (żółty)'));
+    click(entry('gracz 2 (żółty)'));
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ player: 2, tribe: 'frank' });
   });
 

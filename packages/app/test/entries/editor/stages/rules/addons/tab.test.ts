@@ -196,8 +196,8 @@ describe('the Dodatki tab', () => {
     const labelOf = (seat: number) =>
       options
         .map((option) => option.querySelector('.on-res-select-option-label')?.textContent ?? '')
-        .find((label) => label.startsWith(`${seat} `)) ?? '';
-    const pick = options.find((option) => option.textContent?.startsWith('3 '));
+        .find((label) => label.startsWith(`gracz ${seat} `)) ?? '';
+    const pick = options.find((option) => option.textContent?.startsWith('gracz 3 '));
     if (!(pick instanceof HTMLButtonElement)) throw new Error('no seat 3 to pick');
     expect(pick.textContent).toContain(formatMessage(words.siege.swapWith, { role: 'napastnik 1' }));
     const [stronghold, raider] = [labelOf(5), labelOf(3)];
@@ -226,7 +226,7 @@ describe('the Dodatki tab', () => {
     const { words } = await open(imported);
     const pick = [
       ...document.querySelectorAll('[data-key="strongholdSeat"] ~ [role="listbox"] [role="option"]'),
-    ].find((option) => option.textContent?.startsWith('3 '));
+    ].find((option) => option.textContent?.startsWith('gracz 3 '));
     if (pick === undefined) throw new Error('no seat 3 to pick');
     click(pick);
     expect(notes()).toEqual([words.siege.refusals.roles]);

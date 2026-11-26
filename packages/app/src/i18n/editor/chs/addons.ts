@@ -54,7 +54,6 @@ export const addons = {
     timeTip: '对局时间，格式为 mm:ss、h:mm:ss 或秒数，从 {min} 到 {max}',
     pointTip: '地图上的一个节点，以格计：x 从 0 到 {x}，y 从 0 到 {y}',
     pickPoint: '在地图上指定',
-    seatLabel: '{seat} {name}',
     notice: {
       named: '{name}（{language}）',
       title: '通知（{language}）',
@@ -70,7 +69,6 @@ export const addons = {
       time: '请以 mm:ss、h:mm:ss 或秒数输入时间，例如 30:00。',
       point: '请输入整数，或同时输入“x, y”。',
     },
-    missingSeat: '{seat}（不在地图上）',
     missingName: '{name}（游戏中没有）',
     goods: { add: '添加物品', remove: '删除：{name}' },
   },

@@ -40,8 +40,8 @@ export const signals = {
   neverOpened:
     'Nessuna regola apre questo tributo, quindi il giocatore non lo vedrà mai e «è pagato» non sarà mai vero.',
   waits: 'Computer che lo aspettano',
-  wait: 'giocatore {seat}, condizione n. {slot}',
-  waitNamed: 'giocatore {seat}, condizione n. {slot} {name}',
+  wait: '{seat}, condizione n. {slot}',
+  waitNamed: '{seat}, condizione n. {slot} {name}',
   raisedAtStart: "inviato all'inizio",
   notSent: 'nessuna regola lo invia a questo giocatore',
   noWaits: 'Il piano di nessun computer aspetta questo segnale.',

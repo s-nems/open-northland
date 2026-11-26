@@ -1,5 +1,6 @@
 import { MAP_PLAYER_COLORS } from '@open-northland/data';
-import { bcp47Tag, messages } from '../../../i18n/index.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
 import { teamSwatch } from '../../../view/accessibility/team-colour.js';
 
 const INK = 0x14110c;
@@ -50,4 +51,22 @@ export function seatChipOf(colour: SeatColour): SeatChip {
 export function seatColourName(colour: SeatColour): string {
   const name = messages().animation.playerColors[MAP_PLAYER_COLORS.indexOf(colour)] ?? colour;
   return name.toLocaleLowerCase(bcp47Tag());
+}
+
+/** What names a seat: its authored name, undefined without one, and its lobby colour. */
+export interface SeatNaming {
+  readonly name: string | undefined;
+  readonly colour: SeatColour;
+}
+
+/** A seat in running text, as every part of the editor names it: „gracz 2 (Rhodes)” by its authored
+ *  name, „gracz 8 (czarny)” by its lobby colour without one, so two seats of one colour stay apart, and
+ *  „gracz 4 (nie ma na mapie)” for a seat the roster lacks (undefined). */
+export function seatText(
+  words: EditorMessages['shell'],
+  seat: number,
+  naming: SeatNaming | undefined,
+): string {
+  const name = naming === undefined ? words.missingSeat : (naming.name ?? seatColourName(naming.colour));
+  return formatMessage(words.seat, { seat, name });
 }
