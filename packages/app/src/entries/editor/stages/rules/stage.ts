@@ -2,7 +2,6 @@ import {
   type Folder,
   type FolderId,
   type PageId,
-  type Place,
   type Rule,
   RuleId,
   type ScriptDocument,
@@ -30,7 +29,6 @@ import {
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../i18n/editor/index.js';
 import { bcp47Tag, formatMessage, messages, type PluralForms, pluralForm } from '../../../../i18n/index.js';
-import { nodeBounds } from '../../../../view/picking.js';
 import type { Problems } from '../../shell/marks.js';
 import { notBuiltCard } from '../../shell/panels.js';
 import { createTabRow } from '../../shell/tab-row.js';
@@ -42,13 +40,11 @@ import type { ContentNames } from './content-names.js';
 import { openDeleteDialog } from './delete-dialog.js';
 import { deletionOf } from './deletion.js';
 import { createFilterPopover } from './filters.js';
-import { createGroupsTab } from './groups/tab.js';
 import { type ListItem, listItems } from './layout.js';
 import { createRuleList, type RowPick } from './list.js';
 import { createRuleMarks, guardPicks, type RulesMap, type TabMarks } from './map-marks.js';
 import { createRuleColumn } from './opened/column.js';
 import type { LineList } from './opened/lines.js';
-import { createPlacesTab } from './places/tab.js';
 import {
   isFiltering,
   type ListQuery,
@@ -59,10 +55,10 @@ import {
 } from './query.js';
 import { ruleReading } from './reading.js';
 import { openReplaceDialog, type ReplaceKind } from './replace-dialog.js';
-import { createSignalsTab } from './signals/tab.js';
 import { placeWhere } from './slots/entries.js';
 import { pickFormPoint } from './slots/map-picks.js';
 import { RULES_TABS, type RulesTab } from './tabs.js';
+import { createThingTabs } from './thing-tabs.js';
 import type { ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
 import { type UseCandidate, useCandidates } from './uses.js';
@@ -190,7 +186,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   let addonPoints: readonly FormPoint[] = [];
   // A pick ends as soon as the open rule, the tab, the place or group chosen or the script it was armed
   // for changes.
-  const map = guardPicks(deps.map, () => [selected, tab, script(), placesTab.chosen(), groupsTab.chosen()]);
+  const map = guardPicks(deps.map, () => [
+    selected,
+    tab,
+    script(),
+    things.places.chosen(),
+    things.groups.chosen(),
+  ]);
   const marks = createRuleMarks({
     map,
     index,
@@ -227,8 +229,8 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     switchedOnByOthers,
     openStage: deps.openStage,
     openPage: deps.openPage,
-    openTribute: (id) => signalsTab.open(id),
-    openThing: (id) => placesTab.open(id) || groupsTab.open(id),
+    openTribute: (id) => things.signals.open(id),
+    openThing: (id) => things.openThing(id),
   });
   // The right column shows the opened rule, or what the Dodatki or Trybuty i sygnały tab has chosen.
   const right = element('div', 'editor-rules__right');
@@ -253,12 +255,11 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       pick: (label, write, back) => pickFormPoint(map, words.rules.slots, label, write, back),
       show(points) {
         addonPoints = points;
-        if (tab === 'addons') marks.showTab({ kind: 'points', points: addonPoints });
+        if (tab === 'addons') marks.showTab(tabMarks());
       },
     },
   });
-  const nodes = nodeBounds(scope.terrain);
-  const signalsTab = createSignalsTab({
+  const things = createThingTabs({
     words,
     model,
     reading,
@@ -268,8 +269,11 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     commitText,
     toast: deps.toast,
     scale: deps.scale,
-    reveal() {
-      tab = 'signals';
+    map,
+    marks,
+    tab: () => tab,
+    reveal(next) {
+      tab = next;
       drawTabs();
     },
     openLine,
@@ -277,55 +281,13 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     folder: () => openFolder()?.id,
     folderName: (folder, at) => folderName(folder.label, at),
   });
-  const placesTab = createPlacesTab({
-    words,
-    model,
-    reading,
-    index,
-    commit,
-    toast: deps.toast,
-    scale: deps.scale,
-    reveal() {
-      tab = 'places';
-      drawTabs();
-    },
-    openLine,
-    showUsers,
-    map,
-    marks,
-    shown(place, anew) {
-      if (tab !== 'places') return;
-      map.check();
-      marks.showTab(tabMarks());
-      if (anew && place !== null) revealNode(place.hx, place.hy);
-    },
-  });
-  const groupsTab = createGroupsTab({
-    words,
-    model,
-    reading,
-    index,
-    commit,
-    toast: deps.toast,
-    scale: deps.scale,
-    reveal() {
-      tab = 'groups';
-      drawTabs();
-    },
-    openLine,
-    showUsers,
-    map,
-    marks,
-    shown(_group, members, anew) {
-      if (tab !== 'groups') return;
-      map.check();
-      marks.showTab(tabMarks());
-      const first = members[0];
-      if (anew && first !== undefined) revealNode(first.hx, first.hy);
-    },
-  });
-  left.append(tabs.element, rulesPanel, addons.list, signalsTab.list, placesTab.list, groupsTab.list);
-  right.append(addons.detail, signalsTab.detail, placesTab.detail, groupsTab.detail);
+  left.append(tabs.element, rulesPanel, addons.list, ...things.all.map(([, thingTab]) => thingTab.list));
+  right.append(addons.detail, ...things.all.map(([, thingTab]) => thingTab.detail));
+  /** What the map shows while the tab open is not Reguły. */
+  function tabMarks(): TabMarks | null {
+    if (tab === 'rules') return null;
+    return tab === 'addons' ? { kind: 'points', points: addonPoints } : things.marks(tab);
+  }
   /** The rule of `line` open on the Reguły tab, the keyboard on that line. */
   function openLine(line: ThingLine): void {
     tab = 'rules';
@@ -340,37 +302,6 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     render();
     ruleList.focus();
   }
-  /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
-  function revealNode(hx: number, hy: number): void {
-    const { width, height } = nodes;
-    map.reveal(Math.min(width - 1, Math.max(0, hx)), Math.min(height - 1, Math.max(0, hy)));
-  }
-  /** What the map shows while the tab open is not Reguły. */
-  function tabMarks(): TabMarks | null {
-    switch (tab) {
-      case 'rules':
-        return null;
-      case 'addons':
-        return { kind: 'points', points: addonPoints };
-      case 'places': {
-        const place: Place | null = placesTab.chosen();
-        return place === null ? { kind: 'none' } : { kind: 'place', place };
-      }
-      case 'groups': {
-        const group = groupsTab.chosen();
-        return group === null ? { kind: 'none' } : { kind: 'group', group };
-      }
-      case 'signals':
-        return { kind: 'none' };
-    }
-  }
-
-  /** The tabs of things, each by its tab. */
-  const thingTabs = [
-    ['signals', signalsTab],
-    ['places', placesTab],
-    ['groups', groupsTab],
-  ] as const;
 
   const tools = createRuleToolbar(list, () => onSearch());
   const bulk = createBulkBar({
@@ -563,7 +494,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     setHidden(addons.list, tab !== 'addons');
     setHidden(opened.element, tab !== 'rules');
     setHidden(addons.detail, tab !== 'addons');
-    for (const [own, thingTab] of thingTabs) {
+    for (const [own, thingTab] of things.all) {
       setHidden(thingTab.list, tab !== own);
       setHidden(thingTab.detail, tab !== own);
       thingTab.show(tab === own);
@@ -795,7 +726,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     travelled() {
       const changed = changedRule(prior, latest);
       // The tab open answers first, so a step it changed lands where the author is.
-      const order = [...thingTabs].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
+      const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));
       for (const [own, thingTab] of order)
         if (thingTab.travelled(prior, latest, tab === own, changed?.id ?? null)) return;
       if (tab !== 'rules' || changed === null || index.rule(changed.id) === undefined) return;
@@ -803,7 +734,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       if (changed.line === null) opened.focusName();
       else opened.focusLine(changed.line.list, changed.line.at);
     },
-    openGroup: (id) => groupsTab.open(id),
+    openGroup: (id) => things.groups.open(id),
     openAddon(addon) {
       tab = 'addons';
       drawTabs();
@@ -811,7 +742,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     },
     openPopover() {
       if (dialog !== null) return dialog;
-      for (const [, thingTab] of thingTabs) {
+      for (const [, thingTab] of things.all) {
         const open = thingTab.dialog();
         if (open !== null) return open;
       }
@@ -824,7 +755,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
       opened.dispose();
       unlisten();
       addons.dispose();
-      for (const [, thingTab] of thingTabs) thingTab.dispose();
+      for (const [, thingTab] of things.all) thingTab.dispose();
       dialog?.close();
       filterPopover.dispose();
       bulk.dispose();

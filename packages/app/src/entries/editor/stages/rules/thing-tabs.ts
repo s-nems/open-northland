@@ -1,0 +1,135 @@
+import type { Folder, FolderId, Group, Place, ScriptDocument } from '@open-northland/data/map-format';
+import type { MapModel } from '@open-northland/editor/model';
+import type { ScriptEdit, ScriptIndex, TextScriptEdit } from '@open-northland/editor/rules';
+import type { EditorMessages } from '../../../../i18n/editor/index.js';
+import { nodeBounds } from '../../../../view/picking.js';
+import type { TributeGoodChoice } from './addons/choices.js';
+import { createGroupsTab } from './groups/tab.js';
+import type { GuardedMap, RuleMarks, TabMarks } from './map-marks.js';
+import { createPlacesTab } from './places/tab.js';
+import type { RuleReading } from './reading.js';
+import { createSignalsTab } from './signals/tab.js';
+import type { RulesTab } from './tabs.js';
+import type { ThingLine } from './things/lines.js';
+import type { ThingTab } from './things/tab.js';
+import type { UseCandidate } from './uses.js';
+
+/** The tabs of the Reguły stage that list things, each its own. */
+export type ThingTabId = Extract<RulesTab, 'signals' | 'places' | 'groups'>;
+
+export interface ThingTabsDeps {
+  readonly words: EditorMessages;
+  readonly model: MapModel;
+  readonly reading: RuleReading;
+  readonly index: ScriptIndex;
+  /** The goods a tribute may ask for. */
+  readonly goods: readonly TributeGoodChoice[];
+  readonly commit: (edit: ScriptEdit) => void;
+  readonly commitText: (edit: TextScriptEdit) => void;
+  readonly toast: (text: string) => void;
+  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
+  readonly scale: () => number;
+  readonly map: GuardedMap;
+  readonly marks: RuleMarks;
+  /** The tab open now. */
+  readonly tab: () => RulesTab;
+  /** Open tab `tab`, before the keyboard goes into it. */
+  readonly reveal: (tab: ThingTabId) => void;
+  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
+  readonly openLine: (line: ThingLine) => void;
+  /** Show on the Reguły tab the rules that name `candidate`. */
+  readonly showUsers: (candidate: UseCandidate) => void;
+  /** The folder a new rule goes into unless the author picks another. */
+  readonly folder: () => FolderId | undefined;
+  /** How the rule list names folder `folder`, the `at`-th. */
+  readonly folderName: (folder: Folder, at: number) => string;
+}
+
+export interface ThingTabs {
+  readonly signals: ThingTab<ScriptDocument['tributes'][number] | ScriptDocument['signals'][number]>;
+  readonly places: ThingTab<Place>;
+  readonly groups: ThingTab<Group>;
+  /** Each tab of things by its tab, in the stage's order. */
+  readonly all: readonly (readonly [ThingTabId, ThingTab<unknown>])[];
+  /** What the map shows while tab `tab` is open. */
+  marks(tab: ThingTabId): TabMarks;
+  /** Open place or group `id` in its tab; whether one is listed. */
+  openThing(id: string): boolean;
+}
+
+/**
+ * The „Trybuty i sygnały”, „Miejsca” and „Grupy” tabs of the Reguły stage, made with what they share:
+ * while one is open the map shows what it has chosen, a place or a group's members, and the view moves
+ * to a thing chosen anew; a map pick armed for one thing ends once another is chosen.
+ */
+export function createThingTabs(deps: ThingTabsDeps): ThingTabs {
+  const { map, marks } = deps;
+  const nodes = nodeBounds(deps.model.main.terrain);
+  /** Node `(hx, hy)`, or the nearest node of the map for one off it, brought into view. */
+  const revealNode = (hx: number, hy: number): void =>
+    map.reveal(Math.min(nodes.width - 1, Math.max(0, hx)), Math.min(nodes.height - 1, Math.max(0, hy)));
+  /** The tab `own` shows a thing anew: the map draws it, and an armed pick for another one ends. */
+  const shown = (
+    own: ThingTabId,
+    at: { readonly hx: number; readonly hy: number } | undefined,
+    anew: boolean,
+  ) => {
+    if (deps.tab() !== own) return;
+    map.check();
+    marks.showTab(tabs.marks(own));
+    if (anew && at !== undefined) revealNode(at.hx, at.hy);
+  };
+  const shared = {
+    words: deps.words,
+    model: deps.model,
+    reading: deps.reading,
+    index: deps.index,
+    commit: deps.commit,
+    toast: deps.toast,
+    scale: deps.scale,
+    openLine: deps.openLine,
+    showUsers: deps.showUsers,
+  };
+  const signals = createSignalsTab({
+    ...shared,
+    goods: deps.goods,
+    commitText: deps.commitText,
+    reveal: () => deps.reveal('signals'),
+    folder: deps.folder,
+    folderName: deps.folderName,
+  });
+  const places = createPlacesTab({
+    ...shared,
+    reveal: () => deps.reveal('places'),
+    map,
+    marks,
+    shown: (place, anew) => shown('places', place ?? undefined, anew),
+  });
+  const groups = createGroupsTab({
+    ...shared,
+    reveal: () => deps.reveal('groups'),
+    map,
+    marks,
+    shown: (_group, members, anew) => shown('groups', members[0], anew),
+  });
+  const tabs: ThingTabs = {
+    signals,
+    places,
+    groups,
+    all: [
+      ['signals', signals],
+      ['places', places],
+      ['groups', groups],
+    ],
+    marks(tab) {
+      const place = tab === 'places' ? places.chosen() : null;
+      const group = tab === 'groups' ? groups.chosen() : null;
+      if (place !== null) return { kind: 'place', place };
+      if (group !== null) return { kind: 'group', group };
+      // A tribute's or a signal's form names no place.
+      return { kind: 'none' };
+    },
+    openThing: (id) => places.open(id) || groups.open(id),
+  };
+  return tabs;
+}
