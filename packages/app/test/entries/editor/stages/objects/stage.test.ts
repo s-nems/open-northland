@@ -157,4 +157,14 @@ describe('the Objects stage', () => {
     expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([true, 'stawia: Buk 1']);
     stage.dispose();
   });
+
+  it('leaves the mouse line alone when another stage opens while it is not open', async () => {
+    const { stage, seen } = await openedStage();
+    stage.left();
+    const said = seen.mouse.length;
+    // The Terrain tab clicked again, or a trail entry to another stage.
+    stage.left();
+    expect(seen.mouse.length).toBe(said);
+    stage.dispose();
+  });
 });

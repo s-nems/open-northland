@@ -264,6 +264,8 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       else deps.map.setMouse(toolDown);
     },
     left() {
+      // Another stage opening while this one was not open leaves that stage's mouse line alone.
+      if (!open) return;
       open = false;
       placeTool.release();
       deps.map.setMouse(null);
