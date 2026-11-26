@@ -25,8 +25,9 @@ export interface DesktopMapWrite {
   readonly files: readonly (readonly [string, Uint8Array])[];
   readonly keep?: { readonly revision: string; readonly suffixes: readonly string[] };
 }
-/** A full disk is an answer rather than a rejection, whose message alone would reach the page. */
-export type DesktopMapCommit = 'committed' | 'full';
+/** A full disk, and a stored map that left the revision a write keeps files from, are answers rather
+ *  than rejections, whose message alone would reach the page. */
+export type DesktopMapCommit = 'committed' | 'full' | 'changed';
 
 /** The shell publishes installed files and metadata together and returns coherent file snapshots. */
 export interface DesktopMaps {

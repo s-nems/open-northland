@@ -267,7 +267,7 @@ describe('the web installed-map store', () => {
           })
           .then(
             () => null,
-            (reason: unknown) => (reason instanceof Error ? reason.message : String(reason)),
+            (reason: unknown) => (reason instanceof Error ? reason.name : String(reason)),
           );
         return {
           inStore,
@@ -284,7 +284,7 @@ describe('the web installed-map store', () => {
     );
     expect(outcome).toEqual({
       inStore: 'InstalledMapChangedError',
-      inTransaction: 'Installed map changed before writing',
+      inTransaction: 'InstalledMapChangedError',
       revision: FIRST.revision,
     });
     await context.close();

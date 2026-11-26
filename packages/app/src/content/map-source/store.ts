@@ -11,6 +11,7 @@ import type { ContentFetch } from '../url.js';
 import { assetFileSuffix, mapFileContentType, storedMapFetch } from './files.js';
 import {
   type InstallableMap,
+  InstalledMapChangedError,
   type InstalledMapRecord,
   installedRecord,
   MAX_INSTALLED_MAP_BYTES,
@@ -47,8 +48,9 @@ export interface InstalledMapStorage {
   ): Promise<{ readonly record: unknown; readonly files: ReadonlyMap<MapFileSuffix, Uint8Array> }>;
   readFile(mapId: string, suffix: MapFileSuffix): Promise<Uint8Array | null>;
   /** Drops the named maps' records and files, then stores the new maps, as one step. A write with
-   *  `keep` replaces the stored map's other files and refuses a stored map at another revision. Rejects
-   *  with `MapStorageFullError` when the browser or the disk has no room. */
+   *  `keep` replaces the stored map's other files and rejects with `InstalledMapChangedError` when the
+   *  stored map is at another revision or lacks a kept file. Rejects with `MapStorageFullError` when
+   *  the browser or the disk has no room. */
   commit(drop: readonly string[], put: readonly MapWrite[], sources: SourceChanges): Promise<void>;
 }
 
@@ -118,14 +120,6 @@ export class LocalSourceChangedError extends Error {
   constructor() {
     super('Local source changed during conversion');
     this.name = 'LocalSourceChangedError';
-  }
-}
-
-/** An update made against a revision the stored map has left. */
-export class InstalledMapChangedError extends Error {
-  constructor() {
-    super('Installed map changed before writing');
-    this.name = 'InstalledMapChangedError';
   }
 }
 

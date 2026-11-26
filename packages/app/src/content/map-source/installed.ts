@@ -124,6 +124,14 @@ function groups(records: readonly InstalledMapRecord[]): EntryGroup[] {
   return [...byEntry.values()];
 }
 
+/** A write made against a revision the stored map has left, refused on every platform. */
+export class InstalledMapChangedError extends Error {
+  constructor() {
+    super('Installed map changed before writing');
+    this.name = 'InstalledMapChangedError';
+  }
+}
+
 /** The one error a full store reaches the page as, on every platform: the web budget, the browser's
  *  quota or a full disk under the desktop store. */
 export class MapStorageFullError extends Error {

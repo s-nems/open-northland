@@ -13,8 +13,8 @@ import {
   MapStorageFullError,
   retainedEntries,
 } from '../../../src/content/map-source/index.js';
+import { InstalledMapChangedError } from '../../../src/content/map-source/installed.js';
 import { desktopInstalledMapStorage } from '../../../src/content/map-source/storage.js';
-import { InstalledMapChangedError } from '../../../src/content/map-source/store.js';
 import type { DesktopMaps } from '../../../src/view/platform/desktop-bridge.js';
 import { memoryInstalledStorage, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 
@@ -281,7 +281,7 @@ describe('an installed map store over the desktop shell', () => {
     },
   };
 
-  it('writes one document through the shell, and answers a full disk as a full web store does', async () => {
+  it('writes one document through the shell, and answers a full disk and a moved map as the web store does', async () => {
     const root = await mkdtemp(join(tmpdir(), 'on-app-desktop-full-'));
     try {
       const storage = desktopInstalledMapStorage(bridge(root));
@@ -300,6 +300,20 @@ describe('an installed map store over the desktop shell', () => {
           revision(2),
         ),
       ).rejects.toBeInstanceOf(MapStorageFullError);
+      // The shell's own guard, as a write that bypassed the page's store would meet it.
+      await expect(
+        storage.commit(
+          [],
+          [
+            {
+              record: { ...second, revision: revision(4) },
+              files: new Map([['.script.json', text('stale')]]),
+              keep: { revision: revision(1), suffixes: ['.json', PICTURE, SUB_MAP] },
+            },
+          ],
+          { drop: [] },
+        ),
+      ).rejects.toBeInstanceOf(InstalledMapChangedError);
       const stored = await desktopInstalledMapStorage(bridge(root)).readMap('a');
       expect(stored.record).toEqual(second);
       expect(texts(stored.files)).toEqual(new Map([...texts(first.files), ['.script.json', 'new script']]));

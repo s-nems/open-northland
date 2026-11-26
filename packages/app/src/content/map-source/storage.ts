@@ -4,7 +4,12 @@ import { completed, openDb } from '../../view/runtime/save-load/idb.js';
 import { localInputFromDesktop, localInputToDesktop } from '../local-import/desktop.js';
 import { storedLocalInput } from '../local-import/input.js';
 import { localSourceRecord } from '../local-import/source.js';
-import { type InstallableMap, installedRecord, MapStorageFullError } from './installed.js';
+import {
+  type InstallableMap,
+  InstalledMapChangedError,
+  installedRecord,
+  MapStorageFullError,
+} from './installed.js';
 import type { InstalledMapStorage, KeptFiles, SourceChanges } from './store.js';
 
 const DB_NAME = 'open-northland-installed-maps';
@@ -87,7 +92,7 @@ function replaceInTxn(
         installedRecord(stored.result)?.revision !== keep.revision ||
         keep.suffixes.some((suffix) => !present.has(fileKey(mapId, suffix)))
       ) {
-        refuse(new Error('Installed map changed before writing'));
+        refuse(new InstalledMapChangedError());
         return;
       }
       const listed = new Set([...map.files.keys(), ...keep.suffixes].map((suffix) => fileKey(mapId, suffix)));
@@ -221,6 +226,7 @@ export function desktopInstalledMapStorage(maps: DesktopMaps): InstalledMapStora
         },
       );
       if (outcome === 'full') throw new MapStorageFullError();
+      if (outcome === 'changed') throw new InstalledMapChangedError();
     },
   };
 }

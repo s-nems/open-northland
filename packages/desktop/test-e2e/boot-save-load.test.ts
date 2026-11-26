@@ -94,7 +94,7 @@ test('boots app://, lists map previews, and restores a save and the window mode 
     let page = await launch();
     const installed = await installedMapFixture(roots.contentRoot);
     // The pack goes in whole without its script, then the script alone over the live generation, as
-    // an editor's save writes; a write against a stale revision is refused and changes nothing.
+    // an editor's save writes; a write against a stale revision is answered `changed` and changes nothing.
     const revisions = { first: randomUUID(), stale: randomUUID() };
     const written = await page.evaluate(
       async ({ record, files, first: firstRevision, stale }) => {
@@ -108,17 +108,15 @@ test('boots app://, lists map previews, and restores a save and the window mode 
         await maps.commit([], [{ record: first, files: others }]);
         const keep = { revision: first.revision, suffixes: others.map(([suffix]) => suffix) };
         const outcome = await maps.commit([], [{ record, files: script, keep }]);
-        const refused = await maps
-          .commit([], [{ record: { ...record, revision: stale }, files: script, keep }])
-          .then(
-            () => false,
-            () => true,
-          );
+        const refused = await maps.commit(
+          [],
+          [{ record: { ...record, revision: stale }, files: script, keep }],
+        );
         return { outcome, refused };
       },
       { ...installed, ...revisions },
     );
-    assert.deepEqual(written, { outcome: 'committed', refused: true });
+    assert.deepEqual(written, { outcome: 'committed', refused: 'changed' });
     await access(join(profile, ORIGINAL_GAME_STATE_FILE));
     await waitForFullscreen(page, testFullscreen);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();

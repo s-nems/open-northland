@@ -203,9 +203,9 @@ describe('desktop installed packs', () => {
           keep: { revision, suffixes },
         },
       ]);
-    await expect(write(randomUUID(), ['.json'])).rejects.toThrow(/changed/);
-    await expect(write(old.record.revision, ['.json', '.strings.json'])).rejects.toThrow(/changed/);
-    await expect(write(old.record.revision, ['.json'], ['cn-a'])).rejects.toThrow(/changed/);
+    expect(await write(randomUUID(), ['.json'])).toBe('changed');
+    expect(await write(old.record.revision, ['.json', '.strings.json'])).toBe('changed');
+    expect(await write(old.record.revision, ['.json'], ['cn-a'])).toBe('changed');
     expect(() => write(old.record.revision, ['.json', '/../escape'])).toThrow(/suffix/);
     expect(() => write(old.record.revision, ['.json', '.script.json'])).toThrow(/Duplicate/);
     expect(() => write('not-a-revision', ['.json'])).toThrow(/kept/);

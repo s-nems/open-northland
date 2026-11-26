@@ -30,9 +30,9 @@ const MAX_COMMIT_MAPS = 5000;
 /** The error codes of a disk, or a user's disk quota, with no room left. */
 const FULL_DISK_CODES: ReadonlySet<string> = new Set(['ENOSPC', 'EDQUOT']);
 
-/** What a commit answers the page. A full disk is an answer, not a failure: an IPC rejection reaches the
- *  page with its message alone. */
-export type MapCommitOutcome = 'committed' | 'full';
+/** What a commit answers the page. A full disk, and a stored map that left the revision a write keeps
+ *  files from, are answers, not failures: an IPC rejection reaches the page with its message alone. */
+export type MapCommitOutcome = 'committed' | 'full' | 'changed';
 
 interface StoredMap {
   readonly mapId: string;
@@ -162,13 +162,13 @@ async function manifest(root: string): Promise<LiveManifest> {
   return { manifest: { maps, sources: data.sources.map(parseStoredSource) }, owned: true };
 }
 
-/** The live files a write keeps, or a refusal when the stored map is not the one it was made against. */
+/** The live files a write keeps, or null when the stored map is not the one it was made against. */
 function keptPaths(
   root: string,
   live: Manifest,
   map: MapWrite,
   drop: ReadonlySet<string>,
-): readonly string[] {
+): readonly string[] | null {
   if (map.keep === undefined) return [];
   const { revision, suffixes } = map.keep;
   const stored = live.maps.find((item) => item.mapId === map.mapId);
@@ -178,7 +178,7 @@ function keptPaths(
     stored.record.revision !== revision ||
     suffixes.some((suffix) => !stored.suffixes.includes(suffix))
   )
-    throw new Error('Installed map changed before writing');
+    return null;
   return suffixes.map((suffix) => join(root, GENERATIONS, stored.folder, `${map.mapId}${suffix}`));
 }
 
@@ -309,6 +309,7 @@ export function createDesktopMapStore(root: string, disk: MapDisk = nodeMapDisk)
         )
           throw new Error('Local source changed during conversion');
         const kept = put.map((map) => keptPaths(root, previous, map, drop));
+        if (kept.includes(null)) return 'changed';
         const nextSources = previous.sources.filter(
           (item) => !sourceDrop.has(item.record.entryId) && item.record.entryId !== sourcePut?.record.entryId,
         );

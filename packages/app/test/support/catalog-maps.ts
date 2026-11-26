@@ -11,6 +11,7 @@ import {
 import type { LocalMapInput } from '../../src/content/local-import/input.js';
 import { localSourceRecord } from '../../src/content/local-import/source.js';
 import { type InstalledMapStorage, installedRecord } from '../../src/content/map-source/index.js';
+import { InstalledMapChangedError } from '../../src/content/map-source/installed.js';
 import type { MapWrite } from '../../src/content/map-source/store.js';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
@@ -184,7 +185,7 @@ export function memoryInstalledStorage() {
           (installedRecord(records.get(record.mapId))?.revision !== keep.revision ||
             keep.suffixes.some((suffix) => !files.has(`${record.mapId}${suffix}`)))
         )
-          throw new Error('Installed map changed before writing');
+          throw new InstalledMapChangedError();
       for (const id of changes.drop) {
         sources.delete(id);
         records.delete(`source:${id}`);
