@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { contentDir, repoRoot } from '../content/dir.mjs';
 import { BACKENDS, backendArgs, CONTAINER_DEFAULTS, hostDefaultBackends } from './boot/backends.mjs';
-import { bootMap, ROUTES } from './boot/run.mjs';
+import { bootMap, ROUTES, stemWorld } from './boot/run.mjs';
 import { startStaticServer } from './boot/static-server.mjs';
 
 const DEFAULT_MAP = 'magiczny_las';
@@ -32,6 +32,7 @@ function usage(message) {
   console.error(
     'usage: npm run test:boot -- [--maps=a,b] [--angle=metal,swiftshader,gl,d3d11,vulkan] [--boot-timeout-ms=N] [--build] [--docker]',
   );
+  console.error('  a --maps entry is a map id, <map>.sub-<sN> or map=<map>&subMap=<sN>');
   process.exit(EXIT_USAGE);
 }
 
@@ -75,7 +76,18 @@ if (backends.length === 0 || unknown.length > 0)
 const bootTimeoutMs = Number(options['boot-timeout-ms']);
 if (!Number.isInteger(bootTimeoutMs) || bootTimeoutMs <= 0)
   usage('--boot-timeout-ms must be a positive integer');
-const requestedMaps = options.maps === undefined ? null : list(options.maps);
+/** A `--maps` entry as the stem its terrain is served under: a map id or `<map>.sub-<sN>` as given,
+ *  or the `map=<map>&subMap=<sN>` search that opens it. */
+function worldStem(entry) {
+  if (!entry.includes('=')) return entry;
+  const search = new URLSearchParams(entry.replace(/^\?/, ''));
+  const map = search.get('map');
+  if (map === null) usage(`--maps entry ${entry} names no map`);
+  const subMap = search.get('subMap');
+  return subMap === null ? map : `${map}.sub-${subMap}`;
+}
+
+const requestedMaps = options.maps === undefined ? null : list(options.maps).map(worldStem);
 if (requestedMaps?.length === 0) usage('--maps names no map');
 
 if (options.build && !inside) {
@@ -145,7 +157,8 @@ function runInDocker() {
 }
 
 /** Every indexed map with a claimable seat 0, in id order; the defaults are the map the other checks
- *  use plus two from the thirds of that list, so the pick only moves when the content does. */
+ *  use plus two from the thirds of that list and the middle of every joined sub-map by stem, so the
+ *  pick only moves when the content does. */
 function pickMaps(index) {
   const playable = index.filter((entry) =>
     entry.players?.some((seat) => seat.player === 0 && seat.claimable),
@@ -158,7 +171,11 @@ function pickMaps(index) {
     { length: PICKED_MAP_COUNT },
     (_, n) => others[Math.floor(((n + 1) * others.length) / (PICKED_MAP_COUNT + 1))],
   );
-  return [DEFAULT_MAP, ...picked].filter((id) => id !== undefined);
+  const subMaps = index
+    .flatMap((entry) => (entry.joined?.subMaps ?? []).map((subMap) => `${entry.id}.sub-${subMap.id}`))
+    .sort();
+  const subMap = subMaps[Math.floor(subMaps.length / 2)];
+  return [DEFAULT_MAP, ...picked, subMap].filter((id) => id !== undefined);
 }
 
 async function runHere() {
@@ -178,7 +195,8 @@ async function runHere() {
     );
     for (const backend of backends) {
       for (const mapId of maps) {
-        for (const route of Object.keys(ROUTES)) {
+        const subMap = stemWorld(mapId).subMap !== null;
+        for (const route of Object.keys(ROUTES).filter((name) => !subMap || ROUTES[name].subMaps)) {
           const screenshotPath = resolve(screenshotsDir, `${backend}-${route}-${mapId}.png`);
           rmSync(screenshotPath, { force: true });
           const result = await bootMap({

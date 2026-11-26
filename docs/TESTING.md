@@ -331,7 +331,7 @@ boot leaves a screenshot under `bench-out/boot-check/`.
 | Option | Default and effect |
 | --- | --- |
 | `--angle` | The machine's own backend (`metal` on macOS, `d3d11` on Windows), then `swiftshader`: the software device a machine without GPU acceleration, a virtual machine or a remote desktop falls back to, whose JIT compiles each shader at its first draw rather than at link. |
-| `--maps` | `magiczny_las` and two picked by id from `maps-index.json`, printed at the start. |
+| `--maps` | `magiczny_las`, two maps picked by id from `maps-index.json` and one joined sub-map, printed at the start. An entry is a map id, a sub-map's `<map>.sub-<sN>` or its `map=<map>&subMap=<sN>` search; a sub-map boots as a match only, since the editor opens its map whole. |
 | `--build` | Rebuilds `dist` first. |
 | `--docker` | Runs the check in the Playwright image of the installed Playwright version on Linux SwiftShader. `--angle=gl` there is ANGLE over Mesa's llvmpipe; `vulkan` is SwiftShader again and is refused. llvmpipe is opt-in because it reaches the drawn world a minute or more after the `hud` phase and then runs at about a frame a second, although every catalogue program compiles and draws first within 2 s there. No player device falls back to it, as Chromium without a GPU uses SwiftShader. |
 

@@ -21,19 +21,35 @@ const PIXEL_PROBE_STRIDE = 4;
 const MIN_DISTINCT_COLOURS = 8;
 const BOOT_PHASE_LINE = /^\[boot\] phase \{phase: (\w+)\}/;
 
+/** The stem a sub-map's terrain is served under: its map's id, then `.sub-` and its sub-map id. */
+const SUB_MAP_STEM = /^(.+)\.sub-(s\d+)$/;
+
+/** The map and sub-map a served stem names; `subMap` is null for a main map. */
+export function stemWorld(stem) {
+  const match = SUB_MAP_STEM.exec(stem);
+  return match === null ? { map: stem, subMap: null } : { map: match[1], subMap: match[2] };
+}
+
 /** The entries the check opens a map in. `frames` says where a boot's frames are counted: the match's
  *  debug handle, which also counts its sprites and marks the drawn view, or for the editor, which has
- *  no handle, the page's animation frames once `viewSelector` is in the document. */
+ *  no handle, the page's animation frames once `viewSelector` is in the document. The editor opens a
+ *  map whole and draws its main map, so it opens no sub-map. */
 export const ROUTES = {
   map: {
     // `intro=off` keeps the briefing window off the pixel probe; `fullscreen=off` stores nothing.
-    query: (mapId, seed) => `map=${mapId}&player=0&seed=${seed}&sound=off&intro=off&fullscreen=off`,
+    query: (stem, seed) => {
+      const { map, subMap } = stemWorld(stem);
+      const world = subMap === null ? `map=${map}` : `map=${map}&subMap=${subMap}`;
+      return `${world}&player=0&seed=${seed}&sound=off&intro=off&fullscreen=off`;
+    },
     frames: 'handle',
+    subMaps: true,
   },
   editor: {
     query: (mapId) => `editor=${mapId}&sound=off&fullscreen=off`,
     frames: 'animationFrames',
     viewSelector: '.editor-frame',
+    subMaps: false,
   },
 };
 const STOP_NOTICES = '.boot-notice, .editor-notice__note';
