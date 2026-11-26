@@ -14,17 +14,17 @@ export type ListItem =
     }
   | { readonly kind: 'rule'; readonly rule: RuleId; readonly folder: FolderId };
 
-/** The heights of the two kinds of line, in design px. */
+/** The heights of the rule list's two kinds of line, in design px. */
 export interface ItemHeights {
   readonly folder: number;
   readonly rule: number;
 }
 
-/** The list's lines with the top of each, in design px from the top of the list. */
-export interface ListLayout {
-  readonly items: readonly ListItem[];
+/** A virtual list's lines with the top of each, in design px from the top of the list. */
+export interface ListLayout<Item = ListItem> {
+  readonly items: readonly Item[];
   readonly tops: readonly number[];
-  /** Per line, the line of its folder's heading. */
+  /** Per line, the line of the heading it stands under. */
   readonly headings: readonly number[];
   /** Per heading line, the next heading's line; the count of lines after the last. */
   readonly nextHeading: ReadonlyMap<number, number>;
@@ -60,7 +60,12 @@ export function listItems(
   return items;
 }
 
-export function layOut(items: readonly ListItem[], heights: ItemHeights): ListLayout {
+/** Lays out `items`, each as tall as `heightOf` says; a line `isHeading` picks heads the lines under it. */
+export function layOut<Item>(
+  items: readonly Item[],
+  heightOf: (item: Item) => number,
+  isHeading: (item: Item) => boolean,
+): ListLayout<Item> {
   const tops: number[] = [];
   const headings: number[] = [];
   const nextHeading = new Map<number, number>();
@@ -68,8 +73,8 @@ export function layOut(items: readonly ListItem[], heights: ItemHeights): ListLa
   let heading = -1;
   for (const [at, item] of items.entries()) {
     tops.push(height);
-    height += heights[item.kind];
-    if (item.kind === 'folder') {
+    height += heightOf(item);
+    if (isHeading(item)) {
       if (heading >= 0) nextHeading.set(heading, at);
       heading = at;
     }
@@ -94,7 +99,7 @@ function firstBelow(tops: readonly number[], y: number): number {
 /** The lines `[from, to)` that reach into the view from `scrollTop` down `viewHeight`, with `margin`
  *  px drawn beyond each edge. */
 export function itemsInView(
-  { tops }: ListLayout,
+  { tops }: Pick<ListLayout<unknown>, 'tops'>,
   scrollTop: number,
   viewHeight: number,
   margin: number,
@@ -105,23 +110,23 @@ export function itemsInView(
 }
 
 /**
- * The folder heading that stays at the top of the view: the heading of the folder whose lines are
- * under the view's top edge, and how far up the next heading pushes it (0 or less). Null while the
- * view's top is on no folder. It costs a search of the lines, however many a folder holds.
+ * The heading that stays at the top of the view, `headingHeight` tall: the heading of the lines under
+ * the view's top edge, and how far up the next heading pushes it (0 or less). Null while the view's
+ * top is under no heading. It costs a search of the lines, however many a heading holds.
  */
 export function stuckHeading(
-  { tops, headings, nextHeading }: ListLayout,
+  { tops, headings, nextHeading }: ListLayout<unknown>,
   scrollTop: number,
-  heights: ItemHeights,
+  headingHeight: number,
 ): { readonly item: number; readonly offset: number } | null {
   const at = headings[Math.max(0, firstBelow(tops, scrollTop) - 1)] ?? -1;
   if (at < 0) return null;
   const nextTop = tops[nextHeading.get(at) ?? tops.length];
-  const offset = nextTop === undefined ? 0 : Math.min(0, nextTop - scrollTop - heights.folder);
+  const offset = nextTop === undefined ? 0 : Math.min(0, nextTop - scrollTop - headingHeight);
   return { item: at, offset };
 }
 
 /** The line under height `y` of the list, the first for a `y` above it. */
-export function lineAt({ tops }: ListLayout, y: number): number {
+export function lineAt({ tops }: Pick<ListLayout<unknown>, 'tops'>, y: number): number {
   return Math.max(0, firstBelow(tops, y) - 1);
 }

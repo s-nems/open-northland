@@ -106,6 +106,7 @@ const DELETE_KEY = 'Delete';
 const ALL_LETTER = 'a';
 
 const keyOf = (item: ListItem): string => (item.kind === 'folder' ? `f ${item.folder}` : `r ${item.rule}`);
+const isFolder = (item: ListItem): boolean => item.kind === 'folder';
 
 /**
  * The virtual rule list (UI.md "Rule list", RULES.md section 8): folders in run order with sticky
@@ -134,7 +135,8 @@ export function createRuleList(
   const twoLines =
     typeof window.matchMedia === 'function' ? window.matchMedia(`(min-width: ${TWO_LINES_FROM_PX}px)`) : null;
   let heights = ONE_LINE;
-  let layout: ListLayout = layOut([], heights);
+  const heightOf = (item: ListItem): number => heights[item.kind];
+  let layout: ListLayout = layOut<ListItem>([], heightOf, isFolder);
   /** Each line's place, by key. */
   let places = new Map<string, number>();
   let drawn: { readonly from: number; readonly to: number } | null = null;
@@ -309,7 +311,7 @@ export function createRuleList(
   /** The stuck copy of the heading over the top line: drawn anew only when its folder or the layout
    *  changed, otherwise only moved as the next heading pushes it. */
   function drawStuck(top: number): void {
-    const heading = stuckHeading(layout, top, heights);
+    const heading = stuckHeading(layout, top, heights.folder);
     const item = heading === null ? undefined : layout.items[heading.item];
     const own = heading === null ? undefined : layout.tops[heading.item];
     const shows = heading !== null && item?.kind === 'folder' && own !== undefined && top > own;
@@ -373,7 +375,7 @@ export function createRuleList(
   }
 
   const setLayout = (items: readonly ListItem[]): void => {
-    layout = layOut(items, heights);
+    layout = layOut(items, heightOf, isFolder);
     places = new Map(items.map((item, index) => [keyOf(item), index]));
     lines.style.height = `${layout.height}px`;
   };

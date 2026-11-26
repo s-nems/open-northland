@@ -57,7 +57,8 @@ describe('the rule list lines', () => {
         () => true,
         false,
       ),
-      HEIGHTS,
+      (item) => HEIGHTS[item.kind],
+      (item) => item.kind === 'folder',
     );
     expect(layout.height).toBe(190);
     expect(itemsInView(layout, 55, 40, 0)).toEqual({ from: 2, to: 5 });
@@ -73,11 +74,12 @@ describe('the rule list lines', () => {
         () => true,
         false,
       ),
-      HEIGHTS,
+      (item) => HEIGHTS[item.kind],
+      (item) => item.kind === 'folder',
     );
-    expect(stuckHeading(layout, 40, HEIGHTS)).toEqual({ item: 0, offset: 0 });
+    expect(stuckHeading(layout, 40, HEIGHTS.folder)).toEqual({ item: 0, offset: 0 });
     // f2's heading starts at 90, 20 px below the top edge at 70: the stuck heading moves up 10 px.
-    expect(stuckHeading(layout, 70, HEIGHTS)).toEqual({ item: 0, offset: -10 });
-    expect(stuckHeading(layout, 125, HEIGHTS)).toEqual({ item: 4, offset: 0 });
+    expect(stuckHeading(layout, 70, HEIGHTS.folder)).toEqual({ item: 0, offset: -10 });
+    expect(stuckHeading(layout, 125, HEIGHTS.folder)).toEqual({ item: 4, offset: 0 });
   });
 });
