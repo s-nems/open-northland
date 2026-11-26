@@ -9,7 +9,7 @@ import {
 } from '@open-northland/editor/players';
 import type { SentenceNames } from '@open-northland/editor/rules';
 import { systems } from '@open-northland/sim';
-import { JOB_BABY_FEMALE, JOB_HEROINE_BOW } from '../../../../catalog/jobs.js';
+import { JOB_CHILD_FEMALE, JOB_CHILD_MALE, JOB_CIVILIST, JOB_WOMAN } from '../../../../catalog/jobs.js';
 import { PROFESSIONS } from '../../../../catalog/professions.js';
 import { compareLabels } from '../../../../i18n/index.js';
 
@@ -67,9 +67,14 @@ export interface HouseType {
   readonly tribe: number;
 }
 
-/** The jobs a person holds, from the first life stage to the last hero (`jobtypes.ini` 1 to 47); the
- *  jobs after them are animals' and vehicles'. */
-const isPersonJob = (typeId: number): boolean => typeId >= JOB_BABY_FEMALE && typeId <= JOB_HEROINE_BOW;
+/** The life stages a start's people stand in besides their trades: children, women and men without a
+ *  trade; never babies, which a start does not place by hand. */
+const START_STAGES: ReadonlySet<number> = new Set([
+  JOB_CHILD_FEMALE,
+  JOB_CHILD_MALE,
+  JOB_WOMAN,
+  JOB_CIVILIST,
+]);
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = { job: [], house: [], good: [] };
 
@@ -193,9 +198,10 @@ export function playerChoices(
       const door = footprint.door === undefined ? {} : { door: offsetNode(at, footprint.door) };
       return { kept: placed(footprint.reserved), walls: placed(footprint.familyBody), grass, ...door };
     },
+    // The trades a ban names, which leave out heroes, animals and vehicles, and the stages a start holds.
     people: named(
       'job',
-      content.jobs.filter((job) => isPersonJob(job.typeId)),
+      content.jobs.filter((job) => jobs.includes(job) || START_STAGES.has(job.typeId)),
     ),
     goods: named('good', content.goods),
     name: (kind, slug) => (known[kind].has(slug) ? names.content(kind, slug) : undefined),

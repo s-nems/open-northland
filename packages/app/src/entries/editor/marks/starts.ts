@@ -177,8 +177,16 @@ export function createStartMarks(world: NodeWorld): StartMarks {
           });
       }
       label(at.x, at.y, String(start.seat), start.closed ? PARCHMENT : seatInk(start.colour), false);
+      // The selected start's name stands under its ground, clear of the people round the headquarters.
+      const under = start.selected
+        ? Math.max(
+            ...hexagonCorners(world, start.hx, start.hy, start.footprint).filter(
+              (_, index) => index % 2 === 1,
+            ),
+          )
+        : at.y;
       if (start.selected || scale >= LABEL_FROM_ZOOM)
-        label(at.x, at.y + LABEL_GAP_PX / scale, start.label, LABEL_TEXT, true);
+        label(at.x, under + LABEL_GAP_PX / scale, start.label, LABEL_TEXT, true);
     }
     if (shown !== null) {
       // The gap every other start keeps, so the boundary is seen while the start is placed.

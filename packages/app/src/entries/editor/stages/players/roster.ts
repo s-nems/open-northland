@@ -235,6 +235,8 @@ export function createRosterTab(
     const order: HTMLElement[] = [];
     const last = seats.at(-1)?.seat ?? -1;
     const listed = new Set(seats.map((entry) => entry.seat));
+    // The armed player's row carries the gold edge while the map waits for its start.
+    const edged = placing.armed() ?? selected;
     for (let seat = 0; seat <= last; seat += 1) {
       const entry = seats.find((each) => each.seat === seat);
       if (entry === undefined) {
@@ -243,7 +245,7 @@ export function createRosterTab(
       }
       const row = rows.get(seat) ?? createSeatRow(ctx, seat, events);
       rows.set(seat, row);
-      row.show(view, entry, seat === selected);
+      row.show(view, entry, seat === edged);
       order.push(row.element);
     }
     for (const [seat, row] of rows) {

@@ -146,6 +146,16 @@ export function createStartBlock(
     kits.update({ modest: kitOption('modest'), usual: kitOption('usual'), rich: kitOption('rich') }, lit);
     kits.element.setAttribute(KEY_ATTRIBUTE, START_KEYS.kit);
     kits.element.tabIndex = -1;
+    // The left and right arrows walk the kits, and never move the map.
+    kits.element.addEventListener('keydown', (event) => {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const options = [...kits.element.children].filter((node) => node instanceof HTMLElement);
+      const at = options.indexOf(document.activeElement as HTMLElement);
+      if (step === 0 || at < 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      options[(at + step + options.length) % options.length]?.focus();
+    });
     // Each option keyed, so the keyboard stays on the one pressed as the block is drawn anew.
     for (const [at, option] of [...kits.element.children].entries())
       option.setAttribute(KEY_ATTRIBUTE, `${START_KEYS.kit}.${KIT_IDS[at] ?? at}`);

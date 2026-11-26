@@ -206,7 +206,17 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const showMouse = (): void =>
     status.setMouse(
       grabbing ? shell.mouse.moves : (armedMouse ?? toolMouse?.left ?? null),
-      grabbing || armedMouse !== null ? [] : (toolMouse?.keys ?? []),
+      // While the map is armed, the right button and Esc cancel it.
+      grabbing
+        ? []
+        : armedMouse !== null
+          ? [
+              {
+                inputs: [{ mouse: 'right' }, { joint: '/' }, { key: shell.mouse.escape }],
+                does: shell.mouse.cancels,
+              },
+            ]
+          : (toolMouse?.keys ?? []),
     );
   // The camera decides whether a held Space grabs; the mouse line follows once it has.
   const followSpace = (event: Event): void => {
@@ -376,13 +386,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   /** The world's starts on the minimap. */
   function showMinimapStarts(): void {
     minimap.showStarts(
-      deps
-        .world()
-        .starts.map((start) => ({
-          ...marks.worldOf(start.hx, start.hy),
-          seat: start.seat,
-          colour: start.colour,
-        })),
+      deps.world().starts.map((start) => ({
+        ...marks.worldOf(start.hx, start.hy),
+        seat: start.seat,
+        colour: start.colour,
+      })),
     );
   }
   /** Centre the view on node `(hx, hy)` unless it shows already. */

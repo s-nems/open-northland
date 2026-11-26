@@ -388,6 +388,27 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('seat.0.place'));
   });
 
+  it('the arrows step a count and walk the kits, never the map', async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, house: HQ, level: 0 },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, tribe: 'viking', job: 'woman' },
+    ];
+    const { model } = await open({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
+    click(control('seat.0.number') as Element);
+    await drawn();
+    const key = (target: Element | null, name: string) =>
+      target?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+    const count = control('start.people.woman.count') as HTMLInputElement;
+    count.focus();
+    expect(key(count, 'ArrowUp')).toBe(false);
+    await drawn();
+    expect(model.main.script.units.filter((unit) => unit.kind === 'person')).toHaveLength(2);
+    const modest = control('start.kit.modest') as HTMLElement;
+    modest.focus();
+    expect(key(modest, 'ArrowRight')).toBe(false);
+    expect(document.activeElement).toBe(control('start.kit.usual'));
+  });
+
   it('a refusal names the unit in the way with its owner and rings its node', async () => {
     const theirs = { id: 'u1', kind: 'person', hx: 50, hy: 50, seat: 1, tribe: 'viking', job: 'woman' };
     const { armed, ghosts } = await open(
@@ -418,6 +439,8 @@ describe('the Players stage', () => {
     armed.current?.picked({ col: 50, row: 50 }, 0);
     await drawn();
     expect(armed.current?.purpose).toContain('gracz 1 (czerwony)');
+    // The armed player's row carries the gold edge.
+    expect(document.querySelector('.editor-seat[data-seat="1"]')?.getAttribute('aria-current')).toBe('true');
     expect(countLine()).toContain('Bez miejsca startu, czyli kwatery głównej: 1 gracz.');
     expect(countLine()).not.toContain(words.players.count.unloadable);
     armed.current?.picked({ col: 150, row: 100 }, 0);

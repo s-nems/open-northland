@@ -165,6 +165,18 @@ describe('the armed map', () => {
     expect([map.current(), kept]).toEqual([null, [false, true]]);
   });
 
+  it('takes no pick from a press dragged away before its release', async () => {
+    const { map, pointer } = await armedMap();
+    const point = pick(null);
+    map.arm(point.spec);
+    pointer('pointerdown', 3, 3);
+    pointer('pointerup', 30, 3);
+    expect(point.picked).toEqual([]);
+    pointer('pointerdown', 3, 3);
+    pointer('pointerup', 5, 4);
+    expect(point.picked).toHaveLength(1);
+  });
+
   it('gives the banner the keyboard back after each pick of a pick that stays', async () => {
     const { view, map, pointer } = await armedMap();
     map.arm(pick(null, true).spec);

@@ -31,4 +31,13 @@ describe('playerChoices', () => {
       { slug: 'work_bakery_01', name: 'Piekarnia', detail: 'work_bakery_01' },
     ]);
   });
+
+  it("offers a start's people the trades a ban names and the stages a start holds, no baby or hero", () => {
+    const people = playerChoices(sandboxContent(), names).people.map((choice) => choice.slug);
+    expect(people).toEqual(
+      expect.arrayContaining(['builder', 'collector', 'woman', 'child_male', 'civilist']),
+    );
+    for (const left of ['baby_female', 'baby_male', 'hero_unarmed', 'adult_animal'])
+      expect(people).not.toContain(left);
+  });
 });

@@ -7,6 +7,9 @@ import type { CursorState } from '../../../view/cursors/model.js';
 import type { Tile } from '../../../view/picking.js';
 
 const LEFT_BUTTON = 0;
+/** A banner pick's press and release this far apart on screen or nearer is a click; farther, a drag
+ *  that picks nothing. In px. */
+const CLICK_TOLERANCE_PX = 6;
 /** The left button in a pointer event's `buttons`; any other bit is another button held. */
 const LEFT_HELD = 1;
 
@@ -232,6 +235,13 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
       const to = deps.nodeAt(event.clientX, event.clientY) ?? pressed.at;
       const { at, press, focused } = pressed;
       pressed = null;
+      // A banner pick's press dragged away is no click and picks nothing; a tool's press and strokes are
+      // its own.
+      const dragged = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY);
+      if (landing.tool !== true && landing.drag === null && dragged > CLICK_TOLERANCE_PX) {
+        landing.dropped?.();
+        return;
+      }
       if (!landing.stays) end();
       landing.picked(at, sizeOf(landing.drag, at, to), press);
       // A pick that stays keeps the keyboard on its banner, which the press on the map took it from; a

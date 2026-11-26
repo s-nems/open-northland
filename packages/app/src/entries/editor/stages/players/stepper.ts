@@ -76,6 +76,14 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
     ask(bounded, bounded === count ? '' : formatMessage(words.atMost, { max: range.max }));
   });
   field.addEventListener('keydown', (event) => {
+    // The up and down arrows step the count, as the minus and plus do, and never move the map.
+    const step = event.key === 'ArrowUp' ? range.step : event.key === 'ArrowDown' ? -range.step : 0;
+    if (step !== 0 && spec.enabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      ask(Math.min(range.max, Math.max(0, value + step)), '');
+      return;
+    }
     if (event.key !== 'Escape' || field.value === field.defaultValue) return;
     event.stopPropagation();
     field.value = field.defaultValue;

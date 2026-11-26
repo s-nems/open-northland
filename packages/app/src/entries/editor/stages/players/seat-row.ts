@@ -175,6 +175,8 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   const closedLine = element('p', 'editor-seat__closed');
   row.append(head, nameNote.element, selects, notice.element, says, closedLine);
   nameNote.clearsOnLeaving(head);
+  // A row the keyboard enters scrolls into view.
+  row.addEventListener('focusin', () => row.scrollIntoView({ block: 'nearest' }));
   // A click on the row outside its controls selects it.
   row.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('button, input, .on-res-field') === null)
