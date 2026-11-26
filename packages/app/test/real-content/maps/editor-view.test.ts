@@ -16,7 +16,7 @@ import {
   writeMapDocument,
 } from '@open-northland/data/map-format';
 import { createHistory } from '@open-northland/editor/history';
-import { decodedTerrainOf, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
+import { decodedTerrainOf, type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import { type LandscapeKind, landscapeKinds, placeLandscapeObject } from '@open-northland/editor/objects';
 import {
   addBuilding,
@@ -63,7 +63,7 @@ import { startGround, startRefusal } from '../../../src/entries/editor/stages/pl
 import { bindModelToView } from '../../../src/entries/editor/view/bridge.js';
 import { createGroundScene } from '../../../src/entries/editor/view/ground.js';
 import { createDrawnLandscape, type LandscapeSurface } from '../../../src/entries/editor/view/landscape.js';
-import { groundRulesOf, loadMapModel } from '../../../src/entries/editor/view/scene.js';
+import { groundRulesOf, loadMapDocuments } from '../../../src/entries/editor/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/entries/editor/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../src/entries/editor/view/world/rebuild.js';
 import { createTerrainOutbox } from '../../../src/entries/editor/view/world/terrain-post.js';
@@ -156,8 +156,9 @@ async function openSample(mapId: string): Promise<Sample> {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the IR under test has no ground rows');
-  const { model } = await loadMapModel(mapId, names);
-  if (model === null) throw new Error(`${mapId} does not open in the editor`);
+  const loaded = await loadMapDocuments(mapId, names);
+  if (loaded.map === null) throw new Error(`${mapId} does not open in the editor`);
+  const model = openMapModel(loaded.map, loaded.assets);
   const lowered = lowerMapScript(model.main.script, ir, { strings: model.main.strings, meta: model.meta });
   return { ir, model, script: lowered.script, entities: lowered.entities };
 }

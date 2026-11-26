@@ -1,5 +1,6 @@
 import type { MetaDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
+import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type NodeBox, STAGES, type StageId } from '@open-northland/editor/model';
 import { type GroundRules, NO_TINT } from '@open-northland/editor/terrain';
 import type { Camera, ElevationField, SceneTerrain, Viewport, WorldRenderer } from '@open-northland/render';
@@ -27,6 +28,7 @@ import type { WorldStart } from '../layers/surroundings.js';
 import type { WorldBox } from '../marks/hexagon.js';
 import { createMarksLayer } from '../marks/layer.js';
 import { createStartMarks } from '../marks/starts.js';
+import type { MapSaver } from '../save/saver.js';
 import { createObjectGhost } from '../stages/objects/ghost.js';
 import { createObjectsStage, type ObjectsContent } from '../stages/objects/stage.js';
 import type { PlayerChoices } from '../stages/players/choices.js';
@@ -58,6 +60,7 @@ import type { ToolMouse } from './mouse-line.js';
 import { createStagePanels } from './panels.js';
 import { createPopover, type Popover } from './popover.js';
 import type { CursorPosition } from './position.js';
+import { createSaveState } from './save-state.js';
 import { createStageTabs } from './stage-tabs.js';
 import { createStatusBar } from './status-bar.js';
 import { createToasts } from './toast.js';
@@ -131,6 +134,12 @@ export interface EditorShellDeps {
   readonly nodeAt: (clientX: number, clientY: number) => Tile | null;
   /** The node of the landscape object drawn front-most under a client point; null for none. */
   readonly objectAt: (clientX: number, clientY: number) => Tile | null;
+  /** The saves of the open map. */
+  readonly saver: MapSaver;
+  /** A new identity for the map saved as a new one; null where the build cannot make one. */
+  readonly copyStamp: () => CopyStamp | null;
+  /** Opens map `mapId` in the editor in place of this one. */
+  readonly onOpen: (mapId: string) => void;
   readonly onLeave: () => void;
 }
 
@@ -641,13 +650,26 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   showMinimapStarts();
   const toasts = createToasts(frame.element);
 
+  const save = createSaveState({
+    words: shell.save,
+    control: top.save,
+    frame: frame.element,
+    saver: deps.saver,
+    toast: (text) => toasts.show(text),
+    scale: () => root.currentScale(),
+    toggle: (popover) => toggle(popover),
+    copyStamp: deps.copyStamp,
+    onOpen: deps.onOpen,
+  });
+  // The way out asks first while the map holds changes no save stored.
+  const leave = (): void => save.leaveAfterAsking(deps.onLeave);
   const library = createPopover(frame.element, top.library, 'editor-library', shell.library);
   const libraryNote = element('p', 'editor-note');
   write(libraryNote, shell.libraryNotBuilt);
-  library.body.append(libraryNote, menuButton(deps.onLeave));
+  library.body.append(libraryNote, menuButton(leave));
   const help = createPopover(frame.element, top.help, 'editor-help', shell.help);
-  fillHelp(help.body, shell, deps.onLeave);
-  const popovers: readonly Popover[] = [library, help];
+  fillHelp(help.body, shell, leave);
+  const popovers: readonly Popover[] = [library, save.popover, help];
   top.library.addEventListener('click', () => toggle(library));
   top.help.addEventListener('click', () => toggle(help));
   const toggle = (popover: Popover): void => {
@@ -750,6 +772,15 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     openPopover: () => popovers.find((popover) => popover.open) ?? rules.openPopover() ?? texts.openPopover(),
     armed: () => armed.current(),
     help: () => toggle(help),
+    save() {
+      // A field commits its typing when it loses the focus, so the save holds what it shows.
+      const typed = document.activeElement;
+      if (typed instanceof HTMLInputElement || typed instanceof HTMLTextAreaElement) {
+        typed.blur();
+        typed.focus({ preventScroll: true });
+      }
+      save.shortcut();
+    },
     travel,
     walk: (direction) => check.step(direction),
     flatView: () => {
@@ -867,7 +898,8 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       lifetime.abort();
       unlistenName();
       camera.setEdgeHold(null);
-      for (const popover of popovers) popover.dispose();
+      save.dispose();
+      for (const popover of [library, help]) popover.dispose();
       check.dispose();
       terrain.dispose();
       brushOutline.dispose();

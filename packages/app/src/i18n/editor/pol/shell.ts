@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { save } from './save.js';
 
 export const shell = {
   title: 'Edytor map',
@@ -28,7 +29,8 @@ export const shell = {
     'Mapę przesuwasz środkowym przyciskiem myszy albo Spacją i lewym przyciskiem. Kółko przybliża w miejscu kursora.',
   library: 'Moje mapy',
   libraryTip: 'Wszystkie twoje mapy i powrót do menu',
-  libraryNotBuilt: 'Lista twoich map jeszcze powstaje. Na razie edytor otwiera mapy z gry do oglądania.',
+  libraryNotBuilt:
+    'Lista twoich map jeszcze powstaje. Zapisane mapy znajdziesz na razie w grze, na liście map.',
   stagesLabel: 'Etapy pracy nad mapą',
   stageState: {
     empty: 'jeszcze nic',
@@ -41,7 +43,8 @@ export const shell = {
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Nazwa mapy',
   play: 'Zagraj',
-  playWaits: 'Zagrasz stąd, gdy edytor będzie zapisywał mapy.',
+  playWaits: 'Ten przycisk jeszcze powstaje. Zapisaną mapę uruchomisz z listy map w grze.',
+  save,
   help: 'Mysz, klawisze i powrót do menu',
   notBuiltTitle: 'W budowie',
   notBuilt:

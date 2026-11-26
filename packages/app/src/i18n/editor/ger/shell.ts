@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { save } from './save.js';
 
 export const shell = {
   title: 'Karteneditor',
@@ -31,7 +32,7 @@ export const shell = {
   library: 'Meine Karten',
   libraryTip: 'Alle deine Karten und der Weg zurück ins Menü',
   libraryNotBuilt:
-    'Die Liste deiner Karten entsteht noch. Vorerst öffnet der Editor die Karten des Spiels zum Ansehen.',
+    'Die Liste deiner Karten entsteht noch. Vorerst findest du gespeicherte Karten im Spiel, in der Kartenliste.',
   stagesLabel: 'Arbeitsschritte an der Karte',
   stageState: {
     empty: 'noch nichts',
@@ -44,7 +45,8 @@ export const shell = {
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Name der Karte',
   play: 'Spielen',
-  playWaits: 'Von hier aus spielst du, sobald der Editor Karten speichert.',
+  playWaits: 'Dieser Knopf entsteht noch. Eine gespeicherte Karte startest du aus der Kartenliste im Spiel.',
+  save,
   help: 'Maus, Tasten und der Weg zurück ins Menü',
   notBuiltTitle: 'Im Bau',
   notBuilt:

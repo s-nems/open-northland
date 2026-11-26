@@ -1,6 +1,5 @@
 import { buildingFootprintFor } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import type { MapModel } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
 import { type Camera, createWindowPixiApp } from '@open-northland/render';
 import type { Application } from 'pixi.js';
@@ -15,20 +14,27 @@ import { displayViewOf, uiScaleFor } from '../../../hud/ui-scale.js';
 import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { currentLocale, formatMessage, mapTextLanguage } from '../../../i18n/index.js';
 import { presentationPack } from '../../../presentation/pack.js';
+import { holdEditorPlace } from '../../../update/watcher.js';
 import { tipPanel } from '../../../view/boot/loading-tips.js';
 import { type BootPhase, dismissBootProgress, mountBootProgress } from '../../../view/boot/progress.js';
 import { clientToScreen } from '../../../view/camera/index.js';
 import { linkWorldPrograms } from '../../../view/graphics/night-shaders.js';
 import { graphicsShaderWarmup } from '../../../view/graphics/shader-warmup.js';
-import { menuSearch } from '../../../view/params.js';
+import { carriedParams, formatSearch, menuSearch } from '../../../view/params.js';
 import { clientToTile, nodeBounds, screenToWorld, type Tile, worldToTile } from '../../../view/picking.js';
 import { makeGhostPlotAt } from '../../../view/placement/ghost-plot.js';
 import { webglAvailable } from '../../../view/platform/browser-support.js';
+import { desktopMapsPort } from '../../../view/platform/desktop-bridge.js';
+import { holdDocument, replaceEntryUrl } from '../../../view/platform/navigation-guard.js';
 import { createEntryExit } from '../../../view/runtime/entry-exit.js';
 import { haltOnMissingContent, haltOnMissingGraphics } from '../../../view/runtime/world-bootstrap.js';
 import { createWorldTeardown } from '../../../view/runtime/world-teardown.js';
 import { readStoredSettings, windowBacking } from '../../../view/settings/store.js';
 import { showEditorNotice } from '../notice.js';
+import { EDITOR_PARAM } from '../param.js';
+import { loweringRowsOf } from '../save/lowering-rows.js';
+import { copyStamp, type OpenedMap, openMapForEditing, saveStamp } from '../save/open.js';
+import { createMapSaver, workerSaveLink } from '../save/saver.js';
 import { type CursorPosition, mountEditorShell, type ShellWorld } from '../shell/index.js';
 import { objectsContent } from '../stages/objects/content.js';
 import { playerChoices } from '../stages/players/choices.js';
@@ -40,7 +46,7 @@ import { installEditorDebugHandle } from './debug-handle.js';
 import type { ShownWorld } from './drawn-world.js';
 import { createHexNames } from './hex-names.js';
 import { startMapViewLoop } from './loop.js';
-import { buildMapScene, loadMapModel, type MapScene } from './scene.js';
+import { buildMapScene, type MapScene } from './scene.js';
 import { createUnitPreview } from './unit-preview.js';
 
 interface ClientPoint {
@@ -93,20 +99,22 @@ export async function openMapView(
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
     return;
   }
-  const load = await loadMapModel(mapId, names);
-  if (load.model === null) {
-    const { missing } = load;
+  const opened = await openMapForEditing(mapId, names);
+  if (opened.model === null) {
     dismissBootProgress();
+    const reason =
+      opened.why === 'unstamped'
+        ? words.shell.save.noDataPack
+        : opened.missing.length === 0
+          ? words.shell.mapUnavailableReason
+          : missingFilesText(opened.missing, words);
     showEditorNotice(canvas, words, [
       { kind: 'note', text: formatMessage(words.shell.mapUnavailable, { map: mapId }) },
-      {
-        kind: 'note',
-        text: missing.length === 0 ? words.shell.mapUnavailableReason : missingFilesText(missing, words),
-      },
+      { kind: 'note', text: reason },
     ]);
     return;
   }
-  const { model } = load;
+  const { model } = opened;
   await boot.begin('graphics');
   if (!webglAvailable()) {
     haltOnMissingGraphics();
@@ -127,7 +135,7 @@ export async function openMapView(
       (await maps).map((source) => source.entry),
       mapTextLanguage(currentLocale()),
     );
-    mountMapView(canvas, app, params, model, ir, scene, words, mapId, ruleMaps);
+    mountMapView(canvas, app, params, opened, ir, scene, words, mapId, ruleMaps);
     mounted = true;
   } finally {
     if (!mounted) app.destroy(false, { children: true });
@@ -140,7 +148,7 @@ function mountMapView(
   canvas: HTMLCanvasElement,
   app: Application,
   params: URLSearchParams,
-  model: MapModel,
+  { model, stored }: OpenedMap,
   ir: ContentIr,
   scene: MapScene,
   words: EditorMessages,
@@ -216,6 +224,26 @@ function mountMapView(
     onGroundSettled: () => shell.groundSettled(),
   });
   const history = settlingHistory(createHistory(), bridge.settle);
+  const saver = createMapSaver({
+    model,
+    stored,
+    content: loweringRowsOf(ir),
+    connect: workerSaveLink,
+    desktopPort: desktopMapsPort,
+    stamp: saveStamp,
+  });
+  // A copy takes its own address once the library holds it, so a reload opens the copy.
+  let addressed = stored;
+  const followSaves = (): void => {
+    holdDocument(saver.unsaved);
+    if (addressed || !saver.stored) return;
+    addressed = true;
+    const url = new URL(window.location.href);
+    url.searchParams.set(EDITOR_PARAM, saver.mapId);
+    replaceEntryUrl(url);
+  };
+  const stopFollowingSaves = saver.listen(followSaves);
+  const releaseUpdatePlace = holdEditorPlace(() => saver.unsaved);
   const shell = mountEditorShell({
     root,
     canvas,
@@ -254,13 +282,20 @@ function mountMapView(
       const nodeWidth = nodeBounds(terrainGrid).width;
       return node === null ? null : { col: node % nodeWidth, row: Math.floor(node / nodeWidth) };
     },
+    saver,
+    copyStamp,
+    onOpen(id) {
+      const search = carriedParams();
+      search.set(EDITOR_PARAM, id);
+      leave(formatSearch(search));
+    },
     onLeave: () => leave(menuSearch()),
   });
   const stopWorld = world.listen((shown) => {
     shellWorld = shellWorldOf(shown);
     shell.worldShown();
   });
-  const debug = installEditorDebugHandle({ model, history, idle: bridge.idle });
+  const debug = installEditorDebugHandle({ model, history, saver, idle: bridge.idle });
   // The pointer in client px, null once it left the window; a new object per move.
   let pointer: ClientPoint | null = null;
   window.addEventListener(
@@ -330,6 +365,9 @@ function mountMapView(
       disposeSession: () => {
         loop.stop();
         debug.remove();
+        stopFollowingSaves();
+        releaseUpdatePlace();
+        saver.dispose();
         stopWorld();
         units.dispose();
         bridge.dispose();

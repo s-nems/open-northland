@@ -1,0 +1,83 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { SaveFailure } from '../../../../src/entries/editor/save/protocol.js';
+import { saveCause, saveView } from '../../../../src/entries/editor/shell/save-view.js';
+import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/editor/index.js';
+
+const MIB = 1024 * 1024;
+const TAG = 'pl-PL';
+/** A save of the same day as `NOW`, and one of a day before. */
+const NOW = new Date(2026, 10, 25, 18, 0);
+const TODAY = new Date(2026, 10, 25, 14, 32).toISOString();
+const EARLIER = new Date(2026, 10, 20, 9, 5).toISOString();
+
+let words: EditorMessages['shell']['save'];
+beforeAll(async () => {
+  words = (await loadEditorMessages('pol')).shell.save;
+});
+
+const view = (state: Parameters<typeof saveView>[0]) => saveView(state, words, TAG, NOW);
+const failed = (failure: SaveFailure, savedAt: string | null = TODAY) =>
+  view({ status: 'failed', stored: savedAt !== null, failure, savedAt });
+
+describe('the save state as the author reads it', () => {
+  it('says a copy is not in the library yet and what its first save does, before any save', () => {
+    for (const status of ['saved', 'unsaved'] as const) {
+      const copy = view({ status, stored: false, failure: null, savedAt: null });
+      expect(copy).toMatchObject({ mark: 'copy', label: 'Kopia, niezapisana', actions: ['saveCopy'] });
+      expect(copy.lines).toEqual([
+        'To kopia mapy z gry. Zapis doda ją do „Moich map” jako nową mapę, a mapa z gry zostanie bez zmian.',
+      ]);
+    }
+  });
+
+  it('offers the save while the map holds changes and nothing once it is saved, with the last save', () => {
+    const unsaved = view({ status: 'unsaved', stored: true, failure: null, savedAt: TODAY });
+    expect(unsaved).toMatchObject({ mark: 'unsaved', label: 'Niezapisane zmiany', actions: ['save'] });
+    expect(unsaved.lines.at(-1)).toBe('Ostatni zapis: 14:32.');
+    const saved = view({ status: 'saved', stored: true, failure: null, savedAt: EARLIER });
+    expect(saved).toMatchObject({ mark: 'saved', label: 'Zapisano', actions: [] });
+    expect(saved.lines.at(-1)).toBe('Ostatni zapis: 20.11.2026, 09:05.');
+    expect(saved.tip).toBe('Zapisano. Ostatni zapis: 20.11.2026, 09:05');
+    expect(view({ status: 'saving', stored: true, failure: null, savedAt: TODAY }).actions).toEqual([]);
+  });
+
+  it('names what a full store ran out of, with the numbers it has', () => {
+    const library: SaveFailure = {
+      kind: 'full',
+      where: 'library',
+      needs: 26 * MIB,
+      used: 498 * MIB,
+      budget: 512 * MIB,
+    };
+    expect(saveCause(library, words, TAG)).toBe(
+      'Za mało miejsca w bibliotece map: zajęte 498 z 512 MiB, ta mapa potrzebuje 26 MiB.',
+    );
+    expect(saveCause({ kind: 'full', where: 'browser', needs: 1.26 * MIB }, words, TAG)).toBe(
+      'Za mało miejsca w przeglądarce na tę mapę (1,3 MiB).',
+    );
+    expect(saveCause({ kind: 'full', where: 'disk', needs: 1000 }, words, TAG)).toBe(
+      'Za mało miejsca na dysku na tę mapę (0,1 MiB).',
+    );
+  });
+
+  it('says a refused save left the last one whole and the changes in the editor, and offers to try again', () => {
+    const full = failed({ kind: 'full', where: 'disk', needs: 26 * MIB });
+    expect(full).toMatchObject({ mark: 'failed', label: 'Nie zapisano', actions: ['retry'] });
+    expect(full.lines.slice(1)).toEqual([
+      'Ostatni zapis z 14:32 jest nienaruszony.',
+      'Twoje zmiany są w otwartym edytorze: pracujesz dalej, cofanie działa. Przepadną dopiero, gdy zamkniesz edytor bez zapisu.',
+    ]);
+    const other = failed({ kind: 'failed', message: 'QuotaExceededError' }, null);
+    expect(other.lines.slice(0, 3)).toEqual([
+      'Nie udało się zapisać mapy.',
+      'Szczegóły: QuotaExceededError',
+      'Tej mapy nie ma jeszcze w „Moich mapach”.',
+    ]);
+  });
+
+  it('offers a map saved elsewhere only ways out that write over nothing', () => {
+    const changed = failed({ kind: 'changed' });
+    expect(changed.actions).toEqual(['saveAsNew', 'openStored']);
+    expect(changed.lines[0]).toContain('nie zapisze na niej twoich zmian');
+  });
+});

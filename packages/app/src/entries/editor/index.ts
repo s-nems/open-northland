@@ -2,11 +2,10 @@ import { type EditorMessages, loadEditorMessages } from '../../i18n/editor/index
 import { currentLocale, formatMessage } from '../../i18n/index.js';
 import type { EntryRunner } from '../../routes.js';
 import { showEditorNotice } from './notice.js';
+import { EDITOR_PARAM } from './param.js';
 import { openMapView } from './view/index.js';
 import './editor.css';
 
-/** The `?editor` value naming the map to open; empty or absent opens the first screen. */
-const EDITOR_PARAM = 'editor';
 const STAGE_SEPARATOR = ' · ';
 
 /** The `?editor` entry, its words loaded with it, so the screen it replaces holds the frame for both. */

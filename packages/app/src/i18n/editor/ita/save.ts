@@ -1,0 +1,61 @@
+export const save = {
+  label: 'Stato del salvataggio della mappa',
+  state: {
+    copy: 'Copia, non salvata',
+    unsaved: 'Modifiche non salvate',
+    saving: 'Salvataggio…',
+    saved: 'Salvata',
+    failed: 'Non salvata',
+  },
+  tipSavedAt: '{state}. Ultimo salvataggio: {time}',
+  about: {
+    copy: "Questa è una copia di una mappa del gioco. Salvandola entra in «Le mie mappe» come nuova mappa, e la mappa del gioco resta com'è.",
+    unsaved: 'La mappa ha modifiche che non sono ancora in «Le mie mappe».',
+    saving: 'Salvo la mappa…',
+    saved: "La mappa è salvata in «Le mie mappe». Nel gioco la trovi nell'elenco delle mappe.",
+  },
+  lastSave: 'Ultimo salvataggio: {time}.',
+  cause: {
+    library:
+      'Spazio insufficiente nella libreria delle mappe: occupati {used} MiB su {budget}, questa mappa ne richiede {needs}.',
+    browser: 'Spazio insufficiente nel browser per questa mappa ({needs} MiB).',
+    disk: 'Spazio insufficiente sul disco per questa mappa ({needs} MiB).',
+    changed:
+      "Nel frattempo questa mappa è stata salvata altrove, per esempio in un'altra finestra. Per non sovrascrivere nulla, l'editor non salverà le tue modifiche su di essa.",
+    failed: 'Non è stato possibile salvare la mappa.',
+  },
+  details: 'Dettagli: {message}',
+  storedIntact: "L'ultimo salvataggio delle {time} è intatto.",
+  notStoredYet: 'Questa mappa non è ancora in «Le mie mappe».',
+  changesKept:
+    "Le tue modifiche sono nell'editor aperto: continui a lavorare e l'annullamento funziona. Si perdono solo se chiudi l'editor senza salvare.",
+  action: {
+    save: 'Salva',
+    saveCopy: 'Salva la copia',
+    retry: 'Riprova',
+    saveAsNew: 'Salva come nuova mappa',
+    openStored: 'Carica la versione salvata',
+  },
+  saveKey: 'Ctrl+S',
+  toast: {
+    saved: 'Mappa salvata.',
+    savedCopy: 'Mappa salvata in «Le mie mappe» come nuova mappa.',
+    failed: 'Non è stato possibile salvare la mappa. Il motivo è sotto «Non salvata» nella barra in alto.',
+  },
+  leave: {
+    title: 'La mappa non è salvata',
+    copy: 'Questa è una copia di una mappa del gioco che non è ancora in «Le mie mappe».',
+    lose: 'Se esci senza salvare, le modifiche non salvate vanno perse.',
+    stay: "Resta nell'editor",
+    discard: 'Esci senza salvare',
+    saveAndLeave: 'Salva ed esci',
+    saveAsNewAndLeave: 'Salva come nuova mappa ed esci',
+  },
+  openStored: {
+    title: 'Caricare la versione salvata?',
+    body: "L'editor aprirà la mappa com'è salvata in «Le mie mappe». Le modifiche di questa finestra vanno perse.",
+    cancel: 'Annulla',
+  },
+  noDataPack:
+    "Questa versione del gioco non conosce il suo pacchetto di dati, quindi l'editor non apre una mappa del gioco come copia.",
+} as const;

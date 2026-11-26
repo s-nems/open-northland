@@ -1,0 +1,58 @@
+export const save = {
+  label: '地圖的儲存狀態',
+  state: {
+    copy: '副本，尚未儲存',
+    unsaved: '有未儲存的變更',
+    saving: '正在儲存…',
+    saved: '已儲存',
+    failed: '未儲存',
+  },
+  tipSavedAt: '{state}。上次儲存：{time}',
+  about: {
+    copy: '這是遊戲地圖的副本。儲存後它會作為新地圖加入「我的地圖」，遊戲中的地圖保持不變。',
+    unsaved: '地圖有尚未存入「我的地圖」的變更。',
+    saving: '正在儲存地圖…',
+    saved: '地圖已儲存到「我的地圖」。在遊戲的地圖清單中可以找到它。',
+  },
+  lastSave: '上次儲存：{time}。',
+  cause: {
+    library: '地圖庫空間不足：已用 {used} / {budget} MiB，這張地圖需要 {needs} MiB。',
+    browser: '瀏覽器空間不足，無法儲存這張地圖（{needs} MiB）。',
+    disk: '磁碟空間不足，無法儲存這張地圖（{needs} MiB）。',
+    changed:
+      '這張地圖已在別處儲存過，例如在另一個視窗。為了不覆寫任何內容，編輯器不會把你的變更儲存到它上面。',
+    failed: '無法儲存地圖。',
+  },
+  details: '詳情：{message}',
+  storedIntact: '{time} 的上次儲存完好無損。',
+  notStoredYet: '這張地圖還不在「我的地圖」中。',
+  changesKept: '你的變更留在開啟的編輯器裡：可以繼續工作，復原也有效。只有不儲存就關閉編輯器，它們才會遺失。',
+  action: {
+    save: '儲存',
+    saveCopy: '儲存副本',
+    retry: '重試',
+    saveAsNew: '另存為新地圖',
+    openStored: '載入已儲存的版本',
+  },
+  saveKey: 'Ctrl+S',
+  toast: {
+    saved: '地圖已儲存。',
+    savedCopy: '地圖已作為新地圖儲存到「我的地圖」。',
+    failed: '無法儲存地圖。原因見頂列的「未儲存」。',
+  },
+  leave: {
+    title: '地圖尚未儲存',
+    copy: '這是遊戲地圖的副本，還不在「我的地圖」中。',
+    lose: '如果不儲存就離開，未儲存的變更會遺失。',
+    stay: '留在編輯器',
+    discard: '不儲存並離開',
+    saveAndLeave: '儲存並離開',
+    saveAsNewAndLeave: '另存為新地圖並離開',
+  },
+  openStored: {
+    title: '載入已儲存的版本？',
+    body: '編輯器會按「我的地圖」中儲存的樣子開啟地圖。此視窗中的變更會遺失。',
+    cancel: '取消',
+  },
+  noDataPack: '此版本的遊戲不知道自己的資料包，因此編輯器無法把遊戲地圖作為副本開啟。',
+} as const;

@@ -1,0 +1,62 @@
+export const save = {
+  label: 'Speicherstand der Karte',
+  state: {
+    copy: 'Kopie, nicht gespeichert',
+    unsaved: 'Ungespeicherte Änderungen',
+    saving: 'Wird gespeichert…',
+    saved: 'Gespeichert',
+    failed: 'Nicht gespeichert',
+  },
+  tipSavedAt: '{state}. Zuletzt gespeichert: {time}',
+  about: {
+    copy: 'Das ist eine Kopie einer Karte des Spiels. Beim Speichern kommt sie als neue Karte zu „Meine Karten“, die Karte des Spiels bleibt unverändert.',
+    unsaved: 'Die Karte hat Änderungen, die noch nicht in „Meine Karten“ stehen.',
+    saving: 'Die Karte wird gespeichert…',
+    saved: 'Die Karte ist in „Meine Karten“ gespeichert. Im Spiel findest du sie in der Kartenliste.',
+  },
+  lastSave: 'Zuletzt gespeichert: {time}.',
+  cause: {
+    library:
+      'Zu wenig Platz in der Kartenbibliothek: {used} von {budget} MiB belegt, diese Karte braucht {needs} MiB.',
+    browser: 'Zu wenig Platz im Browser für diese Karte ({needs} MiB).',
+    disk: 'Zu wenig Platz auf dem Datenträger für diese Karte ({needs} MiB).',
+    changed:
+      'Diese Karte wurde inzwischen woanders gespeichert, zum Beispiel in einem anderen Fenster. Damit nichts überschrieben wird, speichert der Editor deine Änderungen nicht darüber.',
+    failed: 'Die Karte konnte nicht gespeichert werden.',
+  },
+  details: 'Einzelheiten: {message}',
+  storedIntact: 'Der letzte Speicherstand von {time} ist unversehrt.',
+  notStoredYet: 'Diese Karte steht noch nicht in „Meine Karten“.',
+  changesKept:
+    'Deine Änderungen sind im offenen Editor: Du arbeitest weiter, Rückgängig funktioniert. Sie gehen erst verloren, wenn du den Editor ohne Speichern schließt.',
+  action: {
+    save: 'Speichern',
+    saveCopy: 'Kopie speichern',
+    retry: 'Erneut versuchen',
+    saveAsNew: 'Als neue Karte speichern',
+    openStored: 'Gespeicherte Fassung laden',
+  },
+  saveKey: 'Strg+S',
+  toast: {
+    saved: 'Karte gespeichert.',
+    savedCopy: 'Karte als neue Karte in „Meine Karten“ gespeichert.',
+    failed:
+      'Die Karte konnte nicht gespeichert werden. Der Grund steht unter „Nicht gespeichert“ in der oberen Leiste.',
+  },
+  leave: {
+    title: 'Die Karte ist nicht gespeichert',
+    copy: 'Das ist eine Kopie einer Karte des Spiels, die noch nicht in „Meine Karten“ steht.',
+    lose: 'Wenn du ohne Speichern gehst, gehen die ungespeicherten Änderungen verloren.',
+    stay: 'Im Editor bleiben',
+    discard: 'Ohne Speichern verlassen',
+    saveAndLeave: 'Speichern und verlassen',
+    saveAsNewAndLeave: 'Als neue Karte speichern und verlassen',
+  },
+  openStored: {
+    title: 'Gespeicherte Fassung laden?',
+    body: 'Der Editor öffnet die Karte so, wie sie in „Meine Karten“ gespeichert ist. Die Änderungen aus diesem Fenster gehen verloren.',
+    cancel: 'Abbrechen',
+  },
+  noDataPack:
+    'Diese Spielversion kennt ihr Datenpaket nicht, deshalb öffnet der Editor keine Karte des Spiels als Kopie.',
+} as const;

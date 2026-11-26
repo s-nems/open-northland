@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { save } from './save.js';
 
 export const shell = {
   title: 'Editor di mappe',
@@ -29,7 +30,7 @@ export const shell = {
   library: 'Le mie mappe',
   libraryTip: 'Tutte le tue mappe e il ritorno al menu',
   libraryNotBuilt:
-    "L'elenco delle tue mappe è ancora in costruzione. Per ora l'editor apre le mappe del gioco per guardarle.",
+    "L'elenco delle tue mappe è ancora in costruzione. Per ora trovi le mappe salvate nel gioco, nell'elenco delle mappe.",
   stagesLabel: 'Fasi di lavoro sulla mappa',
   stageState: {
     empty: 'ancora niente',
@@ -42,7 +43,9 @@ export const shell = {
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Nome della mappa',
   play: 'Gioca',
-  playWaits: "Potrai giocare da qui quando l'editor salverà le mappe.",
+  playWaits:
+    "Questo pulsante è ancora in costruzione. Avvia una mappa salvata dall'elenco delle mappe nel gioco.",
+  save,
   help: 'Mouse, tasti e ritorno al menu',
   notBuiltTitle: 'In costruzione',
   notBuilt:

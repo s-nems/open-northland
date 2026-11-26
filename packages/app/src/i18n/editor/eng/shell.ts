@@ -1,3 +1,5 @@
+import { save } from './save.js';
+
 export const shell = {
   title: 'Map editor',
   /** A new thing found no id of its kind left, as a hostile map can leave none. */
@@ -27,7 +29,7 @@ export const shell = {
   library: 'My maps',
   libraryTip: 'All your maps, and the way back to the menu',
   libraryNotBuilt:
-    'The list of your maps is still being built. For now the editor opens the maps of the game to look at.',
+    'The list of your maps is still being built. For now you will find your saved maps in the game, in the map list.',
   stagesLabel: 'Stages of work on the map',
   stageState: {
     empty: 'nothing yet',
@@ -40,7 +42,8 @@ export const shell = {
   stageTipCount: '{stage}: {state} ({count})',
   mapName: 'Map name',
   play: 'Play',
-  playWaits: 'You can play from here once the editor saves maps.',
+  playWaits: 'This button is still being built. Start a saved map from the map list in the game.',
+  save,
   help: 'Mouse, keys and the way back to the menu',
   notBuiltTitle: 'Under construction',
   notBuilt:

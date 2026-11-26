@@ -1,0 +1,60 @@
+export const save = {
+  label: 'Save state of the map',
+  state: {
+    copy: 'Copy, not saved',
+    unsaved: 'Unsaved changes',
+    saving: 'Saving…',
+    saved: 'Saved',
+    failed: 'Not saved',
+  },
+  tipSavedAt: '{state}. Last save: {time}',
+  about: {
+    copy: 'This is a copy of a game map. Saving adds it to "My maps" as a new map, and the game map stays as it is.',
+    unsaved: 'The map has changes that are not in "My maps" yet.',
+    saving: 'Saving the map…',
+    saved: 'The map is saved in "My maps". In the game you will find it in the map list.',
+  },
+  lastSave: 'Last save: {time}.',
+  cause: {
+    library: 'Not enough room in the map library: {used} of {budget} MiB taken, this map needs {needs} MiB.',
+    browser: 'Not enough room in the browser for this map ({needs} MiB).',
+    disk: 'Not enough room on the disk for this map ({needs} MiB).',
+    changed:
+      'This map was saved somewhere else in the meantime, for example in another window. To overwrite nothing, the editor will not save your changes onto it.',
+    failed: 'The map could not be saved.',
+  },
+  details: 'Details: {message}',
+  storedIntact: 'The last save from {time} is intact.',
+  notStoredYet: 'This map is not in "My maps" yet.',
+  changesKept:
+    'Your changes are in the open editor: you keep working and undo works. They are lost only if you close the editor without saving.',
+  action: {
+    save: 'Save',
+    saveCopy: 'Save the copy',
+    retry: 'Try again',
+    saveAsNew: 'Save as a new map',
+    openStored: 'Load the saved version',
+  },
+  saveKey: 'Ctrl+S',
+  toast: {
+    saved: 'Map saved.',
+    savedCopy: 'Map saved in "My maps" as a new map.',
+    failed: 'The map could not be saved. The reason is under "Not saved" on the top bar.',
+  },
+  leave: {
+    title: 'The map is not saved',
+    copy: 'This is a copy of a game map that is not in "My maps" yet.',
+    lose: 'If you leave without saving, the unsaved changes are lost.',
+    stay: 'Stay in the editor',
+    discard: 'Leave without saving',
+    saveAndLeave: 'Save and leave',
+    saveAsNewAndLeave: 'Save as a new map and leave',
+  },
+  openStored: {
+    title: 'Load the saved version?',
+    body: 'The editor will open the map as it is saved in "My maps". The changes in this window are lost.',
+    cancel: 'Cancel',
+  },
+  noDataPack:
+    'This build of the game does not know its data pack, so the editor cannot open a game map as a copy.',
+} as const;

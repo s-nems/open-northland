@@ -4,12 +4,15 @@ import type { EditorMessages } from '../../../i18n/editor/index.js';
 import { SHELL_GLYPH } from './glyphs.js';
 
 /**
- * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name, „Zagraj” and help. The
+ * The top bar (UI.md "Shell"): „Moje mapy”, the stage tabs, the map's name, the save state, „Zagraj”
+ * and help. The
  * way back to the game's menu sits behind „Moje mapy” and help, never on the bar itself.
  */
 export interface TopBar {
   readonly element: HTMLElement;
   readonly library: HTMLButtonElement;
+  /** The save state, which `save-state.ts` fills and answers. */
+  readonly save: HTMLButtonElement;
   readonly help: HTMLButtonElement;
   setMapName(name: string): void;
 }
@@ -27,7 +30,9 @@ export function createTopBar(words: EditorMessages['shell'], tabs: HTMLElement):
   setTip(name, words.mapName);
   map.append(name);
 
-  // Nothing saves a map yet, so there is nothing to play from here.
+  const save = button('editor-top__save editor-save');
+
+  // The way from the editor into a match is not built yet.
   const play = button('on-button on-button--primary on-button--rounded editor-top__play', SHELL_GLYPH.play);
   const playLabel = element('span', '');
   write(playLabel, words.play);
@@ -39,10 +44,11 @@ export function createTopBar(words: EditorMessages['shell'], tabs: HTMLElement):
   help.setAttribute('aria-label', words.help);
   setTip(help, words.help);
 
-  bar.append(library, tabs, map, play, help);
+  bar.append(library, tabs, map, save, play, help);
   return {
     element: bar,
     library,
+    save,
     help,
     setMapName(text) {
       write(name, text);

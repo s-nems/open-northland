@@ -180,6 +180,94 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The save state (shell/save-state.ts). Shape tells the states apart, not only colour: a dot for a
+   map with changes, a tick once saved, a round red seal when a save was refused. */
+.on-hud .editor-save {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #fff6de;
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-save:hover,
+.on-hud .editor-save[aria-expanded="true"] {
+  border-color: #8d7549;
+  background: rgb(0 0 0 / 0.22);
+}
+.on-hud .editor-save__mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #c1baa8;
+  border-radius: 50%;
+}
+.on-hud .editor-save__mark .on-glyph {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+  stroke-width: 3;
+}
+.on-hud .editor-save[data-state="copy"] .editor-save__mark,
+.on-hud .editor-save[data-state="unsaved"] .editor-save__mark {
+  border-color: #f2c14e;
+  background: radial-gradient(circle, #f2c14e 0 4px, transparent 5px);
+}
+.on-hud .editor-save[data-state="copy"] .editor-save__mark {
+  border-style: dashed;
+}
+.on-hud .editor-save[data-state="saving"] .editor-save__mark {
+  border-color: #c1baa8 #c1baa8 #c1baa8 transparent;
+  animation: editor-save-turn 0.9s linear infinite;
+}
+.on-hud .editor-save[data-state="saved"] .editor-save__mark {
+  border-color: #1d2a16;
+  background: #cfe0b8;
+  color: #1d2a16;
+}
+.on-hud .editor-save[data-state="failed"] {
+  font-weight: 700;
+}
+.on-hud .editor-save[data-state="failed"] .editor-save__mark {
+  border-color: #fff6de;
+  background: #9c2a1c;
+  color: #fff;
+}
+@keyframes editor-save-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .on-hud .editor-save[data-state="saving"] .editor-save__mark {
+    animation: none;
+  }
+}
+.on-hud .editor-savestate {
+  display: grid;
+  gap: 10px;
+  width: 400px;
+}
+.on-hud .editor-savestate .editor-savestate__lead {
+  color: var(--text-hi);
+  font-size: 14px;
+}
+.on-hud .editor-savestate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
 .on-hud .editor-top__play {
   flex-shrink: 0;
   min-height: 34px;

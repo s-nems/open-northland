@@ -8,6 +8,7 @@ export type ShellKey =
   | 'flatView'
   | 'mapPane'
   | 'help'
+  | 'save'
   | 'escape'
   | 'nextProblem'
   | 'previousProblem';
@@ -15,6 +16,7 @@ export type ShellKey =
 /** The shell's letters; a stage's tool letters never reuse them. */
 const FLAT_VIEW_LETTER = 'v';
 const MAP_PANE_LETTER = 'm';
+const SAVE_LETTER = 's';
 const UNDO_LETTER = 'z';
 const REDO_LETTER = 'y';
 
@@ -58,7 +60,8 @@ export function watchFieldTyping(root: Window, signal: AbortSignal): FieldTyping
  * The shell's answer for a key, or null for a key it leaves to the focused control, the camera or a
  * stage, or to an input method composing text. Cmd stands for Ctrl on a Mac. Inside a text field the
  * letters are the field's, and so are undo and redo while the field holds typing it has not committed
- * (`typing`): its typing first, then the editor's steps. F1, F8 and Esc reach the shell from anywhere.
+ * (`typing`): its typing first, then the editor's steps. F1, F8, Esc and Ctrl+S reach the shell from
+ * anywhere.
  * A held key that toggles or walks acts once.
  */
 export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey | null {
@@ -71,6 +74,8 @@ export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey 
   }
   if (event.altKey) return null;
   const letter = letterOf(event);
+  // The browser's own Ctrl+S would save the page, so the key is the editor's wherever the focus is.
+  if ((event.ctrlKey || event.metaKey) && letter === SAVE_LETTER) return event.shiftKey ? null : 'save';
   const steps = (event.ctrlKey || event.metaKey) && (letter === UNDO_LETTER || letter === REDO_LETTER);
   if (isFieldKey(event) && (!steps || typing(event.target))) return null;
   if (event.ctrlKey || event.metaKey) {
@@ -84,13 +89,14 @@ export function shellKeyOf(event: KeyboardEvent, typing: FieldTyping): ShellKey 
   return null;
 }
 
-/** What the shell's keys do. A popover open takes every key but help and Esc; an armed map gives way
+/** What the shell's keys do. A popover open takes every key but help, save and Esc; an armed map gives way
  *  to Esc, which cancels it, and to undo and redo, which cancel it before they step unless it is
  *  continuous. */
 export interface ShellKeyActions {
   readonly openPopover: () => { close(): void } | undefined;
   readonly armed: () => { close(): void; readonly continuous: boolean } | null;
   readonly help: () => void;
+  readonly save: () => void;
   readonly travel: (direction: 'undo' | 'redo') => void;
   readonly walk: (direction: 1 | -1) => void;
   readonly flatView: () => void;
@@ -109,7 +115,9 @@ export function handleShellKey(event: KeyboardEvent, actions: ShellKeyActions, t
   }
   event.preventDefault();
   if (key === 'help') actions.help();
-  else if (open !== undefined) return;
+  else if (key === 'save') {
+    if (!event.repeat) actions.save();
+  } else if (open !== undefined) return;
   else if (key === 'undo' || key === 'redo') {
     // A continuous pick steps through what it made and goes on; any other pick ends first.
     const armed = actions.armed();

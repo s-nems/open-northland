@@ -45,6 +45,15 @@ describe('shellKeyOf', () => {
     expect(keyAt(page, { key: 'b', code: 'KeyB' })).toBeNull();
   });
 
+  it('saves with Ctrl or Cmd and S from anywhere, a text field included', () => {
+    const field = document.body.appendChild(document.createElement('input'));
+    expect(keyAt(document.body, { ctrlKey: true, key: 's', code: 'KeyS' })).toBe('save');
+    expect(keyAt(field, { metaKey: true, key: 's', code: 'KeyS' })).toBe('save');
+    expect(keyAt(field, { ctrlKey: true, key: 'ы', code: 'KeyS' })).toBe('save');
+    expect(keyAt(document.body, { ctrlKey: true, shiftKey: true, key: 'S', code: 'KeyS' })).toBeNull();
+    expect(keyAt(document.body, { key: 's', code: 'KeyS' })).toBeNull();
+  });
+
   it('leaves undo and the letters to a text field, while F1 and Esc reach the shell from it', () => {
     const field = document.body.appendChild(document.createElement('input'));
     expect(keyAt(field, { ctrlKey: true, key: 'z', code: 'KeyZ' })).toBeNull();
@@ -133,6 +142,7 @@ describe('handleShellKey', () => {
             }
           : null,
       help: () => done.push('help'),
+      save: () => done.push('save'),
       travel: (direction) => done.push(direction),
       walk: (direction) => done.push(direction === 1 ? 'next' : 'previous'),
       flatView: () => done.push('flat'),
@@ -154,6 +164,13 @@ describe('handleShellKey', () => {
       true,
     ]);
     expect(done).toEqual(['next', 'previous']);
+  });
+
+  it("saves once per press under an open popover too, and keeps the key from the browser's own save", () => {
+    const { done, press } = shell(true);
+    const save = { ctrlKey: true, key: 's', code: 'KeyS' };
+    expect([press(save), press({ ...save, repeat: true })]).toEqual([true, true]);
+    expect(done).toEqual(['save']);
   });
 
   it('leaves the walk to an open popover, which Esc closes, while help still answers', () => {

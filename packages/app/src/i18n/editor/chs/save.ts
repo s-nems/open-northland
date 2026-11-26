@@ -1,0 +1,58 @@
+export const save = {
+  label: '地图的保存状态',
+  state: {
+    copy: '副本，尚未保存',
+    unsaved: '有未保存的更改',
+    saving: '正在保存…',
+    saved: '已保存',
+    failed: '未保存',
+  },
+  tipSavedAt: '{state}。上次保存：{time}',
+  about: {
+    copy: '这是游戏地图的副本。保存后它会作为新地图加入“我的地图”，游戏中的地图保持不变。',
+    unsaved: '地图有尚未存入“我的地图”的更改。',
+    saving: '正在保存地图…',
+    saved: '地图已保存到“我的地图”。在游戏的地图列表中可以找到它。',
+  },
+  lastSave: '上次保存：{time}。',
+  cause: {
+    library: '地图库空间不足：已用 {used} / {budget} MiB，这张地图需要 {needs} MiB。',
+    browser: '浏览器空间不足，无法保存这张地图（{needs} MiB）。',
+    disk: '磁盘空间不足，无法保存这张地图（{needs} MiB）。',
+    changed:
+      '这张地图已在别处保存过，例如在另一个窗口。为了不覆盖任何内容，编辑器不会把你的更改保存到它上面。',
+    failed: '无法保存地图。',
+  },
+  details: '详情：{message}',
+  storedIntact: '{time} 的上次保存完好无损。',
+  notStoredYet: '这张地图还不在“我的地图”中。',
+  changesKept: '你的更改留在打开的编辑器里：可以继续工作，撤销也有效。只有不保存就关闭编辑器，它们才会丢失。',
+  action: {
+    save: '保存',
+    saveCopy: '保存副本',
+    retry: '重试',
+    saveAsNew: '另存为新地图',
+    openStored: '载入已保存的版本',
+  },
+  saveKey: 'Ctrl+S',
+  toast: {
+    saved: '地图已保存。',
+    savedCopy: '地图已作为新地图保存到“我的地图”。',
+    failed: '无法保存地图。原因见顶栏的“未保存”。',
+  },
+  leave: {
+    title: '地图尚未保存',
+    copy: '这是游戏地图的副本，还不在“我的地图”中。',
+    lose: '如果不保存就离开，未保存的更改会丢失。',
+    stay: '留在编辑器',
+    discard: '不保存并离开',
+    saveAndLeave: '保存并离开',
+    saveAsNewAndLeave: '另存为新地图并离开',
+  },
+  openStored: {
+    title: '载入已保存的版本？',
+    body: '编辑器会按“我的地图”中保存的样子打开地图。此窗口中的更改会丢失。',
+    cancel: '取消',
+  },
+  noDataPack: '此版本的游戏不知道自己的数据包，因此编辑器无法把游戏地图作为副本打开。',
+} as const;

@@ -1,4 +1,5 @@
 import type { EditorMessages } from '../eng/index.js';
+import { save } from './save.js';
 
 export const shell = {
   title: '地图编辑器',
@@ -26,7 +27,7 @@ export const shell = {
   loadingTip: '按住鼠标中键，或按住空格键和鼠标左键，即可移动地图。滚轮会以光标所在处为中心缩放。',
   library: '我的地图',
   libraryTip: '你的所有地图，以及返回菜单',
-  libraryNotBuilt: '你的地图列表仍在制作中。目前编辑器只能打开游戏中的地图来查看。',
+  libraryNotBuilt: '你的地图列表仍在制作中。目前可以在游戏的地图列表中找到已保存的地图。',
   stagesLabel: '地图的工作阶段',
   stageState: {
     empty: '尚无内容',
@@ -39,7 +40,8 @@ export const shell = {
   stageTipCount: '{stage}：{state}（{count}）',
   mapName: '地图名称',
   play: '开始游戏',
-  playWaits: '等编辑器能保存地图后，就可以从这里开始游戏。',
+  playWaits: '此按钮仍在制作中。已保存的地图可以从游戏的地图列表中启动。',
+  save,
   help: '鼠标、按键和返回菜单',
   notBuiltTitle: '制作中',
   notBuilt: '这个阶段的工具仍在制作中。现在已经可以查看地图：移动、放大，并打开视图图层。',

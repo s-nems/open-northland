@@ -1,0 +1,72 @@
+import { MAP_DOCUMENT_SUFFIXES, type MapDocumentKind } from '@open-northland/data/map-format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CONTENT_NAMES, MAP_ID, storedFiles } from '../../../../../editor/test/fixtures/map.js';
+import { openMapForEditing, saveStamp } from '../../../../src/entries/editor/save/open.js';
+import { COPY_ID, MADE, PACK } from './support.js';
+
+/** Whether the library lists the served map as one the editor saved. */
+const library = vi.hoisted(() => ({ editor: false }));
+
+vi.mock('../../../../src/content/map-source/index.js', async (original) => ({
+  ...(await original<typeof import('../../../../src/content/map-source/index.js')>()),
+  findMapSource: async () => (library.editor ? { editor: true } : {}),
+  mapFetch: async () => async (path: string) => {
+    const { documents } = storedFiles();
+    const meta = JSON.parse(documents.meta ?? '{}') as { subMaps: unknown[] };
+    const served: { readonly [Kind in MapDocumentKind]?: string | undefined } = {
+      ...documents,
+      meta: JSON.stringify({ ...meta, subMaps: [] }),
+    };
+    const kind = (Object.keys(MAP_DOCUMENT_SUFFIXES) as MapDocumentKind[]).find(
+      (candidate) => path === `/maps/${MAP_ID}${MAP_DOCUMENT_SUFFIXES[candidate]}`,
+    );
+    const body = kind === undefined ? undefined : served[kind];
+    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
+  },
+}));
+
+const COPY = { id: COPY_ID, made: MADE, pack: PACK };
+
+describe('opening a map for editing', () => {
+  afterEach(() => {
+    library.editor = false;
+  });
+
+  it("opens a map the editor did not save as a copy under a new id, never as the game's own", async () => {
+    const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY);
+    if (opened.model === null) throw new Error(opened.why);
+    expect(opened.stored).toBe(false);
+    expect(opened.model.meta.identity.id).toBe(COPY_ID);
+    expect(opened.model.meta.origin).toEqual({ kind: 'editor', copyOf: MAP_ID });
+    expect(opened.model.main.script.header.map).toBe(COPY_ID);
+  });
+
+  it('opens a map the editor saved as it is stored', async () => {
+    library.editor = true;
+    const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null);
+    if (opened.model === null) throw new Error(opened.why);
+    expect(opened.stored).toBe(true);
+    expect(opened.model.meta.identity.id).toBe(MAP_ID);
+  });
+
+  it('opens no copy in a build that cannot stamp one, and says a missing map is missing', async () => {
+    expect(await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null)).toEqual({
+      model: null,
+      why: 'unstamped',
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await openMapForEditing('nowhere', CONTENT_NAMES, () => COPY)).toEqual({
+      model: null,
+      why: 'missing',
+      missing: [],
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('stamps a save with the release and the instant to the second', () => {
+    expect(saveStamp(Date.UTC(2026, 10, 25, 16, 0, 7, 345))).toEqual({
+      release: 'dev',
+      at: '2026-11-25T16:00:07Z',
+    });
+  });
+});

@@ -1,0 +1,179 @@
+import type { CopyStamp } from '@open-northland/editor/io';
+import { GLYPH } from '../../../hud/dom/icons.js';
+import { button, element, setTip, write } from '../../../hud/dom/parts/dom.js';
+import type { EditorMessages } from '../../../i18n/editor/index.js';
+import { bcp47Tag, formatMessage, messages } from '../../../i18n/index.js';
+import type { MapSaver, SaveOutcome } from '../save/saver.js';
+import { openEditorDialog } from './dialog.js';
+import { SHELL_GLYPH } from './glyphs.js';
+import { createPopover, type Popover } from './popover.js';
+import { type SaveAction, type SaveMark, saveCause, saveTime, saveView } from './save-view.js';
+
+/** Design px. */
+const DIALOG_WIDTH = 520;
+
+/** The glyph of each state: a tick once saved, a warning sign when refused, none while a dot shows. */
+const MARK_GLYPH: Readonly<Record<SaveMark, string>> = {
+  copy: '',
+  unsaved: '',
+  saving: '',
+  saved: GLYPH.check,
+  failed: SHELL_GLYPH.warning,
+};
+
+export interface SaveStateDeps {
+  readonly words: EditorMessages['shell']['save'];
+  /** The top bar's save control. */
+  readonly control: HTMLButtonElement;
+  readonly frame: HTMLElement;
+  readonly saver: MapSaver;
+  readonly toast: (text: string) => void;
+  /** The interface scale, for a dialog's own plane. */
+  readonly scale: () => number;
+  /** Opens or closes a popover of the shell, which shows one at a time. */
+  readonly toggle: (popover: Popover) => void;
+  /** A new identity for the map saved as a new one; null where the build cannot make one. */
+  readonly copyStamp: () => CopyStamp | null;
+  /** Opens map `mapId` in the editor in place of this one. */
+  readonly onOpen: (mapId: string) => void;
+}
+
+/** The top bar's save state (UI.md "Shell"): what the library holds of the open map, the save itself,
+ *  and the question before the author leaves a map that is not saved. */
+export interface SaveState {
+  readonly popover: Popover;
+  /** Ctrl+S: saves, or first shows what the save will do where that is not a plain save. */
+  shortcut(): void;
+  /** Runs `leave`, after asking when the map holds changes no save stored. */
+  leaveAfterAsking(leave: () => void): void;
+  dispose(): void;
+}
+
+export function createSaveState(deps: SaveStateDeps): SaveState {
+  const { words, control, saver } = deps;
+  const tag = bcp47Tag();
+  control.setAttribute('aria-label', words.label);
+  const mark = element('span', 'editor-save__mark');
+  const label = element('span', 'editor-save__label');
+  control.append(mark, label);
+  const popover = createPopover(deps.frame, control, 'editor-savestate', words.label);
+  control.addEventListener('click', () => deps.toggle(popover));
+
+  const finish = (outcome: SaveOutcome, wasStored: boolean): boolean => {
+    deps.toast(outcome.saved ? (wasStored ? words.toast.saved : words.toast.savedCopy) : words.toast.failed);
+    return outcome.saved;
+  };
+  const save = async (): Promise<boolean> => {
+    const wasStored = saver.stored;
+    return finish(await saver.save(), wasStored);
+  };
+  /** Saves the map as a new one and opens that one, where the stored map may not be written. */
+  const saveAsNew = async (then: (mapId: string) => void): Promise<void> => {
+    const stamp = deps.copyStamp();
+    if (stamp === null) {
+      deps.toast(words.noDataPack);
+      return;
+    }
+    const outcome = await saver.saveCopy(stamp);
+    if (finish(outcome, false) && outcome.saved) then(outcome.mapId);
+  };
+  const askToOpenStored = (): void => {
+    const dialog = openEditorDialog({
+      title: words.openStored.title,
+      width: DIALOG_WIDTH,
+      closeLabel: messages().hud.shell.close,
+      scale: deps.scale(),
+      closed: () => undefined,
+      actions: {
+        cancel: words.openStored.cancel,
+        primary: { label: words.action.openStored, run: () => deps.onOpen(saver.mapId) },
+        startOn: 'cancel',
+      },
+    });
+    dialog.body.append(paragraph(words.openStored.body));
+  };
+  const run: Readonly<Record<SaveAction, () => void>> = {
+    save: () => void save(),
+    saveCopy: () => void save(),
+    retry: () => void save(),
+    saveAsNew: () => void saveAsNew(deps.onOpen),
+    openStored: askToOpenStored,
+  };
+
+  const show = (): void => {
+    const view = saveView(saver, words, tag);
+    control.dataset.state = view.mark;
+    mark.innerHTML = MARK_GLYPH[view.mark];
+    write(label, view.label);
+    setTip(control, view.tip);
+    const [first, ...rest] = view.lines;
+    const lead = paragraph(first ?? '');
+    lead.classList.add('editor-savestate__lead');
+    const actions = element('div', 'editor-savestate__actions');
+    view.actions.forEach((action, at) => {
+      const press = button(at === 0 ? 'on-button on-button--primary' : 'on-button');
+      write(press, words.action[action]);
+      press.addEventListener('click', run[action]);
+      actions.append(press);
+    });
+    if (view.actions.includes('save') || view.actions.includes('saveCopy')) {
+      const key = element('kbd', 'on-key');
+      write(key, words.saveKey);
+      actions.append(key);
+    }
+    popover.body.replaceChildren(lead, ...rest.map(paragraph), ...(view.actions.length > 0 ? [actions] : []));
+  };
+  const stop = saver.listen(show);
+  show();
+
+  return {
+    popover,
+    shortcut() {
+      if (saver.status === 'saving') return;
+      // A copy's first save and a refused one say what a save does before it is made.
+      const plain = saver.stored && saver.status !== 'failed';
+      if (plain || popover.open) void save();
+      else deps.toggle(popover);
+    },
+    leaveAfterAsking(leave) {
+      if (!saver.unsaved && saver.status !== 'saving') {
+        leave();
+        return;
+      }
+      const { failure } = saver;
+      const changed = failure?.kind === 'changed';
+      const dialog = openEditorDialog({
+        title: words.leave.title,
+        ...(failure === null ? {} : { subtitle: saveCause(failure, words, tag) }),
+        width: DIALOG_WIDTH,
+        closeLabel: messages().hud.shell.close,
+        scale: deps.scale(),
+        closed: () => undefined,
+        actions: {
+          cancel: words.leave.stay,
+          choices: [{ label: words.leave.discard, run: leave }],
+          primary: changed
+            ? { label: words.leave.saveAsNewAndLeave, run: () => void saveAsNew(leave) }
+            : { label: words.leave.saveAndLeave, run: () => void save().then((saved) => saved && leave()) },
+          startOn: 'cancel',
+        },
+      });
+      const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
+      dialog.body.append(
+        ...(saver.stored ? [] : [paragraph(words.leave.copy)]),
+        paragraph(words.leave.lose),
+        ...(time === null ? [] : [paragraph(formatMessage(words.lastSave, { time }))]),
+      );
+    },
+    dispose() {
+      stop();
+      popover.dispose();
+    },
+  };
+}
+
+function paragraph(text: string): HTMLElement {
+  const line = element('p', 'editor-note');
+  write(line, text);
+  return line;
+}

@@ -1,0 +1,50 @@
+import type { MapContentNames } from '@open-northland/data/map-format';
+import { type CopyStamp, copyAsEditorMap, type SaveStamp } from '@open-northland/editor/io';
+import { type MapModel, openMapModel } from '@open-northland/editor/model';
+import { DATA_PACK, GAME_VERSION } from '../../../build-version.js';
+import { findMapSource } from '../../../content/map-source/index.js';
+import { loadMapDocuments } from '../view/scene.js';
+
+const MILLISECONDS = /\.\d{3}Z$/;
+
+/** The release of this build and the instant `now`, as a map's meta document stamps a save. */
+export function saveStamp(now: number = Date.now()): SaveStamp {
+  return { release: GAME_VERSION, at: new Date(now).toISOString().replace(MILLISECONDS, 'Z') };
+}
+
+/** A new identity for a copy made now, or null in a build that does not know its data pack, which
+ *  every editor map names. */
+export function copyStamp(): CopyStamp | null {
+  return DATA_PACK === null ? null : { id: crypto.randomUUID(), made: saveStamp(), pack: DATA_PACK };
+}
+
+/** A map open in the editor, and whether the library holds it. */
+export interface OpenedMap {
+  readonly model: MapModel;
+  /** False for a copy the editor made of another map, which no store holds until its first save. */
+  readonly stored: boolean;
+}
+
+/** Why a map did not open: its documents are missing or are not a map's, with the files the store
+ *  lacks by name, or the build can stamp no copy of it. */
+export type Unopened =
+  | { readonly model: null; readonly why: 'missing'; readonly missing: readonly string[] }
+  | { readonly model: null; readonly why: 'unstamped' };
+
+/**
+ * Opens map `mapId` for editing, its sub-maps with it. A map the editor saved opens as it is stored,
+ * and a save writes over it. Any other map, one the game ships, the catalogue installed or the
+ * player converted, is never written: it opens as a copy under the new id `newCopy` gives.
+ */
+export async function openMapForEditing(
+  mapId: string,
+  content: MapContentNames,
+  newCopy: () => CopyStamp | null = copyStamp,
+): Promise<OpenedMap | Unopened> {
+  const [source, loaded] = await Promise.all([findMapSource(mapId), loadMapDocuments(mapId, content)]);
+  if (loaded.map === null) return { model: null, why: 'missing', missing: loaded.missing };
+  if (source?.editor === true) return { model: openMapModel(loaded.map, loaded.assets), stored: true };
+  const copy = newCopy();
+  if (copy === null) return { model: null, why: 'unstamped' };
+  return { model: openMapModel(copyAsEditorMap(loaded.map, copy), loaded.assets), stored: false };
+}

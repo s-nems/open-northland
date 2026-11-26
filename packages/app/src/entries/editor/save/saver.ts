@@ -39,6 +39,8 @@ export type SaveOutcome =
  * map stays unsaved and the next save carries the same changes again.
  */
 export interface MapSaver {
+  /** The id the map is stored under. */
+  readonly mapId: string;
   readonly status: SaveStatus;
   /** Whether the library holds the map. */
   readonly stored: boolean;
@@ -133,7 +135,7 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     return files;
   };
   const run = async (copy: CopyStamp | undefined): Promise<SaveOutcome> => {
-    // The worker is connected before the changes are read, so it holds the map they are changes of.
+    // A worker started now takes the map as it stands, before the changes are read.
     connected();
     const at = model.generation;
     const stamp = deps.stamp();
@@ -168,7 +170,12 @@ export function createMapSaver(deps: MapSaverDeps): MapSaver {
     return started;
   };
 
+  // Started with the editor, not with the first save: a build the host has since dropped could no
+  // longer fetch the worker, and the map would have no way into the library.
+  connected();
+
   return {
+    mapId: model.meta.identity.id,
     get status() {
       if (saving !== null) return 'saving';
       if (failure !== null) return 'failed';

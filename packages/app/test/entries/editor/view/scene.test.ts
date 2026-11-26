@@ -16,7 +16,7 @@ import {
 } from '../../../../../editor/test/fixtures/map.js';
 import * as sources from '../../../../src/content/map-source/index.js';
 import { diag } from '../../../../src/diag/index.js';
-import { loadMapModel } from '../../../../src/entries/editor/view/scene.js';
+import { loadMapDocuments } from '../../../../src/entries/editor/view/scene.js';
 
 /** The text each document of the served map answers with, and the bytes of each served file after the
  *  map id; an absent one is a 404, and a `broken` one fails to read. */
@@ -50,7 +50,7 @@ function mainMap(assets: readonly unknown[] = []): Record<MapDocumentKind, strin
   >;
 }
 
-describe('loadMapModel', () => {
+describe('loadMapDocuments', () => {
   beforeEach(serveMap);
   afterEach(() => {
     vi.restoreAllMocks();
@@ -58,12 +58,12 @@ describe('loadMapModel', () => {
     served.broken.clear();
   });
 
-  it('opens the served documents of a map as its model', async () => {
+  it('opens the served documents of a map', async () => {
     served.documents = mainMap();
-    const { model } = await loadMapModel(MAP_ID, CONTENT_NAMES);
-    expect(model?.main.terrain).toMatchObject({ width: WIDTH, height: HEIGHT });
-    expect(model?.main.script.header.map).toBe(MAP_ID);
-    expect(model?.meta.header.document).toBe('meta');
+    const loaded = await loadMapDocuments(MAP_ID, CONTENT_NAMES);
+    expect(loaded.map?.main.terrain).toMatchObject({ width: WIDTH, height: HEIGHT });
+    expect(loaded.map?.main.script.header.map).toBe(MAP_ID);
+    expect(loaded.map?.meta.header.document).toBe('meta');
   });
 
   it('opens the files of the assets the meta lists, and none it does not list', async () => {
@@ -83,12 +83,13 @@ describe('loadMapModel', () => {
     served.files.set(`.asset-${pictureId}.png`, picture);
     served.files.set(`.asset-${recordingId}.ogg`, recording);
     served.files.set(`.asset-${unlistedId}.png`, unlisted);
-    const { model } = await loadMapModel(MAP_ID, CONTENT_NAMES);
-    expect(model?.assetFiles.get(pictureId)).toEqual({ type: 'image/png', bytes: picture });
-    expect(model?.assetFiles.get(recordingId)).toEqual({ type: 'audio/ogg', bytes: recording });
+    const loaded = await loadMapDocuments(MAP_ID, CONTENT_NAMES);
+    const assets = loaded.map === null ? new Map() : loaded.assets;
+    expect(assets.get(pictureId)).toEqual({ type: 'image/png', bytes: picture });
+    expect(assets.get(recordingId)).toEqual({ type: 'audio/ogg', bytes: recording });
     // A listed file the store lacks opens as missing, and the store's other files stay unread.
-    expect(model?.assetFiles.get(missingId)).toBeUndefined();
-    expect(model?.assetFiles.get(unlistedId)).toBeUndefined();
+    expect(assets.get(missingId)).toBeUndefined();
+    expect(assets.get(unlistedId)).toBeUndefined();
   });
 
   it('opens the map with a file the store holds wrongly or cannot read as missing', async () => {
@@ -110,9 +111,10 @@ describe('loadMapModel', () => {
     stored(longer, new Uint8Array(4 * 1024 * 1024));
     stored(other, png(5));
     served.broken.add(`.asset-${assetIdOf(broken)}.png`);
-    const { model } = await loadMapModel(MAP_ID, CONTENT_NAMES);
-    expect(model?.assetFiles.get(assetIdOf(kept))?.bytes).toEqual(kept);
-    expect([longer, other, broken].map((bytes) => model?.assetFiles.get(assetIdOf(bytes)))).toEqual([
+    const loaded = await loadMapDocuments(MAP_ID, CONTENT_NAMES);
+    const assets = loaded.map === null ? new Map() : loaded.assets;
+    expect(assets.get(assetIdOf(kept))?.bytes).toEqual(kept);
+    expect([longer, other, broken].map((bytes) => assets.get(assetIdOf(bytes)))).toEqual([
       undefined,
       undefined,
       undefined,
@@ -136,27 +138,27 @@ describe('loadMapModel', () => {
           );
       }
     }
-    const { model } = await loadMapModel(MAP_ID, CONTENT_NAMES);
-    expect([...(model?.subMaps.keys() ?? [])]).toEqual([...subMaps.keys()]);
+    const loaded = await loadMapDocuments(MAP_ID, CONTENT_NAMES);
+    expect([...(loaded.map?.subMaps.keys() ?? [])]).toEqual([...subMaps.keys()]);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const [first] = subMaps.keys();
     if (first === undefined) throw new Error('the fixture holds no sub-map');
     const script = subMapDocumentSuffix(SubMapId.parse(first), 'script');
     served.files.delete(script);
-    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toEqual({
-      model: null,
+    expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({
+      map: null,
       missing: [`${MAP_ID}${script}`],
     });
   });
 
-  it('opens no model of a map that is not there, and names none of its files', async () => {
+  it('opens nothing of a map that is not there, and names none of its files', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     served.documents = {};
-    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toEqual({ model: null, missing: [] });
+    expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({ map: null, missing: [] });
     const { script: _, ...scriptless } = mainMap();
     served.documents = scriptless;
-    expect(await loadMapModel(MAP_ID, CONTENT_NAMES)).toEqual({
-      model: null,
+    expect(await loadMapDocuments(MAP_ID, CONTENT_NAMES)).toEqual({
+      map: null,
       missing: [`${MAP_ID}${MAP_DOCUMENT_SUFFIXES.script}`],
     });
   });
@@ -166,8 +168,8 @@ describe('loadMapModel', () => {
     const documents = mainMap();
     const terrain = JSON.parse(documents.terrain) as Record<string, unknown>;
     served.documents = { ...documents, terrain: JSON.stringify({ ...terrain, width: 1000, height: 1000 }) };
-    expect((await loadMapModel(MAP_ID, CONTENT_NAMES)).model).toBeNull();
+    expect((await loadMapDocuments(MAP_ID, CONTENT_NAMES)).map).toBeNull();
     served.documents = { ...documents, terrain: '{"width": 1e9' };
-    expect((await loadMapModel(MAP_ID, CONTENT_NAMES)).model).toBeNull();
+    expect((await loadMapDocuments(MAP_ID, CONTENT_NAMES)).map).toBeNull();
   });
 });
