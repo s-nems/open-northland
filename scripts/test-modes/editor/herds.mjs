@@ -1,4 +1,5 @@
-// The Obiekty stage's animals, shoals, eraser and find in the editor pass: a herd placed as units in one
+// The Obiekty stage's animals, shoals, eraser and find in the editor pass, after every stage's steps, so
+// the herd, the shoal and the view it moves leave them as they were: a herd placed as units in one
 // step, which the hex line (the world the walking and building layer draws) names, „Gumka” taking the herd
 // off in one step with the ground untouched and the hex line following, Space + drag moving the view with
 // the eraser chosen, a shoal refused on land and placed on water, and „Znajdź na mapie” showing a
@@ -65,7 +66,9 @@ const holdsShoals = ({ shoals, want }) =>
 const idle = (page) => page.evaluate(() => window.__opennorthlandEditor.idle());
 
 export async function passHerds(pass) {
-  const { page, fail, shot, result } = pass;
+  const { page, fail, shot, result, stageTab } = pass;
+  await stageTab('objects').click();
+  await page.locator('.editor-objects').waitFor();
   const view = await boxOf(page, '.editor-view');
   if (view === null) return;
   const words = await page.evaluate(herdWords);
@@ -74,11 +77,15 @@ export async function passHerds(pass) {
   // A herd: N animal units in one step.
   await page.locator('.editor-objects__chip', { hasText: words.animals }).click();
   // A hex where buildings may stand has nothing that keeps it, so the hex line names what stands there.
-  const spot = await findNode(
-    page,
-    view,
-    (line, hexLine) => placesHere(line) && hexLine.endsWith(words.build),
-  );
+  const open = (line, hexLine) => placesHere(line) && hexLine.endsWith(words.build);
+  let spot = await findNode(page, view, open);
+  const minimap = await boxOf(page, '.editor-minimap__map');
+  // Without such ground in view, the minimap takes the view to the map's middle.
+  if (spot === null && minimap !== null) {
+    await page.mouse.click(minimap.x + minimap.width / 2, minimap.y + minimap.height / 2);
+    await frames(page);
+    spot = await findNode(page, view, open);
+  }
   let herd = null;
   if (spot === null) fail('herds: no node in view takes a herd');
   else {

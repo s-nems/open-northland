@@ -141,11 +141,11 @@ export async function passMap(browser, { origin, mapId, shots, viewport }, resul
       ['terrain', passTerrain],
       ['brushes', passBrushes],
       ['objects', passObjects],
-      ['herds', passHerds],
       ['players', passPlayers],
       ['rules', passRules],
       ['texts', passTexts],
       ['undo across', passUndoAcross],
+      ['herds', passHerds],
       ['save', passSave],
     ]) {
       result.lastStep = step;
