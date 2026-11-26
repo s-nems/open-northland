@@ -123,6 +123,10 @@
 .on-hud .editor-pages__where[hidden] {
   display: none;
 }
+/* The search keeps its own height in the column, whose rows may not fill it. */
+.on-hud .editor-pages__search {
+  flex: 0 0 auto;
+}
 .on-hud .editor-pages__found:empty {
   display: none;
 }
@@ -304,6 +308,11 @@
   display: grid;
   justify-self: stretch;
   gap: 2px;
+}
+/* Two languages side by side from 492 px of form, each half of it; a paragraph one language holds
+   alone keeps its column. */
+.on-hud .editor-pages__paragraphs .editor-pages__paragraph {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 /* A paragraph's field is as tall as its text. */
 .on-hud .editor-pages__paragraph .editor-texts__field {
