@@ -14,7 +14,7 @@ const PERCENT = 100;
 
 /** What a picker offers for each kind of upload (UI.md „Obsługiwane pliki”); the content decides
  *  what a file is, never this list. */
-const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/bmp', 'image/webp', 'image/avif'];
+const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/bmp', 'image/webp'];
 const RECORDING_TYPES = ['audio/*', '.wav', '.mp3', '.m4a', '.flac', '.ogg', '.opus', '.webm'];
 export const UPLOAD_ACCEPT = {
   picture: PICTURE_TYPES.join(','),

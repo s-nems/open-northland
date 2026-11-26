@@ -193,7 +193,7 @@ export const texts = {
       minimap: 'Die Minikarte lädst du nie hoch: Der Editor macht sie aus dem Gelände.',
     },
     supported:
-      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP, AVIF; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Unterstützte Dateien: Bild PNG, JPG, GIF, BMP, WEBP; Aufnahme WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
     dismiss: 'Verstanden',
     empty: {
       title: 'Diese Karte hat noch keine Dateien',

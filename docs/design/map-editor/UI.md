@@ -1142,8 +1142,8 @@ this table edit the same record.
   at 100.
 - Drop area with „Dodaj plik” and the caps: a picture at most 2 MiB and 1024 px a side, stored as PNG,
   a larger one scaled down; a recording at most 1.5 MiB after conversion to Ogg Opus (about 6.5 minutes);
-  the minimap is never uploaded. Under it the line „Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP,
-  AVIF; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.” (FORMAT.md "Recording conversion", "Picture
+  the minimap is never uploaded. Under it the line „Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP;
+  nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.” (FORMAT.md "Recording conversion", "Picture
   conversion").
 - While a recording converts, its row is already in the file table with „Konwertuję nagranie…” in
   place of its size and no actions; the stage stays usable. About a second per minute of recording; the

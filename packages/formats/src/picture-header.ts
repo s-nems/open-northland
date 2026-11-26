@@ -1,13 +1,13 @@
 /**
  * The size a picture file declares in its header, read without decoding a pixel, so a caller bounds
  * what a decoder would allocate before it runs. Each layout follows its published specification:
- * PNG (W3C), JPEG (ITU-T T.81), GIF89a, BMP (Microsoft `BITMAPINFOHEADER`), WebP (RFC 9649) and AVIF
- * (ISO/IEC 23008-12 `ispe`, AV1 Image File Format).
+ * PNG (W3C), JPEG (ITU-T T.81), GIF89a, BMP (Microsoft `BITMAPINFOHEADER`) and WebP (RFC 9649).
+ * AVIF is not read: its `ispe` property does not bound what its decoder allocates.
  */
 import { viewOf } from './byte-cursor.js';
 
 /** The picture formats this reader knows. */
-export type PictureFormat = 'png' | 'jpeg' | 'gif' | 'bmp' | 'webp' | 'avif';
+export type PictureFormat = 'png' | 'jpeg' | 'gif' | 'bmp' | 'webp';
 
 export interface PictureHeader {
   readonly format: PictureFormat;
@@ -54,7 +54,7 @@ const JPEG_WIDTH_AFTER = 7;
 
 const RIFF_FORM_AT = 8;
 const WEBP_CHUNK_AT = 12;
-const WEBP_DATA_AT = 20;
+const RIFF_CHUNK_HEADER_BYTES = 8;
 const VP8_SIZE_AT = 6;
 const VP8_HEIGHT_AT = 8;
 const VP8_SIDE_MASK = 0x3fff;
@@ -64,19 +64,10 @@ const VP8L_SIGNATURE = 0x2f;
 const VP8L_SIDE_BITS = 14;
 const VP8X_WIDTH_AT = 4;
 const VP8X_HEIGHT_AT = 7;
-
-const BOX_HEADER_BYTES = 8;
-const BOX_LARGE_HEADER_BYTES = 16;
-/** A box size of 1 means a 64-bit size follows the type; 0 means the box runs to the file's end. */
-const BOX_LARGE_SIZE = 1;
-const BOX_TO_END = 0;
-const FULL_BOX_BYTES = 4;
-const AVIF_BRANDS: ReadonlySet<string> = new Set(['avif', 'avis']);
-const FTYP_MAJOR_AT = 8;
-const FTYP_BRANDS_AT = 16;
-const BRAND_BYTES = 4;
-/** The boxes from the file to an image's spatial extents: `meta`, `iprp`, `ipco`, `ispe`. */
-const AVIF_PATH = ['meta', 'iprp', 'ipco'] as const;
+/** An animation frame: its offsets, then its sides less one at 6 and 9, then its own chunks at 16. */
+const ANMF_WIDTH_AT = 6;
+const ANMF_HEIGHT_AT = 9;
+const ANMF_FRAME_AT = 16;
 
 /** The size `bytes` declares as a picture of a known format, or null for any other file or a header
  *  cut short. */
@@ -103,8 +94,7 @@ export function pictureHeader(bytes: Uint8Array): PictureHeader | null {
     return sized('bmp', view.getInt32(BMP_WIDTH_AT, true), Math.abs(view.getInt32(BMP_HEIGHT_AT, true)));
   }
   if (bytes[0] === JPEG_MARK && bytes[1] === JPEG_START) return jpegHeader(bytes, view, has, sized);
-  if (ascii(0, 'RIFF') && ascii(RIFF_FORM_AT, 'WEBP')) return webpHeader(bytes, view, has, ascii, sized);
-  if (ascii(BRAND_BYTES, 'ftyp')) return avifHeader(bytes, view, ascii, sized);
+  if (ascii(0, 'RIFF') && ascii(RIFF_FORM_AT, 'WEBP')) return webpHeader(bytes, view, has, sized);
   return null;
 }
 
@@ -161,96 +151,48 @@ function jpegHeader(bytes: Uint8Array, view: DataView, has: Has, sized: Sized): 
   return null;
 }
 
-/** The size of a lossy, lossless or extended WebP from its first chunk. */
-function webpHeader(
-  bytes: Uint8Array,
-  view: DataView,
-  has: Has,
-  ascii: (at: number, text: string) => boolean,
-  sized: Sized,
-): PictureHeader | null {
-  const data = WEBP_DATA_AT;
-  if (ascii(WEBP_CHUNK_AT, 'VP8 ')) {
-    if (!has(data + VP8_HEIGHT_AT, 2)) return null;
-    if (!VP8_START_CODE.every((byte, i) => bytes[data + VP8_START_AT + i] === byte)) return null;
-    const width = view.getUint16(data + VP8_SIZE_AT, true) & VP8_SIDE_MASK;
-    return sized('webp', width, view.getUint16(data + VP8_HEIGHT_AT, true) & VP8_SIDE_MASK);
-  }
-  if (ascii(WEBP_CHUNK_AT, 'VP8L')) {
-    if (!has(data, 1 + 4) || bytes[data] !== VP8L_SIGNATURE) return null;
-    const bits = view.getUint32(data + 1, true);
-    const width = (bits & VP8_SIDE_MASK) + 1;
-    return sized('webp', width, ((bits >>> VP8L_SIDE_BITS) & VP8_SIDE_MASK) + 1);
-  }
-  if (ascii(WEBP_CHUNK_AT, 'VP8X')) {
-    if (!has(data + VP8X_HEIGHT_AT, 3)) return null;
-    const u24 = (at: number) => view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16);
-    return sized('webp', u24(data + VP8X_WIDTH_AT) + 1, u24(data + VP8X_HEIGHT_AT) + 1);
-  }
-  return null;
-}
-
-/** An AVIF's largest spatial extent among its image properties, which is the whole image's. */
-function avifHeader(
-  bytes: Uint8Array,
-  view: DataView,
-  ascii: (at: number, text: string) => boolean,
-  sized: Sized,
-): PictureHeader | null {
-  const [ftyp] = boxes(bytes, view, 0, bytes.length);
-  if (ftyp?.type !== 'ftyp') return null;
-  const brands = [ftyp.start + FTYP_MAJOR_AT, ...brandOffsets(ftyp.start + FTYP_BRANDS_AT, ftyp.end)];
-  if (!brands.some((at) => [...AVIF_BRANDS].some((brand) => ascii(at, brand)))) return null;
-  let level = [{ type: 'file', start: 0, end: bytes.length, body: 0 }];
-  for (const type of AVIF_PATH) {
-    const found = level
-      .flatMap((box) => boxes(bytes, view, box.body, box.end))
-      .filter((box) => box.type === type);
-    // `meta` is a full box: its children follow its version and flags.
-    level = found.map((box) => (type === 'meta' ? { ...box, body: box.body + FULL_BOX_BYTES } : box));
-  }
+/**
+ * The largest picture a WebP's chunks name: the extended canvas, every lossy and lossless bitstream's
+ * frame and every animation frame, so no field a decoder reads names more than the answer.
+ */
+function webpHeader(bytes: Uint8Array, view: DataView, has: Has, sized: Sized): PictureHeader | null {
   let width = 0;
   let height = 0;
-  for (const ispe of level.flatMap((box) => boxes(bytes, view, box.body, box.end))) {
-    if (ispe.type !== 'ispe' || ispe.body + FULL_BOX_BYTES + 8 > ispe.end) continue;
-    const w = view.getUint32(ispe.body + FULL_BOX_BYTES);
-    const h = view.getUint32(ispe.body + FULL_BOX_BYTES + 4);
+  const take = (w: number, h: number): void => {
     if (w * h > width * height) [width, height] = [w, h];
-  }
-  return sized('avif', width, height);
-}
-
-function brandOffsets(from: number, end: number): number[] {
-  const offsets: number[] = [];
-  for (let at = from; at + BRAND_BYTES <= end; at += BRAND_BYTES) offsets.push(at);
-  return offsets;
-}
-
-interface Box {
-  readonly type: string;
-  readonly start: number;
-  /** Where its contents begin, after its header. */
-  readonly body: number;
-  readonly end: number;
-}
-
-/** The boxes between `from` and `end`, stopping at one that runs past `end`. */
-function boxes(bytes: Uint8Array, view: DataView, from: number, end: number): Box[] {
-  const found: Box[] = [];
-  let at = from;
-  while (at + BOX_HEADER_BYTES <= end) {
-    const size = view.getUint32(at);
-    const type = String.fromCharCode(...bytes.subarray(at + 4, at + BOX_HEADER_BYTES));
-    let body = at + BOX_HEADER_BYTES;
-    let length = size;
-    if (size === BOX_LARGE_SIZE) {
-      if (at + BOX_LARGE_HEADER_BYTES > end) break;
-      length = Number(view.getBigUint64(at + BOX_HEADER_BYTES));
-      body = at + BOX_LARGE_HEADER_BYTES;
-    } else if (size === BOX_TO_END) length = end - at;
-    if (length < body - at || at + length > end) break;
-    found.push({ type, start: at, body, end: at + length });
-    at += length;
-  }
-  return found;
+  };
+  const u24 = (at: number) => view.getUint16(at, true) + ((bytes[at + 2] ?? 0) << 16);
+  // An animation frame's own chunks are walked once: a frame inside a frame is not read.
+  const walk = (from: number, end: number, inFrame: boolean): boolean => {
+    for (let at = from; at + RIFF_CHUNK_HEADER_BYTES <= end; ) {
+      const type = String.fromCharCode(...bytes.subarray(at, at + 4));
+      const size = view.getUint32(at + 4, true);
+      const data = at + RIFF_CHUNK_HEADER_BYTES;
+      if (data + size > end) return false;
+      if (type === 'VP8 ') {
+        if (!has(data + VP8_HEIGHT_AT, 2)) return false;
+        if (!VP8_START_CODE.every((byte, i) => bytes[data + VP8_START_AT + i] === byte)) return false;
+        take(
+          view.getUint16(data + VP8_SIZE_AT, true) & VP8_SIDE_MASK,
+          view.getUint16(data + VP8_HEIGHT_AT, true) & VP8_SIDE_MASK,
+        );
+      } else if (type === 'VP8L') {
+        if (!has(data, 1 + 4) || bytes[data] !== VP8L_SIGNATURE) return false;
+        const bits = view.getUint32(data + 1, true);
+        take((bits & VP8_SIDE_MASK) + 1, ((bits >>> VP8L_SIDE_BITS) & VP8_SIDE_MASK) + 1);
+      } else if (type === 'VP8X') {
+        if (!has(data + VP8X_HEIGHT_AT, 3)) return false;
+        take(u24(data + VP8X_WIDTH_AT) + 1, u24(data + VP8X_HEIGHT_AT) + 1);
+      } else if (type === 'ANMF' && !inFrame) {
+        if (size < ANMF_FRAME_AT) return false;
+        take(u24(data + ANMF_WIDTH_AT) + 1, u24(data + ANMF_HEIGHT_AT) + 1);
+        if (!walk(data + ANMF_FRAME_AT, data + size, true)) return false;
+      }
+      // A chunk of odd size is padded to an even one.
+      at = data + size + (size % 2);
+    }
+    return true;
+  };
+  if (!walk(WEBP_CHUNK_AT, bytes.length, false)) return null;
+  return sized('webp', width, height);
 }

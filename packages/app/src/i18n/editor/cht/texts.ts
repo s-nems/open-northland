@@ -175,7 +175,7 @@ export const texts = {
       recording: '配音錄音：轉換為 Ogg Opus 後最大 {size} MiB（約 {minutes} 分鐘）。',
       minimap: '小地圖無需上傳：編輯器根據地形生成。',
     },
-    supported: '支援的檔案：圖片 PNG、JPG、GIF、BMP、WEBP、AVIF；錄音 WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM。',
+    supported: '支援的檔案：圖片 PNG、JPG、GIF、BMP、WEBP；錄音 WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM。',
     dismiss: '知道了',
     empty: {
       title: '這張地圖還沒有檔案',

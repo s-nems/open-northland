@@ -195,7 +195,7 @@ export const texts = {
       minimap: 'Minimapy nie dodajesz: edytor robi ją z terenu.',
     },
     supported:
-      'Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP, AVIF; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Obsługiwane pliki: obraz PNG, JPG, GIF, BMP, WEBP; nagranie WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
     dismiss: 'Rozumiem',
     empty: {
       title: 'Ta mapa nie ma jeszcze plików',

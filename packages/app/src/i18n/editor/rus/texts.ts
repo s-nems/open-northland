@@ -198,7 +198,7 @@ export const texts = {
       minimap: 'Миникарту не загружают: редактор делает её по местности.',
     },
     supported:
-      'Поддерживаемые файлы: картинка PNG, JPG, GIF, BMP, WEBP, AVIF; запись WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Поддерживаемые файлы: картинка PNG, JPG, GIF, BMP, WEBP; запись WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
     dismiss: 'Понятно',
     empty: {
       title: 'У этой карты пока нет файлов',

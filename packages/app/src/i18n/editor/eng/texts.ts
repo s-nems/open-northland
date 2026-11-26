@@ -200,7 +200,7 @@ export const texts = {
       minimap: 'The minimap is never uploaded: the editor makes it from the terrain.',
     },
     supported:
-      'Supported files: picture PNG, JPG, GIF, BMP, WEBP, AVIF; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'Supported files: picture PNG, JPG, GIF, BMP, WEBP; recording WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
     dismiss: 'Got it',
     empty: {
       title: 'This map has no files yet',

@@ -25,6 +25,17 @@ const box = (type: string, ...body: readonly number[][]) => {
 };
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 const FULL_BOX = [0, 0, 0, 0];
+/** A RIFF chunk of `type` holding `data`, padded to an even length. */
+const chunk = (type: string, ...data: readonly (number | readonly number[])[]) => {
+  const body = [...bytesOf(...data)];
+  return [...ascii(type), ...u32le(body.length), ...body, ...(body.length % 2 === 0 ? [] : [0])];
+};
+const webp = (...chunks: number[][]) => bytesOf('RIFF', u32le(0), 'WEBP', ...chunks);
+/** A lossy bitstream's frame header naming `width` x `height`. */
+const vp8Frame = (width: number, height: number) =>
+  chunk('VP8 ', [0, 0, 0], [0x9d, 0x01, 0x2a], u16le(width), u16le(height));
+/** Sides less one, 24 bits each. */
+const u24 = (value: number) => [value & 0xff, (value >>> 8) & 0xff, value >>> 16];
 
 describe('pictureHeader', () => {
   it('reads the declared size of each format without its pixels', () => {
@@ -37,35 +48,38 @@ describe('pictureHeader', () => {
       ...u16be(HEIGHT),
       ...u16be(WIDTH),
     ]);
-    const webp = (chunk: string, ...data: readonly (number | readonly number[])[]) =>
-      bytesOf('RIFF', u32le(0), 'WEBP', chunk, u32le(10), ...data);
-    // Canvas sides less one, 24 bits each.
-    const vp8x = webp('VP8X', u32le(0), [0xb7, 0x0b, 0x00], [0xcf, 0x07, 0x00]);
-    const vp8l = webp('VP8L', 0x2f, u32le((WIDTH - 1) | ((HEIGHT - 1) << 14)));
-    const vp8 = webp('VP8 ', [0, 0, 0], [0x9d, 0x01, 0x2a], u16le(WIDTH), u16le(HEIGHT));
-    const avif = bytesOf(
-      box('ftyp', ascii('mif1'), u32be(0), ascii('avif')),
-      box(
-        'meta',
-        FULL_BOX,
-        box(
-          'iprp',
-          box(
-            'ipco',
-            box('ispe', FULL_BOX, u32be(64), u32be(64)),
-            box('ispe', FULL_BOX, u32be(WIDTH), u32be(HEIGHT)),
-          ),
-        ),
-      ),
-    );
-    const sizes = [png, gif, bmp, jpeg, vp8x, vp8l, vp8, avif].map(pictureHeader);
+
+    const vp8x = webp(chunk('VP8X', u32le(0), u24(WIDTH - 1), u24(HEIGHT - 1)));
+    const vp8l = webp(chunk('VP8L', 0x2f, u32le((WIDTH - 1) | ((HEIGHT - 1) << 14))));
+    const vp8 = webp(vp8Frame(WIDTH, HEIGHT));
+    const sizes = [png, gif, bmp, jpeg, vp8x, vp8l, vp8].map(pictureHeader);
     expect(sizes).toEqual(
-      ['png', 'gif', 'bmp', 'jpeg', 'webp', 'webp', 'webp', 'avif'].map((format) => ({
+      ['png', 'gif', 'bmp', 'jpeg', 'webp', 'webp', 'webp'].map((format) => ({
         format,
         width: WIDTH,
         height: HEIGHT,
       })),
     );
+  });
+
+  it('names the largest picture any field a decoder reads names, where a field can understate it', () => {
+    // A WebP canvas of 100 x 100 over a lossy frame and an animation frame of the full size.
+    const canvas = chunk('VP8X', u32le(0), u24(99), u24(99));
+    expect(pictureHeader(webp(canvas, vp8Frame(WIDTH, HEIGHT)))).toEqual({
+      format: 'webp',
+      width: WIDTH,
+      height: HEIGHT,
+    });
+    const frame = chunk(
+      'ANMF',
+      u24(0),
+      u24(0),
+      u24(WIDTH - 1),
+      u24(HEIGHT - 1),
+      [0, 0, 0, 0],
+      vp8Frame(10, 10),
+    );
+    expect(pictureHeader(webp(canvas, frame))).toEqual({ format: 'webp', width: WIDTH, height: HEIGHT });
   });
 
   it('grows a GIF to a first frame that reaches past its screen', () => {
@@ -75,14 +89,17 @@ describe('pictureHeader', () => {
     expect(pictureHeader(gif)).toEqual({ format: 'gif', width: WIDTH + 10, height: HEIGHT + 20 });
   });
 
-  it('answers null for other files, a cut header and a declared size of zero', () => {
+  it('answers null for other files, AVIF among them, a cut header and a declared size of zero', () => {
     const tiff = bytesOf('II', 42, 0, u32le(8));
     const heic = bytesOf(box('ftyp', ascii('heic'), u32be(0), ascii('mif1')));
+    const avif = bytesOf(
+      box('ftyp', ascii('avif'), u32be(0), ascii('mif1')),
+      box('meta', FULL_BOX, box('iprp', box('ipco', box('ispe', FULL_BOX, u32be(64), u32be(64))))),
+    );
     const cutPng = bytesOf([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], u32be(13), 'IHDR', u32be(WIDTH));
     const jpegWithoutFrame = bytesOf(0xff, 0xd8, 0xff, 0xda, u16be(2));
     const emptyGif = bytesOf('GIF87a', u16le(0), u16le(HEIGHT), 0, 0, 0);
-    const runawayBox = bytesOf(box('ftyp', ascii('avif')), u32be(0xffff), ascii('meta'));
-    for (const bytes of [tiff, heic, cutPng, jpegWithoutFrame, emptyGif, runawayBox, new Uint8Array()]) {
+    for (const bytes of [tiff, heic, avif, cutPng, jpegWithoutFrame, emptyGif, new Uint8Array()]) {
       expect(pictureHeader(bytes)).toBeNull();
     }
   });

@@ -192,7 +192,7 @@ export const texts = {
       minimap: "La minimappa non si carica mai: l'editor la crea dal terreno.",
     },
     supported:
-      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP, AVIF; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
+      'File supportati: immagine PNG, JPG, GIF, BMP, WEBP; registrazione WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM.',
     dismiss: 'Ho capito',
     empty: {
       title: 'Questa mappa non ha ancora file',
