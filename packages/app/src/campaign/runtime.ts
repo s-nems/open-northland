@@ -16,7 +16,8 @@ export interface CampaignRuntimeDeps {
   readonly campaign?: Campaign;
   /** The running mission's text language, which picks the films. */
   readonly language: MapTextLanguage;
-  /** The running map; a local win on the campaign's last stage completes the campaign. */
+  /** The running world as `worldTokenOf` names it; a local win on the campaign's last stage
+   *  completes the campaign, and a sub-map's world, named apart from its map, is never a stage. */
   readonly mapId?: string;
   readonly localPlayer: number;
   readonly storage: Pick<Storage, 'getItem' | 'setItem'>;

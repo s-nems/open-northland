@@ -1133,7 +1133,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
               deps.campaign === undefined
                 ? mapTextLanguage(currentLocale())
                 : campaignLanguage(deps.campaign, currentLocale()),
-            ...(deps.worldToken === undefined || deps.worldToken === null ? {} : { mapId: deps.worldToken }),
+            // The world, a sub-map apart from its map: no sub-map is a campaign stage.
+            ...(saveLoad.worldToken === null ? {} : { mapId: saveLoad.worldToken }),
             localPlayer,
             storage: {
               getItem: (key) => localStorage.getItem(key),
