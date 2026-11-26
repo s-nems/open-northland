@@ -212,7 +212,7 @@ export async function passObjects(pass) {
     await search.fill('');
   }
 
-  // A wall of the map's first player.
+  // An owned wall of the map's first player.
   await page.locator('.editor-objects__chip', { hasText: words.other }).click();
   const walls = page
     .locator('.editor-objects__heading', { hasText: words.walls })
@@ -220,7 +220,12 @@ export async function passObjects(pass) {
     .locator('.editor-objects__tile');
   if ((await walls.count()) === 0) fail('objects: „Inne” lists no walls');
   else {
-    await walls.first().click();
+    // The first of „Mury i bramy” a player may own: a palisade or its gate, whose owner row shows.
+    const ownerRow = page.locator('.editor-objects__owners');
+    for (let at = 0; at < (await walls.count()); at++) {
+      await walls.nth(at).click();
+      if (await ownerRow.isVisible()) break;
+    }
     const owners = page.locator('.editor-objects__owner');
     const seat =
       facts.seats > 0 && (await owners.count()) > 1 ? Number(await owners.nth(1).textContent()) : null;
