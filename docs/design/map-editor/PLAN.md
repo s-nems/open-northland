@@ -337,7 +337,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M2-05b | Hex layers and the hex line | medium | M2-05, M2-04b | - | no | done |
 | M2-06 | Undo history | medium | M2-01 | - | yes | done |
 | M2-07 | Save to the library | medium | M2-03, M1-08b, S6 | - | no | todo |
-| M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | todo |
+| M2-08 | Model-to-renderer bridge | medium | M2-03, M2-04a, M1-06b | - | no | done |
 | M2-09 | The shell hands every stage the real map model | small | M2-08 | - | no | todo |
 | M2-09 | `test:boot` on the editor route | small | M2-04a | - | no | done |
 | M2-10 | First-download check for the editor | small | M2-02 | - | no | done |
@@ -602,116 +602,6 @@ the New Game list at once.
   upload of the session, whether or not `meta.assets` lists them; `openMapModel(documents, files)`
   takes the store's `MapFiles.assets`. A save writes the files `meta.assets` lists and the store
   lacks, and leaves the others.
-
-#### M2-08 Model-to-renderer bridge (medium)
-Goal: an edit to the model reaches the screen without a full reload.
-- From M2-04b: the editor's world is the world a match starts in, built by the match's own builder
-  (`buildMapWorldFromInputs` with an observer's session, seed 1 and the script off) in
-  `packages/app/src/entries/editor/view/world/`, because the renderer picks a building's skin and a
-  settler's look by entity id: any other build order shows the author another map than the player
-  gets. A test compares the two worlds entity by entity. The seam for a prebuilt terrain graph
-  therefore goes into `buildMapWorld` (`entries/map/world.ts`), shared with the match. What a rebuild
-  must change: the worker builds once and ends; the authored building bodies are baked once by entity
-  id into the sheet the renderer takes when it is made; the snapshot is a fixed dependency of the view
-  loop; the static layer's binding is one way (cleared scenery and retired quads do not come back).
-  Building the largest map's world takes 1.0 to 1.3 s in the worker, the snapshot reaches the main
-  thread in 4 to 11 ms. Units of a closed seat are hidden as in a match; no shipped map has any.
-- Scope: `packages/app/src/entries/editor/view/bridge.ts`: lowering a changed box of the v1 terrain to
-  the scene lanes the renderer draws (`terrainMapToScene` for the box), handing it to M3-02a's region
-  method once that exists (a whole `setTerrain` until then). Units have one owner, the sim's own build:
-  a unit edit sends the edited documents to M2-04b's worker, which rebuilds the editor world with the
-  collision terrain and the terrain graph kept from the last build, and the snapshot it posts replaces
-  the drawn one. Until it arrives the view shows feedback at once: the building ghost
-  (`updatePlacementGhost`) for a building or a signpost, a node marker (`updatePlacementOverlay`) for a
-  settler, an animal or a vehicle and for a deleted unit. Edits made while a rebuild runs wait and only
-  the newest document is built. A ground, height, water, road or landscape object edit drops the kept
-  terrain, and the next rebuild makes it again (1 to 1.5 s on 650 x 650 in the worker; the drawn
-  snapshot stays until then).
-- Sim seams, in `packages/sim`, each in a commit of its own:
-  - a prebuilt graph: `SimOptions` (`packages/sim/src/simulation.ts:185`) takes a `TerrainGraph` that
-    `buildTerrainGraph` made from the same map and content, instead of building one, and the
-    constructor drops the road mirror (`syncRoads`, `nav/terrain/graph.ts:280`) a graph kept from an
-    earlier world carries;
-  - only if the unit edit row of `bench:editor` misses its target with the first seam: the per-world
-    caches the placement tick builds from terrain and landscape objects (walk-block mask, landscape
-    block counts, route regions; engine-reuse section 8) seeded from a base kept with the graph.
-  Palisades join the placement tick, so the build takes one tick.
-- Verify: a unit test that the scene lanes of an edited box equal the same box of a full lowering of
-  the edited map; a sim unit test that a world built on an adopted graph, after earlier worlds used it,
-  has the snapshot and `hashState` of a world built from the map; standard gates and
-  `npm run test:content`; the unit edit row of `bench:editor` against "Measuring"; preview: a unit and a
-  terrain edit through a debug command redraw. If the row misses 300 ms after both seams, report it
-  before building further: the fallback patches the drawn snapshot for a move and a delete only, and an
-  added unit still waits for the rebuild.
-- From M3-02a: the region method is `WorldRenderer.updateTerrainRegion(box, 'height' | 'ground')`, and
-  `finishTerrainEdit()` ends a stroke. The bridge keeps the scene lanes it gave `setTerrain` as `number[]`
-  and writes the lowered box into them in place; a ground or transition dictionary may only gain names
-  at its end (anything else throws). `box` holds every cell whose lane changed, brightness included,
-  which reaches past a height edit; a box past the map is clipped. `'ground'` covers a box whose height
-  and brightness changed too. The map must carry a brightness lane. `setTerrain` stays for loading and
-  for a resize. The app builds its own height fields for picking and the objects' lift
-  (`entries/editor/view/scene.ts:70`, `entries/map/boot.ts:264`), whose `maxLift` does not grow: the
-  bridge or M3-02b takes the renderer's instance through an accessor or raises its own with
-  `raiseMaxLift`. `finishTerrainEdit` tones the grounded buildings from the `cells` array last given to
-  `setGroundColours`: the bridge rewrites that array in place where the edit changed a cell's colour
-  before calling it, or hands a new array to `setGroundColours`.
-- From M3-02b: the editor view reads its height field from the renderer (`renderer.elevationField()`,
-  `entries/editor/view/scene.ts`): one field for the ground, culling, picking and the objects' lift,
-  whose highest lift grows with `updateTerrainRegion`; read it again after every `setTerrain`. After an
-  `updateTerrainRegion` that changed heights or shading, the bridge calls
-  `WorldRenderer.moveMapObjects(moves)`: each drawn record whose lift or shade changed (its node, or a
-  cell of its walk footprint, within the edited cells plus one) maps to the same object placed
-  again, its other fields the same, `lift` from the renderer's field (`liftAtNode`, left out at 0) and
-  `brightness` from `renderer.brightnessField()` over its walk footprint as `loadMapObjects` reads it,
-  and a clip's `once.rest` placed again the same way. The layer then holds what a load of the new
-  records builds; a pair that batches otherwise is removed and added, correct but slower. `loadMapObjects`
-  places a record in a closure (`placeAt`, `content/object-gfx/objects.ts`), so the bridge moves that
-  out to place one again, and keeps the new records in its placement map. Before `finishTerrainEdit`
-  it rewrites the box of the cell colours it gave `setGroundColours` with
-  `writeCellColoursInBox(ground, width, box, colourOfPattern, cells)`; `loadMinimapCellColours` keeps
-  its per-pattern colours to itself, and a name the ground dictionary gains needs its page read. The
-  minimap picture is this package's too: it bakes its scene once (`createMinimapSurface`), and a height
-  edit moves the map's mean height, which every cell's light reads, so at a stroke's end the bridge
-  hands the surface a new scene and the worker rebakes the whole picture (the cell field alone 158 ms
-  on 650 x 650, 341 ms on 1000 x 1000).
-- From M3-01a: a cell's brightness is `shadeRule(source, grounds)(column, row)`
-  (`@open-northland/data/map-format`) with the `shade` lane written over it; make the rule again
-  after the pattern dictionary gained a name. The cells to recompute are
-  `shadeReachOfElevation(box, width, height)` for an `elevation` change and
-  `shadeReachOfGround(box, width, height)` for a `groundA` or `groundB` change
-  (`@open-northland/editor/terrain`): ground changes the brightness too, since a cell beside a void
-  triangle is black. A stroke's `groundA` and `groundB` boxes span whole row runs and hold unchanged
-  cells. `shade` and `roughness` changes of a ground stroke arrive at its end, from the upkeep; a
-  `shade` change then only takes an exception equal to the rule out of the lane, so the drawn value
-  stays.
-- From M3-01b: a ground stroke changes `transitionsA1` to `transitionsB2` at each flush, each lane
-  with the box of the values that changed, up to two cells past the changed ground, and the
-  `transitions` dictionary gains the records it lays. With „Chroń ręcznie poprawione pola” off a
-  `shade` change also arrives at a stamp, where the brush took an exception off a cell: that one
-  moves the cell's brightness to the rule's, unlike the `shade` changes of a stroke's end.
-- From M2-03: the bridge listens with `model.listen`. A `cells` change carries its lane and a
-  `CellBox` for `updateTerrainRegion`: `elevation` and `shade` (an exception changes the brightness)
-  take `'height'`, `groundA/B` and `transitions*` take `'ground'`, `tints` the vertex colours;
-  `materials` and `picks` draw nothing. A `nodes` change carries a `NodeBox` in half-cell nodes:
-  `objectType`, `objectLevel` and `objectOwner` add, remove or move sprites, `roads` the road layer,
-  `roughness` only the world. A `names` change says a dictionary grew or shrank at its end: an index
-  names the same thing only while its name stays, so map model indexes to the scene's by name and let
-  the scene's dictionaries only grow. A `document` change of the script asks for a rebuild. Lane
-  changes arrive at each `flush` of a stroke and again, as the edit's whole boxes, on every undo and
-  redo. A stroke's end is no model event: `finishTerrainEdit` and the minimap rebake run after
-  `history.end()`, `undo()` and `redo()`. The model holds no brightness: compute it with `derive/` over
-  the elevation box grown two rows up, then take the `shade` lane where it is not
-  `NO_SHADE_EXCEPTION`. The world worker gets a terrain as `decodedTerrainOf(scope.terrain)` cloned
-  (51 / 129 ms a scope on 650 / 1000), or the lanes cloned and converted in the worker.
-- From M1-06b: `lowerScript(document, rows, { texts, subMaps })`
-  (`packages/data/src/map-format/lower/script.ts`) gives `{ script, entities }`; the app's
-  `lowerMapScript(document, ir, { strings, meta })` (`content/map/loader.ts`) wraps it and the
-  editor's scene calls it once the IR is in (`entries/editor/view/scene.ts`), passing `entities`
-  to `EditorWorldInputs`. Lowering is whole-document: no part of it lowers one unit or one rule.
-  A document with an empty field, an id that names nothing or a name the content lacks throws
-  `ScriptNotLowered` (`reason`, `where`), which `lowerMapScript` throws on as `MapScriptUnreadable`,
-  the failure a match tells the player of. The editor's scene catches it, so a draft draws as a map
-  without a script until the bridge decides what a draft shows.
 
 ## M3 Terrain
 
