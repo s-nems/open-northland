@@ -17,9 +17,12 @@ import { scriptIndex } from '../../src/rules/index.js';
 import {
   addPage,
   commitTextEdit,
+  convertedLosses,
   deletePage,
+  hasMadeUpLabel,
   renamePage,
   replaceConvertedPage,
+  setConvertedText,
   setPagePicture,
   setPageVoice,
 } from '../../src/texts/index.js';
@@ -220,6 +223,158 @@ describe('replacing a converted page with an editor page', () => {
     ]);
     expect(addPage(model, null, label)).toBeNull();
     expect(replaceConvertedPage(model, null, 'pg2')).toBeNull();
+  });
+});
+
+const paragraph = (style: 'title' | 'body', words: string) => ({ kind: 'text', style, text: words }) as const;
+const picture = (id: string) => ({ kind: 'picture', file: `${id}.png`, width: 64, height: 64 }) as const;
+
+/** The fixture's briefing with `page` in place of its converted page `pg2`. */
+function withConverted(model: MapModel, page: Page): BriefingDocument {
+  const briefing = model.main.briefing;
+  const next = { ...briefing, pages: briefing.pages.map((each) => (each.id === page.id ? page : each)) };
+  model.setDocument(null, 'briefing', next, ['texts']);
+  return next;
+}
+
+describe('a paragraph of a converted page', () => {
+  /** A page with a centred red title, a picture, a map view and a recording, in two languages. */
+  const page: Page = {
+    id: 'pg2',
+    label: 'Stara strona',
+    converted: {
+      pol: [
+        { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
+        picture(PICTURE),
+        paragraph('body', 'Płyniemy na pułnoc.\nJutro.'),
+        { kind: 'icons', icons: [[1, 4, 4, 0]] },
+        { kind: 'callback', args: [2000, 1, 0] },
+      ],
+      eng: [paragraph('title', 'Voyage'), paragraph('body', 'North.')],
+    },
+    voices: { pol: { '1': VOICE_PL } },
+  };
+
+  it('takes the new text and keeps every other block, language and recording as it was', () => {
+    const { model, stored, history } = opened();
+    const before = withConverted(model, page);
+    const edit = made(setConvertedText(model, null, 'pg2', 'pol', 2, '  Płyniemy na północ.\r\nJutro. '));
+    commitTextEdit(model, history, edit);
+    const after = model.main.briefing.pages[1];
+    if (after === undefined || !('converted' in after)) throw new Error('the page stays converted');
+    expect(after.converted.pol?.[2]).toEqual(paragraph('body', 'Płyniemy na północ.\nJutro.'));
+    for (const at of [0, 1, 3, 4]) expect(after.converted.pol?.[at]).toBe(page.converted.pol?.[at]);
+    expect(after.converted.eng).toBe(page.converted.eng);
+    expect(after.voices).toBe(page.voices);
+    expect(model.main.briefing.pages[0]).toBe(before.pages[0]);
+    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageText', params: {} });
+    expect(valid(model, stored)).toBe(true);
+
+    history.undo();
+    expect(model.main.briefing).toBe(before);
+  });
+
+  it('is a translation in another language, keeps an emptied paragraph in place and makes no step of the same text', () => {
+    const { model, history } = opened();
+    const before = withConverted(model, page);
+    commitTextEdit(model, history, made(setConvertedText(model, null, 'pg2', 'eng', 0, ' ')));
+    expect(history.nextUndo?.name.key).toBe('texts.steps.translation');
+    const after = model.main.briefing.pages[1];
+    expect(after !== undefined && 'converted' in after ? after.converted.eng : []).toEqual([
+      paragraph('title', ''),
+      paragraph('body', 'North.'),
+    ]);
+    history.undo();
+    const same = made(setConvertedText(model, null, 'pg2', 'eng', 1, 'North.'));
+    expect(same.swaps.every((swap) => swap.document !== 'briefing' || swap.next === before)).toBe(true);
+  });
+
+  it('writes nothing where the page holds no paragraph', () => {
+    const { model } = opened();
+    withConverted(model, page);
+    expect(setConvertedText(model, null, 'pg2', 'pol', 1, 'x')).toBeNull();
+    expect(setConvertedText(model, null, 'pg2', 'pol', 9, 'x')).toBeNull();
+    expect(setConvertedText(model, null, 'pg2', 'ger', 0, 'x')).toBeNull();
+    expect(setConvertedText(model, null, 'pg1', 'pol', 0, 'x')).toBeNull();
+    expect(setConvertedText(model, null, 'pg9', 'pol', 0, 'x')).toBeNull();
+  });
+});
+
+describe('what a converted page loses as an editor page', () => {
+  it('counts the views, the pictures and recordings past the first, and the set paragraphs', () => {
+    const page: Page = {
+      id: 'pg2',
+      label: 'Stara strona',
+      converted: {
+        pol: [
+          { ...paragraph('title', 'Wyprawa'), align: 'center', color: 'red' },
+          picture(PICTURE),
+          { ...paragraph('body', 'Dalej'), link: 'pg3' },
+          picture(VOICE_PL),
+          {
+            kind: 'icons',
+            icons: [
+              [1, 4, 4, 0],
+              [0, 7, 0, 0],
+            ],
+          },
+          { kind: 'callback', args: [2000, 1, 0] },
+          { kind: 'callback', args: [2000, 2, 0] },
+        ],
+        eng: [
+          { ...paragraph('title', 'Voyage'), align: 'center' },
+          { ...paragraph('body', 'On'), align: 'center' },
+          picture(PICTURE),
+          { kind: 'icons', icons: [[1, 4, 4, 0]] },
+        ],
+      },
+      voices: { pol: { '1': VOICE_PL, '2': VOICE_EN }, eng: { '7': VOICE_EN } },
+    };
+    if (!('converted' in page)) throw new Error('a converted page');
+    expect(convertedLosses(page)).toEqual({
+      views: 2,
+      pictures: 1,
+      recordings: 2,
+      coloured: 1,
+      aligned: 2,
+      links: 1,
+    });
+    expect(
+      convertedLosses({ id: 'pg3', label: 'Pusta', converted: { pol: [paragraph('body', 'Tekst')] } }),
+    ).toEqual({
+      views: 0,
+      pictures: 0,
+      recordings: 0,
+      coloured: 0,
+      aligned: 0,
+      links: 0,
+    });
+  });
+});
+
+describe('a label the conversion made up', () => {
+  it('is the number of an untitled page or the repeat of a title another page holds', () => {
+    const { model } = opened();
+    const converted = (id: Page['id'], label: string): Page => ({ id, label, converted: {} });
+    const pages: Page[] = [
+      converted('pg70', 'Strona 70'),
+      converted('pg71', 'Strona 70 (2)'),
+      converted('pg72', 'ZADANIE'),
+      converted('pg73', 'ZADANIE (2)'),
+      converted('pg74', 'Rok (1066)'),
+      converted('pg75', 'Strona 9'),
+      { id: 'pg1', label: 'Strona 1', layout: [] },
+    ];
+    const briefing = { ...model.main.briefing, pages };
+    expect(pages.map((page) => hasMadeUpLabel(briefing, page))).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 

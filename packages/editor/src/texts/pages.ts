@@ -4,6 +4,7 @@ import {
   type BriefingDocument,
   clipText,
   convertedPictureAsset,
+  idNumber,
   type LayoutPage,
   MAX_LABEL_CHARS,
   type Page,
@@ -12,6 +13,7 @@ import {
   type SubMapId,
   type TextId,
   uniqueLabel,
+  untitledPageLabel,
 } from '@open-northland/data/map-format';
 import type { RecordChange } from '../history/index.js';
 import { freeId, freeLabel, type MapContent, scopeOf } from '../model/index.js';
@@ -19,7 +21,8 @@ import { clearPage } from '../rules/script/delete.js';
 import { type TextEdit, textStep } from './edit.js';
 import { BRIEFING_PARTS, newTextId, recordsSwap, TEXT_PARTS } from './records.js';
 
-type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
+/** A page of a converted map, which keeps the blocks it renders in each language. */
+export type ConvertedPage = Extract<Page, { readonly converted: unknown }>;
 type Voices = Readonly<Partial<Record<Language, AssetId>>>;
 
 /** A page the editor made, and the edit that adds it. */
@@ -145,6 +148,105 @@ export function deletePage(map: MapContent, subMap: SubMapId | null, id: PageId)
     ],
     clipped: false,
   };
+}
+
+/** A label's ` (2)`, ` (3)` that tells it from an equal one, as `uniqueLabel` writes it. */
+const REPEAT_SUFFIX = / \((\d+)\)$/u;
+
+/**
+ * Whether the label of `page` is one the conversion made up: the number of a page that shows no title,
+ * or a title another page of `briefing` holds too, told apart by ` (2)`, ` (3)`. Such a label says
+ * little, so the editor shows where the page is used beside it.
+ */
+export function hasMadeUpLabel(briefing: BriefingDocument, page: Page): boolean {
+  if (!('converted' in page)) return false;
+  if (page.label === untitledPageLabel(idNumber(page.id))) return true;
+  const repeat = REPEAT_SUFFIX.exec(page.label);
+  if (repeat === null) return false;
+  const first = page.label.slice(0, repeat.index);
+  return briefing.pages.some((each) => each.id !== page.id && each.label === first);
+}
+
+/** The line ends a field or a pasted text may hold, which a page stores as `\n`. */
+const LINE_END = /\r\n?/gu;
+
+/**
+ * The map with the paragraph at `block` of converted page `id` of scope `subMap` reading `value` in
+ * `language`, its ends trimmed and its line ends plain; an empty value leaves the paragraph in place
+ * without text. Every other block, language and recording of the page keeps its object, so the page
+ * keeps its layout, pictures, map views and colours. Null where the page holds no paragraph there, as
+ * when it went meanwhile.
+ */
+export function setConvertedText(
+  map: MapContent,
+  subMap: SubMapId | null,
+  id: PageId,
+  language: Language,
+  block: number,
+  value: string,
+): TextEdit | null {
+  const scope = subMap === null ? map.main : map.subMaps.get(subMap);
+  const page = scope?.briefing.pages.find((each) => each.id === id);
+  if (scope === undefined || page === undefined || !('converted' in page)) return null;
+  const blocks = page.converted[language];
+  const held = blocks?.[block];
+  if (blocks === undefined || held?.kind !== 'text') return null;
+  const { briefing } = scope;
+  const text = value.replace(LINE_END, '\n').trim();
+  const written = blocks.map((each, at) => (at === block ? { ...held, text } : each));
+  const next =
+    text === held.text
+      ? briefing
+      : withPage(briefing, id, { ...page, converted: { ...page.converted, [language]: written } });
+  return {
+    step: textStep(language === map.meta.language ? 'pageText' : 'translation'),
+    subMap,
+    swaps: [{ document: 'briefing', subMap, base: briefing, next, parts: TEXT_PARTS }],
+    clipped: false,
+  };
+}
+
+/** What a converted page holds that the editor's layout has no place for, counted. */
+export interface ConvertedLosses {
+  /** Views of the map and figures of its people, in the language that shows most. */
+  readonly views: number;
+  /** Pictures after the first one. */
+  readonly pictures: number;
+  /** Recordings after each language's first. */
+  readonly recordings: number;
+  /** Paragraphs set in a colour of their own, in the language that holds most. */
+  readonly coloured: number;
+  /** Paragraphs centred, justified or set to the right, in the language that holds most. */
+  readonly aligned: number;
+  /** Paragraphs that open another page, in the language that holds most. */
+  readonly links: number;
+}
+
+/** What {@link replaceConvertedPage} takes from `page`. */
+export function convertedLosses(page: ConvertedPage): ConvertedLosses {
+  const pictures = new Set<AssetId>();
+  let views = 0;
+  let coloured = 0;
+  let aligned = 0;
+  let links = 0;
+  for (const blocks of Object.values(page.converted)) {
+    const paragraphs = blocks.filter((block) => block.kind === 'text');
+    const icons = blocks.flatMap((block) => (block.kind === 'icons' ? block.icons : []));
+    views = Math.max(views, icons.length);
+    coloured = Math.max(coloured, paragraphs.filter((block) => block.color !== undefined).length);
+    aligned = Math.max(aligned, paragraphs.filter((block) => block.align !== undefined).length);
+    links = Math.max(links, paragraphs.filter((block) => block.link !== undefined).length);
+    for (const block of blocks) if (block.kind === 'picture') pictures.add(convertedPictureAsset(block.file));
+  }
+  let recordings = 0;
+  for (const language of LANGUAGES) {
+    const clips = page.voices?.[language];
+    if (clips === undefined) continue;
+    const first = readConverted(page.converted[language] ?? []).clip;
+    const kept = first !== undefined && clips[String(first)] !== undefined;
+    recordings += Object.keys(clips).length - (kept ? 1 : 0);
+  }
+  return { views, pictures: Math.max(0, pictures.size - 1), recordings, coloured, aligned, links };
 }
 
 /** What one language of a converted page keeps in the editor's layout. */

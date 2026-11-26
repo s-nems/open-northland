@@ -20,11 +20,16 @@ export {
 export { isMissing } from './missing.js';
 export {
   addPage,
+  type ConvertedLosses,
+  type ConvertedPage,
+  convertedLosses,
   deletePage,
+  hasMadeUpLabel,
   type NewPage,
   pageFiles,
   renamePage,
   replaceConvertedPage,
+  setConvertedText,
   setPagePicture,
   setPageVoice,
 } from './pages.js';
