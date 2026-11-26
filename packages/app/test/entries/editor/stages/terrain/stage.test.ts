@@ -250,7 +250,7 @@ describe('the Terrain stage', () => {
     // An armed map takes the left button: the brush neither paints nor shows.
     click(7, 7);
     expect(terrain.lanes.elevation[7 * WIDTH + 7]).toBe(20);
-    seen.pick?.picked({ col: 4, row: 4 }, 0);
+    seen.pick?.picked({ col: 4, row: 4 }, 0, { alt: false, clientX: 0, clientY: 0 });
     expect(view.element.querySelector('.editor-terrain__section output')?.textContent).toBe('50');
   });
 

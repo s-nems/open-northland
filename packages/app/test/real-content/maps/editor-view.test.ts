@@ -345,7 +345,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
 
       // Placements through the Objects stage's command, each one undo step: a tree of a kind the map
       // holds none of, and a wall of seat 0, each on the first node from the map's middle it takes.
-      const history = createHistory();
+      const placements = createHistory();
       const kinds = [...landscapeKinds(merge.content).values()];
       const absent = (kind: LandscapeKind) => !terrain.names.objects.includes(kind.name);
       const tree = kinds.find((kind) => kind.category === 'trees' && absent(kind));
@@ -356,7 +356,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         const middle = Math.floor(objectType.length / 2);
         for (let node = middle; node < objectType.length; node++) {
           const at = { hx: node % nodeWidth, hy: Math.floor(node / nodeWidth), level: kind.highest, owner };
-          const refused = placeLandscapeObject(model, history, null, mapGroundTable(ir), kind, at, PLACE);
+          const refused = placeLandscapeObject(model, placements, null, mapGroundTable(ir), kind, at, PLACE);
           if (refused === null) return;
         }
         throw new Error(`no node past the middle of ${mapId} takes ${kind.name}`);
@@ -364,8 +364,8 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       place(tree, null);
       place(wall, 0);
       await expectAsLoaded();
-      history.undo();
-      history.undo();
+      placements.undo();
+      placements.undo();
       await expectAsLoaded();
     },
     SAMPLE_TIMEOUT_MS,
