@@ -161,6 +161,14 @@ describe('the Miejsca tab', () => {
     range.value = '9';
     range.dispatchEvent(new Event('input'));
     expect(map.previewed()).toMatchObject({ kind: 'area', hx: 2, hy: 1, size: 9, lit: true });
+    // A position typed off the map draws nothing and says so.
+    const warning = () => form().querySelector<HTMLElement>('.editor-thing__warning')?.hidden;
+    keyed('place.hx').value = '999';
+    keyed('place.hx').dispatchEvent(new Event('input'));
+    expect([map.previewed(), warning()]).toEqual([null, false]);
+    keyed('place.hx').value = '2';
+    keyed('place.hx').dispatchEvent(new Event('input'));
+    expect(warning()).toBe(true);
     key(range, { key: 'Enter' });
     expect(model.main.script.places[1]).toMatchObject({ hx: 2, hy: 1, range: 9 });
     expect(history.nextUndo?.name.key).toBe('rules.steps.areaRange');

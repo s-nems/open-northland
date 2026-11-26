@@ -25,7 +25,7 @@ import { createLineUses } from '../things/uses.js';
 
 /** The numbers of a place the form edits, each its field's key. */
 type Spot = 'hx' | 'hy' | 'size';
-const WHOLE = /^\s*\d+\s*$/;
+const WHOLE = /^\s*-?\d+\s*$/;
 
 export interface PlaceFormDeps {
   readonly words: EditorMessages['rules'];
@@ -59,7 +59,7 @@ export interface PlaceForm {
 }
 
 /** Whether a place lies on the map's lattice. */
-export function onMap(place: Place, nodes: NodeGrid): boolean {
+export function onMap(place: { readonly hx: number; readonly hy: number }, nodes: NodeGrid): boolean {
   return place.hx >= 0 && place.hy >= 0 && place.hx < nodes.width && place.hy < nodes.height;
 }
 
@@ -147,8 +147,9 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const grid = element('div', 'editor-addon__grid editor-place__numbers');
   grid.append(x.element, y.element, size.element);
   grid.addEventListener('focusout', (event) => {
-    if (!(event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)))
-      deps.marks.preview(null);
+    if (event.relatedTarget instanceof Node && grid.contains(event.relatedTarget)) return;
+    deps.marks.preview(null);
+    if (shown !== null) setHidden(offMap, onMap(shown, nodes));
   });
   const hint = element('p', 'editor-note editor-addon__hint');
   write(hint, words.slots.fields.hint);
@@ -156,19 +157,25 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   write(repick, own.repick);
   repick.addEventListener('click', repickOnMap);
 
-  /** The place as the fields hold it now, a field that holds no number the place's own. */
+  /** The place as the fields hold it now, a field that holds no number the place's own; the size as the
+   *  field keeps it. */
   function typed(place: Place): PlaceSpot {
     const read = (spot: Spot): number => {
       const text = inputs.get(spot)?.value ?? '';
-      const value = WHOLE.test(text) ? Number(text) : numberOf(place, spot);
-      return Math.min(bounds[spot].max, Math.max(bounds[spot].min, value));
+      return WHOLE.test(text) ? Number(text) : numberOf(place, spot);
     };
-    return { hx: read('hx'), hy: read('hy'), size: read('size') };
+    const size = Math.min(bounds.size.max, Math.max(bounds.size.min, read('size')));
+    return { hx: read('hx'), hy: read('hy'), size };
   }
+  /** The place drawn as typed; a position off the map draws nothing and says so beside the fields. */
   function preview(): void {
     if (shown === null) return;
     const at = typed(shown);
-    deps.marks.preview(previewOf(shown.kind, { col: at.hx, row: at.hy }, at.size ?? 0, deps.label(shown)));
+    const inside = onMap(at, nodes);
+    setHidden(offMap, inside);
+    deps.marks.preview(
+      inside ? previewOf(shown.kind, { col: at.hx, row: at.hy }, at.size ?? 0, deps.label(shown)) : null,
+    );
   }
 
   /** „Wskaż na mapie od nowa”: a click moves the place, a drag from its new centre sets its size too. */
