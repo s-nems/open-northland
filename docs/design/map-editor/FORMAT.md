@@ -965,8 +965,10 @@ shapes. Everything after that is today's code: `mapScriptWorld` and `resolveMiss
    on into the sim's road network before the first tick ("Engine work" item 20); any other node stays
    in the document and is not laid.
 6. **Texts, pages, modules**: `t<n>` becomes string id `n`, `pg<n>` cutscene `n`. An editor page is
-   rendered for the reader's language into `HypertextBlock`s, its voice blocks into callbacks numbered
-   by their order on the page.
+   rendered for the reader's language into `HypertextBlock`s (`lowerPage`), each voice block into a
+   callback whose clip is numbered on from the largest clip any converted page names, page by page in
+   document order and in block order within a page (`editorPageClips`), so the map's one table of
+   recordings by language and clip serves every page.
 
 A map made in the editor or the generator whose typed names include one the running data pack lacks
 is refused before lowering, with the list of missing names and `meta.checkedAgainst.pack`. A converted
