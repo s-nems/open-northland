@@ -80,16 +80,11 @@ export function reservedCellOpen(grid: PlacementGrid, x: number, y: number): boo
   return (obstacle[slot] ?? 0) <= (movableBody[slot] ?? 0) && (buildingZone[slot] ?? 0) === 0;
 }
 
-/** Whether a family body may cover node `slot`: clear of resource EXCLUSION zones and wall bodies. */
-function bodyCellOpen(grid: PlacementGrid, slot: number): boolean {
+/** Whether a family body may cover node `slot`: clear of resource EXCLUSION zones and wall bodies. Some
+ *  building's walls may stand on a node that passes this and {@link reservedCellOpen}, as one node of
+ *  its footprint. */
+export function bodyCellOpen(grid: PlacementGrid, slot: number): boolean {
   return (grid.exclusion[slot] ?? 0) === 0 && (grid.palisadeBody[slot] ?? 0) === 0;
-}
-
-/** Whether some building's walls may stand on on-map node `(x, y)`: the node passes both the reserved
- *  zone's and the family body's test of {@link canPlaceAnchor}. Whether a given building fits still
- *  takes every node of its footprint. */
-export function buildingBodyMayCover(grid: PlacementGrid, x: number, y: number): boolean {
-  return reservedCellOpen(grid, x, y) && bodyCellOpen(grid, y * grid.terrain.width + x);
 }
 
 function bodyTouchesGrass(

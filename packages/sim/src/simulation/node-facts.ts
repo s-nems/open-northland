@@ -30,7 +30,7 @@ import {
   signpostBlockerCells,
   vehicleBlockerCells,
 } from '../systems/footprint/placement/blockers.js';
-import { buildingBodyMayCover, reservedCellOpen } from '../systems/footprint/placement/building.js';
+import { bodyCellOpen, reservedCellOpen } from '../systems/footprint/placement/building.js';
 import { walkBlockMask } from '../systems/footprint/walk-block-mask.js';
 import { eachLandscapeBlockCell } from '../systems/landscape/view.js';
 import { syncRoadLane } from '../systems/roads/index.js';
@@ -146,8 +146,11 @@ export function nodeFactsAnswer(world: World, content: ContentSet, terrain: Terr
       const walkBlocked = blocked.has(node);
       let bits = 0;
       if (terrain.isWalkable(node) && !walkBlocked) bits |= NODE_FACT.walk;
-      if (buildingBodyMayCover(grid, x, y)) bits |= NODE_FACT.build;
-      if (reservedCellOpen(grid, x, y)) bits |= NODE_FACT.zone;
+      // Walls need what a margin needs and a clear body besides.
+      if (reservedCellOpen(grid, x, y)) {
+        bits |= NODE_FACT.zone;
+        if (bodyCellOpen(grid, node)) bits |= NODE_FACT.build;
+      }
       if (terrain.isWater(node)) bits |= NODE_FACT.water;
       if (terrain.isRoad(node)) bits |= NODE_FACT.road;
       const claimed = claim[node] ?? UNCLAIMED;
