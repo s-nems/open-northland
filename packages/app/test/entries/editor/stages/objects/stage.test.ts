@@ -29,7 +29,11 @@ const TREE = landscapeKinds({
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
 
+/** jsdom lays nothing out, so it has no scrolling into view. */
+const scrollIntoView = Element.prototype.scrollIntoView;
+
 beforeEach(() => {
+  Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -40,6 +44,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
