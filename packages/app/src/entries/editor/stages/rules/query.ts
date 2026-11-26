@@ -1,6 +1,6 @@
 import type { Rule } from '@open-northland/data/map-format';
 import type { Referent } from '@open-northland/editor/rules';
-import { searchWords } from '../../../../hud/dom/parts/name-search.js';
+import { foldText } from '../../../../hud/dom/parts/name-search.js';
 
 /** The toggles of „Filtry” (UI.md "Rule list"), in the popover's order. */
 export const RULE_FILTERS = ['on', 'off', 'repeat', 'goal', 'warnings', 'skipped', 'unused'] as const;
@@ -18,16 +18,17 @@ export interface RuleFacts {
   readonly unused: () => boolean;
   /** A line of it names the thing of „Które używają”. */
   readonly uses: boolean;
-  /** Its name, sentence, goal text and script names, folded as the search folds a query; read only
-   *  while the search has words. */
+  /** Its name, sentence, goal text and script names as {@link searchText} folds them; read only while
+   *  the search has a phrase. */
   readonly text: () => string;
 }
 
-/** The search field read: `#41` alone is that rule and no other, a bare number is also a word. */
+/** The search field read: `#41` alone is that rule and no other, a bare number is also a phrase. */
 export interface SearchQuery {
   readonly number: number | null;
   readonly only: boolean;
-  readonly words: readonly string[];
+  /** The query as {@link searchText} folds it; empty for none. */
+  readonly phrase: string;
 }
 
 /** The search, the toggled filters and the thing whose users the list shows. */
@@ -39,18 +40,40 @@ export interface ListQuery {
 
 const RULE_NUMBER = /^#(\d+)$/;
 const BARE_NUMBER = /^\d+$/;
+/** A run of spaces within one field; a line break parts two fields. */
+const SPACES = /[^\S\n]+/g;
+const DIGIT = /\d/;
+
+/** Text as the search compares it: folded as {@link foldText} folds it, each run of spaces one space.
+ *  Join several fields with a line break, so no phrase spans two. */
+export const searchText = (text: string): string => foldText(text).replace(SPACES, ' ');
+
+/**
+ * Where `phrase` first stands in `text` from `from` on, both as {@link searchText} folds them; a number
+ * the phrase starts with starts a number of the text too, so „3” is in „gracz 3” and „gracz 30” but not
+ * in „13”. -1 where it does not stand. The phrase's end is a prefix, so a half typed number still finds.
+ */
+export function phraseAt(text: string, phrase: string, from = 0): number {
+  if (phrase === '') return from;
+  const leadsWithDigit = DIGIT.test(phrase.charAt(0));
+  for (let at = text.indexOf(phrase, from); at >= 0; at = text.indexOf(phrase, at + 1)) {
+    if (leadsWithDigit && DIGIT.test(text.charAt(at - 1))) continue;
+    return at;
+  }
+  return -1;
+}
 
 export function parseSearch(query: string): SearchQuery {
   const trimmed = query.trim();
   const only = RULE_NUMBER.exec(trimmed);
-  if (only !== null) return { number: Number(only[1]), only: true, words: [] };
+  if (only !== null) return { number: Number(only[1]), only: true, phrase: '' };
   const number = BARE_NUMBER.test(trimmed) ? Number(trimmed) : null;
-  return { number, only: false, words: searchWords(trimmed) };
+  return { number, only: false, phrase: searchText(trimmed) };
 }
 
 /** Whether the list shows less than every rule. */
 export function isFiltering({ search, filters, uses }: ListQuery): boolean {
-  return search.only || search.words.length > 0 || filters.size > 0 || uses !== null;
+  return search.only || search.phrase !== '' || filters.size > 0 || uses !== null;
 }
 
 function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
@@ -73,11 +96,10 @@ function filterHolds(filter: RuleFilter, facts: RuleFacts): boolean {
   }
 }
 
-function searchHolds({ number, only, words }: SearchQuery, facts: RuleFacts): boolean {
+function searchHolds({ number, only, phrase }: SearchQuery, facts: RuleFacts): boolean {
   if (only) return facts.number === number;
-  if (words.length === 0 || facts.number === number) return true;
-  const text = facts.text();
-  return words.every((word) => text.includes(word));
+  if (phrase === '' || facts.number === number) return true;
+  return phraseAt(facts.text(), phrase) >= 0;
 }
 
 /** Whether the rule passes the search, every toggled filter and „Które używają”. */

@@ -23,7 +23,7 @@ function facts(number: number, fields: Partial<Rule> = {}, more: Partial<RuleFac
     warnings: 0,
     unused: () => false,
     uses: false,
-    text: () => `fala ${number}\nwyslij grupe fala do punktu plaza 41`,
+    text: () => `fala ${number}\ngracz 30 wyslij grupe fala do punktu plaza 41`,
     ...more,
   };
 }
@@ -35,13 +35,23 @@ const query = (search: string, filters: readonly RuleFilter[] = [], uses: ListQu
 });
 
 describe('the rule list query', () => {
-  it('finds a rule by every word of the search, without diacritics or case', () => {
-    expect(matchesQuery(query('Wyślij PLAŻA'), facts(3))).toBe(true);
-    expect(matchesQuery(query('wyślij smok'), facts(3))).toBe(false);
+  it('finds a rule by the phrase of the search, without diacritics, case or doubled spaces', () => {
+    expect(matchesQuery(query('Wyślij  GRUPĘ'), facts(3))).toBe(true);
+    expect(matchesQuery(query('punktu plaża'), facts(3))).toBe(true);
+    // Words apart or out of order are no phrase, and none spans two fields.
+    expect(matchesQuery(query('wyślij plaża'), facts(3))).toBe(false);
+    expect(matchesQuery(query('3 gracz'), facts(3))).toBe(false);
   });
 
-  it('takes #41 alone as that rule and a bare number as a number or a word', () => {
-    expect(parseSearch('  #41 ')).toEqual({ number: 41, only: true, words: [] });
+  it('starts a number the phrase starts with at the start of a number', () => {
+    expect(matchesQuery(query('30 wyślij'), facts(5))).toBe(true);
+    expect(matchesQuery(query('0 wyślij'), facts(5))).toBe(false);
+    // A number half typed at the end still finds.
+    expect(matchesQuery(query('gracz 3'), facts(5))).toBe(true);
+  });
+
+  it('takes #41 alone as that rule and a bare number as a number or a phrase', () => {
+    expect(parseSearch('  #41 ')).toEqual({ number: 41, only: true, phrase: '' });
     expect(matchesQuery(query('#41'), facts(41))).toBe(true);
     // The rule's text holds „41” too, but „#41” is the rule numbered 41 and no other.
     expect(matchesQuery(query('#41'), facts(3))).toBe(false);
