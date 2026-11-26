@@ -256,6 +256,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         waves: { groundChanged: () => {}, objectsChanged: () => {} },
         colours: null,
         world: { request: () => {}, idle: () => Promise.resolve() },
+        drawn: { tintsChanged: () => {} },
         onWorldStale: () => {},
         onGroundDrawn: () => {},
         onGroundSettled: () => {},

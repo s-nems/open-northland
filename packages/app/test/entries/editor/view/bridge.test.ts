@@ -51,6 +51,7 @@ function bridged() {
     },
     colours,
     world: { request: () => told.push('world'), idle: () => Promise.resolve() },
+    drawn: { tintsChanged: (tinted) => told.push(`tints ${box(tinted)}`) },
     onWorldStale: () => lags.push(told.length),
     onGroundDrawn: () => told.push('drawn'),
     onGroundSettled: () => told.push('settled'),
@@ -147,6 +148,19 @@ describe('the bridge from the map model to the view', () => {
     bridge.settle();
     await bridge.idle();
     expect(told).toEqual(['world']);
+  });
+
+  it("lights the tints of one task's cells before the next task, and asks for the world at the end", async () => {
+    const { model, bridge, told } = bridged();
+    const edit = model.editTerrain(null);
+    edit.set('tints', 3 * WIDTH + 2, 37);
+    edit.set('tints', 5 * WIDTH + 6, 37);
+    edit.finish(STEP);
+    await Promise.resolve();
+    expect(told).toEqual(['tints 2..6 x 3..5']);
+    bridge.settle();
+    await bridge.idle();
+    expect(told).toEqual(['tints 2..6 x 3..5', 'world']);
   });
 
   it('draws nothing for a text change, a hand-picked cell or a sub-map', async () => {

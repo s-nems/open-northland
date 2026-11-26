@@ -3,6 +3,7 @@ import type { History } from '@open-northland/editor/history';
 import type { MapModel, ModelChange } from '@open-northland/editor/model';
 import type { CellBox, TerrainEdit, WorldRenderer } from '@open-northland/render';
 import { diag } from '../../../diag/index.js';
+import type { DrawnWorld } from './drawn-world.js';
 import type { GroundScene } from './ground.js';
 import { type GroundColours, joinedBox } from './ground-colours.js';
 import type { DrawnLandscape } from './landscape.js';
@@ -19,6 +20,8 @@ export interface BridgeDeps {
   /** Null under a ground the map's own pages do not colour. */
   readonly colours: GroundColours | null;
   readonly world: Pick<EditorWorldHost, 'request' | 'idle'>;
+  /** The world drawn now, whose light the tints are. */
+  readonly drawn: Pick<DrawnWorld, 'tintsChanged'>;
   /** The map changed in a way the world is built from, for the first time since the last build was
    *  asked: the world the view shows lags the map. */
   readonly onWorldStale: () => void;
@@ -62,6 +65,8 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
   /** The cells whose lift or shade moved, and the nodes whose object lanes changed. */
   let moved: CellBox | null = null;
   let objects: NodeBox | null = null;
+  /** The cells whose tints changed. */
+  let tinted: CellBox | null = null;
   let scheduled = false;
   /** What the changes since the last settle ask of an edit's end. */
   let groundDrawn = false;
@@ -83,7 +88,9 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
     // After the region redraw, whose shading the objects are graded by.
     if (moved !== null) landscape.groundChanged(moved);
     if (objects !== null) landscape.objectsChanged(objects);
+    if (tinted !== null) deps.drawn.tintsChanged(tinted);
     redraw = null;
+    tinted = null;
     edit = 'height';
     moved = null;
     objects = null;
@@ -113,6 +120,10 @@ export function bindModelToView(deps: BridgeDeps): ModelBridge {
         }
         if (change.lane === 'groundA' || change.lane === 'groundB') colours?.changed(change.box);
         if (change.lane === 'elevation') lifted = joinedBox(lifted, change.box);
+        if (change.lane === 'tints') {
+          tinted = joinedBox(tinted, change.box);
+          schedule();
+        }
         if (drawn !== null && LIFT_OR_SHADE_LANES.has(change.lane)) moved = joinedBox(moved, drawn.box);
         if (WORLD_CELL_LANES.has(change.lane)) lag();
         return;

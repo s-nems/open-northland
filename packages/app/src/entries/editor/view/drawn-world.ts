@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import { type EditorTerrain, IN_SET } from '@open-northland/editor/model';
 import { DEFAULT_DAY_NIGHT_MODE } from '@open-northland/lockstep';
-import type { ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
+import type { CellBox, ElevationField, MapObjectSprite, WorldRenderer } from '@open-northland/render';
 import type { ContentIr } from '../../../content/ir/rows.js';
 import { diag } from '../../../diag/index.js';
 import type { PresentationPack } from '../../../presentation/pack.js';
@@ -43,6 +43,8 @@ export interface DrawnWorld {
   shown(): ShownWorld;
   /** Draw `world`, built from `request`, in place of the one shown. */
   show(world: EditorWorld, request: EditorWorldRequest): void;
+  /** The tints of the cells of `box` changed in the map: they light the ground at once. */
+  tintsChanged(box: CellBox): void;
   /** Calls `listener` after every later world is shown; the returned function stops it. */
   listen(listener: (shown: ShownWorld) => void): () => void;
   /** Whether the scene light of the first world can fall to a night. */
@@ -65,11 +67,16 @@ export interface DrawnWorldDeps {
 type Light = Pick<SessionHost, 'missions' | 'landscapeEdits' | 'mapEscalation'>;
 
 /** The world's light as a match's host answers it at the start: the map's tints and the script's
- *  whole-map tint writes, with no siege to bring an attack night. */
-function startLight(world: EditorWorld): Light {
+ *  whole-map tint writes, with no siege to bring an attack night. The tints are the map's as they
+ *  stand, which the world built next starts with, so a stroke lights the ground before it is built. */
+function startLight(world: EditorWorld, terrain: EditorTerrain): Light {
   return {
     missions: world.missions,
-    landscapeEdits: async () => world.landscapeEdits,
+    landscapeEdits: async () => ({
+      ...world.landscapeEdits,
+      tints: terrain.lanes.tints,
+      tintColumns: terrain.width,
+    }),
     mapEscalation: () => null,
   };
 }
@@ -107,7 +114,7 @@ export function createDrawnWorld(
   };
 
   const layTints = async (world: EditorWorld, at: number): Promise<void> => {
-    const mounted = await mountScriptTints(startLight(world), renderer, {
+    const mounted = await mountScriptTints(startLight(world, terrain), renderer, {
       ...lightOptions,
       weatherShown: settings.weather,
       tick: world.snapshot.tick,
@@ -161,12 +168,14 @@ export function createDrawnWorld(
       show(world, request);
       for (const listener of listeners) listener(current);
     },
+    tintsChanged: (box) => tints?.cellsChanged(terrain.lanes.tints, box),
     listen(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     // The world never runs its script, so only the tint it starts with can bring a night.
-    canShowNight: () => worldCanShowNight({ ...startLight(firstWorld), missions: undefined }, lightOptions),
+    canShowNight: () =>
+      worldCanShowNight({ ...startLight(firstWorld, terrain), missions: undefined }, lightOptions),
     dispose() {
       disposed = true;
       tints?.dispose();
