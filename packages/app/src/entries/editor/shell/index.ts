@@ -292,12 +292,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     map: {
       show: (shown) => marks.show(shown),
       preview: (mark) => marks.preview(mark),
-      reveal(hx, hy) {
-        const at = marks.worldOf(hx, hy);
-        const view = camera.uncoveredView();
-        const inside = at.x >= view.minX && at.x <= view.maxX && at.y >= view.minY && at.y <= view.maxY;
-        if (!inside) camera.centreOn(at.x, at.y);
-      },
+      reveal: (hx, hy) => revealNode(hx, hy),
       fit: (box) => fitNodes(box),
       arm: (pick) => armed.arm(pick),
       cancel: () => armed.cancel(),
@@ -376,6 +371,13 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const ys = corners.map((at) => at.y);
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   }
+  /** Centre the view on node `(hx, hy)` unless it shows already. */
+  function revealNode(hx: number, hy: number): void {
+    const at = marks.worldOf(hx, hy);
+    const view = camera.uncoveredView();
+    const inside = at.x >= view.minX && at.x <= view.maxX && at.y >= view.minY && at.y <= view.maxY;
+    if (!inside) camera.centreOn(at.x, at.y);
+  }
   /** Whether any of the nodes of `box` show in the view. */
   function meetsView(box: NodeRange): boolean {
     const shown = worldBoxOf(box);
@@ -433,6 +435,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       const at = marks.worldOf(hx, hy);
       camera.centreOn(at.x, at.y);
     },
+    reveal: (hx, hy) => revealNode(hx, hy),
     undo: () => travel('undo'),
     scale: () => root.currentScale(),
     goodIcons: deps.goodIcons,

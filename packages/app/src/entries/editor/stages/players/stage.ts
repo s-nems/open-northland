@@ -42,6 +42,8 @@ export interface PlayersStageDeps {
   readonly openRule: (rule: RuleId) => void;
   /** Centre the map on node `(hx, hy)`. */
   readonly centreOn: (hx: number, hy: number) => void;
+  /** Bring node `(hx, hy)` into the view unless it shows already. */
+  readonly reveal: (hx: number, hy: number) => void;
   /** Undo the last step, as Ctrl + Z does. */
   readonly undo: () => void;
   readonly map: PlayersMap;
@@ -222,6 +224,10 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
       if (target.tab === 'roster') {
         if ('list' in target) roster.focusFirst();
         else roster.reveal(target.seat, 'row' in target ? { row: target.row } : { key: target.key });
+        // A start's step brings its headquarters into view, where the map shows what changed.
+        const start =
+          'key' in target && target.key.startsWith('start.') ? read().starts.get(target.seat) : undefined;
+        if (start !== undefined) deps.reveal(start.headquarters.hx, start.headquarters.hy);
       } else if (target.tab === 'teams') teams.reveal(target);
       else room.focus(target.key);
     },

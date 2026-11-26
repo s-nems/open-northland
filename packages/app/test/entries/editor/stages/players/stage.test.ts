@@ -68,6 +68,8 @@ interface Opened {
   readonly picks: MapPick[];
   readonly armed: { current: MapPick | null };
   readonly ghosts: (StartGhost | null)[];
+  /** The nodes the stage brought into view. */
+  readonly revealed: { readonly hx: number; readonly hy: number }[];
 }
 
 async function open(
@@ -83,6 +85,7 @@ async function open(
   const picks: MapPick[] = [];
   const armed: { current: MapPick | null } = { current: null };
   const ghosts: (StartGhost | null)[] = [];
+  const revealed: { hx: number; hy: number }[] = [];
   const onMap: PlayersMap = {
     arm(pick) {
       armed.current?.cancelled();
@@ -118,13 +121,14 @@ async function open(
     openEnding: () => {},
     openRule: () => {},
     centreOn: () => {},
+    reveal: (hx, hy) => revealed.push({ hx, hy }),
     undo: () => history.undo(),
     map: onMap,
     scale: () => 1,
     goodIcons: () => {},
   });
   document.body.append(stage.element);
-  return { words, model, history, stage, toasts, picks, armed, ghosts };
+  return { words, model, history, stage, toasts, picks, armed, ghosts, revealed };
 }
 
 const click = (node: Element) => node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -481,12 +485,15 @@ describe('the Players stage', () => {
     expect(model.main.script.units).toHaveLength(0);
   });
 
-  it("„Przestaw” moves a start's units together by its headquarters' offset as one step", async () => {
+  it("„Przestaw” moves a start's units together by its headquarters' offset as one step, which an undo shows", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, house: HQ, level: 0 },
       { id: 'u2', kind: 'person', hx: 41, hy: 41, seat: 0, tribe: 'viking', job: 'woman' },
     ];
-    const { model, history, armed } = await open({ seats: [seatRow(0, 'blue')], units }, 'scenario');
+    const { model, history, armed, stage, revealed } = await open(
+      { seats: [seatRow(0, 'blue')], units },
+      'scenario',
+    );
     click(control('seat.0.number') as Element);
     await drawn();
     expect(shown('start.place')).toBe('Przestaw na mapie');
@@ -498,6 +505,12 @@ describe('the Players stage', () => {
       [61, 43],
     ]);
     expect(history.nextUndo?.name).toEqual({ key: 'players.steps.moveStart', params: { seat: 0 } });
+    // An undo of the move brings the start back into view where it stood.
+    const step = history.nextUndo;
+    history.undo();
+    await drawn();
+    if (step !== null) stage.travelled(step.name);
+    expect(revealed.at(-1)).toEqual({ hx: 40, hy: 40 });
   });
 
   it('people and stock step by count, a typed count past the top takes the top and says so, and a kit replaces them', async () => {
