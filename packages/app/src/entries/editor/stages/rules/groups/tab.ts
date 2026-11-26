@@ -1,17 +1,13 @@
-import {
-  type Group,
-  type GroupId,
-  MAX_LONG_LIST_ENTRIES,
-  type ScriptDocument,
-  type Unit,
-} from '@open-northland/data/map-format';
+import type { Group, GroupId, ScriptDocument, Unit } from '@open-northland/data/map-format';
 import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addGroup,
   type GroupKind,
   groupMembers,
+  groupRefusal,
   type ScriptEdit,
   type ScriptIndex,
+  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -114,6 +110,9 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     }
     return members.get(group.id) ?? NO_MEMBERS;
   };
+  /** Why „Dodaj” makes nothing now, in words, or null. */
+  const refusalText = (refused: ThingRefusal | null): string | null =>
+    refused === null ? null : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
   const section = (kind: GroupKind): ThingSection => ({
     ...own.sections[kind],
     add: things.add,
@@ -172,8 +171,13 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
               : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count }),
         };
       },
-      refusal: (of) => (of.groups.length >= MAX_LONG_LIST_ENTRIES ? slots.listFull : null),
+      refusal: (of) => refusalText(groupRefusal(of)),
       add(kind, note, made) {
+        const refused = refusalText(groupRefusal(script()));
+        if (refused !== null) {
+          note.say(refused);
+          return;
+        }
         const proposed = freeLabel(listed(script(), kind), (number) =>
           formatMessage(slots.groupProposed, { number }),
         );

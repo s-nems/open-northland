@@ -239,12 +239,16 @@ describe('the Miejsca tab', () => {
     expect(keyed('place.size').value).toBe(String(2 ** 31 - 1));
     click(row('__proto__'));
     expect(nameField().value).toBe('__proto__');
-    click(buttonNamed('Dodaj punkt'));
-    map.click(1, 1);
-    click(dialogButton('Dodaj punkt'));
-    expect(toasts).toEqual([]);
+    // The numbers ran out: „Dodaj punkt” says so up front and arms nothing.
+    const add = buttonNamed('Dodaj punkt');
+    expect([add.getAttribute('aria-disabled'), add.dataset.tip]).toEqual([
+      'true',
+      'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.',
+    ]);
+    click(add);
+    expect([map.armed(), toasts]).toEqual([null, []]);
     expect(
-      form().closest('.editor-rules')?.querySelector('.editor-addon__note:not([hidden])')?.textContent,
+      document.querySelector('.editor-things:not([hidden]) .editor-addon__note:not([hidden])')?.textContent,
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 

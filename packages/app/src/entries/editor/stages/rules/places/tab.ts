@@ -1,11 +1,13 @@
-import { MAX_LONG_LIST_ENTRIES, type Place, type ScriptDocument } from '@open-northland/data/map-format';
+import type { Place, ScriptDocument } from '@open-northland/data/map-format';
 import { freeLabel, type MapModel } from '@open-northland/editor/model';
 import {
   addPlace,
   labelTaken,
   type PlaceKind,
+  placeRefusal,
   type ScriptEdit,
   type ScriptIndex,
+  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { element, setHidden } from '../../../../../hud/dom/parts/dom.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
@@ -97,6 +99,9 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
     addTip: slots.picks[kind],
   });
   let naming: { close(): void } | null = null;
+  /** Why „Dodaj” makes nothing now, in words, or null. */
+  const refusalText = (refused: ThingRefusal | null): string | null =>
+    refused === null ? null : refused === 'listFull' ? slots.listFull : words.shell.noFreeId;
 
   return createThingTab<PlaceKind, Place>({ ...deps, script }, (actions) => {
     const detail = element('div', 'editor-thing-detail');
@@ -147,8 +152,13 @@ export function createPlacesTab(deps: PlacesTabDeps): ThingTab<Place> {
               : formatMessage(pluralForm(count, words.rules.list.rules, tag), { count }),
         };
       },
-      refusal: (of) => (of.places.length >= MAX_LONG_LIST_ENTRIES ? slots.listFull : null),
+      refusal: (of, kind) => refusalText(placeRefusal(of, kind)),
       add(kind, note, made, back) {
+        const refused = refusalText(placeRefusal(script(), kind));
+        if (refused !== null) {
+          note.say(refused);
+          return;
+        }
         const proposed = freeLabel(listed(script(), kind), (number) =>
           formatMessage(slots.proposedPlaces[kind], { number }),
         );

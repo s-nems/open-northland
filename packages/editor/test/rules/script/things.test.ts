@@ -7,8 +7,10 @@ import {
   addTribute,
   emptyGroup,
   groupMembers,
+  groupRefusal,
   joinGroup,
   numberTwins,
+  placeRefusal,
   setPlaceSpot,
   setThingLabel,
 } from '../../../src/rules/script/things.js';
@@ -83,6 +85,13 @@ describe('new things of the script', () => {
     }
     // An area takes ids of its own prefix, so the exhausted points leave it one.
     expect(addPlace(last, { kind: 'area', hx: 1, hy: 1, range: 3 }, undefined).refused).toBeNull();
+    // The refusal is known before anything is picked or named.
+    expect([placeRefusal(last, 'point'), placeRefusal(last, 'area'), groupRefusal(last)]).toEqual([
+      'noFreeId',
+      null,
+      'noFreeId',
+    ]);
+    expect(groupRefusal(script)).toBeNull();
   });
 
   it('puts a placed unit into a group of its kind and refuses one of another kind', () => {

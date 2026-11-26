@@ -117,14 +117,38 @@ function freeSlot(rows: readonly { readonly slot: number }[], slots: number): nu
   return slot < slots ? slot : null;
 }
 
+/** The next free id of a place of `kind`, or null once its ids ran out. */
+function freePlaceId(script: ScriptDocument, kind: PlaceKind) {
+  const taken = script.places.filter((each) => each.kind === kind).map((each) => each.id);
+  return freeId(PLACE_PREFIX[kind], taken);
+}
+
+/** Why a new place of `kind` cannot be added now, or null: its ids ran out, or the list is full. */
+export function placeRefusal(script: ScriptDocument, kind: PlaceKind): ThingRefusal | null {
+  if (script.places.length >= MAX_LONG_LIST_ENTRIES) return 'listFull';
+  return freePlaceId(script, kind) === null ? 'noFreeId' : null;
+}
+
+/** Why a new group cannot be added now, or null: the group ids ran out, or the list is full. */
+export function groupRefusal(script: ScriptDocument): ThingRefusal | null {
+  if (script.groups.length >= MAX_LONG_LIST_ENTRIES) return 'listFull';
+  return freeGroupId(script) === null ? 'noFreeId' : null;
+}
+
+function freeGroupId(script: ScriptDocument) {
+  return freeId(
+    'g',
+    script.groups.map((group) => group.id),
+  );
+}
+
 /** The script with a new place where `place` says, named `label`, under the next free id of its kind. */
 export function addPlace(
   script: ScriptDocument,
   place: NewPlace,
   label: string | undefined,
 ): NewThing<PointId | AreaId | SquareId> {
-  const taken = script.places.filter((each) => each.kind === place.kind).map((each) => each.id);
-  const id = freeId(PLACE_PREFIX[place.kind], taken);
+  const id = freePlaceId(script, place.kind);
   // The id takes the prefix of the place's own kind.
   const row = (free: string) => named({ id: free, ...place }, label) as Place;
   const put = (places: Place[]) => ({ ...script, places });
@@ -145,10 +169,7 @@ export function addGroup(
     script.groups.filter((group) => space.includes(group.kind)).map((group) => group.number),
     FIRST_GROUP_NUMBER,
   );
-  const id = freeId(
-    'g',
-    script.groups.map((group) => group.id),
-  );
+  const id = freeGroupId(script);
   const row = (free: GroupId): Group => named({ id: free, kind, number }, label);
   const put = (groups: Group[]) => ({ ...script, groups });
   return appended(script, script.groups, MAX_LONG_LIST_ENTRIES, id, row, put, 'newGroup');
