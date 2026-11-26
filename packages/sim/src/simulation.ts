@@ -190,8 +190,9 @@ export interface SimOptions {
   map?: TerrainMap;
   /**
    * The graph `buildTerrainGraph` made of this `map` and this content's landscape types for an earlier
-   * simulation, which is stepped no more: this one takes it over instead of building its own, and
-   * mirrors its own roads into it.
+   * simulation: this one takes it over instead of building its own, and mirrors its own roads into it.
+   * The earlier simulation must never step again: both count their road revisions from the start, so
+   * it would take this one's mirrored roads for its own.
    */
   terrain?: TerrainGraph;
   /** The map's decoded mission script. Omitted for a world that runs no script. */
