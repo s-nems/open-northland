@@ -13,6 +13,7 @@ import {
   type ScriptEdit,
   type SlotPick,
   sentenceText,
+  type ThingRefusal,
 } from '@open-northland/editor/rules';
 import { addPage } from '@open-northland/editor/texts';
 import { button, element, write } from '../../../../../hud/dom/parts/dom.js';
@@ -31,8 +32,8 @@ interface NameTexts {
   readonly confirm: string;
 }
 
-/** A new thing made, or none: a tribute or a signal with every slot taken. */
-type Made = ScriptEdit & { readonly id: string | null };
+/** A new thing made, or why there is none. */
+type Made = ScriptEdit & { readonly id: string | null; readonly refused: ThingRefusal | null };
 
 /** The lines whose other slots the author fills next, so a tribute made in one of them leaves the
  *  keyboard there; one made in any other line opens its form (RULES.md section 4). */
@@ -86,6 +87,9 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     },
   };
   const next = (list: readonly unknown[]) => list.length + 1;
+  /** Why no new thing was made, in words; `full` says that every slot of its kind is taken. */
+  const refusal = (refused: ThingRefusal | null, full = ''): string =>
+    refused === 'noFreeSlot' ? full : refused === 'listFull' ? slots.listFull : slots.noFreeId;
 
   /** Name a new thing in a dialog, then make it and set it in the slot as one step; `made` hears of
    *  the thing and answers whether it took the keyboard elsewhere. */
@@ -94,7 +98,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
     texts: NameTexts,
     rows: readonly { readonly id: string; readonly label?: string | undefined }[],
     make: (script: ScriptDocument, name: string) => Made,
-    refused?: string,
+    full?: string,
     made?: (id: string) => boolean,
   ): void {
     // The dialog says it closed after its button ran, in a browser; the keyboard the button sent on
@@ -112,7 +116,7 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         named: (name) => {
           const edit = make(scope.script, name);
           if (edit.id === null) {
-            if (refused !== undefined) deps.toast(refused);
+            deps.toast(refusal(edit.refused, full));
             return;
           }
           editing.put({ [editing.target.field]: edit.id }, edit);
@@ -153,6 +157,10 @@ export function createSlotMakers(deps: SlotMenuDeps): SlotMakers {
         const proposed = formatMessage(slots.proposedPlaces[place], { number: count });
         const made = (spot: NewPlace, name: string): void => {
           const added = addPlace(scope.script, spot, name);
+          if (added.id === null) {
+            deps.toast(refusal(added.refused));
+            return;
+          }
           editing.put({ [target.field]: added.id }, added);
           // A place made off the part of the map in view is brought into it.
           deps.map.reveal(spot.hx, spot.hy);

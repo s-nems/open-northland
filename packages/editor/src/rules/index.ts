@@ -188,14 +188,17 @@ export {
   addPlace,
   addSignal,
   addTribute,
+  hasFreeSlot,
   holds,
   joinGroup,
   type LabelRefusal,
   labelTaken,
   leaveGroup,
   type NewPlace,
+  type NewThing,
   type PlaceKind,
   setSlotThingLabel,
+  type ThingRefusal,
 } from './script/things.js';
 export { addTributeOpening, type TributeGood, type TributeOpening } from './script/tributes.js';
 export {

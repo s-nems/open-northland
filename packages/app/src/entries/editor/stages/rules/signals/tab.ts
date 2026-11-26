@@ -14,6 +14,7 @@ import {
   addTribute,
   addTributeOpening,
   deleteFromScript,
+  hasFreeSlot,
   labelTaken,
   type ScriptEdit,
   type ScriptIndex,
@@ -231,7 +232,7 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     );
     setHidden(empty, things.length > 0);
     // Every slot taken refuses „Dodaj”, its reason in the tooltip and in the note a press says.
-    const full = (kind === 'tribute' ? addTribute : addSignal)(script(), undefined).refused !== null;
+    const full = !hasFreeSlot(script(), LISTS[kind]);
     setDisabled(add, full);
     setTip(add, full ? kindWords[kind].full : kindWords[kind].add);
     if (focused !== undefined) rowOf(focused)?.focus({ preventScroll: true });
@@ -301,7 +302,8 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
     while (labelTaken(rows, proposed())) number += 1;
     const made = (kind === 'tribute' ? addTribute : addSignal)(script(), proposed());
     if (made.id === null) {
-      note.say(kindWords[kind].full);
+      if (made.refused === 'noFreeSlot') note.say(kindWords[kind].full);
+      else deps.toast(made.refused === 'listFull' ? slots.listFull : slots.noFreeId);
       return;
     }
     chosen = made.id;

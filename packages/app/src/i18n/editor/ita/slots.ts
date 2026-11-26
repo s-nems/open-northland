@@ -33,6 +33,8 @@ export const slots = {
   signalProposed: 'Segnale {number}',
   addSignal: 'Aggiungi segnale',
   noFreeSignal: 'Tutti i 100 posti per i segnali sono occupati.',
+  noFreeId: 'I numeri di questo tipo della mappa sono esauriti: non si può aggiungere nulla di nuovo.',
+  listFull: 'Questa lista della mappa è piena: non si può aggiungere nulla di nuovo.',
   nameLabel: 'Nome con cui lo trovi nelle regole',
   cancel: 'Annulla',
   newPage: 'Nuova pagina del briefing',

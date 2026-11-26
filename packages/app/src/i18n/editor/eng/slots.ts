@@ -32,6 +32,8 @@ export const slots = {
   signalProposed: 'Signal {number}',
   addSignal: 'Add signal',
   noFreeSignal: 'All 100 signal slots are taken.',
+  noFreeId: "The map's numbers for this kind ran out: nothing new can be added.",
+  listFull: 'This list of the map is full: nothing new can be added.',
   nameLabel: 'Name, by which you find it in the rules',
   cancel: 'Cancel',
   newPage: 'New briefing page',

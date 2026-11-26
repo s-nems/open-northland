@@ -15,7 +15,7 @@ describe('new things of the script', () => {
   it('numbers a new place after the places of its own kind and keeps the others', () => {
     const script = rulesScript();
     const point = addPlace(script, { kind: 'point', hx: 3, hy: 4 }, 'Brod');
-    expect(point.id).toBe('p2');
+    expect(point).toMatchObject({ id: 'p2', refused: null });
     expect(point.script.places.at(-1)).toEqual({ id: 'p2', kind: 'point', hx: 3, hy: 4, label: 'Brod' });
     expect(point.script.places.slice(0, -1)).toEqual(script.places);
     expect(point.step.key).toBe('rules.steps.newPoint');
@@ -57,6 +57,28 @@ describe('new things of the script', () => {
     const refused = addTribute(full, 'Danina');
     expect(refused).toMatchObject({ id: null, refused: 'noFreeSlot' });
     expect(refused.script).toBe(full);
+  });
+
+  it('refuses a new thing once its kind has used up the largest id, and leaves the script as it was', () => {
+    const script = rulesScript();
+    const last = {
+      ...script,
+      places: [...script.places, { id: 'p999999999', kind: 'point', hx: 0, hy: 0 } as const],
+      groups: [...script.groups, { id: 'g999999999', kind: 'people', number: 9, label: 'Ostatnia' } as const],
+      tributes: [{ id: 'tr999999999', slot: 0 } as const],
+      signals: [{ id: 'sg999999999', slot: 0 } as const],
+    };
+    for (const made of [
+      addPlace(last, { kind: 'point', hx: 1, hy: 1 }, 'Brod'),
+      addGroup(last, 'people', 'Fala'),
+      addTribute(last, 'Danina'),
+      addSignal(last, 'Atak'),
+    ]) {
+      expect(made).toMatchObject({ id: null, refused: 'noFreeId' });
+      expect(made.script).toBe(last);
+    }
+    // An area takes ids of its own prefix, so the exhausted points leave it one.
+    expect(addPlace(last, { kind: 'area', hx: 1, hy: 1, range: 3 }, undefined).refused).toBeNull();
   });
 
   it('puts a placed unit into a group of its kind and refuses one of another kind', () => {

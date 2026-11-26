@@ -15,7 +15,7 @@ import {
   type UnitId,
 } from '@open-northland/data/map-format';
 import type { ModelPart } from '../../model/index.js';
-import { nextId } from '../../model/index.js';
+import { freeId } from '../../model/index.js';
 import { type RuleStep, ruleStep, type ScriptEdit } from './edit.js';
 import { inserted, storedLabel } from './rules.js';
 
@@ -52,15 +52,14 @@ const FIRST_SLOT = 0;
 const RULES: readonly ModelPart[] = ['rules'];
 const MEMBERS: readonly ModelPart[] = ['units', 'rules'];
 
-/** Why a new tribute or signal was not made: every slot is taken. */
-type ThingRefusal = 'noFreeSlot';
+/** Why a new thing was not made, the script unchanged: every slot of a tribute or a signal is taken, its
+ *  kind's ids ran out, or its list holds as many as the format takes. */
+export type ThingRefusal = 'noFreeSlot' | 'noFreeId' | 'listFull';
 /** Why a tribute or signal keeps the name it has: another of its kind has the name. */
 export type LabelRefusal = 'taken';
 
-/** A new thing of the script and its id. */
-export type NewThing<Id> = ScriptEdit & { readonly id: Id };
-/** A new tribute or signal, or why there is none, the script unchanged. */
-export type NewSlotThing<Id> = ScriptEdit & { readonly id: Id | null; readonly refused: ThingRefusal | null };
+/** A new thing of the script and its id, or why there is none. */
+export type NewThing<Id> = ScriptEdit & { readonly id: Id | null; readonly refused: ThingRefusal | null };
 
 const edit = (base: ScriptDocument, script: ScriptDocument, step: RuleStep, parts = RULES): ScriptEdit => ({
   base,
@@ -92,6 +91,22 @@ function lowestFree(taken: Iterable<number>, first: number): number {
   return free;
 }
 
+/** The edit that adds row `row` of id `id` at the end of `rows`, which takes at most `max`, through
+ *  `put`; refused once the id or the room ran out. */
+function appended<Id extends string, Row>(
+  script: ScriptDocument,
+  rows: readonly Row[],
+  max: number,
+  id: Id | null,
+  row: (id: Id) => Row,
+  put: (rows: Row[]) => ScriptDocument,
+  step: RuleStep,
+): NewThing<Id> {
+  const refused = id === null ? 'noFreeId' : rows.length >= max ? 'listFull' : null;
+  if (id === null || refused !== null) return { ...edit(script, script, step), id: null, refused };
+  return { ...edit(script, put(inserted(rows, rows.length, row(id), max)), step), id, refused: null };
+}
+
 /** The lowest slot below `slots` no row of `rows` takes; null when every one is taken. */
 function freeSlot(rows: readonly { readonly slot: number }[], slots: number): number | null {
   const slot = lowestFree(
@@ -108,11 +123,11 @@ export function addPlace(
   label: string | undefined,
 ): NewThing<PointId | AreaId | SquareId> {
   const taken = script.places.filter((each) => each.kind === place.kind).map((each) => each.id);
-  const id = nextId(PLACE_PREFIX[place.kind], taken);
+  const id = freeId(PLACE_PREFIX[place.kind], taken);
   // The id takes the prefix of the place's own kind.
-  const added = named({ id, ...place }, label) as Place;
-  const places = inserted(script.places, script.places.length, added, MAX_LONG_LIST_ENTRIES);
-  return { ...edit(script, { ...script, places }, PLACE_STEP[place.kind]), id };
+  const row = (free: string) => named({ id: free, ...place }, label) as Place;
+  const put = (places: Place[]) => ({ ...script, places });
+  return appended(script, script.places, MAX_LONG_LIST_ENTRIES, id, row, put, PLACE_STEP[place.kind]);
 }
 
 /**
@@ -124,52 +139,51 @@ export function addGroup(
   kind: GroupKind,
   label: string | undefined,
 ): NewThing<GroupId> {
-  const id = nextId(
-    'g',
-    script.groups.map((group) => group.id),
-  );
   const space = NUMBER_SPACE[kind];
   const number = lowestFree(
     script.groups.filter((group) => space.includes(group.kind)).map((group) => group.number),
     FIRST_GROUP_NUMBER,
   );
-  const added: Group = named({ id, kind, number }, label);
-  const groups = inserted(script.groups, script.groups.length, added, MAX_LONG_LIST_ENTRIES);
-  return { ...edit(script, { ...script, groups }, 'newGroup'), id };
+  const id = freeId(
+    'g',
+    script.groups.map((group) => group.id),
+  );
+  const row = (free: GroupId): Group => named({ id: free, kind, number }, label);
+  const put = (groups: Group[]) => ({ ...script, groups });
+  return appended(script, script.groups, MAX_LONG_LIST_ENTRIES, id, row, put, 'newGroup');
+}
+
+/** Whether a slot of the game's is left for a new tribute or signal. */
+export function hasFreeSlot(script: ScriptDocument, list: 'tributes' | 'signals'): boolean {
+  return (
+    freeSlot(script[list], list === 'tributes' ? MISSION_TRIBUTE_SLOTS : MAP_AI_CONDITION_SLOTS) !== null
+  );
 }
 
 /** The script with a new tribute named `label` at the lowest free slot of the game's 40. */
-export function addTribute(script: ScriptDocument, label: string | undefined): NewSlotThing<TributeId> {
+export function addTribute(script: ScriptDocument, label: string | undefined): NewThing<TributeId> {
   const slot = freeSlot(script.tributes, MISSION_TRIBUTE_SLOTS);
   if (slot === null) return { ...edit(script, script, 'newTribute'), id: null, refused: 'noFreeSlot' };
-  const id = nextId(
+  const id = freeId(
     'tr',
     script.tributes.map((tribute) => tribute.id),
   );
-  const tributes = inserted(
-    script.tributes,
-    script.tributes.length,
-    named({ id, slot }, label),
-    MAX_LIST_ENTRIES,
-  );
-  return { ...edit(script, { ...script, tributes }, 'newTribute'), id, refused: null };
+  const row = (free: TributeId) => named({ id: free, slot }, label);
+  const put = (tributes: ScriptDocument['tributes']) => ({ ...script, tributes });
+  return appended(script, script.tributes, MAX_LIST_ENTRIES, id, row, put, 'newTribute');
 }
 
 /** The script with a new signal named `label` at the lowest slot 0..99 no other signal takes. */
-export function addSignal(script: ScriptDocument, label: string | undefined): NewSlotThing<SignalId> {
+export function addSignal(script: ScriptDocument, label: string | undefined): NewThing<SignalId> {
   const slot = freeSlot(script.signals, MAP_AI_CONDITION_SLOTS);
   if (slot === null) return { ...edit(script, script, 'newSignal'), id: null, refused: 'noFreeSlot' };
-  const id = nextId(
+  const id = freeId(
     'sg',
     script.signals.map((signal) => signal.id),
   );
-  const signals = inserted(
-    script.signals,
-    script.signals.length,
-    named({ id, slot }, label),
-    MAX_LIST_ENTRIES,
-  );
-  return { ...edit(script, { ...script, signals }, 'newSignal'), id, refused: null };
+  const row = (free: SignalId) => named({ id: free, slot }, label);
+  const put = (signals: ScriptDocument['signals']) => ({ ...script, signals });
+  return appended(script, script.signals, MAX_LIST_ENTRIES, id, row, put, 'newSignal');
 }
 
 /** `rows` with row `id` named `label`, or null when no row is `id`; an empty label leaves it unnamed,

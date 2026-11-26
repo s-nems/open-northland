@@ -2,13 +2,22 @@
 const LARGEST_ID_NUMBER = 999_999_999;
 
 /** The id an editor gives a new thing of `prefix`: the largest `n` among `taken`, plus one; `1` when
- *  none is taken. */
+ *  none is taken; null once `taken` holds the largest `n` an id may carry. */
+export function freeId<const Prefix extends string>(
+  prefix: Prefix,
+  taken: Iterable<string>,
+): `${Prefix}${number}` | null {
+  let largest = 0;
+  for (const id of taken) largest = Math.max(largest, Number(id.slice(prefix.length)));
+  return largest >= LARGEST_ID_NUMBER ? null : `${prefix}${largest + 1}`;
+}
+
+/** As {@link freeId}, for a caller whose ids cannot run out; throws once they have. */
 export function nextId<const Prefix extends string>(
   prefix: Prefix,
   taken: Iterable<string>,
 ): `${Prefix}${number}` {
-  let largest = 0;
-  for (const id of taken) largest = Math.max(largest, Number(id.slice(prefix.length)));
-  if (largest >= LARGEST_ID_NUMBER) throw new RangeError(`no ${prefix} id is left after ${prefix}${largest}`);
-  return `${prefix}${largest + 1}`;
+  const id = freeId(prefix, taken);
+  if (id === null) throw new RangeError(`no ${prefix} id is left`);
+  return id;
 }

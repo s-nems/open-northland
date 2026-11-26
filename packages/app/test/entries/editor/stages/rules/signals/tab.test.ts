@@ -354,6 +354,17 @@ describe('the Trybuty i sygnały tab', () => {
     expect(document.activeElement).toBe(slot('actions:0:slot:tribute'));
   });
 
+  it('draws a tribute that holds the largest id and refuses a new one after it with a toast', async () => {
+    const { model, toasts } = await openTab({
+      ...tributes(),
+      tributes: [{ id: 'tr999999999', slot: 4, label: 'Ostatni' }],
+    });
+    expect(rows()[0]).toEqual(['Ostatni', 'nr 4', 'bez reguł']);
+    click(buttonNamed('Dodaj'));
+    expect(model.main.script.tributes).toHaveLength(1);
+    expect(toasts.at(-1)).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
+  });
+
   it('counts the lines past those a group lists, and reads a hostile name as text', async () => {
     const base = tributes();
     const many = Array.from({ length: SHOWN_LINES + 3 }, () => ({ op: 'ClearTribute', tribute: 'tr1' }));
