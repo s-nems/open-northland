@@ -720,6 +720,14 @@ unit id, trade agreements of a building group, deleting a seat with what it owns
   seats too (`mapModuleSeats`). Deleting such a seat takes it out of the gear and death drops lists
   (`setGearSeat`, `setWithheldSeat`, which refuse the last one: switch the add-on off then) and deletes
   the seat's heroes (`deleteHero`, or switch the heroes off with the last).
+- From M5-02a: the node facts' byte is full (`NODE_FACT` walk, build, water, road, blocked, kept, held,
+  zone); what the ground itself allows sits in a second lane, `NodeFactsAnswer.ground` (`GROUND_FACT`
+  walk, build, plant). A package that needs another bit adds it there or folds `blocked`, `kept` and
+  `held`, which never hold together, into a 2-bit take field with the sim's tests in the same commit.
+- From M5-02a: a placed unit goes through `placeShapes` (`packages/editor/src/players/placing.ts`),
+  which reads every unit of the documents, all seats, closed ones included, and keeps the game's load
+  rules for settlers (off doors and walled nooks). A building pushes only units of the start being
+  edited (`standingOf(units, ground, start ids)`); any other unit in its way refuses the edit, named.
 
 #### M5-02c Buildings and people in the Objects stage (small)
 Goal: the „Budynki i ludzie” category of the Objects stage places, selects and edits units outside a
