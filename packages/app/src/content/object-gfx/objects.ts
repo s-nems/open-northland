@@ -250,10 +250,9 @@ export function mapObjectLoader(
   /** Load the atlases the unresolved `types` draw from, then resolve them. */
   const resolve = async (types: readonly string[]): Promise<void> => {
     const fresh = [...new Set(types)].filter((type) => !resolved.has(type));
-    const records = fresh.flatMap((type) => {
-      const record = recordByName.get(type);
-      return [record, restOf(record)];
-    });
+    // The types' own records first, then the records they rest as: the order a shadow stem is picked in.
+    const own = fresh.map((type) => recordByName.get(type));
+    const records = [...own, ...own.map(restOf)];
     const wanted = new Map<string, string | undefined>();
     for (const record of records) {
       const key = record !== undefined ? servedAtlasStem(record) : undefined;

@@ -67,3 +67,17 @@ it('resolves an atlas anew when a later list first brings it a cast shadow', asy
   const together = (await mapObjectLoader(IR)({ types: ['fir', 'oak'], placements: [2, 4, 0] })).sprites;
   expect(shadowed).toEqual(together[0]);
 });
+
+it("picks an atlas's shadow from the types' own records before the records they rest as", async () => {
+  loads.length = 0;
+  const falling = {
+    ...row(3, 'falling', 1),
+    frames: [{ state: 1, bobIds: [1, 2] }],
+    stageEndTarget: 4,
+  };
+  const trunk = row(4, 'trunk', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trunks_s.bmd' });
+  const oak = row(2, 'oak', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trees_s.bmd' });
+  const load = mapObjectLoader({ landscapeGfx: [falling, trunk, oak] });
+  await load({ types: ['falling', 'oak'], placements: [2, 4, 0, 6, 4, 1] });
+  expect(loads).toEqual(['ls_trees_s.shadow']);
+});
