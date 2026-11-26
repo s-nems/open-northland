@@ -4,7 +4,7 @@ import {
   moveRules,
   replaceInRules,
   setRules,
-  shiftedTimes,
+  shiftPlan,
   shiftTimes,
 } from '../../../src/rules/script/bulk.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
@@ -107,13 +107,30 @@ describe('bulk edits', () => {
     }));
     expect(shiftTimes(interval, ['r3'], 60).paceChanged).toEqual(['r3']);
     expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
-    // The two times of r1 and r5's time; neither r3's pause nor a time left unset counts.
-    expect(shiftedTimes(script, ['r1', 'r3', 'r5'])).toBe(3);
+  });
+
+  it('plans a shift: the times it moves in run order, the pauses it keeps, how far each way it may go', () => {
+    const script = withRule(rulesScript(), 'r1', (rule) => ({
+      ...rule,
+      conditions: [time(600), { op: 'RandomTimeGone', seconds: 120 }],
+    }));
+    // The two times of r1 and r5's time; neither r3's pause nor a time left unset moves.
+    const plan = shiftPlan(script, ['r5', 'r3', 'r1']);
+    expect(plan.times).toEqual([
+      { rule: 'r1', at: 0, seconds: 600 },
+      { rule: 'r1', at: 1, seconds: 120 },
+      { rule: 'r5', at: 0, seconds: 600 },
+    ]);
+    expect(plan.paused).toEqual(['r3']);
+    expect(plan.reach).toEqual({
+      earlier: { most: 120, by: { rule: 'r1', at: 1, seconds: 120 } },
+      later: { most: INT32_MAX - 600, by: { rule: 'r1', at: 0, seconds: 600 } },
+    });
     const unset = withRule(script, 'r2', (rule) => ({
       ...rule,
       conditions: [{ op: 'TimeGone', seconds: null }],
     }));
-    expect(shiftedTimes(unset, ['r2'])).toBe(0);
+    expect(shiftPlan(unset, ['r2'])).toEqual({ times: [], paused: [], reach: null });
   });
 
   it('shifts the last time of a repeating rule that needs any one condition, where it paces nothing', () => {

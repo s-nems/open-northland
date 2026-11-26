@@ -916,11 +916,14 @@ for all folders, or „Pasuje 12 z 198” with „Wyczyść filtry”.
   count line becomes „Zaznaczono 3” with „Pomiń w grze” / „Przywróć do gry”, „Przenieś do folderu”,
   „Więcej” („Włączone na starcie”, „Wyłączone na starcie”, „Zmień gracza w polach”, „Przesuń czasy”,
   „Zamień punkt, obszar albo grupę”), „Usuń” (dialog with the lines that refer to them) and a clear button.
-  „Przesuń czasy” asks in a dialog: how many time conditions the selection holds, „Przesuń o” a time
-  (1:00) and „później” / „wcześniej”, a note under the amount while it is unreadable or would take a
-  time before the start or past what a line holds (then „Przesuń” waits), and the repeating rules whose
-  interval it moves; a repeating rule's pause stays. One undo step; a selection without a time condition
-  says so in a toast.
+  „Przesuń czasy” asks in a dialog: the time conditions the selection holds, each as „#3 „Fala”: 6:30 →
+  7:30” (the first eight, then „i jeszcze 4”), „Przesuń o” a time (1:00) and „później” / „wcześniej”, and
+  a note under the amount while it is unreadable or would take a time before the start or past what a
+  line holds, naming the time that bounds it and the most the shift may be (then „Przesuń” waits). The
+  repeating rules whose interval it moves are named, and so are those whose pause stays. One undo step,
+  which counts the conditions moved as its toast does („Przesunięto 2 warunki czasu o 1:00 później.”);
+  its undo or redo selects the rules again instead of opening one. While the selection holds no time
+  condition the entry is unavailable with the reason.
 
 ### Opened rule
 

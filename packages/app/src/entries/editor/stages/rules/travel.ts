@@ -1,7 +1,7 @@
 import type { RuleId, ScriptDocument, StringsDocument } from '@open-northland/data/map-format';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { ScopeDocuments } from '@open-northland/editor/model';
-import type { ScriptIndex } from '@open-northland/editor/rules';
+import type { ScriptEdit, ScriptIndex } from '@open-northland/editor/rules';
 import { GOAL_KEY, VISIBLE_KEY } from './opened/about.js';
 import type { LineList } from './opened/lines.js';
 
@@ -41,6 +41,28 @@ export function createStepWatch(scope: RuleDocuments, history: History) {
       now = read();
     },
     before: (): RuleDocuments => before,
+  };
+}
+
+/** The bulk selections edits of the rule list were made with, which an undo or redo of such an edit
+ *  brings back in place of opening a rule. */
+export function createBulkSteps() {
+  const made = new WeakMap<
+    ScriptDocument,
+    { readonly base: ScriptDocument; readonly picks: readonly RuleId[] }
+  >();
+  return {
+    /** Edit `edit` was made over the bulk selection `picks`. */
+    made(edit: ScriptEdit, picks: readonly RuleId[]): void {
+      made.set(edit.script, { base: edit.base, picks });
+    },
+    /** The selection of the bulk edit the step from `before` to `now` undid or redid, or null. */
+    picks(before: ScriptDocument, now: ScriptDocument): readonly RuleId[] | null {
+      const undone = made.get(before);
+      if (undone?.base === now) return undone.picks;
+      const redone = made.get(now);
+      return redone?.base === before ? redone.picks : null;
+    },
   };
 }
 

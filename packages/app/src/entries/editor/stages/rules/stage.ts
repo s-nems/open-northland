@@ -25,6 +25,7 @@ import {
   scriptIndex,
   setFolderLabel,
   setRules,
+  shiftPlan,
   type TextScriptEdit,
 } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
@@ -64,7 +65,7 @@ import { RULES_TABS, type RulesTab } from './tabs.js';
 import { createThingTabs } from './thing-tabs.js';
 import type { ThingLine } from './things/lines.js';
 import { createCountLine, createRuleToolbar } from './toolbar.js';
-import { changedByStep, createStepWatch } from './travel.js';
+import { changedByStep, createBulkSteps, createStepWatch } from './travel.js';
 import { type UseCandidate, useCandidates } from './uses.js';
 import './rules.css';
 
@@ -189,6 +190,12 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
   const query = (): ListQuery => ({ search: parseSearch(search), filters, uses: uses?.referent ?? null });
   const commit = (edit: ScriptEdit): void => commitScriptEdit(model, history, null, edit);
+  const bulkSteps = createBulkSteps();
+  /** Commit an edit of the bulk selection, which an undo or redo of it selects again. */
+  const commitBulk = (edit: ScriptEdit): void => {
+    bulkSteps.made(edit, [...picked]);
+    commit(edit);
+  };
   const commitText = (edit: TextScriptEdit): void => commitScriptAndTextsEdit(model, history, null, edit);
 
   // ---------- the left column: tabs, tools, count line, list ----------
@@ -323,14 +330,16 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     folders: () =>
       script().folders.map((folder, at) => ({ id: folder.id, name: folderName(folder.label, at) })),
     allSkipped: () => [...picked].every((id) => index.rule(id)?.rule.skip === true),
-    skip: (skip) => commit(setRules(script(), [...picked], { setting: 'skip', value: skip })),
+    skip: (skip) => commitBulk(setRules(script(), [...picked], { setting: 'skip', value: skip })),
     move: (folder) => {
       folded.delete(folder);
-      commit(moveRules(script(), [...picked], folder));
+      commitBulk(moveRules(script(), [...picked], folder));
     },
-    switchAtStart: (active) => commit(setRules(script(), [...picked], { setting: 'active', value: active })),
+    switchAtStart: (active) =>
+      commitBulk(setRules(script(), [...picked], { setting: 'active', value: active })),
     replace: (kind) => askToReplace(kind),
     shiftTimes: () => askToShift(),
+    shiftRefusal: () => (shiftPlan(script(), [...picked]).reach === null ? list.bulk.noTimes : null),
     delete: () => askToDelete(pickedInRunOrder()),
     clear: () => {
       picked.clear();
@@ -654,7 +663,7 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
         fieldCount(list.bulk.willReplace, replaceInRules(script(), ids, from, to).replaced),
       replace(from, to) {
         const edit = replaceInRules(script(), ids, from, to);
-        commit(edit);
+        commitBulk(edit);
         deps.toast(fieldCount(list.bulk.replaced, edit.replaced));
       },
       closed: () => {
@@ -664,24 +673,44 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     if (dialog === null) deps.toast(kind === 'seat' ? list.bulk.noSeats : list.bulk.noPlaces);
   }
 
-  /** Shift the times the selected rules wait for, or say they wait for none. */
+  /** Shift the times the selected rules wait for; „Więcej” offers it only while they wait for one. */
   function askToShift(): void {
+    const ids = pickedInRunOrder();
+    const plan = shiftPlan(script(), ids);
+    const { reach } = plan;
+    if (reach === null) return;
     dialog = openShiftDialog({
       words: words.rules,
       script: script(),
-      ids: pickedInRunOrder(),
+      ids,
+      plan: { ...plan, reach },
       title: reading.title,
       scale: deps.scale(),
       closeLabel: messages().hud.shell.close,
-      shift(edit, moved) {
-        commit(edit);
-        deps.toast(fieldCount(list.bulk.shifted, moved));
+      shift(edit, applied) {
+        commitBulk(edit);
+        deps.toast(
+          formatMessage(pluralForm(applied.moved, list.bulk.shifted, bcp47Tag()), {
+            count: applied.moved,
+            amount: applied.amount,
+            way: applied.way,
+          }),
+        );
       },
       closed: () => {
         dialog = null;
       },
     });
-    if (dialog === null) deps.toast(list.bulk.noTimes);
+  }
+
+  /** The bulk selection `ids` back, the first of them in view and the keyboard in the list. */
+  function selectAgain(ids: readonly RuleId[]): void {
+    picked.clear();
+    for (const id of ids) if (index.rule(id) !== undefined) picked.add(id);
+    render();
+    const [first] = ids;
+    if (first !== undefined) ruleList.reveal((item) => item.kind === 'rule' && item.rule === first);
+    ruleList.focus();
   }
 
   /** The open rule back in view, as a cleared search or filter leaves the list. */
@@ -754,6 +783,11 @@ function createRuleWorkspace(deps: RulesStageDeps, model: MapModel): RulesStage 
     },
     travelled() {
       const before = steps.before();
+      const picks = bulkSteps.picks(before.script, script());
+      if (picks !== null && tab === 'rules') {
+        selectAgain(picks);
+        return;
+      }
       const changed = changedByStep(before, scope, index);
       // The tab open answers first, so a step it changed lands where the author is.
       const order = [...things.all].sort(([a], [b]) => Number(b === tab) - Number(a === tab));

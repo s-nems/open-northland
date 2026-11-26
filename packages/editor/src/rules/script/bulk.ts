@@ -3,6 +3,7 @@ import {
   GOAL_FIELDS,
   GoalLine,
   type GroupId,
+  INT32_MAX,
   type LineField,
   MAX_LONG_LIST_ENTRIES,
   type Place,
@@ -164,12 +165,53 @@ function shiftedLines(rule: Rule): ReadonlySet<number> {
   return moved;
 }
 
-/** How many time conditions of rules `ids` a shift moves. */
-export function shiftedTimes(script: ScriptDocument, ids: readonly RuleId[]): number {
+/** A time condition a shift moves: its rule, its index among the rule's conditions and its time. */
+export interface ShiftedTime {
+  readonly rule: RuleId;
+  readonly at: number;
+  readonly seconds: number;
+}
+
+/** How far a shift may go one way, and the time that bounds it. */
+export interface ShiftLimit {
+  readonly most: number;
+  readonly by: ShiftedTime;
+}
+
+/** What a shift of some rules moves: their time conditions in run order, the repeating rules whose
+ *  pause stays, and how far each way the times may go; no reach without a time to move. */
+export interface ShiftPlan {
+  readonly times: readonly ShiftedTime[];
+  readonly paused: readonly RuleId[];
+  readonly reach: { readonly earlier: ShiftLimit; readonly later: ShiftLimit } | null;
+}
+
+/** What shifting the times of rules `ids` moves: the earliest time may go back to the match's start,
+ *  the latest up to the longest time a line holds. */
+export function shiftPlan(script: ScriptDocument, ids: readonly RuleId[]): ShiftPlan {
   const chosen: ReadonlySet<RuleId> = new Set(ids);
-  return script.folders
-    .flatMap((folder) => folder.rules.filter((rule) => chosen.has(rule.id)))
-    .reduce((count, rule) => count + shiftedLines(rule).size, 0);
+  const rules = script.folders.flatMap((folder) => folder.rules.filter((rule) => chosen.has(rule.id)));
+  const times = rules.flatMap((rule) =>
+    [...shiftedLines(rule)].flatMap((at) => {
+      const line = rule.conditions[at];
+      return line !== undefined && isTimed(line) ? [{ rule: rule.id, at, seconds: line.seconds }] : [];
+    }),
+  );
+  const paused = rules
+    .filter((rule) => pausable(rule) && repeatTimes(rule).pause !== undefined)
+    .map((rule) => rule.id);
+  const [first] = times;
+  if (first === undefined) return { times, paused, reach: null };
+  const earliest = times.reduce((low, time) => (time.seconds < low.seconds ? time : low), first);
+  const latest = times.reduce((high, time) => (time.seconds > high.seconds ? time : high), first);
+  return {
+    times,
+    paused,
+    reach: {
+      earlier: { most: earliest.seconds, by: earliest },
+      later: { most: INT32_MAX - latest.seconds, by: latest },
+    },
+  };
 }
 
 /**
@@ -178,9 +220,9 @@ export function shiftedTimes(script: ScriptDocument, ids: readonly RuleId[]): nu
  */
 export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], seconds: number): ShiftedTimes {
   if (!Number.isSafeInteger(seconds)) throw new RangeError(`rules: ${seconds} is no whole number of seconds`);
-  const step = ruleStep('shiftTimes', counted(ids));
   const paceChanged: RuleId[] = [];
   let outOfRange = false;
+  let moves = 0;
   const next = withRules(script, ids, (rule) => {
     const moved = shiftedLines(rule);
     const { interval } = pausable(rule) ? repeatTimes(rule) : { interval: undefined };
@@ -188,11 +230,14 @@ export function shiftTimes(script: ScriptDocument, ids: readonly RuleId[], secon
       if (seconds === 0 || !moved.has(at) || !isTimed(line)) return line;
       const shifted = { ...line, seconds: line.seconds + seconds };
       if (!GoalLine.safeParse(shifted).success) outOfRange = true;
+      moves += 1;
       if (at === interval) paceChanged.push(rule.id);
       return shifted;
     });
     return conditions === rule.conditions ? rule : { ...rule, conditions };
   });
+  // The step counts the conditions it moved, as the author is told.
+  const step = ruleStep('shiftTimes', { count: moves });
   if (outOfRange) return { ...ruleEdit(script, script, step), refused: 'outOfRange', paceChanged: [] };
   return { ...ruleEdit(script, next, step), refused: null, paceChanged };
 }

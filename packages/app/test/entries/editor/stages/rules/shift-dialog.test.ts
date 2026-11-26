@@ -31,25 +31,44 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+const listed = () =>
+  [...(document.querySelectorAll<HTMLElement>('dialog .editor-dialog__list li') ?? [])].map(
+    (item) => item.textContent,
+  );
+const picks = () =>
+  [...document.querySelectorAll<HTMLElement>('.editor-rules__row[data-picked]')].map(
+    (row) => row.dataset.rule,
+  );
+
 describe('„Przesuń czasy” over a bulk selection', () => {
-  it('shifts the times of the selected rules as one undo step, leaving the pause of a repeating rule', async () => {
-    const { model, history, words, toasts } = await openRulesStage();
+  it('lists what it moves, shifts it as one undo step, and an undo selects the rules again', async () => {
+    const { model, history, stage, words, toasts } = await openRulesStage();
     const bulk = words.rules.list.bulk;
     // r3 repeats with its pause last; r5 waits for 10:00.
     click(ruleRow(3), { ctrlKey: true });
     click(ruleRow(5), { ctrlKey: true });
     click(buttonNamed(bulk.more));
     click(buttonNamed(bulk.shiftTimes));
-    expect(dialog()?.textContent).toContain('W zaznaczonych regułach jest 1 warunek czasu');
+    expect(dialog()?.textContent).toContain('Przesunie się 1 warunek czasu:');
+    expect(listed()).toEqual(['#5: 10:00 → 11:00']);
+    expect(dialog()?.querySelector('[aria-live]')?.textContent).toBe(
+      'Odstęp powtarzania reguły #3 zostaje, jaki był.',
+    );
     expect([amount()?.value, document.activeElement]).toEqual(['1:00', amount()]);
     type('2:30');
+    expect(listed()).toEqual(['#5: 10:00 → 12:30']);
     click(primary() as HTMLButtonElement);
     expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 750 });
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ op: 'TimeGone', seconds: 60 });
-    expect(toasts.at(-1)).toBe('Przesunięto 1 warunek czasu.');
-    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 2 } });
+    // Both the toast and the step count the conditions moved.
+    expect(toasts.at(-1)).toBe('Przesunięto 1 warunek czasu o 2:30 później.');
+    expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 1 } });
+    click(ruleRow(1));
     history.undo();
+    stage.travelled();
     expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 600 });
+    expect(picks()).toEqual(['r3', 'r5']);
+    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
   });
 
   it('refuses beside the amount what it cannot read or what takes a time out of bounds, then takes it back', async () => {
@@ -62,9 +81,10 @@ describe('„Przesuń czasy” over a bulk selection', () => {
     type('10:01');
     expect([refusal()?.hidden, refusal()?.textContent, primary()?.disabled]).toEqual([
       false,
-      bulk.shiftOutOfRange,
+      '#5 czeka na 10:00: wcześniej da się przesunąć najwyżej o 10:00.',
       true,
     ]);
+    expect(listed()).toEqual(['#5: 10:00']);
     type('pół godziny');
     expect(refusal()?.textContent).toBe(words.rules.slots.typed.notTime);
     type('999999999999');
@@ -75,7 +95,7 @@ describe('„Przesuń czasy” over a bulk selection', () => {
     expect(rulesOf(model)[4]?.conditions[0]).toEqual({ op: 'TimeGone', seconds: 0 });
   });
 
-  it('names the repeating rules whose interval it moves, and says when the selection waits for no time', async () => {
+  it('names the repeating rules whose interval it moves, and is unavailable while no time is selected', async () => {
     const base = rulesScript();
     const script = ScriptDocument.parse({
       ...base,
@@ -94,20 +114,22 @@ describe('„Przesuń czasy” over a bulk selection', () => {
         ),
       })),
     });
-    const { words, toasts } = await openRulesStage(script);
+    const { words } = await openRulesStage(script);
     const bulk = words.rules.list.bulk;
     click(ruleRow(3), { ctrlKey: true });
     click(buttonNamed(bulk.more));
     click(buttonNamed(bulk.shiftTimes));
     expect(dialog()?.querySelector('[aria-live]')?.textContent).toBe(
-      'Te reguły powtarzają się co przesunięty czas, więc będą działać w innym tempie: #3.',
+      'Reguła #3 powtarza się co ten czas, więc zmieni się, jak często działa.',
     );
     click(buttonNamed(bulk.shiftCancel));
     click(ruleRow(1));
     click(ruleRow(1), { ctrlKey: true });
     click(ruleRow(2), { ctrlKey: true });
     click(buttonNamed(bulk.more));
-    click(buttonNamed(bulk.shiftTimes));
-    expect([dialog(), toasts.at(-1)]).toEqual([null, bulk.noTimes]);
+    const entry = buttonNamed(bulk.shiftTimes);
+    expect([entry.getAttribute('aria-disabled'), entry.dataset.tip]).toEqual(['true', bulk.noTimes]);
+    click(entry);
+    expect(dialog()).toBeNull();
   });
 });

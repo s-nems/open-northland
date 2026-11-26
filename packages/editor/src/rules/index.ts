@@ -117,9 +117,12 @@ export {
   moveRules,
   type Replaced,
   replaceInRules,
+  type ShiftedTime,
   type ShiftedTimes,
+  type ShiftLimit,
+  type ShiftPlan,
   setRules,
-  shiftedTimes,
+  shiftPlan,
   shiftTimes,
 } from './script/bulk.js';
 export {
