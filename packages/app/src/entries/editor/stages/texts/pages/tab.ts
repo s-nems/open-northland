@@ -150,9 +150,9 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
       const entry = texts.entryOf({ kind: 'record', subMap: row.subMap, text });
       if (entry !== undefined) deps.commitText(entry, language, value);
     },
-    openUse(at, link) {
+    openUse(rule, link) {
       const row = current();
-      const use = row?.uses[at];
+      const use = row?.uses.find((each) => each.rule === rule);
       if (row === undefined || use === undefined || row.subMap !== null) return;
       left = link;
       const trail = formatMessage(words.texts.where.page, { label: shownMapText(row.page.label) });
@@ -264,7 +264,7 @@ export function createPagesTab(deps: PagesTabDeps): PagesTab {
         language: names[language],
         text: voice?.kind === 'voice' && voice.assets[language] !== undefined ? own.voiceSet : own.noVoice,
       })),
-      uses: row.uses.map((use) => ({ text: useText(use), leads: row.subMap === null })),
+      uses: row.uses.map((use) => ({ rule: use.rule, text: useText(use), leads: row.subMap === null })),
     };
   }
 

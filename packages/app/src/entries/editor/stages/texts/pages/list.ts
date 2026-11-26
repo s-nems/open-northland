@@ -2,6 +2,7 @@ import {
   button,
   element,
   setAttribute,
+  setChildren,
   setDisabled,
   setTip,
   write,
@@ -68,7 +69,40 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
 
   let shown: readonly PageListRow[] = [];
   let current: string | null = null;
-  const buttons = new Map<string, HTMLButtonElement>();
+  /** Each page's row, kept while the page stays, so a commit never replaces a row being pressed. */
+  interface RowNodes {
+    readonly item: HTMLElement;
+    readonly pick: HTMLButtonElement;
+    readonly name: HTMLElement;
+    readonly state: HTMLElement;
+    readonly rules: HTMLElement;
+  }
+  const nodes = new Map<string, RowNodes>();
+  const headings = new Map<string, HTMLElement>();
+  const rowNodes = (key: string): RowNodes => {
+    const known = nodes.get(key);
+    if (known !== undefined) return known;
+    const item = element('li', '');
+    const pick = button('editor-pages__row');
+    const name = element('b', 'editor-pages__name editor-maptext');
+    const state = element('small', 'editor-pages__state');
+    const rules = element('span', 'editor-pages__rules');
+    pick.append(element('i', 'editor-pages__mark'), name, state, rules);
+    pick.addEventListener('click', () => events.pick(key));
+    item.append(pick);
+    const made = { item, pick, name, state, rules };
+    nodes.set(key, made);
+    return made;
+  };
+  const headingNode = (text: string): HTMLElement => {
+    let heading = headings.get(text);
+    if (heading === undefined) {
+      heading = element('li', 'editor-pages__heading editor-maptext');
+      write(heading, text);
+      headings.set(text, heading);
+    }
+    return heading;
+  };
 
   items.addEventListener('keydown', (event) => {
     const walk = WALK[event.key];
@@ -78,7 +112,7 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
     const next = shown[walk(Math.max(0, at), shown.length)];
     if (next === undefined) return;
     events.pick(next.key);
-    buttons.get(next.key)?.focus();
+    nodes.get(next.key)?.pick.focus();
   });
 
   return {
@@ -86,37 +120,23 @@ export function createPageList(words: PagesWords, openingTip: string, events: Pa
     show(rows, picked) {
       shown = rows;
       current = picked;
-      const focused = [...buttons.entries()].find(([, node]) => node === document.activeElement)?.[0];
-      buttons.clear();
-      const nodes: HTMLElement[] = [];
+      const listed: HTMLElement[] = [];
       for (const row of rows) {
-        if (row.heading !== null) {
-          const heading = element('li', 'editor-pages__heading editor-maptext');
-          write(heading, row.heading);
-          nodes.push(heading);
-        }
-        const item = element('li', '');
-        const pick = button('editor-pages__row');
-        const mark = element('i', 'editor-pages__mark');
-        const name = element('b', 'editor-pages__name editor-maptext');
+        if (row.heading !== null) listed.push(headingNode(row.heading));
+        const { item, pick, name, state, rules } = rowNodes(row.key);
         write(name, shownMapText(row.label));
-        const state = element('small', 'editor-pages__state');
         write(state, row.state);
-        const rules = element('span', 'editor-pages__rules');
         write(rules, row.rules);
-        pick.append(mark, name, state, rules);
         setAttribute(pick, 'aria-current', String(row.key === picked));
         pick.tabIndex = row.key === picked ? 0 : -1;
-        pick.addEventListener('click', () => events.pick(row.key));
-        item.append(pick);
-        nodes.push(item);
-        buttons.set(row.key, pick);
+        listed.push(item);
       }
-      items.replaceChildren(...nodes);
-      if (focused !== undefined) (buttons.get(focused) ?? buttons.get(picked ?? ''))?.focus();
+      const keys = new Set(rows.map((row) => row.key));
+      for (const key of nodes.keys()) if (!keys.has(key)) nodes.delete(key);
+      setChildren(items, listed);
     },
     focusCurrent() {
-      buttons.get(current ?? '')?.focus();
+      nodes.get(current ?? '')?.pick.focus();
     },
   };
 }

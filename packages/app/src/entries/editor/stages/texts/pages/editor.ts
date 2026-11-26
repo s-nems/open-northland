@@ -1,5 +1,13 @@
 import type { Language } from '@open-northland/data';
-import { button, element, setAttribute, setHidden, setTip, write } from '../../../../../hud/dom/parts/dom.js';
+import {
+  button,
+  element,
+  setAttribute,
+  setChildren,
+  setHidden,
+  setTip,
+  write,
+} from '../../../../../hud/dom/parts/dom.js';
 import { quietTextField } from '../../../../../hud/dom/parts/text-field.js';
 import type { EditorMessages } from '../../../../../i18n/editor/index.js';
 import { formatMessage } from '../../../../../i18n/index.js';
@@ -19,6 +27,8 @@ export type PagePart = 'title' | 'body';
 
 /** A rule that shows the page, as a link reads. */
 export interface PageUseView {
+  /** The rule, which keeps its link while the page shows. */
+  readonly rule: string;
   readonly text: string;
   /** The Rules stage opens it; a sub-map's rule leads nowhere while that stage shows the main map. */
   readonly leads: boolean;
@@ -42,8 +52,8 @@ export interface PageEditorEvents {
   delete(): void;
   replace(): void;
   text(part: PagePart, language: Language, value: string): void;
-  /** Open the rule of use `at`; `from` is the link the keyboard returns to. */
-  openUse(at: number, from: HTMLElement): void;
+  /** Open `rule` at its line that shows the page; `from` is the link the keyboard returns to. */
+  openUse(rule: string, from: HTMLElement): void;
 }
 
 export interface PageEditor {
@@ -141,20 +151,35 @@ export function createPageEditor(
   const usesNone = note(own.usesNone);
   root.append(head, made, converted, heading(own.uses), uses, usesNone);
 
+  /** Each rule's link, kept while the page shows it, so a commit never replaces a link being pressed. */
+  const links = new Map<string, { readonly item: HTMLElement; readonly link: HTMLButtonElement }>();
+  let leading = new Set<string>();
+  const linkOf = (rule: string) => {
+    const known = links.get(rule);
+    if (known !== undefined) return known;
+    const item = element('li', '');
+    const link = button('editor-pages__use editor-maptext');
+    link.addEventListener('click', () => {
+      if (leading.has(rule)) events.openUse(rule, link);
+    });
+    item.append(link);
+    const made = { item, link };
+    links.set(rule, made);
+    return made;
+  };
   const showUses = (view: PageEditorView): void => {
     setHidden(usesNone, view.uses.length > 0);
-    uses.replaceChildren(
-      ...view.uses.map((use, at) => {
-        const item = element('li', '');
-        const link = button('editor-pages__use editor-maptext');
-        write(link, use.text);
-        setTip(link, use.leads ? own.openRule : own.subMapRule);
-        if (use.leads) link.addEventListener('click', () => events.openUse(at, link));
-        else setAttribute(link, 'aria-disabled', 'true');
-        item.append(link);
-        return item;
-      }),
-    );
+    leading = new Set(view.uses.filter((use) => use.leads).map((use) => use.rule));
+    const items = view.uses.map((use) => {
+      const { item, link } = linkOf(use.rule);
+      write(link, use.text);
+      setTip(link, use.leads ? own.openRule : own.subMapRule);
+      setAttribute(link, 'aria-disabled', String(!use.leads));
+      return item;
+    });
+    const shownRules = new Set(view.uses.map((use) => use.rule));
+    for (const rule of links.keys()) if (!shownRules.has(rule)) links.delete(rule);
+    setChildren(uses, items);
   };
 
   return {

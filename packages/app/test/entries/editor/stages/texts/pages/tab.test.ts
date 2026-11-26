@@ -185,6 +185,14 @@ describe('the Odprawy tab', () => {
     expect(empty()).toContain('Potyczka nie potrzebuje odprawy');
   });
 
+  it('keeps the row and the link a press or the keyboard is on while a field commits', async () => {
+    await open();
+    const pressed = row('Stara strona');
+    const link = document.querySelector('.editor-pages__use');
+    change(fields()[2] as HTMLInputElement, 'Eryk przybił do brzegu o świcie.');
+    expect([pressed.isConnected, link?.isConnected]).toEqual([true, true]);
+  });
+
   it('writes the title in the required language and its translation, each one undo step', async () => {
     const { model, history } = await open();
     const [title, translation] = fields();
