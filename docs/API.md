@@ -100,7 +100,7 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
 | `/v1/maps/<id>/file` | Original archive as an attachment, or 404 |
-| `/v1/content/<irVersion>/maps/<mapId><suffix>` | Converted map file; another IR version returns 404 and names the served version |
+| `/v1/content/<irVersion>/<mapFormat>/maps/<mapId><suffix>` | Converted map file; another IR version or map format version returns 404 and names the served ones |
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 
@@ -133,11 +133,12 @@ All paths are relative to `ON_API_DATA_DIR`. The default `.api-data/` is gitigno
 | `raw/<page>.json` | Upstream pages |
 | `thumbnails/<id>` and `<id>.json` | Screenshot and metadata: content type, `updatedAt`, SHA-256 |
 | `archives/<id>/<sha256>.<ext>` and `source.json` | Original archive, source URL and `updatedAt` |
-| `converted/<irVersion>/<id>/conversion.json` | Manifest: generation, verdict, file hashes and overlay fingerprints by `map.dat` digest |
-| `converted/<irVersion>/<id>/<generation>/<mapId><suffix>` | Converted files; JSON files have an extra `.gz` suffix |
+| `converted/<irVersion>-<mapFormat>/<id>/conversion.json` | Manifest: generation, verdict, file hashes and overlay fingerprints by `map.dat` digest |
+| `converted/<irVersion>-<mapFormat>/<id>/<generation>/<mapId><suffix>` | Converted files; JSON files have an extra `.gz` suffix |
 | `map-conversion-view/<irVersion>.json` | The content rows a conversion lifts a map with; written by the content build at the same path under `content/` and copied here by the deployment. Without the file of its IR version the API logs `map conversions refused` with the missing path once at start and converts nothing: an entry that needs converting stays `pending`, and nothing is downloaded, stored or published as failed for it. The rest serves |
 
-On an IR version change, the API deletes old converted versions and rebuilds from retained archives.
+On an IR version or map format version change, the API deletes old converted versions and rebuilds
+from retained archives.
 Removed catalogue entries lose their archive and conversion. A replacement writes a complete
 new generation before atomically replacing its manifest; existing readers keep their open files.
 Incompatible manifests trigger reconversion.

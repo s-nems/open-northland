@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { CatalogEntry, CatalogFile, Language, MapOverlay } from '@open-northland/data';
 import { CatalogEntry as CatalogEntrySchema, mapOverlayDatKey, OVERLAY_VERSION } from '@open-northland/data';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { mapSourceTextDigest, openArchive, readMapSourceText } from '@open-northland/map-import';
 import { zipSync } from 'fflate';
 // The map-import fixtures author a decodable map.dat and plaintext map files; reused rather than copied.
@@ -130,6 +131,8 @@ export async function harness(
   files: { readonly fetch: Fetch },
   options: {
     irVersion: number;
+    /** The map format the store converts for; this build's by default. */
+    mapFormat?: number;
     downloadLimits?: DownloadLimits;
     /** Null for a service without the conversion view. */
     converter?: ArchiveConverter | null;
@@ -139,7 +142,10 @@ export async function harness(
   const published: CatalogSnapshot[] = [];
   const events: Harness['events'] = [];
   const service = new ConversionService({
-    store: new ConversionStore(dir, options.irVersion),
+    store: new ConversionStore(dir, {
+      irVersion: options.irVersion,
+      mapFormat: options.mapFormat ?? MAP_FORMAT_VERSION,
+    }),
     fetch: files.fetch,
     converter:
       options.converter !== undefined

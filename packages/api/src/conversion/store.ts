@@ -34,7 +34,14 @@ export interface KeptArchive extends ArchiveSource {
   readonly bytes: number | null;
 }
 
-/** `converted/<irVersion>/<id>/conversion.json`: the verdict and what it was made from. */
+/** What the sidecars of a store are converted for: the IR version of the content rows the lift
+ *  joins on, and the `MAP_FORMAT_VERSION` of the documents it writes, which moves apart from it. */
+export interface ConvertedVersion {
+  readonly irVersion: number;
+  readonly mapFormat: number;
+}
+
+/** `converted/<irVersion>-<mapFormat>/<id>/conversion.json`: the verdict and what it was made from. */
 export interface StoredConversion {
   readonly version: typeof CONVERSION_STORE_VERSION;
   readonly generation: string;
@@ -133,15 +140,18 @@ export class ConversionStore {
   private readonly archiveDir: string;
   private readonly verifier = new ArchiveVerifier();
 
+  private readonly versionName: string;
+
   constructor(
     readonly dir: string,
-    readonly irVersion: number,
+    readonly version: ConvertedVersion,
   ) {
     this.archiveDir = join(dir, ARCHIVE_DIR);
-    this.convertedDir = join(dir, CONVERTED_DIR, String(irVersion));
+    this.versionName = `${version.irVersion}-${version.mapFormat}`;
+    this.convertedDir = join(dir, CONVERTED_DIR, this.versionName);
   }
 
-  /** Creates the directories and deletes every other IR version's output and any unfinished write.
+  /** Creates the directories and deletes every other version's output and any unfinished write.
    *  Returns the removed version directories. */
   async init(): Promise<string[]> {
     await mkdir(this.archiveDir, { recursive: true });
@@ -149,7 +159,7 @@ export class ConversionStore {
     const removed: string[] = [];
     const versionsDir = join(this.dir, CONVERTED_DIR);
     for (const name of await readdir(versionsDir)) {
-      if (name === String(this.irVersion)) continue;
+      if (name === this.versionName) continue;
       await rm(join(versionsDir, name), { recursive: true, force: true });
       removed.push(name);
     }
@@ -160,7 +170,7 @@ export class ConversionStore {
     return removed;
   }
 
-  /** Every stored verdict of this IR version; an unreadable one is left out and converts again. */
+  /** Every stored verdict of this version; an unreadable one is left out and converts again. */
   async readConversions(): Promise<Map<string, StoredConversion>> {
     const stored = new Map<string, StoredConversion>();
     for (const id of await entryIds(this.convertedDir)) {

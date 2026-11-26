@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { jsonFingerprint, type Language } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import {
   conversionTables,
   convertMapTree,
@@ -38,6 +39,7 @@ import {
 const ENTRY = 'cn-wyspa';
 const LATER = '2025-01-01T00:00:00.000Z';
 const OTHER_IR = IR_VERSION + 1;
+const OTHER_MAP_FORMAT = MAP_FORMAT_VERSION + 1;
 const SMALL_LIMIT = 64;
 const TIMEOUT_MS = 5000;
 const LYING_EXTRA_BYTES = 10;
@@ -67,7 +69,8 @@ async function servedStrings(service: ConversionService, mapId: string): Promise
 describe('ConversionService', () => {
   let dir: string;
   let files: FakeFiles;
-  const converted = (version: number = IR_VERSION) => join(dir, 'converted', String(version), ENTRY);
+  const converted = (version: number = IR_VERSION) =>
+    join(dir, 'converted', `${version}-${MAP_FORMAT_VERSION}`, ENTRY);
 
   beforeEach(async () => {
     dir = await temporaryDir();
@@ -255,7 +258,7 @@ describe('ConversionService', () => {
       reason: 'download-failed',
       message: expect.stringContaining('500'),
     });
-    expect(await readdir(join(dir, 'converted', String(IR_VERSION)))).toEqual([]);
+    expect(await readdir(join(dir, 'converted', `${IR_VERSION}-${MAP_FORMAT_VERSION}`))).toEqual([]);
     files.serve(ENTRY, zipOf(under('Wyspa', plaintextMap('Wyspa'))));
     service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await service.idle();
@@ -269,7 +272,7 @@ describe('ConversionService', () => {
     await service.idle();
     expect(served(ENTRY).conversion).toEqual({ verdict: 'pending' });
     expect(files.requests).toEqual([]);
-    expect(await readdir(join(dir, 'converted', String(IR_VERSION)))).toEqual([]);
+    expect(await readdir(join(dir, 'converted', `${IR_VERSION}-${MAP_FORMAT_VERSION}`))).toEqual([]);
     await service.stop();
   });
 
@@ -294,7 +297,7 @@ describe('ConversionService', () => {
     service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await started;
     await service.stop();
-    expect(await readdir(join(dir, 'converted', String(IR_VERSION)))).toEqual([]);
+    expect(await readdir(join(dir, 'converted', `${IR_VERSION}-${MAP_FORMAT_VERSION}`))).toEqual([]);
   });
 
   it('fails a body shorter than its declared length as a download failure', async () => {
@@ -410,7 +413,10 @@ describe('ConversionService', () => {
     expect(files.requests).toEqual([fileUrl(ENTRY)]);
   });
 
-  it('removes another IR version on start and converts again from the kept archive', async () => {
+  it.each([
+    ['an IR version', { irVersion: OTHER_IR, mapFormat: MAP_FORMAT_VERSION }],
+    ['a map format', { irVersion: IR_VERSION, mapFormat: OTHER_MAP_FORMAT }],
+  ])('removes another %s on start and converts again from the kept archive', async (_, version) => {
     files.serve(ENTRY, zipOf(under('Wyspa', plaintextMap('Wyspa'))));
     const old = await harness(dir, files, { irVersion: IR_VERSION });
     old.service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
@@ -418,14 +424,15 @@ describe('ConversionService', () => {
     await mkdir(join(dir, 'converted', 'stray'), { recursive: true });
     await writeFile(join(dir, 'converted', 'stray', 'x.json'), '{}');
 
-    const bumped = await harness(dir, files, { irVersion: OTHER_IR });
-    expect((await readdir(join(dir, 'converted'))).sort()).toEqual([String(OTHER_IR)]);
+    const bumped = await harness(dir, files, version);
+    const bumpedDir = `${version.irVersion}-${version.mapFormat}`;
+    expect((await readdir(join(dir, 'converted'))).sort()).toEqual([bumpedDir]);
     expect(bumped.events.map(({ event }) => event)).toContain('converted versions removed');
     bumped.service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await bumped.service.idle();
-    expect(bumped.served(ENTRY).conversion).toMatchObject({ verdict: 'ok', irVersion: OTHER_IR });
+    expect(bumped.served(ENTRY).conversion).toMatchObject({ verdict: 'ok', irVersion: version.irVersion });
     expect(files.requests).toHaveLength(1);
-    expect(await readdir(converted(OTHER_IR))).toContain('conversion.json');
+    expect(await readdir(join(dir, 'converted', bumpedDir, ENTRY))).toContain('conversion.json');
   });
 
   it('prunes the archives and conversions of entries that left the catalogue', async () => {
@@ -437,7 +444,7 @@ describe('ConversionService', () => {
     service.setCatalog(syncedOf([catalogEntry(ENTRY)]));
     await service.idle();
     expect(await readdir(join(dir, 'archives'))).toEqual([ENTRY]);
-    expect(await readdir(join(dir, 'converted', String(IR_VERSION)))).toEqual([ENTRY]);
+    expect(await readdir(join(dir, 'converted', `${IR_VERSION}-${MAP_FORMAT_VERSION}`))).toEqual([ENTRY]);
     expect(await service.file('cn-other-inna', 'cn-other-inna.json')).toBeNull();
     expect(files.requests).toEqual([fileUrl(ENTRY), fileUrl('cn-other')]);
   });
@@ -544,7 +551,7 @@ describe('ConversionService', () => {
     } finally {
       await old.handle.close();
     }
-    const store = new ConversionStore(dir, IR_VERSION);
+    const store = new ConversionStore(dir, { irVersion: IR_VERSION, mapFormat: MAP_FORMAT_VERSION });
     const manifest = (await store.readConversions()).get(ENTRY);
     expect((await readdir(converted())).sort()).toEqual([manifest?.generation, 'conversion.json'].sort());
   });

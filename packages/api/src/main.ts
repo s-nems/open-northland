@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import { normalizeRecords } from './catalog/normalize.js';
 import { parseCatalog } from './catalog/snapshot.js';
@@ -30,7 +31,7 @@ try {
   );
   let server: ApiServer | null = null;
   const conversions = new ConversionService({
-    store: new ConversionStore(config.dataDir, IR_VERSION),
+    store: new ConversionStore(config.dataDir, { irVersion: IR_VERSION, mapFormat: MAP_FORMAT_VERSION }),
     fetch,
     converter,
     mapOverlays,
@@ -78,6 +79,7 @@ try {
     reportsDir: config.reports.dir,
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
+    mapFormat: MAP_FORMAT_VERSION,
     overlaidMaps: mapOverlays.size,
   });
   const running = server;

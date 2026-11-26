@@ -79,12 +79,14 @@ type Attempt =
 
 /**
  * Downloads and converts the catalogue's files in a queue, keeps the verdicts and serves the sidecars
- * of this build's IR version. An entry converts again when its `updatedAt`, its kept archive or the
- * translation overlays of one of its maps change, and a stored failure once more per process. A
- * failed download is retried with the next catalogue and keeps an older good conversion serving.
+ * of this build's IR version and map format. An entry converts again when its `updatedAt`, its kept
+ * archive or the translation overlays of one of its maps change, and a stored failure once more per
+ * process. A failed download is retried with the next catalogue and keeps an older good conversion
+ * serving.
  */
 export class ConversionService implements ContentSource, KeptFileSource {
   readonly irVersion: number;
+  readonly mapFormat: number;
   private readonly log: Log;
   private readonly downloadLimits: DownloadLimits;
   private catalog: SyncedCatalog | null = null;
@@ -106,7 +108,8 @@ export class ConversionService implements ContentSource, KeptFileSource {
   private readonly abort = new AbortController();
 
   constructor(private readonly options: ConversionServiceOptions) {
-    this.irVersion = options.store.irVersion;
+    this.irVersion = options.store.version.irVersion;
+    this.mapFormat = options.store.version.mapFormat;
     this.log = options.log ?? (() => undefined);
     this.downloadLimits = options.downloadLimits ?? DEFAULT_DOWNLOAD_LIMITS;
   }

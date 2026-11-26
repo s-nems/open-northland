@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { CatalogEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { assetSuffix, MetaDocument } from '@open-northland/data/map-format';
+import { assetSuffix, MAP_FORMAT_VERSION, MetaDocument } from '@open-northland/data/map-format';
 import { encodePcx } from '@open-northland/formats/pcx';
 import { expect, it } from 'vitest';
 import { installCatalogEntry } from '../../app/src/content/map-source/install.js';
@@ -62,7 +62,7 @@ it('converts, serves and installs briefing pictures and recordings for offline u
     if (snapshot === undefined) throw new Error('missing catalogue');
     server.publish(snapshot);
     const entry = CatalogEntry.parse(await (await fetch(`${api}/v1/maps/${entryId}`)).json());
-    const base = `${api}/v1/content/${IR_VERSION}/maps/${mapId}`;
+    const base = `${api}/v1/content/${IR_VERSION}/${MAP_FORMAT_VERSION}/maps/${mapId}`;
     const meta = MetaDocument.parse(await (await fetch(`${base}.meta.json`)).json());
     const picture = meta.assets.find((asset) => asset.type === 'image/png');
     const recording = meta.assets.find((asset) => asset.type === 'audio/ogg');
@@ -80,7 +80,9 @@ it('converts, serves and installs briefing pictures and recordings for offline u
     const head = await fetch(base + suffix, { method: 'HEAD' });
     expect(head.headers.get('content-length')).toBe(String(png.byteLength));
     expect((await head.arrayBuffer()).byteLength).toBe(0);
-    expect((await fetch(`${api}/v1/content/${IR_VERSION}/maps/cn-other${suffix}`)).status).toBe(404);
+    expect(
+      (await fetch(`${api}/v1/content/${IR_VERSION}/${MAP_FORMAT_VERSION}/maps/cn-other${suffix}`)).status,
+    ).toBe(404);
     expect((await fetch(`${base}.asset-invalid.png`)).status).toBe(404);
     const voice = await fetch(base + assetSuffix(recording));
     expect(voice.headers.get('content-type')).toBe('audio/ogg');

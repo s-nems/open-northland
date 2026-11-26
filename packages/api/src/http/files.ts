@@ -62,12 +62,17 @@ export async function serveContent(
   content: ContentSource | undefined,
   request: IncomingMessage,
   response: ServerResponse,
-  version: string,
+  irVersion: string,
+  mapFormat: string,
   fileName: string,
 ): Promise<void> {
-  const served = content?.irVersion ?? null;
-  if (served === null || version !== String(served)) {
-    send(request, response, NOT_FOUND, jsonBody({ error: 'content version not served', irVersion: served }), {
+  if (
+    content === undefined ||
+    irVersion !== String(content.irVersion) ||
+    mapFormat !== String(content.mapFormat)
+  ) {
+    const served = { irVersion: content?.irVersion ?? null, mapFormat: content?.mapFormat ?? null };
+    send(request, response, NOT_FOUND, jsonBody({ error: 'content version not served', ...served }), {
       ...V1_HEADERS,
       'cache-control': 'no-store',
     });

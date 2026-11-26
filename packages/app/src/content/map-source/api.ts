@@ -4,6 +4,7 @@ import {
   type CatalogConvertedMap,
   CatalogEntry,
 } from '@open-northland/data';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { otherRelease } from '../../build-version.js';
 import { diag } from '../../diag/log.js';
 import type { MapFileSuffix } from './files.js';
@@ -59,12 +60,14 @@ export function apiBaseUrl(search: string = window.location.search): string {
 export const catalogUrl = (api: string): string => `${api}/v1/catalog`;
 export const catalogEntryUrl = (api: string, entryId: string): string =>
   `${api}/v1/maps/${encodeURIComponent(entryId)}`;
+/** A converted map's file, written for content of `irVersion` in this build's map format. */
 export const catalogSidecarUrl = (
   api: string,
   irVersion: number,
   mapId: string,
   suffix: MapFileSuffix,
-): string => `${api}/v1/content/${irVersion}/maps/${encodeURIComponent(mapId)}${suffix}`;
+): string =>
+  `${api}/v1/content/${irVersion}/${MAP_FORMAT_VERSION}/maps/${encodeURIComponent(mapId)}${suffix}`;
 
 /** Where the catalogue server keeps an entry's screenshot; it answers 404 when it has none. */
 export const catalogEntryThumbnailUrl = (api: string, entryId: string): string =>

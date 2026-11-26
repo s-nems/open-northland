@@ -4,7 +4,8 @@ import { MAP_TEXT_LANGUAGES } from '../maps/strings.js';
 import { CATALOG_MAP_ID } from './id.js';
 
 /** One map the API converted out of a catalogue entry: a campaign pack yields its main map and its
- *  sub-mission maps, each served under its own `mapId` at `/v1/content/<irVersion>/maps/<mapId>.*`. */
+ *  sub-mission maps, each served under its own `mapId` at
+ *  `/v1/content/<irVersion>/<mapFormat>/maps/<mapId>.*`. */
 export const CatalogConvertedMap = z.strictObject({
   mapId: z.string().regex(CATALOG_MAP_ID),
   /** The lower-cased archive folder slug the map came from, without the `-2`, `-3` repeat suffix the

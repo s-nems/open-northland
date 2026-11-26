@@ -15,7 +15,7 @@ export const HEALTH_PATH = '/healthz';
 const CATALOG_PATH = '/v1/catalog';
 const NEWS_PATH = '/v1/news';
 const MAP_PATH = /^\/v1\/maps\/([^/]+)(?:\/(thumbnail|file))?$/;
-const CONTENT_PATH = /^\/v1\/content\/([^/]+)\/maps\/([^/]+)$/;
+const CONTENT_PATH = /^\/v1\/content\/([^/]+)\/([^/]+)\/maps\/([^/]+)$/;
 const CATALOG_CACHE = 'public, max-age=300';
 const THUMBNAIL_CACHE = 'public, max-age=86400';
 const NEWS_MAX_AGE_SECONDS = 60;
@@ -59,7 +59,7 @@ export interface ApiServerOptions {
   /** Sent with the catalogue, so a game of another release can name the one the maps are for. */
   readonly gameVersion?: string | null;
   readonly store: DataStore;
-  /** Serves `/v1/content/<irVersion>/maps/*`; without it every content request is a 404. */
+  /** Serves `/v1/content/<irVersion>/<mapFormat>/maps/*`; without it every content request is a 404. */
   readonly content?: ContentSource;
   /** Serves `/v1/maps/<id>/file`; without it every file request is a 404. */
   readonly files?: KeptFileSource;
@@ -123,8 +123,9 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
 
   const serveV1 = async (request: IncomingMessage, response: ServerResponse, path: string): Promise<void> => {
     const content = CONTENT_PATH.exec(path);
-    if (content?.[1] !== undefined && content[2] !== undefined) {
-      await serveContent(options.content, request, response, content[1], content[2]);
+    const [, irVersion, mapFormat, fileName] = content ?? [];
+    if (irVersion !== undefined && mapFormat !== undefined && fileName !== undefined) {
+      await serveContent(options.content, request, response, irVersion, mapFormat, fileName);
       return;
     }
     if (path === NEWS_PATH && options.news !== undefined) {

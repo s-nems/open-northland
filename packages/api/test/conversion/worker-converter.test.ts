@@ -1,6 +1,7 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ArchiveConverter, WorkerArchiveConverter } from '../../src/conversion/worker-converter.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';
@@ -155,7 +156,8 @@ describe('worker archive conversion', () => {
     });
     service.setCatalog(syncedOf([catalogEntry('cn-island')]));
     await service.idle();
-    const manifestPath = join(dir, 'converted', String(IR_VERSION), 'cn-island', 'conversion.json');
+    const versionDir = `${IR_VERSION}-${MAP_FORMAT_VERSION}`;
+    const manifestPath = join(dir, 'converted', versionDir, 'cn-island', 'conversion.json');
     expect(served('cn-island').conversion?.verdict).toBe('ok');
     const before = await readFile(manifestPath, 'utf8');
     files.serve('cn-island', new Uint8Array([66]));

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { CatalogBrowse, CatalogEntry, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { verifyMapDocuments } from '../../../app/src/content/transfer/documents.js';
 import { sha256Hex } from '../../src/catalog/snapshot.js';
@@ -24,7 +25,7 @@ import {
 const ENTRY = 'cn-wyspa';
 const ARCHIVE = zipOf(under('Wyspa', plaintextMap('Wyspa')));
 const MAP_ID = `${ENTRY}-wyspa`;
-const CONTENT = `/v1/content/${IR_VERSION}/maps`;
+const CONTENT = `/v1/content/${IR_VERSION}/${MAP_FORMAT_VERSION}/maps`;
 
 interface RawResponse {
   readonly status: number;
@@ -165,13 +166,19 @@ describe('content route', () => {
     expect(inflated.body.byteLength).toBe(0);
   });
 
-  it('answers another IR version with the served one', async () => {
-    const response = await raw(`/v1/content/${IR_VERSION + 1}/maps/${MAP_ID}.json`);
-    expect(response.status).toBe(404);
-    expect(JSON.parse(response.body.toString('utf8'))).toEqual({
-      error: 'content version not served',
-      irVersion: IR_VERSION,
-    });
+  it('answers another IR version or map format with the served ones', async () => {
+    for (const [irVersion, mapFormat] of [
+      [IR_VERSION + 1, MAP_FORMAT_VERSION],
+      [IR_VERSION, MAP_FORMAT_VERSION + 1],
+    ]) {
+      const response = await raw(`/v1/content/${irVersion}/${mapFormat}/maps/${MAP_ID}.json`);
+      expect(response.status).toBe(404);
+      expect(JSON.parse(response.body.toString('utf8'))).toEqual({
+        error: 'content version not served',
+        irVersion: IR_VERSION,
+        mapFormat: MAP_FORMAT_VERSION,
+      });
+    }
   });
 
   it('misses a bad suffix, an unknown or invalid id and a traversal attempt', async () => {

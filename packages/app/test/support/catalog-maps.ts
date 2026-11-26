@@ -135,9 +135,9 @@ export function catalogServer(
     if (url.pathname === '/v1/catalog') return Response.json(entries.map(catalogBrowseEntry));
     const entry = entries.find((item) => url.pathname === `/v1/maps/${item.id}`);
     if (entry !== undefined) return Response.json(entry);
-    const sidecar = url.pathname.match(/^\/v1\/content\/(\d+)\/maps\/(.+)$/);
-    if (sidecar !== null) {
-      const [, version, file = ''] = sidecar;
+    const sidecar = url.pathname.match(/^\/v1\/content\/(\d+)\/(\d+)\/maps\/(.+)$/);
+    if (sidecar !== null && sidecar[2] === String(MAP_FORMAT_VERSION)) {
+      const [, version, , file = ''] = sidecar;
       const served = entries.flatMap((item) =>
         item.conversion?.verdict === 'ok' && String(item.conversion.irVersion) === version
           ? item.conversion.maps.map((map) => emptyDocuments(map.mapId))

@@ -26,6 +26,7 @@ import {
   type ReleaseFeed,
 } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
+import { MAP_FORMAT_VERSION } from '@open-northland/data/map-format';
 import { servedFingerprint, tinyTerrainDocument } from './world-maps.js';
 
 const DEFAULT_PORT = 8797;
@@ -575,9 +576,9 @@ function serve(port: number, catalogue: ReturnType<typeof mockCatalogue>): void 
       const found = catalogue.entries.find((item) => item.id === single[1]);
       return found === undefined ? send(404, '{"error":"unknown"}') : send(200, JSON.stringify(found));
     }
-    const file = /^\/v1\/content\/(\d+)\/maps\/([a-z0-9_-]+)(\.[a-z.]+)$/i.exec(url.pathname);
-    if (file !== null) {
-      const found = catalogue.sidecar(Number(file[1]), file[2] ?? '', file[3] ?? '');
+    const file = /^\/v1\/content\/(\d+)\/(\d+)\/maps\/([a-z0-9_-]+)(\.[a-z.]+)$/i.exec(url.pathname);
+    if (file !== null && Number(file[2]) === MAP_FORMAT_VERSION) {
+      const found = catalogue.sidecar(Number(file[1]), file[3] ?? '', file[4] ?? '');
       return found === null ? send(404, '{"error":"absent"}') : send(200, found.body, found.type);
     }
     send(404, '{"error":"not found"}');

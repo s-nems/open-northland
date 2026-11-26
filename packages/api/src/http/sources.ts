@@ -8,9 +8,10 @@ export interface ContentFile {
   readonly etag: string;
 }
 
-/** The converted maps of one IR version, by map id and sidecar file name. */
+/** The converted maps of one IR version and map format, by map id and sidecar file name. */
 export interface ContentSource {
   readonly irVersion: number;
+  readonly mapFormat: number;
   /** The caller closes a returned handle, including for HEAD and conditional requests. */
   file(mapId: string, fileName: string): Promise<ContentFile | null>;
 }
