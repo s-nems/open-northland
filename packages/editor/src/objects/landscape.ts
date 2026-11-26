@@ -1,0 +1,214 @@
+import { GROUND_LAND, GROUND_WATER, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import {
+  type GroundTable,
+  MAX_DICTIONARY_NAMES,
+  nodeKindsInBox,
+  SEAT_MAX,
+  type SubMapId,
+} from '@open-northland/data/map-format';
+import type { Change, History } from '../history/index.js';
+import { type EditorTerrain, type EditStep, type MapModel, NO_OBJECT, scopeOf } from '../model/index.js';
+
+/** The categories of the Objects stage's catalogue (UI.md "Catalogue"), in the order of their chips. */
+export const OBJECT_CATEGORIES = [
+  'trees',
+  'rocks',
+  'deposits',
+  'animals',
+  'fish',
+  'effects',
+  'other',
+  'owned',
+] as const;
+export type ObjectCategory = (typeof OBJECT_CATEGORIES)[number];
+
+/** The IR kinds (`landscapetypes.ini` slugs) a category other than „Inne” takes. Editor design values:
+ *  „Drzewa” holds the standing trees, bushes, mushrooms and herbs, not the felling stages. */
+const CATEGORY_OF_KIND: Readonly<Record<string, ObjectCategory>> = {
+  tree: 'trees',
+  bush: 'trees',
+  bush_naked: 'trees',
+  bush_flowering: 'trees',
+  bush_with_fruits: 'trees',
+  mushroommine: 'trees',
+  herbmine: 'trees',
+  rock: 'rocks',
+  iron_mine: 'deposits',
+  gold_mine: 'deposits',
+  mud_mine: 'deposits',
+};
+
+/** The edit groups of „Efekty”: fog, waterfalls, shore waves, fire and smoke (GLOSSARY.md). */
+const EFFECT_EDIT_GROUPS: ReadonlySet<string> = new Set(['effects', 'xMissionCD_effects']);
+
+/** The landscape rows the catalogue reads, which the content's rows satisfy. */
+export interface LandscapeRows {
+  readonly landscape: readonly {
+    readonly typeId: number;
+    readonly id: string;
+    readonly maxValency?: number | undefined;
+    readonly allowedOnLand?: boolean | undefined;
+    readonly allowedOnWater?: boolean | undefined;
+    readonly allowedOnEverything?: boolean | undefined;
+    readonly playerIdAllowed?: boolean | undefined;
+  }[];
+  readonly landscapeGfx: readonly {
+    readonly editName?: string | undefined;
+    readonly editGroups?: readonly string[] | undefined;
+    readonly logicType: number;
+    readonly maxValency?: number | undefined;
+    readonly frames?: readonly unknown[] | undefined;
+  }[];
+}
+
+/** The ground a kind may stand on (`allowedoneverything`, `allowedonland`, `allowedonwater`): anywhere,
+ *  or land and water by the node's kind, so void takes only a kind allowed anywhere. */
+export interface LandscapeGround {
+  readonly anywhere: boolean;
+  readonly land: boolean;
+  readonly water: boolean;
+}
+
+/** A graphic without a logic row may stand anywhere, as the game lays it. */
+const ANY_GROUND: LandscapeGround = { anywhere: true, land: true, water: true };
+
+/** A landscape graphic as the catalogue offers it and a placement checks it. */
+export interface LandscapeKind {
+  /** The graphic's `EditName`, the name the terrain's `objects.types` holds. */
+  readonly name: string;
+  readonly category: ObjectCategory;
+  readonly ground: LandscapeGround;
+  /** Whether a placed one may have an owner: the walls and gates. */
+  readonly ownable: boolean;
+  /** The highest level it takes, the lower of the graphic's and its logic type's maximum valency; a
+   *  placement holds 1 to this. The full-grown or full state, which a placement takes by default. */
+  readonly highest: number;
+  /** The states it draws, from the lowest level up. */
+  readonly states: number;
+}
+
+/** Every graphic of `rows` with a name, by name; the first of a repeated name, as the game's loader joins. */
+export function landscapeKinds(rows: LandscapeRows): ReadonlyMap<string, LandscapeKind> {
+  const logic = new Map(rows.landscape.map((row) => [row.typeId, row]));
+  const kinds = new Map<string, LandscapeKind>();
+  for (const graphic of rows.landscapeGfx) {
+    const { editName } = graphic;
+    if (editName === undefined || kinds.has(editName)) continue;
+    const type = logic.get(graphic.logicType);
+    const ofType = type?.maxValency ?? 0;
+    const effect = (graphic.editGroups ?? []).some((group) => EFFECT_EDIT_GROUPS.has(group));
+    kinds.set(editName, {
+      name: editName,
+      category: effect ? 'effects' : (CATEGORY_OF_KIND[type?.id ?? ''] ?? 'other'),
+      ground:
+        type === undefined
+          ? ANY_GROUND
+          : {
+              anywhere: type.allowedOnEverything === true,
+              land: type.allowedOnLand === true,
+              water: type.allowedOnWater === true,
+            },
+      ownable: type?.playerIdAllowed === true,
+      highest: Math.max(1, Math.min(graphic.maxValency ?? ofType, ofType)),
+      states: graphic.frames?.length ?? 0,
+    });
+  }
+  return kinds;
+}
+
+/** One object to place: its node of the half-cell lattice, its level and its owning seat, null for
+ *  none. */
+export interface LandscapePlacement {
+  readonly hx: number;
+  readonly hy: number;
+  readonly level: number;
+  readonly owner: number | null;
+}
+
+/**
+ * Why a placement places nothing: the node lies off the map or holds an object, the node's ground is
+ * one the kind does not stand on (named by what it does take), the level or owner is one the kind
+ * does not take, or the terrain's dictionary holds no room for another kind.
+ */
+export type LandscapeRefusal =
+  | 'outsideMap'
+  | 'taken'
+  | 'landOnly'
+  | 'waterOnly'
+  | 'landOrWater'
+  | 'level'
+  | 'owner'
+  | 'noFreeKind';
+
+/** What a kind's ground refusal says it takes; null for a kind that stands anywhere. */
+function groundRefusal(ground: LandscapeGround): LandscapeRefusal | null {
+  if (ground.anywhere) return null;
+  if (ground.land && ground.water) return 'landOrWater';
+  return ground.land ? 'landOnly' : 'waterOnly';
+}
+
+/**
+ * Why `place` of `kind` would place nothing on `terrain`, or null where it places: one object per node,
+ * on ground its kind stands on as the game lays it, at a level it has, with an owner only on a wall or
+ * a gate. `grounds` reads the kind of the terrain's ground patterns. Its cost is the node's
+ * surroundings, never the map.
+ */
+export function landscapeRefusal(
+  terrain: EditorTerrain,
+  grounds: GroundTable,
+  kind: LandscapeKind,
+  place: LandscapePlacement,
+): LandscapeRefusal | null {
+  const { hx, hy } = place;
+  const nodeWidth = terrain.width * HALF_CELLS_PER_CELL;
+  if (hx < 0 || hy < 0 || hx >= nodeWidth || hy >= terrain.height * HALF_CELLS_PER_CELL) return 'outsideMap';
+  if (terrain.lanes.objectType[hy * nodeWidth + hx] !== NO_OBJECT) return 'taken';
+  if (!kind.ground.anywhere) {
+    const source = {
+      width: terrain.width,
+      height: terrain.height,
+      ground: { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB },
+    };
+    const [nodeKind] = nodeKindsInBox(source, grounds, { minHx: hx, maxHx: hx, minHy: hy, maxHy: hy });
+    const takes =
+      (kind.ground.land && nodeKind === GROUND_LAND) || (kind.ground.water && nodeKind === GROUND_WATER);
+    if (!takes) return groundRefusal(kind.ground);
+  }
+  if (!Number.isInteger(place.level) || place.level < 1 || place.level > kind.highest) return 'level';
+  const { owner } = place;
+  if (owner !== null && (!kind.ownable || !Number.isInteger(owner) || owner < 0 || owner > SEAT_MAX))
+    return 'owner';
+  const known = terrain.names.objects.includes(kind.name);
+  if (!known && terrain.names.objects.length >= MAX_DICTIONARY_NAMES) return 'noFreeKind';
+  return null;
+}
+
+/**
+ * Place one object of `kind` on the main map or sub-map `subMap` as one undo step named by `step`, or
+ * say why it places nothing ({@link landscapeRefusal}). The step's change is recorded in `history`.
+ */
+export function placeLandscapeObject(
+  model: MapModel,
+  history: History,
+  subMap: SubMapId | null,
+  grounds: GroundTable,
+  kind: LandscapeKind,
+  place: LandscapePlacement,
+  step: EditStep,
+): LandscapeRefusal | null {
+  const { terrain } = scopeOf(model, subMap);
+  const refusal = landscapeRefusal(terrain, grounds, kind, place);
+  if (refusal !== null) return refusal;
+  const node = place.hy * terrain.width * HALF_CELLS_PER_CELL + place.hx;
+  const edit = model.editTerrain(subMap);
+  let change: Change | null = null;
+  try {
+    edit.set('objectType', node, edit.nameIndex('objects', kind.name));
+    edit.set('objectLevel', node, place.level);
+    if (place.owner !== null) edit.set('objectOwner', node, place.owner);
+  } finally {
+    change = edit.finish(step);
+  }
+  if (change !== null) history.record(change);
+  return null;
+}

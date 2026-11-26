@@ -1,0 +1,183 @@
+import { GROUND_LAND, HALF_CELLS_PER_CELL } from '@open-northland/data';
+import { groundLatticeOf, groundTable, MAX_DICTIONARY_NAMES } from '@open-northland/data/map-format';
+import { describe, expect, it } from 'vitest';
+import { createHistory } from '../../src/history/index.js';
+import { type MapModel, NO_OBJECT, NO_OWNER, openMapModel } from '../../src/model/index.js';
+import {
+  type LandscapeKind,
+  type LandscapeRows,
+  landscapeKinds,
+  placeLandscapeObject,
+} from '../../src/objects/index.js';
+import { HEIGHT, OBJECT_TYPES, openedFixture, WIDTH } from '../fixtures/map.js';
+
+const NODE_WIDTH = WIDTH * HALF_CELLS_PER_CELL;
+const NODES = NODE_WIDTH * HEIGHT * HALF_CELLS_PER_CELL;
+/** The fixture's patterns: `meadow 01` walks, `water 01` is water. */
+const GROUNDS = groundTable({
+  patterns: [
+    { editName: 'meadow 01', logicType: 2 },
+    { editName: 'water 01', logicType: 1 },
+  ],
+  triangleTypes: [
+    { type: 1, isWater: true, humanCanWalkOn: false },
+    { type: 2, isWater: false, humanCanWalkOn: true },
+  ],
+});
+const STEP = { name: { key: 'objects.steps.place', params: {} }, stage: 'objects' } as const;
+
+/** A tree, a wall, a gate and a fog of the content, with the logic rows they name. */
+const ROWS: LandscapeRows = {
+  landscape: [
+    { typeId: 1, id: 'void', maxValency: 100, allowedOnEverything: true },
+    { typeId: 4, id: 'tree', maxValency: 5, allowedOnLand: true },
+    { typeId: 15, id: 'rock', maxValency: 6, allowedOnLand: true },
+    { typeId: 21, id: 'gold_mine', maxValency: 6, allowedOnLand: true },
+    {
+      typeId: 82,
+      id: 'wall',
+      maxValency: 100,
+      allowedOnLand: true,
+      allowedOnWater: true,
+      playerIdAllowed: true,
+    },
+  ],
+  landscapeGfx: [
+    { editName: 'tree 01', editGroups: ['trees all'], logicType: 4, maxValency: 3, frames: [0, 1, 2] },
+    { editName: 'rock 01', logicType: 15, maxValency: 4, frames: [0, 1, 2, 3] },
+    { editName: 'gold mine 01', logicType: 21, maxValency: 5, frames: [0, 1, 2, 3, 4] },
+    { editName: 'wall 01', logicType: 82, maxValency: 100, frames: [0] },
+    { editName: 'fx fog', editGroups: ['effects'], logicType: 1, maxValency: 1, frames: [0] },
+    { editName: 'flowers 01', editGroups: ['meadows flowers'], logicType: 1, frames: [0] },
+    { editName: 'lost 01', logicType: 99 },
+    { editName: 'tree 01', logicType: 15 },
+  ],
+};
+const KINDS = landscapeKinds(ROWS);
+const kind = (name: string): LandscapeKind => {
+  const found = KINDS.get(name);
+  if (found === undefined) throw new Error(`no kind ${name}`);
+  return found;
+};
+
+function opened(): { model: MapModel; history: ReturnType<typeof createHistory> } {
+  return { model: openMapModel(openedFixture().map), history: createHistory() };
+}
+
+/** The first node without an object whose lattice kind is or is not land. */
+function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
+  const { terrain } = model.main;
+  const ground = { patterns: terrain.names.patterns, a: terrain.lanes.groundA, b: terrain.lanes.groundB };
+  const { kinds } = groundLatticeOf(WIDTH, HEIGHT, ground, GROUNDS);
+  for (let node = 0; node < NODES; node++) {
+    if (terrain.lanes.objectType[node] === NO_OBJECT && (kinds[node] === GROUND_LAND) === land)
+      return { hx: node % NODE_WIDTH, hy: Math.floor(node / NODE_WIDTH) };
+  }
+  throw new Error('the fixture holds no such node');
+}
+
+describe('landscape kinds', () => {
+  it('sorts each graphic into a category by its IR kind, and the effects by their edit group', () => {
+    expect(
+      ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'flowers 01', 'lost 01'].map(
+        (name) => kind(name).category,
+      ),
+    ).toEqual(['trees', 'rocks', 'deposits', 'other', 'effects', 'other', 'other']);
+  });
+
+  it('takes the ground, the owner and the highest level from the graphic and its logic row', () => {
+    const tree = kind('tree 01');
+    expect(tree).toMatchObject({ ownable: false, highest: 3, states: 3 });
+    expect(tree.ground).toEqual({ anywhere: false, land: true, water: false });
+    expect(kind('wall 01')).toMatchObject({ ownable: true, highest: 100 });
+    // A graphic without a logic row stands anywhere at level 1; a repeated name keeps its first graphic.
+    expect(kind('lost 01')).toMatchObject({ ground: { anywhere: true }, highest: 1, ownable: false });
+    expect(KINDS.size).toBe(ROWS.landscapeGfx.length - 1);
+  });
+});
+
+describe('placing a landscape object', () => {
+  it('places one object as one undo step, which undo and redo take back and put again', () => {
+    const { model, history } = opened();
+    const at = freeNode(model, true);
+    const node = at.hy * NODE_WIDTH + at.hx;
+    const place = { ...at, level: 2, owner: null };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('rock 01'), place, STEP)).toBeNull();
+    const { lanes, names } = model.main.terrain;
+    expect([names.objects[lanes.objectType[node] ?? NO_OBJECT], lanes.objectLevel[node]]).toEqual([
+      'rock 01',
+      2,
+    ]);
+    expect(history.undo()?.name).toEqual(STEP.name);
+    expect([lanes.objectType[node], lanes.objectLevel[node], names.objects]).toEqual([
+      NO_OBJECT,
+      0,
+      OBJECT_TYPES,
+    ]);
+    history.redo();
+    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('rock 01');
+    expect(history.nextUndo?.name).toEqual(STEP.name);
+  });
+
+  it('refuses a second object on a taken node and changes nothing', () => {
+    const { model, history } = opened();
+    // Node 2 holds the fixture's tree.
+    const place = { hx: 2, hy: 0, level: 1, owner: null };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('rock 01'), place, STEP)).toBe('taken');
+    expect(model.main.terrain.lanes.objectType[2]).toBe(0);
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('accepts an owner on a wall or a gate only', () => {
+    const { model, history } = opened();
+    const at = freeNode(model, true);
+    const owned = { ...at, level: 1, owner: 1 };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), owned, STEP)).toBe('owner');
+    const wall = { ...owned, level: 100 };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('wall 01'), wall, STEP)).toBeNull();
+    const nobody = { ...freeNode(model, true), level: 100, owner: null };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('wall 01'), nobody, STEP)).toBeNull();
+    const { lanes } = model.main.terrain;
+    expect([at, nobody].map(({ hx, hy }) => lanes.objectOwner[hy * NODE_WIDTH + hx])).toEqual([1, NO_OWNER]);
+  });
+
+  it('keeps a land object off water by the ground lattice, and lays a wall and a fog there', () => {
+    const { model, history } = opened();
+    const water = { ...freeNode(model, false), owner: null };
+    const tree = { ...water, level: 3 };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('tree 01'), tree, STEP)).toBe('landOnly');
+    expect(
+      placeLandscapeObject(model, history, null, GROUNDS, kind('fx fog'), { ...water, level: 1 }, STEP),
+    ).toBeNull();
+    const shore = { ...freeNode(model, false), level: 100, owner: 0 };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, kind('wall 01'), shore, STEP)).toBeNull();
+  });
+
+  it('refuses a node off the map and a level the kind does not have', () => {
+    const { model, history } = opened();
+    const tree = kind('tree 01');
+    const offMap = { hx: NODE_WIDTH, hy: 0, level: 1, owner: null };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, tree, offMap, STEP)).toBe('outsideMap');
+    const at = freeNode(model, true);
+    for (const level of [0, tree.highest + 1, 1.5]) {
+      expect(
+        placeLandscapeObject(model, history, null, GROUNDS, tree, { ...at, level, owner: null }, STEP),
+      ).toBe('level');
+    }
+    expect(history.nextUndo).toBeNull();
+  });
+
+  it('refuses a kind the full dictionary has no room for, and still places a kind it holds', () => {
+    const { model, history } = opened();
+    const edit = model.editTerrain(null);
+    for (let n = model.main.terrain.names.objects.length; n < MAX_DICTIONARY_NAMES; n++)
+      edit.nameIndex('objects', `filler ${n}`);
+    edit.finish(STEP);
+    const at = { ...freeNode(model, true), owner: null };
+    expect(
+      placeLandscapeObject(model, history, null, GROUNDS, kind('rock 01'), { ...at, level: 1 }, STEP),
+    ).toBe('noFreeKind');
+    const known: LandscapeKind = { ...kind('rock 01'), name: OBJECT_TYPES[1] ?? '' };
+    expect(placeLandscapeObject(model, history, null, GROUNDS, known, { ...at, level: 1 }, STEP)).toBeNull();
+  });
+});
