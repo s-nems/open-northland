@@ -384,7 +384,7 @@ make two packages unsafe to run at the same time. Only the integrator edits the 
 | M7-03 | Uploads and assets | medium | M7-01, M0-D1 (S7 part) | - | no | done |
 | M7-04 | A room sends the map's files | medium | M7-03, M1-08 | `app/src/content/transfer/` | no | todo |
 | M7-05 | Picture and recording slots on a briefing page | small | M7-02, M7-03 | - | no | done |
-| M7-06 | Texts and files on real maps | medium | M2-09 | - | no | todo |
+| M7-06 | Texts and files on real maps | medium | M2-09 | - | no | done |
 | M8-01 | Problem model | medium | M2-01 | - | yes | done |
 | M8-02 | Game-side refusals and drafts | medium | M1-07a, M2-07 | `app/src/content/map-source/sources.ts` | no | todo |
 | M8-03 | Check stage and jump-to | medium | M8-01, M2-05, M0-D2 | - | no | done |
@@ -965,22 +965,6 @@ Goal: a joining player receives pictures and voices with the documents, inside t
   `packages/app/test/content/transfer/transfer.test.ts` holds the exact-bound test (decodes at the
   bound, refused one byte past, a lying gzip ISIZE refused) with the bound written out by hand
   (`ENVELOPE_INFLATE_BOUND`); it pads the envelope's JSON with whitespace and moves with the bound.
-
-#### M7-06 Texts and files on real maps (medium)
-Goal: an author can correct a converted map's briefing and find its files. Every briefing page of
-every converted map is a converted page, so this is the common case.
-- A converted briefing page: its title and text are editable in place per language and the page
-  keeps its layout, map views, colours and pictures. „Zastąp stroną edytora” asks first and
-  lists what this page would lose.
-- A converted file is named by where it is used (the page or the rule) until the author names
-  it, never by its hash; a page without a title shows where it is used.
-- One rejected upload says so where the author looks, also when the list is scrolled.
-- After a file is removed focus goes to a sensible place, not to the neighbour's „Usuń”.
-- Verify: standard gates; the editor pass on the default maps with a page edit that keeps the
-  page's views and pictures after undo and redo; a real-content test that an edited converted
-  page lowers to the same book except for the changed text; shots at 1366 and 1920.
-
-## M8 Check and export
 
 #### M8-02 Game-side refusals and drafts (medium)
 Goal: the game refuses a map naming content the pack lacks, with the names; lists a newer-format map
