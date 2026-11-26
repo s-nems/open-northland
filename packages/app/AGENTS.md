@@ -62,6 +62,16 @@ The root [`AGENTS.md`](../../AGENTS.md) still applies.
   tool writes the model and ends its history step, as the Terrain stage's brush does through
   `beginBrushStroke` (`entries/editor/stages/terrain/`), and draws over the map only what is not the
   map, as the brush's outline.
+- `entries/editor/save/` is the one way from the editor's map model into the map library. A map the
+  editor did not save opens as a copy under a new id (`open.ts`) and is never written; the library
+  first hears of the copy at its first save. `saver.ts` counts the model's changes since the last
+  save the store took and posts what changed to `worker.ts`, which keeps its own copy of the lanes
+  and the store's texts, encodes the documents that differ and writes them through the store's
+  `install` and `update`, never around them: on the web through IndexedDB, on desktop over the port
+  `desktopMapsPort` hands the shell, since a worker sees no `window.desktop`. A refused write leaves
+  the stored map whole and the map unsaved, with the reason the store gave (`SaveFailure`); a map
+  somebody else saved since is never written over. While the map is unsaved the editor holds the
+  document (`holdDocument`) and the update flow reloads nothing (`holdEditorPlace`).
 - No relayed world's `Simulation` is referenced on the main thread. The main thread reads the client
   through `RelayClientMirror` (the relay messages the worker's client applied, and its facts), each
   adopted world through that world's `WorkerSession`, and matches a save to the running world by
@@ -103,7 +113,10 @@ joins so the join can be tested headlessly.
 
 A map is resolved through `src/content/map-source/`, which joins the shipped `maps-index.json` with
 the installed catalogue maps and gives each map the `fetch` its files load through. Never assume
-`/maps/<id>` is served by the page: an installed web map lives in IndexedDB.
+`/maps/<id>` is served by the page: an installed web map lives in IndexedDB. An installed record
+names what its documents were made from (`source`): a converted map is rebuilt from its archive or
+downloaded again for another content version, an editor map is kept without one and plays in every
+build of its map format (`convertedFor`).
 The catalogue API is `?api=`, else `ON_API_URL`, else `DEFAULT_API_URL` in both dev and production.
 Use an explicit override for a local API (`http://127.0.0.1:8790`).
 `test/support/mock-catalogue-api.ts` serves a synthetic catalogue for browser checks.
