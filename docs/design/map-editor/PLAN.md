@@ -468,6 +468,22 @@ Goal: sub-maps join their parent at import and play through the sub-map pair.
   lowers with `meta.subMaps`; the pipeline's `mapsIndexEntries` copies `MapDatConversion.index`, and
   the campaign stage reads the mission slot through `missionOf` (`documents.meta.listing.campaign`).
 
+- From M1-08: the sub-map file suffixes have one owner, `packages/data/src/map-format/files.ts`
+  (`subMapDocumentSuffix`, `SUB_MAP_DOCUMENTS`, `isMapFileSuffix`); the web and desktop stores and the
+  API's content route accept `.sub-<subMapId>` documents through it. `mapFiles`
+  (`packages/map-import/src/files.ts`) must name sub-map files through `subMapDocumentSuffix`; the API's
+  conversion index (`ConversionService.index`, `conversion/service.ts`) keeps every `<mapId>.` file it
+  wrote, so it serves them as `mapFiles` names them, and the local import stores whatever `mapFiles`
+  emits. The catalogue install fetches the four documents of each sub-map in `meta.subMaps` and checks
+  them in `placedSubMapDocument` / `checkSubMapDocument` (`install.ts`): schema, header and terrain
+  lanes; those checks must match what the sub-map start reads. Every fingerprint comparer hashes the
+  main map's terrain and script only: the install's check against `CatalogConvertedMap.fingerprint`
+  (`installCatalogEntry`, `install.ts`), `installAnnouncedCatalogMap`'s comparison with the room's
+  announcement, `decodeMapTransfer` against the creator's report (`codec.ts`), `verifyMapDocuments`
+  (`documents.ts`, the handle every comparer reads) and the room cache key
+  (`<mapId>:<fingerprint>:<origin>`, `cache.ts`). If the listing fingerprint gains `subMaps`, every one
+  of them must hash the same, or no joined catalogue map installs and no room matches.
+
 #### M1-08 Transfer and map stores on v1 (medium)
 Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
 - Owner's ruling, one form of a map everywhere: every converter writes the v1 documents, the
@@ -481,19 +497,8 @@ Goal: rooms, installed catalogue maps and the desktop store carry v1 documents.
   `meta.provenance` to the listing row and installed record, so editor maps can be delivered
   (`mapDeliveryAllowed`, `codec.ts`). A room never sends sub-map documents. FORMAT.md "Engine work" items
   14 and 15 (documents). Not: sending assets through a room (M7-04).
-- Raised bounds (FORMAT.md "Engine work" item 15): the inflate bound of a received envelope from
-  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 24 MiB of assets (32 MiB) and
-  their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES` (`cache-store.ts`)
-  from 64 to 144 MiB, a proposal: one envelope with 24 MiB of assets is about 35.2 MiB of stored text
-  (computed), so 128 MiB holds three and the four maps `MAX_CACHED_MAPS` keeps need 144 MiB.
-  `MAX_BLOB_BYTES` and the relay's message bound stay: an envelope with 24 MiB of assets is about
-  26.4 MiB of gzip (computed).
-- From the recording decision: the bounds above are computed from the 16 MiB measurement of
-  [briefing-assets.md](research/briefing-assets.md); the unit test builds its envelope with 24 MiB of
-  assets.
 - Verify: standard gates, `npm run test:slow`, `npm run test:desktop`,
-  `ON_RELAY_PARITY=on npm run test:content`; a unit test that an envelope at the raised inflate bound
-  decodes and one byte past it is refused.
+  `ON_RELAY_PARITY=on npm run test:content`.
 - From M1-04c: envelope version 4 carries the terrain document as served. `verifyMapDocuments`
   decodes it to refuse a bad lane, then the boot (`entries/map/boot.ts`) and the network save check
   (`entries/main-menu/network/save.ts`) decode it again, about 8 ms each on lowcypustyni2: the verified
@@ -540,6 +545,11 @@ reaches the page as a reason it can name.
   `packages/app/test/content/map-source/store.test.ts` and `packages/desktop/test/maps/store.test.ts`
   that a one-document write leaves the other files byte-equal and a refused write leaves the stored
   map whole.
+
+- From M1-08: the installed record is version 5 (it names `mapFormat`) and the desktop manifest
+  version 4 (`.sub-*` suffixes). A manifest of an older version reads as empty, so the desktop drops
+  its retained local-import sources with it and the player imports those maps again; the web store
+  drops the old records but keeps the local sources, which rebuild. A bump here does the same.
 
 #### M1-09 v1 fixture and remaining format contracts (small)
 Goal: the first fixture of the migration chain and the contract text that goes with it.
@@ -602,6 +612,12 @@ the New Game list at once.
   upload of the session, whether or not `meta.assets` lists them; `openMapModel(documents, files)`
   takes the store's `MapFiles.assets`. A save writes the files `meta.assets` lists and the store
   lacks, and leaves the others.
+- From M1-08: the installed record (version 5) names the `mapFormat` its documents were written
+  in, and `convertedFor(record, irVersion)` (`content/map-source/installed.ts`) is the one rule for
+  "this build plays it as stored", read by `sources.ts`, the catalogue model and the installed list;
+  an editor source kind valid for a map format alone changes that rule, not its readers. A record
+  whose listing row has provenance `user` travels through a room (`mapDeliveryAllowed`); a new kind
+  must keep that or say why not.
 
 ## M3 Terrain
 
@@ -1071,7 +1087,7 @@ match-end setting. Produces the recipe pictures.
 #### M7-04 A room sends the map's files (medium)
 Goal: a joining player receives pictures and voices with the documents, inside the 32 MiB limit
 (`packages/net-protocol/src/limits.ts:52`).
-- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 7 to 8 with its
+- Scope: `packages/app/src/content/transfer/`, `cache-store.ts`; envelope version 6 to 7 with its
   fixture. The relay keeps the creator's map text for the room's life
   (`packages/net-server/src/relay/lobby/transfers.ts`): up to about 37 MB per room with 24 MiB of
   assets, against 2.4 MB for the largest corpus map's documents today, and a joiner receives about
@@ -1086,6 +1102,27 @@ Goal: a joining player receives pictures and voices with the documents, inside t
 - From M7-03: „Pliki” has no room bar yet (UI.md „Pokój: … po kompresji”): this package adds it under
   the files' budget (`stages/texts/files/tab.ts`) with the envelope's gzip size against the relay
   limit. The bytes come from `model.assetFiles`.
+- Raised bounds (FORMAT.md "Engine work" item 15): the inflate bound of a received envelope from
+  `MAX_MAP_DOCUMENT_BYTES` + 1 KiB (64 MiB) to that plus the base64 of 24 MiB of assets (32 MiB) and
+  their keys, about 96 MiB (100,700,000 bytes, computed); `MAX_CACHED_MAP_BYTES` (`cache-store.ts`)
+  from 64 to 144 MiB, a proposal: one envelope with 24 MiB of assets is about 35.2 MiB of stored text
+  (computed), so 128 MiB holds three and the four maps `MAX_CACHED_MAPS` keeps need 144 MiB.
+  `MAX_BLOB_BYTES` and the relay's message bound stay: an envelope with 24 MiB of assets is about
+  26.4 MiB of gzip (computed).
+- From the recording decision: the bounds above are computed from the 16 MiB measurement of
+  [briefing-assets.md](research/briefing-assets.md); the unit test builds its envelope with 24 MiB of
+  assets.
+- From M1-08: the envelope stays version 6 (M1-08 changed no key) and its inflate bound is the
+  documents' alone, `MAX_INFLATED_MAP_ENVELOPE_BYTES` = `MAX_MAP_DOCUMENT_BYTES` + 1 KiB
+  (`codec.ts`), since a closed key list without assets makes any room above that filler a peer
+  makes the receiver inflate and parse. The commit that adds the `assets` key bumps the envelope 6 to
+  7 and, in the same commit, adds the asset term to the inflate bound, with each asset entry's size
+  derived from the entry layout it writes (about 59 bytes beside the base64, estimated), and raises
+  the cache. Compute the cache from the relay cap, not from the 26.4 MiB estimate: 144 MiB holds four
+  envelopes of 26.4 MiB of gzip, but a blob at `MAX_BLOB_BYTES` is about 42.7 MiB of stored text.
+  `packages/app/test/content/transfer/transfer.test.ts` holds the exact-bound test (decodes at the
+  bound, refused one byte past, a lying gzip ISIZE refused) with the bound written out by hand
+  (`ENVELOPE_INFLATE_BOUND`); it pads the envelope's JSON with whitespace and moves with the bound.
 
 ## M8 Check and export
 
@@ -1102,6 +1139,11 @@ where today a malformed document falls back to null (`packages/app/src/content/m
   on every map of „Moje mapy”, and for a draft the dashed row, the tag „wersja robocza”, the first
   reason as a third line, a card that explains and offers „Otwórz w edytorze”, and a disabled play
   button, also in a room's map picker. A newer-format map is the same row without the editor button.
+
+- From M1-08: the catalogue install checks a sub-map's documents with its own
+  `placedSubMapDocument` (`content/map-source/install.ts`), which repeats data's read and shape stages
+  for one document; when the game adopts `validateMap`'s stages, the install uses them too and that
+  function goes.
 
 #### M8-04 Checks catalogue (medium)
 Goal: the rule traps of RULES.md section 3, no way to win, seats that own no unit, a Potyczka person
