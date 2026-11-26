@@ -261,7 +261,7 @@ describe('the Odprawy tab', () => {
     click(english as Element);
     expect([title(), prose()]).toEqual(['Introduction', 'Eryk przybił do brzegu.']);
     // The text reads in Polish, whose recording the narration row stands for.
-    expect(book()?.querySelector('.on-voice')).not.toBeNull();
+    expect(book()?.querySelector('.on-voice')?.hasAttribute('inert')).toBe(true);
     const notes = () => document.querySelector('.editor-pages__previewnotes')?.textContent ?? '';
     expect(notes()).toContain('Lektor czyta tę stronę.');
     click(row('Stara strona'));

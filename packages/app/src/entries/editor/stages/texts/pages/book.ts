@@ -52,7 +52,7 @@ const CHAPTERS: readonly (number | null)[] = [null];
  * shrunk to fit its box and never past its own size, in the required language or the second one. The
  * book turns its pages as in a match; its tabs and close medallion belong to a match and do not show.
  * A wheel over it scrolls the tab, which in a match turns a page. The editor plays no recording: a
- * voiced page shows its narration row as unavailable.
+ * voiced page shows its narration row as unavailable and out of reach.
  */
 export function createPageBook(words: PagesWords, pick: (language: Language) => void): PageBook {
   const root = element('aside', 'editor-pages__preview');
@@ -124,6 +124,7 @@ export function createPageBook(words: PagesWords, pick: (language: Language) => 
       );
       if (opened) book.open({ reading: READING, arrival: false, paused: false });
       else book.rebuild();
+      for (const row of host.querySelectorAll('.on-voice')) row.setAttribute('inert', '');
     },
     dispose() {
       book.dispose();
