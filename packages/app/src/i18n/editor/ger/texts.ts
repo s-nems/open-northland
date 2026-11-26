@@ -254,6 +254,10 @@ export const texts = {
       unreadableRecording: 'Ich kann die Datei „{name}“ nicht lesen. Speichere sie als WAV, MP3 oder FLAC.',
       unreadableUnknown:
         'Ich kann die Datei „{name}“ nicht lesen. Der Editor nimmt Bilder (PNG, JPG, GIF, BMP, WEBP) und Aufnahmen (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+      unreadableForPicture:
+        'Ich kann die Datei „{name}“ nicht lesen. Hierher passt nur ein Bild (PNG, JPG, GIF, BMP, WEBP).',
+      unreadableForRecording:
+        'Ich kann die Datei „{name}“ nicht lesen. Hierher passt nur eine Aufnahme (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'Die Datei „{name}“ hat {size}; der Editor liest Dateien bis {max}.',
       pixels:
         'Das Bild „{name}“ hat {width} × {height} px, zu viel zum Lesen. Verkleinere es auf höchstens {max} Megapixel.',
@@ -269,6 +273,7 @@ export const texts = {
       full: '„{name}“ wurde nicht hinzugefügt: Die Karte hat schon {max} Dateien. Entferne ungenutzte, um eine neue hinzuzufügen.',
       notPicture: 'Die Datei „{name}“ ist kein Bild, und hierher passt nur ein Bild.',
       notRecording: 'Die Datei „{name}“ ist keine Aufnahme, und eine Aufnahme ersetzt nur eine Aufnahme.',
+      notRecordingHere: 'Die Datei „{name}“ ist keine Aufnahme, und hierher passt nur eine Aufnahme.',
       failed: 'Die Datei „{name}“ ließ sich nicht umwandeln. Versuche es noch einmal.',
     },
     slot: {

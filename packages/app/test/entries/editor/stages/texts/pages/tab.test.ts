@@ -435,6 +435,19 @@ describe('the slots of a page`s files', () => {
     upload(voiceSlot('English'), 'fiord.png', 'image/png');
     await ticks();
     expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([false, false]);
+    expect(refusal(voiceSlot('English'))?.textContent).toContain(
+      'Plik „fiord.png” to nie nagranie, a tu pasuje tylko nagranie.',
+    );
+    // A file nobody can read names only what the slot takes.
+    answers.set(
+      'notatki.txt',
+      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'unknown' } }),
+    );
+    upload(voiceSlot('Polski'), 'notatki.txt', 'text/plain');
+    await ticks();
+    expect(refusal(voiceSlot('Polski'))?.textContent).toContain(
+      'Nie umiem odczytać pliku „notatki.txt”. Tu pasuje tylko nagranie (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+    );
     pickIn(pictureSlot(), 'bez obrazu');
     expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([true, false]);
     history.undo();

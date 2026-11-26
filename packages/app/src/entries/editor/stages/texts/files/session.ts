@@ -5,6 +5,7 @@ import {
   addAsset,
   assetAt,
   assetUses,
+  placeType,
   replaceAsset,
 } from '@open-northland/editor/assets';
 import { commitDocumentEdit, type History } from '@open-northland/editor/history';
@@ -129,14 +130,17 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
   };
 
   /** Puts a converted file in the map through `enter`, which makes the edit from the entry; its bytes
-   *  join the session's files only once the map took it. */
+   *  join the session's files only once the map took it. A refusal speaks for a slot taking files of
+   *  type `slot`, or for „Pliki” for null. */
   const take = (
     file: File,
     outcome: UploadOutcome,
+    slot: Asset['type'] | null,
     enter: (asset: Asset) => AssetEditResult,
   ): Entered & { readonly asset?: Asset } => {
     const context = deps.words();
-    if (outcome.kind === 'refused') return { refusal: refusalText(file.name, outcome.refusal, context) };
+    if (outcome.kind === 'refused')
+      return { refusal: refusalText(file.name, outcome.refusal, context, slot) };
     const { upload } = outcome;
     const stored = storedFile(upload);
     const id = assetIdOf(stored.bytes);
@@ -146,7 +150,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
         : { id, type: 'audio/ogg', bytes: upload.ogg.length };
     const known = model.meta.assets.some((each) => each.id === id);
     const result = enter(asset);
-    if ('refused' in result) return { refusal: refusalText(file.name, result.refused, context) };
+    if ('refused' in result) return { refusal: refusalText(file.name, result.refused, context, slot) };
     model.assetFiles.put(stored);
     if (!sources.has(id)) sources.set(id, sourceOf(file, upload));
     commitDocumentEdit(model, deps.history, result.edit);
@@ -181,7 +185,9 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           // Each file enters in the order it was picked, whichever converted first.
           for (const { file, entry, outcome } of jobs) {
             const before = assetAt(model, place);
-            const entered = take(file, await outcome, (asset) => addAsset(model, asset, place, file.name));
+            const entered = take(file, await outcome, placeType(place), (asset) =>
+              addAsset(model, asset, place, file.name),
+            );
             settle(entry);
             if ('refusal' in entered) refuse(entered.refusal, anchor);
             else {
@@ -215,7 +221,7 @@ export function createFileSession(deps: FileSessionDeps): FileSession {
           // The file may have gone while its replacement converted: the new one then enters as a file
           // of its own.
           const still = model.meta.assets.some((each) => each.id === id);
-          const entered = take(file, outcome, (asset) =>
+          const entered = take(file, outcome, null, (asset) =>
             still
               ? replaceAsset(model, id, asset, oldName)
               : addAsset(model, asset, { kind: 'list' }, file.name),

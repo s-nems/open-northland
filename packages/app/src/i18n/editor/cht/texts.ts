@@ -228,6 +228,9 @@ export const texts = {
       unreadableRecording: '無法讀取檔案「{name}」。請將其儲存為 WAV、MP3 或 FLAC。',
       unreadableUnknown:
         '無法讀取檔案「{name}」。編輯器接受圖片（PNG、JPG、GIF、BMP、WEBP）和錄音（WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM）。',
+      unreadableForPicture: '無法讀取檔案「{name}」。這裡只能放圖片（PNG、JPG、GIF、BMP、WEBP）。',
+      unreadableForRecording:
+        '無法讀取檔案「{name}」。這裡只能放錄音（WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM）。',
       tooBig: '檔案「{name}」大小為 {size}，編輯器最多讀取 {max} 的檔案。',
       pixels: '圖片「{name}」為 {width} × {height} 畫素，太大，無法讀取。請將其縮小到最多 {max} 百萬畫素。',
       silent: '錄音「{name}」沒有聲音。',
@@ -241,6 +244,7 @@ export const texts = {
       full: '未新增「{name}」：地圖已有 {max} 個檔案。請刪除未使用的檔案後再新增新檔案。',
       notPicture: '檔案「{name}」不是圖片，這裡只能放圖片。',
       notRecording: '檔案「{name}」不是錄音，錄音只能用錄音替換。',
+      notRecordingHere: '檔案「{name}」不是錄音，這裡只能放錄音。',
       failed: '無法轉換檔案「{name}」。請重試。',
     },
     slot: {

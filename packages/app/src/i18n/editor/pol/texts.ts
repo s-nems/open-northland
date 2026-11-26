@@ -265,6 +265,10 @@ export const texts = {
       unreadableRecording: 'Nie umiem odczytać pliku „{name}”. Zapisz go jako WAV, MP3 albo FLAC.',
       unreadableUnknown:
         'Nie umiem odczytać pliku „{name}”. Edytor przyjmuje obrazy (PNG, JPG, GIF, BMP, WEBP) i nagrania (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+      unreadableForPicture:
+        'Nie umiem odczytać pliku „{name}”. Tu pasuje tylko obraz (PNG, JPG, GIF, BMP, WEBP).',
+      unreadableForRecording:
+        'Nie umiem odczytać pliku „{name}”. Tu pasuje tylko nagranie (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'Plik „{name}” ma {size}, a edytor czyta pliki najwyżej do {max}.',
       pixels:
         'Obraz „{name}” ma {width} × {height} px, za dużo, żeby go odczytać. Zmniejsz go do najwyżej {max} megapikseli.',
@@ -279,6 +283,7 @@ export const texts = {
       full: 'Nie dodano „{name}”: mapa ma już {max} plików. Usuń nieużywane, żeby dodać nowy.',
       notPicture: 'Plik „{name}” to nie obraz, a tu pasuje tylko obraz.',
       notRecording: 'Plik „{name}” to nie nagranie, a nagranie zastąpisz tylko nagraniem.',
+      notRecordingHere: 'Plik „{name}” to nie nagranie, a tu pasuje tylko nagranie.',
       failed: 'Nie udało się przekonwertować pliku „{name}”. Spróbuj jeszcze raz.',
     },
     slot: {

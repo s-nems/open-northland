@@ -253,6 +253,10 @@ export const texts = {
       unreadableRecording: 'Non riesco a leggere il file «{name}». Salvalo come WAV, MP3 o FLAC.',
       unreadableUnknown:
         "Non riesco a leggere il file «{name}». L'editor accetta immagini (PNG, JPG, GIF, BMP, WEBP) e registrazioni (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).",
+      unreadableForPicture:
+        "Non riesco a leggere il file «{name}». Qui va solo un'immagine (PNG, JPG, GIF, BMP, WEBP).",
+      unreadableForRecording:
+        'Non riesco a leggere il file «{name}». Qui va solo una registrazione (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: "Il file «{name}» è di {size}; l'editor legge file fino a {max}.",
       pixels:
         "L'immagine «{name}» è di {width} × {height} px, troppo grande da leggere. Riducila al massimo a {max} megapixel.",
@@ -269,6 +273,7 @@ export const texts = {
       notPicture: "Il file «{name}» non è un'immagine, e qui va solo un'immagine.",
       notRecording:
         'Il file «{name}» non è una registrazione, e una registrazione si sostituisce solo con una registrazione.',
+      notRecordingHere: 'Il file «{name}» non è una registrazione, e qui va solo una registrazione.',
       failed: 'Non è stato possibile convertire il file «{name}». Riprova.',
     },
     slot: {

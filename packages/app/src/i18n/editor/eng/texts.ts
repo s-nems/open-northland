@@ -259,6 +259,10 @@ export const texts = {
       unreadableRecording: 'I cannot read the file "{name}". Save it as WAV, MP3 or FLAC.',
       unreadableUnknown:
         'I cannot read the file "{name}". The editor takes pictures (PNG, JPG, GIF, BMP, WEBP) and recordings (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+      unreadableForPicture:
+        'I cannot read the file "{name}". Only a picture goes here (PNG, JPG, GIF, BMP, WEBP).',
+      unreadableForRecording:
+        'I cannot read the file "{name}". Only a recording goes here (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'The file "{name}" is {size}; the editor reads files up to {max}.',
       pixels:
         'The picture "{name}" is {width} × {height} px, too large to read. Make it at most {max} megapixels.',
@@ -274,6 +278,7 @@ export const texts = {
       full: '"{name}" was not added: the map already has {max} files. Remove unused ones to add a new one.',
       notPicture: 'The file "{name}" is not a picture, and only a picture goes here.',
       notRecording: 'The file "{name}" is not a recording, and a recording is replaced only by a recording.',
+      notRecordingHere: 'The file "{name}" is not a recording, and only a recording goes here.',
       failed: 'The file "{name}" could not be converted. Try again.',
     },
     slot: {

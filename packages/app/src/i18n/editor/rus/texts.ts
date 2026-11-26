@@ -267,6 +267,10 @@ export const texts = {
       unreadableRecording: 'Не могу прочитать файл «{name}». Сохраните его как WAV, MP3 или FLAC.',
       unreadableUnknown:
         'Не могу прочитать файл «{name}». Редактор принимает картинки (PNG, JPG, GIF, BMP, WEBP) и записи (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
+      unreadableForPicture:
+        'Не могу прочитать файл «{name}». Сюда подходит только картинка (PNG, JPG, GIF, BMP, WEBP).',
+      unreadableForRecording:
+        'Не могу прочитать файл «{name}». Сюда подходит только запись (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       tooBig: 'Файл «{name}» занимает {size}, а редактор читает файлы до {max}.',
       pixels:
         'Картинка «{name}» размером {width} × {height} пикс. слишком велика, чтобы её прочитать. Уменьшите её не больше чем до {max} мегапикселей.',
@@ -281,6 +285,7 @@ export const texts = {
       full: '«{name}» не добавлен: у карты уже {max} файлов. Удалите неиспользуемые, чтобы добавить новый.',
       notPicture: 'Файл «{name}» не является картинкой, а сюда подходит только картинка.',
       notRecording: 'Файл «{name}» не является записью, а запись заменяется только записью.',
+      notRecordingHere: 'Файл «{name}» не является записью, а сюда подходит только запись.',
       failed: 'Не удалось преобразовать файл «{name}». Попробуйте ещё раз.',
     },
     slot: {

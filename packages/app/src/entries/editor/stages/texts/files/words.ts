@@ -113,11 +113,13 @@ export function convertedText(
   return formatMessage(toasts.pictureScaled, { name, width, height, size });
 }
 
-/** Why the upload `name` gave the map no file. */
+/** Why the upload `name` gave the map no file; a slot that takes only files of type `slot` names
+ *  that type alone. */
 export function refusalText(
   name: string,
   refusal: UploadRefusal | AssetRefusal,
   context: FileWordsContext,
+  slot: Asset['type'] | null,
 ): string {
   const { refusals } = context.words;
   const tag = context.localeTag;
@@ -131,7 +133,12 @@ export function refusalText(
         recording: refusals.unreadableRecording,
         unknown: refusals.unreadableUnknown,
       };
-      return formatMessage(text[refusal.as], { name });
+      const kind = slot === null ? null : slot === 'image/png' ? 'picture' : 'recording';
+      if (kind === null || kind === refusal.as) return formatMessage(text[refusal.as], { name });
+      return formatMessage(
+        kind === 'picture' ? refusals.unreadableForPicture : refusals.unreadableForRecording,
+        { name },
+      );
     }
     case 'tooBig':
       return formatMessage(refusals.tooBig, {
@@ -169,10 +176,15 @@ export function refusalText(
       });
     case 'full':
       return formatMessage(refusals.full, { name, max: refusal.max });
-    case 'otherType':
-      return formatMessage(refusal.expected === 'image/png' ? refusals.notPicture : refusals.notRecording, {
-        name,
-      });
+    case 'otherType': {
+      const text =
+        refusal.expected === 'image/png'
+          ? refusals.notPicture
+          : slot === null
+            ? refusals.notRecording
+            : refusals.notRecordingHere;
+      return formatMessage(text, { name });
+    }
   }
 }
 

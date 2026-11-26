@@ -228,6 +228,9 @@ export const texts = {
       unreadableRecording: '无法读取文件“{name}”。请将其保存为 WAV、MP3 或 FLAC。',
       unreadableUnknown:
         '无法读取文件“{name}”。编辑器接受图片（PNG、JPG、GIF、BMP、WEBP）和录音（WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM）。',
+      unreadableForPicture: '无法读取文件“{name}”。这里只能放图片（PNG、JPG、GIF、BMP、WEBP）。',
+      unreadableForRecording:
+        '无法读取文件“{name}”。这里只能放录音（WAV、MP3、M4A、FLAC、OGG、OPUS、WEBM）。',
       tooBig: '文件“{name}”大小为 {size}，编辑器最多读取 {max} 的文件。',
       pixels: '图片“{name}”为 {width} × {height} 像素，太大，无法读取。请将其缩小到最多 {max} 百万像素。',
       silent: '录音“{name}”没有声音。',
@@ -240,6 +243,7 @@ export const texts = {
       full: '未添加“{name}”：地图已有 {max} 个文件。请删除未使用的文件后再添加新文件。',
       notPicture: '文件“{name}”不是图片，这里只能放图片。',
       notRecording: '文件“{name}”不是录音，录音只能用录音替换。',
+      notRecordingHere: '文件“{name}”不是录音，这里只能放录音。',
       failed: '无法转换文件“{name}”。请重试。',
     },
     slot: {
