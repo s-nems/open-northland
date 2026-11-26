@@ -403,8 +403,11 @@ export function createSignalsTab(deps: SignalsTabDeps): SignalsTab {
       chosen = current.tributes[0]?.id ?? current.signals[0]?.id ?? null;
     const from = [current, scope.strings, scope.briefing, chosen];
     if (from.every((each, at) => each === drawnFrom[at])) return;
+    const moved = chosen !== drawnFrom[from.length - 1];
     drawnFrom = from;
     for (const kind of KINDS) drawRows(kind);
+    // A row chosen anew, a new one among them, scrolls into its list's view.
+    if (moved && chosen !== null) rowOf(chosen)?.scrollIntoView({ block: 'nearest' });
     const tribute = current.tributes.find((each) => each.id === chosen);
     const signal = current.signals.find((each) => each.id === chosen);
     setHidden(intro, tribute !== undefined || signal !== undefined);

@@ -1,10 +1,15 @@
 /* The Trybuty i sygnały tab: the two lists on the left, the chosen one's form on the right. Sizes are
    design px of the HUD plane and editor design values. */
+/* Each list scrolls on its own under its heading, so a long one never hides the other. */
 .on-hud .editor-signals {
   padding: 0 12px 12px;
-  overflow-y: auto;
-  scrollbar-color: var(--bronze-lo) transparent;
-  scrollbar-width: thin;
+  overflow: hidden;
+}
+.on-hud .editor-signals__section {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 .on-hud .editor-signals__section + .editor-signals__section {
   margin-top: 14px;
@@ -16,9 +21,16 @@
   gap: 8px;
 }
 .on-hud .editor-signals__list {
+  min-height: 120px;
   margin: 4px 0 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
+  scrollbar-color: var(--bronze-lo) transparent;
+  scrollbar-width: thin;
+}
+.on-hud .editor-signals__list:empty {
+  min-height: 0;
 }
 .on-hud .editor-signals__row {
   display: grid;
@@ -154,4 +166,7 @@
 }
 .on-hud .editor-thing__about {
   margin: 0;
+}
+.on-hud .editor-thing .editor-addon__text {
+  border-color: var(--bronze-lo);
 }
