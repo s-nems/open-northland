@@ -3,13 +3,16 @@ import { diag } from '../../../diag/index.js';
 import { decodeSaveText, saveDocumentOf } from './codec.js';
 import { takePendingSession } from './pending-store.js';
 import { parseReplayDocument, type ReplayDocument } from './replay.js';
+import { worldTokenOf } from './world-names.js';
 
-/** Parse staged text through the same seam that accepted it, and pin it to this boot's world. */
+/** Parse staged text through the same seam that accepted it, and pin it to this boot's world, whose
+ *  token `worldTokenOf` names. */
 export function stagedSaveFrom(text: string, worldToken: string | null): SaveGame {
   const save = parseSaveGame(saveDocumentOf(text));
-  if (save.header.mapId !== worldToken) {
+  const staged = worldTokenOf(save.header);
+  if (staged !== worldToken) {
     throw new Error(
-      `staged save names world ${JSON.stringify(save.header.mapId)}, this boot is ${JSON.stringify(worldToken)}`,
+      `staged save names world ${JSON.stringify(staged)}, this boot is ${JSON.stringify(worldToken)}`,
     );
   }
   return save;

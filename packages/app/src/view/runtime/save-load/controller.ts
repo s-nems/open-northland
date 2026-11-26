@@ -14,6 +14,7 @@ import { replaySlotKeyOf, replaySlotNameOf } from './replay.js';
 import type { ReplayStore } from './replay-store.js';
 import type { SaveSlotInfo, SaveStore } from './store.js';
 import type { SavedView } from './view-state.js';
+import { worldTokenOf } from './world-names.js';
 
 /** How long leaving a world waits for its recording before it leaves without it. */
 const REPLAY_ON_LEAVE_TIMEOUT_MS = 3000;
@@ -40,6 +41,8 @@ export interface SaveLoadDeps {
   readonly loadOtherWorld: (save: SaveGame, bytes: SaveBytes) => Promise<void>;
   /** The entry's world identity, exported as the save header's `mapId`; a load of another relaunches. */
   readonly worldToken: string | null;
+  /** The sub-map of that map the entry plays, exported as the header's `subMapId`; null for its main map. */
+  readonly subMapId: string | null;
   /** The entry-selecting URL search, exported as the header's `entry` relaunch token. */
   readonly entrySearch: string | null;
   readonly setPaused: (paused: boolean) => void;
@@ -69,6 +72,7 @@ export interface SaveLoadDeps {
 }
 
 export interface SaveLoadSession {
+  /** The world's saves are listed, matched and autosaved under, as `worldTokenOf` names it. */
   readonly worldToken: string | null;
   /** With `worldToken`, the running playthrough (`SaveSlotInfo.seed`). */
   readonly worldSeed: number | null;
@@ -102,7 +106,8 @@ export interface SaveLoadSession {
  * paused on its own.
  */
 export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
-  const { host, worldToken } = deps;
+  const { host, subMapId } = deps;
+  const worldToken = worldTokenOf({ mapId: deps.worldToken, subMapId });
   // One stamp per session, held from the first capture on: every capture of the session keys and
   // names its slot by it, so a later capture rewrites the same slot instead of adding one.
   let startedAt = deps.sessionStartedAt ?? null;
@@ -179,7 +184,8 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
       ...(deps.viewState === undefined ? {} : { view: deps.viewState() }),
       ...(deps.presentation === undefined ? {} : { presentation: deps.presentation() }),
       ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
-      ...(worldToken !== null ? { mapId: worldToken } : {}),
+      ...(deps.worldToken !== null ? { mapId: deps.worldToken } : {}),
+      ...(subMapId !== null ? { subMapId } : {}),
       ...(deps.entrySearch !== null ? { entry: deps.entrySearch } : {}),
     };
     if (deps.captureSaveFile !== undefined) return deps.captureSaveFile(options);
@@ -207,7 +213,8 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
     // civilization), relaunches through its own entry: the running search would assemble this world.
     const relaunch = relaunchSearch(evaluated.save.header);
     const elsewhere =
-      evaluated.save.header.mapId !== worldToken || (relaunch !== null && relaunch !== deps.entrySearch);
+      worldTokenOf(evaluated.save.header) !== worldToken ||
+      (relaunch !== null && relaunch !== deps.entrySearch);
     if (!deps.exit.claim()) return { kind: 'cancelled' };
     await recordOnLeave();
     if (elsewhere) {

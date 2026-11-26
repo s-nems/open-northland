@@ -13,6 +13,12 @@ describe('entrySearch', () => {
     );
   });
 
+  it("keeps a sub-map selection beside its map, and leaves it out of a menu's search", () => {
+    const current = new URLSearchParams('map=twierdza&subMap=s2&player=0&lang=pol');
+    expect(entrySearch(current)).toBe('?map=twierdza&subMap=s2&player=0');
+    expect(menuSearch(current)).toBe('?lang=pol');
+  });
+
   it('keeps a scene selection and reports null when nothing selects a world or seat', () => {
     expect(entrySearch(new URLSearchParams('scene=sandbox&sound=off'))).toBe('?scene=sandbox');
     expect(entrySearch(new URLSearchParams('lang=pol&speed=3'))).toBeNull();

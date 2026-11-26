@@ -122,6 +122,17 @@ describe('evaluateSaveFile', () => {
     const elsewhere = { ...live, worldToken: 'another-map', mapFingerprint: 'deadbeef' };
     expect(evaluateSaveFile(bytes, elsewhere)).toMatchObject({ ok: true });
   });
+
+  it("tells a sub-map's save from its map's, each checked on its own terrain", () => {
+    const subMap = serializeSaveGame(exportSaveGame(sim, { mapId: WORLD_TOKEN, subMapId: 's1' }));
+    expect(evaluateSaveFile(subMap, { ...live, mapFingerprint: 'deadbeef' })).toMatchObject({ ok: true });
+    const inSubMap = { ...live, worldToken: `${WORLD_TOKEN}.sub-s1` };
+    expect(evaluateSaveFile(subMap, inSubMap)).toMatchObject({ ok: true });
+    expect(evaluateSaveFile(subMap, { ...inSubMap, mapFingerprint: 'deadbeef' })).toEqual({
+      ok: false,
+      reason: 'wrongMap',
+    });
+  });
 });
 
 interface StoredSlot {
@@ -163,6 +174,7 @@ function harness(
     captureReplayFile?: SaveLoadDeps['captureReplayFile'];
     replayStore?: ReplayStore;
     exit?: ExitLatch;
+    subMapId?: string;
   } = {},
 ): Harness {
   let paused = overrides.startPaused === true;
@@ -187,6 +199,7 @@ function harness(
     ...(overrides.replayStore === undefined ? {} : { replayStore: overrides.replayStore }),
     host: inlineSessionHost(sim),
     worldToken: WORLD_TOKEN,
+    subMapId: overrides.subMapId ?? null,
     entrySearch: ENTRY_SEARCH,
     setPaused: (value) => {
       paused = value;
@@ -256,6 +269,12 @@ describe('stagedSaveFrom', () => {
   it('throws for a staged save naming another world', () => {
     const bytes = savedBytes(demoSim(), 'another-map');
     expect(() => stagedSaveFrom(bytes, WORLD_TOKEN)).toThrow(/names world "another-map"/);
+  });
+
+  it("pins a sub-map's save to the sub-map's boot, never its map's", () => {
+    const bytes = serializeSaveGame(exportSaveGame(demoSim(), { mapId: WORLD_TOKEN, subMapId: 's2' }));
+    expect(stagedSaveFrom(bytes, `${WORLD_TOKEN}.sub-s2`).header.subMapId).toBe('s2');
+    expect(() => stagedSaveFrom(bytes, WORLD_TOKEN)).toThrow(/names world "demo-test.sub-s2"/);
   });
 });
 
@@ -516,6 +535,26 @@ describe('saveLoadSession slot load and export', () => {
     });
     await expect(h.session.loadSave('Other')).resolves.toEqual({ kind: 'loading' });
     expect([h.reloads(), h.launched]).toEqual([0, [other]]);
+  });
+
+  it("saves a sub-map's world under its map and sub-map, and lists it apart from its map", async () => {
+    const sim = demoSim();
+    const h = harness(sim, { subMapId: 's1' });
+    expect(h.session.worldToken).toBe(`${WORLD_TOKEN}.sub-s1`);
+    await h.session.saveGame('Cave');
+    const slot = h.store.get('Cave');
+    const doc = JSON.parse(await decodeSaveText(slot?.bytes ?? new Uint8Array())) as {
+      header: { mapId: string; subMapId: string };
+    };
+    expect(doc.header).toMatchObject({ mapId: WORLD_TOKEN, subMapId: 's1' });
+    expect(slot?.meta.mapId).toBe(`${WORLD_TOKEN}.sub-s1`);
+    const main = exportSaveGame(demoSim(), { mapId: WORLD_TOKEN, entry: ENTRY_SEARCH });
+    h.store.set('Main', {
+      bytes: await compressSaveText(serializeSaveGame(main)),
+      meta: { mapId: WORLD_TOKEN, tick: 0, entry: ENTRY_SEARCH, seed: 0, thumbnail: null },
+    });
+    await expect(h.session.loadSave('Main')).resolves.toEqual({ kind: 'loading' });
+    expect([h.reloads(), h.launched]).toEqual([0, [ENTRY_SEARCH]]);
   });
 
   it("hands another world's save to that world's entry, staging nothing here", async () => {

@@ -1,4 +1,5 @@
 import { isCivilizationTribe, type MapsIndexPlayerSlot } from '@open-northland/data';
+import { SubMapId } from '@open-northland/data/map-format';
 import {
   type ComputerDifficulty,
   DEFAULT_LOCAL_PLAYER,
@@ -12,7 +13,14 @@ import {
 } from '@open-northland/lockstep';
 import { components } from '@open-northland/sim';
 import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { floatParam, formatSearch, HUMAN_TRIBE_PARAM, intParam, seatListParam } from '../../view/params.js';
+import {
+  floatParam,
+  formatSearch,
+  HUMAN_TRIBE_PARAM,
+  intParam,
+  SUB_MAP_PARAM,
+  seatListParam,
+} from '../../view/params.js';
 import { fogModeName } from '../fog.js';
 import { playerColour } from '../map/roster.js';
 import { RESOURCE_YIELD_PARAMS, sessionRuleOverrides } from './session-rules.js';
@@ -74,6 +82,21 @@ export function claimableLocalSeat(requested: LocalSeat, roster: readonly Sessio
 /** `?map=<id>`; null when the search names none, which draws the fallback strip instead of a map. */
 export function mapIdParam(params: URLSearchParams): string | null {
   return params.get('map');
+}
+
+/** `?subMap=<id>`: the sub-map of the `?map=` map the search plays; null for its main map, and for a
+ *  value no sub-map id takes. */
+export function subMapIdParam(params: URLSearchParams): SubMapId | null {
+  const parsed = SubMapId.safeParse(params.get(SUB_MAP_PARAM));
+  return parsed.success ? parsed.data : null;
+}
+
+/** `params` playing sub-map `subMap` of its map, or its main map for null. */
+export function withSubMapParam(params: URLSearchParams, subMap: string | null): URLSearchParams {
+  const search = new URLSearchParams(params);
+  if (subMap === null) search.delete(SUB_MAP_PARAM);
+  else search.set(SUB_MAP_PARAM, subMap);
+  return search;
 }
 
 /** The session a `?map=` search describes. The roster

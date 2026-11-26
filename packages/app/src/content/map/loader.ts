@@ -3,6 +3,7 @@ import {
   type BriefingDocument,
   type DecodedTerrain,
   decodeTerrain,
+  documentSuffix,
   type GroundTable,
   groundTable,
   groundView,
@@ -20,6 +21,8 @@ import {
   ScriptDocument,
   ScriptNotLowered,
   type StringsDocument,
+  type SubMapDocumentKind,
+  type SubMapId,
   TerrainDocument,
   type TextDocumentKind,
   type TextDocuments,
@@ -93,15 +96,21 @@ export function groundMaterials({
   return materialTable(groundView({ gfxPatterns, gfxPatternPointTypes, trianglePatternTypes }));
 }
 
+/** Where a map's `kind` document is served: the main map's, `subMap` null, or one sub-map's. */
+function documentPath(id: string, kind: SubMapDocumentKind, subMap: SubMapId | null): string {
+  return `/maps/${id}${documentSuffix(kind, subMap)}`;
+}
+
 /**
- * Load a map's terrain document (`/maps/<id>.json`) with its lanes decoded, which `lowerMapTerrain`
- * turns into the terrain the renderer and sim read once the content is in. Returns null (and logs) on
- * a bad id, a 404, or a malformed document, so the entry degrades to the synthetic strip. `fetchImpl`
- * is injectable for testing without a network.
+ * Load a map's terrain document (`/maps/<id>.json`, a sub-map's `/maps/<id>.sub-<subMap>.json`) with
+ * its lanes decoded, which `lowerMapTerrain` turns into the terrain the renderer and sim read once the
+ * content is in. Returns null (and logs) on a bad id, a 404, or a malformed document, so the entry
+ * degrades to the synthetic strip. `fetchImpl` is injectable for testing without a network.
  */
 export async function loadTerrainMap(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<DecodedTerrain | null> {
   const safe = safeMapId(id);
   if (safe === null) {
@@ -109,7 +118,7 @@ export async function loadTerrainMap(
     return null;
   }
   try {
-    const path = `/maps/${safe}${MAP_DOCUMENT_SUFFIXES.terrain}`;
+    const path = documentPath(safe, 'terrain', subMap);
     const res = await fetchImpl(path);
     if (!res.ok) {
       diag.warn('content', `loadTerrainMap: ${path} -> HTTP ${res.status} (falling back to the strip)`);
@@ -134,14 +143,16 @@ async function loadTextDocument<K extends TextDocumentKind>(
   id: string,
   kind: K,
   fetchImpl: ContentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<TextDocuments[K] | null> {
   const safe = safeMapId(id);
   if (safe === null) return null;
-  const path = `/maps/${safe}${MAP_DOCUMENT_SUFFIXES[kind]}`;
+  const path =
+    kind === 'meta' ? `/maps/${safe}${MAP_DOCUMENT_SUFFIXES.meta}` : documentPath(safe, kind, subMap);
   try {
     const res = await fetchImpl(path);
     if (!res.ok) return null;
-    const read = placedTextDocument(kind, await res.json(), safe);
+    const read = placedTextDocument(kind, await res.json(), safe, subMap);
     if (read.ok) return read.document;
     diag.warn('content', `malformed ${path} (${read.problem})`);
   } catch (err) {
@@ -158,20 +169,22 @@ export function loadMapMeta(
   return loadTextDocument(id, 'meta', fetchImpl);
 }
 
-/** A map's briefing document: the mission-window pages its script opens. */
+/** A map's or one sub-map's briefing document: the mission-window pages its script opens. */
 export function loadMapBriefing(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<BriefingDocument | null> {
-  return loadTextDocument(id, 'briefing', fetchImpl);
+  return loadTextDocument(id, 'briefing', fetchImpl, subMap);
 }
 
-/** A map's strings document: the texts its script and meta name by id. */
+/** A map's or one sub-map's strings document: the texts its script and the meta name by id. */
 export function loadMapStrings(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<StringsDocument | null> {
-  return loadTextDocument(id, 'strings', fetchImpl);
+  return loadTextDocument(id, 'strings', fetchImpl, subMap);
 }
 
 /**
@@ -191,18 +204,19 @@ function unreadableScript(mapId: string, cause: string): MapScriptUnreadable {
 }
 
 /**
- * Load a map's script document: its seats, rules and units. A 404 is normal absence and returns null;
- * a file that is there and is not this map's script document throws `MapScriptUnreadable`. A fetch
- * that fails, or a body that does not arrive, rejects with its own error: the script was not read,
- * which says nothing about whether it can be.
+ * Load a map's or one sub-map's script document: its seats, rules and units. A 404 is normal absence
+ * and returns null; a file that is there and is not this map's script document throws
+ * `MapScriptUnreadable`. A fetch that fails, or a body that does not arrive, rejects with its own
+ * error: the script was not read, which says nothing about whether it can be.
  */
 export async function loadScriptDocument(
   id: string,
   fetchImpl: ContentFetch = contentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<ScriptDocument | null> {
   const safe = safeMapId(id);
   if (safe === null) return null;
-  const res = await fetchImpl(`/maps/${safe}${MAP_DOCUMENT_SUFFIXES.script}`);
+  const res = await fetchImpl(documentPath(safe, 'script', subMap));
   if (!res.ok) return null;
   let raw: unknown;
   try {
@@ -212,7 +226,7 @@ export async function loadScriptDocument(
     if (!(err instanceof SyntaxError)) throw err;
     throw unreadableScript(safe, String(err));
   }
-  const read = placedDocument(ScriptDocument, raw, { document: 'script', map: safe, subMap: null });
+  const read = placedDocument(ScriptDocument, raw, { document: 'script', map: safe, subMap });
   if (!read.ok) throw unreadableScript(safe, read.problem);
   return read.document;
 }
@@ -244,16 +258,17 @@ export function lowerMapScript(
   }
 }
 
-/** A map's script as the world build reads it, loaded with the documents it is lowered beside; null
- *  when the map has none. */
+/** A map's or one sub-map's script as the world build reads it, loaded with the documents it is
+ *  lowered beside: its own strings and the map's meta; null when it has none. */
 export async function loadMapScript(
   id: string,
   ir: ContentIr,
   fetchImpl: ContentFetch = contentFetch,
+  subMap: SubMapId | null = null,
 ): Promise<LoweredScript | null> {
   const [document, strings, meta] = await Promise.all([
-    loadScriptDocument(id, fetchImpl),
-    loadMapStrings(id, fetchImpl),
+    loadScriptDocument(id, fetchImpl, subMap),
+    loadMapStrings(id, fetchImpl, subMap),
     loadMapMeta(id, fetchImpl),
   ]);
   return document === null ? null : lowerMapScript(document, ir, { strings, meta });

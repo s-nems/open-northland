@@ -35,8 +35,10 @@ import {
 
 export async function readNetworkSave(bytes: SaveBytes): Promise<SaveGame> {
   const result = evaluateSaveDocument(await decodeSaveText(bytes));
-  if (!result.ok || result.save.header.mapId === null || !isMapId(result.save.header.mapId))
-    throw new Error('Invalid multiplayer map save');
+  if (!result.ok) throw new Error('Invalid multiplayer map save');
+  const { mapId, subMapId } = result.save.header;
+  // A sub-map plays in single-player alone.
+  if (mapId === null || !isMapId(mapId) || subMapId !== null) throw new Error('Invalid multiplayer map save');
   return result.save;
 }
 

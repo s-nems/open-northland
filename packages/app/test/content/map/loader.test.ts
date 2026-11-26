@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   loadMapBriefing,
   loadMapMeta,
+  loadMapScript,
   loadMapStrings,
   loadScriptDocument,
   loadTerrainMap,
@@ -180,5 +181,33 @@ describe('loadScriptDocument and lowerMapScript', () => {
       { player: 0, type: 'human', tribeId: 1, colorId: 0 },
     ]);
     expect(() => lowerMapScript(seated('goths'), IR)).toThrow(MapScriptUnreadable);
+  });
+});
+
+describe('a sub-map of a map', () => {
+  it("reads the sub-map's documents by their suffix, beside the map's meta, and none placed elsewhere", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const header = (document: string) => ({ document, format: 1, map: 'cn_0', subMap: 's1' });
+    const sub = {
+      script: { ...scriptDocument('cn_0'), header: header('script') },
+      strings: { ...stringsDocument('cn_0', { t1: { pol: 'Jaskinia' } }), header: header('strings') },
+    };
+    const files: Record<string, unknown> = {
+      '/maps/cn_0.meta.json': metaDocument('cn_0', { subMaps: [{ id: 's1', title: { pol: 'Jaskinia' } }] }),
+      '/maps/cn_0.sub-s1.script.json': sub.script,
+      '/maps/cn_0.sub-s1.strings.json': sub.strings,
+      '/maps/cn_0.sub-s1.json': JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(4, 4)))),
+    };
+    const fetched = vi.fn(async (path: string) =>
+      path in files ? jsonResponse(files[path]) : jsonResponse(null, false, 404),
+    ) as unknown as typeof fetch;
+    expect((await loadTerrainMap('cn_0', fetched, 's1'))?.width).toBe(4);
+    expect(await loadMapStrings('cn_0', fetched, 's1')).toEqual(sub.strings);
+    expect(await loadMapScript('cn_0', {}, fetched, 's1')).toMatchObject({ script: { players: [] } });
+    expect(await loadMapStrings('cn_0', fetched, 's2')).toBeNull();
+    files['/maps/cn_0.sub-s2.strings.json'] = sub.strings;
+    expect(await loadMapStrings('cn_0', fetched, 's2')).toBeNull();
+    files['/maps/cn_0.sub-s2.script.json'] = sub.script;
+    await expect(loadScriptDocument('cn_0', fetched, 's2')).rejects.toBeInstanceOf(MapScriptUnreadable);
   });
 });

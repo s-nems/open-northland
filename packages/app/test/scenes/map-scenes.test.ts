@@ -14,7 +14,7 @@ describe('the real map acceptance entry', () => {
     expect(params.get('fog')).toBe('off');
     expect(params.get('debug')).toBe('perf,missions');
     const entry = `?${params.toString()}`;
-    expect(relaunchSearch({ mapId: scene.mapId, entry })).toBe(entry);
+    expect(relaunchSearch({ mapId: scene.mapId, subMapId: null, entry })).toBe(entry);
     expect(mapSceneParams(scene, new URLSearchParams('missions=off')).get('missions')).toBe('off');
   });
 

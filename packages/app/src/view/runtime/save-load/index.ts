@@ -30,6 +30,7 @@ export interface SaveLoadSessionOptions
   readonly parent?: SaveGame;
   readonly loadOtherWorld: SaveLoadDeps['loadOtherWorld'];
   readonly worldToken: string | null;
+  readonly subMapId: string | null;
   readonly entrySearch?: string;
   readonly setPaused: (paused: boolean) => void;
   readonly isPaused: () => boolean;

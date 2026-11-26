@@ -1,10 +1,12 @@
 import { parseSaveGame, SAVE_FORMAT_VERSION, SAVE_KIND, type SaveGame } from '@open-northland/sim';
 
 import { saveDocumentOf } from './codec.js';
+import { worldTokenOf } from './world-names.js';
 
 /** The live session identity a candidate save is checked against before the page leaves it. */
 export interface LiveWorldIdentity {
-  /** The entry's world token: the decoded map id, or `scene:<id>`; null for a tokenless world. */
+  /** The entry's world token as `worldTokenOf` names it: the decoded map id with its sub-map, or
+   *  `scene:<id>`; null for a tokenless world. */
   readonly worldToken: string | null;
   readonly mapFingerprint: string | null;
   readonly irVersion: number;
@@ -50,7 +52,7 @@ export function evaluateSaveFile(text: string, live: LiveWorldIdentity): Evaluat
   if (!evaluated.ok) return evaluated;
   const save = evaluated.save;
   if (save.header.irVersion !== live.irVersion) return { ok: false, reason: 'wrongContent' };
-  if (save.header.mapId === live.worldToken && save.header.mapFingerprint !== live.mapFingerprint)
+  if (worldTokenOf(save.header) === live.worldToken && save.header.mapFingerprint !== live.mapFingerprint)
     return { ok: false, reason: 'wrongMap' };
   return { ok: true, save };
 }

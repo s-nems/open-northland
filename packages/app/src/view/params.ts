@@ -43,10 +43,14 @@ export function menuSearch(current = new URLSearchParams(window.location.search)
 /** `?tribe=<id>`: the civilization the person's own seat plays, a choice the campaign launch makes. */
 export const HUMAN_TRIBE_PARAM = 'tribe';
 
+/** `?subMap=<id>`: the sub-map of the `?map=` map an entry plays. */
+export const SUB_MAP_PARAM = 'subMap';
+
 /** The world and seat selection a save records so a menu load can relaunch the session; carried
  *  settings and diagnostic pins stay out, so a relaunch takes those from the player's own session. */
 const ENTRY_PARAMS = [
   'map',
+  SUB_MAP_PARAM,
   'scene',
   'player',
   'colors',

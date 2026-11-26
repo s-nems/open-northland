@@ -1,5 +1,10 @@
 import { type MapScript, mapLobbySlots, type TerrainMapFile } from '@open-northland/data';
-import { decodeTerrain, listedForMultiplayer } from '@open-northland/data/map-format';
+import {
+  decodeTerrain,
+  listedForMultiplayer,
+  type MetaDocument,
+  type SubMapId,
+} from '@open-northland/data/map-format';
 import { type GameSession, seatColourOf } from '@open-northland/lockstep';
 import {
   createWindowPixiApp,
@@ -111,6 +116,8 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   /** Hears the card's progress at each boot step, as the fraction of the bar done. */
   readonly onBootProgress?: (fraction: number) => void;
   readonly mapId: string | null;
+  /** The sub-map of that map the world plays; absent for its main map. */
+  readonly subMapId?: SubMapId;
   readonly stagedSave: RestoredSave | null;
   /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
   readonly stagedReplay?: boolean;
@@ -144,6 +151,8 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly ir: ContentIr | null;
   readonly script: MapScript | null;
   readonly meta: Awaited<ReturnType<typeof loadMapMeta>>;
+  /** The sub-map the world plays as the map's meta lists it; null for the main map. */
+  readonly subMap: MetaDocument['subMaps'][number] | null;
   readonly briefing: Awaited<ReturnType<typeof loadMapBriefing>>;
   readonly strings: Awaited<ReturnType<typeof loadMapStrings>>;
   readonly tribes: WorldTribes;
@@ -230,6 +239,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
   plan: MapBootPlan<H>,
 ): Promise<AssembledMapWorld<H> | null> {
   const { mapId, stagedSave } = plan;
+  const subMapId = plan.subMapId ?? null;
   const pack = presentationPack(params);
   if (plan.verifiedMap !== undefined && mapId === null) throw new Error('Verified map requires a map id');
   const verified =
@@ -258,14 +268,21 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       verified !== undefined
         ? decodeTerrain(verified.map)
         : mapId !== null
-          ? await loadTerrainMap(mapId, files)
+          ? await loadTerrainMap(mapId, files, subMapId)
           : null;
-    const [scriptDocument, meta, briefing, strings] = await Promise.all([
-      verified !== undefined ? verified.script : mapId !== null ? loadScriptDocument(mapId, files) : null,
-      verified !== undefined ? verified.meta : mapId !== null ? loadMapMeta(mapId, files) : null,
-      verified !== undefined ? verified.briefing : mapId !== null ? loadMapBriefing(mapId, files) : null,
-      verified !== undefined ? verified.strings : mapId !== null ? loadMapStrings(mapId, files) : null,
-    ]);
+    const [scriptDocument, meta, briefing, strings] =
+      verified !== undefined
+        ? [verified.script, verified.meta, verified.briefing, verified.strings]
+        : mapId === null
+          ? [null, null, null, null]
+          : await Promise.all([
+              loadScriptDocument(mapId, files, subMapId),
+              loadMapMeta(mapId, files),
+              loadMapBriefing(mapId, files, subMapId),
+              loadMapStrings(mapId, files, subMapId),
+            ]);
+    const subMap =
+      subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
     await boot.begin('content');
     // Started before the content await rather than after it: the sheet cannot pick its tribes until the
     // IR lands, so serialising the two documents would push every atlas fetch back by one round trip.
@@ -359,7 +376,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     renderer.setWeatherSeed(hosted.seed);
     // Known terrain on a multiplayer map shows its start buildings; a restored or joined world is past
     // its start, where they could be ones raised since.
-    if (listedForMultiplayer(meta?.listing.types ?? []) && stagedSave === null)
+    if (subMapId === null && listedForMultiplayer(meta?.listing.types ?? []) && stagedSave === null)
       renderer.knowStartFogBuildings();
     setDiagGameSession({
       entry: 'map',
@@ -390,6 +407,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       ir,
       script,
       meta,
+      subMap,
       briefing,
       strings,
       tribes,

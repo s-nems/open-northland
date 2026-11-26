@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { worldNameIndex, worldNamesOf } from '../../../../src/view/runtime/save-load/world-names.js';
+import {
+  worldNameIndex,
+  worldNamesOf,
+  worldTokenOf,
+} from '../../../../src/view/runtime/save-load/world-names.js';
 import { TINY_FINGERPRINT } from '../../../support/catalog-maps.js';
 
 describe('worldNamesOf', () => {
@@ -33,6 +37,13 @@ describe('worldNamesOf', () => {
       'eng',
     );
     expect(english('twierdza')).toBe('Fortress');
+  });
+
+  it("names a sub-map's world by its map", () => {
+    const token = worldTokenOf({ mapId: 'twierdza', subMapId: 's2' });
+    expect(token).toBe('twierdza.sub-s2');
+    expect(worldName(token)).toBe('Twierdza na wzgórzu');
+    expect(worldTokenOf({ mapId: 'twierdza', subMapId: null })).toBe('twierdza');
   });
 
   it('resolves scene tokens to localized titles, falling back to the scene id', () => {

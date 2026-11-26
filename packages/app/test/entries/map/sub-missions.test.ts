@@ -1,4 +1,5 @@
 import { MapScript } from '@open-northland/data';
+import { SUB_MAP_CAMPAIGN_ID } from '@open-northland/data/map-format';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, parseSaveGame, serializeSaveGame } from '@open-northland/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,11 +9,12 @@ import * as mapsIndex from '../../../src/content/map/maps-index.js';
 import {
   freshSubMission,
   mapSubMissionLoader,
+  SubMissionRefused,
   validateSavedMap,
 } from '../../../src/entries/map/sub-missions.js';
 import { buildMapWorld } from '../../../src/entries/map/world.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS } from '../../support/authored-entities.js';
-import { TINY_FINGERPRINT } from '../../support/catalog-maps.js';
+import { metaDocument, TINY_FINGERPRINT } from '../../support/catalog-maps.js';
 import {
   AUTHORED_MAP_SIDE,
   authoredMapFile,
@@ -82,7 +84,12 @@ describe('map sub-mission worlds', () => {
       parent,
     );
     const childPage = { ...inputs, params: new URLSearchParams('map=child&lang=pl') };
-    const restarted = await freshSubMission(childPage, 'child', child.header.seed, child.parent ?? parent);
+    const restarted = await freshSubMission(
+      childPage,
+      { mapId: 'child', subMapId: null },
+      child.header.seed,
+      child.parent ?? parent,
+    );
     expect(serializeSaveGame(restarted)).toBe(serializeSaveGame(child));
   });
 
@@ -112,5 +119,72 @@ describe('map sub-mission worlds', () => {
       validateSavedMap(inputs, { ...parent, header: { ...parent.header, mapId: 'scene:goods-catalog' } }),
     ).resolves.toBeUndefined();
     expect(mapLoader.loadTerrainMap).not.toHaveBeenCalled();
+  });
+
+  describe('a sub-map of the running map', () => {
+    const SUB_MAPS = ['s1', 's2'] as const;
+    const start = (place: number) =>
+      ({ kind: 'start', campaignId: SUB_MAP_CAMPAIGN_ID, mapId: place, mission: 0 }) as const;
+    beforeEach(() => {
+      vi.spyOn(mapLoader, 'loadMapMeta').mockResolvedValue(
+        metaDocument('parent', { subMaps: SUB_MAPS.map((id) => ({ id, title: { pol: id } })) }),
+      );
+    });
+
+    it('plays the sub-map its place names inside the map, and returns to the map', async () => {
+      const parent = parentSave();
+      const load = mapSubMissionLoader(inputs);
+      const child = await load(start(2), parent);
+      expect(child.header).toMatchObject({ mapId: 'parent', subMapId: 's2' });
+      expect(new URLSearchParams(child.header.entry ?? '')).toEqual(
+        new URLSearchParams('map=parent&lang=pl&subMap=s2'),
+      );
+      expect(mapLoader.loadTerrainMap).toHaveBeenLastCalledWith('parent', expect.any(Function), 's2');
+      expect(mapLoader.loadMapScript).toHaveBeenLastCalledWith(
+        'parent',
+        inputs.ir,
+        expect.any(Function),
+        's2',
+      );
+      await validateSavedMap(inputs, child);
+      expect(mapLoader.loadTerrainMap).toHaveBeenLastCalledWith('parent', expect.any(Function), 's2');
+      expect(
+        await load({ kind: 'end', mission: 1 }, parseSaveGame(JSON.parse(serializeSaveGame(child)))),
+      ).toEqual(parent);
+      expect(mapLoader.loadTerrainMap).toHaveBeenLastCalledWith('parent', expect.any(Function), null);
+    });
+
+    it('refuses a place the map lists no sub-map at, and a start of a world already running', async () => {
+      const load = mapSubMissionLoader(inputs);
+      const parent = parentSave();
+      const refusal = (promise: Promise<unknown>) =>
+        promise.then(
+          () => null,
+          (err: unknown) => (err instanceof SubMissionRefused ? err.reason : err),
+        );
+      expect(await refusal(load(start(SUB_MAPS.length + 1), parent))).toBe('unlistedSubMap');
+      const first = await load(start(1), parent);
+      const second = await load(start(2), first);
+      expect(await refusal(load(start(1), second))).toBe('running');
+      expect(await refusal(load(start(2), second))).toBe('running');
+      vi.mocked(mapsIndex.loadMapList).mockResolvedValue([
+        {
+          id: 'parent',
+          fingerprint: TINY_FINGERPRINT,
+          minimap: false,
+          campaign: { campaignId: 0, missionId: 92 },
+        },
+      ]);
+      expect(await refusal(load({ kind: 'start', campaignId: 0, mapId: 92, mission: 0 }, parent))).toBe(
+        'running',
+      );
+    });
+
+    it('refuses a save that names no sub-map id', async () => {
+      const parent = parentSave();
+      await expect(
+        validateSavedMap(inputs, { ...parent, header: { ...parent.header, subMapId: '../maps/x' } }),
+      ).rejects.toThrow('names no sub-map');
+    });
   });
 });

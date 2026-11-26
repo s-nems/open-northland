@@ -5,7 +5,13 @@ import { scheduleFaultDrills } from '../diag/capture/drills.js';
 import { hasDebugFlag } from '../diag/debug-flags.js';
 import { diag, HASH_TRACE_DEBUG_FLAG } from '../diag/index.js';
 import type { SessionRosterSlot } from '../game/match/session-url.js';
-import { drawSessionSeed, mapIdParam, mapSession, seedParam } from '../game/match/session-url.js';
+import {
+  drawSessionSeed,
+  mapIdParam,
+  mapSession,
+  seedParam,
+  subMapIdParam,
+} from '../game/match/session-url.js';
 import { formatMessage, messages } from '../i18n/index.js';
 import { endpointPort } from '../session/worker/port.js';
 import { startWorkerSession, type WorkerSession } from '../session/worker/worker-session.js';
@@ -14,6 +20,7 @@ import { bindDisplayMode } from '../view/platform/fullscreen.js';
 import { replaceEntryUrl } from '../view/platform/navigation-guard.js';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
 import { type ReplayDocument, replayRefusalOn, replaySessionOf } from '../view/runtime/save-load/replay.js';
+import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
 import { haltOnFailedRestore } from '../view/runtime/world-bootstrap.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
@@ -26,9 +33,10 @@ interface WorkerMapWorld extends HostedMapWorld {
   readonly worker: WorkerSession<MapWorldPlacements>;
 }
 
-/** The decoded-map entry (`?map=<id>`): the search describes the session, which a worker runs as a
- *  single-player game over the loopback transport. A boot that staged a replay instead plays the
- *  recording back, whose own descriptor, not the search, describes the session. */
+/** The decoded-map entry (`?map=<id>`, a sub-map of it with `&subMap=<id>`): the search describes the
+ *  session, which a worker runs as a single-player game over the loopback transport. A boot that
+ *  staged a replay instead plays the recording back, whose own descriptor, not the search, describes
+ *  the session. */
 export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
   // This boot's session start, which keys and names the replay its recording writes.
   const startedAt = Date.now();
@@ -36,11 +44,12 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   const scope = new AbortController();
   bindDisplayMode(params, undefined, scope.signal);
   const urlMapId = mapIdParam(params);
+  const urlSubMapId = subMapIdParam(params);
   // Consumed before any other boot work: a staged session that fails from here on halts the boot
   // rather than silently starting a fresh world.
   let staged: StagedSession;
   try {
-    staged = await takeStagedSession(urlMapId);
+    staged = await takeStagedSession(worldTokenOf({ mapId: urlMapId, subMapId: urlSubMapId }));
   } catch (err) {
     scope.abort();
     haltOnFailedRestore(err);
@@ -77,6 +86,8 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
       ? replayDocument.descriptor.world.mapId
       : null;
   const mapId = replayWorldId ?? urlMapId;
+  // A recording names a map, never a sub-map of it: a sub-map world records none (below).
+  const subMapId = replayDocument === null ? urlSubMapId : null;
   // A match named without a seed draws one into the address, so its link replays the match. A staged
   // replay's seed is the one its session was recorded with, never a fresh draw.
   if (replayDocument === null && seedParam(params) === null) {
@@ -118,6 +129,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   const world = await assembleMapWorld(canvas, params, {
     hostWorld,
     mapId,
+    ...(subMapId === null ? {} : { subMapId }),
     stagedSave,
     stagedReplay: replayDocument !== null,
     sessionFor: (roster) => mapSessionOf(replayDocument, params, roster),
@@ -136,8 +148,11 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     offThreadTickCost: worker.offThreadTickCost,
     captureSaveFile: worker.captureSaveFile,
     // A playback keeps no replay of its own: the recording is the only command source it admits.
-    // Neither does a world under `?missions=`, a local diagnostic no recording carries.
-    ...(replay === null && !params.has('missions') ? { captureReplayFile: worker.captureReplayFile } : {}),
+    // Neither does a world under `?missions=`, a local diagnostic no recording carries, nor a sub-map
+    // world, whose recording would name only its map and play back on the map's main world.
+    ...(replay === null && !params.has('missions') && subMapId === null
+      ? { captureReplayFile: worker.captureReplayFile }
+      : {}),
     sessionStartedAt: startedAt,
     replayPlayback: replayDocument !== null,
     ...(replayDocument !== null ? { replayUntilTick: replayDocument.untilTick } : {}),

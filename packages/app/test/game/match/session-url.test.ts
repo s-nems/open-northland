@@ -7,6 +7,8 @@ import {
   type SessionRosterSlot,
   sceneSession,
   sessionSearch,
+  subMapIdParam,
+  withSubMapParam,
 } from '../../../src/game/match/session-url.js';
 
 /**
@@ -231,5 +233,20 @@ describe('replaySearch', () => {
     expect(params.get('seed')).toBe('42');
     const replayed = session(replay.slice(1));
     expect({ ...replayed, seed: 0 }).toEqual({ ...session(params.toString()), seed: 0 });
+  });
+});
+
+describe('the sub-map of a search', () => {
+  it('reads a sub-map id beside the map and nothing a sub-map id cannot be', () => {
+    expect(subMapIdParam(new URLSearchParams('map=zatoka&subMap=s3'))).toBe('s3');
+    expect(subMapIdParam(new URLSearchParams('map=zatoka'))).toBeNull();
+    expect(subMapIdParam(new URLSearchParams('map=zatoka&subMap=../zatoka'))).toBeNull();
+  });
+
+  it('plays another sub-map or the main map, leaving the search it was given', () => {
+    const params = new URLSearchParams('map=zatoka&subMap=s1&lang=pl');
+    expect(withSubMapParam(params, 's2').toString()).toBe('map=zatoka&subMap=s2&lang=pl');
+    expect(withSubMapParam(params, null).toString()).toBe('map=zatoka&lang=pl');
+    expect(params.get('subMap')).toBe('s1');
   });
 });

@@ -29,7 +29,7 @@ import { localizedMapText, mapStringLookup, mapStringLookupWithLang } from '../.
 import { observerSeats } from '../../game/match/observer-seats.js';
 import { hasEliminationGoal, playersDecidedBeforeEnd } from '../../game/match/participants.js';
 import { seatNameMap } from '../../game/match/seat-names.js';
-import { sessionSearch } from '../../game/match/session-url.js';
+import { sessionSearch, withSubMapParam } from '../../game/match/session-url.js';
 import { harvestablePlacementOrdinals } from '../../game/sandbox/index.js';
 import { displayViewOf, startWorldZoomFor } from '../../hud/ui-scale.js';
 import { currentLocale, messages } from '../../i18n/index.js';
@@ -42,6 +42,7 @@ import type { NetReadout } from '../../view/net/readout.js';
 import { formatSearch, tintParam } from '../../view/params.js';
 import { type GameViewDeps, type GameViewHandle, startGameView } from '../../view/runtime/game-view.js';
 import { decodeClientMemory, encodeClientMemory } from '../../view/runtime/save-load/client-memory.js';
+import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { terrainColourOption } from '../../view/runtime/world-bootstrap.js';
 import { bindScriptLandscapes } from '../../view/script/landscapes.js';
 import { worldCanShowNight } from '../../view/script/tints.js';
@@ -116,10 +117,14 @@ export async function presentMapWorld(
     ir,
     script,
     meta,
+    subMap,
     pack,
   } = world;
   const { mapId, stagedSave } = world.plan;
   const parentSave = stagedSave?.parent;
+  const subMapId = world.plan.subMapId ?? null;
+  // The fog memory a save keeps names the world it was seen in, a sub-map apart from its map.
+  const worldToken = worldTokenOf({ mapId, subMapId });
   const { host } = hosted;
   const localPlayer = localPlayerOf(session);
   const people = humanSeatsOf(session);
@@ -144,7 +149,7 @@ export async function presentMapWorld(
   const savedMemory = clientMemory.fog;
   const givenNames = petNamesOf(clientMemory.names);
   const restoredMemory =
-    savedMemory !== null && savedMemory.seat === (localPlayer ?? null) && savedMemory.mapId === mapId
+    savedMemory !== null && savedMemory.seat === (localPlayer ?? null) && savedMemory.mapId === worldToken
       ? savedMemory
       : null;
   if (restoredMemory !== null) renderer.restoreFogMemory(restoredMemory);
@@ -346,7 +351,12 @@ export async function presentMapWorld(
     petNames: givenNames,
     presentation: () => {
       const { memories } = renderer.savedFogMemory();
-      const fog = { mapId, seat: localPlayer ?? null, memories, layer: staticLayer?.memory() ?? null };
+      const fog = {
+        mapId: worldToken,
+        seat: localPlayer ?? null,
+        memories,
+        layer: staticLayer?.memory() ?? null,
+      };
       return encodeClientMemory({ fog, names: givenNames.records() });
     },
     ...(runtime.sharedClock
@@ -354,24 +364,31 @@ export async function presentMapWorld(
       : {
           prepareSubMission: mapSubMissionLoader(related),
           ...(parentSave !== undefined && mapId !== null
-            ? { restartSubMission: () => freshSubMission(related, mapId, hosted.seed, parentSave) }
+            ? {
+                restartSubMission: () =>
+                  freshSubMission(related, { mapId, subMapId }, hosted.seed, parentSave),
+              }
             : {}),
           validateSavedMap: (save: SaveGame) => validateSavedMap(related, save),
         }),
     worldToken: mapId,
+    subMapId,
     worldSeed: hosted.seed,
-    saveEntrySearch: formatSearch(sessionSearch(session, script === null ? [] : mapLobbySlots(script))),
+    saveEntrySearch: formatSearch(
+      withSubMapParam(sessionSearch(session, script === null ? [] : mapLobbySlots(script)), subMapId),
+    ),
     introAtStart: runtime.introAtStart && host.missions === undefined,
-    musicType: meta?.listing.music ?? null,
-    // The mode mark names the rules a siege plays by; another mode tells nothing the goal slip does not.
+    // A sub-map plays its own music, and names itself by its title, not the map's mode. The mode mark
+    // names the rules a siege plays by; another mode tells nothing the goal slip does not.
+    musicType: (subMap === null ? meta?.listing.music : subMap.music) ?? null,
     modeName:
-      script?.modules?.siege === undefined
+      subMap !== null || script?.modules?.siege === undefined
         ? null
         : (localizedMapText(meta?.listing.mode?.name, currentLocale()) ?? null),
     missionBriefSource: {
       matchObjectives: briefingMatchObjectives(host.missions),
       page: (id) => briefingPage(world.briefing, pageSources, currentLocale(), id),
-      fallback: mapBriefFallback(meta, currentLocale()),
+      fallback: mapBriefFallback(subMap === null ? meta : { title: subMap.title }, currentLocale()),
       skirmishGoal:
         !isSpectator(session) && hasEliminationGoal(hosted.matchRules, localPlayer)
           ? messages().hud.skirmishGoal

@@ -1,5 +1,6 @@
 import { BriefingDocument } from './briefing.js';
 import { type DocumentSchema, type PlacedDocument, placedDocument } from './header.js';
+import type { SubMapId } from './ids.js';
 import { MetaDocument } from './meta.js';
 import { StringsDocument } from './strings.js';
 
@@ -18,11 +19,13 @@ const TEXT_DOCUMENT_SCHEMAS: { readonly [K in TextDocumentKind]: DocumentSchema<
 };
 export const TEXT_DOCUMENT_KINDS = Object.keys(TEXT_DOCUMENT_SCHEMAS) as readonly TextDocumentKind[];
 
-/** `raw` read as map `map`'s own `kind` document: parsed by its schema and placed by its header. */
+/** `raw` read as map `map`'s own `kind` document, of its sub-map `subMap` where one is named: parsed
+ *  by its schema and placed by its header. */
 export function placedTextDocument<K extends TextDocumentKind>(
   kind: K,
   raw: unknown,
   map: string,
+  subMap: SubMapId | null = null,
 ): PlacedDocument<TextDocuments[K]> {
-  return placedDocument(TEXT_DOCUMENT_SCHEMAS[kind], raw, { document: kind, map, subMap: null });
+  return placedDocument(TEXT_DOCUMENT_SCHEMAS[kind], raw, { document: kind, map, subMap });
 }

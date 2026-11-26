@@ -348,6 +348,9 @@ export interface GameViewDeps {
   /** The entry's world identity for save headers: the decoded map id, or `scene:<id>`. Omitted, saves
    *  carry no world token and only load back into another tokenless world. */
   readonly worldToken?: string | null;
+  /** The sub-map of the `worldToken` map the world plays, for save headers; absent or null for its
+   *  main map. */
+  readonly subMapId?: string | null;
   /** The world seed, which with `worldToken` names the playthrough a save belongs to. */
   readonly worldSeed?: number;
   readonly saveEntrySearch?: string;
@@ -456,6 +459,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     ...(deps.captureReplayFile !== undefined ? { captureReplayFile: deps.captureReplayFile } : {}),
     host,
     worldToken: deps.worldToken ?? null,
+    subMapId: deps.subMapId ?? null,
     worldSeed: deps.worldSeed ?? null,
     ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),
@@ -1089,6 +1093,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       recordOnLeave: saveLoad.recordOnLeave,
       params,
       worldToken: deps.worldToken ?? null,
+      subMapId: deps.subMapId ?? null,
       ...(deps.parentSave !== undefined ? { parent: deps.parentSave } : {}),
       ...(deps.prepareSubMission !== undefined ? { prepare: deps.prepareSubMission } : {}),
       pause: () => {

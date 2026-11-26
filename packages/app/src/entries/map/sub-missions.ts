@@ -1,19 +1,43 @@
 import { type MapScript, mapLobbySlots } from '@open-northland/data';
+import { SUB_MAP_CAMPAIGN_ID, SubMapId } from '@open-northland/data/map-format';
 import { localPlayerOf } from '@open-northland/lockstep';
-import { exportSaveGame, type SaveGame, type SimEvent } from '@open-northland/sim';
+import {
+  exportSaveGame,
+  type SaveGame,
+  type SaveGameHeader,
+  type SubMissionTransition,
+} from '@open-northland/sim';
 import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
-import { loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
+import { loadMapMeta, loadMapScript, loadTerrainMap, lowerMapTerrain } from '../../content/map/loader.js';
 import { loadMapSources, type MapSource, mapFetch } from '../../content/map-source/index.js';
 import { type SessionMapScript, sessionMapScript } from '../../game/match/seat-tribes.js';
 import { onOffParam } from '../../game/match/session-rules.js';
-import { mapSession } from '../../game/match/session-url.js';
+import { mapSession, withSubMapParam } from '../../game/match/session-url.js';
 import { sessionWorldOptions } from '../../game/match/session-world.js';
 import { relaunchSearch } from '../../view/runtime/save-load/relaunch.js';
-import { SCENE_TOKEN_PREFIX } from '../../view/runtime/save-load/world-names.js';
+import { SCENE_TOKEN_PREFIX, worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { buildMapWorld, type MapWorldOptions, restoreMapWorld } from './world.js';
 
-type Transition = Extract<SimEvent, { kind: 'missionSubMission' }>['transition'];
 type Inputs = Pick<MapWorldOptions, 'ir' | 'content'> & { readonly params: URLSearchParams };
+
+/** The world a transition hands over to: a map, and the sub-map of it, null for its main map. */
+export interface SubMissionWorld {
+  readonly mapId: string;
+  readonly subMapId: SubMapId | null;
+}
+
+/** Why a map's sub-mission cannot start: its pair names no sub-map the map lists, or the world it
+ *  names already runs, which it would nest inside itself without end. */
+export type SubMissionRefusal = 'unlistedSubMap' | 'running';
+
+export class SubMissionRefused extends Error {
+  constructor(
+    readonly reason: SubMissionRefusal,
+    detail: string,
+  ) {
+    super(`Sub-mission refused (${reason}): ${detail}`);
+  }
+}
 
 /**
  * The maps a sub-mission of `currentMapId` may start: the running campaign's maps when
@@ -35,22 +59,71 @@ export function subMissionPool(
     : sources.filter((source) => (source.catalog ?? source.local)?.entryId === entryId && !source.stale);
 }
 
+/** The world a save header records; throws for one that names no map or a sub-map no id takes. */
+function savedWorld(header: SaveGameHeader): SubMissionWorld {
+  if (header.mapId === null) throw new Error('Saved mission has no map identity');
+  if (header.subMapId === null) return { mapId: header.mapId, subMapId: null };
+  const subMapId = SubMapId.safeParse(header.subMapId);
+  if (!subMapId.success) throw new Error(`Saved mission names no sub-map: ${header.subMapId}`);
+  return { mapId: header.mapId, subMapId: subMapId.data };
+}
+
+/** The sub-map at place `position`, from 1, of the map the running world plays. */
+async function listedSubMap(current: SaveGame, position: number): Promise<SubMissionWorld> {
+  const { mapId } = savedWorld(current.header);
+  const listed = (await loadMapMeta(mapId, await mapFetch(mapId)))?.subMaps[position - 1];
+  if (listed === undefined)
+    throw new SubMissionRefused('unlistedSubMap', `${mapId} lists no sub-map at place ${position}`);
+  return { mapId, subMapId: listed.id };
+}
+
+/** The one separate map a campaign pair names among the maps the running map may start. */
+async function pairedMap(
+  current: SaveGame,
+  { campaignId, mapId }: Extract<SubMissionTransition, { kind: 'start' }>,
+): Promise<SubMissionWorld> {
+  const running = current.header.mapId;
+  const campaign = running === null ? undefined : campaignForMap(await loadCampaigns(), running);
+  const matches = subMissionPool(
+    await loadMapSources(),
+    running,
+    campaign === undefined ? undefined : new Set(campaign.maps.map((map) => map.id)),
+  ).filter(({ entry: { campaign } }) => campaign?.campaignId === campaignId && campaign.missionId === mapId);
+  const [match] = matches;
+  if (matches.length !== 1 || match === undefined)
+    throw new Error(`Sub-mission ${campaignId}/${mapId}: expected one map, found ${matches.length}`);
+  return { mapId: match.entry.id, subMapId: null };
+}
+
+/** Whether `save`, or a save it continues, plays `world`. */
+function runs(save: SaveGame | undefined, world: SubMissionWorld): boolean {
+  for (let at = save; at !== undefined; at = at.parent)
+    if (worldTokenOf(at.header) === worldTokenOf(world)) return true;
+  return false;
+}
+
+/** The documents of `world` the world build reads; throws when its terrain or script is not there. */
+async function worldDocuments(world: SubMissionWorld, ir: NonNullable<Inputs['ir']>) {
+  const files = await mapFetch(world.mapId);
+  const [terrain, source] = await Promise.all([
+    loadTerrainMap(world.mapId, files, world.subMapId),
+    loadMapScript(world.mapId, ir, files, world.subMapId),
+  ]);
+  if (terrain === null || source === null)
+    throw new Error(`Mission ${worldTokenOf(world)}: map or script is unavailable`);
+  return { map: lowerMapTerrain(terrain, ir), source };
+}
+
 /** Restore a map save off to the side, so a broken one is refused before the running world goes.
  *  A scene save builds its world from code, with no map content to check. */
 export async function validateSavedMap(inputs: Inputs, save: SaveGame): Promise<void> {
-  const target = save.header.mapId;
-  if (target === null) throw new Error('Saved mission has no map identity');
-  if (target.startsWith(SCENE_TOKEN_PREFIX)) return;
-  const files = await mapFetch(target);
+  if (save.header.mapId?.startsWith(SCENE_TOKEN_PREFIX)) return;
+  const world = savedWorld(save.header);
   if (inputs.ir === null) throw new Error('Saved map content is unavailable');
-  const [terrain, source] = await Promise.all([
-    loadTerrainMap(target, files),
-    loadMapScript(target, inputs.ir, files),
-  ]);
-  if (terrain === null || source === null) throw new Error('Saved map content is unavailable');
+  const { map, source } = await worldDocuments(world, inputs.ir);
   restoreMapWorld(
     {
-      map: lowerMapTerrain(terrain, inputs.ir),
+      map,
       entities: source.entities,
       ir: inputs.ir,
       content: inputs.content,
@@ -72,86 +145,74 @@ function savedScriptWorld(
   return sessionMapScript(mapSession(params, mapLobbySlots(source)), source, ir).world;
 }
 
+/**
+ * The save a transition hands over to. A start of a sub-map, whose pair names the map's own sub-map
+ * by its place (`SUB_MAP_CAMPAIGN_ID`), plays it inside the running map; any other pair names a
+ * separate map. A start of a world already running is refused, and an end returns to the parent save.
+ */
 export function mapSubMissionLoader(
   inputs: Inputs,
-): (transition: Transition, current: SaveGame) => Promise<SaveGame> {
+): (transition: SubMissionTransition, current: SaveGame) => Promise<SaveGame> {
   return async (transition, current) => {
     if (transition.kind === 'end') return returnToParent(inputs, current);
-    const campaign =
-      current.header.mapId === null ? undefined : campaignForMap(await loadCampaigns(), current.header.mapId);
-    const matches = subMissionPool(
-      await loadMapSources(),
-      current.header.mapId,
-      campaign === undefined ? undefined : new Set(campaign.maps.map((map) => map.id)),
-    ).filter(
-      ({ entry: { campaign } }) =>
-        campaign?.campaignId === transition.campaignId && campaign.missionId === transition.mapId,
-    );
-    const match = matches.length === 1 ? matches[0] : undefined;
-    if (match === undefined)
-      throw new Error(
-        `Sub-mission ${transition.campaignId}/${transition.mapId}: expected one map, found ${matches.length}`,
-      );
-    return freshSubMission(inputs, match.entry.id, current.header.seed, current);
+    const target =
+      transition.campaignId === SUB_MAP_CAMPAIGN_ID
+        ? await listedSubMap(current, transition.mapId)
+        : await pairedMap(current, transition);
+    if (runs(current, target)) throw new SubMissionRefused('running', `${worldTokenOf(target)} already runs`);
+    return freshSubMission(inputs, target, current.header.seed, current);
   };
 }
 
 /** The parent `current` froze at its entry, checked against its map before the sub-mission goes. */
 async function returnToParent(inputs: Inputs, current: SaveGame): Promise<SaveGame> {
   const { ir, content } = inputs;
-  const parent = current.parent;
-  const target = parent?.header.mapId;
-  if (parent === undefined || target === null || target === undefined)
-    throw new Error('No parent mission to return to');
+  const { parent } = current;
+  if (parent === undefined) throw new Error('No parent mission to return to');
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, entities, source } = await subMissionMap(target, ir);
+  const { map, source } = await worldDocuments(savedWorld(parent.header), ir);
   if (relaunchSearch(parent.header) === null) throw new Error('Parent mission cannot be relaunched');
-  restoreMapWorld({ map, entities, script: savedScriptWorld(source, ir, parent), ir, content }, parent);
+  const script = savedScriptWorld(source.script, ir, parent);
+  restoreMapWorld({ map, entities: source.entities, script, ir, content }, parent);
   return parent;
 }
 
 /**
- * The sub-mission on map `target` as it starts: built from its map under the page's settings,
- * with `parent`, the mission it was entered from, kept as that entry froze it.
+ * The sub-mission `target` as it starts: built from its documents under the page's settings, with
+ * `parent`, the mission it was entered from, kept as that entry froze it.
  */
 export async function freshSubMission(
   inputs: Inputs,
-  target: string,
+  target: SubMissionWorld,
   seed: number,
   parent: SaveGame,
 ): Promise<SaveGame> {
   const { ir, content } = inputs;
   if (ir === null) throw new Error('Sub-mission content is unavailable');
-  const { map, entities, source } = await subMissionMap(target, ir);
-  const params = new URLSearchParams(inputs.params);
+  const { map, source } = await worldDocuments(target, ir);
+  const params = withSubMapParam(inputs.params, target.subMapId);
   for (const key of ['scene', 'center', 'intro']) params.delete(key);
-  params.set('map', target);
-  const session = mapSession(params, mapLobbySlots(source));
-  const seated = sessionMapScript(session, source, ir);
+  params.set('map', target.mapId);
+  const session = mapSession(params, mapLobbySlots(source.script));
+  const seated = sessionMapScript(session, source.script, ir);
   const world = buildMapWorld({
     map,
-    entities,
+    entities: source.entities,
     playerRoster: seated.script?.players ?? [],
-    specialItems: source.specialItems,
+    specialItems: source.script.specialItems,
     script: seated.world,
     ir,
     content,
     seatTribes: seated.remap,
-    ...sessionWorldOptions(session, source, seated.world),
+    ...sessionWorldOptions(session, source.script, seated.world),
     seed,
     missions: onOffParam(params, 'missions'),
     demoOwner: localPlayerOf(session),
   });
-  return exportSaveGame(world.sim, { mapId: target, entry: `?${params}`, parent });
-}
-
-async function subMissionMap(target: string, ir: NonNullable<Inputs['ir']>) {
-  const files = await mapFetch(target);
-  const [terrain, lowered] = await Promise.all([
-    loadTerrainMap(target, files),
-    loadMapScript(target, ir, files),
-  ]);
-  if (terrain === null || lowered === null)
-    throw new Error(`Sub-mission ${target}: map or script is unavailable`);
-  return { map: lowerMapTerrain(terrain, ir), entities: lowered.entities, source: lowered.script };
+  return exportSaveGame(world.sim, {
+    mapId: target.mapId,
+    ...(target.subMapId === null ? {} : { subMapId: target.subMapId }),
+    entry: `?${params}`,
+    parent,
+  });
 }

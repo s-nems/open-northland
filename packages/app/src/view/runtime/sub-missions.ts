@@ -76,6 +76,8 @@ export interface SubMissionDeps {
   /** Records the session before this world gives way: each side of a handover is its own replay. */
   readonly recordOnLeave: () => Promise<void>;
   readonly worldToken: string | null;
+  /** The sub-map of the `worldToken` map the world plays; null for its main map. */
+  readonly subMapId: string | null;
   readonly params: URLSearchParams;
   readonly parent?: SaveGame;
   readonly prepare?: PrepareSubMission;
@@ -102,6 +104,7 @@ export function createSubMissions(deps: SubMissionDeps): {
       const capture = deps.captureSave ?? ((options: ExportSaveOptions) => deps.host.exportSave(options));
       const current = await capture({
         mapId: deps.worldToken,
+        ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
         entry: `?${deps.params}`,
         ...(deps.viewState !== undefined ? { view: deps.viewState() } : {}),
         ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),
