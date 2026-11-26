@@ -64,7 +64,11 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const popover = createPopover(deps.frame, control, 'editor-savestate', words.label);
   control.addEventListener('click', () => deps.toggle(popover));
 
+  /** The outcomes already told: saves asked for while one runs share its outcome and one toast. */
+  const told = new WeakSet<SaveOutcome>();
   const finish = (outcome: SaveOutcome, wasStored: boolean): boolean => {
+    if (told.has(outcome)) return outcome.saved;
+    told.add(outcome);
     if (!outcome.saved) deps.toast(words.toast.failed);
     else if (wasStored) deps.toast(words.toast.saved);
     else {
@@ -179,9 +183,9 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   return {
     popover,
     shortcut() {
-      if (saver.status === 'saving') return;
-      // A copy's first save and a refused one say what a save does before it is made.
-      const plain = saver.stored && saver.status !== 'failed';
+      // A copy's first save and a refused one say what a save does before it is made; a save that
+      // runs was confirmed, and the key saves after it what changed since.
+      const plain = (saver.stored || saver.status === 'saving') && saver.status !== 'failed';
       if (plain || popover.open) void save();
       else deps.toggle(popover);
     },

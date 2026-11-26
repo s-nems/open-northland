@@ -151,6 +151,15 @@ describe('the save state of the top bar', () => {
     ]);
   });
 
+  it('saves with the key while a save runs, and toasts one outcome once', async () => {
+    const { saver, calls } = saverIn({ status: 'saving', unsaved: true });
+    const { state, toasts } = mounted(saver);
+    state.shortcut();
+    state.shortcut();
+    await settled();
+    expect([calls.saves, toasts]).toEqual([2, ['Mapa zapisana.']]);
+  });
+
   it('says a save failed in a toast and keeps the cause under the state', async () => {
     const { saver, calls, turn } = saverIn({ status: 'unsaved', unsaved: true });
     const { state, toasts, control } = mounted(saver);
