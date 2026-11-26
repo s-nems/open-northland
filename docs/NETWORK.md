@@ -630,8 +630,8 @@ shown, and the member sees the delivery fail.
 
 A client keeps the custom maps it verified in browser storage, the newest `MAX_CACHED_MAPS` of them, each
 as the transfer text it arrived in, files included, and validates a copy again against its fingerprint
-and permitted origin before playing it; an entry of another envelope version, or one that no longer
-validates, is deleted when first met. Base and unknown origins are never served from that store. A catalogue map fetched from the
+and permitted origin before playing it; an entry of another envelope version, or whose text is not the
+one its record describes, is deleted when first met, and one that fails to decode is skipped. Base and unknown origins are never served from that store. A catalogue map fetched from the
 catalogue's server joins the player's installed catalogue maps.
 
 ### Saves

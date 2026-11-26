@@ -49,8 +49,12 @@ export function createMapCache(storage: MapCacheStorage, now: () => number = Dat
       entries.sort((a, b) => b.storedAt - a.storedAt);
       for (const entry of entries) {
         const bytes = await storage.read(entry.key);
+        // A text that is not the one its record describes goes; it never becomes boot input.
+        if (typeof bytes !== 'string' || bytes.length !== entry.size) {
+          await storage.delete(entry.key);
+          continue;
+        }
         try {
-          if (typeof bytes !== 'string' || bytes.length !== entry.size) throw new Error('Cached map text');
           const handle = await decodeMapTransfer(bytes, {
             mapId,
             fingerprint: entry.fingerprint,
@@ -59,8 +63,8 @@ export function createMapCache(storage: MapCacheStorage, now: () => number = Dat
           origins.set(handle, entry.origin);
           return { handle, origin: entry.origin };
         } catch {
-          // Cache corruption never becomes boot input, and it is not read again.
-          await storage.delete(entry.key);
+          // A decode that failed never becomes boot input; the entry stays, since a failure such as
+          // running out of memory says nothing about the text.
         }
       }
       return null;

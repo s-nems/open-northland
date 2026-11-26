@@ -45,7 +45,7 @@ it('revalidates durable envelopes after recreating the cache and isolates finger
   entry.meta = { ...entry.meta, origin: 'base' as 'user' };
   expect(await cache.read('island')).toBeNull();
 });
-it('deletes an entry of another envelope version or with a corrupt text when it first meets it', async () => {
+it('deletes an entry of another envelope version or whose text is not its record`s when it first meets it', async () => {
   const { store, entries } = storage();
   const map = handle();
   await createMapCache(store, () => 1).write(map, 'user');
@@ -57,9 +57,18 @@ it('deletes an entry of another envelope version or with a corrupt text when it 
   await createMapCache(store, () => 2).write(map, 'user');
   const [written] = entries.values();
   if (written === undefined) throw Error('missing fixture');
-  written.bytes = 'A'.repeat(written.bytes.length);
+  written.bytes = written.bytes.slice(1);
   expect(await createMapCache(store).read('island')).toBeNull();
   expect(entries.size).toBe(0);
+});
+it('keeps an entry whose decode failed, which may say nothing about its text', async () => {
+  const { store, entries } = storage();
+  await createMapCache(store, () => 1).write(handle(), 'user');
+  const [entry] = entries.values();
+  if (entry === undefined) throw Error('missing fixture');
+  entry.bytes = 'A'.repeat(entry.bytes.length);
+  expect(await createMapCache(store).read('island')).toBeNull();
+  expect(entries.size).toBe(1);
 });
 it('selects newest validated version but skips corrupt metadata and never persists forbidden origins', async () => {
   const { store } = storage();
