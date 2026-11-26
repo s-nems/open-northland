@@ -30,6 +30,7 @@ const ROW_STEPS: Readonly<Partial<Record<PlayerStep, RowControl>>> = {
   name: 'name',
   tribe: 'tribe',
   control: 'control',
+  deleteSeat: 'number',
 };
 /** The control of a seat's detail that each detail step changed. */
 const DETAIL_STEPS: Readonly<Partial<Record<PlayerStep, string>>> = {

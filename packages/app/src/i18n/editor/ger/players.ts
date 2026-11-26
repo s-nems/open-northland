@@ -6,7 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const players = {
   name: 'Spieler',
   summary: 'Wer spielt, womit und wo er beginnt.',
-  notBuilt: 'Das Löschen eines Spielers ist noch im Bau.',
   seat: 'Spieler {seat} ({name})',
   seatStart: 'Spieler {seat} ({name})',
   missingSeat: 'nicht auf der Karte',
@@ -14,6 +13,58 @@ export const players = {
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (geschlossen)',
   objects: counted('{count} Objekt', '{count} Objekte'),
+  remove: {
+    label: 'Spieler {seat} löschen',
+    title: '{player} löschen?',
+    numbers:
+      'Die übrigen Spieler behalten ihre Nummern: Nummer {seat} wird frei. Rückgängig (Strg + Z) stellt alles wieder her.',
+    units: 'Alles, was dieser Spieler hat, verschwindet von der Karte: {list}.',
+    kinds: {
+      building: counted('{count} Gebäude', '{count} Gebäude'),
+      person: counted('{count} Person', '{count} Personen'),
+      animal: counted('{count} Tier', '{count} Tiere'),
+      vehicle: counted('{count} Fahrzeug', '{count} Fahrzeuge'),
+      signpost: counted('{count} Wegweiser', '{count} Wegweiser'),
+    },
+    joiner: ', ',
+    links: counted(
+      '{count} Verbindung anderer Einheiten zu seinen Einheiten fällt weg: ein Zuhause, ein Arbeitsplatz, eine Besatzung oder eine Familie.',
+      '{count} Verbindungen anderer Einheiten zu seinen Einheiten fallen weg: Zuhause, Arbeitsplätze, Besatzungen oder Familien.',
+    ),
+    offers: counted(
+      '{count} Handelsangebot seiner Gebäude fällt weg.',
+      '{count} Handelsangebote seiner Gebäude fallen weg.',
+    ),
+    also: 'Ebenfalls weg: {list}.',
+    papers: counted('{count} Brief zum Start', '{count} Briefe zum Start'),
+    bans: counted('{count} Kartenverbot', '{count} Kartenverbote'),
+    plan: 'der Computerplan',
+    rules: counted('{count} Regel verwendet ihn:', '{count} Regeln verwenden ihn:'),
+    rulesMore: counted('und {count} weitere Regel', 'und {count} weitere Regeln'),
+    rulesEmpty:
+      'Die Felder, die ihn nennen, werden leer, und die Prüfung zeigt jedes davon als Spielblocker.',
+    planLines: counted(
+      'Computerpläne anderer Spieler nennen ihn in {count} Zeile. Sie nennen dann einen Spieler, den die Karte nicht hat, und die Prüfung zeigt das.',
+      'Computerpläne anderer Spieler nennen ihn in {count} Zeilen. Sie nennen dann einen Spieler, den die Karte nicht hat, und die Prüfung zeigt das.',
+    ),
+    modules: {
+      siegeOff:
+        'Das Zusatzmodul „{name}“ wird ausgeschaltet: Dieser Spieler hält darin die Festung oder ist sein letztes Ziel.',
+      siege: counted(
+        'Das Zusatzmodul „{name}“ verliert {count} Ziel, in dem dieser Spieler angreift oder angegriffen wird.',
+        'Das Zusatzmodul „{name}“ verliert {count} Ziele, in denen dieser Spieler angreift oder angegriffen wird.',
+      ),
+      gearSchedule: 'Das Zusatzmodul „{name}“ liefert diesem Spieler keine Ausrüstung mehr.',
+      heroes: counted(
+        'Das Zusatzmodul „{name}“ verliert {count} Figur dieses Spielers.',
+        'Das Zusatzmodul „{name}“ verliert {count} Figuren dieses Spielers.',
+      ),
+      deathDrops: 'Das Zusatzmodul „{name}“ gilt nicht mehr für diesen Spieler.',
+      off: 'Das Zusatzmodul „{name}“ wird ausgeschaltet: Ohne diesen Spieler bleibt niemand darin.',
+    },
+    confirm: 'Spieler löschen',
+    done: '{player} gelöscht. Die übrigen Spieler behalten ihre Nummern.',
+  },
   ending: {
     line: 'Wie das Spiel endet:',
     trail: 'Wie das Spiel endet',

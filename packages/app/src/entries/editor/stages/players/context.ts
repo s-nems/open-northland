@@ -72,20 +72,22 @@ export function countedLabel(text: string, count?: number): HTMLElement {
   return title;
 }
 
-/** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */
-export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLElement {
+/** Rule `rule` by its number and label: „#12 „Atak””. */
+export function ruleName(ctx: PlayersContext, rule: RuleId): string {
   const own = ctx.words.players.bans;
   const found = ctx.rules.rule(rule);
   const number = (found?.run ?? 0) + 1;
   const label = found?.rule.label;
+  return label === undefined
+    ? formatMessage(own.ruleNumber, { number })
+    : formatMessage(own.rule, { number, label: shownMapText(label) });
+}
+
+/** A link to rule `rule` by its number and label, which opens it in Reguły with the way back here. */
+export function ruleLink(ctx: PlayersContext, rule: RuleId, key: string): HTMLElement {
   const link = button('editor-players__link editor-players__rule');
   link.setAttribute(KEY_ATTRIBUTE, key);
-  write(
-    link,
-    label === undefined
-      ? formatMessage(own.ruleNumber, { number })
-      : formatMessage(own.rule, { number, label: shownMapText(label) }),
-  );
+  write(link, ruleName(ctx, rule));
   link.addEventListener('click', () => ctx.openRule(rule));
   return link;
 }

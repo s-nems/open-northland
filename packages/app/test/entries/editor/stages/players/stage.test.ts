@@ -255,8 +255,61 @@ describe('the Players stage', () => {
       hidden: false,
       text: 'Nikt nie może zająć tego gracza. Gra nim komputer gry, a lobby pokazuje go jako „AI mapy”.',
     });
-    // What the stage cannot do yet stands in its own card, not in the count line.
-    expect(document.querySelector('.editor-stage__note')?.textContent).toContain('Usuwanie gracza');
+  });
+
+  it('deleting a player that holds units asks first with their counts and the rules it empties, as one undo step', async () => {
+    const units = [
+      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, house: HQ, level: 0 },
+      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
+      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 1, tribe: 'viking', job: 'woman' },
+    ];
+    const rule = {
+      id: 'r1',
+      label: 'Atak',
+      active: true,
+      visible: false,
+      require: 'all',
+      conditions: [{ op: 'PlayerDied', player: 1 }],
+      actions: [],
+    };
+    const seats = [seatRow(0, 'blue', { type: 'human' }), seatRow(1, 'red'), seatRow(2, 'yellow')];
+    const { model, history, stage, toasts } = await open(
+      { seats, units, folders: [{ id: 'f1', rules: [rule] }] },
+      'scenario',
+    );
+    click(control('seat.1.remove') as Element);
+    const asked = document.querySelector('.editor-dialog');
+    expect(asked?.textContent).toContain('Z mapy znika wszystko, co ma ten gracz: 1 budynek, 2 osoby.');
+    expect(asked?.textContent).toContain('Używa go 1 reguła:#1 „Atak”');
+    expect(model.main.script.seats).toHaveLength(3);
+    click(asked?.querySelector('.on-button--primary') as Element);
+    await drawn();
+    expect(model.main.script.seats.map((entry) => entry.seat)).toEqual([0, 2]);
+    expect(model.main.script.units).toEqual([]);
+    expect(document.querySelector('.editor-seat--gap')?.textContent).toBe(
+      'Numer 1 jest wolny. Numery się nie zmieniają.',
+    );
+    expect(toasts.at(-1)).toEqual({
+      text: 'Usunięto: gracz 1 (czerwony). Numery pozostałych graczy się nie zmieniają.',
+      action: 'Cofnij',
+    });
+    // The keyboard goes to the next player, never to the page.
+    expect(document.activeElement).toBe(control('seat.2.number'));
+    const step = history.undo();
+    if (step === null) throw new Error('nothing to undo');
+    stage.travelled(step.name);
+    await drawn();
+    expect(model.main.script.units).toHaveLength(units.length);
+    expect(document.activeElement).toBe(control('seat.1.number'));
+  });
+
+  it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
+    const { model } = await open({ seats: [seatRow(0, 'blue')] }, 'skirmish');
+    click(control('seat.0.remove') as Element);
+    await drawn();
+    expect(document.querySelector('.editor-dialog')).toBeNull();
+    expect(model.main.script.seats).toEqual([]);
+    expect(document.activeElement?.textContent).toBe('2');
   });
 
   it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {

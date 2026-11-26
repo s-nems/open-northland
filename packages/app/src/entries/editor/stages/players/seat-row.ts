@@ -35,7 +35,7 @@ import { contentName, type PlayersView, typedName } from './view.js';
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The controls of a row the keyboard can be handed to. */
-export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team' | 'place';
+export type RowControl = 'number' | 'name' | 'colour' | 'tribe' | 'control' | 'team' | 'place' | 'remove';
 
 /** The key of a row's control. */
 export const rowKey = (seat: Seat, control: RowControl): string => `seat.${seat}.${control}`;
@@ -47,7 +47,7 @@ export interface SeatRow {
 }
 
 /** What a row asks of the roster: select its player (bring its detail into view, centre the map on its
- *  start), change who plays it, name it. Naming says why the map refused the name, or null. */
+ *  start), change who plays it, name it, delete it. Naming says why the map refused the name, or null. */
 export interface SeatRowEvents {
   select(seat: Seat, how: { readonly reveal: boolean; readonly centre: boolean }): void;
   /** Arm „Postaw start” for the player, or disarm it while it is armed. */
@@ -56,6 +56,8 @@ export interface SeatRowEvents {
   armed(): Seat | null;
   control(seat: Seat, control: WrittenControl): void;
   name(seat: Seat, typed: string): string | null;
+  /** Delete the player, asking first where it holds anything. */
+  remove(seat: Seat): void;
 }
 
 /** A line naming the lobby's own words for the seat: „AI mapy”, „Komputer”, „Brak”, „Bezczynny”. */
@@ -151,6 +153,12 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   const place = button('on-button on-button--primary editor-seat__place');
   place.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'place'));
   place.addEventListener('click', () => events.place(seat));
+  const remove = button('editor-players__remove editor-seat__remove', GLYPH.close);
+  remove.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'remove'));
+  const removeLabel = formatMessage(own.remove.label, { seat });
+  remove.setAttribute('aria-label', removeLabel);
+  setTip(remove, removeLabel);
+  remove.addEventListener('click', () => events.remove(seat));
 
   const colour = pickField(rowKey(seat, 'colour'), formatMessage(own.row.colourLabel, { seat }), (id) => {
     const picked = MAP_PLAYER_COLORS.find((each) => each === id);
@@ -167,7 +175,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, events: SeatRowEv
   });
   const team = createTeamPick(ctx, seat, rowKey(seat, 'team'));
   colour.root.classList.add('editor-seat__colour');
-  head.append(number, name, colour.root, start, noStart, place);
+  head.append(number, name, colour.root, start, noStart, place, remove);
   const selects = element('div', 'editor-seat__selects');
   selects.append(tribe.root, control.root, team.element);
   const notice = noticeLine();

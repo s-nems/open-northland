@@ -17,11 +17,11 @@ import {
 import { GLYPH } from '../../../../hud/dom/icons.js';
 import { button, element, setHidden, write } from '../../../../hud/dom/parts/dom.js';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '../../../../i18n/index.js';
-import { KEY_ATTRIBUTE } from '../../shell/control-key.js';
-import { notBuiltCard } from '../../shell/panels.js';
+import { focusKey, KEY_ATTRIBUTE } from '../../shell/control-key.js';
 import type { PlayersContext } from './context.js';
 import { createSeatDetail } from './detail.js';
 import type { StartPlacing } from './placing.js';
+import { removeSeat } from './remove.js';
 import { controlName, createSeatRow, type RowControl, rowKey, type SeatRow } from './seat-row.js';
 import { type PlayersView, seatText } from './view.js';
 
@@ -86,8 +86,6 @@ export function createRosterTab(
   write(full, own.addFull);
   foot.append(add, full);
   const countLine = element('p', 'editor-note editor-players__countline');
-  // Deleting a player comes later: the stage says so where it will stand.
-  const building = notBuiltCard(ctx.words.shell.notBuiltTitle, own.notBuilt).card;
   const roomNote = element('p', 'editor-note');
   const detail = createSeatDetail(ctx, placing, scale, {
     reopen(seat) {
@@ -97,7 +95,7 @@ export function createRosterTab(
     },
   });
   const roster = element('div', 'editor-players__body');
-  roster.append(list, foot, countLine, roomNote, building, detail.element);
+  roster.append(list, foot, countLine, roomNote, detail.element);
   root.append(question, roster);
 
   let selected: Seat | null = null;
@@ -129,7 +127,31 @@ export function createRosterTab(
       ctx.commit(edit);
       return null;
     },
+    remove(seat: Seat) {
+      if (placing.armed() === seat) ctx.map.cancel();
+      removeSeat(ctx, scale(), seat, {
+        done: () => removed(seat),
+        back: () => focusKey(root, rowKey(seat, 'remove'), root),
+      });
+    },
   };
+
+  /** After `seat` went: the keyboard goes to the next player's row, else the one before, else to the
+   *  question that asks for players. */
+  function removed(seat: Seat): void {
+    const seats = ctx.read().script.seats.map((entry) => entry.seat);
+    const next = seats.find((each) => each > seat) ?? seats.filter((each) => each < seat).at(-1);
+    if (next === undefined) {
+      show(ctx.read());
+      selectionChanged();
+      focusFirst();
+    } else reveal(next, { row: 'number' });
+  }
+
+  function focusFirst(): void {
+    const empty = ctx.read().script.seats.length === 0;
+    (empty ? counts : list).querySelector<HTMLElement>('button')?.focus();
+  }
 
   function addPlayers(count: number): void {
     const view = ctx.read();
@@ -311,9 +333,6 @@ export function createRosterTab(
     show,
     selected: () => selected,
     reveal,
-    focusFirst() {
-      const empty = ctx.read().script.seats.length === 0;
-      (empty ? counts : list).querySelector<HTMLElement>('button')?.focus();
-    },
+    focusFirst,
   };
 }

@@ -7,7 +7,6 @@ export const players = {
   name: 'Players',
   summary: 'Who plays, with what, and where they start.',
   /** A player in running text, by number and by the name the author gave it or its lobby colour. */
-  notBuilt: 'Deleting a player is still being built.',
   seat: 'player {seat} ({name})',
   seatStart: 'Player {seat} ({name})',
   missingSeat: 'not on the map',
@@ -15,6 +14,56 @@ export const players = {
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (closed)',
   objects: counted('{count} object', '{count} objects'),
+  remove: {
+    label: 'Delete player {seat}',
+    title: 'Delete {player}?',
+    numbers:
+      'The other players keep their numbers: number {seat} becomes free. Undo (Ctrl + Z) brings everything back.',
+    units: 'Everything this player has leaves the map: {list}.',
+    kinds: {
+      building: counted('{count} building', '{count} buildings'),
+      person: counted('{count} person', '{count} people'),
+      animal: counted('{count} animal', '{count} animals'),
+      vehicle: counted('{count} vehicle', '{count} vehicles'),
+      signpost: counted('{count} signpost', '{count} signposts'),
+    },
+    joiner: ', ',
+    links: counted(
+      '{count} link of other units to its units goes: a home, a workplace, a crew or a family.',
+      '{count} links of other units to its units go: homes, workplaces, crews or families.',
+    ),
+    offers: counted(
+      '{count} trade offer of its buildings goes.',
+      '{count} trade offers of its buildings go.',
+    ),
+    also: 'Also gone: {list}.',
+    papers: counted('{count} start paper', '{count} start papers'),
+    bans: counted('{count} map ban', '{count} map bans'),
+    plan: 'the computer plan',
+    rules: counted('{count} rule uses it:', '{count} rules use it:'),
+    rulesMore: counted('and {count} more rule', 'and {count} more rules'),
+    rulesEmpty: 'The fields that name it become empty, and Check lists each of them as blocking play.',
+    planLines: counted(
+      "Other players' computer plans name it in {count} line. They will name a player the map lacks, and Check shows it.",
+      "Other players' computer plans name it in {count} lines. They will name a player the map lacks, and Check shows it.",
+    ),
+    modules: {
+      siegeOff: 'The add-on “{name}” switches off: this player holds its stronghold or is its last target.',
+      siege: counted(
+        'The add-on “{name}” loses {count} target in which this player attacks or is attacked.',
+        'The add-on “{name}” loses {count} targets in which this player attacks or is attacked.',
+      ),
+      gearSchedule: 'The add-on “{name}” no longer delivers gear to this player.',
+      heroes: counted(
+        'The add-on “{name}” loses {count} character of this player.',
+        'The add-on “{name}” loses {count} characters of this player.',
+      ),
+      deathDrops: 'The add-on “{name}” no longer applies to this player.',
+      off: 'The add-on “{name}” switches off: without this player nobody is left in it.',
+    },
+    confirm: 'Delete player',
+    done: 'Deleted {player}. The other players keep their numbers.',
+  },
   ending: {
     line: 'How the match ends:',
     trail: 'How the match ends',

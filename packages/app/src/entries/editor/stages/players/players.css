@@ -331,6 +331,12 @@
   background: #fff2;
   color: #ffc2b3;
 }
+/* The rules whose fields a deleted player leaves empty, in the question that asks first. */
+.on-hud .editor-players__lost {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 13px;
+}
 .on-hud .editor-players__adder {
   margin: 6px 0;
 }

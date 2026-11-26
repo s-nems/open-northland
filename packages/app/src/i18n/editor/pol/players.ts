@@ -5,7 +5,6 @@ const forms = (one: string, few: string, many: string) => ({ one, few, many });
 export const players = {
   name: 'Gracze',
   summary: 'Kto gra, czym i gdzie zaczyna.',
-  notBuilt: 'Usuwanie gracza dopiero powstaje.',
   seat: 'gracz {seat} ({name})',
   seatStart: 'Gracz {seat} ({name})',
   missingSeat: 'nie ma na mapie',
@@ -13,6 +12,62 @@ export const players = {
   startMark: 'Start: {player}',
   startMarkClosed: 'Start: {player} (zamknięty)',
   objects: forms('{count} obiekt', '{count} obiekty', '{count} obiektów'),
+  remove: {
+    label: 'Usuń gracza {seat}',
+    title: 'Usunąć: {player}?',
+    numbers:
+      'Numery pozostałych graczy się nie zmieniają: numer {seat} zostanie wolny. Cofnij (Ctrl + Z) przywraca wszystko.',
+    units: 'Z mapy znika wszystko, co ma ten gracz: {list}.',
+    kinds: {
+      building: forms('{count} budynek', '{count} budynki', '{count} budynków'),
+      person: forms('{count} osoba', '{count} osoby', '{count} osób'),
+      animal: forms('{count} zwierzę', '{count} zwierzęta', '{count} zwierząt'),
+      vehicle: forms('{count} pojazd', '{count} pojazdy', '{count} pojazdów'),
+      signpost: forms('{count} drogowskaz', '{count} drogowskazy', '{count} drogowskazów'),
+    },
+    joiner: ', ',
+    links: forms(
+      'Znika {count} powiązanie innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
+      'Znikają {count} powiązania innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
+      'Znika {count} powiązań innych jednostek z jego jednostkami: dom, praca, załoga albo rodzina.',
+    ),
+    offers: forms(
+      'Znika {count} oferta handlowa jego budynków.',
+      'Znikają {count} oferty handlowe jego budynków.',
+      'Znika {count} ofert handlowych jego budynków.',
+    ),
+    also: 'Znikają też: {list}.',
+    papers: forms('{count} papier na start', '{count} papiery na start', '{count} papierów na start'),
+    bans: forms('{count} zakaz mapy', '{count} zakazy mapy', '{count} zakazów mapy'),
+    plan: 'plan komputera',
+    rules: forms('Używa go {count} reguła:', 'Używają go {count} reguły:', 'Używa go {count} reguł:'),
+    rulesMore: forms('i jeszcze {count} reguła', 'i jeszcze {count} reguły', 'i jeszcze {count} reguł'),
+    rulesEmpty:
+      'Pola, które go wskazują, zostaną puste, a Sprawdzenie pokaże każde z nich jako blokujące grę.',
+    planLines: forms(
+      'Plany komputera innych graczy wskazują go w {count} wierszu. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
+      'Plany komputera innych graczy wskazują go w {count} wierszach. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
+      'Plany komputera innych graczy wskazują go w {count} wierszach. Będą wskazywać gracza, którego nie ma na mapie, a Sprawdzenie to pokaże.',
+    ),
+    modules: {
+      siegeOff: 'Dodatek „{name}” się wyłącza: ten gracz ma w nim twierdzę albo jest jego ostatnim celem.',
+      siege: forms(
+        'Dodatek „{name}” traci {count} cel, w którym ten gracz atakuje albo jest atakowany.',
+        'Dodatek „{name}” traci {count} cele, w których ten gracz atakuje albo jest atakowany.',
+        'Dodatek „{name}” traci {count} celów, w których ten gracz atakuje albo jest atakowany.',
+      ),
+      gearSchedule: 'Dodatek „{name}” przestaje dostarczać uzbrojenie temu graczowi.',
+      heroes: forms(
+        'Dodatek „{name}” traci {count} postać tego gracza.',
+        'Dodatek „{name}” traci {count} postacie tego gracza.',
+        'Dodatek „{name}” traci {count} postaci tego gracza.',
+      ),
+      deathDrops: 'Dodatek „{name}” przestaje dotyczyć tego gracza.',
+      off: 'Dodatek „{name}” się wyłącza: bez tego gracza nie zostaje w nim nikt.',
+    },
+    confirm: 'Usuń gracza',
+    done: 'Usunięto: {player}. Numery pozostałych graczy się nie zmieniają.',
+  },
   ending: {
     line: 'Jak kończy się gra:',
     trail: 'Jak kończy się gra',

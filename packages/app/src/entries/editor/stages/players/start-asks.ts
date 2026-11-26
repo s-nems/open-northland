@@ -13,7 +13,7 @@ const ASK_WIDTH = 460;
  *  that makes the edit as one step, and where the keyboard goes once it closes. */
 export interface Ask {
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string;
   readonly lines: readonly HTMLElement[];
   readonly confirm: string;
   readonly run: () => void;
@@ -24,7 +24,7 @@ export interface Ask {
 export function askFirst(ctx: PlayersContext, scale: number, ask: Ask): void {
   const dialog = openEditorDialog({
     title: ask.title,
-    subtitle: ask.subtitle,
+    ...(ask.subtitle === undefined ? {} : { subtitle: ask.subtitle }),
     width: ASK_WIDTH,
     scale,
     closeLabel: messages().hud.shell.close,

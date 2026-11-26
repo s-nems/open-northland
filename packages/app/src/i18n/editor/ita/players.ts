@@ -6,7 +6,6 @@ const counted = (one: string, many: string) => ({ one, few: many, many });
 export const players = {
   name: 'Giocatori',
   summary: 'Chi gioca, con che cosa e dove comincia.',
-  notBuilt: "L'eliminazione di un giocatore è ancora in costruzione.",
   seat: 'giocatore {seat} ({name})',
   seatStart: 'Giocatore {seat} ({name})',
   missingSeat: 'non sulla mappa',
@@ -14,6 +13,57 @@ export const players = {
   startMark: 'Partenza: {player}',
   startMarkClosed: 'Partenza: {player} (chiuso)',
   objects: counted('{count} oggetto', '{count} oggetti'),
+  remove: {
+    label: 'Elimina il giocatore {seat}',
+    title: 'Eliminare {player}?',
+    numbers:
+      'Gli altri giocatori mantengono i loro numeri: il numero {seat} resta libero. Annulla (Ctrl + Z) ripristina tutto.',
+    units: 'Tutto ciò che ha questo giocatore sparisce dalla mappa: {list}.',
+    kinds: {
+      building: counted('{count} edificio', '{count} edifici'),
+      person: counted('{count} persona', '{count} persone'),
+      animal: counted('{count} animale', '{count} animali'),
+      vehicle: counted('{count} veicolo', '{count} veicoli'),
+      signpost: counted('{count} cartello', '{count} cartelli'),
+    },
+    joiner: ', ',
+    links: counted(
+      'Sparisce {count} legame di altre unità con le sue unità: una casa, un lavoro, un equipaggio o una famiglia.',
+      'Spariscono {count} legami di altre unità con le sue unità: case, lavori, equipaggi o famiglie.',
+    ),
+    offers: counted(
+      'Sparisce {count} offerta commerciale dei suoi edifici.',
+      'Spariscono {count} offerte commerciali dei suoi edifici.',
+    ),
+    also: 'Spariscono anche: {list}.',
+    papers: counted('{count} documento iniziale', '{count} documenti iniziali'),
+    bans: counted('{count} divieto della mappa', '{count} divieti della mappa'),
+    plan: 'il piano del computer',
+    rules: counted('Lo usa {count} regola:', 'Lo usano {count} regole:'),
+    rulesMore: counted('e ancora {count} regola', 'e ancora {count} regole'),
+    rulesEmpty: 'I campi che lo indicano restano vuoti e la Verifica mostra ciascuno di essi come bloccante.',
+    planLines: counted(
+      'I piani del computer di altri giocatori lo indicano in {count} riga. Indicheranno un giocatore che la mappa non ha, e la Verifica lo mostra.',
+      'I piani del computer di altri giocatori lo indicano in {count} righe. Indicheranno un giocatore che la mappa non ha, e la Verifica lo mostra.',
+    ),
+    modules: {
+      siegeOff:
+        "L'aggiunta «{name}» si disattiva: questo giocatore vi ha la fortezza o ne è l'ultimo bersaglio.",
+      siege: counted(
+        "L'aggiunta «{name}» perde {count} bersaglio in cui questo giocatore attacca o viene attaccato.",
+        "L'aggiunta «{name}» perde {count} bersagli in cui questo giocatore attacca o viene attaccato.",
+      ),
+      gearSchedule: "L'aggiunta «{name}» non fornisce più equipaggiamento a questo giocatore.",
+      heroes: counted(
+        "L'aggiunta «{name}» perde {count} personaggio di questo giocatore.",
+        "L'aggiunta «{name}» perde {count} personaggi di questo giocatore.",
+      ),
+      deathDrops: "L'aggiunta «{name}» non riguarda più questo giocatore.",
+      off: "L'aggiunta «{name}» si disattiva: senza questo giocatore non vi resta nessuno.",
+    },
+    confirm: 'Elimina il giocatore',
+    done: '{player} eliminato. Gli altri giocatori mantengono i loro numeri.',
+  },
   ending: {
     line: 'Come finisce la partita:',
     trail: 'Come finisce la partita',
