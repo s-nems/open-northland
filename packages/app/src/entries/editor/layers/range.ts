@@ -1,4 +1,5 @@
 import { TILE_HALF_H, TILE_HALF_W, type Viewport } from '@open-northland/render';
+import type { WorldBox } from '../marks/hexagon.js';
 
 /** World px between two nodes of a row, and between two rows of the half-cell lattice. */
 export const NODE_STEP_X = TILE_HALF_W;
@@ -50,6 +51,16 @@ export function joinedRange(a: NodeRange | null, b: NodeRange): NodeRange {
     x1: Math.max(a.x1, b.x1),
     y0: Math.min(a.y0, b.y0),
     y1: Math.max(a.y1, b.y1),
+  };
+}
+
+/** The world px box the nodes of `range` stand in before the ground lifts them, one node step round. */
+export function worldBoxOf(range: NodeRange): WorldBox {
+  return {
+    minX: (range.x0 - 1) * NODE_STEP_X,
+    maxX: (range.x1 + 1) * NODE_STEP_X,
+    minY: (range.y0 - 1) * NODE_STEP_Y,
+    maxY: (range.y1 + 1) * NODE_STEP_Y,
   };
 }
 

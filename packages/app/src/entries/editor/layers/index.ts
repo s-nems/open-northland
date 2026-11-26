@@ -26,7 +26,7 @@ import { createHeightsLayer, type HeightRange, heightRange } from './heights.js'
 import { createHoverOutline } from './hover.js';
 import { createOccupiedLayer } from './occupied.js';
 import { createOwnersLayer } from './owners.js';
-import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes } from './range.js';
+import { grownRange, type NodeGrid, type NodeRange, rangeCovers, visibleNodes, worldBoxOf } from './range.js';
 import { createSurroundingsLayer, type WorldStart } from './surroundings.js';
 import { createTintsLayer } from './tints.js';
 import { createWalkLayer } from './walk.js';
@@ -249,10 +249,10 @@ export function createViewLayers({
     if (on.has('owners')) keep('owners', visible, (range) => owners.draw(range));
     surroundings.wash.visible = on.has('starts');
     surroundings.marks.visible = on.has('starts');
-    // A few starts at most, drawn whole: again when the world changes or the zoom sizes the lines anew.
-    if (on.has('starts') && (!drawn.has('starts') || scale !== sizedFor)) {
-      surroundings.draw(starts(), scale);
-      drawn.set('starts', { x0: 0, x1: nodes.width - 1, y0: 0, y1: nodes.height - 1 });
+    if (on.has('starts')) {
+      // The zoom sizes the lines anew.
+      if (scale !== sizedFor) drawn.delete('starts');
+      keep('starts', visible, (range) => surroundings.draw(starts(), scale, worldBoxOf(range)));
     }
     if (scale !== sizedFor) {
       sizedFor = scale;

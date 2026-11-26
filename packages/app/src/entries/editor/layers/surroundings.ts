@@ -1,6 +1,6 @@
 import { START_SURROUNDINGS_HEXES } from '@open-northland/editor/players';
 import { BitmapText, Container, Graphics } from 'pixi.js';
-import { dashedOutline, hexagonCorners, type NodeWorld } from '../marks/hexagon.js';
+import { dashedOutline, hexagonCorners, type NodeWorld, type WorldBox } from '../marks/hexagon.js';
 import { seatInk } from '../shell/seat-ink.js';
 
 /** A start of the map as the view draws it: its player's number and colour and its node. */
@@ -35,8 +35,16 @@ export interface SurroundingsLayer {
   readonly wash: Graphics;
   /** Over the sprites. */
   readonly marks: Container;
-  draw(starts: readonly WorldStart[], scale: number): void;
+  /** Draw the starts whose ground reaches `within`, their lines only there, sized for zoom `scale`. */
+  draw(starts: readonly WorldStart[], scale: number, within: WorldBox): void;
   dispose(): void;
+}
+
+/** A start's number on its disc, kept to show the next draw's. */
+interface Badge {
+  readonly box: Container;
+  readonly disc: Graphics;
+  readonly number: BitmapText;
 }
 
 export function createSurroundingsLayer(world: NodeWorld): SurroundingsLayer {
@@ -45,35 +53,58 @@ export function createSurroundingsLayer(world: NodeWorld): SurroundingsLayer {
   const lines = new Graphics();
   const badges = new Container();
   marks.addChild(lines, badges);
+  const pool: Badge[] = [];
+
+  const badgeAt = (at: number): Badge => {
+    const kept = pool[at];
+    if (kept !== undefined) return kept;
+    const number = new BitmapText({
+      text: '',
+      style: { fontFamily: NUMBER_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: 0xffffff },
+    });
+    number.anchor.set(HALF);
+    const made = { box: new Container(), disc: new Graphics(), number };
+    made.box.addChild(made.disc, number);
+    badges.addChild(made.box);
+    pool.push(made);
+    return made;
+  };
+
   return {
     wash,
     marks,
-    draw(starts, scale) {
+    draw(starts, scale, within) {
       wash.clear();
       lines.clear();
-      for (const badge of badges.removeChildren()) badge.destroy({ children: true });
+      let used = 0;
       for (const start of starts) {
         const ring = hexagonCorners(world, start.hx, start.hy, START_SURROUNDINGS_HEXES);
+        const xs = ring.filter((_, index) => index % 2 === 0);
+        const ys = ring.filter((_, index) => index % 2 === 1);
+        const top = Math.min(...ys);
+        if (Math.max(...xs) < within.minX || Math.min(...xs) > within.maxX) continue;
+        if (Math.max(...ys) < within.minY || top > within.maxY) continue;
         wash.poly(ring).fill({ color: start.colour, alpha: WASH_ALPHA });
-        const dashes = (graphics: Graphics) => dashedOutline(graphics, ring, DASH_PX / scale, GAP_PX / scale);
+        const dashes = (graphics: Graphics) =>
+          dashedOutline(graphics, ring, DASH_PX / scale, GAP_PX / scale, within);
         dashes(lines).stroke({ color: INK, width: (LINE_PX + INK_PX) / scale });
         dashes(lines).stroke({ color: start.colour, width: LINE_PX / scale });
-        const top = Math.min(...ring.filter((_, index) => index % 2 === 1));
-        const badge = new Container();
-        const disc = new Graphics()
+        const badge = badgeAt(used);
+        used += 1;
+        badge.box.visible = true;
+        badge.disc
+          .clear()
           .circle(0, 0, BADGE_RADIUS_PX)
           .fill(start.colour)
           .stroke({ color: INK, width: INK_PX });
-        const number = new BitmapText({
-          text: String(start.seat),
-          style: { fontFamily: NUMBER_FONT, fontSize: NUMBER_PX, fontWeight: 'bold', fill: 0xffffff },
-        });
-        number.anchor.set(HALF);
-        number.tint = seatInk(start.colour);
-        badge.addChild(disc, number);
-        badge.position.set(world(start.hx, start.hy).x, top + NUMBER_INSET_PX / scale);
-        badge.scale.set(1 / scale);
-        badges.addChild(badge);
+        badge.number.text = String(start.seat);
+        badge.number.tint = seatInk(start.colour);
+        badge.box.position.set(world(start.hx, start.hy).x, top + NUMBER_INSET_PX / scale);
+        badge.box.scale.set(1 / scale);
+      }
+      for (let at = used; at < pool.length; at++) {
+        const spare = pool[at];
+        if (spare !== undefined) spare.box.visible = false;
       }
     },
     dispose() {

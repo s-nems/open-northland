@@ -1,5 +1,4 @@
 import { HEX_EDGE_COUNT, hexEdgeNeighbourX, hexEdgeNeighbourY } from '@open-northland/data';
-import type { Graphics } from 'pixi.js';
 
 /** Where a node stands in world px. */
 export type NodeWorld = (hx: number, hy: number) => { readonly x: number; readonly y: number };
@@ -21,26 +20,68 @@ export function hexagonCorners(world: NodeWorld, hx: number, hy: number, range: 
   return points;
 }
 
+/** A box of world px. */
+export interface WorldBox {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+/** The share of the segment from `(x0, y0)` to `(x1, y1)` inside `box`, as `[from, to]` of its length's
+ *  share; null where it misses the box. */
+function clipped(x0: number, y0: number, x1: number, y1: number, box: WorldBox): [number, number] | null {
+  let from = 0;
+  let to = 1;
+  const sides: readonly (readonly [number, number])[] = [
+    [x0 - x1, x0 - box.minX],
+    [x1 - x0, box.maxX - x0],
+    [y0 - y1, y0 - box.minY],
+    [y1 - y0, box.maxY - y0],
+  ];
+  for (const [toward, room] of sides) {
+    if (toward === 0) {
+      if (room < 0) return null;
+      continue;
+    }
+    const at = room / toward;
+    if (toward < 0) from = Math.max(from, at);
+    else to = Math.min(to, at);
+  }
+  return from > to ? null : [from, to];
+}
+
+/** What a dashed outline is laid on: a Pixi path. */
+export interface DashTarget {
+  moveTo(x: number, y: number): unknown;
+  lineTo(x: number, y: number): unknown;
+}
+
 /** `graphics` with the closed outline through `points` laid as dashes `dash` long and `gap` apart, to be
- *  stroked. */
-export function dashedOutline(
-  graphics: Graphics,
+ *  stroked; with `within`, only the dashes inside that box, each where the whole outline puts it. */
+export function dashedOutline<Target extends DashTarget>(
+  graphics: Target,
   points: readonly number[],
   dash: number,
   gap: number,
-): Graphics {
+  within?: WorldBox,
+): Target {
   const corners = points.length / 2;
+  const period = dash + gap;
   for (let at = 0; at < corners; at++) {
     const x0 = points[2 * at] ?? 0;
     const y0 = points[2 * at + 1] ?? 0;
     const x1 = points[(2 * at + 2) % points.length] ?? 0;
     const y1 = points[(2 * at + 3) % points.length] ?? 0;
     const length = Math.hypot(x1 - x0, y1 - y0);
-    for (let from = 0; from < length; from += dash + gap) {
+    const shown: readonly [number, number] | null =
+      within === undefined ? [0, 1] : clipped(x0, y0, x1, y1, within);
+    if (shown === null || length === 0) continue;
+    const [first, last] = shown;
+    for (let from = Math.floor((first * length) / period) * period; from < last * length; from += period) {
       const to = Math.min(length, from + dash);
-      graphics
-        .moveTo(x0 + ((x1 - x0) * from) / length, y0 + ((y1 - y0) * from) / length)
-        .lineTo(x0 + ((x1 - x0) * to) / length, y0 + ((y1 - y0) * to) / length);
+      graphics.moveTo(x0 + ((x1 - x0) * from) / length, y0 + ((y1 - y0) * from) / length);
+      graphics.lineTo(x0 + ((x1 - x0) * to) / length, y0 + ((y1 - y0) * to) / length);
     }
   }
   return graphics;
