@@ -32,7 +32,7 @@ import { createWalkLayer } from './walk.js';
 const DRAWN_MARGIN = 0.25;
 /** The parts that draw the ground's lanes or lie on its heights, and the ones that draw the editor
  *  world. */
-const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid'];
+const GROUND_PARTS: readonly LayerPart[] = ['flat', 'wash', 'numbers', 'grid', 'amounts'];
 const WORLD_PARTS: readonly LayerPart[] = ['walk', 'marks', 'occupied', 'owners'];
 
 /** The flat layer lies under the other layers of the ground. */
@@ -261,9 +261,8 @@ export function createViewLayers({
       for (const part of what === 'ground' ? GROUND_PARTS : WORLD_PARTS) drawn.delete(part);
       if (last !== null) redraw(last.view, last.scale);
     },
-    objectsChanged(box) {
-      if (amountNumbers.container.visible) amountNumbers.redraw(box);
-    },
+    // Hidden or not, the numbers drawn so far follow, so zooming in shows no old number.
+    objectsChanged: (box) => amountNumbers.redraw(box),
     dispose() {
       flat.dispose();
       heights.dispose();
